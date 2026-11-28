@@ -5,7 +5,7 @@
 // run that text check at the smallest size. Usage: node tools/mow-layout-test.js [outDir]   (env SIZES='[[360,640,"en"]]' to narrow the run)
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const dir = path.resolve(__dirname, '../prototypes/mow-mow-meadow'), out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
-const RUNS = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[360, 640, 'en'], [390, 844, 'en'], [430, 932, 'en'], [768, 1024, 'en'], [390, 844, 'ar'], [360, 640, 'ar'], ...['es', 'vi', 'hi', 'bn', 'id'].map((l) => [360, 640, l, 'text'])];
+const RUNS = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[360, 640, 'en'], [360, 780, 'en'], [390, 844, 'en'], [430, 932, 'en'], [768, 1024, 'en'], [390, 844, 'ar'], [360, 640, 'ar'], [360, 780, 'ar'], ...['es', 'vi', 'hi', 'bn', 'id'].map((l) => [360, 640, l, 'text'])];
 const SAVE = { v: 1, coins: 1308, up: { deck: 2, engine: 1, baler: 1 }, cur: 2, gardens: [{ stars: 3, best: 100, rib: ['flow'] }, { stars: 2, best: 98, rib: ['gentle'] }], friends: ['ladybird', 'snail', 'bee', 'frog'], toys: ['ball', 'kite', 'boat', 'duckie'], golden: ['ball'], gifts: ['flowercrown', 'beecap'], neighbours: ['hedgehog', 'rabbit'], ride: ['ladybird'], ftue: 7, ftueDone: true };
 const TOL = 1.01; let fails = 0; const table = [];
 // runs in the page: every visible label must have words, must not be cut off, and must stay inside the frame (or its sheet)
@@ -18,6 +18,41 @@ const FIT = () => { const G = window.__game, root = G.ui.el.querySelector('.fram
     if (!t && !el.classList.contains('padl')) bad.push(`no words: .${el.className}`);
   }
   return { n, bad }; };
+
+// runs in the page: looks INSIDE every button and chip. The words and the icon are measured as boxes of their own and
+// checked against the button's box: equal padding left and right, centred top to bottom, icon and words on one line (or
+// one centre line when stacked), columns that line up between the rows of a list, and a smallest text size per class.
+const INSIDE = () => {
+  const G = window.__game, root = G.ui.el, rows = [], px = G.ui.unit(), TOL = 1.01 * Math.max(1, px) /* one design pixel */, MIN = { stack: 10, row: 11, buy: 11 };
+  const shown = (el) => { const r = el.getBoundingClientRect(); if (!r.width || !r.height) return false; const sh = el.closest('.sheet'); if (sh && !sh.classList.contains('on')) return false; const rc = el.closest('.rcpt'); if (rc && !rc.classList.contains('on')) return false; const body = el.closest('.body'); if (body) { const b = body.getBoundingClientRect(); if (r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5) return false; } for (let e = el; e && e !== root; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false; } return true; };
+  const parts = (el) => { const res = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) { if (!n.nodeValue.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const fsz = parseFloat(getComputedStyle(n.parentElement).fontSize), rb = rg.getBoundingClientRect(), b = n.parentElement.matches('.buy .num') ? n.parentElement.getBoundingClientRect() /* the price column, as wide as the list's longest price */ : rb.height > fsz * 2 && n.parentElement !== el ? n.parentElement.getBoundingClientRect() /* words on two lines: the block they are centred in */ : rb; if (b.width) res.push({ k: 'text', el: n.parentElement, l: b.left, r: b.right, t: b.top, b: b.bottom, fs: parseFloat(getComputedStyle(n.parentElement).fontSize), col: getComputedStyle(n.parentElement).color }); } for (const i of el.querySelectorAll('svg,canvas,img')) { if (i.closest('.kind') && i.closest('.kind') !== el) continue; const b = i.getBoundingClientRect(); if (b.width) res.push({ k: 'icon', el: i, l: b.left, r: b.right, t: b.top, b: b.bottom }); } for (const i of el.querySelectorAll('.kind')) { const b = i.getBoundingClientRect(); const at = res.findIndex((q) => q.el.closest('.kind') === i); if (at >= 0) res.splice(at, 1); res.push({ k: 'icon', el: i, l: b.left, r: b.right, t: b.top, b: b.bottom }); } return res; };
+  const add = (what, got, want, tol = TOL) => rows.push([what, +got.toFixed(2), +want.toFixed(2), Math.abs(got - want) <= tol]);
+  const name = (el, cls) => `${cls} "${(el.textContent || '').trim().slice(0, 14)}"`;
+  const one = (el, cls, kind) => {
+    if (!shown(el)) return null; const B = el.getBoundingClientRect(), P = parts(el); if (!P.length) return null; const cs = getComputedStyle(el), bt = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
+    const l = Math.min(...P.map((q) => q.l)), r = Math.max(...P.map((q) => q.r)), t = Math.min(...P.map((q) => q.t)), b = Math.max(...P.map((q) => q.b)), nm = name(el, cls);
+    add(`${nm}: padding left minus right`, (l - B.left) - (B.right - r), 0); add(`${nm}: space above minus below`, (t - B.top - bt) - (B.bottom - bb - b), 0, TOL + 0.25); // a quarter pixel more: Devanagari and Bengali fall back to a font whose line box sits half a pixel off the Latin one
+    if (kind === 'stack') for (const q of P) add(`${nm}: ${q.k} off the centre line`, (q.l + q.r) / 2 - (B.left + B.right) / 2, 0);
+    if (kind === 'row') { const mid = P.map((q) => (q.t + q.b) / 2); add(`${nm}: icon and words on one line`, Math.max(...mid) - Math.min(...mid), 0); }
+    for (const q of P) if (q.k === 'text') rows.push([`${nm}: text size`, +(q.fs / px).toFixed(1), MIN[kind], q.fs / px >= MIN[kind] - 0.01]);
+    return { B, P };
+  };
+  const all = (sel, cls, kind) => [...root.querySelectorAll(sel)].map((el) => one(el, cls, kind)).filter(Boolean);
+  all('.tab', 'tab', 'stack'); all('.close', 'close', 'stack'); all('.mute,.album,.shop,.skip', 'hud button', 'stack');
+  all('.set button', 'setting', 'row'); all('.langs button', 'language', 'row'); all('.rcpt button', 'receipt button', 'row'); all('.padl', 'pad label', 'row'); all('.sw button small', 'paint chip', 'row');
+  all('.chips .chip', 'strip chip', 'row');
+  // Buy buttons: the label, the coin and the price share columns between rows
+  const buys = [...root.querySelectorAll('.buy')].filter(shown).map((el) => { const got = one(el, 'buy', 'buy'); if (!got) return null; const lab = got.P.find((q) => q.el.tagName === 'SMALL'), coin = got.P.find((q) => q.k === 'icon'), num = got.P.find((q) => q.el.classList && q.el.classList.contains('num')), fx = el.closest('.card').querySelector('.fx'), nm = name(el, 'buy');
+    if (lab) { add(`${nm}: label off the centre line`, (lab.l + lab.r) / 2 - (got.B.left + got.B.right) / 2, 0); rows.push([`${nm}: label no smaller than the row's small text`, +(lab.fs / px).toFixed(1), +(parseFloat(getComputedStyle(fx).fontSize) / px).toFixed(1), lab.fs >= parseFloat(getComputedStyle(fx).fontSize) - 0.01]); if (num) rows.push([`${nm}: label and price in one colour`, lab.col === num.col ? 0 : 1, 0, lab.col === num.col]); }
+    if (coin && num) { add(`${nm}: coin and price on one line`, (coin.t + coin.b) / 2 - (num.t + num.b) / 2, 0); }
+    return { B: got.B, coin, num, rtl: getComputedStyle(el).direction === 'rtl' }; }).filter(Boolean);
+  const priced = buys.filter((q) => q.coin && q.num);
+  if (priced.length > 1) { const cx = priced.map((q) => (q.rtl ? q.B.right - q.coin.r : q.coin.l - q.B.left)), nx = priced.map((q) => (q.rtl ? q.B.right - q.num.r : q.num.l - q.B.left)), gp = priced.map((q) => (q.rtl ? q.coin.l - q.num.r : q.num.l - q.coin.r)); add(`buy rows (${priced.length}): coins in one column`, Math.max(...cx) - Math.min(...cx), 0); add(`buy rows (${priced.length}): prices on one edge`, Math.max(...nx) - Math.min(...nx), 0); add(`buy rows (${priced.length}): same gap from coin to price`, Math.max(...gp) - Math.min(...gp), 0); }
+  // the sheet hugs its content: no blank band under the last row, unless the content is taller than the sheet and scrolls
+  const sh = root.querySelector('.sheet.on'), body = sh && sh.querySelector('.body');
+  if (body && body.lastElementChild) { const pb = parseFloat(getComputedStyle(body).paddingBottom), blank = body.getBoundingClientRect().bottom - pb - body.lastElementChild.getBoundingClientRect().bottom, scrolls = body.scrollHeight > body.clientHeight + 1; rows.push(['sheet: blank band under the last row', +Math.max(0, blank).toFixed(2), 0, scrolls || blank <= TOL]); }
+  return rows;
+};
 
 /** Checks one screen's rectangles against the spec. Returns [what, measured, expected, ok] rows. */
 function check(L, screen) {
@@ -45,7 +80,7 @@ function check(L, screen) {
     rows.push(['overlaps (HUD, pad labels)', over, 0, over === 0]);
   } else {
     const S = L.sheet, B = S.body, start = (r) => (L.rtl ? B.x + B.w - (r.x + r.w) : r.x - B.x);
-    add('sheet: top edge (share of the stage)', S.box.y / L.stage.h, 0.28); // 72% tall, on every tab
+    { const top = S.box.y / L.stage.h; rows.push(['sheet: top edge never above 28% of the stage', +top.toFixed(3), 0.28, top >= 0.28 - 0.002]); } // the sheet hugs its content and is at most 72% tall
     add('tabs: start margin', start(S.tabs[0]), m); same('tabs', S.tabs, 'w'); same('tabs', S.tabs, 'h'); same('tabs', S.tabs, 'y'); gaps('tabs', S.tabs, 'x', g);
     add('close: height as the tabs', S.close.h, S.tabs[0].h); add('close: top as the tabs', S.close.y, S.tabs[0].y); add('close: end margin', L.rtl ? S.close.x - B.x : B.x + B.w - (S.close.x + S.close.w), m); add('close: width', S.close.w, bw); add('tabs: height', S.tabs[0].h, h);
     for (const [k, list] of [['titles', S.titles], ['notes', S.notes], ['cards', S.cards], ['settings', S.set.filter((_, i) => i % 2 === 0)], ['cells', S.cells.filter((_, i) => i % 4 === 0)], ['swatches', S.sw.filter((_, i) => i % 4 === 0)], ['languages', S.langs.filter((_, i) => i % 4 === 0)], ['badges', S.badges.filter((_, i) => i % 3 === 0)]]) for (const [i, r] of list.entries()) if (i < 3) add(`${k} ${i + 1}: start margin`, start(r), m);
@@ -75,7 +110,7 @@ const srv = http.createServer((req, res) => { const f = path.join(dir, decodeURI
     await p.goto(`http://localhost:${srv.address().port}/index.html?local&keep&tier=0`);
     await p.waitForFunction(() => window.__game && window.__game.S.frames > 3 && window.__game.S.loaded, null, { timeout: 240000 });
     const shot = async (name, wait = 700) => {
-      await p.waitForTimeout(wait); await p.evaluate(() => { for (const a of document.getAnimations()) try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) { /* not finishable */ } }); const L = await p.evaluate(() => window.__game.ui.layout()), fit = await p.evaluate(FIT), rows = check(L, `${tag} ${name}`); { const r = [`text: ${fit.n} labels fit`, fit.bad.length, 0, fit.bad.length === 0]; rows.push(r); table.push([`${tag} ${name}`, ...r]); if (!r[3]) { fails++; console.log('   ', fit.bad.join(' | ')); } }
+      await p.waitForTimeout(wait); await p.evaluate(() => { for (const a of document.getAnimations()) try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) { /* not finishable */ } }); const L = await p.evaluate(() => window.__game.ui.layout()), fit = await p.evaluate(FIT), rows = check(L, `${tag} ${name}`); if (!process.env.NO_INSIDE) for (const r of await p.evaluate(INSIDE)) { const row = ['inside ' + r[0], r[1], r[2], r[3]]; rows.push(row); table.push([`${tag} ${name}`, ...row]); if (!row[3]) fails++; } { const r = [`text: ${fit.n} labels fit`, fit.bad.length, 0, fit.bad.length === 0]; rows.push(r); table.push([`${tag} ${name}`, ...r]); if (!r[3]) { fails++; console.log('   ', fit.bad.join(' | ')); } }
       const bad = rows.filter((r) => !r[3]);
       console.log(`${tag} ${name}`.padEnd(30), `${rows.length - bad.length}/${rows.length}`, bad.map((r) => `${r[0]} ${r[1]} (want ${r[2]})`).join('; '));
       if (out && !textOnly) { await p.screenshot({ path: path.join(out, `${tag}-${name}.jpg`), quality: 88 }); await p.evaluate(OVERLAY, L); await p.screenshot({ path: path.join(out, `${tag}-${name}-grid.jpg`), quality: 88 }); await p.evaluate(() => document.getElementById('ovl').remove()); }
