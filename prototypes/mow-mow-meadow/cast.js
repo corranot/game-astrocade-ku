@@ -124,7 +124,8 @@ const lighten = (hex, k) => { const c = new (T().Color)(hex); c.lerp(new (T().Co
 
 /**
  * An animal neighbour on a light jointed rig (body, head, two arms, two legs, tail, ears). Returns
- * { group, update(dt, t, mode) } with mode 'idle' | 'wave' | 'cheer' | 'dance' | 'run' | 'sleep'.
+ * { group, update(dt, t, mode, look) } with mode 'idle' | 'wave' | 'cheer' | 'clap' | 'jump' | 'dance' | 'run' | 'sleep';
+ * `look` turns the head (radians) toward what the neighbour watches.
  */
 export function buildNeighbour(world, id) {
   const THREE = T(), S = SPECIES[id] || SPECIES.rabbit, M = world.M, g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), fur = S.fur, fur2 = lighten(fur, 0.3), face = S.face || fur;
@@ -160,17 +161,19 @@ export function buildNeighbour(world, id) {
   const tg = { ball: () => [B(0.09, [1, 1, 1], [0, 0, -0.03], '#fffaf0')], bushy: () => [B(0.15, [0.9, 2.1, 0.9], [0, 0.22, -0.1], fur, S.belly, 3)], up: () => [C(0.08, 0.01, 0.16, [0, 0, 0], [-0.9, 0, 0], fur, null, 6)], short: () => [B(0.06, [0.8, 0.8, 1.6], [0, 0, -0.05], fur)] }[S.tail];
   if (tg) tail.add(part(tg())); body.add(tail);
   g.add(body); g.scale.setScalar(S.h / 1.1);
-  let ph = 0;
+  let ph = 0, was = '', mt = 0;
   return { group: g, id, head, arms, body,
-    update(dt, t, mode = 'idle') {
-      ph += dt; const br = Math.sin(t * 2.2) * 0.012;
-      body.position.y = br; body.rotation.set(0, 0, 0); head.rotation.set(Math.sin(t * 1.1) * 0.04, Math.sin(t * 0.7) * 0.12, Math.sin(t * 1.3) * 0.04);
+    update(dt, t, mode = 'idle', look = 0) {
+      ph += dt; if (mode !== was) { was = mode; mt = 0; } mt += dt; const br = Math.sin(t * 2.2) * 0.012;
+      body.position.y = br; body.rotation.set(0, 0, 0); head.rotation.set(Math.sin(t * 1.1) * 0.04, Math.sin(t * 0.7) * 0.12 * (look ? 0.3 : 1) + look, Math.sin(t * 1.3) * 0.04);
       arms[0].rotation.set(0, 0, -0.35); arms[1].rotation.set(0, 0, 0.35); legs[0].rotation.x = legs[1].rotation.x = 0; g.position.y = 0;
       tail.rotation.y = Math.sin(t * 3) * 0.25; ears.forEach((e, i) => { e.rotation.x = Math.max(0, Math.sin(t * 0.9 + i * 2.4) - 0.9) * 3; });
       if (mode === 'wave') { arms[1].rotation.set(0, 0, 2.5 + Math.sin(t * 9) * 0.35); head.rotation.z = 0.12; }
       else if (mode === 'cheer') { const h = Math.abs(Math.sin(t * 6)); g.position.y = h * 0.16; arms[0].rotation.z = -2.6; arms[1].rotation.z = 2.6; body.scale.y = 1 + (0.5 - h) * 0.08; }
       else if (mode === 'dance') { const h = Math.abs(Math.sin(t * 5)); g.position.y = h * 0.1; body.rotation.z = Math.sin(t * 5) * 0.16; body.rotation.y = Math.sin(t * 2.5) * 0.6; arms[0].rotation.z = -1.4 - Math.sin(t * 5) * 0.8; arms[1].rotation.z = 1.4 - Math.sin(t * 5) * 0.8; legs[0].rotation.x = Math.sin(t * 10) * 0.4; legs[1].rotation.x = -Math.sin(t * 10) * 0.4; }
       else if (mode === 'run') { g.position.y = Math.abs(Math.sin(t * 11)) * 0.07; legs[0].rotation.x = Math.sin(t * 11) * 0.9; legs[1].rotation.x = -Math.sin(t * 11) * 0.9; arms[0].rotation.x = -Math.sin(t * 11) * 0.8; arms[1].rotation.x = Math.sin(t * 11) * 0.8; body.rotation.x = 0.15; }
+      else if (mode === 'clap') { const c = Math.abs(Math.sin(t * 13)); arms[0].rotation.set(-1.25, 0, -0.2 + c * 0.5); arms[1].rotation.set(-1.25, 0, 0.2 - c * 0.5); g.position.y = c * 0.03; head.rotation.x -= 0.1; }
+      else if (mode === 'jump') { const h = Math.sin(Math.min(1, mt / 0.45) * Math.PI); g.position.y = h * 0.34; arms[0].rotation.z = -0.35 - h * 1.6; arms[1].rotation.z = 0.35 + h * 1.6; legs[0].rotation.x = -h * 0.5; legs[1].rotation.x = h * 0.5; ears.forEach((e) => { e.rotation.x = -h * 0.5; }); }
       else if (mode === 'sleep') { head.rotation.set(0.5, 0, 0.2); body.position.y = Math.sin(t * 1.2) * 0.015; }
       if (mode !== 'cheer') body.scale.y = 1;
     } };

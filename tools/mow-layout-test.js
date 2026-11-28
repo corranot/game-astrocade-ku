@@ -1,0 +1,103 @@
+// Layout test for Mow Mow Meadow's HUD and sheets: measures every bounding box in a real browser and fails when a
+// margin or gap is off the spec by more than 1 px, when items of one group differ in size, or when anything overlaps.
+// With an output folder it also saves each screen twice: plain, and with the grid drawn over it (margins, tracks,
+// boxes). Every screen is also checked for text that is clipped, empty or outside its box; the other five languages
+// run that text check at the smallest size. Usage: node tools/mow-layout-test.js [outDir]   (env SIZES='[[360,640,"en"]]' to narrow the run)
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
+const dir = path.resolve(__dirname, '../prototypes/mow-mow-meadow'), out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
+const RUNS = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[360, 640, 'en'], [390, 844, 'en'], [430, 932, 'en'], [768, 1024, 'en'], [390, 844, 'ar'], [360, 640, 'ar'], ...['es', 'vi', 'hi', 'bn', 'id'].map((l) => [360, 640, l, 'text'])];
+const SAVE = { v: 1, coins: 1308, up: { deck: 2, engine: 1, baler: 1 }, cur: 2, gardens: [{ stars: 3, best: 100, rib: ['flow'] }, { stars: 2, best: 98, rib: ['gentle'] }], friends: ['ladybird', 'snail', 'bee', 'frog'], toys: ['ball', 'kite', 'boat', 'duckie'], golden: ['ball'], gifts: ['flowercrown', 'beecap'], neighbours: ['hedgehog', 'rabbit'], ride: ['ladybird'], ftue: 7, ftueDone: true };
+const TOL = 1.01; let fails = 0; const table = [];
+// runs in the page: every visible label must have words, must not be cut off, and must stay inside the frame (or its sheet)
+const FIT = () => { const G = window.__game, root = G.ui.el.querySelector('.frame').getBoundingClientRect(), bad = []; let n = 0;
+  for (const el of G.ui.el.querySelectorAll('.cap,.goal,.chip,.tab small,.cell small,.card .nm,.card .fx,.buy,.set button,.note,.padl,.badge small,.sheet h3,.rcpt .nm,.rcpt button,.rcpt .tip,.rbn span,.langs button,.sw small')) {
+    const r = el.getBoundingClientRect(); if (!r.width || el.closest('[hidden]')) continue; const sh = el.closest('.sheet'); if (sh && !sh.classList.contains('on')) continue; if (el.closest('.rcpt') && !el.closest('.rcpt').classList.contains('on')) continue; if (el.classList.contains('goal') && el.closest('.strip.busy')) continue;
+    n++; const t = (el.textContent || '').trim().slice(0, 24), box = el.closest('.body') ? el.closest('.body').getBoundingClientRect() : sh ? sh.getBoundingClientRect() : el.classList.contains('padl') ? G.ui.el.getBoundingClientRect() : root;
+    if (el.scrollWidth > el.clientWidth + 1) bad.push(`cut off: "${t}" (${el.scrollWidth} in ${el.clientWidth})`);
+    if (r.left < box.left - 1 || r.right > box.right + 1) bad.push(`outside: "${t}"`);
+    if (!t && !el.classList.contains('padl')) bad.push(`no words: .${el.className}`);
+  }
+  return { n, bad }; };
+
+/** Checks one screen's rectangles against the spec. Returns [what, measured, expected, ok] rows. */
+function check(L, screen) {
+  const rows = [], { m, g, h, bw, hs } = L.spec, F = L.frame, mir = L.rtl !== L.lefty; // mirrored: the button column sits at the left
+  const near = (a, b) => Math.abs(a - b) <= TOL, add = (what, got, want) => rows.push([what, +got.toFixed(2), +want.toFixed(2), near(got, want)]);
+  const L0 = (r) => (mir ? F.x + F.w - (r.x + r.w) : r.x - F.x), R0 = (r) => (mir ? r.x - F.x : F.x + F.w - (r.x + r.w)); // distance to the frame's start and end side
+  const same = (what, list, key) => { if (list.length > 1) { const v = list.map((r) => r[key]), lo = Math.min(...v), hi = Math.max(...v); rows.push([`${what}: equal ${key} (${list.length})`, +(hi - lo).toFixed(2), 0, hi - lo <= TOL]); } };
+  const gaps = (what, list, axis, want) => { const s = list.slice().sort((a, b) => a[axis] - b[axis]), size = axis === 'x' ? 'w' : 'h'; for (let i = 1; i < s.length; i++) add(`${what}: gap ${i}`, s[i][axis] - (s[i - 1][axis] + s[i - 1][size]), want); };
+  const hit = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+  if (!L.sheet) {
+    const col = [L.mute, L.album, L.shop, L.skip].filter(Boolean);
+    add('coins: start margin', L0(L.coins), m); add('coins: top margin', L.coins.y, m); add('progress: top margin', L.prog.y, m); add('sound: top margin', L.mute.y, m); add('sound: end margin', R0(L.mute), m);
+    add('coins: height', L.coins.h, h); add('progress: height', L.prog.h, h); add('sound: height', L.mute.h, h); add('sound: width', L.mute.w, bw);
+    add('coins to progress: gap', mir ? L.coins.x - (L.prog.x + L.prog.w) : L.prog.x - (L.coins.x + L.coins.w), g); add('progress to sound: gap', mir ? L.prog.x - (L.mute.x + L.mute.w) : L.mute.x - (L.prog.x + L.prog.w), g);
+    same('button column', col, 'x'); same('button column', col, 'w'); same('button column', col, 'h'); gaps('button column', col, 'y', g);
+    const strip = L.rcpt || L.strip;
+    add('strip: start margin', L0(strip), m); add('strip: gap under the top row', strip.y - (L.coins.y + L.coins.h), g); add('strip: ends with the progress pill', mir ? strip.x - L.prog.x : strip.x + strip.w - (L.prog.x + L.prog.w), 0);
+    if (L.rcpt) add('receipt: height (3 rows, 2 gaps)', L.rcpt.h, 3 * h + 2 * g); else add('strip: height', strip.h, h);
+    for (const [k, r] of [['goal', L.goal], ['chip', L.chip]]) if (r && !L.rcpt) { add(`${k}: fills the strip (x)`, r.x - strip.x, 0); add(`${k}: fills the strip (w)`, r.w - strip.w, 0); add(`${k}: fills the strip (h)`, r.h - strip.h, 0); }
+    same('captions', L.caps, 'h');
+    same('pad labels', L.pads, 'h'); if (L.pads.length) add('pad labels: height', L.pads[0].h, hs);
+    const hud = [L.coins, L.prog, ...col, strip], names = ['coins', 'progress', 'sound', 'album', 'shop', 'skip', 'strip'];
+    let over = 0; for (let i = 0; i < hud.length; i++) for (let j = i + 1; j < hud.length; j++) if (hit(hud[i], hud[j])) over++;
+    for (const p of L.pads) { for (const q of hud) if (hit(p, q)) over++; for (const q of L.pads) if (p !== q && hit(p, q)) over += 0.5; if (p.x < m - 0.5 || p.x + p.w > L.stage.w - m + 0.5) over++; /* a pad label belongs to its pad: it may leave the phone-wide column on a tablet, never the screen margin */ }
+    rows.push(['overlaps (HUD, pad labels)', over, 0, over === 0]);
+  } else {
+    const S = L.sheet, B = S.body, start = (r) => (L.rtl ? B.x + B.w - (r.x + r.w) : r.x - B.x);
+    add('sheet: top edge (share of the stage)', S.box.y / L.stage.h, 0.28); // 72% tall, on every tab
+    add('tabs: start margin', start(S.tabs[0]), m); same('tabs', S.tabs, 'w'); same('tabs', S.tabs, 'h'); same('tabs', S.tabs, 'y'); gaps('tabs', S.tabs, 'x', g);
+    add('close: height as the tabs', S.close.h, S.tabs[0].h); add('close: top as the tabs', S.close.y, S.tabs[0].y); add('close: end margin', L.rtl ? S.close.x - B.x : B.x + B.w - (S.close.x + S.close.w), m); add('close: width', S.close.w, bw); add('tabs: height', S.tabs[0].h, h);
+    for (const [k, list] of [['titles', S.titles], ['notes', S.notes], ['cards', S.cards], ['settings', S.set.filter((_, i) => i % 2 === 0)], ['cells', S.cells.filter((_, i) => i % 4 === 0)], ['swatches', S.sw.filter((_, i) => i % 4 === 0)], ['languages', S.langs.filter((_, i) => i % 4 === 0)], ['badges', S.badges.filter((_, i) => i % 3 === 0)]]) for (const [i, r] of list.entries()) if (i < 3) add(`${k} ${i + 1}: start margin`, start(r), m);
+    for (const [k, list, n] of [['cells', S.cells, 4], ['swatches', S.sw, 4], ['languages', S.langs, 4], ['settings', S.set, 2], ['badges', S.badges, 3]]) if (list.length) { same(k, list, 'w'); same(k, list, 'h'); gaps(k + ' (first row)', list.slice(0, n), 'x', g); if (list.length > n && Math.abs(list[n].x - list[0].x) < 1) add(k + ': row gap', list[n].y - (list[0].y + list[0].h), g); }
+    if (S.cards.length) { same('cards', S.cards, 'w'); same('cards', S.cards, 'h'); gaps('cards', S.cards.slice(0, 3), 'y', g); }
+    if (S.buys.length) { same('buy buttons', S.buys, 'w'); same('buy buttons', S.buys, 'h'); same('buy buttons', S.buys, 'x'); add('buy buttons: height', S.buys[0].h, h); }
+  }
+  for (const r of rows) { table.push([screen, ...r]); if (!r[3]) fails++; }
+  return rows;
+}
+// drawn over the page for the overlay shots: the frame's margins and tracks in pink, every measured box in blue
+const OVERLAY = (L) => {
+  const d = document.createElement('div'); d.id = 'ovl'; d.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:99'; const F = L.frame, { m, g, h } = L.spec;
+  const line = (x, y, w, hh, c) => { const e = document.createElement('div'); e.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${hh}px;background:${c}`; d.appendChild(e); };
+  const box = (r, c) => { if (!r) return; const e = document.createElement('div'); e.style.cssText = `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;outline:1px solid ${c};outline-offset:-1px`; d.appendChild(e); };
+  const P = 'rgba(255,0,140,.75)', Q = 'rgba(255,0,140,.16)';
+  line(F.x + m, 0, 1, L.stage.h, P); line(F.x + F.w - m - 1, 0, 1, L.stage.h, P); line(F.x, m, F.w, 1, P);
+  if (!L.sheet) { for (let i = 0; i < 4; i++) { line(F.x, m + i * (h + g) + h, F.w, 1, P); line(F.x, m + i * (h + g) + h, F.w, g, Q); if (i) line(F.x, m + i * (h + g), F.w, 1, P); } for (const r of [L.coins, L.prog, L.mute, L.album, L.shop, L.skip, L.rcpt || L.strip, ...L.caps, ...L.pads]) box(r, '#0af'); }
+  else { const S = L.sheet; line(0, S.box.y, L.stage.w, 1, P); for (const r of [S.close, ...S.tabs, ...S.titles, ...S.notes, ...S.cells, ...S.cards, ...S.buys, ...S.sw, ...S.set, ...S.langs, ...S.badges]) box(r, '#0af'); }
+  document.getElementById('app').appendChild(d);
+};
+const srv = http.createServer((req, res) => { const f = path.join(dir, decodeURIComponent(req.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.json') ? 'application/json' : 'text/html' }); res.end(d); }); }).listen(0, async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  for (const [w, hgt, lang, textOnly] of RUNS) {
+    const tag = `${w}x${hgt}-${lang}`, p = await b.newPage({ viewport: { width: w, height: hgt }, deviceScaleFactor: 1 }); p.on('pageerror', (e) => { console.log('[pageerror]', e.message); fails++; });
+    await p.addInitScript((s) => { window.__seedSave = s; }, Object.assign({ lang }, SAVE));
+    await p.goto(`http://localhost:${srv.address().port}/index.html?local&keep&tier=0`);
+    await p.waitForFunction(() => window.__game && window.__game.S.frames > 3 && window.__game.S.loaded, null, { timeout: 240000 });
+    const shot = async (name, wait = 700) => {
+      await p.waitForTimeout(wait); await p.evaluate(() => { for (const a of document.getAnimations()) try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) { /* not finishable */ } }); const L = await p.evaluate(() => window.__game.ui.layout()), fit = await p.evaluate(FIT), rows = check(L, `${tag} ${name}`); { const r = [`text: ${fit.n} labels fit`, fit.bad.length, 0, fit.bad.length === 0]; rows.push(r); table.push([`${tag} ${name}`, ...r]); if (!r[3]) { fails++; console.log('   ', fit.bad.join(' | ')); } }
+      const bad = rows.filter((r) => !r[3]);
+      console.log(`${tag} ${name}`.padEnd(30), `${rows.length - bad.length}/${rows.length}`, bad.map((r) => `${r[0]} ${r[1]} (want ${r[2]})`).join('; '));
+      if (out && !textOnly) { await p.screenshot({ path: path.join(out, `${tag}-${name}.jpg`), quality: 88 }); await p.evaluate(OVERLAY, L); await p.screenshot({ path: path.join(out, `${tag}-${name}-grid.jpg`), quality: 88 }); await p.evaluate(() => document.getElementById('ovl').remove()); }
+    };
+    await p.evaluate(() => { const G = window.__game; G.ui.showButtons(true, true); G.S.sheet = null; });
+    await shot('hud', 2500);
+    await p.evaluate(() => { const G = window.__game, c = G.ui.chip('<span></span>', 60); c.prepend(G.face(2)); c.querySelector('span').textContent = G.T('n_toy').replace('{x}', G.T('t_duckie')) + '  8/36'; }); await shot('chip');
+    await p.evaluate(() => { const G = window.__game; G.ui.chip('', 0.01); G.ui.receipt({ face: G.face(2), name: G.T('g_duck'), pct: 100, stars: 3, ribbons: ['flow', 'gentle'], tip: 240, tipLabel: G.T('tip'), shareLabel: G.T('share_b'), ribLabel: G.T('stickers'), share: () => {} }, 60); }); await shot('receipt', 1800);
+    await p.evaluate(() => { const G = window.__game; G.ui.receipt(null); const s = G.slot(); G.S.kart.z = s.oz - 0.8; G.S.kart.x = s.ox + s.g.w / 2 + 1.5; G.S.kart.ang = 3.9; s.gateOpen = true; for (let i = 0; i < 300; i++) { G.step(1 / 60); G.director.update(1 / 60); } }); await shot('pads', 4000);
+    await p.evaluate(() => { const G = window.__game; G.S.save.lefty = true; G.ui.setLefty(true); }); await shot('left-hand', 2500); await p.evaluate(() => { const G = window.__game; G.S.save.lefty = false; G.ui.setLefty(false); });
+    await p.evaluate(() => window.__game.ui.E.album.click());
+    for (const t of ['friends', 'toys', 'hats', 'stickers', 'map']) { await p.evaluate((t) => window.__game.ui.el.querySelector(`.tab[data-t="${t}"]`).click(), t); await shot('album-' + t, 1300); }
+    await p.evaluate(() => window.__game.ui.closeSheet()); await p.waitForTimeout(500); await p.evaluate(() => window.__game.ui.E.shop.click());
+    for (const t of ['up', 'look', 'set']) { await p.evaluate((t) => window.__game.ui.el.querySelector(`.tab[data-t="${t}"]`).click(), t); await shot('shop-' + t, 1100); }
+    await p.evaluate(() => window.__game.ui.closeSheet()); await p.waitForTimeout(400);
+    // the district's name on arrival, the share offer, and the tutorial's first steps (with the Skip button in the column)
+    await p.evaluate(() => { const G = window.__game, c = G.ui.chip('<span></span>', 60); c.insertAdjacentHTML('afterbegin', G.ui.E.mute.querySelector('svg').outerHTML); c.querySelector('span').textContent = G.T('d_1'); }); await shot('district-name');
+    await p.evaluate(() => { const G = window.__game, c = G.ui.chip('<span></span>', 60); c.insertAdjacentHTML('afterbegin', G.ui.E.album.querySelector('svg').outerHTML); c.querySelector('span').textContent = G.T('share_b'); }); await shot('share-offer');
+    await p.evaluate(() => { const G = window.__game; G.ui.chip('', 0.01); G.S.save.ftueDone = false; G.S.save.ftue = 2; G.S.sheet = null; }); await shot('tutorial-skip', 1200);
+    await p.evaluate(() => { const G = window.__game; G.S.save.ftue = 0; }); await shot('tutorial-first', 1200);
+    await p.close();
+  }
+  if (out) fs.writeFileSync(path.join(out, 'layout-report.json'), JSON.stringify(table.map(([screen, what, got, want, ok]) => ({ screen, what, got, want, ok })), null, 0));
+  console.log(`${table.length} measurements, ${fails} off`); await b.close(); srv.close(); process.exit(fails ? 1 : 0);
+});

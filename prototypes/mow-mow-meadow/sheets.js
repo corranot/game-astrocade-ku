@@ -45,11 +45,11 @@ export function openAlbum(G, first) {
         if (has) tap(c, () => { sv.wear = id === 'straw' ? null : id; G.wear(sv.wear); G.audio.sfx('pop'); G.persist(); redraw(); });
       }
     } else if (tab === 'stickers') {
-      head(body, 'ribbon', T('stickers'), `${sv.gardens.reduce((a, g) => a + (g ? g.rib.length : 0), 0)}`);
+      head(body, 'ribbon', T('stickers'), `${sv.gardens.reduce((a, g) => a + (g ? g.rib.length : 0), 0)}`); const list = el('div', 'cards'); body.appendChild(list);
       for (const [n, g] of cfg.gardens.entries()) {
         const r = sv.gardens[n] || { stars: 0, rib: [] }, open = n <= sv.cur, c = el('div', 'card' + (open ? '' : ' no'), `<div class="mid"><div class="nm"></div><div class="rbn">${['gentle', 'style', 'flow'].map((k) => `<span style="opacity:${r.rib.includes(k) ? 1 : 0.3}">${ICONS.ribbon}<b data-r="${k}"></b></span>`).join('')}</div></div>`);
         for (const b of c.querySelectorAll('[data-r]')) b.textContent = T('rib_' + b.dataset.r);
-        c.style.opacity = open ? 1 : 0.5; c.querySelector('.nm').textContent = T('g_' + g.id); body.appendChild(c); jobs.push([c, () => { const f = G.face(n); f.style.cssText = 'width:calc(var(--u)*88);height:calc(var(--u)*88);border-radius:50%;flex:none;background:var(--paper)'; return f; }]);
+        c.style.opacity = open ? 1 : 0.5; c.querySelector('.nm').textContent = T('g_' + g.id); list.appendChild(c); jobs.push([c, () => { const f = G.face(n); f.style.cssText = 'width:calc(var(--u)*88);height:calc(var(--u)*88);border-radius:50%;flex:none;background:var(--paper)'; return f; }]);
       }
     } else {
       head(body, 'map', T('map')); note(body, T('s_go'));
@@ -69,10 +69,11 @@ export function openShop(G, first) {
   const { S, cfg, T, L, ui } = G, sv = S.save;
   ui.sheet('shop', [{ id: 'up', icon: 'tool', label: T('tab_up') }, { id: 'look', icon: 'brush', label: T('tab_look') }, { id: 'set', icon: 'gear', label: T('tab_set') }], (body, tab, redraw) => {
     if (tab === 'up') {
+      head(body, 'tool', T('tab_up')); const list = el('div', 'cards'); body.appendChild(list);
       for (const kind of ['deck', 'engine', 'baler']) {
         const lv = sv.up[kind], price = L.upPrice(cfg, kind, lv), max = price === Infinity, can = sv.coins >= price;
         const c = el('div', 'card', `<div class="ic">${ICONS[kind]}</div><div class="mid"><div class="nm"></div><div class="fx"></div><div class="pips">${Array.from({ length: cfg.upgrades.levels }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="buy ${max ? 'done' : can ? '' : 'no'}"><small></small>${max ? ICONS.check : `${ICONS.coin}<span class="num">${price}</span>`}</button>`);
-        c.querySelector('.nm').textContent = T('up_' + kind); c.querySelector('.fx').textContent = T('fx_' + kind) + ' · ' + T('lv').replace('{n}', lv); c.querySelector('.buy small').textContent = T(max ? 'max' : 'buy'); body.appendChild(c);
+        c.querySelector('.nm').textContent = T('up_' + kind); c.querySelector('.fx').textContent = T('fx_' + kind) + ' · ' + T('lv').replace('{n}', lv); c.querySelector('.buy small').textContent = T(max ? 'max' : 'buy'); list.appendChild(c);
         tap(c.querySelector('button'), () => { if (G.buy(kind, false)) redraw(); else G.audio.sfx('oops'); });
       }
     } else if (tab === 'look') {

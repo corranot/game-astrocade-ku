@@ -255,6 +255,12 @@ full plan unless they add a new game mode or rework the game.
   way only), skin weights blend smoothly at every joint with twist bones against
   candy-wrapper pinching, and stress poses (arms up, squat, reach, look around, plus the
   game's own moves) are rendered and checked for self-intersection before a rig ships.
+- **Characters are never passive.** In every game, every character (the hero, its vehicle or
+  companion, neighbours, pets and background folk) is always acting and reacting: idle
+  fidgets, looking at what matters (pickups, goals, the hero), blinks and expressions, and a
+  visible reaction to each event (a find, a bump, a milestone, an upgrade, a win). Nobody
+  stands still as a statue. New poses pass the no-clip check and stay within the rig's joint
+  ranges (Larisha, 28 Nov).
 - **Modular meta-prompts between coordinator and threads.** Every message from
   the coordinator to a thread is a modular meta-prompt with labeled sections:
   ROLE (the AAA expert team), CONTEXT, GOAL, CONSTRAINTS, TASKS, QUALITY BAR,

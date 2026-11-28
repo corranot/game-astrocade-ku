@@ -31,6 +31,8 @@ const KINDS = {
   confetti: { col: ['#f47c5d', '#f6b93b', '#49c7b8', '#c79ae8', '#86c85a', '#f3a0b8'], size: [0.1, 0.17], life: [1.2, 2.2], g: 3.2, drag: 1.6, sp: 3.2, up: [3.5, 6.5], shape: 3, spin: 10 },
   drop: { col: ['#9fd8ee', '#c4e8f5'], size: [0.06, 0.1], life: [0.5, 0.8], g: 9, drag: 0.4, sp: 0.8, up: [2, 3.6], shape: 0, spin: 0, alpha: 0.8 },
   fly: { col: [[1.5, 1.6, 0.6], [1.3, 1.5, 0.7]], size: [0.1, 0.16], life: [2.5, 4.5], g: -0.5, drag: 1.2, sp: 0.6, up: [0.3, 0.9], shape: 0, spin: 0 },
+  pollen: { col: [[1.25, 1.15, 0.7], [1.1, 1.1, 0.85]], size: [0.05, 0.09], life: [3, 5], g: -0.05, drag: 0.6, sp: 0.25, up: [0.02, 0.15], shape: 0, spin: 0, alpha: 0.55 },
+  smoke: { col: ['#f1ece2', '#e2dccf'], size: [0.5, 0.9], life: [2.5, 4], g: -0.25, drag: 0.5, sp: 0.15, up: [0.5, 0.8], shape: 0, spin: 0, alpha: 0.3 },
   ink: { col: ['#e9795b', '#c95a40'], size: [0.07, 0.14], life: [0.3, 0.5], g: 5, drag: 2, sp: 2.5, up: [1, 2], shape: 0, spin: 0 },
 };
 
@@ -120,13 +122,15 @@ export function createDirector(cfg, hooks) {
     },
     cancel() { if (cur) { cur.t = Math.max(cur.t, cur.len - 0.25); } queue.length = 0; },
     active: () => !!cur, id: () => (cur ? cur.id : null),
+    /** True while the running beat frames the hero itself (steering does not end such a beat). */
+    onHero: () => !!(cur && cur.hero),
     /** Advances the beat. Returns { w, x, z, dist, pitch, yaw, lift, bars, scale } to blend onto the follow camera, or null. */
     update(dt) {
       clock += dt;
       if (!cur && queue.length) { const b = queue.shift(); cur = Object.assign({ t: 0, started: false }, b); lastAt[b.pri] = clock; }
       if (!cur) return null;
       if (!cur.started) { cur.started = true; cur.onStart && cur.onStart(); hooks.sting && hooks.sting(cur); }
-      cur.t += dt; const b = cur, inS = Math.min(0.3, b.len * 0.3), outS = Math.min(0.35, b.len * 0.3);
+      cur.t += dt; const b = cur, inS = Math.min(0.55, b.len * 0.28), outS = Math.min(0.55, b.len * 0.28);
       const w = b.t < inS ? ease(b.t / inS) : b.t > b.len - outS ? ease(Math.max(0, (b.len - b.t) / outS)) : 1;
       const p = b.at(), scale = b.slow && b.t < b.slow[1] ? b.slow[0] : 1;
       const out = { w, x: p.x, z: p.z, dist: b.dist, pitch: b.pitch, yaw: (b.yaw || 0) * (b.orbit ? b.t / b.len : 1), lift: b.lift || 0, bars: b.bars ? w : 0, scale };

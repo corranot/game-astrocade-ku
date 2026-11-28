@@ -322,3 +322,101 @@ Checks: 14 unit tests, lint, ci-checks, bundle 317 KB `fail []`; text fit clean 
 Scorecard (360x640): HUD play 8.5, pads 8.5, receipt 8.5, Arabic receipt 8.5.
 
 Sheets: `production/qa/evidence/mow-mow-meadow/m6-r2-*.jpg`, `/mnt/project-files/mow-mow-meadow/text-labels/r2-*.jpg`.
+
+## M7 (28 Nov 2026): tidy HUD, 1:1 stick, music, and a garden that is alive
+
+Four owner notes on the M6 draft, answered in one batch.
+
+### A. HUD on one grid
+
+Spec (design units, 1 u = frame width / 900): margin 32, pill and button height 80, gap 16, button width 112,
+small label height 56, radius 28. The frame is a phone-wide column, centred on a tablet.
+
+| Element | Issue | Fix |
+|---|---|---|
+| Top row (coins, progress, sound) | Three heights and baselines | One row of the grid: same top, same height, captions on one baseline |
+| Goal line | Width followed its text; moved when buttons appeared | A fixed strip under the top row, ending with the progress pill; chips and the receipt use the same strip |
+| Button column | Unequal sizes and gaps | One column on the end margin, equal size, one gap; mirrors for Arabic and for left-hand play |
+| Receipt, chips | Centred on the stage, over the HUD | On the strip, between the same margins |
+| Panels | Top edge and height differed per tab | One top edge (72% tall), equal cells and cards, prices right-aligned, tabs on the start margin, close button on the end margin |
+| Map badges | A two-line name made its row taller | Rows share one height |
+| Pad labels | Could sit under the Skip button; hugged the screen edge; showed over open panels | Kept clear of the whole button column, one margin from the screen edge, hidden while a panel is open |
+| Letterbox bars | Covered the HUD in camera beats | A soft vignette; the HUD stays readable |
+
+`tools/mow-layout-test.js` measures every element against the spec (1 px tolerance) at 360x640, 390x844,
+430x932 and 768x1024, in Arabic at 390x844 and 360x640, and checks text fit in es, vi, hi, bn and id at 360x640,
+on 17 screens each: 4,961 measurements, 0 off. No text was made smaller.
+
+### B. Stick 1:1
+
+Root cause: the stick was mapped with the camera's yaw only, so with the camera pitched 40 degrees a diagonal
+thumb drove Buzzy 11.4 degrees off; the velocity vector was eased, the heading took 767 ms to follow, and the
+stick's base drifted under the thumb.
+
+Fix: `screenToGround` inverts the camera's ground projection (unit tested, 4 cameras x 16 angles); the stick sets
+the travel direction directly; the origin is fixed where the thumb lands, with a ring and a knob; dead zone 8 px;
+speed scales with the drag up to 44 px.
+
+| State (16 angles each) | Before | After |
+|---|---|---|
+| Garden 1, follow camera | 11.4 deg off, heading 767 ms | 0 deg, travel 17 ms, heading 100 ms |
+| District 2 garden | 11.4 deg off, heading 767 ms | 0 deg, 17 ms, 100 ms |
+| District 3 garden | 11.4 deg off, heading 767 ms | 0 deg, 17 ms, 100 ms |
+| Pads street | not measured | 0 deg, 17 ms, 100 ms |
+| After a camera beat | not measured | 0 deg, 17 ms, 100 ms |
+| During a turning beat | not measured | 0 deg, 17 ms, 100 ms |
+
+Stick feel: no movement inside the dead zone, half drag 1.6 m/s, full drag 3.2 m/s, the base does not drift.
+Test: `tools/mow-direction-test.js` (limits 3 deg, 100 ms travel, 150 ms heading).
+
+### C. Music
+
+Root cause: the bed was a single quiet sine pad, lost on a phone speaker. Each district now has its own band
+(melody, chords, bass, light percussion), layers that join as the garden gets mown, fanfares that duck the bed,
+crossfades between districts and a lighter mix in panels. It starts on the first touch, pauses in a hidden tab and
+comes back, and the Music switch is saved.
+
+`tools/mow-music-test.js`: level one second after the first touch, median over 20 s, peak, Music off and on,
+feed handover, hidden tab, saved-off start. Numbers are in the checks line below.
+
+### D. Alive
+
+| Moment | Before | Added |
+|---|---|---|
+| First launch | Cut straight to play | Hello beat: Nilo waves, Buzzy wiggles |
+| Driving into a new garden | Nothing | Intro beat that shows the garden with Buzzy in frame |
+| Arriving in a district | Name only | Vista beat, name chip, confetti, sting |
+| First friend, gift | Chip | Close beat when it happens near Buzzy, friend hops, Nilo's "wow" |
+| Gate opens | Gate swung | Beat that turns to show gate and Buzzy together, sparkles |
+| Garden party | Confetti | Orbit beat, neighbours dance, riders loop |
+| Upgrade bought | Number changed | Orbit beat, puff, ring, emblem grows, fist pump |
+| New hat | Chip | Reveal beat, hand to hat |
+| Bump | Stop | Dust, leaves, spark, thud, Nilo holds his hat, Buzzy's eyes shut, neighbour hops |
+| Milestones 25, 50, 75%, stars | Bar only | Confetti, rings, float text, fist pump, neighbour cheers |
+| Pads | Static | Ring on step-on, charging sparks |
+| Mowing | Clippings | Petal pops with the notes, wipe of the brow after a long stretch, squint in tall grass |
+| Standing still | Statue | Looks about, stretches, pats Buzzy, sways, dozes with puffs |
+| World | Still | Pollen, gusts, pond ripples, a leaping fish, chimney smoke, cloud shadows |
+| Neighbours | Wave only | Watch Buzzy, wave, clap, cheer, hop, dance, idle gestures |
+| Buzzy | Fixed eyes | Pupils look where it steers, lids, happy wiggle, sleepy |
+| Panels | Popped | Content eases in (off with reduced motion) |
+
+Beats run 1.6 to 3.4 s through the queue with a 20 s cooldown; a touch ends one, the stick keeps working during
+it, and the camera returns to Buzzy. A beat for a place turns the camera behind Buzzy so both fit the tall
+frame. Beats for small events play only when they happen near Buzzy.
+
+No-clip sweep (`tools/mow-pose-test.js`): 44 sweeps over every act and four hats, smallest hand-to-head gap
+0.9 cm. Budget under an effect storm: quality 3 peaks at 308 of 600 particles, 101 draw calls, logic 0.17 ms
+per frame; quality 2 at 255 of 350; quality 1 at 169 of 180, 53 draw calls, cloud shadows off. Frame rate on a
+real phone was not measured here (the test machine has no GPU).
+
+### M7 checks
+
+15 unit tests, lint and CI checks pass. Layout 4,961 measurements, 0 off. Direction: 6 states, 0 deg off. Music,
+one second after the first touch: clover -24.9, windmill -22.0, lantern -17.1 dBFS (median over 20 s -22.7, -19.7,
+-20.8; peaks -2.3, -3.5, -1.7 dBFS, no clipping); Music off drops the mix to the garden sounds (-36.5 dBFS) and
+is kept in the save; music plays after the feed handover and after a hidden tab. No-clip sweep passes. Bundle
+349 KB, `fail []`. 4G load to playable, four runs: 1.72, 1.76, 1.72, 1.63 s.
+
+Proof: `production/qa/evidence/mow-mow-meadow/m7-*.jpg`; full sets in `/mnt/project-files/mow-mow-meadow/`
+(`hud-grid/`, `controls/`, `audio/`, `alive/`).

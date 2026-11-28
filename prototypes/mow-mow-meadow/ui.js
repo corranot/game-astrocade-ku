@@ -36,41 +36,48 @@ const I = {
 export const ICONS = I;
 
 const CSS = `
-#app{--u:.5px;--ink:#1f4f4a;--paper:#fff6e3;--edge:#e9d7ad;--coral:#e9795b;--gold:#f6b93b;--leaf:#7cc25a;--m:calc(var(--u)*32);--h:calc(var(--u)*80);--g:calc(var(--u)*16);--cap:calc(var(--u)*24);
+/* one layout spec, in design units (720 across a phone): margin 32, gap 16, control height 80, button width 112, info-chip height 56, corner radius 28, border 4, caption 22/24. Everything below is placed from these. */
+#app{--u:.5px;--ink:#1f4f4a;--paper:#fff6e3;--edge:#e9d7ad;--coral:#e9795b;--gold:#f6b93b;--leaf:#7cc25a;--m:calc(var(--u)*32);--h:calc(var(--u)*80);--g:calc(var(--u)*16);--bw:calc(var(--u)*112);--hs:calc(var(--u)*56);--r:calc(var(--u)*28);--bd:calc(var(--u)*4);--capf:calc(var(--u)*22);--capl:calc(var(--u)*24);
  --st:calc(var(--m) + env(safe-area-inset-top,0px));--sb:calc(var(--m) + env(safe-area-inset-bottom,0px));--sl:calc(var(--m) + env(safe-area-inset-left,0px));--sr:calc(var(--m) + env(safe-area-inset-right,0px));
  font-family:"Baloo 2","Arial Rounded MT Bold","Nunito","Varela Round","Noto Sans","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;font-weight:800;color:var(--ink)}
 .hud{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hud button{pointer-events:auto;cursor:pointer;font:inherit;color:inherit;border:0;padding:0;margin:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .hud svg{display:block}
-.paper{background:linear-gradient(#fffaf0,var(--paper));border:calc(var(--u)*4) solid var(--edge);box-shadow:0 calc(var(--u)*6) 0 rgba(31,79,74,.28),0 calc(var(--u)*12) calc(var(--u)*24) rgba(31,79,74,.18);box-sizing:border-box}
-.row{position:absolute;top:var(--st);left:50%;width:min(100%,calc(var(--u)*720));transform:translateX(-50%);height:var(--h);box-sizing:border-box;padding:0 var(--sr) 0 var(--sl);display:flex;gap:var(--g);align-items:flex-start}
-.pill{position:relative;height:var(--h);border-radius:calc(var(--u)*40);display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*20) 0 calc(var(--u)*12);flex:none}
+.paper{background:linear-gradient(#fffaf0,var(--paper));border:var(--bd) solid var(--edge);border-radius:var(--r);box-shadow:0 calc(var(--u)*6) 0 rgba(31,79,74,.28),0 calc(var(--u)*12) calc(var(--u)*24) rgba(31,79,74,.18);box-sizing:border-box}
+/* the frame: a phone-wide column, centred on a tablet; the top grid inside it holds every HUD item on the same tracks */
+.frame{position:absolute;top:0;bottom:0;left:50%;width:min(100%,calc(var(--u)*720));transform:translateX(-50%);pointer-events:none}
+.top{position:absolute;top:var(--st);left:var(--sl);right:var(--sr);display:grid;grid-template-columns:auto minmax(0,1fr) var(--bw);grid-auto-rows:var(--h);gap:var(--g);pointer-events:none}
+.coins{grid-column:1;grid-row:1}.prog{grid-column:2;grid-row:1}.btn.mute{grid-row:1}.top>.btn{grid-column:3}.strip{grid-column:1/3;grid-row:2;position:relative;min-width:0}
+.hud.lefty .top{grid-template-columns:var(--bw) minmax(0,1fr) auto}.hud.lefty .coins{grid-column:3}.hud.lefty .top>.btn{grid-column:1}.hud.lefty .strip,.hud.lefty .rcpt{grid-column:2/4}
+.pill{position:relative;height:var(--h);display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*20) 0 calc(var(--u)*12);min-width:0}
 .pill>svg,.pill>i{width:calc(var(--u)*48);height:calc(var(--u)*48);flex:none}
 .num{font-size:calc(var(--u)*38);line-height:1;font-variant-numeric:tabular-nums;direction:ltr;letter-spacing:0}
 .coins{min-width:calc(var(--u)*168)}
+.stk{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:1}
+.pr{display:flex;align-items:center;gap:calc(var(--u)*12);height:calc(var(--u)*38)}
 .coins.bump,.btn.bump,.prog.bump{animation:bump .3s ease-out}
-.prog{flex:1;min-width:0;padding:0 calc(var(--u)*20) 0 calc(var(--u)*20);gap:calc(var(--u)*12)}
+.prog{padding:0 calc(var(--u)*20)}
 .bar{position:relative;flex:1;margin-inline-end:calc(var(--u)*16);height:calc(var(--u)*24);border-radius:calc(var(--u)*12);background:#dfe9c8;box-shadow:inset 0 calc(var(--u)*3) 0 rgba(31,79,74,.18)}
 .bar b{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:repeating-linear-gradient(90deg,#8ccb62 0 calc(var(--u)*16),#74b84e calc(var(--u)*16) calc(var(--u)*32));transition:width .25s ease-out}
 .bar i{position:absolute;top:50%;width:calc(var(--u)*36);height:calc(var(--u)*36);margin:calc(var(--u)*-18);fill:#fff6e3;stroke:#b9c59a;transition:fill .2s,stroke .2s}
 .bar i svg{width:100%;height:100%}
 .bar i.on{fill:var(--gold);stroke:#b97f1c;animation:stamp .45s ease-out}
 .pct{min-width:calc(var(--u)*88);text-align:end}
-.col{display:flex;flex-direction:column;gap:calc(var(--g) + var(--cap));flex:none}
-.cap{position:absolute;top:100%;left:50%;transform:translateX(-50%);height:var(--cap);font-size:calc(var(--u)*22);white-space:nowrap;color:#fff6e3;background:rgba(31,79,74,.82);border-radius:calc(var(--u)*12);padding:0 calc(var(--u)*10);margin-top:calc(var(--u)*2);height:calc(var(--u)*24);line-height:calc(var(--u)*24);pointer-events:none}
-.btn{width:var(--h);height:var(--h);border-radius:50%;display:grid;place-items:center;position:relative;transition:transform .08s,opacity .2s}
-.btn svg{width:calc(var(--u)*48);height:calc(var(--u)*48)}
+/* the one caption style: inside its control, under the value or the icon */
+.cap{font-size:var(--capf);line-height:var(--capl);height:var(--capl);white-space:nowrap;opacity:.72;pointer-events:none;display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.btn{width:var(--bw);height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;transition:transform .08s,opacity .2s}
+.btn svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
 .btn:active{transform:translateY(calc(var(--u)*4))}
 .btn[hidden]{display:none}
-.btn em{position:absolute;top:calc(var(--u)*-6);inset-inline-end:calc(var(--u)*-6);width:calc(var(--u)*24);height:calc(var(--u)*24);border-radius:50%;background:var(--coral);border:calc(var(--u)*4) solid var(--paper);display:none}
+.btn em{position:absolute;top:calc(var(--u)*6);inset-inline-end:calc(var(--u)*6);width:calc(var(--u)*24);height:calc(var(--u)*24);border-radius:50%;background:var(--coral);border:var(--bd) solid var(--paper);display:none}
 .btn.dot em{display:block;animation:pulse 1.2s ease-in-out infinite}
 .mute .x{display:none}.mute.off .w{display:none}.mute.off .x{display:block}
-.skip{position:absolute;top:calc(var(--st) + var(--h) + var(--cap) + var(--g));inset-inline-start:var(--sl)}
-.row2{position:absolute;top:calc(var(--st) + var(--h) + var(--cap) + var(--g));left:50%;transform:translateX(-50%);width:max-content;max-width:min(calc(100% - var(--h)*2 - var(--g)*2 - var(--sl) - var(--sr)),calc(var(--u)*464));pointer-events:none}
-.goal{min-height:calc(var(--u)*56);border-radius:calc(var(--u)*28);padding:calc(var(--u)*4) calc(var(--u)*24);font-size:calc(var(--u)*26);line-height:1.2;text-align:center;display:flex;align-items:center;justify-content:center;border-width:calc(var(--u)*3)}
-.goal:empty,.row2.busy .goal{display:none}
+
+.goal{position:absolute;inset:0;padding:0 calc(var(--u)*24);font-size:calc(var(--u)*26);line-height:1.2;text-align:center;display:flex;align-items:center;justify-content:center}
+.goal:empty,.strip.busy .goal{display:none}
 .goal.bump{animation:bump .3s ease-out}
-.chip{min-height:var(--h);border-radius:calc(var(--u)*40);display:flex;align-items:center;gap:calc(var(--u)*12);padding:calc(var(--u)*4) calc(var(--u)*24) calc(var(--u)*4) calc(var(--u)*12);font-size:calc(var(--u)*26);line-height:1.2;box-sizing:border-box;animation:drop .22s cubic-bezier(.3,1.5,.5,1)}
+.chip{position:absolute;inset:0;display:flex;align-items:center;gap:calc(var(--u)*12);padding:0 calc(var(--u)*24) 0 calc(var(--u)*12);justify-content:center;font-size:calc(var(--u)*26);line-height:1.2;animation:drop .22s cubic-bezier(.3,1.5,.5,1)}
+.chip>span{min-width:0}.chip small{font-size:var(--capf);opacity:.72}
 .chip.out{animation:lift .16s ease-in forwards}
 .chip canvas,.chip svg{width:calc(var(--u)*56);height:calc(var(--u)*56);flex:none}
 .stick{position:absolute;width:calc(var(--u)*176);height:calc(var(--u)*176);margin:calc(var(--u)*-88);border-radius:50%;border:calc(var(--u)*5) solid rgba(255,246,227,.75);background:rgba(31,79,74,.14);box-sizing:border-box;opacity:0;transition:opacity .12s}
@@ -80,8 +87,7 @@ const CSS = `
 .fly svg{width:100%;height:100%}
 .ft{position:absolute;left:0;top:0;font-size:calc(var(--u)*40);color:#fff6e3;-webkit-text-stroke:calc(var(--u)*7) var(--ink);paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%);animation:rise .9s ease-out forwards;display:flex;align-items:center;gap:calc(var(--u)*6)}
 .ft svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
-.barsT,.barsB{position:absolute;left:0;right:0;height:9%;background:#17332f;transform:scaleY(0);transition:none}
-.barsT{top:0;transform-origin:50% 0}.barsB{bottom:0;transform-origin:50% 100%}
+.vig{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 56%,transparent 46%,rgba(23,51,47,.5) 100%)}
 .spot{position:absolute;inset:0;opacity:0;transition:opacity .2s;background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0,transparent var(--srr,80px),rgba(18,44,40,var(--dim,.55)) calc(var(--srr,80px) + 48px))}
 .spot.on{opacity:1}
 .hint{position:absolute;left:0;top:0;width:calc(var(--u)*112);height:calc(var(--u)*112);margin:calc(var(--u)*-20) 0 0 calc(var(--u)*-44);display:none;filter:drop-shadow(0 calc(var(--u)*6) 0 rgba(31,79,74,.3))}
@@ -90,12 +96,12 @@ const CSS = `
 .pulse{position:absolute;left:0;top:0;width:calc(var(--u)*160);height:calc(var(--u)*160);margin:calc(var(--u)*-80);border-radius:50%;border:calc(var(--u)*8) solid var(--paper);box-sizing:border-box;display:none}
 .pulse.on{display:block;animation:ringp 1.2s ease-out infinite}
 /* price labels above the upgrade pads */
-.padl{position:absolute;left:0;top:0;height:calc(var(--u)*56);border-radius:calc(var(--u)*28);padding:0 calc(var(--u)*16) 0 calc(var(--u)*8);display:none;align-items:center;gap:calc(var(--u)*6);transform:translate(-50%,-50%);border-width:calc(var(--u)*3)}
+.padl{position:absolute;left:0;top:0;height:var(--hs);min-width:calc(var(--u)*248);padding:0 calc(var(--u)*16) 0 calc(var(--u)*6);display:none;align-items:center;gap:calc(var(--u)*8);transform:translate(-50%,-50%)}
 .padl svg{width:calc(var(--u)*36);height:calc(var(--u)*36)}
 .padl .kind{display:flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border-radius:50%;background:var(--ink,#3d4a3a);color:#fff8e6}
 .padl .kind svg{width:calc(var(--u)*30);height:calc(var(--u)*30)}
 .padl .num{font-size:calc(var(--u)*30)}
-.padl .pn{font-size:calc(var(--u)*24);white-space:nowrap;margin-inline-end:calc(var(--u)*6)}
+.padl .pn{font-size:calc(var(--u)*24);white-space:nowrap;margin-inline-end:auto}
 .padl.no{opacity:.75;filter:saturate(.4)}
 .arrow{position:absolute;left:0;top:0;width:calc(var(--u)*88);height:calc(var(--u)*88);margin:calc(var(--u)*-44);display:none}
 .arrow.on{display:block}
@@ -103,21 +109,21 @@ const CSS = `
 @keyframes arrowgo{from{transform:translateY(calc(var(--u)*10))}to{transform:translateY(calc(var(--u)*-10))}}
 .dimmer{position:absolute;inset:0;background:rgba(18,44,40,.2);opacity:0;transition:opacity .2s;pointer-events:none}
 .dimmer.on{opacity:1;pointer-events:auto}
-.sheet{position:absolute;left:50%;bottom:0;width:min(100%,calc(var(--u)*720));max-height:70%;transform:translate(-50%,105%);transition:transform .22s cubic-bezier(.3,1.25,.5,1);border-radius:calc(var(--u)*40) calc(var(--u)*40) 0 0;border-bottom:0;display:flex;flex-direction:column;pointer-events:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet{position:absolute;left:50%;bottom:0;width:min(100%,calc(var(--u)*720));height:72%;transform:translate(-50%,105%);transition:transform .22s cubic-bezier(.3,1.25,.5,1);border-radius:var(--r) var(--r) 0 0;border-bottom:0;display:flex;flex-direction:column;pointer-events:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
 .sheet.on{transform:translate(-50%,0)}
-.sheet .head{display:flex;align-items:center;gap:var(--g);padding:var(--g) var(--m);flex:none}
-.sheet .tabs{display:flex;gap:var(--g);flex:1}
-.sheet .tabs{gap:calc(var(--u)*8)}
-.tab{flex:1;min-width:0;height:var(--h);border-radius:calc(var(--u)*24);display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f0e3c2;opacity:.75}
+.sheet .head{display:flex;align-items:center;gap:var(--g);padding:var(--m) var(--m) var(--g);flex:none}
+.sheet .tabs{display:flex;gap:var(--g);flex:1;min-width:0}
+.tab{flex:1;min-width:0;height:var(--h);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f0e3c2;opacity:.75}
 .tab svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
 .tab small{font-size:calc(var(--u)*20);line-height:1.2;white-space:nowrap}
 .note{font-size:calc(var(--u)*24);line-height:1.3;opacity:.7;margin:0 0 var(--g)}
 .tab.on{background:var(--coral);color:#fff6e3;opacity:1}
 .sheet .body{overflow-y:auto;overflow-x:hidden;padding:0 var(--m) var(--m);flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.sheet h3{margin:var(--g) 0 calc(var(--u)*8);font-size:calc(var(--u)*30);line-height:1.5;display:flex;align-items:center;gap:calc(var(--u)*8)}
+.sheet .body>h3:first-child{margin-top:0}
+.sheet h3{margin:var(--g) 0 calc(var(--u)*8);min-height:calc(var(--u)*48);font-size:calc(var(--u)*30);line-height:1.5;display:flex;align-items:center;gap:calc(var(--u)*8)}
 .sheet h3 span{opacity:.6;font-variant-numeric:tabular-nums;direction:ltr}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--g)}
-.cell{aspect-ratio:1;border-radius:calc(var(--u)*24);background:#f3e7c8;position:relative;display:grid;place-items:center;overflow:hidden;border:calc(var(--u)*4) solid transparent;box-sizing:border-box}
+.cell{aspect-ratio:1;border-radius:var(--r);background:#f3e7c8;position:relative;display:grid;place-items:center;overflow:hidden;border:calc(var(--u)*4) solid transparent;box-sizing:border-box}
 .cell canvas,.cell img{width:100%;height:100%;display:block}
 .cell.no canvas,.cell.no img{filter:brightness(0) opacity(.16)}
 .cell.new{border-color:var(--coral)}
@@ -126,7 +132,8 @@ const CSS = `
 .cell small{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--u)*2) calc(var(--u)*4);text-align:center;font-size:calc(var(--u)*20);line-height:1.15;background:rgba(255,246,227,.88);overflow-wrap:anywhere}
 .cell .tag{position:absolute;inset-inline-end:calc(var(--u)*6);top:calc(var(--u)*6);width:calc(var(--u)*32);height:calc(var(--u)*32)}
 .cell .tag svg{width:100%;height:100%}
-.card{display:flex;align-items:center;gap:var(--g);padding:calc(var(--u)*12) calc(var(--u)*16);border-radius:calc(var(--u)*28);background:#f3e7c8;margin-bottom:var(--g);min-height:calc(var(--u)*112);box-sizing:border-box}
+.cards{display:grid;grid-auto-rows:1fr;gap:var(--g)}
+.card{display:flex;align-items:center;gap:var(--g);padding:calc(var(--u)*12) var(--g);border-radius:var(--r);background:#f3e7c8;min-height:calc(var(--u)*112);box-sizing:border-box}
 .card .ic{width:var(--h);height:var(--h);border-radius:50%;background:var(--paper);display:grid;place-items:center;flex:none}
 .card .ic svg{width:calc(var(--u)*48);height:calc(var(--u)*48)}
 .card .mid{flex:1;min-width:0}
@@ -138,26 +145,26 @@ const CSS = `
 .pips{display:flex;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}
 .pips i{width:calc(var(--u)*24);height:calc(var(--u)*16);border-radius:calc(var(--u)*8);background:#dccfa8}
 .pips i.on{background:var(--leaf)}
-.buy{height:var(--h);min-width:calc(var(--u)*176);border-radius:calc(var(--u)*40);background:var(--coral);color:#fff6e3;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*20);box-shadow:0 calc(var(--u)*6) 0 #b9553c;flex:none;box-sizing:border-box}
+.buy{height:var(--h);width:calc(var(--u)*192);border-radius:var(--r);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*6);padding:0 calc(var(--u)*20);box-shadow:0 calc(var(--u)*6) 0 #b9553c;flex:none;box-sizing:border-box}
 .buy svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
-.buy small{font-size:calc(var(--u)*24)}
+.buy small{font-size:calc(var(--u)*24);margin-inline-end:auto}
 .buy:active{transform:translateY(calc(var(--u)*4));box-shadow:0 calc(var(--u)*2) 0 #b9553c}
 .buy.no{background:#cfc4a4;box-shadow:0 calc(var(--u)*6) 0 #a89d80;color:#6f6a55}
 .buy.done{background:var(--leaf);box-shadow:0 calc(var(--u)*6) 0 #5a9a3e}
 .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--g)}
-.sw button{aspect-ratio:1;border-radius:calc(var(--u)*24);position:relative;border:calc(var(--u)*6) solid #f3e7c8;box-sizing:border-box;display:grid;place-items:end center;overflow:hidden}
+.sw button{aspect-ratio:1;border-radius:var(--r);position:relative;border:calc(var(--u)*6) solid #f3e7c8;box-sizing:border-box;display:grid;place-items:end center;overflow:hidden}
 .sw button.use{border-color:var(--ink)}
 .sw button small{background:rgba(255,246,227,.92);border-radius:calc(var(--u)*14);padding:0 calc(var(--u)*10);margin-bottom:calc(var(--u)*6);font-size:calc(var(--u)*24);line-height:1.5;display:flex;align-items:center;gap:calc(var(--u)*4);direction:ltr}
 .sw button small svg{width:calc(var(--u)*24);height:calc(var(--u)*24)}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
-.set button{height:var(--h);border-radius:calc(var(--u)*40);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*16);font-size:calc(var(--u)*24);line-height:1.15;text-align:start;min-width:0}
+.set button{height:var(--h);border-radius:var(--r);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*16);font-size:calc(var(--u)*24);line-height:1.15;text-align:start;min-width:0}
 .set button.off{background:#e3d7b6;color:var(--ink)}
 .set button svg{width:calc(var(--u)*40);height:calc(var(--u)*40);flex:none}
-.langs{display:flex;gap:calc(var(--u)*8);flex-wrap:wrap;margin-top:var(--g)}
-.langs button{height:calc(var(--u)*64);padding:0 calc(var(--u)*20);border-radius:calc(var(--u)*32);background:#f0e3c2;font-size:calc(var(--u)*26)}
+.langs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g)}
+.langs button{height:var(--h);padding:0 calc(var(--u)*4);min-width:0;border-radius:var(--r);background:#f0e3c2;font-size:calc(var(--u)*26)}
 .langs button.on{background:var(--ink);color:#fff6e3}
-.lane{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--g)}
-.badge{position:relative;border-radius:calc(var(--u)*28);background:#f3e7c8;padding:calc(var(--u)*12) calc(var(--u)*8);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4);min-height:calc(var(--u)*176);box-sizing:border-box}
+.lane{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:var(--g)}
+.badge{position:relative;border-radius:var(--r);background:#f3e7c8;padding:calc(var(--u)*12) calc(var(--u)*8);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4);min-height:calc(var(--u)*176);box-sizing:border-box}
 .badge canvas{width:calc(var(--u)*96);height:calc(var(--u)*96)}
 .badge.no{opacity:.5}
 .badge.day{background:#ffe9a8;box-shadow:inset 0 0 0 calc(var(--u)*4) var(--gold)}
@@ -166,31 +173,31 @@ const CSS = `
 .badge .st svg{width:calc(var(--u)*28);height:calc(var(--u)*28);fill:#fff6e3;stroke:#b9c59a}
 .badge .st svg.on{fill:var(--gold);stroke:#b97f1c}
 .badge small{font-size:calc(var(--u)*22);line-height:1.3;text-align:center}
-.rcpt{position:absolute;inset-inline-start:var(--sl);top:calc(var(--st) + var(--h) + var(--cap) + var(--g));width:min(calc(100% - var(--sl) - var(--sr) - var(--h) - var(--g)),calc(var(--u)*560));transform:translate(0,-300%) rotate(-1.5deg);transition:transform .22s cubic-bezier(.3,1.35,.5,1);border-radius:calc(var(--u)*28);padding:calc(var(--u)*16) calc(var(--u)*24);display:flex;align-items:center;gap:var(--g);pointer-events:none}
-.rcpt.on{transform:translate(0,0) rotate(-1deg)}
-.hud.lefty .rcpt{inset-inline-start:auto;inset-inline-end:var(--sl)}
-.hud.rc .row2{visibility:hidden}
+.rcpt{grid-column:1/3;grid-row:2/5;z-index:2;transform:translateY(-140%);transition:transform .22s cubic-bezier(.3,1.35,.5,1);padding:calc(var(--u)*12) calc(var(--u)*20);display:grid;grid-template-columns:calc(var(--u)*112) minmax(0,1fr) auto;grid-template-rows:calc(var(--u)*60) calc(var(--u)*64) var(--h);column-gap:var(--g);row-gap:calc(var(--u)*8);align-items:center;align-content:center;pointer-events:none}
+.rcpt.on{transform:none}
+.hud.rc .strip{visibility:hidden}
 .rcpt:not(.on){visibility:hidden;transition:transform .16s ease-in,visibility 0s .16s}
-.rcpt canvas{width:calc(var(--u)*112);height:calc(var(--u)*112);flex:none;border-radius:50%;background:#f3e7c8}
-.rcpt .mid{flex:1 0 auto;min-width:0;max-width:52%}
+.rcpt canvas{grid-column:1;grid-row:1/4;width:calc(var(--u)*112);height:calc(var(--u)*112);border-radius:50%;background:#f3e7c8}
+.rcpt .hd{grid-column:2/4;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8);min-width:0}.rcpt .big{grid-column:2;grid-row:2}.rcpt .stars{grid-column:2;grid-row:3}.rcpt .tip{grid-column:3;grid-row:2;justify-self:end}.rcpt button{grid-column:3;grid-row:3;justify-self:end}
 .rcpt .big{font-size:calc(var(--u)*64);line-height:1;font-variant-numeric:tabular-nums}
-.rcpt .nm{font-size:calc(var(--u)*26);line-height:1.2;opacity:.75;overflow-wrap:anywhere}
-.rcpt .stars{display:flex;gap:calc(var(--u)*4);margin-top:calc(var(--u)*4)}
+.rcpt .nm{font-size:calc(var(--u)*26);line-height:1.15;opacity:.75;overflow-wrap:anywhere;min-width:0}
+.rcpt .stars{display:flex;gap:calc(var(--u)*4)}
 .rcpt .stars svg{width:calc(var(--u)*48);height:calc(var(--u)*48);fill:#f3e7c8;stroke:#d5c79d}
 .rcpt .stars svg.on{fill:var(--gold);stroke:#b97f1c;animation:stamp .45s ease-out}
-.rcpt .rb{display:flex;gap:calc(var(--u)*4);color:var(--coral)}
+.rcpt .rb{display:flex;gap:calc(var(--u)*4);color:var(--coral);flex:none}
 .rcpt .rb svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
-.rcpt .side{display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u)*8);flex:0 1 auto;min-width:0}
-.rcpt .tip{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:0 calc(var(--u)*6);font-size:calc(var(--u)*38)}.rcpt .tip small{flex-basis:100%;text-align:end;line-height:1}
-.rcpt .tip small,.rcpt .rb small{font-size:calc(var(--u)*22);color:var(--ink);opacity:.75}
+.rcpt .tip{display:grid;grid-template-columns:auto auto;justify-content:end;align-items:center;column-gap:calc(var(--u)*6);font-size:calc(var(--u)*38);line-height:1}.rcpt .tip small{grid-column:1/3;text-align:end;line-height:var(--capl)}
+.rcpt .tip small,.rcpt .rb small{font-size:var(--capf);color:var(--ink);opacity:.72}
 .rcpt .rb{align-items:center}
 .rcpt .tip svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
-.rcpt button{pointer-events:auto;height:var(--h);border-radius:calc(var(--u)*40);padding:0 calc(var(--u)*20);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*26)}
+.rcpt button{pointer-events:auto;height:var(--h);border-radius:var(--r);padding:0 calc(var(--u)*20);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*26);box-shadow:0 calc(var(--u)*6) 0 #b9553c}
 .rcpt button svg{width:calc(var(--u)*44);height:calc(var(--u)*44)}
 .wipe{position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,#8ccb62 0 12%,transparent 13%),radial-gradient(circle at 70% 60%,#74b84e 0 14%,transparent 15%),#7cc25a;transform:translateX(-105%);pointer-events:none}
 .wipe.go{animation:wipe .9s ease-in-out}
 [dir=rtl] .hint{transform:scaleX(-1)}
-.hud.lefty .row{flex-direction:row-reverse}
+
+.sheet .body>*{animation:up .2s ease-out both}
+@keyframes up{from{opacity:0;transform:translateY(calc(var(--u)*20))}}
 @keyframes bump{40%{transform:scale(1.12)}}
 @keyframes stamp{0%{transform:scale(2.2);opacity:0}55%{transform:scale(.86);opacity:1}100%{transform:scale(1)}}
 @keyframes pulse{50%{transform:scale(1.18)}}
@@ -200,7 +207,7 @@ const CSS = `
 @keyframes drag{0%{transform:translateY(calc(var(--u)*70));opacity:0}18%{opacity:1}75%{transform:translateY(calc(var(--u)*-70));opacity:1}100%{transform:translateY(calc(var(--u)*-70));opacity:0}}
 @keyframes ringp{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.25);opacity:0}}
 @keyframes wipe{0%{transform:translateX(-105%)}40%,60%{transform:translateX(0)}100%{transform:translateX(105%)}}
-@media (prefers-reduced-motion: reduce){.hint.thumb,.pulse.on,.btn.dot em{animation-duration:3s}}
+@media (prefers-reduced-motion: reduce){.hint.thumb,.pulse.on,.btn.dot em{animation-duration:3s}.sheet .body>*{animation:none}}
 `;
 
 const fmt = (n) => (n >= 100000 ? Math.floor(n / 1000) + 'k' : String(Math.floor(n)));
@@ -215,20 +222,22 @@ export function createUI(root, cfg, on) {
   const style = document.createElement('style'); style.textContent = CSS; root.appendChild(style);
   const hud = document.createElement('div'); hud.className = 'hud'; root.appendChild(hud);
   hud.innerHTML = `
-  <div class="spot"></div><div class="barsT"></div><div class="barsB"></div>
+  <div class="spot"></div><div class="vig"></div>
   <div class="stick"><i></i></div><div class="pulse"></div><div class="arrow"><svg viewBox="0 0 64 64"><path d="M32 5l23 27H42v14a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8V32H9z" fill="#e9795b" stroke="#fff6e3" stroke-width="6" stroke-linejoin="round"/></svg></div><div class="hint">${I.hand}</div>
-  <div class="row">
-    <div class="pill paper coins">${I.coin}<span class="num">0</span><small class="cap" data-k="c_coins"></small></div>
-    <div class="pill paper prog"><div class="bar"><b></b><i style="left:50%">${I.star}</i><i style="left:75%">${I.star}</i><i style="left:100%">${I.star}</i></div><span class="num pct">0%</span><small class="cap" data-k="c_mown"></small></div>
-    <div class="col"><button class="btn paper mute" aria-label="Sound">${I.snd}<small class="cap" data-k="b_sound"></small></button><button class="btn paper album" aria-label="Album" hidden>${I.book}<em></em><small class="cap" data-k="b_album"></small></button><button class="btn paper shop" aria-label="Workshop" hidden>${I.tool}<em></em><small class="cap" data-k="b_shop"></small></button></div>
-  </div>
-  <button class="btn paper skip" aria-label="Skip" hidden>${I.x}<small class="cap" data-k="b_skip"></small></button>
-  <div class="row2"><div class="goal paper"></div><div class="chips"></div></div>
-  <div class="rcpt paper"></div>
+  <div class="frame"><div class="top">
+    <div class="pill paper coins">${I.coin}<span class="stk"><span class="num">0</span><small class="cap" data-k="c_coins"></small></span></div>
+    <div class="pill paper prog"><span class="stk"><span class="pr"><div class="bar"><b></b><i style="left:50%">${I.star}</i><i style="left:75%">${I.star}</i><i style="left:100%">${I.star}</i></div><span class="num pct">0%</span></span><small class="cap" data-k="c_mown"></small></span></div>
+    <button class="btn paper mute" aria-label="Sound">${I.snd}<small class="cap" data-k="b_sound"></small></button>
+    <button class="btn paper album" aria-label="Album" hidden>${I.book}<em></em><small class="cap" data-k="b_album"></small></button>
+    <button class="btn paper shop" aria-label="Workshop" hidden>${I.tool}<em></em><small class="cap" data-k="b_shop"></small></button>
+    <button class="btn paper skip" aria-label="Skip" hidden>${I.x}<small class="cap" data-k="b_skip"></small></button>
+    <div class="strip"><div class="goal paper"></div><div class="chips"></div></div>
+    <div class="rcpt paper"></div>
+  </div></div>
   <div class="dimmer"></div>
-  <div class="sheet paper"><div class="head"><div class="tabs"></div><button class="btn paper close" aria-label="Close">${I.x}</button></div><div class="body"></div></div>
+  <div class="sheet paper"><div class="head"><div class="tabs"></div><button class="btn paper close" aria-label="Close">${I.x}<small class="cap" data-k="b_close"></small></button></div><div class="body"></div></div>
   <div class="wipe"></div>`;
-  const $ = (s) => hud.querySelector(s), E = { coins: $('.coins'), coinN: $('.coins .num'), prog: $('.prog'), fill: $('.bar b'), stars: [...hud.querySelectorAll('.bar i')], pct: $('.pct'), mute: $('.mute'), album: $('.album'), shop: $('.shop'), skip: $('.skip'), stick: $('.stick'), knob: $('.stick i'), spot: $('.spot'), hint: $('.hint'), pulse: $('.pulse'), arrow: $('.arrow'), bt: $('.barsT'), bb: $('.barsB'), row2: $('.row2'), goal: $('.goal'), chips: $('.chips'), rcpt: $('.rcpt'), dim: $('.dimmer'), sheet: $('.sheet'), tabs: $('.sheet .tabs'), body: $('.sheet .body'), wipe: $('.wipe') };
+  const $ = (s) => hud.querySelector(s), E = { coins: $('.coins'), coinN: $('.coins .num'), prog: $('.prog'), fill: $('.bar b'), stars: [...hud.querySelectorAll('.bar i')], pct: $('.pct'), mute: $('.mute'), album: $('.album'), shop: $('.shop'), skip: $('.skip'), stick: $('.stick'), knob: $('.stick i'), spot: $('.spot'), hint: $('.hint'), pulse: $('.pulse'), arrow: $('.arrow'), vig: $('.vig'), row2: $('.strip'), goal: $('.goal'), chips: $('.chips'), rcpt: $('.rcpt'), dim: $('.dimmer'), sheet: $('.sheet'), tabs: $('.sheet .tabs'), body: $('.sheet .body'), wipe: $('.wipe') };
   const tap = (el, fn) => el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); });
   tap(E.mute, () => on.mute()); tap(E.album, () => on.album()); tap(E.shop, () => on.shop()); tap(E.skip, () => on.skip()); tap($('.close'), () => api.closeSheet()); tap(E.dim, () => api.closeSheet());
   // flying coins: a small pool, animated with the Web Animations API (no per-frame DOM writes)
@@ -241,6 +250,8 @@ export function createUI(root, cfg, on) {
     /** Sets the design unit from the stage size: 720 units across a phone, capped so a tablet keeps phone sizes. */
     resize(w, h) { u = Math.max(0.42, Math.min(0.75, Math.min(w, h * 0.62) / 720)); root.style.setProperty('--u', u + 'px'); return u; },
     unit: () => u,
+    /** Stage y (pixels) below which the world is clear of the top row and the goal strip: margin, row, gap, strip, gap. */
+    clearTop: () => (32 + 80 + 16 + 80 + 16) * u,
     setCoins(n, doBump) { n = Math.floor(n); if (n === shown.coins) return; shown.coins = n; E.coinN.textContent = fmt(n); if (doBump) bump(E.coins); },
     /** Coverage 0..1 (the digits are the true rounded-down %) and stars 0..3. */
     setProgress(c, pct, stars) {
@@ -252,8 +263,8 @@ export function createUI(root, cfg, on) {
     showButtons(album, shop) { E.album.hidden = !album; E.shop.hidden = !shop; },
     dot(which, v) { E[which].classList.toggle('dot', !!v); },
     showSkip(v) { E.skip.hidden = !v; },
-    /** The floating stick: base at (x, y) in stage pixels, knob offset (kx, ky) in -1..1. */
-    stick(show, x, y, kx, ky) { E.stick.classList.toggle('on', !!show); if (show) { E.stick.style.transform = `translate(${x}px,${y}px)`; E.knob.style.transform = `translate(${kx * 52 * u}px,${ky * 52 * u}px)`; } },
+    /** The stick: the ring at (x, y) in stage pixels where the thumb came down, the knob (kx, ky) design units from its centre, under the thumb. */
+    stick(show, x, y, kx, ky) { E.stick.classList.toggle('on', !!show); if (show) { E.stick.style.transform = `translate(${x}px,${y}px)`; E.knob.style.transform = `translate(${kx * u}px,${ky * u}px)`; } },
     /** n coins fly from (x, y) to the coin pill; `each` runs as each one lands. */
     coinFly(x, y, n, each) {
       const r = E.coins.getBoundingClientRect(), rr = root.getBoundingClientRect(), tx = r.left - rr.left + 36 * u, ty = r.top - rr.top + r.height / 2; let k = 0;
@@ -266,14 +277,15 @@ export function createUI(root, cfg, on) {
       for (; k < n; k++) each && each(k); // more coins than the pool: they count at once
     },
     /** A short "+N" in ink that rises from (x, y). */
-    floatText(x, y, html) { const d = document.createElement('div'); d.className = 'ft'; d.innerHTML = html; d.style.left = x + 'px'; d.style.top = Math.max(y, (32 + 80 + 24 + 16 + 40) * u) + 'px'; hud.appendChild(d); setTimeout(() => d.remove(), 950); },
+    floatText(x, y, html) { const d = document.createElement('div'); d.className = 'ft'; d.innerHTML = html; d.style.left = x + 'px'; d.style.top = Math.max(y, api.clearTop() + 20 * u) + 'px'; hud.appendChild(d); setTimeout(() => d.remove(), 950); },
     /** A chip under the top row for `secs` seconds (a request, a find, a ribbon). */
     chip(html, secs = 2.4) { clearTimeout(chipT); E.chips.innerHTML = `<div class="chip paper">${html}</div>`; E.row2.classList.add('busy'); const c = E.chips.firstChild; chipT = setTimeout(() => { c.classList.add('out'); setTimeout(() => { if (E.chips.firstChild === c) { E.chips.innerHTML = ''; E.row2.classList.remove('busy'); } }, 170); }, secs * 1000); return c; },
     /** The goal line under the top row: one short sentence that says what to do now. An empty text hides it. */
     goal(text) { if (text === goalText) return; goalText = text; E.goal.textContent = text; if (text) bump(E.goal); },
     /** Fills every caption from the string table (`T` maps a key to the current language). */
     setText(T) { for (const n of hud.querySelectorAll('[data-k]')) n.textContent = T(n.dataset.k); },
-    bars(w) { const s = `scaleY(${w.toFixed(3)})`; if (E.bt.style.transform !== s) { E.bt.style.transform = s; E.bb.style.transform = s; } },
+    /** The soft dark edge that frames a camera beat (0..1); it sits under the HUD, so every label stays readable. */
+    bars(w) { const s = w.toFixed(2); if (E.vig.style.opacity !== s) E.vig.style.opacity = s; },
     /** The FTUE spotlight: a soft cutout at (x, y) radius r (stage pixels), with a hint: 'thumb', 'ring' or none. */
     spot(s) {
       if (!s) { if (lastSpot) { lastSpot = ''; E.spot.classList.remove('on'); E.hint.className = 'hint'; E.pulse.classList.remove('on'); } return; }
@@ -287,7 +299,7 @@ export function createUI(root, cfg, on) {
     /** The receipt slip: { face (canvas), name, pct, stars, ribbons: [..], tip, share: fn|null }. Folds away by itself. */
     receipt(d, secs = 3) {
       clearTimeout(rcptT); if (!d) { E.rcpt.classList.remove('on'); hud.classList.remove('rc'); return; }
-      E.rcpt.innerHTML = `<div class="mid"><div class="nm"></div><div class="big"><bdi dir="ltr">${d.pct}%</bdi></div><div class="stars">${[0, 1, 2].map(() => I.star).join('')}</div></div><div class="side"><div class="rb">${(d.ribbons || []).map(() => I.ribbon).join('')}</div><div class="tip"><small class="tl"></small>${I.coin}<span dir="ltr">+${d.tip}</span></div>${d.share ? `<button aria-label="Share">${I.share}<span class="sl"></span></button>` : ''}</div>`;
+      E.rcpt.innerHTML = `<div class="hd"><div class="nm"></div><div class="rb">${(d.ribbons || []).map(() => I.ribbon).join('')}</div></div><div class="big"><bdi dir="ltr">${d.pct}%</bdi></div><div class="stars">${[0, 1, 2].map(() => I.star).join('')}</div><div class="tip"><small class="tl"></small>${I.coin}<span dir="ltr">+${d.tip}</span></div>${d.share ? `<button aria-label="Share">${I.share}<span class="sl"></span></button>` : ''}`;
       E.rcpt.querySelector('.tl').textContent = d.tipLabel || ''; if (d.share) E.rcpt.querySelector('.sl').textContent = d.shareLabel || ''; if ((d.ribbons || []).length && d.ribLabel) { const rl = document.createElement('small'); rl.textContent = d.ribLabel; E.rcpt.querySelector('.rb').prepend(rl); }
       E.rcpt.querySelector('.nm').textContent = d.name; if (d.face) E.rcpt.prepend(d.face);
       if (d.share) tap(E.rcpt.querySelector('button'), d.share);
@@ -308,8 +320,13 @@ export function createUI(root, cfg, on) {
     wipe(mid) { E.wipe.classList.remove('go'); void E.wipe.offsetWidth; E.wipe.classList.add('go'); setTimeout(mid, 400); },
     setLefty(v) { hud.classList.toggle('lefty', !!v); },
     setDir(rtl) { hud.dir = rtl ? 'rtl' : 'ltr'; },
-    /** Rectangles of the HUD items in stage pixels, for the layout test. */
-    layout() { const rr = root.getBoundingClientRect(), R = (el) => { const r = el.getBoundingClientRect(); return el.hidden || !r.width ? null : { x: r.left - rr.left, y: r.top - rr.top, w: r.width, h: r.height }; }; return { u, stage: { w: rr.width, h: rr.height }, coins: R(E.coins), prog: R(E.prog), mute: R(E.mute), album: R(E.album), shop: R(E.shop), skip: R(E.skip) }; },
+    /** Rectangles of the HUD items in stage pixels, and the spec in pixels, for the layout test and the grid overlay. */
+    layout() {
+      const rr = root.getBoundingClientRect(), R = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return el.hidden || !r.width ? null : { x: r.left - rr.left, y: r.top - rr.top, w: r.width, h: r.height }; }, all = (q) => [...hud.querySelectorAll(q)].map(R).filter(Boolean);
+      return { u, stage: { w: rr.width, h: rr.height }, spec: { m: 32 * u, g: 16 * u, h: 80 * u, bw: 112 * u, hs: 56 * u }, frame: R($('.frame')), rtl: hud.dir === 'rtl', lefty: hud.classList.contains('lefty'),
+        coins: R(E.coins), prog: R(E.prog), mute: R(E.mute), album: R(E.album), shop: R(E.shop), skip: R(E.skip), strip: R(E.row2), goal: R(E.goal), chip: R(E.chips.firstChild), rcpt: E.rcpt.classList.contains('on') ? R(E.rcpt) : null, caps: all('.top .cap'), pads: all('.padl'),
+        sheet: sheetName ? { box: R(E.sheet), head: R($('.sheet .head')), tabs: all('.tab'), close: R($('.close')), body: R(E.body), titles: all('.body h3'), notes: all('.body .note'), cells: all('.grid .cell'), cards: all('.card'), buys: all('.buy'), sw: all('.sw button'), set: all('.set button'), langs: all('.langs button'), badges: all('.badge') } : null };
+    },
     destroy() { clearTimeout(chipT); clearTimeout(rcptT); hud.remove(); style.remove(); },
   };
   return api;
