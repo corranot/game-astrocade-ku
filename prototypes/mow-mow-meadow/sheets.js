@@ -38,7 +38,7 @@ export function openAlbum(G, first) {
       for (const id of cfg.toys) { const has = sv.toys.includes(id), gold = sv.golden.includes(id), c = el('div', 'cell' + (has ? '' : ' no') + (gold ? ' gold' : '')); grid.appendChild(c); name(c, has ? T('t_' + id) : '?'); jobs.push([c, () => pic(G, 't_' + id + (gold ? 'g' : ''), () => Cast.buildToy(world, id, gold), { yaw: 0.6, pitch: 0.45 })]); }
     } else if (tab === 'hats') {
       head(body, 'hat', T('hats'), `${sv.gifts.length}/${cfg.gifts.length}`);
-      note(body, T('s_wear')); const grid = el('div', 'grid'); body.appendChild(grid);
+      note(body, T('s_wear')); const grid = el('div', 'grid g3'); body.appendChild(grid);
       for (const id of ['straw', ...cfg.gifts]) {
         const has = id === 'straw' || sv.gifts.includes(id), on = id === 'straw' ? !sv.wear : sv.wear === id, c = el('button', 'cell' + (has ? '' : ' no') + (on ? ' use' : '')); grid.appendChild(c); name(c, has ? T('hat_' + id) : '?');
         jobs.push([c, () => pic(G, 'h_' + id, () => Cast.buildGift(world, id), { yaw: 0.4, pitch: 0.3 })]);
@@ -69,14 +69,13 @@ export function openShop(G, first) {
   const { S, cfg, T, L, ui } = G, sv = S.save;
   ui.sheet('shop', [{ id: 'up', icon: 'tool', label: T('tab_up') }, { id: 'look', icon: 'brush', label: T('tab_look') }, { id: 'set', icon: 'gear', label: T('tab_set') }], (body, tab, redraw) => {
     if (tab === 'up') {
-      head(body, 'tool', T('tab_up')); const list = el('div', 'cards'); body.appendChild(list);
+      head(body, 'tool', T('tab_up')); const list = el('div', 'cards fill'); body.appendChild(list);
       for (const kind of ['deck', 'engine', 'baler']) {
         const lv = sv.up[kind], price = L.upPrice(cfg, kind, lv), max = price === Infinity, can = sv.coins >= price;
         const c = el('div', 'card', `<div class="ic">${ICONS[kind]}</div><div class="mid"><div class="nm"></div><div class="fx"></div><div class="pips">${Array.from({ length: cfg.upgrades.levels }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="buy ${max ? 'done' : can ? '' : 'no'}"><small></small><span class="pc">${max ? ICONS.check : `${ICONS.coin}<span class="num">${fmt(price)}</span>`}</span></button>`);
         c.querySelector('.nm').textContent = T('up_' + kind); c.querySelector('.fx').textContent = T('fx_' + kind) + ' · ' + T('lv').replace('{n}', lv); c.querySelector('.buy small').textContent = T(max ? 'max' : 'buy'); list.appendChild(c);
         tap(c.querySelector('button'), () => { if (G.buy(kind, false)) redraw(); else G.audio.sfx('oops'); });
       }
-      list.style.setProperty('--pw', Math.max(...[...list.querySelectorAll('.num')].map((n) => n.textContent.length), 2)); // one price column for the whole list
     } else if (tab === 'look') {
       const SW = { paint: { teal: ['#1f9c96', '#49c7b8'], coral: ['#e2644a', '#f59a7c'], sunflower: ['#e8a41f', '#f8d15a'], lilac: ['#9274d0', '#c1a8ee'], mint: ['#4fb787', '#93e0b4'], sky: ['#3f8fd8', '#86c2f2'], berry: ['#c2417e', '#ee86b0'], gold: ['#c9962a', '#f3d77a'] },
         tint: { classic: ['#8ac564', '#69aa4e'], mint: ['#9fd8a8', '#7cc08e'], clover: ['#7fc86a', '#5fae52'], goldtip: ['#b5cc5a', '#8fb04a'], lilac: ['#a8c898', '#8fb0a8'], sunset: ['#c8c070', '#a8a058'] },

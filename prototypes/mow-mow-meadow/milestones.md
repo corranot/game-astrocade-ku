@@ -494,3 +494,22 @@ Numbers: on the build before the fix the new rows failed at 360x780 (Buy label 3
 run (8 sizes, 7 languages, 14,820 measurements) left 36 off (paint chips 1.5 px, two language chips, strip chips that
 wrap in Vietnamese and Indonesian); those were fixed and the affected sizes re-run with 0 off. 4G load 1.65 to 1.84 s.
 Proof: `production/qa/evidence/mow-mow-meadow/m7-r3-*.jpg` (before and after at 2x, 360x780).
+
+## M7 round 4: breathing room for every text (29 Nov)
+
+Round 3 made content symmetric, but symmetric is not enough: a label can be centred and still sit 2 px from the edge.
+New rule, enforced by the layout test: **every text inside a control keeps at least 8 px (at 360 wide) from the
+control's side edges.** It failed on the round 3 build for the "Ribbons" tab (5.1 px) and the lane map cards (2.8 px;
+the generic button reset had removed their padding, the same cause as the Buy button).
+
+- Sheet head: a title row (panel icon and name, Close at the end) above a tabs row. The five album tabs get the full
+  width (59 px each instead of 46).
+- Language chips: 12 px text and 8 px side padding. Lane map cards: 8 px side padding, names wrap centred.
+- Cell names, paint chips and pad labels: 8 px side padding.
+- Buy button: coin and price are centred as a group under the word (no shared column between rows).
+- One height per panel, so tabs never move under a finger: the album is 72% of the screen, the shop as tall as its
+  Settings tab (428 px at 360 wide, 72% at most). The three Upgrades rows stretch to fill the shop; a blank band under
+  the last row may be at most one control height. The wardrobe shows three hats per row.
+- Result card: the test now checks its grid (title and big number on one edge, tip and Share on one edge, stars and
+  Share on one line, face in the middle); the ribbons were pulled 3 px onto the same right edge.
+- Labels shortened to fit: Spanish hats tab "Gorros", Vietnamese captions "Tiếng" (sound) and "Tiệm" (shop).

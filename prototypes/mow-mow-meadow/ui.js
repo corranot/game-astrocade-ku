@@ -96,7 +96,7 @@ const CSS = `
 .pulse{position:absolute;left:0;top:0;width:calc(var(--u)*160);height:calc(var(--u)*160);margin:calc(var(--u)*-80);border-radius:50%;border:calc(var(--u)*8) solid var(--paper);box-sizing:border-box;display:none}
 .pulse.on{display:block;animation:ringp 1.2s ease-out infinite}
 /* price labels above the upgrade pads */
-.padl{position:absolute;left:0;top:0;height:var(--hs);min-width:calc(var(--u)*248);padding:0 calc(var(--u)*12);display:none;align-items:center;gap:calc(var(--u)*8);transform:translate(-50%,-50%)}
+.padl{position:absolute;left:0;top:0;height:var(--hs);min-width:calc(var(--u)*248);padding:0 calc(var(--u)*16);display:none;align-items:center;gap:calc(var(--u)*8);transform:translate(-50%,-50%)}
 .padl svg{width:calc(var(--u)*36);height:calc(var(--u)*36)}
 .padl .kind{display:flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border-radius:50%;background:var(--ink,#3d4a3a);color:#fff8e6}
 .padl .kind svg{width:calc(var(--u)*30);height:calc(var(--u)*30)}
@@ -109,27 +109,35 @@ const CSS = `
 @keyframes arrowgo{from{transform:translateY(calc(var(--u)*10))}to{transform:translateY(calc(var(--u)*-10))}}
 .dimmer{position:absolute;inset:0;background:rgba(18,44,40,.2);opacity:0;transition:opacity .2s;pointer-events:none}
 .dimmer.on{opacity:1;pointer-events:auto}
-.sheet{position:absolute;left:50%;bottom:0;width:min(100%,calc(var(--u)*720));max-height:72%;transform:translate(-50%,105%);transition:transform .22s cubic-bezier(.3,1.25,.5,1);border-radius:var(--r) var(--r) 0 0;border-bottom:0;display:flex;flex-direction:column;pointer-events:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet{position:absolute;left:50%;bottom:0;width:min(100%,calc(var(--u)*720));height:72%;transform:translate(-50%,105%);transition:transform .22s cubic-bezier(.3,1.25,.5,1);border-radius:var(--r) var(--r) 0 0;border-bottom:0;display:flex;flex-direction:column;pointer-events:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+/* one height per panel, so the tabs never move under a finger: the album is 72% tall, the shop as tall as its Settings tab (72% at most) */
+.sheet.low{height:min(72%,calc(var(--u)*856))}
 .sheet.on{transform:translate(-50%,0)}
-.sheet .head{display:flex;align-items:center;gap:var(--g);padding:var(--m) var(--m) var(--g);flex:none}
+.sheet .shead{display:flex;align-items:center;justify-content:space-between;gap:var(--g);padding:var(--m) var(--m) 0;flex:none}
+.sheet .ttl{display:flex;align-items:center;gap:calc(var(--u)*12);font-size:calc(var(--u)*36);line-height:1.2;min-width:0}
+.sheet .ttl i{width:calc(var(--u)*48);height:calc(var(--u)*48);flex:none}.sheet .ttl svg{width:100%;height:100%}
+.sheet .head{display:flex;align-items:center;gap:var(--g);padding:var(--g) var(--m);flex:none}
 .sheet .tabs{display:flex;gap:var(--g);flex:1;min-width:0}
 .tab{flex:1;min-width:0;height:var(--h);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f0e3c2;opacity:.75}
 .tab svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
 .tab small{font-size:calc(var(--u)*20);line-height:1.2;white-space:nowrap}
 .note{font-size:calc(var(--u)*24);line-height:1.3;opacity:.7;margin:0 0 var(--g)}
 .tab.on{background:var(--coral);color:#fff6e3;opacity:1}
-.sheet .body{overflow-y:auto;overflow-x:hidden;padding:0 var(--m) var(--m);flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet .body{overflow-y:auto;overflow-x:hidden;padding:0 var(--m) var(--m);flex:1;min-height:0;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet .body>*{flex:none}
+.sheet .body>.cards.fill{flex:1 0 auto}
 .sheet .body>h3:first-child{margin-top:0}
 .sheet h3{margin:var(--g) 0 calc(var(--u)*8);min-height:calc(var(--u)*48);font-size:calc(var(--u)*30);line-height:1.5;display:flex;align-items:center;gap:calc(var(--u)*8)}
 .sheet h3 span{opacity:.6;font-variant-numeric:tabular-nums;direction:ltr}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--g)}
+.grid.g3{grid-template-columns:repeat(3,1fr)}
 .cell{aspect-ratio:1;border-radius:var(--r);background:#f3e7c8;position:relative;display:grid;place-items:center;overflow:hidden;border:calc(var(--u)*4) solid transparent;box-sizing:border-box}
 .cell canvas,.cell img{width:100%;height:100%;display:block}
 .cell.no canvas,.cell.no img{filter:brightness(0) opacity(.16)}
 .cell.new{border-color:var(--coral)}
 .cell.use{border-color:var(--ink)}
 .cell.gold{background:linear-gradient(135deg,#ffe9a8,#f6c95a)}
-.cell small{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--u)*2) calc(var(--u)*4);text-align:center;font-size:calc(var(--u)*20);line-height:1.15;background:rgba(255,246,227,.88);overflow-wrap:anywhere}
+.cell small{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--u)*2) calc(var(--u)*16);text-align:center;font-size:calc(var(--u)*20);line-height:1.15;background:rgba(255,246,227,.88);overflow-wrap:anywhere}
 .cell .tag{position:absolute;inset-inline-end:calc(var(--u)*6);top:calc(var(--u)*6);width:calc(var(--u)*32);height:calc(var(--u)*32)}
 .cell .tag svg{width:100%;height:100%}
 .cards{display:grid;grid-auto-rows:1fr;gap:var(--g)}
@@ -145,30 +153,29 @@ const CSS = `
 .pips{display:flex;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}
 .pips i{width:calc(var(--u)*24);height:calc(var(--u)*16);border-radius:calc(var(--u)*8);background:#dccfa8}
 .pips i.on{background:var(--leaf)}
-/* a Buy button is a centred stack: the word on top, coin and price as one group under it. The price sits in a column as wide as the longest price of the list, so coins and prices line up from row to row. */
+/* a Buy button is a centred stack: the word on top, coin and price as one group under it, both on the button's centre line */
 .card .buy{height:var(--h);width:calc(var(--u)*192);border-radius:var(--r);background:var(--coral);color:#fff6e3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);padding:0 calc(var(--u)*12);box-shadow:0 calc(var(--u)*6) 0 #b9553c;flex:none;box-sizing:border-box}
 .card .buy small{font-size:calc(var(--u)*24);line-height:calc(var(--u)*26);white-space:nowrap}
 .buy .pc{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);height:calc(var(--u)*32)}
 .buy .pc svg{width:calc(var(--u)*32);height:calc(var(--u)*32);flex:none}
-.buy .num{font-size:calc(var(--u)*32);min-width:calc(var(--pw,3)*1ch);text-align:left}
-[dir=rtl] .buy .num{text-align:right}
+.buy .num{font-size:calc(var(--u)*32)}
 .card .buy:active{transform:translateY(calc(var(--u)*4));box-shadow:0 calc(var(--u)*2) 0 #b9553c}
 .card .buy.no{background:#cfc4a4;box-shadow:0 calc(var(--u)*6) 0 #a89d80;color:#5b5746}
 .card .buy.done{background:var(--leaf);box-shadow:0 calc(var(--u)*6) 0 #5a9a3e}
 .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--g)}
 .sw button{aspect-ratio:1;border-radius:var(--r);position:relative;border:calc(var(--u)*6) solid #f3e7c8;box-sizing:border-box;display:grid;place-items:end center;overflow:hidden}
 .sw button.use{border-color:var(--ink)}
-.sw button small{background:rgba(255,246,227,.92);border-radius:calc(var(--u)*14);padding:0 calc(var(--u)*10);margin-bottom:calc(var(--u)*6);font-size:calc(var(--u)*24);line-height:1;height:calc(var(--u)*36);display:flex;align-items:center;gap:calc(var(--u)*4);direction:ltr}
+.sw button small{background:rgba(255,246,227,.92);border-radius:calc(var(--u)*18);padding:0 calc(var(--u)*16);margin-bottom:calc(var(--u)*6);font-size:calc(var(--u)*24);line-height:1;height:calc(var(--u)*36);display:flex;align-items:center;gap:calc(var(--u)*4);direction:ltr}
 .sw button small svg{width:calc(var(--u)*24);height:calc(var(--u)*24)}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
 .set button{height:var(--h);border-radius:var(--r);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);justify-content:center;padding:0 calc(var(--u)*16);font-size:calc(var(--u)*24);line-height:1.15;text-align:center;min-width:0}
 .set button.off{background:#e3d7b6;color:var(--ink)}
 .set button svg{width:calc(var(--u)*40);height:calc(var(--u)*40);flex:none}
 .langs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g)}
-.langs button{height:var(--h);display:flex;align-items:center;justify-content:center;padding:0 calc(var(--u)*4);min-width:0;border-radius:var(--r);background:#f0e3c2;font-size:calc(var(--u)*26)}
+.langs button{height:var(--h);display:flex;align-items:center;justify-content:center;padding:0 calc(var(--u)*16);min-width:0;border-radius:var(--r);background:#f0e3c2;font-size:calc(var(--u)*24);white-space:nowrap}
 .langs button.on{background:var(--ink);color:#fff6e3}
 .lane{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:var(--g)}
-.badge{position:relative;border-radius:var(--r);background:#f3e7c8;padding:calc(var(--u)*12) calc(var(--u)*8);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4);min-height:calc(var(--u)*176);box-sizing:border-box}
+.lane .badge{position:relative;border-radius:var(--r);background:#f3e7c8;padding:calc(var(--u)*12) calc(var(--u)*16);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4);min-height:calc(var(--u)*176);box-sizing:border-box}
 .badge canvas{width:calc(var(--u)*96);height:calc(var(--u)*96)}
 .badge.no{opacity:.5}
 .badge.day{background:#ffe9a8;box-shadow:inset 0 0 0 calc(var(--u)*4) var(--gold)}
@@ -176,7 +183,7 @@ const CSS = `
 .badge .st{display:flex;gap:calc(var(--u)*2)}
 .badge .st svg{width:calc(var(--u)*28);height:calc(var(--u)*28);fill:#fff6e3;stroke:#b9c59a}
 .badge .st svg.on{fill:var(--gold);stroke:#b97f1c}
-.badge small{font-size:calc(var(--u)*22);line-height:1.3;text-align:center}
+.badge small{font-size:calc(var(--u)*22);line-height:1.2;text-align:center;overflow-wrap:anywhere;max-width:100%}
 .rcpt{grid-column:1/3;grid-row:2/5;z-index:2;transform:translateY(-140%);transition:transform .22s cubic-bezier(.3,1.35,.5,1);padding:calc(var(--u)*12) calc(var(--u)*20);display:grid;grid-template-columns:calc(var(--u)*112) minmax(0,1fr) auto;grid-template-rows:calc(var(--u)*60) calc(var(--u)*64) var(--h);column-gap:var(--g);row-gap:calc(var(--u)*8);align-items:center;align-content:center;pointer-events:none}
 .rcpt.on{transform:none}
 .hud.rc .strip{visibility:hidden}
@@ -192,7 +199,7 @@ const CSS = `
 .rcpt .rb svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
 .rcpt .tip{display:grid;grid-template-columns:auto auto;justify-content:end;align-items:center;column-gap:calc(var(--u)*6);font-size:calc(var(--u)*38);line-height:1}.rcpt .tip small{grid-column:1/3;text-align:end;line-height:var(--capl)}
 .rcpt .tip small,.rcpt .rb small{font-size:var(--capf);color:var(--ink);opacity:.72}
-.rcpt .rb{align-items:center}
+.rcpt .rb{align-items:center;margin-inline-end:calc(var(--u)*-6)} /* the ribbon drawing has 3 px of air inside its box: pull it onto the card's right edge, in line with the tip and Share */
 .rcpt .tip svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
 .rcpt button{pointer-events:auto;height:var(--h);border-radius:var(--r);padding:0 calc(var(--u)*20);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*26);box-shadow:0 calc(var(--u)*6) 0 #b9553c}
 .rcpt button svg{width:calc(var(--u)*44);height:calc(var(--u)*44)}
@@ -239,7 +246,7 @@ export function createUI(root, cfg, on) {
     <div class="rcpt paper"></div>
   </div></div>
   <div class="dimmer"></div>
-  <div class="sheet paper"><div class="head"><div class="tabs"></div><button class="btn paper close" aria-label="Close">${I.x}<small class="cap" data-k="b_close"></small></button></div><div class="body"></div></div>
+  <div class="sheet paper"><div class="shead"><b class="ttl"><i></i><span></span></b><button class="btn paper close" aria-label="Close">${I.x}<small class="cap" data-k="b_close"></small></button></div><div class="head"><div class="tabs"></div></div><div class="body"></div></div>
   <div class="wipe"></div>`;
   const $ = (s) => hud.querySelector(s), E = { coins: $('.coins'), coinN: $('.coins .num'), prog: $('.prog'), fill: $('.bar b'), stars: [...hud.querySelectorAll('.bar i')], pct: $('.pct'), mute: $('.mute'), album: $('.album'), shop: $('.shop'), skip: $('.skip'), stick: $('.stick'), knob: $('.stick i'), spot: $('.spot'), hint: $('.hint'), pulse: $('.pulse'), arrow: $('.arrow'), vig: $('.vig'), row2: $('.strip'), goal: $('.goal'), chips: $('.chips'), rcpt: $('.rcpt'), dim: $('.dimmer'), sheet: $('.sheet'), tabs: $('.sheet .tabs'), body: $('.sheet .body'), wipe: $('.wipe') };
   const tap = (el, fn) => el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); });
@@ -314,7 +321,7 @@ export function createUI(root, cfg, on) {
     receiptOpen: () => E.rcpt.classList.contains('on'),
     /** Opens a bottom sheet: tabs = [{ icon, id, label }], `fill(body, tabId)` draws a tab's content. */
     sheet(name, tabs, fill, first) {
-      sheetName = name; E.tabs.innerHTML = tabs.map((t) => `<button class="tab" data-t="${t.id}" aria-label="${t.id}">${I[t.icon]}<small></small></button>`).join(''); [...E.tabs.children].forEach((b, i) => { b.lastChild.textContent = tabs[i].label || ''; });
+      sheetName = name; E.sheet.classList.toggle('low', name === 'shop'); { const from = E[name], ttl = E.sheet.querySelector('.ttl'); if (from) { ttl.firstChild.innerHTML = from.querySelector('svg').outerHTML; ttl.lastChild.textContent = from.querySelector('.cap').textContent; } } E.tabs.innerHTML = tabs.map((t) => `<button class="tab" data-t="${t.id}" aria-label="${t.id}">${I[t.icon]}<small></small></button>`).join(''); [...E.tabs.children].forEach((b, i) => { b.lastChild.textContent = tabs[i].label || ''; });
       const pick = (id) => { [...E.tabs.children].forEach((b) => b.classList.toggle('on', b.dataset.t === id)); E.body.innerHTML = ''; E.body.scrollTop = 0; fill(E.body, id, () => pick(id)); };
       [...E.tabs.children].forEach((b) => tap(b, () => { on.click && on.click(); pick(b.dataset.t); }));
       pick(first || tabs[0].id); E.sheet.classList.add('on'); E.dim.classList.add('on'); on.sheet && on.sheet(name, true);
