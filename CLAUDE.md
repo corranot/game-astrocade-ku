@@ -187,6 +187,14 @@ full plan unless they add a new game mode or rework the game.
   each game gets recommended to large traffic. The playbook is
   `docs/astrocade-distribution-playbook.md`; read it before every concept,
   build, update and publish, and refresh it after each new backend dig.
+- **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
+  Algoritma & Strategi Distribusi Astrocade" is required reading for the
+  coordinator and every thread. Read and apply its checklist in every game
+  concept, build, update and publish:
+  `production/market/2026-11-28T2135-distribution-pdf/checklist.md` (session
+  buckets 0-10 s, 10-30 s, 30-60 s, 2-5 min, 10+ min; Players' Choice; before
+  publish; the first 48 hours). The same file says how it fits the other owner
+  rules and where it differs from our own digs.
 - **Very fast first load (every game).** A game's initial load must be very
   fast: aim for a playable first frame within about 2 seconds on a mid-range
   phone over 4G. Load only what the first frame needs (minified libraries,
