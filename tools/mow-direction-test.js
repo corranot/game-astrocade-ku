@@ -14,22 +14,22 @@ const fails = [], rep = {};
 const MEASURE = async ([mode, angles, frames]) => {
   const G = window.__game, S = G.S, cv = document.querySelector('#cv'), L = G.L; S.manual = true; await new Promise((r) => setTimeout(r, 300));
   let now = performance.now() + 1e6; const tick = (n = 1) => { for (let i = 0; i < n; i++) { now += 1000 / 60; G.frame(now); } }; window.__tick = tick;
-  const s = G.slot(), g = s.g; let best = null;
+  const s = G.slot(), g = s.g; let best = null; for (const f of g.finds) f.found = true; // no find pops a camera beat in the middle of a measurement
   if (mode === 'lane') { best = { x: s.ox + g.w / 2, z: s.oz - 2.5 }; s.gateOpen = true; }
   else { let bc = -1; for (let r = 0; r < g.rows; r += 2) for (let c = 0; c < g.cols; c += 2) { const cl = L.clearAt(g, (c + 0.5) * g.cell, (r + 0.5) * g.cell), ed = Math.min(c, g.cols - c, r, g.rows - r) * g.cell, k = Math.min(cl, ed); if (k > bc) { bc = k; best = { x: s.ox + (c + 0.5) * g.cell, z: s.oz + (r + 0.5) * g.cell }; } } }
   const ev = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, bubbles: true }));
   const J = () => { const k = S.kart, p0 = G.toScreen(k.x, 0, k.z), px = G.toScreen(k.x + 0.5, 0, k.z), pz = G.toScreen(k.x, 0, k.z + 0.5); return [(px.x - p0.x) * 2, (pz.x - p0.x) * 2, (px.y - p0.y) * 2, (pz.y - p0.y) * 2]; };
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI, k = S.kart, rows = [], cx = innerWidth / 2, cy = innerHeight * 0.72, R = innerWidth * 0.25;
-  const beat = () => G.director.play({ id: 'rare', pri: 9, len: 1.4, at: () => ({ x: k.x, z: k.z }), dist: 10, yaw: 0.7, orbit: true, force: true });
+  const beat = () => (mode === 'shot' ? G.director.play({ id: 'gift', pri: 9, len: 3, hero: true, force: true, cut: true, shot: () => ({ from: [k.x + 4, 2.2, k.z - 4], to: [k.x, 1, k.z] }) }) : G.director.play({ id: 'rare', pri: 9, len: 1.4, at: () => ({ x: k.x, z: k.z }), dist: 10, yaw: 0.7, orbit: true, force: true })), held = mode === 'during' || mode === 'shot';
   const park = () => { k.x = best.x; k.z = best.z; k.vx = k.vz = k.speed = 0; k.ang = 0; };
   park(); tick(24); if (mode === 'after') { beat(); tick(120); }
   for (let a = 0; a < angles; a++) {
-    const th = a * 2 * Math.PI / angles; park(); tick(mode === 'during' ? 4 : 12);
-    if (mode === 'during') { G.cfg.cine.cancelDragPx = 1e6; beat(); tick(30); }
-    ev('pointerdown', cx, cy); if (mode === 'during' && !G.director.active()) { beat(); tick(30); } ev('pointermove', cx + Math.cos(th) * R * 0.3, cy + Math.sin(th) * R * 0.3); ev('pointermove', cx + Math.cos(th) * R, cy + Math.sin(th) * R);
+    const th = a * 2 * Math.PI / angles; if (held) { G.director.cancel(); tick(20); } park(); tick(held ? 30 : 12); const j0 = J();
+    // a beat that starts while the thumb is already down keeps playing (a new touch would skip it)
+    ev('pointerdown', cx, cy); if (held) { G.cfg.cine.cancelDragPx = 1e6; beat(); tick(30); } ev('pointermove', cx + Math.cos(th) * R * 0.3, cy + Math.sin(th) * R * 0.3); ev('pointermove', cx + Math.cos(th) * R, cy + Math.sin(th) * R);
     const samples = [];
     for (let f = 1; f <= frames; f++) {
-      const x0 = k.x, z0 = k.z, j = J(); tick(1); const dx = k.x - x0, dz = k.z - z0, sx = j[0] * dx + j[1] * dz, sy = j[2] * dx + j[3] * dz;
+      const x0 = k.x, z0 = k.z, j = mode === 'shot' ? j0 : J(); tick(1); const dx = k.x - x0, dz = k.z - z0, sx = j[0] * dx + j[1] * dz, sy = j[2] * dx + j[3] * dz;
       const err = Math.hypot(sx, sy) > 0.05 ? wrap(Math.atan2(sy, sx) - th) : 999, hx = -Math.sin(k.ang), hz = -Math.cos(k.ang);
       samples.push([err, wrap(Math.atan2(j[2] * hx + j[3] * hz, j[0] * hx + j[1] * hz) - th)]);
     }
@@ -50,12 +50,12 @@ const FEEL = async () => {
 const srv = http.createServer((req, res) => { const f = path.join(dir, decodeURIComponent(req.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.json') ? 'application/json' : 'text/html' }); res.end(d); }); }).listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const open = async (cur, w = 240, h = 520, tier = 0) => { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 }); p.on('pageerror', (e) => { console.log('[pageerror]', e.message); fails.push('page error: ' + e.message); }); await p.addInitScript((s) => { window.__seedSave = s; }, SAVE(cur)); await p.goto(`http://localhost:${srv.address().port}/index.html?local&keep&tier=${tier}`); await p.waitForFunction(() => window.__game && window.__game.S.frames > 3 && window.__game.S.loaded, null, { timeout: 240000 }); return p; };
-  const states = [['garden 1, follow camera', 0, '', 45], ['district 2 garden', 6, '', 45], ['district 3 garden', 9, '', 45], ['pads street', 2, 'lane', 30], ['after a camera beat', 2, 'after', 45], ['during a turning beat', 2, 'during', 40]].filter((q) => !process.env.ONLY || q[0].includes(process.env.ONLY));
+  const states = [['garden 1, follow camera', 0, '', 45], ['district 2 garden', 6, '', 45], ['district 3 garden', 9, '', 45], ['pads street', 2, 'lane', 30], ['after a camera beat', 2, 'after', 45], ['during a turning beat', 2, 'during', 40], ['during a free-camera shot', 2, 'shot', 40]].filter((q) => !process.env.ONLY || q[0].includes(process.env.ONLY));
   for (const [name, cur, mode, frames] of process.env.PICS_ONLY ? [] : states) {
     const p = await open(cur), res = await p.evaluate(MEASURE, [mode, 16, frames]), mx = (k) => Math.max(...res.map((r) => Math.abs(r[k])));
     rep[name] = { maxTravelErrDeg: mx('err'), maxHeadingErrDeg: mx('head'), travelSettlesMs: mx('msDir'), headingSettlesMs: mx('msHead'), rows: res };
-    if (mode === 'during' && !res.every((r) => r.beat)) fails.push(`${name}: the beat was not running while measured`);
-    if (mx('err') > MAX_DEG) fails.push(`${name}: travel is ${mx('err')} degrees off the thumb`); if (mx('head') > MAX_DEG && mode !== 'during') fails.push(`${name}: heading is ${mx('head')} degrees off the thumb`);
+    if ((mode === 'during' || mode === 'shot') && !res.every((r) => r.beat)) fails.push(`${name}: the beat was not running while measured`);
+    if (mx('err') > MAX_DEG) fails.push(`${name}: travel is ${mx('err')} degrees off the thumb`); if (mx('head') > MAX_DEG && mode !== 'during' && mode !== 'shot') fails.push(`${name}: heading is ${mx('head')} degrees off the thumb`);
     if (mx('msDir') > MAX_DIR_MS) fails.push(`${name}: travel direction takes ${mx('msDir')} ms`); if (mx('msHead') > MAX_HEAD_MS) fails.push(`${name}: heading takes ${mx('msHead')} ms`);
     console.log(name.padEnd(26), `travel ${mx('err')} deg off | heading ${mx('head')} deg off | travel settles ${mx('msDir')} ms | heading settles ${mx('msHead')} ms`);
     if (mode === '' && cur === 0) { const f = await p.evaluate(FEEL); rep.feel = f; console.log('stick feel', JSON.stringify(f));

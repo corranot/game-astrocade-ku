@@ -420,3 +420,48 @@ is kept in the save; music plays after the feed handover and after a hidden tab.
 
 Proof: `production/qa/evidence/mow-mow-meadow/m7-*.jpg`; full sets in `/mnt/project-files/mow-mow-meadow/`
 (`hud-grid/`, `controls/`, `audio/`, `alive/`).
+
+### M7 round 2 (28 Nov 2026): cinematics as shots, acting that reads from the game camera
+
+One review batch on M7. The HUD grid and panels, the 1:1 stick, the music, the hello beat, Buzzy's expressions,
+the neighbour acts, the ambient effects and the corner framing are unchanged.
+
+**A free camera for beats.** A beat may now carry a `shot`: keyframes of camera point and look-at point (either
+may follow something that moves). The look leads the move, a beat can open on a cut, and the way in and out
+turns round the subject at a blended distance, so it never dives through Buzzy. Hero cameras stand off by the
+deck width, so a wide deck is never cropped. While a beat's camera is away from Buzzy (`away`), Buzzy crawls
+(`cine.awaySpeedK`). Pad labels and the guide arrow hide during every beat.
+
+**The stick during a shot.** A touch skips any beat; a free-camera shot then cuts straight back, so the stick is
+1:1 with the picture from the first frame. When a shot starts while the thumb is already down (a hat found while
+mowing), the stick keeps the gameplay view's directions, so Buzzy holds its course instead of swinging round with
+the cut. `tools/mow-direction-test.js` has a state for it (`during a free-camera shot`).
+
+| Beat | Shots |
+|---|---|
+| Garden intro | Cut to the neighbour waving over the fence, sweep to the garden's landmark (pond, first bed), cut to Buzzy in profile with a slow push in |
+| District arrival | The district landmark against the sky (windmill, lanterns) with the district name on the strip, the garden's landmark, Buzzy in profile |
+| Gate | Along the fence at the gate swinging open with sparkle and dust, the neighbour cheering in the gateway, then back to Buzzy |
+| Party | Staged where Buzzy stands: the district's neighbours gather behind Buzzy facing the camera, collected friends hop beside it, bunting behind them, fireworks overhead; the camera swings across the front |
+| Upgrade | A thin puff, then the new part pops with a gold ring and sparks while Buzzy wiggles; front view for the deck, front three-quarter for the engine, rear for the baler |
+| Hat | Front three-quarter with Buzzy whole in frame; the hat lands on Nilo, arms up |
+| First friend | Cut to the friend close in the foreground with Nilo's surprise behind, then the friend rides on the bonnet in a front view |
+
+**Nilo plays big.** Cheer, fist pump, wave and wow reach up and out past the hat brim, the arm stretches and the
+mitten grows while it acts (cartoon stretch, joints still inside their ranges), the look turns neck and chest, and
+Nilo hops in the seat with a squash. Sparks above Nilo mark a cheer.
+
+**Passengers have seats.** Three seat slots on Buzzy (bonnet top, hopper lid behind the seat, left fender); each crawler takes its own.
+The no-clip sweep now includes passengers: 44 sweeps over every act and four hats, smallest hand-to-head gap
+3.9 cm, smallest hand-to-passenger gap 3.9 cm, seats 49 cm or more apart.
+
+**Coin pill.** Counts shorten from 10,000: 99.9K, 123K, 1.2M. The layout test checks the number stays inside
+the pill and off its caption at 99,929 and 1,234,567 on every size.
+
+**Checks.** 15 unit tests, lint and CI checks pass. Layout 4,983 measurements, 0 off. Direction: 7 states, at
+most 0.8 deg off (0 during a free-camera shot). Music test passes (clover -24.9, windmill -22.6, lantern -17.8
+dBFS one second after the first touch; Music off drops to -36.5 dBFS). No-clip sweep passes. Bundle 360 KB,
+`fail []`. 4G load to playable, four runs: 1.53, 1.67, 1.74, 1.63 s.
+
+Strips: `/mnt/project-files/mow-mow-meadow/alive/r2-*.jpg`; proof in
+`production/qa/evidence/mow-mow-meadow/m7-r2-*.jpg`.
