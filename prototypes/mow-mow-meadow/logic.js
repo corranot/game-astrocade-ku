@@ -386,6 +386,15 @@ export function mergeSave(cfg, a, late) {
 }
 
 /** Which district (0-based) garden n belongs to: Clover Lane 1-6, Windmill Hill 7-9, Lantern Lake 10-12 (plan sections 6.3 and 8). */
+/**
+ * Turns a drag direction on the screen (sx right, sy down) into a unit direction on the ground. (a, c) is where one
+ * metre of world x lands on the screen, (b, d) one metre of world z, both measured at the hero with the current
+ * camera, so the answer is right at any camera angle, pitch or zoom.
+ */
+export function screenToGround(sx, sy, a, b, c, d) {
+  const det = a * d - b * c; if (Math.abs(det) < 1e-9) return [0, 0];
+  const x = (d * sx - b * sy) / det, z = (a * sy - c * sx) / det, l = Math.hypot(x, z); return l ? [x / l, z / l] : [0, 0];
+}
 export const districtOf = (n) => (n < 6 ? 0 : n < 9 ? 1 : 2);
 /** Gardens whose finale is a garden party (plan section 8). */
 export const PARTY_AFTER = [5, 11];

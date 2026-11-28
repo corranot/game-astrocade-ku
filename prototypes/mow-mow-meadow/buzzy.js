@@ -3,7 +3,7 @@
 // with the deck upgrade, the wheels spin, the body leans into turns and bounces, the antenna ball lags behind.
 // THREE is read when the kart is built.
 import { paint, xf, merge, lathe, rbox, blob, cyl, mesh } from './kit.js';
-import { buildChibi, animateChibi } from './chibi.js';
+import { buildChibi, animateChibi, POSES } from './chibi.js';
 
 export const PAINTS = { teal: ['#1f9c96', '#49c7b8'], coral: ['#e2644a', '#f59a7c'], sunflower: ['#e8a41f', '#f8d15a'], lilac: ['#9274d0', '#c1a8ee'], mint: ['#4fb787', '#93e0b4'], sky: ['#3f8fd8', '#86c2f2'], berry: ['#c2417e', '#ee86b0'], gold: ['#c9962a', '#f3d77a'] };
 const CREAM = '#f4ead2', DARK = '#3a3f4d', CORAL = '#e9795b';
@@ -35,7 +35,6 @@ export function buildBuzzy(world, look = {}) {
     paint(xf(rbox(0.5, 0.14, 0.46, 0.06, 3), [0, 0.5, 0.42]), CREAM, '#fff8e6'), paint(xf(rbox(0.5, 0.5, 0.14, 0.06, 3), [0, 0.52, 0.68], [-0.14, 0, 0]), CREAM, '#fff8e6'),
     paint(xf(rbox(0.9, 0.08, 0.1, 0.035, 2), [0, 0.2, -0.64]), CREAM),
     paint(xf(blob(0.105, 1, 1, 0.6, 2), [-0.19, 0.66, -0.72]), '#fffdf2'), paint(xf(blob(0.105, 1, 1, 0.6, 2), [0.19, 0.66, -0.72]), '#fffdf2'),
-    paint(xf(blob(0.05, 1, 1, 0.6, 1), [-0.19, 0.655, -0.775]), DARK), paint(xf(blob(0.05, 1, 1, 0.6, 1), [0.19, 0.655, -0.775]), DARK),
     paint(xf(blob(0.05, 1.6, 0.5, 0.5, 1), [0, 0.53, -0.79]), DARK),
     paint(xf(cyl(0.035, 0.035, 0.5, 8), [0, 0.6, -0.16], [0.75, 0, 0]), DARK), paint(xf(lathe([[0.15, -0.025], [0.185, 0], [0.15, 0.025], [0.125, 0]], 14), [0, 0.98, 0.18], [0.75 - Math.PI / 2, 0, 0]), DARK, '#5a6072'),
     paint(xf(cyl(0.012, 0.008, 0.7, 5), [-0.36, 0.6, 0.86]), '#8d94a6'),
@@ -46,6 +45,7 @@ export function buildBuzzy(world, look = {}) {
   const bonnet = new THREE.Group(); bonnet.position.set(0, 0.83, -0.42); body.add(bonnet);
   // eyelids that droop when Buzzy is idle and blink now and then
   const lids = [-0.19, 0.19].map((x) => { const l = mesh(paint(blob(0.112, 1, 1, 0.62, 2), c0, c1), M.enamel, false); l.position.set(x, 0.665, -0.722); l.scale.y = 0.01; body.add(l); return l; });
+  const pupils = [-0.19, 0.19].map((x) => { const m = mesh(paint(blob(0.05, 1, 1, 0.6, 1), DARK), M.matte, false); m.position.set(x, 0.655, -0.775); m.userData.x = x; body.add(m); return m; });
   const ball = mesh(paint(blob(0.07, 1, 1, 1, 1), '#f6b93b', '#ffd97a'), M.matte); ball.position.set(-0.36, 1.33, 0.86); body.add(ball);
   // the cutting deck: one unit wide, scaled on x to the deck width
   const DECK_Z = -0.78; // the deck's centre ahead of the body; its front corners sit kart.deckFrontM ahead of the mower's centre
@@ -70,7 +70,39 @@ export function buildBuzzy(world, look = {}) {
   }
   if (!look.lazy) seat();
 
-  let hopBase = 1, popT = 0, blinkT = 3;
+  let hopBase = 1, popT = 0, blinkT = 3, eyeX = 0, eyeY = 0, lidK = 0, lookK = 0, joyK = 0;
+  // short acts (a cheer, a fist pump, a hand to the hat, a wiggle): each runs once with a soft start and end
+  const acts = {}, env = (n) => { const a = acts[n]; return a ? Math.max(0, Math.min(1, a.t / 0.15, (a.len - a.t) / 0.22)) : 0; };
+  const ARM = ['upperArmL', 'upperArmR', 'forearmL', 'forearmR', 'forearmTwistL', 'forearmTwistR', 'handL', 'handR', 'fingersL', 'fingersR', 'thumb2L', 'thumb2R', 'spine3', 'neck'], keep = new Float32Array(ARM.length * 3);
+  /** Lays a pose over the current one with weight w; `side` 'R' moves the right arm only. */
+  function over(B, w, fn, t, side) {
+    if (w <= 0) return; ARM.forEach((n, i) => { const r = B[n].rotation; keep[i * 3] = r.x; keep[i * 3 + 1] = r.y; keep[i * 3 + 2] = r.z; }); fn(B, 1, t);
+    ARM.forEach((n, i) => { const r = B[n].rotation, k = side && n.endsWith('L') ? 0 : w; r.set(keep[i * 3] + (r.x - keep[i * 3]) * k, keep[i * 3 + 1] + (r.y - keep[i * 3 + 1]) * k, keep[i * 3 + 2] + (r.z - keep[i * 3 + 2]) * k); });
+  }
+  const st = { turn: 0, sp: 0, idle: 0, nod: 0, busy: 0, wave: 0, still: false };
+  // the wave on the seat (right arm): out to the side and turned so the elbow bends up, the palm to the front, the head leaning away from the mitten
+  const waveR = (B, w, t) => { const osc = st.still ? 0.4 : Math.sin(t * 9); B.upperArmR.rotation.set(0, -1.57, -1.25); B.forearmR.rotation.x = -1.0 - 0.3 * osc; B.forearmTwistR.rotation.y = -1.2; B.handR.rotation.z = st.still ? 0 : 0.25 * Math.sin(t * 9 + 0.8); B.fingersR.rotation.z = 0.1; B.thumb2R.rotation.z = 0; B.spine3.rotation.z -= 0.06; B.neck.rotation.z -= 0.2; };
+  /** Nilo's acting on top of the driving pose: steering, leaning, cheers, the hat hand, and small things to do when standing still. */
+  function acting(B, t) {
+    const turn = st.turn, cheer = env('cheer'), fist = env('fist'), pat = env('pat'), wipe = env('wipe'), idle = st.idle;
+    B.spine2.rotation.z += lean * 0.8; B.upperArmL.rotation.x += turn * 0.22; B.upperArmR.rotation.x -= turn * 0.22; B.forearmL.rotation.x -= turn * 0.14; B.forearmR.rotation.x += turn * 0.14; B.spine3.rotation.y += turn * 0.12;
+    B.neck.rotation.x += Math.sin(t * 9) * 0.025 * Math.min(1, st.sp) + st.nod; B.spine1.rotation.x += env('bump') * 0.22 + pitch * 0.8;
+    // standing still: look about, stretch, pat Buzzy, sway; after a long while, doze
+    let fid = -1, fk = 0; if (idle > 2.5 && idle < 16) { const q = (idle - 2.5) / 3.2; fid = Math.floor(q) % 4; fk = Math.sin((q % 1) * Math.PI); fk = fk * fk * (3 - 2 * fk) * (1 - st.busy); } // an act or a wave always wins over an idle move
+    if (fid === 0) { B.neck.rotation.y += Math.sin((idle - 2.5) / 3.2 * 6.283) * 0.7 * fk; B.head.rotation.y += Math.sin((idle - 2.5) / 3.2 * 6.283) * 0.35 * fk; }
+    if (fid === 1) { over(B, fk * 0.9, POSES.armsUp, t); B.spine2.rotation.x -= 0.12 * fk; }
+    if (fid === 3) { B.spine3.rotation.z += Math.sin(t * 4) * 0.08 * fk; B.neck.rotation.z += Math.sin(t * 4 + 0.6) * 0.1 * fk; B.forearmL.rotation.x += Math.sin(t * 8) * 0.08 * fk; B.forearmR.rotation.x -= Math.sin(t * 8) * 0.08 * fk; }
+    const pk = Math.max(pat, fid === 2 ? fk : 0); if (pk > 0) { B.upperArmR.rotation.x += (-1.35 - B.upperArmR.rotation.x) * pk; B.forearmR.rotation.x += (-0.1 + Math.sin(t * 10) * 0.14 - B.forearmR.rotation.x) * pk; B.fingersR.rotation.z *= 1 - pk; B.spine1.rotation.x += 0.16 * pk; B.neck.rotation.x += 0.12 * pk; }
+    if (idle >= 16) { const k = Math.min(1, (idle - 16) / 1.5) * (1 - st.busy); B.neck.rotation.x += (0.28 + Math.sin(t * 1.6) * 0.05) * k; B.neck.rotation.z += 0.12 * k; B.spine2.rotation.x += 0.08 * k; }
+    // a cheer: both arms flung wide and pumping (the big head leaves no room straight up); a fist pump: the right arm alone
+    over(B, cheer, POSES.armsUp, t); if (cheer > 0) { const pm = (0.5 + 0.5 * Math.sin(t * 16)) * 0.3 * cheer; B.upperArmL.rotation.z -= pm; B.upperArmR.rotation.z += pm; B.spine2.rotation.x -= 0.1 * cheer; }
+    over(B, fist, POSES.armsUp, t, 'R'); if (fist > 0) { B.upperArmR.rotation.z += (0.5 + 0.5 * Math.sin(t * 18)) * 0.45 * fist; B.fingersR.rotation.z += 0.9 * fist; B.spine3.rotation.z -= 0.08 * fist; }
+    over(B, st.wave, waveR, t, 'R');
+    // dev:start
+    if (window.__pose) window.__pose(B, t);
+    // dev:end
+    if (wipe > 0) { B.neck.rotation.x += 0.1 * wipe; B.forearmR.rotation.x -= Math.sin(Math.min(1, acts.wipe.t / acts.wipe.len) * 6.283) * 0.08 * wipe; } // the back of the mitten passes the brow, the eyes shut
+  }
   let bob = 0, lean = 0, pitchV = 0, pitch = 0, ballX = 0, ballV = 0, honkT = 0, lastSpeed = 0;
   return {
     group, seat, get chibi() { return chibi; }, deck,
@@ -87,6 +119,8 @@ export function buildBuzzy(world, look = {}) {
     bonnetWorld(v) { return bonnet.getWorldPosition(v); },
     chimneyWorld(v) { return v.set(0, 0.55, 0).applyMatrix4(chimney.matrixWorld); },
     honk() { honkT = 0.35; },
+    /** Starts a short act: 'cheer', 'fist', 'hold' (hand to the hat), 'wipe', 'pat', 'wow' for Nilo; 'wiggle', 'bump' for Buzzy. */
+    act(name, len = 1) { if (!acts[name] || acts[name].t > 0.3) acts[name] = { t: 0, len }; },
     update(dt, t, s) {
       const sp = s.speed || 0, acc = (sp - lastSpeed) / Math.max(dt, 0.001); lastSpeed = sp;
       for (const w of wheels) w.rotation.x -= sp * dt / w.userData.r;
@@ -94,15 +128,30 @@ export function buildBuzzy(world, look = {}) {
       pitchV += ((-acc * 0.012 - pitch) * 90 - pitchV * 10) * dt; pitch += pitchV * dt; pitch = Math.max(-0.12, Math.min(0.12, pitch));
       bob = Math.sin(t * 22) * 0.008 * (0.4 + (s.cutting || 0)) + Math.sin(t * 9) * 0.006 * Math.min(1, sp);
       honkT = Math.max(0, honkT - dt); const hk = honkT > 0 ? 1 + Math.sin(honkT / 0.35 * Math.PI) * 0.12 : 1;
-      tilt.rotation.z = -lean; body.rotation.x = pitch; body.position.y = bob; body.scale.set(hk, 2 - hk, hk);
+      for (const k in acts) { acts[k].t += dt; if (acts[k].t >= acts[k].len) delete acts[k]; }
+      const wig = env('wiggle'), bmp = env('bump'), doze = Math.min(1, Math.max(0, ((s.idle || 0) - 6) / 3));
+      tilt.rotation.z = -lean + Math.sin(t * 26) * 0.07 * wig; body.rotation.x = pitch + bmp * 0.08; body.rotation.y = Math.sin(t * 21) * 0.09 * wig; body.position.y = bob + Math.abs(Math.sin(t * 13)) * 0.07 * wig;
+      body.scale.set(hk * (1 + bmp * 0.06), (2 - hk) * (1 - bmp * 0.08) * (1 + Math.sin(t * 1.7) * 0.012 * doze), hk);
       deck.position.y = Math.sin(t * 30) * 0.004 * (s.cutting || 0);
       ballV += ((-(s.turn || 0) * 0.5 - acc * 0.0 - ballX) * 60 - ballV * 5) * dt; ballX += ballV * dt; ball.position.x = -0.36 + ballX * 0.12; ball.position.y = 1.33 - Math.abs(ballX) * 0.03;
       // the hopper swells as it fills and snaps back when the bale pops; a shiver at full Flow; sleepy lids when idle
       popT = Math.max(0, popT - dt); const sw = hopBase * (0.86 + 0.26 * (s.fill || 0)) * (1 - Math.sin(popT / 0.3 * Math.PI) * 0.25); hopper.scale.set(sw, sw, sw);
       if ((s.flow || 0) >= 1) body.position.x = Math.sin(t * 47) * 0.004; else body.position.x = 0;
-      blinkT -= dt; if (blinkT < -0.12) blinkT = 2 + Math.random() * 3; const droop = Math.min(0.55, Math.max(0, ((s.idle || 0) - 6) * 0.3)), lid = blinkT < 0 ? 1 : droop; for (const l of lids) l.scale.y = Math.max(0.01, lid);
-      if (chibi) animateChibi(chibi, t, dt, { pose: 'drive', poseW: 1, seat: true, wave: s.wave || 0, look: -(s.turn || 0) * 0.4 + (s.glance || 0) }); // Nilo glances toward the camera, so the face reads even when driving away
-      if (chibi) { chibi.bones.spine2.rotation.z += lean * 0.8; chibi.bones.upperArmL.rotation.x += (s.turn || 0) * 0.18; chibi.bones.upperArmR.rotation.x -= (s.turn || 0) * 0.18; }
+      blinkT -= dt; if (blinkT < -0.12) blinkT = 2 + Math.random() * 3; const droop = Math.min(0.6, Math.max(0, ((s.idle || 0) - 6) * 0.3)), lidT = blinkT < 0 ? 1 : Math.max(droop, 0.38 * (s.thick || 0), 0.3 * wig, bmp);
+      lidK += (lidT - lidK) * Math.min(1, dt * (lidT > lidK ? 30 : 12)); for (const l of lids) { l.visible = lidK > 0.04; l.scale.y = Math.max(0.01, lidK); l.position.y = 0.777 - 0.112 * lidK; } // the lids come down from the top
+      // the eye-lamps look where Buzzy steers and at what Nilo looks at
+      eyeX += (Math.max(-1, Math.min(1, -(s.turn || 0) * 0.9 + (s.look || 0) * 0.7)) - eyeX) * Math.min(1, dt * 10); eyeY += (((s.cutting || 0) > 0.5 ? -0.5 : wig) - eyeY) * Math.min(1, dt * 8);
+      for (const m of pupils) m.position.set(m.userData.x + eyeX * 0.034, 0.655 + eyeY * 0.026, -0.775);
+      if (chibi) {
+        // Nilo glances toward the camera, so the face reads even when driving away; something worth a look wins over that
+        const hand = Math.max(env('hold'), env('wipe')), cheer = Math.max(env('cheer'), env('fist')), wantLook = s.look || 0, sleepy = Math.min(1, Math.max(0, ((s.idle || 0) - 16) / 1.5));
+        lookK += ((wantLook ? 1 : 0) - lookK) * Math.min(1, dt * 6); joyK += (Math.max(cheer, s.wave || 0) - joyK) * Math.min(1, dt * 10);
+        st.turn = s.turn || 0; st.sp = sp; st.idle = s.idle || 0; st.busy = Math.min(1, Math.max(hand, cheer, env('pat'), s.wave || 0)); st.nod = (s.cutting || 0) * 0.05 - cheer * 0.12;
+        st.wave = Math.max(s.wave || 0, hand); st.still = hand > (s.wave || 0);
+        animateChibi(chibi, t, dt, { pose: 'drive', poseW: 1, seat: true, look: (-(s.turn || 0) * 0.4 + (s.glance || 0)) * (1 - lookK) + wantLook * lookK, extra: acting,
+          eyes: Math.max(0.08, 1 - 0.45 * joyK - 0.9 * Math.max(bmp, env('wipe'), sleepy) + 0.25 * env('wow')) });
+        chibi.group.position.y = 0.37 + Math.abs(Math.sin(t * 11)) * 0.045 * cheer + bmp * 0.03;
+      }
     },
   };
 }

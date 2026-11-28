@@ -185,3 +185,18 @@ test('no-clip sweep: pushed against everything in every garden, the body never e
   }
   if (process.env.NOCLIP) console.log(JSON.stringify(report));
 });
+
+test('screenToGround: a thumb direction on the screen becomes the ground direction that looks the same through the camera', () => {
+  // a camera like the game's (yaw 45 degrees, pitch 40 degrees), and one mid-orbit: columns of the 2x2 map are where +x and +z on the ground land on the screen
+  for (const [yaw, pitch] of [[Math.PI / 4, 40 * Math.PI / 180], [1.4, 0.6], [-0.5, 1.05], [0, 0.42]]) {
+    const a = Math.cos(yaw), b = -Math.sin(yaw), c = Math.sin(yaw) * Math.sin(pitch), d = Math.cos(yaw) * Math.sin(pitch);
+    for (let i = 0; i < 16; i++) {
+      const th = i * Math.PI / 8, sx = Math.cos(th), sy = Math.sin(th), [gx, gz] = L.screenToGround(sx, sy, a, b, c, d);
+      assert.ok(Math.abs(Math.hypot(gx, gz) - 1) < 1e-9, 'a unit direction');
+      const back = Math.atan2(c * gx + d * gz, a * gx + b * gz), err = Math.abs(Math.atan2(Math.sin(back - th), Math.cos(back - th))) * 180 / Math.PI;
+      assert.ok(err < 0.001, `yaw ${yaw.toFixed(2)} angle ${i * 22.5}: ${err.toFixed(4)} degrees off`);
+    }
+  }
+  assert.deepEqual(L.screenToGround(1, 0, 0, 0, 0, 0), [0, 0], 'a flat (edge-on) view gives no direction instead of a wild one');
+  assert.deepEqual(L.screenToGround(0, 0, 1, 0, 0, 1), [0, 0], 'no drag, no direction');
+});

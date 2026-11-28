@@ -506,11 +506,12 @@ export function animateChibi(c, t, dt, s = {}) {
     B.spine3.rotation.z -= 0.06 * w; B.neck.rotation.z -= 0.2 * w; // lean the big head away from the waving mitten
   }
   if (pw > 0) POSES[s.pose] && POSES[s.pose](B, pw, t);
+  if (s.extra) s.extra(B, t); // the game's own acting, laid on before the joints are held to their ranges
   clampToLimits(c);
   if (!s.seat) groundFeet(c);
   // blink every few seconds
   const bp = (t + (c.blinkOff || 0)) % 3.6;
-  c.eyes.scale.y = s.blink === false ? 1 : bp < 0.16 ? Math.max(0.08, Math.abs(bp - 0.08) / 0.08) : 1;
+  c.eyes.scale.y = (s.blink === false ? 1 : bp < 0.16 ? Math.max(0.08, Math.abs(bp - 0.08) / 0.08) : 1) * (s.eyes ?? 1); // eyes: 1 open, below 1 a happy squint or shut, above 1 wide
   // pom-pom on a spring, driven by the body's vertical motion
   if (c.pom) {
     const target = -(B.root.position.y - R.root.p.y) * 3 - Math.sin(ph * 2) * 0.1 * walk;
