@@ -1,0 +1,24 @@
+# Owner complaints checklist
+
+Every item below is something Larisha has already had to point out once. Before a game or an
+update is called ready, check the build against each line at full size on her phone shape
+(tall narrow, about 360x780) and with 2x crops of every control and text. Add a line whenever
+she raises something new.
+
+- [ ] **Text on everything.** Every icon, button, goal, pickup, guide and tutorial step has a short label.
+- [ ] **Tidy HUD grid.** One 8 px grid, equal margins and gaps, shared heights, aligned centres.
+- [ ] **Tidy text inside buttons.** Equal padding left and right, content centred, one colour and
+      weight family, readable sizes, icons and numbers in aligned columns from row to row.
+- [ ] **Panels fit their content.** No large blank area under a short list.
+- [ ] **1:1 controls.** The character goes exactly where the thumb points, also during camera beats.
+- [ ] **Audible music.** Background music can be heard on a phone speaker, under the effects.
+- [ ] **Layered effects.** Each interaction has particles, impact, sound and a reaction, not one flat puff.
+- [ ] **Cinematic key moments.** Each key moment has a staged camera beat that never blocks input.
+- [ ] **Active characters.** Nobody stands like a statue; everyone looks, fidgets and reacts.
+- [ ] **Guidance from the hero to the goal.** Never an arrow pointing from the goal back at the hero.
+- [ ] **FTUE.** An interactive spotlight tutorial that advances on the real action and can be skipped.
+- [ ] **Fast first load.** A playable first frame in about 2 seconds on a mid-range phone over 4G.
+- [ ] **Hero always framed.** After camera changes, cinematics and at the far corners of the level.
+- [ ] **No clipping.** No body part, hat, passenger or prop passes through another; no text cut off.
+- [ ] **Goal is clear at first sight.** A first-time player sees what to do without reading a wall of text.
+- [ ] **Checked on the real draft.** The exact uploaded build was pulled back and run, not only local files.

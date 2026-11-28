@@ -465,3 +465,32 @@ dBFS one second after the first touch; Music off drops to -36.5 dBFS). No-clip s
 
 Strips: `/mnt/project-files/mow-mow-meadow/alive/r2-*.jpg`; proof in
 `production/qa/evidence/mow-mow-meadow/m7-r2-*.jpg`.
+
+## M7 round 3: text inside buttons (29 Nov)
+
+The owner's phone screenshot of Shop > Upgrades showed the word "Buy" small, dark and pressed against the left edge
+of its button, with the coin at a different place in every row. Cause: the generic button reset (`.hud button`)
+outranked the single-class `.buy` rule, so its padding and colour never applied, and the label carried an auto margin
+that pushed coin and price to the right edge. The layout test passed because it measured the boxes between elements,
+never what sits inside a button.
+
+Rules for the inside of a control (all enforced by `tools/mow-layout-test.js`, "inside" rows):
+
+- Content is one group, centred: padding left equals padding right, space above equals space below (1 px).
+- Stacked controls (HUD buttons, tabs, Close, Skip) put icon and words on the button's centre line.
+- Row controls (settings, language chips, Share, pad labels, paint chips, strip chips) keep icon and words on one line.
+- Smallest text: 10 design px in stacked controls, 11 in rows and Buy buttons; a Buy label is never smaller than the
+  row's secondary text.
+- Buy button: the word on top, coin plus price under it, one cream colour. The price sits in a column as wide as the
+  list's longest price (`--pw`, in digits), so coins share one x and prices one edge in every row, for 5 up to 99.9K
+  (prices use the same short form as the coin pill). "Max" shows the word over a check mark. Arabic mirrors it.
+- Panels: a sheet is anchored to the bottom and as tall as its content; its top edge never rises above 28% of the
+  screen (72% tall at most), and longer content scrolls inside. No blank band under the last row.
+
+The test now also runs at 360x780, the owner's phone shape, in English and Arabic.
+
+Numbers: on the build before the fix the new rows failed at 360x780 (Buy label 36.5 px off the centre line, coins
+12.3 px apart between rows, settings up to 72 px lopsided, pad labels 5 px, strip chips 6 px). After the fix the full
+run (8 sizes, 7 languages, 14,820 measurements) left 36 off (paint chips 1.5 px, two language chips, strip chips that
+wrap in Vietnamese and Indonesian); those were fixed and the affected sizes re-run with 0 off. 4G load 1.65 to 1.84 s.
+Proof: `production/qa/evidence/mow-mow-meadow/m7-r3-*.jpg` (before and after at 2x, 360x780).

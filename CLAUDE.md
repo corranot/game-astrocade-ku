@@ -261,6 +261,13 @@ full plan unless they add a new game mode or rework the game.
   visible reaction to each event (a find, a bump, a milestone, an upgrade, a win). Nobody
   stands still as a statue. New poses pass the no-clip check and stay within the rig's joint
   ranges (Larisha, 28 Nov).
+- **Effective and efficient (Larisha, 29 Nov, mandatory for all work).** Fast AND thorough.
+  Root cause first; fix everything known in one batch; run independent work in parallel;
+  quick targeted checks each round; produce only proof that will be inspected. Verify at
+  full size on the phone shape Larisha tests on (tall narrow, about 360x780) with 2x crops
+  of every control and text. Layout tests must measure inside controls (padding, centering,
+  baselines, column alignment), not only gaps. Before calling anything ready, check it
+  against the list of all Larisha's past complaints: `docs/owner-complaints-checklist.md`.
 - **Modular meta-prompts between coordinator and threads.** Every message from
   the coordinator to a thread is a modular meta-prompt with labeled sections:
   ROLE (the AAA expert team), CONTEXT, GOAL, CONSTRAINTS, TASKS, QUALITY BAR,

@@ -2,7 +2,7 @@
 // The two bottom sheets. Album: friends, lost toys, wardrobe, stickers and the lane map. Workshop: the three
 // upgrades, Buzzy's paint, stripe tints and trails, and the settings. Pictures are drawn from the real models in
 // small batches so opening a sheet never stalls the world. `G` is the game's shared handle.
-import { ICONS } from './ui.js';
+import { ICONS, fmt } from './ui.js';
 
 const pics = new Map();
 /** A model's picture, drawn once and reused as an image. `make` builds the model; it is released after the shot. */
@@ -72,10 +72,11 @@ export function openShop(G, first) {
       head(body, 'tool', T('tab_up')); const list = el('div', 'cards'); body.appendChild(list);
       for (const kind of ['deck', 'engine', 'baler']) {
         const lv = sv.up[kind], price = L.upPrice(cfg, kind, lv), max = price === Infinity, can = sv.coins >= price;
-        const c = el('div', 'card', `<div class="ic">${ICONS[kind]}</div><div class="mid"><div class="nm"></div><div class="fx"></div><div class="pips">${Array.from({ length: cfg.upgrades.levels }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="buy ${max ? 'done' : can ? '' : 'no'}"><small></small>${max ? ICONS.check : `${ICONS.coin}<span class="num">${price}</span>`}</button>`);
+        const c = el('div', 'card', `<div class="ic">${ICONS[kind]}</div><div class="mid"><div class="nm"></div><div class="fx"></div><div class="pips">${Array.from({ length: cfg.upgrades.levels }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="buy ${max ? 'done' : can ? '' : 'no'}"><small></small><span class="pc">${max ? ICONS.check : `${ICONS.coin}<span class="num">${fmt(price)}</span>`}</span></button>`);
         c.querySelector('.nm').textContent = T('up_' + kind); c.querySelector('.fx').textContent = T('fx_' + kind) + ' · ' + T('lv').replace('{n}', lv); c.querySelector('.buy small').textContent = T(max ? 'max' : 'buy'); list.appendChild(c);
         tap(c.querySelector('button'), () => { if (G.buy(kind, false)) redraw(); else G.audio.sfx('oops'); });
       }
+      list.style.setProperty('--pw', Math.max(...[...list.querySelectorAll('.num')].map((n) => n.textContent.length), 2)); // one price column for the whole list
     } else if (tab === 'look') {
       const SW = { paint: { teal: ['#1f9c96', '#49c7b8'], coral: ['#e2644a', '#f59a7c'], sunflower: ['#e8a41f', '#f8d15a'], lilac: ['#9274d0', '#c1a8ee'], mint: ['#4fb787', '#93e0b4'], sky: ['#3f8fd8', '#86c2f2'], berry: ['#c2417e', '#ee86b0'], gold: ['#c9962a', '#f3d77a'] },
         tint: { classic: ['#8ac564', '#69aa4e'], mint: ['#9fd8a8', '#7cc08e'], clover: ['#7fc86a', '#5fae52'], goldtip: ['#b5cc5a', '#8fb04a'], lilac: ['#a8c898', '#8fb0a8'], sunset: ['#c8c070', '#a8a058'] },
@@ -84,7 +85,7 @@ export function openShop(G, first) {
         const locked = sv.cur < from; head(body, locked ? 'lock' : null, T(kind)); if (locked) note(body, T('opens').replace('{n}', from + 1));
         const g = el('div', 'sw'); g.style.opacity = locked ? 0.45 : 1; body.appendChild(g);
         for (const [id, price] of cfg.shop[kind]) {
-          const own = sv.own[kind].includes(id), use = sv.use[kind] === id, c = SW[kind][id], b = el('button', use ? 'use' : '', `<small>${own ? (use ? ICONS.check + '<b></b>' : '') : `${ICONS.coin}${price}`}</small>`); if (own && use) b.querySelector('b').textContent = T('on');
+          const own = sv.own[kind].includes(id), use = sv.use[kind] === id, c = SW[kind][id], b = el('button', use ? 'use' : '', `<small>${own ? (use ? ICONS.check + '<b></b>' : '') : `${ICONS.coin}${fmt(price)}`}</small>`); if (own && use) b.querySelector('b').textContent = T('on');
           b.style.background = kind === 'tint' ? `repeating-linear-gradient(90deg,${c[0]} 0 25%,${c[1]} 25% 50%)` : `linear-gradient(135deg,${c[0]} 0 55%,${c[1]} 55%)`; if (own && !use) b.querySelector('small').style.display = 'none';
           g.appendChild(b);
           tap(b, () => {

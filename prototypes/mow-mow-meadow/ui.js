@@ -76,8 +76,8 @@ const CSS = `
 .goal{position:absolute;inset:0;padding:0 calc(var(--u)*24);font-size:calc(var(--u)*26);line-height:1.2;text-align:center;display:flex;align-items:center;justify-content:center}
 .goal:empty,.strip.busy .goal{display:none}
 .goal.bump{animation:bump .3s ease-out}
-.chip{position:absolute;inset:0;display:flex;align-items:center;gap:calc(var(--u)*12);padding:0 calc(var(--u)*24) 0 calc(var(--u)*12);justify-content:center;font-size:calc(var(--u)*26);line-height:1.2;animation:drop .22s cubic-bezier(.3,1.5,.5,1)}
-.chip>span{min-width:0}.chip small{font-size:var(--capf);opacity:.72}
+.chip{position:absolute;inset:0;display:flex;align-items:center;gap:calc(var(--u)*12);padding:0 calc(var(--u)*16);justify-content:center;font-size:calc(var(--u)*26);line-height:1.2;animation:drop .22s cubic-bezier(.3,1.5,.5,1)}
+.chip>span{min-width:0;text-align:center}.chip small{font-size:var(--capf);opacity:.72}
 .chip.out{animation:lift .16s ease-in forwards}
 .chip canvas,.chip svg{width:calc(var(--u)*56);height:calc(var(--u)*56);flex:none}
 .stick{position:absolute;width:calc(var(--u)*176);height:calc(var(--u)*176);margin:calc(var(--u)*-88);border-radius:50%;border:calc(var(--u)*5) solid rgba(255,246,227,.75);background:rgba(31,79,74,.14);box-sizing:border-box;opacity:0;transition:opacity .12s}
@@ -96,7 +96,7 @@ const CSS = `
 .pulse{position:absolute;left:0;top:0;width:calc(var(--u)*160);height:calc(var(--u)*160);margin:calc(var(--u)*-80);border-radius:50%;border:calc(var(--u)*8) solid var(--paper);box-sizing:border-box;display:none}
 .pulse.on{display:block;animation:ringp 1.2s ease-out infinite}
 /* price labels above the upgrade pads */
-.padl{position:absolute;left:0;top:0;height:var(--hs);min-width:calc(var(--u)*248);padding:0 calc(var(--u)*16) 0 calc(var(--u)*6);display:none;align-items:center;gap:calc(var(--u)*8);transform:translate(-50%,-50%)}
+.padl{position:absolute;left:0;top:0;height:var(--hs);min-width:calc(var(--u)*248);padding:0 calc(var(--u)*12);display:none;align-items:center;gap:calc(var(--u)*8);transform:translate(-50%,-50%)}
 .padl svg{width:calc(var(--u)*36);height:calc(var(--u)*36)}
 .padl .kind{display:flex;align-items:center;justify-content:center;width:calc(var(--u)*44);height:calc(var(--u)*44);border-radius:50%;background:var(--ink,#3d4a3a);color:#fff8e6}
 .padl .kind svg{width:calc(var(--u)*30);height:calc(var(--u)*30)}
@@ -109,7 +109,7 @@ const CSS = `
 @keyframes arrowgo{from{transform:translateY(calc(var(--u)*10))}to{transform:translateY(calc(var(--u)*-10))}}
 .dimmer{position:absolute;inset:0;background:rgba(18,44,40,.2);opacity:0;transition:opacity .2s;pointer-events:none}
 .dimmer.on{opacity:1;pointer-events:auto}
-.sheet{position:absolute;left:50%;bottom:0;width:min(100%,calc(var(--u)*720));height:72%;transform:translate(-50%,105%);transition:transform .22s cubic-bezier(.3,1.25,.5,1);border-radius:var(--r) var(--r) 0 0;border-bottom:0;display:flex;flex-direction:column;pointer-events:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet{position:absolute;left:50%;bottom:0;width:min(100%,calc(var(--u)*720));max-height:72%;transform:translate(-50%,105%);transition:transform .22s cubic-bezier(.3,1.25,.5,1);border-radius:var(--r) var(--r) 0 0;border-bottom:0;display:flex;flex-direction:column;pointer-events:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
 .sheet.on{transform:translate(-50%,0)}
 .sheet .head{display:flex;align-items:center;gap:var(--g);padding:var(--m) var(--m) var(--g);flex:none}
 .sheet .tabs{display:flex;gap:var(--g);flex:1;min-width:0}
@@ -145,23 +145,27 @@ const CSS = `
 .pips{display:flex;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}
 .pips i{width:calc(var(--u)*24);height:calc(var(--u)*16);border-radius:calc(var(--u)*8);background:#dccfa8}
 .pips i.on{background:var(--leaf)}
-.buy{height:var(--h);width:calc(var(--u)*192);border-radius:var(--r);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*6);padding:0 calc(var(--u)*20);box-shadow:0 calc(var(--u)*6) 0 #b9553c;flex:none;box-sizing:border-box}
-.buy svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
-.buy small{font-size:calc(var(--u)*24);margin-inline-end:auto}
-.buy:active{transform:translateY(calc(var(--u)*4));box-shadow:0 calc(var(--u)*2) 0 #b9553c}
-.buy.no{background:#cfc4a4;box-shadow:0 calc(var(--u)*6) 0 #a89d80;color:#6f6a55}
-.buy.done{background:var(--leaf);box-shadow:0 calc(var(--u)*6) 0 #5a9a3e}
+/* a Buy button is a centred stack: the word on top, coin and price as one group under it. The price sits in a column as wide as the longest price of the list, so coins and prices line up from row to row. */
+.card .buy{height:var(--h);width:calc(var(--u)*192);border-radius:var(--r);background:var(--coral);color:#fff6e3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);padding:0 calc(var(--u)*12);box-shadow:0 calc(var(--u)*6) 0 #b9553c;flex:none;box-sizing:border-box}
+.card .buy small{font-size:calc(var(--u)*24);line-height:calc(var(--u)*26);white-space:nowrap}
+.buy .pc{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);height:calc(var(--u)*32)}
+.buy .pc svg{width:calc(var(--u)*32);height:calc(var(--u)*32);flex:none}
+.buy .num{font-size:calc(var(--u)*32);min-width:calc(var(--pw,3)*1ch);text-align:left}
+[dir=rtl] .buy .num{text-align:right}
+.card .buy:active{transform:translateY(calc(var(--u)*4));box-shadow:0 calc(var(--u)*2) 0 #b9553c}
+.card .buy.no{background:#cfc4a4;box-shadow:0 calc(var(--u)*6) 0 #a89d80;color:#5b5746}
+.card .buy.done{background:var(--leaf);box-shadow:0 calc(var(--u)*6) 0 #5a9a3e}
 .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--g)}
 .sw button{aspect-ratio:1;border-radius:var(--r);position:relative;border:calc(var(--u)*6) solid #f3e7c8;box-sizing:border-box;display:grid;place-items:end center;overflow:hidden}
 .sw button.use{border-color:var(--ink)}
-.sw button small{background:rgba(255,246,227,.92);border-radius:calc(var(--u)*14);padding:0 calc(var(--u)*10);margin-bottom:calc(var(--u)*6);font-size:calc(var(--u)*24);line-height:1.5;display:flex;align-items:center;gap:calc(var(--u)*4);direction:ltr}
+.sw button small{background:rgba(255,246,227,.92);border-radius:calc(var(--u)*14);padding:0 calc(var(--u)*10);margin-bottom:calc(var(--u)*6);font-size:calc(var(--u)*24);line-height:1;height:calc(var(--u)*36);display:flex;align-items:center;gap:calc(var(--u)*4);direction:ltr}
 .sw button small svg{width:calc(var(--u)*24);height:calc(var(--u)*24)}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
-.set button{height:var(--h);border-radius:var(--r);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*16);font-size:calc(var(--u)*24);line-height:1.15;text-align:start;min-width:0}
+.set button{height:var(--h);border-radius:var(--r);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);justify-content:center;padding:0 calc(var(--u)*16);font-size:calc(var(--u)*24);line-height:1.15;text-align:center;min-width:0}
 .set button.off{background:#e3d7b6;color:var(--ink)}
 .set button svg{width:calc(var(--u)*40);height:calc(var(--u)*40);flex:none}
 .langs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--g)}
-.langs button{height:var(--h);padding:0 calc(var(--u)*4);min-width:0;border-radius:var(--r);background:#f0e3c2;font-size:calc(var(--u)*26)}
+.langs button{height:var(--h);display:flex;align-items:center;justify-content:center;padding:0 calc(var(--u)*4);min-width:0;border-radius:var(--r);background:#f0e3c2;font-size:calc(var(--u)*26)}
 .langs button.on{background:var(--ink);color:#fff6e3}
 .lane{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:var(--g)}
 .badge{position:relative;border-radius:var(--r);background:#f3e7c8;padding:calc(var(--u)*12) calc(var(--u)*8);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4);min-height:calc(var(--u)*176);box-sizing:border-box}
@@ -210,7 +214,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce){.hint.thumb,.pulse.on,.btn.dot em{animation-duration:3s}.sheet .body>*{animation:none}}
 `;
 
-const fmt = (n) => (n >= 1e6 ? Math.floor(n / 1e5) / 10 + 'M' : n >= 1e5 ? Math.floor(n / 1000) + 'K' : n >= 1e4 ? Math.floor(n / 100) / 10 + 'K' : String(Math.floor(n))); // 99929 reads 99.9K, so the pill never overflows
+export const fmt = (n) => (n >= 1e6 ? Math.floor(n / 1e5) / 10 + 'M' : n >= 1e5 ? Math.floor(n / 1000) + 'K' : n >= 1e4 ? Math.floor(n / 100) / 10 + 'K' : String(Math.floor(n))); // 99929 reads 99.9K, so the pill never overflows
 /** Maps coverage (0..1) to the bar: 0-90% fills the first half, 90-97% the next quarter, 97-100% the last quarter. */
 export const barShare = (c, st) => (c < st[0] ? c / st[0] * 0.5 : c < st[1] ? 0.5 + (c - st[0]) / (st[1] - st[0]) * 0.25 : 0.75 + Math.min(1, (c - st[1]) / (st[2] - st[1])) * 0.25);
 
