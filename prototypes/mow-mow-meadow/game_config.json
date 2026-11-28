@@ -11,7 +11,7 @@
   "finds": {"perM2": 0.0715, "min": 5, "spacingM": 1.6, "startClearM": 2, "goldenOneIn": 12, "firstBaleM2": 15, "firstFriendAt": 0.4},
   "guide": {"missAfterS": 4, "missFrom": 0.85},
   "camera": {"glanceK": 0.75, "glanceMax": 1.15, "fov": 46, "pitchDeg": 40, "yawDeg": 45, "dist": [13, 17.5], "aheadM": 0.8, "aheadEaseS": 0.8, "heroY": 0.58, "flowPull": 0.1, "ease": 5, "snapK": 0.9, "shakeMaxPx": 6},
-  "cine": {"cooldownS": 20, "cancelDragPx": 24, "len": {"hello": 2.4, "intro": 2.2, "vista": 3.4, "friend": 1.6, "gate": 1.8, "party": 3.2, "upgrade": 1.6, "gift": 2.0}},
+  "cine": {"cooldownS": 20, "cancelDragPx": 24, "awaySpeedK": 0.3, "len": {"hello": 2.4, "intro": 3.6, "vista": 4.0, "friend": 2.6, "gate": 2.6, "party": 3.8, "upgrade": 2.2, "gift": 3.2}},
   "alive": {"bumpSpeedK": 0.45, "bumpGapS": 0.5, "fistGapS": 5, "workWipeS": 12, "pollenPerS": 3, "gustEveryS": [7, 13], "rippleEveryS": [1.2, 2.8], "fishEveryS": [6, 12], "smokeEveryS": 0.45, "nbGestureS": [4, 8]},
   "comfort": {"poolK": 0.5, "heroGlowM": 7.5, "heroGlowK": 0.14, "exposure": 0.92, "vignette": 0.1, "bloom": 0.35, "nearWhiteMax": 0.015, "brightMax": 0.12, "meanMax": 165},
   "quality": {"butterflies": 5, "start": 1, "bootFrames": 8, "dpr": [1.25, 1.5, 2], "shadow": [0, 512, 1024], "particles": [180, 350, 600], "downAfterS": 2, "upAfterS": 10, "budgetMs": [24, 19, 17]},

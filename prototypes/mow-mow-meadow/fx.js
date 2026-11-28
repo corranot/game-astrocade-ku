@@ -109,10 +109,11 @@ export function createFx(world, cfg) {
  * Input is never blocked; `cancel()` returns the camera at once.
  */
 export function createDirector(cfg, hooks) {
-  const queue = [], lastAt = {}; let cur = null, clock = 0;
+  const queue = [], lastAt = {}, ZERO = { x: 0, z: 0 }; let cur = null, clock = 0;
   const ease = (t) => t * t * (3 - 2 * t);
   return {
-    /** beat = { id, pri, len, at: () => ({ x, z }), dist, pitch, yaw, lift, slow: [scale, seconds], bars, onStart, onEnd, once } */
+    /** beat = { id, pri, len, at: () => ({ x, z }), dist, pitch, yaw, lift, slow: [scale, seconds], bars, onStart, onEnd, once,
+     *  shot: (u 0..1) => ({ from: [x, y, z], to: [x, y, z] }) for a free camera, cut: true to start on it at once, away: the share of the beat (0..1) it spends away from the hero } */
     play(beat) {
       if (hooks.calm()) { beat.onStart && beat.onStart(); beat.onEnd && beat.onEnd(); hooks.sting && hooks.sting(beat); return false; }
       if (lastAt[beat.pri] !== undefined && clock - lastAt[beat.pri] < cfg.cine.cooldownS && !beat.force) { beat.onStart && beat.onStart(); beat.onEnd && beat.onEnd(); return false; }
@@ -120,7 +121,7 @@ export function createDirector(cfg, hooks) {
       if (cur) { cur.onEnd && cur.onEnd(); }
       cur = Object.assign({ t: 0, started: false }, beat); lastAt[beat.pri] = clock; return true;
     },
-    cancel() { if (cur) { cur.t = Math.max(cur.t, cur.len - 0.25); } queue.length = 0; },
+    cancel() { if (cur) { cur.t = Math.max(cur.t, cur.len - (cur.shot ? 0.02 : 0.25)); } queue.length = 0; }, // a free-camera shot cuts straight back, so the stick is 1:1 with the picture from the first frame of a touch
     active: () => !!cur, id: () => (cur ? cur.id : null),
     /** True while the running beat frames the hero itself (steering does not end such a beat). */
     onHero: () => !!(cur && cur.hero),
@@ -131,9 +132,9 @@ export function createDirector(cfg, hooks) {
       if (!cur) return null;
       if (!cur.started) { cur.started = true; cur.onStart && cur.onStart(); hooks.sting && hooks.sting(cur); }
       cur.t += dt; const b = cur, inS = Math.min(0.55, b.len * 0.28), outS = Math.min(0.55, b.len * 0.28);
-      const w = b.t < inS ? ease(b.t / inS) : b.t > b.len - outS ? ease(Math.max(0, (b.len - b.t) / outS)) : 1;
-      const p = b.at(), scale = b.slow && b.t < b.slow[1] ? b.slow[0] : 1;
-      const out = { w, x: p.x, z: p.z, dist: b.dist, pitch: b.pitch, yaw: (b.yaw || 0) * (b.orbit ? b.t / b.len : 1), lift: b.lift || 0, bars: b.bars ? w : 0, scale };
+      const w = b.t < inS ? (b.cut ? 1 : ease(b.t / inS)) : b.t > b.len - outS ? ease(Math.max(0, (b.len - b.t) / outS)) : 1;
+      const p = b.at ? b.at() : ZERO, scale = b.slow && b.t < b.slow[1] ? b.slow[0] : 1;
+      const out = { w, x: p.x, z: p.z, dist: b.dist, pitch: b.pitch, yaw: (b.yaw || 0) * (b.orbit ? b.t / b.len : 1), lift: b.lift || 0, bars: b.bars ? w : 0, scale, shot: b.shot ? b.shot(Math.min(1, b.t / b.len)) : null, away: b.away && b.t / b.len < b.away ? 1 : 0 };
       if (b.t >= b.len) { cur = null; b.onEnd && b.onEnd(); }
       return out;
     },

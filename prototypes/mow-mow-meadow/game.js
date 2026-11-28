@@ -97,7 +97,7 @@ export function run(mode = 'play') {
   function drop(n) {
     const s = S.slots.get(n); if (!s) return; S.cuts[n] = L.packCut(s.g);
     for (const b of S.bales.filter((q) => q.n === n)) collect(b, true);
-    if (s.party) { for (const m of s.party.nbs) { world.scene.remove(m.group); disposeTree(m.group); } world.scene.remove(s.party.bunting); s.party.bunting.geometry.dispose(); }
+    if (s.party) { for (const m of [...s.party.nbs, ...s.party.pals]) { world.scene.remove(m.group); disposeTree(m.group); } world.scene.remove(s.party.bunting); s.party.bunting.geometry.dispose(); }
     s.toys.dispose(); world.scene.remove(s.lawn.group, s.lane, s.nb.group); s.lawn.dispose(); s.dress.dispose(); s.lane.geometry.dispose(); disposeTree(s.nb.group);
     for (const p of s.pads) { world.scene.remove(p.group); disposeTree(p.group); } if (s.box) { world.scene.remove(s.box.group); disposeTree(s.box.group); }
     S.slots.delete(n);
@@ -123,11 +123,11 @@ export function run(mode = 'play') {
   const heroGlow = (() => { const q = new THREE.PlaneGeometry(cfg.comfort.heroGlowM, cfg.comfort.heroGlowM), uv = q.getAttribute('uv'), col = new Float32Array(uv.count * 3); for (let i = 0; i < uv.count; i++) { col[i * 3] = uv.getX(i); col[i * 3 + 1] = uv.getY(i); } q.setAttribute('color', new THREE.BufferAttribute(col, 3)); const mat = world.M.pool.clone(); mat.uniforms.uK.value = cfg.comfort.heroGlowK; const m = new THREE.Mesh(q, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; world.scene.add(m); return m; })();
   const southLane = lanePiece(world, 0, 4.4, 0.6, cfg.districts[0]); // the way in to the first garden
   const buzzy = buildBuzzy(world, { paint: S.save.use.paint, lazy: true }); S.bootQ.push(() => { buzzy.seat(); wear(S.save.wear); }); world.scene.add(buzzy.group);
-  const deckW = () => L.upValue(cfg, 'deck', S.save.up.deck), topSpeed = () => L.upValue(cfg, 'engine', S.save.up.engine) * (S.flow.v >= 1 ? cfg.flow.speedMul : 1);
+  const deckW = () => L.upValue(cfg, 'deck', S.save.up.deck), topSpeed = () => L.upValue(cfg, 'engine', S.save.up.engine) * (S.flow.v >= 1 ? cfg.flow.speedMul : 1) * (S.away ? cfg.cine.awaySpeedK : 1); // Buzzy crawls while the camera looks elsewhere
   const cur = () => S.slots.get(S.cur), rec = (n) => S.save.gardens[n] || (S.save.gardens[n] = { stars: 0, best: 0, rib: [] });
   /** Nilo and Buzzy act: a short move by name (see buzzy.act). `gap` seconds must pass before the same move plays again. */
   const acted = {};
-  function act(name, len = 1, gap = 0) { if (gap && S.t - (acted[name] ?? -99) < gap) return; acted[name] = S.t; buzzy.act(name, len); }
+  function act(name, len = 1, gap = 0) { if (gap && S.t - (acted[name] ?? -99) < gap) return; acted[name] = S.t; buzzy.act(name, len); if (name === 'cheer' || name === 'fist') fx.burst('spark', S.kart.x, 2.1, S.kart.z, 5, { spread: 0.35 }); if (name === 'wow') fx.ring(S.kart.x, S.kart.z, '#fff1d6', 0.3, 1.5, 0.35, 0.5); }
   /** Nilo (and Buzzy's eye-lamps) look at a world point for a moment. */
   function lookAt(x, z, secs = 1.2) { S.look = { x, z, t: secs }; }
   /** The garden's neighbour does a short move ('wave', 'cheer', 'clap', 'jump'), then goes back to watching. */
@@ -138,6 +138,13 @@ export function run(mode = 'play') {
    * the hero in the tall frame, aims between the two and backs off until both fit.
    */
   const withHero = (x, z, k = 0.45, min = 0.8, max = 1.9) => { const dx = S.kart.x - x, dz = S.kart.z - z, far = Math.hypot(dx, dz), turn = far > 1.5 ? Math.atan2(dx, dz) - world.yaw : 0; return { at: () => ({ x: lerp(x, S.kart.x, k), z: lerp(z, S.kart.z, k) }), dist: clamp(far * 1.3 + 4, camDist() * min, camDist() * max), yaw: clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -1.3, 1.3) }; };
+  // ---- cinematic shots: a free camera on keyframes [u, from, to]; a point may be a function, so a shot can follow what moves
+  const P3 = (v) => (typeof v === 'function' ? v() : v);
+  const shots = (ks) => (u) => { let i = 0; while (i < ks.length - 2 && u >= ks[i + 1][0]) i++; const a = ks[i], b = ks[i + 1], e = clamp((u - a[0]) / Math.max(1e-4, b[0] - a[0]), 0, 1), k = e * e * (3 - 2 * e), e2 = Math.min(1, e * 1.7), k2 = e2 * e2 * (3 - 2 * e2), f0 = P3(a[1]), f1 = P3(b[1]), t0 = P3(a[2]), t1 = P3(b[2]); return { from: [lerp(f0[0], f1[0], k), lerp(f0[1], f1[1], k), lerp(f0[2], f1[2], k)], to: [lerp(t0[0], t1[0], k2), lerp(t0[1], t1[1], k2), lerp(t0[2], t1[2], k2)] }; }; // the look leads the move: the camera finds its next subject first, then travels to it
+  /** A camera point `front` metres ahead of Buzzy, `side` metres to one side and `up` high. It uses a heading that follows Buzzy slowly, so steering during a beat does not whip the camera round. */
+  const heroCam = (front, side, up) => () => { const k = S.kart, a = S.cineAng ?? k.ang, fx = -Math.sin(a), fz = -Math.cos(a), f = Math.max(1, (deckW() + 0.6) / 1.8), F = front * f, Sd = side * f; return [k.x + fx * F - fz * Sd, up * (1 + (f - 1) * 0.5), k.z + fz * F + fx * Sd]; }; // a wider deck moves the camera back, so Buzzy is never cropped
+  /** A point on Buzzy `h` high and `ahead` metres in front, for a camera to look at. */
+  const heroAim = (h = 1, ahead = 0) => () => { const k = S.kart, a = S.cineAng ?? k.ang; return [k.x - Math.sin(a) * ahead, h, k.z - Math.cos(a) * ahead]; };
   const nearHero = (x, z, m = 7) => Math.hypot(x - S.kart.x, z - S.kart.z) < m; // a find far from Buzzy (a sheep's bite) gets no camera beat
   /** The friends riding along are glad too: crawlers spin on the bonnet, fliers loop wider. */
   function joy(secs = 0.9) { S.joy = Math.max(S.joy || 0, secs); }
@@ -167,10 +174,15 @@ export function run(mode = 'play') {
    * first garden of a new district gets a longer sweep with the district's name.
    */
   function arrive(s, dWas) {
-    const g = s.g, d = dOf(s.n), vista = dWas !== undefined && d !== dWas && d < 3, view = withHero(s.ox + g.w / 2, s.oz + g.d * 0.55, 0.5, 1.2, 2.1);
-    act('wow', 1.2); S.wave = 1.4; nbDo(s, 'wave', 3);
-    if (vista) { later(() => say(ICONS.sun, T('d_' + d), 3.4), 3500); audio.sfx('rare'); fx.burst('confetti', S.kart.x, 1.6, S.kart.z - 2, 24, { spread: 1.5 }); director.play(Object.assign({ id: 'vista', pri: 4, len: CL.vista, pitch: 0.8, bars: true, force: true }, view, { dist: view.dist * 1.15 })); }
-    else { if (s.n === DAILY) fx.burst('confetti', S.kart.x, 1.6, S.kart.z - 2, 24, { spread: 1.5 }); director.play(Object.assign({ id: 'intro', pri: 2, len: CL.intro, pitch: 0.95, bars: true, force: true }, view)); }
+    const g = s.g, d = dOf(s.n), vista = dWas !== undefined && d !== dWas && d < 3, nb = s.nb.group.position, gz = s.dress.gate.z;
+    const lm = s.dress.pond ? s.dress.pond.position : s.dress.beds[0] || { x: s.ox + g.w / 2, z: s.oz + g.d * 0.45 }, push = (f, t, k) => [lerp(f[0], t[0], k), lerp(f[1], t[1], k), lerp(f[2], t[2], k)];
+    // three shots: the neighbour waving by the gate (or the district's landmark against the sky), a sweep to the garden's landmark, then a cut to Buzzy from the side with a slow push in
+    const nbTo = [nb.x, 0.95, nb.z], nbFrom = [nb.x - 0.9, 2.0, gz + 2.3], gTo = [lm.x, 0.5, lm.z], gFrom = [lm.x + 2.6, 3.5, lm.z + 4.6], hFrom0 = heroCam(3.3, 7.8, 2.9), hFrom = heroCam(2.8, 6.6, 2.5), hTo = heroAim(0.9, 0.2);
+    nbDo(s, 'wave', 4); later(() => { act('wow', 1.2); S.wave = 1.4; }, (vista ? CL.vista : CL.intro) * 700);
+    if (vista) { const m = s.dress.mark; say(ICONS.sun, T('d_' + d), 3.8); audio.sfx('rare'); fx.burst('confetti', S.kart.x, 1.6, S.kart.z - 2, 24, { spread: 1.5 });
+      director.play({ id: 'vista', pri: 4, len: CL.vista, bars: true, force: true, cut: true, away: 0.7, shot: shots([[0, m.from, m.to], [0.34, push(m.from, m.to, 0.12), m.to], [0.58, gFrom, gTo], [0.66, push(gFrom, gTo, 0.08), gTo], [0.661, hFrom0, hTo], [1, hFrom, hTo]]) }); }
+    else { if (s.n === DAILY) fx.burst('confetti', S.kart.x, 1.6, S.kart.z - 2, 24, { spread: 1.5 });
+      director.play({ id: 'intro', pri: 2, len: CL.intro, bars: true, force: true, cut: true, away: 0.68, shot: shots([[0, nbFrom, nbTo], [0.3, push(nbFrom, nbTo, 0.15), nbTo], [0.54, gFrom, gTo], [0.64, push(gFrom, gTo, 0.08), gTo], [0.641, hFrom0, hTo], [1, hFrom, hTo]]) }); }
   }
   /** The neighbour's request chip at the start of a garden: the face, the name and the pattern asked for, if any. */
   function greet(s) { const c = ui.chip(`<span><b></b><br><small></small></span>`, 3.4), d = dOf(s.n); c.prepend(face(s.n)); c.querySelector('b').textContent = T('g_' + s.g.id); c.querySelector('small').textContent = d < 3 ? T('d_' + d) : ''; }
@@ -270,8 +282,11 @@ export function run(mode = 'play') {
       const isNew = !S.save.friends.includes(f.id); if (isNew) { S.save.friends.push(f.id); S.save.ride = [...S.save.ride.filter((x) => x !== f.id), f.id].slice(-3); noteAlbum(); }
       const fr = Cast.buildFriend(world, f.id); fr.group.position.set(wx, 0.2, wz); world.scene.add(fr.group); audio.sfx('friend'); say(ICONS.paw, T('n_friend').replace('{x}', T('f_' + f.id))); fx.burst('spark', wx, 0.6, wz, 10); reward('friend');
       const firstEver = isNew && S.save.friends.length === 1; S.wave = 1.6; act('wow', 1.2); nbDo(s, 'clap', 1.6); fx.burst('petal', wx, 0.5, wz, 10, { spread: 0.4 }); fx.ring(wx, wz, '#f3a0b8', 0.3, 2.2, 0.6, 0.5);
-      if (nearHero(wx, wz)) director.play({ id: 'friend', pri: 2, len: firstEver ? CL.friend : 1.1, at: () => ({ x: lerp(fr.group.position.x, kt.x, 0.4), z: lerp(fr.group.position.z, kt.z, 0.4) }), dist: camDist() * (firstEver ? 0.6 : 0.7), pitch: firstEver ? 0.6 : 0, bars: firstEver, force: firstEver });
-      S.ents.push({ t: 0, step(dt) { this.t += dt; const t = this.t; if (t < 0.7) { const k = t / 0.7; fr.group.position.y = 0.2 + Math.sin(k * Math.PI) * 1.3; fr.group.rotation.y = k * 12.56; fr.group.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.8); } else { const k = ease(Math.min(1, (t - 0.7) / 0.5)); fr.group.position.set(lerp(wx, kt.x, k), 0.2 + k * 0.9, lerp(wz, kt.z, k)); } fr.update(S.t); if (t > 1.2) { world.scene.remove(fr.group); disposeTree(fr.group); syncRiders(); if (S.save.ftue === 3) ftueNext(4); persist(); return false; } return true; } });
+      // the first friend ever: a low shot from beyond the friend, who turns to the camera with Nilo's surprise behind; then a close look at it riding on the bonnet
+      let faceY = 0; if (firstEver && nearHero(wx, wz)) { const dx = wx - kt.x, dz = wz - kt.z, d = Math.max(0.5, Math.hypot(dx, dz)), c0 = [wx + dx / d * 3.4 + dz / d * 0.8, 2.1, wz + dz / d * 3.4 - dx / d * 0.8], c1 = [wx + dx / d * 3.1 + dz / d * 0.7, 1.95, wz + dz / d * 3.1 - dx / d * 0.7], mid = () => [lerp(wx, kt.x, 0.35), 0.7, lerp(wz, kt.z, 0.35)]; faceY = Math.atan2(c0[0] - wx, c0[2] - wz);
+        director.play({ id: 'friend', pri: 2, len: CL.friend, bars: true, force: true, hero: true, cut: true, shot: shots([[0, c0, mid], [0.44, c1, mid], [0.68, heroCam(5.4, 1.5, 2.3), heroAim(0.9, 0.3)], [1, heroCam(5.0, 1.3, 2.1), heroAim(0.9, 0.3)]]) }); later(() => { act('cheer', 1.0); S.wave = 0; }, 1500); }
+      else if (nearHero(wx, wz)) director.play({ id: 'friend', pri: 2, len: 1.1, at: () => ({ x: lerp(fr.group.position.x, kt.x, 0.4), z: lerp(fr.group.position.z, kt.z, 0.4) }), dist: camDist() * 0.7 });
+      S.ents.push({ t: 0, step(dt) { this.t += dt; const t = this.t; if (t < 0.7) { const k = t / 0.7; fr.group.position.y = 0.2 + Math.sin(k * Math.PI) * 1.3; fr.group.rotation.y = k * 12.56 + faceY; fr.group.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.8); } else { const k = ease(Math.min(1, (t - 0.7) / 0.5)); fr.group.position.set(lerp(wx, kt.x, k), 0.2 + k * 0.9, lerp(wz, kt.z, k)); } fr.update(S.t); if (t > 1.2) { world.scene.remove(fr.group); disposeTree(fr.group); syncRiders(); if (S.save.ftue === 3) ftueNext(4); persist(); return false; } return true; } });
       return;
     }
     if (f.kind === 'toy') {
@@ -291,7 +306,7 @@ export function run(mode = 'play') {
       const isNew = !S.save.gifts.includes(f.id), box = Cast.buildGiftBox(world), hat = Cast.buildGift(world, f.id); box.group.position.set(wx, 0, wz); box.group.scale.setScalar(0.01); world.scene.add(box.group); hat.visible = false; world.scene.add(hat);
       if (isNew) { S.save.gifts.push(f.id); noteAlbum(); } audio.sfx('toy'); reward('gift'); say(ICONS.hat, T('n_hat').replace('{x}', T('hat_' + f.id)), 3.2);
       act('wow', 1.5); nbDo(s, 'clap', 2);
-      if (nearHero(wx, wz)) director.play({ id: 'gift', pri: 3, len: CL.gift, at: () => ({ x: lerp(wx, kt.x, 0.6), z: lerp(wz, kt.z, 0.6) }), dist: camDist() * 0.6, pitch: 0.62, bars: true, force: true });
+      if (nearHero(wx, wz)) director.play({ id: 'gift', pri: 3, len: CL.gift, bars: true, force: true, hero: true, shot: shots([[0, heroCam(6.2, 1.9, 2.7), heroAim(1.0, 0.2)], [0.5, heroCam(5.6, 1.6, 2.4), heroAim(1.05, 0.2)], [1, heroCam(5.3, 1.5, 2.3), heroAim(1.1, 0.2)]]) }); // from the front, Buzzy whole in the frame: the hat flies in and lands on Nilo's head
       S.ents.push({ t: 0, step(dt) { this.t += dt; const t = this.t;
         if (t < 0.35) { const k = t / 0.35; box.group.scale.setScalar(k * (1 + Math.sin(k * Math.PI) * 0.3)); }
         else if (t < 0.8) { const k = (t - 0.35) / 0.45; box.lid.position.set(k * 0.7, 0.36 + Math.sin(k * Math.PI) * 0.9, 0); box.lid.rotation.z = -k * 2.4; if (!hat.visible) { hat.visible = true; audio.sfx('chime'); fx.burst('spark', wx, 0.8, wz, 12); fx.burst('confetti', wx, 0.6, wz, 14); } hat.position.set(wx, 0.3 + k * 1.3, wz); hat.rotation.y = k * 6; hat.scale.setScalar(0.3 + k * 0.5); }
@@ -305,8 +320,8 @@ export function run(mode = 'play') {
   function syncRiders() {
     const want = S.save.ride.filter((id) => S.save.friends.includes(id)).slice(-3);
     for (const r of S.riders.filter((q) => !want.includes(q.id))) { r.f.group.parent.remove(r.f.group); disposeTree(r.f.group); } S.riders = S.riders.filter((q) => want.includes(q.id));
-    for (const id of want) if (!S.riders.some((q) => q.id === id)) { const f = Cast.buildFriend(world, id); (f.fly ? buzzy.group : buzzy.bonnet).add(f.group); S.riders.push({ id, f }); }
-    let sit = 0, fl = 0; for (const r of S.riders) { if (r.f.fly) r.k = fl++; else { r.f.group.position.set([-0.2, 0.2, 0][sit % 3], 0, [0, 0.02, -0.26][sit % 3]); r.f.group.rotation.y = Math.PI; sit++; } }
+    for (const id of want) if (!S.riders.some((q) => q.id === id)) { const f = Cast.buildFriend(world, id); if (f.fly) buzzy.group.add(f.group); S.riders.push({ id, f }); }
+    let sit = 0, fl = 0; for (const r of S.riders) { if (r.f.fly) r.k = fl++; else { buzzy.seats[sit % 3].add(r.f.group); r.f.group.position.set(0, 0, 0); r.f.group.rotation.y = Math.PI; r.k = sit++; } } // one seat each
   }
 
   // ---- stars, gate, finale
@@ -316,7 +331,9 @@ export function run(mode = 'play') {
     if (k === 1) {
       s.gateOpen = true; audio.sfx('gate'); say(ICONS.check, T('gate_open'), 3); fx.burst('spark', gx, 1, gz, 12); fx.burst('petal', gx, 1.2, gz, 16, { dz: 2 }); for (const sd of [-1, 1]) fx.burst('dust', gx + sd * L.GATE_HALF_M, 0.2, gz, 6, { spread: 0.3 }); fx.burst('confetti', gx, 2, gz, 18, { spread: 1 }); fx.ring(gx, gz, '#fff1d6', 0.5, 4, 0.8, 0.5); s.nbMode = 'cheer'; s.nbT = 0; s.nbFor = 2; act('cheer', 1.5); joy(1.2);
       if (!S.save.neighbours.includes(g.id)) { S.save.neighbours.push(g.id); noteAlbum(); }
-      director.play(Object.assign({ id: 'gate', pri: 3, len: CL.gate, pitch: 0.66, bars: true, force: true }, withHero(gx, gz + 1, 0.42, 0.8, 1.7)));
+      { // the shot looks along the fence at the gate swinging open, with the neighbour cheering just beyond it
+        const cx = Math.min(3.4, g.w / 2 - 0.8), f0 = [gx - cx, 1.6, gz + 1.8], f1 = [gx - cx * 0.86, 1.45, gz + 1.6], gt = [gx + 0.5, 0.85, gz - 0.4], np = s.nb.group.position; np.set(gx + 0.7, 0, gz - 1.0); s.nbFor = CL.gate; later(() => np.set(gx + L.GATE_HALF_M + 0.9, 0, gz - 1.4), CL.gate * 1000 + 300); // the neighbour cheers in the open gateway, then steps aside
+        director.play({ id: 'gate', pri: 3, len: CL.gate, bars: true, force: true, cut: true, away: 0.78, shot: shots([[0, f0, gt], [0.78, f1, gt], [1, f1, gt]]) }); }
       if (s.n < cfg.gardens.length - 1) { const nx = slot(s.n + 1); if (nx.stars === 0 && !S.cuts[s.n + 1]) { nx.grow = 0; nx.lawn.setGrow(0); } }
     }
     if (k === 2) { say(ICONS.star, T('stars_n').replace('{n}', 2)); fx.burst('confetti', S.kart.x, 1.2, S.kart.z, 16); fx.ring(S.kart.x, S.kart.z, '#f6c95a', 0.5, 3, 0.6, 0.5); act('fist', 1); nbDo(s, 'cheer', 1.6); joy(); }
@@ -325,23 +342,28 @@ export function run(mode = 'play') {
     persist();
   }
   /**
-   * The district's garden party: every neighbour of the district gathers on the lane past the gate and dances, bunting
+   * The district's garden party: every neighbour of the district gathers round Buzzy in the garden and dances, bunting
    * goes up, and confetti fireworks pop for a while. The first time it also pays the district's party gift.
    */
   function party(s) {
     if (s.party) return; const d = dOf(s.n), first = !S.save.parties.includes(d), THREE_ = THREE;
     const ids = cfg.gardens.map((q, i) => (!q.daily && L.districtOf(i) === d && i !== s.n ? q.id : null)).filter(Boolean), nbs = [];
-    // guests line the lane's sides, outside where Buzzy can drive
-    ids.forEach((id, i) => { const m = Cast.buildNeighbour(world, id), side = i % 2 ? -1 : 1; m.group.position.set(s.ox + s.g.w / 2 + side * (LANE_HALF_W + 0.75), 0, s.oz - (side < 0 ? 6.4 : 3.4) - (i >> 1) * 2.1); m.group.rotation.y = -side * 0.9; m.group.scale.setScalar(0.01); world.scene.add(m.group); nbs.push(m); });
-    const flags = [], cols = ['#e9795b', '#f6c443', '#8fc6d8', '#f1b9c8', '#7cc25a'];
-    for (const [z, x0, x1] of [[s.oz - 0.05, -L.GATE_HALF_M, L.GATE_HALF_M], [s.oz - 4.6, -3.6, 3.6], [s.oz - 9.2, -3.6, 3.6]]) {
-      const n = Math.round((x1 - x0) / 0.42); for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k) + s.ox + s.g.w / 2, y = 2.25 - Math.sin(k * Math.PI) * 0.45; flags.push(Kit.paint(Kit.xf(new THREE_.ConeGeometry(0.16, 0.34, 3), [x, y - 0.17, z], [Math.PI, 0, 0], [1, 1, 0.12]), cols[i % 5])); }
-      for (const x of [x0, x1]) flags.push(Kit.paint(Kit.xf(Kit.cyl(0.04, 0.03, 2.3, 5), [x + s.ox + s.g.w / 2, 0, z]), '#f6f1e4'));
-    }
+    // the party comes to Nilo: the guests gather in an arc behind Buzzy, facing the camera in front; collected friends hop about in front
+    const kt = S.kart, fx = -Math.sin(kt.ang), fz = -Math.cos(kt.ang), cx = kt.x, cz = kt.z, g = s.g;
+    const spot = (lat, fwd) => { let x = cx, z = cz; for (const k of [1, 0.75, 0.55, 0.4]) { x = cx + (fx * fwd - fz * lat) * k; z = cz + (fz * fwd + fx * lat) * k; const lx = x - s.ox, lz = z - s.oz; if (lx > 0.5 && lz > 0.5 && lx < g.w - 0.5 && lz < g.d - 0.5 && L.clearAt(g, lx, lz) > 0.3) break; } return [x, z]; };
+    const face = (m, x, z) => { m.group.position.x = x; m.group.position.z = z; m.group.rotation.y = Math.atan2(cx + fx * 3 - x, cz + fz * 3 - z); };
+    const SPOTS = [[1.8, -0.7], [-1.6, -1.4], [1.0, -2.2], [-0.8, -2.6], [2.3, -2.0], [0.2, -3.2], [-2.3, -2.6]], PALS = [[2.0, 0.5], [-1.9, 0.8], [1.6, 1.7], [-1.5, 2.0]];
+    ids.forEach((id, i) => { const m = Cast.buildNeighbour(world, id), [x, z] = spot(...SPOTS[i % 7]); face(m, x, z); m.group.scale.setScalar(0.01); world.scene.add(m.group); nbs.push(m); });
+    const pals = S.save.friends.filter((id) => !S.riders.some((r) => r.id === id)).slice(-4).map((id, i) => { const f = Cast.buildFriend(world, id), [x, z] = spot(...PALS[i]); f.group.position.y = f.fly ? 1.1 : 0.05; face(f, x, z); f.group.scale.setScalar(1.5); world.scene.add(f.group); return f; });
+    const cols = ['#e9795b', '#f6c443', '#8fc6d8', '#f1b9c8', '#7cc25a'];
+    const line = (x0, x1) => { const fl = [], n = Math.round((x1 - x0) / 0.42); for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, x = lerp(x0, x1, k), y = 2.25 - Math.sin(k * Math.PI) * 0.45; fl.push(Kit.paint(Kit.xf(new THREE_.ConeGeometry(0.16, 0.34, 3), [x, y - 0.17, 0], [Math.PI, 0, 0], [1, 1, 0.12]), cols[i % 5])); } for (const x of [x0, x1]) fl.push(Kit.paint(Kit.xf(Kit.cyl(0.04, 0.03, 2.3, 5), [x, 0, 0]), '#f6f1e4')); return Kit.merge(fl); };
+    // bunting over the gate and a long line behind the guests, square to the way Buzzy faces
+    const flags = [Math.hypot(cx - s.ox - g.w / 2, cz - s.oz) > 9 ? line(-L.GATE_HALF_M, L.GATE_HALF_M).translate(s.ox + g.w / 2, 0, s.oz - 0.05) : null, line(-3.6, 3.6).rotateY(Math.atan2(-fx, -fz)).translate(cx - fx * 4.2, 0, cz - fz * 4.2)]; // no gate bunting when the party is close to the gate: the camera would fly through it
     const bunting = Kit.mesh(Kit.merge(flags), world.M.leaf, false); world.scene.add(bunting);
-    s.party = { nbs, bunting, t: 0, pops: first ? 16 : 8, next: 0.4 };
+    s.party = { nbs, pals, bunting, cx, cz, host: spot(-1.9, 0.4), t: 0, pops: first ? 16 : 8, next: 0.4 };
     audio.sfx('party'); reward('party');
-    director.play({ id: 'party', pri: 5, len: CL.party, at: () => ({ x: s.ox + s.g.w / 2, z: s.oz - 5 }), dist: camDist() * 1.05, pitch: 0.7, yaw: 1.1, orbit: true, bars: true, force: true }); later(() => act('cheer', 2), 600);
+    // the camera swings across the front of Nilo and Buzzy, with the guests, the bunting and the fireworks behind them
+    director.play({ id: 'party', pri: 5, len: CL.party, bars: true, force: true, hero: true, shot: (u) => { const k = S.kart, e = u * u * (3 - 2 * u), a = kt.ang + Math.PI + lerp(0.95, -0.4, e), r = lerp(7.4, 6.6, e) * Math.max(1, (deckW() + 0.6) / 1.8); return { from: [k.x + Math.sin(a) * r, lerp(2.2, 2.8, e), k.z + Math.cos(a) * r], to: [k.x - fx * 0.7, 1.15, k.z - fz * 0.7] }; } }); later(() => { act('cheer', 2.4); joy(2.4); }, 500);
     if (canShare) later(() => { const c = say(ICONS.share, T('share_b'), 6); c.style.pointerEvents = 'auto'; c.addEventListener('pointerdown', (e) => { e.stopPropagation(); shareIt(T('share').replace('{g}', T('g_' + s.g.id))); }, { once: true }); }, 2600);
     if (first) { S.save.parties.push(d); later(() => { award(cfg.economy.partyCoins[Math.min(d, cfg.economy.partyCoins.length - 1)], s.ox + s.g.w / 2, 1.5, s.oz - 5); say(ICONS.star, T('party'), 3); }, 1200); persist(); }
   }
@@ -349,7 +371,9 @@ export function run(mode = 'play') {
   function stepParty(s, dt) {
     const p = s.party; p.t += dt;
     p.nbs.forEach((m, i) => { const k = clamp((p.t - 0.2 - i * 0.15) / 0.4, 0, 1); m.group.scale.setScalar(Math.max(0.01, k * (1 + Math.sin(k * Math.PI) * 0.25))); m.update(dt, S.t + i * 0.37, 'dance'); });
-    if (p.pops > 0) { p.next -= dt; if (p.next <= 0) { p.next = 0.35 + Math.random() * 0.4; p.pops--; const x = s.ox + s.g.w / 2 + (Math.random() - 0.5) * 7, z = s.oz - 2 - Math.random() * 7, y = 2.6 + Math.random() * 1.8;
+    p.pals.forEach((f, i) => { f.update(S.t + i * 0.3); if (!f.fly) f.group.position.y = 0.05 + Math.abs(Math.sin(S.t * 6 + i * 1.3)) * 0.22; });
+    for (const o of [...p.nbs, ...p.pals]) { const q = o.group.position, d = Math.hypot(q.x - S.kart.x, q.z - S.kart.z), keep = K.radiusM + 0.5; if (d < keep && d > 0.01) { q.x += (q.x - S.kart.x) / d * (keep - d); q.z += (q.z - S.kart.z) / d * (keep - d); } } // guests step out of Buzzy's way
+    if (p.pops > 0) { p.next -= dt; if (p.next <= 0) { p.next = 0.35 + Math.random() * 0.4; p.pops--; const x = p.cx + (Math.random() - 0.5) * 7, z = p.cz + (Math.random() - 0.5) * 7, y = 2.6 + Math.random() * 1.8;
       fx.burst('confetti', x, y, z, calm() ? 10 : 22, { spread: 0.3, up: 2.5 }); fx.burst('spark', x, y, z, 8, { spread: 0.2 }); audio.sfx('pop'); } }
   }
   /** The flowers bloom across the lawn in the order it was mown; from garden 2 the receipt slips in. */
@@ -381,9 +405,12 @@ export function run(mode = 'play') {
   function buy(kind, fromPad) {
     const lv = S.save.up[kind], price = L.upPrice(cfg, kind, lv); if (!(S.save.coins >= price)) return false;
     S.save.coins -= price; S.shown = S.save.coins; ui.setCoins(S.shown, true); S.save.up[kind] = lv + 1; const kt = S.kart; reward('upgrade'); say(ICONS[kind], T('up_lv').replace('{x}', T('up_' + kind)).replace('{n}', lv + 1));
-    audio.sfx('upgrade'); fx.burst('cloud', kt.x, 0.8, kt.z, 22, { spread: 0.7 }); fx.ring(kt.x, kt.z, '#fff1d6', 0.5, 3.2, 0.6); later(() => { dressBuzzy(); buzzy.honk(); act('wiggle', 1.1); act('cheer', 1.2); joy(1.2); fx.burst('spark', S.kart.x, 1.2, S.kart.z, 12); fx.burst('confetti', S.kart.x, 1.4, S.kart.z, 14); fx.ring(S.kart.x, S.kart.z, '#f6c95a', 0.4, 2.4, 0.5, 0.5); }, 380); act('wow', 0.6);
-    const firstKind = lv === 0, big = lv + 1 === 5 || lv + 1 === 9;
-    if (fromPad) director.play({ id: 'upgrade', pri: 3, len: CL.upgrade, at: () => ({ x: S.kart.x, z: S.kart.z }), dist: camDist() * 0.58, pitch: 0.6, yaw: firstKind || big ? 0.9 : 0.4, orbit: true, bars: true, hero: true, force: firstKind || big });
+    // a thin puff, then the new part pops into place with a ring and sparks while Buzzy wiggles; the camera sits where that part shows
+    audio.sfx('upgrade'); { const p = buzzy.partWorld(kind, v3); fx.burst('dust', p.x, p.y, p.z, 5, { spread: 0.25 }); } act('wow', 0.6);
+    later(() => { dressBuzzy(); buzzy.pop(kind); buzzy.honk(); act('wiggle', 1.3); joy(1.2); const p = buzzy.partWorld(kind, v3); fx.burst('spark', p.x, p.y + 0.1, p.z, 14, { spread: 0.35 }); fx.ring(p.x, p.z, '#f6c95a', 0.2, 1.5, 0.6, 0.7); fx.ring(S.kart.x, S.kart.z, '#fff1d6', 0.5, 3.0, 0.7, 0.4); }, 380);
+    later(() => { act('cheer', 1.2); fx.burst('confetti', S.kart.x, 1.6, S.kart.z, 14); }, 900);
+    const firstKind = lv === 0, big = lv + 1 === 5 || lv + 1 === 9, cams = { deck: [heroCam(6.0, 1.3, 2.4), heroCam(5.3, 1.1, 2.0), heroAim(0.6, 0.4)], engine: [heroCam(5.8, 2.0, 2.5), heroCam(5.1, 1.7, 2.1), heroAim(0.8, 0.2)], baler: [heroCam(-6.0, 1.7, 2.7), heroCam(-5.3, 1.4, 2.3), heroAim(0.75, -0.4)] }[kind];
+    if (fromPad) director.play({ id: 'upgrade', pri: 3, len: CL.upgrade, bars: true, hero: true, force: firstKind || big, shot: shots([[0, cams[0], cams[2]], [0.6, cams[1], cams[2]], [1, cams[1], cams[2]]]) });
     if (S.save.ftue === 5) ftueNext(6); ui.showButtons(S.save.friends.length + S.save.toys.length + S.save.gifts.length > 0, true); persist(); return true;
   }
   function stepPads(dt) {
@@ -444,6 +471,7 @@ export function run(mode = 'play') {
       else if (padGoal()) { const p = padGoal(); goal = Math.hypot(p.x - kt.x, p.z - kt.z) > PAD_R ? p : null; }
       else if (S.cur < cfg.gardens.length - 1 && s.gateOpen && kt.z <= s.oz && kt.z > s.oz - LANE_M) { const nx = S.slots.get(S.cur + 1); if (nx) goal = { x: 0, z: nx.oz + nx.g.d - 1 }; }
     }
+    if (S.cine > 0.05) goal = null; // a cinematic shows the moment alone: no trail, no arrow
     S.guide = goal; let shown = 0;
     if (goal) {
       const dx = goal.x - kt.x, dz = goal.z - kt.z, d = Math.hypot(dx, dz), n = Math.min(dots.length, Math.floor((d - 1.4) / 0.75));
@@ -480,8 +508,11 @@ export function run(mode = 'play') {
     let dx = S.stick.dx * S.stick.mag, dz = S.stick.dz * S.stick.mag; const k = S.keys;
     const kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0), kz = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
     if (kx || kz) { const l = Math.hypot(kx, kz); dx = kx / l; dz = kz / l; }
-    if (dx || dz) { // the stick is read on the screen: the drag is carried through the camera onto the ground, so Buzzy travels where the thumb points
-      const kt = S.kart, m = Math.hypot(dx, dz), p0 = toScreen(kt.x, 0, kt.z), px = toScreen(kt.x + 1, 0, kt.z), pz = toScreen(kt.x, 0, kt.z + 1), g = L.screenToGround(dx, dz, px.x - p0.x, pz.x - p0.x, px.y - p0.y, pz.y - p0.y); dx = g[0] * m; dz = g[1] * m;
+    // the stick is read on the screen: the drag is carried through the camera onto the ground, so Buzzy travels where the thumb points.
+    // While a free-camera shot plays, the stick keeps the gameplay view's directions: Buzzy holds its course instead of swinging round with the cut.
+    if (!S.basis || !S.shotOn) { const kt = S.kart, p0 = toScreen(kt.x, 0, kt.z), px = toScreen(kt.x + 1, 0, kt.z), pz = toScreen(kt.x, 0, kt.z + 1); S.basis = [px.x - p0.x, pz.x - p0.x, px.y - p0.y, pz.y - p0.y]; }
+    if (dx || dz) {
+      const m = Math.hypot(dx, dz), B = S.basis, g = L.screenToGround(dx, dz, B[0], B[1], B[2], B[3]); dx = g[0] * m; dz = g[1] * m;
     }
     if (S.auto) { dx = S.auto.dx; dz = S.auto.dz; }
     return [dx, dz];
@@ -632,12 +663,12 @@ export function run(mode = 'play') {
     if (play && S.loaded && !S.hello && S.frames > 12) { S.hello = true; S.wave = 2; if (S.save.ftue === 0 && S.moved < 0.1) director.play({ id: 'hello', pri: 1, len: CL.hello, at: () => ({ x: S.kart.x, z: S.kart.z }), dist: camDist() * 0.56, pitch: 0.55, bars: true, hero: true }); } // the first hello: the camera leans in while Nilo waves
     world.setShake(S.shake > 0 ? S.shake * cfg.camera.shakeMaxPx : 0);
     buzzy.update(dt, S.t, { look, thick: S.cutting, glance: S.glance, speed: kt.speed, turn: kt.turn, cutting: S.cutting, flow: S.flow.v, wave: S.wave > 0 ? Math.min(1, S.wave * 3) : 0, fill: clamp(S.bale.m2 / L.upValue(cfg, 'baler', S.save.up.baler), 0, 1), idle: S.idle });
-    for (const r of S.riders) { r.f.update(S.t + r.k * 1.7 || S.t); const jk = Math.min(1, (S.joy || 0) * 2); if (r.f.fly) { const a = S.t * (1.1 + jk * 2.2) + r.k * 2.1, rr = 1.0 + jk * 0.35; r.f.group.position.set(Math.cos(a) * rr, 1.5 + Math.sin(a * 1.7) * 0.2 + jk * 0.3, Math.sin(a) * rr); r.f.group.rotation.y = -a; } else { r.f.group.position.y = S.jump > 0 ? Math.sin((0.5 - S.jump) / 0.5 * Math.PI) * 0.25 : 0; r.f.group.rotation.y = Math.PI + (S.joy > 0 ? S.joy * 9 : Math.sin(S.t * 0.8 + r.f.group.position.x * 9) * 0.5 - look * 0.6); } }
+    for (const r of S.riders) { r.f.update(S.t + r.k * 1.7 || S.t); const jk = Math.min(1, (S.joy || 0) * 2); if (r.f.fly) { const a = S.t * (1.1 + jk * 2.2) + r.k * 2.1, rr = 1.0 + jk * 0.35; r.f.group.position.set(Math.cos(a) * rr, 1.5 + Math.sin(a * 1.7) * 0.2 + jk * 0.3, Math.sin(a) * rr); r.f.group.rotation.y = -a; } else { r.f.group.position.y = S.jump > 0 ? Math.sin((0.5 - S.jump) / 0.5 * Math.PI) * 0.25 : 0; r.f.group.rotation.y = Math.PI + (S.joy > 0 ? S.joy * 9 : Math.sin(S.t * 0.8 + r.k * 2.3) * 0.5 - look * 0.6); } }
     for (const s of S.slots.values()) {
       s.lawn.update(S.t, kt.x, kt.z, clamp(kt.speed / 2, 0.35, 1), beat && beat.dist > camDist() ? clamp(camDist() / beat.dist, cfg.lawn.wideMin, 1) : 1);
       s.nbT += dt; if (s.nbFor && s.nbT > s.nbFor && s.nbMode !== 'run' && s.nbMode !== 'dance') { s.nbFor = 0; s.nbMode = s.finale ? 'run' : 'idle'; s.nbT = 0; s.nbNext = between(A.nbGestureS); }
       if (s.nbMode === 'idle' && s.nbT > s.nbNext && s === cur() && play) nbDo(s, S.idle > 6 || rnd() < 0.5 ? 'wave' : S.cutting > 0.3 ? 'clap' : 'jump', S.idle > 6 ? 2 : 1.2); // now and then the neighbour waves, claps or hops; a wave calls a dozing Nilo
-      if (s.nbMode === 'run') { const tx = s.ox + s.g.w / 2 + L.GATE_HALF_M + 1.0, tz = s.oz + 1.5, p = s.nb.group.position, d = Math.hypot(tx - p.x, tz - p.z); if (d < 0.2) { s.nbMode = 'dance'; } else { const sp = Math.min(d, 3.2 * dt); p.x += (tx - p.x) / d * sp; p.z += (tz - p.z) / d * sp; s.nb.group.rotation.y = Math.atan2(tx - p.x, tz - p.z); } }
+      if (s.nbMode === 'run') { const tx = s.party ? s.party.host[0] : s.ox + s.g.w / 2 + L.GATE_HALF_M + 1.0, tz = s.party ? s.party.host[1] : s.oz + 1.5, p = s.nb.group.position, d = Math.hypot(tx - p.x, tz - p.z); if (d < 0.2) { s.nbMode = 'dance'; } else { const sp = Math.min(d, 3.2 * dt); p.x += (tx - p.x) / d * sp; p.z += (tz - p.z) / d * sp; s.nb.group.rotation.y = Math.atan2(tx - p.x, tz - p.z); } }
       let nbLook = 0; if (s.nbMode !== 'dance' && s.nbMode !== 'run') { const to = Math.atan2(kt.x - s.nb.group.position.x, kt.z - s.nb.group.position.z); s.nb.group.rotation.y = to * 0.6; nbLook = clamp(to * 0.4, -0.8, 0.8) || 0.001; } // the body turns part of the way, the head the rest: the neighbour watches Buzzy
       { const p = s.nb.group.position, d = Math.hypot(p.x - kt.x, p.z - kt.z), keep = K.radiusM + 0.45; if (d < keep && d > 0.01) { p.x += (p.x - kt.x) / d * (keep - d); p.z += (p.z - kt.z) / d * (keep - d); } } // a neighbour steps out of Buzzy's way, never through it
       s.nb.update(dt, S.t, s.nbMode, nbLook); if (s.party) stepParty(s, dt);
@@ -650,12 +681,18 @@ export function run(mode = 'play') {
     // dev:end
     {
       world.follow(kt.x, kt.z, kt.vx / top, kt.vz / top, camDist() * (1 + cfg.camera.flowPull * (S.flow.v >= 1 && !calm() ? 1 : 0)), real, S.frames < 2 || Math.hypot(kt.x - world.cam.x, kt.z - world.cam.z) > camDist() * cfg.camera.snapK && !(beat && beat.w > 0.001));
-      if (beat && beat.w > 0.001) { const c = world.cam, k = beat.w; world.placeCamera(lerp(c.x, beat.x, k), lerp(c.z, beat.z, k), lerp(c.dist, beat.dist || c.dist, k), lerp(world.pitch, beat.pitch || world.pitch, k), world.yaw + (beat.yaw || 0) * k, 0); }
+      if (beat && beat.w > 0.001 && beat.shot) { const k = beat.w, q = beat.shot, cp = world.camera.position, a = world.aim; // blend by turning round the subject at a blended distance (lifting over the top when the two views face each other), so the way in and out never dives through Buzzy
+        let ax = cp.x - a.x, ay = cp.y - a.y, az = cp.z - a.z, bx = q.from[0] - q.to[0], by = q.from[1] - q.to[1], bz = q.from[2] - q.to[2]; const la = Math.hypot(ax, ay, az) || 1, lb = Math.hypot(bx, by, bz) || 1; ax /= la; ay /= la; az /= la; bx /= lb; by /= lb; bz /= lb;
+        let dx = lerp(ax, bx, k), dy = lerp(ay, by, k) + Math.sin(Math.PI * k) * (1 - (ax * bx + ay * by + az * bz)) * 0.45, dz = lerp(az, bz, k); const ld = Math.hypot(dx, dy, dz) || 1, len = lerp(la, lb, k) / ld;
+        v3.set(lerp(a.x, q.to[0], k), lerp(a.y, q.to[1], k), lerp(a.z, q.to[2], k)); cp.set(v3.x + dx * len, v3.y + dy * len, v3.z + dz * len); world.camera.lookAt(v3); world.camera.updateMatrixWorld();
+        if (beat.away) { const sn = world.sun, tp = sn.target.position, ox = sn.position.x - tp.x, oy = sn.position.y - tp.y, oz = sn.position.z - tp.z; tp.set(lerp(tp.x, q.to[0], k), 0, lerp(tp.z, q.to[2] - 4, k)); sn.position.set(tp.x + ox, tp.y + oy, tp.z + oz); } } // the shadows follow the shot
+      else if (beat && beat.w > 0.001) { const c = world.cam, k = beat.w; world.placeCamera(lerp(c.x, beat.x, k), lerp(c.z, beat.z, k), lerp(c.dist, beat.dist || c.dist, k), lerp(world.pitch, beat.pitch || world.pitch, k), world.yaw + (beat.yaw || 0) * k, 0); }
     }
     // dev:start
     if (S.camLook) { const c = S.camLook; world.camera.position.set(c.from[0], c.from[1], c.from[2]); world.camera.lookAt(c.to[0], c.to[1], c.to[2]); world.camera.updateMatrixWorld(); }
     // dev:end
-    ui.bars(beat ? beat.bars : 0);
+    ui.bars(beat ? beat.bars : 0); S.cine = beat ? beat.bars : 0; S.away = beat ? beat.away : 0; S.shotOn = !!(beat && beat.shot && beat.w > 0.001);
+    if (!beat || S.cineAng === undefined) S.cineAng = kt.ang; else { const dA = Math.atan2(Math.sin(kt.ang - S.cineAng), Math.cos(kt.ang - S.cineAng)); S.cineAng += dA * Math.min(1, real * 1.2); }
     if (S.life) S.life.update(dt, S.t, S.kart.x, S.kart.z);
     fx.update(dt); world.render(real);
     audio.tick(real, kt.speed / top, S.flow.v, S.cutting, cur().gateOpen ? 0 : clamp((L.coverage(cur().g) - 0.55) / 0.3, 0, 1));
@@ -665,7 +702,7 @@ export function run(mode = 'play') {
       // price labels over the pads in view
       // price labels never sit under the two HUD rows, the button column or off the side
       // each price chip sits above its own pad; it lifts above Nilo when the hero stands there and keeps a gap from the other chips
-      let li = 0; const placed = [], hero = toScreen(kt.x, 0.9, kt.z), cw0 = 104 * ui.unit(), ch = 44 * ui.unit(), heroTop = toScreen(kt.x, 2.3, kt.z).y, heroBot = toScreen(kt.x, 0, kt.z).y, heroW = Math.abs(heroBot - heroTop) * 0.75; if (S.padSlot && !S.sheet) for (const p of S.padSlot.pads) { const q = toScreen(p.x, 1.25, p.z); if (!q.on) continue; q.y = Math.max(q.y, ui.clearTop() + 28 * ui.unit()); let el = padLabels[li]; if (!el) { el = padLabels[li] = document.createElement('div'); el.className = 'padl paper'; ui.el.insertBefore(el, ui.el.firstChild); } li++; const key = p.kind + S.save.up[p.kind] + (p.can ? 1 : 0) + lang; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = `<span class="kind">${ICONS[p.kind]}</span><span class="pn"></span>` + (p.price === Infinity ? ICONS.check : `${ICONS.coin}<span class="num">${p.price}</span>`); el.querySelector('.pn').textContent = T('up_' + p.kind); el.classList.toggle('no', !p.can); el.style.display = 'flex'; el._w = el.offsetWidth; } el.style.display = 'flex'; const cw = el._w || cw0; if (underButtons(q, cw)) q.x = colBox.x0 + colBox.x1 > ui.el.offsetLeft * 2 + ui.el.clientWidth ? colBox.x0 - cw / 2 : colBox.x1 + cw / 2; q.x = clamp(q.x, ui.el.offsetLeft + cw / 2 + 32 * ui.unit(), ui.el.offsetLeft + ui.el.clientWidth - cw / 2 - 32 * ui.unit()); if (Math.abs(q.x - hero.x) < cw * 0.5 + heroW && q.y > heroTop - ch && q.y < heroBot + ch) q.y = heroTop - ch; for (let pass = 0; pass < 3; pass++) for (const o of placed) if (Math.abs(q.x - o.x) < (cw + o.w) / 2 + 8 && Math.abs(q.y - o.y) < ch + 8) q.y = o.y - ch - 8; placed.push({ x: q.x, y: q.y, w: cw }); el.style.translate = `${Math.round(q.x)}px ${Math.round(q.y)}px`; }
+      let li = 0; const placed = [], hero = toScreen(kt.x, 0.9, kt.z), cw0 = 104 * ui.unit(), ch = 44 * ui.unit(), heroTop = toScreen(kt.x, 2.3, kt.z).y, heroBot = toScreen(kt.x, 0, kt.z).y, heroW = Math.abs(heroBot - heroTop) * 0.75; if (S.padSlot && !S.sheet && !(S.cine > 0.05)) for (const p of S.padSlot.pads) { const q = toScreen(p.x, 1.25, p.z); if (!q.on) continue; q.y = Math.max(q.y, ui.clearTop() + 28 * ui.unit()); let el = padLabels[li]; if (!el) { el = padLabels[li] = document.createElement('div'); el.className = 'padl paper'; ui.el.insertBefore(el, ui.el.firstChild); } li++; const key = p.kind + S.save.up[p.kind] + (p.can ? 1 : 0) + lang; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = `<span class="kind">${ICONS[p.kind]}</span><span class="pn"></span>` + (p.price === Infinity ? ICONS.check : `${ICONS.coin}<span class="num">${p.price}</span>`); el.querySelector('.pn').textContent = T('up_' + p.kind); el.classList.toggle('no', !p.can); el.style.display = 'flex'; el._w = el.offsetWidth; } el.style.display = 'flex'; const cw = el._w || cw0; if (underButtons(q, cw)) q.x = colBox.x0 + colBox.x1 > ui.el.offsetLeft * 2 + ui.el.clientWidth ? colBox.x0 - cw / 2 : colBox.x1 + cw / 2; q.x = clamp(q.x, ui.el.offsetLeft + cw / 2 + 32 * ui.unit(), ui.el.offsetLeft + ui.el.clientWidth - cw / 2 - 32 * ui.unit()); if (Math.abs(q.x - hero.x) < cw * 0.5 + heroW && q.y > heroTop - ch && q.y < heroBot + ch) q.y = heroTop - ch; for (let pass = 0; pass < 3; pass++) for (const o of placed) if (Math.abs(q.x - o.x) < (cw + o.w) / 2 + 8 && Math.abs(q.y - o.y) < ch + 8) q.y = o.y - ch - 8; placed.push({ x: q.x, y: q.y, w: cw }); el.style.translate = `${Math.round(q.x)}px ${Math.round(q.y)}px`; }
       for (; li < padLabels.length; li++) padLabels[li].style.display = 'none';
     }
     // adaptive quality: step down after a slow stretch, up after a long smooth one

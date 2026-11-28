@@ -96,7 +96,7 @@ export function createWorld(canvas, cfg, opts = {}) {
 
   // ---- camera: fixed direction, follows a target with look-ahead
   const pitch = C.pitchDeg * Math.PI / 180, yaw0 = C.yawDeg * Math.PI / 180, camT = new THREE.Vector3(), camAhead = new THREE.Vector3(); let camDist = C.dist[0], shake = 0;
-  const cam = { x: 0, z: 0, dist: C.dist[0], override: null };
+  const cam = { x: 0, z: 0, dist: C.dist[0], override: null }, aim = new THREE.Vector3(); // aim: the point the camera looks at
   function follow(x, z, ax, az, dist, dt, snap) {
     const k = snap ? 1 : 1 - Math.exp(-C.ease * dt), ka = snap ? 1 : 1 - Math.exp(-dt / C.aheadEaseS);
     camAhead.x += (ax * C.aheadM - camAhead.x) * ka; camAhead.z += (az * C.aheadM - camAhead.z) * ka;
@@ -108,7 +108,7 @@ export function createWorld(canvas, cfg, opts = {}) {
     const up = dist * (C.heroY - 0.5) * 0.62, sx = shake ? (Math.sin(timeU.value * 53) + Math.sin(timeU.value * 31)) * shake * 0.004 : 0;
     const tx = x - Math.sin(yaw) * up, tz = z - Math.cos(yaw) * up; // "north of it" along the view, so the three-quarter angle keeps the same framing
     camera.position.set(tx + Math.sin(yaw) * Math.cos(p) * dist + sx, Math.sin(p) * dist + lift, tz + Math.cos(yaw) * Math.cos(p) * dist);
-    camera.lookAt(tx, lift * 0.3, tz);
+    camera.lookAt(tx, lift * 0.3, tz); aim.set(tx, lift * 0.3, tz);
     sun.target.position.set(x, 0, z - 4); sun.position.copy(sun.target.position).addScaledVector(sunDir, 40);
     cam.x = x; cam.z = z; cam.dist = dist;
   }
@@ -137,7 +137,7 @@ export function createWorld(canvas, cfg, opts = {}) {
     renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* already lost */ }
   }
   setTier(tier);
-  return { THREE, renderer, scene, camera, sun, hemi, M, far, timeU, resize, render, setTier, follow, placeCamera, setShake, setDistrict, info, destroy, cam, compMat,
+  return { THREE, renderer, scene, camera, sun, hemi, M, far, timeU, resize, render, setTier, follow, placeCamera, aim, setShake, setDistrict, info, destroy, cam, compMat,
     get tier() { return tier; }, smoothFrame(ok) { smooth = ok ? smooth + 1 : 0; }, pitch, yaw: yaw0 };
 }
 
@@ -229,6 +229,8 @@ export function dressGarden(world, g, ox, oz, cfg, district) {
   const solid = mesh(merge(geos), M.matte); group.add(solid);
   if (leafG.length) group.add(mesh(merge(leafG), M.leaf));
   /** Builds what the first picture can do without (the cottage, trees, hedges and wild plants outside the fence). Call once. */
+  // the district's landmark, and where a low camera stands to see it against the sky
+  const mark = district === 1 ? { to: [gx - gh - 4.4, 4.1, z0 - 7.8], from: [gx + 3.5, 1.3, z0 + 2.0] } : district === 2 ? { to: [gx + 5, 2.3, z0 - 5], from: [gx + 2.2, 1.4, z0 + 1.2] } : { to: [gx - gh - 4.6, 2.0, z0 - 3.4], from: [gx + 2.5, 1.6, z0 + 2.6] };
   let finished = false;
   function finish() {
     if (finished) return; finished = true; const geos = [], leafG = [];
@@ -285,7 +287,7 @@ export function dressGarden(world, g, ox, oz, cfg, district) {
   const gl = mesh(leafGeo(), M.matte), gr = mesh(leafGeo(), M.matte); gl.position.set(gx - gh + 0.1, 0, z0); gr.position.set(gx + gh - 0.1, 0, z0); gr.scale.x = -1; group.add(gl, gr);
   const gate = { l: gl, r: gr, t: 0, x: gx, z: z0, set(t) { this.t = t; gl.rotation.y = t * 1.75; gr.rotation.y = -t * 1.75; } };
   world.scene.add(group);
-  return { group, gate, beds, trees, pond, D, finish, /** Turns the mill sails. */ tick(t) { for (const m of spin) m.rotation.z = t * 0.5; }, dispose() { world.scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } };
+  return { group, gate, beds, trees, pond, mark, D, finish, /** Turns the mill sails. */ tick(t) { for (const m of spin) m.rotation.z = t * 0.5; }, dispose() { world.scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } };
 }
 
 /** The lane between two gardens: a soft path from one gate to the next and stepping stones. Returns a mesh. */

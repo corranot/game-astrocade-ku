@@ -210,7 +210,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce){.hint.thumb,.pulse.on,.btn.dot em{animation-duration:3s}.sheet .body>*{animation:none}}
 `;
 
-const fmt = (n) => (n >= 100000 ? Math.floor(n / 1000) + 'k' : String(Math.floor(n)));
+const fmt = (n) => (n >= 1e6 ? Math.floor(n / 1e5) / 10 + 'M' : n >= 1e5 ? Math.floor(n / 1000) + 'K' : n >= 1e4 ? Math.floor(n / 100) / 10 + 'K' : String(Math.floor(n))); // 99929 reads 99.9K, so the pill never overflows
 /** Maps coverage (0..1) to the bar: 0-90% fills the first half, 90-97% the next quarter, 97-100% the last quarter. */
 export const barShare = (c, st) => (c < st[0] ? c / st[0] * 0.5 : c < st[1] ? 0.5 + (c - st[0]) / (st[1] - st[0]) * 0.25 : 0.75 + Math.min(1, (c - st[1]) / (st[2] - st[1])) * 0.25);
 
