@@ -163,10 +163,17 @@ export function makeGarden(cfg, n, seed, recipe = cfg.gardens[n]) {
   // proof that every blade can be cut: run the smallest deck from every place the mower can stand, in eight headings;
   // grass it never touches becomes soil, so 100% is always possible
   const real = g.grassCount, keep = g.mask.slice(); g.grassCount = Infinity;
-  for (let r = 0; r < g.rows; r += 2) for (let c = 0; c < g.cols; c += 2) {
+  // a coarse pass clears the open lawn, then a standpoint whose whole reach is already cut is skipped: it cannot
+  // change the proof, and the first picture comes sooner
+  const AHEAD = 0.45, reachM = (e) => Math.hypot(Math.max(AHEAD + cfg.lawn.footLenM / 2, cfg.lawn.underM) + e, cfg.upgrades.deck.from / 2 + e) / s + 1.5;
+  const span = Math.ceil(reachM(cfg.lawn.edgeHelpM)), far2 = reachM(cfg.lawn.edgeHelpM) ** 2, near2 = reachM(0) ** 2; // in cells; edge cells are reached from further away
+  for (const step of [8, 2]) for (let r = 0; r < g.rows; r += step) for (let c = 0; c < g.cols; c += step) {
     if (!reach[idx(g, c, r)]) continue;
+    const ca = Math.max(0, c - span), cb = Math.min(g.cols - 1, c + span), ra = Math.max(0, r - span), rb = Math.min(g.rows - 1, r + span); let todo = step > 2;
+    for (let rr = ra; rr <= rb && !todo; rr++) for (let cc = ca; cc <= cb; cc++) { const k = rr * g.cols + cc; if (g.type[k] === T.GRASS && g.mask[k * 4] !== H.CUT && (cc - c) * (cc - c) + (rr - r) * (rr - r) <= (g.edge[k] ? far2 : near2)) { todo = true; break; } }
+    if (!todo) continue;
     const x = (c + 0.5) * s, z = (r + 0.5) * s;
-    for (let k = 0; k < 8; k++) cutSweep(cfg, g, x, z, x, z, k * 0.785398, cfg.upgrades.deck.from);
+    for (let k = 0; k < 8; k++) cutSweep(cfg, g, x, z, x, z, k * 0.785398, cfg.upgrades.deck.from, AHEAD);
   }
   let lost = 0;
   for (let i = 0; i < N; i++) if (g.type[i] === T.GRASS) { if (g.mask[i * 4] !== H.CUT) { g.type[i] = T.SOIL; keep[i * 4] = 0; keep[i * 4 + 3] = 0; lost++; } }
@@ -217,12 +224,12 @@ export function percent(g) { return g.cutCount >= g.grassCount ? 100 : Math.min(
  * cfg.lawn.footLenM in front of it.
  * Returns { cut, met, cells, wet, rect } : cells newly cut, tall cells met, cells looked at, wet cells cut, dirty rect.
  */
-export function cutSweep(cfg, g, x0, z0, x1, z1, ang, width, ahead = 0.45) {
+export function cutSweep(cfg, g, x0, z0, x1, z1, ang, width, ahead = 0.45, stepM = 0) {
   const s = g.cell, L = cfg.lawn, out = { cut: 0, met: 0, cells: 0, wet: 0, rect: null };
   const fin = coverage(g) >= L.finishHelpAt ? L.finishHelpMul : 1;
   const hw = width / 2 * fin, hl = L.footLenM / 2 * fin, eh = L.edgeHelpM;
   const fx = -Math.sin(ang), fz = -Math.cos(ang); // forward; heading 0 points north (-z)
-  const dist = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.ceil(dist / (s * 0.9)));
+  const dist = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.ceil(dist / (stepM || s * 0.9)));
   const dirByte = Math.round((0.5 + 0.5 * Math.cos(ang)) * 255); // stripe tone: 255 mown northward, 0 southward, 128 across. A tone (not an angle) blends cleanly between cells
   let c0 = 1e9, r0 = 1e9, c1 = -1, r1 = -1;
   for (let k = 1; k <= steps; k++) {

@@ -57,7 +57,7 @@ const CSS = `
 .bar i.on{fill:var(--gold);stroke:#b97f1c;animation:stamp .45s ease-out}
 .pct{min-width:calc(var(--u)*88);text-align:end}
 .col{display:flex;flex-direction:column;gap:calc(var(--g) + var(--cap));flex:none}
-.cap{position:absolute;top:100%;left:50%;transform:translateX(-50%);height:var(--cap);font-size:calc(var(--u)*24);line-height:var(--cap);white-space:nowrap;color:#fff6e3;-webkit-text-stroke:calc(var(--u)*6) var(--ink);paint-order:stroke fill;pointer-events:none}
+.cap{position:absolute;top:100%;left:50%;transform:translateX(-50%);height:var(--cap);font-size:calc(var(--u)*22);white-space:nowrap;color:#fff6e3;background:rgba(31,79,74,.82);border-radius:calc(var(--u)*12);padding:0 calc(var(--u)*10);margin-top:calc(var(--u)*2);height:calc(var(--u)*24);line-height:calc(var(--u)*24);pointer-events:none}
 .btn{width:var(--h);height:var(--h);border-radius:50%;display:grid;place-items:center;position:relative;transition:transform .08s,opacity .2s}
 .btn svg{width:calc(var(--u)*48);height:calc(var(--u)*48)}
 .btn:active{transform:translateY(calc(var(--u)*4))}
@@ -166,20 +166,22 @@ const CSS = `
 .badge .st svg{width:calc(var(--u)*28);height:calc(var(--u)*28);fill:#fff6e3;stroke:#b9c59a}
 .badge .st svg.on{fill:var(--gold);stroke:#b97f1c}
 .badge small{font-size:calc(var(--u)*22);line-height:1.3;text-align:center}
-.rcpt{position:absolute;left:50%;top:calc(var(--st) + var(--h) + var(--g));width:min(calc(100% - var(--sl) - var(--sr)),calc(var(--u)*656));transform:translate(-50%,-140%) rotate(-1.5deg);transition:transform .22s cubic-bezier(.3,1.35,.5,1);border-radius:calc(var(--u)*28);padding:calc(var(--u)*16) calc(var(--u)*24);display:flex;align-items:center;gap:var(--g);pointer-events:none}
-.rcpt.on{transform:translate(-50%,0) rotate(-1.5deg)}
+.rcpt{position:absolute;inset-inline-start:var(--sl);top:calc(var(--st) + var(--h) + var(--cap) + var(--g));width:min(calc(100% - var(--sl) - var(--sr) - var(--h) - var(--g)),calc(var(--u)*560));transform:translate(0,-300%) rotate(-1.5deg);transition:transform .22s cubic-bezier(.3,1.35,.5,1);border-radius:calc(var(--u)*28);padding:calc(var(--u)*16) calc(var(--u)*24);display:flex;align-items:center;gap:var(--g);pointer-events:none}
+.rcpt.on{transform:translate(0,0) rotate(-1deg)}
+.hud.lefty .rcpt{inset-inline-start:auto;inset-inline-end:var(--sl)}
+.hud.rc .row2{visibility:hidden}
 .rcpt:not(.on){visibility:hidden;transition:transform .16s ease-in,visibility 0s .16s}
 .rcpt canvas{width:calc(var(--u)*112);height:calc(var(--u)*112);flex:none;border-radius:50%;background:#f3e7c8}
-.rcpt .mid{flex:1;min-width:0}
-.rcpt .big{font-size:calc(var(--u)*64);line-height:1;direction:ltr;font-variant-numeric:tabular-nums}
+.rcpt .mid{flex:1 0 auto;min-width:0;max-width:52%}
+.rcpt .big{font-size:calc(var(--u)*64);line-height:1;font-variant-numeric:tabular-nums}
 .rcpt .nm{font-size:calc(var(--u)*26);line-height:1.2;opacity:.75;overflow-wrap:anywhere}
 .rcpt .stars{display:flex;gap:calc(var(--u)*4);margin-top:calc(var(--u)*4)}
 .rcpt .stars svg{width:calc(var(--u)*48);height:calc(var(--u)*48);fill:#f3e7c8;stroke:#d5c79d}
 .rcpt .stars svg.on{fill:var(--gold);stroke:#b97f1c;animation:stamp .45s ease-out}
 .rcpt .rb{display:flex;gap:calc(var(--u)*4);color:var(--coral)}
 .rcpt .rb svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
-.rcpt .side{display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u)*8);flex:none}
-.rcpt .tip{display:flex;align-items:center;gap:calc(var(--u)*6);font-size:calc(var(--u)*38)}
+.rcpt .side{display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u)*8);flex:0 1 auto;min-width:0}
+.rcpt .tip{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:0 calc(var(--u)*6);font-size:calc(var(--u)*38)}.rcpt .tip small{flex-basis:100%;text-align:end;line-height:1}
 .rcpt .tip small,.rcpt .rb small{font-size:calc(var(--u)*22);color:var(--ink);opacity:.75}
 .rcpt .rb{align-items:center}
 .rcpt .tip svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
@@ -284,14 +286,14 @@ export function createUI(root, cfg, on) {
     arrow(show, x, y, a) { E.arrow.classList.toggle('on', !!show); if (show) E.arrow.style.transform = `translate(${x}px,${y}px) rotate(${a}rad)`; },
     /** The receipt slip: { face (canvas), name, pct, stars, ribbons: [..], tip, share: fn|null }. Folds away by itself. */
     receipt(d, secs = 3) {
-      clearTimeout(rcptT); if (!d) { E.rcpt.classList.remove('on'); return; }
-      E.rcpt.innerHTML = `<div class="mid"><div class="nm"></div><div class="big">${d.pct}%</div><div class="stars">${[0, 1, 2].map(() => I.star).join('')}</div></div><div class="side"><div class="rb">${(d.ribbons || []).map(() => I.ribbon).join('')}</div><div class="tip"><small class="tl"></small>${I.coin}<span dir="ltr">+${d.tip}</span></div>${d.share ? `<button aria-label="Share">${I.share}<span class="sl"></span></button>` : ''}</div>`;
+      clearTimeout(rcptT); if (!d) { E.rcpt.classList.remove('on'); hud.classList.remove('rc'); return; }
+      E.rcpt.innerHTML = `<div class="mid"><div class="nm"></div><div class="big"><bdi dir="ltr">${d.pct}%</bdi></div><div class="stars">${[0, 1, 2].map(() => I.star).join('')}</div></div><div class="side"><div class="rb">${(d.ribbons || []).map(() => I.ribbon).join('')}</div><div class="tip"><small class="tl"></small>${I.coin}<span dir="ltr">+${d.tip}</span></div>${d.share ? `<button aria-label="Share">${I.share}<span class="sl"></span></button>` : ''}</div>`;
       E.rcpt.querySelector('.tl').textContent = d.tipLabel || ''; if (d.share) E.rcpt.querySelector('.sl').textContent = d.shareLabel || ''; if ((d.ribbons || []).length && d.ribLabel) { const rl = document.createElement('small'); rl.textContent = d.ribLabel; E.rcpt.querySelector('.rb').prepend(rl); }
       E.rcpt.querySelector('.nm').textContent = d.name; if (d.face) E.rcpt.prepend(d.face);
       if (d.share) tap(E.rcpt.querySelector('button'), d.share);
-      E.rcpt.classList.add('on'); const st = [...E.rcpt.querySelectorAll('.stars svg')];
+      E.rcpt.classList.add('on'); hud.classList.add('rc'); const st = [...E.rcpt.querySelectorAll('.stars svg')];
       for (let i = 0; i < d.stars; i++) setTimeout(() => { st[i].classList.add('on'); d.onStar && d.onStar(i); }, 260 + i * 330);
-      rcptT = setTimeout(() => E.rcpt.classList.remove('on'), secs * 1000);
+      rcptT = setTimeout(() => { E.rcpt.classList.remove('on'); hud.classList.remove('rc'); }, secs * 1000);
     },
     receiptOpen: () => E.rcpt.classList.contains('on'),
     /** Opens a bottom sheet: tabs = [{ icon, id, label }], `fill(body, tabId)` draws a tab's content. */
