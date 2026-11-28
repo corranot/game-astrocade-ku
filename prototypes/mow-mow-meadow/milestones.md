@@ -304,3 +304,21 @@ bundle 315 KB (was 308), `fail []`; 4G load 1.85 to 2.30 s to playable over thre
 Scorecard (10 categories, 360x640): HUD play 8.5, tutorial 8.5, pads 8, receipt 8, album 8.5, shop 8.5, Arabic 8.
 
 Sheets: `production/qa/evidence/mow-mow-meadow/m6-text-*.jpg`, `/mnt/project-files/mow-mow-meadow/text-labels/`.
+
+### M6 round 2 (28 Nov 2026): four review fixes
+
+| Gap | Cause | Fix |
+|---|---|---|
+| Pads screen without the hero | The capture teleported the mower while a camera beat still held the frame; in play the same could happen for a moment after a far jump | The follow camera snaps when the hero is further than `camera.snapK` of the camera distance away and no beat runs; the pad hint and the guide share `padGoal()`, so the dots run from the hero to the nearest pad Buzzy can pay for; a pad label that would sit under the button column moves beside it by its own width |
+| Receipt over the HUD row | It was centred on the stage | It sits on the goal line's row, between the same margins, and stops one gap before the button column; the goal line hides while it shows; the tip label sits above the amount so Arabic fits |
+| Weak Coins and Mown captions | Outlined white text on bright grass | Every caption is a soft dark chip, same height as before |
+| One 4G run over 2 s | The proof that every blade can be cut ran the mower from every standpoint at boot | A coarse pass, then standpoints with nothing left in reach are skipped (same gardens, byte for byte); the first garden's layout is worked out while the 3D library downloads |
+
+Guide dots are coral so they read on the sand lane as well as on grass.
+
+Checks: 14 unit tests, lint, ci-checks, bundle 317 KB `fail []`; text fit clean in 7 languages at 360x640.
+4G load to playable, six runs: 1.75, 1.76, 1.61, 1.73, 1.68, 1.52 s (the M5 build measured 1.79 to 2.08 s in the same hour).
+
+Scorecard (360x640): HUD play 8.5, pads 8.5, receipt 8.5, Arabic receipt 8.5.
+
+Sheets: `production/qa/evidence/mow-mow-meadow/m6-r2-*.jpg`, `/mnt/project-files/mow-mow-meadow/text-labels/r2-*.jpg`.

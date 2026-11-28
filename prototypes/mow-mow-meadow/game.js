@@ -18,6 +18,9 @@ import { openAlbum, openShop } from './sheets.js';
 const LANE_M = 10, LANE_HALF_W = 3.4, PAD_R = 0.95;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t);
 const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+// the first garden's layout is worked out while the 3D library is still on its way, so the first picture comes sooner
+let early = null;
+if (!window.THREE && window.gameConfig) { try { const src = JSON.stringify(window.gameConfig), c = JSON.parse(src); early = { src, seed: c.seed, g: L.makeGarden(c, 0, c.seed) }; } catch (e) { early = null; } }
 
 /** Starts the game in mode 'play' or 'edit' (edit: the living garden with Buzzy mowing by itself, no input, no save). Returns { destroy }. */
 export function run(mode = 'play') {
@@ -28,7 +31,7 @@ export function run(mode = 'play') {
     const wait = { destroy() { removeEventListener('three-ready', again); if (window.__mm === wait) window.__mm = null; } };
     window.__mm = wait; return wait;
   }
-  const cfg = JSON.parse(JSON.stringify(window.gameConfig || {})); // a copy: the host's config is never written
+  const cfgSrc = JSON.stringify(window.gameConfig || {}), cfg = JSON.parse(cfgSrc); // a copy: the host's config is never written
   const hasLib = typeof lib !== 'undefined', play = mode === 'play', root = document.getElementById('app'), qs = new URLSearchParams(location.search);
   if (hasLib && lib.showGameParameters) lib.showGameParameters({ name: 'Mow Mow Meadow', params: {
     'Mower speed': { key: 'upgrades.engine.from', type: 'slider', min: 2, max: 5, step: 0.1 },
@@ -75,7 +78,8 @@ export function run(mode = 'play') {
   /** Builds (once) garden n: its data, lawn, dressing and neighbour, north of the one before it. */
   function slot(n) {
     if (S.slots.has(n)) return S.slots.get(n);
-    const rec = cfg.gardens[n], g = L.makeGarden(cfg, n, cfg.seed + n * 7919 + (n === DAILY ? today : 0) + (S.replay && S.replay[n] ? S.replay[n] * 31 : 0)), ox = -rec.w / 2, oz = zSouth[n] - rec.d, d = dOf(n), sr = S.save.gardens[n];
+    const seed = cfg.seed + n * 7919 + (n === DAILY ? today : 0) + (S.replay && S.replay[n] ? S.replay[n] * 31 : 0), pre = n === 0 && early && early.seed === seed && early.src === cfgSrc ? early.g : null; if (pre) early = null;
+    const rec = cfg.gardens[n], g = pre || L.makeGarden(cfg, n, seed), ox = -rec.w / 2, oz = zSouth[n] - rec.d, d = dOf(n), sr = S.save.gardens[n];
     if (S.cuts[n]) L.unpackCut(g, S.cuts[n]); else if (sr && sr.stars > 0 && !(S.replay && S.replay[n])) L.unpackCut(g, '0.' + g.grassCount.toString(36)); // finished earlier: shown mown
     for (const f of g.finds) if (cellCut(g, f.x, f.z)) f.found = true;
     const tint = TINTS[S.save.use.tint], pal = tint ? [cfg.districts[d].grass[0], cfg.districts[d].grass[1], tint[0], tint[1]] : cfg.districts[d].grass;
@@ -132,7 +136,7 @@ export function run(mode = 'play') {
     const first = S.cur !== n || atStart; S.cur = n; const s = slot(n);
     if (atStart) { S.kart.x = s.ox + s.g.start.x; S.kart.z = s.oz + s.g.start.z; S.kart.ang = 0; S.kart.vx = S.kart.vz = 0; }
     // a new player's first picture: Buzzy has already cut a short stripe and turned round to say hello, face to the camera
-    if (atStart && n === 0 && S.save.ftue === 0 && s.g.cutCount === 0) { const h = cfg.ftue.hello, gx = s.g.start.x, gz = s.g.start.z; L.cutSweep(cfg, s.g, gx, gz + 0.9, gx, gz - h.stripeM, 0, deckW(), 0); s.lawn.dirty(); S.kart.z -= h.stripeM; S.kart.ang = h.faceRad; }
+    if (atStart && n === 0 && S.save.ftue === 0 && s.g.cutCount === 0) { const h = cfg.ftue.hello, gx = s.g.start.x, gz = s.g.start.z; L.cutSweep(cfg, s.g, gx, gz + 0.9, gx, gz - h.stripeM, 0, deckW(), 0, 0.5); s.lawn.dirty(); S.kart.z -= h.stripeM; S.kart.ang = h.faceRad; }
     if (n > S.save.cur && n !== DAILY && rec(n - 1).stars > 0) S.save.cur = n;
     world.setDistrict(dOf(n), 1); audio.setDistrict(dOf(n)); buzzy.setDeck(deckW()); if (S.life) S.life.setDusk(dOf(n) === 2);
     for (const k of [...S.slots.keys()]) if (k < n - 1 || k > n + 1) drop(k);
@@ -364,6 +368,12 @@ export function run(mode = 'play') {
 
   // ---- FTUE: an interactive spotlight; each step ends when the player does the real thing
   function ftueNext(n) { if (S.save.ftue < n) { S.save.ftue = n; audio.sfx('ribbon'); if (n >= 7) { S.save.ftueDone = true; ui.showSkip(false); } } }
+  /** The nearest pad Buzzy can pay for, while on the lane and not yet driven past it; the goal line and the guide share it. */
+  function padGoal() {
+    const s = cur(), kt = S.kart; if (kt.z > s.oz) return null; let best = null, bd = 12;
+    for (const q of S.slots.values()) for (const p of q.pads) { const d = Math.hypot(p.x - kt.x, p.z - kt.z); if (p.can && d < bd && kt.z > p.z - 2) { best = p; bd = d; } }
+    return best;
+  }
   /** The goal line: one short sentence for what to do now, from the tutorial step or the garden's state. */
   function goalText() {
     if (!play || S.sheet) return ''; const s = cur(), kt = S.kart, f = S.save.ftueDone ? 9 : S.save.ftue, st = cfg.stars, pc = (k) => Math.round(st[Math.min(k, 2)] * 100), last = S.cur >= cfg.gardens.length - 1;
@@ -372,7 +382,7 @@ export function run(mode = 'play') {
     if (f === 6 && S.newAlbum) return T('h_album');
     if (!s.gateOpen) return f === 3 && L.coverage(s.g) >= 0.3 && s.g.finds.some((q) => q.kind === 'friend' && !q.found) ? T('h_friend') : T('h_mow1').replace('{p}', pc(0));
     if (kt.z > s.oz) return s.stars < 3 && S.noProg <= 8 ? T('h_mow').replace('{p}', pc(s.stars)).replace('{n}', s.stars + 1) : T(last ? 'h_done' : 'h_gate');
-    for (const q of S.slots.values()) for (const p of q.pads) if (p.can && Math.hypot(p.x - kt.x, p.z - kt.z) < 12) return T('h_pad');
+    if (padGoal()) return T('h_pad');
     return T(last ? 'h_done' : 'h_next');
   }
   function ftueTarget() {
@@ -389,7 +399,7 @@ export function run(mode = 'play') {
 
   // ---- guidance: a dotted petal trail from Buzzy to the goal, and an arrow beside Buzzy when the goal is off screen
   const dotGeo = new THREE.CircleGeometry(0.11, 10); dotGeo.rotateX(-Math.PI / 2);
-  const dotMat = new THREE.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0.95, depthWrite: false }), dots = [];
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0xff7a59, transparent: true, opacity: 0.95, depthWrite: false }), dots = [];
   for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(dotGeo, dotMat); m.visible = false; m.renderOrder = 3; world.scene.add(m); dots.push(m); }
   function stepGuide(dt, ft) {
     const s = cur(), kt = S.kart, cov = L.coverage(s.g); let goal = null;
@@ -397,6 +407,7 @@ export function run(mode = 'play') {
     else if (play && !S.sheet) {
       if (cov >= cfg.guide.missFrom && cov < 1 && S.noProg > cfg.guide.missAfterS && Math.abs(kt.z - s.oz - s.g.d / 2) < s.g.d / 2 + 1) { S.guideT -= dt; if (S.guideT <= 0 || !S.patch) { S.guideT = 0.8; const p = L.nearestUncut(s.g, kt.x - s.ox, kt.z - s.oz); S.patch = p ? { x: s.ox + p.x, z: s.oz + p.z } : null; if (S.patch) fx.burst('spark', S.patch.x, 0.3, S.patch.z, 3, { spread: 0.2 }); } goal = S.patch; }
       else if (s.gateOpen && S.cur < cfg.gardens.length - 1 && (cov >= 1 || S.noProg > 8) && kt.z > s.oz) goal = { x: s.dress.gate.x, z: s.dress.gate.z - 1.5 };
+      else if (padGoal()) { const p = padGoal(); goal = Math.hypot(p.x - kt.x, p.z - kt.z) > PAD_R ? p : null; }
       else if (S.cur < cfg.gardens.length - 1 && s.gateOpen && kt.z <= s.oz && kt.z > s.oz - LANE_M) { const nx = S.slots.get(S.cur + 1); if (nx) goal = { x: 0, z: nx.oz + nx.g.d - 1 }; }
     }
     S.guide = goal; let shown = 0;
@@ -533,9 +544,9 @@ export function run(mode = 'play') {
   let raf = 0, prev = 0; const padLabels = [];
   /** True when a world label would sit under the HUD's button column (labels never go under the HUD). */
   let colBox = null, colAt = -99;
-  function underButtons(q) {
-    if (S.frames - colAt > 30) { colAt = S.frames; const a = ui.E.mute.getBoundingClientRect(), b = ui.E.shop.getBoundingClientRect(), rr = root.getBoundingClientRect(), pad = 48 * ui.unit(); colBox = { x0: a.left - rr.left - pad, x1: a.right - rr.left + pad, y1: (b.height ? b.bottom : a.bottom + 2 * (a.height + 40 * ui.unit())) - rr.top + pad * 0.6 }; }
-    return q.x > colBox.x0 && q.x < colBox.x1 && q.y < colBox.y1;
+  function underButtons(q, w = 0) {
+    if (S.frames - colAt > 30) { colAt = S.frames; const a = ui.E.mute.getBoundingClientRect(), b = ui.E.shop.getBoundingClientRect(), rr = root.getBoundingClientRect(), pad = 48 * ui.unit(); colBox = { x0: a.left - rr.left - pad, x1: a.right - rr.left + pad, y1: (b.height ? b.bottom : a.bottom + 2 * (a.height + 40 * ui.unit())) - rr.top + pad * 0.6, m: pad * 0.6 }; }
+    const m = w ? colBox.m : 0; return q.x + w / 2 > colBox.x0 + m && q.x - w / 2 < colBox.x1 - m && q.y < colBox.y1;
   }
   function frame(now) {
     if (dead.v) return; raf = requestAnimationFrame(frame);
@@ -571,7 +582,7 @@ export function run(mode = 'play') {
     if (S.camHold) { const c = S.camHold; world.placeCamera(c.x, c.z, c.dist, c.pitch, c.yaw || 0, c.lift || 0); } else
     // dev:end
     {
-      world.follow(kt.x, kt.z, kt.vx / top, kt.vz / top, camDist() * (1 + cfg.camera.flowPull * (S.flow.v >= 1 && !calm() ? 1 : 0)), real, S.frames < 2);
+      world.follow(kt.x, kt.z, kt.vx / top, kt.vz / top, camDist() * (1 + cfg.camera.flowPull * (S.flow.v >= 1 && !calm() ? 1 : 0)), real, S.frames < 2 || Math.hypot(kt.x - world.cam.x, kt.z - world.cam.z) > camDist() * cfg.camera.snapK && !(beat && beat.w > 0.001));
       if (beat && beat.w > 0.001) { const c = world.cam, k = beat.w; world.placeCamera(lerp(c.x, beat.x, k), lerp(c.z, beat.z, k), lerp(c.dist, beat.dist || c.dist, k), lerp(world.pitch, beat.pitch || world.pitch, k), world.yaw + (beat.yaw || 0) * k, 0); }
     }
     ui.bars(beat ? beat.bars : 0);
@@ -584,7 +595,7 @@ export function run(mode = 'play') {
       // price labels over the pads in view
       // price labels never sit under the two HUD rows, the button column or off the side
       // each price chip sits above its own pad; it lifts above Nilo when the hero stands there and keeps a gap from the other chips
-      let li = 0; const placed = [], hero = toScreen(kt.x, 0.9, kt.z), cw0 = 104 * ui.unit(), ch = 44 * ui.unit(), heroTop = toScreen(kt.x, 2.3, kt.z).y, heroBot = toScreen(kt.x, 0, kt.z).y, heroW = Math.abs(heroBot - heroTop) * 0.75; if (S.padSlot) for (const p of S.padSlot.pads) { const q = toScreen(p.x, 1.25, p.z); if (!q.on || q.y < (32 + 80 + 24 + 16 + 80 + 16 + 34) * ui.unit() || underButtons(q) || q.x < 150 * ui.unit() + ui.el.offsetLeft || q.x > ui.el.offsetLeft + ui.el.clientWidth - 150 * ui.unit()) continue; let el = padLabels[li]; if (!el) { el = padLabels[li] = document.createElement('div'); el.className = 'padl paper'; ui.el.insertBefore(el, ui.el.firstChild); } li++; const key = p.kind + S.save.up[p.kind] + (p.can ? 1 : 0) + lang; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = `<span class="kind">${ICONS[p.kind]}</span><span class="pn"></span>` + (p.price === Infinity ? ICONS.check : `${ICONS.coin}<span class="num">${p.price}</span>`); el.querySelector('.pn').textContent = T('up_' + p.kind); el.classList.toggle('no', !p.can); el.style.display = 'flex'; el._w = el.offsetWidth; } el.style.display = 'flex'; const cw = el._w || cw0; q.x = clamp(q.x, ui.el.offsetLeft + cw / 2 + 16 * ui.unit(), ui.el.offsetLeft + ui.el.clientWidth - cw / 2 - 16 * ui.unit()); if (Math.abs(q.x - hero.x) < cw * 0.5 + heroW && q.y > heroTop - ch && q.y < heroBot + ch) q.y = heroTop - ch; for (let pass = 0; pass < 3; pass++) for (const o of placed) if (Math.abs(q.x - o.x) < (cw + o.w) / 2 + 8 && Math.abs(q.y - o.y) < ch + 8) q.y = o.y - ch - 8; placed.push({ x: q.x, y: q.y, w: cw }); el.style.translate = `${Math.round(q.x)}px ${Math.round(q.y)}px`; }
+      let li = 0; const placed = [], hero = toScreen(kt.x, 0.9, kt.z), cw0 = 104 * ui.unit(), ch = 44 * ui.unit(), heroTop = toScreen(kt.x, 2.3, kt.z).y, heroBot = toScreen(kt.x, 0, kt.z).y, heroW = Math.abs(heroBot - heroTop) * 0.75; if (S.padSlot) for (const p of S.padSlot.pads) { const q = toScreen(p.x, 1.25, p.z); if (!q.on) continue; q.y = Math.max(q.y, (32 + 80 + 24 + 16 + 80 + 16 + 34) * ui.unit()); let el = padLabels[li]; if (!el) { el = padLabels[li] = document.createElement('div'); el.className = 'padl paper'; ui.el.insertBefore(el, ui.el.firstChild); } li++; const key = p.kind + S.save.up[p.kind] + (p.can ? 1 : 0) + lang; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = `<span class="kind">${ICONS[p.kind]}</span><span class="pn"></span>` + (p.price === Infinity ? ICONS.check : `${ICONS.coin}<span class="num">${p.price}</span>`); el.querySelector('.pn').textContent = T('up_' + p.kind); el.classList.toggle('no', !p.can); el.style.display = 'flex'; el._w = el.offsetWidth; } el.style.display = 'flex'; const cw = el._w || cw0; if (underButtons(q, cw)) q.x = colBox.x0 + colBox.x1 > ui.el.offsetLeft * 2 + ui.el.clientWidth ? colBox.x0 - cw / 2 : colBox.x1 + cw / 2; q.x = clamp(q.x, ui.el.offsetLeft + cw / 2 + 16 * ui.unit(), ui.el.offsetLeft + ui.el.clientWidth - cw / 2 - 16 * ui.unit()); if (Math.abs(q.x - hero.x) < cw * 0.5 + heroW && q.y > heroTop - ch && q.y < heroBot + ch) q.y = heroTop - ch; for (let pass = 0; pass < 3; pass++) for (const o of placed) if (Math.abs(q.x - o.x) < (cw + o.w) / 2 + 8 && Math.abs(q.y - o.y) < ch + 8) q.y = o.y - ch - 8; placed.push({ x: q.x, y: q.y, w: cw }); el.style.translate = `${Math.round(q.x)}px ${Math.round(q.y)}px`; }
       for (; li < padLabels.length; li++) padLabels[li].style.display = 'none';
     }
     // adaptive quality: step down after a slow stretch, up after a long smooth one

@@ -10,7 +10,7 @@
   "toyplay": {"duckWakeM": 2.4, "duckGapM": 0.65, "moleBumpM": 1.0, "applesPerTree": 3, "appleBrushM": 1.6, "appleCooldownS": 4, "sheepGapM": 0.9, "sheepSideM": 1.1, "sheepBiteM": 0.8, "sprinklerTurn": 0.9, "wetLastsS": 7, "ringBandM": 2.6, "ringCoins": 25},
   "finds": {"perM2": 0.0715, "min": 5, "spacingM": 1.6, "startClearM": 2, "goldenOneIn": 12, "firstBaleM2": 15, "firstFriendAt": 0.4},
   "guide": {"missAfterS": 4, "missFrom": 0.85},
-  "camera": {"glanceK": 0.75, "glanceMax": 1.15, "fov": 46, "pitchDeg": 40, "yawDeg": 45, "dist": [13, 17.5], "aheadM": 1.5, "aheadEaseS": 0.4, "heroY": 0.58, "flowPull": 0.1, "ease": 5, "shakeMaxPx": 6},
+  "camera": {"glanceK": 0.75, "glanceMax": 1.15, "fov": 46, "pitchDeg": 40, "yawDeg": 45, "dist": [13, 17.5], "aheadM": 1.5, "aheadEaseS": 0.4, "heroY": 0.58, "flowPull": 0.1, "ease": 5, "snapK": 0.9, "shakeMaxPx": 6},
   "cine": {"cooldownS": 20, "cancelDragPx": 24},
   "comfort": {"poolK": 0.5, "heroGlowM": 7.5, "heroGlowK": 0.14, "exposure": 0.92, "vignette": 0.1, "bloom": 0.35, "nearWhiteMax": 0.015, "brightMax": 0.12, "meanMax": 165},
   "quality": {"butterflies": 5, "start": 1, "bootFrames": 8, "dpr": [1.25, 1.5, 2], "shadow": [0, 512, 1024], "particles": [180, 350, 600], "downAfterS": 2, "upAfterS": 10, "budgetMs": [24, 19, 17]},
