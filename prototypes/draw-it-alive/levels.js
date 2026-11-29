@@ -1058,7 +1058,7 @@ export const LEVELS = [
   },
   // 29 -------- the lantern fish in the deep: its stalk, then its light, and the dark sea lights up
   {
-    bg: DEEP, notes: [392, 523, 659, 784, 1047],
+    bg: DEEP, dark: true, notes: [392, 523, 659, 784, 1047],
     parts: [{ target: curve([[300, 672], [300, 590], [360, 525], [446, 524]]) }, { target: circle(452, 566, 42), closed: true }],
     cues: [[0.3, 660, 1.4, 'sine', 600], [1.5, 1319, 0.2, 'triangle', 0], [1.8, 1760, 0.4, 'triangle', 0]],
     back: (ctx) => reef(ctx, true),

@@ -40,3 +40,7 @@ In progress: 3 of a planned 20 launch levels. Waiting for the owner to try it on
 Levels 26-30 (sea grass, a bubble, a turtle path, a lantern fish in the dark, a waking whale), a sixth sticker set
 (Deep sea), saves of version 3 (a player past Snowy Day resumes at level 26). `node sea-shots.js <folder> [w h langs]`
 shoots and checks the chapter at phone size.
+
+**Never roll back below chapter 6.** Since the publish of 29 Nov 2026 16:30 UTC (version `01M8M296KBSQJXWXTCBPV2M507`)
+player saves are `progressVersion: 3`. Any older build reads a version 3 save as a legacy save and remaps the
+player's level, so never restore or publish a build from before chapter 6; fix forward instead.
