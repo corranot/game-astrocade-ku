@@ -1339,14 +1339,14 @@ const HTML = `
     <div class="hdr">
       <div class="row1">
         <div class="pill fishpill" id="fishPill">${SVG.fish}<span class="vl"><span class="v" id="fishN">0</span><span class="lb" id="lbFish"></span></span></div>
-        <div class="pill giftpill" id="giftPill">${SVG.gift}<span class="vl"><span class="gbar"><span class="gfill" id="giftFill"></span></span><span class="lb" id="lbGift"></span></span></div>
+        <div class="pill giftpill" id="giftPill">${SVG.gift}<span class="vl"><span class="gt" id="giftT"></span><span class="gbar"><span class="gfill" id="giftFill"></span></span><span class="lb" id="lbGift"></span></span></div>
       </div>
       <div class="right">
         <button class="pill icon" id="muteBtn" aria-label="sound"><span class="ic" id="muteIc">${SVG.sound}</span><span class="lb" id="lbSound"></span></button>
         <button class="pill icon" id="langBtn" aria-label="language"><span class="ic">${SVG.globe}</span><span class="lb" id="lbLang"></span></button>
       </div>
     </div>
-    <div class="pill starbar">${SVG.star}<span class="lb" id="lbStars"></span><div class="track"><div class="fill" id="starFill"></div></div></div>
+    <div class="pill starbar">${SVG.star}<span class="lb" id="lbStars"></span><div class="track"><div class="fill" id="starFill"></div></div><span class="sn" id="starN"></span></div>
     <div class="tasks" id="tasks"><div class="chip" id="chip0"></div><div class="chip" id="chip1"></div></div>
   </div>
   <div class="pill langs" id="langs" hidden></div>
@@ -1403,9 +1403,16 @@ class UIManager {
     if (this.set('fish', '', n)) this.$('fishN').textContent = String(n);
     if (bump) { const p = this.$('fishPill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
   }
-  stars(f) { if (this.set('star', '', Math.round(f * 100))) this.$('starFill').style.transform = `scaleX(${clamp(f, 0, 1)})`; }
-  /** Gift box pill: fill 0..1; ready pulses until it opens. */
-  gift(f, ready) {
+  /** Mischief bar: n of max stars, drawn as a fill and as "n/max". */
+  stars(n, max) {
+    const f = max > 0 ? n / max : 0, k = Math.floor(n);
+    if (this.set('star', '', Math.round(f * 100))) this.$('starFill').style.transform = `scaleX(${clamp(f, 0, 1)})`;
+    if (this.set('star', 'n', k + '/' + max)) this.$('starN').textContent = `${k}/${max}`;
+  }
+  /** Gift box pill: fill 0..1, seconds of play still needed (shown as m:ss, or the word Ready); ready pulses until it opens. */
+  gift(f, ready, left) {
+    const txt = ready ? this.T('ready') : `${Math.floor(Math.ceil(left) / 60)}:${String(Math.ceil(left) % 60).padStart(2, '0')}`;
+    if (this.set('gift', 't', txt)) this.$('giftT').textContent = txt;
     if (this.set('gift', 'f', Math.round(f * 50))) this.$('giftFill').style.transform = `scaleX(${clamp(f, 0, 1)})`;
     if (this.set('gift', 'r', !!ready)) this.$('giftPill').classList.toggle('ready', !!ready);
   }
@@ -1483,10 +1490,28 @@ class UIManager {
     f.el.innerHTML = html; f.t = 1; f.x = x; f.y = y; f.z = z;
     this.banUntil = Math.max(this.banUntil || 0, performance.now() + 1000); // the guide word steps aside for the +N
   }
-  /** Lowest screen line of the top HUD column; words in the world stay below it. */
-  hudFloor() {
+  /** Bottom screen line (CSS px from the frame top) of the top HUD column. */
+  hudBottom() {
     const el = this.$('tasks').hidden ? this.root.querySelector('.starbar') : this.$('tasks'), A = this.root.getBoundingClientRect();
-    return el.getBoundingClientRect().bottom - A.top + 24 * (this.u || 1);
+    return el.getBoundingClientRect().bottom - A.top;
+  }
+  /** Lowest screen line of the top HUD column; words in the world stay below it. */
+  hudFloor() { return this.hudBottom() + 24 * (this.u || 1); }
+  /**
+   * Keeps the 3D garden sign clear of the top HUD by one grid step (at least 8 px): when its top edge would come that
+   * close, it slides down the wall toward the door (as low as lowY); if even that is not enough it hides at once, and
+   * it fades back in once clear. baseY is where it normally hangs; bob is its small idle sway.
+   */
+  signClear(sign, camera, h, dt, baseY, lowY, bob) {
+    const lim = this.hudBottom() + Math.max(8, 16 * (this.u || 1)), half = sign.scale.y / 2, v = this.v3;
+    const topAt = (y) => { v.set(sign.position.x, y + half, sign.position.z).project(camera); return v.z > 1 ? Infinity : (-v.y * 0.5 + 0.5) * h; };
+    const hi = topAt(baseY), lo = topAt(lowY);
+    let y = baseY;
+    if (hi < lim && lo !== Infinity && hi !== Infinity && lo > hi) y = Math.max(lowY, baseY - (lim + 2 - hi) / (lo - hi) * (baseY - lowY));
+    sign.position.y = y + bob;
+    const top = topAt(sign.position.y), clear = top >= lim - 0.5, m = sign.material;
+    m.opacity = clear ? Math.min(1, m.opacity + dt * 4) : 0; sign.visible = m.opacity > 0.01;
+    this.signTop = top; return clear;
   }
   updateFloats(dt, camera, w, h) {
     let floor = -1;
@@ -1932,7 +1957,7 @@ class Game {
       this.ui.banner(this.T('mischief')); this.audio.fanfare(); buzz('success');
       this.fx.emit(this.cat.x, this.cat.y + 1, this.cat.z, 40, { color: ['#ff6f91', '#6ac8ff', '#ffd23f', '#7fe08a', '#b28dff'], speed: 5, up: 7, life: 1.4, size: 0.32, g: 9 });
     }
-    this.ui.stars(this.meter / this.meterMax);
+    this.ui.stars(this.meter, this.meterMax);
   }
   giveFish(n, x, y, z) {
     if (this.demo) return;
@@ -2035,7 +2060,7 @@ class Game {
   T(k, v) { return this.ui.T(k, v); }
   refreshHud() {
     this.ui.fish(this.fish);
-    this.ui.stars(this.meter / this.meterMax);
+    this.ui.stars(this.meter, this.meterMax);
     const S = this.S;
     this.ui.$('muteIc').innerHTML = S.muted ? SVG.mute : SVG.sound;
     this.retainHud();
@@ -2130,7 +2155,7 @@ class Game {
     const L = this.quests && this.quests.laser;
     for (let i = 0; i < 2; i++) { const p = this.paid && this.paid[i], t = p ? p.t : r.tasks[i]; this.ui.chip(i, t, !p && t && t.k === 'dot' && L && L.on, !!p); }
     this.ui.tasksShown(this.mode === 'play' && this.started && !this.demo && this.loaded && !this.onboardingActive);
-    const need = RT.boxNeed(this.R, r); this.ui.gift(r.box / need, r.box >= need - 0.01);
+    const need = RT.boxNeed(this.R, r); this.ui.gift(r.box / need, r.box >= need - 0.01, Math.max(0, need - r.box));
   }
   updateRetain(dt) {
     // dev:start
@@ -2303,6 +2328,7 @@ class Game {
     this.rig.update(dt, c, mv.fwd && Math.hypot(c.vx, c.vz) > 1, this.now < 0.05, this.world, this.props.list);
     this.sun.position.set(c.x - 9, 15, c.z + 6); this.sun.target.position.set(c.x, 0, c.z);
     this.ui.updateFloats(dt, this.camera, this.w || 1, this.h || 1);
+    this.ui.signClear(this.world.sign, this.camera, this.h || 1, dt, 3.1, 0.9, Math.sin(this.now * 2) * 0.06);
     if (this.preview) { this.preview.t -= dt; if (this.preview.t <= 0) { this.preview = null; this.applyLook(); } }
     // wardrobe pad
     const onPad = this.mode === 'play' && !this.demo && c.zone === 'room' && Math.hypot(c.x - this.world.padPos.x, c.z - this.world.padPos.z) < 1.35 && c.y < 0.3;
@@ -2465,7 +2491,6 @@ class Game {
     const target = open ? (near ? -1.3 * Math.sign(c.z + 12.2 || 1) : 0) : 0;
     W.flapVel += ((target - W.flapAng) * 50 - 6 * W.flapVel) * dt; W.flapAng += W.flapVel * dt;
     W.flap.rotation.x = W.flapAng;
-    W.sign.position.y = 3.1 + Math.sin(t * 2) * 0.06;
     for (const l of W.lilies) { l.sink = Math.max(0, l.sink - dt * 2); l.g.position.y = 0.8 + Math.sin(t * 1.5 + l.t * 2) * 0.03 - l.sink * 0.12; l.g.rotation.y += dt * 0.1; }
     for (const s of W.shafts) s.material.opacity = 0.8 + Math.sin(t * 0.6) * 0.15;
     for (const curtain of W.curtains || []) { curtain.pivot.rotation.x = Math.sin(t * 0.75 + curtain.phase) * 0.045; curtain.pivot.rotation.z = Math.sin(t * 0.42 + curtain.phase) * 0.018; }
@@ -2589,6 +2614,7 @@ class Game {
       get input() { return g.input; },
       get retain() { return g.S.retain; },
       get paid() { return g.paid; }, get ui() { return g.ui; },
+      get sign() { const s = g.world.sign; return { top: g.ui.signTop, hud: g.ui.hudBottom(), op: s.material.opacity, visible: s.visible }; },
       get gift() { return g.giftAnim ? g.giftAnim.t : -1; },
       task(k, n) { g.task(k, n); },
       boxTo(sec) { g.S.retain.box = sec; },
