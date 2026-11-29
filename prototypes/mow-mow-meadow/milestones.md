@@ -559,3 +559,14 @@ the build before it in the same batch (2.45 to 2.60 s against 2.61 to 2.82 s und
 - The daily card names the last gift under the day strip (`day7`, seven languages).
 - The "0%" with three stars in the first proof was a test state (stars set by hand). In a real finish by the bot the card and the HUD both read 98% with two stars: `production/qa/evidence/mow-mow-meadow/m8-r2-real-finish.jpg`.
 - Checks: unit 18 pass; flow test all pass (en, id, ar); layout 0 off at 360x780 and 360x640 in seven languages, 390x844 and 768x1024.
+
+### M8 round 3 (29 Nov): the hero under the result card, Share always there
+
+- Root cause: the result card always appears at the gate (the finish starts when Buzzy drives into the opened gate), while the finish beat framed the garden's middle, so Buzzy sat outside the frame or under the card. The beat now stays on Buzzy, who cheers; three bot finishes (gardens 2, 3, 4) put the hero at 397 to 410 px, below the card's bottom edge at 296 px (360x780).
+- Share was only offered at three stars. It is now always on the card, in the same grid cell; below 100% the shared text is the garden's name and the real percent.
+- Pad price labels whose spot lies under an open card are hidden instead of peeking out beside it.
+- Checks: unit 18 pass; flow test all pass (en, id, ar); layout 0 off at 360x780 and 360x640 in seven languages, 390x844 and 768x1024; direction ok.
+
+### Published (29 Nov 2026, 16:02 WIB)
+
+First publish of the game, once, on the owner's request. Version `01M8JM95F8HZYEEM78TJ6HF8R4`; status right after: visibility public, review status `pending_review`, no unpublished edits, version marked published. The owner's thumbnail was unchanged before the publish. Pending review is not a failure: do not publish again; further work goes into the next single publish after the review clears.

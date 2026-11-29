@@ -301,6 +301,8 @@ export function createUI(root, cfg, on) {
     unit: () => u,
     /** Stage y (pixels) below which the world is clear of the top row and the goal strip: margin, row, gap, strip, gap. */
     clearTop: () => (32 + 80 + 16 + 80 + 16 + (E.quest.hidden ? 0 : 96)) * u,
+    /** Stage y (pixels) of the open card's bottom edge (result card: 5 rows, daily card: 4), or 0 when no card is up. */
+    cardBottom: () => (E.rcpt.classList.contains('on') ? (128 + (E.rcpt.classList.contains('dg') ? 368 : 464)) * u : 0),
     setCoins(n, doBump) { n = Math.floor(n); if (n === shown.coins) return; shown.coins = n; E.coinN.textContent = fmt(n); if (doBump) bump(E.coins); },
     /** Coverage 0..1 (the digits are the true rounded-down %) and stars 0..3. */
     setProgress(c, pct, stars) {
