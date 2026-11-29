@@ -35,18 +35,18 @@ const STICKER_BG = '#CFC2FF'; // behind every sticker (box and book): a lilac no
 const DEBUG = location.search.includes('local');
 const CONFETTI = [SUNNY, CORAL, MINT, VIOLET, SKY, WHITE];
 // HUD on one 8 px grid: every button 96 px, 24 px from the sides; the top row 64 px from the top, its centres (y 112)
-// in line with the chapter pips; the bottom row sits on the plain ground above the front grass and flowers
+// in line with the chapter pips; the task chips sit on the plain ground above the front grass and flowers
 const MUTE = { x: 600, y: 64, s: 96 }; // sound button, top right corner, on the top row with the jar and share
-const WALLB = { x: 600, y: 1064, s: 96 }; // button to the wall, lower right
+const WALLB = { x: 144, y: 64, s: 96 }; // button to the wall, beside the jar: two buttons each side of the pips
 const JAR = { x: 24, y: 64, s: 96 }; // the paint jar, top left; it opens the sticker book
-const BACK = { x: 312, y: 1064, s: 96 }; // the way back out of the sticker book
+const BACK = { x: 312, y: 1080, s: 96 }; // the way back out of the sticker book
 const SHAREB = { x: 480, y: 64, s: 96 }; // left of the sound button, one 24 px gap
 const SKIPB = { x: 312, y: 1064, s: 96 }; // skips the tutorial spotlights; only while one shows // share, top right, mirrors the jar; stays until the player leaves the level
-const LANGB = { x: 140, y: 46, w: 440, h: 96 }; // the language button at the top of the sticker book
+const LANGB = { x: 140, y: 64, w: 440, h: 96 }; // the language button at the top of the sticker book
 const CARD = { k: 0.4, w: 288, h: 320, top: 280, border: 1.6, pad: 30 }; // a wall card shows the scene at 0.4, cropped from y = 280
 const SKIN = '#FFD8B5';
 const WORDS_Y = 240, STARS_Y = 360, ALBUM_Y = 472; // the command or praise, the stars and the picture count, stacked under the labelled top row
-const CHIP = { x: 24, y: 1096, w: 272, h: 64, gap: 8 }; // two little-task chips on the bottom row, bottom edge in line with the wall button
+const CHIP = { x: 40, y: 1096, w: 316, h: 64, gap: 8 }; // two little-task chips on the bottom row, bottom edge in line with the wall button
 const STRIP = { x: 40, y: 928, w: 640, h: 152 }; // the seven-day gift strip, above the chips
 const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 
@@ -614,8 +614,8 @@ function drawBox() {
 }
 
 /** Book: four panels of one set each, two by two; a panel holds three rows of two. */
-const panelAt = (s) => { const n = Math.min(3, STICKERS.length / SET - Math.floor(s / 3) * 3), w = 212, gap = 20; return { x: (W - n * w - (n - 1) * gap) / 2 + (s % 3) * (w + gap), y: 200 + Math.floor(s / 3) * 450, w, h: 420 }; }; // rows of three, a short last row centred
-const slotAt = (id) => { const p = panelAt(Math.floor(id / SET)), j = id % SET; return { x: p.x + p.w / 2 + (j % 2 ? 52 : -52), y: p.y + 95 + Math.floor(j / 2) * 125 }; };
+const panelAt = (s) => { const n = Math.min(3, STICKERS.length / SET - Math.floor(s / 3) * 3), w = 212, gap = 20; return { x: (W - n * w - (n - 1) * gap) / 2 + (s % 3) * (w + gap), y: 212 + Math.floor(s / 3) * 436, w, h: 392 }; }; // rows of three, a short last row centred
+const slotAt = (id) => { const p = panelAt(Math.floor(id / SET)), j = id % SET; return { x: p.x + p.w / 2 + (j % 2 ? 52 : -52), y: p.y + 88 + Math.floor(j / 2) * 112 }; };
 
 function openBook() { hush(); S.pen = null; S.liftAt = 0; view = 'book'; press = null; pointerDown = false; book = { t: 0 }; beep(880, 0.1, 'triangle'); }
 
@@ -642,7 +642,8 @@ function drawBook() {
   const gx = rtl() ? L.x + L.w - 54 : L.x + 54, gy = L.y + L.h / 2;
   g.strokeStyle = SKY; g.lineWidth = 6; g.beginPath(); g.arc(gx, gy, 26, 0, 7); g.moveTo(gx - 26, gy); g.lineTo(gx + 26, gy); g.moveTo(gx, gy - 26); g.lineTo(gx, gy + 26); g.stroke();
   g.beginPath(); g.ellipse(gx, gy, 12, 26, 0, 0, 7); g.stroke();
-  words(T('name'), L.x + L.w / 2 + (rtl() ? -30 : 30), gy + 2, 40, L.w - 130, NAVY);
+  words(T('language'), L.x + L.w / 2 + (rtl() ? -30 : 30), gy - 24, 24, L.w - 130, VIOLET); // a small word says what the pill is
+  words(T('name'), L.x + L.w / 2 + (rtl() ? -30 : 30), gy + 16, 36, L.w - 130, NAVY);
   disc(BACK); const { x, y, s } = BACK;
   g.fillStyle = MINT; g.beginPath(); g.moveTo(x + s / 2 + 24, y + 22); g.lineTo(x + s / 2 - 30, y + s / 2); g.lineTo(x + s / 2 + 24, y + s - 22); g.closePath(); g.fill();
   tag(T('back'), BACK);
@@ -729,6 +730,7 @@ function drawPips() {
     g.fillStyle = done ? WHITE : 'rgba(31,42,107,0.22)'; g.fill(); // levels still to come: a soft navy that shows on every sky
     if (cur) { g.lineWidth = 5; g.strokeStyle = NAVY; g.stroke(); }
   }
+  tag(T('picture') + ' ' + (S.i % n + 1) + '/' + n, { x: W / 2, y: JAR.y + JAR.s + 18 }, NAVY, WHITE, 26, 208); // the dots' word, on the row of the buttons' words
 }
 
 /** Seconds after the win when the last earned star has popped; the praise waits for it, so it always matches. */
@@ -892,10 +894,12 @@ function drawShine() {
 // ---------- the daily gift, shown before it is won ----------
 const giftDue = () => saveRead && save.day > 0 && today() >= save.day && rt().dg.ymd < today();
 /** A small wrapped gift bobs beside the jar while today's gift is still waiting for the first win. */
+/** Where the gift badge sits: on the jar button's top right corner, off the jar itself and well above its word. */
+const badgeAt = () => ({ x: JAR.x + JAR.s - 22, y: JAR.y - 14, w: 36, h: 32 });
 function drawGiftBadge() {
   if (!giftDue() || !jarShown_() || S.won >= 0) return;
-  const x = JAR.x + JAR.s - 6, y = JAR.y + 18 + Math.sin(S.t * 4) * 4; // on the jar's shoulder, clear of its word
-  sticker(() => { box(g, x - 20, y - 14, 40, 32, 7, CORAL); box(g, x - 23, y - 22, 46, 12, 5, CORAL); box(g, x - 5, y - 22, 10, 40, 3, SUNNY); });
+  const B = badgeAt(), x = B.x + B.w / 2, y = B.y + B.h / 2 + Math.sin(S.t * 4) * 2;
+  sticker(() => { box(g, x - 15, y - 6, 30, 22, 6, CORAL); box(g, x - 18, y - 14, 36, 10, 4, CORAL); box(g, x - 4, y - 14, 8, 30, 3, SUNNY); });
 }
 
 // ---------- tutorial spotlights: dim everything but the target; never blocks a touch ----------
@@ -930,12 +934,12 @@ function drawSpot() {
 function drawHudSpot() {
   const step = tour(); if (step !== 'jar' && step !== 'wall') return;
   const b = step === 'jar' ? JAR : WALLB, cx = b.x + b.s / 2, cy = b.y + b.s / 2, a = cfg.spotDim * Math.min(1, S.t / 0.4);
-  spot(cx, cy, b.s / 2 + 22, a);
+  spot(cx, cy, b.s / 2 + 8, a); // tight, so the ring stays off the neighbouring button
   if (step === 'jar') { drawJar(); drawGiftBadge(); } else drawWallButton();
   const k = (S.t % 1.2) / 1.2, press = k < 0.3 ? Math.sin(k / 0.3 * Math.PI) * 14 : 0;
-  hand(cx + (step === 'jar' ? 18 : -60) + press * 0.5, cy + 22 + press);
+  hand(cx + 18 + press * 0.5, cy + 22 + press);
   tag(T(step === 'jar' ? 'stickers' : 'pictures'), b); // the button's word stays readable over the hand
-  banner(T(step === 'jar' ? 'hintJar' : 'hintWall'), W / 2, step === 'jar' ? 336 : 976, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
+  banner(T(step === 'jar' ? 'hintJar' : 'hintWall'), W / 2, 336, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
   disc(SKIPB); tag(T('skip'), SKIPB); g.strokeStyle = NAVY; g.lineWidth = 8; g.lineCap = 'round';
   const sx = SKIPB.x + SKIPB.s / 2, sy = SKIPB.y + SKIPB.s / 2; g.beginPath(); g.moveTo(sx - 16, sy - 16); g.lineTo(sx + 16, sy + 16); g.moveTo(sx + 16, sy - 16); g.lineTo(sx - 16, sy + 16); g.stroke();
 }
@@ -1207,7 +1211,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, BACK, LANGB, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }
