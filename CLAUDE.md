@@ -200,6 +200,9 @@ full plan unless they add a new game mode or rework the game.
   its first publish) may get updates sooner, to boost its plays ("untuk semua game2ku yang masih di fase tes juga
   boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` applies at once and is
   not a publish.
+  A third exception (29 Nov 2026, "kalo udah polish banget mah gapapa langsung publish", 03:26 WIB 30 Nov): the 24 hours
+  are the default, and an update that is fully polished (10/10 on every discipline) and approved by the coordinator
+  may be published right away. Every other publish safeguard still applies.
 - **Publish updates once tidy (Larisha, 29 Nov 2026).** Asked for her go-ahead on a reviewed
   update, she answered "publish aja kalo udah rapi mah" (18:32 WIB). Asked whether that holds for
   all future game updates or only that one, she answered "semua" (18:34 WIB). So an update to a
