@@ -93,7 +93,7 @@ async function playCup(page, d, prefix, shots = true) {
       if (i === 0) { await page.waitForTimeout(250); await shot('11-roll-first'); }
     }
     await page.waitForTimeout(400); await shot('12-roll-all');
-    await d.waitStep('topping', 25000);
+    await d.waitStep('topping', 60000); // the rolls finish in game time, which runs slow on a busy software GPU
   }
   if ((await S()).step === 'topping') {
     await shot('13-cup');
@@ -137,10 +137,10 @@ async function bugChecks(browser, port) {
     await page.goto(`http://localhost:${port}/?local`);
     await page.waitForFunction(() => window.__game && window.__game.S, null, { timeout: 40000 });
     await page.evaluate(() => { for (const ln of __game.scene.lanes) __game.scene.setLane(ln, __game.scene.L); });
-    await page.waitForFunction(() => __game.S.step === 'topping', null, { timeout: 20000 });
+    await page.waitForFunction(() => __game.S.step === 'topping', null, { timeout: 45000 });
     // the kid has been playing this cup, so the late save must not restart it
     await page.evaluate(() => { __game.S.touched = true; window.__saveFails = false; });
-    await page.waitForFunction(() => __game.saveLoaded, null, { timeout: 12000 });
+    await page.waitForFunction(() => __game.saveLoaded, null, { timeout: 25000 });
     const label = await page.evaluate(() => { const b = document.querySelector('#hud .slot[data-id="wafer"] .lock b'); return b && b.textContent; });
     check(label === '25', `late save: lock labels show the price once the coins arrive (${label})`);
     await page.close();
@@ -156,11 +156,13 @@ async function bugChecks(browser, port) {
     await page.evaluate(() => __game.go(4)); await page.waitForTimeout(400);
     const low = await page.evaluate(() => { const a = document.querySelector('#app').getBoundingClientRect(); return Math.max(...[...document.querySelectorAll('#hud .low .slot, #hud .low button:not([hidden])')].filter((e) => e.offsetParent).map((e) => (e.getBoundingClientRect().bottom - a.top) / a.height)); });
     check(low <= 0.87, `draw step: syrups, shapes and Done stay above the bottom 13% (${low.toFixed(3)})`);
-    // serve a cup straight away: rating card, then the daily gift, both move on by themselves
-    await page.evaluate(() => { window.gameConfig.ratingAutoNext = 1; __game.go(6); });
+    // serve a cup straight away with a full gift box: the rating card (with day 1 of the daily gift), then the gift, both move on by themselves
+    await page.evaluate(() => { window.gameConfig.ratingAutoNext = 1; __game.rt.ready = true; __game.go(6); });
     await page.evaluate(() => { for (const ln of __game.scene.lanes) __game.scene.setLane(ln, __game.scene.L); });
     await page.waitForFunction(() => __game.S.step === 'topping', null, { timeout: 20000 });
     await page.evaluate(() => { __game.addTop('whip'); document.querySelector('#action').click(); });
+    const day1 = await page.waitForSelector('#panel .daily.now', { timeout: 20000 }).then(() => true).catch(() => false);
+    check(day1, 'the first cup of the day shows day 1 of the daily gift on its rating card');
     await page.waitForSelector('#giftBox', { timeout: 20000 });
     const moved = await page.waitForFunction(() => __game.S.n === 3, null, { timeout: 15000 }).then(() => true).catch(() => false);
     check(moved, 'the opened gift card moves on to the next cup by itself');
@@ -178,10 +180,10 @@ async function bugChecks(browser, port) {
   // toppings rest on what is really there: on the rolls without cream, on the cream once it is added
   {
     const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
-    await page.goto(`http://localhost:${port}/?local`);
+    await page.goto(`http://localhost:${port}/?local&speed=3`);
     await page.waitForFunction(() => window.__game && window.__game.S && window.__game.saveLoaded, null, { timeout: 40000 });
     await page.evaluate(() => { __game.S.touched = true; for (const ln of __game.scene.lanes) __game.scene.setLane(ln, __game.scene.L); });
-    await page.waitForFunction(() => __game.S.step === 'topping', null, { timeout: 20000 });
+    await page.waitForFunction(() => __game.S.step === 'topping', null, { timeout: 45000 });
     const probe = () => page.evaluate(() => {
       // heights in cup space, measured through the scene graph (toppings sit in a pivot)
       const sc = __game.scene, T = sc.rollTopY(), m = new THREE.Matrix4(), v = new THREE.Vector3(); sc.cup.updateMatrixWorld(true);
@@ -202,10 +204,10 @@ async function bugChecks(browser, port) {
   // the shelf cannot open while a cup is being served (the rating card would replace it)
   {
     const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
-    await page.goto(`http://localhost:${port}/?local`);
+    await page.goto(`http://localhost:${port}/?local&speed=3`);
     await page.waitForFunction(() => window.__game && window.__game.S && window.__game.saveLoaded, null, { timeout: 40000 });
     await page.evaluate(() => { __game.S.touched = true; for (const ln of __game.scene.lanes) __game.scene.setLane(ln, __game.scene.L); });
-    await page.waitForFunction(() => __game.S.step === 'topping', null, { timeout: 20000 });
+    await page.waitForFunction(() => __game.S.step === 'topping', null, { timeout: 45000 });
     await page.evaluate(() => { __game.addTop('whip'); document.querySelector('#action').click(); });
     await page.waitForFunction(() => __game.S.step === 'serve', null, { timeout: 5000 });
     await page.click('#shelfBtn', { force: true });
@@ -221,6 +223,7 @@ async function bugChecks(browser, port) {
   await page.goto(`http://localhost:${port}/?local`);
   await page.waitForFunction(() => window.__game && window.__game.saveLoaded && __game.S.step === 'pour', null, { timeout: 40000 });
   await page.waitForTimeout(400);
+  await page.waitForFunction(() => { const l = document.querySelector('#load'); return !l || l.classList.contains('out') || !l.isConnected; }, null, { timeout: 20000 });
   const band = await page.evaluate(() => { const b = document.querySelector('#bar').getBoundingClientRect(), e = document.querySelector('#bar em').getBoundingClientRect(); return { bar: b.left + b.width / 2, band: e.left + e.width / 2 }; });
   check(band.band < band.bar, `Arabic: the perfect band sits toward the reading start (right to left) like the fill (${JSON.stringify(band)})`);
   // never the flavour that is already highlighted
@@ -245,7 +248,7 @@ async function bugChecks(browser, port) {
   // the save cannot be read this time: the icon must still show the sound state the player chose
   await page.evaluate(() => { window.__saveFails = true; window.run('play'); window.run('play'); window.run('play'); });
   await page.waitForFunction(() => window.__game && window.__game.S, null, { timeout: 20000 });
-  const icon = await page.evaluate(() => document.querySelector('#mute').textContent);
+  const icon = await page.evaluate(() => document.querySelector('#mute .ico').textContent);
   check(icon === '🔇', `muted stays shown as muted after the host calls run() again (${icon})`);
   const cdp = await page.context().newCDPSession(page);
   const { result } = await cdp.send('Runtime.evaluate', { expression: 'document.getElementById("app")' });
@@ -293,21 +296,26 @@ if (require.main === module) (async () => {
   // no menu between the first cup and the next one: the rating card moves on by itself, no gift yet
   const autoNext = await page.waitForFunction(() => __game.S.n === 1 && __game.S.step === 'pour', null, { timeout: 12000 }).then(() => true).catch(() => false);
   check(autoNext && !(await page.$('#giftBox')), 'after the first cup the rating card moves on by itself to the next cup (no gift box in between)');
+  { const r = await d.g(() => ({ box: __game.rt.box, n: __game.rt.taskN, row: !document.querySelector('#goals').hidden, since: __game.S.t || 0 }));
+    // the box starts filling with cup 2, which is already running here: only those few seconds may be in it
+    check(r.box < 4 && r.n === 0 && r.row, `the short first cup neither fills the gift box nor counts tasks; the task row comes with the first full cup (${JSON.stringify(r)})`); }
   const cupState = await d.g(() => ({ s: __game.scene.cup.scale.x, r: __game.scene.cup.rotation.y, v: __game.scene.cup.visible, kids: __game.scene.cup.children.length }));
   check(cupState.s === 1 && cupState.r === 0 && !cupState.v && cupState.kids === 4, `the new cup is reset to full size, empty and put away (${JSON.stringify(cupState)})`);
   await playCup(page, d, 'b');
   const r1 = await d.g(() => ({ stars: __game.S.result.stars, q: __game.S.result.quality, parts: __game.S.result.parts, cups: __game.save.cups }));
   check(r1.cups === 2 && r1.stars === 3, `a careful full cup earns 3 stars (stars ${r1.stars}, quality ${r1.q.toFixed(2)}, ${JSON.stringify(r1.parts)})`);
-  { // the daily gift comes after the second cup
-    const c0 = await d.g(() => __game.save.coins);
+  { // the daily gift is paid on the second cup's rating card; a gift box filled by play opens after it
+    const day = await d.g(() => ({ daily: __game.S.daily, row: !!document.querySelector('#panel .daily.now'), rt: __game.rt }));
+    check(day.daily && day.daily.day === 1 && day.row, `the second cup's card pays day 1 of the daily gift (${JSON.stringify(day.daily)})`);
+    check(day.rt.tasks.length === 2 && day.rt.taskN >= 1, `little tasks: one paid by the second cup and two on show (${JSON.stringify(day.rt.tasks)}, paid ${day.rt.taskN})`);
     await page.click('#nextBtn', { force: true });
-    await page.waitForSelector('#giftBox', { timeout: 3000 }); await page.screenshot({ path: path.join(out, 'b-17-daily-gift.png') });
-    await page.click('#giftBox', { force: true }); await page.waitForSelector('#nextBtn', { timeout: 3000 });
-    await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, 'b-18-daily-open.png') });
-    check(await d.g(() => __game.save.coins) > c0, 'daily gift pays coins after the second cup');
+    if (await page.waitForSelector('#giftBox', { timeout: 1500 }).then(() => true).catch(() => false)) {
+      await page.screenshot({ path: path.join(out, 'b-17-gift.png') }); await page.click('#giftBox', { force: true }); await page.waitForSelector('#nextBtn', { timeout: 3000 });
+      await page.waitForTimeout(500); await page.screenshot({ path: path.join(out, 'b-18-gift-open.png') });
+    } // else the box had not filled yet and the card went straight on to the next cup
   }
   { // the shelf keeps a photo of each cup; a cup style can be bought and goes on the next cup
-    await page.click('#nextBtn', { force: true });
+    if (await page.$('#panel:not([hidden]) #nextBtn')) await page.click('#nextBtn', { force: true });
     await page.waitForFunction(() => __game.S.n === 2 && __game.S.step === 'pour', null, { timeout: 8000 });
     const parts = await page.$$eval('#tray .slot', (b) => b.length);
     await d.g(() => { __game.save.coins = 100; });
@@ -320,7 +328,7 @@ if (require.main === module) (async () => {
     const closed = await d.g(() => document.querySelector('#panel').hidden);
     check(shelf.photos === 2 && shelf.cells === 8, `shelf: a photo of each cup played (${JSON.stringify(shelf)})`);
     check(bought.style === 'mint' && bought.owned && bought.coins === 40 && bought.on === 'mint' && closed, `a cup style is bought with coins and used at once (${JSON.stringify(bought)})`);
-    check(parts === 6, `pour tray shows the six flavours (${parts})`);
+    check(parts === (await d.g(() => window.gameConfig.bases.length)), `pour tray shows every flavour (${parts})`);
     const vip = await d.g(() => { __game.save.cups = 3; __game.newCup(); return { special: __game.S.order.special, badge: !!document.querySelector('.bubble .badge') }; });
     check(vip.special === 'vip' && vip.badge, `every third cup is a VIP order with a crown (${JSON.stringify(vip)})`);
     await d.g(() => { __game.go(1); });

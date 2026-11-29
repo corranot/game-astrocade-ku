@@ -1,4 +1,7 @@
+import { normalizeTutorialFlag, shouldStartFirstPlayTutorial } from './tutorial_logic.mjs';
+import * as RT from './retain.js';
 // PROTOTYPE - NOT FOR PRODUCTION
+
 // Paws & Chaos: Sunbeam Kingdom — 3D cozy sandbox for kids: play a kitten in a giant sunny house, knock toys
 // off tables for mischief stars, chase the red dot, push yarn into the basket, climb the bookshelf for golden fish,
 // dress up at the magic mirror and open the garden. No fail states. Three.js (global THREE), sound made in code.
@@ -38,6 +41,9 @@ const SVG = {
   pirate: '<svg viewBox="0 0 64 64"><path d="M6 40c8-22 44-22 52 0-14-6-38-6-52 0z" fill="#2e2b36" stroke="#111" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="30" r="5" fill="#fff"/><path d="M26 37l12-3M26 34l12 3" stroke="#fff" stroke-width="2.4"/></svg>',
   crown: '<svg viewBox="0 0 64 64"><path d="M8 46l4-28 12 12 8-18 8 18 12-12 4 28z" fill="#ffd23f" stroke="#b07a00" stroke-width="3.5" stroke-linejoin="round"/><circle cx="32" cy="38" r="4.5" fill="#ff4d7a"/><rect x="8" y="46" width="48" height="7" rx="2" fill="#ffb11f" stroke="#b07a00" stroke-width="3"/></svg>',
   propeller: '<svg viewBox="0 0 64 64"><path d="M12 46a20 18 0 0 1 40 0z" fill="#ff5d6c" stroke="#a8303f" stroke-width="3"/><path d="M22 46a10 16 0 0 1 10-17v17z" fill="#ffd23f"/><rect x="30" y="16" width="4" height="14" fill="#555"/><path d="M14 14h36" stroke="#3bb6ff" stroke-width="6" stroke-linecap="round"/></svg>',
+  gift: '<svg viewBox="0 0 64 64"><rect x="10" y="28" width="44" height="28" rx="4" fill="#ff7aa8" stroke="#a8305f" stroke-width="3.5"/><rect x="6" y="18" width="52" height="12" rx="3" fill="#ff9ec4" stroke="#a8305f" stroke-width="3.5"/><rect x="28" y="18" width="8" height="38" fill="#ffd23f" stroke="#b07a00" stroke-width="2.5"/><path d="M32 18c-6-10-18-10-16-2 1 4 10 3 16 2zM32 18c6-10 18-10 16-2-1 4-10 3-16 2z" fill="#ffd23f" stroke="#b07a00" stroke-width="2.5" stroke-linejoin="round"/></svg>',
+  boing: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff" stroke="#e5b98a" stroke-width="3"/><path d="M14 50h36" stroke="#8a5528" stroke-width="5" stroke-linecap="round"/><path d="M18 43c4-4 8 4 12 0s8 4 12 0 6 3 6 0" stroke="#3bb6ff" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="32" cy="24" r="8" fill="#ffb067" stroke="#4a2a3a" stroke-width="3"/><path d="M22 14l-4-4M42 14l4-4M32 11V5" stroke="#ffb11f" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  check: '<svg viewBox="0 0 64 64"><path d="M14 34l12 12 24-26" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   wings: '<svg viewBox="0 0 64 64"><path d="M32 30C22 6 4 10 8 26c2 8 14 10 24 6zM32 30C42 6 60 10 56 26c-2 8-14 10-24 6z" fill="#7fd8ff" stroke="#2c88c0" stroke-width="3"/><path d="M32 32c-8 4-18 10-14 18 3 5 11 1 14-10 3 11 11 15 14 10 4-8-6-14-14-18z" fill="#ff9ef0" stroke="#c0459f" stroke-width="3"/></svg>',
 };
 /** A round cat face in the skin's colours, for the wardrobe. */
@@ -105,6 +111,8 @@ class AudioEngine {
     }
   }
   thud(k) { if (!this.live) return; const t = this.ctx.currentTime, v = clamp(k, 0.15, 1); this.osc('sine', rand(130, 160), 60, t, 0.16, 0.35 * v); this.noise(t, 0.09, 0.22 * v, 'lowpass', 500, 1); }
+  clatter(k) { if (!this.live) return; const t = this.ctx.currentTime, v = clamp(k, 0.15, 1); this.osc('triangle', rand(190, 260), 90, t, 0.12, 0.19 * v); this.osc('sine', rand(480, 720), 260, t + 0.025, 0.075, 0.08 * v); this.noise(t, 0.055, 0.09 * v, 'highpass', 900, 0.7); }
+  purr() { if (!this.live) return; const t = this.ctx.currentTime; this.osc('triangle', 115, 92, t, 0.32, 0.055, null, 420); this.osc('sine', 58, 54, t, 0.34, 0.035, null, 260); }
   /** Marimba note n on the pentatonic ladder (rises with the combo). */
   chime(n) {
     if (!this.live) return;
@@ -318,6 +326,14 @@ class WorldBuilder {
       const sh = new THREE.Mesh(shaftGeo, shaftMat);
       sh.position.set(-7.6, 3.4, 6.4 + (i - 0.5) * 1.2); sh.rotation.set(0, Math.PI / 2 + (i ? 0.15 : -0.1), -0.95);
       sh.renderOrder = 4; this.scene.add(sh); this.shafts.push(sh);
+    }
+    // Soft coral curtains sway in the window's warm draft.
+    this.curtains = [];
+    for (const z of [3.7, 9.3]) {
+      const pivot = new THREE.Group(); pivot.position.set(-11.62, 7.55, z);
+      const cloth = new THREE.Mesh(G.box, this.mat({ color: z < 6 ? 0xff9f9c : 0xffc2ad, roughness: 0.95 }));
+      cloth.scale.set(0.08, 4.1, 1.2); cloth.position.set(0, -2.05, z < 6 ? 0.55 : -0.55); cloth.castShadow = true;
+      pivot.add(cloth); this.scene.add(pivot); this.curtains.push({ pivot, phase: z * 0.4 });
     }
     // wall art
     H.add(G.box, '#ffffff', 4, 6.4, 11.94, 0, 0, 0, 3.2, 2.4, 0.1); H.add(G.box, '#9fd8ef', 4, 6.4, 11.9, 0, 0, 0, 2.8, 2.0, 0.08); H.add(G.sph, '#ffd23f', 4.6, 6.8, 11.85, 0, 0, 0, 0.45, 0.45, 0.05);
@@ -778,7 +794,7 @@ class CatController {
     this.x = 0; this.y = 0; this.z = 4; this.vx = 0; this.vy = 0; this.vz = 0; this.py = 0;
     this.yaw = Math.PI; this.grounded = true; this.lastGround = 0; this.jumpAt = -9; this.peak = 0; this.ground = FLOOR;
     this.pounce = null; this.t = 0; this.meowT = 0; this.blinkT = 2; this.earT = 1.5; this.squash = 0; this.squashV = 0;
-    this.phase = 0; this.run = 0; this.hatId = null; this.skinId = null; this.previewT = 0;
+    this.phase = 0; this.run = 0; this.hatId = null; this.skinId = null; this.previewT = 0; this.furRuffle = 0;
     this.build();
   }
   m(o) { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.55 }, o)); this.disposables.push(m); return m; }
@@ -1016,6 +1032,9 @@ class CatController {
     this.root.rotation.y = this.yaw;
     this.root.scale.set(1 - k * 0.5, 1 + k + br, 1 - k * 0.5);
     this.body.rotation.x = run * 0.14 + (this.grounded ? 0 : clamp(-this.vy * 0.04, -0.35, 0.35));
+    this.furRuffle = Math.max(0, this.furRuffle - dt * 2.8);
+    const ruffle = this.furRuffle * Math.sin(t * 54);
+    this.body.rotation.z = ruffle * 0.08; this.head.rotation.z = Math.sin(t * 42) * this.furRuffle * 0.035;
     this.body.position.y = 0.48 + Math.abs(Math.sin(this.phase)) * 0.07 * run;
     // legs
     const air = this.grounded ? 0 : 1;
@@ -1315,25 +1334,33 @@ class QuestManager {
 const HTML = `
 <canvas id="cv"></canvas>
 <div class="hud" id="hud">
+  <div class="vig" id="vig"></div>
   <div class="top">
-    <div class="stats">
-      <div class="pill fishpill" id="fishPill">${SVG.fish}<span id="fishN">0</span></div>
-      <div class="pill starbar">${SVG.star}<div class="track"><div class="fill" id="starFill"></div></div></div>
+    <div class="hdr">
+      <div class="row1">
+        <div class="pill fishpill" id="fishPill">${SVG.fish}<span class="vl"><span class="v" id="fishN">0</span><span class="lb" id="lbFish"></span></span></div>
+        <div class="pill giftpill" id="giftPill">${SVG.gift}<span class="vl"><span class="gbar"><span class="gfill" id="giftFill"></span></span><span class="lb" id="lbGift"></span></span></div>
+      </div>
+      <div class="right">
+        <button class="pill icon" id="muteBtn" aria-label="sound"><span class="ic" id="muteIc">${SVG.sound}</span><span class="lb" id="lbSound"></span></button>
+        <button class="pill icon" id="langBtn" aria-label="language"><span class="ic">${SVG.globe}</span><span class="lb" id="lbLang"></span></button>
+      </div>
     </div>
-    <div class="right">
-      <div class="pill quests"><div class="q" id="qDot">${SVG.dot}<b></b></div><div class="q" id="qYarn">${SVG.yarn}<b></b></div><div class="q" id="qTop">${SVG.shelf}<b></b></div></div>
-      <button class="pill icon" id="muteBtn" aria-label="sound">${SVG.sound}</button>
-      <button class="pill icon" id="langBtn" aria-label="language">${SVG.globe}</button>
-    </div>
+    <div class="pill starbar">${SVG.star}<span class="lb" id="lbStars"></span><div class="track"><div class="fill" id="starFill"></div></div></div>
+    <div class="tasks" id="tasks"><div class="chip" id="chip0"></div><div class="chip" id="chip1"></div></div>
   </div>
   <div class="pill langs" id="langs" hidden></div>
-  <div class="banner" id="banner"><div class="t out" id="banT"></div><button class="share" id="shareBtn" hidden></button></div>
+  <div class="banner" id="banner"><div class="t out" id="banT"></div><div class="sub out" id="banSub"></div></div>
+  <div class="pill daily" id="daily" hidden></div>
+  <div class="guidelb" id="guideLb" hidden></div>
+  <div class="share-card" id="shareCard" hidden><div class="share-picture"><img id="sharePreview" alt=""><div class="share-fish">${SVG.fish}<span id="shareFish">0</span><span class="sfw" id="shareFishLb"></span></div></div><button class="share" id="shareBtn"></button><button class="share-close" id="shareClose" aria-label="close"></button></div>
+  <button class="tutorial-paw" id="tutorialPaw" hidden><span class="paw-icon">${SVG.paw}</span><span class="paw-label" id="pawLabel"></span></button>
   <div id="floats"></div>
-  <div class="stick" id="stick"><div class="base" id="stickBase"><div class="knob" id="knob"></div></div></div>
-  <button class="btn meow" id="meowBtn" aria-label="meow">${SVG.meow}</button>
-  <button class="btn jump" id="jumpBtn" aria-label="jump">${SVG.paw}</button>
+  <div class="stick" id="stick"><div class="base" id="stickBase"><div class="knob" id="knob"></div><span class="stl" id="lbMove"></span></div></div>
+  <button class="btn meow" id="meowBtn" aria-label="meow">${SVG.meow}<span class="lb" id="lbMeow"></span></button>
+  <button class="btn jump" id="jumpBtn" aria-label="jump">${SVG.paw}<span class="lb" id="lbJump"></span></button>
   <div class="pill ward" id="ward" hidden>
-    <div class="head"><div class="tt" id="wardT"></div><button class="x" id="wardX" aria-label="close">✕</button></div>
+    <div class="head"><div class="tt" id="wardT"></div><button class="x" id="wardX" aria-label="close"></button></div>
     <div class="row" id="skinRow"></div>
     <div class="row" id="hatRow"></div>
     <div class="msg" id="wardMsg"></div>
@@ -1356,7 +1383,10 @@ class UIManager {
   texts() {
     const $ = this.$;
     $('t1').textContent = this.T('title1'); $('t2').textContent = this.T('title2'); $('playBtn').textContent = this.T('play'); $('tapT').textContent = this.T('tap');
-    $('wardT').textContent = this.T('mirror'); $('shareBtn').textContent = '📸 ' + this.T('share');
+    $('wardT').textContent = this.T('mirror'); $('shareBtn').textContent = '📸 ' + this.T('shareCardButton'); $('pawLabel').textContent = this.T('tapPaw');
+    for (const [id, k] of [['lbFish', 'lbFish'], ['lbGift', 'lbGift'], ['lbStars', 'lbStars'], ['lbSound', 'lbSound'], ['lbLang', 'lbLang'], ['lbMove', 'lbMove'], ['lbMeow', 'lbMeow'], ['lbJump', 'lbJump'], ['shareClose', 'close'], ['shareFishLb', 'lbFish']]) $(id).textContent = this.T(k);
+    $('wardX').textContent = '✕ ' + this.T('close');
+    this.shown = {}; if (this.game.retainHud) this.game.retainHud();
     this.root.dir = this.game.lang === 'ar' ? 'rtl' : 'ltr'; this.root.lang = this.game.lang;
     this.fitTitle();
   }
@@ -1364,7 +1394,7 @@ class UIManager {
   fitTitle() {
     for (const [id, base] of [['t1', 92], ['t2', 52], ['banT', 76]]) {
       const el = this.$(id); el.style.fontSize = '';
-      const u = this.root.getBoundingClientRect().width / 720 || 1, max = 660 * u;
+      const u = this.u || 1, max = 660 * u;
       if (el.scrollWidth > max) el.style.fontSize = Math.max(base * 0.6, base * max / el.scrollWidth) * u + 'px';
     }
   }
@@ -1374,34 +1404,100 @@ class UIManager {
     if (bump) { const p = this.$('fishPill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
   }
   stars(f) { if (this.set('star', '', Math.round(f * 100))) this.$('starFill').style.transform = `scaleX(${clamp(f, 0, 1)})`; }
-  quest(id, n, hot) {
-    const el = this.$(id);
-    if (this.set(id, 'n', n)) el.querySelector('b').textContent = n > 0 ? String(n) : '';
-    if (this.set(id, 'h', !!hot)) el.classList.toggle('hot', !!hot);
+  /** Gift box pill: fill 0..1; ready pulses until it opens. */
+  gift(f, ready) {
+    if (this.set('gift', 'f', Math.round(f * 50))) this.$('giftFill').style.transform = `scaleX(${clamp(f, 0, 1)})`;
+    if (this.set('gift', 'r', !!ready)) this.$('giftPill').classList.toggle('ready', !!ready);
   }
-  banner(text, small, share) {
-    const t = this.$('banT');
+  giftPop() { const p = this.$('giftPill'); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); }
+  /** One task chip: icon, label, progress and reward; paid shows a check and the word Done. */
+  chip(i, t, hot, paid) {
+    const el = this.$('chip' + i), key = t ? `${t.k}|${t.n}|${t.of}|${t.fish}|${paid ? 1 : 0}|${this.game.lang}` : '';
+    if (this.set('chip' + i, 'k', key)) {
+      if (!t) { el.hidden = true; return; }
+      el.hidden = false; el.classList.toggle('paid', !!paid);
+      const icon = { star: SVG.star, dot: SVG.dot, fish: SVG.fish, boing: SVG.boing, yarn: SVG.yarn, top: SVG.shelf }[t.k];
+      el.innerHTML = `<span class="ci">${icon}</span><span class="ct"><span class="cl">${paid ? this.T('done') : this.T('t_' + t.k)}</span><span class="cp"><span class="cb"><span class="cf" style="transform:scaleX(${t.n / t.of})"></span></span><span class="cn">${t.n}/${t.of}</span></span></span><span class="cr"><span class="crv">${paid ? SVG.check : SVG.fish}+${t.fish}</span><span class="crw">${this.T('lbFish')}</span></span>`;
+    }
+    if (this.set('chip' + i, 'h', !!hot)) el.classList.toggle('hot', !!hot);
+  }
+  chipSwap(i) { const el = this.$('chip' + i); el.classList.remove('in', 'go'); void el.offsetWidth; el.classList.add('in'); }
+  chipGo(i) { const el = this.$('chip' + i); el.classList.remove('in', 'go'); void el.offsetWidth; el.classList.add('go'); }
+  tasksShown(on) { if (this.set('tasks', '', !!on)) this.$('tasks').hidden = !on; }
+  /** Daily gift card: seven pips, today's fish and tomorrow's. Pays by itself, never takes a tap. */
+  daily(g, next) {
+    const d = this.$('daily');
+    let pips = ''; for (let i = 1; i <= 7; i++) pips += `<span class="pip ${i < g.day ? 'got' : i === g.day ? 'now' : ''}">${i}</span>`;
+    d.innerHTML = `<div class="dt">${this.T('daily')}<span class="dd">${this.T('day', { n: g.day })}</span></div><div class="pips">${pips}</div><div class="dv">${SVG.fish}+${g.fish}<span class="dw">${this.T('lbFish')}</span><span class="dn">${this.T('tomorrow', { n: next })}</span></div>`;
+    d.classList.remove('bye'); d.hidden = false;
+    clearTimeout(this.dailyTo); clearTimeout(this.dailyTo2);
+    this.dailyTo = setTimeout(() => { d.classList.add('bye'); this.dailyTo2 = setTimeout(() => {
+      d.hidden = true;
+      // a moment that came while the card was up plays now
+      const q = this.queued; this.queued = null; if (q) this.banner(...q);
+      const f = this.afterDaily; this.afterDaily = null; if (f) f();
+    }, 380); }, 3600);
+  }
+  vignette(on) { this.$('vig').classList.toggle('on', !!on); }
+  /** A word on the guide arrow, kept on screen near it. */
+  guideLabel(camera, pos, text, w, h) {
+    const el = this.$('guideLb');
+    if (!pos || performance.now() < (this.banUntil || 0)) { if (this.set('glb', 'v', false)) el.hidden = true; return; }
+    this.v3.set(pos.x, pos.y, pos.z).project(camera);
+    if (this.v3.z > 1) { el.hidden = true; this.shown.glbv = false; return; }
+    if (this.set('glb', 't', text)) el.textContent = text;
+    if (this.set('glb', 'v', true)) el.hidden = false;
+    const x = (this.v3.x * 0.5 + 0.5) * w, y = Math.max(this.hudFloor() + 48 * (this.u || 1), (-this.v3.y * 0.5 + 0.5) * h);
+    el.style.transform = `translate(${x}px,${y}px) translate(-50%,-150%)`;
+  }
+  banner(text, small, sub) {
+    if (!this.$('daily').hidden) { this.queued = [text, small, sub]; return; }
+    const t = this.$('banT'), s = this.$('banSub');
     t.textContent = text; t.classList.toggle('small', !!small);
     t.classList.remove('go'); void t.offsetWidth; t.classList.add('go');
+    s.textContent = sub || ''; s.classList.remove('go'); if (sub) { void s.offsetWidth; s.classList.add('go'); }
+    this.banUntil = performance.now() + (sub ? 2200 : 1700);
     this.fitTitle();
-    const sb = this.$('shareBtn');
-    clearTimeout(this.shareTo);
-    sb.hidden = !share;
-    if (share) this.shareTo = setTimeout(() => { sb.hidden = true; }, 6000);
+  }
+  showShareCard(imageUrl, fish, available) {
+    const card = this.$('shareCard');
+    this.$('sharePreview').src = imageUrl;
+    this.$('shareFish').textContent = String(fish);
+    this.$('shareBtn').hidden = !available;
+    card.hidden = false;
+  }
+  hideShareCard() { this.$('shareCard').hidden = true; }
+  tutorialPaw(show) { this.$('tutorialPaw').hidden = !show; }
+  positionTutorialPaw(camera, pos, w, h) {
+    const b = this.$('tutorialPaw');
+    if (b.hidden) return;
+    this.v3.copy(pos).project(camera);
+    if (this.v3.z > 1 || this.v3.z < -1) { b.hidden = true; return; }
+    b.hidden = false;
+    const x = (this.v3.x * 0.5 + 0.5) * w, y = (-this.v3.y * 0.5 + 0.5) * h;
+    b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
   }
   /** Floating "+N" with an icon at a world point. */
   float(x, y, z, html) {
     const f = this.floats[this.fi]; this.fi = (this.fi + 1) % this.floats.length;
     f.el.innerHTML = html; f.t = 1; f.x = x; f.y = y; f.z = z;
+    this.banUntil = Math.max(this.banUntil || 0, performance.now() + 1000); // the guide word steps aside for the +N
+  }
+  /** Lowest screen line of the top HUD column; words in the world stay below it. */
+  hudFloor() {
+    const el = this.$('tasks').hidden ? this.root.querySelector('.starbar') : this.$('tasks'), A = this.root.getBoundingClientRect();
+    return el.getBoundingClientRect().bottom - A.top + 24 * (this.u || 1);
   }
   updateFloats(dt, camera, w, h) {
+    let floor = -1;
     for (const f of this.floats) {
       if (f.t <= 0) continue;
       f.t -= dt;
       if (f.t <= 0) { f.el.style.opacity = '0'; continue; }
       this.v3.set(f.x, f.y + (1 - f.t) * 1.4, f.z).project(camera);
       if (this.v3.z > 1) { f.el.style.opacity = '0'; continue; }
-      const sx = (this.v3.x * 0.5 + 0.5) * w, sy = (-this.v3.y * 0.5 + 0.5) * h, sc = f.t > 0.85 ? 1 + (f.t - 0.85) * 3 : 1;
+      if (floor < 0) floor = this.hudFloor();
+      const sx = (this.v3.x * 0.5 + 0.5) * w, sy = Math.max(floor, (-this.v3.y * 0.5 + 0.5) * h), sc = f.t > 0.85 ? 1 + (f.t - 0.85) * 3 : 1;
       f.el.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-50%) scale(${sc})`;
       f.el.style.opacity = String(Math.min(1, f.t * 3));
     }
@@ -1439,11 +1535,13 @@ class Game {
     this.speed = Number(this.qs.get('speed')) || 1;
     this.lang = detectLang(typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []);
     // save: one slot; nothing is written until the player's own save was read
-    this.S = { v: 1, fish: 0, total: 0, skins: ['ginger'], hats: ['none'], skin: 'ginger', hat: 'none', garden: false, gardenSeen: false, muted: false, lang: null, laser: 0, goals: 0, tops: 0, stars: 0 };
+    this.S = { v: 1, fish: 0, total: 0, skins: ['ginger'], hats: ['none'], skin: 'ginger', hat: 'none', garden: false, gardenSeen: false, muted: false, lang: null, laser: 0, goals: 0, tops: 0, stars: 0, onboardingDone: false, retain: RT.cleanRetain(cfg.retain, null) };
+    RT.keepTasks(cfg.retain, this.S.retain);
+    this.paid = {}; this.lastInputAt = 0; this.slowT = 0; this.beatUntil = 0;
     this.pend = { fish: 0, total: 0, laser: 0, goals: 0, tops: 0, stars: 0 };
     this.loaded = false; this.saveDue = 0; this.localPrefs = {};
     this.started = mode === 'play' ? false : true; this.demo = mode === 'play';
-    this.now = 0; this.lastFishAt = 0; this.meter = 0; this.meterMax = cfg.mischief.first; this.combo = 0; this.comboT = 0;
+    this.now = 0; this.lastFishAt = 0; this.meter = 0; this.meterMax = cfg.mischief.first; this.combo = 0; this.comboT = 0; this.purrT = 8;
     this.input = { x: 0, z: 0, keys: {}, stick: null, cam: null };
     this.ui = new UIManager(this.root, this);
     this.audio = new AudioEngine();
@@ -1517,6 +1615,8 @@ class Game {
     const tower = [0, 1, 2].map((i) => P.add('block', -5, i * s, 3.2, { color: c++, yaw: 0.2 }));
     tower[1].support = tower[0]; tower[2].support = tower[1];
     const tbl = [0, 1, 2].map((i) => P.add('block', -3.4, 1.6 + i * s, -7.2, { color: c++, yaw: -0.3 }));
+    for (let i = 1; i < tbl.length; i++) tbl[i].support = tbl[i - 1];
+    this.tutorialStack = tbl;
     tbl[1].support = tbl[0]; tbl[2].support = tbl[1];
     // yarn, balls, cups on edges, pencils
     [[-1, 4.2], [3.4, 5.4], [5.2, 2.6], [-3.4, 0.4]].forEach(([x, z], i) => P.add('yarn', x, 0, z, { color: i }));
@@ -1535,6 +1635,7 @@ class Game {
     lastWrite.then(read).then((r) => {
       if (!this.alive) return;
       const st = r && r.state;
+      this.firstPlayTutorial = shouldStartFirstPlayTutorial(st);
       if (st && typeof st === 'object') {
         const S = this.S;
         for (const k in S) if (st[k] !== undefined && st[k] !== null && (S[k] === null || typeof st[k] === typeof S[k])) S[k] = st[k];
@@ -1542,7 +1643,10 @@ class Game {
         if (!Array.isArray(S.hats) || !S.hats.includes('none')) S.hats = ['none'].concat(Array.isArray(S.hats) ? S.hats : []);
         if (!S.skins.includes(S.skin)) S.skin = 'ginger';
         if (!S.hats.includes(S.hat)) S.hat = 'none';
+        S.onboardingDone = normalizeTutorialFlag(st);
       }
+      // gifts and little tasks: an older save has none and starts fresh; every stored value is checked
+      this.S.retain = RT.cleanRetain(this.R, this.S.retain); RT.keepTasks(this.R, this.S.retain);
       for (const k in this.pend) this.S[k] += this.pend[k];
       // choices made before the save arrived win over the saved ones
       Object.assign(this.S, this.localPrefs);
@@ -1555,8 +1659,72 @@ class Game {
       this.applyLook(); this.ui.texts(); this.refreshHud(); this.checkGarden();
       this.world.drawSign(this.total, this.cfg.garden.unlock, this.world.gardenOpen);
       this.sentBoard = Math.floor(this.total / 5); this.board();
+      if (this.firstPlayTutorial && !this.S.onboardingDone) this.prepareFirstPlayTutorial();
       this.saveDue = this.now + 0.5;
     }).catch(() => { if (this.alive) setTimeout(() => this.loadSave(tries + 1), Math.min(8000, 600 * (tries + 1))); });
+  }
+  /** Put a brand-new kitten beside the table stack; returning saves keep the known start. */
+  prepareFirstPlayTutorial() {
+    this.onboardingActive = true; this.onboardingPounceStarted = false; this.onboardingStackKnocked = false;
+    this.onboardingStage = 'paw'; this.demo = false;
+    const c = this.cat, stack = this.tutorialStack;
+    for (let i = 0; i < stack.length; i++) {
+      const p = stack[i], h = p.home;
+      p.x = h.x; p.y = h.y; p.z = h.z; p.vx = p.vy = p.vz = 0; p.yaw = h.yaw;
+      p.q.setFromAxisAngle(this.props.up, h.yaw); p.asleep = true; p.grounded = true; p.sleepT = 0; p.restY = h.y; p.scored = false;
+      p.support = i ? stack[i - 1] : null; this.props.place(p); p.mesh.quaternion.copy(p.q);
+    }
+    c.x = -5.05; c.y = 1.6; c.z = -7.55; c.vx = c.vy = c.vz = 0; c.py = c.y;
+    c.yaw = Math.atan2(-3.4 - c.x, -7.2 - c.z); c.grounded = true; c.lastGround = this.now; c.peak = c.y; c.pounce = null;
+    c.ground = this.world.colliders.find((o) => o.tag === 'table') || FLOOR; c.zone = 'room';
+    this.cat.root.position.set(c.x, c.y, c.z); this.cat.root.rotation.y = c.yaw;
+    // Relocate one existing 3-fish golden pickup for this first-time route; its value is unchanged.
+    this.tutorialFish = this.quests.fish.find((f) => f.value === 3 && f.zone === 'room');
+    if (this.tutorialFish) {
+      const f = this.tutorialFish; f.x = -2.85; f.y = 3.45; f.z = -7.2; f.on = true; f.t = 0; f.g.visible = true;
+      f.g.position.set(f.x, f.y, f.z); f.g.scale.setScalar(1);
+    }
+    this.tutorialPawPos = new THREE.Vector3(stack[0].x, stack[2].y + 0.8, stack[0].z);
+    this.rig.yaw = c.yaw + Math.PI; this.rig.pitchOff = 0; this.rig.dragT = 0;
+    this.rig.target.set(c.x, c.y + 1, c.z);
+    this.rig.pos.set(c.x + Math.sin(this.rig.yaw) * this.rig.dist, c.y + 1 + Math.sin(this.rig.pitch) * this.rig.dist, c.z + Math.cos(this.rig.yaw) * this.rig.dist);
+    if (this.started) this.ui.tutorialPaw(true);
+    else this.ui.tutorialPaw(false);
+  }
+  /** The paw CTA is a single guided pounce; the regular controls remain live. */
+  tutorialPounce() {
+    this.gesture();
+    if (!this.onboardingActive || this.onboardingPounceStarted || !this.tutorialStack?.length) return;
+    this.onboardingPounceStarted = true; this.onboardingStage = 'dot'; this.ui.tutorialPaw(false);
+    const p = this.tutorialStack[0];
+    this.action({ x: p.x, y: p.y, z: p.z, r: p.r, prop: p, tutorial: true });
+    // A coyote-time edge case should never leave the promised first pounce stranded.
+    if (!this.cat.pounce) {
+      const ok = this.cat.pounceTo(p.x - 0.35, p.y, p.z, this.now);
+      if (ok) { this.audio.swish(); this.pounceTarget = { x: p.x, y: p.y, z: p.z, r: p.r, prop: p, tutorial: true }; }
+    }
+    // Let the same tap start the tumble while the kitten's guided leap is in flight.
+    if (this.cat.pounce) this.knockTutorialStack();
+  }
+  /** The existing tabletop tower tumbles outward, earning ordinary mischief stars. */
+  knockTutorialStack() {
+    if (!this.onboardingActive || this.onboardingStackKnocked) return;
+    this.onboardingStackKnocked = true; this.onboardingStage = 'dot';
+    for (const p of this.tutorialStack) this.props.impulse(p, -8.2, 5.8, 0.65);
+    this.audio.clatter(1); this.rig.shake(0.16); buzz('thud');
+    const L = this.quests.laser;
+    Object.assign(L, { on: true, t: 0, x: -0.8, y: 0.04, z: -7.2, from: null, to: null, mt: 0, darts: 0, life: Math.max(24, this.cfg.laser.life) });
+    if (this.tutorialFish) {
+      const f = this.tutorialFish; f.x = L.x + 0.15; f.y = 0.45; f.z = L.z;
+      f.on = true; f.t = 0; f.g.visible = true; f.g.position.set(f.x, f.y, f.z); f.g.scale.setScalar(1);
+    }
+    this.quests.laserMesh.visible = true; this.onboardingLaserCue = true;
+    this.refreshHud();
+  }
+  completeFirstPlayTutorial() {
+    if (!this.onboardingActive) return;
+    this.onboardingActive = false; this.onboardingStage = 'done'; this.queuedLaserPounce = false; this.S.onboardingDone = true; this.tutorialEndAt = this.now;
+    this.ui.tutorialPaw(false); this.saveDue = this.now + 0.2;
   }
   /** Adds to the live save, or to a pending pot if the save has not arrived yet. */
   gain(k, n) { if (this.demo) return; (this.loaded ? this.S : this.pend)[k] += n; this.saveDue = this.saveDue || this.now + 1; }
@@ -1584,7 +1752,7 @@ class Game {
   // ---------------- input
   bindInput() {
     const $ = this.ui.$, root = this.root, inp = this.input;
-    const u = () => this.root.getBoundingClientRect().width / 720 || 1;
+    const u = () => this.ui.u || 1;
     this.listeners = [];
     const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); this.listeners.push([el, ev, fn, o]); };
     const tapBtn = (id, fn) => on($(id), 'pointerdown', (e) => { this.gesture(); e.preventDefault(); const b = $(id); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); fn(e); });
@@ -1595,6 +1763,8 @@ class Game {
     tapBtn('langBtn', () => { const L = $('langs'); L.hidden = !L.hidden; if (!L.hidden) this.drawLangs(); });
     tapBtn('wardX', () => { this.closedOnPad = true; this.setWard(false); });
     tapBtn('shareBtn', () => this.share());
+    tapBtn('shareClose', () => this.ui.hideShareCard());
+    tapBtn('tutorialPaw', () => this.tutorialPounce());
     // stick: floating base inside the bottom-left zone
     const stick = $('stick'), base = $('stickBase'), knob = $('knob');
     const restBase = () => { base.style.left = 170 * u() + 'px'; base.style.top = 250 * u() + 'px'; knob.style.transform = ''; };
@@ -1661,12 +1831,13 @@ class Game {
   }
   /** Every gesture: sound on, and the first one turns the attract show into the player's game. */
   gesture() {
-    this.audio.unlock();
+    this.audio.unlock(); this.lastInputAt = this.now;
     if (this.mode !== 'play' || this.started) return;
     this.started = true; this.demo = false;
     this.ui.$('title').classList.add('gone');
     this.cat.pounce = null; this.pounceTarget = null; this.demoT = 0;
     this.lastFishAt = this.now;
+    if (this.onboardingActive && !this.onboardingPounceStarted) this.ui.tutorialPaw(true);
   }
   tapAt(cx, cy) {
     const r = this.root.getBoundingClientRect();
@@ -1678,6 +1849,7 @@ class Game {
     const cands = [];
     if (this.quests.laser.on) cands.push({ x: this.quests.laser.x, y: this.quests.laser.y, z: this.quests.laser.z, r: 0.9, laser: true });
     for (const p of this.props.list) cands.push({ x: p.x, y: p.y + p.k.hh, z: p.z, r: Math.max(0.55, p.r * 1.3), prop: p });
+    for (const f of this.quests.fish) if (f.on && f.zone === c.zone) cands.push({ x: f.x, y: f.y, z: f.z, r: 0.62, fish: f });
     for (const b of this.quests.butterflies) if (b.away <= 0) cands.push({ x: b.x, y: b.y, z: b.z, r: 0.8, bf: b });
     const v = new THREE.Vector3();
     for (const o of cands) {
@@ -1704,6 +1876,7 @@ class Game {
       }
     }
     if (tg) {
+      if (tg.laser && this.onboardingActive && !c.grounded) { this.queuedLaserPounce = true; return; }
       const ty = tg.prop ? Math.max(tg.prop.y, c.y - 1) : tg.bf ? Math.max(0, tg.bf.y - 0.6) : tg.y;
       const tx = tg.prop ? tg.x - (tg.x - c.x) * 0.25 / Math.max(0.3, Math.hypot(tg.x - c.x, tg.z - c.z)) : tg.x;
       const tz = tg.prop ? tg.z - (tg.z - c.z) * 0.25 / Math.max(0.3, Math.hypot(tg.x - c.x, tg.z - c.z)) : tg.z;
@@ -1747,7 +1920,7 @@ class Game {
     this.combo = this.comboT > 0 ? this.combo + 1 : 0; this.comboT = this.cfg.mischief.comboWindow;
     this.audio.chime(this.combo);
     const add = n + (this.combo >= 4 ? 1 : 0);
-    this.gain('stars', add);
+    this.gain('stars', add); this.task('star', add);
     this.meter += add;
     this.ui.float(x, y, z, `+${add} ${SVG.star}`);
     this.fx.emit(x, y, z, small ? 6 : 12, { color: ['#ffd23f', '#ffffff', '#ff9ec4'], kind: 1, size: 0.4, speed: 2.5, up: 4 });
@@ -1783,26 +1956,89 @@ class Game {
     this.world.drawSign(this.total, this.cfg.garden.unlock, true);
     if (quiet) { this.world.flapAng = -1.3; return; }
     this.world.flapVel = -9;
-    this.ui.banner(this.T('garden'), false, this.canShare());
+    this.ui.banner(this.T('garden')); this.showShareCard();
     this.audio.fanfare(); buzz('success'); this.rig.shake(0.3);
     this.fx.emit(-7, 1, -11.6, 50, { color: ['#7fe08a', '#ffd23f', '#ffffff', '#ff9ec4'], speed: 4, up: 6, life: 1.5, size: 0.35, kind: 1 });
   }
   canShare() { return typeof lib !== 'undefined' && typeof lib.share === 'function'; }
+  /** A non-blocking portrait card: pose the current outfit in the window's sunbeam. */
+  makeSharePortrait() {
+    const c = this.cat;
+    const save = {
+      pos: c.root.position.clone(), rot: c.root.rotation.clone(), scale: c.root.scale.clone(),
+      bodyX: c.body.rotation.x, headX: c.head.rotation.x,
+      camPos: this.camera.position.clone(), camQuat: this.camera.quaternion.clone(), camAspect: this.camera.aspect,
+      camFov: this.camera.fov, camNear: this.camera.near, camFar: this.camera.far,
+      props: this.props.list.map((p) => p.mesh.visible),
+    };
+    let canvas;
+    try {
+      c.root.position.set(-7.55, 0, 6.35); c.root.rotation.set(0, 0, 0); c.root.scale.set(1, 1, 1);
+      c.body.rotation.x = -0.04; c.head.rotation.x = -0.08;
+      const cam = this.shareCamera || (this.shareCamera = new THREE.PerspectiveCamera(39, 2 / 3, 0.1, 100));
+      cam.aspect = 2 / 3; cam.fov = 39; cam.position.set(-7.55, 2.7, 10.6); cam.lookAt(-7.55, 1.08, 6.35); cam.updateProjectionMatrix();
+      for (const p of this.props.list) p.mesh.visible = true;
+      this.mirror.visible = false;
+      this.renderer.setRenderTarget(null); this.renderer.render(this.scene, cam);
+      canvas = document.createElement('canvas'); canvas.width = 720; canvas.height = 1080;
+      const g = canvas.getContext('2d');
+      const src = this.renderer.domElement, sh = Math.min(src.height, src.width * 1.5), sy = (src.height - sh) / 2;
+      g.drawImage(src, 0, sy, src.width, sh, 0, 0, canvas.width, canvas.height);
+      // A restrained painted ray echoes the real window shafts behind the posed kitten.
+      g.save(); g.globalCompositeOperation = 'screen';
+      const ray = g.createLinearGradient(105, 0, 485, 860); ray.addColorStop(0, 'rgba(255,244,190,.20)'); ray.addColorStop(0.5, 'rgba(255,238,174,.12)'); ray.addColorStop(1, 'rgba(255,232,160,0)');
+      g.fillStyle = ray; g.beginPath(); g.moveTo(100, 0); g.lineTo(240, 0); g.lineTo(580, 840); g.lineTo(430, 840); g.closePath(); g.fill();
+      const ray2 = g.createLinearGradient(260, 0, 590, 780); ray2.addColorStop(0, 'rgba(255,250,210,.13)'); ray2.addColorStop(1, 'rgba(255,242,185,0)');
+      g.fillStyle = ray2; g.beginPath(); g.moveTo(275, 0); g.lineTo(350, 0); g.lineTo(670, 760); g.lineTo(580, 760); g.closePath(); g.fill(); g.restore();
+      const topGlow = g.createLinearGradient(0, 0, 0, 260); topGlow.addColorStop(0, 'rgba(75,41,50,.34)'); topGlow.addColorStop(1, 'rgba(75,41,50,0)');
+      g.fillStyle = topGlow; g.fillRect(0, 0, 720, 260);
+      const grad = g.createLinearGradient(0, 940, 0, 1080); grad.addColorStop(0, 'rgba(75,41,50,0)'); grad.addColorStop(1, 'rgba(42,27,36,.86)');
+      g.fillStyle = grad; g.fillRect(0, 930, 720, 150);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = this.lang === 'ar' ? 'rtl' : 'ltr';
+      g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#6c3b2b'; g.font = '800 58px "Baloo 2", system-ui, sans-serif';
+      const look = this.lang === 'id' ? 'GAYA MENTARI' : this.lang === 'ar' ? 'إطلالة الشمس' : this.lang === 'es' ? 'LOOK DE SOL' : this.lang === 'vi' ? 'DIỆN MẠO NẮNG' : this.lang === 'hi' ? 'धूप वाला लुक' : this.lang === 'bn' ? 'রোদ্দুরের সাজ' : 'SUNBEAM LOOK';
+      g.strokeText(look, 360, 112); g.fillStyle = '#ffe27a'; g.fillText(look, 360, 112);
+      const brand = this.lang === 'ar' ? 'مخالب وفوضى' : 'PAWS & CHAOS';
+      g.font = '800 48px "Baloo 2", system-ui, sans-serif'; g.strokeText(brand, 360, 188); g.fillStyle = '#fff7df'; g.fillText(brand, 360, 188);
+      g.font = '800 52px "Baloo 2", system-ui, sans-serif'; g.strokeText(`🐟 ${this.fish}`, 360, 1000); g.fillStyle = '#ffe27a';
+      g.fillText(`🐟 ${this.fish}`, 360, 1000);
+    } catch (e) {
+      // If screenshot capture is unavailable, the card still shows a safe scene image.
+      canvas = document.createElement('canvas'); canvas.width = 720; canvas.height = 1080;
+      const g = canvas.getContext('2d'); g.fillStyle = '#ffe9c9'; g.fillRect(0, 0, 720, 1080); g.fillStyle = '#4a2a3a'; g.font = '800 56px system-ui'; g.textAlign = 'center'; g.fillText(`PAWS & CHAOS  ·  🐟 ${this.fish}`, 360, 540);
+    } finally {
+      c.root.position.copy(save.pos); c.root.rotation.copy(save.rot); c.root.scale.copy(save.scale);
+      c.body.rotation.x = save.bodyX; c.head.rotation.x = save.headX;
+      this.camera.position.copy(save.camPos); this.camera.quaternion.copy(save.camQuat); this.camera.aspect = save.camAspect; this.camera.fov = save.camFov; this.camera.near = save.camNear; this.camera.far = save.camFar; this.camera.updateProjectionMatrix();
+      this.props.list.forEach((p, i) => { p.mesh.visible = save.props[i]; });
+      this.mirror.visible = true;
+      this.renderer.render(this.scene, this.camera);
+    }
+    return canvas;
+  }
+  showShareCard() {
+    if (this.giftAnim) { this.shareAfterGift = true; return; } // the gift celebration plays first
+    if (!this.ui.$('daily').hidden) { this.ui.afterDaily = () => { if (this.alive) this.showShareCard(); }; return; }
+    const card = this.makeSharePortrait(); this.shareCanvas = card;
+    let url = '';
+    try { url = card.toDataURL('image/jpeg', 0.88); } catch (e) { /* canvas remains available to lib.share */ }
+    this.ui.showShareCard(url, this.fish, this.canShare());
+  }
   share() {
     if (!this.canShare()) return;
-    let image;
-    try { this.renderer.render(this.scene, this.camera); image = this.renderer.domElement.toDataURL('image/jpeg', 0.8); } catch (e) { image = undefined; }
-    Promise.resolve().then(() => lib.share({ image, title: 'Paws & Chaos', text: 'Look at my kitten in Paws & Chaos: Sunbeam Kingdom!' })).catch(() => {});
+    try {
+      // Call directly inside the button gesture so the native share sheet keeps user activation.
+      const result = lib.share({ title: 'Paws & Chaos: Sunbeam Kingdom', text: `My kitten has ${this.fish} golden fish!` });
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch (e) { /* sharing is optional and never interrupts the game */ }
   }
   T(k, v) { return this.ui.T(k, v); }
   refreshHud() {
     this.ui.fish(this.fish);
     this.ui.stars(this.meter / this.meterMax);
-    const S = this.S, P = this.pend;
-    this.ui.quest('qDot', S.laser + P.laser, this.quests && this.quests.laser.on);
-    this.ui.quest('qYarn', S.goals + P.goals, false);
-    this.ui.quest('qTop', S.tops + P.tops, false);
-    this.ui.$('muteBtn').innerHTML = S.muted ? SVG.mute : SVG.sound;
+    const S = this.S;
+    this.ui.$('muteIc').innerHTML = S.muted ? SVG.mute : SVG.sound;
+    this.retainHud();
   }
   applyLook() {
     const skin = this.cfg.skins.find((s) => s.id === (this.preview && this.preview.skin || this.S.skin)) || this.cfg.skins[0];
@@ -1817,7 +2053,7 @@ class Game {
       el.innerHTML = '';
       for (const it of list) {
         const b = document.createElement('button'); b.className = 'card'; b.dataset.id = it.id; b.dataset.type = type;
-        b.innerHTML = (type === 'skin' ? catIcon(it) : SVG[it.id].replace('<svg', '<svg class="ic"')) + `<div class="pr">${it.cost ? SVG.fish + it.cost : ''}</div>`;
+        b.innerHTML = (type === 'skin' ? catIcon(it) : SVG[it.id].replace('<svg', '<svg class="ic"')) + `<div class="nm">${this.T('n_' + it.id)}</div><div class="pr"></div>`;
         b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.gesture(); this.pickItem(type, it, b); });
         el.appendChild(b);
       }
@@ -1833,16 +2069,17 @@ class Game {
       const type = b.dataset.type, id = b.dataset.id, list = type === 'skin' ? this.cfg.skins : this.cfg.hats, it = list.find((o) => o.id === id);
       const owned = (type === 'skin' ? S.skins : S.hats).includes(id), on = (type === 'skin' ? S.skin : S.hat) === id;
       b.classList.toggle('on', on); b.classList.toggle('lock', !owned); b.classList.toggle('can', !owned && this.loaded && this.fish >= it.cost);
-      b.querySelector('.pr').innerHTML = owned ? '' : SVG.fish + it.cost;
+      b.querySelector('.pr').innerHTML = owned ? '' : SVG.fish + it.cost + `<span class="pw">${this.T('lbFish')}</span>`;
     }
   }
   /** Owned: wear it. Affordable: buy and wear. Too dear: try it on for a moment and show how many fish are missing. */
   pickItem(type, it, el) {
     const S = this.S, own = type === 'skin' ? S.skins : S.hats, key = type === 'skin' ? 'skin' : 'hat';
+    let newlyUnlocked = false;
     if (own.includes(it.id)) { S[key] = it.id; this.preview = null; this.audio.pop(); this.saveDue = this.now + 0.4; }
     else if (this.loaded && this.fish >= it.cost) {
-      S.fish -= it.cost; own.push(it.id); S[key] = it.id; this.preview = null;
-      this.ui.fish(this.fish, true); this.ui.banner(this.T('newLook'), true, this.canShare()); this.audio.fanfare(); buzz('success');
+      S.fish -= it.cost; own.push(it.id); S[key] = it.id; this.preview = null; newlyUnlocked = true;
+      this.ui.fish(this.fish, true); this.ui.banner(this.T('newLook')); this.audio.fanfare(); buzz('success');
       this.fx.emit(this.cat.x, this.cat.y + 1, this.cat.z, 36, { color: ['#ff9ef0', '#ffd23f', '#7fd8ff', '#ffffff'], speed: 3.5, up: 5, life: 1.3, size: 0.32, kind: 1 });
       this.saveDue = this.now + 0.3;
     } else {
@@ -1851,16 +2088,154 @@ class Game {
       this.ui.$('wardMsg').innerHTML = `${SVG.fish.replace('<svg', '<svg style="width:1em;height:1em;vertical-align:-.15em"')} ${this.T('more', { n: Math.max(0, it.cost - this.fish) })}`;
     }
     this.applyLook(); this.refreshWard();
+    if (newlyUnlocked) {
+      if (this.wardOpen) { this.closedOnPad = true; this.setWard(false); }
+      this.showShareCard();
+    }
   }
   setWard(open) {
     if (open === this.wardOpen) return;
     this.wardOpen = open;
     if (open && !this.wardBuilt) { this.wardBuilt = true; this.buildWard(); }
     this.ui.$('ward').hidden = !open;
+    if (open) this.ui.hideShareCard(); // the two cards share the space below the top row
     this.ui.$('wardMsg').textContent = '';
     this.mirror.material = open ? this.mirrorView : this.shimmer;
     if (open) { this.audio.sparkle(); this.refreshWard(); }
     else if (this.preview) { this.preview = null; this.applyLook(); }
+  }
+
+  // ---------------- gift box, little tasks and daily gift (rules in retain.js, numbers in game_config.json "retain")
+  get R() { return this.cfg.retain; }
+  /** Counts a sandbox verb toward the little tasks; a finished one pays by itself and the next one slides in. */
+  task(k, n) {
+    // dev:start
+    if (window.__noRetain) return;
+    // dev:end
+    if (this.demo || !this.loaded || this.mode !== 'play' || this.onboardingActive) return;
+    const r = this.S.retain;
+    for (const t of RT.taskAdd(r, k, n)) {
+      const i = r.tasks.indexOf(t), shown = Object.assign({}, t);
+      RT.taskNext(this.R, r, t);
+      this.paid[i] = { t: shown, until: this.now + this.R.paidShowS, gone: false };
+      this.giveFish(shown.fish, this.cat.x, this.cat.y + 1.6, this.cat.z);
+      this.audio.sparkle(); buzz('success'); this.cat.meow(); this.cat.furRuffle = 0.8;
+      this.fx.emit(this.cat.x, this.cat.y + 1.2, this.cat.z, 18, { color: ['#7fe08a', '#ffd23f', '#ffffff'], kind: 1, speed: 2.4, up: 3.5, life: 0.9, size: 0.3 });
+      this.saveDue = this.now + 0.3;
+    }
+  }
+  /** Draws the gift pill and the two task chips (cached in the UI, so calling it every frame is cheap). */
+  retainHud() {
+    const r = this.S && this.S.retain; if (!r) return;
+    const L = this.quests && this.quests.laser;
+    for (let i = 0; i < 2; i++) { const p = this.paid && this.paid[i], t = p ? p.t : r.tasks[i]; this.ui.chip(i, t, !p && t && t.k === 'dot' && L && L.on, !!p); }
+    this.ui.tasksShown(this.mode === 'play' && this.started && !this.demo && this.loaded && !this.onboardingActive);
+    const need = RT.boxNeed(this.R, r); this.ui.gift(r.box / need, r.box >= need - 0.01);
+  }
+  updateRetain(dt) {
+    // dev:start
+    if (window.__noRetain) return;
+    // dev:end
+    const c = this.cat, R = this.R, r = this.S.retain;
+    if (this.mode === 'play' && this.started && !this.demo && this.loaded) {
+      // the gift box fills only while the kitten is played with; a full box waits for a calm moment to open
+      const inp = this.input, active = this.now - this.lastInputAt < R.idleS || !!inp.stick || Object.values(inp.keys).some(Boolean);
+      const need = RT.boxNeed(R, r), calm = !this.onboardingActive && !this.wardOpen && !this.beatUntil && this.now > (this.beatEnd || 0) + 1.5 && c.grounded && !c.pounce && this.ui.$('daily').hidden;
+      if (active || r.box >= need - 0.01) {
+        if (r.box + dt < need || calm) { if (RT.boxAdd(R, r, dt)) this.openGift(); }
+        else r.box = need - 0.001;
+      }
+      // the daily gift: first play of a day, once the first-time tutorial is over
+      if (!this.dailyDone && !this.onboardingActive) {
+        this.dailyDone = true;
+        const g = RT.takeDaily(R, r, RT.ymdOf(new Date()));
+        if (g) { this.dailyPay = g; this.dailyAt = this.now + (this.tutorialEndAt && this.now - this.tutorialEndAt < 2 ? 1.8 : 0.6); this.saveDue = this.now + 0.3; }
+      }
+      if (this.dailyPay && this.now >= this.dailyAt) {
+        const g = this.dailyPay; this.dailyPay = null;
+        this.ui.daily(g, RT.dailyNext(R, r)); this.beat(1.2, 0);
+        this.giveFish(g.fish, c.x, c.y + 1.4, c.z); this.audio.fanfare(); buzz('success'); this.cat.meow();
+      }
+    }
+    // a paid chip shows Done, then slides out and the next task slides in
+    for (const i of [0, 1]) {
+      const p = this.paid[i]; if (!p) continue;
+      if (!p.gone && this.now >= p.until) { p.gone = true; this.ui.chipGo(i); }
+      else if (p.gone && this.now >= p.until + 0.3) { delete this.paid[i]; this.retainHud(); this.ui.chipSwap(i); }
+    }
+    if (this.beatUntil && this.now > this.beatUntil) { this.beatEnd = this.beatUntil; this.beatUntil = 0; this.ui.vignette(false); }
+    this.updateGiftBox(dt);
+    this.retainHud();
+  }
+  /** A short staged moment: vignette and a breath of slow motion. Never blocks input; one at a time. */
+  beat(len, slow) {
+    if (this.now < this.beatUntil) return false;
+    this.beatUntil = this.now + len; this.ui.vignette(true); this.slowT = slow || 0; return true;
+  }
+  /** Is a point inside something solid (with a margin)? */
+  solidAt(x, y, z, m) {
+    return this.world.colliders.some((q) => !(q.gate && this.world.gardenOpen) && y > q.y0 - 0.05 && y < q.y1 + 0.05 && (q.cyl ? Math.hypot(x - q.x, z - q.z) < q.r + m : x > q.x0 - m && x < q.x1 + m && z > q.z0 - m && z < q.z1 + m));
+  }
+  /** The ribboned gift box: a few shared shapes, built the first time a gift opens. */
+  makeGiftBox() {
+    const W = this.world, G = W.G, g = new THREE.Group();
+    const pink = W.mat({ color: 0xff7aa8, roughness: 0.45 }), lidM = W.mat({ color: 0xff9ec4, roughness: 0.45 }), gold = W.mat({ color: 0xffd23f, roughness: 0.35, metalness: 0.15, emissive: 0x3a2400 });
+    const add = (par, geo, m, sx, sy, sz, x, y, z) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+    add(g, G.box, pink, 0.86, 0.6, 0.86, 0, 0.3, 0);
+    add(g, G.box, gold, 0.18, 0.61, 0.88, 0, 0.3, 0); add(g, G.box, gold, 0.88, 0.61, 0.18, 0, 0.3, 0);
+    const lid = new THREE.Group(); lid.position.y = 0.62; g.add(lid);
+    add(lid, G.box, lidM, 0.98, 0.18, 0.98, 0, 0, 0);
+    add(lid, G.box, gold, 0.2, 0.19, 1.0, 0, 0, 0); add(lid, G.box, gold, 1.0, 0.19, 0.2, 0, 0, 0);
+    const l1 = add(lid, G.torus, gold, 0.2, 0.2, 0.32, -0.15, 0.2, 0); l1.rotation.set(0, Math.PI / 2, 0.5);
+    const l2 = add(lid, G.torus, gold, 0.2, 0.2, 0.32, 0.15, 0.2, 0); l2.rotation.set(0, Math.PI / 2, -0.5);
+    add(lid, G.sph, gold, 0.09, 0.09, 0.09, 0, 0.14, 0);
+    g.visible = false; this.scene.add(g);
+    return { g, lid };
+  }
+  /** Gift box opens beside the kitten: it drops in, wobbles, bursts open and pays fish. */
+  openGift() {
+    const c = this.cat;
+    if (!this.giftMesh) this.giftMesh = this.makeGiftBox();
+    let x = c.x, z = c.z;
+    const ground = c.ground;
+    // beside the kitten and a little away from the camera, so the box never fills the lens
+    const cp = this.camera.position, away = Math.atan2(c.x - cp.x, c.z - cp.z);
+    for (const a of [1.1, -1.1, 0.7, -0.7, 1.6, -1.6, 0, 2]) {
+      const tx = c.x + Math.sin(away + a) * 1.7, tz = c.z + Math.cos(away + a) * 1.7;
+      const onIt = !ground || ground === FLOOR || ground.tag === 'floor' || (ground.cyl ? Math.hypot(tx - ground.x, tz - ground.z) < ground.r - 0.3 : tx > ground.x0 + 0.3 && tx < ground.x1 - 0.3 && tz > ground.z0 + 0.3 && tz < ground.z1 - 0.3);
+      if (onIt && !this.solidAt(tx, c.y + 0.3, tz, 0.5) && Math.abs(tx) < 11.4 && (c.zone === 'garden' || Math.abs(tz) < 11.4)) { x = tx; z = tz; break; }
+    }
+    const { g, lid } = this.giftMesh;
+    g.visible = true; g.rotation.set(0, away + 0.4, 0); g.scale.setScalar(0.6); g.position.set(x, c.y + 2.4, z);
+    lid.position.set(0, 0.62, 0); lid.rotation.set(0, 0, 0);
+    this.giftAnim = { t: 0, x, y: c.y, z, g, lid, burst: false };
+    this.beat(2.1, 0); this.ui.giftPop(); this.audio.swish();
+  }
+  updateGiftBox(dt) {
+    const B = this.giftAnim; if (!B) return;
+    B.t += dt; const t = B.t, g = B.g;
+    if (t < 0.35) { const k = t / 0.35; g.position.set(B.x, B.y + 2.4 * (1 - k * k), B.z); g.scale.setScalar(0.6 + 0.4 * k); }
+    else if (t < 0.95) {
+      const k = (t - 0.35) / 0.6, sq = Math.sin(k * Math.PI * 3) * (1 - k) * 0.2;
+      if (!B.landed) { B.landed = true; this.audio.thud(0.5); this.fx.emit(B.x, B.y + 0.05, B.z, 10, { color: ['#fff7e6', '#ffd9b0'], speed: 1.8, up: 0.8, life: 0.5, size: 0.24, g: 5 }); }
+      g.position.set(B.x, B.y, B.z); g.scale.set(1 + sq, 1 - sq, 1 + sq); g.rotation.z = Math.sin(k * Math.PI * 6) * 0.1 * k;
+    } else {
+      if (!B.burst) { B.burst = true; g.scale.setScalar(1); g.rotation.z = 0; this.giftBurst(B); }
+      const k = t - 0.95; B.lid.position.y = 0.62 + k * 2.6 - k * k * 1.4; B.lid.rotation.y = k * 6; B.lid.rotation.z = Math.sin(k * 9) * 0.25;
+      if (t > 1.75) g.scale.setScalar(Math.max(0.001, 1 - (t - 1.75) / 0.35));
+      if (t > 2.1) { g.visible = false; this.giftAnim = null; if (this.shareAfterGift) { this.shareAfterGift = false; this.showShareCard(); } }
+    }
+  }
+  giftBurst(B) {
+    const c = this.cat, x = B.x, y = B.y + 0.8, z = B.z;
+    this.fx.emit(x, y, z, 50, { color: ['#ff9ec4', '#ffd23f', '#ffffff', '#7fd8ff', '#7fe08a'], kind: 1, speed: 4.5, up: 7, life: 1.4, size: 0.34, g: 9 });
+    this.fx.emit(x, y - 0.3, z, 12, { color: '#ffffff', speed: 3, up: 0.6, life: 0.45, size: 0.3 });
+    const r = this.rings.find((o) => o.t <= 0); if (r) { r.t = 0.6; r.m.visible = true; r.m.position.set(x, B.y + 0.06, z); r.m.rotation.set(-Math.PI / 2, 0, 0); r.kind = 0; }
+    this.audio.fanfare(); this.audio.sparkle(); buzz('success'); this.rig.shake(0.22); this.slowT = 0.3;
+    this.giveFish(this.R.boxFish, x, y + 0.5, z);
+    this.ui.banner(this.T('giftOpen'), false, this.T('tomorrow', { n: RT.dailyNext(this.R, this.S.retain) }));
+    c.meow(); this.audio.meow(); c.furRuffle = 0.9;
+    this.saveDue = this.now + 0.3;
   }
 
   // ---------------- loop
@@ -1868,7 +2243,8 @@ class Game {
     if (!this.alive) return;
     this.raf = requestAnimationFrame(this.frame);
     const raw = (now - this.last) / 1000; this.last = now;
-    const dt = Math.min(Math.max(raw, 0), 0.05) * this.speed;
+    const dt = Math.min(Math.max(raw, 0), 0.05) * this.speed * (this.slowT > 0 ? 0.4 : 1);
+    this.slowT -= Math.min(Math.max(raw, 0), 0.05);
     if (dt > 0) this.update(dt);
     this.render();
     this.tunePerf(raw);
@@ -1911,11 +2287,13 @@ class Game {
     if (this.wardOpen && this.rig.dragT > 1.5) { const d = ((-Math.PI / 2 - this.rig.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; this.rig.yaw += d * damp(3, dt); }
     if (this.wardOpen && Math.hypot(mv.x, mv.z) < 0.1) c.yaw = c.turn(c.yaw, Math.atan2(this.camera.position.x - c.x, this.camera.position.z - c.z), dt * 5);
     if (land) this.onLand(land);
+    if (this.queuedLaserPounce && c.grounded && this.quests.laser.on && this.onboardingActive) { this.queuedLaserPounce = false; const Lp = this.quests.laser; this.action({ x: Lp.x, y: Lp.y, z: Lp.z, r: 0.9, laser: true }); }
     if (c.hit && c.hit.gate && !this.world.gardenOpen && (this.gateBumpT || 0) < this.now) { this.gateBumpT = this.now + 2; this.ui.float(-7, 2.2, -11.8, `${SVG.fish} ${this.T('door', { n: Math.min(this.total, this.cfg.garden.unlock), m: this.cfg.garden.unlock })}`); this.audio.thud(0.4); }
     c.animate(dt);
     this.pushProps(dt);
     this.props.update(dt, c, this.world.gardenOpen);
     this.handleProps();
+    if (this.onboardingLaserCue) { qev.push({ type: 'laserOn' }); this.onboardingLaserCue = false; }
     this.quests.update(dt, c, qev, this.demo);
     for (const e of qev) this.onQuest(e);
     this.updateWorld(dt);
@@ -1934,7 +2312,7 @@ class Game {
     if (c.zone === 'garden' && !this.demo && this.loaded && !this.S.gardenSeen) { this.S.gardenSeen = true; this.saveDue = this.now + 0.5; this.ui.banner(this.T('gardenHi'), true); this.audio.sparkle(); }
     const onPerch = c.grounded && c.ground && c.ground.tag === 'perch';
     if (onPerch && !this.wasPerch && !this.demo) {
-      this.gain('tops', 1); this.refreshHud();
+      this.gain('tops', 1); this.task('top', 1); this.refreshHud();
       this.ui.banner(this.T('top')); this.audio.fanfare(); buzz('success');
       this.fx.emit(c.x, c.y + 0.5, c.z, 30, { color: ['#ffd23f', '#ffffff'], kind: 1, speed: 3, up: 5, life: 1.2, size: 0.4 });
     }
@@ -1943,17 +2321,28 @@ class Game {
     // the helper arrow appears when no fish came for a while
     const L = this.quests.laser;
     let goal = null;
-    if (L.on) goal = L;
+    if (this.onboardingActive && this.onboardingPounceStarted && !this.onboardingStackKnocked) goal = this.tutorialStack[0];
+    else if (L.on) goal = L;
+    else if (this.onboardingActive && this.tutorialFish && this.tutorialFish.on) goal = this.tutorialFish;
     else if (this.world.gardenOpen && !this.S.gardenSeen && c.zone === 'room') goal = { x: -7, z: -12 };
     else { let bd = 1e9; for (const f of this.quests.fish) if (f.on && f.zone === c.zone) { const d = Math.hypot(f.x - c.x, f.z - c.z) + Math.abs(f.y - c.y) * 1.5; if (d < bd) { bd = d; goal = f; } } }
-    this.quests.pointGuide(c, goal, !this.demo && this.mode === 'play' && (L.on || this.now - this.lastFishAt > 10 || (goal && goal.x === -7)));
+    this.quests.pointGuide(c, goal, !this.demo && this.mode === 'play' && (this.onboardingActive || L.on || this.now - this.lastFishAt > 10 || (goal && goal.x === -7)));
+    if (this.onboardingActive && this.started && !this.onboardingPounceStarted) this.ui.positionTutorialPaw(this.camera, this.tutorialPawPos, this.w || 1, this.h || 1);
     this.ui.$('meowBtn').classList.toggle('hint', !!(L.on && Math.hypot(L.x - c.x, L.z - c.z) < 5));
-    if (this.mode === 'play' && !this.demo) this.audio.music();
+    if (this.mode === 'play' && !this.demo) {
+      this.audio.music(); this.purrT -= dt;
+      if (this.purrT <= 0) { if (c.grounded && Math.hypot(c.vx, c.vz) < 0.25 && !this.wardOpen) this.audio.purr(); this.purrT = rand(9, 15); }
+    }
+    this.updateRetain(dt);
+    const G = this.quests.guide;
+    const gk = !G.visible ? null : goal === L ? 'g_dot' : goal && goal.x === -7 && goal.z === -12 ? 'g_garden' : goal && goal.value !== undefined ? 'g_fish' : null;
+    this.ui.guideLabel(this.camera, gk && { x: G.position.x, y: G.position.y + 0.55, z: G.position.z }, gk && this.T(gk), this.w || 1, this.h || 1);
     if (this.saveDue && this.now >= this.saveDue) this.flushSave();
   }
   onLand(e) {
-    const c = this.cat;
+    const c = this.cat; c.furRuffle = 0.7;
     if (e.bounce) {
+      if (!this.demo) this.task('boing', 1);
       this.audio.boing(e.bounce === 'dog' ? 0.8 : 1.1);
       if (e.bounce === 'water') this.audio.splash();
       this.ui.float(c.x, c.y + 1.2, c.z, this.T('boing'));
@@ -1963,17 +2352,21 @@ class Game {
       if (e.bounce === 'lily') { const l = this.world.lilies.find((o) => o.c === e.g); if (l) l.sink = 1; }
       buzz('tap');
     } else if (e.soft) {
-      this.audio.squeak(); this.ui.float(c.x, c.y + 1.2, c.z, this.T('boing')); this.rig.shake(0.25);
+      this.audio.squeak(); this.ui.float(c.x, c.y + 1.2, c.z, this.T('boing')); this.rig.shake(0.25); buzz('tap');
       this.fx.emit(c.x, c.y + 0.05, c.z, 18, { color: ['#ffffff', '#ffe27a'], kind: 1, speed: 3.5, up: 3, life: 0.8, size: 0.35 });
     } else if (e.speed > 4) {
-      this.audio.thud(e.speed / 12);
+      this.audio.thud(e.speed / 12); buzz('thud');
       this.fx.emit(c.x, c.y + 0.05, c.z, 8, { color: '#ffffff', speed: 2.2, up: 1.2, life: 0.5, size: 0.28 });
     }
     // a pounce that lands next to a toy bats it
     const tg = this.pounceTarget; this.pounceTarget = null;
     if (tg && tg.prop) {
       const p = tg.prop, dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1;
-      if (d < 1.6 + p.r && Math.abs(p.y - c.y) < 1.5) { this.props.impulse(p, dx / d * this.cfg.cat.swipePower, 3.5, dz / d * this.cfg.cat.swipePower); this.mischief(1, p.x, p.y + 0.6, p.z, true); }
+      if (d < 1.6 + p.r && Math.abs(p.y - c.y) < 1.5) {
+        this.props.impulse(p, dx / d * this.cfg.cat.swipePower, 3.5, dz / d * this.cfg.cat.swipePower);
+        this.mischief(1, p.x, p.y + 0.6, p.z, true);
+        if (tg.tutorial) this.knockTutorialStack();
+      }
     }
   }
   /** The kitten shoves the toys it runs into. */
@@ -1999,8 +2392,8 @@ class Game {
     for (const e of ev) {
       if (e.type === 'land' || e.type === 'clack') {
         const snd = e.p.k.sound, k = clamp(e.speed / 10, 0, 1);
-        if (snd === 'boing') this.audio.boing(1.3); else if (snd === 'wood') this.audio.thud(k); else this.audio.thud(k * 0.6);
-        if (e.type === 'land' && e.speed > 5) this.fx.emit(e.p.x, e.p.y + 0.05, e.p.z, 5, { color: '#ffffff', speed: 1.8, up: 1, life: 0.4, size: 0.24 });
+        if (snd === 'boing') this.audio.boing(1.3); else if (snd === 'wood') this.audio.clatter(k); else this.audio.thud(k * 0.6);
+        if (e.type === 'land' && e.speed > 3.2) { this.fx.emit(e.p.x, e.p.y + 0.05, e.p.z, e.speed > 6 ? 10 : 6, { color: ['#fff7e6', '#e8bd8b', '#d7a06e'], speed: 1.6, up: 0.7, life: 0.55, size: 0.22, g: 5 }); if (e.speed > 5) buzz('tap'); }
       } else if (e.type === 'knock') {
         this.mischief(e.drop > 2.4 ? 3 : 2, e.p.x, e.p.y + 0.8, e.p.z, false);
         if (e.drop > 2.4) this.rig.shake(0.12);
@@ -2021,7 +2414,7 @@ class Game {
     const bp = this.world.basketPos;
     this.fx.emit(bp.x, 0.9, bp.z, 45, { color: ['#ff6f91', '#6ac8ff', '#ffd23f', '#7fe08a', '#b28dff'], speed: 4.5, up: 8, life: 1.5, size: 0.32, g: 9 });
     this.audio.fanfare(); buzz('success');
-    if (!this.demo) { this.gain('goals', 1); this.ui.banner(this.T('goal')); this.giveFish(this.cfg.basket.reward, bp.x, 1.4, bp.z); this.refreshHud(); }
+    if (!this.demo) { this.gain('goals', 1); this.ui.banner(this.T('goal')); this.giveFish(this.cfg.basket.reward, bp.x, 1.4, bp.z); this.task('yarn', 1); this.refreshHud(); }
     // the same ball comes back as a new colour, dropped in from above
     p.color = (p.color + 1 + Math.floor(Math.random() * (YARN_COLORS.length - 1))) % YARN_COLORS.length;
     p.mesh.material = this.props.A.yarnMats[p.color];
@@ -2040,14 +2433,14 @@ class Game {
     this.mischief(1, pl.x, 2.3, pl.z, true);
   }
   onQuest(e) {
-    if (e.type === 'fish') { this.audio.pop(); if (e.value > 1) this.audio.fanfare(); this.giveFish(e.value, e.x, e.y, e.z); this.fx.emit(e.x, e.y, e.z, e.value > 1 ? 30 : 12, { color: ['#ffd23f', '#ffffff', '#ffb11f'], kind: 1, speed: 2.5, up: 3, life: 0.8, size: 0.34 }); buzz('tap'); }
+    if (e.type === 'fish') { this.task('fish', 1); this.audio.pop(); if (e.value > 1) this.audio.fanfare(); this.giveFish(e.value, e.x, e.y, e.z); if (e.f === this.tutorialFish) this.completeFirstPlayTutorial(); this.fx.emit(e.x, e.y, e.z, e.value > 1 ? 30 : 12, { color: ['#ffd23f', '#ffffff', '#ffb11f'], kind: 1, speed: 2.5, up: 3, life: 0.8, size: 0.34 }); buzz('tap'); }
     else if (e.type === 'laserOn') { this.refreshHud(); if (!this.demo) this.ui.banner(this.T('laserHint'), true); }
     else if (e.type === 'laserDart') this.audio.swish();
     else if (e.type === 'laserOff') this.refreshHud();
     else if (e.type === 'laserCaught') {
       this.fx.emit(e.x, e.y + 0.5, e.z, 60, { color: ['#ff6f91', '#6ac8ff', '#ffd23f', '#7fe08a', '#b28dff', '#ffffff'], speed: 5, up: 8, life: 1.6, size: 0.32, g: 9 });
       this.audio.fanfare(); this.rig.shake(0.2); buzz('success');
-      if (!this.demo) { this.gain('laser', 1); this.ui.banner(this.T('laser')); this.giveFish(this.cfg.laser.reward, e.x, e.y + 1, e.z); }
+      if (!this.demo) { this.gain('laser', 1); this.ui.banner(this.T('laser')); this.giveFish(this.cfg.laser.reward, e.x, e.y + 1, e.z); this.task('dot', 1); }
       this.refreshHud();
     } else if (e.type === 'butterfly') { this.audio.sparkle(); this.ui.banner(this.T('flutter'), true); this.giveFish(this.cfg.butterfly.reward, e.x, e.y, e.z); this.fx.emit(e.x, e.y, e.z, 20, { color: ['#ff9ef0', '#7fd8ff', '#ffffff'], kind: 1, speed: 2, up: 2, life: 1, size: 0.3, g: 1 }); }
     else if (e.type === 'fishBack') this.fx.emit(e.f.x, e.f.y, e.f.z, 8, { color: ['#ffd23f', '#ffffff'], kind: 1, speed: 1.5, up: 1, life: 0.6, size: 0.3, g: 0 });
@@ -2075,6 +2468,11 @@ class Game {
     W.sign.position.y = 3.1 + Math.sin(t * 2) * 0.06;
     for (const l of W.lilies) { l.sink = Math.max(0, l.sink - dt * 2); l.g.position.y = 0.8 + Math.sin(t * 1.5 + l.t * 2) * 0.03 - l.sink * 0.12; l.g.rotation.y += dt * 0.1; }
     for (const s of W.shafts) s.material.opacity = 0.8 + Math.sin(t * 0.6) * 0.15;
+    for (const curtain of W.curtains || []) { curtain.pivot.rotation.x = Math.sin(t * 0.75 + curtain.phase) * 0.045; curtain.pivot.rotation.z = Math.sin(t * 0.42 + curtain.phase) * 0.018; }
+    // A few slow motes in the interior sun shafts; emitted into the existing particle pool.
+    if (c.zone === 'room' && Math.random() < dt * 8) this.fx.emit(-7.6 + rand(-1.5, 1.5), rand(2.2, 6.4), 6.4 + rand(-1.2, 1.2), 1, { color: ['#fff8df', '#ffffff'], speed: 0.12, up: 0.12, life: 2.5, size: 0.12, g: 0.02, spread: 0.05, spreadY: 0.05 });
+    // Butterfly sparkles are sparse so the established quality tiers remain effective.
+    if (c.zone === 'garden' && this.quests.butterflies.length && Math.random() < dt * 7) { const b = this.quests.butterflies[Math.floor(Math.random() * this.quests.butterflies.length)]; this.fx.emit(b.x, b.y, b.z, 2, { color: ['#ffffff', '#ffbaf0', '#a7e8ff'], kind: 1, speed: 0.35, up: 0.35, life: 0.5, size: 0.12, g: 0.4 }); }
     if (c.zone === 'garden' && Math.random() < dt * 20) this.fx.emit(rand(-0.3, 0.3), 2.5, -22.5 + rand(-0.3, 0.3), 1, { color: '#bfeaff', speed: 1.4, up: 3, life: 0.9, size: 0.22, g: 9 });
     this.shimmer.uniforms.t.value = t;
     // dog: breathing, squish on bounce, z's
@@ -2152,9 +2550,14 @@ class Game {
   fit() {
     const r = this.root.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
     this.w = w; this.h = h;
-    this.root.style.setProperty('--u', String(w / 720));
+    // the page fills the screen; one HUD unit is 1/720 of the width, or 1/1280 of the height on wider screens
+    const u = Math.min(w / 720, h / 1280); this.ui.u = u;
+    this.root.style.setProperty('--u', String(u));
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    // on screens taller than 9:16 the view keeps the 9:16 width of the world instead of zooming in
+    const base = this.cfg.camera.fov, a = w / h;
+    this.camera.fov = a < 9 / 16 ? 2 * Math.atan(Math.tan(base * Math.PI / 360) * (9 / 16) / a) * 180 / Math.PI : base;
+    this.camera.aspect = a; this.camera.updateProjectionMatrix();
     this.fx.mat.uniforms.scale.value = h * this.dpr * 0.5;
     if (this.restBase) this.restBase();
     this.ui.fitTitle();
@@ -2184,6 +2587,13 @@ class Game {
       headTip() { const v = new THREE.Vector3(0, 0, 0.36); g.cat.head.localToWorld(v); return { x: v.x, y: v.y, z: v.z }; },
       get cam() { const c = g.camera.position, t = g.rig.target; return { x: c.x, y: c.y, z: c.z, tx: t.x, ty: t.y, tz: t.z }; },
       get input() { return g.input; },
+      get retain() { return g.S.retain; },
+      get paid() { return g.paid; }, get ui() { return g.ui; },
+      get gift() { return g.giftAnim ? g.giftAnim.t : -1; },
+      task(k, n) { g.task(k, n); },
+      boxTo(sec) { g.S.retain.box = sec; },
+      idle(sec) { g.lastInputAt = g.now - sec; },
+      holdGift(sec) { g.beatUntil = g.now + sec; },
     };
   }
   destroy() {
@@ -2196,7 +2606,7 @@ class Game {
     for (const [el, ev, fn, o] of this.listeners || []) el.removeEventListener(ev, fn, o);
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('visibilitychange', this.onVis);
-    clearTimeout(this.ui.shareTo);
+    clearTimeout(this.ui.shareTo); clearTimeout(this.ui.dailyTo); clearTimeout(this.ui.dailyTo2);
     this.audio.close();
     this.props.dispose(); this.cat.dispose(); this.quests.dispose(); this.world.dispose();
     this.fx.geo.dispose(); this.fx.mat.dispose(); this.ringGeo.dispose(); for (const r of this.rings) r.m.material.dispose();
