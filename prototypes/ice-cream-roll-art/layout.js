@@ -1,7 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Layout check: measures the HUD on the main screens (720-unit design space) and reports spacing that is not
 // even: outer margins left vs right, the top bar's heights and gaps, the order bubble and progress bar edges,
-// the bottom block and tray centring, row gaps, the rating and gift cards (inner margins, gaps, centring). Prints observations; exits 1 when a rule is off by more than 2 units.
+// the bottom block and tray centring, row gaps, the rating and gift cards (inner margins, gaps, centring), the words
+// under the top bar and the bottom row of gift box and task chips (margins, gaps, shared height, room inside). Prints observations; exits 1 when a rule is off by more than 2 units.
 // Usage: node layout.js
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -39,7 +40,15 @@ const near = (x, y) => Math.abs(x - y) <= TOL;
   note(gaps.length && Math.max(...gaps) - Math.min(...gaps) <= TOL, `top bar: equal gaps between neighbours (${gaps.map((g) => g.toFixed(1)).join(', ')})`);
   const bub = top.bubble[0], bar = top.bar[0];
   note(near(720 - bub.r, it[0].l), `order bubble: right margin ${(720 - bub.r).toFixed(1)} = page margin ${it[0].l.toFixed(1)}`);
-  note(near(bub.t - Math.max(...it.map((b) => b.b)), gaps[0]), `order bubble: gap under the top bar ${(bub.t - Math.max(...it.map((b) => b.b))).toFixed(1)} = item gap`);
+  const capBand = 48; // the words under the top-bar buttons take one band of 48 units
+  note(near(bub.t - Math.max(...it.map((b) => b.b)), gaps[0] + capBand), `order bubble: gap under the top bar ${(bub.t - Math.max(...it.map((b) => b.b))).toFixed(1)} = item gap + word band`);
+  const caps = (await measure(page, { c: '#hud .top .cap' })).c.sort((a, b) => a.l - b.l), cg = caps.slice(1).map((c, i) => c.l - caps[i].r);
+  note(caps.length === it.length && cg.every((g) => g >= 8) && caps.every((c) => c.b <= bub.t - 8), `top bar: a word under every item, 8 or more apart (${cg.map((g) => g.toFixed(0)).join(', ')}), clear of the order bubble`);
+  await page.evaluate(() => { __game.save.cups = 3; __game.newCup(); }); await page.waitForTimeout(300);
+  const row = await measure(page, { g: '#goals', k: '#goals > *', ink: '#goals .chip .ct' }), gr = row.g[0], ks = row.k.sort((a, b) => a.l - b.l), kg = ks.slice(1).map((b, i) => b.l - ks[i].r);
+  note(near(gr.l, it[0].l) && near(720 - gr.r, it[0].l) && near(1280 - gr.b, it[0].l), `task row: on the page margins (${gr.l.toFixed(1)} / ${(720 - gr.r).toFixed(1)} / bottom ${(1280 - gr.b).toFixed(1)})`);
+  note(ks.every((b) => near(b.b - b.t, ks[0].b - ks[0].t)) && kg.every((g) => near(g, gaps[0])), `task row: one height, gaps = item gap (${kg.map((g) => g.toFixed(1)).join(', ')})`);
+  note(row.ink.every((n, i) => n.r <= ks[i + 1].r - 16 + TOL), 'task row: the words and bar of each chip keep 16 inside its edge');
   note(near(bar.r, bub.r) && near(bar.l, bub.l), `progress bar: same left/right edges as the bubble (${bar.l.toFixed(1)}–${bar.r.toFixed(1)} vs ${bub.l.toFixed(1)}–${bub.r.toFixed(1)})`);
   note(near(bar.t - bub.b, gaps[0]), `progress bar: gap under the bubble ${(bar.t - bub.b).toFixed(1)} = item gap`);
   note(near(top.cust[0].l, it[0].l), `customer: left edge ${top.cust[0].l.toFixed(1)} = page margin`);
@@ -54,7 +63,7 @@ const near = (x, y) => Math.abs(x - y) <= TOL;
       const s = low.slots, mid = (Math.min(...s.map((b) => b.l)) + Math.max(...s.map((b) => b.r))) / 2, sg = [];
       for (let i = 1; i < s.length; i++) if (near(s[i].t, s[i - 1].t)) sg.push(s[i].l - s[i - 1].r);
       note(near(mid, 360), `${label}: tray centred (${mid.toFixed(1)})`);
-      note(sg.every((g) => near(g, gaps[0])), `${label}: gaps between tray buttons = item gap (${[...new Set(sg.map((g) => g.toFixed(1)))].join(', ')})`);
+      note(sg.every((g) => near(g, 8)), `${label}: gaps between tray buttons = 8 (a tray is one set) (${[...new Set(sg.map((g) => g.toFixed(1)))].join(', ')})`);
     }
     if (low.say.length > 1) {
       const h = low.say.flatMap((b) => [b.b - b.t]);
@@ -75,6 +84,7 @@ const near = (x, y) => Math.abs(x - y) <= TOL;
     note(g.every((x) => near(x, c.m)), `${label} card: gaps between rows = margin (${g.map((x) => x.toFixed(1)).join(', ')})`);
     note(near(c.l, c.r) && near(c.t, c.b) && c.l >= c.m, `${label} card: centred on the screen, inside the page margin (${c.l.toFixed(1)} / ${c.r.toFixed(1)})`);
   };
+  await page.evaluate(() => { __game.rt.ready = true; }); // a full gift box opens after this cup
   await page.click('#action', { force: true });
   await page.waitForSelector('#panel:not([hidden]) #nextBtn', { timeout: 20000 }); await page.waitForTimeout(300);
   await card('rating');

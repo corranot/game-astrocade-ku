@@ -18,9 +18,24 @@ winds into the spiral) can pass the day-one test (significant plays ≥ 80 %, FP
 - `node playtest.js <out>` — first cup + a full cup with real finger input, screenshots of every step.
 - `node soak.js 14` — 14 cups in one page: saves, payouts, gifts, flat GPU memory.
 - `node look.js <out> [langs]` — every screen in 7 languages, text inside the screen.
-- `node layout.js` — spacing: HUD margins and gaps, rating and gift cards.
+- `node layout.js` — spacing: HUD margins and gaps, words under the top bar, the task row, rating and gift cards.
+- `node retain.test.mjs` — gift box, little tasks, seven-day daily gift, save checks.
+- `node retain-shots.js <out>` — the retention kit: played flow, fixtures, all languages, crops, layout measured inside controls.
 
 **Status.** In progress (2026-11-21): playable end to end; artifact https://claude.ai/artifact/7M1bGkY1o7Ykc6qFE9rNUH; Astrocade draft `01M7Y5W8MM2NWA5KPRQN4GNRC8` (private, no thumbnail yet, not published).
+
+**Retention kit (29 Nov 2026).** Built on the live build (which had a winter set, share and photo card added on
+astrocade.com and was not in this folder; adopted here first). Gift box fills with active play from the first full cup
+(45 s, then 75 s; idle 10 s stops it) and opens between cups (replaces every-3-cups); two task chips in the bottom band
+(information only, so the guest sign-in sheet may cover them); the daily gift moved onto the rating card as a seven-day
+row ("Tomorrow +N" once taken); Next carries a countdown ring; a word under every top-bar button, tray item, badge,
+freeze and close. HUD spacing moved to the 8-unit grid (margin and gap 16). See
+`production/qa/evidence/ice-cream-retention-2026-11-29/report.md`.
+Round 2: the app fills the whole screen (no 9:16 letterbox; `--u` = min(width/720, height/1280), the top bar hangs
+from the top safe edge and the task row stands on the bottom one, tray buttons stay above the bottom 13.2%, and taller
+screens widen the vertical field of view so the plate keeps its width); the cup photo no longer applies a second sRGB
+curve (it was washed out); the order bubble is a centred grid of tiles with a word under each item; the rating card
+names every check and has a one-line key for the tick and the cross.
 
 **Findings so far.**
 - Seen from above, a lying roll reads as a flat block. Standing each roll on its end as soon as it is scraped shows

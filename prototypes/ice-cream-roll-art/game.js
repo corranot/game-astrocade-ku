@@ -9,6 +9,7 @@ import * as R from './logic.js';
 import { createSheet, RECT, stencilPath } from './sheet.js';
 import { createScene, PW } from './scene.js';
 import { spiralTheta } from './roll.js';
+import { boxAdd, boxFill, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain, mergeRetain } from './retain.js';
 
 const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
 const FULL = ['pour', 'fruit', 'chop', 'spread', 'draw', 'freeze', 'roll', 'cup', 'topping', 'serve'];
@@ -33,6 +34,14 @@ const Sound = (() => {
   function synth(kind) {
     if (!ctx) return; const t = ctx.currentTime;
     if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (kind === 'sfx_winter') {
+      // A tiny warm, bell-like winter arpeggio, synthesised locally so no new audio request is made.
+      [659.25, 783.99, 987.77, 1174.66].forEach((hz, i) => {
+        const start = t + i * 0.095, o = ctx.createOscillator(), g = ctx.createGain(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.setValueAtTime(hz, start); o.connect(g).connect(master);
+        g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(0.11, start + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, start + 0.42); o.start(start); o.stop(start + 0.45);
+      });
+      return;
+    }
     const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g).connect(master);
     const f = { sfx_pop: [520, 900, 0.09], sfx_coin: [988, 1480, 0.18], sfx_win: [523, 1046, 0.5], sfx_chop: [180, 90, 0.06] }[kind] || [300, 200, 0.08];
     o.type = kind === 'sfx_coin' || kind === 'sfx_win' ? 'triangle' : 'sine'; o.frequency.setValueAtTime(f[0], t); o.frequency.exponentialRampToValueAtTime(f[1], t + f[2]);
@@ -100,7 +109,8 @@ function startGame(mode) {
   setDir();
 
   // ---- save (one slot, read before any write)
-  const save = { coins: 0, cups: 0, owned: [], learned: {}, lastDaily: 0, lang: null, muted: false, shelf: [], cupStyle: 'pink', todayDone: 0 };
+  const save = { coins: 0, cups: 0, owned: [], learned: {}, lastDaily: 0, lang: null, muted: false, shelf: [], cupStyle: 'pink', todayDone: 0, winterTrials: [], rt: null };
+  const RC = cfg.retain; save.rt = cleanRetain(RC, null); keepTasks(RC, save.rt);
   const snaps = []; // photos of this session's cups (the save keeps only the recipes)
   let saveLoaded = false;
   const persist = () => { if (mode === 'play' && saveLoaded) Promise.resolve().then(() => lib.saveUserGameState(JSON.parse(JSON.stringify(save)))).catch(() => {}); };
@@ -122,6 +132,9 @@ function startGame(mode) {
   const fruitById = Object.fromEntries(cfg.fruits.map((f) => [f.id, f]));
   const baseById = Object.fromEntries(cfg.bases.map((b) => [b.id, b]));
   const owned = (list, id) => { const it = (cfg[list] || []).find((x) => x.id === id); return !!it && (!it.cost || save.owned.includes(id) || (S && S.trial.includes(id))); };
+  const winterTrialIds = new Set(['hotcocoa', 'peppermint', 'gingerbread', 'snowflakes', 'snowy']);
+  const winterLabelIds = new Set(['hotcocoa', 'peppermint', 'gingerbread', 'marshmallow', 'snowflakes', 'snowy']);
+  const winterCup = (cup) => !!cup && (cup.order?.winter || winterTrialIds.has(cup.made?.base) || (cup.made?.toppings || []).some((id) => id === 'snowflakes' || id === 'marshmallow') || cup.style === 'snowy');
 
   function newCup() {
     const n = save.cups, today = R.dayNum(new Date());
@@ -136,26 +149,28 @@ function startGame(mode) {
       tune: R.tuned(cfg, save.learned, n), style: null,
     };
     applyStyle(save.cupStyle);
+    scene.setCreamFlavor(S.made.base);
     sheet.reset(n + 1); scene.clearFruit(); scene.clearLanes(); scene.clearToppings();
     // the cup comes out when the rolls are ready for it
     scene.cup.visible = false; scene.cup.position.copy(scene.cupHome); scene.cup.rotation.set(0, 0, 0); scene.cup.scale.setScalar(1);
-    scene.frostMat.opacity = 0; scene.creamMat.roughness = 0.32; scene.pose('plate'); scene.orbit(false);
+    scene.frostMat.opacity = S.order.winter ? 0.045 : 0; scene.setCreamFlavor(S.made.base); scene.pose('plate'); scene.orbit(false);
     for (const t of [scene.jug, scene.stream, scene.spatA, scene.spatB, scene.scraper, scene.bottle]) t.visible = false;
     if (n === 0) {
       const col = R.creamColour(cfg, 'strawberry', ['strawberry']);
-      sheet.preset(col, fruitById.strawberry.flesh, syrupById.chocsyrup.color, 'heart'); S.creamCol = col;
+      sheet.preset(col, fruitById.strawberry.flesh, syrupById.chocsyrup.color, 'heart'); S.creamCol = col; scene.setCreamFlavor('strawberry');
       S.made = { base: 'strawberry', fruits: ['strawberry', 'strawberry', 'strawberry'], pour: 1, cover: 1, rolls: 1, toppings: [], art: 'heart' };
       scene.frostMat.opacity = 0.15; scene.creamMat.roughness = 0.8;
     }
     $('panel').hidden = true;
-    renderOrder(); setMood(0); go(0);
+    renderOrder(); setMood(0); go(0); renderGoals();
     if (order.special) { pop(T(order.special), 'gold'); Sound.play('sfx_coin', 0.5, 1.2); }
+    else if (order.winter) pop(T('winterOrder'), 'blue');
   }
   /** Paint the cup with a style (a free try counts for this cup only). */
   function applyStyle(id) {
     const st = (cfg.cupStyles || []).find((c) => c.id === id) || (cfg.cupStyles || [])[0];
     if (!st || (S && S.style === st.id)) return;
-    if (S) S.style = st.id; scene.paintStripes(st.cols);
+    if (S) S.style = st.id; scene.paintStripes(st.cols, st.id);
   }
 
   // ---------------------------------------------------------------- steps
@@ -179,7 +194,7 @@ function startGame(mode) {
       setTray([...cfg.syrups.map((s) => ({ id: s.id, list: 'syrups', html: dropIcon(s.color), on: s.id === S.syrup })), ...cfg.stencils.map((id) => ({ id, list: 'stencils', html: stencilIcon(id) }))]);
       showAction(T('done'), () => go(S.si + 1)); scene.bottle.visible = true; bottleColour();
     }
-    if (st === 'freeze') { $('hold').hidden = false; showBar(0); }
+    if (st === 'freeze') { $('hold').hidden = false; fitAll([$('hold').querySelector('.lbl')]); showBar(0); }
     if (st === 'roll') { scene.spatA.visible = scene.spatB.visible = false; scene.buildLanes(); scene.cup.visible = true; S.cupIn = 0; S.stand = []; }
     if (st === 'cup') { startCup(); setMood(3); }
     if (st === 'topping') { setTray(trayList('toppings').map((t) => ({ id: t.id, list: 'toppings', img: thumbs['t_' + t.id] }))); }
@@ -189,7 +204,10 @@ function startGame(mode) {
   /** What a tray shows: everything the player can use, then the cheapest locked ones as teasers, six at most. */
   function trayList(list) {
     const all = cfg[list] || [], open = all.filter((it) => owned(list, it.id)), shut = all.filter((it) => !owned(list, it.id)).sort((a, b) => a.cost - b.cost);
-    return [...open, ...shut.slice(0, Math.max(0, 6 - open.length))];
+    const requested = list === 'toppings' ? (S.order.toppings || []) : list === 'bases' ? [S.order.base] : [];
+    const required = requested.map((id) => all.find((it) => it.id === id)).filter((it) => it && !open.some((x) => x.id === it.id));
+    const rest = shut.filter((it) => !required.some((x) => x.id === it.id));
+    return [...open, ...required, ...rest.slice(0, Math.max(0, 6 - open.length - required.length))];
   }
 
   /** Pop a big word at eye level (centre of the plate area). */
@@ -272,7 +290,7 @@ function startGame(mode) {
     scene.stream.visible = false; loops.pour(false);
     const p = S.made.pour, b = cfg.pour.band;
     if (p < b[0]) { if (p > 0.05) pop(T('more')); return; }
-    if (p <= b[1]) { pop(T('perfect'), 'gold'); buzz('success'); Sound.play('sfx_coin', 0.4); scene.sparkle(new THREE.Vector3(0, 0.3, 0), 16); react(2, '✨'); }
+    if (p <= b[1]) { count('pour', 1); pop(T('perfect'), 'gold'); buzz('success'); Sound.play('sfx_coin', 0.4); scene.sparkle(new THREE.Vector3(0, 0.3, 0), 16); react(2, '✨'); }
     else { pop(T('tooMuch')); buzz('tick'); react(2, '😮'); }
     learn('pour'); next(0.7);
   }
@@ -330,7 +348,7 @@ function startGame(mode) {
     if (cov >= S.tune.spreadDone && !S.busy) finishSpread();
   }
   function finishSpread() {
-    sheet.finishSpread(S.mix, S.fleck); scene.absorbChunks(0, 0, 99); sheet.compose(); S.made.cover = 1; showBar(1);
+    sheet.finishSpread(S.mix, S.fleck, S.made.base); scene.absorbChunks(0, 0, 99); sheet.compose(); S.made.cover = 1; showBar(1);
     pop(T('perfect'), 'gold'); buzz('success'); scene.sparkle(new THREE.Vector3(0, 0.2, 0), 18); learn('spread'); react(2, '👍'); next(0.6);
   }
   function updateSpread(dt) {
@@ -377,7 +395,7 @@ function startGame(mode) {
     if (on) {
       const f = Math.min(1, sheet.freeze + dt / S.tune.freezeTime);
       sheet.setFreeze(f); sheet.compose(); showBar(f);
-      scene.frostMat.opacity = 0.22 * f; scene.creamMat.roughness = 0.32 + 0.5 * f;
+      scene.frostMat.opacity = (S.order.winter ? 0.28 : 0.22) * f; if (S.order.winter && Math.random() < dt * 12) scene.fog(new THREE.Vector3((Math.random() - 0.5) * 2.4, 0.08, (Math.random() - 0.5) * 2.4)); scene.creamMat.roughness = S.made.base === 'hotcocoa' ? 0.16 + 0.35 * f : 0.32 + 0.5 * f;
       if (Math.random() < dt * 24) { const a = Math.random() * Math.PI * 2; scene.fog(new THREE.Vector3(Math.cos(a) * 1.8, 0.1, Math.sin(a) * 1.8)); }
       if (Math.random() < dt * 6) buzz('tick');
       if (f >= 1) { loops.freeze(false); pop(T('frozen'), 'blue'); buzz('success'); Sound.play('sfx_pop', 0.5, 1.3); scene.sparkle(new THREE.Vector3(0, 0.3, 0), 18, [0xffffff, 0xbfe9ff, 0x8fd8ff]); learn('freeze'); react(2, '❄️'); next(0.6); }
@@ -482,7 +500,7 @@ function startGame(mode) {
   // ---- toppings
   function addTop(id) {
     if (S.made.toppings.includes(id)) { buzz('tick'); return; }
-    S.made.toppings.push(id); scene.addTopping(id, S.made.fruits[0] || 'strawberry');
+    S.made.toppings.push(id); scene.addTopping(id, S.made.fruits[0] || 'strawberry'); count('top', 1);
     Sound.play({ whip: 'sfx_whip', choco: 'sfx_squeeze', berrysauce: 'sfx_squeeze', sprinkles: 'sfx_sprinkle' }[id] || 'sfx_pop', 0.6); buzz('tap');
     renderOrder(); learn('topping');
     showAction(T('serve'), () => go(S.si + 1));
@@ -491,7 +509,7 @@ function startGame(mode) {
   // ---- serve and rating
   function startServe() {
     hideHint(); banner(''); setTray([]); S.show = 0; S.result = R.scoreCup(cfg, S.order, S.made);
-    scene.pose('show'); scene.orbit(true); setMood(2); pop(T('yummy'), 'gold'); Sound.play('sfx_win', 0.6); buzz('success');
+    scene.pose('share'); scene.orbit(true); setMood(2); pop(T('yummy'), 'gold'); Sound.play('sfx_win', 0.6); buzz('success');
     scene.sparkle(scene.cup.localToWorld(new THREE.Vector3(0, 1, 0)), 30); scene.shake(0.3);
   }
   function updateServe(dt) {
@@ -500,7 +518,7 @@ function startGame(mode) {
     if (S.show > 0.4 && S.show < 1.6 && Math.random() < dt * 5) scene.sparkle(cup.localToWorld(new THREE.Vector3(0, 1.1, 0)), 8);
     if (S.show > 0.9 && !S.snapped) {
       // a photo for the shelf, with a camera flash
-      S.snapped = true; try { snaps.unshift({ img: scene.snapshot(), s: S.result.stars }); snaps.length = Math.min(snaps.length, 8); } catch (e) { /* no photo this time */ }
+      S.snapped = true; try { const img = scene.snapshotCup(); const node = new Image(); node.src = img; snaps.unshift({ img, node, s: S.result.stars, n: S.n }); snaps.length = Math.min(snaps.length, 8); } catch (e) { /* no photo this time */ }
       const fl = document.createElement('div'); fl.className = 'flash'; $('hud').appendChild(fl); setTimeout(() => fl.remove(), 450); Sound.play('sfx_pop', 0.5, 1.7);
     }
     if (S.show > 1.3 && !S.backOut) { S.backOut = true; scene.orbit(false); scene.pose('cup'); }
@@ -517,8 +535,13 @@ function startGame(mode) {
     const coins = R.coinsFor(cfg, res.stars, drew && S.n > 0, S.order.special);
     save.coins += coins; save.cups += 1;
     if (S.order.special === 'today') save.todayDone = Math.max(Number(save.todayDone) || 0, R.dayNum(new Date()));
-    save.shelf = [...(save.shelf || []), { b: S.made.base, f: S.made.fruits[0], s: res.stars, a: S.made.art, c: S.style }].slice(-24);
+    save.shelf = [...(save.shelf || []), { b: S.made.base, f: S.made.fruits[0], s: res.stars, a: S.made.art, c: S.style, n: S.n }].slice(-24);
     if (snaps[0] && S.snapped) snaps[0].saved = true;
+    if (winterCup(S)) Sound.play('sfx_winter');
+    // the daily gift: the first cup of a day pays it on the rating card (it waits for the save, where its day mark lives)
+    const today = R.dayNum(new Date()); S.daily = null;
+    if (saveLoaded && R.dailyDue(today, save.lastDaily, save.cups, cfg.coins.dailyFrom || 1)) { S.daily = takeDaily(RC, save.rt); save.lastDaily = today; save.coins += S.daily.coins; }
+    count('cup', 1); count('star', res.stars); if (drew) count('art', 1);
     persist(); postScore();
     // a short beat for the customer to enjoy it before the card comes up
     const cupNow = S; setTimeout(() => { if (alive && S === cupNow) showRating(res, coins); }, 550);
@@ -527,39 +550,105 @@ function startGame(mode) {
   const STAR = '<svg viewBox="1.75 1.45 20.5 19.6" aria-hidden="true"><path d="M12 2.2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.3 1.3-6.6L2.5 9.1l6.6-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   /** Next button label; the arrow points the way the text reads (left in Arabic). */
   const nextLabel = () => T('next') + (lang === 'ar' ? ' ◀' : ' ▶');
+  function shareStar(g, x, y, r, on) {
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.46 : r; const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; if (!i) g.moveTo(px, py); else g.lineTo(px, py); }
+    g.closePath(); g.fillStyle = on ? '#ffd13d' : '#f0dce6'; g.strokeStyle = on ? '#d99a18' : '#d8c2cd'; g.lineWidth = 1.5; g.fill(); g.stroke();
+  }
+  /** Compose the finished share artwork on demand; the shelf's regular photo remains the pre-captured cup shot. */
+  function makeShareImage(source, stars, customer, winter) {
+    const c = document.createElement('canvas'); c.width = 360; c.height = 540;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 360, 540); bg.addColorStop(0, '#fffaf2'); bg.addColorStop(0.58, '#ffe5f1'); bg.addColorStop(1, '#dff6ff'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = 'rgba(255,255,255,.96)'; g.beginPath(); g.roundRect(14, 14, 332, 512, 26); g.fill();
+    g.save(); g.beginPath(); g.roundRect(28, 28, 304, 408, 22); g.clip(); g.fillStyle = '#fff3f8'; g.fillRect(28, 28, 304, 408);
+    if (source && source.complete && source.naturalWidth) {
+      const scale = Math.max(304 / source.naturalWidth, 408 / source.naturalHeight), w = source.naturalWidth * scale, h = source.naturalHeight * scale;
+      g.drawImage(source, (360 - w) / 2, 28 + (408 - h) / 2, w, h);
+    } else {
+      // Defensive fallback: a clear, hand-drawn cup keeps sharing usable if the shelf image is still decoding.
+      g.fillStyle = '#fff'; g.beginPath(); g.roundRect(105, 185, 150, 190, 22); g.fill();
+      g.fillStyle = '#ff8fbd'; g.fillRect(112, 216, 136, 145);
+      for (let i = 0; i < 4; i++) { g.fillStyle = '#fff9f2'; g.beginPath(); g.ellipse(136 + i * 29, 205, 12, 48, 0.05, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#d8a3a8'; g.lineWidth = 2; g.beginPath(); g.arc(136 + i * 29, 166, 10, 0, Math.PI * 2); g.stroke(); }
+    }
+    g.restore();
+    g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.beginPath(); g.roundRect(28, 28, 304, 408, 22); g.stroke();
+    for (let i = 0; i < 3; i++) shareStar(g, 132 + i * 48, 466, 20, i < stars);
+    g.fillStyle = '#fff8fc'; g.beginPath(); g.arc(180, 507, 25, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#f2b4d0'; g.lineWidth = 2; g.stroke();
+    const animal = { customer_bunny: '🐰', customer_panda: '🐼', customer_kitty: '😺', customer_pup: '🐶' }[customer] || '😊';
+    g.font = '38px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(animal, 180, 508);
+    if (winter) { g.fillStyle = '#79c9ef'; g.beginPath(); g.moveTo(158, 486); g.quadraticCurveTo(174, 468, 194, 486); g.lineTo(190, 491); g.lineTo(160, 491); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(177, 472, 5, 0, Math.PI * 2); g.fill(); }
+    return c;
+  }
+  function shareCup(e) {
+    e.stopPropagation(); if (!S || !S.ratingUp) return;
+    const snap = snaps.find((x) => x.n === S.n) || snaps[0];
+    const canvas = makeShareImage(snap && snap.node, S.result.stars, S.order.customer, !!S.order.winter);
+    // Call the platform share bridge from this tap. It handles sharing and previews; no network asset is fetched by the game.
+    try { if (typeof lib.share === 'function') lib.share({ title: T('shareTitle'), description: T('shareCaption') }); } catch (err) { /* keep the rating and next-cup flow available */ }
+    try {
+      const photo = canvas.toDataURL('image/jpeg', 0.88);
+      if (snap) { snap.img = photo; snap.shared = true; }
+      const entry = [...(save.shelf || [])].reverse().find((x) => x.n === S.n);
+      if (entry) {
+        entry.photo = photo;
+        let kept = 0; for (let i = save.shelf.length - 1; i >= 0; i--) if (save.shelf[i].photo && ++kept > 8) delete save.shelf[i].photo;
+        persist();
+      }
+      const preview = $('ratingPhoto'); if (preview) preview.src = photo;
+    } catch (err) { /* a photo export failure must never interrupt play */ }
+  }
+  /** The Next button inside a countdown ring that runs down while the card waits (it moves on by itself). */
+  const nextHtml = () => `<span class="nextw"><button id="nextBtn" class="big gloss out">${nextLabel()}</button><svg class="ring" aria-hidden="true"><rect class="rt"/><rect class="rf" pathLength="100"/></svg></span>`;
+  function armRing() {
+    const w = root.querySelector('#panel .nextw'), b = $('nextBtn'); if (!w || !b) return;
+    const k = unit(), pad = 12 * k, sw = 8 * k, bw = b.offsetWidth, bh = b.offsetHeight, svg = w.querySelector('svg');
+    svg.setAttribute('width', bw + pad * 2); svg.setAttribute('height', bh + pad * 2); svg.style.left = svg.style.top = -pad + 'px';
+    for (const r of svg.querySelectorAll('rect')) { r.setAttribute('x', pad); r.setAttribute('y', pad); r.setAttribute('width', bw); r.setAttribute('height', bh); r.setAttribute('rx', bh / 2); r.style.strokeWidth = sw + 'px'; }
+    const f = svg.querySelector('.rf'); f.style.animation = `ringdown ${cfg.ratingAutoNext || 6}s linear forwards`;
+  }
   function showRating(res, coins) {
     S.ratingUp = true; const p = $('panel'); p.hidden = false;
-    const cell = custCell(S.order.customer, 1);
-    p.innerHTML = `<div class="card fit"><div class="rays"></div><div class="face" style="${cell}"></div>
+    const cell = custCell(S.order.customer, 1), snap = snaps.find((x) => x.n === S.n) || snaps[0];
+    const photo = snap ? `<div class="rating-photo"><img id="ratingPhoto" src="${snap.img}" alt=""></div>` : '';
+    // today's gift on its day of the seven, or once it is taken, what tomorrow brings
+    const today = R.dayNum(new Date()), pips = (d) => `<span class="pips">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<i class="${i < d ? 'got' : i === d ? 'now' : ''}"></i>`).join('')}</span>`;
+    const daily = S.daily ? `<div class="daily now"><span class="dg">🎁</span><b class="lbl">${T('day')} ${S.daily.day}</b>${pips(S.daily.day)}<span class="dc"><i class="coin"></i>+${S.daily.coins}</span></div>`
+      : saveLoaded && S.n > 0 && Number(save.lastDaily) >= today ? `<div class="daily"><span class="dg">🎁</span><b class="lbl">${T('tmr')}</b>${pips(save.rt.day % 7 + 1)}<span class="dc"><i class="coin"></i>+${dailyNext(RC, save.rt)}</span></div>` : '';
+    p.innerHTML = `<div class="card fit"><div class="rays"></div><div class="face" style="${cell}"></div>${photo}
       <div class="stars">${[0, 1, 2].map((i) => `<span class="star ${i < res.stars ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.22}s">${STAR}</span>`).join('')}</div>
-      <div class="parts${S.order.fruits.length + S.order.toppings.length + (S.order.art ? 1 : 0) + 3 > 7 ? ' many' : ''}">${partsHtml(res.parts)}</div>
-      <div class="earn out"><i class="coin"></i>+<b id="earnN">0</b></div>
-      <button id="nextBtn" class="big gloss out">${nextLabel()}</button></div>`;
+      <div class="parts" style="--cols:${((n) => (n <= 5 ? n : Math.ceil(n / 2)))(S.order.fruits.length + S.order.toppings.length + (S.order.art ? 1 : 0) + 3)}">${partsHtml(res.parts)}</div>
+      <div class="legend"><span><i class="ok">✓</i>${T('okL')}</span><span><i class="no">✗</i>${T('noL')}</span></div>
+      <div class="earn out"><i class="coin"></i>+<b id="earnN">0</b></div>${daily}
+      <div class="rating-actions"><button id="shareBtn" class="share-btn gloss out">${T('share')}</button>${nextHtml()}</div></div>`;
+    fitAll(p.querySelectorAll('.daily .lbl, .parts .lbl'));
+    if (S.daily) setTimeout(() => { if (alive) { Sound.play('sfx_coin', 0.6, 1.3); buzz('success'); } }, 1000);
     for (let i = 0; i < res.stars; i++) setTimeout(() => { if (alive) { Sound.play('sfx_coin', 0.5, 1 + i * 0.15); buzz('tick'); } }, 250 + i * 220);
     let shown = 0; const step = () => { if (!alive || $('panel').hidden) return; shown = Math.min(coins, shown + Math.ceil(coins / 12)); const el = $('earnN'); if (el) el.textContent = shown; if (shown < coins) setTimeout(step, 50); };
     setTimeout(step, 600);
     renderCoins();
+    $('shareBtn').addEventListener('click', shareCup);
     let gone = false; const goOn = () => { if (gone || !alive) return; gone = true; afterRating(); };
     $('nextBtn').addEventListener('click', (e) => { e.stopPropagation(); goOn(); });
-    // the card moves on by itself, so play never stops at a menu (the 30-second mark counts)
-    const cupNow = S; setTimeout(() => { if (S === cupNow && !$('panel').hidden && $('nextBtn')) goOn(); }, (cfg.ratingAutoNext || 6) * 1000);
+    // The rating card still advances itself (the ring round Next runs down); sharing never holds up the next cup.
+    armRing(); const cupNow = S; setTimeout(() => { if (S === cupNow && !$('panel').hidden && $('nextBtn')) goOn(); }, (cfg.ratingAutoNext || 6) * 1000);
   }
   /** One round icon per thing the customer checks, with a tick or a cross. */
   // the customer's own order, item by item (the topping they asked for, not a generic icon): what was right, what was missed
+  /** An item's name for a small tile: a short form where the full one cannot fit (Marshmallow -> Mallow). */
+  function short(id, base) { const L = cfg.strings[lang] || {}; return (base && L['bs_' + id]) || L['is_' + id] || T('i_' + id); }
   function partsHtml(pt) {
     const o = S.order, got = new Set(S.made.toppings), img = (src) => `<img src="${src}" alt="">`;
     const each = (S.result && S.result.fruitEach) || {};
-    const list = [[bottleIcon(baseById[o.base].color), Math.min(pt.base, pt.pour)], ...o.fruits.map((f) => [img(thumbs[f]), each[f] === undefined ? pt.fruit : each[f]]), ['🌀', pt.spread], ['🍥', pt.rolls],
-      ...o.toppings.map((t) => [img(thumbs['t_' + t]), got.has(t) ? 1 : 0])];
-    if (o.art) list.push([stencilIcon(o.art), pt.art]);
-    return list.map(([ic, v]) => `<span class="part ${v >= 0.85 ? 'ok' : 'no'}">${ic}<i>${v >= 0.85 ? '✓' : '✗'}</i></span>`).join('');
+    const list = [[bottleIcon(baseById[o.base].color), Math.min(pt.base, pt.pour), short(o.base, true)], ...o.fruits.map((f) => [img(thumbs[f]), each[f] === undefined ? pt.fruit : each[f], short(f)]), ['🌀', pt.spread, T('p_spread')], ['🍥', pt.rolls, T('p_rolls')],
+      ...o.toppings.map((t) => [img(thumbs['t_' + t]), got.has(t) ? 1 : 0, short(t)])];
+    if (o.art) list.push([stencilIcon(o.art), pt.art, short(o.art)]);
+    return list.map(([ic, v, w]) => `<span class="pt"><span class="part ${v >= 0.85 ? 'ok' : 'no'}">${ic}<i>${v >= 0.85 ? '✓' : '✗'}</i></span><b class="lbl" data-w="84">${w}</b></span>`).join('');
   }
   function afterRating() {
-    // gift box every few cups, daily gift once per day after the first cup, then the next cup at once
-    if (R.giftDue(save.cups, cfg.gift.every) && !S.giftShown) { S.giftShown = true; return showGift(R.giftContent(cfg, save.owned), T('gift')); }
-    const today = R.dayNum(new Date());
-    // the daily gift waits for the save: its day mark lives there (a late read must not pay it twice)
-    if (saveLoaded && R.dailyDue(today, save.lastDaily, save.cups, cfg.coins.dailyFrom || 1) && !S.dailyShown) { S.dailyShown = true; save.lastDaily = today; return showGift({ kind: 'coins', amount: cfg.coins.daily }, T('daily')); }
+    // a full gift box first, then the next cup at once
+    // the gift box filled while playing: it opens between cups (the daily gift came on the rating card)
+    if (save.rt.ready && !S.giftShown) { S.giftShown = true; save.rt.ready = false; renderGoals(); return showGift(R.giftContent(cfg, save.owned), T('gift')); }
     const first = S.n === 0;
     newCup();
     if (first) pop(T('makeOwn'), 'gold');
@@ -576,10 +665,10 @@ function startGame(mode) {
       if (opened || !alive) return; opened = true; Sound.play('sfx_win', 0.5); buzz('success');
       const inner = g.kind === 'item' ? itemIcon(g.list, g.id) : `<span class="earn out"><i class="coin"></i>+${g.amount}</span>`;
       renderCoins();
-      p.querySelector('.card').innerHTML = `<div class="rays"></div><div class="gtitle out">${g.kind === 'item' ? T('new') : title}</div><div class="stage"><div class="prize"><span class="pi">${inner}</span></div></div><button id="nextBtn" class="big gloss out">${nextLabel()}</button>`;
+      p.querySelector('.card').innerHTML = `<div class="rays"></div><div class="gtitle out">${g.kind === 'item' ? T('new') : title}</div><div class="stage"><div class="prize"><span class="pi">${inner}</span></div></div>${nextHtml()}`;
       let gone = false; const goOn = () => { if (gone || !alive) return; gone = true; afterRating(); };
       $('nextBtn').addEventListener('click', (e) => { e.stopPropagation(); goOn(); });
-      const cupNow = S; setTimeout(() => { if (S === cupNow && !$('panel').hidden && $('nextBtn')) goOn(); }, (cfg.ratingAutoNext || 6) * 1000);
+      armRing(); const cupNow = S; setTimeout(() => { if (S === cupNow && !$('panel').hidden && $('nextBtn')) goOn(); }, (cfg.ratingAutoNext || 6) * 1000);
     };
     for (const id of ['giftBox', 'openBtn']) $(id).addEventListener('click', (e) => { e.stopPropagation(); open(); });
     setTimeout(open, 3000); // a gift opens itself after a few seconds
@@ -610,11 +699,16 @@ function startGame(mode) {
       const on = it.list === 'bases' ? S && it.id === S.made.base : it.list === 'syrups' ? S && it.id === S.syrup : it.on;
       const b = document.createElement('button'); b.className = 'slot gloss' + (on ? ' on' : ''); b.dataset.id = it.id;
       const def = (cfg[it.list] || []).find((x) => x.id === it.id), locked = def && def.cost && !owned(it.list, it.id);
-      b.innerHTML = (it.img ? `<img src="${it.img}" alt="">` : it.html) + (locked ? `<span class="lock">🔒<b>${save.coins >= def.cost ? def.cost : T('try')}</b></span>` : '');
+      const itemName = winterLabelIds.has(it.id) ? T(it.id) : '';
+      if (itemName) b.setAttribute('aria-label', itemName);
+      const lockText = winterTrialIds.has(it.id) && save.winterTrials.includes(it.id) ? T('winterUsed') : save.coins >= (def && def.cost || Infinity) ? def && def.cost : T('try');
+      // every choice carries its name under the picture
+      b.innerHTML = `<span class="si">${it.img ? `<img src="${it.img}" alt="">` : it.html}</span><b class="lbl" data-w="96">${short(it.id, it.list === 'bases')}</b>` + (locked ? `<span class="lock">🔒<b>${lockText}</b></span>` : '');
       b.addEventListener('pointerdown', (e) => e.stopPropagation());
       b.addEventListener('click', (e) => { e.stopPropagation(); Sound.unlock(cfg); trayTap(it, b); });
       (it.list === 'stencils' ? sten : tr).appendChild(b);
     }
+    fitAll(root.querySelectorAll('#hud .slot .lbl'));
     tr.classList.toggle('many', tr.children.length > 6);
   }
   function trayTap(it, b0) {
@@ -628,17 +722,20 @@ function startGame(mode) {
       : st0 === 'draw' ? it.list === 'syrups' || it.list === 'stencils' : st0 === 'topping' ? it.list === 'toppings' && !S.made.toppings.includes(it.id) : false;
     if (!usable) { buzz('tick'); return; }
     if (def && def.cost && !owned(it.list, it.id)) {
-      // anything locked opens when tapped: bought when the coins are there, a free try for this cup otherwise
+      // Buy as usual; only newly added winter items use a persistent one-time free try.
       const left = R.buy(cfg, it.list, it.id, save.coins, save.owned);
       if (left >= 0) { save.coins = left; save.owned.push(it.id); persist(); renderCoins(); pop(T('new'), 'gold'); Sound.play('sfx_coin', 0.6); }
-      else { S.trial.push(it.id); pop(T('try'), 'small'); Sound.play('sfx_pop', 0.5); }
+      else if (winterTrialIds.has(it.id)) {
+        if (save.winterTrials.includes(it.id)) { pop(T('winterUsed'), 'small'); buzz('tick'); return; }
+        save.winterTrials.push(it.id); S.trial.push(it.id); persist(); pop(T('try'), 'small'); Sound.play('sfx_pop', 0.5);
+      } else { S.trial.push(it.id); pop(T('try'), 'small'); Sound.play('sfx_pop', 0.5); }
       // every price label is redrawn against the new coin count
       buzz('success'); setTray(S.trayItems || []);
       b = root.querySelector(`#hud .slot[data-id="${it.id}"]`) || b;
     }
     b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
     const st = S.step;
-    if (st === 'pour' && it.list === 'bases') { if (S.made.pour > 0) return; S.made.base = it.id; jugColour(); for (const x of $('tray').children) x.classList.toggle('on', x.dataset.id === it.id); Sound.play('sfx_pop', 0.4); }
+    if (st === 'pour' && it.list === 'bases') { if (S.made.pour > 0) return; S.made.base = it.id; jugColour(); scene.setCreamFlavor(it.id); scene.frostMat.opacity = def && def.winter ? 0.045 : 0; for (const x of $('tray').children) x.classList.toggle('on', x.dataset.id === it.id); Sound.play('sfx_pop', 0.4); }
     if (st === 'fruit' && it.list === 'fruits') addFruit(it.id);
     if (st === 'draw' && it.list === 'syrups') { S.syrup = it.id; bottleColour(); for (const x of $('tray').children) if (cfg.syrups.some((s) => s.id === x.dataset.id)) x.classList.toggle('on', x.dataset.id === it.id); Sound.play('sfx_pop', 0.4); }
     if (st === 'draw' && it.list === 'stencils') useStencil(it.id);
@@ -657,7 +754,7 @@ function startGame(mode) {
     const u = R.nextUnlock(cfg, save.owned, ['cupStyles']), el = $('unlock');
     el.hidden = !u || mode !== 'play'; if (!u) return;
     const k = Math.min(1, save.coins / u.cost);
-    el.innerHTML = `<span class="ui">${itemIcon(u.list, u.id)}</span><i><b style="width:${k * 100}%"></b></i>`;
+    el.innerHTML = `<span class="ui">${itemIcon(u.list, u.id)}</span><i><b style="width:${k * 100}%"></b></i><span class="cap out">${T('unlockC')}</span>`; fitAll([el.querySelector('.cap')]);
     el.classList.toggle('ready', k >= 1);
   }
   /** My cups: photos of this session's cups, the older ones as recipe cards, cup styles to pick, the top makers. */
@@ -667,20 +764,24 @@ function startGame(mode) {
     const p = $('panel'); p.hidden = false;
     const older = (save.shelf || []).slice(-8).reverse().slice(snaps.filter((x) => x.saved).length);
     const cards = [...snaps.map((x) => `<div class="cell"><img src="${x.img}" alt=""><span class="cs">${'★'.repeat(x.s)}</span></div>`),
-      ...older.map((x) => `<div class="cell rec">${baseById[x.b] ? bottleIcon(baseById[x.b].color) : ''}${thumbs[x.f] ? `<img src="${thumbs[x.f]}" alt="">` : ''}<span class="cs">${'★'.repeat(Math.max(1, Math.min(3, Number(x.s) || 1)))}</span></div>`)].slice(0, 8);
+      ...older.map((x) => x.photo ? `<div class="cell"><img src="${x.photo}" alt=""><span class="cs">${'★'.repeat(Math.max(1, Math.min(3, Number(x.s) || 1)))}</span></div>` : `<div class="cell rec">${baseById[x.b] ? bottleIcon(baseById[x.b].color) : ''}${thumbs[x.f] ? `<img src="${thumbs[x.f]}" alt="">` : ''}<span class="cs">${'★'.repeat(Math.max(1, Math.min(3, Number(x.s) || 1)))}</span></div>`)].slice(0, 8);
     while (cards.length < 8) cards.push('<div class="cell empty"></div>');
-    const styles = (cfg.cupStyles || []).map((st) => { const own = !st.cost || save.owned.includes(st.id), on = (S && S.style) === st.id;
-      return `<button class="sw gloss${on ? ' on' : ''}" data-st="${st.id}">${styleIcon(st.id)}${own ? '' : `<span class="lock">🔒<b>${st.cost}</b></span>`}</button>`; }).join('');
-    p.innerHTML = `<div class="card shelf"><div class="gtitle out">${T('shelf')}</div><div class="grid">${cards.join('')}</div><div class="styles">${styles}</div><ol id="board" class="board" hidden></ol><button id="closeShelf" class="round gloss close" aria-label="close">✕</button></div>`;
+    const styles = (cfg.cupStyles || []).map((st) => { const own = !st.cost || save.owned.includes(st.id), on = (S && S.style) === st.id, label = winterLabelIds.has(st.id) ? T(st.id) : '';
+      return `<button class="sw gloss${on ? ' on' : ''}" data-st="${st.id}"${label ? ` aria-label="${label}"` : ''}>${styleIcon(st.id)}<b class="lbl">${T('c_' + st.id)}</b>${own ? '' : `<span class="lock">🔒<b>${winterTrialIds.has(st.id) && save.winterTrials.includes(st.id) ? T('winterUsed') : st.cost}</b></span>`}</button>`; }).join('');
+    p.innerHTML = `<div class="card shelf"><div class="gtitle out">${T('shelf')}</div><div class="grid">${cards.join('')}</div><div class="styles">${styles}</div><ol id="board" class="board" hidden></ol><button id="closeShelf" class="round gloss close" aria-label="close"><span class="ico">✕</span><b class="lbl">${T('close')}</b></button></div>`;
+    fitAll(p.querySelectorAll('.lbl'));
     $('closeShelf').addEventListener('click', (e) => { e.stopPropagation(); p.hidden = true; p.innerHTML = ''; Sound.play('sfx_pop', 0.4); });
     p.querySelector('.styles').addEventListener('click', (e) => {
       const b = e.target.closest('[data-st]'); if (!b) return; e.stopPropagation();
       const id = b.dataset.st, st = cfg.cupStyles.find((c) => c.id === id);
       if (st.cost && !save.owned.includes(id)) {
-        // locked opens when tapped: bought if the coins are there, else tried on this cup
+        // Locked styles still buy with coins; snowy has one persistent free trial.
         const left = R.buy(cfg, 'cupStyles', id, save.coins, save.owned);
         if (left >= 0) { save.coins = left; save.owned.push(id); save.cupStyle = id; pop(T('new'), 'gold'); Sound.play('sfx_coin', 0.6); }
-        else { pop(T('try'), 'small'); Sound.play('sfx_pop', 0.5); if (S) S.styleTry = id; }
+        else if (winterTrialIds.has(id)) {
+          if (save.winterTrials.includes(id)) { pop(T('winterUsed'), 'small'); buzz('tick'); return; }
+          save.winterTrials.push(id); persist(); pop(T('try'), 'small'); Sound.play('sfx_pop', 0.5); if (S) S.styleTry = id;
+        } else { pop(T('try'), 'small'); Sound.play('sfx_pop', 0.5); if (S) S.styleTry = id; }
       } else { save.cupStyle = id; if (S) S.styleTry = null; Sound.play('sfx_pop', 0.5); }
       if (S) S.style = null; applyStyle(id); buzz('success'); persist(); renderCoins(); p.hidden = true; openShelf();
     });
@@ -705,19 +806,104 @@ function startGame(mode) {
     const el = document.createElement('div'); el.className = 'emo'; el.textContent = emo; $('hud').appendChild(el);
     setTimeout(() => el.remove(), 1300);
   }
-  function setMood(m) { $('cust').setAttribute('style', custCell(S.order.customer, m)); $('cust').classList.remove('bob'); void $('cust').offsetWidth; $('cust').classList.add('bob'); }
+  function setMood(m) { const c = $('cust'); c.setAttribute('style', custCell(S.order.customer, m)); c.classList.toggle('winter-hat', !!S.order.winter); c.classList.remove('bob'); void c.offsetWidth; c.classList.add('bob'); }
   function renderOrder() {
     const o = S.order, per = R.piecesFor(o);
     // the item the current step is about pulses, so the order reads as a to-do list
     const st = S.step, now = (k, ok) => (ok ? 'ok' : st === k ? 'now' : '');
-    const fruitHtml = o.fruits.map((f) => { const got = S.made.fruits.filter((x) => x === f).length; return `<span class="oi ${now('fruit', got >= per)}"><img src="${thumbs[f]}" alt=""><b>${Math.min(got, per)}/${per}</b></span>`; }).join('');
-    const topHtml = o.toppings.map((t) => `<span class="oi ${now('topping', S.made.toppings.includes(t))}"><img src="${thumbs['t_' + t]}" alt=""></span>`).join('');
-    const art = o.art ? `<span class="oi ${now('draw', S.made.art === o.art)}">${stencilIcon(o.art)}</span>` : '';
+    const tile = (cls, icon, id, cnt, base) => `<span class="oi ${cls}"><span class="oic">${icon}${cnt ? `<b class="cnt">${cnt}</b>` : ''}</span><b class="lbl" data-w="82">${short(id, base)}</b></span>`;
+    const fruitHtml = o.fruits.map((f) => { const got = S.made.fruits.filter((x) => x === f).length; return tile(now('fruit', got >= per), `<img src="${thumbs[f]}" alt="">`, f, `${Math.min(got, per)}/${per}`); }).join('');
+    const topHtml = o.toppings.map((t) => tile(now('topping', S.made.toppings.includes(t)), `<img src="${thumbs['t_' + t]}" alt="">`, t)).join('');
+    const art = o.art ? tile(now('draw', S.made.art === o.art), stencilIcon(o.art), o.art) : '';
     const baseOk = S.made.base === o.base && S.made.pour >= cfg.pour.band[0];
-    const badge = o.special ? `<span class="badge ${o.special}">${o.special === 'vip' ? '👑' : '⭐'}</span>` : '';
-    $('bubble').innerHTML = `${badge}<div class="row"><span class="oi ${now('pour', baseOk)}">${bottleIcon(baseById[o.base].color)}</span>${fruitHtml}</div><div class="row">${topHtml}${art}</div>`;
+    const badgeOf = (ic, w) => `<span class="badge ${o.special || 'winter'}"><span>${ic}</span><b class="lbl">${T(w)}</b></span>`;
+    const badge = o.special ? badgeOf(o.special === 'vip' ? '👑' : '⭐', o.special === 'vip' ? 'vipB' : 'todayB') : o.winter ? badgeOf('❄️', 'winterB') : '';
+    const n = 1 + o.fruits.length + o.toppings.length + (o.art ? 1 : 0), b = $('bubble');
+    b.innerHTML = `${badge}<div class="oitems" style="--cols:${n <= 4 ? n : Math.ceil(n / 2)}">${tile(now('pour', baseOk), bottleIcon(baseById[o.base].color), o.base, '', true)}${fruitHtml}${topHtml}${art}</div>`;
+    fitAll(b.querySelectorAll('.lbl'));
+    // the pour bar sits a gap under the bubble, whatever its height
+    root.style.setProperty('--bub-real', b.offsetHeight + 'px');
   }
   function learn(k) { if (!save.learned[k]) { save.learned[k] = 1; persist(); } }
+
+  // ---- little tasks and the gift box (rules in retain.js, numbers in game_config.json "retain")
+  /** Shrinks a label's font until it fits its box (long words in some languages), never below 70 %. */
+  function fitAll(els) {
+    for (const el of els) {
+      if (!el) continue; el.style.fontSize = '';
+      const max = el.dataset.w ? parseFloat(el.dataset.w) * unit() : el.parentElement.clientWidth - 4, f0 = parseFloat(getComputedStyle(el).fontSize);
+      for (let f = f0, lo = Math.max(f0 * (parseFloat(el.dataset.min) || 0.7), 18 * unit()); el.scrollWidth > max + 0.5 && f > lo; f -= f0 * 0.05) el.style.fontSize = f + 'px';
+    }
+  }
+  const TASK_ICON = { cup: '🍨', star: '⭐', top: '🍒', pour: '🥛', art: '🎨' };
+  const paying = [null, null]; // a chip showing a paid task for a moment: { t, until }
+  /** Counts play toward the little tasks (not in the short first cup); a finished task pays at once and the next one takes its place. */
+  function count(k, amount) {
+    if (mode !== 'play' || !S || S.n === 0) return;
+    for (const t of taskAdd(save.rt, k, amount)) {
+      const i = save.rt.tasks.indexOf(t), old = { ...t };
+      save.coins += t.coins; taskNext(RC, save.rt, t); persist(); // paid and replaced in the same save: a reload never pays twice
+      paying[i] = { t: old, at: 0 }; // shown (with its sound) once the chip is in view: a task finished by serving waits for the rating card to close
+    }
+    renderGoals();
+  }
+  /** Each frame: a paid chip shows its payout for a moment, then the next task slides in. */
+  function tickGoals(now) {
+    if (mode !== 'play' || !S || S.n === 0 || S.step === 'serve' || !$('panel').hidden) return; // shown once play is back in view
+    for (let i = 0; i < 2; i++) {
+      const q = paying[i]; if (!q) continue;
+      if (!q.at) {
+        q.at = now; renderGoals(true); Sound.play('sfx_coin', 0.6, 1.25); setTimeout(() => alive && Sound.play('sfx_pop', 0.4, 1.6), 140); buzz('success'); renderCoins();
+        const pill = $('coins'); pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump');
+        // the payout rises off the chip toward the coins
+        const c = $('chip' + i), r = c.getBoundingClientRect(), h = $('hud').getBoundingClientRect(), fx = document.createElement('div');
+        fx.className = 'chipfx out'; fx.innerHTML = `<i class="coin"></i>+${q.t.coins}`; fx.style.left = (r.left - h.left + r.width / 2 - 40 * unit()) + 'px'; fx.style.top = (r.top - h.top - 10 * unit()) + 'px';
+        $('hud').appendChild(fx); setTimeout(() => fx.remove(), 1150);
+      }
+      else if (now - q.at > (RC.payShowS || 1.2) * 1000) { paying[i] = null; renderGoals(true, i); }
+    }
+  }
+  function chipHtml(t, paid) {
+    const k = Math.min(1, t.n / t.of);
+    return `<span class="ci">${paid ? '✔' : TASK_ICON[t.k]}</span><span class="ct"><b class="lbl" data-w="184">${T('t_' + t.k)}</b><span class="cl"><i class="cb"><b style="width:${k * 100}%"></b></i><span class="cn">${t.n}/${t.of}</span><span class="cr"><i class="coin"></i>+${t.coins}</span></span></span>`;
+  }
+  let goalsKey = '';
+  /** The bottom row: the gift box filling with play, then two little tasks (each always has a next one). */
+  function renderGoals(force, slideIn) {
+    const g = $('goals'); if (!g) return;
+    const show = mode === 'play' && !!S && S.n > 0, was = g.hidden; g.hidden = !show; if (!show) return;
+    if (was) { force = true; boxShown = -1; }
+    const key = JSON.stringify([save.rt.tasks, paying.map((x) => x && x.t), lang]);
+    if (key !== goalsKey || force) {
+      goalsKey = key;
+      for (let i = 0; i < 2; i++) {
+        const c = $('chip' + i), t = paying[i] ? paying[i].t : save.rt.tasks[i]; if (!t) continue;
+        c.className = 'chip gloss' + (paying[i] ? ' paid' : '') + (slideIn === i ? ' slide' : ''); c.innerHTML = chipHtml(t, !!paying[i]);
+      }
+      fitAll(g.querySelectorAll('.lbl'));
+    }
+    renderBox();
+  }
+  let boxShown = -1;
+  function renderBox() {
+    const f = boxFill(RC, save.rt), q = save.rt.ready ? 1 : Math.floor(f * 100) / 100; if (q === boxShown) return; boxShown = q;
+    const el = $('giftT'); el.classList.toggle('ready', !!save.rt.ready);
+    el.querySelector('.rf').style.strokeDashoffset = String(100 - q * 100);
+    el.querySelector('.lbl').textContent = T(save.rt.ready ? 'giftReady' : 'giftC'); fitAll([el.querySelector('.lbl')]);
+  }
+  /** Active play fills the gift box (an idle player's does not); a full box waits and opens after this cup. */
+  function fillBox(dt) {
+    if (mode !== 'play' || !S || S.n === 0 || !$('panel').hidden || S.idle >= (RC.idleS || 10)) return; // from the first full cup, like the row it shows in
+    if (boxAdd(RC, save.rt, dt)) { persist(); Sound.play('sfx_coin', 0.5, 1.5); buzz('success'); const el = $('giftT'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    renderBox();
+  }
+  /** Words under the top-bar buttons, in the player's language. */
+  function renderCaps() {
+    for (const [id, k] of [['coins', 'coinsC'], ['shelfBtn', 'shelfC'], ['langBtn', 'langC'], ['mute', 'soundC']]) { const c = $(id).querySelector('.cap'); c.textContent = T(k); }
+    const h = $('hold').querySelector('.lbl'); h.textContent = T('freezeB');
+    fitAll(root.querySelectorAll('#hud .top .cap, #hold .lbl')); renderUnlock(); goalsKey = ''; boxShown = -1; renderGoals();
+    if (S && S.order && $('bubble').innerHTML) renderOrder(); // the order's item names follow the language too
+  }
 
   // ---- hint hand: shown on new gestures and after a few idle seconds; it never blocks a tap
   function hideHint() { $('hand').hidden = true; }
@@ -745,7 +931,7 @@ function startGame(mode) {
   function frame(now) {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
-    const rawDt = Math.min(0.05, (now - last) / 1000); last = now;
+    const rawDt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // never backwards (a frame stamp can precede the start)
     const dt = rawDt * speed * (S && S.slow ? cfg.roll.slowMo || 0.4 : 1);
     if (S && mode === 'play') {
       S.t += dt; S.idle = S.pouring || S.freezing || S.holdBtn || S.drawing || S.spreading || S.lane || S.stencil ? 0 : S.idle + dt;
@@ -759,7 +945,7 @@ function startGame(mode) {
       if (st === 'roll') updateRoll(dt);
       if (st === 'cup') updateCup(dt);
       if (st === 'serve') updateServe(dt);
-      hint();
+      hint(); fillBox(rawDt * speed); tickGoals(now);
     }
     if (mode === 'edit') scene.cup.rotation.y += rawDt * 0.6;
     scene.frame(dt);
@@ -783,22 +969,24 @@ function startGame(mode) {
   document.addEventListener('visibilitychange', onVis);
   const onResize = () => { scene.resize(); fit(); };
   window.addEventListener('resize', onResize);
-  function fit() { const r = root.getBoundingClientRect(); root.style.setProperty('--u', String(r.width / 720)); }
+  /** One design unit: the 720x1280 layout scaled to fit inside the screen; the app itself fills the whole screen. */
+  function fit() { const r = root.getBoundingClientRect(); root.style.setProperty('--u', String(Math.min(r.width / 720, r.height / 1280))); if (S && S.order && $('bubble').innerHTML) renderOrder(); }
+  function unit() { return parseFloat(root.style.getPropertyValue('--u')) || Math.min(root.getBoundingClientRect().width / 720, root.getBoundingClientRect().height / 1280) || 1; }
   const hold = $('hold');
   hold.addEventListener('pointerdown', (e) => { e.stopPropagation(); Sound.unlock(cfg); if (S && S.step === 'freeze') { S.holdBtn = true; S.idle = 0; hideHint(); try { hold.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } } });
   const holdOff = () => { if (S) S.holdBtn = false; };
   hold.addEventListener('pointerup', holdOff); hold.addEventListener('pointercancel', holdOff);
   $('mute').addEventListener('pointerdown', (e) => e.stopPropagation());
-  $('mute').textContent = Sound.muted ? '🔇' : '🔊'; save.muted = Sound.muted; let muteTouched = false;
-  $('mute').addEventListener('click', (e) => { e.stopPropagation(); muteTouched = true; Sound.unlock(cfg); Sound.setMuted(!Sound.muted); loops.pour(false); loops.freeze(false); save.muted = Sound.muted; $('mute').textContent = Sound.muted ? '🔇' : '🔊'; persist(); });
+  $('mute').querySelector('.ico').textContent = Sound.muted ? '🔇' : '🔊'; save.muted = Sound.muted; let muteTouched = false;
+  $('mute').addEventListener('click', (e) => { e.stopPropagation(); muteTouched = true; Sound.unlock(cfg); Sound.setMuted(!Sound.muted); loops.pour(false); loops.freeze(false); save.muted = Sound.muted; $('mute').querySelector('.ico').textContent = Sound.muted ? '🔇' : '🔊'; persist(); });
   $('langBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
   $('langBtn').addEventListener('click', (e) => { e.stopPropagation(); const m = $('langs'); m.hidden = !m.hidden; });
   $('langs').innerHTML = LANGS.map((l) => `<button data-l="${l}" class="gloss">${cfg.langNames[l]}</button>`).join('');
   $('langs').addEventListener('pointerdown', (e) => e.stopPropagation());
-  $('langs').addEventListener('click', (e) => { e.stopPropagation(); const l = e.target.dataset && e.target.dataset.l; if (!l) return; lang = l; save.lang = l; setDir(); $('langs').hidden = true; persist(); if (S) { banner(S.step === 'serve' || S.peek !== undefined ? '' : T(S.step)); if (S.step === 'draw' || S.step === 'topping') showAction(T(S.step === 'draw' ? 'done' : 'serve'), () => go(S.si + 1)); if (S.step === 'topping' && !S.made.toppings.length) $('action').hidden = true; setTray(S.trayItems || []); } });
+  $('langs').addEventListener('click', (e) => { e.stopPropagation(); const l = e.target.dataset && e.target.dataset.l; if (!l) return; lang = l; save.lang = l; setDir(); $('langs').hidden = true; persist(); if (S) { banner(S.step === 'serve' || S.peek !== undefined ? '' : T(S.step)); if (S.step === 'draw' || S.step === 'topping') showAction(T(S.step === 'draw' ? 'done' : 'serve'), () => go(S.si + 1)); if (S.step === 'topping' && !S.made.toppings.length) $('action').hidden = true; setTray(S.trayItems || []); const shareButton = $('shareBtn'); if (shareButton) shareButton.textContent = T('share'); const nextButton = $('nextBtn'); if (nextButton) nextButton.textContent = nextLabel(); } renderCaps(); });
   $('panel').addEventListener('pointerdown', (e) => e.stopPropagation());
   for (const id of ['shelfBtn', 'unlock']) { $(id).addEventListener('pointerdown', (e) => e.stopPropagation()); $(id).addEventListener('click', (e) => { e.stopPropagation(); Sound.unlock(cfg); Sound.play('sfx_pop', 0.4); openShelf(); }); }
-  fit(); scene.resize();
+  fit(); scene.resize(); renderCaps();
 
   try {
     lib.showGameParameters({ name: 'Ice Cream Roll Art', params: {
@@ -818,26 +1006,28 @@ function startGame(mode) {
     // the player's save: coins earned before it arrived are added on top, never overwritten
     const read = (tries) => Promise.resolve().then(() => lib.getUserGameState()).then((r) => {
       if (!alive) return;
-      const st = r && r.state; const earned = save.coins, cups = save.cups, picked = save.lang, ownedBefore = save.owned.slice(), learnedBefore = { ...save.learned }, lastDailyBefore = Number(save.lastDaily) || 0, shelfBefore = (save.shelf || []).slice(), todayBefore = Number(save.todayDone) || 0, styleBefore = save.cupStyle, styleTouched = save.cupStyle !== 'pink';
+      const st = r && r.state; const earned = save.coins, cups = save.cups, picked = save.lang, ownedBefore = save.owned.slice(), learnedBefore = { ...save.learned }, lastDailyBefore = Number(save.lastDaily) || 0, shelfBefore = (save.shelf || []).slice(), todayBefore = Number(save.todayDone) || 0, styleBefore = save.cupStyle, styleTouched = save.cupStyle !== 'pink', rtBefore = JSON.parse(JSON.stringify(save.rt)), winterTrialsBefore = R.normalizeWinterTrials(save.winterTrials);
       if (st && typeof st === 'object') {
         Object.assign(save, st);
         save.coins = (Number(st.coins) || 0) + earned; save.cups = (Number(st.cups) || 0) + cups;
         save.owned = [...new Set([...(Array.isArray(st.owned) ? st.owned : []), ...ownedBefore])];
+        save.winterTrials = R.normalizeWinterTrials([...(Array.isArray(st.winterTrials) ? st.winterTrials : []), ...winterTrialsBefore]);
         save.learned = { ...(st.learned && typeof st.learned === 'object' ? st.learned : {}), ...learnedBefore };
         save.shelf = [...(Array.isArray(st.shelf) ? st.shelf : []), ...shelfBefore].slice(-24);
         if (picked) save.lang = picked;
         if (save.lang && LANGS.includes(save.lang)) { lang = save.lang; setDir(); if (S) { banner(S.step === 'serve' || S.peek !== undefined ? '' : T(S.step)); setTray(S.trayItems || []); } }
-        if (muteTouched) save.muted = Sound.muted; else { Sound.setMuted(!!st.muted); $('mute').textContent = Sound.muted ? '🔇' : '🔊'; }
+        if (muteTouched) save.muted = Sound.muted; else { Sound.setMuted(!!st.muted); $('mute').querySelector('.ico').textContent = Sound.muted ? '🔇' : '🔊'; }
         save.lastDaily = Math.max(Number(st.lastDaily) || 0, lastDailyBefore);
         save.todayDone = Math.max(Number(st.todayDone) || 0, todayBefore);
+        save.rt = mergeRetain(RC, st.rt, rtBefore); // gifts and tasks: the stored ones lead, play before the save arrived counts on top
         if (styleTouched) save.cupStyle = styleBefore; else if (!(cfg.cupStyles || []).some((c) => c.id === save.cupStyle)) save.cupStyle = 'pink';
         if (S) { S.style = null; applyStyle(S.styleTry || save.cupStyle); }
         // a returning player who has not touched yet skips the short first cup
         if (cups === 0 && save.cups > 0 && S && S.n === 0 && S.t < 30 && !S.touched) newCup();
       }
-      saveLoaded = true; renderCoins(); if (S && S.trayItems) setTray(S.trayItems);
-      if (earned || cups || picked) persist();
-    }).catch(() => { if (alive && tries < 4) setTimeout(() => read(tries + 1), 1500 * (tries + 1)); /* never write blind */ });
+      saveLoaded = true; renderCoins(); if (S && S.trayItems) setTray(S.trayItems); renderCaps();
+      if (earned || cups || picked || winterTrialsBefore.length) persist();
+    }).catch(() => { if (alive) setTimeout(() => read(tries + 1), Math.min(6000, 1500 * (tries + 1))); /* never write blind; keep asking (a host slow for 15 s used to leave the whole session unsaved) */ });
     read(0);
   }
   const onTouched = () => { if (S) S.touched = true; };
@@ -853,8 +1043,8 @@ function startGame(mode) {
       scene.dispose(); root.innerHTML = '';
     },
     debug: {
-      get S() { return S; }, get save() { return save; }, get lang() { return lang; }, scene, sheet, T, Sound, newCup, go, addFruit, addTop, useStencil,
-      setLang(l) { lang = l; setDir(); }, get saveLoaded() { return saveLoaded; }, openShelf, get snaps() { return snaps; },
+      get S() { return S; }, get save() { return save; }, get lang() { return lang; }, scene, sheet, T, Sound, newCup, go, addFruit, addTop, useStencil, shareCup, makeShareImage, count, renderGoals, get rt() { return save.rt; }, RC,
+      setLang(l) { lang = l; setDir(); renderCaps(); if (S && S.trayItems) setTray(S.trayItems); }, get saveLoaded() { return saveLoaded; }, openShelf, get snaps() { return snaps; },
       /** Client coordinates of plate point (u, v), for tests that touch like a finger. */
       client(u, v) { const [x, y] = scene.screenOf(scene.uvToWorld(u, v)); const r = root.querySelector('#cv').getBoundingClientRect(); return [r.left + x * r.width, r.top + y * r.height]; },
       get textures() { return scene.renderer.info.memory.textures; }, get geometries() { return scene.renderer.info.memory.geometries; },
@@ -866,7 +1056,7 @@ const HTML = `
 <div id="shop"><div id="cust" class="cust"></div><div id="bubble" class="bubble"></div></div>
 <canvas id="cv"></canvas>
 <div id="hud" class="hud">
-  <div class="top"><div id="coins" class="pill gloss"><i class="coin"></i><b>0</b></div><button id="unlock" class="unlock gloss" aria-label="next unlock" hidden></button><span class="sp"></span><button id="shelfBtn" class="round gloss" aria-label="my cups">🍨</button><button id="langBtn" class="round gloss" aria-label="language">🌐</button><button id="mute" class="round gloss" aria-label="sound">🔊</button></div>
+  <div class="top"><div id="coins" class="pill gloss"><i class="coin"></i><b>0</b><span class="cap out"></span></div><button id="unlock" class="unlock gloss" aria-label="next unlock" hidden></button><span class="sp"></span><button id="shelfBtn" class="round gloss" aria-label="my cups"><span class="ico">🍨</span><span class="cap out" data-w="96"></span></button><button id="langBtn" class="round gloss" aria-label="language"><span class="ico">🌐</span><span class="cap out" data-w="96"></span></button><button id="mute" class="round gloss" aria-label="sound"><span class="ico">🔊</span><span class="cap out" data-w="96"></span></button></div>
   <div id="langs" class="langs" hidden></div>
   <div id="pops" class="pops"></div>
   <div id="bar" class="bar" hidden><em></em><i></i></div>
@@ -875,8 +1065,9 @@ const HTML = `
     <div id="banner" class="banner out"></div>
     <div class="say"><div id="stencils" class="tray"></div><button id="action" class="big gloss out" hidden></button></div>
     <div id="tray" class="tray"></div>
-    <button id="hold" class="hold gloss" hidden aria-label="freeze">❄️</button>
+    <button id="hold" class="hold gloss" hidden aria-label="freeze"><span class="ico">❄️</span><b class="lbl"></b></button>
   </div>
+  <div id="goals" class="goals" hidden><div id="giftT" class="gtile gloss"><svg class="gring" viewBox="0 0 72 72" aria-hidden="true"><circle class="rt" cx="36" cy="36" r="31"/><circle class="rf" cx="36" cy="36" r="31" pathLength="100"/></svg><span class="gi">🎁</span><b class="lbl" data-w="104"></b></div><div id="chip0" class="chip gloss"></div><div id="chip1" class="chip gloss"></div></div>
   <div id="hand" class="hand" hidden>👆</div>
   <div id="panel" class="panel" hidden></div>
 </div>`;
@@ -889,7 +1080,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
   const store = { state: window.__preset || null };
   window.lib = { showGameParameters() {}, log() {}, getUserGameState: async () => (window.__saveFails ? Promise.reject(new Error('offline')) : { state: store.state }),
     saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); }, addPlayerScoreToLeaderboard: none, getTopNEntriesFromLeaderboard: none,
-    shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches, haptics: { play() {}, start() {}, stop() {} } };
+    share: async (o) => { window.__shared = o; }, shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches, haptics: { play() {}, start() {}, stop() {} } };
   Promise.all([fetch('./game_config.json').then((r) => r.json()), fetch('./asset_map.json').then((r) => r.json()).catch(() => ({}))]).then(([c, assets]) => {
     window.lib.getAsset = (id) => (window.__noAssets ? undefined : assets[id] ? { ...assets[id], url: './' + id + (assets[id].type === 'audio' ? '.mp3' : '.webp') } : undefined);
     window.gameConfig = c; run(new URLSearchParams(location.search).get('mode') || 'play');

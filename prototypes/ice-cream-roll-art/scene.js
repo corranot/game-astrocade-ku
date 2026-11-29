@@ -91,6 +91,10 @@ export function createScene(cv, cfg, sheet) {
   const sheetTex = keep(new THREE.CanvasTexture(sheet.canvas)); sheetTex.colorSpace = THREE.SRGBColorSpace; sheetTex.anisotropy = 4;
   const bumpTex = keep(new THREE.CanvasTexture(sheet.bumpCanvas)); bumpTex.colorSpace = THREE.NoColorSpace;
   const creamMat = std({ map: sheetTex, bumpMap: bumpTex, bumpScale: 1.6, transparent: true, roughness: 0.32, metalness: 0, alphaTest: 0.02, side: THREE.DoubleSide });
+  function setCreamFlavor(id) {
+    creamMat.roughness = id === 'hotcocoa' ? 0.16 : id === 'gingerbread' ? 0.4 : id === 'peppermint' ? 0.28 : 0.32;
+    creamMat.metalness = id === 'hotcocoa' ? 0.035 : 0;
+  }
   const sheetMesh = new THREE.Mesh(keep(new THREE.PlaneGeometry(PW, PW)), creamMat);
   sheetMesh.rotation.x = -Math.PI / 2; sheetMesh.position.y = 0.006; sheetMesh.receiveShadow = true; scene.add(sheetMesh);
   const uvToWorld = (u, v, y = 0) => new THREE.Vector3((u - 0.5) * PW, y, (v - 0.5) * PW);
@@ -221,6 +225,7 @@ export function createScene(cv, cfg, sheet) {
   const starTex = canvasTex(64, 64, (g, w) => { g.translate(w / 2, w / 2); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r = i % 2 ? 7 : 30; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); });
   const softTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
   const sprites = [];
+  let snowflakeTwinkle = 0;
   function spritePool(tex, n, blend) {
     const pool = [];
     for (let i = 0; i < n; i++) { const s = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: blend || THREE.NormalBlending }))); s.visible = false; scene.add(s); pool.push({ s, life: 0 }); }
@@ -244,6 +249,10 @@ export function createScene(cv, cfg, sheet) {
       if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.s.visible = false; continue; }
       p.v.y -= p.g * dt; p.s.position.addScaledVector(p.v, dt); p.s.scale.setScalar(p.size * (1 + p.grow * (1 - p.life / p.max)));
       p.s.material.opacity = Math.min(1, (p.life / p.max) * 2) * (pool === fogPool ? 0.7 : 1); if (p.spin) p.s.material.rotation += dt * 4;
+    }
+    if (toppings.some((t) => t.id === 'snowflakes') && cup.visible) {
+      snowflakeTwinkle -= dt;
+      if (snowflakeTwinkle <= 0) { snowflakeTwinkle = 0.42; sparkle(cup.localToWorld(new THREE.Vector3((Math.random() - 0.5) * 0.7, rollTopY() + 0.25, (Math.random() - 0.5) * 0.7)), 2, [0xffffff, 0xbbefff]); }
     }
   }
 
@@ -320,9 +329,18 @@ export function createScene(cv, cfg, sheet) {
   const cup = new THREE.Group();
   let stripes = null;
   /** Repaint the paper cup with a cup style: its colours repeat around the cup (24 stripes, so 2 or 6 colours meet cleanly). */
-  function paintStripes(cols) {
+  function paintStripes(cols, style = '') {
     const c = stripes.image, g = c.getContext('2d'), w = c.width, h = c.height, n = 24;
     for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect((i * w) / n, 0, w / n + 1, h); }
+    if (style === 'snowy') {
+      g.save(); g.globalAlpha = 0.76; g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineWidth = 2.5;
+      for (let i = 0; i < 15; i++) {
+        const x = ((i * 97 + 28) % (w - 18)) + 9, y = 20 + ((i * 43) % (h - 34)), r = 5 + (i % 3) * 1.5;
+        g.beginPath(); g.arc(x, y, r * 0.24, 0, Math.PI * 2); g.fill();
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.stroke(); }
+      }
+      g.restore();
+    }
     g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(0, 0, w, 10); stripes.needsUpdate = true;
   }
   const CUP_H = cfg.cup.height, CUP_R = cfg.cup.radius;
@@ -391,6 +409,18 @@ export function createScene(cv, cfg, sheet) {
     } else if (id === 'marshmallow') {
       const cols = [0xffffff, 0xffc4dc, 0xc9f0ff];
       for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2 + 0.2; const o = add(cacheGeo('mm', () => new THREE.CylinderGeometry(0.075, 0.075, 0.1, 14)), mat('mm' + (k % 3), { color: cols[k % 3], roughness: 0.8 }), Math.cos(a) * 0.52, T + 0.07, Math.sin(a) * 0.52); o.rotation.set(rnd(), rnd(), rnd()); }
+    } else if (id === 'snowflakes') {
+      const geo = cacheGeo('snowflake', () => {
+        const sh = new THREE.Shape();
+        const bar = (x1, y1, x2, y2, thick) => { const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ox = -dy / len * thick / 2, oy = dx / len * thick / 2; sh.moveTo(x1 + ox, y1 + oy); sh.lineTo(x2 + ox, y2 + oy); sh.lineTo(x2 - ox, y2 - oy); sh.lineTo(x1 - ox, y1 - oy); sh.closePath(); };
+        const r = 0.16;
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a); bar(0, 0, x * r, y * r, 0.025); const bx = x * r * 0.62, by = y * r * 0.62; for (const side of [-1, 1]) { const ba = a + side * 0.82; bar(bx, by, bx - Math.cos(ba) * r * 0.34, by - Math.sin(ba) * r * 0.34, 0.018); } }
+        return new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: false, curveSegments: 1 });
+      });
+      const n = 22, flakes = new THREE.InstancedMesh(geo, mat('snowflakes', { color: 0xffffff, emissive: 0x9bdfff, emissiveIntensity: 0.35, roughness: 0.2, metalness: 0.12 }), n);
+      const cols = [0xffffff, 0xc9f3ff, 0x91dfff];
+      for (let i = 0; i < n; i++) { const q = onRollTop(rnd, T); dummy.position.set(q.x, T + 0.06, q.z); dummy.rotation.set(-Math.PI / 2, rnd() * Math.PI * 2, 0); dummy.scale.setScalar(0.8 + rnd() * 0.45); dummy.updateMatrix(); flakes.setMatrixAt(i, dummy.matrix); flakes.setColorAt(i, tmpC.set(cols[i % cols.length])); }
+      g.add(flakes);
     }
     return g;
   }
@@ -465,13 +495,35 @@ export function createScene(cv, cfg, sheet) {
   /** A photo of what the camera sees now, as a small JPEG (the shelf keeps the player's finished cups). */
   function snapshot(w = 216, h = 384) {
     const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
-    const bg = scene.background; scene.background = new THREE.Color(0xffe6f0);
-    renderer.setRenderTarget(rt); renderer.render(scene, camera);
+    const bg = scene.background, savedAspect = camera.aspect; scene.background = new THREE.Color(0xffe6f0); setAspect(w / h);
+    renderer.setRenderTarget(rt); renderer.render(scene, camera); setAspect(savedAspect);
     const buf = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf); renderer.setRenderTarget(null); scene.background = bg; rt.dispose();
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), img = g.createImageData(w, h);
-    const lut = new Uint8Array(256); for (let i = 0; i < 256; i++) { const l = i / 255; lut[i] = Math.round(255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055)); }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w * 4; x++) { const v = buf[(h - 1 - y) * w * 4 + x]; img.data[y * w * 4 + x] = (x & 3) === 3 ? 255 : lut[v]; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w * 4; x++) img.data[y * w * 4 + x] = (x & 3) === 3 ? 255 : buf[(h - 1 - y) * w * 4 + x];
     g.putImageData(img, 0, 0); return c.toDataURL('image/jpeg', 0.82);
+  }
+  /** A focused overhead-ish cup portrait for shelf photos; it is captured once at serve, never in the frame loop. */
+  function snapshotCup(w = 216, h = 384) {
+    const rt = new THREE.WebGLRenderTarget(w, h, { samples: 2 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const bg = scene.background, savedPos = camera.position.clone(), savedQuat = camera.quaternion.clone(), savedAspect = camera.aspect;
+    const visible = scene.children.map((o) => [o, o.visible]);
+    try {
+      scene.background = new THREE.Color(0xffeaf3);
+      for (const o of scene.children) if (o !== cup && !o.isLight) o.visible = false;
+      setAspect(w / h);
+      const target = new THREE.Vector3(cup.position.x, cup.position.y + rollTopY() * 0.62, cup.position.z);
+      camera.position.set(target.x + 0.08, target.y + 3.2, target.z + 3.45); camera.lookAt(target);
+      cup.updateMatrixWorld(true);
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
+      const buf = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), img = g.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w * 4; x++) img.data[y * w * 4 + x] = (x & 3) === 3 ? 255 : buf[(h - 1 - y) * w * 4 + x];
+      g.putImageData(img, 0, 0); return c.toDataURL('image/jpeg', 0.86);
+    } finally {
+      renderer.setRenderTarget(null); rt.dispose(); scene.background = bg;
+      for (const [o, v] of visible) o.visible = v;
+      camera.position.copy(savedPos); camera.quaternion.copy(savedQuat); setAspect(savedAspect);
+    }
   }
 
   // ---- camera poses
@@ -479,6 +531,7 @@ export function createScene(cv, cfg, sheet) {
     plate: { p: new THREE.Vector3(0, 9.6, 7.6), l: new THREE.Vector3(0, 0, 0.25) },
     cup: { p: new THREE.Vector3(1.55, 4.6, 11.6), l: new THREE.Vector3(1.55, -0.1, 2.85) },
     show: { p: new THREE.Vector3(1.55, 3.5, 8.6), l: new THREE.Vector3(1.55, 0.42, 3.35) },
+    share: { p: new THREE.Vector3(1.35, 6.1, 9.0), l: new THREE.Vector3(1.55, 0.22, 3.35) },
     peek: { p: new THREE.Vector3(0, 3.3, -0.35), l: new THREE.Vector3(0, 0.3, -2.0) },
     last: { p: new THREE.Vector3(0, 7.4, 5.4), l: new THREE.Vector3(0, 0, -0.2) },
   };
@@ -486,9 +539,14 @@ export function createScene(cv, cfg, sheet) {
   camera.position.copy(cam.p); camera.lookAt(cam.l);
   const reduceMotion = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /** Screens taller than 9:16 keep the plate the same width and show more of the shop above and below it. */
+  function setAspect(a) {
+    camera.aspect = a; camera.fov = a < 9 / 16 ? (2 * Math.atan(Math.tan((38 / 2) * Math.PI / 180) * (9 / 16) / a) * 180) / Math.PI : 38;
+    camera.updateProjectionMatrix();
+  }
   function resize() {
     const r = cv.getBoundingClientRect(); const w = Math.max(1, r.width), h = Math.max(1, r.height);
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); setAspect(w / h);
   }
   // adaptive quality: slow frames lower the resolution and switch shadows off; fast frames win it back
   let slow = 0, fast = 0;
@@ -501,7 +559,7 @@ export function createScene(cv, cfg, sheet) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   const api = {
     cupHome: new THREE.Vector3(1.55, -0.155, 3.35), poses, renderer, scene, camera, cup, lanes, placed, toppings, jug, stream, spatA, spatB, scraper, bottle, sheetTex, creamMat, frostMat, L, laneW,
-    shave, uvToWorld, fruitModel, dropFruit, clearFruit, spawnChunks, absorbChunks, sparkle, fog, buildLanes, setLane, clearLanes, liftLane, slot, rollTopY, addTopping, clearToppings, thumbs, snapshot, paintStripes,
+    shave, uvToWorld, fruitModel, dropFruit, clearFruit, spawnChunks, absorbChunks, sparkle, fog, buildLanes, setLane, clearLanes, liftLane, slot, rollTopY, addTopping, clearToppings, thumbs, snapshot, snapshotCup, paintStripes, setCreamFlavor,
     get chunkCount() { return chunks.length; },
     get dpr() { return dpr; },
     /** Plate uv under client point (x, y), or null when the ray misses the plate plane. */
