@@ -2,7 +2,7 @@
  {
   "k": "load-to-menu",
   "ok": true,
-  "d": "367 ms (local, unthrottled)"
+  "d": "446 ms (local, unthrottled)"
  },
  {
   "k": "layout-menu-first",
@@ -13,6 +13,16 @@
   "k": "hits-menu-first",
   "ok": true,
   "d": ""
+ },
+ {
+  "k": "L1-solve",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "card-rows-L1-tour-day",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons +glow"
  },
  {
   "k": "layout-hud",
@@ -38,6 +48,21 @@
   "k": "hits-world-end",
   "ok": true,
   "d": ""
+ },
+ {
+  "k": "card-rows-world-end-day",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons"
+ },
+ {
+  "k": "L7-solve",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "card-rows-gift-bar",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons"
  },
  {
   "k": "layout-map",

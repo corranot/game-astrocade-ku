@@ -60,3 +60,27 @@ world-end card 8, map 8, settings 8, gift box 8.
 
 Full-size shots for every size and language are in the shared project files under
 `rub-it-away/words-gift-2026-11-29/`; this folder keeps a shrunk subset.
+
+## Round 2 (same day): result card rows, captions, music
+
+Draft `01M8K7MTXWT4WYFXPPVR2TM48E` (saved 2026-11-29 08:44 UTC, not published), pulled back and identical to the repo.
+
+- Result card: title, stars, poster, optional extra row and buttons are one stack with a 24 canvas px gap
+  (12 px at 360 wide) between rows and to the card's top; the tutorial spotlight on NEXT has a narrower soft
+  edge and stays off the row above. The day strip and the gift bar never show together (the strip wins), so the
+  tallest card is world end plus day strip.
+- The six pictures carry a caption (world name and count); map level tiles with stickers carry the word.
+- `harness.js` adds `card-rows-*` (rows from the game's own row list: equal gaps, side margins, title ink fits its
+  row, nothing but the buttons crosses the spotlight) on seven card cases, and `music-audible-*` (speaker output
+  level while nothing is rubbed, after the first tap and after the edit to play handover; this is music plus
+  scene ambience, the two are not separated).
+
+| Check | Result |
+|---|---|
+| full run 360x780 and 360x640, pulled draft | 57/57 each |
+| `QUICK=1` in id, es, vi, hi, bn, ur, ar at 360x780 and 360x640 (three card cases each) | 20/20 each |
+| music after first tap / after handover | rms 0.032 / 0.035 (silence is 0) |
+| load to menu, throttled | 3362 to 3896 ms, same two clusters as the live build |
+
+The row check reads slots the game declares, so it proves the stack is even and that long titles fit; the
+pictures were also looked at full size in en, es, ar and vi.

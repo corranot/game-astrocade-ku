@@ -82,6 +82,8 @@ export const CH = 112, CW = 162, TOPY = 20, BOTY = 1154;
 export const cellX = (i) => 24 + i * (CW + 8);
 // every drawn cell, stat pill and their inner boxes (picture, label) of the current frame, for the layout test: text and pictures must keep their padding inside the control
 export const boxes = [];
+// the result card's rows of the current frame (card, title, stars, poster, extra, buttons, glow), for the layout test: rows keep one equal gap and stay off the button's spotlight
+export const rows = [];
 const DEV = typeof window !== 'undefined' && !!window.__RUB_DEV;   // the inner boxes are only measured for the layout test
 function inner(kind, x, y, w, h) { if (DEV) boxes[boxes.length - 1].inner.push({ kind, x, y, w, h }); }
 function wordBox(g, word, cx, cy, size) { if (!DEV) return; g.font = '900 ' + size + 'px ' + FONT; const w = g.measureText(word).width; inner('word', cx - w / 2, cy - size * 0.5, w, size); }
@@ -253,12 +255,14 @@ export function drawMap(g, time, info, go) {
     rr(g, x, y + 10, tile, tile, 34); fillStroke(g, INK, 0);
     rr(g, x, y, tile, tile, 34); fillStroke(g, open ? WCOL[mapWorld] : '#8f8496', 7);
     if (open) {
-      label(g, String(n), x + tile / 2, y + 66, 84, '#fff', { lw: 13 });
-      for (let q = 0; q < 3; q++) drawStar(g, x + tile / 2 + (q - 1) * 50, y + 128, 20, info.stars[i] > q);
+      const gl0 = GAGS[i].length;   // a tile with stickers packs tighter to seat the word that names them
+      label(g, String(n), x + tile / 2, y + (gl0 ? 48 : 66), gl0 ? 68 : 84, '#fff', { lw: gl0 ? 12 : 13 });
+      for (let q = 0; q < 3; q++) drawStar(g, x + tile / 2 + (q - 1) * (gl0 ? 46 : 50), y + (gl0 ? 100 : 128), gl0 ? 18 : 20, info.stars[i] > q);
+      if (gl0) label(g, t('stickers'), x + tile / 2, y + 175, fitSize(g, t('stickers'), 20, tile - 40), '#fff', { lw: 6 });
       const gl = GAGS[i].length, left = gl - bits(info.gags[i]), pu = 0.5 + 0.5 * Math.sin(time * 7);
       GAGS[i].forEach((gag, q) => {
         const found = !!(info.gags[i] & (1 << q)), ring = !found && left === 1 ? 'near' : '';
-        sticker(g, x + tile / 2 + (q - (gl - 1) / 2) * 44, y + 172, 17, gag, found, ring, !found && left === 1 ? pu : 0);
+        sticker(g, x + tile / 2 + (q - (gl - 1) / 2) * 42, y + 140, 15, gag, found, ring, !found && left === 1 ? pu : 0);
       });
     } else {
       rr(g, x + tile / 2 - 34, y + 64, 68, 52, 12); fillStroke(g, '#6e6475', 6);
@@ -368,14 +372,21 @@ export function drawResult(g, lv, time, go, info) {
   if (lv.rain && lv.fixed) { lv.rain.drawHigh(g); }
   if (lv.worldDone && rawS > 0.9) drawWorldBanner(g, lv, rawS, time);
   if (s <= 1.1) return;
-  // one extra 56 px row between the poster and the buttons: the seven-day gift strip on the first picture of a day, otherwise how full the play-time gift box is
-  const row = lv.dayGift ? 'day' : !lv.daily && !lv.gift && info && info.gift ? 'gift' : '', ex = row ? 56 : 0;
-  const u = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.1) / 0.5)), y0 = 1300 - u * (434 + ex), rtl = isRtl();
-  rr(g, 40, y0 + 12, 640, 380 + ex, 44); fillStroke(g, INK, 0);
-  rr(g, 40, y0, 640, 380 + ex, 44); fillStroke(g, '#fbefd0', 8);
+  // The card is a stack of rows with one 24 px gap (12 px on a 360 wide phone) between them and to the card's edge:
+  // title 64, stars 84, poster 88 (six pictures over their caption), an optional 34 px extra row, buttons 100.
+  // The extra row is the seven-day gift strip on the first picture of a day, otherwise how full the play-time gift box is (never both).
+  const row = lv.dayGift ? 'day' : !lv.daily && !lv.gift && info && info.gift ? 'gift' : '', ex = row ? 58 : 0, CARD = 468 + ex;
+  const u = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.1) / 0.5)), y0 = 1300 - u * (CARD + 54), rtl = isRtl(), by = y0 + 382 + ex;
+  rr(g, 40, y0 + 12, 640, CARD, 44); fillStroke(g, INK, 0);
+  rr(g, 40, y0, 640, CARD, 44); fillStroke(g, '#fbefd0', 8);
+  if (DEV) {
+    rows.length = 0; rows.push({ id: 'card', x: 40, y: y0, w: 640, h: CARD }, { id: 'stars', x: 208, y: y0 + 112, w: 304, h: 84 }, { id: 'buttons', x: 64, y: by - 50, w: 592, h: 100 });
+    if (row) rows.push({ id: 'extra', x: 64, y: y0 + 332, w: 592, h: 34 });
+    if (lv.ftue) rows.push({ id: 'glow', x: 74 - 16, y: 1104 - 16, w: 572 + 32, h: 112 + 32 });   // the spotlight's soft edge at its widest
+  }
   if (row) {
     // the row's parts are laid out in reading order and centred as one group
-    const gy = y0 + 272, parts = [];
+    const gy = y0 + 349, parts = [];
     if (row === 'gift') {
       const word = t('gift_word'), fs = fitSize(g, word, 32, 160), fr = info.gift.frac; g.font = '900 ' + fs + 'px ' + FONT;
       parts.push([48, (x) => { g.save(); g.translate(x + 24, gy + 4); g.scale(0.42, 0.42); giftBox(g); g.restore(); }]);
@@ -393,14 +404,16 @@ export function drawResult(g, lv, time, go, info) {
     for (const [w, draw] of parts) { draw(x, w); x += w + 14; }
   }
   const tf = fitLines(g, t(lv.def.win), 56, 560);
-  labelLines(g, tf, 360, y0 + (tf.lines.length > 1 ? 50 : 56), COL.orange, { lw: 11 });
-  const sy = y0 + 140, sr = 42, starX = [250, 360, 470];
+  labelLines(g, tf, 360, y0 + 56, COL.orange, { lw: 11 });
+  if (DEV) rows.push({ id: 'title', x: 64, y: y0 + 24, w: 592, h: 64, ink: tf.lines.length * tf.size });
+  const sy = y0 + 154, sr = 42, starX = [250, 360, 470];
   for (let i = 0; i < 3; i++) {
     const on = i < lv.stars, q = on ? (lv.reducedMotion ? 1 : ease.back(clamp((s - 1.5 - i * 0.22) / 0.35))) : 1;
     if (q <= 0) continue;
     drawStar(g, starX[i], sy, sr * q, on, (i - 1) * 0.12 + (1 - q) * 2);
   }
-  const ry = y0 + 214;
+  const ry = lv.daily ? y0 + 264 : y0 + 248;
+  if (DEV) rows.push({ id: 'poster', x: 64, y: y0 + 220, w: 592, h: 88 });
   if (lv.daily) {
     // today's picture: collected, and tomorrow's scene waits behind a question mark (no countdown, no streak)
     // collected: today's own scene in a gold frame with a green tick; otherwise tomorrow's scene waits behind a question mark
@@ -426,6 +439,9 @@ export function drawResult(g, lv, time, go, info) {
       g.restore();
     }
     if (full && !lv.reducedMotion) { const sw = ((time * 0.6) % 1.6) - 0.3; g.save(); g.beginPath(); g.rect(fx0, ry - fw / 2, PER * fw + (PER - 1) * fg, fw); g.clip(); /* the shine stays on the poster */ g.globalAlpha = 0.5; g.fillStyle = '#fff'; g.fillRect(fx0 + sw * (PER * (fw + fg)), ry - fw / 2, 10, fw); g.restore(); }
+    // the caption names the row: this world and how many of its pictures are done
+    const cap = t('world_' + WORLDS[w0 / PER]) + '  ' + ltr((PER - left) + '/' + PER);
+    label(g, cap, 360, y0 + 297, fitSize(g, cap, 24, 386), '#6e6475', { stroke: 0 });
     if (lv.worldDone && !lv.worldEnd && lv.worldHint > 0) { const q = ease.back(clamp((s - 2.1) / 0.4)); if (q > 0) { g.save(); g.translate(rtl ? 92 : 628, ry); g.scale(0.32 * q, 0.32 * q); drawBulb(g, 0, 0, 0.9, true); label(g, '+1', 78, 4, 56, COL.orange, { lw: 12 }); g.restore(); } }
   }
   // NEXT carries a peek at the next scene; once the card has settled it pulses a little stronger (a soft pull, never an automatic move)
@@ -439,13 +455,13 @@ export function drawResult(g, lv, time, go, info) {
     let fs = 50, wn = 0, ws = 0;
     do { fs -= 2; g.font = '900 ' + fs + 'px ' + FONT; wn = g.measureText(nt).width + 72 + lead; ws = g.measureText(sh).width + 72 + 64; } while (wn + ws > 576 && fs > 24);
     const k = 576 / (wn + ws); if (k < 1) { wn *= k; ws *= k; } else { const spare = (576 - wn - ws) / 2; wn += spare; ws += spare; }
-    button(g, rtl ? 656 - wn / 2 : 64 + wn / 2, y0 + 306 + ex, wn, 100, nt, go.next, time, fs, pull, 'green', deco, lead);
-    button(g, rtl ? 64 + ws / 2 : 656 - ws / 2, y0 + 306 + ex, ws, 100, sh, go.share, time, fs, 0, 'blue', shareDeco, 64);
-  } else if (lv.stars >= 3) button(g, 360, y0 + 306 + ex, 560, 100, t('next'), go.next, time, 54, pull, 'green', deco, deco ? 80 : 0);
+    button(g, rtl ? 656 - wn / 2 : 64 + wn / 2, by, wn, 100, nt, go.next, time, fs, pull, 'green', deco, lead);
+    button(g, rtl ? 64 + ws / 2 : 656 - ws / 2, by, ws, 100, sh, go.share, time, fs, 0, 'blue', shareDeco, 64);
+  } else if (lv.stars >= 3) button(g, 360, by, 560, 100, t('next'), go.next, time, 54, pull, 'green', deco, deco ? 80 : 0);
   else {
     // 1-2 stars: REPLAY beside NEXT in one row (NEXT is the big green primary on the forward side, mirrored in ar and ur)
-    button(g, rtl ? 240 : 480, y0 + 306 + ex, 320, 100, t('next'), go.next, time, 54, pull);
-    button(g, rtl ? 540 : 180, y0 + 306 + ex, 240, 100, t('replay'), go.replay, time, 44, 0, 'blue');
+    button(g, rtl ? 240 : 480, by, 320, 100, t('next'), go.next, time, 54, pull);
+    button(g, rtl ? 540 : 180, by, 240, 100, t('replay'), go.replay, time, 44, 0, 'blue');
   }
   if (lv.gift) drawGift(g, lv, y0, time, go);
 }
@@ -575,9 +591,9 @@ export function drawEnd(g, time, dt, info, go) {
 export function drawFtue(g, lv, time, go) {
   let shape = null;
   if (!lv.fixed) { const c = lv.targetPos(), r = Math.max(lv.target.w, lv.target.h) * 0.62 + 34; shape = { kind: 'circle', x: c.x, y: c.y, r }; }
-  else if (lv.s - lv.cardHold > 1.8) shape = { kind: 'rect', x: 72, y: 1116, w: 576, h: 116, r: 50 };
+  else if (lv.s - lv.cardHold > 1.8) shape = { kind: 'rect', x: 74, y: 1104, w: 572, h: 112, r: 50 };
   if (!shape) return;
-  const a = lv.fixed ? clamp((lv.s - lv.cardHold - 1.8) / 0.3) : clamp(lv.t / 0.6), pu = lv.reducedMotion ? 0 : Math.sin(time * 4) * 6;
+  const a = lv.fixed ? clamp((lv.s - lv.cardHold - 1.8) / 0.3) : clamp(lv.t / 0.6), rect = shape.kind === 'rect', pu = lv.reducedMotion ? 0 : Math.sin(time * 4) * (rect ? 3 : 6);
   const cut = (grow) => {
     g.beginPath(); g.rect(0, 0, W, H);
     if (shape.kind === 'circle') { g.moveTo(shape.x + shape.r + grow, shape.y); g.arc(shape.x, shape.y, shape.r + grow, 0, Math.PI * 2, true); }
@@ -585,7 +601,7 @@ export function drawFtue(g, lv, time, go) {
   };
   g.save();
   // soft edge: three stacked dims, each a little wider
-  for (const [grow, al] of [[0, 0.2], [14, 0.16], [30, 0.16]]) { cut(grow + pu); g.fillStyle = 'rgba(30,22,40,' + al * a + ')'; g.fill('evenodd'); }
+  for (const [grow, al] of rect ? [[0, 0.2], [6, 0.16], [13, 0.16]] : [[0, 0.2], [14, 0.16], [30, 0.16]]) { cut(grow + pu); g.fillStyle = 'rgba(30,22,40,' + al * a + ')'; g.fill('evenodd'); }
   g.restore();
   // the window's own bright rim
   g.save(); g.globalAlpha = a; g.lineWidth = 6; g.strokeStyle = COL.gold;
