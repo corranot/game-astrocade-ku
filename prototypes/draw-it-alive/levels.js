@@ -6,6 +6,8 @@
  *   target  the hidden path the stroke is compared with (array of [x, y])
  *   closed  true when the part is a closed shape
  *   parts   for a level with more than one part: [{ target, closed }] in drawing order
+ *   dark    a night or deep scene: light progress dots
+ *   ownGlow the level lights the player's lines itself, so the game adds no blur or shine to them
  *   notes   the win jingle, as frequencies
  *   cues    sounds during the payoff: [seconds after the win, frequency, length, wave, pitch slide]
  *   back(ctx)     everything that never moves; drawn once per level
@@ -473,11 +475,17 @@ function nightLife(ctx, S, bright = 0) {
   }
   ctx.restore();
 }
+const glowSprites = {}; // one soft dot per colour, painted once; a gradient per glow per frame cost slow phones a frame in the star level
 /** A soft round glow at (x, y), added on top of the scene. */
 function glow(ctx, x, y, r, color, a) {
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const gl = ctx.createRadialGradient(x, y, 0, x, y, r); gl.addColorStop(0, `rgba(${color},${a})`); gl.addColorStop(1, `rgba(${color},0)`);
-  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
+  let sp = glowSprites[color];
+  if (!sp) {
+    sp = glowSprites[color] = document.createElement('canvas'); sp.width = sp.height = 128; const c = sp.getContext('2d');
+    const gl = c.createRadialGradient(64, 64, 0, 64, 64, 64); gl.addColorStop(0, `rgba(${color},1)`); gl.addColorStop(1, `rgba(${color},0)`);
+    c.fillStyle = gl; c.fillRect(0, 0, 128, 128);
+  }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, Math.min(1, a));
+  ctx.drawImage(sp, x - r, y - r, r * 2, r * 2); ctx.restore();
 }
 /** A pale bunny with its feet on (x, y); dir 1 faces right. ear tips one ear (a wave). */
 function bunny(ctx, x, y, t, mood, k = 1, dir = 1, ear = 0) {
@@ -1257,7 +1265,7 @@ export const LEVELS = [
   {
     bg: NIGHT, dark: true, closed: true, target: circle(480, 650, 82), notes: [392, 494, 587, 784],
     cues: [[0.8, 440, 0.25, 'sine', -60], [1.2, 392, 0.35, 'sine', -60], [2.2, 1319, 0.3, 'triangle', 0]],
-    back(ctx) { camp(ctx); sticker(() => { box(ctx, 120, 560, 40, 346, 12, BARK); stick(ctx, [[150, 760], [330, 730]], 26, BARK); blob(ctx, 120, 610, 100, 76, '#1F9E6E'); }); }, // crown kept below the picture count
+    back(ctx) { camp(ctx); sticker(() => { box(ctx, 120, 560, 40, 346, 12, BARK); stick(ctx, [[150, 760], [330, 730]], 26, BARK); blob(ctx, 110, 618, 92, 70, '#1F9E6E'); blob(ctx, 60, 660, 52, 40, '#1F9E6E'); blob(ctx, 168, 652, 56, 42, '#27B07B'); }); }, // crown kept below the picture count
     live(ctx, S) {
       const w = S.won, line = S.lines[0], lit = w >= 0 ? ease(w / 0.8) : 0;
       nightLife(ctx, S, lit);
@@ -1308,7 +1316,7 @@ export const LEVELS = [
   },
   // 35 -------- join the stars into a dog, then give it a tail: the sky dog runs and the camp cheers
   {
-    bg: NIGHT, dark: true, notes: [523, 659, 784, 1047, 1319],
+    bg: NIGHT, dark: true, ownGlow: true, notes: [523, 659, 784, 1047, 1319],
     parts: [{ target: [[230, 720], [330, 690], [440, 700], [520, 630], [590, 660]] }, { target: curve([[230, 720], [180, 670], [190, 600]]) }],
     cues: [[0.2, 880, 0.12, 'triangle', 0], [0.35, 1047, 0.12, 'triangle', 0], [0.5, 1319, 0.12, 'triangle', 0], [0.65, 1568, 0.12, 'triangle', 0], [1.4, 2093, 0.5, 'triangle', 0]],
     back: (ctx) => camp(ctx),
@@ -1317,7 +1325,7 @@ export const LEVELS = [
       nightLife(ctx, S, run);
       ctx.save(); ctx.translate(0, bob);
       if (body) {
-        glow(ctx, 410, 680, 260, '200,210,255', 0.25 + run * 0.25);
+        glow(ctx, 410, 680, 220, '200,210,255', 0.25 + run * 0.3);
         // legs, an ear and a nose appear once the dog wakes; the legs run in place
         if (w >= 0) {
           const leg = Math.sin(w * 14) * 18 * run;
@@ -1332,7 +1340,8 @@ export const LEVELS = [
         sticker(() => S.part(ctx, 12, '#FFF3B0', 1)); ctx.restore();
       }
       const pts = [[230, 720], [330, 690], [440, 700], [520, 630], [590, 660], [190, 600]]; // the stars to join, bright on the dark sky
-      for (const [i, [x, y]] of pts.entries()) { glow(ctx, x, y, 44, '255,246,200', 0.6 + 0.2 * Math.sin(S.t * 3 + i)); sticker(() => star(ctx, x, y, 22, SUNNY, Math.sin(S.t + i) * 0.2)); }
+      // each star glows until they are joined; then the dog's own glow lights them all
+      for (const [i, [x, y]] of pts.entries()) { if (w < 0) glow(ctx, x, y, 44, '255,246,200', 0.6 + 0.2 * Math.sin(S.t * 3 + i)); sticker(() => star(ctx, x, y, 22, SUNNY, Math.sin(S.t + i) * 0.2)); }
       if (w >= 0) face(ctx, 560, 645, 34, 'happy', S.t, null);
       ctx.restore();
       // the camp below cheers the sky dog

@@ -176,6 +176,12 @@ full plan unless they add a new game mode or rework the game.
 - **Always learn from everything.** Learn from every correction, failure,
   result and piece of feedback: write the lesson down (project memory, and the
   repo when it is a lasting rule) and apply it from then on.
+- **Recursive self-improvement, always on and synced (Larisha, 30 Nov 2026).** Her words: "selalu belajar & selalu
+  di ingat ya, recursive self-improvement wajib selalu aktif & selalu sinkron" (02:09 WIB). Every thread reads
+  `docs/lessons-log.md` and `docs/owner-complaints-checklist.md` before it starts work, and at the end of each round
+  (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
+  `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
+  memory gets the short form, so the repo, memory and the coordinator stay in sync.
 - **One publish per game per round.** Each publish queues a manual Astrocade
   review, so a game is published once per round, never back and forth. Finish
   every fix for that game first (load speed, bugs found, everything planned),
