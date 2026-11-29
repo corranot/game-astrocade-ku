@@ -15,7 +15,7 @@ const fails = [];
   for (const lang of langs) {
     const page = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, locale: lang });
     const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`http://localhost:${server.address().port}/?local`);
+    await page.goto(`http://localhost:${server.address().port}/?local&speed=3`);
     await page.waitForFunction(() => window.__game && window.__game.S && window.__game.saveLoaded, null, { timeout: 40000 });
     await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(1200);
     const shot = async (n) => {
@@ -29,11 +29,12 @@ const fails = [];
     await g(() => { for (const ln of __game.scene.lanes) __game.scene.setLane(ln, __game.scene.L); });
     await page.waitForFunction(() => __game.S.step === 'topping', null, { timeout: 20000 });
     await g(() => { __game.addTop('whip'); __game.addTop('cherry'); }); await page.waitForTimeout(700); await shot('02-toppings');
-    // a second cup's worth of play, so the daily gift (from cup 2) follows the rating card
-    await g(() => { __game.save.cups = 1; });
+    // a second cup's worth of play (the daily gift, from cup 2, shows on the rating card) and a full gift box after it
+    await g(() => { __game.save.cups = 1; __game.rt.ready = true; });
     await page.click('#action', { force: true }); await page.waitForSelector('#nextBtn', { timeout: 15000 }); await page.waitForTimeout(1500); await shot('03-rating');
     await page.click('#nextBtn', { force: true }); await page.waitForSelector('#giftBox', { timeout: 5000 }); await shot('04-gift');
-    await page.click('#giftBox', { force: true }); await page.waitForSelector('#nextBtn'); await page.click('#nextBtn', { force: true });
+    // the gift opens itself after 3 s and moves on by itself, so on a slow machine it may already be gone
+    await page.click('#giftBox', { force: true, timeout: 1500 }).catch(() => {}); await page.waitForSelector('#nextBtn', { timeout: 8000 }).catch(() => {}); await page.click('#nextBtn', { force: true, timeout: 1500 }).catch(() => {});
     await page.waitForFunction(() => __game.S.step === 'pour' || __game.S.step === 'roll', null, { timeout: 8000 }); await g(() => { if (__game.S.step !== 'pour') { __game.save.cups = 1; __game.newCup(); } }); await page.waitForTimeout(1300); await shot('05-pour');
     await g(() => __game.go(4)); await page.waitForTimeout(600); await shot('06-draw');
     await g(() => __game.go(5)); await page.waitForTimeout(600); await shot('07-freeze');

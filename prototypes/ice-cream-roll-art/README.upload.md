@@ -1,3 +1,4 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
 # Ice Cream Roll Art: DIY ASMR Maker
 
 Genre: step-by-step food maker, rolled ice cream (Thai stir-fried ice cream) ASMR. Ages 5–12. One finger.
@@ -21,7 +22,13 @@ After the last roll, the camera looks down into the spirals so you can see your 
 The first cup is ready to roll, so the fun starts at once. Every third customer is a VIP who pays double, and once a
 day there is a Today's Special order, the same for everyone. My Cups (🍨) keeps a photo of every cup you serve and lets
 you pick paper cup designs. Coins unlock new flavours (matcha, ocean, taro), fruit,
-toppings and syrups; anything locked can be tried for free in the current cup. Gift box every 3 cups and a daily gift.
+toppings and syrups; anything locked can be tried for free in the current cup. A cozy winter set adds hot cocoa, peppermint,
+gingerbread, snowflake sprinkles and a snowy cup design; each newly added winter item has one free try before purchase.
+The rating card has a one-tap share image and shared pictures join My Cups. A gift box fills while you play and opens
+between cups; two little tasks (serve cups, earn stars, add toppings, perfect pours, draw art) pay coins by themselves
+and a new one slides in; a seven-day daily gift pays on the first cup of each day you play (a missed day loses nothing).
+Every button and item has its name under it, including each item in the order and on the rating card. The game fills
+the whole screen on any phone or tablet.
 No losing and no timers. 7 languages (English, Arabic, Spanish, Vietnamese, Hindi, Bengali, Indonesian) follow the
 device, with a 🌐 button to change.
 
@@ -32,4 +39,6 @@ device, with a 🌐 button to change.
 - `sheet.js` — the cream sheet painted on canvas (pour, juice, spread, syrup art, frost).
 - `roll.js` — the spiral math that turns a lane of the sheet into a roll.
 - `logic.js` — orders, stars, coins, unlocks, gifts.
+- `retain.js` — the gift box, little tasks and the seven-day daily gift.
 - `game_config.json` — tuning values and all player text in 7 languages.
+- `tests/logic.test.mjs` — order, legacy-safe winter save field, daily special and coin unlock checks.

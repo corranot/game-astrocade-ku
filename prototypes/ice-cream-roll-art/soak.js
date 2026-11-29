@@ -14,14 +14,15 @@ const fails = []; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL '
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`http://localhost:${server.address().port}/?local&speed=3`);
   await page.waitForFunction(() => window.__game && window.__game.S && window.__game.saveLoaded, null, { timeout: 40000 });
-  const d = driver(page); const mem = []; let gifts = 0, coins0 = 0;
+  const d = driver(page); const mem = []; let gifts = 0, coins0 = 0, owned0 = 0;
   for (let i = 0; i < cups; i++) {
     await playCup(page, d, 's' + i, false);
-    const st = await d.g(() => ({ cups: __game.save.cups, coins: __game.save.coins, t: __game.textures, g: __game.geometries, last: (window.__writes || []).slice(-1)[0] }));
-    check(st.cups === i + 1 && st.coins > coins0, `cup ${i + 1}: paid (${st.coins} coins), saved cups ${st.last && st.last.cups}`);
-    coins0 = st.coins; mem.push([st.t, st.g]);
+    const st = await d.g(() => ({ cups: __game.save.cups, coins: __game.save.coins, owned: __game.save.owned.length, t: __game.textures, g: __game.geometries, last: (window.__writes || []).slice(-1)[0] }));
+    // coins can go down when a tray tap buys an item the cup needed, so a buy counts as paid
+    check(st.cups === i + 1 && (st.coins > coins0 || st.owned > owned0), `cup ${i + 1}: paid (${st.coins} coins, ${st.owned} owned), saved cups ${st.last && st.last.cups}`);
+    coins0 = st.coins; owned0 = st.owned; mem.push([st.t, st.g]);
     await page.click('#nextBtn', { force: true });
-    for (let k = 0; k < 3; k++) { // gift box / daily gift, then the next cup
+    for (let k = 0; k < 3; k++) { // a gift box filled by play, then the next cup
       const gb = await page.waitForSelector('#giftBox', { timeout: 700 }).catch(() => null); if (!gb) break;
       gifts++; await page.click('#giftBox', { force: true }); await page.waitForSelector('#nextBtn'); await page.click('#nextBtn', { force: true });
     }
@@ -31,6 +32,8 @@ const fails = []; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL '
   const late = mem.slice(4); check(Math.max(...late.map((m) => m[0])) - Math.min(...late.map((m) => m[0])) <= 2 && Math.max(...late.map((m) => m[1])) - Math.min(...late.map((m) => m[1])) <= 12, 'GPU textures and geometries stay flat after warm-up');
   check(gifts >= Math.floor(cups / 3), `gift boxes keep coming (${gifts} in ${cups} cups)`);
   const owned = await d.g(() => __game.save.owned.length); check(owned >= 2, `gifts and coins unlock things (${owned} owned)`);
+  const rt = await d.g(() => ({ paid: __game.rt.taskN, on: __game.rt.tasks.length, boxes: __game.rt.boxes, saved: (window.__writes || []).slice(-1)[0].rt }));
+  check(rt.paid >= cups / 2 && rt.on === 2 && rt.saved && rt.saved.taskN === rt.paid, `little tasks keep paying and are saved (${rt.paid} paid, ${rt.on} on show, ${rt.boxes} boxes)`);
   check(errors.length === 0, 'no page errors: ' + (errors.join(' | ') || 'none'));
   await browser.close(); server.close();
   console.log(fails.length ? `\n${fails.length} FAILED` : '\nall passed'); process.exit(fails.length ? 1 : 0);

@@ -24,8 +24,10 @@ t('orders only ask for owned things, toppings never repeat', () => {
   for (let s = 1; s < 300; s++) {
     const o = R.makeOrder(cfg, [], 1 + (s % 9), R.mulberry32(s));
     const free = (k) => cfg[k].filter((x) => !x.cost).map((x) => x.id);
-    assert.ok(free('bases').includes(o.base)); for (const f of o.fruits) assert.ok(free('fruits').includes(f));
-    for (const x of o.toppings) assert.ok(free('toppings').includes(x));
+    // a winter order asks for the winter set (locked items get a free try in the tray); every other order only free items
+    const win = (k) => cfg[k].filter((x) => x.winter).map((x) => x.id);
+    assert.ok((o.winter ? win('bases') : free('bases')).includes(o.base)); for (const f of o.fruits) assert.ok(free('fruits').includes(f));
+    for (const x of o.toppings) assert.ok((o.winter ? win('toppings') : free('toppings')).includes(x));
     assert.equal(new Set(o.toppings).size, o.toppings.length); assert.ok(o.toppings.length >= 1);
     if (o.fruits.length === 2) assert.notEqual(o.fruits[0], o.fruits[1]);
   }
@@ -85,7 +87,7 @@ t('roll: flat ahead of the scraper, touching the plate at the scraper, no kink',
 });
 t('VIP every 3rd cup from cup 3: three toppings and a drawing, pays double', () => {
   for (let s = 1; s < 50; s++) {
-    const o = R.makeOrder(cfg, [], 6, R.mulberry32(s)); assert.equal(o.special, 'vip'); assert.ok(o.art); assert.equal(o.toppings.length, 3); assert.equal(new Set(o.toppings).size, 3);
+    const o = R.makeOrder(cfg, [], 6, R.mulberry32(s)); assert.equal(o.special, 'vip'); assert.ok(o.art); if (!o.winter) assert.equal(o.toppings.length, 3); assert.equal(new Set(o.toppings).size, o.toppings.length); // a winter VIP asks for the winter set instead
     assert.equal(R.makeOrder(cfg, [], 4, R.mulberry32(s)).special, null); assert.equal(R.makeOrder(cfg, [], 0, R.mulberry32(s)).special, undefined);
   }
   assert.equal(R.coinsFor(cfg, 3, false, 'vip'), 2 * R.coinsFor(cfg, 3, false));
