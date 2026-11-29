@@ -5,20 +5,25 @@
 // run that text check at the smallest size. Usage: node tools/mow-layout-test.js [outDir]   (env SIZES='[[360,640,"en"]]' to narrow the run)
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const dir = path.resolve(process.env.GAME_DIR || path.join(__dirname, '../prototypes/mow-mow-meadow')), out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
-const RUNS = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[360, 640, 'en'], [360, 780, 'en'], [390, 844, 'en'], [430, 932, 'en'], [768, 1024, 'en'], [390, 844, 'ar'], [360, 640, 'ar'], [360, 780, 'ar'], ...['es', 'vi', 'hi', 'bn', 'id'].map((l) => [360, 640, l, 'text'])];
+const RUNS = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[360, 640, 'en'], [360, 780, 'en'], [390, 844, 'en'], [430, 932, 'en'], [768, 1024, 'en'], [390, 844, 'ar'], [360, 640, 'ar'], [360, 780, 'ar'], ...['es', 'vi', 'hi', 'bn', 'id'].flatMap((l) => [[360, 640, l, 'text'], [360, 780, l, 'text']])];
 const SAVE = { v: 1, coins: 1308, up: { deck: 2, engine: 1, baler: 1 }, cur: 2, gardens: [{ stars: 3, best: 100, rib: ['flow'] }, { stars: 2, best: 98, rib: ['gentle'] }], friends: ['ladybird', 'snail', 'bee', 'frog'], toys: ['ball', 'kite', 'boat', 'duckie'], golden: ['ball'], gifts: ['flowercrown', 'beecap'], neighbours: ['hedgehog', 'rabbit'], ride: ['ladybird'], ftue: 7, ftueDone: true, box: 38, dg: { day: 2, ymd: 99990101 } };
 if (process.env.REST) SAVE.rest = JSON.parse(process.env.REST); // e.g. {"st":2,"got":[1]}: the restoration stage pill on
 const TOL = 1.01; let fails = 0; const table = [], TOPS = {};
 // runs in the page: every visible label must have words, must not be cut off, and must stay inside the frame (or its sheet)
 const FIT = () => { const G = window.__game, root = G.ui.el.querySelector('.frame').getBoundingClientRect(), bad = []; let n = 0;
+  const ems = [...G.ui.el.querySelectorAll('.dot > em')]; for (const e of ems) e.style.animation = 'none'; // a badge's pulse spills past its button; that is not cut-off text
   for (const el of G.ui.el.querySelectorAll('.cap,.goal,.chip,.tab small,.cell small,.card .nm,.card .fx,.buy,.set button,.note,.padl,.badge small,.sheet h3,.rcpt .nm,.rcpt button,.rcpt .tip,.rcpt .un,.rcpt .dh b,.rcpt .dh small,.rcpt .rw,.rcpt .d7,.task .num,.task .pay,.rbn span,.langs button,.sw small')) {
     const r = el.getBoundingClientRect(); if (!r.width || el.closest('[hidden]')) continue; const sh = el.closest('.sheet'); if (sh && !sh.classList.contains('on')) continue; if (el.closest('.rcpt') && !el.closest('.rcpt').classList.contains('on')) continue; if (el.classList.contains('goal') && el.closest('.strip.busy')) continue;
     n++; const t = (el.textContent || '').trim().slice(0, 24), box = el.closest('.body') ? el.closest('.body').getBoundingClientRect() : sh ? sh.getBoundingClientRect() : el.classList.contains('padl') ? G.ui.el.getBoundingClientRect() : root;
-    if (el.scrollWidth > el.clientWidth + 1) bad.push(`cut off: "${t}" (${el.scrollWidth} in ${el.clientWidth})`);
+    if (el.scrollWidth > el.clientWidth) bad.push(`cut off: .${el.className} "${t}" (${el.scrollWidth} in ${el.clientWidth})`); // any overflow is an ellipsis or a clipped letter
     if (r.left < box.left - 1 || r.right > box.right + 1) bad.push(`outside: "${t}"`);
     if (!t && !el.classList.contains('padl')) bad.push(`no words: .${el.className}`);
   }
-  return { n, bad }; };
+  // a red dot never covers its button's icon or caption; a task's count keeps 4 px from its coin
+  const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  for (const d of G.ui.el.querySelectorAll('.dot > em')) { const r = d.getBoundingClientRect(); if (!r.width || d.closest('[hidden]')) continue; n++; for (const q of d.parentElement.querySelectorAll(':scope > svg, .cap')) if (hit(r, q.getBoundingClientRect())) bad.push(`dot covers ${q.tagName === 'svg' ? 'icon' : 'caption'} of .${d.parentElement.className.split(' ').join('.')}`); }
+  for (const tk of G.ui.el.querySelectorAll('.task')) { const a = tk.querySelector('.stk'), b = tk.querySelector('.pay'); if (!a || !b || !a.getBoundingClientRect().width) continue; n++; const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), gap = getComputedStyle(tk).direction === 'rtl' ? ra.left - rb.right : rb.left - ra.right; if (gap < 4) bad.push(`task count ${gap.toFixed(1)} px from its coin`); }
+  for (const e of ems) e.style.animation = ''; return { n, bad }; };
 
 // runs in the page: looks INSIDE every button and chip. The words and the icon are measured as boxes of their own and
 // checked against the button's box: equal padding left and right, centred top to bottom, icon and words on one line (or

@@ -77,7 +77,7 @@ const CSS = `
 .btn svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
 .btn:active{transform:translateY(calc(var(--u)*4))}
 .btn[hidden]{display:none}
-.btn em{position:absolute;top:calc(var(--u)*6);inset-inline-end:calc(var(--u)*6);width:calc(var(--u)*24);height:calc(var(--u)*24);border-radius:50%;background:var(--coral);border:var(--bd) solid var(--paper);display:none}
+.btn em{position:absolute;top:calc(var(--u)*-6);inset-inline-end:calc(var(--u)*-6);width:calc(var(--u)*20);height:calc(var(--u)*20);border-radius:50%;background:var(--coral);border:var(--bd) solid var(--paper);display:none}
 .btn.dot em{display:block;animation:pulse 1.2s ease-in-out infinite}
 .mute .x{display:none}.mute.off .w{display:none}.mute.off .x{display:block}
 
@@ -259,8 +259,8 @@ const CSS = `
 @keyframes bump{40%{transform:scale(1.12)}}
 @keyframes stamp{0%{transform:scale(2.2);opacity:0}55%{transform:scale(.86);opacity:1}100%{transform:scale(1)}}
 @keyframes pulse{50%{transform:scale(1.18)}}
-@keyframes drop{from{transform:translateY(-120%);opacity:0}}
-@keyframes lift{to{transform:translateY(-120%);opacity:0}}
+@keyframes drop{from{transform:scale(.92);opacity:0}}
+@keyframes lift{to{transform:scale(.96);opacity:0}}
 @keyframes rise{0%{opacity:0;margin-top:0}15%{opacity:1}100%{opacity:0;margin-top:calc(var(--u)*-120)}}
 @keyframes drag{0%{transform:translateY(calc(var(--u)*70));opacity:0}18%{opacity:1}75%{transform:translateY(calc(var(--u)*-70));opacity:1}100%{transform:translateY(calc(var(--u)*-70));opacity:0}}
 @keyframes ringp{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.25);opacity:0}}
@@ -304,6 +304,8 @@ export function createUI(root, cfg, on) {
   const flies = []; for (let i = 0; i < 14; i++) { const f = document.createElement('div'); f.className = 'fly'; f.innerHTML = I.coin; hud.appendChild(f); flies.push({ el: f, busy: false }); }
   let stageOn = false, stageKey = '', u = 0.5, shown = { coins: -1, pct: -1, stars: -1, fill: -1 }, chipT = null, goalText = '', sheetName = null, rcptT = null, lastSpot = '', taskKey = '', giftKey = '';
   const bump = (el) => { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
+  /** Shrinks a caption that would be cut off (a long word in some languages) down to 70% of its size, so no label ever shows an ellipsis. */
+  const fit = (root) => { for (const el of root.querySelectorAll('.cap')) { el.style.fontSize = ''; for (let k = 0.95; el.scrollWidth > el.clientWidth && k > 0.68; k -= 0.05) el.style.fontSize = `calc(var(--capf) * ${k.toFixed(2)})`; } };
 
   const api = {
     el: hud, E,
@@ -329,8 +331,8 @@ export function createUI(root, cfg, on) {
     stage(d) {
       const key = d ? `${Math.round(d.frac * 200)}|${d.num}|${d.cap}` : ''; if (key === stageKey) return; stageKey = key; stageOn = !!d; E.prog.classList.toggle('stg', !!d);
       const cap = E.prog.querySelector('.cap');
-      if (!d) { shown.fill = shown.pct = shown.stars = -1; cap.textContent = cap.dataset.t || cap.textContent; return; }
-      if (!cap.dataset.t) cap.dataset.t = cap.textContent; cap.textContent = d.cap; E.fill.style.width = Math.round(d.frac * 1000) / 10 + '%'; E.pct.textContent = d.num;
+      if (!d) { shown.fill = shown.pct = shown.stars = -1; cap.textContent = cap.dataset.t || cap.textContent; fit(E.prog); return; }
+      if (!cap.dataset.t) cap.dataset.t = cap.textContent; cap.textContent = d.cap; E.fill.style.width = Math.round(d.frac * 1000) / 10 + '%'; E.pct.textContent = d.num; fit(E.prog);
     },
     /** The before/after reveal: `pic` (a canvas of the garden as it was) covers the world; `revealK(k)` wipes it away from the start side. Null removes it. */
     reveal(pic, before, after) {
@@ -362,7 +364,7 @@ export function createUI(root, cfg, on) {
     /** The goal line under the top row: one short sentence that says what to do now. An empty text hides it. */
     goal(text) { if (text === goalText) return; goalText = text; E.goal.textContent = text; if (text) bump(E.goal); },
     /** Fills every caption from the string table (`T` maps a key to the current language). */
-    setText(T) { for (const n of hud.querySelectorAll('[data-k]')) { n.textContent = T(n.dataset.k); delete n.dataset.t; } stageKey = '#'; },
+    setText(T) { for (const n of hud.querySelectorAll('[data-k]')) { n.textContent = T(n.dataset.k); delete n.dataset.t; } stageKey = '#'; fit(hud); },
     /** The soft dark edge that frames a camera beat (0..1); it sits under the HUD, so every label stays readable. */
     bars(w) { const s = w.toFixed(2); if (E.vig.style.opacity !== s) E.vig.style.opacity = s; },
     /** The FTUE spotlight: a soft cutout at (x, y) radius r (stage pixels), with a hint: 'thumb', 'ring' or none. */
@@ -406,7 +408,7 @@ export function createUI(root, cfg, on) {
     /** The little tasks under the goal line: [{ k, icon, text, label, done }], or null to hide the row. */
     tasks(list) {
       const key = list ? list.map((t) => `${t.k}${t.text}${t.label}${t.pay}${t.done ? 1 : 0}`).join('|') : ''; if (key === taskKey) return; taskKey = key; E.quest.hidden = !list; if (!list) return;
-      E.quest.innerHTML = list.map((t) => `<div class="pill paper task k-${t.k}${t.done ? ' done' : ''}">${t.done ? I.check : I[t.icon]}<span class="stk"><span class="num${String(t.text).length > 4 ? ' long' : ''}">${t.text}</span><small class="cap"></small></span><span class="pay">${I.coin}<span dir="ltr">+${t.pay}</span></span></div>`).join(''); [...E.quest.children].forEach((n, i) => { n.querySelector('.cap').textContent = list[i].label; });
+      E.quest.innerHTML = list.map((t) => `<div class="pill paper task k-${t.k}${t.done ? ' done' : ''}">${t.done ? I.check : I[t.icon]}<span class="stk"><span class="num${String(t.text).length > 4 ? ' long' : ''}">${t.text}</span><small class="cap"></small></span><span class="pay">${I.coin}<span dir="ltr">+${t.pay}</span></span></div>`).join(''); [...E.quest.children].forEach((n, i) => { n.querySelector('.cap').textContent = list[i].label; }); fit(E.quest);
     },
     /** Stage point (pixels) at the middle of task `i`, or of the gift button with 'gift'. */
     spotOf(i) { const n = i === 'gift' ? E.gift : i === 'card' ? E.rcpt : E.quest.children[i], rr = root.getBoundingClientRect(); if (!n) return { x: 0, y: 0 }; const r = n.getBoundingClientRect(); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; },

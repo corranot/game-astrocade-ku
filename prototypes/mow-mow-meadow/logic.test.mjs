@@ -244,7 +244,7 @@ test('gift box and next upgrade: the box pays more later, the cheapest upgrade l
 test('the restoration garden: every tool stage has its spots on reachable lawn, spaced apart, the same every time', () => {
   const c = cfg(), R = c.restore, n = R.garden, g = L.makeGarden(c, n, c.seed + n * 7919), g2 = L.makeGarden(c, n, c.seed + n * 7919);
   assert.equal(R.stages.length, 6); assert.equal(R.stages[0].k, 'mow'); assert.ok(c.gardens[n].restore);
-  const all = [];
+  const all = [], lawn = [];
   for (let i = 1; i <= 5; i++) {
     const sp = L.restSpots(c, g, i), st = R.stages[i];
     if (st.cover) { assert.equal(sp.length, 0, `${st.k} is a layer, no spots`); continue; }
@@ -252,13 +252,15 @@ test('the restoration garden: every tool stage has its spots on reachable lawn, 
     for (const p of sp) {
       assert.ok(p.x > 0.5 && p.x < g.w - 0.5 && p.z > 1 && p.z < g.d - 1, `${st.k} spot inside the fence`);
       assert.ok(L.clearAt(g, p.x, p.z) >= c.kart.radiusM - 0.01, `${st.k} spot where Buzzy fits (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`);
-      if (st.k === 'trim' || st.k === 'fix') assert.ok(p.side !== 0); else assert.ok(Math.hypot(p.x - g.start.x, p.z - g.start.z) >= 2.4);
+      if (st.k === 'fix') assert.ok(p.side !== 0); if (!p.side) assert.ok(Math.hypot(p.x - g.start.x, p.z - g.start.z) >= 2.4);
     }
-    for (let a = 0; a < sp.length; a++) for (let b = a + 1; b < sp.length; b++) assert.ok(Math.hypot(sp[a].x - sp[b].x, sp[a].z - sp[b].z) > 2, `${st.k} spots apart`);
-    all.push(...sp.filter((p) => p.side));
+    for (let a = 0; a < sp.length; a++) for (let b = a + 1; b < sp.length; b++) assert.ok(Math.hypot(sp[a].x - sp[b].x, sp[a].z - sp[b].z) >= c.restore.spacingM - 0.01, `${st.k} spots apart`);
+    all.push(...sp.filter((p) => p.side)); lawn.push(...sp.filter((p) => !p.side));
   }
   // hedges and fence gaps never share a stretch of fence
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) if (all[a].side === all[b].side) assert.ok(Math.abs(all[a].z - all[b].z) > 1.8, 'side spots apart');
+  // shrubs and seed mounds of different stages never overlap
+  for (let a = 0; a < lawn.length; a++) for (let b = a + 1; b < lawn.length; b++) assert.ok(Math.hypot(lawn[a].x - lawn[b].x, lawn[a].z - lawn[b].z) >= c.restore.crossSpacingM - 0.01, 'lawn spots apart');
   // a hit counts inside the radius only, once
   const sp = L.restSpots(c, g, 2); assert.equal(L.restHit(sp, [], sp[2].x + 0.5, sp[2].z, 1), 2); assert.equal(L.restHit(sp, [2], sp[2].x + 0.5, sp[2].z, 1), -1); assert.equal(L.restHit(sp, [], sp[2].x + 1.2, sp[2].z, 1), -1);
 });
@@ -282,7 +284,7 @@ test('the restoration layers: leaves and dry soil sit on lawn, sweep off, pack i
 test('the restoration save: new, cleaned, an old save migrated, a late save merged by the higher stage', () => {
   const c = cfg(), n = c.restore.garden;
   assert.deepEqual(L.newSave(c).rest, { st: 0, got: [] });
-  assert.deepEqual(L.cleanSave(c, { rest: { st: 3, got: [0, 2, 2, 9, -1, 'x'] } }).rest, { st: 3, got: [0, 2] }); // the fix stage has six spots
+  assert.deepEqual(L.cleanSave(c, { rest: { st: 3, got: [0, 2, 2, c.restore.stages[3].n, -1, 'x'] } }).rest, { st: 3, got: [0, 2] }); // one past the fix stage's last spot is dropped
   assert.equal(L.cleanSave(c, { rest: { st: 99 } }).rest.st, L.REST_OPEN);
   const past = { cur: 4, gardens: [{ stars: 3 }, { stars: 2 }, { stars: 1 }, { stars: 2 }] }, here = { cur: n, gardens: [{ stars: 3 }, { stars: 2 }, { stars: 2 }] };
   assert.equal(L.cleanSave(c, past).rest.st, L.REST_OPEN, 'went past it before the update: open');
