@@ -1,0 +1,102 @@
+[
+ {
+  "k": "load-to-menu",
+  "ok": true,
+  "d": "411 ms (local, unthrottled)"
+ },
+ {
+  "k": "layout-menu-first",
+  "ok": true,
+  "d": "3 controls, least word 24 px"
+ },
+ {
+  "k": "hits-menu-first",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "L1-solve",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "card-rows-L1-tour-day",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons +glow"
+ },
+ {
+  "k": "layout-hud",
+  "ok": true,
+  "d": "6 controls, least word 26 px"
+ },
+ {
+  "k": "hits-hud",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "L6-solve",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-world-end",
+  "ok": true,
+  "d": "2 controls, least word 26 px"
+ },
+ {
+  "k": "hits-world-end",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "card-rows-world-end-day",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons"
+ },
+ {
+  "k": "L7-solve",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "card-rows-gift-bar",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons"
+ },
+ {
+  "k": "layout-map",
+  "ok": true,
+  "d": "3 controls, least word 24 px"
+ },
+ {
+  "k": "hits-map",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-settings",
+  "ok": true,
+  "d": "1 controls, least word 26 px"
+ },
+ {
+  "k": "hits-settings",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-menu-returning",
+  "ok": true,
+  "d": "4 controls, least word 24 px"
+ },
+ {
+  "k": "hits-menu-returning",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "no-console-errors",
+  "ok": true,
+  "d": ""
+ }
+]

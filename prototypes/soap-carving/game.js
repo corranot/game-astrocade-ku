@@ -18,6 +18,7 @@ import { rng, makeSoap, markDirty, carve, trimRows, carvedShare, sponge, edgeCel
 import { POT, MAKE_STEPS, initMake, isMake, makeState, makeTray, makeDown, makeMove, makeUp, makeUpdate, makeProgress, drawMake, drawMakeTray, drawMakeTool, makeHand, perfectAge, makeStop, fillShare, potSide, landAt, fillCentre } from './make.js';
 import { createFx, ribbonShape, strokeCurl } from './fx.js';
 import { orderShape, winterMarble } from './winter.js';
+import { boxAdd, boxNeed, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
 const DEBUG = location.search.includes('local');
 const W = 720, H = 1280, TAU = Math.PI * 2, LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
@@ -31,14 +32,14 @@ const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 const back3 = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0, base = null, tables = [], ti = 0, fx = null, vig = null, chrome = null, chromeKey = '';
-let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false };
+let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 } };
 let saveRead = false, merged = false, muteTouched = false, touched = false;
 let view = 'play', S = null, lang = 'en', pen = null, penId = null, coinShown = 0, coinPulse = 0, wiggle = null, shake = 0, freeNext = false;
 // tall phones: the canvas grows to HV high and the 1280-high game sits in the middle, OFF below the top;
 // the table art fills the extra height and the top HUD row moves up to the screen edge
 let HV = 1280, OFF = 0;
 let coinShake = 0, quality = 0, frameTimes = [], slow = 0, fast = 0, RES = 1, bootT = 0, photoSel = -1, coinsFlying = [];
-let ac = null, noiseBuf = null, fizzNode = null, gift = null;
+let ac = null, noiseBuf = null, fizzNode = null, gift = null, giftPop = 9, claim = null;
 const ALB = new Map(), ALB_SMALL = new Map(), THUMBS = new WeakMap(), throttle = {};
 const R = rng(12345); // looks only (curls, sparkles); rules are seeded per order
 const every = (key, ms) => { const t = performance.now(); if (t - (throttle[key] || 0) < ms) return false; throttle[key] = t; return true; };
@@ -123,7 +124,8 @@ function drawSpotTop() {
   if (S.k === 'bath') { const p = (S.t * 1.2) % 1; g.strokeStyle = `rgba(255,255,255,${1 - p})`; g.lineWidth = 8; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 10 + p * 40, 0, TAU); g.stroke(); }
   if (S.k === 'bath') return;
   const b = SKIPB(); glossDisc(g, b.x + b.s / 2, b.y + b.s / 2, b.s / 2, '#FFFFFF', '#FF9CC8');
-  g.fillStyle = PLUM; for (const dx of [-14, 8]) { const x = b.x + b.s / 2 + dx; g.beginPath(); g.moveTo(x - 8, b.y + b.s / 2 - 16); g.lineTo(x + 10, b.y + b.s / 2); g.lineTo(x - 8, b.y + b.s / 2 + 16); g.closePath(); g.fill(); } // skip: two arrows, no words
+  g.fillStyle = PLUM; for (const dx of [-13, 7]) { const x = b.x + b.s / 2 + dx, y = b.y + b.s / 2 - 12; g.beginPath(); g.moveTo(x - 7, y - 13); g.lineTo(x + 9, y); g.lineTo(x - 7, y + 13); g.closePath(); g.fill(); } // skip: two arrows and the word
+  words(T('lSkip'), b.x + b.s / 2, b.y + b.s / 2 + 27, 20, b.s - 28, PLUM);
 }
 
 // ---------- cinematic beats: on a key moment the camera eases in, frames it with a brief slow-down, then eases back ----------
@@ -594,7 +596,8 @@ function startReveal() {
   S.photo = ph;
   const v = verdict(S.score.shape, S.score.smooth, S.score.sparkle);
   S.score.v = v.v; S.score.stars = S.order.free ? 0 : v.stars;
-  const coins = S.order.free ? cfg.coinPerStar : cfg.coinPerStar * v.stars * (S.order.golden ? 2 : 1);
+  const daily = takeDaily(cfg.retain, save, today()); // the first soap of the day also pays the daily gift
+  const coins = (S.order.free ? cfg.coinPerStar : cfg.coinPerStar * v.stars * (S.order.golden ? 2 : 1)) + (daily ? daily.coins : 0);
   // a small copy for the bowl and the shelf, scaled once
   const k = 1, sm = document.createElement('canvas'); sm.width = Math.round(ph.width * k); sm.height = Math.round(ph.height * k);
   const sq = sm.getContext('2d'); sq.imageSmoothingQuality = 'high'; sq.drawImage(ph, 0, 0, sm.width, sm.height);
@@ -604,7 +607,7 @@ function startReveal() {
   for (const c of e) { const x = c % w, y = (c - x) / w, a = Math.floor(((Math.atan2(y - myy, x - mxx) + Math.PI) / TAU) * 56) % 56, d = (x - mxx) ** 2 + (y - myy) ** 2; if (!best[a] || d > best[a][2]) best[a] = [x, y, d]; }
   const foam = [];
   for (const b of best) if (b) for (let j = 0; j < 2 + (R() < 0.5); j++) { const ang = Math.atan2(b[1] - myy, b[0] - mxx), o = 4 + R() * 12; foam.push([(b[0] + Math.cos(ang) * o + cfg.margin) * k, (b[1] + Math.sin(ang) * o + cfg.margin + cfg.depth * 0.7) * k, 5 + R() * 9]); }
-  S.reveal = { t: 0, coins, small: sm, k, foam, paid: false, stars: 0, bars: 0 };
+  S.reveal = { t: 0, coins, small: sm, k, foam, paid: false, stars: 0, bars: 0, daily };
   // the save, written once per soap
   save.n++; save.coins += coins; save.stars += S.score.stars;
   if (!S.order.free && !save.made.includes(S.order.shape)) save.made.push(S.order.shape);
@@ -613,9 +616,8 @@ function startReveal() {
   THUMBS.set(entry, thumbFrom(sm));
   save.shelf.unshift(entry); if (save.shelf.length > 12) save.shelf.length = 12;
   if (save.fresh && ((save.fresh.k === 'marbles' && S.order.marble === save.fresh.id) || (save.fresh.k === 'glitters' && S.order.glitter === save.fresh.id) || (save.fresh.k === 'gems' && S.order.gem === save.fresh.id) || (save.fresh.k === 'stamps' && S.order.stamp === save.fresh.id))) save.fresh = null;
-  if (save.n % cfg.giftEvery === 0) save.giftDue = true; // every few soaps a gift box; saved, so a reload cannot lose it
-  const day = today(); if (save.day && day > save.day) save.giftDue = true; // and the first soap of a new day (a clock turned back pays nothing)
-  save.day = Math.max(save.day || 0, day);
+  save.day = Math.max(save.day || 0, today());
+  taskAdd(save, 'soap', 1); taskAdd(save, 'star', S.score.stars); if (S.score.stars === 3) taskAdd(save, 'three', 1);
   persist(); submitScore();
   fizz(true);
 }
@@ -627,7 +629,9 @@ function shareGame() {
     if (result && typeof result.catch === 'function') result.catch(() => {});
   } catch (e) { /* Sharing is optional and never interrupts carving. */ }
 }
-const BOWL = { x: 360, y: 566, d: 640 };
+const BOWL = { x: 360, y: 612, d: 520 }; // leaves three clear rows above it: stars, the verdict, the daily gift
+/** Centre lines of the result's three top rows; a tall screen spreads them into the room above. */
+const RES_Y = () => [158 - OFF * 0.55, 246 - OFF * 0.4, 318 - OFF * 0.2];
 function stepReveal(dt) {
   const rv = S.reveal, t0 = rv.t; rv.t += dt; const t = rv.t;
   const at = (s) => t0 < s && t >= s;
@@ -642,12 +646,13 @@ function stepReveal(dt) {
     for (let i = 0; i < S.score.stars; i++) if (at(2.6 + i * 0.28)) { rv.stars = i + 1; SFX.star(i); buzz('tap'); burst(starXY(i)[0], starXY(i)[1], 10, false); }
     if (at(2.6 + S.score.stars * 0.28 + 0.1) && S.score.stars >= 2) { SFX.wow(); burst(360, 300, cfg.confetti * (S.score.stars === 3 ? 1 : 0.5), true); buzz('success'); }
   }
-  if (at(3.4)) { const n = Math.min(12, Math.ceil(rv.coins / 5)); for (let i = 0; i < n; i++) coinsFlying.push({ x: 360 + (R() - 0.5) * 80, y: 300, t: -i * 0.06, v: rv.coins / n }); rv.paid = true; }
+  if (at(3.4)) { const n = Math.min(12, Math.ceil(rv.coins / 5)); for (let i = 0; i < n; i++) coinsFlying.push({ x: 360 + (R() - 0.5) * 80, y: RES_Y()[2], t: -i * 0.06, v: rv.coins / n }); rv.paid = true; }
   if (at(3.9)) { rv.flash = 0; SFX.shutter(); buzz('tap'); } // a photo for the shelf
   if (rv.flash !== undefined) rv.flash += dt;
   if (t > 3.4 + cfg.revealSeconds && view === 'play') nextOrder(); // stars and coins take 3.4 s, then the soap is shown off
 }
-const starXY = (i) => [360 + (i - 1) * 110, 196];
+const DAILY_TEXT = 212; // room for the daily gift's words between its seven dots and its coin
+const starXY = (i) => [360 + (i - 1) * 110, RES_Y()[0]];
 function nextOrder() {
   fizz(false);
   if (!save.ftue) { save.ftue = true; persist(); } // the first soap went all the way round: the lesson is done
@@ -656,9 +661,10 @@ function nextOrder() {
 }
 function showGift() { gift = { taps: 0, t: 0, open: -1, item: null }; view = 'gift'; pen = null; }
 /** Dots filled on the gift pill: all of them while a gift waits. */
-const giftDots = () => (save.giftDue ? cfg.giftEvery : save.n % cfg.giftEvery);
-/** What the gift box holds: the next locked thing, taking turns between stamps, glitter, gems and marbles. */
+const giftDots = () => (save.giftDue ? cfg.giftEvery : Math.floor(cfg.giftEvery * save.box / boxNeed(cfg.retain, save)));
+/** What the gift box holds: by turns the next locked thing (stamps, glitter, gems, marbles in turn) and coins. */
 function pickGift() {
+  if (save.gifts % 2) return { k: 'coins', n: cfg.retain.boxCoins };
   const kinds = ['stamps', 'glitters', 'gems', 'marbles'];
   for (let i = 0; i < 4; i++) { const k = kinds[(save.gifts + i) % 4], it = cfg[k].find((x) => x.shop && !owns(k, x.id)); if (it) return { k, id: it.id }; }
   return { k: 'coins', n: cfg.giftCoins };
@@ -677,22 +683,77 @@ function giftTap() {
 // the top row sits on one 8 px grid: 16 px margins and gaps all round, every pill and button 96 tall, centred on y 64
 const MUTE = () => ({ x: mx(608, 96), y: 16 - OFF, s: 96 }), SHELFB = () => ({ x: mx(496, 96), y: 16 - OFF, s: 96 });
 const CHECK = () => ({ x: mx(564, 112), y: 740, s: 112 });
-const NEXT = { x: 360, y: 1028, r: 56 }; // the result row's centre line (y 1028): share | next | peek
+const NEXT = { x: 360, y: 1028, r: 56 }, GIFT_NEXT = { x: 360, y: 960, r: 56 }; // the result row's centre line (y 1028): share | next | peek
 /** The icons of the current part of the recipe (making, or finishing) and where step k's icon sits. */
 const phaseList = (k = S.k) => S.steps.filter((q) => isMake(q) === isMake(k));
-const stepPos = (k) => { const list = phaseList(k), n = list.length, i = Math.max(0, list.indexOf(k)), sp = Math.min(92, 470 / Math.max(1, n - 1)); return [mx(360 + (i - (n - 1) / 2) * sp), 160]; };
+const STEP_Y = 151, STEP_R = (n, on) => (n > 5 ? (on ? 28 : 24) : on ? 30 : 26); // icon row and its word row fit between the top row and the prompt
+const STEP_KEY = (k) => 's' + k[0].toUpperCase() + k.slice(1);
+const stepPos = (k) => { const list = phaseList(k), n = list.length, i = Math.max(0, list.indexOf(k)), sp = Math.min(96, 560 / Math.max(1, n - 1)); return [mx(360 + (i - (n - 1) / 2) * sp), STEP_Y]; };
 const GIFTB = () => ({ x: mx(248, 232), y: 16 - OFF, w: 232, h: 96 });
 const SHAREB = () => (view === 'photo' ? { x: 240, y: 984, w: 240, h: 84 } : { x: mx(24, 240), y: 986, w: 240, h: 84 }); // beside the big next button (centred under a shelf photo), above the bottom 15%
-const slotXY = (row, j) => [mx(72 + j * 115), row ? 1040 : 962];
+const slotXY = (row, j) => [mx(146 + j * 98), row ? 1041 : 955]; // six slots after an 84 px column for each row's word; two 78 px rows, 8 px apart
+const TRAY_R = { stamps: 40, glitters: 34, gems: 35 };
+/** Where one tray item is drawn, as rectangles [x0, y0, x1, y1]: its 98x78 cell, its picture, and for a locked one its padlock and price (picture above, price below, all inside the cell). */
+function trayCell(row, it) {
+  const [x, y0] = slotXY(row, it.j), y = it.k === 'stamps' ? 998 : y0, r = it.locked ? 22 : TRAY_R[it.k], cy = it.locked ? y - 13 : y;
+  const c = { x, y, cy, sc: r / TRAY_R[it.k], cell: [x - 49, y - (it.k === 'stamps' ? 43 : 39), x + 49, y + (it.k === 'stamps' ? 43 : 39)], icon: [x - r, cy - r, x + r, cy + r] };
+  if (it.locked) { c.lock = [x + 12, cy - 22, x + 32, cy]; c.tag = [x - 40, y + 9, x + 40, y + 39]; }
+  return c;
+}
+/** Every item of the tray on show with its rectangles (for the layout checks). */
+const trayRects = () => trayItems().flatMap((list, row) => list.map((it) => ({ id: it.k + ':' + it.id, ...trayCell(row, it) })));
 const ORDER = () => ({ x: mx(480, 216), y: 208, w: 216, h: 176 }); // right column of the top grid, clear of the board
-const SHELF_CELL = (i) => [mx(30 + (i % 4) * 168, 150), 226 + Math.floor(i / 4) * 182];
-const SHOP_XY = (j) => [mx(150 + j * 140), 932];
-const LANGB = () => ({ x: mx(30, 300), y: 1000, w: 300, h: 84 }), FREEB = () => ({ x: mx(390, 300), y: 1000, w: 300, h: 84 });
+/** The shelf screen's rows are placed for a 720x1280 screen; a taller screen spreads them upward to fill the height (the buttons stay put). */
+const SHELF_END = 1108;
+const SY = (y) => 1088 - (1088 - y) * (942 + OFF) / 942;
+const SHELF_CELL = (i) => [mx(30 + (i % 4) * 168, 150), SY(204 + Math.floor(i / 4) * 182)];
+const CHARM_XY = (i) => [mx(80 + i * 80), SY(828)], SHOP_XY = (j) => [mx(150 + j * 140), SY(936)];
+const LANGB = () => ({ x: freeOpen() ? mx(30, 300) : 210, y: 1004, w: 300, h: 84 }), FREEB = () => ({ x: mx(390, 300), y: 1004, w: 300, h: 84 }); // alone, the language button sits in the middle
 const inDisc = (b, p) => Math.hypot(p[0] - b.x - b.s / 2, p[1] - b.y - b.s / 2) <= b.s / 2 + 8;
 const inRect = (b, p) => p[0] >= b.x && p[0] <= b.x + b.w && p[1] >= b.y && p[1] <= b.y + b.h;
 const gemCell = (id) => { const gm = cfg.gems.find((x) => x.id === id); return gm ? gm.cell : 0; };
 const trayShown = () => mode === 'play' && view === 'play' && S.enter <= 0 && (S.k === 'sparkle' || S.k === 'stamp' || makeTray(S.k));
 const freeOpen = () => save.n >= cfg.freeAfter;
+
+// ---------- little tasks: two chips under the board, each with a next one; a finished chip pays by itself ----------
+/** Chip i of the task row: two equal pills on the 16 px grid, in the tray's place while no tray shows. */
+const TASKB = (i) => ({ x: mx(16 + i * 352, 336), y: 976, w: 336, h: 96 });
+/** Columns inside a chip, as offsets from its leading edge: icon, words and bar, coin, pay. 16 px clear at both ends. */
+const TASK_COL = { icon: 52, text: [88, 232], bar: [88, 188], count: 212, coin: 252, pay: [270, 320] };
+const TASK_KEY = { soap: 'tSoap', star: 'tStar', gem: 'tGem', three: 'tThree' };
+const tasksShown = () => view === 'play' && save.ftue && S && S.k !== 'bath' && !trayShown();
+function stepTasks(dt) {
+  if (claim) { claim.t += dt; if (claim.t > 1.3) claim = null; return; }
+  if (!tasksShown() || S.enter > 0) return;
+  const i = save.tasks.findIndex((t) => t.n >= t.of); if (i < 0) return;
+  const t = save.tasks[i], b = TASKB(i), n = Math.min(8, Math.ceil(t.coins / 5));
+  claim = { i, t: 0, old: t }; save.coins += t.coins; taskNext(cfg.retain, save, t); persist(); // paid and replaced at once, so a reload can never pay twice; the chip shows the finished one a moment longer
+  for (let j = 0; j < n; j++) coinsFlying.push({ x: b.x + b.w / 2 + (R() - 0.5) * 120, y: b.y + b.h / 2, t: -j * 0.06, v: t.coins / n });
+  SFX.step(); buzz('success'); burst(b.x + b.w / 2, b.y + b.h / 2, 16, true); fx.ring(b.x + b.w / 2, b.y + b.h / 2, 70, 0.7);
+}
+function taskIcon(k, x, y, r) {
+  if (k === 'gem') { if (!drawCell(g, 'gems_sheet', 0, x, y, r * 2)) glossDisc(g, x, y, r * 0.7, '#FF4D6D'); return; }
+  if (k === 'soap') { g.fillStyle = '#E2589A'; roundRect(g, x - r * 0.8, y - r * 0.5 + 5, r * 1.6, r * 1.1, r * 0.3); g.fill(); g.fillStyle = '#FF9EC4'; roundRect(g, x - r * 0.8, y - r * 0.6, r * 1.6, r * 1.1, r * 0.3); g.fill(); g.fillStyle = 'rgba(255,255,255,0.6)'; roundRect(g, x - r * 0.55, y - r * 0.42, r * 0.7, r * 0.22, r * 0.11); g.fill(); return; }
+  starPath(x, y + 1, r); g.fillStyle = '#FFD23F'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#E59A00'; g.stroke();
+  if (k === 'three') words('3', x, y + 3, 24, 30, '#8A5200');
+}
+function drawTasks() {
+  for (let i = 0; i < save.tasks.length; i++) {
+    const cl = claim && claim.i === i ? claim : null, t = cl && cl.t < 1.0 ? cl.old : save.tasks[i], b = TASKB(i), done = t.n >= t.of, C = TASK_COL;
+    const at = (dx) => (rtl() ? b.x + b.w - dx : b.x + dx), cy = b.y + b.h / 2, pop = cl ? (cl.t < 1.0 ? 1 + Math.sin(Math.min(1, cl.t / 0.3) * Math.PI) * 0.08 : popIn(cl.t - 1.0)) : 1;
+    g.save(); g.translate(b.x + b.w / 2, cy); g.scale(pop, pop); g.translate(-b.x - b.w / 2, -cy);
+    glossPill(g, b.x, b.y, b.w, b.h, done ? '#D6F8E0' : '#FFFFFF', done ? GREEN : '#FF9CC8');
+    taskIcon(t.k, at(C.icon), cy, 26);
+    words(T(TASK_KEY[t.k]), at((C.text[0] + C.text[1]) / 2), b.y + 34, 24, C.text[1] - C.text[0], PLUM);
+    const bw = C.bar[1] - C.bar[0], bx = rtl() ? at(C.bar[1]) : at(C.bar[0]), k = t.n / t.of;
+    g.fillStyle = 'rgba(74,35,102,0.14)'; roundRect(g, bx, b.y + 56, bw, 16, 8); g.fill();
+    if (k > 0) { g.fillStyle = done ? GREEN : PINK; roundRect(g, rtl() ? bx + bw - bw * k : bx, b.y + 56, Math.max(16, bw * k), 16, 8); g.fill(); }
+    g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 22px ${FONT}`; g.fillStyle = PLUM; g.fillText(`${t.n}/${t.of}`, at(C.count), b.y + 65);
+    coinIcon(at(C.coin), cy, 14);
+    g.font = `800 26px ${FONT}`; g.fillStyle = done ? '#1F9C4B' : PLUM; g.fillText('+' + t.coins, at((C.pay[0] + C.pay[1]) / 2), cy + 2);
+    g.restore();
+  }
+}
 
 // ---------- input ----------
 function point(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * HV - OFF]; }
@@ -794,7 +855,7 @@ function gemTap(p) {
   if (cx < 0 || cy < 0 || cx >= s.w || cy >= s.h || !s.m[i]) { S.gemSel = -1; return; } // a tap off the soap puts the tweezers down
   if (S.gems.length >= 3) { wiggle = { k: 'gemsfull', t: 0 }; SFX.no(); return; }
   S.gems.push({ id: cfg.gems[S.gemSel].id, x: cx, y: cy, t: 0 }); S.added = true; S.stepUsed = true; S.lastAct = S.t;
-  SFX.clink(); buzz('tap'); fx.twinkle(p[0], p[1], 26, 0.6); burst(p[0], p[1], 6, false);
+  SFX.clink(); buzz('tap'); fx.twinkle(p[0], p[1], 26, 0.6); burst(p[0], p[1], 6, false); taskAdd(save, 'gem', 1);
 }
 /** The two tray rows: glitter colours and gems; locked ones show a price. */
 function trayItems() {
@@ -804,7 +865,7 @@ function trayItems() {
 function trayTap(p) {
   const rows = trayItems();
   for (let row = 0; row < 2; row++) for (const it of rows[row]) {
-    const [x, y0] = slotXY(row, it.j), y = it.k === 'stamps' ? 998 : y0; if (Math.hypot(p[0] - x, p[1] - y) > 52) continue;
+    const c = trayCell(row, it); if (Math.abs(p[0] - c.x) > 49 || Math.abs(p[1] - c.y) > (it.k === 'stamps' ? 52 : 43)) continue; // the whole cell is the button
     if (it.locked) return buy(it.k, it.id, () => select(it));
     return select(it);
   }
@@ -863,6 +924,11 @@ function update(dt) {
   if (view === 'gift') { gift.t += dt; if (gift.open >= 0) gift.open += dt; gift.hit = (gift.hit ?? 1) + dt; }
   if (view !== 'play') { S.lastAct += dt; S.idle = 0; return; } // time on the shelf does not count as waiting
   if (!pen) S.idle += dt;
+  // dev:start
+  if (window.__noBox) save.box = 0; // tests: no gift box unless a test asks for one
+  // dev:end
+  if (S.idle < 10 && !save.giftDue && boxAdd(cfg.retain, save, dt)) { save.giftDue = true; giftPop = 0; SFX.unlock(); buzz('success'); } // the gift box fills while playing; it opens after this soap
+  giftPop += dt; stepTasks(dt);
   if (S.trim) { stepTrim(dt); return; }
   if (isMake(S.k)) makeUpdate(S, dt);
   else if (S.k === 'carve') {
@@ -920,18 +986,19 @@ function draw() {
   g.setTransform(RES, 0, 0, RES, 0, OFF * RES);
   cineVignette();
   drawSpot();
+  for (const c of coinsFlying) { if (c.t < 0) continue; const k = ease(c.t / 0.7), [tx, ty] = [rtl() ? mx(16, 216) + 180 : 52, 64 - OFF]; const end = Math.max(0, (k - 0.75) / 0.25); coinIcon(c.x + (tx - c.x) * k, c.y + (ty - c.y) * k - Math.sin(k * Math.PI) * 120, 22 - end * 8); } // drawn under the top row: a coin shrinks and slips behind the coin pill, never over it
   drawChrome();
   if (view === 'play') {
     if (S.k !== 'bath') drawRing();
     drawCharm(); drawPerfect();
     if (checkShown()) drawCheck();
     if (trayShown()) drawTray();
+    if (tasksShown()) drawTasks();
     if (handShown()) drawHand();
     if (S.k === 'bath') drawResult();
   } else if (view === 'gift') drawGift();
   else drawShelf();
   drawSpotTop();
-  for (const c of coinsFlying) { if (c.t < 0) continue; const k = ease(c.t / 0.7), [tx, ty] = [rtl() ? mx(16, 216) + 180 : 52, 64 - OFF]; coinIcon(c.x + (tx - c.x) * k, c.y + (ty - c.y) * k - Math.sin(k * Math.PI) * 120, 22); }
 }
 function drawWork() {
   const b = cfg.bar, k = S.enter > 0 ? back3(1 - S.enter / 0.7) : 1, oy = (1 - k) * -700;
@@ -1043,18 +1110,23 @@ function lock(x, y, s) {
   g.beginPath(); g.arc(x, y - s * 0.12, s * 0.24, Math.PI, 0); g.stroke();
   roundRect(g, x - s * 0.36, y - s * 0.12, s * 0.72, s * 0.56, s * 0.1); g.fillStyle = '#FFC928'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#FFFFFF'; g.stroke();
 }
-function disc(b, draw) { const r = b.s / 2; glossDisc(g, b.x + r, b.y + r, r, '#FFFFFF', '#FF9CC8'); draw(b.x + r, b.y + r, b.s); }
+/** A round HUD button: its picture in the upper part, its word under it. */
+function disc(b, draw, label) { const r = b.s / 2; glossDisc(g, b.x + r, b.y + r, r, '#FFFFFF', '#FF9CC8'); draw(b.x + r, b.y + r - (label ? 12 : 0), b.s * (label ? 0.82 : 1)); if (label) words(label, b.x + r, b.y + r + 27, 20, b.s - 28, PLUM); }
 function drawHud() {
   const x = mx(16, 216), wig = coinShake > 0 ? Math.sin(coinShake * 60) * 6 : 0, pop = 1 + coinPulse * 0.12;
   g.save(); g.translate(x + 108 + wig, 64 - OFF); g.scale(pop, pop);
   glossPill(g, -108, -48, 216, 96, '#FFFFFF', '#FFC94D'); coinIcon(rtl() ? 72 : -72, 0, 28);
   g.direction = 'ltr'; g.font = `800 42px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PLUM; g.fillText(String(Math.floor(coinShown)), rtl() ? -22 : 22, 4);
   g.restore();
-  disc(MUTE(), (cx, cy, s) => iconSound(cx, cy, s * 0.7, save.muted));
-  if (view !== 'gift') disc(SHELFB(), (cx, cy, s) => (view === 'play' ? iconShelf(cx, cy, s * 0.8) : iconX(cx, cy, s * 0.8)));
+  disc(MUTE(), (cx, cy, s) => iconSound(cx, cy, s * 0.7, save.muted), T('lSound'));
+  if (view !== 'gift') disc(SHELFB(), (cx, cy, s) => (view === 'play' ? iconShelf(cx, cy, s * 0.8) : iconX(cx, cy, s * 0.8)), T(view === 'play' ? 'lSoaps' : 'lClose'));
   if (view === 'play') { // how close the next gift box is
-    const gb = GIFTB(), k = giftDots(); glossPill(g, gb.x, gb.y, gb.w, gb.h, '#FFFFFF', '#FF9CC8'); giftIcon(rtl() ? gb.x + gb.w - 44 : gb.x + 44, gb.y + gb.h / 2, 24, 0);
-    for (let i = 0; i < cfg.giftEvery; i++) { const dx = rtl() ? gb.x + gb.w - 100 - i * 44 : gb.x + 100 + i * 44; g.fillStyle = i < k ? PINK : 'rgba(74,35,102,0.18)'; g.beginPath(); g.arc(dx, gb.y + gb.h / 2, 13, 0, TAU); g.fill(); }
+    const gb = GIFTB(), k = giftDots(), pop = save.giftDue ? 1 + Math.sin(Math.min(1, giftPop / 0.4) * Math.PI) * 0.1 + Math.sin(S.t * 5) * 0.015 : 1;
+    g.save(); g.translate(gb.x + gb.w / 2, gb.y + gb.h / 2); g.scale(pop, pop); g.translate(-gb.x - gb.w / 2, -gb.y - gb.h / 2);
+    glossPill(g, gb.x, gb.y, gb.w, gb.h, save.giftDue ? '#FFE9F3' : '#FFFFFF', '#FF9CC8'); giftIcon(rtl() ? gb.x + gb.w - 48 : gb.x + 48, gb.y + gb.h / 2, 24, save.giftDue ? (S.t % 1.2) : 0);
+    for (let i = 0; i < cfg.giftEvery; i++) { const dx = rtl() ? gb.x + gb.w - 104 - i * 44 : gb.x + 104 + i * 44; g.fillStyle = i < k ? PINK : 'rgba(74,35,102,0.18)'; g.beginPath(); g.arc(dx, gb.y + 36, 12, 0, TAU); g.fill(); }
+    words(T('lGift'), rtl() ? gb.x + gb.w - 148 : gb.x + 148, gb.y + 70, 20, 120, PLUM); // the dots fill while playing; the word sits under them
+    g.restore();
   }
   if (view === 'play' && save.shelf.length && S.k === 'bath' && S.reveal && S.reveal.t > 3.5) { const b = SHELFB(); g.fillStyle = PINK; g.beginPath(); g.arc(b.x + b.s - 10, b.y + 12, 13, 0, TAU); g.fill(); }
 }
@@ -1076,18 +1148,19 @@ function drawChrome() {
 /** The progress ring around the current step, drawn every frame over the cached step row. */
 function drawRing() {
   if (S.trim || S.enter > 0) return;
-  const [x, y] = stepPos(S.k), r = phaseList().length > 5 ? 34 : 40;
+  const [x, y] = stepPos(S.k), r = STEP_R(phaseList().length, true);
   const k = isMake(S.k) ? makeProgress(S) : S.k === 'carve' ? carvedShare(S.soap) / cfg.carveDone : S.k === 'smooth' ? (1 - S.rough) / (1 - cfg.smoothDone) : S.k === 'stamp' ? S.stamps.length / cfg.stampMax : Math.min(1, S.glitCount / 400 + S.gems.length / 3);
-  g.strokeStyle = GREEN; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, Math.min(1, k)) * (rtl() ? -1 : 1), rtl()); g.stroke();
+  g.strokeStyle = GREEN; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, Math.min(1, k)) * (rtl() ? -1 : 1), rtl()); g.stroke();
 }
 function drawSteps() {
-  const list = phaseList(), cur = list.indexOf(S.trim ? 'carve' : S.k), big = list.length > 5 ? 34 : 40, small = list.length > 5 ? 26 : 32;
+  const list = phaseList(), cur = list.indexOf(S.trim ? 'carve' : S.k), sp = Math.abs(stepPos(list[1] || list[0])[0] - stepPos(list[0])[0]) || 96;
   const a = stepPos(list[0]), z = stepPos(list[list.length - 1]);
-  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 8; g.beginPath(); g.moveTo(a[0], 160); g.lineTo(z[0], 160); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 8; g.beginPath(); g.moveTo(a[0], STEP_Y); g.lineTo(z[0], STEP_Y); g.stroke();
   list.forEach((k, i) => {
-    const [x, y] = stepPos(k), on = i === cur, doneI = i < cur, r = on ? big : small;
+    const [x, y] = stepPos(k), on = i === cur, doneI = i < cur, r = STEP_R(list.length, on);
     glossDisc(g, x, y, r, doneI ? '#7BE495' : on ? '#FFFFFF' : '#F4E9FF', on ? '#FF5FA2' : '#FFFFFF');
     stepIcon(k, x, y, r);
+    words(T(STEP_KEY(k)), x, STEP_Y + 49, 18, sp - 8, PLUM, '#FFFFFF'); // each step's word, under its picture
   });
 }
 /** The picture on a step's button: the painted tool where there is one, else a small drawing. */
@@ -1134,7 +1207,7 @@ function drawGift() {
   }
   const k = ease(gf.open / 0.5), s = 70 + 130 * popIn(gf.open);
   g.save(); g.globalAlpha = 1 - k; giftIcon(360, 660 + k * 200, 150, 1); g.restore();
-  if (it.k === 'coins') { coinIcon(360, 620, s * 0.6); words('+' + it.n, 360, 780, 64, 400, '#FFFFFF', PLUM); }
+  if (it.k === 'coins') coinIcon(360, 620, s * 0.6);
   else if (it.k === 'marbles') { const th = cellCanvasMarble(MARBLE(it.id)); g.save(); g.beginPath(); g.arc(360, 620, s * 0.7, 0, TAU); g.clip(); g.drawImage(th, 360 - s * 0.7, 620 - s * 0.7, s * 1.4, s * 1.4); g.restore(); }
   else if (it.k === 'glitters') { glossDisc(g, 360, 620, s * 0.6, cfg.glitters.find((x) => x.id === it.id).c); }
   else if (it.k === 'gems') { if (!drawCellAt(g, 'gems_sheet', gemCell(it.id), 360, 620, s * 1.2, 160)) glossDisc(g, 360, 620, s * 0.5, '#FF4D6D'); }
@@ -1142,7 +1215,9 @@ function drawGift() {
     glossDisc(g, 360, 620, s * 0.62, '#FFE3EF'); const k = s * 1.0 / 100;
     g.save(); g.translate(360 - 50 * k, 620 - 50 * k); g.scale(k, k); g.fillStyle = '#FF5FA2'; g.fill(pathOf(cfg.stamps.find((x) => x.id === it.id).shape)); g.restore();
   }
-  banner(T('new'), 360, 400, 52, 400, '#FFFFFF', popIn(gf.open), PINK);
+  if (it.k !== 'coins') banner(T('new'), 360, 400, 52, 400, '#FFFFFF', popIn(gf.open), PINK);
+  banner((it.k === 'coins' ? '+' + it.n + ' ' : '') + T('k' + it.k[0].toUpperCase() + it.k.slice(1)), 360, 812, 40, 520, PLUM, popIn(gf.open)); // what kind of thing it is, in words
+  if (gf.open > 0.8) { const b = GIFT_NEXT, pu = 1 + Math.sin(S.t * 5) * 0.06; g.save(); g.translate(b.x, b.y); g.scale(pu, pu); glossDisc(g, 0, 0, b.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-10, -30); g.lineTo(18, -12); g.lineTo(-10, 6); g.closePath(); g.fill(); words(T('lNext'), 0, 30, 22, b.r * 2 - 36, '#FFFFFF'); g.restore(); }
 }
 function drawPrompt() {
   const key = S.trim ? 'carve' : S.k, age = S.t - (S.promptAt || 0);
@@ -1162,33 +1237,41 @@ function drawOrder() {
   if (face) { g.save(); roundRect(g, px - 58, o.y + 12, 116, 116, 22); g.clip(); g.drawImage(face, Math.round(px - face.width / 2), o.y + 10); g.restore(); }
   else glossDisc(g, px, o.y + 70, 50, '#FFD9C2');
   // what they want: the shape in the soap's colour
-  const sx = rtl() ? o.x + 48 : o.x + o.w - 48, sy = o.y + 70, mb = MARBLE(S.order.marble);
-  g.save(); g.translate(sx - 32, sy - 32); g.scale(0.64, 0.64); g.fillStyle = mb.kind === 'layers' ? '#FFB3E0' : mb.base; g.fill(pathOf(S.order.shape)); g.lineWidth = 5; g.strokeStyle = '#FFFFFF'; g.stroke(pathOf(S.order.shape)); g.restore();
+  const sx = rtl() ? o.x + 48 : o.x + o.w - 48, sy = o.y + 66, mb = MARBLE(S.order.marble);
+  words(T('lWants'), sx, o.y + 24, 18, 80, PLUM); // right column: the word, the shape, then the extras they asked for
+  g.save(); g.translate(sx - 26, sy - 26); g.scale(0.52, 0.52); g.fillStyle = mb.kind === 'layers' ? '#FFB3E0' : mb.base; g.fill(pathOf(S.order.shape)); g.lineWidth = 5; g.strokeStyle = '#FFFFFF'; g.stroke(pathOf(S.order.shape)); g.restore();
   // reward and wishes
-  const ry = o.y + o.h - 26; coinIcon(px - 28, ry, 18);
-  g.font = `800 30px ${FONT}`; g.fillStyle = PLUM; g.textAlign = 'left'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText(String(S.order.free ? cfg.coinPerStar : cfg.coinPerStar * 3 * (S.order.golden ? 2 : 1)), px - 4, ry + 2);
-  let wx = sx - 26;
-  if (S.order.glitter) { const gl = cfg.glitters.find((x) => x.id === S.order.glitter); glossDisc(g, wx, ry, 17, gl.c); wx += 44; }
-  if (S.order.gem) { drawCell(g, 'gems_sheet', gemCell(S.order.gem), wx, ry, 38); wx += 44; }
-  if (S.order.stamp) { g.save(); g.translate(wx - 15, ry - 15); g.scale(0.3, 0.3); g.fillStyle = '#FF8FC0'; g.fill(pathOf(cfg.stamps.find((x) => x.id === S.order.stamp).shape)); g.restore(); }
-  if (S.order.charm !== null && !S.order.free) { g.fillStyle = PINK; words('?', sx + 26, o.y + 26, 30, 40, '#FFFFFF', PINK); }
-  if (S.winterNew) banner(T('new'), sx, o.y + 118, 22, 80, '#FFFFFF', 1, PINK);
+  // bottom row, one centred group: the word Pay, the coin, the amount
+  const ry = o.y + o.h - 26, pay = String(S.order.free ? cfg.coinPerStar : cfg.coinPerStar * 3 * (S.order.golden ? 2 : 1)), dir = rtl() ? -1 : 1;
+  g.font = `800 28px ${FONT}`; const nw = g.measureText(pay).width; g.font = `800 20px ${FONT}`; const lw = Math.min(84, g.measureText(T('lPay')).width), gw = lw + 8 + 32 + 6 + nw, gx = o.x + o.w / 2 - dir * gw / 2;
+  words(T('lPay'), gx + dir * lw / 2, ry + 2, 20, 84, PLUM); coinIcon(gx + dir * (lw + 8 + 16), ry, 16);
+  g.font = `800 28px ${FONT}`; g.fillStyle = PLUM; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText(pay, gx + dir * (lw + 8 + 32 + 6 + nw / 2), ry + 2);
+  const wish = [S.order.glitter && 'g', S.order.gem && 'm', S.order.stamp && 's', S.order.charm !== null && !S.order.free && 'c'].filter(Boolean), wsp = Math.min(28, 80 / Math.max(1, wish.length)), wy = o.y + 112;
+  wish.forEach((k, i) => { const wx = sx + (i - (wish.length - 1) / 2) * wsp;
+    if (k === 'g') glossDisc(g, wx, wy, 13, cfg.glitters.find((x) => x.id === S.order.glitter).c);
+    else if (k === 'm') drawCell(g, 'gems_sheet', gemCell(S.order.gem), wx, wy, 30);
+    else if (k === 's') { g.save(); g.translate(wx - 13, wy - 13); g.scale(0.26, 0.26); g.fillStyle = '#FF8FC0'; g.fill(pathOf(cfg.stamps.find((x) => x.id === S.order.stamp).shape)); g.restore(); }
+    else words('?', wx, wy + 1, 24, 24, '#FFFFFF', PINK); });
+  if (S.winterNew) banner(T('new'), px, o.y + 24, 20, 80, '#FFFFFF', 1, PINK);
   g.restore();
 }
-function drawCheck() { const b = CHECK(), r = b.s / 2, p = 1 + Math.sin(S.t * 6) * 0.05; g.save(); g.translate(b.x + r, b.y + r); g.scale(p, p); glossDisc(g, 0, 0, r, GREEN); g.strokeStyle = '#FFFFFF'; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-r * 0.36, 0); g.lineTo(-r * 0.08, r * 0.28); g.lineTo(r * 0.4, -r * 0.3); g.stroke(); g.restore(); }
+function drawCheck() { const b = CHECK(), r = b.s / 2, p = 1 + Math.sin(S.t * 6) * 0.05; g.save(); g.translate(b.x + r, b.y + r); g.scale(p, p); glossDisc(g, 0, 0, r, GREEN); g.strokeStyle = '#FFFFFF'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-r * 0.32, -14); g.lineTo(-r * 0.08, -14 + r * 0.24); g.lineTo(r * 0.34, -14 - r * 0.26); g.stroke(); words(T('lDone'), 0, 30, 22, b.s - 36, '#FFFFFF'); g.restore(); }
 function drawTray() {
   panel(g, 14, 908, 692, 180, 34);
   if (makeTray(S.k)) return drawMakeTray(g, S);
   const rows = trayItems();
+  for (let row = 0; row < 2; row++) if (rows[row].length) { const k = rows[row][0].k; words(T('k' + k[0].toUpperCase() + k.slice(1)), mx(58), trayCell(row, rows[row][0]).y, 18, 76, PLUM); } // each row says what it holds, on the row's centre line
   for (let row = 0; row < 2; row++) for (const it of rows[row]) {
     const shakeIt = wiggle && (wiggle.k === it.k + it.id || (wiggle.k === 'stampsfull' && it.k === 'stamps'));
-    const [x, y0] = slotXY(row, it.j), y = it.k === 'stamps' ? 998 : y0, wig = shakeIt ? Math.sin(wiggle.t * 40) * 6 : 0; // one row of stamps sits in the middle
+    const c = trayCell(row, it), x = c.x, y = c.y, wig = shakeIt ? Math.sin(wiggle.t * 40) * 6 : 0; // one row of stamps sits in the middle
     const sel = it.k === 'stamps' ? S.stampSel === it.j : row === 0 ? S.gemSel < 0 && S.glitSel === it.j : S.gemSel === it.j;
-    if (sel) { g.fillStyle = 'rgba(255,95,162,0.25)'; g.beginPath(); g.arc(x, y, 50, 0, TAU); g.fill(); g.strokeStyle = PINK; g.lineWidth = 5; g.stroke(); }
-    if (it.k === 'stamps') { glossDisc(g, x + wig, y, 40, '#FFE3EF'); g.save(); g.translate(x + wig - 26, y - 26); g.scale(0.52, 0.52); g.fillStyle = '#FF5FA2'; g.fill(pathOf(cfg.stamps[it.j].shape)); g.restore(); }
-    else if (row === 0) { glossDisc(g, x + wig, y, 34, cfg.glitters[it.j].c, '#FFFFFF'); for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(x + wig - 14 + ((k * 37) % 28), y - 10 + ((k * 23) % 22), 3, 3); } }
-    else if (!drawCell(g, 'gems_sheet', cfg.gems[it.j].cell, x + wig, y, 70)) glossDisc(g, x + wig, y, 30, '#FF4D6D');
-    if (it.locked) { g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(x, y, 40, 0, TAU); g.fill(); lock(x + 22, y - 18, 30); priceTag(x, y + 32); }
+    if (sel) { g.fillStyle = 'rgba(255,95,162,0.25)'; g.beginPath(); g.arc(x, y, it.k === 'stamps' ? 48 : 40, 0, TAU); g.fill(); g.strokeStyle = PINK; g.lineWidth = 5; g.stroke(); }
+    g.save(); g.translate(x + wig, c.cy); g.scale(c.sc, c.sc); // a locked one is drawn smaller, in the upper part of its cell, over its price
+    if (it.k === 'stamps') { glossDisc(g, 0, 0, 40, '#FFE3EF'); g.save(); g.translate(-26, -26); g.scale(0.52, 0.52); g.fillStyle = '#FF5FA2'; g.fill(pathOf(cfg.stamps[it.j].shape)); g.restore(); }
+    else if (row === 0) { glossDisc(g, 0, 0, 34, cfg.glitters[it.j].c, '#FFFFFF'); for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(-14 + ((k * 37) % 28), -10 + ((k * 23) % 22), 3, 3); } }
+    else if (!drawCell(g, 'gems_sheet', cfg.gems[it.j].cell, 0, 0, 70)) glossDisc(g, 0, 0, 30, '#FF4D6D');
+    g.restore();
+    if (it.locked) { g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.arc(x, c.cy, 22, 0, TAU); g.fill(); lock((c.lock[0] + c.lock[2]) / 2, c.lock[3] - 10, 22); priceTag(x, (c.tag[1] + c.tag[3]) / 2); }
   }
 }
 function priceTag(x, y) { glossPill(g, x - 40, y - 15, 80, 30, '#FFFFFF', '#FFC94D'); coinIcon(x - 22, y, 11); g.font = `800 20px ${FONT}`; g.fillStyle = PLUM; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText(String(price()), x + 10, y + 1); }
@@ -1253,14 +1336,17 @@ function drawBath() {
 }
 function drawResult() {
   const rv = S.reveal, t = rv.t;
-  if (S.order.free) { if (t > 1) banner(T('love'), 360, 230, 44, 600, PLUM, popIn(t - 1)); }
+  if (S.order.free) { if (t > 1) banner(T('love'), 360, RES_Y()[1], 40, 600, PLUM, popIn(t - 1)); }
   else {
-    for (let i = 0; i < 3; i++) { const [x, y] = starXY(i), on = i < rv.stars, s = on ? 52 * popIn(t - 2.6 - i * 0.28) : 40; starPath(x, y, s); g.fillStyle = on ? '#FFD23F' : 'rgba(255,255,255,0.6)'; g.fill(); g.lineWidth = 6; g.strokeStyle = on ? '#FFFFFF' : 'rgba(74,35,102,0.25)'; g.stroke(); }
-    if (t > 2.6 + rv.stars * 0.28) banner(T(['p1', 'p1', 'p2', 'p3'][S.score.stars]), 360, 290, 40, 600, PLUM, popIn(t - 2.6 - rv.stars * 0.28));
-    if (S.tip && t > 3.4) { // a reason to come back: the first soap of a new day opens a gift box
-      const p = popIn(t - 3.4); g.save(); g.translate(360, 372); g.scale(p, p); g.font = `800 28px ${FONT}`;
-      const tw = Math.min(440, g.measureText(T('tomorrow')).width), w = tw + 110;
-      glossPill(g, -w / 2, -32, w, 64, '#FFFFFF', '#FF9CC8'); giftIcon(rtl() ? w / 2 - 40 : -w / 2 + 40, 0, 20, 0); words(T('tomorrow'), rtl() ? -22 : 22, 2, 28, 440, PLUM);
+    for (let i = 0; i < 3; i++) { const [x, y] = starXY(i), on = i < rv.stars, s = on ? 42 * popIn(t - 2.6 - i * 0.28) : 34; starPath(x, y, s); g.fillStyle = on ? '#FFD23F' : 'rgba(255,255,255,0.6)'; g.fill(); g.lineWidth = 6; g.strokeStyle = on ? '#FFFFFF' : 'rgba(74,35,102,0.25)'; g.stroke(); }
+    if (t > 2.6 + rv.stars * 0.28) banner(T(['p1', 'p1', 'p2', 'p3'][S.score.stars]), 360, RES_Y()[1], 34, 600, PLUM, popIn(t - 2.6 - rv.stars * 0.28));
+    if ((rv.daily || S.tip) && t > 3.4) { // the daily gift: seven days of growing coins; today's is paid with this soap, tomorrow's is the reason to come back
+      const p = popIn(t - 3.4), d = save.dg.day, w = 560, s = rtl() ? -1 : 1, str = rv.daily ? `${T('day')} ${rv.daily.day}  +${rv.daily.coins}` : `${T('tmr')}  +${dailyNext(cfg.retain, save)}`;
+      g.save(); g.translate(360, RES_Y()[2]); g.scale(p, p);
+      glossPill(g, -w / 2, -32, w, 64, '#FFFFFF', '#FF9CC8'); giftIcon(s * (-w / 2 + 44), 0, 20, 0);
+      for (let i = 0; i < 7; i++) { const x = s * (-w / 2 + 88 + i * 28), on = i < d, now = rv.daily && i === d - 1; g.fillStyle = on ? (now ? '#FFC928' : PINK) : 'rgba(74,35,102,0.18)'; g.beginPath(); g.arc(x, 0, now ? 11 + Math.sin(t * 6) * 1.5 : 9, 0, TAU); g.fill(); }
+      g.font = `800 26px ${FONT}`; const tw = Math.min(DAILY_TEXT, g.measureText(str).width); // words and coin sit together at the far end, 24 px in, as the gift sits 24 px in at the near end
+      coinIcon(s * (w / 2 - 24 - 16), 0, 16); words(str, s * (w / 2 - 24 - 32 - 8 - tw / 2), 2, 26, DAILY_TEXT, PLUM);
       g.restore();
     }
   }
@@ -1306,10 +1392,11 @@ function drawResult() {
     const no = makeOrder(save.n), nx = mx(546, 150), ny = 983, mb = MARBLE(no.marble), pop = popIn(t - 1.5);
     g.save(); g.translate(nx + 75, ny + 45); g.scale(pop, pop); glossPill(g, -75, -40, 150, 80, no.golden ? '#FFE27A' : '#FFFFFF', '#FF9CC8');
     if (no.shape !== 'free') { g.save(); g.translate(-62, -24); g.scale(0.48, 0.48); g.fillStyle = mb.kind === 'layers' ? '#FFB3E0' : mb.base; g.fill(pathOf(no.shape)); g.lineWidth = 6; g.strokeStyle = '#FFFFFF'; g.stroke(pathOf(no.shape)); g.restore(); }
-    words(`${save.made.length}/${cfg.shapes.length}`, no.shape === 'free' ? 0 : 26, 3, 30, 84, PLUM); // shapes made so far: the long goal
+    const tx = no.shape === 'free' ? 0 : 26; words(T('shape'), tx, -13, 20, 84, PLUM); words(`${save.made.length}/${cfg.shapes.length}`, tx, 14, 28, 84, PLUM); // shapes made so far: the long goal, with its word
     g.restore();
   }
-  if (t > 1.5) { const p = 1 + Math.sin(t * 5) * 0.06; g.save(); g.translate(NEXT.x, NEXT.y); g.scale(p, p); glossDisc(g, 0, 0, NEXT.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-14, -22); g.lineTo(24, 0); g.lineTo(-14, 22); g.closePath(); g.fill(); g.restore(); }
+  if (t > 1.5) { const p = 1 + Math.sin(t * 5) * 0.06; g.save(); g.translate(NEXT.x, NEXT.y); g.scale(p, p); glossDisc(g, 0, 0, NEXT.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-10, -30); g.lineTo(18, -12); g.lineTo(-10, 6); g.closePath(); g.fill(); words(T('lNext'), 0, 30, 22, NEXT.r * 2 - 36, '#FFFFFF'); g.restore();
+    const left = 1 - (t - 3.4) / cfg.revealSeconds; if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 12, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
   if (t > 3.5) drawShareButton();
 }
 function drawShareButton() {
@@ -1337,10 +1424,12 @@ function thumbOf(e) {
   const out = thumbFrom(c); THUMBS.set(e, out); return out;
 }
 function drawShelf() {
-  const wall = g.createLinearGradient(0, 120 - OFF, 0, H + OFF); wall.addColorStop(0, '#FFF3E6'); wall.addColorStop(1, '#FFE3EE');
-  g.fillStyle = wall; g.fillRect(0, 120 - OFF, W, HV - 120);
-  words(T('shelf'), 360, 172, 52, 600, PLUM, '#FFFFFF');
-  for (let row = 0; row < 3; row++) { const y = 226 + row * 182 + 150; g.fillStyle = '#E3A869'; roundRect(g, 18, y, 684, 22, 10); g.fill(); g.fillStyle = '#C98345'; g.fillRect(26, y + 18, 668, 8); }
+  const wall = g.createLinearGradient(0, 120 - OFF, 0, SHELF_END); wall.addColorStop(0, '#FFF3E6'); wall.addColorStop(1, '#FFE3EE');
+  g.fillStyle = wall; g.fillRect(0, 120 - OFF, W, SHELF_END - 120 + OFF); // the wall ends on a ledge; the craft table shows below it
+  const plank = (y) => { g.fillStyle = '#E3A869'; roundRect(g, 18, y, 684, 22, 10); g.fill(); g.fillStyle = '#C98345'; g.fillRect(26, y + 18, 668, 8); };
+  plank(SHELF_END - 4);
+  words(T('shelf'), 360, SY(156), 44, 600, PLUM, '#FFFFFF');
+  for (let row = 0; row < 3; row++) plank(SHELF_CELL(row * 4)[1] + 150);
   if (view === 'photo' && save.shelf[photoSel]) {
     const e = save.shelf[photoSel], th = thumbOf(e);
     g.fillStyle = 'rgba(74,35,102,0.55)'; g.fillRect(0, -OFF, W, HV);
@@ -1354,21 +1443,23 @@ function drawShelf() {
     if (!e) { g.fillStyle = 'rgba(201,131,69,0.15)'; roundRect(g, x + 20, y + 40, 110, 110, 20); g.fill(); continue; }
     const th = thumbOf(e); if (th) g.drawImage(th, Math.round(x + 75 - th.width / 2), Math.round(y + 150 - th.height));
   }
-  // charms found
+  // charms found, under their word
+  words(T('lCharms'), 360, CHARM_XY(0)[1] - 44, 22, 600, PLUM);
   for (let i = 0; i < 8; i++) {
-    const x = mx(80 + i * 80), y = 826, got = save.charms.includes(i);
-    glossDisc(g, x, y, 32, got ? '#FFFFFF' : '#EADCF5');
-    if (got) drawCell(g, 'charms_sheet', i, x, y, 50); else words('?', x, y + 2, 30, 40, 'rgba(74,35,102,0.45)');
+    const [x, y] = CHARM_XY(i), got = save.charms.includes(i);
+    glossDisc(g, x, y, 28, got ? '#FFFFFF' : '#EADCF5');
+    if (got) drawCell(g, 'charms_sheet', i, x, y, 44); else words('?', x, y + 2, 28, 40, 'rgba(74,35,102,0.45)');
   }
+  words(T('lColors'), 360, SHOP_XY(0)[1] - 56, 22, 600, PLUM);
   // soap marbles to buy
   const shop = cfg.marbles.filter((m) => m.shop);
   for (let j = 0; j < shop.length; j++) {
     const [x, y] = SHOP_XY(j), mb = shop[j], have = owns('marbles', mb.id), wig = wiggle && wiggle.k === 'marbles' + mb.id ? Math.sin(wiggle.t * 40) * 6 : 0;
-    const th = cellCanvasMarble(mb); g.save(); g.beginPath(); g.arc(x + wig, y, 44, 0, TAU); g.clip(); g.drawImage(th, x + wig - 44, y - 44); g.restore();
-    g.lineWidth = 5; g.strokeStyle = have ? GREEN : '#FFFFFF'; g.beginPath(); g.arc(x + wig, y, 44, 0, TAU); g.stroke();
-    if (!have) { lock(x + 28, y - 24, 30); priceTag(x, y + 40); } else if (save.fresh && save.fresh.id === mb.id) words(T('new'), x, y - 50, 22, 120, '#FFFFFF', PINK);
+    const th = cellCanvasMarble(mb); g.save(); g.beginPath(); g.arc(x + wig, y, 40, 0, TAU); g.clip(); g.drawImage(th, x + wig - 44, y - 44); g.restore();
+    g.lineWidth = 5; g.strokeStyle = have ? GREEN : '#FFFFFF'; g.beginPath(); g.arc(x + wig, y, 40, 0, TAU); g.stroke();
+    if (!have) { lock(x + 26, y - 24, 30); priceTag(x, y + 36); } else if (save.fresh && save.fresh.id === mb.id) words(T('new'), x, y + 36, 22, 120, '#FFFFFF', PINK);
   }
-  const lb = LANGB(); glossPill(g, lb.x, lb.y, lb.w, lb.h, '#FFFFFF', '#9BD8FF'); iconGlobe(rtl() ? lb.x + lb.w - 44 : lb.x + 44, lb.y + lb.h / 2, 24); words(T('lang'), lb.x + lb.w / 2 + (rtl() ? -24 : 24), lb.y + lb.h / 2 + 3, 30, lb.w - 100, PLUM);
+  const lb = LANGB(); glossPill(g, lb.x, lb.y, lb.w, lb.h, '#FFFFFF', '#9BD8FF'); iconGlobe(rtl() ? lb.x + lb.w - 44 : lb.x + 44, lb.y + lb.h / 2, 24); words(T('lLang'), lb.x + lb.w / 2 + (rtl() ? -24 : 24), lb.y + 24, 18, lb.w - 108, PLUM); words(T('lang'), lb.x + lb.w / 2 + (rtl() ? -24 : 24), lb.y + 54, 28, lb.w - 108, PLUM); // what the button does, then the language now
   if (freeOpen()) { const fb = FREEB(); glossPill(g, fb.x, fb.y, fb.w, fb.h, freeNext ? GREEN : '#FFFFFF', '#FF9CC8'); words(T('free'), fb.x + fb.w / 2, fb.y + fb.h / 2 + 3, 30, fb.w - 40, freeNext ? '#FFFFFF' : PLUM); }
 }
 const MARB_TH = new Map();
@@ -1448,6 +1539,11 @@ function applySave(st) {
   if (st.fresh && ['marbles', 'glitters', 'gems', 'stamps'].includes(st.fresh.k) && cfg[st.fresh.k].some((x) => x.id === st.fresh.id) && !save.fresh) save.fresh = { k: st.fresh.k, id: st.fresh.id };
   if (!muteTouched && typeof st.muted === 'boolean') save.muted = st.muted;
   if (!save.lang && typeof st.lang === 'string' && cfg.strings[st.lang]) lang = save.lang = st.lang;
+  const rt = cleanRetain(cfg.retain, st), mine = save.tasks; // gifts and tasks: what was done before the save arrived counts on top
+  save.box = Math.max(save.box, rt.box); save.boxes += rt.boxes;
+  if (rt.tasks.length) { save.tasks = rt.tasks; save.taskN = rt.taskN; for (const t of mine) taskAdd(save, t.k, t.n); }
+  save.dg = save.dg.ymd > rt.dg.ymd ? { day: (rt.dg.day % 7) + 1, ymd: save.dg.ymd } : rt.dg;
+  keepTasks(cfg.retain, save);
   coinShown = save.coins;
   if (n0 > 0 && before === 0 && !touched && view === 'play') newOrder(save.n, false, true); // a returning player meets their next customer
   if (save.giftDue && !touched && view === 'play' && S && S.si === 0 && !S.used) showGift(); // a gift left waiting before a reload
@@ -1456,7 +1552,7 @@ function applySave(st) {
 /** Entry point. The host calls this on start and on every reload. */
 function run(m) {
   const me = ++runs;
-  mode = m; cfg = window.gameConfig;
+  mode = m; cfg = window.gameConfig; keepTasks(cfg.retain, save);
   loadSprites(cfg.sprites, cfg.firstSprites, cfg.bgPreview); // first, so the table starts downloading before any set-up work
   cv = document.getElementById('game') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'game' }));
   cv.style.cssText = ''; fit(); if (!fit.on) { fit.on = true; addEventListener('resize', () => { if (cfg) fit(); }); }
@@ -1503,7 +1599,7 @@ if (DEBUG) {
     get S() { return S; }, get save() { return save; }, set save(v) { save = v; }, get view() { return view; }, set view(v) { view = v; }, get cfg() { return cfg; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; },
     get quality() { return quality; }, set quality(q) { quality = q; }, get fx() { return fx; }, get pen() { return pen; }, get coinShown() { return coinShown; }, set coinShown(v) { coinShown = v; },
     booting, T, detectLang, applySave, nextStep, fillShare, potSide, giftDots, landAt, fillCentre, sounds: () => Object.keys(REC), get musicOn() { return !!musicNode; }, today, drawKnife, drawShaker, MOUTH_UP, isMake, makeProgress: () => makeProgress(S), stepPos, GIFTB, get gift() { return gift; }, newOrder, makeOrder, finishCarve, finishSmooth, finishSparkle, nextOrder, checkShown, handShown, handAt, trayItems, price, carvedShare: () => carvedShare(S.soap),
-    get OFF() { return OFF; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
+    get OFF() { return OFF; }, trayRects, STEP_Y, STEP_R, STEP_KEY, RES_Y, DAILY_TEXT, GIFT_NEXT, CHARM_XY, SHELF_END, get gift() { return gift; }, TASKB, TASK_COL, TASK_KEY, tasksShown, get claim() { return claim; }, measure: (str, px) => { g.font = `800 ${px}px ${FONT}`; return g.measureText(str).width; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
     MUTE, SHELFB, CHECK, NEXT, ORDER, slotXY, SHELF_CELL, SHOP_XY, LANGB, FREEB, BOWL, freeOpen, set freeNext(v) { freeNext = v; },
   };
   const q = new URLSearchParams(location.search);

@@ -3,7 +3,7 @@
 // srcdoc gzipped over the throttled link (as the host fetches play.json.gz), sets it on an iframe, answers the lib's
 // requests, and sends RUN_WITH_CONFIG on IFRAME_READY. "first" = first canvas draw call (WebGL draw* or 2D
 // drawImage/fill*) seen in the iframe, "frame" = the rAF after it, both ms from parent navigation start.
-// Profile: 390x844 phone, 4x CPU, 4G 60 ms / 9 Mbps (PROFILE=slow4g: 150 ms / 1.6 Mbps). Software GL here, so GPU
+// Profile: 390x844 phone, 4x CPU, 4G 60 ms / 9 Mbps (PROFILE=slow4g: 150 ms / 1.6 Mbps, PROFILE=3mbps: 100 ms / 3 Mbps). Software GL here, so GPU
 // work is slower than a phone; compare runs with each other.
 // GONE=<selector> adds "gone": when the game's loading overlay is hidden (the real time to play).
 // Usage: node tools/live-load.js <srcdoc.html> <msgs.json> [runs] [shot-prefix]   -> one JSON line per run
@@ -11,7 +11,8 @@ const { chromium } = require('playwright'); const http = require('http'), fs = r
 const [sdPath, msgPath, runsArg, shot] = process.argv.slice(2); const runs = +runsArg || 1;
 const sd = zlib.gzipSync(fs.readFileSync(sdPath), { level: 9 });
 const rwc = JSON.parse(fs.readFileSync(msgPath, 'utf8')).find(m => m.type === 'RUN_WITH_CONFIG');
-const prof = process.env.PROFILE === 'slow4g' ? [150, 1.6e6] : [60, 9e6];
+const prof = { slow4g: [150, 1.6e6], '3mbps': [100, 3e6] }[process.env.PROFILE] || [60, 9e6];
+const [vw, vh] = (process.env.VP || '390x844').split('x').map(Number); // VP=360x780: another phone shape
 const parent = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%;display:block}</style><body><script>
 const RWC = ${JSON.stringify(rwc)}; const R = { USER_GAME_STATE_GET: 'USER_GAME_STATE_RESPONSE', USER_GAME_STATE_SET: 'USER_GAME_STATE_RESPONSE', USER_GAME_STATE_DELETE: 'USER_GAME_STATE_RESPONSE', LEADERBOARD_ADD_SCORE: 'LEADERBOARD_RESPONSE', LEADERBOARD_GET_ENTRIES: 'LEADERBOARD_RESPONSE', DEVICE_REQUEST: 'DEVICE_RESPONSE', SHARE_REQUEST: 'SHARE_RESPONSE' };
 fetch('/sd').then(r => r.text()).then(t => { window.__sdAt = performance.now(); const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen'; f.sandbox = 'allow-scripts allow-same-origin allow-pointer-lock allow-popups'; f.srcdoc = t; document.body.appendChild(f);
@@ -26,7 +27,7 @@ const srv = http.createServer((q, r) => { if (q.url === '/sd') { r.writeHead(200
   r.writeHead(200, { 'content-type': 'text/html' }); r.end(parent); }).listen(0, async () => {
   const port = srv.address().port, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   for (let i = 0; i < runs; i++) {
-    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const ctx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await ctx.addInitScript(([GONE, MATCH]) => { if (window === top) return; const o = performance.timeOrigin - top.performance.timeOrigin; const T = top.__ft = top.__ft || {};
       const hit = () => { if (T.first) return; T.first = performance.now() + o; requestAnimationFrame(() => requestAnimationFrame(() => { T.frame = performance.now() + o; })); };
       // glMs: main-thread time inside WebGL calls before "frame". Swiftshader does its compile and raster work in the
