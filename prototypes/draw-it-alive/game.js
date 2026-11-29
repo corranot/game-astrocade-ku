@@ -16,6 +16,10 @@
  * sticker the player does not have yet (five sets of six), kept in the sticker book behind the jar. The first
  * win of a new day gives extra drops; a tap on the padlock opens the next chapter; a tapped picture on the
  * wall is shown large. A share button (top right) sends the game to a friend and nods once at a peak moment. Levels 26-50 show every scene mirrored.
+ * Two little tasks sit on the bottom row (pictures, stars, perfect pictures); a finished one pays paint drops by
+ * itself and the next takes its place. The first win of a day pays that day's gift from a seven-day strip (days
+ * played count, a missed day loses nothing). Every button carries a short word, and the wall's way on says
+ * "Next" inside a ring that fills while the pictures play.
  *
  * The 720 x 1280 scene is drawn by code (art.js). What never moves is drawn once per level into a
  * back layer; only the moving pieces, the stroke and the particles are drawn each frame. The wall shows
@@ -24,6 +28,7 @@
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
 import { LEVELS, pineTree } from './levels.js';
 import { migrateLegacyLevel, stickerChoices } from './progress.js';
+import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
 const W = 720, H = 1280, STEP = 8, CHAPTER = 5, SET = 6;
 const STICKER_BG = '#CFC2FF'; // behind every sticker (box and book): a lilac no sticker is drawn in, so white and pink ones show
@@ -40,10 +45,13 @@ const SKIPB = { x: 312, y: 1064, s: 96 }; // skips the tutorial spotlights; only
 const LANGB = { x: 140, y: 46, w: 440, h: 96 }; // the language button at the top of the sticker book
 const CARD = { k: 0.4, w: 288, h: 320, top: 280, border: 1.6, pad: 30 }; // a wall card shows the scene at 0.4, cropped from y = 280
 const SKIN = '#FFD8B5';
+const WORDS_Y = 240, STARS_Y = 360, ALBUM_Y = 472; // the command or praise, the stars and the picture count, stacked under the labelled top row
+const CHIP = { x: 24, y: 1096, w: 272, h: 64, gap: 8 }; // two little-task chips on the bottom row, bottom edge in line with the wall button
+const STRIP = { x: 40, y: 928, w: 640, h: 152 }; // the seven-day gift strip, above the chips
 const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0;
-let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 2, ftue: {}, gold: -1 }, saveRead = false, muteTouched = false;
+let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 2, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
 let view = 'play', wall = null, gift = null, book = null; // 'play' a level, 'wall' the finished pictures, 'box' a surprise box, 'book' the stickers
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
@@ -65,7 +73,7 @@ function detectLang() {
 const rtl = () => (cfg.rtl || []).includes(lang);
 /** Text centred on (x, y), bold, shrunk until it fits in maxW. Returns the width drawn. */
 function words(str, x, y, size, maxW, color) {
-  g.direction = rtl() ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.direction = rtl() && !/^[\d+\/ ]+$/.test(str) ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; // counts and rewards read left to right in every language
   let px = size; g.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`;
   while (px > 18 && g.measureText(str).width > maxW) { px -= 2; g.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`; }
   g.fillStyle = color; g.fillText(str, x, y);
@@ -81,6 +89,22 @@ function banner(str, x, y, size, maxW, color = NAVY, pop = 1) {
   words(str, 0, 2, size, maxW, color);
   g.restore();
 }
+/** A short word under a round button (or centred at cx, y): dark on a light edge, so it reads on any sky or ground.
+ *  Each word is painted once and then copied: outlined text every frame is slow on phones. */
+const tags = new Map();
+function tag(str, b, fill = NAVY, edge = WHITE, size = 26, maxW = 104) {
+  const cx = b.s ? b.x + b.s / 2 : b.x, y = b.s ? b.y + b.s + 18 : b.y, key = str + fill + edge + size + maxW;
+  let c = tags.get(key);
+  if (!c) {
+    if (tags.size > 80) tags.clear(); // languages changed many times
+    c = document.createElement('canvas'); c.width = maxW + 16; c.height = size + 20; tags.set(key, c);
+    const t = c.getContext('2d'); t.lineJoin = 'round'; t.direction = rtl() ? 'rtl' : 'ltr'; t.textAlign = 'center'; t.textBaseline = 'middle';
+    let px = size; t.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`;
+    while (px > 18 && t.measureText(str).width > maxW) { px -= 2; t.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`; }
+    t.lineWidth = 7; t.strokeStyle = edge; t.strokeText(str, c.width / 2, c.height / 2); t.fillStyle = fill; t.fillText(str, c.width / 2, c.height / 2);
+  }
+  g.drawImage(c, Math.round(cx - c.width / 2), Math.round(y - c.height / 2));
+}
 const popIn = (age) => (age < 0.35 ? 0.6 + 0.4 * ease(age / 0.35) + Math.sin(Math.min(1, age / 0.35) * Math.PI) * 0.12 : 1);
 
 /** The command for the part being drawn, or "try again" just after a miss; praise once the level is done. */
@@ -88,9 +112,9 @@ function drawWords() {
   if (S.won < 0) {
     const key = S.mood === 'sad' && S.sadFor > 0 ? 'miss' : 'L' + (S.i % LEVELS.length + 1) + (S.k ? 'b' : '');
     if (said.key !== key) said = { key, t: S.t };
-    banner(T(key), W / 2, 200, 46, 560, key === 'miss' ? CORAL : NAVY, popIn(S.t - said.t));
-  } else if (S.daily && S.won > 1.5) banner(T('daily'), W / 2, 196, 52, 560, CORAL, popIn(S.won - 1.5));
-  else if (S.won > starsDone()) banner(T('p' + S.stars), W / 2, 196, 52, 520, ORANGE, popIn(S.won - starsDone()));
+    banner(T(key), W / 2, WORDS_Y, 46, 560, key === 'miss' ? CORAL : NAVY, popIn(S.t - said.t));
+  } else if (S.daily && S.won > 1.5) banner(T('daily'), W / 2, WORDS_Y, 52, 560, CORAL, popIn(S.won - 1.5));
+  else if (S.won > starsDone()) banner(T('p' + S.stars), W / 2, WORDS_Y, 52, 520, ORANGE, popIn(S.won - starsDone()));
 }
 
 // ---------- host calls that must never stop the game ----------
@@ -274,6 +298,13 @@ function updateWall(dt) {
   if (wall.rest > (quality < 2 ? cfg.wallEndPause : cfg.wallSeconds)) newLevel(wall.next);
 }
 
+/** 0..1: how far the wall is through playing its pictures; 1 once the way on is open. */
+function wallProgress() {
+  if (wall.unlocked >= 0) return 1;
+  const n = wall.cards.filter((c) => c.s.lines.length).length || 1, cur = wall.cards[wall.turn], left = cur ? Math.max(0, 1 - (wall.t - cur.t0) / cfg.cardRestSeconds) : 0;
+  return Math.max(0, Math.min(1, (wall.started.size - left) / n));
+}
+
 /** The card the player tapped, large in the middle with its stars: a picture to show someone. */
 let bigImg = null, bigFor = -1, handAt = null;
 function drawBig() {
@@ -329,6 +360,9 @@ function drawWall() {
     sticker(() => box(g, -48, -24, 96, 76, 18, SUNNY)); g.fillStyle = NAVY; g.beginPath(); g.arc(0, 10, 10, 0, 7); g.fill();
     g.restore();
   }
+  // a ring fills while the pictures play, so it is clear the game goes on by itself; the word says a tap goes on now
+  g.lineWidth = 10; g.lineCap = 'round'; g.strokeStyle = SUNNY; g.beginPath(); g.arc(cx, cy, 134, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wallProgress()); g.stroke();
+  tag(T('next'), { x: cx, y: cy + 172 }, WHITE, NAVY, 36, 240);
   for (const b of bits) { g.globalAlpha = Math.min(1, b.life * 3); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.s, 0, 7); g.fill(); }
   g.globalAlpha = 1;
   if (wall.big >= 0) drawBig();
@@ -407,13 +441,17 @@ function win(pen, from) {
   save.level = Math.max(save.level, S.i + 1);
   // every star is a paint drop that flies to the jar
   save.drops += S.stars; dropsSince += S.stars;
-  for (let j = 0; j < S.stars; j++) flyers.push({ x: W / 2 + (j - 1) * 112, y: 310, t: -0.55 - j * 0.25 });
+  for (let j = 0; j < S.stars; j++) flyers.push({ x: W / 2 + (j - 1) * 112, y: STARS_Y, t: -0.55 - j * 0.25 });
   // the first win of a new day brings a gift of extra drops; a clock turned back gives nothing
+  // (the very first picture ever stays short: day 1 of the seven-day strip comes with the second one)
   const td = today();
-  if (saveRead && td > save.day) {
-    if (save.day) { save.gold = S.i % LEVELS.length; S.daily = cfg.dailyDrops; save.drops += S.daily; dropsSince += S.daily; for (let j = 0; j < S.daily; j++) flyers.push({ x: W / 2 + (j - 1) * 80, y: 290, t: -1.7 - j * 0.2 }); }
+  if (saveRead && td >= save.day) {
+    const gift = save.day > 0 ? takeDaily(cfg.retain, rt(), td) : null;
+    if (gift) { save.gold = n; S.daily = gift.drops; S.dailyDay = gift.day; save.drops += S.daily; dropsSince += S.daily; for (let j = 0; j < S.daily; j++) flyers.push({ x: W / 2 + (j - (S.daily - 1) / 2) * 56, y: STARS_Y - 20, t: -1.7 - j * 0.12 }); }
     save.day = td;
   }
+  // little tasks count the picture, its stars and a perfect one; a finished task pays by itself
+  countTask('pic', 1); countTask('star', S.stars); if (S.stars === 3) countTask('perfect', 1);
   persist();
 }
 
@@ -502,7 +540,7 @@ function wallChapter() { for (let c = chapterOf(S.i); c >= 0; c--) if (chapterDr
 /** The wall button shows once a whole chapter is drawn. */
 const wallShown = () => mode === 'play' && view === 'play' && S.won < 0 && !S.lines.length && wallChapter() >= 0; // not while a part is drawn: leaving would lose it
 
-const celebrate = () => (S.i === 0 ? cfg.celebrateSeconds : cfg.celebrateLater) + (S.daily ? 1 : 0);
+const celebrate = () => (S.i === 0 ? cfg.celebrateSeconds : cfg.celebrateLater) + (S.daily ? cfg.retain.dailySeconds : 0);
 /** Today as a number (20261119), from the device calendar, so a new day starts at local midnight. */
 const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 
@@ -596,6 +634,7 @@ function drawBook() {
       else { g.fillStyle = WHITE; g.beginPath(); g.arc(x, y, 36, 0, 7); g.fill(); g.fillStyle = STICKER_BG; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); }
     }
     let n = 0; for (let id = s0; id < s0 + SET; id++) if (save.stickers.includes(id)) n++;
+    tag(s0 / SET < 4 ? T('set' + s0 / SET) : T('winterSet'), { x: P.x + P.w / 2, y: top + P.h - 22 }, NAVY, STICKER_BG, 26, P.w - 32); // each set says what it is
     box(g, P.x + P.w / 2 - 62, top - 26, 124, 52, 26, gold ? ORANGE : VIOLET); words(n + '/' + SET, P.x + P.w / 2, top + 2, 34, 110, WHITE); // numbers are not mirrored
   }
   // the language button: a globe and the language's own name
@@ -606,10 +645,11 @@ function drawBook() {
   words(T('name'), L.x + L.w / 2 + (rtl() ? -30 : 30), gy + 2, 40, L.w - 130, NAVY);
   disc(BACK); const { x, y, s } = BACK;
   g.fillStyle = MINT; g.beginPath(); g.moveTo(x + s / 2 + 24, y + 22); g.lineTo(x + s / 2 - 30, y + s / 2); g.lineTo(x + s / 2 + 24, y + s - 22); g.closePath(); g.fill();
+  tag(T('back'), BACK);
 }
 
 function update(dt) {
-  updateNudge(dt); updateMusic(dt);
+  clock += dt; updateNudge(dt); updateMusic(dt); updateChips(dt);
   if (view === 'wall') return updateWall(dt);
   if (view === 'box') return updateBox(dt);
   if (view === 'book') { book.t += dt; return; }
@@ -698,20 +738,29 @@ const starsDone = () => 0.5 + Math.max(1, S.stars) * 0.25;
 const aliveCount = () => { let n = 0; for (let i = 0; i < LEVELS.length; i++) if (drawnAll(i)) n++; return n; };
 /** A pill with a little framed picture and "n / total"; the number pops when it has just gone up. */
 function drawAlbum(cx, cy, pop = 1) {
-  const n = aliveCount(), str = n + ' / ' + LEVELS.length, w = 208, h = 64;
-  g.save(); g.translate(cx, cy); g.scale(pop, pop);
-  box(g, -w / 2, -h / 2 + 5, w, h, h / 2, 'rgba(31,42,107,0.22)');
-  box(g, -w / 2, -h / 2, w, h, h / 2, WHITE);
-  box(g, -w / 2 + 16, -18, 44, 36, 8, VIOLET);
-  g.fillStyle = SUNNY; g.beginPath(); g.arc(-w / 2 + 46, -7, 6, 0, 7); g.fill();
-  g.fillStyle = MINT; g.beginPath(); g.moveTo(-w / 2 + 20, 16); g.lineTo(-w / 2 + 34, 0); g.lineTo(-w / 2 + 48, 16); g.closePath(); g.fill();
-  words(str, 28, 2, 36, w - 80, NAVY);
-  g.restore();
+  const n = aliveCount(), str = n + ' / ' + LEVELS.length, name = T('pictures'), h = 64, d = rtl() ? -1 : 1, GAP = 14, ICON = 44, key = name + str;
+  if (albumFor !== key) { // painted once per count and language, then copied: the wall has little time to spare on slow phones
+    albumFor = key; albumImg = albumImg || document.createElement('canvas'); const was = g; g = albumImg.getContext('2d');
+    g.font = `bold 32px system-ui, 'Noto Sans', sans-serif`; const wn = Math.min(150, g.measureText(name).width), ws = g.measureText(str).width;
+    const total = ICON + GAP + wn + GAP + ws, w = total + 48; // the pill fits its picture, word and count, centred as one group
+    albumImg.width = Math.ceil(w) + 8; albumImg.height = h + 16; g.translate(albumImg.width / 2, h / 2 + 4);
+    box(g, -w / 2, -h / 2 + 5, w, h, h / 2, 'rgba(31,42,107,0.22)');
+    box(g, -w / 2, -h / 2, w, h, h / 2, WHITE);
+    const ix = d * (-total / 2 + ICON / 2); // the little picture sits at the start of the line: left, or right in Arabic
+    box(g, ix - 22, -18, 44, 36, 8, VIOLET);
+    g.fillStyle = SUNNY; g.beginPath(); g.arc(ix + 8, -7, 6, 0, 7); g.fill();
+    g.fillStyle = MINT; g.beginPath(); g.moveTo(ix - 18, 16); g.lineTo(ix - 4, 0); g.lineTo(ix + 10, 16); g.closePath(); g.fill();
+    words(name, d * (-total / 2 + ICON + GAP + wn / 2), 2, 32, wn + 2, NAVY); words(str, d * (total / 2 - ws / 2), 2, 32, ws + 2, NAVY); // numbers are not mirrored
+    g = was;
+  }
+  const w = albumImg.width * pop, hh = albumImg.height * pop;
+  g.drawImage(albumImg, cx - w / 2, cy - (h / 2 + 4) * pop, w, hh);
 }
+let albumImg = null, albumFor = '';
 /** On a win: the album count slides in under the stars once they have popped. */
 function drawAlbumOnWin() {
   const t = S.won - starsDone() - 0.2; if (t < 0) return;
-  drawAlbum(W / 2, 424, popIn(t));
+  drawAlbum(W / 2, ALBUM_Y, popIn(t));
 }
 
 /** Up to three stars, popping in one by one. */
@@ -720,7 +769,7 @@ function drawStars() {
   for (let i = 0; i < 3; i++) {
     const age = S.won - 0.5 - i * 0.25, got = i < S.stars;
     if (got && age < 0) continue;
-    const pop = got ? 1 + Math.max(0, 1 - age / 0.25) * 0.6 : 1, x = W / 2 + (i - 1) * 112, y = 310 - (i === 1 ? 18 : 0);
+    const pop = got ? 1 + Math.max(0, 1 - age / 0.25) * 0.6 : 1, x = W / 2 + (i - 1) * 112, y = STARS_Y - (i === 1 ? 18 : 0);
     g.save(); g.globalAlpha = got ? 1 : 0.35;
     sticker(() => star(g, x, y, 44 * pop, got ? ORANGE : WHITE, (i - 1) * 0.18));
     g.restore();
@@ -741,7 +790,7 @@ function drawMute() {
   g.moveTo(x + 26, y + 40); g.lineTo(x + 40, y + 40); g.lineTo(x + 56, y + 26); g.lineTo(x + 56, y + 70); g.lineTo(x + 40, y + 56); g.lineTo(x + 26, y + 56); g.closePath(); g.fill();
   g.strokeStyle = save.muted ? CORAL : NAVY; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath();
   if (save.muted) { g.moveTo(x + 24, y + 24); g.lineTo(x + 72, y + 72); } else g.arc(x + 56, y + 48, 16, -0.9, 0.9);
-  g.stroke();
+  g.stroke(); tag(T('sound'), MUTE);
 }
 
 /** Button to the wall: a little framed picture. */
@@ -751,6 +800,7 @@ function drawWallButton() {
   box(g, x + 24, y + 28, 48, 40, 8, VIOLET);
   g.fillStyle = SUNNY; g.beginPath(); g.arc(x + 58, y + 42, 7, 0, 7); g.fill();
   g.fillStyle = MINT; g.beginPath(); g.moveTo(x + 28, y + 64); g.lineTo(x + 44, y + 46); g.lineTo(x + 60, y + 64); g.closePath(); g.fill();
+  tag(T('pictures'), WALLB);
 }
 
 /** The share button shows wherever the jar does, from the first win on, and on a picture opened big on the wall. */
@@ -767,7 +817,8 @@ function drawShareButton() {
   disc(b);
   g.strokeStyle = VIOLET; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - 14, cy + 4); g.lineTo(cx + 12, cy - 12); g.moveTo(cx - 14, cy + 4); g.lineTo(cx + 12, cy + 18); g.stroke();
   for (const [x, y] of [[cx - 16, cy + 4], [cx + 14, cy - 14], [cx + 14, cy + 20]]) { g.fillStyle = SKY; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); }
-  if (nudge >= 0) { const p = Math.min(1, nudge / 0.25); g.save(); g.translate(b.x + 10, b.y + b.s - 10); g.scale(p, p); sticker(() => heart(g, 0, 0, 16, CORAL)); g.restore(); }
+  if (nudge >= 0) { const p = Math.min(1, nudge / 0.25); g.save(); g.translate(b.x + 10, b.y + 14); g.scale(p, p); sticker(() => heart(g, 0, 0, 16, CORAL)); g.restore(); }
+  tag(T('share'), b);
   g.restore();
 }
 /** Advance the share nod; it starts once a session, on a perfect picture from the third level on. */
@@ -811,7 +862,7 @@ function draw() {
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72);
     v.addColorStop(0, 'rgba(31,42,107,0)'); v.addColorStop(1, `rgba(31,42,107,${cfg.beatVignette * b})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
-  drawStars(); drawAlbumOnWin(); drawPips(); drawMute(); drawWallButton(); drawJar(); drawGiftBadge(); drawWords();
+  drawStars(); drawAlbumOnWin(); drawPips(); drawMute(); drawWallButton(); drawChips(); drawJar(); drawGiftBadge(); drawWords(); drawDailyStrip();
   drawShareButton(); drawHudSpot();
 }
 
@@ -839,11 +890,11 @@ function drawShine() {
 }
 
 // ---------- the daily gift, shown before it is won ----------
-const giftDue = () => saveRead && save.day > 0 && today() > save.day;
+const giftDue = () => saveRead && save.day > 0 && today() >= save.day && rt().dg.ymd < today();
 /** A small wrapped gift bobs beside the jar while today's gift is still waiting for the first win. */
 function drawGiftBadge() {
   if (!giftDue() || !jarShown_() || S.won >= 0) return;
-  const x = JAR.x + JAR.s - 6, y = JAR.y + JAR.s - 10 + Math.sin(S.t * 4) * 4;
+  const x = JAR.x + JAR.s - 6, y = JAR.y + 18 + Math.sin(S.t * 4) * 4; // on the jar's shoulder, clear of its word
   sticker(() => { box(g, x - 20, y - 14, 40, 32, 7, CORAL); box(g, x - 23, y - 22, 46, 12, 5, CORAL); box(g, x - 5, y - 22, 10, 40, 3, SUNNY); });
 }
 
@@ -862,7 +913,9 @@ function tour() {
 }
 const spotLevels = { jar: { last: -1, n: 0 }, wall: { last: -1, n: 0 } };
 /** Dim with a soft round hole at (x, y), radius r; alpha fades in. */
+let dim = 0, dimWas = 0; // the spotlight's shade this frame, carried past the picture's edges on tall and wide screens
 function spot(x, y, r, a) {
+  dim = Math.round(a * 50) / 50;
   g.save(); g.fillStyle = `rgba(31,42,107,${a})`; g.beginPath(); g.rect(0, 0, W, H); g.arc(x, y, r, 0, Math.PI * 2, true); g.fill('evenodd');
   g.globalAlpha = a; g.lineWidth = 6; g.strokeStyle = WHITE; g.beginPath(); g.arc(x, y, r + 3 + Math.sin(S.t * 5) * 3, 0, 7); g.stroke(); g.restore();
 }
@@ -881,8 +934,83 @@ function drawHudSpot() {
   if (step === 'jar') { drawJar(); drawGiftBadge(); } else drawWallButton();
   const k = (S.t % 1.2) / 1.2, press = k < 0.3 ? Math.sin(k / 0.3 * Math.PI) * 14 : 0;
   hand(cx + (step === 'jar' ? 18 : -60) + press * 0.5, cy + 22 + press);
-  disc(SKIPB); g.strokeStyle = NAVY; g.lineWidth = 8; g.lineCap = 'round';
+  tag(T(step === 'jar' ? 'stickers' : 'pictures'), b); // the button's word stays readable over the hand
+  banner(T(step === 'jar' ? 'hintJar' : 'hintWall'), W / 2, step === 'jar' ? 336 : 976, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
+  disc(SKIPB); tag(T('skip'), SKIPB); g.strokeStyle = NAVY; g.lineWidth = 8; g.lineCap = 'round';
   const sx = SKIPB.x + SKIPB.s / 2, sy = SKIPB.y + SKIPB.s / 2; g.beginPath(); g.moveTo(sx - 16, sy - 16); g.lineTo(sx + 16, sy + 16); g.moveTo(sx + 16, sy - 16); g.lineTo(sx - 16, sy + 16); g.stroke();
+}
+
+// ---------- little tasks and the seven-day gift ----------
+const chipImgs = [];
+let clock = 0, chipFx = [], chipInk = [[], []]; // seconds played this visit; tasks just finished, shown on their chip for a moment; where each chip's words were drawn (for the layout check)
+/** The player's tasks and gift days; made on first use, so a save from before they existed just gains them. */
+function rt() { if (!save.rt) save.rt = cleanRetain(cfg.retain, null); keepTasks(cfg.retain, save.rt); return save.rt; }
+const chipAt = (i) => ({ x: CHIP.x + i * (CHIP.w + CHIP.gap), y: CHIP.y, w: CHIP.w, h: CHIP.h });
+/** The chips show with the jar, and step aside for a tutorial spotlight. */
+const chipsShown = () => { if (!jarShown_()) return false; const step = tour(); return step !== 'jar' && step !== 'wall'; };
+/** Count amount toward tasks of kind k. A task that fills pays its drops to the jar by itself and the next one takes its place. */
+function countTask(k, amount) {
+  for (const t of taskAdd(rt(), k, amount)) {
+    const i = save.rt.tasks.indexOf(t), c = chipAt(i);
+    chipFx.push({ i, t: -1 - chipFx.length * 0.35, old: t }); // after the stars have popped, one chip at a time
+    save.drops += t.drops; dropsSince += t.drops;
+    for (let j = 0; j < t.drops; j++) flyers.push({ x: c.x + c.w / 2 + (j - (t.drops - 1) / 2) * 30, y: c.y + c.h / 2, t: -1.25 - chipFx.length * 0.35 - j * 0.12 });
+    taskNext(cfg.retain, save.rt, t);
+  }
+}
+function updateChips(dt) {
+  for (const f of chipFx) { const was = f.t; f.t += dt; if (was < 0 && f.t >= 0 && view === 'play') { tune([988, 1319, 1568], 70, 0.16, 0.07); buzz('success'); const c = chipAt(f.i); if (chipsShown()) confetti(S.flip ? W - c.x - c.w / 2 : c.x + c.w / 2, c.y, cfg.confetti / 4); } }
+  chipFx = chipFx.filter((f) => f.t < cfg.retain.chipSeconds);
+}
+/** A paint drop of radius r. */
+function drop(x, y, r, color = CORAL) { g.fillStyle = color; g.beginPath(); g.arc(x, y + r * 0.2, r, 0, 7); g.moveTo(x - r * 0.8, y - r * 0.25); g.lineTo(x, y - r * 1.5); g.lineTo(x + r * 0.8, y - r * 0.25); g.fill(); }
+/** Two chips: what to do, how far along, and the drops it pays. A finished one turns gold, pays, and the next pops in. */
+function drawChips() {
+  if (!chipsShown()) return;
+  const tasks = rt().tasks, d = rtl() ? -1 : 1;
+  for (let i = 0; i < 2; i++) {
+    const c = chipAt(i), fx = chipFx.find((f) => f.i === i), done = fx && fx.t >= 0, t = fx ? fx.old : tasks[i], cx = c.x + c.w / 2, cy = c.y + c.h / 2, at = (x) => cx + d * (x - c.w / 2);
+    const pop = done ? 1 + Math.sin(Math.min(1, fx.t / 0.3) * Math.PI) * 0.1 : 1, key = [lang, t.k, t.n, t.of, t.drops, done ? 1 : 0].join('|');
+    const im = chipImgs[i] || (chipImgs[i] = { c: document.createElement('canvas'), key: '', ink: [] });
+    if (im.key !== key) { // painted once per state, then copied each frame
+    const ink = im.ink = []; im.key = key; im.c.width = c.w + 16; im.c.height = c.h + 16;
+    const was = g; g = im.c.getContext('2d'); g.translate(8 - c.x, 4 - c.y);
+    box(g, c.x, c.y + 5, c.w, c.h, c.h / 2, 'rgba(31,42,107,0.22)');
+    box(g, c.x, c.y, c.w, c.h, c.h / 2, done ? SUNNY : WHITE);
+    if (!done && t.n > 0) { // how far along, as a soft fill from the start of the line
+      g.save(); g.clip(); const fw = c.w * t.n / t.of; g.fillStyle = '#C9F5E3'; g.fillRect(d > 0 ? c.x : c.x + c.w - fw, c.y, fw, c.h); g.restore();
+    }
+    // word, count (or a tick) and reward laid out as one centred group with even gaps; the type shrinks together when a language runs long
+    const name = T('t_' + t.k), count = done ? '' : t.n + '/' + t.of, pay = '+' + t.drops, GAP = 14, DROP = 20, TICK = 32;
+    let px = 28, wn, wc, wp, total;
+    do { px -= 2; g.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`; wn = g.measureText(name).width; wc = done ? TICK : g.measureText(count).width; wp = g.measureText(pay).width; total = wn + GAP + wc + GAP + DROP + 6 + wp; } while (px > 18 && total > c.w - 40);
+    let x = (c.w - total) / 2; const put = (wd) => { const mid = at(x + wd / 2); ink.push([mid - wd / 2, mid + wd / 2]); x += wd; return mid; };
+    words(name, put(wn), cy + 2, px, wn + 2, NAVY); x += GAP;
+    if (done) { const m = put(TICK); g.strokeStyle = NAVY; g.lineWidth = 7; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(m - 14, cy); g.lineTo(m - 4, cy + 10); g.lineTo(m + 14, cy - 10); g.stroke(); }
+    else words(count, put(wc), cy + 2, px, wc + 2, NAVY); // numbers are not mirrored
+    x += GAP; drop(put(DROP), cy, 10, done ? CORAL : VIOLET); x += 6;
+    words(pay, put(wp), cy + 2, px, wp + 2, done ? CORAL : VIOLET);
+    g = was;
+    }
+    chipInk[i] = im.ink;
+    g.drawImage(im.c, cx - (c.w / 2 + 8) * pop, cy - (c.h / 2 + 4) * pop, im.c.width * pop, im.c.height * pop);
+  }
+}
+/** The seven-day gift strip on the first win of a day: days taken in gold, today's popping, what each day pays, and tomorrow's. */
+function drawDailyStrip() {
+  if (!S.daily || S.won < 1.5) return;
+  const R = cfg.retain, { x, y, w, h } = STRIP, a = S.won - 1.5, pop = popIn(a), d = rtl() ? -1 : 1, mid = y + h / 2;
+  g.save(); g.translate(W / 2, mid); g.scale(pop, pop); g.translate(-W / 2, -mid);
+  box(g, x, y + 6, w, h, 36, 'rgba(31,42,107,0.22)'); box(g, x, y, w, h, 36, WHITE);
+  for (let k = 1; k <= 7; k++) {
+    const cx = W / 2 + d * (k - 4) * 88, cy = y + 46, now = k === S.dailyDay, got = k <= S.dailyDay, r = now ? 30 + Math.abs(Math.sin(a * 5)) * 4 : 30;
+    g.fillStyle = now ? ORANGE : got ? SUNNY : '#E4DCFF'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    words(String(k), cx, cy + 2, 30, 44, got ? NAVY : VIOLET);
+    words('+' + R.dailyDrops[k - 1], cx, cy + 48, 24, 72, got ? NAVY : VIOLET);
+  }
+  const lw = words(T('tomorrow'), W / 2 - d * 44, y + 126, 26, 360, NAVY); // the come-back line: tomorrow's gift
+  drop(W / 2 - d * 44 + d * (lw / 2 + 24), y + 124, 10, VIOLET); words('+' + dailyNext(R, rt()), W / 2 - d * 44 + d * (lw / 2 + 62), y + 126, 26, 44, VIOLET);
+  g.restore();
 }
 
 // ---------- music: a soft music-box loop under everything, synthesized ----------
@@ -914,6 +1042,7 @@ function drawJar() {
     if (f.t < 0) continue; const k = ease(f.t / 0.6);
     g.fillStyle = CONFETTI[(f.x / 7 | 0) % 5]; g.beginPath(); g.arc(f.x + (cx - f.x) * k, f.y + (y + 40 - f.y) * k - Math.sin(k * Math.PI) * 80, 13, 0, 7); g.fill();
   }
+  tag(T('stickers'), JAR);
 }
 
 /** Quality steps down after two slow seconds and back up after five fast ones. */
@@ -999,7 +1128,8 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (dt > 0 && dt < 0.25) watchSpeed(dt);
-  update(dt); draw(); paintBackdrop();
+  dim = 0; update(dt); draw(); paintBackdrop();
+  if (dim !== dimWas) { dimWas = dim; cv.style.boxShadow = dim ? `0 0 0 100vmax rgba(31,42,107,${dim})` : ''; }
   if (DEBUG) window.__frames = (window.__frames || 0) + 1;
 }
 
@@ -1022,6 +1152,14 @@ function applySave(st) {
     const incoming = st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level);
     if (incoming > save.level) { save.level = incoming; if (!touched && view === 'play') newLevel(incoming); }
   }
+  // tasks and gift days: the stored ones win when they are further along; an older save's last gift day is carried over
+  const mine = rt(), sum = (r) => r.tasks.reduce((n, t) => n + t.n, 0);
+  if (st.rt && typeof st.rt === 'object') {
+    const r = cleanRetain(cfg.retain, st.rt);
+    if (r.taskN > mine.taskN || (r.taskN === mine.taskN && sum(r) > sum(mine))) { mine.taskN = r.taskN; mine.tasks = r.tasks; }
+    if (r.dg.ymd > mine.dg.ymd) mine.dg = r.dg;
+  } else if (Number.isInteger(st.day) && st.day > mine.dg.ymd && st.day < 30000000) mine.dg.ymd = st.day;
+  rt();
   // New field is additive: all legacy stars, pictures, stickers, settings and daily state remain merged above.
   save.progressVersion = 2;
 }
@@ -1048,7 +1186,7 @@ function run(m) {
       },
     });
   } catch (e) { /* settings panel not offered here */ }
-  cancelAnimationFrame(raf); hush(); pointerDown = false; touched = false; press = null; flyers = []; jarShown = Math.min(cfg.jarDrops, save.drops);
+  cancelAnimationFrame(raf); hush(); pointerDown = false; touched = false; press = null; flyers = []; chipFx = []; rt(); jarShown = Math.min(cfg.jarDrops, save.drops);
   lang = save.lang || detectLang();
   if (mode !== 'play' || !((view === 'box' && gift) || (view === 'wall' && wall))) newLevel(mode === 'play' ? save.level : 0); // a second start resumes where the player is (an open box or wall stays: it leads on by itself); edit mode shows level 1
   if (mode === 'play') {
@@ -1069,7 +1207,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }

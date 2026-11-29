@@ -23,7 +23,9 @@ casual, relaxing. Ages: young children and up, no reading needed to start.
   Tap the padlock to open the next chapter.
 - Every star is a paint drop for the jar. A full jar opens a surprise box with a sticker.
 - 30 stickers in five sets of six (friends, treats, sea animals, sky, Winter friends) in the sticker book.
-- A daily gift of extra paint drops on the first win of a new day.
+- A seven-day gift strip: the first win of each day played pays that day's paint drops, growing to day 7; a missed day loses nothing.
+- Two little tasks on the bottom row (finish pictures, collect stars, draw a perfect one); each pays paint drops by itself and a new one follows.
+- A short word on every button, and a "Next" ring on the picture wall that fills while the pictures play.
 - Round two mirrors every scene, including Snowy Day. Existing saves keep their pictures, stars, stickers and settings; legacy round progress is mapped to the longer cycle.
 - Short words in English, Arabic, Spanish, Vietnamese, Hindi, Bengali and Indonesian, chosen from the
   device language, with a globe button to change it.
@@ -39,5 +41,6 @@ casual, relaxing. Ages: young children and up, no reading needed to start.
 - `art.js`: the sticker-style drawing kit (flat shapes with white borders, faces with moods), the 30
   stickers and path maths.
 - `progress.js`: pure legacy-level migration and sticker-set selection helpers.
+- `retain.js`: pure rules of the little tasks and the seven-day gift.
 - `game_config.json`: tunable numbers (how close a line must be, celebration times, paint drops per box) and
   all on-screen text in the seven languages.

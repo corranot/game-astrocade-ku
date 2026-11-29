@@ -89,7 +89,23 @@
       "L23": "Draw a chimney!",
       "L24": "String the lights!",
       "L25": "Draw the ice!",
-      "shareText": "Draw the missing part and watch it come alive!"
+      "shareText": "Draw the missing part and watch it come alive!",
+      "stickers": "Stickers",
+      "sound": "Sound",
+      "next": "Next",
+      "back": "Back",
+      "skip": "Skip",
+      "pictures": "Pictures",
+      "t_pic": "Pictures",
+      "t_perfect": "Perfect",
+      "t_star": "Stars",
+      "tomorrow": "Tomorrow",
+      "hintJar": "Your stickers!",
+      "hintWall": "Your pictures!",
+      "set0": "Friends",
+      "set1": "Treats",
+      "set2": "Sea",
+      "set3": "Sky"
     },
     "ar": {
       "L1": "ارسم الجسر!",
@@ -141,7 +157,23 @@
       "L23": "ارسم مدخنة!",
       "L24": "علّق الأضواء!",
       "L25": "ارسم الجليد!",
-      "shareText": "ارسم الجزء الناقص وشاهده يدبّ فيه الحياة!"
+      "shareText": "ارسم الجزء الناقص وشاهده يدبّ فيه الحياة!",
+      "stickers": "ملصقات",
+      "sound": "الصوت",
+      "next": "التالي",
+      "back": "رجوع",
+      "skip": "تخطٍّ",
+      "pictures": "الصور",
+      "t_pic": "صور",
+      "t_perfect": "ممتاز",
+      "t_star": "نجوم",
+      "tomorrow": "غدًا",
+      "hintJar": "ملصقاتك!",
+      "hintWall": "صورك!",
+      "set0": "أصدقاء",
+      "set1": "حلويات",
+      "set2": "البحر",
+      "set3": "السماء"
     },
     "es": {
       "L1": "¡Dibuja el puente!",
@@ -193,7 +225,23 @@
       "L23": "¡Dibuja una chimenea!",
       "L24": "¡Cuelga las luces!",
       "L25": "¡Dibuja el hielo!",
-      "shareText": "¡Dibuja la parte que falta y mírala cobrar vida!"
+      "shareText": "¡Dibuja la parte que falta y mírala cobrar vida!",
+      "stickers": "Pegatinas",
+      "sound": "Sonido",
+      "next": "Seguir",
+      "back": "Volver",
+      "skip": "Saltar",
+      "pictures": "Dibujos",
+      "t_pic": "Dibujos",
+      "t_perfect": "Perfecto",
+      "t_star": "Estrellas",
+      "tomorrow": "Mañana",
+      "hintJar": "¡Tus pegatinas!",
+      "hintWall": "¡Tus dibujos!",
+      "set0": "Amigos",
+      "set1": "Dulces",
+      "set2": "Mar",
+      "set3": "Cielo"
     },
     "vi": {
       "L1": "Vẽ cây cầu!",
@@ -245,7 +293,23 @@
       "L23": "Vẽ ống khói!",
       "L24": "Treo đèn lên!",
       "L25": "Vẽ mặt băng!",
-      "shareText": "Vẽ phần còn thiếu và xem nó sống động!"
+      "shareText": "Vẽ phần còn thiếu và xem nó sống động!",
+      "stickers": "Nhãn dán",
+      "sound": "Âm thanh",
+      "next": "Tiếp",
+      "back": "Quay lại",
+      "skip": "Bỏ qua",
+      "pictures": "Tranh",
+      "t_pic": "Tranh",
+      "t_perfect": "Hoàn hảo",
+      "t_star": "Sao",
+      "tomorrow": "Ngày mai",
+      "hintJar": "Nhãn dán của bạn!",
+      "hintWall": "Tranh của bạn!",
+      "set0": "Bạn bè",
+      "set1": "Bánh kẹo",
+      "set2": "Biển",
+      "set3": "Bầu trời"
     },
     "hi": {
       "L1": "पुल बनाओ!",
@@ -297,7 +361,23 @@
       "L23": "चिमनी बनाओ!",
       "L24": "लाइटें लगाओ!",
       "L25": "बर्फ़ की राह बनाओ!",
-      "shareText": "छूटा हिस्सा बनाओ और उसे ज़िंदा होते देखो!"
+      "shareText": "छूटा हिस्सा बनाओ और उसे ज़िंदा होते देखो!",
+      "stickers": "स्टिकर",
+      "sound": "आवाज़",
+      "next": "आगे",
+      "back": "वापस",
+      "skip": "छोड़ें",
+      "pictures": "चित्र",
+      "t_pic": "चित्र",
+      "t_perfect": "शानदार",
+      "t_star": "तारे",
+      "tomorrow": "कल",
+      "hintJar": "तुम्हारे स्टिकर!",
+      "hintWall": "तुम्हारे चित्र!",
+      "set0": "दोस्त",
+      "set1": "मिठाई",
+      "set2": "समुद्र",
+      "set3": "आसमान"
     },
     "bn": {
       "L1": "সেতু আঁকো!",
@@ -349,7 +429,23 @@
       "L23": "চিমনি আঁকো!",
       "L24": "আলো ঝোলাও!",
       "L25": "বরফের পথ আঁকো!",
-      "shareText": "হারানো অংশটা আঁকো, দেখো সেটা জীবন্ত হয়ে ওঠে!"
+      "shareText": "হারানো অংশটা আঁকো, দেখো সেটা জীবন্ত হয়ে ওঠে!",
+      "stickers": "স্টিকার",
+      "sound": "শব্দ",
+      "next": "পরের",
+      "back": "ফিরে যাও",
+      "skip": "বাদ দাও",
+      "pictures": "ছবি",
+      "t_pic": "ছবি",
+      "t_perfect": "নিখুঁত",
+      "t_star": "তারা",
+      "tomorrow": "আগামীকাল",
+      "hintJar": "তোমার স্টিকার!",
+      "hintWall": "তোমার ছবি!",
+      "set0": "বন্ধু",
+      "set1": "মিষ্টি",
+      "set2": "সমুদ্র",
+      "set3": "আকাশ"
     },
     "id": {
       "L1": "Gambar jembatan!",
@@ -401,12 +497,71 @@
       "L23": "Gambar cerobong!",
       "L24": "Rangkai lampu!",
       "L25": "Gambar jalur es!",
-      "shareText": "Gambar bagian yang hilang, lalu lihat jadi hidup!"
+      "shareText": "Gambar bagian yang hilang, lalu lihat jadi hidup!",
+      "stickers": "Stiker",
+      "sound": "Suara",
+      "next": "Lanjut",
+      "back": "Kembali",
+      "skip": "Lewati",
+      "pictures": "Gambar",
+      "t_pic": "Gambar",
+      "t_perfect": "Sempurna",
+      "t_star": "Bintang",
+      "tomorrow": "Besok",
+      "hintJar": "Stikermu!",
+      "hintWall": "Gambarmu!",
+      "set0": "Teman",
+      "set1": "Kue",
+      "set2": "Laut",
+      "set3": "Langit"
     }
   },
   "rtl": [
     "ar"
   ],
-  "dailyDrops": 3,
-  "bigExtra": 1.5
+  "bigExtra": 1.5,
+  "retain": {
+    "tasks": [
+      {
+        "k": "pic",
+        "of": [
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "k": "perfect",
+        "of": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "k": "star",
+        "of": [
+          5,
+          8,
+          12
+        ]
+      }
+    ],
+    "taskDrops": [
+      2,
+      3,
+      4
+    ],
+    "dailyDrops": [
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      8
+    ],
+    "dailySeconds": 2.2,
+    "chipSeconds": 1.2
+  }
 }
