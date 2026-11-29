@@ -1,0 +1,79 @@
+# Owner analytics, Studio > Analytics (/v3/analytics), read 29 Nov 2026 05:26-05:28 UTC (12:26-12:28 WIB) in the owner's signed-in Chrome. Read only.
+# Page said "Last Updated: 12:26 PM" (browser local time, WIB). 11/29 is a partial day.
+# Day buckets do not change with the user-timezone header (Asia/Jakarta, UTC, America/Los_Angeles, Pacific/Kiritimati gave the same rows).
+# account: day:all/significant (numDays=7)
+account 11/23:13062/10634 11/24:16427/13083 11/25:14619/11718 11/26:50364/40715 11/27:76002/60166 11/28:67917/53856 11/29:10542/8577
+account_stats playCount=1655935 comments=1652 likes=27590
+account_duration_7d 0s:12488 0-10s:15877 10-30s:34139 30-60s:44624 1-2m:61875 2-5m:63592 5-10m:22786 10m+:5872 median=83.0 p75=173.7
+# game: daily all/significant, 11/23..11/29 (11/29 partial), numDays=7
+Snowy Snapshot 0/0 0/0 0/0 0/0 0/0 30/19 8/4
+Wonder Sprout 0/0 0/0 0/0 0/0 1/0 37/22 6/3
+Meteor Gems 0/0 0/0 0/0 2/2 49/35 68/45 14/5
+Mega Hammer Royale 0/0 0/0 0/0 0/0 36/25 53/38 6/4
++1 Mega Hammer 0/0 0/0 0/0 31/15 27/11 19/13 0/0
+Voxel Wonderland 0/0 0/0 0/0 19/13 25/17 30/19 4/2
+Snip It 0/0 0/0 66/50 66/50 52/36 96/48 12/2
+NEKO ZOOMIES 0/0 0/0 62/57 430/341 598/466 654/505 140/112
+Paws & Chaos 0/0 133/102 37/28 815/639 1239/928 1622/1198 350/269
+Block Smash Crew 2/2 33/25 28/23 47/36 80/68 166/143 30/24
+Ice Cream Roll Art 146/119 177/144 232/201 515/421 1763/1440 1222/1006 296/241
+Soap Carving 114/95 138/109 289/249 15223/12510 24589/19369 14448/11095 1299/1066
+Toy City Stomp 20/16 36/26 20/15 9/7 12/10 8/6 0/0
+Draw It Alive 853/659 978/751 1818/1476 18367/14846 29821/23867 32953/26590 5618/4606
+Pinata Maker 8/5 1/1 4/3 7/6 11/10 1/1 3/2
+Fizzy Bath Bomb 16/11 12/10 13/9 23/17 59/33 66/39 8/5
+Pin & Bloom 309/238 608/484 690/531 242/191 493/392 870/688 115/91
+Rub It Away 7405/5982 9889/7872 8412/6686 11371/9069 12429/9711 9991/7906 1536/1241
+Pet Smile Clinic 0/0 2/1 2/1 6/3 13/5 5/3 2/0
+Winter Toy-Box 0/0 0/0 1/1 1/1 2/0 2/1 0/0
+Aurora Heist 0/0 2/1 2/1 2/1 2/2 1/0 1/1
+Frosty Heist 0/0 1/0 1/1 1/1 5/4 2/2 1/1
+Punch Tower 2/1 2/2 5/4 5/4 4/4 4/2 1/1
+Pixel Blast 1/1 3/2 2/2 3/3 4/1 1/1 0/0
+Asteroid Wars 0/0 1/1 2/2 1/1 3/3 3/1 0/0
+FLOW STATE 2/0 3/1 1/1 4/2 15/8 13/5 2/2
+Turbo Splash 3/3 8/7 1/1 4/3 35/30 16/11 3/2
+Kebab Street Tycoon 1/1 3/2 1/1 3/0 12/8 10/7 2/1
+Escape the Hippo Warden 1/1 3/2 1/1 1/1 11/9 8/6 2/2
+Titan Gates 8/6 1/1 1/1 1/0 2/1 0/0 1/1
+Reel & Hatch 1564/1342 1694/1431 1131/946 589/510 831/699 1846/1600 508/440
+Giant Snowball Smash 0/0 4/3 0/0 3/3 4/4 9/7 0/0
+Juice Face Slice 2/1 1/0 0/0 10/7 8/3 12/9 3/1
+DIY Squishy Studio 6/5 11/5 4/3 19/15 30/27 25/22 5/4
+Paint Peekaboo 119/100 86/64 56/49 93/79 172/133 115/97 17/16
+Mega Aura 0/0 0/0 0/0 2/1 0/0 3/3 2/1
+Candy Mine Vacuum 92/75 17/14 13/9 3/3 12/11 14/12 5/5
+Grab and Park 1053/888 985/767 460/362 480/394 597/469 600/444 86/67
+Tiny Town Mayhem 11/10 8/8 15/14 16/13 13/11 11/10 2/2
+3D Date Stylist 39/30 60/45 39/29 119/93 162/126 155/125 29/25
+Prop Heist 10/7 7/7 3/2 5/2 8/7 7/7 4/3
+Megalodon.io 15/13 24/19 13/10 22/16 28/21 29/23 4/3
+Miawdoku 2/0 2/1 1/1 5/2 15/8 6/3 0/0
+Dum Biryani 44/39 42/35 28/22 72/59 134/112 274/217 45/38
+Hero Bridge Royale 25/20 29/25 11/10 189/138 54/41 51/40 11/7
+Toybox Town 168/147 142/115 124/104 38/31 162/132 112/86 19/15
+Tame a Dragon 9/6 22/16 38/34 36/28 145/123 102/80 23/20
+Spooky Squad 3v3 6/6 10/9 37/31 9/5 12/8 13/8 4/3
+Tiptoe & Hatch 81/68 79/63 89/81 77/69 126/107 146/126 34/26
+Sprint Past the Tsunami 11/9 11/10 3/2 7/6 11/7 10/7 2/2
+Bus Telolet 22/17 30/19 21/14 48/37 56/43 59/43 8/5
+Martabak Master 39/34 70/57 40/31 72/53 128/100 114/89 30/26
+Ambulance Rush 11/6 15/11 13/7 20/15 29/23 29/22 3/2
+Cozy Room Designer 464/355 500/381 313/236 439/339 627/449 468/325 88/57
+Splash Master #2 68/60 89/73 80/64 161/136 248/202 205/167 31/25
+RUN! Pet Thief 3D 18/12 25/16 20/17 38/22 60/40 71/56 11/9
+Splash Master #1 221/186 308/247 282/214 407/310 649/539 773/620 69/58
+Bicep Clash 32/27 45/39 53/47 43/34 107/81 88/60 17/12
+Blueprint Builder 39/31 77/59 41/34 143/112 182/147 171/128 22/17
+# engagement. duration buckets: 0s/0-10s/10-30s/30-60s/1-2m/2-5m/5-10m/10m+. "today" = numDays=1 (sum matches the 11/29 partial).
+Draw It Alive dur7 3544/5977/11589/14880/21253/24107/9967/2588 median=89.6 p75=194.1 | today 58/348/662/935/1339/1500/665/167 median=90.8 p75=197.8 | tti7 0-5s:64401 5-10s:8422 10-15s:1231 15-30s:676 30-60s:125 60s+:28 median=2.79 | tti today 1052/145/26/9/2/0 median=2.88 | ctr 11/23..11/29 .682 .698 .676 .604 .602 .599 .602 | fps today 0-20:8 20-40:172 40+:1142 | likes 837
+Soap Carving dur7 3098/3038/8525/12276/14698/13040/3550/929 median=72.6 p75=143.4 | today 17/56/177/277/344/312/103/30 median=78.4 p75=161.4 | tti7 18068/12054/8757/8526/1049/46 median=7.38 | tti today 56/49/43/41/6/0 median=9.05 | ctr .630 .537 .676 .669 .634 .612 .539 | fps today 3/55/181 | likes 552
+Rub It Away dur7 2686/4544/7983/9317/15481/16870/5972/827 median=88.7 p75=178.7 | today 20/126/169/274/395/399/148/25 median=84.7 p75=173.6 | tti7 45943/4651/867/501/102/20 median=1.94 | tti today 286/34/8/2/1/0 median=2.06 | ctr .585 .582 .590 .529 .529 .509 .472 | fps today 17/17/326 | likes 1760
+Ice Cream Roll Art dur7 365/175/597/629/932/1263/557/191 median=109 p75=227 | today 3/15/40/41/67/74/47/12 median=105 | tti7 4.23 today 4.73 | ctr 11/27..29 .63 .65 .50 | likes 46
+Paws & Chaos dur7 256/241/790/1024/1099/801/198/42 median=62 p75=119 | today 9/18/63/92/99/62/12/4 median=61 | tti7 1.88 today 1.65 | ctr .63 .59 .53 | likes 43
+Reel & Hatch dur7 694/385/797/1201/1813/2081/1019/854 median=114 p75=272 | today 14/26/42/56/106/143/70/65 median=134 | tti7 4.50 today 5.10 | ctr .59 .54 .41 | likes 678
+NEKO ZOOMIES dur7 126/105/296/420/511/418/113/19 median=70 p75=138 | today 1/7/21/26/38/35/11/2 median=76 | tti7 2.27 today 1.60 | ctr .64 .61 .62 | likes 14
+Pin & Bloom dur7 125/212/500/637/878/829/229/42 median=77 p75=148 | today 0/4/20/25/31/30/5/0 median=70 | tti7 2.61 today 2.85 | ctr .56 .55 .43 | likes 50
+Snowy Snapshot dur7 3/7/8/12/7/4/0/0 median=38 p75=65 | today 0/2/2/1/3/0/0/0 median=25 | tti7 2.35 today 2.20 | ctr 11/27..29 0 .17 .13 | likes 1
+Wonder Sprout dur7 5/8/11/15/8/1/0/1 median=33 p75=57 | today 0/1/2/2/0/1/0/0 median=29 | tti7 2.40 today 6.95 (n=6) | ctr 11/27..29 0 .29 0
+# asset_download_graph returned no rows for the three leaders.
