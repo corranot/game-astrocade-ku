@@ -728,8 +728,9 @@ function drawPips() {
   for (let i = 0; i < n; i++) {
     const cur = i === S.i % n, done = i < S.i % n || (cur && S.won >= 0);
     g.beginPath(); g.arc(rtl() ? W - x0 - i * gap : x0 + i * gap, 112, cur ? 15 : 10, 0, 7);
-    g.fillStyle = done ? WHITE : 'rgba(31,42,107,0.22)'; g.fill(); // levels still to come: a soft navy that shows on every sky
-    if (cur) { g.lineWidth = 5; g.strokeStyle = NAVY; g.stroke(); }
+    const dark = S.lv.dark; // a dark scene (the deep sea) gets light dots and ring, so they never sink into the navy
+    g.fillStyle = done ? WHITE : dark ? 'rgba(255,255,255,0.4)' : 'rgba(31,42,107,0.22)'; g.fill(); // levels still to come: a soft navy that shows on every light sky
+    if (cur) { g.lineWidth = 5; g.strokeStyle = dark ? WHITE : NAVY; g.stroke(); }
   }
   tag(T('picture') + ' ' + (S.i % n + 1) + '/' + n, { x: W / 2, y: JAR.y + JAR.s + 18 }, NAVY, WHITE, 26, 208); // the dots' word, on the row of the buttons' words
 }
@@ -957,7 +958,7 @@ const chipsShown = () => { if (!jarShown_()) return false; const step = tour(); 
 function countTask(k, amount) {
   for (const t of taskAdd(rt(), k, amount)) {
     const i = save.rt.tasks.indexOf(t), c = chipAt(i);
-    chipFx.push({ i, t: -1 - chipFx.length * 0.35, old: t }); // after the stars have popped, one chip at a time
+    chipFx.push({ i, t: -1 - chipFx.length * 0.35, old: t, lvl: S.i }); // after the stars have popped, one chip at a time
     save.drops += t.drops; dropsSince += t.drops;
     for (let j = 0; j < t.drops; j++) flyers.push({ x: c.x + c.w / 2 + (j - (t.drops - 1) / 2) * 30, y: c.y + c.h / 2, t: -1.25 - chipFx.length * 0.35 - j * 0.12 });
     taskNext(cfg.retain, save.rt, t);
@@ -965,7 +966,7 @@ function countTask(k, amount) {
 }
 function updateChips(dt) {
   for (const f of chipFx) { const was = f.t; f.t += dt; if (was < 0 && f.t >= 0 && view === 'play') { tune([988, 1319, 1568], 70, 0.16, 0.07); buzz('success'); const c = chipAt(f.i); if (chipsShown()) confetti(S.flip ? W - c.x - c.w / 2 : c.x + c.w / 2, c.y, cfg.confetti / 4); } }
-  chipFx = chipFx.filter((f) => f.t < cfg.retain.chipSeconds);
+  chipFx = chipFx.filter((f) => f.t < cfg.retain.chipSeconds || (view === 'play' && S.i === f.lvl && S.won >= 0)); // a finished task stays gold with its tick for the rest of the celebration; the next one shows with the next picture
 }
 /** A paint drop of radius r. */
 function drop(x, y, r, color = CORAL) { g.fillStyle = color; g.beginPath(); g.arc(x, y + r * 0.2, r, 0, 7); g.moveTo(x - r * 0.8, y - r * 0.25); g.lineTo(x, y - r * 1.5); g.lineTo(x + r * 0.8, y - r * 0.25); g.fill(); }
