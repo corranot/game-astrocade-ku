@@ -1,5 +1,5 @@
 /* Festival HUD and share-card presentation; rendering is kept out of game rules. */
-import { LG, S, TN, TX, saveSoon } from "./00_core.js";
+import { LG, S, TN, TX, fitTx, saveSoon } from "./00_core.js";
 import { BIOMES, RAR, rar } from "./05_data.js";
 import { FESTIVAL_START_MS, festivalActive, festivalDaysLeft } from "./event_rules.js";
 
@@ -18,7 +18,7 @@ export function festivalUiInit() {
   if (!document.getElementById("festival-ui-style")) {
     const style = document.createElement("style");
     style.id = "festival-ui-style";
-    style.textContent = `#festivalHud{position:absolute;z-index:24;top:134px;left:8px;max-width:264px;padding:5px 12px;border:2px solid #f8e9b4;border-radius:16px;background:linear-gradient(120deg,rgba(24,50,102,.94),rgba(83,47,130,.94));box-shadow:0 0 14px rgba(93,231,255,.65),inset 0 0 10px rgba(255,255,255,.18);font-size:12px;line-height:1.1;white-space:normal;pointer-events:none;opacity:0;transition:opacity .25s}#festivalHud.on{opacity:1}#festivalHud:before{content:'✦';color:#ffe788;margin-right:6px}#rareShare{position:absolute;z-index:85;left:10px;bottom:150px;width:252px;padding:8px;border:3px solid #f3e8ff;border-radius:16px;background:linear-gradient(145deg,rgba(15,29,67,.97),rgba(66,25,99,.97));box-shadow:0 0 22px var(--rare-glow,#e64eff),0 5px 0 rgba(2,16,30,.65);display:flex;align-items:center;gap:8px;pointer-events:auto;animation:rareIn .35s cubic-bezier(.2,1.5,.4,1)}#rareShare[hidden]{display:none!important}@keyframes rareIn{from{transform:translateY(16px) scale(.88);opacity:0}to{transform:none;opacity:1}}#rareShare .rs-art{width:86px;height:86px;flex:none;border-radius:12px;border:2px solid rgba(255,255,255,.65);background:#17224a}#rareShare .rs-copy{min-width:0;flex:1;text-align:center;font-size:10px;line-height:1.1;text-shadow:0 2px 0 #10132a}#rareShare .rs-name{display:block;margin:3px 0;font-size:13px;color:#fff;overflow-wrap:anywhere}#rareShare .rs-actions{display:flex;gap:5px;justify-content:center;margin-top:6px}#rareShare button{min-width:76px;height:56px;padding:0 7px;border:2px solid #101b39;border-radius:11px;background:linear-gradient(#ffe27a,#e8a020);color:#152343;font-size:12px;text-shadow:none;touch-action:manipulation}#rareShare button.rs-close{min-width:56px;background:linear-gradient(#c9d7ed,#7187a8)}#rareShare button:active{transform:translateY(2px) scale(.97)}#rareShare .rs-rarity{font-size:10px;color:#fff7c2}`;
+    style.textContent = `#festivalHud{position:absolute;z-index:24;top:224px;left:8px;width:218px;min-height:28px;display:flex;align-items:center;padding:5px 12px;border:2px solid #f8e9b4;border-radius:16px;background:linear-gradient(120deg,rgba(24,50,102,.94),rgba(83,47,130,.94));box-shadow:0 0 14px rgba(93,231,255,.65),inset 0 0 10px rgba(255,255,255,.18);font-size:12px;line-height:1.1;white-space:normal;pointer-events:none;opacity:0;transition:opacity .25s}#festivalHud.on{opacity:1}#festivalHud:before{content:'✦';color:#ffe788;margin-right:6px}#rareShare{position:absolute;z-index:85;left:10px;bottom:150px;width:252px;padding:8px;border:3px solid #f3e8ff;border-radius:16px;background:linear-gradient(145deg,rgba(15,29,67,.97),rgba(66,25,99,.97));box-shadow:0 0 22px var(--rare-glow,#e64eff),0 5px 0 rgba(2,16,30,.65);display:flex;align-items:center;gap:8px;pointer-events:auto;animation:rareIn .35s cubic-bezier(.2,1.5,.4,1)}#rareShare[hidden]{display:none!important}@keyframes rareIn{from{transform:translateY(16px) scale(.88);opacity:0}to{transform:none;opacity:1}}#rareShare .rs-art{width:86px;height:86px;flex:none;border-radius:12px;border:2px solid rgba(255,255,255,.65);background:#17224a}#rareShare .rs-copy{min-width:0;flex:1;text-align:center;font-size:10px;line-height:1.1;text-shadow:0 2px 0 #10132a}#rareShare .rs-name{display:block;margin:3px 0;font-size:13px;color:#fff;overflow-wrap:anywhere}#rareShare .rs-actions{display:flex;gap:5px;justify-content:center;margin-top:6px}#rareShare button{min-width:76px;height:56px;padding:0 7px;border:2px solid #101b39;border-radius:11px;background:linear-gradient(#ffe27a,#e8a020);color:#152343;font-size:12px;text-shadow:none;touch-action:manipulation}#rareShare button.rs-close{min-width:56px;background:linear-gradient(#c9d7ed,#7187a8)}#rareShare button:active{transform:translateY(2px) scale(.97)}#rareShare .rs-rarity{font-size:10px;color:#fff7c2}`;
     document.head.append(style);
   }
   badge = document.createElement("div"); badge.id = "festivalHud"; badge.setAttribute("aria-live", "polite");
@@ -35,16 +35,17 @@ export function festivalUiUpdate(phase = "play") {
   badge.classList.toggle("on", active);
   const text = active ? TX("Festival of Lights · {d}d left", { d: festivalDaysLeft(S.festivalStart, Date.now()) }) : "";
   if (text !== lastBadgeText) { badge.textContent = text; lastBadgeText = text; }
-  // left HUD column: under the Golden Spot chip when it shows, else in its slot (8 px grid gap)
-  const chip = document.getElementById("evChip"), top = chip && !chip.classList.contains("hide") && chip.textContent ? 168 : 134;
-  if (badge._top !== top) { badge._top = top; badge.style.top = top + "px"; }
 }
 
 // One word under the joystick and beside the bag count, in every language the game ships.
 const HUD_TX = {"en":["MOVE","BAG"],"ar":["تحرك","الحقيبة"],"es":["MOVER","BOLSA"],"bn":["চলো","ব্যাগ"],"vi":["DI CHUYỂN","TÚI"],"id":["GERAK","TAS"],"hi":["चलो","थैला"],"fr":["BOUGER","SAC"],"pt":["MOVER","BOLSA"],"ur":["چلیں","تھیلا"],"tr":["YÜRÜ","ÇANTA"],"fa":["حرکت","کیف"],"fil":["GALAW","BAG"],"ml":["നീങ്ങുക","ബാഗ്"],"ru":["ИДТИ","СУМКА"],"ku":["BIMEŞE","ÇENTE"],"it":["MUOVI","BORSA"],"my":["ရွေ့","အိတ်"],"de":["LAUFEN","TASCHE"],"ko":["이동","가방"],"zh":["移动","背包"],"zh-Hant":["移動","背包"],"az":["YERİ","ÇANTA"],"ms":["GERAK","BEG"],"km":["ដើរ","កាបូប"],"uz":["YURISH","SUMKA"],"ta":["நகர்","பை"],"sw":["SOGEA","MFUKO"],"mr":["चला","पिशवी"],"th":["เดิน","กระเป๋า"],"sv":["GÅ","VÄSKA"],"am":["ሂድ","ቦርሳ"],"ja":["いどう","バッグ"],"ps":["حرکت","کڅوړه"],"si":["යන්න","බෑගය"],"nl":["LOPEN","TAS"],"ne":["हिँड","झोला"],"lo":["ຍ່າງ","ກະເປົາ"],"pl":["IDŹ","TORBA"],"uk":["ЙТИ","СУМКА"],"te":["కదులు","సంచి"],"he":["זוז","תיק"],"ro":["MERGI","GEANTĂ"],"el":["ΚΙΝΗΣΗ","ΤΣΑΝΤΑ"],"gu":["ચાલો","થેલી"],"kn":["ಚಲಿಸು","ಚೀಲ"],"pa":["ਚੱਲੋ","ਥੈਲਾ"]};
 export const hudWord = i => (HUD_TX[LG] || HUD_TX.en)[i];
+// Shorter gear word where the translated "Settings" cannot fit a 64 px tile at 11 px or more.
+const GEAR_TX = {"id":"SETELAN","fil":"SETTING","ru":"ОПЦИИ","it":"OPZIONI","ml":"ഓപ്ഷൻ","de":"OPTIONEN","uz":"SOZLAMA","sw":"CHAGUO","ta":"அமைப்பு","nl":"OPTIES","sv":"MENY","uk":"ОПЦІЇ","pl":"OPCJE","el":"ΜΕΝΟΥ"};
 function hudWords() {
   const l = document.getElementById("stkL"); if (l) l.textContent = hudWord(0);
+  const g = document.querySelector("#tGear .tl"); if (g && GEAR_TX[LG]) g.textContent = GEAR_TX[LG];
+  for (const t of document.querySelectorAll("#rCol .tl")) fitTx(t);
   const hb = document.getElementById("hotbar"); if (hb) hb.dataset.bag = hudWord(1);
   if (!document.getElementById("kit-hud-style")) {
     const st = document.createElement("style"); st.id = "kit-hud-style";
