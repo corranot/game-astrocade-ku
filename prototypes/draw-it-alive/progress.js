@@ -1,10 +1,16 @@
-/** Pure save/progression helpers. Legacy saves contain 20-level rounds; the current game has 25. */
+/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25-level rounds; the current game has 30. */
 export function migrateLegacyLevel(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   // Level 20 is the old first-run chapter-4 finish, so it now leads straight into Snowy Day.
   if (level <= 20) return level;
   const oldRound = Math.floor(level / 20), offset = level % 20;
   return oldRound * 25 + offset;
+}
+/** Saves of version 2 count rounds of 25 levels; the game now has 30. A player who had reached Snowy Day's end
+ *  (or a later round) goes straight into the new chapter, Under the Sea; everyone else keeps their level. */
+export function migrateV2Level(level) {
+  if (!Number.isInteger(level) || level < 0) return 0;
+  return Math.min(level, 25);
 }
 /** The next uncollected stickers in the earliest unfinished six-sticker set. */
 export function stickerChoices(collected, count, setSize = 6) {

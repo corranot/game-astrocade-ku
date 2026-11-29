@@ -597,3 +597,25 @@ visiting neighbours who pay 4 coins every 5 to 8 s for a minute and then stay an
   picture not blank, opening pays, visitors pay, card after the opening, save); bundle test 0 errors, 49 draw calls;
   load (4G, phone profile) first frame 2.18 s before, 2.24 s after (+14 kB gzip, inside the 250 ms noise).
 - Shots: `production/qa/evidence/mow-mow-meadow/restoration/`.
+
+### M9 round 2: review fixes (29 Nov 2026)
+
+- Cut-off text: HUD captions shrink to fit (down to 70%) when a language runs long (Indonesian "Rumput" was cut at
+  360 x 640). The layout test now fails on any overflow at all, runs 360 x 640 and 360 x 780 in all seven languages,
+  pauses a badge's pulse while it measures text, checks that a red dot never covers its button's icon or label, and
+  that a task's count keeps 4 px from its coin.
+- Stage pill: one number, the current stage's own progress; the caption reads "Stage n/6: Tool".
+- Toasts scale and fade inside the goal line's slot instead of sliding over the top row.
+- Notification dots moved onto the button corner (20u, 6u outside), clear of the icon and label.
+- Longer tool stages with no new mechanic: trim 22 shrubs (8 side hedges, 14 loose on the lawn), fix 8 gaps (one per
+  side slot; more would leave more gap than fence), plant 20 mounds; same-stage spacing 2.0 m, cross-stage 1.4 m.
+- Bot times (simulated seconds, en 360x780 / id 360x640): mow 96/96, rake 44/74, trim 25/32.5, fix 14.5/8.5, water
+  45.5/34, plant 13.5/13.5, opening 11.5/11.5; 250 / 270 s in garden 3. The bot drives straight at full speed with
+  perfect aim; a child with the stick takes longer, but fix and plant stay under 45 s each at bot speed. Lengthening
+  them further needs a bigger garden or work per spot (a new mechanic), so it is left for a design call.
+- Shots: `production/qa/evidence/mow-mow-meadow/restoration/r2/` (every stage, reveal, opening, visitors at
+  360x780 en and 360x640 id, plus 2x HUD crops).
+- Review follow-up: the goal pill no longer scales on a bump or a toast (it glows; toasts only fade), so its edges
+  stay on the grid. The guide arrow from Buzzy also shows when a fix-up spot or the gate is on screen and more than
+  1.8 m away (it sits halfway to the goal on screen), and the gate guide now uses the goal line's own test and wins
+  over the mowing-patch guide, so "Drive through the gate" always has an arrow. Shots: `restoration/r2b/`.

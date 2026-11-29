@@ -463,22 +463,30 @@ export function cleanRest(cfg, raw, save) {
  * Each spot is { x, z, side } (side -1 west, 1 east, 0 on the lawn).
  */
 export function restSpots(cfg, g, i) {
-  const R = cfg.restore, st = R.stages[i], kr = cfg.kart.radiusM, out = [];
+  const R = cfg.restore, st = R.stages[i];
   if (st.cover) return [];
-  if (st.k === 'trim' || st.k === 'fix') {
-    // hedges at the middles of three equal parts of each side, fence gaps between them
-    const n = st.n, per = Math.ceil(n / 2), inset = R.sideInsetM, lo = g.d * 0.1, hi = g.d * 0.9, fix = st.k === 'fix';
-    for (let j = 0; j < n; j++) { const side = (j + (fix ? 1 : 0)) % 2 ? 1 : -1, q = Math.floor(j / 2), k = fix ? (q + 1) / (per + 1) : (q + 0.5) / per; out.push({ x: side < 0 ? inset : g.w - inset, z: lerp(lo, hi, k), side }); }
-    return out;
-  }
-  const Rn = rng(g.seed * 13 + i * 101), sp = R.spacingM, ok = (x, z) => { const c = Math.floor(x / g.cell), r = Math.floor(z / g.cell); if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return false; const k = r * g.cols + c; return g.type[k] === T.GRASS && g.clear[k] > kr + 0.35; };
-  for (let t = 0; t < 4000 && out.length < st.n; t++) {
-    const x = lerp(1.2, g.w - 1.2, Rn()), z = lerp(1.6, g.d - 1.6, Rn());
-    if (!ok(x, z) || Math.hypot(x - g.start.x, z - g.start.z) < 2.4 || Math.abs(z) < 2.2 && Math.abs(x - g.w / 2) < 2.5) continue;
-    if (out.some((p) => Math.hypot(p.x - x, p.z - z) < sp)) continue;
-    out.push({ x, z, side: 0 });
-  }
+  return [...sideSpots(cfg, g, st.k), ...lawnSpots(cfg, g)[i]];
+}
+/** Hedges and fence gaps along both side fences: `sideSlots` slots a side, hedge and gap in turn, the far side one slot on so a hedge faces a gap. */
+function sideSpots(cfg, g, kind) {
+  const R = cfg.restore, S = R.sideSlots, out = []; if (kind !== 'trim' && kind !== 'fix') return out;
+  for (const side of [-1, 1]) for (let q = 0; q < S; q++) if (((q + (side > 0 ? 1 : 0)) % 2 === 1) === (kind === 'fix')) out.push({ x: side < 0 ? R.sideInsetM : g.w - R.sideInsetM, z: lerp(g.d * 0.08, g.d * 0.92, (q + 0.5) / S), side });
   return out;
+}
+/** The spots out on the lawn for every stage (loose shrubs to trim, seed mounds), placed together so no two overlap, spaced `spacingM` apart. */
+function lawnSpots(cfg, g) {
+  const R = cfg.restore, kr = cfg.kart.radiusM, all = ['trim', 'fix'].flatMap((k) => sideSpots(cfg, g, k).map((p) => ({ ...p, k }))), by = R.stages.map(() => []);
+  const ok = (x, z) => { const c = Math.floor(x / g.cell), r = Math.floor(z / g.cell); if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return false; const k = r * g.cols + c; return g.type[k] === T.GRASS && g.clear[k] > kr + 0.35; };
+  R.stages.forEach((st, i) => {
+    if (st.cover || !st.n) return; const want = st.n - sideSpots(cfg, g, st.k).length, Rn = rng(g.seed * 13 + i * 101);
+    for (let t = 0; t < 6000 && by[i].length < want; t++) {
+      const x = lerp(1.6, g.w - 1.6, Rn()), z = lerp(1.6, g.d - 1.6, Rn());
+      if (!ok(x, z) || Math.hypot(x - g.start.x, z - g.start.z) < 2.4 || Math.abs(z) < 2.2 && Math.abs(x - g.w / 2) < 2.5) continue;
+      if (all.some((p) => Math.hypot(p.x - x, p.z - z) < (by[i].includes(p) || p.k === st.k ? R.spacingM : R.crossSpacingM))) continue; // same tool far apart, other stages' things only clear of each other
+      const p = { x, z, side: 0 }; all.push(p); by[i].push(p);
+    }
+  });
+  return by;
 }
 /**
  * The layer a covering stage clears (fallen leaves to rake, dry ground to water): a grid of `cfg.restore.layerCellM`

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { LEVELS } from '../levels.js';
 import { STICKERS } from '../art.js';
-import { migrateLegacyLevel, stickerChoices } from '../progress.js';
+import { migrateLegacyLevel, migrateV2Level, stickerChoices } from '../progress.js';
 
 test('legacy completed chapter four flows into the new chapter without losing its milestone', () => {
   assert.equal(migrateLegacyLevel(19), 19);
@@ -14,23 +14,44 @@ test('legacy completed chapter four flows into the new chapter without losing it
   assert.equal(migrateLegacyLevel(-2), 0);
 });
 
+test('version 2 saves past Snowy Day go straight into Under the Sea; earlier levels are kept', () => {
+  assert.equal(migrateV2Level(0), 0);
+  assert.equal(migrateV2Level(24), 24);
+  assert.equal(migrateV2Level(25), 25);
+  assert.equal(migrateV2Level(37), 25);
+  assert.equal(migrateV2Level(80), 25);
+  assert.equal(migrateV2Level(-1), 0);
+  assert.equal(migrateV2Level(migrateLegacyLevel(40)), 25);
+});
+
+test('the sea chapter adds five puzzles after Snowy Day, two of them with two parts', () => {
+  assert.equal(LEVELS.length, 30);
+  const sea = LEVELS.slice(25);
+  assert.ok(sea.every((lv) => typeof lv.back === 'function' && typeof lv.live === 'function'));
+  assert.equal(sea.filter((lv) => Array.isArray(lv.parts) && lv.parts.length === 2).length, 2);
+  assert.ok(sea.every((lv) => (lv.parts || [{ target: lv.target }]).every((p) => p.target.every(([x, y]) => x > 60 && x < 660 && y > 400 && y < 960))), 'every part sits in the play area, clear of the HUD');
+});
+
 test('the original twenty puzzles remain first, followed by five winter puzzles', () => {
-  assert.equal(LEVELS.length, 25);
-  assert.ok(LEVELS.slice(20).every((lv) => Array.isArray(lv.target) && lv.target.length > 1));
-  assert.ok(LEVELS.slice(20).every((lv) => typeof lv.back === 'function' && typeof lv.live === 'function'));
+  assert.ok(LEVELS.slice(20, 25).every((lv) => Array.isArray(lv.target) && lv.target.length > 1));
+  assert.ok(LEVELS.slice(20, 25).every((lv) => typeof lv.back === 'function' && typeof lv.live === 'function'));
+});
+
+test('deep-sea stickers come only after the first 30 are complete', () => {
+  assert.equal(STICKERS.length, 36);
+  assert.deepEqual(stickerChoices(Array.from({ length: 30 }, (_, i) => i), STICKERS.length), [30, 31, 32, 33, 34, 35]);
 });
 
 test('winter stickers unlock only after the original 24 are complete', () => {
-  assert.equal(STICKERS.length, 30);
   assert.deepEqual(stickerChoices(Array.from({ length: 24 }, (_, i) => i), STICKERS.length), [24, 25, 26, 27, 28, 29]);
-  assert.deepEqual(stickerChoices(Array.from({ length: 30 }, (_, i) => i), STICKERS.length), []);
+  assert.deepEqual(stickerChoices(Array.from({ length: 36 }, (_, i) => i), STICKERS.length), []);
 });
 
 test('new chapter, share and puzzle words exist in every existing language', async () => {
   const cfg = JSON.parse(await readFile(new URL('../game_config.json', import.meta.url), 'utf8'));
   assert.deepEqual(Object.keys(cfg.strings).sort(), ['ar', 'bn', 'en', 'es', 'hi', 'id', 'vi']);
   for (const words of Object.values(cfg.strings)) {
-    for (const key of ['share', 'shareText', 'myDrawing', 'snowChapter', 'winterSet', 'snowOpen', 'L21', 'L22', 'L23', 'L24', 'L25']) {
+    for (const key of ['share', 'shareText', 'myDrawing', 'snowChapter', 'winterSet', 'snowOpen', 'L21', 'L22', 'L23', 'L24', 'L25', 'L26', 'L27', 'L28', 'L29', 'L29b', 'L30', 'L30b', 'seaOpen', 'seaSet']) {
       assert.equal(typeof words[key], 'string', `missing ${key}`);
       assert.ok(words[key].length > 0, `empty ${key}`);
     }

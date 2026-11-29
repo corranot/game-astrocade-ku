@@ -30,10 +30,10 @@ upgrade levels as usual at that point):
 |---|---|---|---|---|---|
 | 1 | Mow | the deck (as now) | lawn to 90% | mow the wild meadow | 80 to 110 s |
 | 2 | Rake | a rake behind | a leaf layer in 9 drifts | drive over the leaves: they fly up and clear, like mowing (to 93%) | 50 to 70 s |
-| 3 | Trim | hedge shears on the bonnet | 8 shaggy hedges along the side fences | drive up to each hedge: it snips into a neat dome | 45 to 60 s |
-| 4 | Fix | a hammer | 6 broken fence gaps | drive to each gap: the planks jump up and are nailed in | 40 to 55 s |
+| 3 | Trim | hedge shears on the bonnet | 22 shaggy shrubs: 8 hedges along the side fences, 14 loose on the lawn | drive up to each hedge: it snips into a neat dome | 45 to 60 s |
+| 4 | Fix | a hammer | 8 broken fence gaps | drive to each gap: the planks jump up and are nailed in | 40 to 55 s |
 | 5 | Water | a watering can | dry cracked soil in 8 patches | drive over the dry soil: water sprays, it turns green (to 93%) | 50 to 65 s |
-| 6 | Plant | a seed bag | 12 seed mounds | drive over each mound: a flower bush grows | 50 to 65 s |
+| 6 | Plant | a seed bag | 20 seed mounds spread over the lawn | drive over each mound: a flower bush grows | 50 to 65 s |
 | - | Reveal | | | before/after wipe of the whole garden | 4.5 s |
 | - | Opening | | the ribbon at the gate | drive through the ribbon: it snaps, visitors walk in and pay | 8 s |
 
@@ -54,8 +54,9 @@ in `restore` in `game_config.json`.
 - Rake and water are coverage layers like the lawn itself (a first test with 8 piles and 7 patches took 6.5 s and
   12 s, far too short to be a real job): a cell grid of leaves or dry soil on reachable lawn, swept by the deck's
   width, paying every 10%, done at 93%. The layer is saved as a short run-length string (`rest.cov`).
-- A stage's spots are placed from the garden's seed on lawn Buzzy can reach, spaced apart; the hedges and fence
-  gaps sit just inside the side fences. A spot counts when Buzzy's centre comes within its radius.
+- A stage's spots are placed from the garden's seed on lawn Buzzy can reach: 2.0 m apart within a stage, 1.4 m
+  from other stages' things (so 22 shrubs and 20 mounds fit in 14 x 19 m); the side hedges and fence gaps alternate
+  in 8 slots per side fence, and the rest of the shrubs stand loose on the lawn. A spot counts when Buzzy's centre comes within its radius.
 - The gate stays shut (with a ribbon) until the opening. The finish card and the next garden follow the opening.
 - Save: `rest = { st, got, cov }` (stage 0 to 7: 0 mow, 1 rake, 2 trim, 3 fix, 4 water, 5 plant, 6 ready to open,
   7 open; `got` = spots done in the current stage). A save from before this update that already finished garden 3
@@ -86,7 +87,11 @@ in `restore` in `game_config.json`.
 ## UI
 
 - No new HUD row. During stages 2 to 6 the progress pill shows the stage: its bar fills with the spots done, the
-  number reads `3/8` and the caption names the tool and stage (`Rake 2/6`). The goal line says what to do now
+  big number is only the current stage's own progress (`3/20`, or `45%` for rake and water) and the caption names
+  the stage and its place (`Stage 6/6: Plant`), so two fractions never sit side by side. Captions that would be cut
+  off shrink to fit (down to 70%). Toasts ("Garden restored!", "New tool: ...") take the goal line's slot and fade
+  in place; they never slide over the coin or progress pills. Notification dots sit on a button's corner, clear of
+  its icon and label. The goal line says what to do now
   ("Rake up the leaf piles"). Every text in seven languages, checked at 360 x 640 and 360 x 780.
 - The reveal overlay has two labels; nothing in it is touchable and it never blocks the stick.
 
