@@ -156,6 +156,11 @@ full plan unless they add a new game mode or rework the game.
   add it to this CLAUDE.md as well, so it never has to be repeated.
 - **Save all research to the repo.** Every research result, market snapshot and
   report is committed to the repo (via PR, auto-merge OK) without asking first.
+- **A PR after a squash merge: merge main first (lesson, 29 Nov 2026).** PRs merge as squash commits, so a
+  branch that keeps its already-merged commits and gets new ones conflicts with main. GitHub then runs no
+  `pull_request` checks at all (no merge ref), so the Checks auto-merge never fires and the PR sits with no CI.
+  Before pushing new work on a branch whose PR has merged, run `git fetch origin main && git merge origin/main`
+  (or start the branch fresh from main), and after opening a PR confirm a Checks run started within a few minutes.
 - **Thumbnails are the owner's job.** Larisha makes and sets every game thumbnail
   herself. Don't generate, render, propose or set a thumbnail (no
   `generate_thumbnail`, no `set_thumbnail`, no thumbnail candidate images), even

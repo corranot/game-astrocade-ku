@@ -269,13 +269,13 @@ export class Level {
       o.fmT = { dx: clamp(fm.dx || 0, Math.min(L, 0), Math.max(R, 0)), dy: fm.dy || 0 };
     }
     this.lift = this.calcLift();
-    // what is left of the decoys must not end up under the prompt pill (y < 245) or the result card (y > 866) once the scene pans up
+    // what is left of the decoys must not end up under the prompt and praise slot (y < 245) or the result card (y > 680) once the scene pans up
     for (const o of this.things) {
       if (o.role === 'actor' || o.state !== 'alive') continue;
       const edge = o.d.goneOnFix;
       if (!edge && this.def.keep) continue;
       const q = o.center(this.t);
-      if (edge || q.y - o.h / 2 - this.lift < 245 || q.y + o.h / 2 - this.lift > 866) { o.state = 'gone'; this.fx.puff(q.x, q.y, 6, '#ffffff', 260); }
+      if (edge || q.y - o.h / 2 - this.lift < 245 || q.y + o.h / 2 - this.lift > 680) { o.state = 'gone'; this.fx.puff(q.x, q.y, 6, '#ffffff', 260); }
     }
     haptic({ intensity: 0.65, sharpness: 0.5 }, this.hapticsEnabled);
     if (this.world === 'snow') AU.sfx('snow_bell');
@@ -284,9 +284,9 @@ export class Level {
     if (this.onSolve) this.onSolve(this.n, this.stars);
   }
 
-  // The result card covers the stage below y 866: after the fix the whole scene pans up so every actor stays above it and below the prompt pill.
+  // The result card covers the stage below y 680 (738 without its extra row): after the fix the whole scene pans up so every actor stays above it
+  // and below the prompt bubble's slot, where the praise pill shows (never over the scene's art). A level's own lift is a floor.
   calcLift() {
-    if (this.def.lift != null) return this.def.lift;
     let bot = 0, top = 9999;
     for (const o of this.things) {
       if (o.role !== 'actor') continue;
@@ -294,7 +294,7 @@ export class Level {
       bot = Math.max(bot, o.y + o.h * (1 - o.ay) + (fm.dy || 0));
       top = Math.min(top, o.y - o.h * o.ay + (fm.dy || 0));
     }
-    return Math.max(0, Math.min(bot - 836, top - 245));
+    return Math.max(this.def.lift || 0, Math.min(bot - 664, top - 245, 320));
   }
 
   startReact(th) {

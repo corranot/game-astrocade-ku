@@ -40,7 +40,7 @@ const PACE = +(process.env.PACE || 40), GAP = +(process.env.GAP || 400), ROWSTEP
   if (process.env.SHOTS) await shot('s3-sparkled');
   await page.waitForFunction(() => window.__game.S.k === 'bath', null, { timeout: 20000 }); marks.push(`bath ${T()}`);
   await page.waitForFunction(() => window.__game.S.reveal && window.__game.S.reveal.t > 3.5, null, { timeout: 20000 }); marks.push(`share-visible ${T()}`);
-  if (process.env.SHOTS) { await page.waitForTimeout(900); await shot('s4-finish-share'); await crop('s4b-crop2x-share-next', 0, 960, 720, 140); await crop('s4c-crop2x-stars-verdict', 140, 90, 440, 270); }
+  if (process.env.SHOTS) { for (const [tt, nm] of [[4.45, 's4a-photo-slide'], [4.75, 's4a-photo-rise'], [5.1, 's4a-photo-drop']]) { await page.waitForFunction((tt) => window.__game.S.reveal.t > tt, tt); await shot(nm); } await page.waitForTimeout(500); await shot('s4-finish-share'); await crop('s4b-crop2x-share-next', 0, 900, 720, 200); await crop('s4c-crop2x-stars-verdict', 140, 90, 440, 270); }
   const sc = await G(() => window.__game.S.score); marks.push(`stars ${sc.stars} shape ${sc.shape.toFixed(2)} smooth ${sc.smooth.toFixed(2)} v ${sc.v.toFixed(2)}`);
   await click(144, 1028); await page.waitForTimeout(400); marks.push('share-call ' + JSON.stringify(await G(() => window.__shared || null)));
   console.log(marks.join('\n')); console.log('errs', errs.join(' | ')); await b.close(); server.close();
