@@ -543,16 +543,34 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
     await wait(page, () => window.__game.S.n === 4); await ready(page); await page.waitForTimeout(500);
     const m = await G(page, () => { const G = window.__game, T = G.T, M = G.measure; return {
       tasks: Object.values(G.TASK_KEY).map((k) => M(T(k), 18)), count: M('9/9', 22), pay: M('+40', 26), disc: ['lSoaps', 'lSound', 'lSkip', 'lClose'].map((k) => M(T(k), 18)), big: ['lNext', 'lDone'].map((k) => M(T(k), 18)), gift: M(T('lGift'), 18),
-      daily: [M(`${T('day')} 7  +200`, 18), M(`${T('tmr')}  +200`, 18)], shape: M(T('shape'), 18) }; });
+      daily: [M(`${T('day')} 7  +200`, 18), M(`${T('tmr')}  +200`, 18)], shape: M(T('shape'), 18),
+      steps: ['carve', 'smooth', 'stamp', 'sparkle', 'bath'].map((k) => M(T(G.STEP_KEY(k)), 18)), make: ['chop', 'color', 'stir', 'scent', 'pour', 'cool', 'pop'].map((k) => M(T(G.STEP_KEY(k)), 18)),
+      wants: M(T('lWants'), 18), payGroup: Math.min(84, M(T('lPay'), 20)) + 8 + 32 + 6 + M('180', 28), groups: [M(T('lCharms'), 22), M(T('lColors'), 22)], langBtn: [M(T('lLang'), 18), M(T('lang'), 18)],
+      tray: ['kStamps', 'kGlitters', 'kGems'].map((k) => M(T(k), 18)), kinds: ['kStamps', 'kGlitters', 'kGems', 'kMarbles'].map((k) => M(T(k), 18)).concat(M('+40 ' + T('kCoins'), 18)), dailyMax: G.DAILY_TEXT, missing: ['sCarve', 'sSmooth', 'sStamp', 'sSparkle', 'sBath', 'sChop', 'sColor', 'sStir', 'sScent', 'sPour', 'sCool', 'sPop', 'lWants', 'lPay', 'lCharms', 'lColors', 'lLang', 'kStamps', 'kGlitters', 'kGems', 'kMarbles', 'kCoins'].filter((k) => T(k) === k || (G.lang !== 'en' && !G.cfg.strings[G.lang][k])) }; });
     const C = L34.C;
     ok(m.tasks.every((v) => v <= C.text[1] - C.text[0]) && m.count <= 36 && m.pay <= C.pay[1] - C.pay[0], `${l}: task words, count and pay fit their columns (${m.tasks.map((v) => v | 0).join(', ')} of ${C.text[1] - C.text[0]}; ${m.count | 0} of 36; ${m.pay | 0} of ${C.pay[1] - C.pay[0]})`);
     ok(m.disc.every((v) => v <= 68) && m.big.every((v) => v <= 76) && m.gift <= 120 && m.shape <= 84, `${l}: button words fit inside their buttons (${m.disc.concat(m.big, m.gift, m.shape).map((v) => v | 0).join(', ')})`);
-    ok(m.daily.every((v) => v <= 196), `${l}: the daily line fits its pill (${m.daily.map((v) => v | 0).join(', ')} of 196)`);
+    ok(m.daily.every((v) => v <= m.dailyMax), `${l}: the daily line fits its pill (${m.daily.map((v) => v | 0).join(', ')} of ${m.dailyMax})`);
+    ok(m.missing.length === 0, `${l}: every new word is translated (${m.missing.join(', ') || 'none missing'})`);
+    ok(m.steps.every((v) => v <= 88) && m.make.every((v) => v <= 85), `${l}: step words fit under their pictures (${m.steps.concat(m.make).map((v) => v | 0).join(', ')})`);
+    ok(m.tray.every((v) => v <= 76), `${l}: the tray's row words fit their column (${m.tray.map((v) => v | 0).join(', ')} of 76)`);
+    ok(m.wants <= 80 && m.payGroup <= 184, `${l}: the customer card's words fit (wants ${m.wants | 0} of 80, pay row ${m.payGroup | 0} of 184)`);
+    ok(m.groups.every((v) => v <= 600) && m.langBtn.every((v) => v <= 192) && m.kinds.every((v) => v <= 520), `${l}: shelf, language and gift words fit (${m.groups.concat(m.langBtn, m.kinds).map((v) => v | 0).join(', ')})`);
     await shot(page, `lang-${l}-11-tasks`);
     await G(page, () => { const G = window.__game; while (G.S.k !== 'bath') G.nextStep(); }); await wait(page, () => window.__game.S.reveal.t > 4.2); await shot(page, `lang-${l}-12-daily`);
     ok(page.errors.length === 0, `${l}: no errors`);
   }
   ok(g34.length === 2, 'tasks stay two through a whole soap');
+  { // rows that must not touch on the shortest screen (720x1280, no extra room above)
+    page = await open(''); await ready(page);
+    const R = await G(page, () => { const G = window.__game; return { off: G.OFF, stepY: G.STEP_Y, r: G.STEP_R(5, true), res: G.RES_Y(), bowl: G.BOWL, daily: G.DAILY_TEXT, gn: G.GIFT_NEXT, lang: G.LANGB(), end: G.SHELF_END, charm: G.CHARM_XY(0), shop: G.SHOP_XY(0), cell: G.SHELF_CELL(8) }; });
+    ok(R.off === 0 && R.stepY - R.r - 8 >= 112 && R.stepY + 49 + 11 <= 214, `step pictures and their words sit between the top row (112) and the prompt (214): ${R.stepY - R.r - 8} to ${R.stepY + 60}`);
+    ok(R.res[0] + 42 < R.res[1] - 33 && R.res[1] + 33 < R.res[2] - 32 && R.res[2] + 32 <= R.bowl.y - R.bowl.d / 2 && R.res[0] - 42 >= 112, `result: stars, verdict, daily gift and bowl each have their own row (${R.res.join(', ')}; bowl from ${R.bowl.y - R.bowl.d / 2})`);
+    ok(88 + 6 * 28 + 11 + 8 <= 560 - 24 - 32 - 8 - R.daily, 'daily gift: the dots end before the words begin; coin and words share the far end with 24 px to the edge');
+    ok(R.gn.y + R.gn.r <= 1088 && R.gn.r * 2 >= 96 && R.lang.y + R.lang.h <= 1088 && R.lang.x === 210, 'the gift\'s Next and the language button are full size, end above y 1088, and the lone language button is centred');
+    ok(R.cell[1] + 176 <= R.charm[1] - 55 && R.charm[1] + 28 <= R.shop[1] - 67 && R.shop[1] + 51 <= R.lang.y && R.lang.y + R.lang.h <= R.end - 4, 'shelf: shelves, charms, colours, language and the ledge follow each other without touching');
+    await page.close();
+  }
 
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} FAILED` : '\nall playtest checks pass');
