@@ -1,4 +1,4 @@
-/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25, version 3 saves 30; the current game has 35. */
+/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25, version 3 saves 30, version 4 saves 35; the current game has 40. */
 export function migrateLegacyLevel(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   // Level 20 is the old first-run chapter-4 finish, so it now leads straight into Snowy Day.
@@ -17,6 +17,12 @@ export function migrateV2Level(level) {
 export function migrateV3Level(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   return Math.min(level, 30);
+}
+/** Saves of version 4 count rounds of 35 levels; the game now has 40. A player past Starry Night's end goes straight
+ *  into the new chapter, Sunny Farm; everyone else keeps their level. */
+export function migrateV4Level(level) {
+  if (!Number.isInteger(level) || level < 0) return 0;
+  return Math.min(level, 35);
 }
 /** The next uncollected stickers in the earliest unfinished six-sticker set. */
 export function stickerChoices(collected, count, setSize = 6) {

@@ -16,12 +16,13 @@ casual, relaxing. Ages: young children and up, no reading needed to start.
 
 ## What is inside
 
-- 35 drawing puzzles in seven chapters: the original four chapters and their 20 puzzles remain in order, followed
+- 40 drawing puzzles in eight chapters: the original four chapters and their 20 puzzles remain in order, followed
   by Snowy Day (a scarf for a snowman, a sled hill for a penguin, a chimney, lights between trees, and ice for a skating duck)
   and Under the Sea (sea grass for two little fish, a bubble that carries a crab, a path for a sea turtle and her babies,
   a lantern fish whose light brightens the dark sea, and a sleepy whale that wakes with a smile and a fountain),
   then Starry Night (a tent for a sleepy bunny, a campfire flame, a moon that wakes an owl, a hammock and a shooting
-  star for a bear, and a constellation dog that wags the tail you draw).
+  star for a bear, and a constellation dog that wags the tail you draw), then Sunny Farm (a mud puddle for a pig,
+  a carrot for a bunny, windmill sails, a nest and an egg that hatches, and a rope swing for the pig).
 - Later levels have two parts to draw (a balloon and its string, a bike's two wheels, a boat's mast and sail).
 - A wall of your own pictures at the end of each chapter; tap a picture to see it big and play it again.
   Tap the padlock to open the next chapter.
@@ -30,7 +31,7 @@ casual, relaxing. Ages: young children and up, no reading needed to start.
 - A seven-day gift strip: the first win of each day played pays that day's paint drops, growing to day 7; a missed day loses nothing.
 - Two little tasks on the bottom row (finish pictures, collect stars, draw a perfect one); each pays paint drops by itself and a new one follows.
 - A short word on every button, and a "Next" ring on the picture wall that fills while the pictures play.
-- Round two mirrors every scene, including Snowy Day. Existing saves keep their pictures, stars, stickers and settings; legacy round progress is mapped to the longer cycle, and a player who had finished Snowy Day continues straight into Under the Sea, and one who had finished Under the Sea into Starry Night.
+- Round two mirrors every scene, including Snowy Day. Existing saves keep their pictures, stars, stickers and settings; legacy round progress is mapped to the longer cycle, and a player who had finished Snowy Day continues straight into Under the Sea, one who had finished Under the Sea into Starry Night, and one who had finished Starry Night into Sunny Farm.
 - Short words in English, Arabic, Spanish, Vietnamese, Hindi, Bengali and Indonesian, chosen from the
   device language, with a globe button to change it.
 
@@ -40,7 +41,7 @@ casual, relaxing. Ages: young children and up, no reading needed to start.
 - `game.js`: the game: input, judging the drawn line against the hidden part, stars, sharing, the picture wall,
   paint jar, surprise box and sticker book, daily gift, languages, sound, save and load through `lib`.
   `window.run(mode)` is the entry point (`play` and `edit`).
-- `levels.js`: the 35 pictures; each has its hidden part path, a background drawn once and a live layer that
+- `levels.js`: the 40 pictures; each has its hidden part path, a background drawn once and a live layer that
   animates the scene with the player's line.
 - `art.js`: the sticker-style drawing kit (flat shapes with white borders, faces with moods), the 36
   stickers and path maths.
