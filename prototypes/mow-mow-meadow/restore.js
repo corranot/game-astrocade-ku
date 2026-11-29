@@ -90,7 +90,8 @@ export function createRestore(world, cfg, s, D, spots, layers = []) {
   const shared = { trim: shaggyGeo(R), trimDone: neatGeo(D.leaf), fix: planksGeo(D, R), fixDone: fenceGeo(D, 0, -gh, 0, gh) };
   for (let i = 1; i <= 5; i++) spots[i].forEach((p, j) => {
     const it = { i, j, p, kind: k(i), t: -1, pre: null, post: null };
-    if (it.kind === 'trim') { const ox = p.side < 0 ? x0 : x1; it.pre = add(shared.trim, M.leaf, ox - p.side * 0.12 + p.side * 0.25, wz(p)); it.post = add(shared.trimDone, M.leaf, ox + p.side * 0.68, wz(p), p.side < 0 ? 0 : Math.PI); }
+    if (it.kind === 'trim' && !p.side) { it.pre = add(shared.trim, M.leaf, wx(p), wz(p), R() * 6); it.post = add(shared.trimDone, M.leaf, wx(p), wz(p), R() * 6); } // a loose shrub out on the lawn
+    else if (it.kind === 'trim') { const ox = p.side < 0 ? x0 : x1; it.pre = add(shared.trim, M.leaf, ox - p.side * 0.12 + p.side * 0.25, wz(p)); it.post = add(shared.trimDone, M.leaf, ox + p.side * 0.68, wz(p), p.side < 0 ? 0 : Math.PI); }
     if (it.kind === 'fix') { const ox = p.side < 0 ? x0 : x1; it.pre = add(shared.fix, M.matte, ox, wz(p), p.side < 0 ? 0 : Math.PI); it.post = add(shared.fixDone, M.matte, ox, wz(p)); }
     if (it.kind === 'plant') { const col = FLOWERS[j % 4 === 3 ? 5 : j % 4]; it.pre = add(moundGeo(col), M.matte, wx(p), wz(p), 0.6 + R() * 0.6); it.post = add(bloomGeo(R, col, D.leaf), M.leaf, wx(p), wz(p), R() * 6); }
     items.push(it);

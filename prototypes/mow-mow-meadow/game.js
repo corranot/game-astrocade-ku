@@ -587,7 +587,8 @@ export function run(mode = 'play') {
     const s = cur(), r = S.save.rest, on = play && s.rest && r.st >= 1 && r.st < L.REST_OPEN;
     if (!on) { if (S.stageHud) { S.stageHud = false; ui.stage(null); ui.setProgress(L.coverage(s.g), L.percent(s.g), s.stars); } return; }
     S.stageHud = true; const i = Math.min(r.st, 5), cov = r.st <= 5 && RS.stages[i].cover, of = cov ? 1 : s.spots[i].length, n = r.st === L.REST_READY ? of : cov ? Math.min(1, L.layerShare(s.layers[i]) / RS.stages[i].done) : r.got.length;
-    ui.stage({ frac: n / of, num: cov ? `${Math.floor(n * 100)}%` : `${n}/${of}`, cap: T('c_stage').replace('{x}', T(r.st === L.REST_READY ? 'tl_open' : 'tl_' + RK(i))).replace('{n}', Math.min(r.st + 1, 6)) });
+    const ready = r.st === L.REST_READY; // one number only: the current stage's own progress; the caption names the stage
+    ui.stage({ frac: ready ? 1 : n / of, num: ready || cov ? `${Math.floor((ready ? 1 : n) * 100)}%` : `${n}/${of}`, cap: ready ? T('tl_open') : T('c_stage').replace('{x}', T('tl_' + RK(i))).replace('{n}', r.st + 1) });
   }
   /**
    * The garden as it was, drawn once from the reveal camera: the untouched lawn and every thing in its first look,
