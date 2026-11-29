@@ -8,11 +8,14 @@ A child-friendly, one-touch visual puzzle: look at the scene, find the thing spo
 - Snow World unlocks at level 61. A small NEW badge stays on its map island until the first Snow World level is started.
 - Every world ends with a payoff: a WORLD COMPLETE ribbon, fireworks, a full world poster and a bonus hint. The finale card has an optional one-tap Share button (`lib.share` with a title and text; the share card shows the game's own cover). Next remains visible.
 - The result card shows the next scene's picture on NEXT and a six-frame world poster that fills one frame per level.
-- Variety without changing the one-finger rub: the rub tool changes with the world (eraser, sponge with bubbles, scrub brush, ice scraper, icing spatula with sprinkles); about one level in eight is a golden picture that shimmers and pays a bonus hint (which levels shifts each day); a clean solve shows PERFECT!; a surprise gift box appears after every 10th level solved in one sitting.
+- Variety without changing the one-finger rub: the rub tool changes with the world (eraser, sponge with bubbles, scrub brush, ice scraper, icing spatula with sprinkles); about one level in eight is a golden picture that shimmers and pays a bonus hint (which levels shifts each day); a clean solve shows PERFECT!; a gift box fills with play time.
 - Personal bests: a NEW RECORD moment for the fastest rub (first touch to fix) and for the most pictures in one day; the share text carries the fastest rub. Rubbing very hard makes the thing wobble with a soft squeak (nothing is lost). The finished picture stays a toy: tapping a character makes it hop and squeak.
 - Today's picture: one level a day, the same for everyone, playable from the menu for a bonus hint, with a peek at tomorrow's picture. Missing a day costs nothing.
 - First-time tour on level 1: the screen dims around the cloud to rub, then around NEXT; it advances only on the real action, can be skipped, and never repeats. A dotted guide line runs from the finger to the target when a hint is shown.
 - Snow World uses falling snow, reduced-motion-aware snow puffs, warm reveal glows, subtle frosty breath, a soft snow-rub loop, and a happy bell. Existing music/settings and all prior world effects remain in place.
+- A word on every control: each corner control is a cream cell with its picture over a one-word label (MAP, STARS, SETTINGS, GIFT, HINT, STICKERS, BACK), in all eight languages. Play shows MAP and this level's STARS on top, and SETTINGS, the GIFT box, HINT and this level's STICKERS in one bottom row.
+- The gift box fills with play time (the first after a minute of play, later ones every 90 s) and is handed over on the next solved picture; the result card shows how full it is. The menu counts the whole sticker collection and all stars from the first minute.
+- Seven-day gift strip: the first picture solved on a day pays that day's hints (day 7 the most) and the result card shows the strip. Days are counted, not chained: skipping a day loses nothing.
 - No streaks, nothing that is lost by missing a day, no timers, no competitive leaderboard, and no automatic result-card advance. Wrong rubs never cost stars.
 - Settings are reachable from the menu, map, and active game: music, sound effects, haptics, and reduced decorative motion. Settings persist in player save data.
 - Eight languages, including Arabic and Urdu right-to-left layout.
@@ -28,7 +31,7 @@ A child-friendly, one-touch visual puzzle: look at the scene, find the thing spo
 - `modules/boot.js` – Play lifecycle, input, navigation, save hooks, and clean mode/reload teardown.
 - `modules/editor.js` – static creator editor with select/drag/resize/reset.
 - `modules/levels.js` – authored scene, target, decoy and reaction data for levels 1–72.
-- `modules/rules.js` – pure rules: bounded editor overrides, safe save-array migration, star award, preference normalization, level-data validation, today's picture, golden pictures, the gift cadence and their tuning (`TUNE`).
+- `modules/rules.js` – pure rules: bounded editor overrides, safe save-array migration, star award, preference normalization, level-data validation, today's picture, golden pictures, the play-time gift box, the seven-day gift strip and their tuning (`TUNE`).
 - `modules/level.js`, `thing.js`, `fx.js` – rub logic, rendering, object behavior, feedback and optional reduced motion.
 - `modules/ui.js` – menu, map, settings, HUD, share card, result and completion screens.
 - `modules/audio.js` – optional Web Audio effects/music, including Snow World audio.

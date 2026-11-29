@@ -81,12 +81,9 @@ export function normalizePrefs(value, fallback = {}) {
 
 /** Tuning for the session and return features (no timers, no streaks, nothing is ever lost). */
 export const TUNE = Object.freeze({
-  giftEvery: 10,       // legacy fixed cadence (giftDue); the live game paces gifts with giftPlan below
-  giftFirstSec: 300,   // the first gift of a session lands on the first solve at or past minute 5 (5+ minute sessions count most)
-  giftFirstMax: 12,    // ... or on the 12th solve, whichever comes first
-  giftFirstMin: 4,     // ... but never before the 4th solve
-  giftThen: 8,         // later gifts: every 8 more solves
-  giftShowWithin: 5,   // the result card shows "N more to the gift" once the gift is this close
+  giftFirstSec: 60,    // the gift box fills with play time: the first one of a session is ready after a minute of play...
+  giftThenSec: 90,     // ...and each later one after 90 s more; a full box is handed over on the next solved picture
+  dayHints: [1, 2, 1, 2, 1, 2, 5],   // the seven-day gift strip: hints for the 1st..7th day played (days need not be in a row; nothing is lost by skipping one)
   fpsLow: 40,          // adaptive quality: when frames run under this rate...
   fpsWindow: 3,        // ...for this many seconds of play, effects drop one step (full -> fewer particles -> fewer particles + 0.75 resolution)
   goldenEvery: 8,      // one level in 8 is a golden picture (which ones shifts every day); never level 1-2, never a world's last level
@@ -117,21 +114,19 @@ export function nextDayKey(key) {
   return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
 }
 
-/** True when the n-th level solved in this session earns the surprise gift. */
-export function giftDue(solvedThisSession) { return solvedThisSession > 0 && solvedThisSession % TUNE.giftEvery === 0; }
-
 /**
- * Session gift pacing. plan = { at, given }: `at` is the solve count that earns the next gift.
- * After each solve: a gift is due when solved >= at; otherwise `at` is re-estimated from the session's own pace so the first
- * gift lands on the first solve past TUNE.giftFirstSec seconds. `at` never moves later, so a shown "N more" only counts down.
- * Returns { plan, due }.
+ * The play-time gift box. sec = seconds of play since the last gift (or since the session began), given = gifts already handed over this session.
+ * Returns { need, frac, due }: the seconds this box takes, how full it is (0..1) and whether the next solved picture hands it over.
  */
-export function giftPlan(plan, solved, sessionSec) {
-  const p = plan || { at: TUNE.giftFirstMax, given: 0 };
-  if (solved >= p.at) return { plan: { at: solved + TUNE.giftThen, given: p.given + 1 }, due: true };
-  if (p.given > 0 || solved <= 0) return { plan: p, due: false };
-  const pace = Math.max(5, sessionSec / solved), est = solved + Math.ceil(Math.max(0, TUNE.giftFirstSec - sessionSec) / pace);
-  return { plan: { at: Math.min(p.at, Math.max(solved + 1, TUNE.giftFirstMin, est)), given: 0 }, due: false };
+export function giftMeter(sec, given) {
+  const need = given > 0 ? TUNE.giftThenSec : TUNE.giftFirstSec, frac = Math.max(0, Math.min(1, sec / need));
+  return { need, frac, due: frac >= 1 };
+}
+
+/** The seven-day gift strip. days = how many different days the player has played, counting today. Returns { day: 1..7, hints }. */
+export function dayGift(days) {
+  const day = ((Math.max(1, Math.floor(days)) - 1) % TUNE.dayHints.length) + 1;
+  return { day, hints: TUNE.dayHints[day - 1] };
 }
 
 /** Adaptive quality step: given the current level (2 full, 1 fewer particles, 0 fewer particles + lower resolution) and how long frames have run slow, the level to use now. Only ever steps down within a session. */
