@@ -566,3 +566,7 @@ the build before it in the same batch (2.45 to 2.60 s against 2.61 to 2.82 s und
 - Share was only offered at three stars. It is now always on the card, in the same grid cell; below 100% the shared text is the garden's name and the real percent.
 - Pad price labels whose spot lies under an open card are hidden instead of peeking out beside it.
 - Checks: unit 18 pass; flow test all pass (en, id, ar); layout 0 off at 360x780 and 360x640 in seven languages, 390x844 and 768x1024; direction ok.
+
+### Published (29 Nov 2026, 16:02 WIB)
+
+First publish of the game, once, on the owner's request. Version `01M8JM95F8HZYEEM78TJ6HF8R4`; status right after: visibility public, review status `pending_review`, no unpublished edits, version marked published. The owner's thumbnail was unchanged before the publish. Pending review is not a failure: do not publish again; further work goes into the next single publish after the review clears.
