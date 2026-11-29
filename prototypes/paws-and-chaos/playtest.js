@@ -8,7 +8,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const out = process.argv[2] || fs.mkdtempSync(path.join(require('os').tmpdir(), 'pac-'));
 fs.mkdirSync(out, { recursive: true });
-const types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json' };
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json' };
 const srv = http.createServer((q, s) => {
   const f = path.join(__dirname, q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]);
   fs.readFile(f, (e, d) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': types[path.extname(f)] || 'text/plain' }); s.end(d); });
@@ -18,11 +18,15 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
 const GPU = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const LANGS = { en: 'en-US', ar: 'ar-SA', es: 'es-ES', vi: 'vi-VN', hi: 'hi-IN', bn: 'bn-BD', id: 'id-ID' };
 
+/** A page with the game. By default a returning player (tutorial done) with the gift box and tasks switched off, so
+ * older checks see exact fish counts; opts.fresh = no save at all, opts.retain = gifts and tasks on. */
 async function open(browser, q = '', opts = {}) {
-  const page = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, locale: opts.locale || 'en-US', hasTouch: !!opts.touch });
+  const vp = opts.vp || { width: 360, height: 640 };
+  const page = await browser.newPage({ viewport: vp, deviceScaleFactor: opts.dpr || 2, locale: opts.locale || 'en-US', hasTouch: !!opts.touch });
   const errors = [];
   page.on('pageerror', (e) => errors.push((e.stack || e.message).split('\n').slice(0, 3).join(' | ')));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.addInitScript(`window.__noRetain = ${!opts.retain}; ${opts.fresh ? '' : 'window.__preset = { onboardingDone: true };'}`);
   if (opts.init) await page.addInitScript(opts.init);
   await page.goto(`http://localhost:${srv.address().port}/?local${q}`);
   await page.waitForFunction(() => window.__game && window.__game.state, null, { timeout: 40000 });
@@ -157,7 +161,7 @@ async function bugChecks(browser) {
   check(await p.evaluate(() => __game.state.garden && !(window.__writes || []).length), 'bug: garden opens with no save, and nothing is written blind');
   await p.close();
   // mute chosen before a late save survives it; the door sign shows the saved count
-  p = await open(browser, '', { init: `window.__preset = { v: 1, fish: 3, total: 10, muted: false }; Object.defineProperty(window, 'lib', { configurable: true, set(v) { const g = v.getUserGameState; v.getUserGameState = () => new Promise((res) => setTimeout(() => res(g()), 6000)); Object.defineProperty(window, 'lib', { value: v, writable: true }); } });` });
+  p = await open(browser, '', { init: `window.__preset = { onboardingDone: true, v: 1, fish: 3, total: 10, muted: false }; Object.defineProperty(window, 'lib', { configurable: true, set(v) { const g = v.getUserGameState; v.getUserGameState = () => new Promise((res) => setTimeout(() => res(g()), 6000)); Object.defineProperty(window, 'lib', { value: v, writable: true }); } });` });
   await start(p);
   check(await p.evaluate(() => !__game.state.loaded), 'save still on its way when mute is tapped');
   await p.evaluate(() => document.getElementById('muteBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
@@ -223,15 +227,182 @@ async function fallChecks(browser) {
   await p.close();
 }
 
+/** The gift box, the two little tasks and the daily gift, played through real actions where a test can. */
+async function retainChecks(browser) {
+  // first play ever: the tutorial paw is the only goal; no task chips and no daily card until it is done
+  let p = await open(browser, '', { fresh: true, retain: true, vp: { width: 360, height: 780 } });
+  await start(p); await p.waitForTimeout(1500);
+  const f0 = await p.evaluate(() => ({ paw: !document.getElementById('tutorialPaw').hidden, tasks: !document.getElementById('tasks').hidden, daily: !document.getElementById('daily').hidden, dg: __game.retain.dg.day }));
+  check(f0.paw && !f0.tasks && !f0.daily && f0.dg === 0, 'first play: tutorial paw only, no task chips or daily card yet');
+  await p.close();
+
+  p = await open(browser, '', { retain: true, vp: { width: 360, height: 780 } });
+  await start(p);
+  // daily gift on the first play of a day: pays, shows day 1 of 7 and tomorrow's amount, never takes a tap
+  check(await until(p, () => !document.getElementById('daily').hidden, null, 8000), 'daily gift card shows on the first play of the day');
+  const d = await p.evaluate(() => ({ dg: __game.retain.dg, fish: __game.state.fish, pips: document.querySelectorAll('#daily .pip').length, now: document.querySelector('#daily .pip.now').textContent, txt: document.getElementById('daily').textContent, pe: getComputedStyle(document.getElementById('daily')).pointerEvents }));
+  check(d.dg.day === 1 && d.fish >= 3 && d.pips === 7 && d.now === '1' && /Tomorrow \+4/.test(d.txt) && d.pe === 'none', `daily gift: day 1 pays 3 fish, 7 pips, "Tomorrow +4", lets taps through (${JSON.stringify(d.dg)} fish ${d.fish})`);
+  await p.screenshot({ path: out + '/r1-daily.png' });
+  check(await until(p, () => document.getElementById('daily').hidden, null, 12000), 'daily card leaves by itself');
+  // two task chips on show, of different kinds
+  const t0 = await p.evaluate(() => ({ shown: !document.getElementById('tasks').hidden, k: __game.retain.tasks.map((t) => t.k), chips: [...document.querySelectorAll('.chip')].filter((c) => !c.hidden && c.offsetParent).length }));
+  check(t0.shown && t0.chips === 2 && t0.k[0] !== t0.k[1], `two task chips on show, different kinds (${t0.k})`);
+  // the dot task: catch the real red dot; the chip pays by itself, says Done, then the next task slides in
+  const dotI = await p.evaluate(() => __game.retain.tasks.findIndex((t) => t.k === 'dot'));
+  if (dotI >= 0) {
+    await p.evaluate(() => { __game.tp(0, 0, 3); __game.laserNow(); });
+    await until(p, () => __game.quests.laser.on, null, 3000);
+    await p.waitForTimeout(300);
+    check(await p.evaluate((i) => document.getElementById('chip' + i).classList.contains('hot'), dotI), 'the dot chip pulses while the red dot is out');
+    const fa = await p.evaluate(() => __game.state.fish);
+    await p.evaluate(() => { const L = __game.quests.laser; L.darts = 0; L.to = null; __game.tp(L.x, L.y, L.z); });
+    check(await until(p, (i) => __game.paid[i], dotI, 4000), 'catching the dot finishes the dot task');
+    const pd = await p.evaluate((i) => ({ fish: __game.state.fish, txt: document.getElementById('chip' + i).textContent, cls: document.getElementById('chip' + i).className, k: __game.retain.tasks.map((t) => t.k) }), dotI);
+    check(pd.fish >= fa + 3 + 2 && /Done/.test(pd.txt) && /paid/.test(pd.cls), `task pays its fish by itself and the chip says Done (${fa} -> ${pd.fish})`);
+    await p.screenshot({ path: out + '/r2-task-paid.png' });
+    check(await until(p, (i) => !__game.paid[i], dotI, 30000), 'paid chip makes way for the next task');
+    const nx = await p.evaluate(() => __game.retain.tasks.map((t) => t.k + ':' + t.n + '/' + t.of));
+    check(nx.length === 2 && !nx.some((t) => t.startsWith('dot')) && nx[0].split(':')[0] !== nx[1].split(':')[0], `next task in, still two different kinds (${nx})`);
+    const fb = await p.evaluate(() => __game.state.fish);
+    await p.evaluate((i) => __game.task(__game.retain.tasks[i].k, 0), dotI);
+    check((await p.evaluate(() => __game.state.fish)) === fb, 'a task pays only once');
+  } else check(false, 'a dot task is among the first two');
+  // the star task: knock toys off the table for real
+  const s0 = await p.evaluate(() => { const t = __game.retain.tasks.find((o) => o.k === 'star'); return t ? t.n : -1; });
+  await p.evaluate(() => { __game.tp(-4, 1.6, -6.9); __game.setYaw(0); });
+  for (let i = 0; i < 3; i++) { await p.evaluate(() => __game.action()); await p.waitForTimeout(400); }
+  const s1 = await p.evaluate(() => { const t = __game.retain.tasks.find((o) => o.k === 'star'); return t ? t.n : -1; });
+  check(s0 >= 0 && s1 !== s0, `knocking toys counts toward the star task (${s0} -> ${s1 < 0 ? 'done and paid' : s1})`);
+  await p.screenshot({ path: out + '/r3-tasks-play.png' });
+  // gift box: fills only while played with, opens beside the kitten with a burst and pays fish
+  const need = await p.evaluate(() => __game.S.retain.boxes ? 75 : 45);
+  await p.evaluate(() => __game.idle(30));
+  const b0 = await p.evaluate(() => __game.retain.box); await p.waitForTimeout(1200);
+  check(Math.abs((await p.evaluate(() => __game.retain.box)) - b0) < 1e-9, 'an idle kitten does not fill the gift box');
+  await p.evaluate((n) => { __game.tp(2, 0, 6); __game.boxTo(n - 0.4); __game.idle(0); }, need);
+  const gf = await p.evaluate(() => __game.state.fish);
+  await p.keyboard.down('KeyD'); await p.waitForTimeout(150); await p.keyboard.up('KeyD');
+  check(await until(p, () => __game.gift >= 0, null, 6000), 'a full gift box opens by itself');
+  await until(p, () => __game.gift > 0.5, null, 4000); await p.screenshot({ path: out + '/r4-gift-drop.png' });
+  check(await until(p, () => __game.gift < 0 || __game.gift > 1.1, null, 6000), 'gift box bursts open');
+  await p.waitForTimeout(200); await p.screenshot({ path: out + '/r5-gift-open.png' });
+  const go = await p.evaluate(() => ({ fish: __game.state.fish, boxes: __game.retain.boxes, box: __game.retain.box, ban: document.getElementById('banT').textContent, sub: document.getElementById('banSub').textContent }));
+  check(go.fish >= gf + 5 && go.boxes === 1 && go.box < 2 && go.ban === 'GIFT!' && /Tomorrow/.test(go.sub), `gift pays 5 fish, says GIFT! and tomorrow's gift, box starts again (${JSON.stringify(go)})`);
+  // the save holds it all; a reload brings the same tasks and the daily gift is not paid twice
+  await p.waitForTimeout(1200);
+  const saved = await p.evaluate(() => (window.__writes || []).slice(-1)[0]);
+  check(saved && saved.retain && saved.retain.boxes === 1 && saved.retain.dg.day === 1 && saved.retain.tasks.length === 2, 'save holds the gift box, tasks and daily gift');
+  check(!p.errors.length, 'no errors in the gift and task run' + (p.errors.length ? ': ' + p.errors[0] : ''));
+  await p.close();
+  p = await open(browser, '', { retain: true, init: `window.__preset = ${JSON.stringify(saved)};` });
+  await start(p); await p.waitForTimeout(2500);
+  const back = await p.evaluate(() => ({ r: __game.retain, daily: !document.getElementById('daily').hidden }));
+  check(JSON.stringify(back.r.tasks.map((t) => t.k)) === JSON.stringify(saved.retain.tasks.map((t) => t.k)) && back.r.dg.day === 1 && !back.daily, 'reload: same tasks, no second daily gift today');
+  await p.close();
+  // an old save without the new part, and a broken one, both load cleanly
+  p = await open(browser, '', { retain: true, init: `window.__preset = { onboardingDone: true, fish: 5, total: 9, retain: { box: 'x', tasks: [{ k: 'nope' }, 7], dg: { day: 99 } } };` });
+  await until(p, () => __game.state.loaded);
+  const cl = await p.evaluate(() => __game.retain);
+  check(cl.tasks.length === 2 && cl.box === 0 && cl.dg.day === 7 && !p.errors.length, 'broken saved values are cleaned (two tasks, box 0)');
+  await p.close();
+}
+
+/** HUD layout at phone and tablet sizes in every language: grid, margins, shared heights, inner padding, no overlaps, no cut text. */
+async function layoutChecks(browser) {
+  const sizes = [['360x780', 360, 780], ['360x640', 360, 640], ['768x1024', 768, 1024]];
+  for (const [name, w, h] of sizes) for (const [l, loc] of Object.entries(LANGS)) {
+    if (name !== '360x640' && !['en', 'ar', 'id'].includes(l)) continue;
+    const p = await open(browser, '', { retain: true, locale: loc, vp: { width: w, height: h } });
+    const tt = await p.evaluate(() => { const u = parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--u')), t = document.querySelector('.title .t1').getBoundingClientRect(), sb = document.querySelector('.starbar').getBoundingClientRect(), pl = document.querySelector('.title .play').getBoundingClientRect(), jb = document.getElementById('jumpBtn').getBoundingClientRect();
+      return { gap: t.top - sb.bottom, min: 16 * u, playAbove: pl.bottom <= jb.top }; });
+    check(tt.gap >= tt.min - 0.75 && tt.playAbove, `${name} ${l}: title sits below the HUD rows, Play above the controls (gap ${tt.gap.toFixed(1)})`);
+    await start(p); await until(p, () => !document.getElementById('daily').hidden, null, 25000); await p.waitForTimeout(600);
+    const dc = await p.evaluate(() => { const d = document.getElementById('daily'), b = d.getBoundingClientRect(), u = parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--u')), chips = document.getElementById('chip1').getBoundingClientRect();
+      const bad = [...d.querySelectorAll('.dt, .dd, .pip, .dv, .dw, .dn')].filter((e) => { const q = e.getBoundingClientRect(); return q.left < b.left + 16 * u - 0.75 || q.right > b.right - 16 * u + 0.75; }).map((e) => e.textContent);
+      const solid = (e) => /^rgb\(/.test(getComputedStyle(e).backgroundColor);
+      return { bad, below: b.top >= chips.bottom + 16 * u - 0.75, opaque: solid(d) && solid(document.getElementById('chip0')) && solid(document.getElementById('chip1')) && solid(document.querySelector('.starbar')) }; });
+    check(!dc.bad.length && dc.below && dc.opaque, `${name} ${l}: daily card words fit inside it, card sits below the tasks, card and HUD rows opaque` + (dc.bad.length ? ': ' + dc.bad.join(', ') : ''));
+    await until(p, () => !document.getElementById('tasks').hidden, null, 8000);
+    await until(p, () => document.getElementById('daily').hidden, null, 12000);
+    const m = await p.evaluate(() => {
+      const A = document.getElementById('app').getBoundingClientRect(), u = parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--u')), rtl = document.getElementById('app').dir === 'rtl';
+      // right to left mirrors the HUD: measure it mirrored back, so one set of rules covers both
+      const R = (el) => { const q = (typeof el === 'string' ? document.querySelector(el) : el).getBoundingClientRect(); if (!rtl) return q; const l = A.left + A.right - q.right; return { left: l, right: l + q.width, top: q.top, bottom: q.bottom, width: q.width, height: q.height }; };
+      const ids = ['#fishPill', '#giftPill', '#muteBtn', '#langBtn', '.starbar', '#chip0', '#chip1'];
+      const r = Object.fromEntries(ids.map((i) => [i, R(i)]));
+      const bad = [];
+      const near = (a, b, t, why) => { if (Math.abs(a - b) > (t || 0.75)) bad.push(`${why} ${a.toFixed(1)} vs ${b.toFixed(1)}`); };
+      // margins and grid
+      const M = 32 * u, Gp = 16 * u, H = 96 * u;
+      near(r['#fishPill'].left - A.left, M, 0.75, 'left margin'); near(A.right - r['#langBtn'].right, M, 0.75, 'right margin'); near(r['#fishPill'].top - A.top, M, 0.75, 'top margin');
+      for (const i of ['#fishPill', '#giftPill', '#muteBtn', '#langBtn']) near(r[i].height, H, 0.75, i + ' height');
+      for (const i of ['#chip0', '#chip1']) near(r[i].height, 112 * u, 0.75, i + ' height');
+      for (const i of ['#giftPill', '#muteBtn', '#langBtn']) near(r[i].top, r['#fishPill'].top, 0.75, i + ' top');
+      near(r['#giftPill'].left - r['#fishPill'].right, Gp, 0.75, 'pill gap'); near(r['#langBtn'].left - r['#muteBtn'].right, Gp, 0.75, 'button gap');
+      if (r['#muteBtn'].left - r['#giftPill'].right < Gp - 0.75) bad.push('gift pill to sound button gap ' + (r['#muteBtn'].left - r['#giftPill'].right).toFixed(1));
+      // rows 2 and 3 run the full width: mischief bar, then the two task chips side by side, equal widths
+      near(r['.starbar'].left, r['#fishPill'].left, 0.75, 'mischief left'); near(r['.starbar'].right, r['#langBtn'].right, 0.75, 'mischief right');
+      near(r['#chip0'].left, r['#fishPill'].left, 0.75, 'chip 1 left'); near(r['#chip1'].right, r['#langBtn'].right, 0.75, 'chip 2 right');
+      near(r['#chip1'].left - r['#chip0'].right, Gp, 0.75, 'chip gap'); near(r['#chip0'].width, r['#chip1'].width, 0.75, 'chip widths'); near(r['#chip0'].top, r['#chip1'].top, 0.75, 'chip tops');
+      near(r['.starbar'].top - r['#fishPill'].bottom, Gp, 0.75, 'row gap 1'); near(r['#chip0'].top - r['.starbar'].bottom, Gp, 0.75, 'row gap 2');
+      // inner padding: every icon, word and number sits at least 8 px (16 units) inside its control
+      const pad = 16 * u - 0.75;
+      const inner = (box, kids, why) => { for (const k of kids) { const q = R(k); if (!q.width) continue; const d = Math.min(q.left - box.left, box.right - q.right, q.top - box.top, box.bottom - q.bottom); if (d < pad) bad.push(`${why} padding ${(d / u).toFixed(0)}u`); } };
+      inner(r['#fishPill'], document.querySelectorAll('#fishPill > svg, #fishN, #lbFish'), 'fish');
+      inner(r['#giftPill'], document.querySelectorAll('#giftPill > svg, .gbar, #lbGift'), 'gift');
+      inner(r['#muteBtn'], document.querySelectorAll('#muteIc, #lbSound'), 'sound');
+      inner(r['#langBtn'], document.querySelectorAll('#langBtn .ic, #lbLang'), 'language');
+      inner(r['.starbar'], document.querySelectorAll('.starbar > svg, #lbStars, .starbar .track'), 'stars');
+      for (const c of ['#chip0', '#chip1']) inner(r[c], document.querySelectorAll(`${c} .ci, ${c} .cl, ${c} .cb, ${c} .cn, ${c} .cr`), c);
+      inner(R('#meowBtn'), document.querySelectorAll('#meowBtn svg, #lbMeow'), 'pounce'); inner(R('#jumpBtn'), document.querySelectorAll('#jumpBtn svg, #lbJump'), 'jump');
+      // centres: icon and word share a centre line in buttons; columns line up between the two chips
+      for (const b of ['#muteBtn', '#langBtn']) { const c = R(b), a = R(b + ' .ic'), t = R(b + ' .lb'); near(a.left + a.width / 2, c.left + c.width / 2, 1, b + ' icon centre'); near(t.left + t.width / 2, c.left + c.width / 2, 1, b + ' word centre'); }
+      for (const k of ['.ci', '.cr']) { const a = R('#chip0 ' + k), b = R('#chip1 ' + k); near(a.left - r['#chip0'].left, b.left - r['#chip1'].left, 0.75, 'chip column ' + k); near(a.width, b.width, 0.75, 'chip width ' + k); }
+      // no word cut or squeezed
+      for (const e of document.querySelectorAll('.lb, .cl, .stl, #fishN')) if (e.offsetParent && (e.scrollWidth > e.clientWidth + 1 || (e.classList.contains('cl') && e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).lineHeight) / 2))) bad.push('cut: ' + e.textContent);
+      for (const e of document.querySelectorAll('.top .lb, .chip .cl, .chip .cn, .chip .crw')) if (e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 9) bad.push('too small: ' + e.textContent);
+      // nothing overlaps: HUD pieces, controls, the stick and its word
+      const boxes = [...ids, '#meowBtn', '#jumpBtn', '#stickBase', '#lbMove'].map((i) => [i, R(i)]);
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const [n1, a] = boxes[i], [n2, b] = boxes[j]; if (n1 === '#stickBase' && n2 === '#lbMove') continue; if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) bad.push(`overlap ${n1} ${n2}`); }
+      for (const [n, b] of boxes) if (b.left < A.left - 0.5 || b.right > A.right + 0.5 || b.top < A.top - 0.5 || b.bottom > A.bottom + 0.5) bad.push('outside the frame: ' + n);
+      // the daily card and banner sit below the HUD column
+      if (R('.banner').top < r['#chip1'].bottom + Gp - 0.75) bad.push('banner under the HUD');
+      const tgt = ['#muteBtn', '#langBtn', '#meowBtn', '#jumpBtn'].map((i) => Math.min(R(i).width, R(i).height));
+      return { bad, minTarget: Math.min(...tgt), u };
+    });
+    const fill = await p.evaluate(() => { const A = document.getElementById('app').getBoundingClientRect(), c = document.getElementById('cv').getBoundingClientRect(); return { a: [A.left, A.top, A.width, A.height], c: [c.width, c.height], w: innerWidth, h: innerHeight }; });
+    check(fill.a[0] === 0 && fill.a[1] === 0 && fill.a[2] === fill.w && fill.a[3] === fill.h && fill.c[0] === fill.w && fill.c[1] === fill.h, `${name} ${l}: the game fills the whole screen, no bands (${fill.a.join(',')})`);
+    check(!m.bad.length, `${name} ${l}: HUD on the grid, padding >= 8 px inside, centred, nothing cut or overlapping` + (m.bad.length ? ': ' + m.bad.slice(0, 6).join('; ') : ''));
+    check(m.minTarget >= 44 * m.u * 2 - 1, `${name} ${l}: touch targets at least ${(44 * m.u * 2).toFixed(0)} px (${m.minTarget.toFixed(0)})`);
+    // the daily card and the mirror card fit, with every name whole
+    const wd = await p.evaluate(async () => { __game.tp(9.9, 0, 4); await new Promise((r) => setTimeout(r, 1500)); const A = document.getElementById('app').getBoundingClientRect(), W = document.getElementById('ward');
+      if (W.hidden) return { open: false };
+      const r = W.getBoundingClientRect(), cut = [...W.querySelectorAll('.nm, .tt, .x')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), sb = document.getElementById('stickBase').getBoundingClientRect();
+      const prOut = [...W.querySelectorAll('.card')].filter((c) => { const q = c.querySelector('.pr'); if (!q || !q.firstChild) return false; const a = c.getBoundingClientRect(), b = q.getBoundingClientRect(); return b.left < a.left + 4 || b.right > a.right - 4; }).map((c) => c.textContent);
+      return { open: true, fit: r.left >= A.left && r.right <= A.right && r.bottom <= sb.top, cut: cut.concat(prOut), names: W.querySelectorAll('.nm').length }; });
+    check(wd.open && wd.fit && !wd.cut.length && wd.names === 12, `${name} ${l}: mirror card fits above the controls, 12 names and prices whole` + (wd.cut && wd.cut.length ? ': ' + wd.cut.join(', ') : ''));
+    if (name === '360x780' || (name === '360x640' && l === 'id')) await p.screenshot({ path: `${out}/layout-${name}-${l}-ward.png` });
+    check(!p.errors.length, `${name} ${l}: no errors`);
+    await p.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ args: GPU });
   try {
-    await fallChecks(browser);
-    if (process.env.ONLY === 'falls') return;
-    await clipChecks(browser);
-    if (process.env.ONLY === 'clip') return;
-    await bugChecks(browser);
-    if (process.env.ONLY === 'bugs') return;
+    const from = process.env.FROM; // FROM=retain or FROM=layout starts there (a quick round)
+    if (!from) {
+      await fallChecks(browser);
+      if (process.env.ONLY === 'falls') return;
+      await clipChecks(browser);
+      if (process.env.ONLY === 'clip') return;
+      await bugChecks(browser);
+      if (process.env.ONLY === 'bugs') return;
+    }
+    if (from !== 'layout') await retainChecks(browser);
+    if (process.env.ONLY === 'retain') return;
+    await layoutChecks(browser);
+    if (process.env.ONLY === 'layout') return;
     // 1. attract show, first tap, walking and jumping
     let p = await open(browser);
     const a0 = await p.evaluate(() => [__game.cat.x, __game.cat.z]);
@@ -269,7 +440,7 @@ async function fallChecks(browser) {
     await p.waitForTimeout(300);
     const m0 = await p.evaluate(() => __game.S.stars);
     for (let i = 0; i < 4; i++) { await p.evaluate(() => __game.action()); await p.waitForTimeout(450); }
-    await until(p, () => __game.props.some((o) => o.restY < 0.1 && o.home.y > 1), null, 8000);
+    await until(p, () => __game.props.some((o) => o.restY < 0.1 && o.home.y > 1), null, 20000);
     const m1 = await p.evaluate(() => ({ stars: __game.S.stars, fell: __game.props.filter((o) => o.restY < 0.1 && o.home.y > 1).length }));
     check(m1.stars > m0, `swiping toys gives mischief stars (${m0} -> ${m1.stars})`);
     check(m1.fell > 0, `toys fall off the table (${m1.fell})`);
@@ -352,12 +523,19 @@ async function fallChecks(browser) {
     await tapEl(p, '.card[data-id="tuxedo"]');
     const w1 = await p.evaluate(() => ({ skins: __game.S.skins, skin: __game.S.skin, fish: __game.state.fish }));
     check(w1.skins.includes('tuxedo') && w1.skin === 'tuxedo' && w1.fish === w0 - 5, 'buying the tuxedo spends 5 fish and wears it');
+    // a new look closes the mirror and offers the share card; stepping off and back on the pad opens it again
+    check(await p.evaluate(() => !__game.state.ward && !document.getElementById('shareCard').hidden), 'a new look closes the mirror and shows the share card');
+    await tapEl(p, '#shareClose');
+    await p.evaluate(() => __game.tp(9.9, 0, 7)); await p.waitForTimeout(400); await p.evaluate(() => __game.tp(9.9, 0, 4));
+    check(await until(p, () => __game.state.ward, null, 3000), 'the mirror opens again on the pad');
     await tapEl(p, '.card[data-id="cosmic"]');
     const w2 = await p.evaluate(() => ({ skins: __game.S.skins, fish: __game.state.fish, msg: document.getElementById('wardMsg').textContent }));
     if (w2.fish < 40) check(!w2.skins.includes('cosmic') && /\d/.test(w2.msg), 'a too-dear skin is only tried on, with the fish still needed');
     await tapEl(p, '.card[data-id="crown"]');
     check(await p.evaluate(() => __game.S.hat === 'crown'), 'buying the crown wears it');
     await p.waitForTimeout(400); await p.screenshot({ path: out + '/10-crown.png' });
+    await p.evaluate(() => __game.tp(9.9, 0, 7)); await p.waitForTimeout(400); await p.evaluate(() => __game.tp(9.9, 0, 4));
+    await until(p, () => __game.state.ward, null, 3000);
     await tapEl(p, '#wardX');
     check(await p.evaluate(() => !__game.state.ward), '✕ closes the mirror');
     await p.waitForTimeout(400);
@@ -370,14 +548,14 @@ async function fallChecks(browser) {
     await p.close();
 
     // 10. a saved game comes back; a late save merges fish earned meanwhile
-    p = await open(browser, '', { init: `window.__preset = ${JSON.stringify({ v: 1, fish: 7, total: 30, skins: ['ginger', 'calico'], hats: ['none', 'wizard'], skin: 'calico', hat: 'wizard', garden: true, muted: true, lang: 'es', laser: 2, goals: 1, tops: 1, stars: 9 })};` });
+    p = await open(browser, '', { init: `window.__preset = ${JSON.stringify({ onboardingDone: true, v: 1, fish: 7, total: 30, skins: ['ginger', 'calico'], hats: ['none', 'wizard'], skin: 'calico', hat: 'wizard', garden: true, muted: true, lang: 'es', laser: 2, goals: 1, tops: 1, stars: 9 })};` });
     await until(p, () => __game.state.loaded);
     const r = await p.evaluate(() => ({ s: __game.S, g: __game.state, t1: document.getElementById('t1').textContent, mute: document.getElementById('muteBtn').innerHTML.includes('e0435f') }));
     check(r.s.skin === 'calico' && r.s.hat === 'wizard' && r.g.garden && r.g.fish === 7, 'saved look, fish and garden come back');
     check(r.t1 === 'Patitas y Caos' && r.mute, 'saved language and mute come back');
     await p.screenshot({ path: out + '/11-saved.png' });
     await p.close();
-    p = await open(browser, '', { init: `window.__preset = { v: 1, fish: 10, total: 10 }; (() => { let n = 0; Object.defineProperty(window, 'lib', { configurable: true, set(v) { const g = v.getUserGameState; v.getUserGameState = () => new Promise((res) => setTimeout(() => res(g()), 2500)); Object.defineProperty(window, 'lib', { value: v, writable: true }); } }); })();` });
+    p = await open(browser, '', { init: `window.__preset = { onboardingDone: true, v: 1, fish: 10, total: 10 }; (() => { let n = 0; Object.defineProperty(window, 'lib', { configurable: true, set(v) { const g = v.getUserGameState; v.getUserGameState = () => new Promise((res) => setTimeout(() => res(g()), 2500)); Object.defineProperty(window, 'lib', { value: v, writable: true }); } }); })();` });
     await start(p);
     await p.evaluate(() => __game.tp(0.2, 0, 2.2));
     await until(p, () => __game.state.fish >= 1, null, 2000);
@@ -420,9 +598,8 @@ async function fallChecks(browser) {
       fire(document.getElementById('jumpBtn'), 'pointerdown', 12, j.left + j.width / 2, j.top + j.height / 2, false);
       return { before, after: __game.cat.jumpAt, x, y }; });
     check(r2.after !== r2.before, 'second finger on the jump button jumps while the first holds the stick');
-    await p.waitForTimeout(500);
-    const moved = await p.evaluate(() => __game.cat.z);
-    check(moved < 3.8, 'stick held up walks the kitten forward');
+    // judged on game time, not wall time: the software GPU here runs the game slower than a phone
+    check(await until(p, () => __game.cat.z < 3.6, null, 4000), 'stick held up walks the kitten forward');
     await p.evaluate((o) => document.getElementById('stick').dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, clientX: o.x, clientY: o.y - 60, bubbles: true, pointerType: 'touch' })), r2);
     check(!p.errors.length, 'no errors with two fingers');
     await p.close();
@@ -464,7 +641,7 @@ async function fallChecks(browser) {
       check(!p.errors.length, `${l}: no errors`);
       await p.close();
     }
-  } finally {
+  } catch (e) { check(false, 'playtest crashed: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')); } finally {
     await browser.close(); srv.close();
     console.log(fails.length ? `\n${fails.length} FAILED` : '\nall passed');
     process.exit(fails.length ? 1 : 0);
