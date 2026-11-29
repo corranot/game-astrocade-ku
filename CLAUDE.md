@@ -174,6 +174,10 @@ full plan unless they add a new game mode or rework the game.
   lapor kamu kalo ada apa2 biar fast response" (03:36 WIB). Every thread tells the coordinator right away whenever
   anything happens: a blocker, an error, a CI failure, a delay, a usage limit, a decision needed, or a publish (and
   its live result), so the coordinator can respond fast. A one-line report is enough; don't hold it for the next result.
+- **The team runs GitHub itself (Larisha, 30 Nov 2026).** Her words: "pokoknya github juga kalian para top pakar
+  super jenius yang atur kalo ada masalah" (03:42 WIB). CI failures, merge conflicts, stuck or draft PRs and
+  auto-merge are fixed by the thread or the coordinator without asking her, and reported to the coordinator. The
+  repo's CI and safety rules still hold: fix root causes, never skip or disable a test, never force-push shared history.
 - **Coordinator decides for waiting threads.** When a thread waits on an
   approval, a choice or a review, the coordinator makes that call itself, on
   the AAA expert team's best recommendation, without asking Larisha.
