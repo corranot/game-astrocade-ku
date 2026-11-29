@@ -184,6 +184,16 @@ full plan unless they add a new game mode or rework the game.
   screenshots and a short playtest. Only then publish. Leave a game whose first
   publish is in review alone until the review clears, and bundle any further work into
   its next single publish.
+- **At least 24 hours between publishes of a game (Larisha, 29 Nov 2026).** Her words: "publish chapter 7 nya
+  nanti setelah 24 jam aja ... save di draft astrocade aja, gak usah di publish dulu kalo belom 24 jam publish ...
+  aturan itu berlaku untuk semua game2ku juga biar temponya stabil" (01:59 WIB 30 Nov). So a game is published at
+  most once in any 24 hours: new work made sooner is built, checked and saved as an Astrocade draft, and published
+  only once 24 hours have passed since that game's last publish, after the coordinator's review. Two exceptions,
+  both still after coordinator review: an urgent fix (a broken game, a serious bug, a real threat) may go sooner
+  ("tapi kalo urgent ya gapapa sih", 02:01 WIB); and a game still in its test window (about the first 48 hours after
+  its first publish) may get updates sooner, to boost its plays ("untuk semua game2ku yang masih di fase tes juga
+  boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` applies at once and is
+  not a publish.
 - **Publish updates once tidy (Larisha, 29 Nov 2026).** Asked for her go-ahead on a reviewed
   update, she answered "publish aja kalo udah rapi mah" (18:32 WIB). Asked whether that holds for
   all future game updates or only that one, she answered "semua" (18:34 WIB). So an update to a

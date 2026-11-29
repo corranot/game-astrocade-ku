@@ -27,6 +27,7 @@
   "boxShowSeconds": 2.6,
   "shareNudgeSeconds": 2.4,
   "shareNudgeFromLevel": 2,
+  "shareNudgeAt": 0.8,
   "backdropRowShare": 0.4,
   "beatZoom": 0.07,
   "beatSeconds": 1.9,
@@ -116,7 +117,16 @@
       "L30": "Draw a smile!",
       "L30b": "Now the spout!",
       "seaOpen": "Under the Sea is open!",
-      "seaSet": "Deep sea"
+      "seaSet": "Deep sea",
+      "L31": "Draw the tent!",
+      "L32": "Draw a flame!",
+      "L33": "Draw the moon!",
+      "L34": "Draw a hammock!",
+      "L34b": "Now a shooting star!",
+      "L35": "Join the stars!",
+      "L35b": "Now the tail!",
+      "nightOpen": "Starry Night is open!",
+      "shareCount": "I brought {n} pictures to life! Draw the missing part and watch it come alive!"
     },
     "ar": {
       "L1": "ارسم الجسر!",
@@ -195,7 +205,16 @@
       "L30": "ارسم ابتسامة!",
       "L30b": "والآن نافورة الماء!",
       "seaOpen": "تحت البحر مفتوح!",
-      "seaSet": "أعماق البحر"
+      "seaSet": "أعماق البحر",
+      "L31": "ارسم الخيمة!",
+      "L32": "ارسم شعلة!",
+      "L33": "ارسم القمر!",
+      "L34": "ارسم أرجوحة!",
+      "L34b": "والآن شهابًا!",
+      "L35": "صِل النجوم!",
+      "L35b": "والآن الذيل!",
+      "nightOpen": "ليلة النجوم مفتوحة!",
+      "shareCount": "أحييتُ {n} صورة! ارسم الجزء الناقص وشاهده يدبّ فيه الحياة!"
     },
     "es": {
       "L1": "¡Dibuja el puente!",
@@ -274,7 +293,16 @@
       "L30": "¡Dibuja una sonrisa!",
       "L30b": "¡Ahora el chorro!",
       "seaOpen": "¡Bajo el mar está abierto!",
-      "seaSet": "Mar profundo"
+      "seaSet": "Mar profundo",
+      "L31": "¡Dibuja la tienda!",
+      "L32": "¡Dibuja una llama!",
+      "L33": "¡Dibuja la luna!",
+      "L34": "¡Dibuja una hamaca!",
+      "L34b": "¡Ahora una estrella fugaz!",
+      "L35": "¡Une las estrellas!",
+      "L35b": "¡Ahora la cola!",
+      "nightOpen": "¡Noche estrellada abierta!",
+      "shareCount": "¡Di vida a {n} dibujos! Dibuja la parte que falta y mírala cobrar vida."
     },
     "vi": {
       "L1": "Vẽ cây cầu!",
@@ -353,7 +381,16 @@
       "L30": "Vẽ nụ cười!",
       "L30b": "Giờ vẽ vòi nước!",
       "seaOpen": "Dưới đáy biển đã mở!",
-      "seaSet": "Biển sâu"
+      "seaSet": "Biển sâu",
+      "L31": "Vẽ cái lều!",
+      "L32": "Vẽ ngọn lửa!",
+      "L33": "Vẽ mặt trăng!",
+      "L34": "Vẽ cái võng!",
+      "L34b": "Giờ vẽ sao băng!",
+      "L35": "Nối các vì sao!",
+      "L35b": "Giờ vẽ cái đuôi!",
+      "nightOpen": "Đêm đầy sao đã mở!",
+      "shareCount": "Mình đã làm {n} bức tranh sống dậy! Vẽ phần còn thiếu và xem nó sống động!"
     },
     "hi": {
       "L1": "पुल बनाओ!",
@@ -432,7 +469,16 @@
       "L30": "एक मुस्कान बनाओ!",
       "L30b": "अब पानी की धार!",
       "seaOpen": "समुद्र के नीचे खुल गया!",
-      "seaSet": "गहरा समुद्र"
+      "seaSet": "गहरा समुद्र",
+      "L31": "तंबू बनाओ!",
+      "L32": "आग की लौ बनाओ!",
+      "L33": "चाँद बनाओ!",
+      "L34": "झूला बनाओ!",
+      "L34b": "अब टूटता तारा!",
+      "L35": "तारों को जोड़ो!",
+      "L35b": "अब पूँछ!",
+      "nightOpen": "तारों भरी रात खुल गई!",
+      "shareCount": "मैंने {n} तस्वीरों में जान डाली! छूटा हिस्सा बनाओ और उसे ज़िंदा होते देखो!"
     },
     "bn": {
       "L1": "সেতু আঁকো!",
@@ -511,7 +557,16 @@
       "L30": "একটা হাসি আঁকো!",
       "L30b": "এবার জলের ফোয়ারা!",
       "seaOpen": "সমুদ্রের নিচে খুলে গেছে!",
-      "seaSet": "গভীর সমুদ্র"
+      "seaSet": "গভীর সমুদ্র",
+      "L31": "তাঁবু আঁকো!",
+      "L32": "আগুনের শিখা আঁকো!",
+      "L33": "চাঁদ আঁকো!",
+      "L34": "দোলনা আঁকো!",
+      "L34b": "এবার খসে পড়া তারা!",
+      "L35": "তারাগুলো জোড়ো!",
+      "L35b": "এবার লেজ!",
+      "nightOpen": "তারাভরা রাত খুলে গেছে!",
+      "shareCount": "আমি {n}টি ছবি জীবন্ত করেছি! হারানো অংশটা আঁকো, দেখো সেটা জীবন্ত হয়ে ওঠে!"
     },
     "id": {
       "L1": "Gambar jembatan!",
@@ -590,7 +645,16 @@
       "L30": "Gambar senyuman!",
       "L30b": "Sekarang semburannya!",
       "seaOpen": "Di Bawah Laut sudah terbuka!",
-      "seaSet": "Laut dalam"
+      "seaSet": "Laut dalam",
+      "L31": "Gambar tendanya!",
+      "L32": "Gambar apinya!",
+      "L33": "Gambar bulannya!",
+      "L34": "Gambar ayunan!",
+      "L34b": "Sekarang bintang jatuh!",
+      "L35": "Hubungkan bintangnya!",
+      "L35b": "Sekarang ekornya!",
+      "nightOpen": "Malam Berbintang terbuka!",
+      "shareCount": "Aku menghidupkan {n} gambar! Gambar bagian yang hilang, lalu lihat jadi hidup!"
     }
   },
   "rtl": [

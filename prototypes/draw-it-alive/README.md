@@ -44,3 +44,12 @@ shoots and checks the chapter at phone size.
 **Never roll back below chapter 6.** Since the publish of 29 Nov 2026 16:30 UTC (version `01M8M296KBSQJXWXTCBPV2M507`)
 player saves are `progressVersion: 3`. Any older build reads a version 3 save as a legacy save and remaps the
 player's level, so never restore or publish a build from before chapter 6; fix forward instead.
+
+## Chapter 7, Starry Night (draft 29 Nov 2026, publish not before 30 Nov ~17:40 UTC)
+
+Levels 31-35 at dusk (a tent, a campfire flame, the moon and an owl, a hammock and a shooting star, a constellation
+dog), all `dark: true`; no new sticker set (the book holds six). Saves are `progressVersion: 4` (a version 3 player
+past Under the Sea resumes at level 31). The share button now nods each time a picture comes alive (from level 3,
+until the player shares once a session), and the share text counts the player's living pictures.
+`CH=6 node sea-shots.js <folder> [w h langs]` shoots the chapter. Never roll back below chapter 7 once it is
+published (same reason as below).
