@@ -14,6 +14,7 @@ import { createUI, ICONS, fmt } from './ui.js';
 import * as Cast from './cast.js';
 import * as Kit from './kit.js';
 import { openAlbum, openShop } from './sheets.js';
+import { createRestore } from './restore.js';
 
 const LANE_M = 10, LANE_HALF_W = 3.4, PAD_R = 0.95;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t);
@@ -46,6 +47,8 @@ export function run(mode = 'play') {
   const THREE = window.THREE, dead = { v: false }, offs = [], timers = new Set();
   const on = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); offs.push(() => el.removeEventListener(ev, fn, opt)); };
   const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead.v) fn(); }, ms); timers.add(id); };
+  /** Runs fn after `secs` of game time (a stage change waits on the game clock, so slow motion and a hidden tab hold it too). */
+  const after = (secs, fn) => S.ents.push({ t: 0, step(dt) { this.t += dt; if (this.t < secs) return true; fn(); return false; } });
   const calm = () => S.save.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ---- state
@@ -64,6 +67,7 @@ export function run(mode = 'play') {
 
   const fx = createFx(world, cfg), audio = createAudio(cfg);
   const director = createDirector(cfg, { calm, sting() { S.dragSince = 0; } });
+  const RS = cfg.restore, isRest = (n) => !!(RS && cfg.gardens[n] && cfg.gardens[n].restore), restOpen = (n) => !isRest(n) || S.save.rest.st >= L.REST_OPEN, RK = (i) => RS.stages[i].k;
   const A = cfg.alive, CL = cfg.cine.len, rnd = Math.random, between = (r) => r[0] + rnd() * (r[1] - r[0]); // effects and acting only: never the rules
   const ui = createUI(root, cfg, {
     mute() { S.save.mute = !S.save.mute; audio.setMute(S.save.mute); ui.setMute(S.save.mute); audio.unlock(); audio.sfx('click'); persist(); },
@@ -82,6 +86,9 @@ export function run(mode = 'play') {
     if (S.slots.has(n)) return S.slots.get(n);
     const seed = cfg.seed + n * 7919 + (n === DAILY ? today : 0) + (S.replay && S.replay[n] ? S.replay[n] * 31 : 0), pre = n === 0 && early && early.seed === seed && early.src === cfgSrc ? early.g : null; if (pre) early = null;
     const rec = cfg.gardens[n], g = pre || L.makeGarden(cfg, n, seed), ox = -rec.w / 2, oz = zSouth[n] - rec.d, d = dOf(n), sr = S.save.gardens[n];
+    // the restoration garden: its spots per tool stage, the untouched lawn (for the before picture) and the fence gaps
+    const rs = isRest(n) ? [0, 1, 2, 3, 4, 5].map((i) => (i ? L.restSpots(cfg, g, i) : null)) : null, raw = rs ? g.mask.slice() : null;
+    if (rs) g.gaps = rs[RS.stages.findIndex((q) => q.k === 'fix')].map((p) => ({ side: p.side, z: p.z, h: RS.gapHalfM }));
     if (S.cuts[n]) L.unpackCut(g, S.cuts[n]); else if (sr && sr.stars > 0 && !(S.replay && S.replay[n])) L.unpackCut(g, '0.' + g.grassCount.toString(36)); // finished earlier: shown mown
     for (const f of g.finds) if (cellCut(g, f.x, f.z)) f.found = true;
     const tint = TINTS[S.save.use.tint], pal = tint ? [cfg.districts[d].grass[0], cfg.districts[d].grass[1], tint[0], tint[1]] : cfg.districts[d].grass;
@@ -89,10 +96,11 @@ export function run(mode = 'play') {
     const dress = dressGarden(world, g, ox, oz, cfg, d), lane = lanePiece(world, 0, oz, oz - LANE_M, cfg.districts[d]);
     if (S.frames > 0) dress.finish(); else S.bootQ.push(() => dress.finish()); // the first picture comes first; scenery outside the fence follows a frame later
     const nb = Cast.buildNeighbour(world, nbOf(n)); nb.group.position.set(4.05, 0, oz - 1.3); nb.group.rotation.y = -0.35; world.scene.add(nb.group);
-    const st = L.starsFor(cfg, g), s = { n, g, ox, oz, lawn, dress, lane, nb, nbMode: 'wave', nbT: 0, nbFor: 3, nbNext: 5, gateOpen: st > 0, gateT: st > 0 ? 1 : 0, stars: st, grow: 1, bloom: st > 0 && S.cuts[n] ? 1.2 : -1, finale: st > 0 && !!S.cuts[n], pads: [], box: null };
-    if (st > 0) dress.gate.set(1);
+    const st = L.starsFor(cfg, g), open = st > 0 && restOpen(n), s = { n, g, ox, oz, lawn, dress, lane, nb, nbMode: 'wave', nbT: 0, nbFor: 3, nbNext: 5, gateOpen: open, gateT: open ? 1 : 0, stars: st, grow: 1, bloom: open && S.cuts[n] ? 1.2 : -1, finale: open && !!S.cuts[n], pads: [], box: null };
+    if (open) dress.gate.set(1);
     if (n < cfg.gardens.length - 1) for (const [i, kind] of ['deck', 'engine', 'baler'].entries()) { const p = Cast.buildPad(world, kind); p.x = i === 1 ? 2.2 : -2.2; p.z = oz - 3 - i * 2; p.group.position.set(p.x, 0, p.z); p.t = 0; p.setFill(0); world.scene.add(p.group); s.pads.push(p); }
     s.toys = createToys(toyCtx, s);
+    if (rs) { s.spots = rs; s.raw = raw; s.layers = rs.map((q, i) => (i && RS.stages[i].cover ? layerFor(g, i) : null)); s.rest = createRestore(world, cfg, s, cfg.districts[d], rs, s.layers); s.rest.show(S.save.rest.st, S.save.rest.got); if (S.save.rest.st >= L.REST_OPEN) s.visitors = visitorsIn(s, false); }
     S.slots.set(n, s); return s;
   }
   function drop(n) {
@@ -101,6 +109,7 @@ export function run(mode = 'play') {
     if (s.party) { for (const m of [...s.party.nbs, ...s.party.pals]) { world.scene.remove(m.group); disposeTree(m.group); } world.scene.remove(s.party.bunting); s.party.bunting.geometry.dispose(); }
     s.toys.dispose(); world.scene.remove(s.lawn.group, s.lane, s.nb.group); s.lawn.dispose(); s.dress.dispose(); s.lane.geometry.dispose(); disposeTree(s.nb.group);
     for (const p of s.pads) { world.scene.remove(p.group); disposeTree(p.group); } if (s.box) { world.scene.remove(s.box.group); disposeTree(s.box.group); }
+    if (s.rest) s.rest.dispose(); for (const v of s.visitors || []) { world.scene.remove(v.m.group); disposeTree(v.m.group); }
     S.slots.delete(n);
   }
   const disposeTree = (o) => o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material && m.material.userData.own) m.material.dispose(); });
@@ -166,7 +175,7 @@ export function run(mode = 'play') {
     const dWas = S.dist; S.dist = dOf(n);
     world.setDistrict(dOf(n), 1); audio.setDistrict(dOf(n)); buzzy.setDeck(deckW()); if (S.life) { S.life.setDusk(dOf(n) === 2); S.life.setClouds(dOf(n) !== 2 && world.tier > 0); }
     for (const k of [...S.slots.keys()]) if (k < n - 1 || k > n + 1) drop(k);
-    if (first) { S.flow.ribbon = false; S.touched = false; S.milestone = Math.floor(L.coverage(s.g) * 4); s.nbMode = s.stars > 0 ? 'dance' : 'wave'; s.nbT = 0; s.nbFor = s.stars > 0 ? 0 : 3; if (play && S.loaded && s.stars === 0 && n > 0) greet(s);
+    if (first) { S.flow.ribbon = false; S.touched = false; S.milestone = Math.floor(L.coverage(s.g) * 4); s.nbMode = s.stars > 0 ? 'dance' : 'wave'; s.nbT = 0; s.nbFor = s.stars > 0 ? 0 : 3; if (play && S.loaded && s.stars === 0 && n > 0) { greet(s); if (s.rest && S.save.rest.st === 0) later(() => { if (S.cur === n) say(ICONS.sun, T('r_intro'), 3.2); }, 3600); }
       if (play && S.frames > 20 && !atStart && s.stars === 0) arrive(s, dWas); }
     refreshHud();
   }
@@ -199,7 +208,7 @@ export function run(mode = 'play') {
 
   // ---- save: no write before the first read; a late read is merged once
   let lastWrite = window.__mmWrite || Promise.resolve();
-  function snapshot() { const s = cur(), o = JSON.parse(JSON.stringify(S.save)); o.cut = L.packCut(s.g); o.cutFor = S.cur; o.cur = S.cur <= S.save.cur ? S.cur : S.save.cur; for (const b of S.bales) o.coins += b.coins; return o; }
+  function snapshot() { const s = cur(), o = JSON.parse(JSON.stringify(S.save)); { const q = [...S.slots.values()].find((x) => x.rest), i = o.rest.st; if (q && i >= 1 && i <= 5 && RS.stages[i].cover) o.rest.cov = L.layerPack(q.layers[i]); else delete o.rest.cov; } o.cut = L.packCut(s.g); o.cutFor = S.cur; o.cur = S.cur <= S.save.cur ? S.cur : S.save.cur; for (const b of S.bales) o.coins += b.coins; return o; }
   function persist() { if (!play || !hasLib || !lib.saveUserGameState) return; if (!S.loaded) { S.dirty = true; return; } S.dirty = false; const snap = snapshot(); lastWrite = window.__mmWrite = lastWrite.then(() => lib.saveUserGameState(snap)).catch(() => { S.dirty = true; }); }
   /** A new day brings a new Garden of the Day: yesterday's stars and lawn are cleared. */
   function newDay() {
@@ -217,6 +226,7 @@ export function run(mode = 'play') {
       for (const k of [...S.slots.keys()]) dropQuiet(k); S.cuts = {}; if (hasCut) S.cuts[at] = S.save.cut;
       enter(at, true); world.follow(S.kart.x, S.kart.z, 0, 0, camDist(), 0, true);
     }
+    for (const q of S.slots.values()) if (q.rest) q.rest.show(S.save.rest.st, S.save.rest.got);
     audio.setMute(S.save.mute); audio.setMusic(S.save.music); setLang(); ui.setLefty(S.save.lefty); dressBuzzy(); ui.setCoins(S.shown); refreshHud(); syncRiders();
   }
   function dropQuiet(n) { const keep = S.cuts[n]; drop(n); if (keep === undefined) delete S.cuts[n]; else S.cuts[n] = keep; }
@@ -331,7 +341,10 @@ export function run(mode = 'play') {
   function onStar(s, k) {
     const r = rec(s.n), g = s.g, paid = r.stars < k; r.stars = Math.max(r.stars, k); r.best = Math.max(r.best, L.percent(g)); reward('star'); task('star', 1); S.tipDue = k === 3 && paid ? L.tip(cfg, g, 3) : 0;
     const gx = s.dress.gate.x, gz = s.dress.gate.z; audio.sfx('star'); if (paid) later(() => award(L.tip(cfg, g, k), s.nb.group.position.x, 1, s.nb.group.position.z), 500);
-    if (k === 1) {
+    if (k === 1 && s.rest && S.save.rest.st < L.REST_OPEN) { // the restoration garden: the first star starts the tool stages, the gate waits for the opening
+      if (!S.save.neighbours.includes(g.id)) { S.save.neighbours.push(g.id); noteAlbum(); }
+      if (S.save.rest.st === 0) stageDone(s, 0);
+    } else if (k === 1) {
       s.gateOpen = true; audio.sfx('gate'); say(ICONS.check, T('gate_open'), 3); fx.burst('spark', gx, 1, gz, 12); fx.burst('petal', gx, 1.2, gz, 16, { dz: 2 }); for (const sd of [-1, 1]) fx.burst('dust', gx + sd * L.GATE_HALF_M, 0.2, gz, 6, { spread: 0.3 }); fx.burst('confetti', gx, 2, gz, 18, { spread: 1 }); fx.ring(gx, gz, '#fff1d6', 0.5, 4, 0.8, 0.5); s.nbMode = 'cheer'; s.nbT = 0; s.nbFor = 2; act('cheer', 1.5); joy(1.2);
       if (!S.save.neighbours.includes(g.id)) { S.save.neighbours.push(g.id); noteAlbum(); }
       { // the shot looks along the fence at the gate swinging open, with the neighbour cheering just beyond it
@@ -341,7 +354,7 @@ export function run(mode = 'play') {
     }
     if (k === 2) { say(ICONS.star, T('stars_n').replace('{n}', 2)); fx.burst('confetti', S.kart.x, 1.2, S.kart.z, 16); fx.ring(S.kart.x, S.kart.z, '#f6c95a', 0.5, 3, 0.6, 0.5); act('fist', 1); nbDo(s, 'cheer', 1.6); joy(); }
     if (s.n === DAILY) { S.save.daily.stars = Math.max(S.save.daily.stars, k); if (k === 3 && !S.save.daily.done) { S.save.daily.done = true; later(() => { award(cfg.economy.dailyCoins, S.kart.x, 1.2, S.kart.z); audio.sfx('rare'); reward('daily'); say(ICONS.sun, T('daily_gift'), 3); }, 1400); } }
-    if (k === 3) { fx.burst('confetti', S.kart.x, 1, S.kart.z, 30); fx.ring(S.kart.x, S.kart.z, '#f6c95a', 0.5, 5, 0.9, 0.6); act('cheer', 1.8); joy(1.6); director.play({ id: 'stars3', pri: 4, len: 1.8, at: () => ({ x: s.ox + g.w / 2, z: s.oz + g.d / 2 }), dist: Math.max(camDist(), g.d * 1.25, g.w * 2.3), pitch: 1.2, slow: [0.5, 0.4], bars: true, force: true }); if (!s.finale) finale(s, false); else if (s.n > 0) slip(s); }
+    if (k === 3) { fx.burst('confetti', S.kart.x, 1, S.kart.z, 30); fx.ring(S.kart.x, S.kart.z, '#f6c95a', 0.5, 5, 0.9, 0.6); act('cheer', 1.8); joy(1.6); director.play({ id: 'stars3', pri: 4, len: 1.8, at: () => ({ x: s.ox + g.w / 2, z: s.oz + g.d / 2 }), dist: Math.max(camDist(), g.d * 1.25, g.w * 2.3), pitch: 1.2, slow: [0.5, 0.4], bars: true, force: true }); if (restOpen(s.n)) { if (!s.finale) finale(s, false); else if (s.n > 0) slip(s); } }
     persist();
   }
   /**
@@ -499,6 +512,151 @@ export function run(mode = 'play') {
     S.padSlot = near;
   }
 
+  // ---- the restoration garden: one place fixed up over six saved stages, a tool each, then the before/after reveal and the opening
+  const TOOL_ICON = { rake: 'rake', trim: 'shears', fix: 'hammer', water: 'can', plant: 'seed' };
+  // where each tool rides on Buzzy's right fender: [x, y, z, turn x, turn y, turn z, scale]
+  const TOOL_POSE = { rake: [0.56, 0.5, 0.62, 0.5, 0, -0.2, 0.72], trim: [0.58, 0.58, 0.3, 0.1, 0, -0.35, 0.95], fix: [0.58, 0.56, 0.42, 0.25, 0, -0.45, 0.95], water: [0.6, 0.6, 0.5, 0, -Math.PI / 2, 0, 1.05], plant: [0.6, 0.6, 0.52, 0, 0.5, 0, 1.05] };
+  /** Checks Buzzy (at garden-local lx, lz) against the current stage: a spot reached is done; at the end the ribbon. */
+  function restStep(s, lx0, lz0, lx, lz) {
+    const r = S.save.rest; if (S.restBusy || s !== cur()) return;
+    if (r.st >= 1 && r.st <= 5 && RS.stages[r.st].cover) coverStep(s, r.st, lx0, lz0, lx, lz);
+    else if (r.st >= 1 && r.st <= 5) { const j = L.restHit(s.spots[r.st], r.got, lx, lz, RS.stages[r.st].r); if (j >= 0) restHitAt(s, r.st, j); }
+    else if (r.st === L.REST_READY && lz < 1.1 && lz > -0.6 && Math.abs(lx - s.g.w / 2) < L.GATE_HALF_M) openGarden(s);
+  }
+  /** The layer of covering stage i for garden g: laid out from the seed, then as far cleared as the save says. */
+  function layerFor(g, i) {
+    const ly = L.layerMake(cfg, g, i), r = S.save.rest; ly.m0 = ly.m.slice();
+    if (r.st > i) L.layerClear(ly); else if (r.st === i && r.cov) L.layerUnpack(ly, r.cov);
+    return ly;
+  }
+  /** A covering stage (rake the leaves, water the dry ground): Buzzy clears the layer under its deck; every tenth pays, most of it ends the stage. */
+  function coverStep(s, i, x0, z0, x1, z1) {
+    const ly = s.layers[i], st = RS.stages[i], kt = S.kart, n = L.layerSweep(ly, x0, z0, x1, z1, deckW() / 2 + 0.15); if (!n) { S.coverIdle = (S.coverIdle || 0) + 1 / 60; return; }
+    S.coverIdle = 0; s.rest.layerDirty(i); const fxn = -Math.sin(kt.ang), fzn = -Math.cos(kt.ang), px = kt.x + fxn * 0.8, pz = kt.z + fzn * 0.8;
+    if (RK(i) === 'rake') { if (rnd() < 0.6) fx.burst('leaf', px, 0.25, pz, 2, { spread: deckW() / 2, col: ['#d9822b', '#e9b13b', '#c4552d'][Math.floor(rnd() * 3)], dx: -fxn * 1.2, dz: -fzn * 1.2 }); if (S.t - (S.rustAt ?? -9) > 0.28) { S.rustAt = S.t; audio.sfx('rustle'); } }
+    else { if (rnd() < 0.7) fx.burst('drop', kt.x + Math.sin(kt.ang) * -0.2, 1.0, kt.z, 2, { spread: 0.15, dx: fxn * 2.2, dz: fzn * 2.2 }); if (rnd() < 0.25) fx.burst('spark', px, 0.2, pz, 1, { spread: deckW() / 2 }); if (S.t - (S.rustAt ?? -9) > 0.4) { S.rustAt = S.t; audio.sfx('splash'); } }
+    const sh = L.layerShare(ly), step = Math.floor(sh / st.per);
+    if (step > (S.coverStep ?? Math.floor((sh - n / ly.total) / st.per))) { S.coverStep = step; award(st.coins, kt.x, 1.4, kt.z); reward('fix'); act('fist', 0.8, A.fistGapS); S.swing = 1; joy(0.5); audio.sfx('chime'); fx.ring(kt.x, kt.z, RK(i) === 'rake' ? '#e9b13b' : '#9fd8ee', 0.4, 2.2, 0.5, 0.45); }
+    if (sh >= st.done) { L.layerClear(ly); s.rest.layerFade(i); S.coverStep = undefined; fx.burst(RK(i) === 'rake' ? 'leaf' : 'spark', s.ox + s.g.w / 2, 0.6, s.oz + s.g.d / 2, 24, { spread: s.g.w * 0.4, col: RK(i) === 'rake' ? '#e9b13b' : undefined }); stageDone(s, i); }
+  }
+  /** Spot j of stage i is done: the thing is fixed with its tool's effect and sound, a few coins, and the stage ends with the last one. */
+  function restHitAt(s, i, j) {
+    const r = S.save.rest, p = s.spots[i][j], x = s.ox + p.x, z = s.oz + p.z, kind = RK(i), kt = S.kart; if (r.got.includes(j)) return;
+    r.got.push(j); s.rest.hit(i, j); reward('fix'); lookAt(x, z, 1); joy(0.6); act('fist', 0.8, A.fistGapS); S.swing = 1; award(RS.stages[i].coins, x, 0.9, z);
+    const toward = { dx: (kt.x - x) * 1.6, dz: (kt.z - z) * 1.6 };
+    if (kind === 'rake') { for (const c of ['#d9822b', '#e9b13b', '#c4552d']) fx.burst('leaf', x, 0.4, z, 8, { spread: 0.5, col: c, ...toward }); fx.burst('dust', x, 0.2, z, 6, { spread: 0.4 }); audio.sfx('rustle'); later(() => audio.sfx('pop'), 160); }
+    if (kind === 'trim') { const hx = p.side < 0 ? s.ox - 0.1 : s.ox + s.g.w + 0.1; for (let k = 0; k < 3; k++) later(() => { audio.sfx('cut'); fx.burst('leaf', hx, 0.9, z, 7, { spread: 0.5 }); fx.burst('clip', hx, 0.8, z, 5, { spread: 0.4 }); }, k * 130); later(() => { audio.sfx('pop'); fx.burst('spark', hx, 1.1, z, 6, { spread: 0.4 }); fx.ring(hx, z, '#fff1d6', 0.3, 1.6, 0.4, 0.5); }, 420); }
+    if (kind === 'fix') { const fxp = p.side < 0 ? s.ox : s.ox + s.g.w; for (let k = 0; k < 3; k++) later(() => { audio.sfx('bump'); fx.burst('spark', fxp, 0.5 + k * 0.12, z + (k - 1) * 0.45, 6, { spread: 0.15 }); fx.burst('dust', fxp, 0.2, z + (k - 1) * 0.45, 4, { spread: 0.2 }); S.shake = calm() ? 0 : 0.35; }, k * 170); later(() => { audio.sfx('ribbon'); fx.ring(fxp, z, '#f6c95a', 0.3, 1.8, 0.5, 0.5); }, 560); }
+    if (kind === 'water') { fx.burst('drop', kt.x, 1.1, kt.z, 16, { spread: 0.2, dx: (x - kt.x) * 1.4, dz: (z - kt.z) * 1.4 }); fx.burst('drop', x, 0.3, z, 12, { spread: 0.5 }); fx.ring(x, z, '#9fd8ee', 0.3, 1.8, 0.6, 0.55); audio.sfx('splash'); later(() => { fx.burst('spark', x, 0.3, z, 8, { spread: 0.5 }); fx.ring(x, z, '#a6dc7a', 0.2, 1.4, 0.6, 0.5); audio.sfx('chime'); }, 450); }
+    if (kind === 'plant') { fx.burst('dust', x, 0.2, z, 6, { spread: 0.3 }); audio.sfx('pop'); later(() => { audio.sfx('grow'); fx.burst('petal', x, 0.6, z, 14, { spread: 0.5 }); fx.burst('spark', x, 0.7, z, 5, { spread: 0.3 }); fx.ring(x, z, '#f3a0b8', 0.3, 1.6, 0.6, 0.5); }, 250); }
+    if (r.got.length >= s.spots[i].length) stageDone(s, i);
+    persist();
+  }
+  /** Stage i is finished (0 is the mowing): a stamp chip, the stage's coins, the neighbour claps; then the next tool, or the reveal after the last. */
+  function stageDone(s, i) {
+    const kt = S.kart, r = S.save.rest; S.restBusy = true; r.st = i + 1; r.got = []; persist(); // saved at once: a reload resumes at the next stage
+    say(ICONS.check, T('stage_done').replace('{n}', i + 1), 2.2); audio.sfx('ribbon'); fx.burst('confetti', kt.x, 1.6, kt.z, 18, { spread: 0.8 }); fx.ring(kt.x, kt.z, '#f6c95a', 0.5, 3.2, 0.7, 0.5);
+    act('cheer', 1.4); joy(1.4); nbDo(s, 'clap', 1.8); reward('stage'); if (RS.stages[i].bonus) later(() => award(RS.stages[i].bonus, kt.x, 1.4, kt.z), 300);
+    after(1.5, () => { if (r.st <= 5) newTool(r.st); else showRestored(s); });
+  }
+  /** The tool of stage i drops onto Buzzy: a look from the front, a chip that names it. */
+  function newTool(i) {
+    const kind = RK(i), kt = S.kart; S.restBusy = false; if (!cur().rest) return;
+    say(ICONS[TOOL_ICON[kind]], T('new_tool').replace('{x}', T('tn_' + kind)), 2.8); audio.sfx('upgrade'); later(() => audio.sfx('chime'), 420); reward('tool');
+    act('hold', 1.1); later(() => { act('cheer', 1.1); fx.burst('spark', kt.x, 1.3, kt.z, 12, { spread: 0.5 }); fx.ring(kt.x, kt.z, '#fff1d6', 0.4, 2.4, 0.5, 0.5); }, 450); joy(1.2);
+    director.play({ id: 'tool', pri: 3, len: RS.toolS, bars: true, hero: true, force: true, cut: true, shot: shots([[0, heroCam(5.8, 2.2, 2.5), heroAim(0.75, 0.1)], [0.6, heroCam(5.1, 1.9, 2.1), heroAim(0.75, 0.1)], [1, heroCam(5.1, 1.9, 2.1), heroAim(0.75, 0.1)]]) });
+  }
+  /** Puts the current stage's tool on Buzzy (and takes it off elsewhere); it drops in with a bounce and swings on each spot. */
+  function syncTool(dt) {
+    const s = cur(), r = S.save.rest, want = play && s.rest && r.st >= 1 && r.st <= 5 ? RK(r.st) : null;
+    if (S.toolK !== want) { if (S.tool) { S.tool.parent.remove(S.tool); S.tool.geometry.dispose(); S.tool = null; } S.toolK = want; if (want) { S.tool = s.rest.tool(want); S.toolT = 0; buzzy.group.add(S.tool); } }
+    if (!S.tool) return; S.toolT += dt; S.swing = Math.max(0, (S.swing || 0) - dt * 2.2);
+    const P = TOOL_POSE[want], t = S.toolT, fall = Math.max(0, 1 - t / 0.35), land = clamp((t - 0.35) / 0.3, 0, 1), sw = Math.sin(S.swing * Math.PI * 3) * 0.45 * S.swing;
+    S.tool.position.set(P[0], P[1] + fall * fall * 1.6, P[2]); S.tool.rotation.set(P[3] + sw, P[4], P[5] + Math.sin(S.t * 3) * 0.03); S.tool.scale.setScalar(P[6] * (1 + Math.sin(land * Math.PI) * 0.22));
+  }
+  /** The goal of the guide trail in the restoration garden: the nearest spot of the stage, then the ribbon; null when there is none. */
+  function restGoal(s) {
+    const r = S.save.rest, kt = S.kart; if (!s.rest || S.restBusy || r.st < 1 || r.st > L.REST_READY) return null;
+    if (r.st === L.REST_READY) return { x: s.rest.ribbon.x, z: s.rest.ribbon.z + 0.4 };
+    if (RS.stages[r.st].cover) { if ((S.coverIdle || 0) < cfg.guide.missAfterS && !S.botGoal) return null; const p = L.layerNearest(s.layers[r.st], kt.x - s.ox, kt.z - s.oz); return p ? { x: s.ox + p.x, z: s.oz + p.z } : null; } // like the mowing: the trail shows the nearest patch left once nothing is cleared for a moment
+    let best = null, bd = 1e9; s.spots[r.st].forEach((p, j) => { if (r.got.includes(j)) return; const x = s.ox + p.x, z = s.oz + p.z, d = Math.hypot(x - kt.x, z - kt.z); if (d < bd) { bd = d; best = { x, z }; } });
+    return best;
+  }
+  /** The progress pill during the tool stages: spots done of the stage, and the tool with the stage number. */
+  function restHud() {
+    const s = cur(), r = S.save.rest, on = play && s.rest && r.st >= 1 && r.st < L.REST_OPEN;
+    if (!on) { if (S.stageHud) { S.stageHud = false; ui.stage(null); ui.setProgress(L.coverage(s.g), L.percent(s.g), s.stars); } return; }
+    S.stageHud = true; const i = Math.min(r.st, 5), cov = r.st <= 5 && RS.stages[i].cover, of = cov ? 1 : s.spots[i].length, n = r.st === L.REST_READY ? of : cov ? Math.min(1, L.layerShare(s.layers[i]) / RS.stages[i].done) : r.got.length;
+    ui.stage({ frac: n / of, num: cov ? `${Math.floor(n * 100)}%` : `${n}/${of}`, cap: T('c_stage').replace('{x}', T(r.st === L.REST_READY ? 'tl_open' : 'tl_' + RK(i))).replace('{n}', Math.min(r.st + 1, 6)) });
+  }
+  /**
+   * The garden as it was, drawn once from the reveal camera: the untouched lawn and every thing in its first look,
+   * into a half-size picture. The lawn and the things are put back before the next frame.
+   */
+  function beforePic(s, from, to) {
+    const cam = world.camera, sun = world.sun, keep = s.g.mask.slice(), hid = S.bales.map((b) => b.m).filter((m) => m.visible);
+    s.g.mask.set(s.raw); s.lawn.flush(); s.rest.look(true); s.lawn.setBloom(-1); for (const m of hid) m.visible = false; if (S.tool) S.tool.visible = false;
+    cam.position.set(from[0], from[1], from[2]); cam.lookAt(to[0], to[1], to[2]); cam.updateMatrixWorld();
+    const tp = sun.target.position, o = sun.position.clone().sub(tp); tp.set(to[0], 0, to[2] - 4); sun.position.copy(tp).add(o); world.renderer.shadowMap.needsUpdate = true;
+    world.render(0); const src = world.renderer.domElement, c = document.createElement('canvas'); c.width = Math.max(2, Math.round(src.width / 2)); c.height = Math.max(2, Math.round(src.height / 2)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    s.g.mask.set(keep); s.lawn.flush(); s.rest.look(false, S.save.rest.st, S.save.rest.got); s.lawn.setBloom(s.bloom); for (const m of hid) m.visible = true; if (S.tool) S.tool.visible = true;
+    return c;
+  }
+  /** The reveal: the before picture covers the world, a glowing line wipes it away to the garden now, then fireworks. */
+  function showRestored(s) {
+    const g = s.g, cx = s.ox + g.w / 2, from = [cx + 8, 16.5, s.oz + g.d + 10], to = [cx - 0.4, 0, s.oz + g.d * 0.47], len = RS.revealS, push = [from[0] - 1.3, from[1] - 1.8, from[2] - 1.5];
+    S.restBusy = true; reward('reveal'); audio.duck(0.6); const pic = calm() ? null : beforePic(s, from, to);
+    if (pic) { ui.reveal(pic, T('before'), T('after')); director.play({ id: 'reveal', pri: 6, len, bars: true, force: true, cut: true, away: 0.95, shot: shots([[0, from, to], [0.44, from, to], [1, push, to]]) }); }
+    const w0 = len * 0.16, w1 = len * 0.42;
+    S.ents.push({ t: 0, step(dt) {
+      this.t += dt; const t = this.t;
+      if (pic) { const k = clamp((t - w0) / (w1 - w0), 0, 1); ui.revealK(ease(k)); if (!this.sw && t > w0) { this.sw = true; audio.sfx('whoosh'); } if (k >= 1 && !this.off) { this.off = true; ui.reveal(null); } }
+      if (!this.st && t > w1) { this.st = true; audio.sfx('rare'); say(ICONS.star, T('restored'), 3); nbDo(s, 'cheer', 2.5); act('cheer', 1.8); joy(1.8);
+        for (let i = 0; i < 7; i++) later(() => { const x = cx + (rnd() - 0.5) * g.w * 0.8, z = s.oz + g.d * (0.2 + rnd() * 0.6), y = 3 + rnd() * 2; fx.burst('confetti', x, y, z, calm() ? 10 : 24, { spread: 0.35, up: 2.5 }); fx.burst('spark', x, y, z, 8, { spread: 0.25 }); audio.sfx('pop'); }, 120 + i * 260); }
+      if (t > len) { if (!this.off) ui.reveal(null); S.restBusy = false; persist(); return false; }
+      return true; } });
+  }
+  /** The opening: Buzzy drives through the ribbon, it snaps, the gate swings open and the visitors come in and pay. */
+  function openGarden(s) {
+    const r = S.save.rest, gx = s.dress.gate.x, gz = s.dress.gate.z; r.st = L.REST_OPEN; r.got = []; S.restBusy = true; s.hold = S.t + RS.holdS;
+    s.rest.snip(); audio.sfx('gate'); later(() => audio.sfx('party'), 250); reward('open');
+    for (const sd of [-1, 1]) { fx.burst('confetti', gx + sd * L.GATE_HALF_M, 1.4, gz, 26, { spread: 0.5, up: 3 }); fx.burst('spark', gx + sd * L.GATE_HALF_M, 1.2, gz, 10, { spread: 0.3 }); }
+    fx.ring(gx, gz, '#f6c95a', 0.5, 4.5, 0.8, 0.6); fx.burst('petal', gx, 1.2, gz, 16, { dz: 2 });
+    s.gateOpen = true; s.gateT = 0; if (s.n < cfg.gardens.length - 1) { const nx = slot(s.n + 1); if (nx.stars === 0 && !S.cuts[s.n + 1]) { nx.grow = 0; nx.lawn.setGrow(0); } }
+    say(ICONS.check, T('opened'), 2.6); later(() => say(ICONS.paw, T('visitors'), 2.8), 2700); award(RS.openCoins, gx, 1.4, gz + 1); act('cheer', 2); joy(2); nbDo(s, 'cheer', 3);
+    s.visitors = [...(s.visitors || []), ...visitorsIn(s, true)];
+    director.play({ id: 'opening', pri: 5, len: 3.6, bars: true, force: true, cut: true, away: 0.85, shot: shots([[0, [gx + 4.4, 2.7, gz + 5.6], [gx, 0.9, gz - 1.2]], [1, [gx + 3.4, 2.4, gz + 4.6], [gx, 0.9, gz - 0.3]]]) });
+    if (canShare) later(() => { const c = say(ICONS.share, T('share_b'), 6); c.style.pointerEvents = 'auto'; c.addEventListener('pointerdown', (e) => { e.stopPropagation(); shareIt(T('restored') + ' ' + T('g_' + s.g.id)); }, { once: true }); }, 5600);
+    after(1.2, () => { S.restBusy = false; }); persist();
+  }
+  /** The visitors: the district's other neighbours, walking in through the gate (`walk`) or already in the garden. */
+  function visitorsIn(s, walk) {
+    const g = s.g, gx = s.ox + g.w / 2, R = L.rng(g.seed + 401);
+    return RS.visitors.map((id, i) => {
+      const m = Cast.buildNeighbour(world, id); let tx = g.w / 2 + (i - 2) * 1.2, tz = 3 + i * 0.8;
+      for (let t = 0; t < 60; t++) { const x = 1.6 + R() * (g.w - 3.2), z = 2.4 + R() * g.d * 0.6; if (L.clearAt(g, x, z) > 0.9) { tx = x; tz = z; break; } }
+      const v = { m, i, tx: s.ox + tx, tz: s.oz + tz, mode: walk ? 'run' : 'idle', t: 0, pay: walk ? RS.visitorPayForS : 0, next: between(RS.visitorEveryS) + i * 0.7 };
+      if (walk) m.group.position.set(gx + (i - 2) * 0.45, 0, s.oz - 2.2 - i * 1.15); else m.group.position.set(v.tx, 0, v.tz);
+      m.group.rotation.y = walk ? 0 : rnd() * 6; world.scene.add(m.group); return v;
+    });
+  }
+  function stepVisitors(s, dt) {
+    for (const v of s.visitors) {
+      const p = v.m.group.position; v.t += dt;
+      if (v.mode === 'run') { // through the gate first, then to its spot on the lawn
+        const inside = p.z > s.oz + 0.9, gx = s.ox + s.g.w / 2, side = Math.abs(S.kart.z - s.oz) < 2.5 && Math.abs(S.kart.x - gx) < 2 ? (S.kart.x < gx ? 1 : -1) * 1.25 : (v.i - 2) * 0.3, ax = inside ? v.tx : gx + side, az = inside ? v.tz : s.oz + 1.4, dx = ax - p.x, dz = az - p.z, d = Math.hypot(dx, dz);
+        if (inside && d < 0.25) { v.mode = 'wave'; v.t = 0; } else if (d > 0.001) { const sp = Math.min(d, 2.7 * dt); p.x += dx / d * sp; p.z += dz / d * sp; v.m.group.rotation.y = Math.atan2(dx, dz); }
+      } else { // watching Buzzy, and now and then a wave, a clap, a hop or a dance
+        const to = Math.atan2(S.kart.x - p.x, S.kart.z - p.z), da = Math.atan2(Math.sin(to - v.m.group.rotation.y), Math.cos(to - v.m.group.rotation.y)); v.m.group.rotation.y += da * Math.min(1, dt * 3);
+        if (v.t > (v.mode === 'idle' ? 2.5 + (v.i % 3) : 1.5)) { v.mode = v.mode === 'idle' ? ['wave', 'clap', 'jump', 'dance', 'cheer'][(v.i + Math.floor(S.t)) % 5] : 'idle'; v.t = 0; }
+      }
+      { const d = Math.hypot(p.x - S.kart.x, p.z - S.kart.z), keep = K.radiusM + (v.mode === 'run' ? 0.2 : 0.45); if (d < keep && d > 0.01) { p.x += (p.x - S.kart.x) / d * (keep - d); p.z += (p.z - S.kart.z) / d * (keep - d); } } // they step out of Buzzy's way
+      v.m.update(dt, S.t + v.i * 0.37, v.mode);
+      // pays only near Buzzy, not by current garden: Buzzy stands in the gate right after the opening
+      if (v.pay > 0 && v.mode !== 'run') { v.pay -= dt; v.next -= dt; if (v.next <= 0) { v.next = between(RS.visitorEveryS); if (Math.abs(S.kart.z - p.z) < 22) { award(RS.visitorCoins, p.x, 1.7, p.z); fx.burst('spark', p.x, 1.6, p.z, 4, { spread: 0.2 }); if (v.mode === 'idle') { v.mode = 'cheer'; v.t = 0; } } } }
+    }
+  }
+
   // ---- FTUE: an interactive spotlight; each step ends when the player does the real thing, and pays a few coins
   function ftueNext(n) { if (S.save.ftue < n) { S.save.ftue = n; audio.sfx('ribbon'); if (play) later(() => award(R.ftueCoins, S.kart.x, 1.6, S.kart.z), 250); if (n >= 7) { S.save.ftueDone = true; ui.showSkip(false); } } }
   /** The nearest pad Buzzy can pay for, while on the lane and not yet driven past it; the goal line and the guide share it. */
@@ -513,6 +671,7 @@ export function run(mode = 'play') {
     if (f === 0) return T('h_drag'); if (f === 1) return T('h_grass');
     if (f === 2 && S.bales.some((q) => q.state === 'rest')) return T('h_bale');
     if (f === 6 && S.newAlbum) return T('h_album');
+    if (s.rest && S.save.rest.st < L.REST_OPEN) { const r = S.save.rest; return r.st === 0 ? T('h_rmow').replace('{p}', pc(0)) : r.st <= 5 ? T('h_' + RK(r.st)) : T('h_open'); }
     if (!s.gateOpen) return f === 3 && L.coverage(s.g) >= 0.3 && s.g.finds.some((q) => q.kind === 'friend' && !q.found) ? T('h_friend') : T('h_mow1').replace('{p}', pc(0));
     if (kt.z > s.oz) return s.stars < 3 && S.noProg <= 8 ? T('h_mow').replace('{p}', pc(s.stars)).replace('{n}', s.stars + 1) : T(last ? 'h_done' : 'h_gate');
     if (padGoal()) return T('h_pad');
@@ -538,7 +697,9 @@ export function run(mode = 'play') {
     const s = cur(), kt = S.kart, cov = L.coverage(s.g); let goal = null;
     if (ft && ft.world) goal = ft.world;
     else if (play && !S.sheet) {
-      if (cov >= cfg.guide.missFrom && cov < 1 && S.noProg > cfg.guide.missAfterS && Math.abs(kt.z - s.oz - s.g.d / 2) < s.g.d / 2 + 1) { S.guideT -= dt; if (S.guideT <= 0 || !S.patch) { S.guideT = 0.8; const p = L.nearestUncut(s.g, kt.x - s.ox, kt.z - s.oz); S.patch = p ? { x: s.ox + p.x, z: s.oz + p.z } : null; if (S.patch) fx.burst('spark', S.patch.x, 0.3, S.patch.z, 3, { spread: 0.2 }); } goal = S.patch; }
+      const rg = restGoal(s);
+      if (rg) goal = rg;
+      else if (cov >= cfg.guide.missFrom && cov < 1 && S.noProg > cfg.guide.missAfterS && Math.abs(kt.z - s.oz - s.g.d / 2) < s.g.d / 2 + 1) { S.guideT -= dt; if (S.guideT <= 0 || !S.patch) { S.guideT = 0.8; const p = L.nearestUncut(s.g, kt.x - s.ox, kt.z - s.oz); S.patch = p ? { x: s.ox + p.x, z: s.oz + p.z } : null; if (S.patch) fx.burst('spark', S.patch.x, 0.3, S.patch.z, 3, { spread: 0.2 }); } goal = S.patch; }
       else if (s.gateOpen && S.cur < cfg.gardens.length - 1 && (cov >= 1 || S.noProg > 8) && kt.z > s.oz) goal = { x: s.dress.gate.x, z: s.dress.gate.z - 1.5 };
       else if (padGoal()) { const p = padGoal(); goal = Math.hypot(p.x - kt.x, p.z - kt.z) > PAD_R ? p : null; }
       else if (S.cur < cfg.gardens.length - 1 && s.gateOpen && kt.z <= s.oz && kt.z > s.oz - LANE_M) { const nx = S.slots.get(S.cur + 1); if (nx) goal = { x: 0, z: nx.oz + nx.g.d - 1 }; }
@@ -555,16 +716,16 @@ export function run(mode = 'play') {
   }
 
   // ---- input: a floating one-thumb stick anywhere on the screen, or the arrow keys / WASD
-  const K = cfg.kart;
+  const K = cfg.kart, HOLD_SHOTS = ['stars3', 'reveal']; // the reveal must not be cut short: its before picture is drawn from its exact camera
   if (play) {
     const pt = (e) => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    on(canvas, 'pointerdown', (e) => { audio.unlock(); if (director.active() && director.id() !== 'stars3' && S.frames > 30) director.cancel(); if (S.stick.on) return; const [x, y] = pt(e), st = S.stick; st.on = true; st.id = e.pointerId; st.ox = st.sx = x; st.oy = st.sy = y; st.mag = 0; st.moved = 0; st.t0 = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ } });
+    on(canvas, 'pointerdown', (e) => { audio.unlock(); if (director.active() && !HOLD_SHOTS.includes(director.id()) && S.frames > 30) director.cancel(); if (S.stick.on) return; const [x, y] = pt(e), st = S.stick; st.on = true; st.id = e.pointerId; st.ox = st.sx = x; st.oy = st.sy = y; st.mag = 0; st.moved = 0; st.t0 = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ } });
     on(canvas, 'pointermove', (e) => {
       const st = S.stick; if (!st.on || e.pointerId !== st.id) return;
       const u = ui.unit(), [x, y] = pt(e), dx = x - st.ox, dy = y - st.oy; // the ring stays where the thumb came down
       st.moved = Math.max(st.moved, Math.hypot(x - st.sx, y - st.sy)); S.dragSince = (S.dragSince || 0) + Math.hypot(x - (st.lx ?? x), y - (st.ly ?? y)); st.lx = x; st.ly = y;
       const l2 = Math.hypot(dx, dy); st.mag = l2 < K.stickDeadPx * u * 2 ? 0 : clamp(l2 / (K.stickFullPx * u * 2), 0, 1); st.dx = l2 ? dx / l2 : 0; st.dz = l2 ? dy / l2 : 0;
-      if (S.dragSince > cfg.cine.cancelDragPx * u * 2 && director.active() && director.id() !== 'stars3' && !director.onHero()) director.cancel();
+      if (S.dragSince > cfg.cine.cancelDragPx * u * 2 && director.active() && !HOLD_SHOTS.includes(director.id()) && !director.onHero()) director.cancel();
     });
     const up = (e) => { const st = S.stick; if (e.pointerId !== st.id || !st.on) return; st.on = false; st.mag = 0; st.lx = st.ly = undefined; if (e.type === 'pointerup' && st.moved < 10 && performance.now() - st.t0 < 350) tapAt(st.sx, st.sy); };
     on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up);
@@ -669,14 +830,15 @@ export function run(mode = 'play') {
     // gate, grow wave, finale at the gate
     if (s.gateOpen && s.gateT < 1) { s.gateT = Math.min(1, s.gateT + dt / 0.8); const e = s.gateT; s.dress.gate.set(1 - Math.pow(1 - e, 3) + Math.sin(e * Math.PI) * 0.12); }
     for (const q of S.slots.values()) { q.dress.tick(S.t); if (q.grow < 1) { q.grow = Math.min(1, q.grow + dt / 1.4); q.lawn.setGrow(ease(q.grow)); } if (q.bloom >= 0 && q.bloom < 1.2) { q.bloom = Math.min(1.2, q.bloom + dt / 1.6 * 1.2); q.lawn.setBloom(q.bloom); } }
-    if (s.gateOpen && !s.finale && lz < 0.6 && Math.abs(lx - g.w / 2) < L.GATE_HALF_M) finale(s);
+    if (s.gateOpen && !s.finale && lz < 0.6 && Math.abs(lx - g.w / 2) < L.GATE_HALF_M && !(s.hold > S.t)) finale(s);
+    if (play && s.rest) restStep(s, lx0, lz0, lx, lz);
     if (S.save.ftue === 4 && S.cur === 0 && lz < -0.5) ftueNext(5);
     stepCard(dt, wm);
     if (kitOn() && S.idle < 5 && S.save.box < R.boxEveryS) { S.save.box += dt; if (S.save.box >= R.boxEveryS) { S.save.box = R.boxEveryS; audio.sfx('chime'); say(ICONS.gift, T('b_gift'), 2.2); reward('boxready'); } }
     // into the next garden (or back into the one before) once past the middle of the lane
     const lastG = S.cur === cfg.gardens.length - 1;
     if (!lastG && lz < -LANE_M / 2) enter(S.cur + 1, false); else if (S.cur > 0 && lz > g.d + LANE_M / 2 && !(S.cur === DAILY && S.save.cur < DAILY - 1)) enter(S.cur - 1, false);
-    for (const q of S.slots.values()) q.toys.update(dt, S.t, q === s);
+    for (const q of S.slots.values()) { q.toys.update(dt, S.t, q === s); if (q.visitors) stepVisitors(q, dt); } // visitors pay: game time, not drawing
     stepBales(dt); stepPads(dt);
     for (let i = S.ents.length - 1; i >= 0; i--) if (!S.ents[i].step(dt)) S.ents.splice(i, 1);
     S.honkT = Math.max(0, (S.honkT || 0) - dt); S.jump = Math.max(0, (S.jump || 0) - dt); S.wave = Math.max(0, (S.wave || 0) - dt); S.joy = Math.max(0, (S.joy || 0) - dt); S.shake = Math.max(0, (S.shake || 0) - dt * 4); if (S.look) { S.look.t -= dt; if (S.look.t <= 0) S.look = null; }
@@ -745,7 +907,9 @@ export function run(mode = 'play') {
       let nbLook = 0; if (s.nbMode !== 'dance' && s.nbMode !== 'run') { const to = Math.atan2(kt.x - s.nb.group.position.x, kt.z - s.nb.group.position.z); s.nb.group.rotation.y = to * 0.6; nbLook = clamp(to * 0.4, -0.8, 0.8) || 0.001; } // the body turns part of the way, the head the rest: the neighbour watches Buzzy
       { const p = s.nb.group.position, d = Math.hypot(p.x - kt.x, p.z - kt.z), keep = K.radiusM + 0.45; if (d < keep && d > 0.01) { p.x += (p.x - kt.x) / d * (keep - d); p.z += (p.z - kt.z) / d * (keep - d); } } // a neighbour steps out of Buzzy's way, never through it
       s.nb.update(dt, S.t, s.nbMode, nbLook); if (s.party) stepParty(s, dt);
+      if (s.rest) s.rest.update(dt, S.t);
     }
+    syncTool(real);
     heroGlow.visible = dOf(S.cur) === 2; if (heroGlow.visible) heroGlow.position.set(kt.x, 0.35, kt.z);
     if (dOf(S.cur) === 2) cur().lawn.setLamp(kt.x - Math.sin(kt.ang) * 2.2, kt.z - Math.cos(kt.ang) * 2.2, 4.2, 1);
     const top = topSpeed();
@@ -771,11 +935,11 @@ export function run(mode = 'play') {
     audio.tick(real, kt.speed / top, S.flow.v, S.cutting, cur().gateOpen ? 0 : clamp((L.coverage(cur().g) - 0.55) / 0.3, 0, 1));
     if (play) {
       const st = S.stick; ui.stick(st.on && !S.sheet, st.ox, st.oy, st.dx * st.mag * K.stickFullPx * 2, st.dz * st.mag * K.stickFullPx * 2);
-      const ft = ftueTarget(); ui.spot(ft && (ft.on !== false) ? ft : null); if (S.frames % 6 === 0) ui.goal(goalText()); if (S.frames % 12 === 0) hudKit(); ui.showSkip(!S.save.ftueDone && S.save.ftue > 0 && S.save.ftue < 7); stepGuide(dt, ft);
+      const ft = ftueTarget(); ui.spot(ft && (ft.on !== false) ? ft : null); if (S.frames % 6 === 0) { ui.goal(goalText()); restHud(); } if (S.frames % 12 === 0) hudKit(); ui.showSkip(!S.save.ftueDone && S.save.ftue > 0 && S.save.ftue < 7); stepGuide(dt, ft);
       // price labels over the pads in view
       // price labels never sit under the two HUD rows, the button column or off the side
       // each price chip sits above its own pad; it lifts above Nilo when the hero stands there and keeps a gap from the other chips
-      let li = 0; const placed = [], hero = toScreen(kt.x, 0.9, kt.z), cw0 = 104 * ui.unit(), ch = 44 * ui.unit(), heroTop = toScreen(kt.x, 2.3, kt.z).y, heroBot = toScreen(kt.x, 0, kt.z).y, heroW = Math.abs(heroBot - heroTop) * 0.75; if (S.padSlot && !S.sheet && !(S.cine > 0.05)) for (const p of S.padSlot.pads) { const q = toScreen(p.x, 1.25, p.z); if (!q.on || q.y < ui.cardBottom() + 28 * ui.unit()) continue; const minY = ui.clearTop() + 28 * ui.unit(); q.y = Math.max(q.y, minY); let el = padLabels[li]; if (!el) { el = padLabels[li] = document.createElement('div'); el.className = 'padl paper'; ui.el.insertBefore(el, ui.el.firstChild); } li++; const key = p.kind + S.save.up[p.kind] + (p.can ? 1 : 0) + lang; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = `<span class="kind">${ICONS[p.kind]}</span><span class="pn"></span>` + (p.price === Infinity ? ICONS.check : `${ICONS.coin}<span class="num">${fmt(p.price)}</span>`); el.querySelector('.pn').textContent = T('up_' + p.kind); el.classList.toggle('no', !p.can); el.style.display = 'flex'; el._w = el.offsetWidth; } el.style.display = 'flex'; const cw = el._w || cw0; if (underButtons(q, cw)) q.x = colBox.x0 + colBox.x1 > ui.el.offsetLeft * 2 + ui.el.clientWidth ? colBox.x0 - cw / 2 : colBox.x1 + cw / 2; q.x = clamp(q.x, ui.el.offsetLeft + cw / 2 + 32 * ui.unit(), ui.el.offsetLeft + ui.el.clientWidth - cw / 2 - 32 * ui.unit()); if (Math.abs(q.x - hero.x) < cw * 0.5 + heroW && q.y > heroTop - ch && q.y < heroBot + ch) q.y = heroTop - ch >= minY ? heroTop - ch : heroBot + ch; for (let pass = 0, lh = 56 * ui.unit() + 8; pass < 6; pass++) { const o = placed.find((r) => Math.abs(q.x - r.x) < (cw + r.w) / 2 + 8 && Math.abs(q.y - r.y) < lh - 0.5); if (!o) break; q.y = pass === 0 && o.y - lh >= minY ? o.y - lh : o.y + lh; } placed.push({ x: q.x, y: q.y, w: cw }); el.style.translate = `${Math.round(q.x)}px ${Math.round(q.y)}px`; }
+      let li = 0; const placed = [], hero = toScreen(kt.x, 0.9, kt.z), cw0 = 104 * ui.unit(), ch = 44 * ui.unit(), heroTop = toScreen(kt.x, 2.3, kt.z).y, heroBot = toScreen(kt.x, 0, kt.z).y, heroW = Math.abs(heroBot - heroTop) * 0.75; if (S.padSlot && !S.sheet && !(S.cine > 0.05)) for (const p of S.padSlot.pads) { const q = toScreen(p.x, 1.25, p.z); if (!q.on || q.y < ui.cardBottom() + 28 * ui.unit()) continue; const minY = ui.clearTop() + 28 * ui.unit(); q.y = Math.max(q.y, minY); let el = padLabels[li]; if (!el) { el = padLabels[li] = document.createElement('div'); el.className = 'padl paper'; ui.el.insertBefore(el, ui.el.firstChild); } li++; const key = p.kind + S.save.up[p.kind] + (p.can ? 1 : 0) + lang; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = `<span class="kind">${ICONS[p.kind]}</span><span class="pn"></span>` + (p.price === Infinity ? ICONS.check : `${ICONS.coin}<span class="num">${fmt(p.price)}</span>`); el.querySelector('.pn').textContent = T('up_' + p.kind); el.classList.toggle('no', !p.can); el.style.display = 'flex'; el._w = el.offsetWidth; } el.style.display = 'flex'; const cw = el._w || cw0; if (underButtons(q, cw)) q.x = colBox.x0 + colBox.x1 > ui.el.offsetLeft * 2 + ui.el.clientWidth ? colBox.x0 - cw / 2 : colBox.x1 + cw / 2; q.x = clamp(q.x, ui.el.offsetLeft + cw / 2 + 32 * ui.unit() + 1, ui.el.offsetLeft + ui.el.clientWidth - cw / 2 - 32 * ui.unit() - 1); /* 1 px for the rounding of the label's width */ if (Math.abs(q.x - hero.x) < cw * 0.5 + heroW && q.y > heroTop - ch && q.y < heroBot + ch) q.y = heroTop - ch >= minY ? heroTop - ch : heroBot + ch; for (let pass = 0, lh = 56 * ui.unit() + 8; pass < 6; pass++) { const o = placed.find((r) => Math.abs(q.x - r.x) < (cw + r.w) / 2 + 8 && Math.abs(q.y - r.y) < lh - 0.5); if (!o) break; q.y = pass === 0 && o.y - lh >= minY ? o.y - lh : o.y + lh; } placed.push({ x: q.x, y: q.y, w: cw }); el.style.translate = `${Math.round(q.x)}px ${Math.round(q.y)}px`; }
       for (; li < padLabels.length; li++) padLabels[li].style.display = 'none';
     }
     // adaptive quality: step down after a slow stretch, up after a long smooth one
@@ -817,7 +981,7 @@ export function run(mode = 'play') {
     },
   };
   // dev:start
-  window.__game = Object.assign(G, { frame, step, setTier, act, nbDo, arrive, honk, party, lookAt, slot: cur, director, toScreen, popBale, reveal, onStar, blockedAt, enter, ftueTarget, snapshot, cutAt, buyBest() { if (cur().gateOpen) for (const k of ['deck', 'engine', 'baler']) if (S.save.up[k] < cfg.upgrades.levels && buy(k, true)) return k; return null; } });
+  window.__game = Object.assign(G, { frame, step, setTier, act, nbDo, arrive, honk, party, lookAt, slot: cur, director, toScreen, popBale, reveal, onStar, blockedAt, enter, ftueTarget, snapshot, cutAt, restHitAt, restGoal, stageDone, showRestored, openGarden, beforePic, buyBest() { if (cur().gateOpen) for (const k of ['deck', 'engine', 'baler']) if (S.save.up[k] < cfg.upgrades.levels && buy(k, true)) return k; return null; } });
   if (qs.has('tier')) { S.fixTier = true; setTier(+qs.get('tier')); }
   // dev:end
   window.__mm = api;

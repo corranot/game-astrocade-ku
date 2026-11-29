@@ -144,11 +144,15 @@ export function createWorld(canvas, cfg, opts = {}) {
 // ---------------------------------------------------------------- garden dressing
 
 const CREAM = '#f1e6cf', WOOD = '#b98a5e', WOOD_D = '#8a6240', STONE = '#c9c2b4', CORAL = '#e9795b', SUN = '#f6b93b';
-const FLOWERS = ['#f47c5d', '#f6b93b', '#c79ae8', '#f3a0b8', '#f1e6cf', '#7fb7ee'];
+export const FLOWERS = ['#f47c5d', '#f6b93b', '#c79ae8', '#f3a0b8', '#f1e6cf', '#7fb7ee'];
 
 let F = null; // the fence look of the district being dressed (config: districts[i].fence)
 function picket(h = 0.72) { return merge([paint(xf(cyl(0.07, 0.066, h, 4), [0, 0, 0], [0, Math.PI / 4, 0], [1, 1, 0.36]), F.a, F.b), paint(xf(cyl(0.066, 0.004, 0.09, 4), [0, h, 0], [0, Math.PI / 4, 0], [1, 1, 0.36]), F.b)]); }
 
+/** A merged run of fence in district `D`'s look from (x0, z0) to (x1, z1), for things built outside the dressing (a mended fence panel). */
+export function fenceGeo(D, x0, z0, x1, z1) { F = D.fence; return merge(fenceRun(x0, z0, x1, z1)); }
+/** A merged painted picket in district `D`'s look, standing on y = 0 (a loose plank of a broken fence). */
+export function picketGeo(D, h = 0.66) { F = D.fence; return picket(h); }
 /** A run of fence from (x0, z0) to (x1, z1) as painted geometry. */
 function fenceRun(x0, z0, x1, z1) {
   const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(len / F.gapM)), ang = Math.atan2(x1 - x0, z1 - z0), out = [];
@@ -167,9 +171,9 @@ export function treeGeo(R, scale = 1, leaf = ['#3f8f3a', '#86c84e'], apples = tr
   if (apples) for (let i = 0; i < 5; i++) { const a = R() * 6.28; trunk.push(paint(xf(blob(0.075, 1, 1, 1, 1), [Math.cos(a) * 0.72, 1.55 + R() * 0.6, Math.sin(a) * 0.72]), '#e2533c')); }
   return [xf(merge(trunk), [0, 0, 0], [0, 0, 0], scale), xf(merge(leaves), [0, 0, 0], [0, 0, 0], scale)];
 }
-function bushGeo(R, c = ['#3f8f3a', '#86c84e']) { const out = []; for (let i = 0; i < 3; i++) out.push(paint(xf(blob(0.3 + R() * 0.1, 1, 0.8, 1, 1), [(i - 1) * 0.22, 0.24, (R() - 0.5) * 0.2]), c[0], c[1])); return merge(out); }
+export function bushGeo(R, c = ['#3f8f3a', '#86c84e']) { const out = []; for (let i = 0; i < 3; i++) out.push(paint(xf(blob(0.3 + R() * 0.1, 1, 0.8, 1, 1), [(i - 1) * 0.22, 0.24, (R() - 0.5) * 0.2]), c[0], c[1])); return merge(out); }
 function rockGeo(R) { return merge([paint(xf(blob(0.3, 1.1, 0.7, 0.9, 1), [0, 0.14, 0], [0, R() * 6, 0]), '#9d968a', STONE), paint(xf(blob(0.16, 1, 0.7, 1, 1), [0.24, 0.07, 0.1]), '#9d968a', STONE)]); }
-function flowerGeo(color, h = 0.42) {
+export function flowerGeo(color, h = 0.42) {
   const out = [paint(cyl(0.018, 0.014, h, 4), '#4f9a43'), paint(xf(blob(0.05, 1, 0.5, 1, 0), [0, h, 0]), SUN)];
   for (let i = 0; i < 5; i++) { const a = i * 1.2566; out.push(paint(xf(blob(0.066, 1, 0.34, 0.66, 0), [Math.cos(a) * 0.085, h, Math.sin(a) * 0.085], [0, -a, 0]), color)); }
   out.push(paint(xf(blob(0.07, 1, 0.25, 0.5, 0), [0.06, h * 0.45, 0], [0, 0, 0.5]), '#5fae4c'));
@@ -197,9 +201,11 @@ export function dressGarden(world, g, ox, oz, cfg, district) {
   F = D.fence;
   const leafC = D.leaf;
   const gx = ox + g.w / 2, gh = GATE_HALF_M, x0 = ox, x1 = ox + g.w, z0 = oz, z1 = oz + g.d;
+  // a side fence, broken where the garden has gaps (`g.gaps`: { side, z, h } in garden metres; the restoration mends them)
+  function sideRun(x, side) { const out = []; let z = z0; for (const q of (g.gaps || []).filter((q) => q.side === side).sort((a, b) => a.z - b.z)) { out.push(...fenceRun(x, z, x, oz + q.z - q.h)); z = oz + q.z + q.h; } out.push(...fenceRun(x, z, x, z1)); return out; }
   // fence: four sides, a gap for the gate in the north and for the way in at the south
-  geos.push(...fenceRun(x0, z0, gx - gh, z0), ...fenceRun(gx + gh, z0, x1, z0), ...fenceRun(x0, z1, gx - gh, z1), ...fenceRun(gx + gh, z1, x1, z1), ...fenceRun(x0, z0, x0, z1), ...fenceRun(x1, z0, x1, z1));
-  for (const [px, pz] of [[gx - gh, z0], [gx + gh, z0], [gx - gh, z1], [gx + gh, z1], [x0, z0], [x1, z0], [x0, z1], [x1, z1]]) geos.push(...post(px, pz));
+  geos.push(...fenceRun(x0, z0, gx - gh, z0), ...fenceRun(gx + gh, z0, x1, z0), ...fenceRun(x0, z1, gx - gh, z1), ...fenceRun(gx + gh, z1, x1, z1), ...sideRun(x0, -1), ...sideRun(x1, 1));
+  for (const [px, pz] of [[gx - gh, z0], [gx + gh, z0], [gx - gh, z1], [gx + gh, z1], [x0, z0], [x1, z0], [x0, z1], [x1, z1], ...(g.gaps || []).flatMap((q) => [[q.side < 0 ? x0 : x1, oz + q.z - q.h], [q.side < 0 ? x0 : x1, oz + q.z + q.h]])]) geos.push(...post(px, pz));
   // props inside the garden
   const trees = [];
   for (const p of g.props) {

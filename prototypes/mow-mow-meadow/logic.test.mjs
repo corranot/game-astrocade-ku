@@ -240,3 +240,54 @@ test('gift box and next upgrade: the box pays more later, the cheapest upgrade l
   // the first session: tutorial pay plus one little task alone reach the first upgrade
   assert.ok(c.retain.ftueCoins * 7 + c.retain.taskCoins[0] >= L.upPrice(c, 'baler', 0));
 });
+
+test('the restoration garden: every tool stage has its spots on reachable lawn, spaced apart, the same every time', () => {
+  const c = cfg(), R = c.restore, n = R.garden, g = L.makeGarden(c, n, c.seed + n * 7919), g2 = L.makeGarden(c, n, c.seed + n * 7919);
+  assert.equal(R.stages.length, 6); assert.equal(R.stages[0].k, 'mow'); assert.ok(c.gardens[n].restore);
+  const all = [];
+  for (let i = 1; i <= 5; i++) {
+    const sp = L.restSpots(c, g, i), st = R.stages[i];
+    if (st.cover) { assert.equal(sp.length, 0, `${st.k} is a layer, no spots`); continue; }
+    assert.equal(sp.length, st.n, `${st.k} has ${st.n} spots`); assert.deepEqual(sp, L.restSpots(c, g2, i));
+    for (const p of sp) {
+      assert.ok(p.x > 0.5 && p.x < g.w - 0.5 && p.z > 1 && p.z < g.d - 1, `${st.k} spot inside the fence`);
+      assert.ok(L.clearAt(g, p.x, p.z) >= c.kart.radiusM - 0.01, `${st.k} spot where Buzzy fits (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`);
+      if (st.k === 'trim' || st.k === 'fix') assert.ok(p.side !== 0); else assert.ok(Math.hypot(p.x - g.start.x, p.z - g.start.z) >= 2.4);
+    }
+    for (let a = 0; a < sp.length; a++) for (let b = a + 1; b < sp.length; b++) assert.ok(Math.hypot(sp[a].x - sp[b].x, sp[a].z - sp[b].z) > 2, `${st.k} spots apart`);
+    all.push(...sp.filter((p) => p.side));
+  }
+  // hedges and fence gaps never share a stretch of fence
+  for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) if (all[a].side === all[b].side) assert.ok(Math.abs(all[a].z - all[b].z) > 1.8, 'side spots apart');
+  // a hit counts inside the radius only, once
+  const sp = L.restSpots(c, g, 2); assert.equal(L.restHit(sp, [], sp[2].x + 0.5, sp[2].z, 1), 2); assert.equal(L.restHit(sp, [2], sp[2].x + 0.5, sp[2].z, 1), -1); assert.equal(L.restHit(sp, [], sp[2].x + 1.2, sp[2].z, 1), -1);
+});
+
+test('the restoration layers: leaves and dry soil sit on lawn, sweep off, pack into the save and back', () => {
+  const c = cfg(), n = c.restore.garden, g = L.makeGarden(c, n, c.seed + n * 7919);
+  for (const i of [1, 4]) {
+    const a = L.layerMake(c, g, i), b = L.layerMake(c, g, i);
+    assert.deepEqual(a.m, b.m, 'deterministic'); assert.ok(a.total > 200, `stage ${i} has a real layer (${a.total} cells)`); assert.equal(a.left, a.total); assert.equal(L.layerShare(a), 0);
+    for (let k = 0; k < a.m.length; k++) if (a.m[k]) { const x = (k % a.cols + 0.5) * a.cell, z = (Math.floor(k / a.cols) + 0.5) * a.cell; const gk = Math.floor(z / g.cell) * g.cols + Math.floor(x / g.cell); assert.ok(g.type[gk] === L.T.GRASS && [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.35, 0.35], [-0.35, 0.35], [0.35, -0.35], [-0.35, -0.35]].some(([u, v]) => !L.blocked(g, x + u, z + v, c.kart.radiusM)), 'layer only where the deck reaches'); }
+    const p = L.layerNearest(a, g.start.x, g.start.z); assert.ok(p);
+    const got = L.layerSweep(a, p.x - 1, p.z, p.x + 1, p.z, 0.6); assert.ok(got > 0 && a.left === a.total - got && L.layerShare(a) > 0);
+    assert.equal(L.layerSweep(a, p.x - 1, p.z, p.x + 1, p.z, 0.6), 0, 'a cleared cell is never counted twice');
+    const str = L.layerPack(a); assert.ok(/^[0-9a-z.]+$/.test(str) && str.length < 20000);
+    const fresh = L.layerMake(c, g, i); assert.ok(L.layerUnpack(fresh, str)); assert.deepEqual(fresh.m, a.m); assert.equal(fresh.left, a.left);
+    assert.equal(L.layerUnpack(L.layerMake(c, g, i), 'zz'), false, 'a string of the wrong size is refused'); assert.equal(L.layerUnpack(L.layerMake(c, g, i), '1;2'), false);
+    L.layerClear(a); assert.equal(L.layerShare(a), 1); assert.equal(L.layerNearest(a, 0, 0), null);
+  }
+});
+
+test('the restoration save: new, cleaned, an old save migrated, a late save merged by the higher stage', () => {
+  const c = cfg(), n = c.restore.garden;
+  assert.deepEqual(L.newSave(c).rest, { st: 0, got: [] });
+  assert.deepEqual(L.cleanSave(c, { rest: { st: 3, got: [0, 2, 2, 9, -1, 'x'] } }).rest, { st: 3, got: [0, 2] }); // the fix stage has six spots
+  assert.equal(L.cleanSave(c, { rest: { st: 99 } }).rest.st, L.REST_OPEN);
+  const past = { cur: 4, gardens: [{ stars: 3 }, { stars: 2 }, { stars: 1 }, { stars: 2 }] }, here = { cur: n, gardens: [{ stars: 3 }, { stars: 2 }, { stars: 2 }] };
+  assert.equal(L.cleanSave(c, past).rest.st, L.REST_OPEN, 'went past it before the update: open');
+  assert.equal(L.cleanSave(c, here).rest.st, 1, 'standing in it, mown: the first tool stage');
+  assert.equal(L.cleanSave(c, { cur: 1, gardens: [{ stars: 3 }] }).rest.st, 0);
+  const a = L.newSave(c), b = L.newSave(c); a.rest = { st: 2, got: [1] }; b.rest = { st: 2, got: [0, 3] };
+  assert.deepEqual(L.mergeSave(c, a, b).rest, { st: 2, got: [0, 1, 3] }); b.rest = { st: 4, got: [] }; assert.equal(L.mergeSave(c, a, b).rest.st, 4);
+});

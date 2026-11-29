@@ -35,6 +35,11 @@ const I = {
   gift: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="21" width="32" height="21" rx="3"/><path d="M5 13h38v8H5zM24 13v29M24 13c-3-8-13-8-11-3 1 3 6 3 11 3zm0 0c3-8 13-8 11-3-1 3-6 3-11 3z"/></svg>',
   next: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 24h29M27 12l12 12-12 12"/></svg>',
   grass: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 42c2-12 2-20 6-30 1 10 3 18 4 30M19 42c1-14 3-24 7-36 1 12 2 24 2 36M31 42c2-10 4-17 10-25-2 9-2 17-2 25"/></svg>',
+  rake: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M33 6L19 30M9 26l18 10M11 30l-3 6M17 33l-3 6M23 36l-3 6"/></svg>',
+  shears: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="36" r="6"/><circle cx="31" cy="38" r="6"/><path d="M17 31L38 7M27 33L15 9"/></svg>',
+  hammer: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 40l18-18"/><path d="M21 13l8-6 12 12-6 8z"/></svg>',
+  can: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18h20v20H10z"/><path d="M30 24l12-10M14 18c0-8 12-8 12 0"/><path d="M40 20v2M44 18v2" stroke-width="3.5"/></svg>',
+  seed: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M24 42V24"/><path d="M24 26c-10 0-13-7-13-12 6 0 13 3 13 12zM24 22c0-8 5-12 13-12 0 6-4 12-13 12z"/><path d="M14 42h20"/></svg>',
 };
 export const ICONS = I;
 
@@ -90,6 +95,12 @@ const CSS = `
 .fly svg{width:100%;height:100%}
 .ft{position:absolute;left:0;top:0;font-size:calc(var(--u)*40);color:#fff6e3;-webkit-text-stroke:calc(var(--u)*7) var(--ink);paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%);animation:rise .9s ease-out forwards;display:flex;align-items:center;gap:calc(var(--u)*6)}
 .ft svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
+.rv{position:absolute;inset:0;display:none;--k:0}.rv.on{display:block}
+.rv canvas{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 0 0 calc(var(--k) * 100%))}
+.rv .ln{position:absolute;top:0;bottom:0;left:calc(var(--k) * 100%);width:calc(var(--u)*10);margin-left:calc(var(--u)*-5);background:linear-gradient(90deg,rgba(255,246,227,0),#fff6e3 40%,#fff6e3 60%,rgba(255,246,227,0));box-shadow:0 0 calc(var(--u)*28) calc(var(--u)*6) rgba(255,224,150,.85);display:none}.rv.mid .ln{display:block}
+.rv .lb{position:absolute;top:64%;padding:0 calc(var(--u)*24);height:var(--h);line-height:calc(var(--h) - var(--bd)*2);font-size:calc(var(--u)*32);background:linear-gradient(#fffaf0,var(--paper));border:var(--bd) solid var(--edge);border-radius:var(--r);box-shadow:0 calc(var(--u)*6) 0 rgba(31,79,74,.28);box-sizing:border-box;white-space:nowrap}
+.rv .bf{right:var(--m)}.rv .af{left:var(--m);opacity:0;transition:opacity .25s}.rv.mid .af{opacity:1}
+.prog.stg .bar i{display:none}
 .vig{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 56%,transparent 46%,rgba(23,51,47,.5) 100%)}
 .spot{position:absolute;inset:0;opacity:0;transition:opacity .2s;background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0,transparent var(--srr,80px),rgba(18,44,40,var(--dim,.55)) calc(var(--srr,80px) + 48px))}
 .spot.on{opacity:1}
@@ -232,7 +243,7 @@ const CSS = `
 .rcpt .rw .swp{width:calc(var(--u)*48);height:calc(var(--u)*48);border-radius:50%;border:var(--bd) solid var(--edge);box-sizing:border-box}
 /* the little tasks under the goal line and the gift box in the button column */
 .quest .task{flex:1 1 0;padding:0;padding-inline:calc(var(--u)*12) calc(var(--u)*20);transition:background .2s}
-.task .num{font-size:calc(var(--u)*30)}
+.task .num{font-size:calc(var(--u)*30)}.task .num.long{font-size:calc(var(--u)*26)}
 .task .pay{flex:none;display:flex;align-items:center;gap:calc(var(--u)*2);font-size:calc(var(--u)*22);line-height:1}.task .pay svg{width:calc(var(--u)*28);height:calc(var(--u)*28)}
 .task>svg{width:calc(var(--u)*44);height:calc(var(--u)*44)}.task.k-star>svg{fill:var(--gold);stroke:#b97f1c}
 .task.done{background:#dff2c8;border-color:#9fcf7a;animation:bump .3s ease-out}
@@ -269,7 +280,7 @@ export function createUI(root, cfg, on) {
   const style = document.createElement('style'); style.textContent = CSS; root.appendChild(style);
   const hud = document.createElement('div'); hud.className = 'hud'; root.appendChild(hud);
   hud.innerHTML = `
-  <div class="spot"></div><div class="vig"></div>
+  <div class="spot"></div><div class="vig"></div><div class="rv"><i class="ln"></i><b class="lb af"></b><b class="lb bf"></b></div>
   <div class="stick"><i></i></div><div class="pulse"></div><div class="arrow"><svg viewBox="0 0 64 64"><path d="M32 5l23 27H42v14a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8V32H9z" fill="#e9795b" stroke="#fff6e3" stroke-width="6" stroke-linejoin="round"/></svg></div><div class="hint">${I.hand}</div>
   <div class="frame"><div class="top">
     <div class="pill paper coins">${I.coin}<span class="stk"><span class="num">0</span><small class="cap" data-k="c_coins"></small></span></div>
@@ -286,12 +297,12 @@ export function createUI(root, cfg, on) {
   <div class="dimmer"></div>
   <div class="sheet paper"><div class="shead"><b class="ttl"><i></i><span></span></b><button class="btn paper close" aria-label="Close">${I.x}<small class="cap" data-k="b_close"></small></button></div><div class="head"><div class="tabs"></div></div><div class="body"></div></div>
   <div class="wipe"></div>`;
-  const $ = (s) => hud.querySelector(s), E = { coins: $('.coins'), coinN: $('.coins .num'), prog: $('.prog'), fill: $('.bar b'), stars: [...hud.querySelectorAll('.bar i')], pct: $('.pct'), mute: $('.mute'), album: $('.album'), shop: $('.shop'), gift: $('.gift'), quest: $('.quest'), skip: $('.skip'), stick: $('.stick'), knob: $('.stick i'), spot: $('.spot'), hint: $('.hint'), pulse: $('.pulse'), arrow: $('.arrow'), vig: $('.vig'), row2: $('.strip'), goal: $('.goal'), chips: $('.chips'), rcpt: $('.rcpt'), dim: $('.dimmer'), sheet: $('.sheet'), tabs: $('.sheet .tabs'), body: $('.sheet .body'), wipe: $('.wipe') };
+  const $ = (s) => hud.querySelector(s), E = { coins: $('.coins'), coinN: $('.coins .num'), prog: $('.prog'), fill: $('.bar b'), stars: [...hud.querySelectorAll('.bar i')], pct: $('.pct'), mute: $('.mute'), album: $('.album'), shop: $('.shop'), gift: $('.gift'), quest: $('.quest'), skip: $('.skip'), stick: $('.stick'), knob: $('.stick i'), spot: $('.spot'), hint: $('.hint'), pulse: $('.pulse'), arrow: $('.arrow'), vig: $('.vig'), row2: $('.strip'), goal: $('.goal'), chips: $('.chips'), rcpt: $('.rcpt'), dim: $('.dimmer'), sheet: $('.sheet'), tabs: $('.sheet .tabs'), body: $('.sheet .body'), wipe: $('.wipe'), rv: $('.rv') };
   const tap = (el, fn) => el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); });
   tap(E.mute, () => on.mute()); tap(E.album, () => on.album()); tap(E.shop, () => on.shop()); tap(E.gift, () => on.gift && on.gift()); tap(E.skip, () => on.skip()); tap($('.close'), () => api.closeSheet()); tap(E.dim, () => api.closeSheet());
   // flying coins: a small pool, animated with the Web Animations API (no per-frame DOM writes)
   const flies = []; for (let i = 0; i < 14; i++) { const f = document.createElement('div'); f.className = 'fly'; f.innerHTML = I.coin; hud.appendChild(f); flies.push({ el: f, busy: false }); }
-  let u = 0.5, shown = { coins: -1, pct: -1, stars: -1, fill: -1 }, chipT = null, goalText = '', sheetName = null, rcptT = null, lastSpot = '', taskKey = '', giftKey = '';
+  let stageOn = false, stageKey = '', u = 0.5, shown = { coins: -1, pct: -1, stars: -1, fill: -1 }, chipT = null, goalText = '', sheetName = null, rcptT = null, lastSpot = '', taskKey = '', giftKey = '';
   const bump = (el) => { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
 
   const api = {
@@ -306,10 +317,27 @@ export function createUI(root, cfg, on) {
     setCoins(n, doBump) { n = Math.floor(n); if (n === shown.coins) return; shown.coins = n; E.coinN.textContent = fmt(n); if (doBump) bump(E.coins); },
     /** Coverage 0..1 (the digits are the true rounded-down %) and stars 0..3. */
     setProgress(c, pct, stars) {
+      if (stageOn) return; // the pill shows the restoration stage instead
       const f = Math.round(barShare(c, cfg.stars) * 1000); if (f !== shown.fill) { shown.fill = f; E.fill.style.width = f / 10 + '%'; }
       if (pct !== shown.pct) { shown.pct = pct; E.pct.textContent = pct + '%'; }
       if (stars !== shown.stars) { shown.stars = stars; E.stars.forEach((s, i) => s.classList.toggle('on', i < stars)); if (stars > 0) bump(E.prog); }
     },
+    /**
+     * The progress pill as a restoration stage: { frac (0..1), num ('3/8'), cap ('Rake 2/6') }, or null for the mown share.
+     * It keeps the pill's place and size; the star marks hide.
+     */
+    stage(d) {
+      const key = d ? `${Math.round(d.frac * 200)}|${d.num}|${d.cap}` : ''; if (key === stageKey) return; stageKey = key; stageOn = !!d; E.prog.classList.toggle('stg', !!d);
+      const cap = E.prog.querySelector('.cap');
+      if (!d) { shown.fill = shown.pct = shown.stars = -1; cap.textContent = cap.dataset.t || cap.textContent; return; }
+      if (!cap.dataset.t) cap.dataset.t = cap.textContent; cap.textContent = d.cap; E.fill.style.width = Math.round(d.frac * 1000) / 10 + '%'; E.pct.textContent = d.num;
+    },
+    /** The before/after reveal: `pic` (a canvas of the garden as it was) covers the world; `revealK(k)` wipes it away from the start side. Null removes it. */
+    reveal(pic, before, after) {
+      for (const c of E.rv.querySelectorAll('canvas')) c.remove(); E.rv.classList.toggle('on', !!pic); if (!pic) return;
+      E.rv.prepend(pic); E.rv.querySelector('.bf').textContent = before; E.rv.querySelector('.af').textContent = after; api.revealK(0);
+    },
+    revealK(k) { E.rv.style.setProperty('--k', k.toFixed(3)); E.rv.classList.toggle('mid', k > 0.02 && k < 0.98); },
     setMute(m) { E.mute.classList.toggle('off', !!m); },
     showButtons(album, shop) { E.album.hidden = !album; E.shop.hidden = !shop; },
     dot(which, v) { E[which].classList.toggle('dot', !!v); },
@@ -334,7 +362,7 @@ export function createUI(root, cfg, on) {
     /** The goal line under the top row: one short sentence that says what to do now. An empty text hides it. */
     goal(text) { if (text === goalText) return; goalText = text; E.goal.textContent = text; if (text) bump(E.goal); },
     /** Fills every caption from the string table (`T` maps a key to the current language). */
-    setText(T) { for (const n of hud.querySelectorAll('[data-k]')) n.textContent = T(n.dataset.k); },
+    setText(T) { for (const n of hud.querySelectorAll('[data-k]')) { n.textContent = T(n.dataset.k); delete n.dataset.t; } stageKey = '#'; },
     /** The soft dark edge that frames a camera beat (0..1); it sits under the HUD, so every label stays readable. */
     bars(w) { const s = w.toFixed(2); if (E.vig.style.opacity !== s) E.vig.style.opacity = s; },
     /** The FTUE spotlight: a soft cutout at (x, y) radius r (stage pixels), with a hint: 'thumb', 'ring' or none. */
@@ -378,7 +406,7 @@ export function createUI(root, cfg, on) {
     /** The little tasks under the goal line: [{ k, icon, text, label, done }], or null to hide the row. */
     tasks(list) {
       const key = list ? list.map((t) => `${t.k}${t.text}${t.label}${t.pay}${t.done ? 1 : 0}`).join('|') : ''; if (key === taskKey) return; taskKey = key; E.quest.hidden = !list; if (!list) return;
-      E.quest.innerHTML = list.map((t) => `<div class="pill paper task k-${t.k}${t.done ? ' done' : ''}">${t.done ? I.check : I[t.icon]}<span class="stk"><span class="num">${t.text}</span><small class="cap"></small></span><span class="pay">${I.coin}<span dir="ltr">+${t.pay}</span></span></div>`).join(''); [...E.quest.children].forEach((n, i) => { n.querySelector('.cap').textContent = list[i].label; });
+      E.quest.innerHTML = list.map((t) => `<div class="pill paper task k-${t.k}${t.done ? ' done' : ''}">${t.done ? I.check : I[t.icon]}<span class="stk"><span class="num${String(t.text).length > 4 ? ' long' : ''}">${t.text}</span><small class="cap"></small></span><span class="pay">${I.coin}<span dir="ltr">+${t.pay}</span></span></div>`).join(''); [...E.quest.children].forEach((n, i) => { n.querySelector('.cap').textContent = list[i].label; });
     },
     /** Stage point (pixels) at the middle of task `i`, or of the gift button with 'gift'. */
     spotOf(i) { const n = i === 'gift' ? E.gift : i === 'card' ? E.rcpt : E.quest.children[i], rr = root.getBoundingClientRect(); if (!n) return { x: 0, y: 0 }; const r = n.getBoundingClientRect(); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; },

@@ -9,6 +9,9 @@ Clover Lane, Windmill Hill and Lantern Lake. A new Garden of the Day arrives eve
 - Drag anywhere to steer (or use the arrow keys / WASD). Buzzy cuts whatever it drives over.
 - Bales pop out as you mow; drive over them for coins.
 - 90% of a garden opens its gate; 97% and 100% earn more stars and a tip.
+- Duck's Pond is an old overgrown garden to bring back in six steps, each with its own tool on Buzzy: mow, rake the
+  leaves, trim the hedges, fix the fence, water the dry ground and plant flowers. Then see it before and after, and
+  drive through the ribbon to open it for the visitors.
 - Stop on a pad on the lane to buy a wider deck, a faster engine or a bigger baler.
 - The book button holds the friends, toys, hats and neighbours you have found; the wrench holds upgrades and looks.
 
@@ -21,6 +24,7 @@ Clover Lane, Windmill Hill and Lantern Lake. A new Garden of the Day arrives eve
 - `lawn.js`: the grass (a cut mask per garden drives the blades, the stripes and the finale flowers).
 - `buzzy.js`, `chibi.js`, `cast.js`: the mower, Nilo, neighbours and small friends.
 - `toys.js`, `life.js`: garden toys (ducklings, molehills, apples, sheep, sprinklers, mushroom rings) and wildlife.
+- `restore.js`: the Duck's Pond fix-up: leaves, dry ground, hedges, fence gaps, seed mounds, the ribbon and the tools.
 - `fx.js`, `audio.js`: particles, camera beats, music and sounds.
 - `ui.js`, `sheets.js`: HUD, album, workshop, receipt.
 - `kit.js`: small geometry helpers.

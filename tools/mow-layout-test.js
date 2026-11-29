@@ -7,6 +7,7 @@ const { chromium } = require('playwright'); const http = require('http'), fs = r
 const dir = path.resolve(process.env.GAME_DIR || path.join(__dirname, '../prototypes/mow-mow-meadow')), out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
 const RUNS = process.env.SIZES ? JSON.parse(process.env.SIZES) : [[360, 640, 'en'], [360, 780, 'en'], [390, 844, 'en'], [430, 932, 'en'], [768, 1024, 'en'], [390, 844, 'ar'], [360, 640, 'ar'], [360, 780, 'ar'], ...['es', 'vi', 'hi', 'bn', 'id'].map((l) => [360, 640, l, 'text'])];
 const SAVE = { v: 1, coins: 1308, up: { deck: 2, engine: 1, baler: 1 }, cur: 2, gardens: [{ stars: 3, best: 100, rib: ['flow'] }, { stars: 2, best: 98, rib: ['gentle'] }], friends: ['ladybird', 'snail', 'bee', 'frog'], toys: ['ball', 'kite', 'boat', 'duckie'], golden: ['ball'], gifts: ['flowercrown', 'beecap'], neighbours: ['hedgehog', 'rabbit'], ride: ['ladybird'], ftue: 7, ftueDone: true, box: 38, dg: { day: 2, ymd: 99990101 } };
+if (process.env.REST) SAVE.rest = JSON.parse(process.env.REST); // e.g. {"st":2,"got":[1]}: the restoration stage pill on
 const TOL = 1.01; let fails = 0; const table = [], TOPS = {};
 // runs in the page: every visible label must have words, must not be cut off, and must stay inside the frame (or its sheet)
 const FIT = () => { const G = window.__game, root = G.ui.el.querySelector('.frame').getBoundingClientRect(), bad = []; let n = 0;
@@ -87,8 +88,8 @@ function check(L, screen) {
     same('captions', L.caps, 'h');
     same('pad labels', L.pads, 'h'); if (L.pads.length) add('pad labels: height', L.pads[0].h, hs);
     const hud = [L.coins, L.prog, ...col, strip, ...(L.quest && !L.rcpt ? [L.quest] : [])];
-    let over = 0; for (let i = 0; i < hud.length; i++) for (let j = i + 1; j < hud.length; j++) if (hit(hud[i], hud[j])) over++;
-    for (const p of L.pads) { for (const q of hud) if (hit(p, q)) over++; for (const q of L.pads) if (p !== q && hit(p, q)) over += 0.5; if (p.x < m - 0.5 || p.x + p.w > L.stage.w - m + 0.5) over++; /* a pad label belongs to its pad: it may leave the phone-wide column on a tablet, never the screen margin */ }
+    let over = 0; for (let i = 0; i < hud.length; i++) for (let j = i + 1; j < hud.length; j++) if (hit(hud[i], hud[j])) { over++; console.log('  HUD', i, j, 'overlap'); }
+    const R = (r) => [r.x, r.y, r.w, r.h].map(Math.round).join(','); for (const p of L.pads) { for (const q of hud) if (hit(p, q)) { over++; console.log('  pad label', R(p), 'hits', R(q)); } for (const q of L.pads) if (p !== q && hit(p, q)) { over += 0.5; console.log('  pad label', R(p), 'hits pad label', R(q)); } if (p.x < m - 0.5 || p.x + p.w > L.stage.w - m + 0.5) { over++; console.log('  pad label', R(p), 'outside the margin', m, L.stage.w); } /* a pad label belongs to its pad: it may leave the phone-wide column on a tablet, never the screen margin */ }
     rows.push(['overlaps (HUD, pad labels)', over, 0, over === 0]);
   } else {
     const S = L.sheet, CN = S.cells.filter((r) => Math.abs(r.y - S.cells[0].y) < 1).length || 4 /* cells per row: 4, or 3 in the wardrobe */, B = S.body, start = (r) => (L.rtl ? B.x + B.w - (r.x + r.w) : r.x - B.x);
@@ -138,6 +139,8 @@ const srv = http.createServer((req, res) => { const f = path.join(dir, decodeURI
     await p.evaluate(() => { const G = window.__game; G.ui.receipt(null); G.S.save.dg = { day: 6, ymd: 0 }; G.showDaily(); }); await shot('daily-paint', 900);
     await p.evaluate(() => { const G = window.__game; G.ui.receipt(null); G.S.save.dg = { day: 2, ymd: 99990101 }; G.S.save.box = 60; G.S.save.tasks[0].n = G.S.save.tasks[0].of; G.S.save.tasks[0].until = 1e9; G.hudKit(); }); await shot('gift-ready', 900);
     await p.evaluate(() => { const G = window.__game; G.S.save.box = 38; G.S.save.tasks[0].n = 0; G.hudKit(); });
+    await p.evaluate(() => { const G = window.__game; for (const t of G.S.save.tasks) { t.k0 = [t.n, t.of]; t.n = Math.max(1, t.of - 1); t.of = t.of * 2 + 1; } G.hudKit(); }); await shot('tasks-long'); // the widest counts a task shows
+    await p.evaluate(() => { const G = window.__game; for (const t of G.S.save.tasks) { [t.n, t.of] = t.k0; delete t.k0; } G.hudKit(); });
     await p.evaluate(() => { const G = window.__game; G.ui.receipt(null); G.S.dgShown = true; const s = G.slot(); s.finale = true; G.S.kart.z = s.oz - 0.8; G.S.kart.x = s.ox + s.g.w / 2 + 1.5; G.S.kart.ang = 3.9; s.gateOpen = true; for (let i = 0; i < 300; i++) { G.step(1 / 60); G.director.update(1 / 60); } }); await shot('pads', 4000);
     await p.evaluate(() => { const G = window.__game; G.S.save.lefty = true; G.ui.setLefty(true); }); await shot('left-hand', 2500); await p.evaluate(() => { const G = window.__game; G.S.save.lefty = false; G.ui.setLefty(false); });
     await p.evaluate(() => window.__game.ui.E.album.click());
