@@ -541,6 +541,59 @@ function campTree(ctx, x, y, h = 300) {
 /** Closed teardrop with its round bottom resting on (cx, by), h tall. */
 function flameShape(cx, by, w, h) { return curve([[cx, by - h], [cx + w * 0.55, by - h * 0.45], [cx + w * 0.5, by - h * 0.1], [cx, by], [cx - w * 0.5, by - h * 0.1], [cx - w * 0.55, by - h * 0.45], [cx, by - h]]); }
 
+// ---------- chapter 8: sunny farm ----------
+const FARM_SKY = '#8FE0FF', PIG = '#FFA8C5', PIG_DARK = '#F47BA6', MUD = '#9B6A45', BARN = '#E8484F', FENCE = '#FFF1DC', CARROT = '#FF8A1F';
+/** The farm in the morning: sun, clouds, a red barn on the right (barn false leaves it out), a white fence on the meadow. */
+function farm(ctx, barn = true) {
+  dots(ctx);
+  sticker(() => blob(ctx, 120, 330, 60, 60, SUNNY));
+  sticker(() => { blob(ctx, 520, 300, 66, 30, WHITE); blob(ctx, 576, 282, 50, 36, WHITE); });
+  ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(200, 890, 280, 90, 0, 0, 7); ctx.fill();
+  if (barn) sticker(() => { box(ctx, 570, 700, 190, 200, 8, BARN); shape(ctx, [[550, 712], [665, 616], [780, 712]], '#B8323A'); box(ctx, 620, 790, 70, 112, 6, FENCE); });
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, GRASS));
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  for (const [x, y, r] of [[120, 1010, 60], [470, 1120, 80], [640, 980, 44]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7); ctx.fill(); }
+  sticker(() => { stick(ctx, [[-20, 862], [740, 862]], 10, FENCE); for (let x = 24; x < 720; x += 96) box(ctx, x - 8, 830, 16, 76, 6, FENCE); });
+  sticker(() => { tuft(ctx, 60, 900, MINT); tuft(ctx, 420, 900, MINT); bloom(ctx, 140, 1000, 15, SUNNY); bloom(ctx, 560, 1030, 16, CORAL); });
+  front(ctx, MINT, SUNNY);
+}
+/** Two butterflies drifting over the meadow (one on slower phones and on the wall's small cards). */
+function farmLife(ctx, S) {
+  const n = S.quiet || S.quality >= 2 ? 1 : 2;
+  for (let i = 0; i < n; i++) {
+    const x = (i * 330 + S.t * (40 + i * 14)) % 820 - 50, y = 620 + i * 90 + Math.sin(S.t * 2 + i * 3) * 30, f = 0.25 + 0.75 * Math.abs(Math.sin(S.t * 12 + i));
+    const c = i ? CORAL : VIOLET;
+    sticker(() => { blob(ctx, x - 13 * f, y - 8, 14 * f, 13, c, -0.5); blob(ctx, x + 13 * f, y - 8, 14 * f, 13, c, 0.5); blob(ctx, x - 9 * f, y + 9, 9 * f, 9, c); blob(ctx, x + 9 * f, y + 9, 9 * f, 9, c); stick(ctx, [[x, y - 14], [x, y + 14]], 7, NAVY); }); // two wing pairs and a body, so it reads as a butterfly
+  }
+}
+/** A round pink pig with its feet on (x, y); dir 1 faces right; mud (0-1) adds brown spots. */
+function pig(ctx, x, y, t, mood, k = 1, dir = 1, mud = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 70);
+  ctx.strokeStyle = PIG_DARK; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(-80, -82, 11, 0.3, 4.6 + Math.sin(t * 6) * 0.5); ctx.stroke(); // the tail curls
+  sticker(() => {
+    for (const lx of [-40, -14, 18, 44]) box(ctx, lx - 10, -34, 20, 38, 8, PIG_DARK);
+    blob(ctx, 0, -66, 74, 50, PIG);
+    shape(ctx, [[42, -124], [52, -158], [72, -122]], PIG_DARK); shape(ctx, [[80, -116], [98, -146], [104, -108]], PIG_DARK);
+    blob(ctx, 66, -88, 44, 40, PIG);
+    blob(ctx, 106, -80, 17, 14, PIG_DARK);
+  });
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(101, -80, 3.5, 0, 7); ctx.arc(111, -80, 3.5, 0, 7); ctx.fill();
+  if (mud > 0) { ctx.fillStyle = `rgba(155,106,69,${Math.min(1, mud) * 0.85})`; for (const [a, b, r] of [[-30, -50, 18], [10, -80, 12], [30, -40, 14], [-50, -84, 10], [70, -60, 9]]) { ctx.beginPath(); ctx.ellipse(a, b, r, r * 0.8, 0, 0, 7); ctx.fill(); } }
+  ctx.scale(dir, 1); face(ctx, 60 * dir, -98, 32, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** The windmill tower, its hub at (360, 700). */
+function windmill(ctx) {
+  sticker(() => { shape(ctx, [[316, 906], [334, 700], [386, 700], [404, 906]], '#FFC98A'); box(ctx, 344, 830, 32, 76, 10, BARK); box(ctx, 348, 750, 24, 30, 8, SKY); });
+}
+/** A big tree on the left with a long branch out to the right, for the swing. */
+function swingTree(ctx) {
+  sticker(() => { box(ctx, 110, 620, 60, 286, 14, BARK); stick(ctx, [[150, 650], [540, 628]], 24, BARK); blob(ctx, 130, 600, 100, 62, '#1F9E6E'); blob(ctx, 60, 640, 52, 40, '#1F9E6E'); blob(ctx, 220, 628, 58, 40, '#27B07B'); });
+}
+/** A carrot as a closed outline, its tip down at (cx, ty). */
+const carrotShape = (cx, ty) => curve([[cx, ty], [cx - 56, ty - 170], [cx, ty - 210], [cx + 56, ty - 170], [cx, ty]]);
+
 export const LEVELS = [
   // 1 -------- a bridge for the chick: one short, level line
   {
@@ -1350,6 +1403,127 @@ export const LEVELS = [
       bear(ctx, 590, 960 - j(0.15), S.t, mood, 0.7, w >= 0 ? 1 : 0.3);
       owl(ctx, 360, 1000 - j(0.3), S.t, true, w > 0.6 ? Math.sin(w * 18) * 0.3 : 0);
       if (w > 0.6) S.once('dog', () => S.burst(410, 640, 50));
+    },
+  },
+  // 36 -------- a mud puddle for the pig: one closed flat shape on the ground
+  {
+    bg: FARM_SKY, closed: true, target: oval(330, 912, 140, 36), notes: [392, 494, 587, 784],
+    cues: [[0.6, 160, 0.3, 'sine', -60], [0.9, 120, 0.4, 'sine', -40], [1.6, 988, 0.15, 'triangle', 0], [1.8, 1319, 0.3, 'triangle', 0]],
+    back: (ctx) => farm(ctx),
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0];
+      farmLife(ctx, S);
+      if (line) { sticker(() => shape(ctx, line, MUD)); sticker(() => S.part(ctx, 0, MUD)); ctx.fillStyle = 'rgba(255,255,255,0.25)'; const [cx, cy] = centroid(line); ctx.beginPath(); ctx.ellipse(cx - 40, cy - 6, 40, 8, 0, 0, 7); ctx.fill(); }
+      // the pig trots over, jumps in, splashes and rolls happily
+      const go = w >= 0 ? ease(w / 0.7) : 0, jump = w >= 0.7 && w < 1.1 ? Math.sin((w - 0.7) / 0.4 * Math.PI) * 90 : 0, roll = w >= 1.1 ? Math.sin(w * 6) * 0.15 : 0;
+      const [px, py] = line ? centroid(line) : [330, 912], x = 610 + (px - 610) * go, y = (w >= 0 ? 912 + (py + 10 - 912) * go : 912) - jump - (w < 0 ? hop(S.t, 2, 6) : 0);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(roll); ctx.translate(-x, -y);
+      pig(ctx, x, y, S.t, w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 0.9, -1, w >= 1.1 ? ease((w - 1.1) / 0.6) : 0);
+      ctx.restore();
+      if (w > 1.05) S.once('splash', () => { S.burst(px - 80, py - 20, 18); S.burst(px + 80, py - 20, 18); });
+      chick(ctx, 120, 900 - (w > 1.2 ? hop(w - 1.2, 8, 22) : 0), SUNNY, 1, w >= 0 ? 'happy' : 'wait', S.t + 0.7, null, w < 0 ? Math.sin(S.t * 1.7) * 0.04 : 0);
+    },
+  },
+  // 37 -------- a carrot for the hungry bunny: one closed pointed shape
+  {
+    bg: FARM_SKY, closed: true, target: carrotShape(330, 930), notes: [523, 659, 784, 1047],
+    cues: [[0.9, 1600, 0.05, 'square', 0], [1.15, 1500, 0.05, 'square', 0], [1.4, 1700, 0.05, 'square', 0], [2.0, 1319, 0.4, 'triangle', 0]],
+    back: (ctx) => farm(ctx),
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0];
+      farmLife(ctx, S);
+      // bites come off the top of the carrot the player drew
+      const bites = w >= 0.8 ? Math.min(3, Math.floor((w - 0.8) / 0.25) + 1) : 0;
+      if (line) {
+        const top = Math.min(...line.map((q) => q[1])), [cx] = centroid(line);
+        ctx.save(); if (bites) { ctx.beginPath(); ctx.rect(0, top + bites * 34, 720, 1280); ctx.clip(); }
+        sticker(() => shape(ctx, line, CARROT)); sticker(() => S.part(ctx, 0, CARROT));
+        ctx.strokeStyle = '#D9690A'; ctx.lineWidth = 5; ctx.lineCap = 'round'; for (const d of [60, 100, 140]) { ctx.beginPath(); ctx.moveTo(cx - 22, top + d); ctx.lineTo(cx + 4, top + d + 6); ctx.stroke(); }
+        ctx.restore();
+        if (!bites) sticker(() => { for (const a of [-0.5, 0, 0.5]) stick(ctx, [[cx, top + 4], [cx + Math.sin(a) * 50, top - 60 + Math.abs(a) * 20]], 12, GRASS); });
+      }
+      const go = w >= 0 ? ease(w / 0.7) : 0, chew = bites ? Math.sin(w * 30) * 3 : 0;
+      bunny(ctx, 560 - 120 * go, 930 - (w < 0 ? hop(S.t, 2.4, 10) : 0) + chew, S.t, w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 0.85, -1, w > 1.8 ? Math.sin(w * 8) * 0.3 : 0);
+      pig(ctx, 140, 930, S.t, w >= 0 ? 'happy' : 'wait', 0.7, 1);
+      if (w > 1.7) S.once('crunch', () => S.burst(400, 760, 30));
+    },
+  },
+  // 38 -------- sails for the windmill: one line through the hub, and the wind wakes up
+  {
+    bg: FARM_SKY, target: [[250, 590], [470, 810]], notes: [587, 740, 880, 1175],
+    cues: [[0.3, 300, 1.6, 'sawtooth', 500], [1.6, 1175, 0.2, 'triangle', 0], [1.9, 1568, 0.3, 'triangle', 0]],
+    back(ctx) { farm(ctx, false); windmill(ctx); },
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0], spin = w >= 0 ? (w * w * 0.8 + w * 2) : 0;
+      farmLife(ctx, S);
+      if (line) {
+        const [cx, cy] = centroid(line);
+        for (const extra of w >= 0 ? [0, Math.PI / 2] : [0]) {
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(spin + extra); ctx.translate(-cx, -cy);
+          sticker(() => S.part(ctx, 26, extra ? CORAL : ORANGE)); ctx.restore();
+        }
+        sticker(() => blob(ctx, cx, cy, 20, 20, SUNNY));
+      }
+      // the wind: streaks blow past and the chicks' feathers ruffle
+      if (w > 0.5) for (let i = 0; i < 3; i++) { const p = (w * 0.8 + i / 3) % 1; ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - p)})`; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(40 + p * 640, 640 + i * 90); ctx.lineTo(120 + p * 640, 640 + i * 90); ctx.stroke(); }
+      const j = (d) => (w > 1 + d ? hop(w - 1 - d, 8, 24) : 0), mood = w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait';
+      chick(ctx, 140, 940 - j(0), SUNNY, 1, mood, S.t, S.look, w > 0.5 && w < 1 ? -0.15 : 0);
+      chick(ctx, 590, 940 - j(0.2), VIOLET, -1, mood, S.t + 1.1, S.look, w > 0.5 && w < 1 ? 0.15 : 0);
+      if (w > 1) S.once('wind', () => S.burst(360, 700, 30));
+    },
+  },
+  // 39 -------- a nest, then an egg: the egg wobbles, cracks and a baby chick says hello
+  {
+    bg: FARM_SKY, notes: [523, 659, 784, 988, 1175],
+    parts: [{ target: curve([[240, 860], [290, 940], [430, 940], [480, 860]]) }, { target: oval(360, 850, 46, 58), closed: true }],
+    cues: [[0.4, 900, 0.05, 'square', 0], [0.7, 950, 0.05, 'square', 0], [1.0, 1000, 0.05, 'square', 0], [1.3, 1400, 0.12, 'triangle', 600], [1.6, 1600, 0.12, 'triangle', 600]],
+    back: (ctx) => farm(ctx),
+    live(ctx, S) {
+      const w = S.won, nest = S.lines[0], egg = S.lines[1], hatch = w >= 1.2 ? ease((w - 1.2) / 0.6) : 0;
+      farmLife(ctx, S);
+      const mood = w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait';
+      bunny(ctx, 120, 960, S.t, mood, 0.7, 1, w > 1.6 ? Math.sin(w * 8) * 0.3 : 0);
+      pig(ctx, 600, 960, S.t, mood, 0.65, -1);
+      if (egg) {
+        const [cx, cy] = centroid(egg), bot = Math.max(...egg.map((q) => q[1])), wob = w >= 0 && w < 1.2 ? Math.sin(w * 26) * 0.12 * Math.min(1, w * 2) : 0;
+        if (hatch > 0) chick(ctx, cx, bot - 4 - hatch * 50, SUNNY, 1, 'happy', S.t, null, 0); // the chick rises out of the shell
+        for (const half of hatch > 0 ? [-1, 1] : [0]) {
+          ctx.save(); ctx.translate(cx, bot); ctx.rotate(wob); ctx.translate(-cx, -bot);
+          if (half) { ctx.beginPath(); if (half < 0) ctx.rect(0, cy, 720, 600); else ctx.rect(0, 0, 720, cy); ctx.clip(); }
+          if (half > 0) { ctx.translate(cx, cy); ctx.rotate(-hatch * 0.9); ctx.translate(-cx - hatch * 60, -cy - hatch * 120); }
+          sticker(() => shape(ctx, egg, '#FFF6E0')); sticker(() => S.part(ctx, 0, '#FFF6E0', 1));
+          if (w >= 0.9 && !half) { ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx - 30, cy); ctx.lineTo(cx - 12, cy - 12); ctx.lineTo(cx + 4, cy + 4); ctx.lineTo(cx + 20, cy - 10); ctx.stroke(); }
+          ctx.restore();
+        }
+      }
+      if (nest) { sticker(() => S.part(ctx, 22, '#C9873F', 0)); ctx.strokeStyle = '#FFCF5C'; ctx.lineWidth = 4; ctx.beginPath(); for (const q of offsetPath(nest, -6)) ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+      if (w > 1.3) S.once('hatch', () => S.burst(360, 780, 40));
+    },
+  },
+  // 40 -------- a rope for a swing, then its seat: the pig swings high and the whole farm cheers
+  {
+    bg: FARM_SKY, notes: [523, 659, 784, 1047, 1319],
+    parts: [{ target: [[470, 636], [470, 850]] }, { target: [[410, 860], [530, 860]] }],
+    cues: [[0.3, 600, 0.3, 'sine', 300], [1.1, 600, 0.3, 'sine', 300], [1.9, 2093, 0.5, 'triangle', 0]],
+    back(ctx) { farm(ctx); swingTree(ctx); },
+    live(ctx, S) {
+      const w = S.won, rope = S.lines[0], seat = S.lines[1], sw = w >= 0 ? Math.sin(w * 3.2) * 0.45 * Math.min(1, w) : 0;
+      farmLife(ctx, S);
+      const top = rope ? rope[0][1] < rope[rope.length - 1][1] ? rope[0] : rope[rope.length - 1] : [470, 636];
+      ctx.save(); ctx.translate(top[0], top[1]); ctx.rotate(sw); ctx.translate(-top[0], -top[1]);
+      if (rope) sticker(() => S.part(ctx, 10, '#C9873F', 0));
+      if (seat) {
+        const [sx, sy] = centroid(seat), on = w >= 0 ? ease(w / 0.5) : 0;
+        pig(ctx, 640 + (sx - 640) * on, 930 + (sy - 4 - 930) * on - (on < 1 ? hop(on, 3, 80) : 0), S.t, 'happy', 0.6, -1);
+        sticker(() => S.part(ctx, 20, ORANGE, 1));
+      }
+      ctx.restore();
+      if (!seat) pig(ctx, 640, 930, S.t, S.mood === 'sad' ? 'sad' : 'wait', 0.6, -1);
+      const j = (d) => (w > 0.8 + d ? hop(w - 0.8 - d, 7, 26) : 0), mood = w >= 0 ? 'happy' : 'wait';
+      chick(ctx, 260, 960 - j(0), SUNNY, 1, mood, S.t, null, 0);
+      bunny(ctx, 120, 990 - j(0.15), S.t, mood, 0.6, 1, w > 0.8 ? Math.sin(w * 8) * 0.3 : 0);
+      if (w > 1.2) for (let i = 0; i < 3; i++) { const a = (w - 1.2 - i * 0.3); if (a > 0 && a < 1.4) { ctx.save(); ctx.globalAlpha = 1 - a / 1.4; sticker(() => heart(ctx, 600 + Math.sin(a * 5 + i) * 16, 780 - a * 140, 14 + i * 3, CORAL)); ctx.restore(); } }
+      if (w > 0.6) S.once('swing', () => S.burst(470, 760, 50));
     },
   },
 ];
