@@ -2,7 +2,7 @@
  {
   "k": "load-to-menu",
   "ok": true,
-  "d": "596 ms (local, unthrottled)"
+  "d": "502 ms (local, unthrottled)"
  },
  {
   "k": "layout-menu-first",
@@ -28,6 +28,11 @@
   "k": "ftue-active",
   "ok": true,
   "d": ""
+ },
+ {
+  "k": "music-audible-after-first-tap",
+  "ok": true,
+  "d": "rms 0.0276"
  },
  {
   "k": "ftue-skip-button",
@@ -70,9 +75,19 @@
   "d": ""
  },
  {
+  "k": "card-rows-L1-tour-day",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons +glow"
+ },
+ {
   "k": "second-solve-shows-gift-bar-not-strip",
   "ok": true,
-  "d": "{\"dg\":false,\"q\":{\"quality\":2,\"resScale\":1,\"slowSec\":0,\"giftT\":12.899499999999966,\"giftsGiven\":0}}"
+  "d": "{\"dg\":false,\"q\":{\"quality\":2,\"resScale\":1,\"slowSec\":0,\"giftT\":16.482699999999895,\"giftsGiven\":0}}"
+ },
+ {
+  "k": "card-rows-gift-bar",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons"
  },
  {
   "k": "open-L3",
@@ -102,7 +117,7 @@
  {
   "k": "second-gift-handed-on-solve-after-90s",
   "ok": true,
-  "d": "{\"gift\":true,\"q\":{\"quality\":2,\"resScale\":1,\"slowSec\":0,\"giftT\":2.7999000000000005,\"giftsGiven\":2}}"
+  "d": "{\"gift\":true,\"q\":{\"quality\":2,\"resScale\":1,\"slowSec\":0,\"giftT\":2.799900000000003,\"giftsGiven\":2}}"
  },
  {
   "k": "layout-result-gift",
@@ -115,6 +130,11 @@
   "d": ""
  },
  {
+  "k": "card-rows-gift-box",
+  "ok": true,
+  "d": "title > stars > poster > buttons"
+ },
+ {
   "k": "unopened-gift-paid-on-next",
   "ok": true,
   "d": "6 -> 8"
@@ -122,7 +142,7 @@
  {
   "k": "worldend-next+share",
   "ok": true,
-  "d": "{\"nx\":{\"x\":64,\"y\":1122,\"w\":281.40796661376953,\"h\":100,\"n\":\"next\"},\"sh\":{\"x\":361.40796661376953,\"y\":1122,\"w\":294.59203338623047,\"h\":100,\"n\":\"share\"}}"
+  "d": "{\"nx\":{\"x\":64,\"y\":1110,\"w\":281.40796661376953,\"h\":100,\"n\":\"next\"},\"sh\":{\"x\":361.40796661376953,\"y\":1110,\"w\":294.59203338623047,\"h\":100,\"n\":\"share\"}}"
  },
  {
   "k": "layout-world-end",
@@ -133,6 +153,11 @@
   "k": "hits-world-end",
   "ok": true,
   "d": ""
+ },
+ {
+  "k": "card-rows-world-end",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons"
  },
  {
   "k": "share-no-image",
@@ -200,14 +225,29 @@
   "d": ""
  },
  {
+  "k": "card-rows-daily",
+  "ok": true,
+  "d": "title > stars > poster > buttons"
+ },
+ {
   "k": "day-strip-day2-after-a-gap",
   "ok": true,
   "d": "{\"dg\":{\"day\":2,\"n\":2},\"days\":2}"
  },
  {
+  "k": "card-rows-day2",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons"
+ },
+ {
   "k": "L72-solve",
   "ok": true,
   "d": ""
+ },
+ {
+  "k": "card-rows-L72-world-end",
+  "ok": true,
+  "d": "title > stars > poster > extra > buttons"
  },
  {
   "k": "save-keeps-old-fields-and-days",
@@ -233,6 +273,11 @@
   "k": "handover-play-works",
   "ok": true,
   "d": "n=8"
+ },
+ {
+  "k": "music-audible-after-handover",
+  "ok": true,
+  "d": "rms 0.0357"
  },
  {
   "k": "no-console-errors",

@@ -15,6 +15,9 @@ const report = []; const note = (k, ok, d = '') => { report.push({ k, ok, d }); 
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', (e) => errs.push('pageerror ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('console ' + m.text()); });
   await p.addInitScript((am) => {
+    // sound tap: whatever reaches the speakers also feeds an analyser, so the test can tell silence from sound
+    const oc = AudioNode.prototype.connect; AudioNode.prototype.connect = function (d, ...r) { if (d === this.context.destination) { const c = this.context; if (!c.__tap) { c.__tap = c.createAnalyser(); c.__tap.fftSize = 2048; (window.__taps = window.__taps || []).push(c.__tap); } oc.call(this, c.__tap); } return oc.call(this, d, ...r); };
+    window.__level = async () => { let pk = 0; for (let i = 0; i < 20; i++) { for (const a of window.__taps || []) { const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); let q = 0; for (const v of b) q += v * v; pk = Math.max(pk, Math.sqrt(q / b.length)); } await new Promise((r) => setTimeout(r, 50)); } return pk; };
     const A = JSON.parse(am); window.__RUB_DEV = 1; window.__shares = []; window.__logs = []; let st = null;
     window.lib = { getAsset: (id) => A[id] || null, log: (m) => window.__logs.push(String(m)), haptics: () => {},
       getUserGameState: async () => ({ state: st }), saveUserGameState: async (s) => { st = s; window.__saved = s; return { success: true }; },
@@ -53,6 +56,21 @@ const report = []; const note = (k, ok, d = '') => { report.push({ k, ok, d }); 
     note(`layout-${screen}`, bx.length >= min && bad.length === 0, `${bx.length} controls` + (bad.length ? ' ' + bad.join(', ') : ', least word ' + Math.min(...bx.flatMap((q) => q.inner.filter((i) => i.kind === 'word').map((i) => i.h))) + ' px'));
     const hs = await hitsNow(); note(`hits-${screen}`, overlaps(hs).length === 0, overlaps(hs).join(','));
   };
+  // RESULT CARD ROWS: title, stars, poster, the optional extra row and the buttons are stacked with one equal gap of at least 24 canvas px (12 px at 360 wide),
+  // keep that gap to the card's edge, the title's ink fits its row, and nothing but the buttons touches the tutorial spotlight's soft edge
+  const cardRows = async (screen, want) => {
+    const rs = await p.evaluate(async () => (await import('./modules/ui.js')).rows.map((q) => ({ ...q })));
+    const card = rs.find((r) => r.id === 'card'), glow = rs.find((r) => r.id === 'glow'), st = rs.filter((r) => r.id !== 'card' && r.id !== 'glow').sort((a, c) => a.y - c.y), bad = [];
+    if (!card || st.length < 4) bad.push('rows missing');
+    else {
+      const gaps = [st[0].y - card.y]; for (let i = 1; i < st.length; i++) gaps.push(st[i].y - st[i - 1].y - st[i - 1].h);
+      if (gaps.some((v) => Math.abs(v - 24) > 1)) bad.push('gaps ' + gaps.map((v) => v.toFixed(0)).join('/'));
+      const last = st[st.length - 1]; if (card.y + card.h - last.y - last.h < 24) bad.push('bottom gap');
+      for (const r of st) { if (r.x < card.x + 24 || r.x + r.w > card.x + card.w - 24) bad.push(r.id + ':side'); if (r.ink > r.h) bad.push(r.id + ':ink ' + r.ink); if (glow && r.id !== 'buttons' && cross(r, glow)) bad.push(r.id + 'xglow'); }
+      for (const w of want) if (!rs.some((r) => r.id === w)) bad.push('no ' + w);
+    }
+    note(`card-rows-${screen}`, bad.length === 0, bad.length ? bad.join(', ') : st.map((r) => r.id).join(' > ') + (glow ? ' +glow' : ''));
+  };
   const rub = async () => {
     for (let k = 0; k < 40; k++) {
       const s = await p.evaluate(() => { const l = window.__lv; return l && l.target ? { fixed: l.fixed, c: l.target.center(l.t), w: l.target.w, h: l.target.h } : null; });
@@ -70,10 +88,15 @@ const report = []; const note = (k, ok, d = '') => { report.push({ k, ok, d }); 
 
   if (process.env.QUICK) {
     await shot('q1-menu'); await layout('menu-first', 1);
-    await p.evaluate(() => { const S = window.__rubS; S.ftue = true; S.rec.day = 'x'; for (let i = 0; i < 5; i++) S.stars[i] = 3; S.reached = 6; window.__rubGo(3); }); await p.waitForTimeout(1600);
+    // first play: level 1 with the tour, its card carries the day strip under the spotlight
+    await click({ x: 360, y: 640 }); await p.waitForTimeout(1500); note('L1-solve', await solve()); await p.waitForTimeout(2600);
+    await shot('q0-L1-result-tour'); await cardRows('L1-tour-day', ['extra', 'glow']);
+    await p.evaluate(() => { const S = window.__rubS; S.ftue = true; for (let i = 0; i < 5; i++) S.stars[i] = 3; S.reached = 6; window.__rubGo(3); }); await p.waitForTimeout(1600);
     await shot('q2-hud-L3'); await layout('hud', 5);
-    await p.evaluate(() => window.__rubGo(6)); await p.waitForTimeout(1500); note('L6-solve', await solve()); await p.waitForTimeout(3200);
-    await shot('q3-world-end-day-strip'); await layout('world-end', 2);
+    await p.evaluate(() => { window.__rubS.rec.day = '2000-01-01'; window.__rubGo(6); }); await p.waitForTimeout(1500); note('L6-solve', await solve()); await p.waitForTimeout(3200);
+    await shot('q3-world-end-day-strip'); await layout('world-end', 2); await cardRows('world-end-day', ['extra']);
+    await nextLv(); await p.waitForTimeout(900); note('L7-solve', await solve()); await p.waitForTimeout(1800);
+    await shot('q3b-result-gift-bar'); await cardRows('gift-bar', ['extra']);
     await tapFn('map'); await p.waitForTimeout(900); await shot('q4-map'); await layout('map', 3);
     await tapFn('settings'); await p.waitForTimeout(900); await shot('q5-settings'); await layout('settings', 1);
     await tapFn('back'); await tapFn('menu'); await p.waitForTimeout(900); await shot('q6-menu-returning'); await layout('menu-returning', 4);
@@ -84,14 +107,16 @@ const report = []; const note = (k, ok, d = '') => { report.push({ k, ok, d }); 
   await click({ x: 360, y: 640 }); await p.waitForTimeout(1500);
   s = await st(); note('ftue-level1-opens', s.scr === 'play' && s.n === 1, JSON.stringify({ scr: s.scr, n: s.n }));
   note('ftue-active', await p.evaluate(() => !!(window.__lv && window.__lv.ftue)));
+  // sound while nothing is being rubbed: the background music (and scene ambience) is playing after the first tap
+  await p.waitForTimeout(2500); { const v = await p.evaluate(() => window.__level()); note('music-audible-after-first-tap', v > 0.005, 'rms ' + v.toFixed(4)); }
   await shot('02-ftue-spotlight'); note('ftue-skip-button', !!(await go('skipFtue'))); await layout('hud-L1', 5);
   note('L1-rub-fix', await rub()); note('L1-result', await waitResult()); await p.waitForTimeout(1800); await shot('03-L1-result-day1');
   s = await p.evaluate(() => ({ dg: window.__lv.dayGift, days: window.__rubS.days, hints: window.__rubS.hints }));
   note('day-strip-day1-on-first-solve', !!s.dg && s.dg.day === 1 && s.days === 1 && s.hints === 4, JSON.stringify(s));
-  await crop('03b-crop-day-strip', 40, 1090, 640, 80); await layout('result-L1', 2);
+  await crop('03b-crop-day-strip', 40, 700, 640, 560); await layout('result-L1', 2); await cardRows('L1-tour-day', ['extra', 'glow']);
   await nextLv(); await p.waitForTimeout(900); await solve(); await p.waitForTimeout(1600); await shot('04-L2-result-gift-bar');
   s = await p.evaluate(() => ({ dg: !!window.__lv.dayGift, q: window.__rubQ() })); note('second-solve-shows-gift-bar-not-strip', !s.dg && s.q.giftT > 0, JSON.stringify(s));
-  await crop('04b-crop-gift-bar', 40, 1090, 640, 80);
+  await crop('04b-crop-gift-bar', 40, 700, 640, 560); await cardRows('gift-bar', ['extra']);
   await nextLv(); await p.waitForTimeout(1200); s = await st(); note('open-L3', s.n === 3);
   await shot('05-hud-L3'); await layout('hud-L3', 6);
   await crop('05b-crop-top-row', 0, 0, 720, 150); await crop('05c-crop-bottom-row', 0, 1130, 720, 150);
@@ -104,7 +129,7 @@ const report = []; const note = (k, ok, d = '') => { report.push({ k, ok, d }); 
   await p.evaluate(() => window.__rubGift(91)); await p.waitForTimeout(200);
   note('L3-solve', await solve()); await p.waitForTimeout(1600);
   s = await p.evaluate(() => ({ gift: !!window.__lv.gift, q: window.__rubQ() })); note('second-gift-handed-on-solve-after-90s', s.gift && s.q.giftsGiven === 2 && s.q.giftT < 5, JSON.stringify(s));
-  await shot('07-gift-box'); await layout('result-gift', 2);
+  await shot('07-gift-box'); await layout('result-gift', 2); await cardRows('gift-box', []);
   // the box on the card is left unopened: NEXT still pays it
   const h0 = await p.evaluate(() => window.__rubS.hints);
   await nextLv(); await p.waitForTimeout(900); { const h1 = await p.evaluate(() => window.__rubS.hints); note('unopened-gift-paid-on-next', h1 === h0 + 2, `${h0} -> ${h1}`); } if (!(await solve())) note('L4-solve', false);
@@ -112,7 +137,7 @@ const report = []; const note = (k, ok, d = '') => { report.push({ k, ok, d }); 
   await p.waitForTimeout(3000); await shot('09-world-end-card');
   let hs = await hitsNow(); const nx = hs.find((h) => h.n === 'next'), sh = hs.find((h) => h.n === 'share');
   note('worldend-next+share', !!(nx && sh) && Math.abs(nx.y - sh.y) < 1 && nx.h === sh.h && Math.round(Math.min(nx.x, sh.x)) === 64 && Math.round(Math.max(nx.x + nx.w, sh.x + sh.w)) === 656, JSON.stringify({ nx, sh }));
-  await crop('09b-crop-next-share', 40, 1100, 640, 150); await layout('world-end', 2);
+  await crop('09b-crop-next-share', 40, 700, 640, 560); await layout('world-end', 2); await cardRows('world-end', ['extra']);
   await tapFn('share'); await p.waitForTimeout(500);
   let shares = await p.evaluate(() => window.__shares); note('share-no-image', shares.length === 1 && !('image' in shares[0]), JSON.stringify(shares));
   await tapFn('map'); await p.waitForTimeout(900); s = await st(); note('map-opens', s.scr === 'map'); await shot('10-map'); await layout('map', 3);
@@ -121,16 +146,16 @@ const report = []; const note = (k, ok, d = '') => { report.push({ k, ok, d }); 
   await tapFn('back'); await p.waitForTimeout(700); await tapFn('menu'); await p.waitForTimeout(900); await shot('12-menu-returning'); await layout('menu-returning', 4);
   await crop('12b-crop-menu-top', 0, 0, 720, 150); await crop('12c-crop-menu-bottom', 0, 1130, 720, 150);
   const d = await tapFn('daily'); s = await st(); note('daily-opens', d && s.scr === 'play');
-  note('daily-solve', await solve()); await p.waitForTimeout(1600); await shot('13-daily-result'); await layout('daily-result', 2);
+  note('daily-solve', await solve()); await p.waitForTimeout(1600); await shot('13-daily-result'); await layout('daily-result', 2); await cardRows('daily', []);
   // a new day: the strip moves to day 2 and pays its hints; a skipped day changes nothing
   await p.evaluate(() => { window.__rubS.rec.day = '2000-01-01'; }); await tapFn('next'); await p.waitForTimeout(1200); await solve(); await p.waitForTimeout(2200);
   s = await p.evaluate(() => ({ dg: window.__lv.dayGift, days: window.__rubS.days })); note('day-strip-day2-after-a-gap', !!s.dg && s.dg.day === 2 && s.dg.n === 2 && s.days === 2, JSON.stringify(s));
-  await shot('14-day2-strip'); await crop('14b-crop-day2-strip', 40, 1090, 640, 80);
+  await shot('14-day2-strip'); await crop('14b-crop-day2-strip', 40, 700, 640, 560); await cardRows('day2', ['extra']);
   // hints past the old cap of 9 still count up and fit the badge
   await p.evaluate(() => { window.__rubS.hints = 87; }); await nextLv(); await p.waitForTimeout(1200); await crop('15-crop-hint-badge-87', 0, 1130, 720, 150);
   // finale and end screen
   await p.evaluate(() => { const S = window.__rubS; for (let i = 0; i < 71; i++) S.stars[i] = Math.max(1, S.stars[i]); window.__rubGo(72); }); await p.waitForTimeout(1200);
-  note('L72-solve', await solve()); await p.waitForTimeout(3000); await shot('16-L72-world-end');
+  note('L72-solve', await solve()); await p.waitForTimeout(3000); await shot('16-L72-world-end'); await cardRows('L72-world-end', []);
   const saved = await p.evaluate(() => window.__saved); note('save-keeps-old-fields-and-days', saved && saved.v === 2 && Array.isArray(saved.stars) && saved.stars.length === 72 && saved.days === 2 && saved.hints >= 87, JSON.stringify({ v: saved && saved.v, days: saved && saved.days, hints: saved && saved.hints }));
   await nextLv(); await p.waitForTimeout(1500); s = await st(); note('end-screen', s.scr === 'end'); await shot('17-end'); hs = await hitsNow(); note('hits-end', overlaps(hs).length === 0, overlaps(hs).join(','));
   // feed handover: edit, then play again
@@ -138,6 +163,7 @@ const report = []; const note = (k, ok, d = '') => { report.push({ k, ok, d }); 
   await p.evaluate(() => window.run('play')); const ho = await p.waitForFunction(() => window.__rub && ['menu', 'loading'].includes(window.__rub().scr), null, { timeout: 15000 }).then(() => true, () => false);
   await p.waitForTimeout(2000); s = await st(); note('feed-handover-edit-then-play', ho && s.scr === 'menu', s.scr); await shot('18-after-handover');
   await click({ x: 360, y: 640 }); await p.waitForTimeout(1200); s = await st(); note('handover-play-works', s.scr === 'play', `n=${s.n}`);
+  await p.waitForTimeout(3000); { const v = await p.evaluate(() => window.__level()); note('music-audible-after-handover', v > 0.005, 'rms ' + v.toFixed(4)); }
   }
   note('no-console-errors', errs.length === 0, errs.slice(0, 5).join(' | '));
   fs.writeFileSync(path.join(OUT, `report-${TAG}.json`), JSON.stringify(report, null, 1));
