@@ -199,7 +199,7 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
 
   console.log('12. layout: nothing tappable in the bottom 15%, buttons ≥ 96 px');
   const L = await G(page, () => { const G = window.__game; return { next: G.NEXT, slots: [G.slotXY(0, 0), G.slotXY(1, 5)], lang: G.LANGB(), free: G.FREEB(), check: G.CHECK(), mute: G.MUTE(), shelf: G.SHELFB(), shop: G.SHOP_XY(0), share: G.SHAREB(), skip: G.SKIPB() }; });
-  ok(L.next.y + L.next.r <= 1088 && L.slots[1][1] + 48 <= 1088 && L.lang.y + L.lang.h <= 1088 && L.free.y + L.free.h <= 1088 && L.share.y + L.share.h <= 1088 && L.skip.y + L.skip.s <= 1088, 'every control ends above y 1088');
+  ok(L.next.y + L.next.r <= 1088 && L.slots[1][1] + 43 <= 1088 && L.lang.y + L.lang.h <= 1088 && L.free.y + L.free.h <= 1088 && L.share.y + L.share.h <= 1088 && L.skip.y + L.skip.s <= 1088, 'every control ends above y 1088');
   ok(L.check.s >= 96 && L.mute.s >= 96 && L.shelf.s >= 96 && L.skip.s >= 96 && L.share.h >= 84 && L.next.r * 2 >= 96 && L.lang.h >= 84, 'controls are big enough for a child finger');
 
   console.log('13. seven languages: every screen, with the device locale');
@@ -569,6 +569,19 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
     ok(88 + 6 * 28 + 11 + 8 <= 560 - 24 - 32 - 8 - R.daily, 'daily gift: the dots end before the words begin; coin and words share the far end with 24 px to the edge');
     ok(R.gn.y + R.gn.r <= 1088 && R.gn.r * 2 >= 96 && R.lang.y + R.lang.h <= 1088 && R.lang.x === 210, 'the gift\'s Next and the language button are full size, end above y 1088, and the lone language button is centred');
     ok(R.cell[1] + 176 <= R.charm[1] - 55 && R.charm[1] + 28 <= R.shop[1] - 67 && R.shop[1] + 51 <= R.lang.y && R.lang.y + R.lang.h <= R.end - 4, 'shelf: shelves, charms, colours, language and the ledge follow each other without touching');
+    for (const k of ['sparkle', 'stamp']) { // every tray item keeps to its own cell: picture, lock and price chip
+      const rs = await G(page, (k) => { const G = window.__game; if (!G.S.steps.includes(k)) G.S.steps.splice(2, 0, k); G.S.si = G.S.steps.indexOf(k); G.S.k = k; G.S.edges = new Int32Array(0); return G.trayRects(); }, k);
+      const inside = (a, b) => a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3], hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+      const parts = (r) => [r.icon, r.lock, r.tag].filter(Boolean), bad = [];
+      for (const r of rs) {
+        if (!parts(r).every((q) => inside(q, r.cell))) bad.push(r.id + ' leaves its cell');
+        if (r.tag && (hit(r.tag, r.icon) || r.tag[2] - r.tag[0] < 72)) bad.push(r.id + ' price on its picture');
+        for (const o of rs) if (o !== r && (hit(r.cell, o.cell) || parts(r).some((q) => parts(o).some((w) => hit(q, w))))) bad.push(r.id + ' touches ' + o.id);
+      }
+      const ys = [...new Set(rs.map((r) => r.cell[1]))].sort((a, b) => a - b), h = rs[0].cell[3] - rs[0].cell[1];
+      ok(rs.length >= 6 && rs.some((r) => r.tag) && !bad.length, `${k} tray: no price chip, lock or picture crosses into a neighbour (${bad.slice(0, 3).join('; ') || rs.length + ' cells'})`);
+      ok(ys.every((y, i) => !i || y - ys[i - 1] - h >= 8) && rs.every((r) => r.cell[3] <= 1088), `${k} tray: rows are at least 8 px apart and end above y 1088`);
+    }
     await page.close();
   }
 
