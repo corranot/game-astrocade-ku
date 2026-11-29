@@ -571,3 +571,20 @@ Source: `production/market/2026-11-27T1420-next-game-dig/report.md` (guest, read
 - **Design rule:** for a Players' Choice target, pick a 3D genre with a long goal (album, checklist, map, upgrades)
   and a reason to return, aim at a thin niche (prank sandbox: 4 games; calm photo collection: 1), and plan for
   10K+ day-0 plays a day.
+
+## 13. Update, 29 Nov: growth-levers dig
+
+Source: `production/market/2026-11-29T1745-growth-levers/report.md` (guest, read only).
+
+- **Updates to approved games are live within minutes** (SEEN: MCP dev guide and public `v3/games`). Review applies to
+  a first publish or a rejected game. Each game carries `updatesReviewed: false` (purpose UNKNOWN).
+- **Theme rows hold the top ~100 of a theme.** A thin row ranks the same quality far higher (Reel & Hatch #5 in Farm
+  58; Draw It Alive #92 in Puzzle 95; Rub It Away and Soap Carving in no row) (SEEN 29 Nov).
+- **Swipe feed:** cards 1-20 are proven games (median 80K-196K plays); young games enter from card 31; 13% of cards are
+  over 30 days old, so old games keep slots on quality alone (SEEN 4,729 cards, US and ID identical).
+- **Shorts ("Feels")** is a curated tab: 251 games (186 house, 65 creator), scored on taps x finishing x share with a
+  45 s opener cap; Meta ad sets now point at Feels games (SEEN client code and Statsig). No submission path found.
+- **Fast swipers** (3 cards under 3 s each) see thumbnails, not live previews (SEEN client code).
+- **Fast risers** (25 under 7 days): follower count irrelevant (median 74), 12 remixes, 19 leaderboards, no animated
+  covers, median build 70 KB, 17 never updated, 3 colon titles (SEEN).
+- Small: `max_daily_publishes 10`; AI wallet $1 credit per 1,000 plays (cap $200); up to 2 pinned profile games.
