@@ -18,6 +18,7 @@ import { rng, makeSoap, markDirty, carve, trimRows, carvedShare, sponge, edgeCel
 import { POT, MAKE_STEPS, initMake, isMake, makeState, makeTray, makeDown, makeMove, makeUp, makeUpdate, makeProgress, drawMake, drawMakeTray, drawMakeTool, makeHand, perfectAge, makeStop, fillShare, potSide, landAt, fillCentre } from './make.js';
 import { createFx, ribbonShape, strokeCurl } from './fx.js';
 import { orderShape, winterMarble } from './winter.js';
+import { boxAdd, boxNeed, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
 const DEBUG = location.search.includes('local');
 const W = 720, H = 1280, TAU = Math.PI * 2, LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
@@ -31,14 +32,14 @@ const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 const back3 = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0, base = null, tables = [], ti = 0, fx = null, vig = null, chrome = null, chromeKey = '';
-let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false };
+let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 } };
 let saveRead = false, merged = false, muteTouched = false, touched = false;
 let view = 'play', S = null, lang = 'en', pen = null, penId = null, coinShown = 0, coinPulse = 0, wiggle = null, shake = 0, freeNext = false;
 // tall phones: the canvas grows to HV high and the 1280-high game sits in the middle, OFF below the top;
 // the table art fills the extra height and the top HUD row moves up to the screen edge
 let HV = 1280, OFF = 0;
 let coinShake = 0, quality = 0, frameTimes = [], slow = 0, fast = 0, RES = 1, bootT = 0, photoSel = -1, coinsFlying = [];
-let ac = null, noiseBuf = null, fizzNode = null, gift = null;
+let ac = null, noiseBuf = null, fizzNode = null, gift = null, giftPop = 9, claim = null;
 const ALB = new Map(), ALB_SMALL = new Map(), THUMBS = new WeakMap(), throttle = {};
 const R = rng(12345); // looks only (curls, sparkles); rules are seeded per order
 const every = (key, ms) => { const t = performance.now(); if (t - (throttle[key] || 0) < ms) return false; throttle[key] = t; return true; };
@@ -123,7 +124,8 @@ function drawSpotTop() {
   if (S.k === 'bath') { const p = (S.t * 1.2) % 1; g.strokeStyle = `rgba(255,255,255,${1 - p})`; g.lineWidth = 8; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 10 + p * 40, 0, TAU); g.stroke(); }
   if (S.k === 'bath') return;
   const b = SKIPB(); glossDisc(g, b.x + b.s / 2, b.y + b.s / 2, b.s / 2, '#FFFFFF', '#FF9CC8');
-  g.fillStyle = PLUM; for (const dx of [-14, 8]) { const x = b.x + b.s / 2 + dx; g.beginPath(); g.moveTo(x - 8, b.y + b.s / 2 - 16); g.lineTo(x + 10, b.y + b.s / 2); g.lineTo(x - 8, b.y + b.s / 2 + 16); g.closePath(); g.fill(); } // skip: two arrows, no words
+  g.fillStyle = PLUM; for (const dx of [-13, 7]) { const x = b.x + b.s / 2 + dx, y = b.y + b.s / 2 - 12; g.beginPath(); g.moveTo(x - 7, y - 13); g.lineTo(x + 9, y); g.lineTo(x - 7, y + 13); g.closePath(); g.fill(); } // skip: two arrows and the word
+  words(T('lSkip'), b.x + b.s / 2, b.y + b.s / 2 + 27, 20, b.s - 28, PLUM);
 }
 
 // ---------- cinematic beats: on a key moment the camera eases in, frames it with a brief slow-down, then eases back ----------
@@ -594,7 +596,8 @@ function startReveal() {
   S.photo = ph;
   const v = verdict(S.score.shape, S.score.smooth, S.score.sparkle);
   S.score.v = v.v; S.score.stars = S.order.free ? 0 : v.stars;
-  const coins = S.order.free ? cfg.coinPerStar : cfg.coinPerStar * v.stars * (S.order.golden ? 2 : 1);
+  const daily = takeDaily(cfg.retain, save, today()); // the first soap of the day also pays the daily gift
+  const coins = (S.order.free ? cfg.coinPerStar : cfg.coinPerStar * v.stars * (S.order.golden ? 2 : 1)) + (daily ? daily.coins : 0);
   // a small copy for the bowl and the shelf, scaled once
   const k = 1, sm = document.createElement('canvas'); sm.width = Math.round(ph.width * k); sm.height = Math.round(ph.height * k);
   const sq = sm.getContext('2d'); sq.imageSmoothingQuality = 'high'; sq.drawImage(ph, 0, 0, sm.width, sm.height);
@@ -604,7 +607,7 @@ function startReveal() {
   for (const c of e) { const x = c % w, y = (c - x) / w, a = Math.floor(((Math.atan2(y - myy, x - mxx) + Math.PI) / TAU) * 56) % 56, d = (x - mxx) ** 2 + (y - myy) ** 2; if (!best[a] || d > best[a][2]) best[a] = [x, y, d]; }
   const foam = [];
   for (const b of best) if (b) for (let j = 0; j < 2 + (R() < 0.5); j++) { const ang = Math.atan2(b[1] - myy, b[0] - mxx), o = 4 + R() * 12; foam.push([(b[0] + Math.cos(ang) * o + cfg.margin) * k, (b[1] + Math.sin(ang) * o + cfg.margin + cfg.depth * 0.7) * k, 5 + R() * 9]); }
-  S.reveal = { t: 0, coins, small: sm, k, foam, paid: false, stars: 0, bars: 0 };
+  S.reveal = { t: 0, coins, small: sm, k, foam, paid: false, stars: 0, bars: 0, daily };
   // the save, written once per soap
   save.n++; save.coins += coins; save.stars += S.score.stars;
   if (!S.order.free && !save.made.includes(S.order.shape)) save.made.push(S.order.shape);
@@ -613,9 +616,8 @@ function startReveal() {
   THUMBS.set(entry, thumbFrom(sm));
   save.shelf.unshift(entry); if (save.shelf.length > 12) save.shelf.length = 12;
   if (save.fresh && ((save.fresh.k === 'marbles' && S.order.marble === save.fresh.id) || (save.fresh.k === 'glitters' && S.order.glitter === save.fresh.id) || (save.fresh.k === 'gems' && S.order.gem === save.fresh.id) || (save.fresh.k === 'stamps' && S.order.stamp === save.fresh.id))) save.fresh = null;
-  if (save.n % cfg.giftEvery === 0) save.giftDue = true; // every few soaps a gift box; saved, so a reload cannot lose it
-  const day = today(); if (save.day && day > save.day) save.giftDue = true; // and the first soap of a new day (a clock turned back pays nothing)
-  save.day = Math.max(save.day || 0, day);
+  save.day = Math.max(save.day || 0, today());
+  taskAdd(save, 'soap', 1); taskAdd(save, 'star', S.score.stars); if (S.score.stars === 3) taskAdd(save, 'three', 1);
   persist(); submitScore();
   fizz(true);
 }
@@ -656,9 +658,10 @@ function nextOrder() {
 }
 function showGift() { gift = { taps: 0, t: 0, open: -1, item: null }; view = 'gift'; pen = null; }
 /** Dots filled on the gift pill: all of them while a gift waits. */
-const giftDots = () => (save.giftDue ? cfg.giftEvery : save.n % cfg.giftEvery);
-/** What the gift box holds: the next locked thing, taking turns between stamps, glitter, gems and marbles. */
+const giftDots = () => (save.giftDue ? cfg.giftEvery : Math.floor(cfg.giftEvery * save.box / boxNeed(cfg.retain, save)));
+/** What the gift box holds: by turns the next locked thing (stamps, glitter, gems, marbles in turn) and coins. */
 function pickGift() {
+  if (save.gifts % 2) return { k: 'coins', n: cfg.retain.boxCoins };
   const kinds = ['stamps', 'glitters', 'gems', 'marbles'];
   for (let i = 0; i < 4; i++) { const k = kinds[(save.gifts + i) % 4], it = cfg[k].find((x) => x.shop && !owns(k, x.id)); if (it) return { k, id: it.id }; }
   return { k: 'coins', n: cfg.giftCoins };
@@ -693,6 +696,46 @@ const inRect = (b, p) => p[0] >= b.x && p[0] <= b.x + b.w && p[1] >= b.y && p[1]
 const gemCell = (id) => { const gm = cfg.gems.find((x) => x.id === id); return gm ? gm.cell : 0; };
 const trayShown = () => mode === 'play' && view === 'play' && S.enter <= 0 && (S.k === 'sparkle' || S.k === 'stamp' || makeTray(S.k));
 const freeOpen = () => save.n >= cfg.freeAfter;
+
+// ---------- little tasks: two chips under the board, each with a next one; a finished chip pays by itself ----------
+/** Chip i of the task row: two equal pills on the 16 px grid, in the tray's place while no tray shows. */
+const TASKB = (i) => ({ x: mx(16 + i * 352, 336), y: 976, w: 336, h: 96 });
+/** Columns inside a chip, as offsets from its leading edge: icon, words and bar, coin, pay. 16 px clear at both ends. */
+const TASK_COL = { icon: 52, text: [88, 232], bar: [88, 188], count: 212, coin: 252, pay: [270, 320] };
+const TASK_KEY = { soap: 'tSoap', star: 'tStar', gem: 'tGem', three: 'tThree' };
+const tasksShown = () => view === 'play' && save.ftue && S && S.k !== 'bath' && !trayShown();
+function stepTasks(dt) {
+  if (claim) { claim.t += dt; if (claim.t > 1.3) claim = null; return; }
+  if (!tasksShown() || S.enter > 0) return;
+  const i = save.tasks.findIndex((t) => t.n >= t.of); if (i < 0) return;
+  const t = save.tasks[i], b = TASKB(i), n = Math.min(8, Math.ceil(t.coins / 5));
+  claim = { i, t: 0, old: t }; save.coins += t.coins; taskNext(cfg.retain, save, t); persist(); // paid and replaced at once, so a reload can never pay twice; the chip shows the finished one a moment longer
+  for (let j = 0; j < n; j++) coinsFlying.push({ x: b.x + b.w / 2 + (R() - 0.5) * 120, y: b.y + b.h / 2, t: -j * 0.06, v: t.coins / n });
+  SFX.step(); buzz('success'); burst(b.x + b.w / 2, b.y + b.h / 2, 16, true); fx.ring(b.x + b.w / 2, b.y + b.h / 2, 70, 0.7);
+}
+function taskIcon(k, x, y, r) {
+  if (k === 'gem') { if (!drawCell(g, 'gems_sheet', 0, x, y, r * 2)) glossDisc(g, x, y, r * 0.7, '#FF4D6D'); return; }
+  if (k === 'soap') { g.fillStyle = '#E2589A'; roundRect(g, x - r * 0.8, y - r * 0.5 + 5, r * 1.6, r * 1.1, r * 0.3); g.fill(); g.fillStyle = '#FF9EC4'; roundRect(g, x - r * 0.8, y - r * 0.6, r * 1.6, r * 1.1, r * 0.3); g.fill(); g.fillStyle = 'rgba(255,255,255,0.6)'; roundRect(g, x - r * 0.55, y - r * 0.42, r * 0.7, r * 0.22, r * 0.11); g.fill(); return; }
+  starPath(x, y + 1, r); g.fillStyle = '#FFD23F'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#E59A00'; g.stroke();
+  if (k === 'three') words('3', x, y + 3, 24, 30, '#8A5200');
+}
+function drawTasks() {
+  for (let i = 0; i < save.tasks.length; i++) {
+    const cl = claim && claim.i === i ? claim : null, t = cl && cl.t < 1.0 ? cl.old : save.tasks[i], b = TASKB(i), done = t.n >= t.of, C = TASK_COL;
+    const at = (dx) => (rtl() ? b.x + b.w - dx : b.x + dx), cy = b.y + b.h / 2, pop = cl ? (cl.t < 1.0 ? 1 + Math.sin(Math.min(1, cl.t / 0.3) * Math.PI) * 0.08 : popIn(cl.t - 1.0)) : 1;
+    g.save(); g.translate(b.x + b.w / 2, cy); g.scale(pop, pop); g.translate(-b.x - b.w / 2, -cy);
+    glossPill(g, b.x, b.y, b.w, b.h, done ? '#D6F8E0' : '#FFFFFF', done ? GREEN : '#FF9CC8');
+    taskIcon(t.k, at(C.icon), cy, 26);
+    words(T(TASK_KEY[t.k]), at((C.text[0] + C.text[1]) / 2), b.y + 34, 24, C.text[1] - C.text[0], PLUM);
+    const bw = C.bar[1] - C.bar[0], bx = rtl() ? at(C.bar[1]) : at(C.bar[0]), k = t.n / t.of;
+    g.fillStyle = 'rgba(74,35,102,0.14)'; roundRect(g, bx, b.y + 56, bw, 16, 8); g.fill();
+    if (k > 0) { g.fillStyle = done ? GREEN : PINK; roundRect(g, rtl() ? bx + bw - bw * k : bx, b.y + 56, Math.max(16, bw * k), 16, 8); g.fill(); }
+    g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 22px ${FONT}`; g.fillStyle = PLUM; g.fillText(`${t.n}/${t.of}`, at(C.count), b.y + 65);
+    coinIcon(at(C.coin), cy, 14);
+    g.font = `800 26px ${FONT}`; g.fillStyle = done ? '#1F9C4B' : PLUM; g.fillText('+' + t.coins, at((C.pay[0] + C.pay[1]) / 2), cy + 2);
+    g.restore();
+  }
+}
 
 // ---------- input ----------
 function point(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * HV - OFF]; }
@@ -794,7 +837,7 @@ function gemTap(p) {
   if (cx < 0 || cy < 0 || cx >= s.w || cy >= s.h || !s.m[i]) { S.gemSel = -1; return; } // a tap off the soap puts the tweezers down
   if (S.gems.length >= 3) { wiggle = { k: 'gemsfull', t: 0 }; SFX.no(); return; }
   S.gems.push({ id: cfg.gems[S.gemSel].id, x: cx, y: cy, t: 0 }); S.added = true; S.stepUsed = true; S.lastAct = S.t;
-  SFX.clink(); buzz('tap'); fx.twinkle(p[0], p[1], 26, 0.6); burst(p[0], p[1], 6, false);
+  SFX.clink(); buzz('tap'); fx.twinkle(p[0], p[1], 26, 0.6); burst(p[0], p[1], 6, false); taskAdd(save, 'gem', 1);
 }
 /** The two tray rows: glitter colours and gems; locked ones show a price. */
 function trayItems() {
@@ -863,6 +906,11 @@ function update(dt) {
   if (view === 'gift') { gift.t += dt; if (gift.open >= 0) gift.open += dt; gift.hit = (gift.hit ?? 1) + dt; }
   if (view !== 'play') { S.lastAct += dt; S.idle = 0; return; } // time on the shelf does not count as waiting
   if (!pen) S.idle += dt;
+  // dev:start
+  if (window.__noBox) save.box = 0; // tests: no gift box unless a test asks for one
+  // dev:end
+  if (S.idle < 10 && !save.giftDue && boxAdd(cfg.retain, save, dt)) { save.giftDue = true; giftPop = 0; SFX.unlock(); buzz('success'); } // the gift box fills while playing; it opens after this soap
+  giftPop += dt; stepTasks(dt);
   if (S.trim) { stepTrim(dt); return; }
   if (isMake(S.k)) makeUpdate(S, dt);
   else if (S.k === 'carve') {
@@ -926,6 +974,7 @@ function draw() {
     drawCharm(); drawPerfect();
     if (checkShown()) drawCheck();
     if (trayShown()) drawTray();
+    if (tasksShown()) drawTasks();
     if (handShown()) drawHand();
     if (S.k === 'bath') drawResult();
   } else if (view === 'gift') drawGift();
@@ -1043,18 +1092,23 @@ function lock(x, y, s) {
   g.beginPath(); g.arc(x, y - s * 0.12, s * 0.24, Math.PI, 0); g.stroke();
   roundRect(g, x - s * 0.36, y - s * 0.12, s * 0.72, s * 0.56, s * 0.1); g.fillStyle = '#FFC928'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#FFFFFF'; g.stroke();
 }
-function disc(b, draw) { const r = b.s / 2; glossDisc(g, b.x + r, b.y + r, r, '#FFFFFF', '#FF9CC8'); draw(b.x + r, b.y + r, b.s); }
+/** A round HUD button: its picture in the upper part, its word under it. */
+function disc(b, draw, label) { const r = b.s / 2; glossDisc(g, b.x + r, b.y + r, r, '#FFFFFF', '#FF9CC8'); draw(b.x + r, b.y + r - (label ? 12 : 0), b.s * (label ? 0.82 : 1)); if (label) words(label, b.x + r, b.y + r + 27, 20, b.s - 28, PLUM); }
 function drawHud() {
   const x = mx(16, 216), wig = coinShake > 0 ? Math.sin(coinShake * 60) * 6 : 0, pop = 1 + coinPulse * 0.12;
   g.save(); g.translate(x + 108 + wig, 64 - OFF); g.scale(pop, pop);
   glossPill(g, -108, -48, 216, 96, '#FFFFFF', '#FFC94D'); coinIcon(rtl() ? 72 : -72, 0, 28);
   g.direction = 'ltr'; g.font = `800 42px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PLUM; g.fillText(String(Math.floor(coinShown)), rtl() ? -22 : 22, 4);
   g.restore();
-  disc(MUTE(), (cx, cy, s) => iconSound(cx, cy, s * 0.7, save.muted));
-  if (view !== 'gift') disc(SHELFB(), (cx, cy, s) => (view === 'play' ? iconShelf(cx, cy, s * 0.8) : iconX(cx, cy, s * 0.8)));
+  disc(MUTE(), (cx, cy, s) => iconSound(cx, cy, s * 0.7, save.muted), T('lSound'));
+  if (view !== 'gift') disc(SHELFB(), (cx, cy, s) => (view === 'play' ? iconShelf(cx, cy, s * 0.8) : iconX(cx, cy, s * 0.8)), T(view === 'play' ? 'lSoaps' : 'lClose'));
   if (view === 'play') { // how close the next gift box is
-    const gb = GIFTB(), k = giftDots(); glossPill(g, gb.x, gb.y, gb.w, gb.h, '#FFFFFF', '#FF9CC8'); giftIcon(rtl() ? gb.x + gb.w - 44 : gb.x + 44, gb.y + gb.h / 2, 24, 0);
-    for (let i = 0; i < cfg.giftEvery; i++) { const dx = rtl() ? gb.x + gb.w - 100 - i * 44 : gb.x + 100 + i * 44; g.fillStyle = i < k ? PINK : 'rgba(74,35,102,0.18)'; g.beginPath(); g.arc(dx, gb.y + gb.h / 2, 13, 0, TAU); g.fill(); }
+    const gb = GIFTB(), k = giftDots(), pop = save.giftDue ? 1 + Math.sin(Math.min(1, giftPop / 0.4) * Math.PI) * 0.1 + Math.sin(S.t * 5) * 0.015 : 1;
+    g.save(); g.translate(gb.x + gb.w / 2, gb.y + gb.h / 2); g.scale(pop, pop); g.translate(-gb.x - gb.w / 2, -gb.y - gb.h / 2);
+    glossPill(g, gb.x, gb.y, gb.w, gb.h, save.giftDue ? '#FFE9F3' : '#FFFFFF', '#FF9CC8'); giftIcon(rtl() ? gb.x + gb.w - 48 : gb.x + 48, gb.y + gb.h / 2, 24, save.giftDue ? (S.t % 1.2) : 0);
+    for (let i = 0; i < cfg.giftEvery; i++) { const dx = rtl() ? gb.x + gb.w - 104 - i * 44 : gb.x + 104 + i * 44; g.fillStyle = i < k ? PINK : 'rgba(74,35,102,0.18)'; g.beginPath(); g.arc(dx, gb.y + 36, 12, 0, TAU); g.fill(); }
+    words(T('lGift'), rtl() ? gb.x + gb.w - 148 : gb.x + 148, gb.y + 70, 20, 120, PLUM); // the dots fill while playing; the word sits under them
+    g.restore();
   }
   if (view === 'play' && save.shelf.length && S.k === 'bath' && S.reveal && S.reveal.t > 3.5) { const b = SHELFB(); g.fillStyle = PINK; g.beginPath(); g.arc(b.x + b.s - 10, b.y + 12, 13, 0, TAU); g.fill(); }
 }
@@ -1175,7 +1229,7 @@ function drawOrder() {
   if (S.winterNew) banner(T('new'), sx, o.y + 118, 22, 80, '#FFFFFF', 1, PINK);
   g.restore();
 }
-function drawCheck() { const b = CHECK(), r = b.s / 2, p = 1 + Math.sin(S.t * 6) * 0.05; g.save(); g.translate(b.x + r, b.y + r); g.scale(p, p); glossDisc(g, 0, 0, r, GREEN); g.strokeStyle = '#FFFFFF'; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-r * 0.36, 0); g.lineTo(-r * 0.08, r * 0.28); g.lineTo(r * 0.4, -r * 0.3); g.stroke(); g.restore(); }
+function drawCheck() { const b = CHECK(), r = b.s / 2, p = 1 + Math.sin(S.t * 6) * 0.05; g.save(); g.translate(b.x + r, b.y + r); g.scale(p, p); glossDisc(g, 0, 0, r, GREEN); g.strokeStyle = '#FFFFFF'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-r * 0.32, -14); g.lineTo(-r * 0.08, -14 + r * 0.24); g.lineTo(r * 0.34, -14 - r * 0.26); g.stroke(); words(T('lDone'), 0, 30, 22, b.s - 36, '#FFFFFF'); g.restore(); }
 function drawTray() {
   panel(g, 14, 908, 692, 180, 34);
   if (makeTray(S.k)) return drawMakeTray(g, S);
@@ -1257,10 +1311,12 @@ function drawResult() {
   else {
     for (let i = 0; i < 3; i++) { const [x, y] = starXY(i), on = i < rv.stars, s = on ? 52 * popIn(t - 2.6 - i * 0.28) : 40; starPath(x, y, s); g.fillStyle = on ? '#FFD23F' : 'rgba(255,255,255,0.6)'; g.fill(); g.lineWidth = 6; g.strokeStyle = on ? '#FFFFFF' : 'rgba(74,35,102,0.25)'; g.stroke(); }
     if (t > 2.6 + rv.stars * 0.28) banner(T(['p1', 'p1', 'p2', 'p3'][S.score.stars]), 360, 290, 40, 600, PLUM, popIn(t - 2.6 - rv.stars * 0.28));
-    if (S.tip && t > 3.4) { // a reason to come back: the first soap of a new day opens a gift box
-      const p = popIn(t - 3.4); g.save(); g.translate(360, 372); g.scale(p, p); g.font = `800 28px ${FONT}`;
-      const tw = Math.min(440, g.measureText(T('tomorrow')).width), w = tw + 110;
-      glossPill(g, -w / 2, -32, w, 64, '#FFFFFF', '#FF9CC8'); giftIcon(rtl() ? w / 2 - 40 : -w / 2 + 40, 0, 20, 0); words(T('tomorrow'), rtl() ? -22 : 22, 2, 28, 440, PLUM);
+    if ((rv.daily || S.tip) && t > 3.4) { // the daily gift: seven days of growing coins; today's is paid with this soap, tomorrow's is the reason to come back
+      const p = popIn(t - 3.4), d = save.dg.day, w = 560, s = rtl() ? -1 : 1, str = rv.daily ? `${T('day')} ${rv.daily.day}  +${rv.daily.coins}` : `${T('tmr')}  +${dailyNext(cfg.retain, save)}`;
+      g.save(); g.translate(360, 372); g.scale(p, p);
+      glossPill(g, -w / 2, -36, w, 72, '#FFFFFF', '#FF9CC8'); giftIcon(s * (-w / 2 + 44), 0, 20, 0);
+      for (let i = 0; i < 7; i++) { const x = s * (-w / 2 + 92 + i * 30), on = i < d, now = rv.daily && i === d - 1; g.fillStyle = on ? (now ? '#FFC928' : PINK) : 'rgba(74,35,102,0.18)'; g.beginPath(); g.arc(x, 0, now ? 12 + Math.sin(t * 6) * 1.5 : 10, 0, TAU); g.fill(); }
+      words(str, s * 128, 2, 28, 196, PLUM); coinIcon(s * (w / 2 - 40), 0, 16);
       g.restore();
     }
   }
@@ -1306,10 +1362,11 @@ function drawResult() {
     const no = makeOrder(save.n), nx = mx(546, 150), ny = 983, mb = MARBLE(no.marble), pop = popIn(t - 1.5);
     g.save(); g.translate(nx + 75, ny + 45); g.scale(pop, pop); glossPill(g, -75, -40, 150, 80, no.golden ? '#FFE27A' : '#FFFFFF', '#FF9CC8');
     if (no.shape !== 'free') { g.save(); g.translate(-62, -24); g.scale(0.48, 0.48); g.fillStyle = mb.kind === 'layers' ? '#FFB3E0' : mb.base; g.fill(pathOf(no.shape)); g.lineWidth = 6; g.strokeStyle = '#FFFFFF'; g.stroke(pathOf(no.shape)); g.restore(); }
-    words(`${save.made.length}/${cfg.shapes.length}`, no.shape === 'free' ? 0 : 26, 3, 30, 84, PLUM); // shapes made so far: the long goal
+    const tx = no.shape === 'free' ? 0 : 26; words(T('shape'), tx, -13, 20, 84, PLUM); words(`${save.made.length}/${cfg.shapes.length}`, tx, 14, 28, 84, PLUM); // shapes made so far: the long goal, with its word
     g.restore();
   }
-  if (t > 1.5) { const p = 1 + Math.sin(t * 5) * 0.06; g.save(); g.translate(NEXT.x, NEXT.y); g.scale(p, p); glossDisc(g, 0, 0, NEXT.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-14, -22); g.lineTo(24, 0); g.lineTo(-14, 22); g.closePath(); g.fill(); g.restore(); }
+  if (t > 1.5) { const p = 1 + Math.sin(t * 5) * 0.06; g.save(); g.translate(NEXT.x, NEXT.y); g.scale(p, p); glossDisc(g, 0, 0, NEXT.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-10, -30); g.lineTo(18, -12); g.lineTo(-10, 6); g.closePath(); g.fill(); words(T('lNext'), 0, 30, 22, NEXT.r * 2 - 36, '#FFFFFF'); g.restore();
+    const left = 1 - (t - 3.4) / cfg.revealSeconds; if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 12, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
   if (t > 3.5) drawShareButton();
 }
 function drawShareButton() {
@@ -1448,6 +1505,11 @@ function applySave(st) {
   if (st.fresh && ['marbles', 'glitters', 'gems', 'stamps'].includes(st.fresh.k) && cfg[st.fresh.k].some((x) => x.id === st.fresh.id) && !save.fresh) save.fresh = { k: st.fresh.k, id: st.fresh.id };
   if (!muteTouched && typeof st.muted === 'boolean') save.muted = st.muted;
   if (!save.lang && typeof st.lang === 'string' && cfg.strings[st.lang]) lang = save.lang = st.lang;
+  const rt = cleanRetain(cfg.retain, st), mine = save.tasks; // gifts and tasks: what was done before the save arrived counts on top
+  save.box = Math.max(save.box, rt.box); save.boxes += rt.boxes;
+  if (rt.tasks.length) { save.tasks = rt.tasks; save.taskN = rt.taskN; for (const t of mine) taskAdd(save, t.k, t.n); }
+  save.dg = save.dg.ymd > rt.dg.ymd ? { day: (rt.dg.day % 7) + 1, ymd: save.dg.ymd } : rt.dg;
+  keepTasks(cfg.retain, save);
   coinShown = save.coins;
   if (n0 > 0 && before === 0 && !touched && view === 'play') newOrder(save.n, false, true); // a returning player meets their next customer
   if (save.giftDue && !touched && view === 'play' && S && S.si === 0 && !S.used) showGift(); // a gift left waiting before a reload
@@ -1456,7 +1518,7 @@ function applySave(st) {
 /** Entry point. The host calls this on start and on every reload. */
 function run(m) {
   const me = ++runs;
-  mode = m; cfg = window.gameConfig;
+  mode = m; cfg = window.gameConfig; keepTasks(cfg.retain, save);
   loadSprites(cfg.sprites, cfg.firstSprites, cfg.bgPreview); // first, so the table starts downloading before any set-up work
   cv = document.getElementById('game') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'game' }));
   cv.style.cssText = ''; fit(); if (!fit.on) { fit.on = true; addEventListener('resize', () => { if (cfg) fit(); }); }
@@ -1503,7 +1565,7 @@ if (DEBUG) {
     get S() { return S; }, get save() { return save; }, set save(v) { save = v; }, get view() { return view; }, set view(v) { view = v; }, get cfg() { return cfg; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; },
     get quality() { return quality; }, set quality(q) { quality = q; }, get fx() { return fx; }, get pen() { return pen; }, get coinShown() { return coinShown; }, set coinShown(v) { coinShown = v; },
     booting, T, detectLang, applySave, nextStep, fillShare, potSide, giftDots, landAt, fillCentre, sounds: () => Object.keys(REC), get musicOn() { return !!musicNode; }, today, drawKnife, drawShaker, MOUTH_UP, isMake, makeProgress: () => makeProgress(S), stepPos, GIFTB, get gift() { return gift; }, newOrder, makeOrder, finishCarve, finishSmooth, finishSparkle, nextOrder, checkShown, handShown, handAt, trayItems, price, carvedShare: () => carvedShare(S.soap),
-    get OFF() { return OFF; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
+    get OFF() { return OFF; }, TASKB, TASK_COL, TASK_KEY, tasksShown, get claim() { return claim; }, measure: (str, px) => { g.font = `800 ${px}px ${FONT}`; return g.measureText(str).width; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
     MUTE, SHELFB, CHECK, NEXT, ORDER, slotXY, SHELF_CELL, SHOP_XY, LANGB, FREEB, BOWL, freeOpen, set freeNext(v) { freeNext = v; },
   };
   const q = new URLSearchParams(location.search);

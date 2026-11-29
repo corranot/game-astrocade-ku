@@ -22,6 +22,7 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
   const open = async (extra = '', ctx = {}, init, arg) => {
     if (current) await current.context().close();
     const c = await browser.newContext({ viewport: { width: 720, height: 1280 }, ...ctx });
+    await c.addInitScript(() => { window.__noBox = true; }); // the play-time gift box stays shut unless a test fills it
     if (init) await c.addInitScript(init, arg);
     const page = current = await c.newPage();
     page.errors = []; page.on('pageerror', (e) => page.errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') page.errors.push(m.text()); });
@@ -102,7 +103,7 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
   console.log(`      carve strokes ${r1.strokes}, rub loops ${r1.rubs}, game seconds start→bath ${r1.secs.toFixed(1)}`);
   for (const [t, n] of [[0.35, '03-order1-5-bath-drop'], [1.6, '03-order1-6-bath-bars'], [3.6, '03-order1-7-bath-stars']]) { await wait(page, (t) => window.__game.S.reveal.t > t, t); await shot(page, n); }
   const w1 = await G(page, () => window.__writes || []);
-  ok(w1.length > 0 && w1[w1.length - 1].n === 1 && w1[w1.length - 1].shelf.length === 1 && w1[w1.length - 1].coins === 30 + 2 * cfg.stepCoins, 'the save holds 1 soap, 30 coins + a coin per finished step, and the shelf photo');
+  ok(w1.length > 0 && w1[w1.length - 1].n === 1 && w1[w1.length - 1].shelf.length === 1 && w1[w1.length - 1].coins === 30 + 2 * cfg.stepCoins + cfg.retain.dailyCoins[0] && w1[w1.length - 1].dg.day === 1, 'the save holds 1 soap, 30 coins + a coin per finished step + the day 1 gift, and the shelf photo');
   ok(w1.every((w) => JSON.stringify(w).length < 40000), 'save stays under 40 KB');
   const nx = await G(page, () => window.__game.NEXT); await page.mouse.click(nx.x, nx.y);
   await wait(page, () => window.__game.S.n === 1);
@@ -336,8 +337,9 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
   ok(coins19 >= cfg.coinPerStar + 10 * cfg.stepCoins + cfg.perfectCoins, `coins: stars + a coin per step + the perfect pour (${coins19})`);
   const entry19 = await G(page, () => window.__game.save.shelf[0]);
   ok(entry19.st.length === 2, 'the shelf soap keeps its stamps');
+  await G(page, () => { window.__noBox = false; window.__game.save.box = 1e6; window.__game.S.idle = 0; }); await wait(page, () => window.__game.save.giftDue);
   const nx19 = await G(page, () => window.__game.NEXT); await page.mouse.click(nx19.x, nx19.y); await page.waitForTimeout(300);
-  ok(await G(page, () => window.__game.view === 'gift'), 'after the 3rd soap a gift box waits');
+  ok(await G(page, () => window.__game.view === 'gift' && window.__game.save.box < 5 && window.__game.save.boxes === 1), 'a gift box filled by play waits after the soap, and starts filling again');
   await shot(page, '12-gift');
   const sb19 = await G(page, () => window.__game.SHELFB()); await page.mouse.click(sb19.x + 46, sb19.y + 46);
   ok(await G(page, () => window.__game.view === 'gift' && window.__game.gift.taps === 1), 'the gift screen keeps every tap (the shelf button cannot skip it)');
@@ -369,6 +371,7 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
   const w20 = await G(page, () => (window.__writes || []).length); await toStep(page, 'color');
   ok(await G(page, (w) => (window.__writes || []).length > w && window.__writes[window.__writes.length - 1].learned.includes('chop'), w20), 'a finished step is saved at once (coins and learned gestures)');
   await toStep(page, 'bath'); await wait(page, () => window.__game.S.reveal && window.__game.S.reveal.t > 0.5);
+  await G(page, () => { window.__noBox = false; window.__game.save.box = 1e6; window.__game.S.idle = 0; }); await wait(page, () => window.__game.save.giftDue); await G(page, () => { window.__game.S.reveal.t = Math.min(window.__game.S.reveal.t, 3); }); await page.waitForTimeout(700);
   ok(await G(page, () => window.__game.save.giftDue === true && window.__game.giftDots() === window.__game.cfg.giftEvery), 'the gift is due and saved; its dots show full');
   const saved20 = await G(page, () => JSON.parse(JSON.stringify(window.__game.save)));
   page = await open('', {}, (st) => { window.__saved = st; }, saved20);
@@ -439,10 +442,12 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
   const pr23 = await G(page, () => ({ share: window.__game.carvedShare(), mile: window.__game.S.mile, key: window.__game.S.praise && window.__game.S.praise.key }));
   ok(pr23.share >= 0.5 && pr23.mile >= 1 && ['great', 'almost'].includes(pr23.key), `carving past half brings praise (${(pr23.share * 100).toFixed(0)}% carved: ${pr23.key})`);
   for (const [label, dayShift, want] of [['a new day', -1, true], ['the clock turned back', +1, false]]) {
-    page = await open('', {}, (d) => { const t = new Date(); t.setDate(t.getDate() + d); window.__saved = { n: 1, coins: 0, stars: 3, day: t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate() }; }, dayShift);
+    page = await open('', {}, (d) => { const t = new Date(); t.setDate(t.getDate() + d); window.__saved = { n: 1, coins: 0, stars: 3, dg: { day: 2, ymd: t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate() } }; }, dayShift);
     await wait(page, () => window.__game.S.n === 1); await ready(page);
     await G(page, () => { const G = window.__game; while (G.S.k !== 'bath') G.nextStep(); });
-    ok(await G(page, () => window.__game.save.giftDue) === want, `${label}: ${want ? 'the first soap of the day opens a gift box' : 'no daily gift'}`);
+    const dg = await G(page, () => ({ day: window.__game.save.dg.day, paid: window.__game.S.reveal.daily, coins: window.__game.S.reveal.coins }));
+    ok(want ? dg.day === 3 && dg.paid && dg.paid.coins === cfg.retain.dailyCoins[2] && dg.coins >= dg.paid.coins : dg.day === 2 && !dg.paid, `${label}: ${want ? 'the first soap of the day pays the day 3 gift' : 'no daily gift'}`);
+    if (want) { await wait(page, () => window.__game.S.reveal.t > 3.9); await shot(page, '23-daily-day3'); }
   }
 
   console.log('24. a stamp tapped at the very edge of the soap');
@@ -513,6 +518,41 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
     ok(Math.abs(f.ch - Math.min(h, w * (1280 + 2 * f.off) / 720)) < 2 && (h / w <= 16 / 9 + 0.01 ? f.off === 0 : f.off > 0), `${w}x${h}: the canvas fills the height (OFF ${f.off})`);
     ok(Math.abs(f.muteTop - 16 * f.ch / (1280 + 2 * f.off)) < 1, `${w}x${h}: the top row sits on the top margin`);
   }
+
+  console.log('34. little tasks, gift pill, daily line and labels: the rules and the inside of every control');
+  page = await open(); await ready(page);
+  ok(await G(page, () => !window.__game.tasksShown() && window.__game.save.tasks.length === 2), 'two tasks wait, hidden while the first-soap lesson runs');
+  await G(page, () => { const G = window.__game; while (G.S.k !== 'bath') G.nextStep(); }); await wait(page, () => window.__game.S.reveal.t > 1.6);
+  const c34 = await G(page, () => window.__game.save.coins), nx34 = await G(page, () => window.__game.NEXT); await page.mouse.click(nx34.x, nx34.y);
+  await wait(page, () => window.__game.claim); await shot(page, '34-task-claim');
+  const t34 = await G(page, () => ({ coins: window.__game.save.coins, tasks: window.__game.save.tasks, last: (window.__writes || []).slice(-1)[0] }));
+  ok(t34.coins === c34 + cfg.retain.taskCoins[0] && t34.tasks.length === 2 && t34.tasks[0].k !== t34.tasks[1].k && t34.tasks[0].n === 0, `the finished task pays ${cfg.retain.taskCoins[0]} coins by itself and a new one takes its place`);
+  ok(t34.last.coins === t34.coins && t34.last.tasks.every((t) => t.n < t.of), 'paid and replaced in one save: a reload cannot pay it twice');
+  await wait(page, () => !window.__game.claim); await page.waitForTimeout(300); await shot(page, '34-tasks');
+  await G(page, () => { const G = window.__game; while (G.S.k !== 'sparkle') G.nextStep(); }); await ready(page);
+  const g34 = await G(page, () => window.__game.save.tasks.map((t) => t.k));
+  ok(await G(page, () => !window.__game.tasksShown()), 'the chips step aside while the tray shows');
+  const L34 = await G(page, () => { const G = window.__game; return { a: G.TASKB(0), b: G.TASKB(1), C: G.TASK_COL, check: G.CHECK(), gift: G.GIFTB() }; });
+  ok(L34.a.x === 16 && L34.b.x + L34.b.w === 704 && L34.b.x - (L34.a.x + L34.a.w) === 16 && L34.a.w === L34.b.w && L34.a.h === 96 && L34.b.h === 96 && L34.a.y === L34.b.y, 'two equal chips, 96 high, on 16 px margins with a 16 px gap');
+  ok(L34.a.y + L34.a.h <= 1088 && L34.a.y >= L34.check.y + L34.check.s, 'the chips end above y 1088 and sit clear of the done button');
+  { const C = L34.C, w = L34.a.w;
+    ok(C.icon - 26 >= 16 && w - C.pay[1] >= 16, `inside a chip: ${C.icon - 26} px before the icon and ${w - C.pay[1]} px after the pay, both at least 16 (8 on a 360 px phone)`);
+    ok(C.icon + 26 + 8 <= C.text[0] && C.text[1] + 4 <= C.coin - 15 && C.coin + 15 <= C.pay[0] && C.bar[1] + 6 <= C.count - 18 && C.count + 18 <= C.text[1], 'inside a chip: icon, words, bar, count, coin and pay never touch'); }
+  for (const l of LANGS) {
+    page = await open('', { locale: l === 'en' ? 'en-US' : l }, () => { window.__saved = { n: 4, coins: 60, stars: 9, ftue: true, tasks: [{ k: 'star', n: 4, of: 9, coins: 40 }, { k: 'three', n: 1, of: 3, coins: 40 }], taskN: 9, dg: { day: 6, ymd: 20200101 } }; });
+    await wait(page, () => window.__game.S.n === 4); await ready(page); await page.waitForTimeout(500);
+    const m = await G(page, () => { const G = window.__game, T = G.T, M = G.measure; return {
+      tasks: Object.values(G.TASK_KEY).map((k) => M(T(k), 18)), count: M('9/9', 22), pay: M('+40', 26), disc: ['lSoaps', 'lSound', 'lSkip', 'lClose'].map((k) => M(T(k), 18)), big: ['lNext', 'lDone'].map((k) => M(T(k), 18)), gift: M(T('lGift'), 18),
+      daily: [M(`${T('day')} 7  +200`, 18), M(`${T('tmr')}  +200`, 18)], shape: M(T('shape'), 18) }; });
+    const C = L34.C;
+    ok(m.tasks.every((v) => v <= C.text[1] - C.text[0]) && m.count <= 36 && m.pay <= C.pay[1] - C.pay[0], `${l}: task words, count and pay fit their columns (${m.tasks.map((v) => v | 0).join(', ')} of ${C.text[1] - C.text[0]}; ${m.count | 0} of 36; ${m.pay | 0} of ${C.pay[1] - C.pay[0]})`);
+    ok(m.disc.every((v) => v <= 68) && m.big.every((v) => v <= 76) && m.gift <= 120 && m.shape <= 84, `${l}: button words fit inside their buttons (${m.disc.concat(m.big, m.gift, m.shape).map((v) => v | 0).join(', ')})`);
+    ok(m.daily.every((v) => v <= 196), `${l}: the daily line fits its pill (${m.daily.map((v) => v | 0).join(', ')} of 196)`);
+    await shot(page, `lang-${l}-11-tasks`);
+    await G(page, () => { const G = window.__game; while (G.S.k !== 'bath') G.nextStep(); }); await wait(page, () => window.__game.S.reveal.t > 4.2); await shot(page, `lang-${l}-12-daily`);
+    ok(page.errors.length === 0, `${l}: no errors`);
+  }
+  ok(g34.length === 2, 'tasks stay two through a whole soap');
 
   await browser.close(); server.close();
   console.log(failed ? `\n${failed} FAILED` : '\nall playtest checks pass');

@@ -16,7 +16,7 @@ const BAR = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
 (async () => {
   await new Promise((r) => server.listen(0, r));
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 720, height: 1280 } });
-  await ctx.addInitScript(() => { const ce = document.createElement.bind(document); window.__canvases = 0; document.createElement = (t, o) => { if (String(t).toLowerCase() === 'canvas') window.__canvases++; return ce(t, o); }; });
+  await ctx.addInitScript(() => { window.__fullRecipe = true; const ce = document.createElement.bind(document); window.__canvases = 0; document.createElement = (t, o) => { if (String(t).toLowerCase() === 'canvas') window.__canvases++; return ce(t, o); }; });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(`http://127.0.0.1:${server.address().port}/index.html?local`);
@@ -69,7 +69,7 @@ const BAR = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
   ok(Math.max(...perOrder.map((o) => o.fx)) < 900, 'particles stay capped');
   ok(Math.max(...perOrder.map((o) => o.size)) < 40000, 'the save stays under 40 KB');
   const cv = perOrder.map((o) => o.canvases).slice(1);
-  ok(perOrder.filter((o) => o.gift).length === Math.floor(N / 3), 'a gift box every 3 soaps');
+  ok(perOrder.filter((o) => o.gift).length >= 1 && !perOrder[0].gift, `the gift box fills with play and opens between soaps (${perOrder.filter((o) => o.gift).length} in ${N} soaps)`);
   ok(Math.max(...cv) - Math.min(...cv) < 40, `canvases made per soap stay level (${Math.min(...cv)}–${Math.max(...cv)})`);
   ok(await G(() => typeof window.__game.save.coins === 'number' && window.__game.S.n === window.__game.save.n), 'the next soap is soap ' + N);
   await b.close(); server.close();
