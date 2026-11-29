@@ -36,7 +36,7 @@ const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
   const shot = (page, name) => page.screenshot({ path: path.join(out, name + '.jpg'), quality: 88 });
   const finished = (page) => page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = g.partsOf(lv)[k].target.map((q) => q.slice()); })); });
 
-  for (const [w, h] of SHAPES) for (const lang of (w === 360 && h === 780 ? LANGS : ['en', 'ar'])) {
+  for (const [w, h] of SHAPES) for (const lang of (w === 360 ? LANGS : ['en', 'ar'])) {
     const tagName = `${w}x${h}-${lang}`;
     console.log(tagName);
     // 1. the real flow: level 1 is drawn, the chips arrive with the jar; level 2 pays day 1 of the gift and a task
@@ -52,13 +52,13 @@ const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
         res.push({ padL: Math.round(ink[0][0] - c.x), padR: Math.round(c.x + c.w - ink[ink.length - 1][1]), gaps: ink.slice(1).map((s, j) => Math.round(s[0] - ink[j][1])) });
       }
       const b0 = g.chipAt(0), b1 = g.chipAt(1);
-      return { res, between: b1.x - b0.x - b0.w, toWall: g.WALLB.x - b1.x - b1.w, left: b0.x, bottom: [b0.y + b0.h, g.WALLB.y + g.WALLB.s], n: g.chipInk.map((k) => k.length) };
+      return { res, between: b1.x - b0.x - b0.w, left: b0.x, right: b1.x + b1.w, w: [b0.w, b1.w], strip: [g.STRIP.x, g.STRIP.x + g.STRIP.w], n: g.chipInk.map((k) => k.length) };
     });
     for (const [i, r] of lay.res.entries()) {
       ok(r.padL >= 8 && r.padR >= 8, `${tagName}: chip ${i + 1} words keep 8 px or more inside the pill (${r.padL} px and ${r.padR} px)`);
       ok(r.gaps.every((x) => x >= 6) && Math.abs(r.padL - r.padR) <= 2, `${tagName}: chip ${i + 1} content is centred, with 6 px or more between word, count and reward (gaps ${r.gaps.join(', ')} px)`);
     }
-    ok(lay.between === 8 && lay.toWall === 24 && lay.left === 24 && lay.bottom[0] === lay.bottom[1], `${tagName}: chips on the grid (8 px apart, 24 px margins, same bottom edge as the wall button)`);
+    ok(lay.between === 8 && lay.w[0] === lay.w[1] && lay.left === lay.strip[0] && lay.right === lay.strip[1], `${tagName}: the two chips are equal, 8 px apart, and span the gift panel's edges (${lay.left} to ${lay.right}, panel ${lay.strip.join(' to ')})`);
     await draw(page); await page.waitForFunction(() => window.__game.S.won > 2.3, null, { timeout: 8000 }); await shot(page, `${tagName}-03-daily-day1-task-done`);
     const s = await page.evaluate(() => ({ daily: window.__game.S.daily, day: window.__game.S.dailyDay, taskN: window.__game.rt().taskN, tasks: window.__game.rt().tasks }));
     ok(s.daily === 3 && s.day === 1, `${tagName}: the second picture of the first day pays day 1 of the gift (${s.daily} drops, day ${s.day})`);
@@ -69,12 +69,20 @@ const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
     page = await open(w, h, lang, { boxAutoOpen: 99 });
     await page.evaluate(() => { const g = window.__game; g.save.level = 7; g.save.day = g.today() - 1; g.rt().dg = { day: 4, ymd: g.today() - 1 }; g.save.ftue = { jar: true, wall: true }; g.newLevel(7); });
     await page.waitForTimeout(400); await shot(page, `${tagName}-04-gift-waiting`);
+    const bd = await page.evaluate(() => { const g = window.__game, B = g.badgeAt(), J = g.JAR, cx = J.x + J.s / 2, cy = J.y + J.s / 2;
+      const nx = Math.max(B.x - 3, Math.min(cx, B.x + B.w + 3)), ny = Math.max(B.y - 5, Math.min(cy, B.y + B.h + 5)); // the badge with its border and bob
+      return { toIcon: Math.round(Math.hypot(nx - cx, ny - cy)), aboveWord: J.y + J.s + 5 - (B.y + B.h + 5), toWall: g.WALLB.x - (B.x + B.w + 3), onCorner: B.x < J.x + J.s && B.x + B.w > J.x + J.s - 24 && B.y < J.y + 24 }; });
+    ok(bd.onCorner && bd.toIcon >= 34 && bd.aboveWord >= 40 && bd.toWall >= 4, `${tagName}: the gift badge sits on the jar button's corner, off the jar picture (${bd.toIcon} px from its centre), ${bd.aboveWord} px above the word, ${bd.toWall} px from the next button`);
     await draw(page); await page.waitForFunction(() => window.__game.S.won > 2.3, null, { timeout: 8000 }); await shot(page, `${tagName}-05-daily-day5`);
     await finished(page);
     await page.evaluate(() => { const g = window.__game; g.save.level = 5; g.openWall(0, 5, true); }); await page.waitForTimeout(6000); await shot(page, `${tagName}-06-wall-next-ring`);
     const pr = await page.evaluate(() => window.__game.wallProgress());
     ok(pr > 0.1 && pr < 0.6, `${tagName}: the ring is part way while the pictures play (${pr.toFixed(2)})`);
     await page.evaluate(() => { const g = window.__game; g.save.stickers = [0, 1, 2, 3, 4, 5, 6, 8, 12, 13, 24]; g.newLevel(7); g.openBook(); }); await page.waitForTimeout(300); await shot(page, `${tagName}-07-book`);
+    const bk = await page.evaluate(() => { const g = window.__game, B = g.BACK, L = g.LANGB, P = [0, 1, 2, 3, 4].map((i) => g.panelAt(i));
+      const low = Math.max(...P.map((q) => q.y + q.h + 10)), top = Math.min(...P.map((q) => q.y - 26)); // panels with their shadow below and count pill above
+      return { gap: B.y - low, s: B.s, centred: B.x + B.s / 2 === 360, langGap: top - (L.y + L.h + 6), wordEnd: B.y + B.s + 18 + 23, rows: P[3].y - 26 - (P[0].y + P[0].h + 10) }; });
+    ok(bk.gap >= 24 && bk.s >= 96 && bk.centred && bk.langGap >= 16 && bk.rows >= 8 && bk.wordEnd <= 1280 - 40, `${tagName}: Back has its own row, centred, ${bk.s} px, ${bk.gap} px under the panels; language pill ${bk.langGap} px above them; rows ${bk.rows} px apart`);
     await page.evaluate(() => { const g = window.__game; g.save.ftue = {}; g.newLevel(7); }); await page.waitForTimeout(900); await shot(page, `${tagName}-08-hint-jar`);
     await page.evaluate(() => { const g = window.__game; g.save.ftue = { jar: true }; g.newLevel(8); }); await page.waitForTimeout(900); await shot(page, `${tagName}-09-hint-wall`);
     await page.evaluate(() => { const g = window.__game; g.save.ftue = { jar: true, wall: true }; g.save.drops = 6; g.newLevel(8); g.openBox(() => g.newLevel(8)); }); await page.waitForTimeout(500); await shot(page, `${tagName}-10-box`);

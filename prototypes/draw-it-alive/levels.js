@@ -157,7 +157,7 @@ function park(ctx) {
   sticker(() => { blob(ctx, 150, 250, 64, 30, WHITE); blob(ctx, 205, 232, 50, 36, WHITE); blob(ctx, 600, 640, 56, 28, WHITE); });
   ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(600, 960, 280, 110, 0, 0, 7); ctx.fill();
   sticker(() => box(ctx, -40, 950, 800, 400, 0, GRASS));
-  sticker(() => { tuft(ctx, 200, 950, MINT); tuft(ctx, 520, 950, MINT); bloom(ctx, 460, 1000, 15, SUNNY); bloom(ctx, 250, 1060, 16, CORAL); });
+  sticker(() => { tuft(ctx, 200, 1020, MINT); tuft(ctx, 520, 1020, MINT); bloom(ctx, 460, 1000, 15, SUNNY); bloom(ctx, 250, 1040, 16, CORAL); });
   front(ctx, MINT, SUNNY);
 }
 
@@ -169,7 +169,7 @@ function road(ctx) {
   ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(150, 905, 260, 90, 0, 0, 7); ctx.fill();
   sticker(() => box(ctx, -40, 902, 800, 500, 0, MINT));
   ctx.fillStyle = '#C9B6FF'; ctx.fillRect(0, 902, 720, 60);
-  sticker(() => { bloom(ctx, 330, 1060, 16, CORAL); bloom(ctx, 420, 1130, 14, SUNNY); });
+  sticker(() => { bloom(ctx, 330, 1040, 16, CORAL); bloom(ctx, 470, 1000, 14, SUNNY); });
   front(ctx, GRASS, CORAL);
 }
 
@@ -227,7 +227,7 @@ function meadow(ctx) {
   ctx.fillStyle = 'rgba(255,255,255,0.14)';
   for (const [x, y, r] of [[120, 1010, 60], [470, 1120, 80], [640, 960, 44]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7); ctx.fill(); }
   sticker(() => { tuft(ctx, 50, 850, MINT); tuft(ctx, 560, 850, MINT); tuft(ctx, 680, 850, MINT); });
-  sticker(() => { bloom(ctx, 110, 935, 15, SUNNY); bloom(ctx, 500, 1000, 18, ORANGE); bloom(ctx, 330, 1150, 16, SUNNY); });
+  sticker(() => { bloom(ctx, 130, 990, 15, SUNNY); bloom(ctx, 500, 1000, 18, ORANGE); bloom(ctx, 300, 1040, 16, SUNNY); });
   front(ctx, MINT, SUNNY);
 }
 
@@ -250,7 +250,7 @@ function hills(ctx) {
   ctx.fillStyle = 'rgba(255,255,255,0.22)';
   for (const [x, y, r] of [[120, 980, 50], [520, 1090, 70], [300, 1190, 40]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 7); ctx.fill(); }
   sticker(() => { tuft(ctx, 60, 860, GRASS); tuft(ctx, 650, 860, GRASS); tuft(ctx, 360, 860, GRASS); });
-  sticker(() => { bloom(ctx, 240, 1000, 16, SUNNY); bloom(ctx, 600, 960, 15, CORAL); });
+  sticker(() => { bloom(ctx, 240, 1000, 16, SUNNY); bloom(ctx, 590, 985, 15, CORAL); });
   front(ctx, GRASS, VIOLET);
 }
 
@@ -263,7 +263,7 @@ function rock(ctx) {
   ctx.fillStyle = 'rgba(255,255,255,0.16)';
   for (const [x, y, r] of [[560, 720, 40], [660, 800, 30], [150, 1010, 60], [450, 1140, 70]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.5, 0, 0, 7); ctx.fill(); }
   sticker(() => { tuft(ctx, 40, 850, MINT); tuft(ctx, 250, 850, MINT); tuft(ctx, 690, 600, MINT); });
-  sticker(() => { bloom(ctx, 90, 950, 15, SUNNY); bloom(ctx, 330, 1080, 17, ORANGE); });
+  sticker(() => { bloom(ctx, 120, 990, 15, SUNNY); bloom(ctx, 330, 1030, 17, ORANGE); });
   front(ctx, MINT, CORAL);
 }
 
@@ -685,7 +685,7 @@ export const LEVELS = [
       sticker(() => box(ctx, -40, 850, 800, 500, 0, GRASS));
       sticker(() => box(ctx, 330, 670, 170, 250, 30, ROCK)); // lilac, clear of the blue sky
       ctx.fillStyle = 'rgba(255,255,255,0.16)'; for (const [x, y, r] of [[390, 760, 30], [450, 820, 24], [330, 1080, 70]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.5, 0, 0, 7); ctx.fill(); }
-      sticker(() => { tuft(ctx, 460, 670, MINT); bloom(ctx, 250, 960, 15, SUNNY); bloom(ctx, 470, 980, 16, ORANGE); });
+      sticker(() => { tuft(ctx, 460, 670, MINT); bloom(ctx, 250, 985, 15, SUNNY); bloom(ctx, 470, 980, 16, ORANGE); });
       front(ctx, MINT, CORAL);
     },
     live(ctx, S) {

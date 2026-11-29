@@ -1,6 +1,6 @@
 # Draw It Alive retention kit, 29 Nov 2026
 
-Private draft `01M8KCXDC7CQ99G0P1F5DK8B11` on game `01M7S3R108GQ3T2VKX5P9412MT` (live stays the 27 Nov build
+Private draft `01M8KEM7TT1Q3WFSA2TY334WMD` (round 2; round 1 was `01M8KCXDC7CQ99G0P1F5DK8B11`) on game `01M7S3R108GQ3T2VKX5P9412MT` (live stays the 27 Nov build
 `01M8DZA1Q8NKE9RXG0B6FZDHHT`). Not published. Full-size shots and 2x crops: `/mnt/project-files/draw-it-alive/retention/`.
 
 ## Diagnosis
@@ -69,3 +69,29 @@ wall with ring 8, tutorial hint 8.
 - The gold "task done" flash lasts 1.2 s and is not in a retained shot.
 - Phone FPS is not measured on a real device.
 - The strongest remaining lever for the 10+ min bucket is more content: a new chapter.
+
+## Round 2 (visual review, same day)
+
+Shots in `r2/`, full size in `/mnt/project-files/draw-it-alive/retention/r2/`.
+
+- The two task chips are equal (316 px), 8 px apart, and span the gift panel's edges (40 to 680).
+- The Pictures button moved from the lower right to the top row beside the jar, so the chips have the bottom row to
+  themselves and each side of the top row has two buttons. Its tutorial spotlight follows it.
+- Ground flowers (and two grass tufts on level 11) moved into y 976-1048, so none shows from behind the gift panel
+  or a chip. Scenery under the chip row is now 0% on every level except the three where a river crosses the whole
+  ground (levels 1, 6, 13).
+- "Picture 2/5" under the progress dots, on the row of the buttons' words.
+- The gift badge sits on the jar button's top right corner, off the jar picture and 78 px above the word.
+- Sticker book: Back has its own row 54 px under the panels, the language pill has a "Language" caption, rows respaced.
+- Tutorial ring is tighter (8 px around the button), so it stays off the neighbouring button.
+
+| Check | Result |
+|---|---|
+| Layout (`retain-shots.js`, 7 languages at 360x780 and 360x640; en and ar at 430x932, 768x1024): chips against the panel edges, Back against the panels, badge against jar, word and next button | all ok |
+| Full playtest on the final code | 167 of 167 |
+| Pulled draft vs repo upload set | byte-identical, all 8 files |
+| Feed bundle test on the pulled draft | started, no errors |
+| Handover in the host page, 3 Mbps | 360x780 first draw 682/690 ms, 360x640 630/669 ms, no errors |
+
+Still open: the hand of the tutorial covers part of the goal line for a
+moment; phone FPS unmeasured.
