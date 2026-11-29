@@ -69,9 +69,10 @@ export function run(mode = 'play') {
     mute() { S.save.mute = !S.save.mute; audio.setMute(S.save.mute); ui.setMute(S.save.mute); audio.unlock(); audio.sfx('click'); persist(); },
     album() { audio.sfx('rustle'); ui.dot('album', false); S.newAlbum = false; openAlbum(G); if (S.save.ftue === 6) ftueNext(7); },
     shop() { audio.sfx('rustle'); ui.dot('shop', false); openShop(G); },
+    gift() { tapGift(); },
     skip() { S.save.ftueDone = true; ui.showSkip(false); ui.spot(null); audio.sfx('click'); persist(); },
     click() { audio.sfx('click'); },
-    sheet(name, open) { S.sheet = open ? name : null; audio.setMenu(open); if (!open) audio.sfx('rustle'); },
+    sheet(name, open) { S.sheet = open ? name : null; audio.setMenu(open); if (!open) audio.sfx('rustle'); if (!open && S.next && ui.receiptOpen() && !ui.dailyOpen()) slip(cur(), true); },
   });
   setLang();
 
@@ -229,11 +230,13 @@ export function run(mode = 'play') {
 
   // ---- coins
   /** Adds coins: the save has them at once, the pill counts up as the flying coins land. */
-  function award(n, wx, wy, wz, label = true) {
+  function award(n, wx, wy, wz, label = true) { const p = toScreen(wx, wy, wz); payAt(n, clamp(p.x, 0, W), clamp(p.y, 0, H), label && p.on ? [p.x, p.y - 30 * ui.unit()] : null); }
+  /** The same from a point on the stage (pixels): a task pill, the gift card. `at` is where the "+N" rises, or null for none. */
+  function payAt(n, x, y, at) {
     n = Math.round(n); if (n <= 0) return; S.save.coins += n; reward('coins');
-    const p = toScreen(wx, wy, wz), k = Math.min(8, Math.max(1, Math.round(n / 4))), per = n / k; let i = 0;
-    if (label && p.on) ui.floatText(p.x, p.y - 30 * ui.unit(), `${ICONS.coin}+${n}`);
-    ui.coinFly(clamp(p.x, 0, W), clamp(p.y, 0, H), k, () => { i++; S.shown = Math.min(S.save.coins, S.shown + per); if (i >= k) S.shown = S.save.coins; ui.setCoins(S.shown, true); audio.sfx('coin', { i }); });
+    const k = Math.min(8, Math.max(1, Math.round(n / 4))), per = n / k; let i = 0;
+    if (at) ui.floatText(at[0], at[1], `${ICONS.coin}+${n}`);
+    ui.coinFly(x, y, k, () => { i++; S.shown = Math.min(S.save.coins, S.shown + per); if (i >= k) S.shown = S.save.coins; ui.setCoins(S.shown, true); audio.sfx('coin', { i }); });
   }
   /** The reward clock: remembers when something good last happened and which kinds were seen. */
   function reward(kind) { S.clock.last = S.t; S.clock.kinds[kind] = S.t; S.events.push({ t: +S.t.toFixed(2), kind }); if (S.events.length > 400) S.events.shift(); }
@@ -250,7 +253,7 @@ export function run(mode = 'play') {
   function collect(b, quiet) {
     const i = S.bales.indexOf(b); if (i < 0) return; S.bales.splice(i, 1); world.scene.remove(b.m); b.m.geometry.dispose();
     if (quiet) { S.save.coins += b.coins; S.shown = S.save.coins; ui.setCoins(S.shown); return; }
-    fx.burst('straw', b.x, 0.4, b.z, 14); fx.burst('spark', b.x, 0.5, b.z, 5); fx.ring(b.x, b.z, '#f6b93b', 0.3, 1.6, 0.4, 0.5); award(b.coins, b.x, 0.6, b.z); audio.sfx('pop'); act('fist', 0.8, A.fistGapS);
+    fx.burst('straw', b.x, 0.4, b.z, 14); fx.burst('spark', b.x, 0.5, b.z, 5); fx.ring(b.x, b.z, '#f6b93b', 0.3, 1.6, 0.4, 0.5); award(b.coins, b.x, 0.6, b.z); audio.sfx('pop'); act('fist', 0.8, A.fistGapS); task('bale', 1);
     if (S.save.ftue === 2) ftueNext(3); persist();
   }
   function stepBales(dt) {
@@ -274,7 +277,7 @@ export function run(mode = 'play') {
 
   // ---- finds
   function reveal(s, f) {
-    if (f.found) return; f.found = true; const wx = s.ox + f.x, wz = s.oz + f.z, kt = S.kart;
+    if (f.found) return; f.found = true; const wx = s.ox + f.x, wz = s.oz + f.z, kt = S.kart; task('find', 1);
     fx.burst('leaf', wx, 0.3, wz, 10); fx.ring(wx, wz, '#fff1d6', 0.2, 1.3, 0.4);
     lookAt(wx, wz, 1.4); joy();
     if (f.kind === 'coins') { act('fist', 0.8, A.fistGapS); fx.burst('spark', wx, 0.5, wz, 6); award(L.findCoins(cfg, s.n + 1), wx, 0.5, wz); audio.sfx('pop'); return; }
@@ -326,7 +329,7 @@ export function run(mode = 'play') {
 
   // ---- stars, gate, finale
   function onStar(s, k) {
-    const r = rec(s.n), g = s.g, paid = r.stars < k; r.stars = Math.max(r.stars, k); r.best = Math.max(r.best, L.percent(g)); reward('star');
+    const r = rec(s.n), g = s.g, paid = r.stars < k; r.stars = Math.max(r.stars, k); r.best = Math.max(r.best, L.percent(g)); reward('star'); task('star', 1); S.tipDue = k === 3 && paid ? L.tip(cfg, g, 3) : 0;
     const gx = s.dress.gate.x, gz = s.dress.gate.z; audio.sfx('star'); if (paid) later(() => award(L.tip(cfg, g, k), s.nb.group.position.x, 1, s.nb.group.position.z), 500);
     if (k === 1) {
       s.gateOpen = true; audio.sfx('gate'); say(ICONS.check, T('gate_open'), 3); fx.burst('spark', gx, 1, gz, 12); fx.burst('petal', gx, 1.2, gz, 16, { dz: 2 }); for (const sd of [-1, 1]) fx.burst('dust', gx + sd * L.GATE_HALF_M, 0.2, gz, 6, { spread: 0.3 }); fx.burst('confetti', gx, 2, gz, 18, { spread: 1 }); fx.ring(gx, gz, '#fff1d6', 0.5, 4, 0.8, 0.5); s.nbMode = 'cheer'; s.nbT = 0; s.nbFor = 2; act('cheer', 1.5); joy(1.2);
@@ -393,11 +396,79 @@ export function run(mode = 'play') {
   /** Sends the lifetime square metres mown to the leaderboard, quietly; nothing competitive shows in the HUD. */
   function board() { if (!play || !hasLib || !S.loaded || typeof lib.addPlayerScoreToLeaderboard !== 'function') return; try { Promise.resolve(lib.addPlayerScoreToLeaderboard(Math.round(S.save.m2))).catch(() => {}); } catch (e) { /* no board on this host */ } }
   const shareIt = (text) => { audio.sfx('click'); Promise.resolve().then(() => lib.share({ title: T('title'), text })).catch(() => {}); };
-  function slip(s) {
-    board();
-    const r = rec(s.n), pct = L.percent(s.g), tip = [1, 2, 3].filter((k) => k <= s.stars).reduce((a, k) => a + L.tip(cfg, s.g, k), 0);
-    audio.duck(0.5); ui.receipt({ face: face(s.n), name: T('g_' + s.g.id), pct, stars: s.stars, ribbons: r.rib, tip, tipLabel: T('tip'), shareLabel: T('share_b'), ribLabel: T('stickers'), onStar: () => audio.sfx('star'), share: canShare && s.stars === 3 ? () => { audio.sfx('click'); Promise.resolve().then(() => lib.share({ title: T('title'), text: T('share').replace('{g}', T('g_' + s.g.id)) })).catch(() => {}); } : null }, 3.2);
-    S.slipAt = S.t; audio.sfx('rustle');
+  /**
+   * The result card. It leads on: one big Next garden button whose bar runs down and then drives on by itself (only
+   * while Buzzy stands still), the bar to the next upgrade, and the Shop with a dot when an upgrade can be paid.
+   * `again` redraws it after the shop closed, without the sounds.
+   */
+  function slip(s, again) {
+    if (!again) board();
+    const r = rec(s.n), pct = L.percent(s.g), tip = [1, 2, 3].filter((k) => k <= s.stars).reduce((a, k) => a + L.tip(cfg, s.g, k), 0), nu = L.nextUpgrade(cfg, S.save), have = S.save.coins + (again ? 0 : S.tipDue || 0);
+    const onward = play && s.n === S.cur && s.n + 1 < DAILY && s.gateOpen, auto = onward && !L.PARTY_AFTER.includes(s.n), go = () => { S.next = null; ui.receipt(null); G.travel(s.n + 1); };
+    if (!again) audio.duck(0.5);
+    ui.receipt({ face: face(s.n), name: T('g_' + s.g.id), pct, stars: s.stars, ribbons: r.rib, tip, tipLabel: T('tip'), shareLabel: T('share_b'), ribLabel: T('stickers'), onStar: again ? null : () => audio.sfx('star'), share: canShare && s.stars === 3 ? () => { audio.sfx('click'); Promise.resolve().then(() => lib.share({ title: T('title'), text: T('share').replace('{g}', T('g_' + s.g.id)) })).catch(() => {}); } : null,
+      up: nu ? { kind: nu.kind, label: T('up_' + nu.kind), have, price: nu.price } : null, shop: play ? () => ui.E.shop.click() : null, shopLabel: T('b_shop'), shopDot: !!nu && have >= nu.price, next: onward ? () => { audio.sfx('click'); go(); } : null, nextLabel: T('next_g'), auto }, play ? 0 : 3.2);
+    if (again) return; S.slipAt = S.t; audio.sfx('rustle'); if (play) S.next = { t: 0, len: R.nextS * (auto ? 1 : 2), auto, go, n: s.n };
+  }
+  /** Runs the card: the bar counts down while nothing else has the stage; driving folds the card away, standing still inside the garden lets it drive on (on the lane Buzzy is already on the way). */
+  function stepCard(dt, wm) {
+    const nx = S.next; if (!nx) return; if (!ui.receiptOpen() || ui.dailyOpen()) { S.next = null; return; }
+    if (!S.sheet && !(S.cine > 0.05)) nx.t += dt; if (nx.auto) ui.cardBar(clamp(1 - nx.t / nx.len, 0, 1));
+    if ((wm > 0.3 && nx.t > R.cardMinS) || nx.t >= nx.len) { if (nx.auto && nx.t >= nx.len && wm < 0.05 && S.cur === nx.n && !S.sheet && S.kart.z > cur().oz) nx.go(); else { S.next = null; ui.receipt(null); } }
+  }
+
+  // ---- the gift box, the little tasks and the daily gift
+  const R = cfg.retain, TASK_ICON = { bale: 'baler', m2: 'grass', find: 'toy', star: 'star' }, GOLD = ['#c9962a', '#f3d77a'];
+  /** The kit shows once the first tutorial steps are done, so the first seconds stay clear. */
+  const kitOn = () => play && (S.save.ftueDone || S.save.ftue >= R.taskFromFtue);
+  /** Counts toward the little tasks; a finished one pays at once from its pill and is swapped a moment later. */
+  function task(k, n) {
+    if (!kitOn()) return;
+    for (const t of L.taskAdd(S.save, k, n)) { t.until = S.t + 1.3; hudKit(); const p = ui.spotOf(S.save.tasks.indexOf(t)); payAt(t.coins, p.x, p.y, [p.x, p.y + 70 * ui.unit()]); audio.sfx('ribbon'); reward('task'); act('fist', 0.9); joy(0.8); fx.burst('confetti', S.kart.x, 1.4, S.kart.z, 10); persist(); }
+  }
+  const dailyDue = () => (S.save.ftueDone || S.save.ftue >= 6) && (S.save.cur > 0 || cur().finale) ? L.dailyGift(cfg, S.save, today) : null;
+  /** Keeps the task pills, the gift button and the Shop dot in step with the save (a few times a second). */
+  function hudKit() {
+    if (!kitOn()) { ui.tasks(null); ui.gift(false, 0, false, ''); return; }
+    for (const t of [...S.save.tasks]) if (t.n >= t.of && !(t.until > S.t)) L.taskNext(cfg, S.save, t);
+    L.fillTasks(cfg, S.save);
+    ui.tasks(S.save.tasks.map((t) => ({ k: t.k, icon: TASK_ICON[t.k], text: `${t.n}/${t.of}`, label: T('q_' + t.k), done: t.n >= t.of })));
+    const due = dailyDue(), ready = S.save.box >= R.boxEveryS || !!due; ui.gift(true, S.save.box / R.boxEveryS, ready, T(ready ? 'open' : 'b_gift'));
+    const nu = L.nextUpgrade(cfg, S.save); ui.dot('shop', !!nu && S.save.coins >= nu.price && S.sheet !== 'shop');
+    if (due && !S.dgShown && S.loaded && S.t > 3 && !ui.receiptOpen() && !S.sheet && !(S.cine > 0.05) && !director.active()) showDaily();
+  }
+  function tapGift() {
+    if (dailyDue()) { if (!ui.dailyOpen()) showDaily(); return; }
+    if (S.save.box >= R.boxEveryS) openBox(); else audio.sfx('click');
+  }
+  /** The play-time gift box: it lands beside Buzzy, the lid flies off and the coins burst out. */
+  function openBox() {
+    if (S.t - (S.boxAt ?? -9) < 1.8) return; S.boxAt = S.t; S.save.box = 0; S.save.boxes++; hudKit();
+    const kt = S.kart, s = cur(), fxn = -Math.sin(kt.ang), fzn = -Math.cos(kt.ang), side = [1, -1].map((k) => [kt.x + fxn * 0.5 - fzn * 1.7 * k, kt.z + fzn * 0.5 + fxn * 1.7 * k]).map((p) => { const c = toScreen(p[0], 0.5, p[1]); return [p[0], p[1], c.y - (c.x < W * 0.15 || c.x > W * 0.85 ? H : 0)]; }).sort((p, q) => q[2] - p[2])[0], wx = side[0], wz = side[1], coins = L.boxCoins(cfg, S.save.cur); // on the side of Buzzy that faces the camera, unless that is off the edge of the screen
+    const box = Cast.buildGiftBox(world), BS = 1.5; box.group.position.set(wx, 0.25, wz); box.group.scale.setScalar(0.01); world.scene.add(box.group);
+    audio.sfx('toy'); reward('box'); act('wow', 1.2); lookAt(wx, wz, 1.6); nbDo(s, 'clap', 2); fx.burst('dust', wx, 0.2, wz, 8, { spread: 0.3 }); let paid = false;
+    S.ents.push({ t: 0, step(dt) { this.t += dt; const t = this.t;
+      if (t < 0.35) { const k = t / 0.35; box.group.scale.setScalar(BS * k * (1 + Math.sin(k * Math.PI) * 0.3)); }
+      else if (t < 0.8) { const k = (t - 0.35) / 0.45; box.lid.position.set(k * 0.7, 0.36 + Math.sin(k * Math.PI) * 0.9, 0); box.lid.rotation.z = -k * 2.4; if (!paid) { paid = true; audio.sfx('chime'); fx.burst('spark', wx, 0.8, wz, 12); fx.burst('confetti', wx, 0.6, wz, 18); fx.ring(wx, wz, '#f6c95a', 0.3, 2.4, 0.6, 0.5); award(coins, wx, 0.9, wz); } }
+      else if (t < 1.3) { box.group.scale.setScalar(BS * (1 + Math.sin((t - 0.8) * 12) * 0.04)); }
+      else if (t < 1.7) { box.group.scale.setScalar(Math.max(0.01, BS * (1 - (t - 1.3) / 0.4))); }
+      else { world.scene.remove(box.group); disposeTree(box.group); act('cheer', 1.1); joy(1.2); persist(); return false; }
+      return true; } });
+  }
+  /** The daily gift card: seven days in a row, today's gift and one Open button. */
+  function showDaily() {
+    const g = L.dailyGift(cfg, S.save, today); if (!g) return; S.dgShown = true; S.next = null; audio.sfx('rustle');
+    ui.daily({ title: T('daily_gift'), dayLabel: T('day_n').replace('{n}', g.day), day: g.day, coins: g.coins, paint: g.paint ? GOLD : null, paintLabel: T('paint'), openLabel: T('open'), open: takeDaily });
+  }
+  function takeDaily() {
+    const g = L.takeDaily(cfg, S.save, today); if (!g) return; const kt = S.kart, p = ui.spotOf('card');
+    audio.sfx('rare'); reward('daily'); fx.burst('confetti', kt.x, 1.6, kt.z, 24, { spread: 1 }); fx.ring(kt.x, kt.z, '#f6c95a', 0.5, 3.2, 0.7, 0.5); act('cheer', 1.6); joy(1.6); nbDo(cur(), 'clap', 2);
+    if (g.coins) payAt(g.coins, p.x, p.y, [p.x, p.y + 60 * ui.unit()]);
+    if (g.paint) { // day seven: Buzzy's new paint pops on, with a look from the front
+      audio.sfx('upgrade'); dressBuzzy(); buzzy.honk(); later(() => act('wiggle', 1.3), 300); fx.burst('spark', kt.x, 1.2, kt.z, 16, { spread: 0.6 });
+      director.play({ id: 'paint', pri: 3, len: CL.upgrade, bars: true, hero: true, force: true, shot: shots([[0, heroCam(6.0, 1.3, 2.4), heroAim(0.6, 0.4)], [0.6, heroCam(5.3, 1.1, 2.0), heroAim(0.6, 0.4)], [1, heroCam(5.3, 1.1, 2.0), heroAim(0.6, 0.4)]]) });
+    }
+    hudKit(); persist();
   }
 
   // ---- upgrades
@@ -427,8 +498,8 @@ export function run(mode = 'play') {
     S.padSlot = near;
   }
 
-  // ---- FTUE: an interactive spotlight; each step ends when the player does the real thing
-  function ftueNext(n) { if (S.save.ftue < n) { S.save.ftue = n; audio.sfx('ribbon'); if (n >= 7) { S.save.ftueDone = true; ui.showSkip(false); } } }
+  // ---- FTUE: an interactive spotlight; each step ends when the player does the real thing, and pays a few coins
+  function ftueNext(n) { if (S.save.ftue < n) { S.save.ftue = n; audio.sfx('ribbon'); if (play) later(() => award(R.ftueCoins, S.kart.x, 1.6, S.kart.z), 250); if (n >= 7) { S.save.ftueDone = true; ui.showSkip(false); } } }
   /** The nearest pad Buzzy can pay for, while on the lane and not yet driven past it; the goal line and the guide share it. */
   function padGoal() {
     const s = cur(), kt = S.kart; if (kt.z > s.oz) return null; let best = null, bd = 12;
@@ -570,7 +641,7 @@ export function run(mode = 'play') {
       share = c.cells ? c.met / c.cells : 0;
       if (c.rect) s.lawn.dirty();
       if (c.cut > 0) {
-        const m2 = c.cut * g.cell * g.cell, fxn = -Math.sin(kt.ang), fzn = -Math.cos(kt.ang), hw0 = deckW() / 2; S.fresh = c.cut; S.save.m2 += m2; S.noProg = 0; S.patch = null;
+        const m2 = c.cut * g.cell * g.cell, fxn = -Math.sin(kt.ang), fzn = -Math.cos(kt.ang), hw0 = deckW() / 2; S.fresh = c.cut; S.save.m2 += m2; S.noProg = 0; S.patch = null; S.taskM2 = (S.taskM2 || 0) + m2; if (S.taskM2 >= 1) { const w = Math.floor(S.taskM2); S.taskM2 -= w; task('m2', w); }
         S.bale.m2 += m2; S.bale.fs += m2 * S.flow.v; S.bale.wet += c.wet * g.cell * g.cell;
         S.m2Note += m2; if (S.m2Note >= 1) { S.m2Note -= 1; audio.note(); reward('note'); fx.burst('petal', kt.x - fxn * 0.9, 0.2, kt.z - fzn * 0.9, 2, { spread: hw0, up: 0.7 }); }
         const n = Math.min(6, 1 + c.cut / 14), hw = deckW() / 2;
@@ -599,7 +670,8 @@ export function run(mode = 'play') {
     for (const q of S.slots.values()) { q.dress.tick(S.t); if (q.grow < 1) { q.grow = Math.min(1, q.grow + dt / 1.4); q.lawn.setGrow(ease(q.grow)); } if (q.bloom >= 0 && q.bloom < 1.2) { q.bloom = Math.min(1.2, q.bloom + dt / 1.6 * 1.2); q.lawn.setBloom(q.bloom); } }
     if (s.gateOpen && !s.finale && lz < 0.6 && Math.abs(lx - g.w / 2) < L.GATE_HALF_M) finale(s);
     if (S.save.ftue === 4 && S.cur === 0 && lz < -0.5) ftueNext(5);
-    if (ui.receiptOpen() && S.t - S.slipAt > 0.8 && wm > 0.3) ui.receipt(null);
+    stepCard(dt, wm);
+    if (kitOn() && S.idle < 5 && S.save.box < R.boxEveryS) { S.save.box += dt; if (S.save.box >= R.boxEveryS) { S.save.box = R.boxEveryS; audio.sfx('chime'); say(ICONS.gift, T('b_gift'), 2.2); reward('boxready'); } }
     // into the next garden (or back into the one before) once past the middle of the lane
     const lastG = S.cur === cfg.gardens.length - 1;
     if (!lastG && lz < -LANE_M / 2) enter(S.cur + 1, false); else if (S.cur > 0 && lz > g.d + LANE_M / 2 && !(S.cur === DAILY && S.save.cur < DAILY - 1)) enter(S.cur - 1, false);
@@ -637,7 +709,7 @@ export function run(mode = 'play') {
   /** True when a world label would sit under the HUD's button column (labels never go under the HUD). */
   let colBox = null, colAt = -99;
   function underButtons(q, w = 0) {
-    if (S.frames - colAt > 10) { colAt = S.frames; const a = ui.E.mute.getBoundingClientRect(), b = ui.E.shop.getBoundingClientRect(), rr = root.getBoundingClientRect(), pad = 48 * ui.unit(); colBox = { x0: a.left - rr.left - pad, x1: a.right - rr.left + pad, y1: Math.max(b.height ? b.bottom : a.bottom + 2 * (a.height + 40 * ui.unit()), ui.E.skip.getBoundingClientRect().bottom) - rr.top + pad * 0.6, m: pad * 0.6 }; }
+    if (S.frames - colAt > 10) { colAt = S.frames; const a = ui.E.mute.getBoundingClientRect(), b = ui.E.shop.getBoundingClientRect(), rr = root.getBoundingClientRect(), pad = 48 * ui.unit(); colBox = { x0: a.left - rr.left - pad, x1: a.right - rr.left + pad, y1: Math.max(b.height ? b.bottom : a.bottom + 2 * (a.height + 40 * ui.unit()), ui.E.skip.getBoundingClientRect().bottom, ui.E.gift.getBoundingClientRect().bottom) - rr.top + pad * 0.6, m: pad * 0.6 }; }
     const m = w ? colBox.m : 0; return q.x + w / 2 > colBox.x0 + m && q.x - w / 2 < colBox.x1 - m && q.y < colBox.y1;
   }
   function frame(now) {
@@ -698,11 +770,11 @@ export function run(mode = 'play') {
     audio.tick(real, kt.speed / top, S.flow.v, S.cutting, cur().gateOpen ? 0 : clamp((L.coverage(cur().g) - 0.55) / 0.3, 0, 1));
     if (play) {
       const st = S.stick; ui.stick(st.on && !S.sheet, st.ox, st.oy, st.dx * st.mag * K.stickFullPx * 2, st.dz * st.mag * K.stickFullPx * 2);
-      const ft = ftueTarget(); ui.spot(ft && (ft.on !== false) ? ft : null); if (S.frames % 6 === 0) ui.goal(goalText()); ui.showSkip(!S.save.ftueDone && S.save.ftue > 0 && S.save.ftue < 7); stepGuide(dt, ft);
+      const ft = ftueTarget(); ui.spot(ft && (ft.on !== false) ? ft : null); if (S.frames % 6 === 0) ui.goal(goalText()); if (S.frames % 12 === 0) hudKit(); ui.showSkip(!S.save.ftueDone && S.save.ftue > 0 && S.save.ftue < 7); stepGuide(dt, ft);
       // price labels over the pads in view
       // price labels never sit under the two HUD rows, the button column or off the side
       // each price chip sits above its own pad; it lifts above Nilo when the hero stands there and keeps a gap from the other chips
-      let li = 0; const placed = [], hero = toScreen(kt.x, 0.9, kt.z), cw0 = 104 * ui.unit(), ch = 44 * ui.unit(), heroTop = toScreen(kt.x, 2.3, kt.z).y, heroBot = toScreen(kt.x, 0, kt.z).y, heroW = Math.abs(heroBot - heroTop) * 0.75; if (S.padSlot && !S.sheet && !(S.cine > 0.05)) for (const p of S.padSlot.pads) { const q = toScreen(p.x, 1.25, p.z); if (!q.on) continue; q.y = Math.max(q.y, ui.clearTop() + 28 * ui.unit()); let el = padLabels[li]; if (!el) { el = padLabels[li] = document.createElement('div'); el.className = 'padl paper'; ui.el.insertBefore(el, ui.el.firstChild); } li++; const key = p.kind + S.save.up[p.kind] + (p.can ? 1 : 0) + lang; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = `<span class="kind">${ICONS[p.kind]}</span><span class="pn"></span>` + (p.price === Infinity ? ICONS.check : `${ICONS.coin}<span class="num">${fmt(p.price)}</span>`); el.querySelector('.pn').textContent = T('up_' + p.kind); el.classList.toggle('no', !p.can); el.style.display = 'flex'; el._w = el.offsetWidth; } el.style.display = 'flex'; const cw = el._w || cw0; if (underButtons(q, cw)) q.x = colBox.x0 + colBox.x1 > ui.el.offsetLeft * 2 + ui.el.clientWidth ? colBox.x0 - cw / 2 : colBox.x1 + cw / 2; q.x = clamp(q.x, ui.el.offsetLeft + cw / 2 + 32 * ui.unit(), ui.el.offsetLeft + ui.el.clientWidth - cw / 2 - 32 * ui.unit()); if (Math.abs(q.x - hero.x) < cw * 0.5 + heroW && q.y > heroTop - ch && q.y < heroBot + ch) q.y = heroTop - ch; for (let pass = 0; pass < 3; pass++) for (const o of placed) if (Math.abs(q.x - o.x) < (cw + o.w) / 2 + 8 && Math.abs(q.y - o.y) < ch + 8) q.y = o.y - ch - 8; placed.push({ x: q.x, y: q.y, w: cw }); el.style.translate = `${Math.round(q.x)}px ${Math.round(q.y)}px`; }
+      let li = 0; const placed = [], hero = toScreen(kt.x, 0.9, kt.z), cw0 = 104 * ui.unit(), ch = 44 * ui.unit(), heroTop = toScreen(kt.x, 2.3, kt.z).y, heroBot = toScreen(kt.x, 0, kt.z).y, heroW = Math.abs(heroBot - heroTop) * 0.75; if (S.padSlot && !S.sheet && !(S.cine > 0.05)) for (const p of S.padSlot.pads) { const q = toScreen(p.x, 1.25, p.z); if (!q.on) continue; const minY = ui.clearTop() + 28 * ui.unit(); q.y = Math.max(q.y, minY); let el = padLabels[li]; if (!el) { el = padLabels[li] = document.createElement('div'); el.className = 'padl paper'; ui.el.insertBefore(el, ui.el.firstChild); } li++; const key = p.kind + S.save.up[p.kind] + (p.can ? 1 : 0) + lang; if (el.dataset.k !== key) { el.dataset.k = key; el.innerHTML = `<span class="kind">${ICONS[p.kind]}</span><span class="pn"></span>` + (p.price === Infinity ? ICONS.check : `${ICONS.coin}<span class="num">${fmt(p.price)}</span>`); el.querySelector('.pn').textContent = T('up_' + p.kind); el.classList.toggle('no', !p.can); el.style.display = 'flex'; el._w = el.offsetWidth; } el.style.display = 'flex'; const cw = el._w || cw0; if (underButtons(q, cw)) q.x = colBox.x0 + colBox.x1 > ui.el.offsetLeft * 2 + ui.el.clientWidth ? colBox.x0 - cw / 2 : colBox.x1 + cw / 2; q.x = clamp(q.x, ui.el.offsetLeft + cw / 2 + 32 * ui.unit(), ui.el.offsetLeft + ui.el.clientWidth - cw / 2 - 32 * ui.unit()); if (Math.abs(q.x - hero.x) < cw * 0.5 + heroW && q.y > heroTop - ch && q.y < heroBot + ch) q.y = heroTop - ch >= minY ? heroTop - ch : heroBot + ch; for (let pass = 0, lh = 56 * ui.unit() + 8; pass < 6; pass++) { const o = placed.find((r) => Math.abs(q.x - r.x) < (cw + r.w) / 2 + 8 && Math.abs(q.y - r.y) < lh - 0.5); if (!o) break; q.y = pass === 0 && o.y - lh >= minY ? o.y - lh : o.y + lh; } placed.push({ x: q.x, y: q.y, w: cw }); el.style.translate = `${Math.round(q.x)}px ${Math.round(q.y)}px`; }
       for (; li < padLabels.length; li++) padLabels[li].style.display = 'none';
     }
     // adaptive quality: step down after a slow stretch, up after a long smooth one
@@ -717,7 +789,7 @@ export function run(mode = 'play') {
   }
   function setTier(k) { if (k < world.tier) S.noUp = (S.downs = (S.downs || 0) + 1) > 1; world.setTier(k); fx.setTier(k); for (const s of S.slots.values()) s.lawn.setTier(k); if (S.life) S.life.setClouds(dOf(S.cur) !== 2 && k > 0); }
 
-  const G = { DAILY, S, cfg, world, L, ui, fx, audio, T, Cast, buzzy, face, buy, wear, persist, setLang, dressBuzzy, syncRiders, later, award, LANGS,
+  const G = { DAILY, S, cfg, world, L, ui, fx, audio, T, Cast, buzzy, face, buy, wear, persist, setLang, dressBuzzy, syncRiders, later, award, LANGS, slip, hudKit, showDaily, openBox, task,
     /** Rebuilds the gardens in view (after a stripe tint change), keeping every lawn as it is. */
     retint() { const x = S.kart.x, z = S.kart.z; for (const k of [...S.slots.keys()]) drop(k); enter(S.cur, false); S.kart.x = x; S.kart.z = z; },
     /** Drives Buzzy to garden n through a leaf wipe (the lane map). */

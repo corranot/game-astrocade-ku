@@ -32,6 +32,9 @@ const I = {
   globe: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="24" cy="24" r="18"/><path d="M6 24h36M24 6c-8 10-8 26 0 36M24 6c8 10 8 26 0 36"/></svg>',
   flip: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16h30l-7-7M40 32H10l7 7"/></svg>',
   redo: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M38 24a14 14 0 1 1-5-10.7M38 8v9h-9"/></svg>',
+  gift: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="21" width="32" height="21" rx="3"/><path d="M5 13h38v8H5zM24 13v29M24 13c-3-8-13-8-11-3 1 3 6 3 11 3zm0 0c3-8 13-8 11-3-1 3-6 3-11 3z"/></svg>',
+  next: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 24h29M27 12l12 12-12 12"/></svg>',
+  grass: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 42c2-12 2-20 6-30 1 10 3 18 4 30M19 42c1-14 3-24 7-36 1 12 2 24 2 36M31 42c2-10 4-17 10-25-2 9-2 17-2 25"/></svg>',
 };
 export const ICONS = I;
 
@@ -47,8 +50,8 @@ const CSS = `
 /* the frame: a phone-wide column, centred on a tablet; the top grid inside it holds every HUD item on the same tracks */
 .frame{position:absolute;top:0;bottom:0;left:50%;width:min(100%,calc(var(--u)*720));transform:translateX(-50%);pointer-events:none}
 .top{position:absolute;top:var(--st);left:var(--sl);right:var(--sr);display:grid;grid-template-columns:auto minmax(0,1fr) var(--bw);grid-auto-rows:var(--h);gap:var(--g);pointer-events:none}
-.coins{grid-column:1;grid-row:1}.prog{grid-column:2;grid-row:1}.btn.mute{grid-row:1}.top>.btn{grid-column:3}.strip{grid-column:1/3;grid-row:2;position:relative;min-width:0}
-.hud.lefty .top{grid-template-columns:var(--bw) minmax(0,1fr) auto}.hud.lefty .coins{grid-column:3}.hud.lefty .top>.btn{grid-column:1}.hud.lefty .strip,.hud.lefty .rcpt{grid-column:2/4}
+.coins{grid-column:1;grid-row:1}.prog{grid-column:2;grid-row:1}.btn.mute{grid-row:1}.top>.btn{grid-column:3}.strip{grid-column:1/3;grid-row:2;position:relative;min-width:0}.quest{grid-column:1/3;grid-row:3;display:flex;gap:var(--g);min-width:0}.quest[hidden]{display:none}
+.hud.lefty .top{grid-template-columns:var(--bw) minmax(0,1fr) auto}.hud.lefty .coins{grid-column:3}.hud.lefty .top>.btn{grid-column:1}.hud.lefty .strip,.hud.lefty .rcpt,.hud.lefty .quest{grid-column:2/4}
 .pill{position:relative;height:var(--h);display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*20) 0 calc(var(--u)*12);min-width:0}
 .pill>svg,.pill>i{width:calc(var(--u)*48);height:calc(var(--u)*48);flex:none}
 .num{font-size:calc(var(--u)*38);line-height:1;font-variant-numeric:tabular-nums;direction:ltr;letter-spacing:0}
@@ -184,12 +187,12 @@ const CSS = `
 .badge .st svg{width:calc(var(--u)*28);height:calc(var(--u)*28);fill:#fff6e3;stroke:#b9c59a}
 .badge .st svg.on{fill:var(--gold);stroke:#b97f1c}
 .badge small{font-size:calc(var(--u)*22);line-height:1.2;text-align:center;overflow-wrap:anywhere;max-width:100%}
-.rcpt{grid-column:1/3;grid-row:2/5;z-index:2;transform:translateY(-140%);transition:transform .22s cubic-bezier(.3,1.35,.5,1);padding:calc(var(--u)*12) calc(var(--u)*20);display:grid;grid-template-columns:calc(var(--u)*112) minmax(0,1fr) auto;grid-template-rows:calc(var(--u)*60) calc(var(--u)*64) var(--h);column-gap:var(--g);row-gap:calc(var(--u)*8);align-items:center;align-content:center;pointer-events:none}
+.rcpt{grid-column:1/3;grid-row:2/7;z-index:2;transform:translateY(-140%);transition:transform .22s cubic-bezier(.3,1.35,.5,1);padding:calc(var(--u)*16) calc(var(--u)*20);display:grid;grid-template-columns:calc(var(--u)*112) minmax(0,1fr) auto;grid-template-rows:calc(var(--u)*60) calc(var(--u)*64) var(--h) calc(var(--u)*64) var(--h);column-gap:var(--g);row-gap:calc(var(--u)*16);align-items:center;align-content:center;pointer-events:none}
 .rcpt.on{transform:none}
-.hud.rc .strip{visibility:hidden}
+.hud.rc .strip,.hud.rc .quest{visibility:hidden}
 .rcpt:not(.on){visibility:hidden;transition:transform .16s ease-in,visibility 0s .16s}
 .rcpt canvas{grid-column:1;grid-row:1/4;width:calc(var(--u)*112);height:calc(var(--u)*112);border-radius:50%;background:#f3e7c8}
-.rcpt .hd{grid-column:2/4;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8);min-width:0}.rcpt .big{grid-column:2;grid-row:2}.rcpt .stars{grid-column:2;grid-row:3}.rcpt .tip{grid-column:3;grid-row:2;justify-self:end}.rcpt button{grid-column:3;grid-row:3;justify-self:end}
+.rcpt .hd{grid-column:2/4;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8);min-width:0}.rcpt .big{grid-column:2;grid-row:2}.rcpt .stars{grid-column:2;grid-row:3}.rcpt .tip{grid-column:3;grid-row:2;justify-self:end}.rcpt .sh{grid-column:3;grid-row:3;justify-self:end}.rcpt .upb{grid-column:1/4;grid-row:4}.rcpt .acts{grid-column:1/4;grid-row:5}
 .rcpt .big{font-size:calc(var(--u)*64);line-height:1;font-variant-numeric:tabular-nums}
 .rcpt .nm{font-size:calc(var(--u)*26);line-height:1.15;opacity:.75;overflow-wrap:anywhere;min-width:0}
 .rcpt .stars{display:flex;gap:calc(var(--u)*4)}
@@ -201,7 +204,39 @@ const CSS = `
 .rcpt .tip small,.rcpt .rb small{font-size:var(--capf);color:var(--ink);opacity:.72}
 .rcpt .rb{align-items:center;margin-inline-end:calc(var(--u)*-6)} /* the ribbon drawing has 3 px of air inside its box: pull it onto the card's right edge, in line with the tip and Share */
 .rcpt .tip svg{width:calc(var(--u)*40);height:calc(var(--u)*40)}
-.rcpt button{pointer-events:auto;height:var(--h);border-radius:var(--r);padding:0 calc(var(--u)*20);background:var(--coral);color:#fff6e3;display:flex;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*26);box-shadow:0 calc(var(--u)*6) 0 #b9553c}
+.rcpt button{pointer-events:auto;position:relative;height:var(--h);border-radius:var(--r);padding:0 calc(var(--u)*20);background:var(--coral);color:#fff6e3;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*26);line-height:1.1;box-shadow:0 calc(var(--u)*6) 0 #b9553c;box-sizing:border-box}
+.rcpt button:active{transform:translateY(calc(var(--u)*4))}
+/* the quiet buttons of the card (Share, Shop) are paper; the one that leads on (Next garden, Open) is coral */
+.rcpt .sh,.rcpt .sb{background:linear-gradient(#fffaf0,var(--paper));color:var(--ink);border:var(--bd) solid var(--edge);box-shadow:0 calc(var(--u)*6) 0 rgba(31,79,74,.28)}
+.rcpt .acts{display:flex;gap:var(--g);min-width:0}
+.rcpt .nx{flex:1 1 0;min-width:0;overflow:hidden;font-size:calc(var(--u)*28)}
+.rcpt .nx .cd{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*10);background:rgba(120,40,20,.28)}
+.rcpt .nx .cd b{display:block;height:100%;background:#fff6e3;transform-origin:left;transform:scaleX(var(--cd,1))}
+[dir=rtl] .rcpt .nx .cd b{transform-origin:right}[dir=rtl] .rcpt .nx svg{transform:scaleX(-1)}
+.rcpt .sb em{position:absolute;top:calc(var(--u)*4);inset-inline-end:calc(var(--u)*4);width:calc(var(--u)*20);height:calc(var(--u)*20);border-radius:50%;background:var(--coral);border:var(--bd) solid var(--paper);display:none}
+.rcpt .sb.dot em{display:block;animation:pulse 1.2s ease-in-out infinite}
+.rcpt .acts>.sb:only-child{flex:1}
+.rcpt .upb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:calc(var(--u)*12);align-items:center;align-content:center;min-width:0}
+.rcpt .upb>svg{width:calc(var(--u)*48);height:calc(var(--u)*48);grid-row:1/3}.rcpt .upb .cap{grid-column:2/4;grid-row:2}
+.rcpt .ub{height:calc(var(--u)*20);border-radius:calc(var(--u)*10);background:#dfe9c8;box-shadow:inset 0 calc(var(--u)*3) 0 rgba(31,79,74,.18);overflow:hidden}
+.rcpt .ub b{display:block;height:100%;border-radius:inherit;background:var(--gold)}
+.rcpt .un{display:flex;align-items:center;gap:calc(var(--u)*6);font-size:calc(var(--u)*30);line-height:1;flex:none}.rcpt .un svg{width:calc(var(--u)*36);height:calc(var(--u)*36)}
+/* the daily gift card: a title, seven days in a row, today's gift and one button */
+.rcpt.dg{grid-row:2/6;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*16);align-items:stretch}
+.rcpt .dh{display:flex;align-items:center;gap:calc(var(--u)*12);font-size:calc(var(--u)*30);line-height:1.1;min-width:0}.rcpt .dh svg{width:calc(var(--u)*44);height:calc(var(--u)*44);flex:none;color:var(--coral)}.rcpt .dh b{flex:1;min-width:0}.rcpt .dh small{font-size:calc(var(--u)*24);opacity:.72;flex:none}
+.rcpt .days{display:flex;gap:calc(var(--u)*8)}
+.rcpt .days i{flex:1 1 0;height:calc(var(--u)*60);border-radius:calc(var(--u)*16);background:#f3e7c8;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--u)*28);line-height:1;box-sizing:border-box;border:var(--bd) solid transparent}
+.rcpt .days svg{width:calc(var(--u)*32);height:calc(var(--u)*32)}
+.rcpt .days .got{background:#dff2c8;color:#3f8f3a}.rcpt .days .now{background:#fff1c4;border-color:var(--gold);animation:pulse 1.2s ease-in-out infinite}
+.rcpt .rw{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*10);font-size:calc(var(--u)*44);line-height:1;height:calc(var(--u)*56)}.rcpt .rw svg{width:calc(var(--u)*48);height:calc(var(--u)*48)}
+.rcpt .rw .swp{width:calc(var(--u)*48);height:calc(var(--u)*48);border-radius:50%;border:var(--bd) solid var(--edge);box-sizing:border-box}
+/* the little tasks under the goal line and the gift box in the button column */
+.quest .task{flex:1 1 0;padding:0;padding-inline:calc(var(--u)*12) calc(var(--u)*20);transition:background .2s}
+.task .num{font-size:calc(var(--u)*30)}
+.task>svg{width:calc(var(--u)*44);height:calc(var(--u)*44)}.task.k-star>svg{fill:var(--gold);stroke:#b97f1c}
+.task.done{background:#dff2c8;border-color:#9fcf7a;animation:bump .3s ease-out}
+.hud .gift{background:linear-gradient(0deg,#ffe3a0 var(--gf,0%),#fffaf0 var(--gf,0%))}
+.hud .gift.dot{background:linear-gradient(#fff1c4,#ffd978);border-color:#e3b24a;animation:bump .6s ease-out}
 .rcpt button svg{width:calc(var(--u)*44);height:calc(var(--u)*44)}
 .wipe{position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,#8ccb62 0 12%,transparent 13%),radial-gradient(circle at 70% 60%,#74b84e 0 14%,transparent 15%),#7cc25a;transform:translateX(-105%);pointer-events:none}
 .wipe.go{animation:wipe .9s ease-in-out}
@@ -241,19 +276,21 @@ export function createUI(root, cfg, on) {
     <button class="btn paper mute" aria-label="Sound">${I.snd}<small class="cap" data-k="b_sound"></small></button>
     <button class="btn paper album" aria-label="Album" hidden>${I.book}<em></em><small class="cap" data-k="b_album"></small></button>
     <button class="btn paper shop" aria-label="Workshop" hidden>${I.tool}<em></em><small class="cap" data-k="b_shop"></small></button>
+    <button class="btn paper gift" aria-label="Gift" hidden>${I.gift}<em></em><small class="cap" data-k="b_gift"></small></button>
     <button class="btn paper skip" aria-label="Skip" hidden>${I.x}<small class="cap" data-k="b_skip"></small></button>
     <div class="strip"><div class="goal paper"></div><div class="chips"></div></div>
+    <div class="quest" hidden></div>
     <div class="rcpt paper"></div>
   </div></div>
   <div class="dimmer"></div>
   <div class="sheet paper"><div class="shead"><b class="ttl"><i></i><span></span></b><button class="btn paper close" aria-label="Close">${I.x}<small class="cap" data-k="b_close"></small></button></div><div class="head"><div class="tabs"></div></div><div class="body"></div></div>
   <div class="wipe"></div>`;
-  const $ = (s) => hud.querySelector(s), E = { coins: $('.coins'), coinN: $('.coins .num'), prog: $('.prog'), fill: $('.bar b'), stars: [...hud.querySelectorAll('.bar i')], pct: $('.pct'), mute: $('.mute'), album: $('.album'), shop: $('.shop'), skip: $('.skip'), stick: $('.stick'), knob: $('.stick i'), spot: $('.spot'), hint: $('.hint'), pulse: $('.pulse'), arrow: $('.arrow'), vig: $('.vig'), row2: $('.strip'), goal: $('.goal'), chips: $('.chips'), rcpt: $('.rcpt'), dim: $('.dimmer'), sheet: $('.sheet'), tabs: $('.sheet .tabs'), body: $('.sheet .body'), wipe: $('.wipe') };
+  const $ = (s) => hud.querySelector(s), E = { coins: $('.coins'), coinN: $('.coins .num'), prog: $('.prog'), fill: $('.bar b'), stars: [...hud.querySelectorAll('.bar i')], pct: $('.pct'), mute: $('.mute'), album: $('.album'), shop: $('.shop'), gift: $('.gift'), quest: $('.quest'), skip: $('.skip'), stick: $('.stick'), knob: $('.stick i'), spot: $('.spot'), hint: $('.hint'), pulse: $('.pulse'), arrow: $('.arrow'), vig: $('.vig'), row2: $('.strip'), goal: $('.goal'), chips: $('.chips'), rcpt: $('.rcpt'), dim: $('.dimmer'), sheet: $('.sheet'), tabs: $('.sheet .tabs'), body: $('.sheet .body'), wipe: $('.wipe') };
   const tap = (el, fn) => el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); });
-  tap(E.mute, () => on.mute()); tap(E.album, () => on.album()); tap(E.shop, () => on.shop()); tap(E.skip, () => on.skip()); tap($('.close'), () => api.closeSheet()); tap(E.dim, () => api.closeSheet());
+  tap(E.mute, () => on.mute()); tap(E.album, () => on.album()); tap(E.shop, () => on.shop()); tap(E.gift, () => on.gift && on.gift()); tap(E.skip, () => on.skip()); tap($('.close'), () => api.closeSheet()); tap(E.dim, () => api.closeSheet());
   // flying coins: a small pool, animated with the Web Animations API (no per-frame DOM writes)
   const flies = []; for (let i = 0; i < 14; i++) { const f = document.createElement('div'); f.className = 'fly'; f.innerHTML = I.coin; hud.appendChild(f); flies.push({ el: f, busy: false }); }
-  let u = 0.5, shown = { coins: -1, pct: -1, stars: -1, fill: -1 }, chipT = null, goalText = '', sheetName = null, rcptT = null, lastSpot = '';
+  let u = 0.5, shown = { coins: -1, pct: -1, stars: -1, fill: -1 }, chipT = null, goalText = '', sheetName = null, rcptT = null, lastSpot = '', taskKey = '', giftKey = '';
   const bump = (el) => { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
 
   const api = {
@@ -262,7 +299,7 @@ export function createUI(root, cfg, on) {
     resize(w, h) { u = Math.max(0.42, Math.min(0.75, Math.min(w, h * 0.62) / 720)); root.style.setProperty('--u', u + 'px'); return u; },
     unit: () => u,
     /** Stage y (pixels) below which the world is clear of the top row and the goal strip: margin, row, gap, strip, gap. */
-    clearTop: () => (32 + 80 + 16 + 80 + 16) * u,
+    clearTop: () => (32 + 80 + 16 + 80 + 16 + (E.quest.hidden ? 0 : 96)) * u,
     setCoins(n, doBump) { n = Math.floor(n); if (n === shown.coins) return; shown.coins = n; E.coinN.textContent = fmt(n); if (doBump) bump(E.coins); },
     /** Coverage 0..1 (the digits are the true rounded-down %) and stars 0..3. */
     setProgress(c, pct, stars) {
@@ -310,14 +347,38 @@ export function createUI(root, cfg, on) {
     /** The receipt slip: { face (canvas), name, pct, stars, ribbons: [..], tip, share: fn|null }. Folds away by itself. */
     receipt(d, secs = 3) {
       clearTimeout(rcptT); if (!d) { E.rcpt.classList.remove('on'); hud.classList.remove('rc'); return; }
-      E.rcpt.innerHTML = `<div class="hd"><div class="nm"></div><div class="rb">${(d.ribbons || []).map(() => I.ribbon).join('')}</div></div><div class="big"><bdi dir="ltr">${d.pct}%</bdi></div><div class="stars">${[0, 1, 2].map(() => I.star).join('')}</div><div class="tip"><small class="tl"></small>${I.coin}<span dir="ltr">+${d.tip}</span></div>${d.share ? `<button aria-label="Share">${I.share}<span class="sl"></span></button>` : ''}`;
+      E.rcpt.classList.remove('dg'); E.rcpt.style.removeProperty('--cd');
+      E.rcpt.innerHTML = `<div class="hd"><div class="nm"></div><div class="rb">${(d.ribbons || []).map(() => I.ribbon).join('')}</div></div><div class="big"><bdi dir="ltr">${d.pct}%</bdi></div><div class="stars">${[0, 1, 2].map(() => I.star).join('')}</div><div class="tip"><small class="tl"></small>${I.coin}<span dir="ltr">+${d.tip}</span></div>${d.share ? `<button class="sh" aria-label="Share">${I.share}<span class="sl"></span></button>` : ''}`
+        + (d.up ? `<div class="upb">${I[d.up.kind]}<span class="ub"><b style="width:${Math.round(Math.min(1, d.up.have / d.up.price) * 100)}%"></b></span><span class="un">${I.coin}<span dir="ltr">${fmt(Math.min(d.up.have, d.up.price))}/${fmt(d.up.price)}</span></span><small class="cap"></small></div>` : '')
+        + `<div class="acts">${d.shop ? `<button class="sb${d.shopDot ? ' dot' : ''}" aria-label="Shop">${I.tool}<span></span><em></em></button>` : ''}${d.next ? `<button class="nx" aria-label="Next">${'<span></span>'}${I.next}${d.auto ? '<i class="cd"><b></b></i>' : ''}</button>` : ''}</div>`;
       E.rcpt.querySelector('.tl').textContent = d.tipLabel || ''; if (d.share) E.rcpt.querySelector('.sl').textContent = d.shareLabel || ''; if ((d.ribbons || []).length && d.ribLabel) { const rl = document.createElement('small'); rl.textContent = d.ribLabel; E.rcpt.querySelector('.rb').prepend(rl); }
       E.rcpt.querySelector('.nm').textContent = d.name; if (d.face) E.rcpt.prepend(d.face);
-      if (d.share) tap(E.rcpt.querySelector('button'), d.share);
+      if (d.up) E.rcpt.querySelector('.upb .cap').textContent = d.up.label; if (d.shop) { E.rcpt.querySelector('.sb span').textContent = d.shopLabel || ''; tap(E.rcpt.querySelector('.sb'), d.shop); } if (d.next) { E.rcpt.querySelector('.nx span').textContent = d.nextLabel || ''; tap(E.rcpt.querySelector('.nx'), d.next); }
+      if (d.share) tap(E.rcpt.querySelector('.sh'), d.share);
       E.rcpt.classList.add('on'); hud.classList.add('rc'); const st = [...E.rcpt.querySelectorAll('.stars svg')];
       for (let i = 0; i < d.stars; i++) setTimeout(() => { st[i].classList.add('on'); d.onStar && d.onStar(i); }, 260 + i * 330);
-      rcptT = setTimeout(() => { E.rcpt.classList.remove('on'); hud.classList.remove('rc'); }, secs * 1000);
+      if (secs > 0) rcptT = setTimeout(() => api.receipt(null), secs * 1000);
     },
+    /** The countdown on the card's leading button: k from 1 (full) to 0. */
+    cardBar(k) { const v = k.toFixed(2); if (E.rcpt.style.getPropertyValue('--cd') !== v) E.rcpt.style.setProperty('--cd', v); },
+    /** The daily gift card: { title, dayLabel, day (1 to 7), coins, paint: [c0, c1]|null, paintLabel, openLabel, open: fn }. Folds away by itself. */
+    daily(d, secs = 9) {
+      clearTimeout(rcptT); E.rcpt.classList.add('dg');
+      E.rcpt.innerHTML = `<div class="dh">${I.gift}<b></b><small></small></div><div class="days">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<i class="${n < d.day ? 'got' : n === d.day ? 'now' : ''}">${n < d.day ? I.check : n === 7 ? I.brush : n}</i>`).join('')}</div><div class="rw">${d.paint ? `<span class="swp" style="background:linear-gradient(135deg,${d.paint[0]} 0 55%,${d.paint[1]} 55%)"></span><span></span>` : `${I.coin}<span dir="ltr">+${d.coins}</span>`}</div><div class="acts"><button class="nx" aria-label="Open">${I.gift}<span></span></button></div>`;
+      E.rcpt.querySelector('.dh b').textContent = d.title; E.rcpt.querySelector('.dh small').textContent = d.dayLabel; if (d.paint) E.rcpt.querySelector('.rw span:last-child').textContent = d.paintLabel; E.rcpt.querySelector('.nx span').textContent = d.openLabel;
+      tap(E.rcpt.querySelector('.nx'), () => { const b = E.rcpt.querySelector('.nx'); if (!b || b.disabled) return; b.disabled = true; b.style.visibility = 'hidden'; const c = E.rcpt.querySelector('.days .now'); if (c) { c.className = 'got'; c.innerHTML = I.check; } clearTimeout(rcptT); rcptT = setTimeout(() => api.receipt(null), 1500); d.open(); });
+      E.rcpt.classList.add('on'); hud.classList.add('rc'); if (secs > 0) rcptT = setTimeout(() => api.receipt(null), secs * 1000);
+    },
+    dailyOpen: () => E.rcpt.classList.contains('on') && E.rcpt.classList.contains('dg'),
+    /** The gift box button: shown or not, how full (0 to 1), ready to open, and its caption. */
+    gift(show, k, ready, label) { const key = `${show}|${Math.round(k * 20)}|${ready}|${label}`; if (key === giftKey) return; giftKey = key; E.gift.hidden = !show; E.gift.style.setProperty('--gf', Math.round(k * 20) * 5 + '%'); E.gift.classList.toggle('dot', !!ready); const c = E.gift.querySelector('.cap'); c.dataset.k = ready ? 'open' : 'b_gift'; c.textContent = label; },
+    /** The little tasks under the goal line: [{ k, icon, text, label, done }], or null to hide the row. */
+    tasks(list) {
+      const key = list ? list.map((t) => `${t.k}${t.text}${t.label}${t.done ? 1 : 0}`).join('|') : ''; if (key === taskKey) return; taskKey = key; E.quest.hidden = !list; if (!list) return;
+      E.quest.innerHTML = list.map((t) => `<div class="pill paper task k-${t.k}${t.done ? ' done' : ''}">${t.done ? I.check : I[t.icon]}<span class="stk"><span class="num">${t.text}</span><small class="cap"></small></span></div>`).join(''); [...E.quest.children].forEach((n, i) => { n.querySelector('.cap').textContent = list[i].label; });
+    },
+    /** Stage point (pixels) at the middle of task `i`, or of the gift button with 'gift'. */
+    spotOf(i) { const n = i === 'gift' ? E.gift : i === 'card' ? E.rcpt : E.quest.children[i], rr = root.getBoundingClientRect(); if (!n) return { x: 0, y: 0 }; const r = n.getBoundingClientRect(); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; },
     receiptOpen: () => E.rcpt.classList.contains('on'),
     /** Opens a bottom sheet: tabs = [{ icon, id, label }], `fill(body, tabId)` draws a tab's content. */
     sheet(name, tabs, fill, first) {
@@ -335,7 +396,7 @@ export function createUI(root, cfg, on) {
     layout() {
       const rr = root.getBoundingClientRect(), R = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return el.hidden || !r.width ? null : { x: r.left - rr.left, y: r.top - rr.top, w: r.width, h: r.height }; }, all = (q) => [...hud.querySelectorAll(q)].map(R).filter(Boolean);
       return { u, stage: { w: rr.width, h: rr.height }, spec: { m: 32 * u, g: 16 * u, h: 80 * u, bw: 112 * u, hs: 56 * u }, frame: R($('.frame')), rtl: hud.dir === 'rtl', lefty: hud.classList.contains('lefty'),
-        coins: R(E.coins), prog: R(E.prog), mute: R(E.mute), album: R(E.album), shop: R(E.shop), skip: R(E.skip), strip: R(E.row2), goal: R(E.goal), chip: R(E.chips.firstChild), rcpt: E.rcpt.classList.contains('on') ? R(E.rcpt) : null, caps: all('.top .cap'), pads: all('.padl'),
+        coins: R(E.coins), prog: R(E.prog), mute: R(E.mute), album: R(E.album), shop: R(E.shop), skip: R(E.skip), gift: R(E.gift), quest: R(E.quest), tasks: all('.task'), dg: E.rcpt.classList.contains('dg'), strip: R(E.row2), goal: R(E.goal), chip: R(E.chips.firstChild), rcpt: E.rcpt.classList.contains('on') ? R(E.rcpt) : null, caps: all('.top .cap'), pads: all('.padl'),
         sheet: sheetName ? { box: R(E.sheet), head: R($('.sheet .head')), tabs: all('.tab'), close: R($('.close')), body: R(E.body), titles: all('.body h3'), notes: all('.body .note'), cells: all('.grid .cell'), cards: all('.card'), buys: all('.buy'), sw: all('.sw button'), set: all('.set button'), langs: all('.langs button'), badges: all('.badge') } : null };
     },
     destroy() { clearTimeout(chipT); clearTimeout(rcptT); hud.remove(); style.remove(); },

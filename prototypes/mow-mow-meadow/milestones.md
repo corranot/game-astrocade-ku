@@ -513,3 +513,41 @@ the generic button reset had removed their padding, the same cause as the Buy bu
 - Result card: the test now checks its grid (title and big number on one edge, tip and Share on one edge, stars and
   Share on one line, face in the middle); the ribbons were pulled 3 px onto the same right edge.
 - Labels shortened to fit: Spanish hats tab "Gorros", Vietnamese captions "Tiếng" (sound) and "Tiệm" (shop).
+
+## M8: reasons to stay and to come back (29 Nov)
+
+Added before the first publish, from the study of long-session games and the distribution checklist (the 2 to 5 minute
+and the 10 minute buckets). Nothing asks for money, nothing is lost by stopping, nothing counts down against the child.
+
+- **Result card that leads on.** The card now holds one big coral "Next garden" button with a bar that runs down in
+  6 s and then drives on by itself, but only while Buzzy stands still inside the garden: driving folds the card away
+  after 2.5 s and nothing happens. Under the result sits a bar to the cheapest next upgrade (name, coins of price) and
+  a Shop button with a dot when it can be paid. Share stays, now a quiet paper button. Party gardens, the last garden
+  and the Garden of the Day show no countdown. Garden 1 keeps its tutorial walk to the pad and shows no card.
+- **Gift box.** A Gift button in the button column fills with every 60 s of active play (the fill rises inside the
+  button); when full it turns gold, the caption says "Open" and a chip says so. A tap lands a gift box beside Buzzy,
+  the lid flies off and the coins burst out (20 coins plus 5 per garden reached).
+- **Two little tasks.** Two pills under the goal line: bales picked up, square metres mown, things found, stars earned.
+  Targets and pay grow over three rounds (15, 25, 40 coins). A finished task pays from its pill at once and the next
+  one takes its place; the two on show are never of one kind. They appear after the third tutorial step.
+- **Daily gift, seven days.** One gift a day, shown as a card after the first upgrade was bought (never before play):
+  seven day cells, today's gift and one Open button. Days 1 to 6 pay 30 to 100 coins, day 7 is the gold paint for
+  Buzzy with a camera look from the front (300 coins when the paint is already owned), then day 1 again. No streak:
+  a missed day only waits. The Gift button opens the card again while today's gift is not taken.
+- **Tutorial pays.** Each tutorial step pays 5 coins. In the bot's first session the first upgrade was bought within
+  the first minute.
+- **Loading screen toy.** A touch on the loading picture makes the little mower hop (CSS only, no load cost).
+- **HUD.** The task row is one more grid row (same height, gap and margins); world labels stay below it. Price labels
+  over pads now stack downward when there is no room above.
+
+Checks: `logic.test.mjs` 18 pass (three new: tasks, daily gift, box and merge); `tools/mow-retain-test.js` (new, 21
+flow checks: task pay, box, countdown drive-on, driving cancels it, tap goes at once, daily gift once a day, day 7
+paint, save) passes in English, Indonesian and Arabic; `tools/mow-layout-test.js` now also measures the task row, the
+Gift button, the result card's lower part and the daily card. Tuning lives in `retain` in `game_config.json`.
+
+Results (29 Nov): layout test 0 off at 360x780 and 360x640 in all seven languages, 390x844 and tablet 768x1024
+(at 430x932 eight paint-chip rows are 1.3 px off centre, the same as before this milestone; left as is); direction,
+music and pose tests pass; bundle 382 kB with no errors; a 10-minute bot session crossed 7 gardens, opened 8 gift
+boxes and finished 20 tasks with no error and no stall; the 4G load profile reaches the first frame no later than
+the build before it in the same batch (2.45 to 2.60 s against 2.61 to 2.82 s under software GL). Screens:
+`production/qa/evidence/mow-mow-meadow/m8-*.jpg`.

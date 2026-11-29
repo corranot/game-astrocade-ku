@@ -47,6 +47,50 @@ export function tip(cfg, g, star) { return Math.round(g.areaM2 * cfg.economy.tip
 /** Coins in a coin find in garden number `n` (1-based). */
 export function findCoins(cfg, n) { return cfg.economy.findBase + cfg.economy.findPerGarden * n; }
 
+// ---------------------------------------------------------------- gifts and little tasks
+/** The cheapest upgrade still to buy: { kind, price }, or null when every upgrade is at the top level. */
+export function nextUpgrade(cfg, save) {
+  let best = null; for (const kind of ['baler', 'engine', 'deck']) { const price = upPrice(cfg, kind, save.up[kind]); if (price !== Infinity && (!best || price < best.price)) best = { kind, price }; }
+  return best;
+}
+/** Coins in the play-time gift box: a little more in later gardens. `garden` is the furthest garden reached (0-based). */
+export function boxCoins(cfg, garden) { const R = cfg.retain; return R.boxCoins[0] + R.boxCoins[1] * Math.max(0, garden); }
+/** Little task number `seq` (0, 1, 2...): { k, n, of, coins }. Kinds take turns, `skip` is the kind already on show, targets grow over three rounds. */
+export function newTask(cfg, seq, skip) {
+  const R = cfg.retain, list = R.tasks; let i = seq % list.length; if (list[i].k === skip) i = (i + 1) % list.length;
+  const tier = Math.min(2, Math.floor(seq / list.length));
+  return { k: list[i].k, n: 0, of: list[i].of[tier], coins: R.taskCoins[tier] };
+}
+/** Keeps two little tasks on show; a missing one is filled with the next in turn. Returns the save's task list. */
+export function fillTasks(cfg, save) {
+  while (save.tasks.length < 2) { save.tasks.push(newTask(cfg, save.taskN + save.tasks.length, save.tasks[0] && save.tasks[0].k)); }
+  return save.tasks;
+}
+/** Counts `amount` toward every task of kind `k`. Returns the tasks that just reached their target. */
+export function taskAdd(save, k, amount) {
+  const done = []; for (const t of save.tasks) if (t.k === k && t.n < t.of) { t.n = Math.min(t.of, t.n + amount); if (t.n >= t.of) done.push(t); }
+  return done;
+}
+/** Swaps a finished task for the next one in turn. */
+export function taskNext(cfg, save, t) {
+  const i = save.tasks.indexOf(t); if (i < 0) return null; save.taskN++; const other = save.tasks[1 - i];
+  save.tasks[i] = newTask(cfg, save.taskN + 1, other && other.k); return save.tasks[i];
+}
+/**
+ * The daily gift open on day `ymd`: { day (1 to 7), coins, paint }, or null when today's was taken. One gift a day,
+ * no streak to lose: a missed day only waits. Day 7 is a paint for Buzzy (coins when it is already owned), then day 1 again.
+ */
+export function dailyGift(cfg, save, ymd) {
+  if (save.dg.ymd >= ymd) return null; const R = cfg.retain, day = (save.dg.day % 7) + 1, paint = day === 7 && !save.own.paint.includes(R.dailyPaint) ? R.dailyPaint : null;
+  return { day, coins: paint ? 0 : R.dailyCoins[day - 1], paint };
+}
+/** Takes today's daily gift: marks the day and hands out the paint. Coins are paid by the game. Returns the gift or null. */
+export function takeDaily(cfg, save, ymd) {
+  const g = dailyGift(cfg, save, ymd); if (!g) return null; save.dg = { day: g.day, ymd };
+  if (g.paint) { save.own.paint.push(g.paint); save.use.paint = g.paint; }
+  return g;
+}
+
 // ---------------------------------------------------------------- Flow
 
 /** Advances Flow. `fresh` is the share of the footprint that met tall grass this step. Returns the same object. */
@@ -348,7 +392,8 @@ export function unpackCut(g, str) {
 export function newSave(cfg) {
   return { v: cfg.save.version, coins: 0, up: { deck: 0, engine: 0, baler: 0 }, cur: 0, gardens: [], cut: null, cutFor: -1,
     friends: [], toys: [], golden: [], gifts: [], neighbours: [], wear: null, ride: [], own: { paint: ['teal'], tint: ['classic'], trail: ['petals'] }, use: { paint: 'teal', tint: 'classic', trail: 'petals' },
-    ftue: 0, ftueDone: false, mute: false, music: true, calm: false, lefty: false, lang: null, daily: { ymd: 0, done: false, stars: 0 }, m2: 0, playS: 0, parties: [] };
+    ftue: 0, ftueDone: false, mute: false, music: true, calm: false, lefty: false, lang: null, daily: { ymd: 0, done: false, stars: 0 }, m2: 0, playS: 0, parties: [],
+    box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 } };
 }
 /** Cleans a loaded save: fills fields a newer build added, rounds and clamps every number, drops what it does not know. */
 export function cleanSave(cfg, raw) {
@@ -369,6 +414,12 @@ export function cleanSave(cfg, raw) {
   s.lang = typeof raw.lang === 'string' && raw.lang.length === 2 ? raw.lang : null;
   s.daily = { ymd: num(raw.daily && raw.daily.ymd, 0, 99991231), done: !!(raw.daily && raw.daily.done), stars: num(raw.daily && raw.daily.stars, 0, 3) };
   s.parties = Array.isArray(raw.parties) ? [...new Set(raw.parties.map((x) => num(x, 0, 9)))] : [];
+  if (cfg.retain) {
+    const R = cfg.retain, kinds = R.tasks.map((t) => t.k);
+    s.box = num(raw.box, 0, R.boxEveryS); s.boxes = num(raw.boxes, 0, 9999999); s.taskN = num(raw.taskN, 0, 9999999);
+    s.tasks = Array.isArray(raw.tasks) ? raw.tasks.filter((t) => t && kinds.includes(t.k)).slice(0, 2).map((t) => { const of = num(t.of, 1, 99999); return { k: t.k, n: num(t.n, 0, of), of, coins: num(t.coins, 0, 9999) }; }) : [];
+    s.dg = { day: num(raw.dg && raw.dg.day, 0, 7), ymd: num(raw.dg && raw.dg.ymd, 0, 99991231) };
+  }
   return s;
 }
 /** Merges a save that arrived late into the one in play: the larger of each count, the union of each collection. Used once. */
@@ -382,6 +433,8 @@ export function mergeSave(cfg, a, late) {
   for (const k of ['paint', 'tint', 'trail']) o.own[k] = [...new Set([...o.own[k], ...b.own[k]])];
   o.ftueDone = o.ftueDone || b.ftueDone; o.ftue = Math.max(o.ftue, b.ftue);
   if (b.daily.ymd > o.daily.ymd) o.daily = b.daily;
+  o.box = Math.max(o.box, b.box); o.boxes = Math.max(o.boxes, b.boxes); if (b.taskN > o.taskN) { o.taskN = b.taskN; o.tasks = b.tasks; }
+  if (b.dg.ymd > o.dg.ymd) o.dg = b.dg;
   return o;
 }
 
