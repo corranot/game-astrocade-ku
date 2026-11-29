@@ -192,6 +192,16 @@ full plan unless they add a new game mode or rework the game.
   never re-publish while a review is pending, thumbnails are hers only, and a new game still
   needs her approved plan. The coordinator's reading, not her words: "tidy" means it has passed
   that full review and QA.
+- **Publish at 10/10, she is AFK (Larisha, 29 Nov 2026, 23:30 WIB).** Her words: "itu nanti kalo udah
+  sempurna 10/10 semuanya, langsung di publish aja, aku mau afk ... pokoknya aku ikut rekomendasi para top
+  pakar aja, semuanya aku izinkan always allow, pro-aktif jangan reaktif". So once an update scores 10/10 on
+  every discipline (Creative, Art, Retention, Audio, UX, QA; the visual scorecard included), the coordinator
+  publishes it straight away, without asking her. She follows the AAA expert team's recommendations, grants
+  "always allow" for the work, and wants the coordinator and threads to act proactively, not wait for her.
+  Safeguards stay: the coordinator's full review and full QA before any publish, one publish per game per
+  round, verify the draft and the result through the MCP, never re-publish while a review is pending,
+  thumbnails are hers only, a brand-new game still needs her approved plan, and nothing irreversible
+  outside a game update (deletes, account changes) is done on this rule alone.
 - **Publishes wait for Astrocade review.** Every `publish_game` goes into the
   Astrocade team's manual review queue, even when the tool answers
   "approved/live". Until review passes, `list_versions` shows the publish with
