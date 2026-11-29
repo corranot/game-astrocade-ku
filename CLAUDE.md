@@ -182,12 +182,13 @@ full plan unless they add a new game mode or rework the game.
   (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
   `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
   memory gets the short form, so the repo, memory and the coordinator stay in sync.
-- **One publish per game per round.** Each publish queues a manual Astrocade
-  review, so a game is published once per round, never back and forth. Finish
+- **One publish per game per round.** A game is published once per round, never back
+  and forth (each publish is a live change players see, and a first publish queues a
+  manual Astrocade review). Finish
   every fix for that game first (load speed, bugs found, everything planned),
   then run full QA: a bug hunt, the feed handover, saves, phone-portrait
-  screenshots and a short playtest. Only then publish. Leave a game whose publish
-  is in review alone until the review clears, and bundle any further work into
+  screenshots and a short playtest. Only then publish. Leave a game whose first
+  publish is in review alone until the review clears, and bundle any further work into
   its next single publish.
 - **At least 24 hours between publishes of a game (Larisha, 29 Nov 2026).** Her words: "publish chapter 7 nya
   nanti setelah 24 jam aja ... save di draft astrocade aja, gak usah di publish dulu kalo belom 24 jam publish ...
@@ -218,12 +219,16 @@ full plan unless they add a new game mode or rework the game.
   round, verify the draft and the result through the MCP, never re-publish while a review is pending,
   thumbnails are hers only, a brand-new game still needs her approved plan, and nothing irreversible
   outside a game update (deletes, account changes) is done on this rule alone.
-- **Publishes wait for Astrocade review.** Every `publish_game` goes into the
-  Astrocade team's manual review queue, even when the tool answers
-  "approved/live". Until review passes, `list_versions` shows the publish with
-  `is_published: false` and the live page still serves the old build. That is
-  pending review, not a failure: never re-publish (it may reset the queue),
-  check again later, and re-publish only after a rejection.
+- **Review applies to first publishes only (corrected 29 Nov 2026).** A game's first
+  `publish_game`, and a publish of a rejected game, goes into the Astrocade team's
+  manual review queue: until it passes, `list_versions` shows `is_published: false`
+  and the game is not public. That is pending review, not a failure. An update to an
+  already-approved game goes live within minutes and stays approved (MCP dev guide;
+  seen on 29 Nov for Rub It Away, Block Smash Crew, Draw It Alive and Reel & Hatch,
+  `production/market/2026-11-29T1745-growth-levers/report.md` §2). Never re-publish
+  blindly: verify every publish with `list_versions` and the public game first,
+  never re-publish a first publish while its review is pending (it may reset the
+  queue), and re-publish only after a rejection or for a real new fix.
 - **Astrocade sees only the game.** Everything uploaded to Astrocade (game
   files, code comments, title, description, tags, wishes/prompts, comments,
   replies) talks only about that game itself. Never mention or reveal our

@@ -226,3 +226,9 @@ cards as thumbnails (`"thumb"`) instead of live previews. For those viewers the 
    publishes and rejected games; updates to approved games are live within minutes.
 7. **Next new game.** The planned draw-a-line puzzle now faces Complete the Drawing and Happy Cup in the same niche;
    prefer a thin row (farm, meme, educational, chat, rhythm) and a day-0 concept with a clean 45 s first ending.
+
+## Follow-up checks (scheduled)
+
+- **30 Nov 2026, about 23:15 WIB (16:15 UTC):** read CTR of the new covers in owner analytics, 24 h after they went
+  live: Rub It Away (cover live 29 Nov 16:11 UTC; compare with CTR .49 before) and Block Smash Crew (cover live
+  29 Nov 16:39 UTC; compare with CTR .33 before).

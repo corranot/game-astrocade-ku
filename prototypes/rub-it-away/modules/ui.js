@@ -57,10 +57,13 @@ function thumbCanvas(bg, w, h) {
   return c;
 }
 
+/** This session's finished pictures: level n -> a small square of its solved scene (boot.js snaps it once the scene is happy). The world poster shows them, so a finished world shows six different happy pictures. */
+export const snaps = new Map();
 export function thumb(g, n, x, y, w, h, r, o = {}) {
   const bg = LEVELS[n - 1].bg;
   g.save(); rr(g, x, y, w, h, r); g.clip();
-  if (isReal(bg)) g.drawImage(thumbCanvas(bg, w, h), x, y, w, h);
+  if (o.snap && snaps.has(n)) g.drawImage(snaps.get(n), x, y, w, h);
+  else if (isReal(bg)) g.drawImage(thumbCanvas(bg, w, h), x, y, w, h);
   else { g.fillStyle = '#d9c9a3'; g.fillRect(x, y, w, h); }
   if (o.dim) { g.fillStyle = 'rgba(58,47,69,' + o.dim + ')'; g.fillRect(x, y, w, h); }
   g.restore();
@@ -434,7 +437,7 @@ export function drawResult(g, lv, time, go, info) {
       const x = fx0 + col * (fw + fg), sc = me ? pop : 1, pu = last && !lv.reducedMotion ? 0.5 + 0.5 * Math.sin(time * 8) : 0;
       if (sc <= 0.02) continue;
       g.save(); g.translate(x + fw / 2, ry); g.scale(sc * (1 + pu * 0.08), sc * (1 + pu * 0.08));
-      if (done) thumb(g, n, -fw / 2, -fw / 2, fw, fw, 12, { edge: full ? COL.gold : INK, lw: full ? 6 : 5 });
+      if (done) thumb(g, n, -fw / 2, -fw / 2, fw, fw, 12, { edge: full ? COL.gold : INK, lw: full ? 6 : 5, snap: true });
       else { rr(g, -fw / 2, -fw / 2, fw, fw, 12); fillStroke(g, last ? '#f6dc8c' : '#e4d4b4', 5); label(g, '?', 0, 2, 30, '#8f8496', { stroke: 0 }); }
       g.restore();
     }
