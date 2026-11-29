@@ -742,7 +742,9 @@ function startGame(mode) {
     if (st === 'topping' && it.list === 'toppings') addTop(it.id);
   }
   function showAction(text, fn) { const a = $('action'); a.hidden = false; a.textContent = text + ' ✓'; a.onclick = (e) => { e.stopPropagation(); if (!S.busy && !S.stencil) { Sound.play('sfx_pop', 0.5); fn(); } }; }
-  function showBar(k) { const b = $('bar'); b.hidden = false; b.querySelector('i').style.width = clamp(k, 0, 1) * 100 + '%'; const band = b.querySelector('em'); band.hidden = S.step !== 'pour'; if (S.step === 'pour') { band.style.insetInlineStart = (cfg.pour.band[0] / cfg.pour.max) * 100 + '%'; band.style.width = ((cfg.pour.band[1] - cfg.pour.band[0]) / cfg.pour.max) * 100 + '%'; } }
+  /** The bar's word says what it measures in this step. */
+  function barWord() { if (S) $('bar').querySelector('.lbl').textContent = T(S.step === 'pour' ? 'barPour' : S.step === 'spread' ? 'barSpread' : 'barFreeze'); }
+  function showBar(k) { const b = $('bar'); b.hidden = false; barWord(); b.querySelector('i').style.width = clamp(k, 0, 1) * 100 + '%'; const band = b.querySelector('em'); band.hidden = S.step !== 'pour'; if (S.step === 'pour') { band.style.insetInlineStart = (cfg.pour.band[0] / cfg.pour.max) * 100 + '%'; band.style.width = ((cfg.pour.band[1] - cfg.pour.band[0]) / cfg.pour.max) * 100 + '%'; } }
   function banner(text) { const b = $('banner'); b.hidden = !text; b.textContent = text; b.style.fontSize = ''; if (text) { const len = [...text].length; if (len > 18) b.style.fontSize = `calc(var(--u)*${Math.max(30, 44 - (len - 18) * 1.2)}px)`; } }
   function renderSteps() {
     const list = S.steps.filter((s) => STEP_ICONS[s]);
@@ -811,7 +813,8 @@ function startGame(mode) {
     const o = S.order, per = R.piecesFor(o);
     // the item the current step is about pulses, so the order reads as a to-do list
     const st = S.step, now = (k, ok) => (ok ? 'ok' : st === k ? 'now' : '');
-    const tile = (cls, icon, id, cnt, base) => `<span class="oi ${cls}"><span class="oic">${icon}${cnt ? `<b class="cnt">${cnt}</b>` : ''}</span><b class="lbl" data-w="82">${short(id, base)}</b></span>`;
+    // a count sits on the tile's top corner, clear of the art and the name; the done tick takes that corner later
+    const tile = (cls, icon, id, cnt, base) => `<span class="oi ${cls}">${cnt && cls !== 'ok' ? `<b class="cnt">${cnt}</b>` : ''}<span class="oic">${icon}</span><b class="lbl" data-w="82">${short(id, base)}</b></span>`;
     const fruitHtml = o.fruits.map((f) => { const got = S.made.fruits.filter((x) => x === f).length; return tile(now('fruit', got >= per), `<img src="${thumbs[f]}" alt="">`, f, `${Math.min(got, per)}/${per}`); }).join('');
     const topHtml = o.toppings.map((t) => tile(now('topping', S.made.toppings.includes(t)), `<img src="${thumbs['t_' + t]}" alt="">`, t)).join('');
     const art = o.art ? tile(now('draw', S.made.art === o.art), stencilIcon(o.art), o.art) : '';
@@ -821,8 +824,11 @@ function startGame(mode) {
     const n = 1 + o.fruits.length + o.toppings.length + (o.art ? 1 : 0), b = $('bubble');
     b.innerHTML = `${badge}<div class="oitems" style="--cols:${n <= 4 ? n : Math.ceil(n / 2)}">${tile(now('pour', baseOk), bottleIcon(baseById[o.base].color), o.base, '', true)}${fruitHtml}${topHtml}${art}</div>`;
     fitAll(b.querySelectorAll('.lbl'));
-    // the pour bar sits a gap under the bubble, whatever its height
-    root.style.setProperty('--bub-real', b.offsetHeight + 'px');
+    // the pour bar sits a gap under the bubble, whatever its height, and takes its width
+    root.style.setProperty('--bub-real', b.offsetHeight + 'px'); root.style.setProperty('--bub-w', b.offsetWidth + 'px');
+    // the plate keeps 8 px clear under the bubble and its bar (short screens ease the plate down a little)
+    const cv = $('cv').getBoundingClientRect(), bb = b.getBoundingClientRect(), u = unit();
+    if (cv.height > 0) scene.fitPlate((bb.bottom + 16 * u + 36 * u + 8 - cv.top) / cv.height);
   }
   function learn(k) { if (!save.learned[k]) { save.learned[k] = 1; persist(); } }
 
@@ -901,7 +907,7 @@ function startGame(mode) {
   function renderCaps() {
     for (const [id, k] of [['coins', 'coinsC'], ['shelfBtn', 'shelfC'], ['langBtn', 'langC'], ['mute', 'soundC']]) { const c = $(id).querySelector('.cap'); c.textContent = T(k); }
     const h = $('hold').querySelector('.lbl'); h.textContent = T('freezeB');
-    fitAll(root.querySelectorAll('#hud .top .cap, #hold .lbl')); renderUnlock(); goalsKey = ''; boxShown = -1; renderGoals();
+    fitAll(root.querySelectorAll('#hud .top .cap, #hold .lbl')); renderUnlock(); barWord(); goalsKey = ''; boxShown = -1; renderGoals();
     if (S && S.order && $('bubble').innerHTML) renderOrder(); // the order's item names follow the language too
   }
 
@@ -1059,7 +1065,7 @@ const HTML = `
   <div class="top"><div id="coins" class="pill gloss"><i class="coin"></i><b>0</b><span class="cap out"></span></div><button id="unlock" class="unlock gloss" aria-label="next unlock" hidden></button><span class="sp"></span><button id="shelfBtn" class="round gloss" aria-label="my cups"><span class="ico">🍨</span><span class="cap out" data-w="96"></span></button><button id="langBtn" class="round gloss" aria-label="language"><span class="ico">🌐</span><span class="cap out" data-w="96"></span></button><button id="mute" class="round gloss" aria-label="sound"><span class="ico">🔊</span><span class="cap out" data-w="96"></span></button></div>
   <div id="langs" class="langs" hidden></div>
   <div id="pops" class="pops"></div>
-  <div id="bar" class="bar" hidden><em></em><i></i></div>
+  <div id="bar" class="bar" hidden><em></em><i></i><b class="lbl"></b></div>
   <div class="low">
     <div id="steps" class="steps"></div>
     <div id="banner" class="banner out"></div>

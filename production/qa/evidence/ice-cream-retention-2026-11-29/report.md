@@ -151,3 +151,26 @@ Round 2 crops in `r2/` are the before.
 
 Open: on 360x640 a two-row order still covers the plate's far rim a little; fixture rating cards (served without play)
 show an empty photo, the played flow shows the real one.
+
+## Round 4 (29 Nov, coordinator layout review)
+
+New private draft **`01M8MJK9MB1VYYEPH842QWXHQ5`** (current draft, `is_published: false`; pulled back, 11/11 files
+byte-equal). Not published.
+
+| Review point | Fix |
+|---|---|
+| 1. 3-item bubble with empty side | The bubble is as wide as its tiles (shrink to fit, still 16 from the screen edge on the button column); the bar under it takes the same width. Tiles were centred before; the extra width read as empty. |
+| 2. Bar without a word | The bar says what it measures, per step: Fill to the stripes / Cover the plate / Freeze it, in 7 languages, 20 units with a white halo, over the fill. |
+| 3. "0/3" on the fruit art | The count sits on the tile's top corner (tile top padding 18, icon 52); the done tick takes that corner when the fruit is complete. Measured: no overlap with art or name. |
+| 4. "Unlock" pill | The pill tracks the next cup style only, so it reads New cup (Vaso nuevo, Gelas baru, Cốc mới, नया कप, নতুন কাপ, كوب جديد). |
+| 5. Two-row order over the plate at 360x640 | When the bubble plus its bar would reach the plate, the view eases smaller around the plate's near rim and down so the far rim stays 8 px clear (camera zoom plus view offset; snapshots unaffected). 360x780 and 430x932 need no change; 360x640 with a 7-item order shows the plate at 76 %, a 3-item order at 96 %; tablet 768x1024 7 items 77 %. |
+
+Checks: unit 24 + retain + 7/7; layout all even; retain-shots 444 ok (new: bubble as wide as its tiles, counts clear
+of art and words, bar word, far rim 8 px or more under the order and bar); playtest 39 ok; bundle test fail [],
+errors [], 67 draw calls.
+
+Shots: `r4/` here (shrunk) and `/mnt/project-files/ice-cream-roll-art/retention/r4/` (full, 2x): pour step at 360x780
+and 360x640 with 3, 4 and 7 items; crops c06 top bar, c15 4-item order, c17 count badge, c18 bar word, per size.
+
+Open: on 360x640 and tablets a 7-item order makes the plate noticeably smaller (76-77 %); the alternative was letting
+the tray cover the plate's near edge during pour, fruit and draw.

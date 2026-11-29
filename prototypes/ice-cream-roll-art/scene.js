@@ -496,7 +496,7 @@ export function createScene(cv, cfg, sheet) {
   function snapshot(w = 216, h = 384) {
     const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
     const bg = scene.background, savedAspect = camera.aspect; scene.background = new THREE.Color(0xffe6f0); setAspect(w / h);
-    renderer.setRenderTarget(rt); renderer.render(scene, camera); setAspect(savedAspect);
+    renderer.setRenderTarget(rt); renderer.render(scene, camera); setAspect(savedAspect); applyFit();
     const buf = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf); renderer.setRenderTarget(null); scene.background = bg; rt.dispose();
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), img = g.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w * 4; x++) img.data[y * w * 4 + x] = (x & 3) === 3 ? 255 : buf[(h - 1 - y) * w * 4 + x];
@@ -522,7 +522,7 @@ export function createScene(cv, cfg, sheet) {
     } finally {
       renderer.setRenderTarget(null); rt.dispose(); scene.background = bg;
       for (const [o, v] of visible) o.visible = v;
-      camera.position.copy(savedPos); camera.quaternion.copy(savedQuat); setAspect(savedAspect);
+      camera.position.copy(savedPos); camera.quaternion.copy(savedQuat); setAspect(savedAspect); applyFit();
     }
   }
 
@@ -542,11 +542,18 @@ export function createScene(cv, cfg, sheet) {
   /** Screens taller than 9:16 keep the plate the same width and show more of the shop above and below it. */
   function setAspect(a) {
     camera.aspect = a; camera.fov = a < 9 / 16 ? (2 * Math.atan(Math.tan((38 / 2) * Math.PI / 180) * (9 / 16) / a) * 180) / Math.PI : 38;
-    camera.updateProjectionMatrix();
+    camera.zoom = 1; camera.clearViewOffset(); camera.updateProjectionMatrix();
+  }
+  // Short screens: a tall order bubble can reach down to the plate. The view then eases a little smaller around the
+  // plate's near rim (fit.z) and down (fit.dy, a fraction of the height) so the far rim stays clear of it.
+  const fit = { z: 1, dy: 0, tz: 1, tdy: 0 };
+  function applyFit() {
+    if (fit.z === 1 && fit.dy === 0) { camera.zoom = 1; camera.clearViewOffset(); camera.updateProjectionMatrix(); return; }
+    camera.zoom = fit.z; const a = camera.aspect; camera.setViewOffset(a, 1, 0, -fit.dy, a, 1); // full width = aspect: setViewOffset sets aspect from it
   }
   function resize() {
     const r = cv.getBoundingClientRect(); const w = Math.max(1, r.width), h = Math.max(1, r.height);
-    renderer.setSize(w, h, false); setAspect(w / h);
+    renderer.setSize(w, h, false); setAspect(w / h); applyFit();
   }
   // adaptive quality: slow frames lower the resolution and switch shadows off; fast frames win it back
   let slow = 0, fast = 0;
@@ -576,6 +583,22 @@ export function createScene(cv, cfg, sheet) {
     orbit(on) { cam.orbit = on ? 1e-6 : 0; },
     shake(k) { if (!reduceMotion) cam.shake = Math.min(0.6, Math.max(cam.shake, k)); },
     resize,
+    /**
+     * Keeps the plate's far rim below screen fraction `top` (0..1 from the top of the canvas) in the plate pose,
+     * by easing the view smaller around the near rim and down; null or a top above the rim restores the normal view.
+     */
+    fitPlate(top) {
+      const sp = camera.position.clone(), sq = camera.quaternion.clone();
+      setAspect(camera.aspect); camera.position.copy(poses.plate.p); camera.lookAt(poses.plate.l); camera.updateMatrixWorld();
+      const F = api.screenOf(new THREE.Vector3(0, 0.12, -PW / 2 - 0.24))[1], N = api.screenOf(new THREE.Vector3(0, 0.12, PW / 2 + 0.24))[1];
+      camera.position.copy(sp); camera.quaternion.copy(sq); camera.updateMatrixWorld(); applyFit();
+      let z = 1, dy = 0;
+      if (top != null && F < top && N > top) { z = Math.max(0.75, (N - top) / (N - F)); dy = top - 0.5 - (F - 0.5) * z; }
+      fit.tz = z; fit.tdy = dy;
+      if (reduceMotion) { fit.z = z; fit.dy = dy; applyFit(); }
+      return { far: F, near: N, z, dy };
+    },
+    get fit() { return { ...fit }; },
     /** Advance animations by dt seconds and draw. */
     frame(dt) {
       sheet.flush();
@@ -588,6 +611,11 @@ export function createScene(cv, cfg, sheet) {
       if (cam.orbit) { cam.orbit += dt * 0.6; const a = Math.sin(cam.orbit) * 0.22; const d = pos.clone().sub(cam.l); d.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(cam.l).add(d); }
       if (cam.shake > 0) { cam.shake = Math.max(0, cam.shake - dt * 2.5); const s = cam.shake * cam.shake * 0.06; pos.x += (Math.random() - 0.5) * s; pos.y += (Math.random() - 0.5) * s; }
       camera.position.copy(pos); camera.lookAt(cam.l);
+      if (fit.z !== fit.tz || fit.dy !== fit.tdy) {
+        fit.z += (fit.tz - fit.z) * k; fit.dy += (fit.tdy - fit.dy) * k;
+        if (Math.abs(fit.z - fit.tz) < 1e-4 && Math.abs(fit.dy - fit.tdy) < 1e-4) { fit.z = fit.tz; fit.dy = fit.tdy; }
+        applyFit();
+      }
       // falling fruit and chops
       for (const f of placed) {
         if (f.y > 0 || f.vy > 0) { f.vy -= 14 * dt; f.y += f.vy * dt; if (f.y <= 0) { f.y = 0; f.land = 1; if (f.vy < -2) f.vy = -f.vy * 0.25; else f.vy = 0; } }
