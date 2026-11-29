@@ -1,0 +1,26 @@
+{
+  "camera": {
+    "sensitivity": 1
+  },
+  "economy": {
+    "cashMul": 1
+  },
+  "chase": {
+    "speedMul": 1
+  },
+  "eggs": {
+    "luckMul": 1
+  },
+  "farm": {
+    "hatchMul": 1
+  },
+  "world": {
+    "dayNight": true,
+    "weather": true
+  },
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "reel-and-hatch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "sh tools/build.sh"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.5"
+  }
+}
