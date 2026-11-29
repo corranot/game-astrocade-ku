@@ -30,3 +30,15 @@ with a gap do not fit taller cells between the board and y 1088; rows were this 
 Full size in `/mnt/project-files/soap-carving/retention/r3/`; this folder holds the same files shrunk.
 01, 02: real play flow, sparkle tray at 360x780 and 360x640. 03: stamp tray. 04: Vietnamese (longest row word) stamp
 tray at 360x640. 05: Vietnamese sparkle tray. 06: Arabic, right to left. 07: 2x crops of the trays.
+
+## Publish (29 Nov 2026, 07:51 UTC, 14:51 WIB)
+
+The owner asked for the publish. Before it: the current draft was still `01M8K2SYHBCS2JJEE7GGV9ET8D` and a pull with
+the last sync token answered "unchanged". `publish_game` was called once (player saves and leaderboard kept) and
+answered `submitted`, `review_status: approved`.
+
+Right after, `list_versions` shows a new version `01M8K4KYQM5BWQGDN8C3B4H2GH` (07:51:52 UTC) as the current draft with
+`is_published: false`, the published version is still `01M8DZA36NYC8Y693FBMZHDRPP`, and `list_my_games` shows
+`unpublished_edits: true`, `review_status: approved`. That is the manual review queue: pending, not a failure. Do not
+publish again; check `list_versions` later. After it goes live, watch the three session buckets and median / p75 for
+48 hours.
