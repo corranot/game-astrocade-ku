@@ -92,3 +92,6 @@ the verified pull. Published once with player saves kept; the tool answered `sub
 Right after, `list_versions` shows the publish as version `01M8K8SAJY242VDVKGKFBHQM96` (current draft,
 `is_published: false`), the old `01M8CWT7EJNG53WY3QE498KDF5` still marked published, and `list_my_games` shows
 `unpublished_edits: true`. That is the manual review queue, not a failure: do not publish again; check later.
+
+Checked again at 10:04 UTC (17:04 WIB): `list_versions` shows `01M8K8SAJY242VDVKGKFBHQM96` with
+`is_published: true` and the old version no longer published. The update is live.
