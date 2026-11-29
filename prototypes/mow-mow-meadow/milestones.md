@@ -636,3 +636,9 @@ goal-pill fixes (#364) into one draft.
   bundle test 0 errors, 49 draw calls; 4G load first frame 2.45 to 2.66 s under software GL (same batch noise as before).
 - Shots: `production/qa/evidence/mow-mow-meadow/ducks-pond/` (every stage, reveal, opening, visitors, result card
   from the real flow, two beat frames, 2x HUD and card crops).
+- Hidden speed readout (five quick taps on the progress bar) covered the whole game in the real draft: the chip class
+  sets `inset:0`. It is a corner chip again. Readout on the owner's Chrome (ChromeOS, not a phone): about 20 to 23 fps
+  at q1 while screenshots were being captured; real phone FPS is still unmeasured.
+- Draft `01M8M792446MQY481PJ6BH099D` (pulled back, 19 of 19 files identical) published once 29 Nov 2026 17:58 UTC
+  (version `01M8M7A5RYD7Q5G7NVRM9AEDHB`): the tool said approved/live, `list_versions` shows it not yet published,
+  so it waits for Astrocade review. Do not publish again; the next work goes into the next single publish.
