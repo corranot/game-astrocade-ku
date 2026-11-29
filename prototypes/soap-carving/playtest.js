@@ -93,12 +93,12 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
   await page.waitForTimeout(1500);
   ok(await G(page, () => window.__game.fx.P.filter((p) => p.k === 'curl').length === 0), 'curls land within 1.5 s and join the pile');
 
-  console.log('3. order 1 by following the hand: 45-75 s of play, 3 stars');
+  console.log('3. order 1 by following the hand: a short first soap (carve capped, quick smooth and sparkle), 3 stars');
   page = await open();
   const r1 = await serve(page, '03-order1');
   s = await st(page);
   ok(s.score.shape > 0.95, `shape score ${s.score.shape.toFixed(3)}`);
-  ok(s.score.smooth > 0.9, `smooth score ${s.score.smooth.toFixed(3)}`);
+  ok(s.score.smooth > 1 - cfg.firstSoap.smoothDone - 0.05, `smooth score ${s.score.smooth.toFixed(3)} (first soap finishes at roughness ${cfg.firstSoap.smoothDone})`);
   ok(s.score.stars === 3, `3 stars (v ${s.score.v.toFixed(3)})`);
   console.log(`      carve strokes ${r1.strokes}, rub loops ${r1.rubs}, game seconds start→bath ${r1.secs.toFixed(1)}`);
   for (const [t, n] of [[0.35, '03-order1-5-bath-drop'], [1.6, '03-order1-6-bath-bars'], [3.6, '03-order1-7-bath-stars']]) { await wait(page, (t) => window.__game.S.reveal.t > t, t); await shot(page, n); }

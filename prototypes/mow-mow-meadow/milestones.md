@@ -641,4 +641,17 @@ goal-pill fixes (#364) into one draft.
   at q1 while screenshots were being captured; real phone FPS is still unmeasured.
 - Draft `01M8M792446MQY481PJ6BH099D` (pulled back, 19 of 19 files identical) published once 29 Nov 2026 17:58 UTC
   (version `01M8M7A5RYD7Q5G7NVRM9AEDHB`): the tool said approved/live, `list_versions` shows it not yet published,
-  so it waits for Astrocade review. Do not publish again; the next work goes into the next single publish.
+  later shown live.
+
+### M9 round 2 (29 Nov 2026)
+
+- Opening shot looks in from the lane outside the gate: no bush in front of Buzzy, the ribbon or the visitors.
+- New-tool shots: camera about 4 m up, kept within 1.2 m of the garden, and hero shots move restore pieces and garden
+  trees between the lens and Buzzy off the camera layer while the shot runs (the director now passes `hero` through;
+  before, that check never ran). Buzzy is clear in all ten tool shots (en 360x780, id 360x640).
+- `tools/mow-fps-test.js`: real frame loop, bot driving, CPU slowed 4x, no screenshots. Main thread per frame median
+  7.4 to 8.3 ms, p95 about 16 ms at 360x780. Raw fps (5 to 6) is software GL and means nothing for a phone.
+- Restore test reload check compared the saved state with a later frame; it now compares with what was saved.
+- Draft `01M8M9ZA252V6FN00P624W3TE0` published 29 Nov 18:45 UTC as `01M8MA15RM83TZAQX875GHN330`, live.
+- Next: the opening shot leaves about 35% empty dirt at the bottom; frame it tighter on the ribbon and visitors.
+- Shots: `production/qa/evidence/mow-mow-meadow/ducks-pond/round2/`.

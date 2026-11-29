@@ -15,7 +15,7 @@
  * then opens the next chapter. Every star is a paint drop for the jar; a full jar gives a surprise box with a
  * sticker the player does not have yet (six sets of six), kept in the sticker book behind the jar. The first
  * win of a new day gives extra drops; a tap on the padlock opens the next chapter; a tapped picture on the
- * wall is shown large. A share button (top right) sends the game to a friend and nods once at a peak moment. Levels 31-60 show every scene mirrored.
+ * wall is shown large. A share button (top right) sends the game to a friend and nods once at a peak moment. Levels 36-70 show every scene mirrored.
  * Two little tasks sit on the bottom row (pictures, stars, perfect pictures); a finished one pays paint drops by
  * itself and the next takes its place. The first win of a day pays that day's gift from a seven-day strip (days
  * played count, a missed day loses nothing). Every button carries a short word, and the wall's way on says
@@ -27,7 +27,7 @@
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
 import { LEVELS, pineTree, seaweed, coral } from './levels.js';
-import { migrateLegacyLevel, migrateV2Level, stickerChoices } from './progress.js';
+import { migrateLegacyLevel, migrateV2Level, migrateV3Level, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
 const W = 720, H = 1280, STEP = 8, CHAPTER = 5, SET = 6;
@@ -51,7 +51,7 @@ const STRIP = { x: 40, y: 928, w: 640, h: 152 }; // the seven-day gift strip, ab
 const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0;
-let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 3, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
+let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 4, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
 let view = 'play', wall = null, gift = null, book = null; // 'play' a level, 'wall' the finished pictures, 'box' a surprise box, 'book' the stickers
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
@@ -165,11 +165,11 @@ function scene(lv, i) {
     part(ctx, width, color, k = 0) {
       const line = s.lines[k]; if (!line) return;
       const age = s.done[k] != null ? s.t - s.done[k] : s.won, pop = age < 0.3 ? 1 + Math.sin(age / 0.3 * Math.PI) * 0.25 : 1, c = age < 0.15 ? PEN : color;
-      const glow = s.won >= 0 && colourPass();
+      const glow = s.won >= 0 && colourPass() && !lv.ownGlow; // a level that lights its own lines skips the costly blur
       if (glow) { ctx.save(); ctx.shadowColor = 'rgba(255,46,147,0.42)'; ctx.shadowBlur = 14; }
       if (partsOf(lv)[k].closed) shape(ctx, line, c); else stick(ctx, line, width * pop, c);
       if (glow) ctx.restore();
-      if (colourPass() && quality < 2 && !partsOf(lv)[k].closed) { ctx.save(); ctx.globalAlpha = 0.4; ctx.translate(0, -width * 0.18); stick(ctx, line, width * 0.25, WHITE); ctx.restore(); }
+      if (colourPass() && quality < 2 && !lv.ownGlow && !partsOf(lv)[k].closed) { ctx.save(); ctx.globalAlpha = 0.4; ctx.translate(0, -width * 0.18); stick(ctx, line, width * 0.25, WHITE); ctx.restore(); }
     },
   };
   return s;
@@ -192,7 +192,7 @@ function setPart(k) {
 /** Start level i: build its hidden path and its back layer. */
 function newLevel(i) {
   const lv = LEVELS[i % LEVELS.length];
-  hush(); view = 'play'; wall = null; gift = null; book = null; press = null; pointerDown = false;
+  hush(); view = 'play'; wall = null; gift = null; book = null; press = null; pointerDown = false; nudge = -1;
   S = scene(lv, i); S.flip = Math.floor(i / LEVELS.length) % 2 === 1; setPart(0);
   bits = [];
   back = back || document.createElement('canvas'); back.width = W; back.height = H;
@@ -367,7 +367,7 @@ function drawWall() {
   g.globalAlpha = 1;
   if (wall.big >= 0) drawBig();
   if (wall.opens && wall.unlocked >= 0 && wall.next % LEVELS.length > 0) {
-    const text = wall.next % LEVELS.length === CHAPTER * 4 ? T('snowOpen') : wall.next % LEVELS.length === CHAPTER * 5 ? T('seaOpen') : T('open').replace('{n}', chapterOf(wall.next) + 1);
+    const text = wall.next % LEVELS.length === CHAPTER * 4 ? T('snowOpen') : wall.next % LEVELS.length === CHAPTER * 5 ? T('seaOpen') : wall.next % LEVELS.length === CHAPTER * 6 ? T('nightOpen') : T('open').replace('{n}', chapterOf(wall.next) + 1);
     banner(text, W / 2, 84, 46, 600, VIOLET, popIn(wall.t - wall.unlocked));
   } else if (wall.big < 0) drawAlbum(W / 2, 84); // the long goal: pictures alive so far
 }
@@ -431,6 +431,7 @@ function win(pen, from) {
   // A warm rising ta-da; Snowy Day gets a soft, high bell shimmer too, Under the Sea a run of bubbly blips.
   tune([659, 784, 988, 1319], 95, 0.2, 0.045);
   if (chapterOf(S.i) === 4) tune([1047, 1319, 1568, 2093], 125, 0.28, 0.035);
+  if (chapterOf(S.i) === 6) tune([784, 988, 1175, 1568, 1976], 140, 0.3, 0.03); // Starry Night: a slow twinkle
   if (chapterOf(S.i) === 5) [880, 1175, 1397, 1760, 2093].forEach((f, j) => timers.push(setTimeout(() => beep(f, 0.09, 'sine', 0.04, 500), 380 + j * 70)));
   buzz('success');
   // keep the lines and the stars for the wall and for later scenes; help never replaces the player's own picture
@@ -809,8 +810,8 @@ function drawWallButton() {
 
 /** The share button shows wherever the jar does, from the first win on, and on a picture opened big on the wall. */
 const shareShown = () => mode === 'play' && ((view === 'play' && (muteShown() || S.won >= 0)) || (view === 'wall' && wall.big >= 0));
-let nudge = -1, nudged = false; // the once-a-session nod of the share button at a peak moment (seconds since it began)
-/** Round share button: three linked dots. It pops on every win and nods once a session after a perfect picture. */
+let nudge = -1, nudgedS = null, shared = false; // the share button's nod as a picture comes alive (seconds since it began); stops once the player shares
+/** Round share button: three linked dots. It nods with a ring and a heart each time a picture comes alive. */
 function drawShareButton() {
   if (!shareShown()) return;
   const b = SHAREB, cx = b.x + b.s / 2, cy = b.y + b.s / 2, won = view === 'play' ? S.won : -1;
@@ -825,17 +826,19 @@ function drawShareButton() {
   tag(T('share'), b);
   g.restore();
 }
-/** Advance the share nod; it starts once a session, on a perfect picture from the third level on. */
+/** Advance the share nod; it starts as each picture comes alive, from the third level on, until the player has shared once this session. */
 function updateNudge(dt) {
   if (nudge >= 0 && (nudge += dt) > cfg.shareNudgeSeconds) nudge = -1;
-  if (!nudged && view === 'play' && S.won > 1 && S.stars === 3 && S.i >= cfg.shareNudgeFromLevel) { nudged = true; nudge = 0; }
+  if (!shared && nudgedS !== S && view === 'play' && S.won > cfg.shareNudgeAt && S.i >= cfg.shareNudgeFromLevel) { nudgedS = S; nudge = 0; }
 }
 let sharePending = false;
-/** One-tap share of the game; the host's card shows the game's current picture. */
+/** One-tap share of the game; the text counts the player's living pictures, the host's card shows the game's current picture. */
 function shareGame() {
   if (sharePending || !lib.share) return;
-  sharePending = true; nudge = -1; setTimeout(() => { sharePending = false; }, 3000); // never a dead button if the sheet never answers beep(880, 0.08, 'triangle'); buzz('tap');
-  Promise.resolve().then(() => lib.share({ text: T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
+  sharePending = true; nudge = -1; shared = true; setTimeout(() => { sharePending = false; }, 3000); // never a dead button if the sheet never answers
+  beep(880, 0.08, 'triangle'); buzz('tap');
+  const alive = LEVELS.filter((_, n) => drawnAll(n)).length;
+  Promise.resolve().then(() => lib.share({ text: alive >= 2 ? T('shareCount').replace('{n}', alive) : T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
 }
 
 function draw() {
@@ -1098,11 +1101,12 @@ function paintSides(c, src, r, k, decor) {
   // the horizon: the first row from the top whose band colour is the ground's
   const prof = edgeProfile(src, 0).getContext('2d').getImageData(0, 0, 1, H).data, gnd = prof.slice(ground * 4, ground * 4 + 3);
   let hz = H - 200; for (let y = 200; y < H; y++) { const e = y * 4; if (Math.abs(prof[e] - gnd[0]) + Math.abs(prof[e + 1] - gnd[1]) + Math.abs(prof[e + 2] - gnd[2]) < 12) { hz = y; break; } }
-  const snow = chapterOf(S.i) === 4, sea = chapterOf(S.i) === 5, was = g; g = c; // the scenery helpers draw on the context passed to them
+  const snow = chapterOf(S.i) === 4, sea = chapterOf(S.i) === 5, night = chapterOf(S.i) === 6, was = g; g = c; // the scenery helpers draw on the context passed to them
   c.save(); c.translate(r.left, r.top); c.scale(k, k);
   for (const side of [-1, 1]) {
     const mid = side < 0 ? -sw / 2 : W + sw / 2;
-    if (!sea) sticker(() => { blob(c, mid - 14, 300, 40, 20, WHITE); blob(c, mid + 16, 288, 30, 22, WHITE); }); // no clouds under the sea
+    if (night) sticker(() => { star(c, mid - 20, 260, 14, SUNNY); star(c, mid + 24, 420, 10, SUNNY); }); // stars, not clouds, at night
+    else if (!sea) sticker(() => { blob(c, mid - 14, 300, 40, 20, WHITE); blob(c, mid + 16, 288, 30, 22, WHITE); }); // no clouds under the sea
     if (snow) pineTree(c, mid, hz + 40, Math.min(0.6, sw / 230));
     else if (sea) { const kk = Math.min(0.9, sw / 200); sticker(() => { seaweed(c, mid - 20, hz + 60, kk); coral(c, mid + 24, hz + 70, kk * 0.7, side < 0 ? '#FF7FB0' : VIOLET); }); }
     else {
@@ -1157,7 +1161,7 @@ function applySave(st) {
   if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'skip']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
   if (!(save.gold >= 0) && Number.isInteger(st.gold) && st.gold >= 0 && st.gold < LEVELS.length) save.gold = st.gold;
   if (Number.isInteger(st.level)) {
-    const incoming = st.progressVersion === 3 ? st.level : migrateV2Level(st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level));
+    const incoming = st.progressVersion === 4 ? st.level : migrateV3Level(st.progressVersion === 3 ? st.level : migrateV2Level(st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level)));
     if (incoming > save.level) { save.level = incoming; if (!touched && view === 'play') newLevel(incoming); }
   }
   // tasks and gift days: the stored ones win when they are further along; an older save's last gift day is carried over
@@ -1169,7 +1173,7 @@ function applySave(st) {
   } else if (Number.isInteger(st.day) && st.day > mine.dg.ymd && st.day < 30000000) mine.dg.ymd = st.day;
   rt();
   // New field is additive: all legacy stars, pictures, stickers, settings and daily state remain merged above.
-  save.progressVersion = 3;
+  save.progressVersion = 4;
 }
 
 /** Entry point. The host calls this on start and on every reload. */

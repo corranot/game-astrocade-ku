@@ -6,6 +6,8 @@
  *   target  the hidden path the stroke is compared with (array of [x, y])
  *   closed  true when the part is a closed shape
  *   parts   for a level with more than one part: [{ target, closed }] in drawing order
+ *   dark    a night or deep scene: light progress dots
+ *   ownGlow the level lights the player's lines itself, so the game adds no blur or shine to them
  *   notes   the win jingle, as frequencies
  *   cues    sounds during the payoff: [seconds after the win, frequency, length, wave, pitch slide]
  *   back(ctx)     everything that never moves; drawn once per level
@@ -441,6 +443,103 @@ function snooze(ctx, x, y, t) {
 }
 /** Shear around a root point, for sea grass that sways. */
 function swayAt(ctx, x, y, k) { ctx.translate(x, y); ctx.transform(1, 0, k, 1, 0, 0); ctx.translate(-x, -y); }
+
+// ---------- chapter 7: starry night ----------
+const NIGHT = '#4A44B0', CAMP_GRASS = '#2FB57A', BEAR = '#C07A4A', MUZZLE = '#F6CFA4', BUNNY = '#EDE3FF', TENT = '#FF8A1F', BARK = '#9B5E3C';
+/** The camp at dusk: an indigo sky that warms to pink at the hills, fixed stars, dark far hills and a green meadow. */
+function camp(ctx) {
+  const gr = ctx.createLinearGradient(0, 0, 0, 920);
+  gr.addColorStop(0, '#2E3290'); gr.addColorStop(0.55, '#5A4BC0'); gr.addColorStop(0.85, '#B07BD6'); gr.addColorStop(1, '#F29BBE');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 720, 1280);
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.arc((i * 263 + 30) % 720, 40 + (i * 149) % 700, 2 + i % 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#3D3A96'; for (const [x, rx, ry] of [[100, 230, 90], [470, 200, 70], [720, 220, 110]]) { ctx.beginPath(); ctx.ellipse(x, 910, rx, ry, 0, 0, 7); ctx.fill(); }
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, CAMP_GRASS));
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  for (const [x, y, r] of [[120, 1000, 50], [520, 1100, 70], [300, 1200, 40]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 40, 900, GRASS); tuft(ctx, 690, 900, GRASS); });
+  front(ctx, GRASS, BLUSH);
+}
+/** Twinkling stars and fireflies over the camp; fewer on slower phones and on the wall's small cards. */
+function nightLife(ctx, S, bright = 0) {
+  const n = S.quiet || S.quality >= 2 ? 5 : S.quality === 1 ? 8 : 12;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const x = (i * 263 + 30) % 720, y = 40 + (i * 149) % 700, a = 0.25 + 0.35 * Math.max(0, Math.sin(S.t * 2 + i * 1.7)) + bright * 0.3;
+    ctx.fillStyle = `rgba(255,250,210,${Math.min(1, a)})`; ctx.beginPath(); ctx.arc(x, y, 4 + i % 3, 0, 7); ctx.fill();
+  }
+  for (let i = 0; i < Math.ceil(n / 3); i++) { // fireflies drift over the meadow
+    const x = (i * 241 + S.t * (18 + i * 6)) % 760 - 20, y = 860 + Math.sin(S.t * 1.3 + i * 2) * 40 - i * 30, gl = 0.5 + 0.5 * Math.sin(S.t * 4 + i);
+    ctx.fillStyle = `rgba(220,255,120,${0.25 * gl})`; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(240,255,170,${0.5 + 0.5 * gl})`; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+const glowSprites = {}; // one soft dot per colour, painted once; a gradient per glow per frame cost slow phones a frame in the star level
+/** A soft round glow at (x, y), added on top of the scene. */
+function glow(ctx, x, y, r, color, a) {
+  let sp = glowSprites[color];
+  if (!sp) {
+    sp = glowSprites[color] = document.createElement('canvas'); sp.width = sp.height = 128; const c = sp.getContext('2d');
+    const gl = c.createRadialGradient(64, 64, 0, 64, 64, 64); gl.addColorStop(0, `rgba(${color},1)`); gl.addColorStop(1, `rgba(${color},0)`);
+    c.fillStyle = gl; c.fillRect(0, 0, 128, 128);
+  }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, Math.min(1, a));
+  ctx.drawImage(sp, x - r, y - r, r * 2, r * 2); ctx.restore();
+}
+/** A pale bunny with its feet on (x, y); dir 1 faces right. ear tips one ear (a wave). */
+function bunny(ctx, x, y, t, mood, k = 1, dir = 1, ear = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 44);
+  sticker(() => {
+    blob(ctx, -18, -150, 15, 46, BUNNY, -0.15); blob(ctx, 18, -152, 15, 46, BUNNY, 0.15 + ear);
+    blob(ctx, -22, -8, 20, 12, BUNNY); blob(ctx, 22, -8, 20, 12, BUNNY); blob(ctx, -40, -42, 14, 14, WHITE);
+    blob(ctx, 0, -48, 44, 44, BUNNY); blob(ctx, 4, -104, 46, 40, BUNNY);
+  });
+  ctx.fillStyle = BLUSH; for (const [a, r] of [[-0.15, -18], [0.15 + ear, 18]]) { ctx.save(); ctx.translate(r, -152); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 0, 6, 30, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  ctx.scale(dir, 1); face(ctx, 6 * dir, -106, 34, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A brown bear standing with its feet on (x, y); arm lifts its right arm (0 down, 1 up). */
+function bear(ctx, x, y, t, mood, k = 1, arm = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 60);
+  const ax = 58 + arm * 14, ay = -60 - arm * 70;
+  sticker(() => {
+    blob(ctx, -40, -132, 20, 20, BEAR); blob(ctx, 40, -132, 20, 20, BEAR);
+    blob(ctx, -26, -8, 24, 14, BEAR); blob(ctx, 26, -8, 24, 14, BEAR);
+    stick(ctx, [[-44, -66], [-60, -36]], 26, BEAR); stick(ctx, [[44, -70], [ax, ay]], 26, BEAR);
+    blob(ctx, 0, -50, 56, 52, BEAR); blob(ctx, 0, -108, 54, 46, BEAR);
+  });
+  ctx.fillStyle = MUZZLE; ctx.beginPath(); ctx.ellipse(0, -36, 34, 28, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, -94, 22, 15, 0, 0, 7); ctx.fill();
+  for (const sx of [-40, 40]) { ctx.beginPath(); ctx.arc(sx, -132, 9, 0, 7); ctx.fill(); }
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.ellipse(0, -100, 8, 6, 0, 0, 7); ctx.fill();
+  face(ctx, 0, -114, 40, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** An owl sitting on (x, y); awake opens its big eyes, flap lifts its wings. */
+function owl(ctx, x, y, t, awake, flap = 0) {
+  sticker(() => {
+    blob(ctx, x - 50, y - 50, 18, 36, VIOLET, 0.3 + flap); blob(ctx, x + 50, y - 50, 18, 36, VIOLET, -0.3 - flap);
+    shape(ctx, [[x - 40, y - 108], [x - 30, y - 140], [x - 12, y - 110]], VIOLET); shape(ctx, [[x + 40, y - 108], [x + 30, y - 140], [x + 12, y - 110]], VIOLET);
+    blob(ctx, x, y - 64, 50, 62, VIOLET); stick(ctx, [[x - 12, y - 4], [x - 14, y + 6]], 8, ORANGE); stick(ctx, [[x + 12, y - 4], [x + 14, y + 6]], 8, ORANGE);
+  });
+  ctx.fillStyle = '#B49BFF'; ctx.beginPath(); ctx.ellipse(x, y - 40, 32, 34, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = ctx.strokeStyle = NAVY; ctx.lineCap = 'round'; ctx.lineWidth = 6;
+  for (const sd of [-1, 1]) {
+    const ex = x + sd * 22, ey = y - 84;
+    ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(ex, ey, 19, 0, 7); ctx.fill(); ctx.fillStyle = NAVY;
+    if (awake) { const bl = (t % 3.3) < 0.12; ctx.beginPath(); ctx.ellipse(ex, ey, 10, bl ? 2 : 11, 0, 0, 7); ctx.fill(); if (!bl) { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(ex - 3, ey - 4, 4, 0, 7); ctx.fill(); ctx.fillStyle = NAVY; } }
+    else { ctx.beginPath(); ctx.arc(ex, ey - 4, 11, 0.3, Math.PI - 0.3); ctx.stroke(); }
+  }
+  ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.moveTo(x - 8, y - 70); ctx.lineTo(x + 8, y - 70); ctx.lineTo(x, y - 56); ctx.fill();
+}
+/** A round-topped tree, its trunk standing on (x, y). */
+function campTree(ctx, x, y, h = 300) {
+  sticker(() => { box(ctx, x - 16, y - h, 32, h + 6, 10, BARK); blob(ctx, x, y - h - 40, 96, 80, '#1F9E6E'); blob(ctx, x - 50, y - h + 10, 56, 44, '#1F9E6E'); blob(ctx, x + 52, y - h + 6, 56, 44, '#27B07B'); });
+}
+/** Closed teardrop with its round bottom resting on (cx, by), h tall. */
+function flameShape(cx, by, w, h) { return curve([[cx, by - h], [cx + w * 0.55, by - h * 0.45], [cx + w * 0.5, by - h * 0.1], [cx, by], [cx - w * 0.5, by - h * 0.1], [cx - w * 0.55, by - h * 0.45], [cx, by - h]]); }
 
 export const LEVELS = [
   // 1 -------- a bridge for the chick: one short, level line
@@ -1108,6 +1207,149 @@ export const LEVELS = [
       if (w > 0.5) S.once('spout1', () => S.burst(380, 540, 40));
       if (w > 1.6) S.once('spout2', () => S.burst(380, 640, 50));
       seaBubbles(ctx, S);
+    },
+  },
+  // ======== chapter 7: Starry Night ========
+  // 31 -------- a tent for the sleepy bunny: one pointed roof line
+  {
+    bg: NIGHT, dark: true, target: [[220, 880], [360, 640], [500, 880]], notes: [523, 659, 784, 1047],
+    cues: [[0.3, 700, 0.12, 'sine', 300], [0.7, 800, 0.12, 'sine', 300], [1.1, 900, 0.12, 'sine', 300], [1.8, 1568, 0.4, 'triangle', 0]],
+    back(ctx) { camp(ctx); campTree(ctx, 90, 900, 260); },
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0];
+      nightLife(ctx, S);
+      if (line) {
+        const [cx, cy] = centroid(line), base = Math.max(...line.map((q) => q[1]));
+        sticker(() => { shape(ctx, line, TENT); });
+        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(line[0][0], line[0][1]); for (const q of line) ctx.lineTo(q[0] + (cx - q[0]) * 0.55, q[1] + (base - q[1]) * 0.1); ctx.fill(); // a lighter middle panel
+        const open = w >= 0 ? ease(w / 0.5) : 0;
+        ctx.fillStyle = '#7A2E10'; ctx.beginPath(); ctx.moveTo(cx - 52 * open - 4, base); ctx.lineTo(cx, cy - 10); ctx.lineTo(cx + 52 * open + 4, base); ctx.fill(); // the door opens
+        if (w > 1.2) glow(ctx, cx, base - 50, 150, '255,214,120', 0.55 * ease((w - 1.2) / 0.6) + Math.sin(S.t * 5) * 0.04); // the lantern inside
+        sticker(() => S.part(ctx, 18, '#D9690A'));
+      }
+      // the sleepy bunny hops in and peeks out of the door, waving an ear
+      if (w >= 0 && line) {
+        const [cx] = centroid(line), base = Math.max(...line.map((q) => q[1])), k = ease(w / 1.2), x = 600 + (cx - 600) * k;
+        bunny(ctx, x, base + 8 - hop(w, 9, 30) * (1 - k), S.t, 'happy', 0.75 - 0.15 * k, -1, w > 1.4 ? Math.sin(w * 8) * 0.3 : 0);
+        if (w > 1.2) S.once('lamp', () => S.burst(cx, base - 120, 30));
+      } else { bunny(ctx, 600, 900, S.t, S.mood === 'sad' ? 'sad' : 'wait', 0.75, -1); snooze(ctx, 620, 780, S.t); }
+    },
+  },
+  // 32 -------- a flame for the campfire: one closed teardrop
+  {
+    bg: NIGHT, dark: true, closed: true, target: flameShape(360, 860, 170, 230), notes: [440, 554, 659, 880],
+    cues: [[0.2, 200, 1.4, 'sawtooth', 120], [1.4, 1175, 0.2, 'triangle', 0], [1.7, 1568, 0.3, 'triangle', 0]],
+    back(ctx) { camp(ctx); sticker(() => { stick(ctx, [[280, 900], [440, 860]], 28, BARK); stick(ctx, [[280, 860], [440, 900]], 28, '#B4744A'); }); },
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0], warm = w >= 0 ? ease(w / 1) : 0;
+      nightLife(ctx, S);
+      if (line) {
+        const [cx, cy] = centroid(line), base = Math.max(...line.map((q) => q[1])), fl = 1 + Math.sin(S.t * 13) * 0.04 + Math.sin(S.t * 7) * 0.03;
+        glow(ctx, cx, cy + 40, 250 + warm * 90, '255,170,80', 0.35 + warm * 0.35); // fades out before the scene's edges (tablets show past them)
+        ctx.save(); ctx.translate(cx, base); ctx.scale(2 - fl, fl); ctx.translate(-cx, -base);
+        sticker(() => S.part(ctx, 0, ORANGE)); sticker(() => shape(ctx, line, ORANGE));
+        shape(ctx, moved(line, cx, base, 0.6), SUNNY); shape(ctx, moved(line, cx, base, 0.3), '#FFF6D0');
+        ctx.restore();
+        if (w >= 0) for (let i = 0; i < 6; i++) { const p = (w * 0.7 + i / 6) % 1; glow(ctx, cx + Math.sin(i * 2.3 + w * 3) * 50 * p, base - 200 - p * 260, 10, '255,210,90', 0.9 * (1 - p)); } // sparks rise
+      }
+      // friends warm up by the fire; the bear toasts a marshmallow
+      const shiver = w >= 0 ? 0 : Math.sin(S.t * 40) * 2, mood = w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait';
+      bear(ctx, 150 + shiver, 910, S.t, mood, 0.9, 0.5);
+      const toast = w >= 0 ? ease((w - 0.4) / 1.6) : 0, mx = 262, my = 760;
+      sticker(() => { stick(ctx, [[196, 830], [mx, my]], 7, BARK); blob(ctx, mx + 10, my - 8, 20, 16, toast > 0.5 ? '#E9B07A' : WHITE); });
+      bunny(ctx, 570 - shiver, 910, S.t, mood, 0.8, -1);
+      if (w > 1.6) S.once('toast', () => S.burst(mx + 10, my - 20, 24));
+    },
+  },
+  // 33 -------- the moon wakes the owl: one closed round shape
+  {
+    bg: NIGHT, dark: true, closed: true, target: circle(480, 650, 82), notes: [392, 494, 587, 784],
+    cues: [[0.8, 440, 0.25, 'sine', -60], [1.2, 392, 0.35, 'sine', -60], [2.2, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { camp(ctx); sticker(() => { box(ctx, 120, 560, 40, 346, 12, BARK); stick(ctx, [[150, 760], [330, 730]], 26, BARK); blob(ctx, 110, 618, 92, 70, '#1F9E6E'); blob(ctx, 60, 660, 52, 40, '#1F9E6E'); blob(ctx, 168, 652, 56, 42, '#27B07B'); }); }, // crown kept below the picture count
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0], lit = w >= 0 ? ease(w / 0.8) : 0;
+      nightLife(ctx, S, lit);
+      if (line) {
+        const [cx, cy] = centroid(line);
+        glow(ctx, cx, cy, 150 + lit * 80, '255,246,200', 0.2 + lit * 0.35); // fades out before the right edge
+        sticker(() => shape(ctx, line, '#FFF3B0')); sticker(() => S.part(ctx, 0, '#FFF3B0'));
+        ctx.fillStyle = 'rgba(232,201,120,0.6)'; for (const [a, b, c] of [[-26, -18, 16], [22, 24, 11], [30, -30, 8]]) { ctx.beginPath(); ctx.arc(cx + a, cy + b, c, 0, 7); ctx.fill(); }
+        if (w >= 0) face(ctx, cx, cy - 4, 46, 'happy', S.t, null);
+      }
+      // the owl wakes, hoots twice and flies a loop round the new moon, then lands again
+      const fly = w >= 0 ? clamp01((w - 1.2) / 1.6) : 0, a = fly * Math.PI * 2, home = [260, 742];
+      const ox = fly > 0 && fly < 1 ? 480 + Math.cos(a + Math.PI) * 150 * Math.sin(fly * Math.PI) + (home[0] - 330) * (1 - Math.sin(fly * Math.PI)) : home[0];
+      const oy = fly > 0 && fly < 1 ? home[1] + (720 - home[1]) * Math.sin(fly * Math.PI) + Math.sin(a) * 50 * Math.sin(fly * Math.PI) : home[1]; // stays below the stars and the picture count
+      owl(ctx, ox, oy, S.t, w >= 0.6, fly > 0 && fly < 1 ? Math.sin(S.t * 18) * 0.5 : w >= 0.6 && w < 1.2 ? Math.sin(w * 20) * 0.2 : 0);
+      if (w < 0.6) snooze(ctx, 300, 640, S.t);
+      bunny(ctx, 600, 980, S.t, w >= 0 ? 'happy' : 'wait', 0.6, -1, w > 1 ? Math.sin(w * 8) * 0.3 : 0);
+      if (w > 0.5) S.once('moon', () => S.burst(480, 650, 34));
+    },
+  },
+  // 34 -------- a hammock for the bear, then a shooting star to wish on
+  {
+    bg: NIGHT, dark: true, notes: [523, 659, 784, 988, 1175],
+    parts: [{ target: curve([[180, 720], [270, 830], [450, 830], [540, 720]]) }, { target: [[440, 560], [290, 630]] }],
+    cues: [[0.1, 1760, 0.9, 'sine', -900], [1.0, 1319, 0.2, 'triangle', 0], [1.3, 1568, 0.2, 'triangle', 0], [1.6, 2093, 0.4, 'triangle', 0]],
+    back(ctx) { camp(ctx); campTree(ctx, 140, 900, 260); campTree(ctx, 580, 900, 260); },
+    live(ctx, S) {
+      const w = S.won, net = S.lines[0], streak = S.lines[1];
+      nightLife(ctx, S, w >= 0 ? 0.5 : 0);
+      const sw = net ? Math.sin(S.t * 1.6) * 0.04 : 0;
+      if (net) {
+        const low = net.reduce((a, p) => (p[1] > a[1] ? p : a)), lie = ease(S.age(0) / 0.9);
+        ctx.save(); ctx.translate(360, 700); ctx.rotate(sw); ctx.translate(-360, -700);
+        bear(ctx, 660 + (low[0] - 660) * lie, 900 + (low[1] + 10 - 900) * lie - hop(S.age(0), 6, 60) * (1 - lie), S.t, 'happy', 0.8 - 0.1 * lie, streak && w >= 0 ? 1 : 0);
+        sticker(() => S.part(ctx, 22, CORAL, 0));
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 4; ctx.beginPath(); for (const q of offsetPath(net, -8)) ctx.lineTo(q[0], q[1]); ctx.stroke();
+        ctx.restore();
+      } else bear(ctx, 660, 900, S.t, S.mood === 'sad' ? 'sad' : 'wait', 0.8);
+      if (streak) {
+        sticker(() => S.part(ctx, 10, '#FFF3B0', 1));
+        const p = w >= 0 ? (w * 0.6) % 1 : 1, hd = pointAt(streak, p);
+        glow(ctx, hd[0], hd[1], 60, '255,246,200', 0.8);
+        sticker(() => star(ctx, hd[0], hd[1], 26, SUNNY, S.t * 3));
+        if (w > 0.8) sticker(() => heart(ctx, 600, 640 - (w - 0.8) * 40 % 120, 18, CORAL));
+      }
+      if (w > 0.3) S.once('wish', () => S.burst(streak ? streak[streak.length - 1][0] : 360, streak ? streak[streak.length - 1][1] : 650, 40));
+    },
+  },
+  // 35 -------- join the stars into a dog, then give it a tail: the sky dog runs and the camp cheers
+  {
+    bg: NIGHT, dark: true, ownGlow: true, notes: [523, 659, 784, 1047, 1319],
+    parts: [{ target: [[230, 720], [330, 690], [440, 700], [520, 630], [590, 660]] }, { target: curve([[230, 720], [180, 670], [190, 600]]) }],
+    cues: [[0.2, 880, 0.12, 'triangle', 0], [0.35, 1047, 0.12, 'triangle', 0], [0.5, 1319, 0.12, 'triangle', 0], [0.65, 1568, 0.12, 'triangle', 0], [1.4, 2093, 0.5, 'triangle', 0]],
+    back: (ctx) => camp(ctx),
+    live(ctx, S) {
+      const w = S.won, body = S.lines[0], tail = S.lines[1], run = w >= 0 ? ease(w / 0.6) : 0, bob = w >= 0 ? -hop(w, 7, 24) : 0;
+      nightLife(ctx, S, run);
+      ctx.save(); ctx.translate(0, bob);
+      if (body) {
+        glow(ctx, 410, 680, 220, '200,210,255', 0.25 + run * 0.3);
+        // legs, an ear and a nose appear once the dog wakes; the legs run in place
+        if (w >= 0) {
+          const leg = Math.sin(w * 14) * 18 * run;
+          ctx.strokeStyle = 'rgba(255,246,200,0.9)'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath();
+          for (const [k, d] of [[0.05, 1], [0.25, -1], [0.55, 1], [0.7, -1]]) { const p = pointAt(body, k); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + leg * d, p[1] + 80 * run); }
+          const hd = pointAt(body, 0.82); ctx.moveTo(hd[0], hd[1]); ctx.lineTo(hd[0] - 10, hd[1] - 60 * run); ctx.lineTo(hd[0] + 22, hd[1] - 20 * run); ctx.stroke();
+        }
+        sticker(() => S.part(ctx, 12, '#FFF3B0', 0));
+      }
+      if (tail) {
+        ctx.save(); swayAt(ctx, tail[0][0], tail[0][1], w >= 0 ? Math.sin(w * 16) * 0.5 : 0);
+        sticker(() => S.part(ctx, 12, '#FFF3B0', 1)); ctx.restore();
+      }
+      const pts = [[230, 720], [330, 690], [440, 700], [520, 630], [590, 660], [190, 600]]; // the stars to join, bright on the dark sky
+      // each star glows until they are joined; then the dog's own glow lights them all
+      for (const [i, [x, y]] of pts.entries()) { if (w < 0) glow(ctx, x, y, 44, '255,246,200', 0.6 + 0.2 * Math.sin(S.t * 3 + i)); sticker(() => star(ctx, x, y, 22, SUNNY, Math.sin(S.t + i) * 0.2)); }
+      if (w >= 0) face(ctx, 560, 645, 34, 'happy', S.t, null);
+      ctx.restore();
+      // the camp below cheers the sky dog
+      const j = (d) => (w > 0.6 + d ? hop(w - 0.6 - d, 7, 26) : 0), mood = w >= 0 ? 'happy' : 'wait';
+      bunny(ctx, 130, 960 - j(0), S.t, mood, 0.65, 1, w > 0.8 ? Math.sin(w * 8) * 0.3 : 0);
+      bear(ctx, 590, 960 - j(0.15), S.t, mood, 0.7, w >= 0 ? 1 : 0.3);
+      owl(ctx, 360, 1000 - j(0.3), S.t, true, w > 0.6 ? Math.sin(w * 18) * 0.3 : 0);
+      if (w > 0.6) S.once('dog', () => S.burst(410, 640, 50));
     },
   },
 ];
