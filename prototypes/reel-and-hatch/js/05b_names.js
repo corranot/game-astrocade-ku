@@ -1,0 +1,1 @@
+import"./05_data.js";import{TX}from"./00_core.js";function ghostFill(){return[TX("Mia"),TX("Leo"),TX("Zara"),TX("Kai"),TX("Noa"),TX("Rio"),TX("Luna"),TX("Omar"),TX("Aiko"),TX("Sami"),TX("Nina"),TX("Teo"),TX("Lila"),TX("Ravi")]}export{ghostFill};

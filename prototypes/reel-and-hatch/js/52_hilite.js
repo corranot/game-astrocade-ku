@@ -1,0 +1,14 @@
+import"./51_beam.js";import{clamp,hyp,smooth}from"./00_core.js";import{PIER}from"./05_data.js";import{SOLID,solidTopAt}from"./21_solid.js";import{FARMV}from"./60_farm.js";import{CAM,GAME,PLAYER}from"./70_play.js";import{CUT}from"./78_cut.js";import{BUDDY}from"./84_buddy.js";import{THREE}from"./holder.js";const HILITE={slots:[],FADE:.2,EGG_R:45,NEAR:.9},HILITE_COL={egg:"#ffd23c",pet:"#7fe8ff"};function hiliteMat(col){return new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color(col)},uA:{value:0},uT:{value:0}},vertexShader:`varying vec3 vN; varying vec3 vV;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vN = normalize(normalMatrix * normal);
+  mv.xyz += vN * clamp(-mv.z * 0.012, 0.03, 0.5); vV = -mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`,fragmentShader:`uniform vec3 uCol; uniform float uA, uT; varying vec3 vN; varying vec3 vV;
+void main() {
+  float e = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+  e = e * e;
+  float a = uA * (0.38 + 0.62 * e) * (0.88 + 0.12 * sin(uT * 4.0));
+  gl_FragColor = vec4(mix(uCol, vec3(1.0), e * 0.45) * a, a);
+  #include <colorspace_fragment>
+}`,depthWrite:!1,depthFunc:THREE.GreaterDepth,side:THREE.FrontSide,transparent:!1,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,toneMapped:!1})}function hiliteInit(sc){const ph=new THREE.SphereGeometry(.5,8,6);for(const k of["egg","pet"]){const mesh=new THREE.Mesh(ph,hiliteMat(HILITE_COL[k]));mesh.visible=!1,mesh.renderOrder=1,mesh.frustumCulled=!1,sc.add(mesh),HILITE.slots.push({k,mesh,tgt:null,a:0,occ:!1,ph,sc})}}function hiliteOcc(x,y,z){const C=CAM.cam.position,dx=x-C.x,dz=z-C.z,L=hyp(dx,dz),st=SOLID.CELL*.8,n=Math.ceil((L-HILITE.NEAR)/st);for(let i=Math.max(1,Math.ceil(hyp(PLAYER.pos.x-C.x,PLAYER.pos.z-C.z)/st));i<n;i++){const s=i*st/L,h=C.y+(y-C.y)*s-PIER.DECK_Y,px=C.x+dx*s,pz=C.z+dz*s;if(h>=SOLID.LO&&h<=solidTopAt(px,pz))return!0}return!1}function hiliteGoal(k){if(k==="pet")return BUDDY.v&&BUDDY.v.root.visible?BUDDY.v.model.userData.body:null;const P=PLAYER.pos,H=FARMV.hatching;let best=null,bd=HILITE.EGG_R;for(const f of FARMV.ready){const v=FARMV.items.get(f);if(!v||H&&H.f===f)continue;const d=hyp(f.x-P.x,f.z-P.z);d<bd&&(bd=d,best=v.model)}return best}const _hlP=new THREE.Vector3;function hiliteUpdate(dt,t){const live=GAME.phase==="play"&&!CUT.on;for(const s of HILITE.slots){const g=live?hiliteGoal(s.k):null;g!==s.tgt&&(s.tgt&&(s.tgt.renderOrder=0),s.tgt=g,s.a=0,s.mesh.visible=!1,g?(s.mesh.geometry=g.geometry,g.add(s.mesh),g.renderOrder=2):(s.mesh.geometry=s.ph,s.sc.add(s.mesh))),g&&(g.getWorldPosition(_hlP),s.occ=hiliteOcc(_hlP.x,_hlP.y+(s.k==="egg"?.3:.4),_hlP.z),s.a=clamp(s.a+(s.occ?dt:-dt)/HILITE.FADE,0,1),s.mesh.visible=s.a>0,s.mesh.material.uniforms.uA.value=smooth(s.a),s.mesh.material.uniforms.uT.value=t)}}export{HILITE,HILITE_COL,_hlP,hiliteGoal,hiliteInit,hiliteMat,hiliteOcc,hiliteUpdate};
