@@ -619,3 +619,20 @@ visiting neighbours who pay 4 coins every 5 to 8 s for a minute and then stay an
   stay on the grid. The guide arrow from Buzzy also shows when a fix-up spot or the gate is on screen and more than
   1.8 m away (it sits halfway to the goal on screen), and the gate guide now uses the goal line's own test and wins
   over the mowing-patch guide, so "Drive through the gate" always has an arrow. Shots: `restoration/r2b/`.
+
+### M9 release QA (29 Nov 2026)
+
+Full QA of the Duck's Pond draft at 360x780 (en) and 360x640 (id), merged with round 2 (#363) and the guide and
+goal-pill fixes (#364) into one draft.
+
+- The new-tool camera stood outside the garden at the water stage, so a tree filled the lower 40% of the frame. It now
+  turns a little or moves closer until the camera stands inside the garden with no hedge between it and Buzzy.
+- The opening shot cropped Buzzy at the left edge behind the visitors. It now looks from higher and further back at a
+  point between Buzzy and the gate, on the side with no hedge in the way.
+- Particles are capped in screen size: a confetti square right by the camera showed as a big flat quad.
+- Note for later captures: the flow test's screenshots draw with real time, so a 2-4 s camera beat has usually ended
+  by the time the shot is taken; beat frames were captured by stepping game time and drawing two frames at once.
+- Checks: unit 21 pass; restore flow all pass (en 360x780, id 360x640); retain all pass; direction ok; upload set clean;
+  bundle test 0 errors, 49 draw calls; 4G load first frame 2.45 to 2.66 s under software GL (same batch noise as before).
+- Shots: `production/qa/evidence/mow-mow-meadow/ducks-pond/` (every stage, reveal, opening, visitors, result card
+  from the real flow, two beat frames, 2x HUD and card crops).

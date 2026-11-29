@@ -4,7 +4,7 @@
 // per frame. Only sparkles are brighter than 1.0, so only they reach the bloom pass. THREE is read at build time.
 
 const VS = `attribute vec3 aCol; attribute vec4 aP; varying vec3 vCol; varying vec4 vP; uniform float uScale;
-void main(){ vCol = aCol; vP = aP; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aP.x * uScale / max(0.1, -mv.z); }`;
+void main(){ vCol = aCol; vP = aP; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(aP.x * uScale / max(0.1, -mv.z), uScale * 0.035); }`; // capped: a piece of confetti right by the camera never grows into a big flat square
 // aP = (size m, alpha, rotation, shape): shape 0 soft disc, 1 leaf/petal, 2 four-point sparkle, 3 square confetti
 const FS = `varying vec3 vCol; varying vec4 vP;
 void main(){ vec2 p = gl_PointCoord - 0.5; float c = cos(vP.z), s = sin(vP.z); p = vec2(p.x * c - p.y * s, p.x * s + p.y * c); float a;

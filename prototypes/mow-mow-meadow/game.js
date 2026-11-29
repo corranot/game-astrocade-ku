@@ -152,7 +152,7 @@ export function run(mode = 'play') {
   const P3 = (v) => (typeof v === 'function' ? v() : v);
   const shots = (ks) => (u) => { let i = 0; while (i < ks.length - 2 && u >= ks[i + 1][0]) i++; const a = ks[i], b = ks[i + 1], e = clamp((u - a[0]) / Math.max(1e-4, b[0] - a[0]), 0, 1), k = e * e * (3 - 2 * e), e2 = Math.min(1, e * 1.7), k2 = e2 * e2 * (3 - 2 * e2), f0 = P3(a[1]), f1 = P3(b[1]), t0 = P3(a[2]), t1 = P3(b[2]); return { from: [lerp(f0[0], f1[0], k), lerp(f0[1], f1[1], k), lerp(f0[2], f1[2], k)], to: [lerp(t0[0], t1[0], k2), lerp(t0[1], t1[1], k2), lerp(t0[2], t1[2], k2)] }; }; // the look leads the move: the camera finds its next subject first, then travels to it
   /** A camera point `front` metres ahead of Buzzy, `side` metres to one side and `up` high. It uses a heading that follows Buzzy slowly, so steering during a beat does not whip the camera round. */
-  const heroCam = (front, side, up) => () => { const k = S.kart, a = S.cineAng ?? k.ang, fx = -Math.sin(a), fz = -Math.cos(a), f = Math.max(1, (deckW() + 0.6) / 1.8), F = front * f, Sd = side * f; return [k.x + fx * F - fz * Sd, up * (1 + (f - 1) * 0.5), k.z + fz * F + fx * Sd]; }; // a wider deck moves the camera back, so Buzzy is never cropped
+  const heroCam = (front, side, up, yaw = 0) => () => { const k = S.kart, a = (S.cineAng ?? k.ang) + yaw, fx = -Math.sin(a), fz = -Math.cos(a), f = Math.max(1, (deckW() + 0.6) / 1.8), F = front * f, Sd = side * f; return [k.x + fx * F - fz * Sd, up * (1 + (f - 1) * 0.5), k.z + fz * F + fx * Sd]; }; // a wider deck moves the camera back, so Buzzy is never cropped
   /** A point on Buzzy `h` high and `ahead` metres in front, for a camera to look at. */
   const heroAim = (h = 1, ahead = 0) => () => { const k = S.kart, a = S.cineAng ?? k.ang; return [k.x - Math.sin(a) * ahead, h, k.z - Math.cos(a) * ahead]; };
   const nearHero = (x, z, m = 7) => Math.hypot(x - S.kart.x, z - S.kart.z) < m; // a find far from Buzzy (a sheep's bite) gets no camera beat
@@ -559,12 +559,21 @@ export function run(mode = 'play') {
     act('cheer', 1.4); joy(1.4); nbDo(s, 'clap', 1.8); reward('stage'); if (RS.stages[i].bonus) later(() => award(RS.stages[i].bonus, kt.x, 1.4, kt.z), 300);
     after(1.5, () => { if (r.st <= 5) newTool(r.st); else showRestored(s); });
   }
+  /** True when no hedge of the restoration garden stands between a camera at (cx, cz) and its subject at (tx, tz). */
+  function clearView(s, cx, cz, tx, tz) {
+    const ti = RS.stages.findIndex((q) => q.k === 'trim'), hs = (s.spots && s.spots[ti]) || [], vx = tx - cx, vz = tz - cz, L2 = vx * vx + vz * vz || 1;
+    return hs.every((p) => { const px = s.ox + p.x, pz = s.oz + p.z, t = Math.max(0, Math.min(0.95, ((px - cx) * vx + (pz - cz) * vz) / L2)); return Math.hypot(cx + vx * t - px, cz + vz * t - pz) > 1.2; });
+  }
   /** The tool of stage i drops onto Buzzy: a look from the front, a chip that names it. */
   function newTool(i) {
     const kind = RK(i), kt = S.kart; S.restBusy = false; if (!cur().rest) return;
     say(ICONS[TOOL_ICON[kind]], T('new_tool').replace('{x}', T('tn_' + kind)), 2.8); audio.sfx('upgrade'); later(() => audio.sfx('chime'), 420); reward('tool');
     act('hold', 1.1); later(() => { act('cheer', 1.1); fx.burst('spark', kt.x, 1.3, kt.z, 12, { spread: 0.5 }); fx.ring(kt.x, kt.z, '#fff1d6', 0.4, 2.4, 0.5, 0.5); }, 450); joy(1.2);
-    director.play({ id: 'tool', pri: 3, len: RS.toolS, bars: true, hero: true, force: true, cut: true, shot: shots([[0, heroCam(5.8, 2.2, 2.5), heroAim(0.75, 0.1)], [0.6, heroCam(5.1, 1.9, 2.1), heroAim(0.75, 0.1)], [1, heroCam(5.1, 1.9, 2.1), heroAim(0.75, 0.1)]]) });
+    // a look from the front (a portrait frame suits Buzzy's narrow front, not its long side): turned a little or brought closer
+    // until the camera stands inside the garden, so a tree or hedge outside never fills the frame
+    const s = cur(), a0 = S.cineAng ?? kt.ang, inG = (y, d) => { const x = kt.x - Math.sin(a0 + y) * 5.8 * d, z = kt.z - Math.cos(a0 + y) * 5.8 * d; return x > s.ox + 0.4 && x < s.ox + s.g.w - 0.4 && z > s.oz + 0.4 && z < s.oz + s.g.d - 0.4 && clearView(s, x, z, kt.x, kt.z); };
+    const [yaw, d] = [[0, 1], [0.5, 1], [-0.5, 1], [0, 0.72], [0.5, 0.72], [-0.5, 0.72], [0.8, 0.8], [-0.8, 0.8]].find(([y, d]) => inG(y, d)) || [0, 1];
+    director.play({ id: 'tool', pri: 3, len: RS.toolS, bars: true, hero: true, force: true, cut: true, shot: shots([[0, heroCam(5.8 * d, 2.2 * d, 2.5, yaw), heroAim(0.75, 0.1)], [0.6, heroCam(5.1 * d, 1.9 * d, 2.1, yaw), heroAim(0.75, 0.1)], [1, heroCam(5.1 * d, 1.9 * d, 2.1, yaw), heroAim(0.75, 0.1)]]) });
   }
   /** Puts the current stage's tool on Buzzy (and takes it off elsewhere); it drops in with a bounce and swings on each spot. */
   function syncTool(dt) {
@@ -626,7 +635,9 @@ export function run(mode = 'play') {
     s.gateOpen = true; s.gateT = 0; if (s.n < cfg.gardens.length - 1) { const nx = slot(s.n + 1); if (nx.stars === 0 && !S.cuts[s.n + 1]) { nx.grow = 0; nx.lawn.setGrow(0); } }
     say(ICONS.check, T('opened'), 2.6); later(() => say(ICONS.paw, T('visitors'), 2.8), 2700); award(RS.openCoins, gx, 1.4, gz + 1); act('cheer', 2); joy(2); nbDo(s, 'cheer', 3);
     s.visitors = [...(s.visitors || []), ...visitorsIn(s, true)];
-    director.play({ id: 'opening', pri: 5, len: 3.6, bars: true, force: true, cut: true, away: 0.85, shot: shots([[0, [gx + 4.4, 2.7, gz + 5.6], [gx, 0.9, gz - 1.2]], [1, [gx + 3.4, 2.4, gz + 4.6], [gx, 0.9, gz - 0.3]]]) });
+    const mid = () => [S.kart.x * 0.65 + gx * 0.35, 0.8, S.kart.z * 0.65 + gz * 0.35 - 0.6]; // the look stays on Buzzy, with the gate beside it
+    const sx = [1, -1, 0.55, -0.55, 0].find((k) => clearView(s, gx + 5.4 * k, gz + 8.6, gx, gz)) ?? 1; // the side with no hedge in front of the gate
+    director.play({ id: 'opening', pri: 5, len: 3.6, bars: true, force: true, cut: true, away: 0.85, shot: shots([[0, [gx + 5.4 * sx, 6.4, gz + 8.6], mid], [1, [gx + 4.2 * sx, 5.6, gz + 7.4], mid]]) }); // high and back: Buzzy, the gate and the visitors all in frame
     if (canShare) later(() => { const c = say(ICONS.share, T('share_b'), 6); c.style.pointerEvents = 'auto'; c.addEventListener('pointerdown', (e) => { e.stopPropagation(); shareIt(T('restored') + ' ' + T('g_' + s.g.id)); }, { once: true }); }, 5600);
     after(1.2, () => { S.restBusy = false; }); persist();
   }
