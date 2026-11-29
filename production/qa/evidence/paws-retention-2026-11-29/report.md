@@ -103,3 +103,19 @@ no change. No clipping. Checked on the real draft yes.
 
 Shrunk here; full size in `/mnt/project-files/paws-and-chaos/retention/`. Round 1: `00` to `17`. Round 2 (`r2/`):
 `02`, `03`, `05`, `06`, `10`, `12`, `13`, `14`, `16`, `17-crops-2x`.
+
+## Round 3 (coordinator review: numbers on the bars, garden sign)
+
+Draft `01M8MN8AW901EM2CTZKDHE6EGF`, published once on 29 Nov 2026 about 22:05 UTC (saves and leaderboard kept).
+
+1. Mischief bar shows the real meter as "n/max" (for example 4/10). The Gift pill shows the active play time left as
+   a countdown ("0:45") that runs only while the box fills, and "Ready" (7 languages) when full. Numbers at least
+   10 px, inner padding at least 8 px.
+2. The 3D "n/15" garden sign slides down the wall toward the door when its top edge would come within 8 px of the
+   HUD, and hides only if that is still not enough. On 360x640 it sits on the door, 9 to 11 px below the chips;
+   furniture can partly cover it from some angles.
+3. New playtest checks: Mischief count equals the meter; countdown equals play time left; Ready when full; widest
+   count and "1:15" fit; sign clear of the HUD or hidden from four camera angles at every tested size.
+4. `retain.test.mjs` passes; playtest 204/204 from the retain checks on; bundle test clean (197 KB, 192 draw calls).
+
+Shots in `r3/`: `03-task-chips-in-play`, `13-ar-tasks`, `14-id-360x640-tasks`, `17-crops-2x`.

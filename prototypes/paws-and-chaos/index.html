@@ -35,7 +35,9 @@ body{display:flex;align-items:center;justify-content:center}
 .fishpill .v{font-size:calc(var(--u)*40px);line-height:calc(var(--u)*40px)}
 .fishpill.bump{animation:bump .35s ease-out}
 @keyframes bump{40%{transform:scale(1.18)}}
-.gbar{display:block;width:calc(var(--u)*88px);height:calc(var(--u)*16px);margin:calc(var(--u)*6px) 0 calc(var(--u)*6px);border-radius:calc(var(--u)*8px);background:#f1dcc4;overflow:hidden}
+.gt{display:block;font-size:calc(var(--u)*20px);line-height:calc(var(--u)*20px);white-space:nowrap;overflow:hidden;color:var(--ink);font-variant-numeric:tabular-nums;unicode-bidi:plaintext}
+.giftpill .lb{line-height:calc(var(--u)*20px)}
+.gbar{display:block;width:calc(var(--u)*88px);height:calc(var(--u)*12px);margin:calc(var(--u)*4px) 0;border-radius:calc(var(--u)*8px);background:#f1dcc4;overflow:hidden}
 .gfill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff9ec4,#ff5d9e);transform-origin:0 50%;transform:scaleX(0);transition:transform .4s}
 [dir=rtl] .gfill{transform-origin:100% 50%}
 .giftpill.ready{animation:hot .8s ease-in-out infinite}
@@ -45,6 +47,7 @@ body{display:flex;align-items:center;justify-content:center}
 .starbar{height:calc(var(--u)*64px);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--u)*8px);padding:0 calc(var(--u)*16px)}
 .starbar>svg{width:calc(var(--u)*32px);height:calc(var(--u)*32px);flex:none}
 .starbar .lb{flex:none}
+.starbar .sn{flex:none;font-size:calc(var(--u)*24px);line-height:calc(var(--u)*28px);direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}
 .starbar .track{flex:1;height:calc(var(--u)*16px);border-radius:calc(var(--u)*8px);background:#f1dcc4;overflow:hidden}
 .starbar .fill{height:100%;width:100%;background:linear-gradient(90deg,#ffcf3f,#ff8a5c);transform-origin:0 50%;transform:scaleX(0);transition:transform .25s}
 [dir=rtl] .starbar .fill{transform-origin:100% 50%}

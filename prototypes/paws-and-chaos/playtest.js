@@ -274,11 +274,17 @@ async function retainChecks(browser) {
   const s1 = await p.evaluate(() => { const t = __game.retain.tasks.find((o) => o.k === 'star'); return t ? t.n : -1; });
   check(s0 >= 0 && s1 !== s0, `knocking toys counts toward the star task (${s0} -> ${s1 < 0 ? 'done and paid' : s1})`);
   await p.screenshot({ path: out + '/r3-tasks-play.png' });
+  const sn = await p.evaluate(() => ({ t: document.getElementById('starN').textContent, m: __game.state.meter, x: __game.state.meterMax }));
+  check(sn.t === `${Math.floor(sn.m)}/${sn.x}`, `mischief bar shows the real meter as n/max (${sn.t})`);
   // gift box: fills only while played with, opens beside the kitten with a burst and pays fish
   const need = await p.evaluate(() => __game.S.retain.boxes ? 75 : 45);
   await p.evaluate(() => __game.idle(30));
   const b0 = await p.evaluate(() => __game.retain.box); await p.waitForTimeout(1200);
   check(Math.abs((await p.evaluate(() => __game.retain.box)) - b0) < 1e-9, 'an idle kitten does not fill the gift box');
+  const gt = await p.evaluate((n) => ({ t: document.getElementById('giftT').textContent, left: Math.ceil(n - __game.retain.box) }), need);
+  check(gt.t === `${Math.floor(gt.left / 60)}:${String(gt.left % 60).padStart(2, '0')}`, `gift pill counts down the play time left as m:ss (${gt.t})`);
+  const gr = await p.evaluate(() => { const u = __game.ui; u.gift(1, true, 0); const t = document.getElementById('giftT').textContent; u.shown = {}; return t; });
+  check(gr === 'Ready', `a full gift box says Ready (${gr})`);
   await p.evaluate((n) => { __game.tp(2, 0, 6); __game.boxTo(n - 0.4); __game.idle(0); }, need);
   const gf = await p.evaluate(() => __game.state.fish);
   await p.keyboard.down('KeyD'); await p.waitForTimeout(150); await p.keyboard.up('KeyD');
@@ -325,6 +331,7 @@ async function layoutChecks(browser) {
     await until(p, () => !document.getElementById('tasks').hidden, null, 8000);
     await until(p, () => document.getElementById('daily').hidden, null, 12000);
     const m = await p.evaluate(() => {
+      document.getElementById('fishPill').classList.remove('bump'); // a fish caught just now must not scale the pill mid-measure
       const A = document.getElementById('app').getBoundingClientRect(), u = parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--u')), rtl = document.getElementById('app').dir === 'rtl';
       // right to left mirrors the HUD: measure it mirrored back, so one set of rules covers both
       const R = (el) => { const q = (typeof el === 'string' ? document.querySelector(el) : el).getBoundingClientRect(); if (!rtl) return q; const l = A.left + A.right - q.right; return { left: l, right: l + q.width, top: q.top, bottom: q.bottom, width: q.width, height: q.height }; };
@@ -349,18 +356,23 @@ async function layoutChecks(browser) {
       const pad = 16 * u - 0.75;
       const inner = (box, kids, why) => { for (const k of kids) { const q = R(k); if (!q.width) continue; const d = Math.min(q.left - box.left, box.right - q.right, q.top - box.top, box.bottom - q.bottom); if (d < pad) bad.push(`${why} padding ${(d / u).toFixed(0)}u`); } };
       inner(r['#fishPill'], document.querySelectorAll('#fishPill > svg, #fishN, #lbFish'), 'fish');
-      inner(r['#giftPill'], document.querySelectorAll('#giftPill > svg, .gbar, #lbGift'), 'gift');
+      inner(r['#giftPill'], document.querySelectorAll('#giftPill > svg, #giftT, .gbar, #lbGift'), 'gift');
       inner(r['#muteBtn'], document.querySelectorAll('#muteIc, #lbSound'), 'sound');
       inner(r['#langBtn'], document.querySelectorAll('#langBtn .ic, #lbLang'), 'language');
-      inner(r['.starbar'], document.querySelectorAll('.starbar > svg, #lbStars, .starbar .track'), 'stars');
+      inner(r['.starbar'], document.querySelectorAll('.starbar > svg, #lbStars, .starbar .track, #starN'), 'stars');
       for (const c of ['#chip0', '#chip1']) inner(r[c], document.querySelectorAll(`${c} .ci, ${c} .cl, ${c} .cb, ${c} .cn, ${c} .cr`), c);
       inner(R('#meowBtn'), document.querySelectorAll('#meowBtn svg, #lbMeow'), 'pounce'); inner(R('#jumpBtn'), document.querySelectorAll('#jumpBtn svg, #lbJump'), 'jump');
       // centres: icon and word share a centre line in buttons; columns line up between the two chips
       for (const b of ['#muteBtn', '#langBtn']) { const c = R(b), a = R(b + ' .ic'), t = R(b + ' .lb'); near(a.left + a.width / 2, c.left + c.width / 2, 1, b + ' icon centre'); near(t.left + t.width / 2, c.left + c.width / 2, 1, b + ' word centre'); }
       for (const k of ['.ci', '.cr']) { const a = R('#chip0 ' + k), b = R('#chip1 ' + k); near(a.left - r['#chip0'].left, b.left - r['#chip1'].left, 0.75, 'chip column ' + k); near(a.width, b.width, 0.75, 'chip width ' + k); }
       // no word cut or squeezed
-      for (const e of document.querySelectorAll('.lb, .cl, .stl, #fishN')) if (e.offsetParent && (e.scrollWidth > e.clientWidth + 1 || (e.classList.contains('cl') && e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).lineHeight) / 2))) bad.push('cut: ' + e.textContent);
-      for (const e of document.querySelectorAll('.top .lb, .chip .cl, .chip .cn, .chip .crw')) if (e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 9) bad.push('too small: ' + e.textContent);
+      // the gift countdown and its Ready word, and the widest mischief count, fit too
+      const gT = document.getElementById('giftT'), gOld = gT.textContent, sN = document.getElementById('starN'), sOld = sN.textContent;
+      for (const t of [__game.ui.T('ready'), '1:15']) { gT.textContent = t; if (gT.scrollWidth > gT.clientWidth + 1 || gT.getBoundingClientRect().right > r['#giftPill'].right - 16 * u + 0.75 && !rtl) bad.push('cut: gift ' + t); }
+      gT.textContent = gOld; sN.textContent = '29/30'; { const q = R(sN), b = r['.starbar']; if (Math.min(q.left - b.left, b.right - q.right) < 16 * u - 0.75 || q.left < R('.starbar .track').right + 8 * u - 0.75) bad.push('mischief count squeezed'); } sN.textContent = sOld;
+      if (!/^\d+\/\d+$/.test(sOld) || !gOld) bad.push(`bars without numbers: "${sOld}" "${gOld}"`);
+      for (const e of document.querySelectorAll('.lb, .cl, .stl, #fishN, #giftT, #starN')) if (e.offsetParent && (e.scrollWidth > e.clientWidth + 1 || (e.classList.contains('cl') && e.scrollHeight > e.clientHeight + parseFloat(getComputedStyle(e).lineHeight) / 2))) bad.push('cut: ' + e.textContent);
+      for (const e of document.querySelectorAll('.top .lb, .chip .cl, .chip .cn, .chip .crw, #giftT, #starN')) if (e.offsetParent && parseFloat(getComputedStyle(e).fontSize) < 9) bad.push('too small: ' + e.textContent);
       // nothing overlaps: HUD pieces, controls, the stick and its word
       const boxes = [...ids, '#meowBtn', '#jumpBtn', '#stickBase', '#lbMove'].map((i) => [i, R(i)]);
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const [n1, a] = boxes[i], [n2, b] = boxes[j]; if (n1 === '#stickBase' && n2 === '#lbMove') continue; if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) bad.push(`overlap ${n1} ${n2}`); }
@@ -370,6 +382,11 @@ async function layoutChecks(browser) {
       const tgt = ['#muteBtn', '#langBtn', '#meowBtn', '#jumpBtn'].map((i) => Math.min(R(i).width, R(i).height));
       return { bad, minTarget: Math.min(...tgt), u };
     });
+    // the 3D garden sign never shows under the top HUD: hidden while its top edge is within 8 px of it
+    const sg = [];
+    for (const yaw of [0, 0.6, -0.6, Math.PI]) { sg.push(await p.evaluate(async (y) => { __game.tp(-3, 0, 2); __game.setYaw(y); await new Promise((r) => setTimeout(r, 1800)); return __game.sign; }, yaw)); }
+    const sgBad = sg.filter((s) => s.visible && s.op > 0.05 && s.top < s.hud + 8 - 0.75);
+    check(!sgBad.length, `${name} ${l}: garden sign stays clear of the HUD by >= 8 px or hides (${sg.map((s) => `${s.visible ? 'shown' : 'hidden'} ${(s.top - s.hud).toFixed(0)}`).join(', ')})`);
     const fill = await p.evaluate(() => { const A = document.getElementById('app').getBoundingClientRect(), c = document.getElementById('cv').getBoundingClientRect(); return { a: [A.left, A.top, A.width, A.height], c: [c.width, c.height], w: innerWidth, h: innerHeight }; });
     check(fill.a[0] === 0 && fill.a[1] === 0 && fill.a[2] === fill.w && fill.a[3] === fill.h && fill.c[0] === fill.w && fill.c[1] === fill.h, `${name} ${l}: the game fills the whole screen, no bands (${fill.a.join(',')})`);
     check(!m.bad.length, `${name} ${l}: HUD on the grid, padding >= 8 px inside, centred, nothing cut or overlapping` + (m.bad.length ? ': ' + m.bad.slice(0, 6).join('; ') : ''));
