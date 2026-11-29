@@ -170,6 +170,10 @@ full plan unless they add a new game mode or rework the game.
   top AAA game-studio experts, each speaking to their own expertise. Threads
   communicate only with the coordinator, and Larisha communicates only with the
   coordinator.
+- **Threads report everything to the coordinator at once (Larisha, 30 Nov 2026).** Her words: "semua thread wajib
+  lapor kamu kalo ada apa2 biar fast response" (03:36 WIB). Every thread tells the coordinator right away whenever
+  anything happens: a blocker, an error, a CI failure, a delay, a usage limit, a decision needed, or a publish (and
+  its live result), so the coordinator can respond fast. A one-line report is enough; don't hold it for the next result.
 - **Coordinator decides for waiting threads.** When a thread waits on an
   approval, a choice or a review, the coordinator makes that call itself, on
   the AAA expert team's best recommendation, without asking Larisha.
