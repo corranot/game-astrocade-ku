@@ -134,7 +134,7 @@ export function createDirector(cfg, hooks) {
       cur.t += dt; const b = cur, inS = Math.min(0.55, b.len * 0.28), outS = Math.min(0.55, b.len * 0.28);
       const w = b.t < inS ? (b.cut ? 1 : ease(b.t / inS)) : b.t > b.len - outS ? ease(Math.max(0, (b.len - b.t) / outS)) : 1;
       const p = b.at ? b.at() : ZERO, scale = b.slow && b.t < b.slow[1] ? b.slow[0] : 1;
-      const out = { w, x: p.x, z: p.z, dist: b.dist, pitch: b.pitch, yaw: (b.yaw || 0) * (b.orbit ? b.t / b.len : 1), lift: b.lift || 0, bars: b.bars ? w : 0, scale, shot: b.shot ? b.shot(Math.min(1, b.t / b.len)) : null, away: b.away && b.t / b.len < b.away ? 1 : 0 };
+      const out = { w, hero: !!b.hero, x: p.x, z: p.z, dist: b.dist, pitch: b.pitch, yaw: (b.yaw || 0) * (b.orbit ? b.t / b.len : 1), lift: b.lift || 0, bars: b.bars ? w : 0, scale, shot: b.shot ? b.shot(Math.min(1, b.t / b.len)) : null, away: b.away && b.t / b.len < b.away ? 1 : 0 };
       if (b.t >= b.len) { cur = null; b.onEnd && b.onEnd(); }
       return out;
     },

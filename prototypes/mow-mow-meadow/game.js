@@ -559,10 +559,24 @@ export function run(mode = 'play') {
     act('cheer', 1.4); joy(1.4); nbDo(s, 'clap', 1.8); reward('stage'); if (RS.stages[i].bonus) later(() => award(RS.stages[i].bonus, kt.x, 1.4, kt.z), 300);
     after(1.5, () => { if (r.st <= 5) newTool(r.st); else showRestored(s); });
   }
-  /** True when no hedge of the restoration garden stands between a camera at (cx, cz) and its subject at (tx, tz). */
-  function clearView(s, cx, cz, tx, tz) {
-    const ti = RS.stages.findIndex((q) => q.k === 'trim'), hs = (s.spots && s.spots[ti]) || [], vx = tx - cx, vz = tz - cz, L2 = vx * vx + vz * vz || 1;
-    return hs.every((p) => { const px = s.ox + p.x, pz = s.oz + p.z, t = Math.max(0, Math.min(0.95, ((px - cx) * vx + (pz - cz) * vz) / L2)); return Math.hypot(cx + vx * t - px, cz + vz * t - pz) > 1.2; });
+  /**
+   * How many tall things (visible hedges, mounds, flowers, planks, garden trees, bushes, walls) cut the sight line from the
+   * camera point c to the aim point t, closer than `near` of the way: each is a round column (x, z, radius, height), and it
+   * blocks when the line passes over its footprint lower than its top. 0 means a clear foreground.
+   */
+  function blockers(s, c, t, near = 0.9) {
+    const all = [];
+    for (const it of (s.rest && s.rest.items) || []) for (const m of [it.pre, it.post]) {
+      if (!m || !m.visible) continue; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox;
+      all.push([m.position.x + (bb.min.x + bb.max.x) / 2, m.position.z + (bb.min.z + bb.max.z) / 2, Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.15, bb.max.y * m.scale.y + 0.15]);
+    }
+    for (const p of s.g.props) if (p.kind !== 'rock') all.push([s.ox + p.x, s.oz + p.z, p.kind === 'tree' ? 1.4 : p.kind === 'wall' ? p.len / 2 : p.kind === 'fountain' ? 1.6 : 0.5, p.kind === 'tree' ? 4 : p.kind === 'fountain' ? 1.8 : 0.7]);
+    const vx = t[0] - c[0], vz = t[2] - c[2], D = Math.hypot(vx, vz) || 1, fx = vx / D, fz = vz / D;
+    let n = 0; for (const [x, z, r, h] of all) {
+      const dx = x - c[0], dz = z - c[2], f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (l > r || f < -r || f > D * near) continue;
+      const y = c[1] + (t[1] - c[1]) * Math.max(0, f - r) / D; if (y < h) n++; // the sight line's lowest point over the footprint
+    }
+    return n;
   }
   /** The tool of stage i drops onto Buzzy: a look from the front, a chip that names it. */
   function newTool(i) {
@@ -571,9 +585,37 @@ export function run(mode = 'play') {
     act('hold', 1.1); later(() => { act('cheer', 1.1); fx.burst('spark', kt.x, 1.3, kt.z, 12, { spread: 0.5 }); fx.ring(kt.x, kt.z, '#fff1d6', 0.4, 2.4, 0.5, 0.5); }, 450); joy(1.2);
     // a look from the front (a portrait frame suits Buzzy's narrow front, not its long side): turned a little or brought closer
     // until the camera stands inside the garden, so a tree or hedge outside never fills the frame
-    const s = cur(), a0 = S.cineAng ?? kt.ang, inG = (y, d) => { const x = kt.x - Math.sin(a0 + y) * 5.8 * d, z = kt.z - Math.cos(a0 + y) * 5.8 * d; return x > s.ox + 0.4 && x < s.ox + s.g.w - 0.4 && z > s.oz + 0.4 && z < s.oz + s.g.d - 0.4 && clearView(s, x, z, kt.x, kt.z); };
-    const [yaw, d] = [[0, 1], [0.5, 1], [-0.5, 1], [0, 0.72], [0.5, 0.72], [-0.5, 0.72], [0.8, 0.8], [-0.8, 0.8]].find(([y, d]) => inG(y, d)) || [0, 1];
-    director.play({ id: 'tool', pri: 3, len: RS.toolS, bars: true, hero: true, force: true, cut: true, shot: shots([[0, heroCam(5.8 * d, 2.2 * d, 2.5, yaw), heroAim(0.75, 0.1)], [0.6, heroCam(5.1 * d, 1.9 * d, 2.1, yaw), heroAim(0.75, 0.1)], [1, heroCam(5.1 * d, 1.9 * d, 2.1, yaw), heroAim(0.75, 0.1)]]) });
+    // a look from the front and above (a portrait frame suits Buzzy's narrow front; Buzzy keeps driving during the beat, so a
+    // camera at about 4 m stays over the hedges, mounds, posts and tall grass it passes): the first turn and distance whose
+    // camera stands inside the garden with a clear sight line, else the clearest
+    const s = cur();
+    const E = 1.2, out = ([x, , z]) => x < s.ox - E || x > s.ox + s.g.w + E || z < s.oz - E || z > s.oz + s.g.d + E;
+    const inside = (c) => () => { const [x, y, z] = c(); return [clamp(x, s.ox - E, s.ox + s.g.w + E), y, clamp(z, s.oz - E, s.oz + s.g.d + E)]; }; // Buzzy drives on during the beat: the camera never strays past the fence into the wild planting
+    const keys = ([y, d, h]) => [[inside(heroCam(5.8 * d, 2.2 * d, 2.5 * h, y)), heroAim(0.75, 0.1)], [inside(heroCam(5.1 * d, 1.9 * d, 2.1 * h, y)), heroAim(0.75, 0.1)]];
+    const cost = (o) => [[heroCam(5.8 * o[1], 2.2 * o[1], 2.5 * o[2], o[0]), heroAim(0.75, 0.1)], [heroCam(5.1 * o[1], 1.9 * o[1], 2.1 * o[2], o[0]), heroAim(0.75, 0.1)]].reduce((n, [c, t]) => { const p = c(); return n + (out(p) ? 5 : 0) + blockers(s, p, t()); }, 0);
+    let best = null, bc = 1e9; for (const o of [[0, 1, 1.6], [0.5, 1, 1.6], [-0.5, 1, 1.6], [0, 0.85, 1.6], [0.9, 0.85, 1.6], [-0.9, 0.85, 1.6], [0, 0.9, 2]]) { const c = cost(o); if (c < bc) { bc = c; best = o; } if (!c) break; }
+    const [a, b] = keys(best);
+    director.play({ id: 'tool', pri: 3, len: RS.toolS, bars: true, hero: true, force: true, cut: true, shot: shots([[0, a[0], a[1]], [0.6, b[0], b[1]], [1, b[0], b[1]]]) });
+  }
+  /**
+   * While a hero shot runs, the garden's hedges, mounds, planks and trees standing between the camera and Buzzy leave the
+   * camera's layer (their visibility and animations stay as they are), so nothing near the lens hides the hero; they come back
+   * the frame the shot ends.
+   */
+  let cutaway = new Set();
+  function clearShot(on) {
+    const keep = new Set(), s = on && cur();
+    if (s) {
+      const cp = world.camera.position, kt = S.kart, vx = kt.x - cp.x, vz = kt.z - cp.z, D = Math.hypot(vx, vz) || 1, fx = vx / D, fz = vz / D;
+      for (const m of [...((s.rest && s.rest.items) || []).flatMap((it) => [it.pre, it.post]), ...((s.dress && s.dress.trees) || []).flatMap((t) => [t.leaf, t.trunk])]) {
+        if (!m) continue; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, r = b.radius * m.scale.x;
+        const dx = m.position.x + b.center.x - cp.x, dz = m.position.z + b.center.z - cp.z, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx);
+        if (f > -r && f < D - 0.6 && l < r + 0.5 + f * 0.4) keep.add(m);
+      }
+    }
+    for (const m of cutaway) if (!keep.has(m)) m.layers.mask = 1;
+    for (const m of keep) m.layers.mask = 0;
+    cutaway = keep;
   }
   /** Puts the current stage's tool on Buzzy (and takes it off elsewhere); it drops in with a bounce and swings on each spot. */
   function syncTool(dt) {
@@ -635,9 +677,8 @@ export function run(mode = 'play') {
     s.gateOpen = true; s.gateT = 0; if (s.n < cfg.gardens.length - 1) { const nx = slot(s.n + 1); if (nx.stars === 0 && !S.cuts[s.n + 1]) { nx.grow = 0; nx.lawn.setGrow(0); } }
     say(ICONS.check, T('opened'), 2.6); later(() => say(ICONS.paw, T('visitors'), 2.8), 2700); award(RS.openCoins, gx, 1.4, gz + 1); act('cheer', 2); joy(2); nbDo(s, 'cheer', 3);
     s.visitors = [...(s.visitors || []), ...visitorsIn(s, true)];
-    const mid = () => [S.kart.x * 0.65 + gx * 0.35, 0.8, S.kart.z * 0.65 + gz * 0.35 - 0.6]; // the look stays on Buzzy, with the gate beside it
-    const sx = [1, -1, 0.55, -0.55, 0].find((k) => clearView(s, gx + 5.4 * k, gz + 8.6, gx, gz)) ?? 1; // the side with no hedge in front of the gate
-    director.play({ id: 'opening', pri: 5, len: 3.6, bars: true, force: true, cut: true, away: 0.85, shot: shots([[0, [gx + 5.4 * sx, 6.4, gz + 8.6], mid], [1, [gx + 4.2 * sx, 5.6, gz + 7.4], mid]]) }); // high and back: Buzzy, the gate and the visitors all in frame
+    const mid = () => [S.kart.x * 0.65 + gx * 0.35, 0.9, S.kart.z * 0.65 + gz * 0.35 + 0.8]; // the look stays on Buzzy, with the gate beside it
+    director.play({ id: 'opening', pri: 5, len: 3.6, bars: true, force: true, cut: true, away: 0.85, shot: shots([[0, [gx + 3.4, 3.4, gz - 7.2], mid], [1, [gx + 2.6, 3, gz - 6.2], mid]]) }); // from the lane outside the gate: Buzzy's face as the ribbon snaps, the restored garden behind it, the visitors walking in past the camera // high and back: Buzzy, the gate and the visitors all in frame
     if (canShare) later(() => { const c = say(ICONS.share, T('share_b'), 6); c.style.pointerEvents = 'auto'; c.addEventListener('pointerdown', (e) => { e.stopPropagation(); shareIt(T('restored') + ' ' + T('g_' + s.g.id)); }, { once: true }); }, 5600);
     after(1.2, () => { S.restBusy = false; }); persist();
   }
@@ -941,6 +982,7 @@ export function run(mode = 'play') {
     // dev:start
     if (S.camLook) { const c = S.camLook; world.camera.position.set(c.from[0], c.from[1], c.from[2]); world.camera.lookAt(c.to[0], c.to[1], c.to[2]); world.camera.updateMatrixWorld(); }
     // dev:end
+    clearShot(!!(beat && beat.hero && beat.shot && beat.w > 0.001));
     ui.bars(beat ? beat.bars : 0); S.cine = beat ? beat.bars : 0; S.away = beat ? beat.away : 0; S.shotOn = !!(beat && beat.shot && beat.w > 0.001);
     if (!beat || S.cineAng === undefined) S.cineAng = kt.ang; else { const dA = Math.atan2(Math.sin(kt.ang - S.cineAng), Math.cos(kt.ang - S.cineAng)); S.cineAng += dA * Math.min(1, real * 1.2); }
     if (S.life) S.life.update(dt, S.t, S.kart.x, S.kart.z);

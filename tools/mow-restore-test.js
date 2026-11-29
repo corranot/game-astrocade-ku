@@ -71,7 +71,7 @@ srv.listen(0, async () => {
     const c0 = (await st()).coins;
     if (i === 3) { // halfway through the fix stage: a reload resumes at the same stage with the same spots done
       times[names[i - 1]] = await play(240, 'S.save.rest.got.length >= 1 && !S.restBusy'); await shot(`0${i + 2}-${names[i - 1]}-mid`, 500);
-      const snap = await ev(() => JSON.parse(JSON.stringify(window.__game.snapshot()))); const was = await st(); await p.close();
+      const snap = await ev(() => JSON.parse(JSON.stringify(window.__game.snapshot()))), was = snap.rest; await p.close(); // what was saved, not a later frame
       p = await open(snap); await p.waitForTimeout(500); const now = await st();
       ok('a reload keeps the stage and the spots done', now.st === 3 && JSON.stringify(now.got) === JSON.stringify([...was.got].sort((x, y) => x - y)) && now.cur === 2, [was.st, was.got, now.st, now.got]);
       ok('after the reload the fixed fence panel shows and the gate is still shut', !now.gate && await ev(() => { const s = window.__game.slot(), it = s.rest.items.filter((q) => q.i === 3); return it.filter((q) => q.post.visible).length === window.__game.S.save.rest.got.length; }));
