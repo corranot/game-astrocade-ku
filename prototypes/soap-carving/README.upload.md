@@ -4,6 +4,8 @@ A painted, mobile-first soap-carving craft game. Players use a knife to follow a
 
 The original eight shapes, marbles, glitter, gems, golden soaps, charm album, gift boxes, helper hand, seven languages, saved progress and total-stars leaderboard remain in place. After soap six, four winter silhouettes (snowman, penguin, mitten, snowflake) and two seasonal marbles join orders and free carve; their first appearances get a saved NEW badge. Finished soaps can be shared from the star reveal or their shelf photo with a one-tap share card containing the soap, stars and a smiling customer. Winter carving has icy sparkle accents, frosted marble sheen and a tiny muted-aware jingle.
 
+A gift box fills while playing and opens between soaps, holding by turns a new decoration and coins. Two little tasks sit under the board (make soaps, earn stars, add gems, three-star soaps); a finished one pays coins by itself and the next takes its place. The first soap of each day pays a daily gift that grows over seven days. Every button carries a short word, and the result's next button counts down to the next soap.
+
 ## Code
 | File | What |
 |---|---|
@@ -15,5 +17,6 @@ The original eight shapes, marbles, glitter, gems, golden soaps, charm album, gi
 | `ui.js` | Glossy buttons and panels |
 | `game_config.json` | Tuning values, shape/marble data and seven-language text |
 | `winter.js` | Pure seasonal shape unlock and winter-marble order rules |
+| `retain.js` | Pure rules for the play-time gift box, the two little tasks and the seven-day gift |
 | `tests/winter-marble.mjs` | Seasonal unlock, free-carve, marble pattern and determinism checks |
 
