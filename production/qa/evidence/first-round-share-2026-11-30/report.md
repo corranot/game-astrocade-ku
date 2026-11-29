@@ -74,3 +74,23 @@ Soap: `s1-first-frame`, `s1b-carving`, `s2a-magic-trim-sweep`, `s2b-after-trim-s
   0.6 s). Existing behaviour.
 - The first-soap round time is modelled, not measured in the field; read the 30-60 s bucket and shares per 1,000
   plays 48 h after publish.
+
+## Round 2 (coordinator review, 30 Nov)
+Soap Carving:
+- The shelf photo now slides to the screen edge, rises along it and drops onto the Soaps button, so it never crosses
+  "WOW! Perfect" or the "+30" gift row (`s4a-photo-slide`, `s4a-photo-rise`, `s4a-photo-drop`).
+- The result panel ends at y 942 and the Next ring sits at radius +7, leaving at least 8 px between the panel and the
+  Share/Next row. The FTUE ripple is clipped below the panel (`s4b-crop2x-share-next`).
+- The first-soap sweep starts only while no finger is down, so it never cuts an active stroke. We did not adopt
+  "3 s idle or 80%": steady carvers rarely pause 3 s and 80% is a long way on the heart, which would put the first
+  soap back at about 45-60 s.
+- `firstSoap.smoothDone` 0.2 -> 0.15 so 3 stars are not borderline: typical profile 42 s to Share, v 0.87, 3 stars.
+Rub It Away:
+- Poster thumbnails are 96 px (6 px gap, 16 px radius) in a 128 px row; the card grew to 508 px.
+- After a fix, the instruction bubble fades out (0.3 s from s 0.2), so no stale instruction sits under the card.
+- `calcLift` now always lifts the scene clear of the taller card (up to 320 px, top limit 245 so the praise pill never
+  covers scene art). Lift sheet for L13, L24, L31, L40, L51 and L60: hero and trophy visible (`r4-lift-sheet`).
+Checks: Soap playtest 227/227, Rub harness 57/57, unit tests and ci-checks pass, bundle test 0 errors and 60 FPS on
+both, pulled drafts equal the repo.
+Drafts (not published): Rub `01M8M8NTKZ1YC9KA4GSM0TQ9W4`, Soap `01M8M8SR1C0SP3HYDT79B240ET`. Windows unchanged:
+Soap from 30 Nov 07:52 UTC, Rub from 30 Nov 15:59 UTC.

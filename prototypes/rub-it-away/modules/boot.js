@@ -178,7 +178,7 @@ export function start(mode = 'play') {
   /** Copies a square of the solved scene, centred on the fixed thing, into a small canvas for the world poster (drawImage only: the game canvas is never read back). */
   function snapScene(l) {
     try {
-      const side = 560, c = l.target ? l.target.center(l.t) : { x: 360, y: 640 };
+      const side = 560, who = l.main || l.things.find((o) => o.role === 'actor') || l.target, c0 = who ? who.center(l.t) : { x: 360, y: 640 }, c = { x: c0.x, y: c0.y - (l.curLift || 0) };   // the happy hero, where it stands once the scene has panned up
       const sx = Math.max(STAGE.x, Math.min(STAGE.x + STAGE.w - side, c.x - side / 2)), sy = Math.max(STAGE.y, Math.min(STAGE.y + STAGE.h - side, c.y - side / 2));
       const sn = document.createElement('canvas'); sn.width = sn.height = 112;
       sn.getContext('2d').drawImage(cv, sx * resScale, sy * resScale, side * resScale, side * resScale, 0, 0, 112, 112);

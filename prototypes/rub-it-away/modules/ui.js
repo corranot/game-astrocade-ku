@@ -355,7 +355,8 @@ export function drawHud(g, lv, time, info, go) {
   const pw = Math.min(600, Math.max(...fit.lines.map((l) => g.measureText(l).width)) + 80), pb = lv.reducedMotion || lv.fixed ? 1 : 1 + Math.sin(time * 3) * 0.015;
   // a moment of praise takes over the prompt bubble's slot (HUD space, never the scene's art): the prompt fades out as the praise pill pops in
   const pr = lv.praiseNow ? lv.praiseNow() : null;
-  g.save(); if (pr) g.globalAlpha = 1 - pr.a;
+  const doneA = lv.fixed ? clamp(1 - (lv.s - 0.2) / 0.3) : 1;   // the goal is done: the instruction fades out and the result card's buttons say what is next
+  g.save(); g.globalAlpha = (pr ? 1 - pr.a : 1) * doneA;
   g.translate(360, 207 + (ph - 66) / 2); g.scale(pb, pb); rr(g, -pw / 2, -ph / 2, pw, ph, ph / 2 > 40 ? 40 : ph / 2); fillStroke(g, '#fbefd0', 6); labelLines(g, fit, 0, 2, INK, { stroke: 0 }); g.restore();
   if (pr) {
     const qh = pr.sub ? 100 : 76, ws = fitSize(g, pr.word, pr.sub ? 46 : 54, 520), ss = pr.sub ? fitSize(g, pr.sub, 28, 520) : 0;
@@ -376,20 +377,20 @@ export function drawResult(g, lv, time, go, info) {
   if (lv.worldDone && rawS > 0.9) drawWorldBanner(g, lv, rawS, time);
   if (s <= 1.1) return;
   // The card is a stack of rows with one 24 px gap (12 px on a 360 wide phone) between them and to the card's edge:
-  // title 64, stars 84, poster 88 (six pictures over their caption), an optional 34 px extra row, buttons 100.
+  // title 64, stars 84, poster 128 (six pictures over their caption), an optional 34 px extra row, buttons 100.
   // The extra row is the seven-day gift strip on the first picture of a day, otherwise how full the play-time gift box is (never both).
-  const row = lv.dayGift ? 'day' : !lv.daily && !lv.gift && info && info.gift ? 'gift' : '', ex = row ? 58 : 0, CARD = 468 + ex;
-  const u = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.1) / 0.5)), y0 = 1300 - u * (CARD + 54), rtl = isRtl(), by = y0 + 382 + ex;
+  const row = lv.dayGift ? 'day' : !lv.daily && !lv.gift && info && info.gift ? 'gift' : '', ex = row ? 58 : 0, CARD = 508 + ex;
+  const u = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.1) / 0.5)), y0 = 1300 - u * (CARD + 54), rtl = isRtl(), by = y0 + 422 + ex;
   rr(g, 40, y0 + 12, 640, CARD, 44); fillStroke(g, INK, 0);
   rr(g, 40, y0, 640, CARD, 44); fillStroke(g, '#fbefd0', 8);
   if (DEV) {
     rows.length = 0; rows.push({ id: 'card', x: 40, y: y0, w: 640, h: CARD }, { id: 'stars', x: 208, y: y0 + 112, w: 304, h: 84 }, { id: 'buttons', x: 64, y: by - 50, w: 592, h: 100 });
-    if (row) rows.push({ id: 'extra', x: 64, y: y0 + 332, w: 592, h: 34 });
+    if (row) rows.push({ id: 'extra', x: 64, y: y0 + 372, w: 592, h: 34 });
     if (lv.ftue) rows.push({ id: 'glow', x: 74 - 16, y: 1104 - 16, w: 572 + 32, h: 112 + 32 });   // the spotlight's soft edge at its widest
   }
   if (row) {
     // the row's parts are laid out in reading order and centred as one group
-    const gy = y0 + 349, parts = [];
+    const gy = y0 + 389, parts = [];
     if (row === 'gift') {
       const word = t('gift_word'), fs = fitSize(g, word, 32, 160), fr = info.gift.frac; g.font = '900 ' + fs + 'px ' + FONT;
       parts.push([48, (x) => { g.save(); g.translate(x + 24, gy + 4); g.scale(0.42, 0.42); giftBox(g); g.restore(); }]);
@@ -415,8 +416,8 @@ export function drawResult(g, lv, time, go, info) {
     if (q <= 0) continue;
     drawStar(g, starX[i], sy, sr * q, on, (i - 1) * 0.12 + (1 - q) * 2);
   }
-  const ry = lv.daily ? y0 + 264 : y0 + 248;
-  if (DEV) rows.push({ id: 'poster', x: 64, y: y0 + 220, w: 592, h: 88 });
+  const ry = lv.daily ? y0 + 284 : y0 + 268;
+  if (DEV) rows.push({ id: 'poster', x: 64, y: y0 + 220, w: 592, h: 128 });
   if (lv.daily) {
     // today's picture: collected, and tomorrow's scene waits behind a question mark (no countdown, no streak)
     // collected: today's own scene in a gold frame with a green tick; otherwise tomorrow's scene waits behind a question mark
@@ -430,22 +431,22 @@ export function drawResult(g, lv, time, go, info) {
     label(g, msg, rtl ? bx + mw / 2 : bx + fw + 16 + mw / 2, ry, tw, lv.dailyGot ? COL.greenDk : INK, { stroke: 0 });
   } else if (info) {
     // the world poster: one framed picture per level of this world; a solved level shows its scene, the one just solved pops in, the last missing one pulses
-    const w0 = Math.floor((lv.n - 1) / PER) * PER, fw = 56, fg = 10, fx0 = 360 - (PER * fw + (PER - 1) * fg) / 2, pop = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.7) / 0.4));
+    const w0 = Math.floor((lv.n - 1) / PER) * PER, fw = 96, fg = 6, fx0 = 360 - (PER * fw + (PER - 1) * fg) / 2, pop = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.7) / 0.4));
     const left = info.stars.slice(w0, w0 + PER).filter((v) => !(v > 0)).length, full = left === 0;
     for (let k = 0; k < PER; k++) {
       const n = w0 + k + 1, done = info.stars[n - 1] > 0, me = n === lv.n, last = !done && left === 1, col = rtl ? PER - 1 - k : k;
       const x = fx0 + col * (fw + fg), sc = me ? pop : 1, pu = last && !lv.reducedMotion ? 0.5 + 0.5 * Math.sin(time * 8) : 0;
       if (sc <= 0.02) continue;
       g.save(); g.translate(x + fw / 2, ry); g.scale(sc * (1 + pu * 0.08), sc * (1 + pu * 0.08));
-      if (done) thumb(g, n, -fw / 2, -fw / 2, fw, fw, 12, { edge: full ? COL.gold : INK, lw: full ? 6 : 5, snap: true });
-      else { rr(g, -fw / 2, -fw / 2, fw, fw, 12); fillStroke(g, last ? '#f6dc8c' : '#e4d4b4', 5); label(g, '?', 0, 2, 30, '#8f8496', { stroke: 0 }); }
+      if (done) thumb(g, n, -fw / 2, -fw / 2, fw, fw, 16, { edge: full ? COL.gold : INK, lw: full ? 6 : 5, snap: true });
+      else { rr(g, -fw / 2, -fw / 2, fw, fw, 16); fillStroke(g, last ? '#f6dc8c' : '#e4d4b4', 5); label(g, '?', 0, 2, 44, '#8f8496', { stroke: 0 }); }
       g.restore();
     }
     if (full && !lv.reducedMotion) { const sw = ((time * 0.6) % 1.6) - 0.3; g.save(); g.beginPath(); g.rect(fx0, ry - fw / 2, PER * fw + (PER - 1) * fg, fw); g.clip(); /* the shine stays on the poster */ g.globalAlpha = 0.5; g.fillStyle = '#fff'; g.fillRect(fx0 + sw * (PER * (fw + fg)), ry - fw / 2, 10, fw); g.restore(); }
     // the caption names the row: this world and how many of its pictures are done
     const cap = t('world_' + WORLDS[w0 / PER]) + '  ' + ltr((PER - left) + '/' + PER);
-    label(g, cap, 360, y0 + 297, fitSize(g, cap, 24, 386), '#6e6475', { stroke: 0 });
-    if (lv.worldDone && !lv.worldEnd && lv.worldHint > 0) { const q = ease.back(clamp((s - 2.1) / 0.4)); if (q > 0) { g.save(); g.translate(rtl ? 92 : 628, ry); g.scale(0.32 * q, 0.32 * q); drawBulb(g, 0, 0, 0.9, true); label(g, '+1', 78, 4, 56, COL.orange, { lw: 12 }); g.restore(); } }
+    label(g, cap, 360, y0 + 337, fitSize(g, cap, 24, 386), '#6e6475', { stroke: 0 });
+    if (lv.worldDone && !lv.worldEnd && lv.worldHint > 0) { const q = ease.back(clamp((s - 2.1) / 0.4)); if (q > 0) { g.save(); g.translate(rtl ? 120 : 600, y0 + 154); g.scale(0.32 * q, 0.32 * q); drawBulb(g, 0, 0, 0.9, true); label(g, '+1', 78, 4, 56, COL.orange, { lw: 12 }); g.restore(); } }
   }
   // NEXT carries a peek at the next scene; once the card has settled it pulses a little stronger (a soft pull, never an automatic move)
   const pull = s > 1.6 + (info && info.pullAfter || 2.4) && !lv.reducedMotion ? 0.055 : 0.025;
