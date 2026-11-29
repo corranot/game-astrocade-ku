@@ -87,12 +87,11 @@ Shots in `r2/`, full size in `/mnt/project-files/draw-it-alive/retention/r2/`.
 
 | Check | Result |
 |---|---|
-| Layout (`retain-shots.js`, 7 languages at 360x780; en and ar at 360x640, 430x932, 768x1024): chips against the panel edges, Back against the panels, badge against jar, word and next button | all ok |
+| Layout (`retain-shots.js`, 7 languages at 360x780 and 360x640; en and ar at 430x932, 768x1024): chips against the panel edges, Back against the panels, badge against jar, word and next button | all ok |
 | Full playtest on the final code | 167 of 167 |
 | Pulled draft vs repo upload set | byte-identical, all 8 files |
 | Feed bundle test on the pulled draft | started, no errors |
 | Handover in the host page, 3 Mbps | 360x780 first draw 682/690 ms, 360x640 630/669 ms, no errors |
 
-Still open: the new layout checks run in 7 languages at 360x780 but only in en and ar at 360x640 (the pictures are
-the same canvas scaled, so positions do not differ); the hand of the tutorial covers part of the goal line for a
+Still open: the hand of the tutorial covers part of the goal line for a
 moment; phone FPS unmeasured.

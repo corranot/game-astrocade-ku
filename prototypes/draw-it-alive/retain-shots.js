@@ -36,7 +36,7 @@ const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
   const shot = (page, name) => page.screenshot({ path: path.join(out, name + '.jpg'), quality: 88 });
   const finished = (page) => page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = g.partsOf(lv)[k].target.map((q) => q.slice()); })); });
 
-  for (const [w, h] of SHAPES) for (const lang of (w === 360 && h === 780 ? LANGS : ['en', 'ar'])) {
+  for (const [w, h] of SHAPES) for (const lang of (w === 360 ? LANGS : ['en', 'ar'])) {
     const tagName = `${w}x${h}-${lang}`;
     console.log(tagName);
     // 1. the real flow: level 1 is drawn, the chips arrive with the jar; level 2 pays day 1 of the gift and a task
