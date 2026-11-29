@@ -691,7 +691,17 @@ const STEP_KEY = (k) => 's' + k[0].toUpperCase() + k.slice(1);
 const stepPos = (k) => { const list = phaseList(k), n = list.length, i = Math.max(0, list.indexOf(k)), sp = Math.min(96, 560 / Math.max(1, n - 1)); return [mx(360 + (i - (n - 1) / 2) * sp), STEP_Y]; };
 const GIFTB = () => ({ x: mx(248, 232), y: 16 - OFF, w: 232, h: 96 });
 const SHAREB = () => (view === 'photo' ? { x: 240, y: 984, w: 240, h: 84 } : { x: mx(24, 240), y: 986, w: 240, h: 84 }); // beside the big next button (centred under a shelf photo), above the bottom 15%
-const slotXY = (row, j) => [mx(146 + j * 98), row ? 1040 : 962]; // six slots after an 84 px column for each row's word
+const slotXY = (row, j) => [mx(146 + j * 98), row ? 1041 : 955]; // six slots after an 84 px column for each row's word; two 78 px rows, 8 px apart
+const TRAY_R = { stamps: 40, glitters: 34, gems: 35 };
+/** Where one tray item is drawn, as rectangles [x0, y0, x1, y1]: its 98x78 cell, its picture, and for a locked one its padlock and price (picture above, price below, all inside the cell). */
+function trayCell(row, it) {
+  const [x, y0] = slotXY(row, it.j), y = it.k === 'stamps' ? 998 : y0, r = it.locked ? 22 : TRAY_R[it.k], cy = it.locked ? y - 13 : y;
+  const c = { x, y, cy, sc: r / TRAY_R[it.k], cell: [x - 49, y - (it.k === 'stamps' ? 43 : 39), x + 49, y + (it.k === 'stamps' ? 43 : 39)], icon: [x - r, cy - r, x + r, cy + r] };
+  if (it.locked) { c.lock = [x + 12, cy - 22, x + 32, cy]; c.tag = [x - 40, y + 9, x + 40, y + 39]; }
+  return c;
+}
+/** Every item of the tray on show with its rectangles (for the layout checks). */
+const trayRects = () => trayItems().flatMap((list, row) => list.map((it) => ({ id: it.k + ':' + it.id, ...trayCell(row, it) })));
 const ORDER = () => ({ x: mx(480, 216), y: 208, w: 216, h: 176 }); // right column of the top grid, clear of the board
 /** The shelf screen's rows are placed for a 720x1280 screen; a taller screen spreads them upward to fill the height (the buttons stay put). */
 const SHELF_END = 1108;
@@ -855,7 +865,7 @@ function trayItems() {
 function trayTap(p) {
   const rows = trayItems();
   for (let row = 0; row < 2; row++) for (const it of rows[row]) {
-    const [x, y0] = slotXY(row, it.j), y = it.k === 'stamps' ? 998 : y0; if (Math.hypot(p[0] - x, p[1] - y) > 52) continue;
+    const c = trayCell(row, it); if (Math.abs(p[0] - c.x) > 49 || Math.abs(p[1] - c.y) > (it.k === 'stamps' ? 52 : 43)) continue; // the whole cell is the button
     if (it.locked) return buy(it.k, it.id, () => select(it));
     return select(it);
   }
@@ -1250,16 +1260,18 @@ function drawTray() {
   panel(g, 14, 908, 692, 180, 34);
   if (makeTray(S.k)) return drawMakeTray(g, S);
   const rows = trayItems();
-  for (let row = 0; row < 2; row++) if (rows[row].length) { const k = rows[row][0].k; words(T('k' + k[0].toUpperCase() + k.slice(1)), mx(58), k === 'stamps' ? 998 : row ? 1040 : 962, 18, 76, PLUM); } // each row says what it holds
+  for (let row = 0; row < 2; row++) if (rows[row].length) { const k = rows[row][0].k; words(T('k' + k[0].toUpperCase() + k.slice(1)), mx(58), trayCell(row, rows[row][0]).y, 18, 76, PLUM); } // each row says what it holds, on the row's centre line
   for (let row = 0; row < 2; row++) for (const it of rows[row]) {
     const shakeIt = wiggle && (wiggle.k === it.k + it.id || (wiggle.k === 'stampsfull' && it.k === 'stamps'));
-    const [x, y0] = slotXY(row, it.j), y = it.k === 'stamps' ? 998 : y0, wig = shakeIt ? Math.sin(wiggle.t * 40) * 6 : 0; // one row of stamps sits in the middle
+    const c = trayCell(row, it), x = c.x, y = c.y, wig = shakeIt ? Math.sin(wiggle.t * 40) * 6 : 0; // one row of stamps sits in the middle
     const sel = it.k === 'stamps' ? S.stampSel === it.j : row === 0 ? S.gemSel < 0 && S.glitSel === it.j : S.gemSel === it.j;
-    if (sel) { g.fillStyle = 'rgba(255,95,162,0.25)'; g.beginPath(); g.arc(x, y, 50, 0, TAU); g.fill(); g.strokeStyle = PINK; g.lineWidth = 5; g.stroke(); }
-    if (it.k === 'stamps') { glossDisc(g, x + wig, y, 40, '#FFE3EF'); g.save(); g.translate(x + wig - 26, y - 26); g.scale(0.52, 0.52); g.fillStyle = '#FF5FA2'; g.fill(pathOf(cfg.stamps[it.j].shape)); g.restore(); }
-    else if (row === 0) { glossDisc(g, x + wig, y, 34, cfg.glitters[it.j].c, '#FFFFFF'); for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(x + wig - 14 + ((k * 37) % 28), y - 10 + ((k * 23) % 22), 3, 3); } }
-    else if (!drawCell(g, 'gems_sheet', cfg.gems[it.j].cell, x + wig, y, 70)) glossDisc(g, x + wig, y, 30, '#FF4D6D');
-    if (it.locked) { g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(x, y, 40, 0, TAU); g.fill(); lock(x + 22, y - 18, 30); priceTag(x, y + 32); }
+    if (sel) { g.fillStyle = 'rgba(255,95,162,0.25)'; g.beginPath(); g.arc(x, y, it.k === 'stamps' ? 48 : 40, 0, TAU); g.fill(); g.strokeStyle = PINK; g.lineWidth = 5; g.stroke(); }
+    g.save(); g.translate(x + wig, c.cy); g.scale(c.sc, c.sc); // a locked one is drawn smaller, in the upper part of its cell, over its price
+    if (it.k === 'stamps') { glossDisc(g, 0, 0, 40, '#FFE3EF'); g.save(); g.translate(-26, -26); g.scale(0.52, 0.52); g.fillStyle = '#FF5FA2'; g.fill(pathOf(cfg.stamps[it.j].shape)); g.restore(); }
+    else if (row === 0) { glossDisc(g, 0, 0, 34, cfg.glitters[it.j].c, '#FFFFFF'); for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(-14 + ((k * 37) % 28), -10 + ((k * 23) % 22), 3, 3); } }
+    else if (!drawCell(g, 'gems_sheet', cfg.gems[it.j].cell, 0, 0, 70)) glossDisc(g, 0, 0, 30, '#FF4D6D');
+    g.restore();
+    if (it.locked) { g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.arc(x, c.cy, 22, 0, TAU); g.fill(); lock((c.lock[0] + c.lock[2]) / 2, c.lock[3] - 10, 22); priceTag(x, (c.tag[1] + c.tag[3]) / 2); }
   }
 }
 function priceTag(x, y) { glossPill(g, x - 40, y - 15, 80, 30, '#FFFFFF', '#FFC94D'); coinIcon(x - 22, y, 11); g.font = `800 20px ${FONT}`; g.fillStyle = PLUM; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr'; g.fillText(String(price()), x + 10, y + 1); }
@@ -1587,7 +1599,7 @@ if (DEBUG) {
     get S() { return S; }, get save() { return save; }, set save(v) { save = v; }, get view() { return view; }, set view(v) { view = v; }, get cfg() { return cfg; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; },
     get quality() { return quality; }, set quality(q) { quality = q; }, get fx() { return fx; }, get pen() { return pen; }, get coinShown() { return coinShown; }, set coinShown(v) { coinShown = v; },
     booting, T, detectLang, applySave, nextStep, fillShare, potSide, giftDots, landAt, fillCentre, sounds: () => Object.keys(REC), get musicOn() { return !!musicNode; }, today, drawKnife, drawShaker, MOUTH_UP, isMake, makeProgress: () => makeProgress(S), stepPos, GIFTB, get gift() { return gift; }, newOrder, makeOrder, finishCarve, finishSmooth, finishSparkle, nextOrder, checkShown, handShown, handAt, trayItems, price, carvedShare: () => carvedShare(S.soap),
-    get OFF() { return OFF; }, STEP_Y, STEP_R, STEP_KEY, RES_Y, DAILY_TEXT, GIFT_NEXT, CHARM_XY, SHELF_END, get gift() { return gift; }, TASKB, TASK_COL, TASK_KEY, tasksShown, get claim() { return claim; }, measure: (str, px) => { g.font = `800 ${px}px ${FONT}`; return g.measureText(str).width; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
+    get OFF() { return OFF; }, trayRects, STEP_Y, STEP_R, STEP_KEY, RES_Y, DAILY_TEXT, GIFT_NEXT, CHARM_XY, SHELF_END, get gift() { return gift; }, TASKB, TASK_COL, TASK_KEY, tasksShown, get claim() { return claim; }, measure: (str, px) => { g.font = `800 ${px}px ${FONT}`; return g.measureText(str).width; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
     MUTE, SHELFB, CHECK, NEXT, ORDER, slotXY, SHELF_CELL, SHOP_XY, LANGB, FREEB, BOWL, freeOpen, set freeNext(v) { freeNext = v; },
   };
   const q = new URLSearchParams(location.search);
