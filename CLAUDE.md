@@ -135,6 +135,18 @@ full plan unless they add a new game mode or rework the game.
   at the start of every session and keep them on for all work in this project.
   `caveman` shapes chat replies only; anything persisted (code, docs, commits,
   PRs) stays in normal prose, as that skill already says.
+- **Caveman and ponytail always at ultra (Larisha, 29 Nov).** Every session and
+  every thread runs both at their top level, next to `leanrea`:
+  - caveman: the `ultracave` skill (`/ultracave`, alias `/caveman ultra`). It
+    cannot be started through the Skill tool, so read and follow
+    `.claude/skills/ultracave/SKILL.md` at session start, in place of plain
+    `caveman`. Chat replies become fragments with each fact said once; code,
+    commands, paths, numbers, error strings and the owner's language are never
+    cut, and its clarity exceptions (warnings, irreversible actions, questions
+    to the owner) still use full sentences.
+  - ponytail: level `ultra` (`/ponytail ultra`, or the `ponytail` skill with
+    argument `ultra`). On top of the smallest change that fully works, question
+    the request first and push back on any part the need does not justify.
 - **New-game concepts follow platform traffic.** Base new-game concepts on the
   latest Astrocade platform-wide data on the games with the most daily plays,
   not on the owner's own games. Name the data source and its date; when daily
