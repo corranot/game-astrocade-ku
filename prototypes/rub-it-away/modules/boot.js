@@ -8,7 +8,7 @@ import { isRtl as isRtlNow } from './strings.js';
 import * as AU from './audio.js';
 import { S, LEVEL_COUNT, HINT_MAX, totalStars, startRead, commit } from './save.js';
 import { startEditor } from './editor.js';
-import { TUNE, dayKey, nextDayKey, dailyLevel, giftPlan, qualityStep, goldenLevel } from './rules.js';
+import { TUNE, dayKey, nextDayKey, dailyLevel, giftMeter, dayGift, qualityStep, goldenLevel } from './rules.js';
 import { setFxQuality } from './fx.js';
 
 export function start(mode = 'play') {
@@ -26,11 +26,10 @@ export function start(mode = 'play') {
   };
   resize(); window.addEventListener('resize', resize);
 
-  const show = (name) => { scr = name; fade = 0.24; shownAt = performance.now(); };
+  const show = (name) => { scr = name; fade = 0.24; shownAt = performance.now(); bgAsk = true; };
   const firstBelow = () => { const i = S.stars.findIndex((v) => v < 3); return i < 0 ? 0 : i + 1; };
   const playN = () => (S.reached > LEVEL_COUNT ? firstBelow() || 1 : Math.min(S.reached, LEVEL_COUNT));
-  let solvedHere = 0, gifts = null;   // levels solved in this session and the gift plan (rules.giftPlan): the first gift lands just past minute 5
-  const sessionT0 = performance.now();
+  let giftT = 0, giftsGiven = 0, giftGot = null, bgAsk = true, bgTick = 0;   // seconds of play since the last gift and gifts handed over this session (rules.giftMeter); bgAsk: repaint the page behind the canvas
   // today's picture, worked out once per day (info() runs every frame); dayKey only changes at midnight, checked once a second
   let dayC = null, dayAt = -1;
   const daily = () => {
@@ -38,7 +37,7 @@ export function start(mode = 'play') {
     if (!dayC || now !== dayAt) { dayAt = now; const key = dayKey(); if (!dayC || dayC.key !== key) dayC = { key, n: dailyLevel(key, LEVEL_COUNT), tomorrowN: dailyLevel(nextDayKey(key), LEVEL_COUNT) }; }
     return { key: dayC.key, n: dayC.n, tomorrowN: dayC.tomorrowN, done: S.dailyDay === dayC.key, count: S.dailyN };
   };
-  const info = () => ({ rec: S.rec, reached: S.reached, stars: S.stars, total: totalStars(), hints: S.hints, returning: S.reached > 1, playN: playN(), below: S.stars.filter((v) => v < 3).length, gags: S.gags, prefs: S.prefs, snowWorldSeen: S.snowWorldSeen, candyWorldSeen: S.candyWorldSeen, daily: daily(), ftue: S.ftue, giftLeft: gifts ? gifts.at - solvedHere : TUNE.giftFirstMax - solvedHere, pullAfter: TUNE.pullAfter });
+  const info = () => ({ rec: S.rec, reached: S.reached, stars: S.stars, total: totalStars(), hints: S.hints, returning: S.reached > 1, playN: playN(), below: S.stars.filter((v) => v < 3).length, gags: S.gags, prefs: S.prefs, snowWorldSeen: S.snowWorldSeen, candyWorldSeen: S.candyWorldSeen, daily: daily(), ftue: S.ftue, gift: giftMeter(giftT, giftsGiven), giftGot, pullAfter: TUNE.pullAfter });
 
   function applyPrefs() {
     AU.configureAudio(S.prefs);
@@ -72,19 +71,20 @@ export function start(mode = 'play') {
   }
 
   function onSolve(n, stars) {
-    solvedHere++;
+    const newDay = dayKey() > S.rec.day;   // the first picture solved on a day the player had not played yet
     // personal bests: a NEW RECORD moment for the fastest rub (from level 3, beating an earlier best) or for beating the best day's picture count
     if (lv) {
       const key = dayKey(), r = S.rec, took = Math.round(Math.max(0.1, lv.t - (lv.touchT0 == null ? 0 : lv.touchT0)) * 10) / 10;
-      if (r.day !== key) { r.day = key; r.dayN = 0; }
+      if (key > r.day) { r.day = key; r.dayN = 0; }   // days only move forward: a clock set back never opens a new day
       r.dayN++;
       if (n >= 3 && took < 600) { if (r.fast && took < r.fast) lv.record = { k: 'rec_fast', v: { s: took.toFixed(1) } }; if (!r.fast || took < r.fast) r.fast = took; }
       if (r.dayN > r.dayBest) { if (r.dayBest >= 3 && r.dayN === r.dayBest + 1 && !lv.record) lv.record = { k: 'rec_day', v: { n: r.dayN } }; r.dayBest = r.dayN; }
     }
     // every hint reward adds what fits under HINT_MAX and returns what was really added, so a label never promises hints that were not granted
     const addHints = (k) => { const h0 = S.hints; S.hints = Math.min(HINT_MAX, S.hints + k); return S.hints - h0; };
-    const gp = giftPlan(gifts, solvedHere, (performance.now() - sessionT0) / 1000); gifts = gp.plan;
-    if (lv && gp.due) lv.gift = { open: false, t: 0, n: TUNE.giftHints };
+    if (lv && giftMeter(giftT, giftsGiven).due) { lv.gift = { open: false, t: 0, n: TUNE.giftHints }; giftT = 0; giftsGiven++; }
+    // the seven-day gift strip: one more day played, its hints added (days are counted, never a streak)
+    if (lv && newDay) { S.days++; const dg = dayGift(S.days); lv.dayGift = { day: dg.day, n: addHints(dg.hints) }; }
     if (lv && lv.golden) {
       // a golden picture pays one hint, once per level per day (replaying it is still golden, but free)
       const key = dayKey(), got = S.goldDay.slice(0, 10) === key ? S.goldDay.slice(11).split(',').filter(Boolean) : [];
@@ -118,6 +118,7 @@ export function start(mode = 'play') {
     back: () => { if (!busy) show(scr === 'settings' ? settingsFrom : 'menu'); },
     level: (n) => openLevel(n),
     next: () => {
+      go.gift();   // a gift box left unopened on the card is never lost
       if (lv && lv.ftue) { S.ftue = true; commit(); }
       if (lv && lv.daily) openLevel(playN()); else if (lv && lv.n >= LEVEL_COUNT) show('end'); else if (lv) openLevel(lv.n + 1);
     },
@@ -127,8 +128,14 @@ export function start(mode = 'play') {
       lv.gift.open = true; lv.gift.t = lv.s; lv.gift.n = Math.min(HINT_MAX, S.hints + lv.gift.n) - S.hints; S.hints += lv.gift.n; commit();
       lv.fx.confetti(isRtlNow() ? 110 : 610, 760, 50); lv.fx.spark(isRtlNow() ? 110 : 610, 780, 14); AU.sfx('arp'); AU.sfx('star', 1.2);
     },
-    skipFtue: () => { S.ftue = true; if (lv) lv.ftue = false; commit(); },
-    replay: () => { if (lv) openLevel(lv.n); },
+    skipFtue: () => { S.ftue = true; if (lv) lv.ftue = false; bgAsk = true; commit(); },
+    replay: () => { go.gift(); if (lv) openLevel(lv.n); },
+    // a full gift box can be opened straight from its HUD cell (it is handed over on the next solved picture otherwise)
+    giftCell: () => {
+      if (!lv || lv.fixed || !giftMeter(giftT, giftsGiven).due) return;
+      const h0 = S.hints; S.hints = Math.min(HINT_MAX, S.hints + TUNE.giftHints); giftT = 0; giftsGiven++; giftGot = { t: time, n: S.hints - h0 }; commit();
+      lv.fx.confetti(275, 1180, 40); lv.fx.spark(275, 1190, 12); AU.sfx('arp'); AU.sfx('star', 1.2);
+    },
     share: () => {
       if (!lv || !lv.worldEnd) return;
       const report = (e) => { try { window.lib.log('world share failed: ' + String(e)); } catch (ignored) { /* optional log */ } };
@@ -161,6 +168,7 @@ export function start(mode = 'play') {
   cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove);
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 
+  const bgS = document.createElement('canvas'); bgS.width = 1; bgS.height = 2; const bgC = bgS.getContext('2d', { willReadFrequently: true });
   let prev = performance.now(), slowSec = 0, quality = 2, resScale = 1;
   function applyQuality() {
     setFxQuality(quality >= 2 ? 1 : 0.5);
@@ -187,11 +195,14 @@ export function start(mode = 'play') {
     else if (scr === 'settings') UI.drawSettings(g, uiTime, S.prefs, go);
     else if (scr === 'end') UI.drawEnd(g, uiTime, dt, info(), go);
     else if (scr === 'play' && lv) {
-      lv.update(dt); lv.draw(g);
+      lv.update(dt); lv.draw(g); giftT += dt;
       const inf = info();
       UI.drawHud(g, lv, uiTime, inf, go); UI.drawResult(g, lv, uiTime, go, inf);
-      if (lv.ftue && !S.ftue) UI.drawFtue(g, lv, uiTime, go);
+      if (lv.ftue && !S.ftue) { UI.drawFtue(g, lv, uiTime, go); if ((bgTick += dt) > 0.5) { bgTick = 0; bgAsk = true; } }   // the tour's dim fades in and out: the page behind follows it
     }
+    // the page behind the canvas (the bars above and below it on tall phones) takes the screen's own top and bottom colours, so the scene runs to the screen edges
+    // (the two pixels are copied to a tiny scratch canvas and read there, so the game canvas itself is never read back)
+    if (bgAsk) { bgAsk = false; try { bgC.drawImage(cv, 8, 2, 1, 1, 0, 0, 1, 1); bgC.drawImage(cv, 8, cv.height - 3, 1, 1, 0, 1, 1, 1); const d = bgC.getImageData(0, 0, 1, 2).data; document.body.style.background = 'linear-gradient(rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ') 50%,rgb(' + d[4] + ',' + d[5] + ',' + d[6] + ') 50%)'; } catch (e) { document.body.style.background = ''; } }
     if (fade > 0) { fade -= dt; g.globalAlpha = Math.max(0, fade / 0.24); g.fillStyle = INK; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
     raf = requestAnimationFrame(frame);
   }
@@ -200,12 +211,12 @@ export function start(mode = 'play') {
     active = false; down = false; cancelAnimationFrame(raf); window.removeEventListener('resize', resize);
     cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove);
     cv.removeEventListener('pointerup', release); cv.removeEventListener('pointercancel', release);
-    AU.configureAudio({ music: false, effects: false });
+    AU.configureAudio({ music: false, effects: false }); document.body.style.background = '';
   };
 
   if (window.__RUB_DEV) {
     window.__rub = () => ({ scr, n: lv ? lv.n : 0, fixed: lv ? lv.fixed : false, result: lv ? lv.resultReady() : false, errors: lv ? lv.errors : 0, stars: lv ? lv.stars : 0, progress: lv ? lv.progress() : 0, reached: S.reached, prefs: { ...S.prefs } });
-    window.__rubS = S; window.__rubGift = (p) => { gifts = p; }; window.__rubQ = (q) => { if (q != null) { quality = q; applyQuality(); } return { quality, resScale, slowSec, gifts, solvedHere }; }; window.__rubGo = (n, mode) => { if (mode !== 'daily') S.reached = Math.max(S.reached, n); openLevel(n, mode); }; window.__rubGoFn = go;
+    window.__rubS = S; window.__rubGift = (sec) => { giftT = sec; }; window.__rubQ = (q) => { if (q != null) { quality = q; applyQuality(); } return { quality, resScale, slowSec, giftT, giftsGiven }; }; window.__rubGo = (n, mode) => { if (mode !== 'daily') S.reached = Math.max(S.reached, n); openLevel(n, mode); }; window.__rubGoFn = go;
   }
 
   startRead().then(() => { if (active) applyPrefs(); });

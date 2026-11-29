@@ -1,0 +1,242 @@
+[
+ {
+  "k": "load-to-menu",
+  "ok": true,
+  "d": "596 ms (local, unthrottled)"
+ },
+ {
+  "k": "layout-menu-first",
+  "ok": true,
+  "d": "3 controls, least word 24 px"
+ },
+ {
+  "k": "hits-menu-first",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "page-behind-canvas-follows-screen",
+  "ok": true,
+  "d": "linear-gradient(rgb(130, 191, 204) 50%, rgb(149, 174, 67) 50%)"
+ },
+ {
+  "k": "ftue-level1-opens",
+  "ok": true,
+  "d": "{\"scr\":\"play\",\"n\":1}"
+ },
+ {
+  "k": "ftue-active",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "ftue-skip-button",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-hud-L1",
+  "ok": true,
+  "d": "5 controls, least word 26 px"
+ },
+ {
+  "k": "hits-hud-L1",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "L1-rub-fix",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "L1-result",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "day-strip-day1-on-first-solve",
+  "ok": true,
+  "d": "{\"dg\":{\"day\":1,\"n\":1},\"days\":1,\"hints\":4}"
+ },
+ {
+  "k": "layout-result-L1",
+  "ok": true,
+  "d": "2 controls, least word 26 px"
+ },
+ {
+  "k": "hits-result-L1",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "second-solve-shows-gift-bar-not-strip",
+  "ok": true,
+  "d": "{\"dg\":false,\"q\":{\"quality\":2,\"resScale\":1,\"slowSec\":0,\"giftT\":12.899499999999966,\"giftsGiven\":0}}"
+ },
+ {
+  "k": "open-L3",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-hud-L3",
+  "ok": true,
+  "d": "6 controls, least word 26 px"
+ },
+ {
+  "k": "hits-hud-L3",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "full-gift-opens-from-its-cell",
+  "ok": true,
+  "d": "{\"h\":6,\"q\":{\"quality\":2,\"resScale\":1,\"slowSec\":0,\"giftT\":0.9999999999999993,\"giftsGiven\":1}}"
+ },
+ {
+  "k": "L3-solve",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "second-gift-handed-on-solve-after-90s",
+  "ok": true,
+  "d": "{\"gift\":true,\"q\":{\"quality\":2,\"resScale\":1,\"slowSec\":0,\"giftT\":2.7999000000000005,\"giftsGiven\":2}}"
+ },
+ {
+  "k": "layout-result-gift",
+  "ok": true,
+  "d": "2 controls, least word 26 px"
+ },
+ {
+  "k": "hits-result-gift",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "unopened-gift-paid-on-next",
+  "ok": true,
+  "d": "6 -> 8"
+ },
+ {
+  "k": "worldend-next+share",
+  "ok": true,
+  "d": "{\"nx\":{\"x\":64,\"y\":1122,\"w\":281.40796661376953,\"h\":100,\"n\":\"next\"},\"sh\":{\"x\":361.40796661376953,\"y\":1122,\"w\":294.59203338623047,\"h\":100,\"n\":\"share\"}}"
+ },
+ {
+  "k": "layout-world-end",
+  "ok": true,
+  "d": "2 controls, least word 26 px"
+ },
+ {
+  "k": "hits-world-end",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "share-no-image",
+  "ok": true,
+  "d": "[{\"title\":\"GARDEN\",\"description\":\"I finished GARDEN! Fastest rub: 1.2 s\",\"text\":\"I finished GARDEN! Fastest rub: 1.2 s\"}]"
+ },
+ {
+  "k": "map-opens",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-map",
+  "ok": true,
+  "d": "3 controls, least word 24 px"
+ },
+ {
+  "k": "hits-map",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "settings-opens",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-settings",
+  "ok": true,
+  "d": "1 controls, least word 26 px"
+ },
+ {
+  "k": "hits-settings",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-menu-returning",
+  "ok": true,
+  "d": "4 controls, least word 24 px"
+ },
+ {
+  "k": "hits-menu-returning",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "daily-opens",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "daily-solve",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "layout-daily-result",
+  "ok": true,
+  "d": "2 controls, least word 26 px"
+ },
+ {
+  "k": "hits-daily-result",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "day-strip-day2-after-a-gap",
+  "ok": true,
+  "d": "{\"dg\":{\"day\":2,\"n\":2},\"days\":2}"
+ },
+ {
+  "k": "L72-solve",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "save-keeps-old-fields-and-days",
+  "ok": true,
+  "d": "{\"v\":2,\"days\":2,\"hints\":88}"
+ },
+ {
+  "k": "end-screen",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "hits-end",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "k": "feed-handover-edit-then-play",
+  "ok": true,
+  "d": "menu"
+ },
+ {
+  "k": "handover-play-works",
+  "ok": true,
+  "d": "n=8"
+ },
+ {
+  "k": "no-console-errors",
+  "ok": true,
+  "d": ""
+ }
+]

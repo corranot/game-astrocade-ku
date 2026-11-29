@@ -6,7 +6,6 @@ import { t, isJoined, isRtl } from './strings.js';
 import { Fx } from './fx.js';
 import { LEVEL_COUNT } from './save.js';
 import { LEVELS } from './levels.js';
-import { TUNE } from './rules.js';
 
 export const hits = [];
 export const tap = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
@@ -77,15 +76,47 @@ function cover(g, img, a) {
   g.drawImage(img, W / 2 - iw * sc / 2 + a, H - ih * sc, iw * sc, ih * sc);
 }
 
-export function settingsButton(g, x, y, go, size = 96) {
-  tap(x, y, size, size, go.settings);
-  rr(g, x, y, size, size, 26); fillStroke(g, '#fbefd0', 6);
-  const cx = x + size / 2, cy = y + size / 2;
-  g.save(); g.translate(cx, cy); g.strokeStyle = INK; g.fillStyle = COL.orange; g.lineWidth = 8; g.lineCap = 'round';
-  for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4); g.beginPath(); g.moveTo(0, -31); g.lineTo(0, -41); g.stroke(); g.restore(); }
+// ONE HUD CELL FAMILY: every corner control is a 112 px tall cream cell with 16 px inner padding, a picture (about 44 px) over a one-word label.
+// Four 162 px cells with 8 px gaps span the 24 px side margins; the top row sits at y 20, the bottom row at y 1154 (between the scene frame and the screen edge).
+export const CH = 112, CW = 162, TOPY = 20, BOTY = 1154;
+export const cellX = (i) => 24 + i * (CW + 8);
+// every drawn cell, stat pill and their inner boxes (picture, label) of the current frame, for the layout test: text and pictures must keep their padding inside the control
+export const boxes = [];
+const DEV = typeof window !== 'undefined' && !!window.__RUB_DEV;   // the inner boxes are only measured for the layout test
+function inner(kind, x, y, w, h) { if (DEV) boxes[boxes.length - 1].inner.push({ kind, x, y, w, h }); }
+function wordBox(g, word, cx, cy, size) { if (!DEV) return; g.font = '900 ' + size + 'px ' + FONT; const w = g.measureText(word).width; inner('word', cx - w / 2, cy - size * 0.5, w, size); }
+function cell(g, x, y, w, word, icon, fn, col) {
+  if (fn) tap(x, y, w, CH, fn);
+  boxes.push({ id: word, x, y, w, h: CH, inner: [] });
+  rr(g, x, y + 6, w, CH, 28); fillStroke(g, INK, 0);
+  rr(g, x, y, w, CH, 28); fillStroke(g, '#fbefd0', 6);
+  g.save(); g.translate(x + w / 2, y + 38); icon(g); g.restore();
+  inner('icon', x + w / 2 - 22, y + 16, 44, 44);
+  const fs = fitSize(g, word, 26, w - 32);
+  label(g, word, x + w / 2, y + 82, fs, col || INK, { stroke: 0 });
+  wordBox(g, word, x + w / 2, y + 82, fs);
+}
+function gearIcon(g) {
+  g.save(); g.scale(0.5, 0.5); g.strokeStyle = INK; g.fillStyle = COL.orange; g.lineWidth = 9; g.lineCap = 'round';
+  for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4); g.beginPath(); g.moveTo(0, -31); g.lineTo(0, -40); g.stroke(); g.restore(); }
   g.beginPath(); g.arc(0, 0, 30, 0, 7); g.fill(); g.stroke();
   g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fillStyle = '#fbefd0'; g.fill(); g.stroke(); g.restore();
 }
+// the level map: four little tiles, the current one orange
+function mapIcon(g) { for (let i = 0; i < 4; i++) { rr(g, i % 2 ? 3 : -21, i > 1 ? 3 : -21, 18, 18, 5); fillStroke(g, i === 1 ? COL.orange : '#d9c9a3', 4); } }
+function backIcon(g) { const d = isRtl() ? -1 : 1; g.beginPath(); g.moveTo(10 * d, -18); g.lineTo(-12 * d, 0); g.lineTo(10 * d, 18); g.lineWidth = 11; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); }
+export function settingsButton(g, x, y, go) { cell(g, x, y, CW, t('settings'), gearIcon, go.settings); }
+// a counted stat (stickers found, stars earned): a 96 px pill, the picture on the reading-start side, the count over its one-word label
+function statPill(g, x, y, w, icon, num, word) {
+  const h = 96, rtl = isRtl(), ix = rtl ? x + w - 44 : x + 44, cx = rtl ? x + (w - 72) / 2 + 8 : x + 72 + (w - 80) / 2;
+  boxes.push({ id: word, x, y, w, h, inner: [] });
+  rr(g, x, y + 6, w, h, h / 2); fillStroke(g, INK, 0); rr(g, x, y, w, h, h / 2); fillStroke(g, '#fbefd0', 6);
+  g.save(); g.translate(ix, y + 48); icon(g); g.restore(); inner('icon', ix - 24, y + 24, 48, 48);
+  const ns = fitSize(g, num, 32, w - 100), ws = fitSize(g, word, 24, w - 100);
+  label(g, num, cx, y + 34, ns, INK, { stroke: 0 }); wordBox(g, num, cx, y + 34, ns);
+  label(g, word, cx, y + 67, ws, '#6e6475', { stroke: 0 }); wordBox(g, word, cx, y + 67, ws);
+}
+const ltr = (s) => '‪' + s + '‬';
 
 export function drawLoading(g, pct, time) {
   g.fillStyle = INK; g.fillRect(0, 0, W, H);
@@ -124,30 +155,33 @@ export function drawMenu(g, time, info, go) {
       x += cw;
     }
   }
-  settingsButton(g, isRtl() ? 24 : 600, 26, go);
+  boxes.length = 0;
+  settingsButton(g, isRtl() ? 24 : cellX(3), TOPY, go);
   if (info.returning && info.daily) drawDailyButton(g, time, info.daily, go);
   const pt = info.returning ? t('level', { n: info.playN }) : t('play');
   button(g, 360, 1060, 440, 130, pt, go.play, time, 76, 0.04);
-  // bottom row on the 8 px grid: 32 px side margins, 16 px gaps, one 88 px height (MAP 200 | levels 224 | stars 200)
-  button(g, 132, 1200, 200, 88, t('map'), go.map, time, 44, 0);
-  const lc = t('levels_count', { n: LEVEL_COUNT });
-  pill(g, 248, 1156, 224, 88); label(g, lc, 360, 1201, fitSize(g, lc, 32, 184), INK, { stroke: 0 });
-  pill(g, 488, 1156, 200, 88); drawStar(g, 536, 1200, 26, true); label(g, t('total_stars', { n: info.total }), 612, 1202, fitSize(g, t('total_stars', { n: info.total }), 38, 120), INK, { stroke: 0 });
+  // bottom row on the 8 px grid: 32 px side margins, 16 px gaps, three 208 x 96 cells: MAP | stickers found | stars earned (the whole collection is counted from the first minute)
+  button(g, 136, 1200, 208, 96, t('map'), go.map, time, 44, 0);
+  let found = 0; for (const v of info.gags) found += bits(v);
+  statPill(g, 256, 1152, 208, (gg) => sticker(gg, 0, 0, 22, GAGS[2][0], found > 0), ltr(found + '/' + GAG_TOTAL), t('stickers'));
+  statPill(g, 480, 1152, 208, (gg) => drawStar(gg, 0, 0, 24, true), ltr(info.total + '/' + LEVEL_COUNT * 3), t('stars'));
 }
 
-// Today's picture: top corner opposite Settings, same 96 px height as every HUD button. Open = the picture pulses; collected = tomorrow's scene waits behind a lock.
+// Today's picture: top corner opposite Settings, same 112 px height as every HUD cell. Open = the picture pulses; collected = tomorrow's scene waits behind a lock.
 function drawDailyButton(g, time, d, go) {
-  const w = 248, h = 96, x = isRtl() ? W - 24 - w : 24, y = 26, pu = d.done ? 0 : 0.5 + 0.5 * Math.sin(time * 4);
+  const w = 248, h = CH, x = isRtl() ? W - 24 - w : 24, y = TOPY, pu = d.done ? 0 : 0.5 + 0.5 * Math.sin(time * 4);
   tap(x, y, w, h, go.daily);
-  if (pu) { g.save(); g.globalAlpha = 0.35 * pu; rr(g, x - 6, y - 6, w + 12, h + 12, 32); g.fillStyle = COL.gold; g.fill(); g.restore(); }
-  rr(g, x, y + 6, w, h, 26); fillStroke(g, INK, 0);
-  rr(g, x, y, w, h, 26); fillStroke(g, '#fbefd0', 6);
-  const tx = isRtl() ? x + w - 84 : x + 12;
-  thumb(g, d.done ? d.tomorrowN : d.n, tx, y + 12, 72, 72, 16, d.done ? { dim: 0.55, mark: '?' } : { edge: COL.orange });
-  const cx = isRtl() ? x + (w - 84) / 2 : x + 84 + (w - 84) / 2, l1 = t('daily_short'), l2 = d.done ? t('tomorrow') : t('play');
-  label(g, l1, cx, y + 34, fitSize(g, l1, 36, w - 104), d.done ? INK : COL.orange, { stroke: 0 });
-  label(g, l2, cx, y + 68, fitSize(g, l2, 32, w - 104), d.done ? '#8f8496' : COL.greenDk, { stroke: 0 });
-  if (d.done) { g.save(); g.translate(isRtl() ? x + w - 74 : x + 74, y + 18); g.beginPath(); g.arc(0, 0, 15, 0, 7); fillStroke(g, COL.green, 4); g.beginPath(); g.moveTo(-7, 0); g.lineTo(-2, 6); g.lineTo(8, -6); g.lineWidth = 5; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.stroke(); g.restore(); }
+  if (pu) { g.save(); g.globalAlpha = 0.35 * pu; rr(g, x - 6, y - 6, w + 12, h + 12, 34); g.fillStyle = COL.gold; g.fill(); g.restore(); }
+  rr(g, x, y + 6, w, h, 28); fillStroke(g, INK, 0);
+  rr(g, x, y, w, h, 28); fillStroke(g, '#fbefd0', 6);
+  const tx = isRtl() ? x + w - 96 : x + 16;
+  thumb(g, d.done ? d.tomorrowN : d.n, tx, y + 16, 80, 80, 16, d.done ? { dim: 0.55, mark: '?' } : { edge: COL.orange });
+  const cx = isRtl() ? x + 16 + (w - 128) / 2 : x + 112 + (w - 128) / 2, l1 = t('daily_short'), l2 = d.done ? t('tomorrow') : t('play');
+  const s1 = fitSize(g, l1, 36, w - 128), s2 = fitSize(g, l2, 32, w - 128);
+  boxes.push({ id: l1, x, y, w, h, inner: [] }); inner('icon', tx, y + 16, 80, 80);
+  label(g, l1, cx, y + 38, s1, d.done ? INK : COL.orange, { stroke: 0 }); wordBox(g, l1, cx, y + 38, s1);
+  label(g, l2, cx, y + 76, s2, d.done ? '#8f8496' : COL.greenDk, { stroke: 0 }); wordBox(g, l2, cx, y + 76, s2);
+  if (d.done) { g.save(); g.translate(isRtl() ? x + w - 92 : x + 92, y + 22); g.beginPath(); g.arc(0, 0, 15, 0, 7); fillStroke(g, COL.green, 4); g.beginPath(); g.moveTo(-7, 0); g.lineTo(-2, 6); g.lineTo(8, -6); g.lineWidth = 5; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.stroke(); g.restore(); }
 }
 
 const WORLDS = ['garden', 'kitchen', 'zoo', 'town', 'space', 'beach', 'castle', 'sea', 'fair', 'jungle', 'snow', 'candy'], PER = 6, TABS = 5;
@@ -177,11 +211,10 @@ let lockHit = { n: 0, t: -9 };
 export function drawMap(g, time, info, go) {
   g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
   const rtl = isRtl(), mx = (x) => (rtl ? W - x : x);
-  tap(rtl ? 600 : 24, 26, 96, 96, go.menu);
-  rr(g, rtl ? 600 : 24, 26, 96, 96, 26); fillStroke(g, '#fbefd0', 6);
-  g.beginPath(); g.moveTo(mx(84), 54); g.lineTo(mx(56), 74); g.lineTo(mx(84), 94); g.lineWidth = 12; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke();
-  settingsButton(g, rtl ? 24 : 600, 26, go);
-  label(g, t('levels'), 360, 74, fitSize(g, t('levels'), 62, 440), COL.orange, { lw: 11 });
+  boxes.length = 0;
+  cell(g, rtl ? cellX(3) : 24, TOPY, CW, t('back'), backIcon, go.menu);
+  settingsButton(g, rtl ? 24 : cellX(3), TOPY, go);
+  label(g, t('levels'), 360, 76, fitSize(g, t('levels'), 62, 316), COL.orange, { lw: 11 });
   // Twelve world tabs on one 4-column grid (three full rows of 4; a short last row would be centred), one shared label size, the NEW badge on the tab's top edge (never over the words). Six 200 px level tiles below.
   const COLS = 4, tw = 160, th = 92, tg = 8, rowH = 104, tx0 = (W - COLS * tw - (COLS - 1) * tg) / 2;
   // tab names, their two-line splits and the one shared label size depend only on the language: measured once per language
@@ -238,22 +271,20 @@ export function drawMap(g, time, info, go) {
   const wn = t('world_' + WORLDS[mapWorld]);
   label(g, wn, 360, 966, fitSize(g, wn, 72, 560), WCOL[mapWorld], { lw: 13 });
   let sf = 0, sn = 0; for (let k = 0; k < PER; k++) { sf += bits(info.gags[mapWorld * PER + k]); sn += GAGS[mapWorld * PER + k].length; }
-  drawStar(g, 150, 1058, 34, true); label(g, '\u202A' + got + ' / ' + PER * 3 + '\u202C', 262, 1060, 52, INK, { stroke: 0 });
-  sticker(g, 420, 1058, 30, GAGS[mapWorld * PER + 1][0] || GAGS[mapWorld * PER + 2][0], sf > 0); label(g, '\u202A' + sf + ' / ' + sn + '\u202C', 540, 1060, 52, INK, { stroke: 0 });
-  pill(g, 235, 1160, 250, 84); drawStar(g, 290, 1202, 28, true); label(g, t('total_stars', { n: info.total }), 400, 1204, 42, INK, { stroke: 0 });
+  // this world's two counts, each with its word under it; the all-worlds star total sits below in the same pill as on the menu
+  drawStar(g, 150, 1050, 34, true); label(g, ltr(got + ' / ' + PER * 3), 262, 1052, 52, INK, { stroke: 0 });
+  label(g, t('stars'), 215, 1108, fitSize(g, t('stars'), 28, 250), '#6e6475', { stroke: 0 });
+  sticker(g, 420, 1050, 30, GAGS[mapWorld * PER + 1][0] || GAGS[mapWorld * PER + 2][0], sf > 0); label(g, ltr(sf + ' / ' + sn), 540, 1052, 52, INK, { stroke: 0 });
+  label(g, t('stickers'), 490, 1108, fitSize(g, t('stickers'), 28, 250), '#6e6475', { stroke: 0 });
+  statPill(g, 240, 1152, 240, (gg) => drawStar(gg, 0, 0, 24, true), ltr(info.total + '/' + LEVEL_COUNT * 3), t('stars'));
 }
 
 export function drawSettings(g, time, prefs, go) {
   g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
-  const rtl = isRtl(), backX = rtl ? 600 : 24;
-  tap(backX, 26, 96, 96, go.back);
-  rr(g, backX, 26, 96, 96, 26); fillStroke(g, '#fbefd0', 6);
-  g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = INK;
-  g.beginPath();
-  if (rtl) { g.moveTo(backX + 38, 54); g.lineTo(backX + 66, 74); g.lineTo(backX + 38, 94); }
-  else { g.moveTo(backX + 60, 54); g.lineTo(backX + 32, 74); g.lineTo(backX + 60, 94); }
-  g.stroke();
-  label(g, t('settings'), 360, 74, fitSize(g, t('settings'), 62, 470), COL.orange, { lw: 11 });
+  const rtl = isRtl();
+  boxes.length = 0;
+  cell(g, rtl ? cellX(3) : 24, TOPY, CW, t('back'), backIcon, go.back);
+  label(g, t('settings'), 360, 76, fitSize(g, t('settings'), 62, 316), COL.orange, { lw: 11 });
   const rows = [['music', 'music'], ['effects', 'effects'], ['haptics', 'haptics'], ['reduce_motion', 'reduceMotion']];
   rows.forEach(([key, pref], i) => {
     const cy = 370 + i * 180, on = !!prefs[pref];
@@ -279,22 +310,38 @@ function stalled(lv) {
 }
 
 export function drawHud(g, lv, time, info, go) {
-  tap(24, 26, 96, 96, go.map);
-  rr(g, 24, 26, 96, 96, 26); fillStroke(g, '#fbefd0', 6);
-  settingsButton(g, 140, 26, go);
-  g.lineWidth = 9; g.lineCap = 'round'; g.strokeStyle = INK;
-  for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(50, 56 + i * 18); g.lineTo(94, 56 + i * 18); g.stroke(); }
+  boxes.length = 0;
+  // top row: MAP | the level's name, centred on the screen | this level's stars
+  cell(g, cellX(0), TOPY, CW, t('map'), mapIcon, go.map);
   const head = lv.daily ? t('daily_short') : t('level', { n: lv.n });
-  label(g, head, 385, 74, fitSize(g, head, 50, 270), COL.orange, { lw: 10 });
-  pill(g, 540, 40, 156, 84);
+  label(g, head, 360, 76, fitSize(g, head, 50, 316), COL.orange, { lw: 10 });
   const now = lv.fixed ? lv.stars : lv.starsNow();
-  for (let i = 0; i < 3; i++) drawStar(g, 580 + i * 40, 82, 17, i < now);
-  // sticker counter of this level (levels with wrong-rub gags): found / all, it pops when a new one is found.
-  // It sits in the free bottom HUD row beside the hint bulb: same 156x84 pill as the star pill, on the same right margin, centred on the bulb's line.
-  const gl = GAGS[lv.n - 1];
-  if (gl.length && !lv.fixed) {
-    const gp = clamp((lv.t - lv.gagT) / 0.5), fnd = bits(info.gags[lv.n - 1]), sc = lv.reducedMotion ? 1 : 1 + (gp < 1 ? Math.sin(gp * Math.PI) * 0.35 : fnd === gl.length - 1 ? 0.08 + 0.08 * Math.sin(time * 7) : 0);
-    g.save(); g.translate(618, 1212); g.scale(sc, sc); pill(g, -78, -42, 156, 84); sticker(g, -38, 0, 24, gl[0], fnd > 0); label(g, '\u202A' + fnd + ' / ' + gl.length + '\u202C', 24, 2, 38, INK, { stroke: 0 }); g.restore();
+  cell(g, cellX(3), TOPY, CW, t('stars'), (gg) => { for (let i = 0; i < 3; i++) drawStar(gg, (i - 1) * 40, 0, 17, i < now); });
+  // bottom row (while the picture is still to fix): SETTINGS | the play-time gift box | HINT | this level's stickers
+  if (!lv.fixed) {
+    settingsButton(g, cellX(0), BOTY, go);
+    const gm = info.gift, gpu = gm.due && !lv.reducedMotion ? 0.5 + 0.5 * Math.sin(time * 6) : 0;
+    cell(g, cellX(1), BOTY, CW, t('gift_word'), (gg) => {
+      gg.save(); gg.translate(0, -6); gg.scale(0.3 + gpu * 0.03, 0.3 + gpu * 0.03); giftBox(gg); gg.restore();
+      rr(gg, -56, 12, 112, 12, 6); fillStroke(gg, '#e4d4b4', 4);
+      if (gm.frac > 0.04) { const fw = 112 * gm.frac; rr(gg, isRtl() ? 56 - fw : -56, 12, fw, 12, Math.min(6, fw / 2)); fillStroke(gg, gm.due ? COL.red : COL.gold, 4); }
+    }, go.giftCell, gm.due ? COL.red : INK);
+    // a full box opened from its cell: what it held floats up over the cell ('+2 hints')
+    const gg = info.giftGot, gk = gg ? clamp((time - gg.t) / 1.6) : 1;
+    if (gk < 1 && time >= gg.t) { const msg = gg.n >= 2 ? t('gift_got', { n: gg.n }) : gg.n === 1 ? t('gift_got1') : t('hints_full'); g.save(); g.globalAlpha = 1 - gk * gk; label(g, msg, clamp(cellX(1) + CW / 2, 150, 570), BOTY - 30 - gk * 50, fitSize(g, msg, 40, 280), COL.orange, { lw: 10 }); g.restore(); }
+    const on = info.hints > 0, k = stalled(lv) && on ? (lv.reducedMotion ? 0.35 : 0.5 + 0.5 * Math.sin(time * 6)) : 0, hx = cellX(2);
+    if (k) { g.save(); g.translate(hx + CW / 2, BOTY + CH / 2); const gl = g.createRadialGradient(0, 0, 40, 0, 0, 130); gl.addColorStop(0, 'rgba(232,116,59,' + 0.8 * k + ')'); gl.addColorStop(0.55, 'rgba(235,180,57,' + 0.45 * k + ')'); gl.addColorStop(1, 'rgba(235,180,57,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, 130, 0, 7); g.fill(); g.restore(); }
+    cell(g, hx, BOTY, CW, t('hint'), (gg) => drawBulb(gg, 0, 0, 0.6 + k * 0.05, on), go.hint);
+    // how many hints are left: a red badge in the cell's own corner, clear of the bulb and the word
+    const hs = String(info.hints), bx = hx + CW - 28, by = BOTY + 28;
+    g.beginPath(); g.arc(bx, by, 18, 0, 7); fillStroke(g, COL.red, 4); label(g, hs, bx, by + 1, fitSize(g, hs, 22, 26), '#fff', { stroke: 0 });
+    inner('badge', bx - 18, by - 18, 36, 36);
+    // sticker counter of this level (levels with wrong-rub gags): found / all; it pops when a new one is found
+    const gl = GAGS[lv.n - 1];
+    if (gl.length) {
+      const gp = clamp((lv.t - lv.gagT) / 0.5), fnd = bits(info.gags[lv.n - 1]), sc = lv.reducedMotion ? 1 : 1 + (gp < 1 ? Math.sin(gp * Math.PI) * 0.2 : fnd === gl.length - 1 ? 0.04 + 0.04 * Math.sin(time * 7) : 0);
+      cell(g, cellX(3), BOTY, CW, t('stickers'), (gg) => { gg.scale(sc, sc); sticker(gg, -34, 0, 20, gl[0], fnd > 0); label(gg, ltr(fnd + ' / ' + gl.length), 26, 2, 32, INK, { stroke: 0 }); });
+    }
   }
   const prompt = t(lv.def.prompt), fit = fitLines(g, prompt, 34, 560), ph = fit.lines.length > 1 ? 100 : 66;
   g.font = '900 ' + fit.size + 'px ' + FONT;
@@ -314,16 +361,6 @@ export function drawHud(g, lv, time, info, go) {
     if (pr.sub) label(g, pr.sub, 0, 30, ss, INK, { stroke: 0 });
     g.restore();
   }
-  if (!lv.fixed) {
-    const on = info.hints > 0, k = stalled(lv) && on ? (lv.reducedMotion ? 0.35 : 0.5 + 0.5 * Math.sin(time * 6)) : 0;
-    tap(300, 1156, 120, 112, go.hint);
-    g.save(); g.translate(360, 1212);
-    if (k) { const gl = g.createRadialGradient(0, 0, 30, 0, 0, 104); gl.addColorStop(0, 'rgba(232,116,59,' + 0.8 * k + ')'); gl.addColorStop(0.55, 'rgba(235,180,57,' + 0.45 * k + ')'); gl.addColorStop(1, 'rgba(235,180,57,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, 104, 0, 7); g.fill(); g.scale(1 + 0.13 * k, 1 + 0.13 * k); }
-    g.beginPath(); g.arc(0, 0, 52, 0, 7); fillStroke(g, '#fbefd0', 6);
-    drawBulb(g, 0, 4, 0.9, on);
-    g.beginPath(); g.arc(38, -38, 20, 0, 7); fillStroke(g, COL.red, 5); label(g, String(info.hints), 38, -37, 24, '#fff', { stroke: 0 });
-    g.restore();
-  }
 }
 
 export function drawResult(g, lv, time, go, info) {
@@ -331,17 +368,29 @@ export function drawResult(g, lv, time, go, info) {
   if (lv.rain && lv.fixed) { lv.rain.drawHigh(g); }
   if (lv.worldDone && rawS > 0.9) drawWorldBanner(g, lv, rawS, time);
   if (s <= 1.1) return;
-  // the gift countdown ("3 more to the gift!") gets its own 56 px row between the poster and the buttons once the session gift is close
-  const gLeft = !lv.daily && !lv.gift && info && info.giftLeft >= 1 && info.giftLeft <= TUNE.giftShowWithin ? info.giftLeft : 0, ex = gLeft ? 56 : 0;
+  // one extra 56 px row between the poster and the buttons: the seven-day gift strip on the first picture of a day, otherwise how full the play-time gift box is
+  const row = lv.dayGift ? 'day' : !lv.daily && !lv.gift && info && info.gift ? 'gift' : '', ex = row ? 56 : 0;
   const u = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.1) / 0.5)), y0 = 1300 - u * (434 + ex), rtl = isRtl();
   rr(g, 40, y0 + 12, 640, 380 + ex, 44); fillStroke(g, INK, 0);
   rr(g, 40, y0, 640, 380 + ex, 44); fillStroke(g, '#fbefd0', 8);
-  if (gLeft) {
-    const msg = gLeft === 1 ? t('gift_next') : t('gift_more', { n: gLeft }), fs = fitSize(g, msg, 36, 470), gy = y0 + 272;
-    g.font = '900 ' + fs + 'px ' + FONT;
-    const mw = g.measureText(msg).width, bx = 360 - (52 + 12 + mw) / 2, ix = rtl ? bx + mw + 12 + 26 : bx + 26, pu = lv.reducedMotion ? 1 : 1 + (gLeft === 1 ? 0.08 * Math.sin(time * 6) : 0);
-    g.save(); g.translate(ix, gy); g.scale(0.5 * pu, 0.5 * pu); giftBox(g); g.restore();
-    label(g, msg, rtl ? bx + mw / 2 : bx + 64 + mw / 2, gy + 2, fs, COL.red, { stroke: 0 });
+  if (row) {
+    // the row's parts are laid out in reading order and centred as one group
+    const gy = y0 + 272, parts = [];
+    if (row === 'gift') {
+      const word = t('gift_word'), fs = fitSize(g, word, 32, 160), fr = info.gift.frac; g.font = '900 ' + fs + 'px ' + FONT;
+      parts.push([48, (x) => { g.save(); g.translate(x + 24, gy + 4); g.scale(0.42, 0.42); giftBox(g); g.restore(); }]);
+      parts.push([g.measureText(word).width, (x, w) => label(g, word, x + w / 2, gy + 2, fs, COL.red, { stroke: 0 })]);
+      parts.push([280, (x) => { rr(g, x, gy - 11, 280, 22, 11); fillStroke(g, '#e4d4b4', 5); if (fr > 0.05) { rr(g, rtl ? x + 280 * (1 - fr) : x, gy - 11, 280 * fr, 22, Math.min(11, 140 * fr)); fillStroke(g, COL.gold, 5); } }]);
+    } else {
+      const dg = lv.dayGift, word = t('day_n', { n: dg.day }), fs = fitSize(g, word, 32, 170), pop = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.9) / 0.4)); g.font = '900 ' + fs + 'px ' + FONT;
+      parts.push([g.measureText(word).width, (x, w) => label(g, word, x + w / 2, gy + 2, fs, COL.orange, { stroke: 0 })]);
+      parts.push([7 * 30 + 6 * 8, (x) => { for (let i = 0; i < 7; i++) { const d = rtl ? 7 - i : i + 1, px = x + 15 + i * 38, got = d <= dg.day, sc = d === dg.day ? pop : 1; g.save(); g.translate(px, gy); g.scale(sc, sc); g.beginPath(); g.arc(0, 0, 15, 0, 7); fillStroke(g, got ? COL.gold : '#e4d4b4', 4); label(g, String(d), 0, 1, 20, got ? '#fff' : '#8f8496', { stroke: got ? INK : 0, lw: 5 }); g.restore(); } }]);
+      // what the day paid, in words ('+2 hints'); nothing is shown when the bulb was already full
+      if (dg.n > 0) { const got = dg.n >= 2 ? t('gift_got', { n: dg.n }) : t('gift_got1'), gs = fitSize(g, got, 30, 592 - 28 - 258 - g.measureText(word).width); g.font = '900 ' + gs + 'px ' + FONT; parts.push([g.measureText(got).width, (x, w) => label(g, got, x + w / 2, gy + 2, gs, COL.greenDk, { stroke: 0 })]); }
+    }
+    if (rtl) parts.reverse();
+    let x = 360 - (parts.reduce((a, q) => a + q[0], 0) + 14 * (parts.length - 1)) / 2;
+    for (const [w, draw] of parts) { draw(x, w); x += w + 14; }
   }
   const tf = fitLines(g, t(lv.def.win), 56, 560);
   labelLines(g, tf, 360, y0 + (tf.lines.length > 1 ? 50 : 56), COL.orange, { lw: 11 });
@@ -376,7 +425,7 @@ export function drawResult(g, lv, time, go, info) {
       else { rr(g, -fw / 2, -fw / 2, fw, fw, 12); fillStroke(g, last ? '#f6dc8c' : '#e4d4b4', 5); label(g, '?', 0, 2, 30, '#8f8496', { stroke: 0 }); }
       g.restore();
     }
-    if (full && !lv.reducedMotion) { const sw = ((time * 0.6) % 1.6) - 0.3; g.save(); g.globalAlpha = 0.5; g.fillStyle = '#fff'; g.fillRect(fx0 + sw * (PER * (fw + fg)), ry - fw / 2, 10, fw); g.restore(); }
+    if (full && !lv.reducedMotion) { const sw = ((time * 0.6) % 1.6) - 0.3; g.save(); g.beginPath(); g.rect(fx0, ry - fw / 2, PER * fw + (PER - 1) * fg, fw); g.clip(); /* the shine stays on the poster */ g.globalAlpha = 0.5; g.fillStyle = '#fff'; g.fillRect(fx0 + sw * (PER * (fw + fg)), ry - fw / 2, 10, fw); g.restore(); }
     if (lv.worldDone && !lv.worldEnd && lv.worldHint > 0) { const q = ease.back(clamp((s - 2.1) / 0.4)); if (q > 0) { g.save(); g.translate(rtl ? 92 : 628, ry); g.scale(0.32 * q, 0.32 * q); drawBulb(g, 0, 0, 0.9, true); label(g, '+1', 78, 4, 56, COL.orange, { lw: 12 }); g.restore(); } }
   }
   // NEXT carries a peek at the next scene; once the card has settled it pulses a little stronger (a soft pull, never an automatic move)
@@ -384,16 +433,14 @@ export function drawResult(g, lv, time, go, info) {
   const nextN = lv.daily ? info && info.playN : lv.n < LEVEL_COUNT ? lv.n + 1 : 0;
   const deco = nextN ? (gg, w, h) => thumb(gg, nextN, (rtl ? w / 2 - 18 - 72 : -w / 2 + 18), -36, 72, 72, 16, { edge: '#fff', lw: 5 }) : null;
   if (lv.worldEnd && !lv.daily) {
-    // finished world: NEXT and SHARE share the bottom row (24 px card margins, 16 px gap, one 100 px height); NEXT stays on the reading-start side
-    // one label size for the pair; a long SHARE word (es, vi...) turns SHARE into an icon-only 120 px button so neither label gets tiny
-    const lead = deco ? 80 : 0, fs = Math.min(fitSize(g, t('next'), 48, 272 - lead), fitSize(g, t('share'), 48, 128));
-    if (fs >= 38) {
-      button(g, rtl ? 492 : 228, y0 + 306 + ex, 328, 100, t('next'), go.next, time, fs, pull, 'green', deco, lead);
-      button(g, rtl ? 188 : 532, y0 + 306 + ex, 248, 100, t('share'), go.share, time, fs, 0, 'blue', shareDeco, 64);
-    } else {
-      button(g, rtl ? 424 : 296, y0 + 306 + ex, 464, 100, t('next'), go.next, time, 48, pull, 'green', deco, lead);
-      button(g, rtl ? 124 : 596, y0 + 306 + ex, 120, 100, '', go.share, time, 40, 0, 'blue', (gg) => shareIcon(gg, 0, 2, 44, EDGE.blue));
-    }
+    // finished world: NEXT and SHARE share the bottom row (24 px card margins, 16 px gap, one 100 px height); NEXT stays on the reading-start side.
+    // One label size for the pair; the row's width is shared out by what each word needs, so a long SHARE word (es, vi...) takes room from NEXT and both keep their word.
+    const lead = deco ? 80 : 0, nt = t('next'), sh = t('share');
+    let fs = 50, wn = 0, ws = 0;
+    do { fs -= 2; g.font = '900 ' + fs + 'px ' + FONT; wn = g.measureText(nt).width + 72 + lead; ws = g.measureText(sh).width + 72 + 64; } while (wn + ws > 576 && fs > 24);
+    const k = 576 / (wn + ws); if (k < 1) { wn *= k; ws *= k; } else { const spare = (576 - wn - ws) / 2; wn += spare; ws += spare; }
+    button(g, rtl ? 656 - wn / 2 : 64 + wn / 2, y0 + 306 + ex, wn, 100, nt, go.next, time, fs, pull, 'green', deco, lead);
+    button(g, rtl ? 64 + ws / 2 : 656 - ws / 2, y0 + 306 + ex, ws, 100, sh, go.share, time, fs, 0, 'blue', shareDeco, 64);
   } else if (lv.stars >= 3) button(g, 360, y0 + 306 + ex, 560, 100, t('next'), go.next, time, 54, pull, 'green', deco, deco ? 80 : 0);
   else {
     // 1-2 stars: REPLAY beside NEXT in one row (NEXT is the big green primary on the forward side, mirrored in ar and ur)
@@ -545,9 +592,9 @@ export function drawFtue(g, lv, time, go) {
   if (shape.kind === 'circle') { g.beginPath(); g.arc(shape.x, shape.y, shape.r + pu, 0, 7); g.stroke(); }
   else { rr(g, shape.x - pu, shape.y - pu, shape.w + pu * 2, shape.h + pu * 2, shape.r + pu); g.stroke(); }
   g.restore();
-  // SKIP: a small pill in the bottom corner, clear of the hint bulb; on the result card NEXT itself is the way on, so no SKIP there
+  // SKIP: a small pill in the bottom corner, in the bottom row's free cell; on the result card NEXT itself is the way on, so no SKIP there
   if (lv.fixed) return;
-  const sx = isRtl() ? 24 : W - 24 - 150, sy = 1180;
-  tap(sx, sy, 150, 64, go.skipFtue);
-  g.save(); g.globalAlpha = a; rr(g, sx, sy, 150, 64, 32); fillStroke(g, '#fbefd0', 5); label(g, t('skip'), sx + 75, sy + 33, fitSize(g, t('skip'), 28, 120), INK, { stroke: 0 }); g.restore();
+  const sx = cellX(3), sy = BOTY + 24;   // level 1 has no stickers, so the fourth bottom cell is free
+  tap(sx, sy, CW, 64, go.skipFtue);
+  g.save(); g.globalAlpha = a; rr(g, sx, sy, CW, 64, 32); fillStroke(g, '#fbefd0', 5); label(g, t('skip'), sx + CW / 2, sy + 33, fitSize(g, t('skip'), 28, CW - 32), INK, { stroke: 0 }); g.restore();
 }

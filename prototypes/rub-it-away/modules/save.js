@@ -16,8 +16,9 @@ export const S = {
   rec: { fast: 0, day: '', dayN: 0, dayBest: 0 },   // personal bests: fastest rub (s, first touch to fix), pictures solved today and the best day so far
   goldDay: '',    // golden pictures already paid today, as 'YYYY-MM-DD:n,n,...' (one hint per golden level per day)
   ftue: false,    // the first-time spotlight tour is finished or skipped
+  days: 0,        // different days played so far (the seven-day gift strip counts these; never a streak, never reset)
 };
-export const HINT_MAX = 9;
+export const HINT_MAX = 99;
 let loaded = false, dirty = false, reading = false, saving = false, flushTimer = 0, readTimer = 0;
 const failed = (r) => !r || r.error || r.success === false;
 const log = (m) => { try { window.lib.log(String(m)); } catch (e) { return; } };
@@ -46,6 +47,7 @@ function merge(st) {
     if (typeof r.day === 'string' && r.day >= S.rec.day && Number.isFinite(r.dayN)) { if (r.day > S.rec.day) S.rec.dayN = 0; S.rec.day = r.day.slice(0, 10); S.rec.dayN = Math.max(S.rec.dayN, Math.min(9999, Math.floor(r.dayN))); }
   }
   if (typeof st.goldDay === 'string' && st.goldDay.length < 400 && st.goldDay.slice(0, 10) >= S.goldDay.slice(0, 10)) S.goldDay = st.goldDay;
+  if (Number.isFinite(st.days)) S.days = Math.max(S.days, Math.min(9999, Math.floor(st.days)));
   // a player who already got past level 1 before the tour existed never sees it
   S.ftue = S.ftue || st.ftue === true || S.reached > 1;
 }
@@ -89,6 +91,7 @@ export async function flush() {
     rec: { ...S.rec },
     goldDay: S.goldDay,
     ftue: S.ftue,
+    days: S.days,
   };
   let ok = false;
   try { const response = await window.lib.saveUserGameState(snapshot); ok = !failed(response); }

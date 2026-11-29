@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { LEVELS } from '../modules/levels.js';
-import { effectiveLevelDefinition, extendProgressArray, normalizePrefs, starsForSolvedLevel, validateLevels, dailyLevel, dayKey, nextDayKey, giftDue, giftPlan, qualityStep, goldenLevel, TUNE } from '../modules/rules.js';
+import { effectiveLevelDefinition, extendProgressArray, normalizePrefs, starsForSolvedLevel, validateLevels, dailyLevel, dayKey, nextDayKey, giftMeter, dayGift, qualityStep, goldenLevel, TUNE } from '../modules/rules.js';
 import { LEVEL_ASSETS } from '../modules/levels.js';
 import { readFileSync } from 'node:fs';
 import { TABLES, setLang, t } from '../modules/strings.js';
@@ -36,7 +36,7 @@ for (const [language, table] of Object.entries(TABLES)) {
   const candyTab = fitLines(textMetrics, table.world_candy, 34, 140, true);
   assert.ok(candyTab.lines.length <= 2 && candyTab.size >= 20, `${language} Candy World map label should fit the shared tab at a readable size`);
   for (const key of ['settings', 'music', 'effects', 'haptics', 'reduce_motion', 'on', 'off', 'back', 'move', 'resize', 'reset', 'world_snow', 'world_candy', 'new_badge', 'share', 'world_share',
-    'daily_short', 'daily_got', 'daily_tomorrow', 'tomorrow', 'gift', 'gift_got', 'world_done', 'skip', 'golden', 'perfect', 'record', 'rec_fast', 'rec_day']) {
+    'hint', 'stars', 'stickers', 'gift_word', 'day_n', 'daily_short', 'daily_got', 'daily_tomorrow', 'tomorrow', 'gift', 'gift_got', 'world_done', 'skip', 'golden', 'perfect', 'record', 'rec_fast', 'rec_day']) {
     assert.ok(typeof table[key] === 'string' && table[key].length > 0, `${language} should translate ${key}`);
   }
   for (const level of LEVELS) {
@@ -50,26 +50,15 @@ assert.equal(seen.size, LEVELS.length, 'daily picture cycles through every level
 assert.equal(dailyLevel('2026-11-26', 72), dailyLevel('2026-11-26', 72), 'daily level is deterministic');
 assert.equal(nextDayKey('2026-12-31'), '2027-01-01');
 assert.match(dayKey(new Date(2026, 10, 26, 23, 59)), /^2026-11-26$/);
-// surprise gift every TUNE.giftEvery levels solved in one session, never at 0
-assert.equal(giftDue(0), false); assert.equal(giftDue(TUNE.giftEvery), true); assert.equal(giftDue(TUNE.giftEvery + 1), false);
-// session gift pacing: first gift on the first solve past minute 5 (never before giftFirstMin, never after giftFirstMax), the countdown never goes up, then every giftThen solves
-{
-  let r = giftPlan(null, 1, 20); assert.equal(r.due, false); assert.ok(r.plan.at <= TUNE.giftFirstMax && r.plan.at >= TUNE.giftFirstMin);
-  // slow player (60 s a level): at 5 solves = 300 s the next solve... at=5 is reached on the 5th solve
-  let plan = null, gotAt = 0;
-  for (let n = 1; n <= 20 && !gotAt; n++) { r = giftPlan(plan, n, n * 60); if (r.due) gotAt = n; plan = r.plan; }
-  assert.equal(gotAt, 5);
-  // fast player (15 s a level): capped at giftFirstMax
-  plan = null; gotAt = 0; let last = Infinity;
-  for (let n = 1; n <= 20 && !gotAt; n++) { r = giftPlan(plan, n, n * 15); if (r.due) gotAt = n; else { assert.ok(r.plan.at <= last); last = r.plan.at; } plan = r.plan; }
-  assert.equal(gotAt, TUNE.giftFirstMax);
-  // medium (30 s a level): first solve at or past 300 s is the 10th
-  plan = null; gotAt = 0;
-  for (let n = 1; n <= 20 && !gotAt; n++) { r = giftPlan(plan, n, n * 30); if (r.due) gotAt = n; plan = r.plan; }
-  assert.equal(gotAt, 10); assert.equal(plan.at, 10 + TUNE.giftThen); assert.equal(plan.given, 1);
-  // very fast first levels never give a gift before giftFirstMin
-  r = giftPlan({ at: TUNE.giftFirstMin, given: 0 }, 1, 400); assert.equal(r.due, false); assert.equal(r.plan.at, TUNE.giftFirstMin);
-}
+// play-time gift box: the first fills in TUNE.giftFirstSec of play, later ones in TUNE.giftThenSec; it is due only when full and never overfills
+assert.deepEqual(giftMeter(0, 0), { need: TUNE.giftFirstSec, frac: 0, due: false });
+assert.equal(giftMeter(TUNE.giftFirstSec / 2, 0).frac, 0.5); assert.equal(giftMeter(TUNE.giftFirstSec - 1, 0).due, false);
+assert.equal(giftMeter(TUNE.giftFirstSec, 0).due, true); assert.equal(giftMeter(9999, 0).frac, 1);
+assert.equal(giftMeter(TUNE.giftFirstSec, 1).due, false); assert.equal(giftMeter(TUNE.giftThenSec, 1).due, true);
+// seven-day gift strip: days played map to day 1..7 and wrap; every day pays at least one hint, day 7 the most; a skipped day changes nothing (only the count is passed)
+assert.deepEqual([1, 2, 7, 8, 14, 15].map((d) => dayGift(d).day), [1, 2, 7, 1, 7, 1]);
+assert.ok(TUNE.dayHints.length === 7 && TUNE.dayHints.every((h) => h >= 1) && dayGift(7).hints === Math.max(...TUNE.dayHints));
+assert.equal(dayGift(0).day, 1);
 // adaptive quality only steps down, one step per slow window
 assert.equal(qualityStep(2, 0), 2); assert.equal(qualityStep(2, TUNE.fpsWindow), 1); assert.equal(qualityStep(0, 99), 0);
 // golden pictures: one in TUNE.goldenEvery, evenly spaced, never levels 1-2 or a world's last level, a different set tomorrow
@@ -77,6 +66,6 @@ const gold = (k) => LEVELS.map((l) => l.n).filter((n) => goldenLevel(n, k));
 assert.ok(gold('2026-11-26').every((n) => n >= 3 && n % 6 !== 0));
 assert.ok(gold('2026-11-26').length >= 5 && gold('2026-11-26').length <= 9, 'about one level in eight is golden');
 assert.notDeepEqual(gold('2026-11-26'), gold('2026-11-27'), 'golden levels shift each day');
-setLang('id'); assert.equal(t('settings'), 'PENGATURAN');
+setLang('id'); assert.equal(t('settings'), 'SETELAN');
 setLang('ar'); assert.ok(t('settings').length > 0);
 console.log('Core rules, all 72 levels/assets, save migration defaults, and eight-language labels passed.');
