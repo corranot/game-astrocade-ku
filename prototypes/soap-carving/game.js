@@ -500,6 +500,8 @@ function dropIslands() {
   if (big.length) { SFX.thud(); buzz('thud'); shake = Math.max(shake, Math.min(0.5, 0.15 + big[0].cells.length / 30000)); setMood('wow', 1.2); }
   if (isl.length) checkCharm();
 }
+/** A tuning value, with the first soap's lighter override (cfg.firstSoap) so the very first order ends in about 40 s. */
+function tuneOf(k) { const f = cfg.firstSoap; return S.order && S.order.n === 0 && f && f[k] != null ? f[k] : cfg[k]; }
 function finishCarve() {
   if (S.trim) return;
   if (S.dirtyIsl) dropIslands();
@@ -518,9 +520,12 @@ function stepTrim(dt) {
       for (let tries = 0; tries < 8; tries++) { const x = Math.floor(R() * S.soap.w), y = Math.min(S.soap.h - 1, ny); if (S.soap.sd[y * S.soap.w + x] < 0) { spawnCurl(x, y, x < S.soap.w / 2 ? -1 : 1, 0.3); break; } }
     }
     if (n && every('crunch', 60)) SFX.crunch(900);
+    if (every('trimTw', 70)) fx.twinkle(cfg.bar.x - cfg.margin + R() * (cfg.bar.w + cfg.margin * 2), cfg.bar.y + ny, 10 + R() * 8, 0.5); // glints along the sweep
     tr.y = ny;
   }
-  if (tr.t >= 0.75) { S.trim = null; if (S.charm && S.charm.state === 'hidden') popCharm(); nextStep(); }
+  if (tr.t >= 0.75) {
+    if (S.order.n === 0) S.score.shape = shapeScore(S.soap).shape; // the first soap's trim finishes the carving, so the shape is scored on what it leaves
+    S.trim = null; if (S.charm && S.charm.state === 'hidden') popCharm(); nextStep(); }
 }
 /** On to the next step of the recipe: a chime, a burst and a coin from the finished step, then its own setup. */
 function nextStep() {
@@ -649,7 +654,7 @@ function stepReveal(dt) {
   if (at(3.4)) { const n = Math.min(12, Math.ceil(rv.coins / 5)); for (let i = 0; i < n; i++) coinsFlying.push({ x: 360 + (R() - 0.5) * 80, y: RES_Y()[2], t: -i * 0.06, v: rv.coins / n }); rv.paid = true; }
   if (at(3.9)) { rv.flash = 0; SFX.shutter(); buzz('tap'); } // a photo for the shelf
   if (rv.flash !== undefined) rv.flash += dt;
-  if (t > 3.4 + cfg.revealSeconds && view === 'play') nextOrder(); // stars and coins take 3.4 s, then the soap is shown off
+  if (t > 3.4 + tuneOf('revealSeconds') && view === 'play') nextOrder(); // stars and coins take 3.4 s, then the soap is shown off
 }
 const DAILY_TEXT = 212; // room for the daily gift's words between its seven dots and its coin
 const starXY = (i) => [360 + (i - 1) * 110, RES_Y()[0]];
@@ -935,16 +940,19 @@ function update(dt) {
     if ((S.islandT += dt) > 0.25 && S.dirtyIsl) { S.islandT = 0; dropIslands(); }
     const cs = carvedShare(S.soap);
     if (!S.order.free && !S.trim) { if (cs >= 0.5 && !S.mile) { S.mile = 1; praise('great'); } else if (cs >= 0.8 && S.mile === 1) { S.mile = 2; praise('almost'); } }
-    if (cs >= (S.order.free ? 2 : cfg.carveDone)) finishCarve();
+    if (S.stepUsed && S.idle < 3) S.carveT = (S.carveT || 0) + dt; // carving time, for the first soap's time cap
+    const capped = S.order.n === 0 && cfg.firstSoap && S.carveT >= cfg.firstSoap.carveSecs && cs >= cfg.firstSoap.carveMin;
+    if (capped && cs < tuneOf('carveDone')) praise('great'); // the first soap: the knife sweeps off what is left, with a cheer
+    if (cs >= (S.order.free ? 2 : tuneOf('carveDone')) || capped) finishCarve();
   } else if (S.k === 'smooth') {
     if (every('rough', 150)) { S.rough = meanRough(S.soap, S.edges); roughSpots(); }
     if (pen) S.rubT += dt;
-    if (S.rough <= cfg.smoothDone) finishSmooth();
+    if (S.rough <= tuneOf('smoothDone')) finishSmooth();
   } else if (S.k === 'stamp') {
     if (S.stampAnim) S.stampAnim.t += dt;
     if (S.stamps.length && !pen && S.t - S.lastAct > (S.stamps.length >= cfg.stampMax ? 1.2 : cfg.sparkleAuto)) nextStep();
   } else if (S.k === 'sparkle') {
-    if (S.added && !pen && S.t - S.lastAct > cfg.sparkleAuto) finishSparkle();
+    if (S.added && !pen && S.t - S.lastAct > tuneOf('sparkleAuto')) finishSparkle();
     if (S.specks.length && every('twk', quality ? 120 : 50)) { const sp = S.specks[Math.floor(R() * S.specks.length)]; fx.twinkle(sp[0], sp[1], 6 + R() * 6, 0.45); }
     for (const gm of S.gems) gm.t += dt;
   } else if (S.k === 'bath') stepReveal(dt);
@@ -1008,6 +1016,11 @@ function drawWork() {
   const gw = wiggle && wiggle.k === 'gemsfull' ? Math.sin(wiggle.t * 40) * 5 : 0;
   for (const gm of S.gems) { const s = 62 * popIn(gm.t) + gw; g.fillStyle = 'rgba(92,52,70,0.25)'; g.beginPath(); g.ellipse(b.x + gm.x + 4, b.y + gm.y + 8, s * 0.4, s * 0.22, 0, 0, TAU); g.fill(); if (!drawCellAt(g, 'gems_sheet', gemCell(gm.id), b.x + gm.x, b.y + gm.y + oy, s, 62)) { glossDisc(g, b.x + gm.x, b.y + gm.y, s / 2.4, '#FF4D6D'); } }
   if (S.k === 'carve' && !S.order.free) drawOutline(oy);
+  if (S.trim && S.trim.y >= 0) { // the finishing sweep: a band of light runs down the bar as the last of the outside falls away
+    const y = b.y + S.trim.y + oy, w = b.w + cfg.margin * 2, gr = g.createLinearGradient(0, y - 22, 0, y + 22);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,250,220,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(b.x - cfg.margin, y - 22, w, 44);
+  }
   if (S.k === 'smooth' && S.spots) { // chalky dust that pulses where the edge is still rough
     for (const [x, y, ph] of S.spots) { const a = 0.45 + 0.4 * Math.sin(S.t * 5 + ph * 6); g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(b.x + x - 2, b.y + y - 2, 4, 4); }
   }
@@ -1149,7 +1162,7 @@ function drawChrome() {
 function drawRing() {
   if (S.trim || S.enter > 0) return;
   const [x, y] = stepPos(S.k), r = STEP_R(phaseList().length, true);
-  const k = isMake(S.k) ? makeProgress(S) : S.k === 'carve' ? carvedShare(S.soap) / cfg.carveDone : S.k === 'smooth' ? (1 - S.rough) / (1 - cfg.smoothDone) : S.k === 'stamp' ? S.stamps.length / cfg.stampMax : Math.min(1, S.glitCount / 400 + S.gems.length / 3);
+  const k = isMake(S.k) ? makeProgress(S) : S.k === 'carve' ? carvedShare(S.soap) / tuneOf('carveDone') : S.k === 'smooth' ? (1 - S.rough) / (1 - tuneOf('smoothDone')) : S.k === 'stamp' ? S.stamps.length / cfg.stampMax : Math.min(1, S.glitCount / 400 + S.gems.length / 3);
   g.strokeStyle = GREEN; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, Math.min(1, k)) * (rtl() ? -1 : 1), rtl()); g.stroke();
 }
 function drawSteps() {
@@ -1396,7 +1409,7 @@ function drawResult() {
     g.restore();
   }
   if (t > 1.5) { const p = 1 + Math.sin(t * 5) * 0.06; g.save(); g.translate(NEXT.x, NEXT.y); g.scale(p, p); glossDisc(g, 0, 0, NEXT.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-10, -30); g.lineTo(18, -12); g.lineTo(-10, 6); g.closePath(); g.fill(); words(T('lNext'), 0, 30, 22, NEXT.r * 2 - 36, '#FFFFFF'); g.restore();
-    const left = 1 - (t - 3.4) / cfg.revealSeconds; if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 12, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
+    const left = 1 - (t - 3.4) / tuneOf('revealSeconds'); if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 12, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
   if (t > 3.5) drawShareButton();
 }
 function drawShareButton() {

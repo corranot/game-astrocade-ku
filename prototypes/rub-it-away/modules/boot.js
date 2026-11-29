@@ -1,5 +1,5 @@
 /* Play-mode runtime: a portrait 720×1280 one-touch puzzle with explicit result-card pacing, optional settings, permanent progress, today's picture, golden pictures and session gifts (nothing is ever lost, no streaks, no leaderboard pressure). */
-import { W, H, COL, INK } from './util.js';
+import { W, H, COL, INK, STAGE } from './util.js';
 import { LEVEL_ASSETS } from './levels.js';
 import { loadMany } from './assets.js';
 import { Level } from './level.js';
@@ -175,6 +175,16 @@ export function start(mode = 'play') {
     resScale = quality >= 1 ? 1 : 0.75;
     if (cv.width !== Math.round(W * resScale)) { cv.width = Math.round(W * resScale); cv.height = Math.round(H * resScale); }
   }
+  /** Copies a square of the solved scene, centred on the fixed thing, into a small canvas for the world poster (drawImage only: the game canvas is never read back). */
+  function snapScene(l) {
+    try {
+      const side = 560, c = l.target ? l.target.center(l.t) : { x: 360, y: 640 };
+      const sx = Math.max(STAGE.x, Math.min(STAGE.x + STAGE.w - side, c.x - side / 2)), sy = Math.max(STAGE.y, Math.min(STAGE.y + STAGE.h - side, c.y - side / 2));
+      const sn = document.createElement('canvas'); sn.width = sn.height = 112;
+      sn.getContext('2d').drawImage(cv, sx * resScale, sy * resScale, side * resScale, side * resScale, 0, 0, 112, 112);
+      UI.snaps.set(l.n, sn);
+    } catch (e) { /* the poster falls back to the scene's background */ }
+  }
   function frame(now) {
     if (!active) return;
     const raw = (now - prev) / 1000, dt = Math.max(0, Math.min(0.11, raw));   // a first frame stamped before prev must not run time backwards
@@ -196,6 +206,7 @@ export function start(mode = 'play') {
     else if (scr === 'end') UI.drawEnd(g, uiTime, dt, info(), go);
     else if (scr === 'play' && lv) {
       lv.update(dt); lv.draw(g); giftT += dt;
+      if (lv.fixed && lv.s >= 1.15 && !lv.snapped) { lv.snapped = true; snapScene(lv); }   // the happy scene, before the HUD and card cover it: the world poster's picture of this level
       const inf = info();
       UI.drawHud(g, lv, uiTime, inf, go); UI.drawResult(g, lv, uiTime, go, inf);
       if (lv.ftue && !S.ftue) { UI.drawFtue(g, lv, uiTime, go); if ((bgTick += dt) > 0.5) { bgTick = 0; bgAsk = true; } }   // the tour's dim fades in and out: the page behind follows it
