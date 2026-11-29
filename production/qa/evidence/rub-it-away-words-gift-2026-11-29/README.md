@@ -84,3 +84,11 @@ Draft `01M8K7MTXWT4WYFXPPVR2TM48E` (saved 2026-11-29 08:44 UTC, not published), 
 
 The row check reads slots the game declares, so it proves the stack is even and that long titles fit; the
 pictures were also looked at full size in en, es, ar and vi.
+
+## Publish (2026-11-29 09:04 UTC, 16:04 WIB)
+
+The owner asked for the publish. Before it, the draft was still `01M8K7MTXWT4WYFXPPVR2TM48E` and unchanged since
+the verified pull. Published once with player saves kept; the tool answered `submitted`, review `approved`.
+Right after, `list_versions` shows the publish as version `01M8K8SAJY242VDVKGKFBHQM96` (current draft,
+`is_published: false`), the old `01M8CWT7EJNG53WY3QE498KDF5` still marked published, and `list_my_games` shows
+`unpublished_edits: true`. That is the manual review queue, not a failure: do not publish again; check later.
