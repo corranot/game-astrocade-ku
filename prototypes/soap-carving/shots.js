@@ -23,6 +23,8 @@ const server = http.createServer((q, r) => { const f = path.join(__dirname, deco
   await p.waitForTimeout(600); await shot('03-smooth');
   await G(() => window.__game.finishSmooth()); await p.waitForTimeout(700); await shot('04-next-step');
   await G(() => { const g = window.__game; while (g.S.k !== 'sparkle') g.nextStep(); }); await p.waitForTimeout(700); await shot('05-sparkle');
+  // GIFT=1: keep sprinkling with real strokes until the play-time gift box is full (about 45 s of play), so the gift shots come from the real flow
+  if (process.env.GIFT) for (let i = 0; i < 80 && !(await G(() => window.__game.save.giftDue)); i++) { const a = at(B.x + 80 + (i % 5) * 50, B.y + 120 + (i % 4) * 60); await p.mouse.move(a[0], a[1]); await p.mouse.down(); await p.mouse.move(a[0] + 30, a[1] + 20, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(800); }
   await G(() => window.__game.finishSparkle());
   for (const t of [1.4, 3.0, 4.6, 6.5]) { await p.waitForFunction((t) => window.__game.S.reveal && window.__game.S.reveal.t >= t, t, { timeout: 15000 }); await shot('06-result-' + t); }
   if (process.env.MORE) await G(process.env.MORE);
