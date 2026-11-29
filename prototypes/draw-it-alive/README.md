@@ -34,3 +34,9 @@ In progress: 3 of a planned 20 launch levels. Waiting for the owner to try it on
 - `art.js`: the sticker drawing kit (white-bordered flat shapes, faces with moods) and path maths.
 - `levels.js`: the levels; each has a hidden target path, a back layer drawn once and a live layer drawn each frame.
 - `game_config.json`: tunable numbers.
+
+## Chapter 6, Under the Sea (30 Nov 2026)
+
+Levels 26-30 (sea grass, a bubble, a turtle path, a lantern fish in the dark, a waking whale), a sixth sticker set
+(Deep sea), saves of version 3 (a player past Snowy Day resumes at level 26). `node sea-shots.js <folder> [w h langs]`
+shoots and checks the chapter at phone size.

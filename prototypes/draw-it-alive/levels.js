@@ -16,8 +16,8 @@
  *       once(key, fn) runs fn a single time, burst(x, y, n) throws confetti,
  *       art(i) the line the player drew for level i earlier, or null }
  */
-import { sticker, blob, box, stick, shape, shadow, face, heart, tuft, bloom, dots, front, curve, circle, spiral, offsetPath, resample, borderScale, upTo, pointAt, pathLen, centroid, moved, loop,
-  WHITE, NAVY, BLUSH, MINT, SUNNY, CORAL, ORANGE, VIOLET, SKY, GRASS } from './art.js';
+import { sticker, blob, box, stick, shape, shadow, star, face, heart, tuft, bloom, dots, front, curve, circle, spiral, offsetPath, resample, borderScale, upTo, pointAt, pathLen, centroid, moved, loop,
+  WHITE, NAVY, BLUSH, MINT, SUNNY, CORAL, ORANGE, VIOLET, SKY, GRASS, PEN } from './art.js';
 
 /** Skies chosen against what stands in front of them (green grass and hills, yellow chicks and suns). */
 const LIGHT_SKY = '#80D8FF', LILAC_SKY = '#D7C9FF', ROCK = '#B49BFF';
@@ -308,6 +308,139 @@ function penguin(ctx, x, y, rot = 0, happy = true) {
   face(ctx, 0, -104, 31, happy ? 'happy' : 'wait', 1, null); ctx.restore();
 }
 function winterScenery(ctx, trees = true) { snowGround(ctx); if (trees) { pineTree(ctx, 90, 930, 0.86); pineTree(ctx, 630, 930, 1.05); } }
+
+
+// ---------- chapter 6: under the sea ----------
+const SEA = '#4FC0F5', DEEP = '#2A55B8', SAND = '#FFE3A3', CORAL_PINK = '#FF7FB0', SEAWEED = GRASS;
+/** The reef: a sea that deepens downwards, slanting light, far rocks, a sandy floor and sea grass in front.
+ *  deep darkens it for the lantern fish's level. */
+function reef(ctx, deep = false) {
+  const gr = ctx.createLinearGradient(0, 0, 0, 1280);
+  gr.addColorStop(0, deep ? '#3A6FD0' : '#7FDBFF'); gr.addColorStop(0.7, deep ? DEEP : '#36A8EE'); gr.addColorStop(1, deep ? '#1F4596' : '#2B95E0');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 720, 1280);
+  ctx.fillStyle = 'rgba(255,255,255,0.10)'; // light from the surface
+  for (const [x, w, d] of [[90, 70, 120], [300, 110, 170], [560, 80, 150]]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w, 0); ctx.lineTo(x + w + d, 980); ctx.lineTo(x + d - 40, 980); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  for (let i = 0; i < 14; i++) { const x = (i * 211 + 40) % 720, y = 120 + (i * 157) % 760; ctx.beginPath(); ctx.arc(x, y, 4 + i % 3 * 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = deep ? 'rgba(18,34,96,0.55)' : 'rgba(31,90,180,0.35)'; // far rocks
+  for (const [x, rx, ry] of [[90, 170, 90], [430, 140, 70], [700, 160, 110]]) { ctx.beginPath(); ctx.ellipse(x, 960, rx, ry, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = deep ? '#E8C98A' : SAND; ctx.beginPath(); ctx.moveTo(0, 950); ctx.quadraticCurveTo(200, 910, 380, 950); ctx.quadraticCurveTo(560, 990, 720, 940); ctx.lineTo(720, 1280); ctx.lineTo(0, 1280); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (const [x, y, r] of [[120, 1010, 40], [470, 1050, 56], [640, 1000, 28]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, 7); ctx.fill(); }
+  sticker(() => { seaweed(ctx, 40, 960, 0.9); seaweed(ctx, 690, 950, 1.1); coral(ctx, 120, 965, 0.8); coral(ctx, 600, 960, 0.7, VIOLET); });
+  sticker(() => { shellPink(ctx, 300, 1030); blob(ctx, 540, 1040, 14, 10, WHITE); });
+  seaFront(ctx);
+}
+/** A tall wavy sea grass rooted at (x, y); also drawn by the game beside the scene on wide screens. */
+export function seaweed(ctx, x, y, k = 1, sway = 0) {
+  stick(ctx, [[x, y], [x - 18 * k + sway * 0.3, y - 70 * k], [x + 14 * k + sway * 0.6, y - 140 * k], [x - 10 * k + sway, y - 210 * k]], 18 * k, SEAWEED);
+  stick(ctx, [[x + 10 * k, y], [x + 30 * k + sway * 0.3, y - 60 * k], [x + 18 * k + sway * 0.6, y - 120 * k]], 14 * k, '#36C995');
+}
+/** A pink branching coral standing on (x, y). */
+export function coral(ctx, x, y, k = 1, color = CORAL_PINK) {
+  for (const [a, b, c, d] of [[0, 0, 0, -110], [0, -50, -46, -96], [0, -66, 44, -120], [-46, -96, -60, -130]]) stick(ctx, [[x + a * k, y + b * k], [x + c * k, y + d * k]], 18 * k, color);
+}
+function shellPink(ctx, x, y) { shape(ctx, [[x - 24, y + 6], [x, y - 22], [x + 24, y + 6]], CORAL_PINK); blob(ctx, x, y + 6, 24, 8, CORAL_PINK); }
+/** Sea grass and pebbles along the bottom edge, in front of everything in the back layer. */
+function seaFront(ctx) {
+  ctx.save(); ctx.translate(0, 1240); ctx.scale(1.8, 1.8); const was = borderScale(1 / 1.8);
+  sticker(() => { tuft(ctx, 30, 22, SEAWEED); tuft(ctx, 200, 22, SEAWEED); tuft(ctx, 370, 22, SEAWEED); blob(ctx, 112, 10, 14, 10, CORAL_PINK); blob(ctx, 292, 12, 12, 9, SUNNY); });
+  borderScale(was); ctx.restore();
+}
+/** Bubbles rising through the water; fewer on slower phones and on the wall's small cards. */
+function seaBubbles(ctx, S) {
+  const count = S.quiet || S.quality >= 2 ? 6 : S.quality === 1 ? 9 : 13;
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3;
+  for (let i = 0; i < count; i++) {
+    const x = (i * 173 + 50) % 720 + Math.sin(S.t * 1.6 + i) * 10, y = 1000 - (i * 211 + S.t * (40 + i % 4 * 14)) % 900, r = 5 + i % 3 * 3;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  }
+  ctx.restore();
+}
+/** A round little fish at (x, y); dir 1 faces right. */
+function fish(ctx, x, y, dir, color, t, mood, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  const flap = Math.sin(t * 9) * 6;
+  sticker(() => { shape(ctx, [[-34, 0], [-66, -24 - flap], [-66, 24 + flap]], color); blob(ctx, -4, -30, 16, 10, color, -0.4); blob(ctx, 0, 0, 44, 32, color); });
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(-2, 12, 26, 10, 0, 0, 7); ctx.fill();
+  face(ctx, 14, -4, 24, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A crab standing on (x, y); wave lifts its claws. */
+function crab(ctx, x, y, t, mood, wave = 0) {
+  sticker(() => {
+    for (const sd of [-1, 1]) {
+      for (let j = 0; j < 3; j++) stick(ctx, [[x + sd * (20 + j * 12), y - 30], [x + sd * (44 + j * 12), y - 10], [x + sd * (50 + j * 12), y]], 9, CORAL);
+      const a = -0.9 - wave * 0.6 + Math.sin(t * 4 + sd) * 0.15 * (wave ? 1 : 0.3), ex = x + sd * (56 + Math.cos(a) * 10), ey = y - 52 + Math.sin(a) * 34;
+      stick(ctx, [[x + sd * 40, y - 44], [ex, ey]], 11, CORAL);
+      blob(ctx, ex, ey - 8, 16, 14, CORAL); shape(ctx, [[ex - 4, ey - 18], [ex + sd * 18, ey - 30], [ex + sd * 12, ey - 8]], CORAL);
+    }
+    blob(ctx, x, y - 42, 54, 36, CORAL);
+  });
+  face(ctx, x, y - 46, 38, mood, t, null);
+}
+/** A sea turtle at (x, y) heading along rot; k scales it. */
+function turtle(ctx, x, y, rot, t, mood, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k); const was = borderScale(1 / k);
+  const paddle = Math.sin(t * 5) * 0.35;
+  sticker(() => {
+    blob(ctx, 26, -36, 34, 14, MINT, -0.6 - paddle); blob(ctx, 26, 36, 34, 14, MINT, 0.6 + paddle);
+    blob(ctx, -40, -28, 22, 10, MINT, 0.5 + paddle); blob(ctx, -40, 28, 22, 10, MINT, -0.5 - paddle);
+    blob(ctx, 70, 0, 26, 22, MINT); blob(ctx, 0, 0, 62, 44, SEAWEED);
+  });
+  ctx.fillStyle = 'rgba(255,255,255,0.3)'; for (const [a, b] of [[0, 0], [-28, -14], [28, -14], [-28, 14], [28, 14]]) { ctx.beginPath(); ctx.ellipse(a, b, 12, 9, 0, 0, 7); ctx.fill(); }
+  ctx.rotate(-rot); face(ctx, Math.cos(rot) * 74, Math.sin(rot) * 74 - 2, 22, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** The lantern fish: a big round violet fish with its middle at (x, y). */
+function lanternFish(ctx, x, y, t, mood, look) {
+  const sw = Math.sin(t * 3) * 8;
+  sticker(() => { shape(ctx, [[x - 110, y], [x - 190, y - 70 - sw], [x - 170, y], [x - 190, y + 70 + sw]], VIOLET); blob(ctx, x - 10, y - 104, 40, 18, VIOLET, -0.3); blob(ctx, x, y, 130, 108, VIOLET); blob(ctx, x - 10, y + 64, 26, 14, '#5A2FE0', 0.4); });
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.ellipse(x + 10, y + 44, 86, 40, 0, 0, 7); ctx.fill();
+  face(ctx, x + 40, y - 14, 64, mood, t, look);
+}
+/** Glowing lamp at the end of the lantern fish's stalk. */
+function lampGlow(ctx, cx, cy, r, k) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const gl = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r * (2.2 + k));
+  gl.addColorStop(0, 'rgba(255,240,150,0.75)'); gl.addColorStop(1, 'rgba(255,240,150,0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, r * (2.2 + k), 0, 7); ctx.fill(); ctx.restore();
+}
+/** A jellyfish floating at (x, y). */
+function jelly(ctx, x, y, t, color = BLUSH) {
+  sticker(() => { for (let i = 0; i < 3; i++) stick(ctx, [[x - 22 + i * 22, y + 4], [x - 28 + i * 22 + Math.sin(t * 3 + i) * 8, y + 40], [x - 20 + i * 22, y + 74]], 8, color); blob(ctx, x, y - 10, 44, 36, color); box(ctx, x - 44, y - 12, 88, 18, 8, color); });
+  face(ctx, x, y - 14, 30, 'happy', t, null);
+}
+/** A starfish lying at (x, y). */
+function starfish(ctx, x, y, t) { sticker(() => star(ctx, x, y, 34, ORANGE, Math.sin(t * 2) * 0.1)); face(ctx, x, y + 2, 20, 'happy', t, null); }
+/** The whale: violet with a pale belly, lying on the sand, its blowhole at (380, 724). awake opens its eyes. */
+function whale(ctx, S, awake, bob) {
+  ctx.save(); ctx.translate(0, bob);
+  const flick = Math.sin(S.t * 2) * 0.1;
+  sticker(() => {
+    ctx.save(); ctx.translate(170, 850); ctx.rotate(flick);
+    stick(ctx, [[0, 0], [-60, -40], [-90, -100]], 54, VIOLET); blob(ctx, -122, -118, 50, 22, VIOLET, -0.5); blob(ctx, -70, -132, 50, 22, VIOLET, 0.7);
+    ctx.restore();
+    blob(ctx, 380, 840, 230, 120, VIOLET); blob(ctx, 500, 930, 54, 22, '#5A2FE0', 0.5);
+  });
+  ctx.fillStyle = '#B49BFF'; ctx.beginPath(); ctx.ellipse(400, 918, 170, 40, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(320, 764, 110, 28, -0.15, 0, 7); ctx.fill();
+  ctx.fillStyle = '#5A2FE0'; ctx.beginPath(); ctx.ellipse(380, 728, 16, 6, 0, 0, 7); ctx.fill(); // the blowhole
+  ctx.fillStyle = ctx.strokeStyle = NAVY; ctx.lineCap = 'round'; ctx.lineWidth = 7;
+  for (const ex of [318, 448]) {
+    if (awake) { const bl = (S.t % 3.9) < 0.12; ctx.beginPath(); ctx.ellipse(ex, 804, 12, bl ? 2 : 15, 0, 0, 7); ctx.fill(); if (!bl) { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(ex - 4, 798, 5, 0, 7); ctx.fill(); ctx.fillStyle = NAVY; } }
+    else { ctx.beginPath(); ctx.arc(ex, 798, 14, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 0.7; ctx.fillStyle = BLUSH; for (const ex of [278, 488]) { ctx.beginPath(); ctx.ellipse(ex, 838, 20, 12, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  ctx.restore();
+}
+/** Sleepy z's drifting up from (x, y). */
+function snooze(ctx, x, y, t) {
+  ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.lineCap = ctx.lineJoin = 'round';
+  for (let i = 0; i < 3; i++) { const a = (t * 0.5 + i / 3) % 1, s = 10 + a * 14, zx = x + a * 50, zy = y - a * 120; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.moveTo(zx - s, zy - s); ctx.lineTo(zx + s, zy - s); ctx.lineTo(zx - s, zy + s); ctx.lineTo(zx + s, zy + s); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+/** Shear around a root point, for sea grass that sways. */
+function swayAt(ctx, x, y, k) { ctx.translate(x, y); ctx.transform(1, 0, k, 1, 0, 0); ctx.translate(-x, -y); }
 
 export const LEVELS = [
   // 1 -------- a bridge for the chick: one short, level line
@@ -844,6 +977,137 @@ export const LEVELS = [
       chick(ctx, p[0], p[1] - 12, SUNNY, 1, w >= 0 ? 'happy' : S.mood, S.t, null, rot * 0.22);
       if (w > 1.5) { ctx.fillStyle = WHITE; for (let i = 0; i < 4; i++) { const q = pointAt(line || target, (w * 0.18 + i / 4) % 1); blob(ctx, q[0], q[1] + 15, 5, 5, WHITE); } }
       winterLiveWeather(ctx, S);
+    },
+  },
+
+  // ======== chapter 6: Under the Sea ========
+  // 26 -------- sea grass for the little fish to play in: one wavy line upwards
+  {
+    bg: SEA, target: curve([[360, 940], [318, 850], [402, 760], [318, 670], [360, 580]]), notes: [587, 698, 880, 1175],
+    cues: [[0.4, 900, 0.08, 'sine', 600], [0.6, 1100, 0.08, 'sine', 600], [0.8, 1300, 0.08, 'sine', 600], [1.8, 1568, 0.3, 'triangle', 0]],
+    back: (ctx) => reef(ctx),
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0];
+      if (line) {
+        ctx.save(); swayAt(ctx, line[0][0], line[0][1], Math.sin(S.t * 1.8) * (w >= 0 ? 0.12 : 0.04));
+        sticker(() => S.part(ctx, 30, SEAWEED));
+        if (w > 0.2) sticker(() => { for (let i = 1; i < 4; i++) { const p = pointAt(line, i / 4), k = ease((w - 0.2 - i * 0.15) / 0.4); if (k > 0) blob(ctx, p[0] + (i % 2 ? 22 : -22), p[1], 22 * k, 10 * k, '#36C995', i % 2 ? -0.5 : 0.5); } });
+        ctx.restore();
+      }
+      // two little fish wait nervously, then play round the player's sea grass
+      if (w >= 0 && line) {
+        const k = ease(w / 0.8), [cx] = centroid(line), cy = 740;
+        for (let j = 0; j < 2; j++) {
+          const a = S.t * 1.6 + j * Math.PI, fx = cx + Math.cos(a) * 130 * k + (1 - k) * (j ? 560 - cx : 160 - cx), fy = cy + Math.sin(a * 2) * 70 * k + (1 - k) * 60;
+          fish(ctx, fx, fy, -Math.sin(a) >= 0 ? 1 : -1, j ? SUNNY : ORANGE, S.t + j, 'happy', 0.9);
+        }
+        if (w > 0.9) S.once('kelp', () => S.burst(line[line.length - 1][0], line[line.length - 1][1], 30));
+      } else {
+        fish(ctx, 160 + Math.sin(S.t * 1.3) * 14, 800, 1, ORANGE, S.t, S.mood, 0.9);
+        fish(ctx, 560 - Math.sin(S.t * 1.1) * 14, 860, -1, SUNNY, S.t + 1, w >= 0 ? 'happy' : 'wait', 0.9);
+      }
+      seaBubbles(ctx, S);
+    },
+  },
+  // 27 -------- a bubble for the crab, who wants to see the top: one closed round shape
+  {
+    bg: SEA, closed: true, target: circle(360, 720, 118), notes: [523, 659, 784, 1047],
+    cues: [[0.5, 300, 1.6, 'sine', 700], [2.6, 1319, 0.25, 'triangle', 0]],
+    back(ctx) { reef(ctx); sticker(() => box(ctx, 250, 830, 220, 150, 40, ROCK)); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(330, 870, 40, 14, 0, 0, 7); ctx.fill(); },
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0], up = w >= 0 ? ease((w - 0.5) / 1.4) * 90 + Math.sin(w * 2) * 10 : 0, sx = w >= 0 ? Math.sin((w - 0.5) * 1.3) * 150 * Math.min(1, up / 60) : 0; // floats up off the rock and drifts, below the stars
+      ctx.save(); ctx.translate(sx, -up);
+      crab(ctx, 360, 830, S.t, w >= 0 ? 'happy' : S.mood, w >= 0 ? 1 : 0.3);
+      if (line) {
+        // the player's bubble: clear, with a white rim and a shine, so the crab shows through
+        const age = S.age(0), pop = age < 0.3 ? 1 + Math.sin(age / 0.3 * Math.PI) * 0.08 : 1 + Math.sin(S.t * 3) * 0.02, [cx, cy] = centroid(line), b = moved(line, cx, cy, pop);
+        ctx.beginPath(); ctx.moveTo(b[0][0], b[0][1]); for (const q of b) ctx.lineTo(q[0], q[1]); ctx.closePath();
+        ctx.fillStyle = 'rgba(200,240,255,0.28)'; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = age < 0.15 ? PEN : WHITE; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx - 30, cy - 30, 60, Math.PI * 1.05, Math.PI * 1.4); ctx.stroke();
+      }
+      ctx.restore();
+      if (w > 1.6) S.once('peek', () => S.burst(360 + sx, 620 - up, 30));
+      fish(ctx, w >= 0 ? 760 - ((w * 120) % 900) : 600, 470, -1, SUNNY, S.t, 'happy', 0.7);
+      seaBubbles(ctx, S);
+    },
+  },
+  // 28 -------- a path for the sea turtle: one long S-curve
+  {
+    bg: SEA, target: curve([[120, 830], [240, 640], [480, 800], [610, 600]]), notes: [440, 587, 740, 880, 1175],
+    cues: [[0.3, 500, 1.4, 'sine', 300], [2.6, 1319, 0.12, 'triangle', 0], [2.75, 1568, 0.3, 'triangle', 0]],
+    back: (ctx) => reef(ctx),
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0];
+      if (line) {
+        sticker(() => S.part(ctx, 22, '#BDF0FF'));
+        ctx.save(); ctx.strokeStyle = 'rgba(62,197,255,0.9)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.setLineDash([14, 26]); ctx.lineDashOffset = -S.t * 60; // the current flows along the line
+        ctx.beginPath(); ctx.moveTo(line[0][0], line[0][1]); for (const q of line) ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.restore();
+      }
+      const at = (k) => { const p = pointAt(line, k), q = pointAt(line, Math.min(1, k + 0.03)); return [p[0], p[1], Math.atan2(q[1] - p[1], q[0] - p[0])]; };
+      if (w >= 0 && line) {
+        const k = ease((w - 0.3) / 2.4);
+        for (const [lag, sz] of [[0.8, 0.42], [0.4, 0.48]]) { const kk = ease((w - 0.3 - lag) / 2.4), [x, y, r] = at(kk); turtle(ctx, x, y - 10, kk < 1 ? r : 0, S.t + lag * 9, 'happy', sz); } // the little ones follow
+        const [x, y, r] = at(k); turtle(ctx, x, y - 10, k < 1 ? r : 0, S.t, 'happy', 0.85);
+        if (k >= 1) S.once('home', () => S.burst(x, y - 40, 34));
+      } else {
+        turtle(ctx, 96, 975 + Math.sin(S.t * 1.5) * 6, -0.2, S.t, S.mood, 0.8);
+        turtle(ctx, 410, 1005 + Math.sin(S.t * 1.2) * 6, 0, S.t, 'wait', 0.42); turtle(ctx, 200, 1045 + Math.sin(S.t * 1.4) * 6, 0, S.t + 1, 'wait', 0.42);
+      }
+      seaBubbles(ctx, S);
+    },
+  },
+  // 29 -------- the lantern fish in the deep: its stalk, then its light, and the dark sea lights up
+  {
+    bg: DEEP, notes: [392, 523, 659, 784, 1047],
+    parts: [{ target: curve([[300, 672], [300, 590], [360, 525], [446, 524]]) }, { target: circle(452, 566, 42), closed: true }],
+    cues: [[0.3, 660, 1.4, 'sine', 600], [1.5, 1319, 0.2, 'triangle', 0], [1.8, 1760, 0.4, 'triangle', 0]],
+    back: (ctx) => reef(ctx, true),
+    live(ctx, S) {
+      const w = S.won, lit = w >= 0 ? ease(w / 1.4) : 0, lamp = S.lines[1] ? centroid(S.lines[1]) : [452, 566];
+      // the friends hiding in the dark; the light finds them
+      const cheer = w > 1.2 ? hop(w - 1.2, 6, 18) : 0;
+      jelly(ctx, 600, 480 - cheer, S.t, BLUSH); jelly(ctx, 130, 520 - (w > 1.4 ? hop(w - 1.4, 6, 18) : 0), S.t + 1, '#B49BFF');
+      starfish(ctx, 600, 1000, S.t); fish(ctx, 150, 980 - cheer, 1, SUNNY, S.t, 'happy', 0.7);
+      // the dark: a shade with a hole that grows from the lamp
+      const r = 40 + lit * 1100;
+      const dk = ctx.createRadialGradient(lamp[0], lamp[1], r * 0.35, lamp[0], lamp[1], r);
+      const shade = 0.62 * (1 - lit); S.shade = shade; // the game shades the screen past the scene to match
+      dk.addColorStop(0, 'rgba(31,42,107,0)'); dk.addColorStop(1, `rgba(31,42,107,${shade})`);
+      ctx.fillStyle = S.lines[1] ? dk : `rgba(31,42,107,${shade})`; ctx.fillRect(-20, -20, 760, 1320);
+      lanternFish(ctx, 250, 770, S.t, S.mood, S.look);
+      if (S.lines[0]) sticker(() => S.part(ctx, 12, '#5A2FE0', 0));
+      if (S.lines[1]) { lampGlow(ctx, lamp[0], lamp[1], 42, lit + Math.sin(S.t * 4) * 0.15); sticker(() => S.part(ctx, 0, SUNNY, 1)); }
+      if (w > 1.3) S.once('lit', () => S.burst(lamp[0], lamp[1], 40));
+      seaBubbles(ctx, S);
+    },
+  },
+  // 30 -------- the whale wakes: a smile, then its spout, and the whole reef cheers
+  {
+    bg: SEA, notes: [523, 659, 784, 1047, 1319],
+    parts: [{ target: curve([[314, 856], [350, 890], [412, 890], [450, 856]]) }, { target: [[380, 714], [380, 540]] }],
+    cues: [[0.2, 400, 1.2, 'sine', 900], [1.2, 1047, 0.15, 'triangle', 0], [1.4, 1319, 0.15, 'triangle', 0], [1.6, 1568, 0.3, 'triangle', 0], [2.4, 2093, 0.4, 'triangle', 0]],
+    back: (ctx) => reef(ctx),
+    live(ctx, S) {
+      const w = S.won, smile = S.lines[0], spout = S.lines[1], bob = w >= 0 ? Math.sin(w * 3) * 10 : Math.sin(S.t * 1.2) * 5;
+      whale(ctx, S, !!smile, bob);
+      if (!smile) snooze(ctx, 500, 700, S.t);
+      ctx.save(); ctx.translate(0, bob);
+      if (smile) sticker(() => S.part(ctx, 14, NAVY, 0));
+      if (spout) {
+        const top = spout.reduce((a, p) => (p[1] < a[1] ? p : a));
+        sticker(() => S.part(ctx, 30, SKY, 1));
+        if (w >= 0) sticker(() => { for (let i = 0; i < 14; i++) { const p = (w * 0.9 + i / 14) % 1, vx = ((i % 7) - 3) * 60; blob(ctx, top[0] + vx * p * 1.4, top[1] - 160 * p + 420 * p * p, 11 - p * 4, 14 - p * 5, SKY); } });
+      }
+      ctx.restore();
+      // friends gather and cheer once the fountain is up
+      const k = w >= 0 ? ease((w - 0.6) / 1.2) : 0, j = (d) => (w > 1.6 + d ? hop(w - 1.6 - d, 7, 26) : 0);
+      fish(ctx, -60 + k * 200, 600 - j(0), 1, ORANGE, S.t, 'happy', 0.75);
+      fish(ctx, 780 - k * 190, 640 - j(0.1), -1, SUNNY, S.t + 1, 'happy', 0.7);
+      crab(ctx, 610, 1050 - j(0.2), S.t, w >= 0 ? 'happy' : 'wait', w > 1.6 ? 1 : 0.2);
+      turtle(ctx, 90, 1030 - j(0.3), -0.1, S.t, w >= 0 ? 'happy' : 'wait', 0.5);
+      if (w > 0.5) S.once('spout1', () => S.burst(380, 540, 40));
+      if (w > 1.6) S.once('spout2', () => S.burst(380, 640, 50));
+      seaBubbles(ctx, S);
     },
   },
 ];
