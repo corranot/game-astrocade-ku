@@ -156,6 +156,11 @@ full plan unless they add a new game mode or rework the game.
   add it to this CLAUDE.md as well, so it never has to be repeated.
 - **Save all research to the repo.** Every research result, market snapshot and
   report is committed to the repo (via PR, auto-merge OK) without asking first.
+- **A PR after a squash merge: merge main first (lesson, 29 Nov 2026).** PRs merge as squash commits, so a
+  branch that keeps its already-merged commits and gets new ones conflicts with main. GitHub then runs no
+  `pull_request` checks at all (no merge ref), so the Checks auto-merge never fires and the PR sits with no CI.
+  Before pushing new work on a branch whose PR has merged, run `git fetch origin main && git merge origin/main`
+  (or start the branch fresh from main), and after opening a PR confirm a Checks run started within a few minutes.
 - **Thumbnails are the owner's job.** Larisha makes and sets every game thumbnail
   herself. Don't generate, render, propose or set a thumbnail (no
   `generate_thumbnail`, no `set_thumbnail`, no thumbnail candidate images), even
@@ -170,12 +175,26 @@ full plan unless they add a new game mode or rework the game.
   top AAA game-studio experts, each speaking to their own expertise. Threads
   communicate only with the coordinator, and Larisha communicates only with the
   coordinator.
+- **Threads report everything to the coordinator at once (Larisha, 30 Nov 2026).** Her words: "semua thread wajib
+  lapor kamu kalo ada apa2 biar fast response" (03:36 WIB). Every thread tells the coordinator right away whenever
+  anything happens: a blocker, an error, a CI failure, a delay, a usage limit, a decision needed, or a publish (and
+  its live result), so the coordinator can respond fast. A one-line report is enough; don't hold it for the next result.
+- **The team runs GitHub itself (Larisha, 30 Nov 2026).** Her words: "pokoknya github juga kalian para top pakar
+  super jenius yang atur kalo ada masalah" (03:42 WIB). CI failures, merge conflicts, stuck or draft PRs and
+  auto-merge are fixed by the thread or the coordinator without asking her, and reported to the coordinator. The
+  repo's CI and safety rules still hold: fix root causes, never skip or disable a test, never force-push shared history.
 - **Coordinator decides for waiting threads.** When a thread waits on an
   approval, a choice or a review, the coordinator makes that call itself, on
   the AAA expert team's best recommendation, without asking Larisha.
 - **Always learn from everything.** Learn from every correction, failure,
   result and piece of feedback: write the lesson down (project memory, and the
   repo when it is a lasting rule) and apply it from then on.
+- **Recursive self-improvement, always on and synced (Larisha, 30 Nov 2026).** Her words: "selalu belajar & selalu
+  di ingat ya, recursive self-improvement wajib selalu aktif & selalu sinkron" (02:09 WIB). Every thread reads
+  `docs/lessons-log.md` and `docs/owner-complaints-checklist.md` before it starts work, and at the end of each round
+  (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
+  `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
+  memory gets the short form, so the repo, memory and the coordinator stay in sync.
 - **One publish per game per round.** A game is published once per round, never back
   and forth (each publish is a live change players see, and a first publish queues a
   manual Astrocade review). Finish
@@ -194,6 +213,9 @@ full plan unless they add a new game mode or rework the game.
   its first publish) may get updates sooner, to boost its plays ("untuk semua game2ku yang masih di fase tes juga
   boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` applies at once and is
   not a publish.
+  A third exception (29 Nov 2026, "kalo udah polish banget mah gapapa langsung publish", 03:26 WIB 30 Nov): the 24 hours
+  are the default, and an update that is fully polished (10/10 on every discipline) and approved by the coordinator
+  may be published right away. Every other publish safeguard still applies.
 - **Publish updates once tidy (Larisha, 29 Nov 2026).** Asked for her go-ahead on a reviewed
   update, she answered "publish aja kalo udah rapi mah" (18:32 WIB). Asked whether that holds for
   all future game updates or only that one, she answered "semua" (18:34 WIB). So an update to a

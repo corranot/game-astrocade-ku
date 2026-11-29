@@ -1,681 +1,1335 @@
 {
- "pour": {
-  "rate": 0.42,
-  "band": [
-   0.85,
-   1.05
-  ],
-  "max": 1.3,
-  "blob": 0.05,
-  "blobGrow": 0.2
- },
- "fruitTint": 0.4,
- "chop": {
-  "hits": 3
- },
- "spread": {
-  "done": 0.9,
-  "brush": 0.085
- },
- "freeze": {
-  "time": 2.2
- },
- "roll": {
-  "lanes": 4,
-  "inner": 0.05,
-  "thick": 0.045,
-  "autoAt": 0.18,
-  "speed": 2.6,
-  "follow": 12,
-  "slowMo": 0.4
- },
- "cup": {
-  "height": 0.5,
-  "radius": 0.85,
-  "ring": 0.33,
-  "floor": 0.06
- },
- "order": {
-  "mixFrom": 4,
-  "mixChance": 0.4,
-  "twoToppingsFrom": 2,
-  "maxToppings": 3,
-  "artFrom": 2,
-  "artChance": 0.55,
-  "vipEvery": 3
- },
- "score": {
-  "weights": {
-   "base": 1,
-   "fruit": 3,
-   "pour": 1,
-   "spread": 1.5,
-   "rolls": 1,
-   "toppings": 2,
-   "art": 1.5
-  },
-  "stars": [
-   0.85,
-   0.6
-  ]
- },
- "coins": {
-  "base": 10,
-  "perStar": 5,
-  "artTip": 5,
-  "giftCoins": 60,
-  "daily": 30,
-  "dailyFrom": 2,
-  "vipMult": 2,
-  "todayBonus": 40
- },
- "gift": {
-  "every": 3
- },
- "hintAfter": 3.5,
- "customers": [
-  "customer_bunny",
-  "customer_panda",
-  "customer_kitty",
-  "customer_pup"
- ],
- "stencils": [
-  "heart",
-  "star",
-  "smile"
- ],
- "bases": [
-  {
-   "id": "milk",
-   "color": "#fff1cf"
-  },
-  {
-   "id": "strawberry",
-   "color": "#ffb3c9"
-  },
-  {
-   "id": "chocolate",
-   "color": "#a8673f"
-  },
-  {
-   "id": "matcha",
-   "color": "#bde08a",
-   "cost": 40
-  },
-  {
-   "id": "ocean",
-   "color": "#a3dcff",
-   "cost": 60
-  },
-  {
-   "id": "taro",
-   "color": "#d3b5ff",
-   "cost": 80
-  }
- ],
- "fruits": [
-  {
-   "id": "strawberry",
-   "cream": "#ff6f97",
-   "flesh": "#ff2d55"
-  },
-  {
-   "id": "banana",
-   "cream": "#ffe27a",
-   "flesh": "#fff0a6"
-  },
-  {
-   "id": "mango",
-   "cream": "#ffb23c",
-   "flesh": "#ff9a1f"
-  },
-  {
-   "id": "kiwi",
-   "cream": "#9fd65a",
-   "flesh": "#5fae2e"
-  },
-  {
-   "id": "cookie",
-   "cream": "#c9b8a6",
-   "flesh": "#2c1a14",
-   "cost": 30
-  },
-  {
-   "id": "blueberry",
-   "cream": "#8f8be8",
-   "flesh": "#3d4ac4",
-   "cost": 50
-  },
-  {
-   "id": "dragonfruit",
-   "cream": "#ff69b4",
-   "flesh": "#ff3c96",
-   "cost": 70
-  },
-  {
-   "id": "watermelon",
-   "cream": "#ff7f8f",
-   "flesh": "#ff3d5a",
-   "cost": 90
-  }
- ],
- "toppings": [
-  {
-   "id": "whip"
-  },
-  {
-   "id": "choco"
-  },
-  {
-   "id": "sprinkles"
-  },
-  {
-   "id": "cherry"
-  },
-  {
-   "id": "wafer",
-   "cost": 25
-  },
-  {
-   "id": "slices",
-   "cost": 35
-  },
-  {
-   "id": "gummy",
-   "cost": 55
-  },
-  {
-   "id": "marshmallow",
-   "cost": 75
-  }
- ],
- "syrups": [
-  {
-   "id": "chocsyrup",
-   "color": "#5a2c16"
-  },
-  {
-   "id": "berrysyrup",
-   "color": "#e8194f"
-  },
-  {
-   "id": "whitesyrup",
-   "color": "#fffaf0"
-  },
-  {
-   "id": "bluesyrup",
-   "color": "#1f7cff",
-   "cost": 30
-  },
-  {
-   "id": "rainbow",
-   "color": "rainbow",
-   "cost": 60
-  }
- ],
- "langNames": {
-  "en": "English",
-  "ar": "العربية",
-  "es": "Español",
-  "vi": "Tiếng Việt",
-  "hi": "हिन्दी",
-  "bn": "বাংলা",
-  "id": "Indonesia"
- },
- "strings": {
-  "en": {
-   "pour": "Hold to pour!",
-   "fruit": "Add the fruit!",
-   "chop": "Tap to chop!",
-   "spread": "Drag to spread!",
-   "draw": "Draw with syrup!",
-   "freeze": "Hold to freeze!",
-   "roll": "Swipe up to roll!",
-   "cup": "Into the cup!",
-   "topping": "Add toppings!",
-   "serve": "Serve",
-   "done": "Done",
-   "next": "Next",
-   "perfect": "PERFECT!",
-   "great": "GREAT!",
-   "yummy": "YUMMY!",
-   "tooMuch": "Too much!",
-   "more": "A bit more!",
-   "chopWord": "CHOP!",
-   "frozen": "FROZEN!",
-   "new": "NEW!",
-   "try": "TRY!",
-   "gift": "Gift box!",
-   "daily": "Daily gift!",
-   "makeOwn": "Now make your own!",
-   "tapOpen": "Tap to open!",
-   "look": "Look inside!",
-   "shelf": "My cups",
-   "vip": "VIP order!",
-   "today": "Today's special!",
-   "top": "Top makers"
-  },
-  "ar": {
-   "pour": "اضغط مطولاً للصب!",
-   "fruit": "أضف الفاكهة!",
-   "chop": "انقر للتقطيع!",
-   "spread": "اسحب للفرد!",
-   "draw": "ارسم بالشراب!",
-   "freeze": "اضغط مطولاً للتجميد!",
-   "roll": "اسحب لأعلى للف!",
-   "cup": "إلى الكوب!",
-   "topping": "أضف الإضافات!",
-   "serve": "قدّم",
-   "done": "تم",
-   "next": "التالي",
-   "perfect": "ممتاز!",
-   "great": "رائع!",
-   "yummy": "لذيذ!",
-   "tooMuch": "كثير جداً!",
-   "more": "أكثر قليلاً!",
-   "chopWord": "قطّع!",
-   "frozen": "تجمّد!",
-   "new": "جديد!",
-   "try": "جرّب!",
-   "gift": "صندوق هدية!",
-   "daily": "هدية اليوم!",
-   "makeOwn": "الآن اصنع بنفسك!",
-   "tapOpen": "انقر للفتح!",
-   "look": "انظر إلى الداخل!",
-   "shelf": "أكوابي",
-   "vip": "طلب VIP!",
-   "today": "طلب اليوم المميز!",
-   "top": "أفضل الصانعين"
-  },
-  "es": {
-   "pour": "¡Mantén para verter!",
-   "fruit": "¡Añade la fruta!",
-   "chop": "¡Toca para picar!",
-   "spread": "¡Arrastra para extender!",
-   "draw": "¡Dibuja con sirope!",
-   "freeze": "¡Mantén para congelar!",
-   "roll": "¡Desliza arriba!",
-   "cup": "¡A la copa!",
-   "topping": "¡Añade toppings!",
-   "serve": "Servir",
-   "done": "Listo",
-   "next": "Siguiente",
-   "perfect": "¡PERFECTO!",
-   "great": "¡GENIAL!",
-   "yummy": "¡QUÉ RICO!",
-   "tooMuch": "¡Demasiado!",
-   "more": "¡Un poco más!",
-   "chopWord": "¡PICA!",
-   "frozen": "¡CONGELADO!",
-   "new": "¡NUEVO!",
-   "try": "¡PRUEBA!",
-   "gift": "¡Caja regalo!",
-   "daily": "¡Regalo diario!",
-   "makeOwn": "¡Ahora haz el tuyo!",
-   "tapOpen": "¡Toca para abrir!",
-   "look": "¡Mira por dentro!",
-   "shelf": "Mis copas",
-   "vip": "¡Pedido VIP!",
-   "today": "¡Especial de hoy!",
-   "top": "Mejores"
-  },
-  "vi": {
-   "pour": "Giữ để rót!",
-   "fruit": "Thêm trái cây!",
-   "chop": "Chạm để băm!",
-   "spread": "Kéo để dàn đều!",
-   "draw": "Vẽ bằng siro!",
-   "freeze": "Giữ để làm đông!",
-   "roll": "Vuốt lên để cuộn!",
-   "cup": "Vào cốc nào!",
-   "topping": "Thêm topping!",
-   "serve": "Phục vụ",
-   "done": "Xong",
-   "next": "Tiếp",
-   "perfect": "HOÀN HẢO!",
-   "great": "TUYỆT!",
-   "yummy": "NGON QUÁ!",
-   "tooMuch": "Nhiều quá!",
-   "more": "Thêm chút nữa!",
-   "chopWord": "BĂM!",
-   "frozen": "ĐÔNG RỒI!",
-   "new": "MỚI!",
-   "try": "THỬ!",
-   "gift": "Hộp quà!",
-   "daily": "Quà mỗi ngày!",
-   "makeOwn": "Giờ tự làm nào!",
-   "tapOpen": "Chạm để mở!",
-   "look": "Nhìn bên trong!",
-   "shelf": "Cốc của tôi",
-   "vip": "Đơn VIP!",
-   "today": "Món đặc biệt hôm nay!",
-   "top": "Bảng xếp hạng"
-  },
-  "hi": {
-   "pour": "डालने को दबाए रखो!",
-   "fruit": "फल डालो!",
-   "chop": "काटने को टैप करो!",
-   "spread": "फैलाने को खींचो!",
-   "draw": "सिरप से बनाओ!",
-   "freeze": "जमाने को दबाए रखो!",
-   "roll": "रोल को ऊपर स्वाइप!",
-   "cup": "कप में डालो!",
-   "topping": "टॉपिंग डालो!",
-   "serve": "परोसो",
-   "done": "हो गया",
-   "next": "अगला",
-   "perfect": "परफेक्ट!",
-   "great": "शानदार!",
-   "yummy": "स्वादिष्ट!",
-   "tooMuch": "बहुत ज़्यादा!",
-   "more": "थोड़ा और!",
-   "chopWord": "काटो!",
-   "frozen": "जम गया!",
-   "new": "नया!",
-   "try": "ट्राई!",
-   "gift": "गिफ्ट बॉक्स!",
-   "daily": "आज का तोहफ़ा!",
-   "makeOwn": "अब खुद बनाओ!",
-   "tapOpen": "खोलने को टैप करो!",
-   "look": "अंदर देखो!",
-   "shelf": "मेरे कप",
-   "vip": "VIP ऑर्डर!",
-   "today": "आज का खास!",
-   "top": "टॉप मेकर"
-  },
-  "bn": {
-   "pour": "ঢালতে চেপে ধরো!",
-   "fruit": "ফল দাও!",
-   "chop": "কাটতে ট্যাপ করো!",
-   "spread": "ছড়াতে টানো!",
-   "draw": "সিরাপ দিয়ে আঁকো!",
-   "freeze": "জমাতে চেপে ধরো!",
-   "roll": "রোল করতে উপরে টানো!",
-   "cup": "কাপে রাখো!",
-   "topping": "টপিং দাও!",
-   "serve": "পরিবেশন",
-   "done": "হয়েছে",
-   "next": "পরের",
-   "perfect": "পারফেক্ট!",
-   "great": "দারুণ!",
-   "yummy": "মজাদার!",
-   "tooMuch": "অনেক বেশি!",
-   "more": "আরেকটু!",
-   "chopWord": "কাটো!",
-   "frozen": "জমে গেছে!",
-   "new": "নতুন!",
-   "try": "ট্রাই!",
-   "gift": "উপহার বাক্স!",
-   "daily": "আজকের উপহার!",
-   "makeOwn": "এবার নিজে বানাও!",
-   "tapOpen": "খুলতে ট্যাপ করো!",
-   "look": "ভেতরে দেখো!",
-   "shelf": "আমার কাপ",
-   "vip": "VIP অর্ডার!",
-   "today": "আজকের বিশেষ!",
-   "top": "সেরা নির্মাতা"
-  },
-  "id": {
-   "pour": "Tahan untuk tuang!",
-   "fruit": "Masukkan buah!",
-   "chop": "Ketuk untuk cincang!",
-   "spread": "Geser untuk ratakan!",
-   "draw": "Gambar pakai sirup!",
-   "freeze": "Tahan untuk bekukan!",
-   "roll": "Usap ke atas!",
-   "cup": "Masuk ke cup!",
-   "topping": "Tambah topping!",
-   "serve": "Sajikan",
-   "done": "Selesai",
-   "next": "Lanjut",
-   "perfect": "SEMPURNA!",
-   "great": "HEBAT!",
-   "yummy": "ENAK!",
-   "tooMuch": "Kebanyakan!",
-   "more": "Sedikit lagi!",
-   "chopWord": "CINCANG!",
-   "frozen": "BEKU!",
-   "new": "BARU!",
-   "try": "COBA!",
-   "gift": "Kotak hadiah!",
-   "daily": "Hadiah harian!",
-   "makeOwn": "Sekarang buat sendiri!",
-   "tapOpen": "Ketuk untuk buka!",
-   "look": "Lihat dalamnya!",
-   "shelf": "Cup-ku",
-   "vip": "Pesanan VIP!",
-   "today": "Spesial hari ini!",
-   "top": "Pembuat teratas"
-  }
- },
- "sprites": {
-  "customer_bunny": {
-   "w": 907,
-   "h": 1509,
-   "cells": [
-    [
-     0,
-     0,
-     418,
-     739
+  "pour": {
+    "rate": 0.42,
+    "band": [
+      0.85,
+      1.05
     ],
-    [
-     487,
-     0,
-     420,
-     739
-    ],
-    [
-     0,
-     769,
-     417,
-     740
-    ],
-    [
-     488,
-     769,
-     418,
-     740
+    "max": 1.3,
+    "blob": 0.05,
+    "blobGrow": 0.2
+  },
+  "fruitTint": 0.4,
+  "chop": {
+    "hits": 3
+  },
+  "spread": {
+    "done": 0.9,
+    "brush": 0.085
+  },
+  "freeze": {
+    "time": 2.2
+  },
+  "roll": {
+    "lanes": 4,
+    "inner": 0.05,
+    "thick": 0.045,
+    "autoAt": 0.18,
+    "speed": 2.6,
+    "follow": 12,
+    "slowMo": 0.4
+  },
+  "cup": {
+    "height": 0.5,
+    "radius": 0.85,
+    "ring": 0.33,
+    "floor": 0.06
+  },
+  "order": {
+    "mixFrom": 4,
+    "mixChance": 0.4,
+    "twoToppingsFrom": 2,
+    "maxToppings": 3,
+    "artFrom": 2,
+    "artChance": 0.55,
+    "vipEvery": 3,
+    "winterChance": 0.18
+  },
+  "score": {
+    "weights": {
+      "base": 1,
+      "fruit": 3,
+      "pour": 1,
+      "spread": 1.5,
+      "rolls": 1,
+      "toppings": 2,
+      "art": 1.5
+    },
+    "stars": [
+      0.85,
+      0.6
     ]
-   ]
   },
-  "customer_panda": {
-   "w": 941,
-   "h": 1239,
-   "cells": [
-    [
-     4,
-     0,
-     442,
-     597
+  "coins": {
+    "base": 10,
+    "perStar": 5,
+    "artTip": 5,
+    "giftCoins": 60,
+    "daily": 30,
+    "dailyFrom": 2,
+    "vipMult": 2,
+    "todayBonus": 40
+  },
+  "gift": {
+    "every": 3
+  },
+  "hintAfter": 3.5,
+  "customers": [
+    "customer_bunny",
+    "customer_panda",
+    "customer_kitty",
+    "customer_pup"
+  ],
+  "stencils": [
+    "heart",
+    "star",
+    "smile"
+  ],
+  "bases": [
+    {
+      "id": "milk",
+      "color": "#fff1cf"
+    },
+    {
+      "id": "strawberry",
+      "color": "#ffb3c9"
+    },
+    {
+      "id": "chocolate",
+      "color": "#a8673f"
+    },
+    {
+      "id": "matcha",
+      "color": "#bde08a",
+      "cost": 40
+    },
+    {
+      "id": "ocean",
+      "color": "#a3dcff",
+      "cost": 60
+    },
+    {
+      "id": "taro",
+      "color": "#d3b5ff",
+      "cost": 80
+    },
+    {
+      "id": "hotcocoa",
+      "color": "#704431",
+      "cost": 80,
+      "winter": true
+    },
+    {
+      "id": "peppermint",
+      "color": "#fff5f2",
+      "cost": 100,
+      "winter": true
+    },
+    {
+      "id": "gingerbread",
+      "color": "#c98a56",
+      "cost": 120,
+      "winter": true
+    }
+  ],
+  "fruits": [
+    {
+      "id": "strawberry",
+      "cream": "#ff6f97",
+      "flesh": "#ff2d55"
+    },
+    {
+      "id": "banana",
+      "cream": "#ffe27a",
+      "flesh": "#fff0a6"
+    },
+    {
+      "id": "mango",
+      "cream": "#ffb23c",
+      "flesh": "#ff9a1f"
+    },
+    {
+      "id": "kiwi",
+      "cream": "#9fd65a",
+      "flesh": "#5fae2e"
+    },
+    {
+      "id": "cookie",
+      "cream": "#c9b8a6",
+      "flesh": "#2c1a14",
+      "cost": 30
+    },
+    {
+      "id": "blueberry",
+      "cream": "#8f8be8",
+      "flesh": "#3d4ac4",
+      "cost": 50
+    },
+    {
+      "id": "dragonfruit",
+      "cream": "#ff69b4",
+      "flesh": "#ff3c96",
+      "cost": 70
+    },
+    {
+      "id": "watermelon",
+      "cream": "#ff7f8f",
+      "flesh": "#ff3d5a",
+      "cost": 90
+    }
+  ],
+  "toppings": [
+    {
+      "id": "whip"
+    },
+    {
+      "id": "choco"
+    },
+    {
+      "id": "sprinkles"
+    },
+    {
+      "id": "cherry"
+    },
+    {
+      "id": "wafer",
+      "cost": 25
+    },
+    {
+      "id": "slices",
+      "cost": 35
+    },
+    {
+      "id": "gummy",
+      "cost": 55
+    },
+    {
+      "id": "marshmallow",
+      "cost": 75,
+      "winter": true
+    },
+    {
+      "id": "snowflakes",
+      "cost": 85,
+      "winter": true
+    }
+  ],
+  "syrups": [
+    {
+      "id": "chocsyrup",
+      "color": "#5a2c16"
+    },
+    {
+      "id": "berrysyrup",
+      "color": "#e8194f"
+    },
+    {
+      "id": "whitesyrup",
+      "color": "#fffaf0"
+    },
+    {
+      "id": "bluesyrup",
+      "color": "#1f7cff",
+      "cost": 30
+    },
+    {
+      "id": "rainbow",
+      "color": "rainbow",
+      "cost": 60
+    }
+  ],
+  "langNames": {
+    "en": "English",
+    "ar": "العربية",
+    "es": "Español",
+    "vi": "Tiếng Việt",
+    "hi": "हिन्दी",
+    "bn": "বাংলা",
+    "id": "Indonesia"
+  },
+  "strings": {
+    "en": {
+      "pour": "Hold to pour!",
+      "fruit": "Add the fruit!",
+      "chop": "Tap to chop!",
+      "spread": "Drag to spread!",
+      "draw": "Draw with syrup!",
+      "freeze": "Hold to freeze!",
+      "roll": "Swipe up to roll!",
+      "cup": "Into the cup!",
+      "topping": "Add toppings!",
+      "serve": "Serve",
+      "done": "Done",
+      "next": "Next",
+      "perfect": "PERFECT!",
+      "great": "GREAT!",
+      "yummy": "YUMMY!",
+      "tooMuch": "Too much!",
+      "more": "A bit more!",
+      "chopWord": "CHOP!",
+      "frozen": "FROZEN!",
+      "new": "NEW!",
+      "try": "TRY!",
+      "gift": "Gift box!",
+      "daily": "Daily gift!",
+      "makeOwn": "Now make your own!",
+      "tapOpen": "Tap to open!",
+      "look": "Look inside!",
+      "shelf": "My cups",
+      "vip": "VIP order!",
+      "today": "Today's special!",
+      "top": "Top makers",
+      "share": "Share",
+      "shareTitle": "Ice Cream Roll Art",
+      "shareCaption": "Look at my rolled ice cream!",
+      "winterOrder": "Winter order!",
+      "hotcocoa": "Hot cocoa",
+      "peppermint": "Peppermint",
+      "gingerbread": "Gingerbread",
+      "marshmallow": "Marshmallow",
+      "snowflakes": "Snowflake sprinkles",
+      "snowy": "Snowy",
+      "winterUsed": "Free try used!",
+      "coinsC": "Coins",
+      "unlockC": "New cup",
+      "barPour": "Fill to the stripes",
+      "barSpread": "Cover the plate",
+      "barFreeze": "Freeze it",
+      "giftC": "Gift",
+      "giftReady": "Ready!",
+      "langC": "Language",
+      "soundC": "Sound",
+      "freezeB": "Freeze",
+      "close": "Close",
+      "day": "Day",
+      "tmr": "Tomorrow",
+      "vipB": "VIP",
+      "todayB": "Today",
+      "winterB": "Winter",
+      "t_cup": "Serve cups",
+      "t_star": "Earn stars",
+      "t_top": "Add toppings",
+      "t_pour": "Perfect pours",
+      "t_art": "Draw art",
+      "i_milk": "Milk",
+      "i_strawberry": "Strawberry",
+      "i_chocolate": "Chocolate",
+      "i_matcha": "Matcha",
+      "i_ocean": "Ocean",
+      "i_taro": "Taro",
+      "i_hotcocoa": "Hot cocoa",
+      "i_peppermint": "Mint",
+      "i_gingerbread": "Ginger",
+      "i_banana": "Banana",
+      "i_mango": "Mango",
+      "i_kiwi": "Kiwi",
+      "i_cookie": "Cookie",
+      "i_blueberry": "Blueberry",
+      "i_dragonfruit": "Pitaya",
+      "i_watermelon": "Watermelon",
+      "i_whip": "Cream",
+      "i_choco": "Choco",
+      "i_sprinkles": "Sprinkles",
+      "i_cherry": "Cherry",
+      "i_wafer": "Wafer",
+      "i_slices": "Slices",
+      "i_gummy": "Gummy",
+      "i_marshmallow": "Marshmallow",
+      "i_snowflakes": "Snowflakes",
+      "i_chocsyrup": "Choco",
+      "i_berrysyrup": "Berry",
+      "i_whitesyrup": "White",
+      "i_bluesyrup": "Blue",
+      "i_rainbow": "Rainbow",
+      "i_heart": "Heart",
+      "i_star": "Star",
+      "i_smile": "Smile",
+      "c_pink": "Pink",
+      "c_mint": "Mint",
+      "c_sky": "Sky",
+      "c_lilac": "Lilac",
+      "c_rainbow": "Rainbow",
+      "c_gold": "Gold",
+      "c_snowy": "Snowy",
+      "shelfC": "My cups",
+      "p_spread": "Spread",
+      "p_rolls": "Rolls",
+      "okL": "Done",
+      "noL": "Missed",
+      "is_marshmallow": "Mallow",
+      "is_watermelon": "Melon",
+      "is_snowflakes": "Snow­flake",
+      "is_strawberry": "Straw­berry",
+      "is_chocolate": "Choco­late",
+      "is_blueberry": "Blue­berry",
+      "bs_strawberry": "Pink milk"
+    },
+    "ar": {
+      "pour": "اضغط مطولاً للصب!",
+      "fruit": "أضف الفاكهة!",
+      "chop": "انقر للتقطيع!",
+      "spread": "اسحب للفرد!",
+      "draw": "ارسم بالشراب!",
+      "freeze": "اضغط مطولاً للتجميد!",
+      "roll": "اسحب لأعلى للف!",
+      "cup": "إلى الكوب!",
+      "topping": "أضف الإضافات!",
+      "serve": "قدّم",
+      "done": "تم",
+      "next": "التالي",
+      "perfect": "ممتاز!",
+      "great": "رائع!",
+      "yummy": "لذيذ!",
+      "tooMuch": "كثير جداً!",
+      "more": "أكثر قليلاً!",
+      "chopWord": "قطّع!",
+      "frozen": "تجمّد!",
+      "new": "جديد!",
+      "try": "جرّب!",
+      "gift": "صندوق هدية!",
+      "daily": "هدية اليوم!",
+      "makeOwn": "الآن اصنع بنفسك!",
+      "tapOpen": "انقر للفتح!",
+      "look": "انظر إلى الداخل!",
+      "shelf": "أكوابي",
+      "vip": "طلب VIP!",
+      "today": "طلب اليوم المميز!",
+      "top": "أفضل الصانعين",
+      "share": "مشاركة",
+      "shareTitle": "فن لف الآيس كريم",
+      "shareCaption": "انظر إلى لفائف الآيس كريم التي صنعتها!",
+      "winterOrder": "طلب شتوي!",
+      "hotcocoa": "كاكاو ساخن",
+      "peppermint": "نعناع",
+      "gingerbread": "خبز الزنجبيل",
+      "marshmallow": "مارشميلو",
+      "snowflakes": "رشّات ندفة الثلج",
+      "snowy": "ثلجي",
+      "winterUsed": "انتهت التجربة المجانية!",
+      "coinsC": "عملات",
+      "unlockC": "كوب جديد",
+      "barPour": "املأ حتى الخطوط",
+      "barSpread": "غطِّ الصفيحة",
+      "barFreeze": "جمّدها",
+      "giftC": "هدية",
+      "giftReady": "جاهزة!",
+      "langC": "اللغة",
+      "soundC": "الصوت",
+      "freezeB": "تجميد",
+      "close": "إغلاق",
+      "day": "يوم",
+      "tmr": "غدًا",
+      "vipB": "VIP",
+      "todayB": "اليوم",
+      "winterB": "شتاء",
+      "t_cup": "قدّم أكوابًا",
+      "t_star": "اجمع نجومًا",
+      "t_top": "أضف إضافات",
+      "t_pour": "صبّ مثالي",
+      "t_art": "ارسم فنًا",
+      "i_milk": "حليب",
+      "i_strawberry": "فراولة",
+      "i_chocolate": "شوكولاتة",
+      "i_matcha": "ماتشا",
+      "i_ocean": "محيط",
+      "i_taro": "تارو",
+      "i_hotcocoa": "كاكاو",
+      "i_peppermint": "نعناع",
+      "i_gingerbread": "زنجبيل",
+      "i_banana": "موز",
+      "i_mango": "مانجو",
+      "i_kiwi": "كيوي",
+      "i_cookie": "كوكيز",
+      "i_blueberry": "توت أزرق",
+      "i_dragonfruit": "بيتايا",
+      "i_watermelon": "بطيخ",
+      "i_whip": "كريمة",
+      "i_choco": "شوكو",
+      "i_sprinkles": "رشّات",
+      "i_cherry": "كرز",
+      "i_wafer": "ويفر",
+      "i_slices": "شرائح",
+      "i_gummy": "جيلي",
+      "i_marshmallow": "مارشميلو",
+      "i_snowflakes": "ثلج",
+      "i_chocsyrup": "شوكو",
+      "i_berrysyrup": "توت",
+      "i_whitesyrup": "أبيض",
+      "i_bluesyrup": "أزرق",
+      "i_rainbow": "قوس قزح",
+      "i_heart": "قلب",
+      "i_star": "نجمة",
+      "i_smile": "ابتسامة",
+      "c_pink": "وردي",
+      "c_mint": "نعناعي",
+      "c_sky": "سماوي",
+      "c_lilac": "ليلكي",
+      "c_rainbow": "قوس قزح",
+      "c_gold": "ذهبي",
+      "c_snowy": "ثلجي",
+      "shelfC": "أكوابي",
+      "p_spread": "فرد",
+      "p_rolls": "لفائف",
+      "okL": "تم",
+      "noL": "ناقص",
+      "bs_strawberry": "حليب وردي"
+    },
+    "es": {
+      "pour": "¡Mantén para verter!",
+      "fruit": "¡Añade la fruta!",
+      "chop": "¡Toca para picar!",
+      "spread": "¡Arrastra para extender!",
+      "draw": "¡Dibuja con sirope!",
+      "freeze": "¡Mantén para congelar!",
+      "roll": "¡Desliza arriba!",
+      "cup": "¡A la copa!",
+      "topping": "¡Añade toppings!",
+      "serve": "Servir",
+      "done": "Listo",
+      "next": "Siguiente",
+      "perfect": "¡PERFECTO!",
+      "great": "¡GENIAL!",
+      "yummy": "¡QUÉ RICO!",
+      "tooMuch": "¡Demasiado!",
+      "more": "¡Un poco más!",
+      "chopWord": "¡PICA!",
+      "frozen": "¡CONGELADO!",
+      "new": "¡NUEVO!",
+      "try": "¡PRUEBA!",
+      "gift": "¡Caja regalo!",
+      "daily": "¡Regalo diario!",
+      "makeOwn": "¡Ahora haz el tuyo!",
+      "tapOpen": "¡Toca para abrir!",
+      "look": "¡Mira por dentro!",
+      "shelf": "Mis copas",
+      "vip": "¡Pedido VIP!",
+      "today": "¡Especial de hoy!",
+      "top": "Mejores",
+      "share": "Compartir",
+      "shareTitle": "Arte de helado enrollado",
+      "shareCaption": "¡Mira mi helado enrollado!",
+      "winterOrder": "¡Pedido de invierno!",
+      "hotcocoa": "Cacao caliente",
+      "peppermint": "Menta",
+      "gingerbread": "Pan de jengibre",
+      "marshmallow": "Malvavisco",
+      "snowflakes": "Confeti de copos de nieve",
+      "snowy": "Nevado",
+      "winterUsed": "¡Prueba gratis usada!",
+      "coinsC": "Monedas",
+      "unlockC": "Vaso nuevo",
+      "barPour": "Llena hasta las rayas",
+      "barSpread": "Cubre la plancha",
+      "barFreeze": "Congélalo",
+      "giftC": "Regalo",
+      "giftReady": "¡Listo!",
+      "langC": "Idioma",
+      "soundC": "Sonido",
+      "freezeB": "Congelar",
+      "close": "Cerrar",
+      "day": "Día",
+      "tmr": "Mañana",
+      "vipB": "VIP",
+      "todayB": "Hoy",
+      "winterB": "Invierno",
+      "t_cup": "Sirve copas",
+      "t_star": "Gana estrellas",
+      "t_top": "Pon toppings",
+      "t_pour": "Vertido perfecto",
+      "t_art": "Dibuja arte",
+      "i_milk": "Leche",
+      "i_strawberry": "Fresa",
+      "i_chocolate": "Chocolate",
+      "i_matcha": "Matcha",
+      "i_ocean": "Océano",
+      "i_taro": "Taro",
+      "i_hotcocoa": "Cacao",
+      "i_peppermint": "Menta",
+      "i_gingerbread": "Jengibre",
+      "i_banana": "Plátano",
+      "i_mango": "Mango",
+      "i_kiwi": "Kiwi",
+      "i_cookie": "Galleta",
+      "i_blueberry": "Arándano",
+      "i_dragonfruit": "Pitaya",
+      "i_watermelon": "Sandía",
+      "i_whip": "Nata",
+      "i_choco": "Choco",
+      "i_sprinkles": "Virutas",
+      "i_cherry": "Cereza",
+      "i_wafer": "Barquillo",
+      "i_slices": "Rodajas",
+      "i_gummy": "Gomitas",
+      "i_marshmallow": "Nube",
+      "i_snowflakes": "Copos",
+      "i_chocsyrup": "Choco",
+      "i_berrysyrup": "Mora",
+      "i_whitesyrup": "Blanco",
+      "i_bluesyrup": "Azul",
+      "i_rainbow": "Arcoíris",
+      "i_heart": "Corazón",
+      "i_star": "Estrella",
+      "i_smile": "Sonrisa",
+      "c_pink": "Rosa",
+      "c_mint": "Menta",
+      "c_sky": "Cielo",
+      "c_lilac": "Lila",
+      "c_rainbow": "Arcoíris",
+      "c_gold": "Oro",
+      "c_snowy": "Nieve",
+      "shelfC": "Mis copas",
+      "p_spread": "Extender",
+      "p_rolls": "Rollos",
+      "okL": "Hecho",
+      "noL": "Falta",
+      "is_chocolate": "Choco­late",
+      "bs_strawberry": "Leche rosa"
+    },
+    "vi": {
+      "pour": "Giữ để rót!",
+      "fruit": "Thêm trái cây!",
+      "chop": "Chạm để băm!",
+      "spread": "Kéo để dàn đều!",
+      "draw": "Vẽ bằng siro!",
+      "freeze": "Giữ để làm đông!",
+      "roll": "Vuốt lên để cuộn!",
+      "cup": "Vào cốc nào!",
+      "topping": "Thêm topping!",
+      "serve": "Phục vụ",
+      "done": "Xong",
+      "next": "Tiếp",
+      "perfect": "HOÀN HẢO!",
+      "great": "TUYỆT!",
+      "yummy": "NGON QUÁ!",
+      "tooMuch": "Nhiều quá!",
+      "more": "Thêm chút nữa!",
+      "chopWord": "BĂM!",
+      "frozen": "ĐÔNG RỒI!",
+      "new": "MỚI!",
+      "try": "THỬ!",
+      "gift": "Hộp quà!",
+      "daily": "Quà mỗi ngày!",
+      "makeOwn": "Giờ tự làm nào!",
+      "tapOpen": "Chạm để mở!",
+      "look": "Nhìn bên trong!",
+      "shelf": "Cốc của tôi",
+      "vip": "Đơn VIP!",
+      "today": "Món đặc biệt hôm nay!",
+      "top": "Bảng xếp hạng",
+      "share": "Chia sẻ",
+      "shareTitle": "Nghệ thuật kem cuộn",
+      "shareCaption": "Ngắm kem cuộn mình làm nhé!",
+      "winterOrder": "Đơn mùa đông!",
+      "hotcocoa": "Ca cao nóng",
+      "peppermint": "Bạc hà",
+      "gingerbread": "Bánh gừng",
+      "marshmallow": "Kẹo dẻo marshmallow",
+      "snowflakes": "Rắc bông tuyết",
+      "snowy": "Tuyết phủ",
+      "winterUsed": "Đã dùng lượt thử miễn phí!",
+      "coinsC": "Xu",
+      "unlockC": "Cốc mới",
+      "barPour": "Rót tới vạch sọc",
+      "barSpread": "Phủ kín mặt chảo",
+      "barFreeze": "Làm đông",
+      "giftC": "Quà",
+      "giftReady": "Sẵn sàng!",
+      "langC": "Ngôn ngữ",
+      "soundC": "Âm thanh",
+      "freezeB": "Làm đông",
+      "close": "Đóng",
+      "day": "Ngày",
+      "tmr": "Ngày mai",
+      "vipB": "VIP",
+      "todayB": "Hôm nay",
+      "winterB": "Mùa đông",
+      "t_cup": "Phục vụ cốc",
+      "t_star": "Kiếm sao",
+      "t_top": "Thêm topping",
+      "t_pour": "Rót hoàn hảo",
+      "t_art": "Vẽ tranh",
+      "i_milk": "Sữa",
+      "i_strawberry": "Dâu",
+      "i_chocolate": "Sô-cô-la",
+      "i_matcha": "Matcha",
+      "i_ocean": "Biển",
+      "i_taro": "Khoai môn",
+      "i_hotcocoa": "Ca cao",
+      "i_peppermint": "Bạc hà",
+      "i_gingerbread": "Gừng",
+      "i_banana": "Chuối",
+      "i_mango": "Xoài",
+      "i_kiwi": "Kiwi",
+      "i_cookie": "Bánh quy",
+      "i_blueberry": "Việt quất",
+      "i_dragonfruit": "Thanh long",
+      "i_watermelon": "Dưa hấu",
+      "i_whip": "Kem",
+      "i_choco": "Choco",
+      "i_sprinkles": "Cốm",
+      "i_cherry": "Anh đào",
+      "i_wafer": "Bánh xốp",
+      "i_slices": "Lát",
+      "i_gummy": "Kẹo dẻo",
+      "i_marshmallow": "Marshmallow",
+      "i_snowflakes": "Bông tuyết",
+      "i_chocsyrup": "Choco",
+      "i_berrysyrup": "Dâu",
+      "i_whitesyrup": "Trắng",
+      "i_bluesyrup": "Xanh",
+      "i_rainbow": "Cầu vồng",
+      "i_heart": "Tim",
+      "i_star": "Sao",
+      "i_smile": "Cười",
+      "c_pink": "Hồng",
+      "c_mint": "Bạc hà",
+      "c_sky": "Trời",
+      "c_lilac": "Tím",
+      "c_rainbow": "Cầu vồng",
+      "c_gold": "Vàng",
+      "c_snowy": "Tuyết",
+      "shelfC": "Cốc kem",
+      "p_spread": "Dàn đều",
+      "p_rolls": "Cuộn",
+      "okL": "Xong",
+      "noL": "Thiếu",
+      "is_marshmallow": "Kẹo xốp",
+      "bs_strawberry": "Sữa dâu"
+    },
+    "hi": {
+      "pour": "डालने को दबाए रखो!",
+      "fruit": "फल डालो!",
+      "chop": "काटने को टैप करो!",
+      "spread": "फैलाने को खींचो!",
+      "draw": "सिरप से बनाओ!",
+      "freeze": "जमाने को दबाए रखो!",
+      "roll": "रोल को ऊपर स्वाइप!",
+      "cup": "कप में डालो!",
+      "topping": "टॉपिंग डालो!",
+      "serve": "परोसो",
+      "done": "हो गया",
+      "next": "अगला",
+      "perfect": "परफेक्ट!",
+      "great": "शानदार!",
+      "yummy": "स्वादिष्ट!",
+      "tooMuch": "बहुत ज़्यादा!",
+      "more": "थोड़ा और!",
+      "chopWord": "काटो!",
+      "frozen": "जम गया!",
+      "new": "नया!",
+      "try": "ट्राई!",
+      "gift": "गिफ्ट बॉक्स!",
+      "daily": "आज का तोहफ़ा!",
+      "makeOwn": "अब खुद बनाओ!",
+      "tapOpen": "खोलने को टैप करो!",
+      "look": "अंदर देखो!",
+      "shelf": "मेरे कप",
+      "vip": "VIP ऑर्डर!",
+      "today": "आज का खास!",
+      "top": "टॉप मेकर",
+      "share": "शेयर करें",
+      "shareTitle": "आइसक्रीम रोल कला",
+      "shareCaption": "मेरे बनाए आइसक्रीम रोल देखो!",
+      "winterOrder": "सर्दियों का ऑर्डर!",
+      "hotcocoa": "गरम कोको",
+      "peppermint": "पेपरमिंट",
+      "gingerbread": "जिंजरब्रेड",
+      "marshmallow": "मार्शमैलो",
+      "snowflakes": "बर्फ़ के फूलों की सजावट",
+      "snowy": "बर्फ़ीला",
+      "winterUsed": "मुफ़्त ट्रायल इस्तेमाल हो चुका!",
+      "coinsC": "सिक्के",
+      "unlockC": "नया कप",
+      "barPour": "धारियों तक भरें",
+      "barSpread": "पूरी प्लेट ढकें",
+      "barFreeze": "जमाओ",
+      "giftC": "तोहफ़ा",
+      "giftReady": "तैयार!",
+      "langC": "भाषा",
+      "soundC": "आवाज़",
+      "freezeB": "जमाओ",
+      "close": "बंद",
+      "day": "दिन",
+      "tmr": "कल",
+      "vipB": "VIP",
+      "todayB": "आज",
+      "winterB": "सर्दी",
+      "t_cup": "कप परोसो",
+      "t_star": "सितारे पाओ",
+      "t_top": "टॉपिंग डालो",
+      "t_pour": "परफ़ेक्ट डालो",
+      "t_art": "चित्र बनाओ",
+      "i_milk": "दूध",
+      "i_strawberry": "स्ट्रॉबेरी",
+      "i_chocolate": "चॉकलेट",
+      "i_matcha": "माचा",
+      "i_ocean": "समुद्र",
+      "i_taro": "तारो",
+      "i_hotcocoa": "कोको",
+      "i_peppermint": "पुदीना",
+      "i_gingerbread": "अदरक",
+      "i_banana": "केला",
+      "i_mango": "आम",
+      "i_kiwi": "कीवी",
+      "i_cookie": "कुकी",
+      "i_blueberry": "ब्लूबेरी",
+      "i_dragonfruit": "पिताया",
+      "i_watermelon": "तरबूज",
+      "i_whip": "क्रीम",
+      "i_choco": "चॉको",
+      "i_sprinkles": "स्प्रिंकल",
+      "i_cherry": "चेरी",
+      "i_wafer": "वेफ़र",
+      "i_slices": "स्लाइस",
+      "i_gummy": "गमी",
+      "i_marshmallow": "मार्शमैलो",
+      "i_snowflakes": "हिमकण",
+      "i_chocsyrup": "चॉको",
+      "i_berrysyrup": "बेरी",
+      "i_whitesyrup": "सफ़ेद",
+      "i_bluesyrup": "नीला",
+      "i_rainbow": "इंद्रधनुष",
+      "i_heart": "दिल",
+      "i_star": "तारा",
+      "i_smile": "मुस्कान",
+      "c_pink": "गुलाबी",
+      "c_mint": "पुदीना",
+      "c_sky": "आसमानी",
+      "c_lilac": "बैंगनी",
+      "c_rainbow": "इंद्रधनुष",
+      "c_gold": "सुनहरा",
+      "c_snowy": "बर्फ़",
+      "shelfC": "मेरे कप",
+      "p_spread": "फैलाना",
+      "p_rolls": "रोल",
+      "okL": "हो गया",
+      "noL": "छूटा",
+      "bs_strawberry": "गुलाबी दूध"
+    },
+    "bn": {
+      "pour": "ঢালতে চেপে ধরো!",
+      "fruit": "ফল দাও!",
+      "chop": "কাটতে ট্যাপ করো!",
+      "spread": "ছড়াতে টানো!",
+      "draw": "সিরাপ দিয়ে আঁকো!",
+      "freeze": "জমাতে চেপে ধরো!",
+      "roll": "রোল করতে উপরে টানো!",
+      "cup": "কাপে রাখো!",
+      "topping": "টপিং দাও!",
+      "serve": "পরিবেশন",
+      "done": "হয়েছে",
+      "next": "পরের",
+      "perfect": "পারফেক্ট!",
+      "great": "দারুণ!",
+      "yummy": "মজাদার!",
+      "tooMuch": "অনেক বেশি!",
+      "more": "আরেকটু!",
+      "chopWord": "কাটো!",
+      "frozen": "জমে গেছে!",
+      "new": "নতুন!",
+      "try": "ট্রাই!",
+      "gift": "উপহার বাক্স!",
+      "daily": "আজকের উপহার!",
+      "makeOwn": "এবার নিজে বানাও!",
+      "tapOpen": "খুলতে ট্যাপ করো!",
+      "look": "ভেতরে দেখো!",
+      "shelf": "আমার কাপ",
+      "vip": "VIP অর্ডার!",
+      "today": "আজকের বিশেষ!",
+      "top": "সেরা নির্মাতা",
+      "share": "শেয়ার করুন",
+      "shareTitle": "আইসক্রিম রোল আর্ট",
+      "shareCaption": "আমার বানানো আইসক্রিম রোল দেখো!",
+      "winterOrder": "শীতের অর্ডার!",
+      "hotcocoa": "গরম কোকো",
+      "peppermint": "পেপারমিন্ট",
+      "gingerbread": "জিঞ্জারব্রেড",
+      "marshmallow": "মার্শম্যালো",
+      "snowflakes": "তুষারফুল ছিটা",
+      "snowy": "তুষারময়",
+      "winterUsed": "বিনামূল্যের ট্রায়াল ব্যবহার হয়েছে!",
+      "coinsC": "কয়েন",
+      "unlockC": "নতুন কাপ",
+      "barPour": "দাগ পর্যন্ত ভরো",
+      "barSpread": "পুরো প্লেট ঢাকো",
+      "barFreeze": "জমাও",
+      "giftC": "উপহার",
+      "giftReady": "তৈরি!",
+      "langC": "ভাষা",
+      "soundC": "শব্দ",
+      "freezeB": "জমাও",
+      "close": "বন্ধ",
+      "day": "দিন",
+      "tmr": "কাল",
+      "vipB": "VIP",
+      "todayB": "আজ",
+      "winterB": "শীত",
+      "t_cup": "কাপ দাও",
+      "t_star": "তারা জেতো",
+      "t_top": "টপিং দাও",
+      "t_pour": "নিখুঁত ঢালা",
+      "t_art": "ছবি আঁকো",
+      "i_milk": "দুধ",
+      "i_strawberry": "স্ট্রবেরি",
+      "i_chocolate": "চকলেট",
+      "i_matcha": "মাচা",
+      "i_ocean": "সাগর",
+      "i_taro": "টারো",
+      "i_hotcocoa": "কোকো",
+      "i_peppermint": "পুদিনা",
+      "i_gingerbread": "আদা",
+      "i_banana": "কলা",
+      "i_mango": "আম",
+      "i_kiwi": "কিউই",
+      "i_cookie": "কুকি",
+      "i_blueberry": "ব্লুবেরি",
+      "i_dragonfruit": "পিটায়া",
+      "i_watermelon": "তরমুজ",
+      "i_whip": "ক্রিম",
+      "i_choco": "চকো",
+      "i_sprinkles": "স্প্রিংকল",
+      "i_cherry": "চেরি",
+      "i_wafer": "ওয়েফার",
+      "i_slices": "স্লাইস",
+      "i_gummy": "গামি",
+      "i_marshmallow": "মার্শম্যালো",
+      "i_snowflakes": "তুষার",
+      "i_chocsyrup": "চকো",
+      "i_berrysyrup": "বেরি",
+      "i_whitesyrup": "সাদা",
+      "i_bluesyrup": "নীল",
+      "i_rainbow": "রংধনু",
+      "i_heart": "হৃদয়",
+      "i_star": "তারা",
+      "i_smile": "হাসি",
+      "c_pink": "গোলাপি",
+      "c_mint": "পুদিনা",
+      "c_sky": "আকাশি",
+      "c_lilac": "বেগুনি",
+      "c_rainbow": "রংধনু",
+      "c_gold": "সোনালি",
+      "c_snowy": "তুষার",
+      "shelfC": "কাপ",
+      "p_spread": "ছড়ানো",
+      "p_rolls": "রোল",
+      "okL": "হয়েছে",
+      "noL": "বাদ",
+      "bs_strawberry": "গোলাপি দুধ"
+    },
+    "id": {
+      "pour": "Tahan untuk tuang!",
+      "fruit": "Masukkan buah!",
+      "chop": "Ketuk untuk cincang!",
+      "spread": "Geser untuk ratakan!",
+      "draw": "Gambar pakai sirup!",
+      "freeze": "Tahan untuk bekukan!",
+      "roll": "Usap ke atas!",
+      "cup": "Masuk ke cup!",
+      "topping": "Tambah topping!",
+      "serve": "Sajikan",
+      "done": "Selesai",
+      "next": "Lanjut",
+      "perfect": "SEMPURNA!",
+      "great": "HEBAT!",
+      "yummy": "ENAK!",
+      "tooMuch": "Kebanyakan!",
+      "more": "Sedikit lagi!",
+      "chopWord": "CINCANG!",
+      "frozen": "BEKU!",
+      "new": "BARU!",
+      "try": "COBA!",
+      "gift": "Kotak hadiah!",
+      "daily": "Hadiah harian!",
+      "makeOwn": "Sekarang buat sendiri!",
+      "tapOpen": "Ketuk untuk buka!",
+      "look": "Lihat dalamnya!",
+      "shelf": "Cup-ku",
+      "vip": "Pesanan VIP!",
+      "today": "Spesial hari ini!",
+      "top": "Pembuat teratas",
+      "share": "Bagikan",
+      "shareTitle": "Seni Es Krim Gulung",
+      "shareCaption": "Lihat es krim gulung buatanku!",
+      "winterOrder": "Pesanan musim dingin!",
+      "hotcocoa": "Kakao panas",
+      "peppermint": "Peppermint",
+      "gingerbread": "Roti jahe",
+      "marshmallow": "Marshmallow",
+      "snowflakes": "Taburan kepingan salju",
+      "snowy": "Bersalju",
+      "winterUsed": "Coba gratis sudah dipakai!",
+      "coinsC": "Koin",
+      "unlockC": "Gelas baru",
+      "barPour": "Isi sampai garis",
+      "barSpread": "Ratakan ke semua",
+      "barFreeze": "Bekukan",
+      "giftC": "Hadiah",
+      "giftReady": "Siap!",
+      "langC": "Bahasa",
+      "soundC": "Suara",
+      "freezeB": "Bekukan",
+      "close": "Tutup",
+      "day": "Hari",
+      "tmr": "Besok",
+      "vipB": "VIP",
+      "todayB": "Hari ini",
+      "winterB": "Musim dingin",
+      "t_cup": "Sajikan cup",
+      "t_star": "Dapat bintang",
+      "t_top": "Tambah topping",
+      "t_pour": "Tuang sempurna",
+      "t_art": "Gambar seni",
+      "i_milk": "Susu",
+      "i_strawberry": "Stroberi",
+      "i_chocolate": "Cokelat",
+      "i_matcha": "Matcha",
+      "i_ocean": "Laut",
+      "i_taro": "Talas",
+      "i_hotcocoa": "Kakao",
+      "i_peppermint": "Mint",
+      "i_gingerbread": "Jahe",
+      "i_banana": "Pisang",
+      "i_mango": "Mangga",
+      "i_kiwi": "Kiwi",
+      "i_cookie": "Kue",
+      "i_blueberry": "Bluberi",
+      "i_dragonfruit": "Buah naga",
+      "i_watermelon": "Semangka",
+      "i_whip": "Krim",
+      "i_choco": "Choco",
+      "i_sprinkles": "Meses",
+      "i_cherry": "Ceri",
+      "i_wafer": "Wafer",
+      "i_slices": "Irisan",
+      "i_gummy": "Jeli",
+      "i_marshmallow": "Marshmallow",
+      "i_snowflakes": "Salju",
+      "i_chocsyrup": "Cokelat",
+      "i_berrysyrup": "Beri",
+      "i_whitesyrup": "Putih",
+      "i_bluesyrup": "Biru",
+      "i_rainbow": "Pelangi",
+      "i_heart": "Hati",
+      "i_star": "Bintang",
+      "i_smile": "Senyum",
+      "c_pink": "Pink",
+      "c_mint": "Mint",
+      "c_sky": "Langit",
+      "c_lilac": "Ungu",
+      "c_rainbow": "Pelangi",
+      "c_gold": "Emas",
+      "c_snowy": "Salju",
+      "shelfC": "Cup-ku",
+      "p_spread": "Ratakan",
+      "p_rolls": "Gulungan",
+      "okL": "Beres",
+      "noL": "Kurang",
+      "is_marshmallow": "Marsmelo",
+      "is_watermelon": "Se­mangka",
+      "bs_strawberry": "Susu pink"
+    }
+  },
+  "sprites": {
+    "customer_bunny": {
+      "w": 907,
+      "h": 1509,
+      "cells": [
+        [
+          0,
+          0,
+          418,
+          739
+        ],
+        [
+          487,
+          0,
+          420,
+          739
+        ],
+        [
+          0,
+          769,
+          417,
+          740
+        ],
+        [
+          488,
+          769,
+          418,
+          740
+        ]
+      ]
+    },
+    "customer_panda": {
+      "w": 941,
+      "h": 1239,
+      "cells": [
+        [
+          4,
+          0,
+          442,
+          597
+        ],
+        [
+          488,
+          0,
+          453,
+          597
+        ],
+        [
+          0,
+          640,
+          446,
+          599
+        ],
+        [
+          488,
+          641,
+          453,
+          598
+        ]
+      ]
+    },
+    "customer_kitty": {
+      "w": 892,
+      "h": 951,
+      "cells": [
+        [
+          0,
+          0,
+          408,
+          457
+        ],
+        [
+          484,
+          0,
+          408,
+          457
+        ],
+        [
+          0,
+          491,
+          409,
+          460
+        ],
+        [
+          484,
+          492,
+          408,
+          459
+        ]
+      ]
+    },
+    "customer_pup": {
+      "w": 918,
+      "h": 1204,
+      "cells": [
+        [
+          2,
+          0,
+          426,
+          572
+        ],
+        [
+          489,
+          0,
+          428,
+          572
+        ],
+        [
+          0,
+          627,
+          428,
+          577
+        ],
+        [
+          489,
+          627,
+          429,
+          577
+        ]
+      ]
+    }
+  },
+  "sounds": {
+    "sfx_chop": [
+      0,
+      -0.5
     ],
-    [
-     488,
-     0,
-     453,
-     597
+    "sfx_coin": [
+      0,
+      0
     ],
-    [
-     0,
-     640,
-     446,
-     599
+    "sfx_freeze": [
+      0,
+      -12.9
     ],
-    [
-     488,
-     641,
-     453,
-     598
+    "sfx_pop": [
+      0,
+      0
+    ],
+    "sfx_pour": [
+      0,
+      -2.6
+    ],
+    "sfx_scrape": [
+      0,
+      -1.7
+    ],
+    "sfx_sprinkle": [
+      0.031,
+      -8.3
+    ],
+    "sfx_squeeze": [
+      0.079,
+      -6.7
+    ],
+    "sfx_whip": [
+      0,
+      -2.8
+    ],
+    "sfx_win": [
+      0,
+      0
     ]
-   ]
   },
-  "customer_kitty": {
-   "w": 892,
-   "h": 951,
-   "cells": [
-    [
-     0,
-     0,
-     408,
-     457
-    ],
-    [
-     484,
-     0,
-     408,
-     457
-    ],
-    [
-     0,
-     491,
-     409,
-     460
-    ],
-    [
-     484,
-     492,
-     408,
-     459
-    ]
-   ]
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
   },
-  "customer_pup": {
-   "w": 918,
-   "h": 1204,
-   "cells": [
-    [
-     2,
-     0,
-     426,
-     572
+  "ratingAutoNext": 6,
+  "cupStyles": [
+    {
+      "id": "pink",
+      "cols": [
+        "#ff7fb6",
+        "#ffffff"
+      ]
+    },
+    {
+      "id": "mint",
+      "cols": [
+        "#4fd1a8",
+        "#ffffff"
+      ],
+      "cost": 60
+    },
+    {
+      "id": "sky",
+      "cols": [
+        "#4fb2ff",
+        "#ffffff"
+      ],
+      "cost": 90
+    },
+    {
+      "id": "lilac",
+      "cols": [
+        "#b48cff",
+        "#ffffff"
+      ],
+      "cost": 120
+    },
+    {
+      "id": "rainbow",
+      "cols": [
+        "#ff5b7f",
+        "#ffb23c",
+        "#ffe14f",
+        "#5fd16b",
+        "#4fb2ff",
+        "#b48cff"
+      ],
+      "cost": 180
+    },
+    {
+      "id": "gold",
+      "cols": [
+        "#ffc531",
+        "#fff3c4"
+      ],
+      "cost": 250
+    },
+    {
+      "id": "snowy",
+      "cols": [
+        "#f8fdff",
+        "#8fd8f2",
+        "#ffffff",
+        "#cbefff"
+      ],
+      "cost": 200,
+      "winter": true
+    }
+  ],
+  "expert": {
+    "from": 3,
+    "pourRate": 1.35,
+    "chopHits": -1,
+    "freezeTime": 0.7,
+    "spreadDone": 0.86
+  },
+  "retain": {
+    "boxFirstS": 45,
+    "boxEveryS": 75,
+    "idleS": 10,
+    "tasks": [
+      {
+        "k": "cup",
+        "of": [
+          1,
+          3,
+          5
+        ]
+      },
+      {
+        "k": "star",
+        "of": [
+          3,
+          6,
+          9
+        ]
+      },
+      {
+        "k": "top",
+        "of": [
+          3,
+          6,
+          9
+        ]
+      },
+      {
+        "k": "pour",
+        "of": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "k": "art",
+        "of": [
+          1,
+          2,
+          3
+        ]
+      }
     ],
-    [
-     489,
-     0,
-     428,
-     572
+    "taskCoins": [
+      15,
+      25,
+      40
     ],
-    [
-     0,
-     627,
-     428,
-     577
+    "dailyCoins": [
+      30,
+      40,
+      50,
+      60,
+      80,
+      100,
+      200
     ],
-    [
-     489,
-     627,
-     429,
-     577
-    ]
-   ]
+    "payShowS": 1.6
   }
- },
- "sounds": {
-  "sfx_chop": [
-   0,
-   -0.5
-  ],
-  "sfx_coin": [
-   0,
-   0
-  ],
-  "sfx_freeze": [
-   0,
-   -12.9
-  ],
-  "sfx_pop": [
-   0,
-   0
-  ],
-  "sfx_pour": [
-   0,
-   -2.6
-  ],
-  "sfx_scrape": [
-   0,
-   -1.7
-  ],
-  "sfx_sprinkle": [
-   0.031,
-   -8.3
-  ],
-  "sfx_squeeze": [
-   0.079,
-   -6.7
-  ],
-  "sfx_whip": [
-   0,
-   -2.8
-  ],
-  "sfx_win": [
-   0,
-   0
-  ]
- },
- "persistent_storage_config": {
-  "leaderboard": {
-   "sort_ascending": false
-  }
- },
- "ratingAutoNext": 6,
- "cupStyles": [
-  {
-   "id": "pink",
-   "cols": [
-    "#ff7fb6",
-    "#ffffff"
-   ]
-  },
-  {
-   "id": "mint",
-   "cols": [
-    "#4fd1a8",
-    "#ffffff"
-   ],
-   "cost": 60
-  },
-  {
-   "id": "sky",
-   "cols": [
-    "#4fb2ff",
-    "#ffffff"
-   ],
-   "cost": 90
-  },
-  {
-   "id": "lilac",
-   "cols": [
-    "#b48cff",
-    "#ffffff"
-   ],
-   "cost": 120
-  },
-  {
-   "id": "rainbow",
-   "cols": [
-    "#ff5b7f",
-    "#ffb23c",
-    "#ffe14f",
-    "#5fd16b",
-    "#4fb2ff",
-    "#b48cff"
-   ],
-   "cost": 180
-  },
-  {
-   "id": "gold",
-   "cols": [
-    "#ffc531",
-    "#fff3c4"
-   ],
-   "cost": 250
-  }
- ],
- "expert": {
-  "from": 3,
-  "pourRate": 1.35,
-  "chopHits": -1,
-  "freezeTime": 0.7,
-  "spreadDone": 0.86
- }
 }

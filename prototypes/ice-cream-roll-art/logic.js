@@ -4,6 +4,11 @@
  * No DOM, no THREE: every function here is unit-tested in logic.test.mjs.
  */
 
+/** Normalise the optional one-time winter trial ledger; legacy saves safely default to no trials used. */
+export function normalizeWinterTrials(value) {
+  return Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === 'string'))] : [];
+}
+
 /** Seeded random in [0, 1). */
 export function mulberry32(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -26,7 +31,7 @@ export function unlockedIds(cfg, kind, owned) {
  * A customer's order for cup number n (0 = the first-ever cup, which is the short hook round).
  * @returns {{base:string, fruits:string[], toppings:string[], art:string|null, customer:string}}
  */
-export function makeOrder(cfg, owned, n, rng) {
+export function makeOrder(cfg, owned, n, rng, options = {}) {
   const bases = unlockedIds(cfg, 'bases', owned), fruits = unlockedIds(cfg, 'fruits', owned), tops = unlockedIds(cfg, 'toppings', owned);
   const customer = cfg.customers[n % cfg.customers.length];
   if (n === 0) return { base: 'strawberry', fruits: ['strawberry'], toppings: ['whip'], art: 'heart', customer };
@@ -41,12 +46,23 @@ export function makeOrder(cfg, owned, n, rng) {
   const vip = n >= (o.vipEvery || 3) && n % (o.vipEvery || 3) === 0;
   if (vip) while (toppings.length < Math.min(3, tops.length)) { const rest = tops.filter((t) => !toppings.includes(t)); toppings.push(pick(rng, rest)); }
   const art = vip ? pick(rng, cfg.stencils) : n >= o.artFrom && rng() < o.artChance ? pick(rng, cfg.stencils) : null;
-  return { base: pick(rng, bases), fruits: f2 ? [f1, f2] : [f1], toppings, art, customer, special: vip ? 'vip' : null };
+  const order = { base: pick(rng, bases), fruits: f2 ? [f1, f2] : [f1], toppings, art, customer, special: vip ? 'vip' : null };
+  const winterBases = (cfg.bases || []).filter((b) => b.winter);
+  const winterToppings = (cfg.toppings || []).filter((t) => t.winter);
+  const winterChance = options.winter === false ? 0 : Number(o.winterChance) || 0;
+  if (winterBases.length && winterToppings.length && rng() < winterChance) {
+    order.base = pick(rng, winterBases).id;
+    const available = winterToppings.map((t) => t.id);
+    order.toppings = [pick(rng, available)];
+    if (available.length > 1 && rng() < 0.32) order.toppings.push(pick(rng, available.filter((t) => !order.toppings.includes(t))));
+    order.winter = true;
+  }
+  return order;
 }
 
 /** Today's special order: the same for every player on calendar day `day` (YYYYMMDD), from the free items only. */
 export function dailyOrder(cfg, day) {
-  const o = makeOrder(cfg, [], 5, mulberry32(day));
+  const o = makeOrder(cfg, [], 5, mulberry32(day), { winter: false });
   return { ...o, customer: cfg.customers[day % cfg.customers.length], special: 'today' };
 }
 

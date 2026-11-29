@@ -165,11 +165,11 @@ function scene(lv, i) {
     part(ctx, width, color, k = 0) {
       const line = s.lines[k]; if (!line) return;
       const age = s.done[k] != null ? s.t - s.done[k] : s.won, pop = age < 0.3 ? 1 + Math.sin(age / 0.3 * Math.PI) * 0.25 : 1, c = age < 0.15 ? PEN : color;
-      const glow = s.won >= 0 && colourPass();
+      const glow = s.won >= 0 && colourPass() && !lv.ownGlow; // a level that lights its own lines skips the costly blur
       if (glow) { ctx.save(); ctx.shadowColor = 'rgba(255,46,147,0.42)'; ctx.shadowBlur = 14; }
       if (partsOf(lv)[k].closed) shape(ctx, line, c); else stick(ctx, line, width * pop, c);
       if (glow) ctx.restore();
-      if (colourPass() && quality < 2 && !partsOf(lv)[k].closed) { ctx.save(); ctx.globalAlpha = 0.4; ctx.translate(0, -width * 0.18); stick(ctx, line, width * 0.25, WHITE); ctx.restore(); }
+      if (colourPass() && quality < 2 && !lv.ownGlow && !partsOf(lv)[k].closed) { ctx.save(); ctx.globalAlpha = 0.4; ctx.translate(0, -width * 0.18); stick(ctx, line, width * 0.25, WHITE); ctx.restore(); }
     },
   };
   return s;

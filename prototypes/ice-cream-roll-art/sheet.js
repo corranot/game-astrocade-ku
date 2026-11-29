@@ -110,10 +110,37 @@ export function createSheet() {
     },
     /** The finger left the plate: the next brush dab starts fresh (no line across the gap). */
     lift() { S.lastSpread = null; if (cur.length) { gd.clearRect(0, 0, N, N); gd.drawImage(art, 0, 0); } cur = []; },
-    /** Finish spreading: the whole rectangle becomes neat even cream (flecks kept) and the puddle is gone. */
-    finishSpread(col, fleck) {
+    /** Finish spreading: fill the rectangle, then add lightweight flavor-specific winter textures below the syrup art. */
+    finishSpread(col, fleck, flavor = '') {
       const x = RECT.u0 * N, y = RECT.v0 * N, w = (RECT.u1 - RECT.u0) * N, h = (RECT.v1 - RECT.v0) * N;
       gs.save(); gs.globalCompositeOperation = 'destination-over'; gs.fillStyle = col; gs.fillRect(x, y, w, h); gs.restore();
+      if (flavor === 'hotcocoa') {
+        gs.save(); gs.beginPath(); gs.rect(x, y, w, h); gs.clip();
+        for (let i = 0; i < 6; i++) {
+          const yy = y + (i + 0.35) * h / 6;
+          gs.strokeStyle = `rgba(255,224,187,${0.18 + (i % 2) * 0.08})`; gs.lineWidth = 5 + (i % 2) * 3; gs.lineCap = 'round';
+          gs.beginPath(); gs.moveTo(x - 20, yy + 22); gs.bezierCurveTo(x + w * 0.24, yy - 18, x + w * 0.7, yy + 24, x + w + 20, yy - 12); gs.stroke();
+        }
+        gs.restore();
+      } else if (flavor === 'peppermint') {
+        gs.save(); gs.beginPath(); gs.rect(x, y, w, h); gs.clip(); gs.lineCap = 'round';
+        for (let i = -1; i < 8; i++) {
+          const yy = y + i * h / 7;
+          gs.strokeStyle = 'rgba(213,39,64,0.78)'; gs.lineWidth = 13;
+          gs.beginPath(); gs.moveTo(x - 16, yy + 18); gs.bezierCurveTo(x + w * 0.23, yy - 24, x + w * 0.72, yy + 27, x + w + 16, yy - 12); gs.stroke();
+          gs.strokeStyle = 'rgba(255,255,255,0.84)'; gs.lineWidth = 4;
+          gs.beginPath(); gs.moveTo(x - 16, yy + 18); gs.bezierCurveTo(x + w * 0.23, yy - 24, x + w * 0.72, yy + 27, x + w + 16, yy - 12); gs.stroke();
+        }
+        gs.restore();
+      } else if (flavor === 'gingerbread') {
+        gs.save(); gs.beginPath(); gs.rect(x, y, w, h); gs.clip();
+        for (let i = 0; i < 95; i++) {
+          gs.fillStyle = i % 3 ? 'rgba(107,60,35,0.24)' : 'rgba(255,238,190,0.52)';
+          const px = x + 8 + R() * (w - 16), py = y + 8 + R() * (h - 16), r = 1.5 + R() * 3.5;
+          gs.beginPath(); gs.ellipse(px, py, r * 1.5, r, R() * Math.PI, 0, Math.PI * 2); gs.fill();
+        }
+        gs.restore();
+      }
       if (fleck) { gs.fillStyle = fleck; for (let i = 0; i < 160; i++) gs.fillRect(x + 6 + R() * (w - 12), y + 6 + R() * (h - 12), 2 + R() * 4, 2 + R() * 3); }
       gb.fillStyle = '#a6a6a6'; for (let i = 0; i < 120; i++) { gb.beginPath(); gb.arc(x + 6 + R() * (w - 12), y + 6 + R() * (h - 12), 1.5 + R() * 2, 0, 7); gb.fill(); }
       S.cells.fill(1); S.cover = 1; S.need = true; S.bumpNeed = true;
