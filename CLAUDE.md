@@ -183,6 +183,15 @@ full plan unless they add a new game mode or rework the game.
   screenshots and a short playtest. Only then publish. Leave a game whose publish
   is in review alone until the review clears, and bundle any further work into
   its next single publish.
+- **Publish updates once tidy (Larisha, 29 Nov 2026).** Asked for her go-ahead on a reviewed
+  update, she answered "publish aja kalo udah rapi mah" (18:32 WIB). Asked whether that holds for
+  all future game updates or only that one, she answered "semua" (18:34 WIB). So an update to a
+  game, once it is tidy, is published without asking her first, and reported to her afterwards.
+  Every other safeguard stays as it is: the coordinator's full review and full QA come before
+  any publish, one publish per game per round, verify the draft and the result through the MCP,
+  never re-publish while a review is pending, thumbnails are hers only, and a new game still
+  needs her approved plan. The coordinator's reading, not her words: "tidy" means it has passed
+  that full review and QA.
 - **Publishes wait for Astrocade review.** Every `publish_game` goes into the
   Astrocade team's manual review queue, even when the tool answers
   "approved/live". Until review passes, `list_versions` shows the publish with
