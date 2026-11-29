@@ -695,13 +695,13 @@ export function run(mode = 'play') {
   const dotMat = new THREE.MeshBasicMaterial({ color: 0xff7a59, transparent: true, opacity: 0.95, depthWrite: false }), dots = [];
   for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(dotGeo, dotMat); m.visible = false; m.renderOrder = 3; world.scene.add(m); dots.push(m); }
   function stepGuide(dt, ft) {
-    const s = cur(), kt = S.kart, cov = L.coverage(s.g); let goal = null;
+    const s = cur(), kt = S.kart, cov = L.coverage(s.g); let goal = null, aim = false; // aim: a fix-up spot or the gate, where the arrow shows even on screen
     if (ft && ft.world) goal = ft.world;
     else if (play && !S.sheet) {
       const rg = restGoal(s);
-      if (rg) goal = rg;
+      if (rg) { goal = rg; aim = true; }
+      else if (s.gateOpen && S.cur < cfg.gardens.length - 1 && (cov >= 1 || s.stars >= 3 || S.noProg > 8) && kt.z > s.oz) { goal = { x: s.dress.gate.x, z: s.dress.gate.z - 1.5 }; aim = true; } // same test as the goal line's "Drive through the gate"
       else if (cov >= cfg.guide.missFrom && cov < 1 && S.noProg > cfg.guide.missAfterS && Math.abs(kt.z - s.oz - s.g.d / 2) < s.g.d / 2 + 1) { S.guideT -= dt; if (S.guideT <= 0 || !S.patch) { S.guideT = 0.8; const p = L.nearestUncut(s.g, kt.x - s.ox, kt.z - s.oz); S.patch = p ? { x: s.ox + p.x, z: s.oz + p.z } : null; if (S.patch) fx.burst('spark', S.patch.x, 0.3, S.patch.z, 3, { spread: 0.2 }); } goal = S.patch; }
-      else if (s.gateOpen && S.cur < cfg.gardens.length - 1 && (cov >= 1 || S.noProg > 8) && kt.z > s.oz) goal = { x: s.dress.gate.x, z: s.dress.gate.z - 1.5 };
       else if (padGoal()) { const p = padGoal(); goal = Math.hypot(p.x - kt.x, p.z - kt.z) > PAD_R ? p : null; }
       else if (S.cur < cfg.gardens.length - 1 && s.gateOpen && kt.z <= s.oz && kt.z > s.oz - LANE_M) { const nx = S.slots.get(S.cur + 1); if (nx) goal = { x: 0, z: nx.oz + nx.g.d - 1 }; }
     }
@@ -711,7 +711,8 @@ export function run(mode = 'play') {
       const dx = goal.x - kt.x, dz = goal.z - kt.z, d = Math.hypot(dx, dz), n = Math.min(dots.length, Math.floor((d - 1.4) / 0.75));
       for (let i = 0; i < n; i++) { const k = 1.2 + (i + (S.t * 1.6) % 1) * 0.75, m = dots[i]; if (k > d - 0.3) continue; m.position.set(kt.x + dx / d * k, 0.16, kt.z + dz / d * k); m.scale.setScalar(0.7 + 0.3 * Math.sin((i / n) * Math.PI)); m.visible = true; shown = Math.max(shown, i + 1); }
       const p = toScreen(goal.x, 0.3, goal.z), top = ui.clearTop();
-      if (!p.on || p.y < top) { const h = toScreen(kt.x, 0.8, kt.z), a = Math.atan2(p.x - h.x, -(p.y - h.y)), rr = 130 * ui.unit(); ui.arrow(true, h.x + Math.sin(a) * rr, Math.max(top + 40 * ui.unit(), h.y - Math.cos(a) * rr), a); } else ui.arrow(false);
+      const h = toScreen(kt.x, 0.8, kt.z), sd = Math.hypot(p.x - h.x, p.y - h.y), off = !p.on || p.y < top;
+      if (off || (aim && d > 1.8 && sd > 90 * ui.unit())) { const a = Math.atan2(p.x - h.x, -(p.y - h.y)), rr = off ? 130 * ui.unit() : Math.min(130 * ui.unit(), sd * 0.5); ui.arrow(true, h.x + Math.sin(a) * rr, Math.max(top + 40 * ui.unit(), h.y - Math.cos(a) * rr), a); } else ui.arrow(false);
     } else ui.arrow(false);
     for (let i = 0; i < dots.length; i++) if (i >= shown || !goal) dots[i].visible = false;
   }

@@ -83,7 +83,7 @@ const CSS = `
 
 .goal{position:absolute;inset:0;padding:0 calc(var(--u)*24);font-size:calc(var(--u)*26);line-height:1.2;text-align:center;display:flex;align-items:center;justify-content:center}
 .goal:empty,.strip.busy .goal{display:none}
-.goal.bump{animation:bump .3s ease-out}
+.goal.bump{animation:glow .3s ease-out}@keyframes glow{40%{filter:brightness(1.1)}}
 .chip{position:absolute;inset:0;display:flex;align-items:center;gap:calc(var(--u)*12);padding:0 calc(var(--u)*16);justify-content:center;font-size:calc(var(--u)*26);line-height:1.2;animation:drop .22s cubic-bezier(.3,1.5,.5,1)}
 .chip>span{min-width:0;text-align:center}.chip small{font-size:var(--capf);opacity:.72}
 .chip.out{animation:lift .16s ease-in forwards}
@@ -259,8 +259,8 @@ const CSS = `
 @keyframes bump{40%{transform:scale(1.12)}}
 @keyframes stamp{0%{transform:scale(2.2);opacity:0}55%{transform:scale(.86);opacity:1}100%{transform:scale(1)}}
 @keyframes pulse{50%{transform:scale(1.18)}}
-@keyframes drop{from{transform:scale(.92);opacity:0}}
-@keyframes lift{to{transform:scale(.96);opacity:0}}
+@keyframes drop{from{opacity:0}}
+@keyframes lift{to{opacity:0}}
 @keyframes rise{0%{opacity:0;margin-top:0}15%{opacity:1}100%{opacity:0;margin-top:calc(var(--u)*-120)}}
 @keyframes drag{0%{transform:translateY(calc(var(--u)*70));opacity:0}18%{opacity:1}75%{transform:translateY(calc(var(--u)*-70));opacity:1}100%{transform:translateY(calc(var(--u)*-70));opacity:0}}
 @keyframes ringp{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.25);opacity:0}}
