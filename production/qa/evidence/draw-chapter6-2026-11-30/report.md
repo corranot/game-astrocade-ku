@@ -44,3 +44,9 @@ sticker book; 768x1024 and 360x640 starts of L26, L29, L30.
 - Re-checks: playtest 167/167, retain-shots pass, sea-shots pass.
 - New draft `01M8M24HWFSFZF0N5K82W8GBC6` (sync `de0b163b17d4ec96daf66e8ed82f6f69`); pulled back byte-identical; bundle
   test on the pulled draft: started, no errors, empty fail. Live stays `01M8KH8M3JYKYX4J63M2N50RFK`.
+
+## Publish
+- Published once 29 Nov 16:30 UTC as `01M8M296KBSQJXWXTCBPV2M507` (from draft `01M8M24HWFSFZF0N5K82W8GBC6`, player
+  saves kept). Tool said submitted/approved; `list_versions` right after shows `is_published: false` with
+  `01M8KH8M3JYKYX4J63M2N50RFK` still live = pending Astrocade review. Do not re-publish.
+- Never roll back below chapter 6 (see the game README).
