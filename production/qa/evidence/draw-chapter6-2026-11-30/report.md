@@ -25,3 +25,10 @@ for returning players to come back. Mechanics, HUD, tutorial, tasks and gift str
 360x780 at 2x, English and Indonesian: `-a-start`, `-b-part2`, `-c-alive-0.7s`, `-d-alive-2.2s` per level,
 `-crop2x-hud` crops of the top row and command, the chips crop, the Snowy Day wall opening the sea, the sea wall, the
 sticker book; 768x1024 and 360x640 starts of L26, L29, L30.
+
+## Draft
+- Saved 29 Nov 16:12 UTC as draft `01M8M199V79P4ZY1J651T3M9XF` (sync `a1bb49e5ff4d373f9059e10273ed08d8`); pulled back, every
+  file byte-identical to the upload set; bundle test on the pulled draft: started, no errors, empty fail, 60 fps.
+  Live stays `01M8KH8M3JYKYX4J63M2N50RFK` until published.
+- First frame, 360x780, 3 Mbps, 150 ms, 4x CPU, 3 runs: live code 884-911 ms, this build 972-1004 ms (+~90 ms for
+  19 KB more level code). Under the 2 s budget.
