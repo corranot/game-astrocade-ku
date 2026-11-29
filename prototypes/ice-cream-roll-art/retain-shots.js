@@ -51,13 +51,27 @@ const measure0 = (page) => page.evaluate(() => {
   const card = document.querySelector('#panel .card'); if (vis(card)) { const c = box(card); r.card = { t: Math.round(c.t), b: Math.round(H - c.b) }; }
   // the order bubble: a word under every item, 8 px (16 units) or more inside its edge, under the words of the top bar
   if (vis(bub)) { const bb = box(bub), tiles = [...bub.querySelectorAll('.oi')].map((el) => ({ b: box(el), w: el.querySelector('.lbl') && el.querySelector('.lbl').textContent.trim() })); r.bubble = { n: tiles.length, words: tiles.filter((t) => t.w).length, pad: Math.round(Math.min(...tiles.map((t) => Math.min(t.b.l - bb.l, bb.r - t.b.r, t.b.t - bb.t, bb.b - t.b.b)))), side: [Math.round(Math.min(...tiles.map((t) => t.b.l)) - bb.l), Math.round(bb.r - Math.max(...tiles.map((t) => t.b.r)))], edge: Math.round(document.documentElement.dir === 'rtl' || getComputedStyle(bub).direction === 'rtl' ? bb.l : W - bb.r) }; }
+  // a count sits on its tile's corner, over no art and no word
+  const cnts = [...document.querySelectorAll('#bubble .cnt')].filter(vis);
+  if (cnts.length) { const hit = (x, y) => x.l < y.r - 0.5 && y.l < x.r - 0.5 && x.t < y.b - 0.5 && y.t < x.b - 0.5; r.cnt = cnts.map((c) => { const t = c.parentElement, cb = box(c), art = [...t.querySelectorAll('.oic > *')].filter(vis).map(box), w = box(t.querySelector('.lbl')); return { over: art.some((a) => hit(cb, a)) || hit(cb, w), corner: Math.round(cb.t - box(t).t) < 0 }; }); }
+  // the bar under the order says what it measures
+  const barEl = document.querySelector('#bar'); if (vis(barEl)) r.barWord = (barEl.querySelector('.lbl') || {}).textContent || '';
+  // the plate's far rim stays 8 px or more under the order and its bar (plate steps, view settled)
+  const G0 = window.__game; if (vis(bub) && G0 && G0.S && ['pour', 'fruit', 'chop', 'spread', 'draw', 'freeze', 'roll'].includes(G0.S.step) && G0.scene.fit && G0.scene.fit.z === G0.scene.fit.tz) {
+    const sc = G0.scene, cvb = document.querySelector('#cv').getBoundingClientRect(), u = 1 / k;
+    const far = cvb.top + sc.screenOf(new sc.camera.position.constructor(0, 0.12, -2.24))[1] * cvb.height;
+    r.rim = Math.round(far - (bub.getBoundingClientRect().bottom + 52 * u));
+  }
   const parts = [...document.querySelectorAll('#panel .pt')]; if (parts.length) r.parts = { n: parts.length, words: parts.filter((p) => (p.querySelector('.lbl') || {}).textContent).length, legend: [...document.querySelectorAll('#panel .legend span')].map((x) => x.textContent.trim()) };
   return r;
 });
 /** Pass/fail of the measurements against the HUD rules. */
 function judge(tag, m) {
   ok(m.minFont >= 18, `${tag}: no word smaller than 18 units, 9 px on a 360-wide phone (smallest ${m.minFont}${m.smallest ? ': ' + m.smallest : ''})`);
-  if (m.bubble) ok(m.bubble.words === m.bubble.n && m.bubble.pad >= 16 && Math.abs(m.bubble.side[0] - m.bubble.side[1]) <= 1 && m.bubble.edge === 16, `${tag}: order bubble: a word under each of ${m.bubble.n} items, ${m.bubble.pad} inside, centred (${m.bubble.side.join('/')}), ${m.bubble.edge} from the screen edge`);
+  if (m.bubble) ok(m.bubble.words === m.bubble.n && m.bubble.pad >= 16 && m.bubble.side.every((x) => Math.abs(x - 16) <= 1) && m.bubble.edge === 16, `${tag}: order bubble: a word under each of ${m.bubble.n} items, ${m.bubble.pad} inside, as wide as its tiles (${m.bubble.side.join('/')}), ${m.bubble.edge} from the screen edge`);
+  if (m.cnt) ok(m.cnt.every((c) => !c.over && c.corner), `${tag}: item counts sit on the tile corner, over no art or word`);
+  if (m.barWord !== undefined) ok(m.barWord.length > 1, `${tag}: the bar under the order has a word (${m.barWord})`);
+  if (m.rim !== undefined) ok(m.rim >= 7.5, `${tag}: the plate's far rim is ${m.rim} px under the order and its bar`);
   if (m.parts) ok(m.parts.words === m.parts.n && m.parts.legend.length === 2 && m.parts.legend.every((x) => x.length > 1), `${tag}: rating card: a word under each of ${m.parts.n} checks, and a key (${m.parts.legend.join(' · ')})`);
   ok(!m.overflow.length, `${tag}: every word fits its control (${m.overflow.join(', ') || 'none cut'})`);
   if (m.topH.length) ok(Math.max(...m.topH) - Math.min(...m.topH) <= 1, `${tag}: top-bar items share one height (${m.topH.join(', ')})`);
