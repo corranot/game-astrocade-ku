@@ -95,3 +95,13 @@ Shots in `r2/`, full size in `/mnt/project-files/draw-it-alive/retention/r2/`.
 
 Still open: the hand of the tutorial covers part of the goal line for a
 moment; phone FPS unmeasured.
+
+## Published
+
+Published once on 29 Nov 2026 at 11:32 UTC (18:32 WIB), on the owner's go-ahead, keeping player saves and the
+leaderboard. Pre-publish: the current draft was still `01M8KEM7TT1Q3WFSA2TY334WMD` (pull answered "unchanged") and
+its eight files were byte-identical to `main`. The tool answered `submitted`, `review_status: approved`, "Published
+and approved; it is live on Astrocade." Right after, `list_versions` shows the publish as version
+`01M8KH8M3JYKYX4J63M2N50RFK` with `is_published: false`, and the 27 Nov build `01M8DZA1Q8NKE9RXG0B6FZDHHT` still
+`is_published: true`: pending Astrocade's manual review, not a failure. Do not publish again; check
+`list_versions` later, then watch the session buckets for 48 hours.
