@@ -299,7 +299,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
     const small = await page.evaluate(() => {
       const g = window.__game, c = document.createElement('canvas').getContext('2d'); let worst = [99, ''];
       for (const [k, v] of Object.entries(g.cfg.strings[g.lang])) {
-        if (k === 'shareText') continue; // sent with a share, never drawn
+        if (k === 'shareText' || k === 'shareCount') continue; // sent with a share, never drawn
         const maxW = k === 'name' ? 310 : /^L/.test(k) ? 560 : 520; let px = k === 'name' ? 40 : 46;
         c.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`;
         while (px > 18 && c.measureText(v).width > maxW) { px -= 2; c.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`; }
@@ -458,10 +458,10 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   ok(!dy.daily && dy.drops === dy.stars, 'a clock turned back gives no gift');
   // second round: mirrored scenes, judged and stored in the level's own frame
   page = await open();
-  await page.evaluate(() => { const g = window.__game; g.save.level = 32; g.newLevel(32); });
+  await page.evaluate(() => { const g = window.__game; const n = g.LEVELS.length + 2; g.save.level = n; g.newLevel(n); }); // round two's third picture
   await page.waitForTimeout(500); await shot(page, 'round2-L3-start');
   const st2 = await page.evaluate(() => ({ flip: window.__game.S.flip, x: window.__game.target[0][0] }));
-  ok(st2.flip && st2.x > 360, `level 33 is level 3 mirrored (the can is now on the right: path starts at x ${Math.round(st2.x)})`);
+  ok(st2.flip && st2.x > 360, `round two's level 3 is level 3 mirrored (the can is now on the right: path starts at x ${Math.round(st2.x)})`);
   await drag(page, wobble(await target(page))); await settled(page);
   s = await state(page); ok(s.won >= 0 && !s.assisted, 'a line along the mirrored part wins');
   await page.waitForTimeout(1500); await shot(page, 'round2-L3-payoff');
@@ -490,7 +490,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await page.waitForFunction(() => window.__game.S.won > 2.0); await page.mouse.click(360, 500); await page.waitForTimeout(80);
   ok(await page.evaluate(() => window.__game.S.won < 50), 'a tap does not skip the daily banner before it has been seen');
   page = await open();
-  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = g.partsOf(lv)[k].target.map((q) => q.slice()); })); g.openWall(0, 30, true); });
+  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = g.partsOf(lv)[k].target.map((q) => q.slice()); })); g.openWall(0, g.LEVELS.length, true); });
   await page.waitForFunction(() => window.__game.wall.unlocked >= 0, null, { timeout: 30000 }); await page.waitForTimeout(500); await shot(page, 'round2-wall-open');
   page = await open('&cfg=' + encodeURIComponent(JSON.stringify({ ghostIdle: 0.5, ghostIdleEasy: 0.5 })));
   await page.evaluate(() => { const g = window.__game; g.save.level = 21; g.newLevel(21); });
