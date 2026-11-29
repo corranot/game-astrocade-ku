@@ -1,4 +1,4 @@
-/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25-level rounds; the current game has 30. */
+/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25, version 3 saves 30; the current game has 35. */
 export function migrateLegacyLevel(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   // Level 20 is the old first-run chapter-4 finish, so it now leads straight into Snowy Day.
@@ -11,6 +11,12 @@ export function migrateLegacyLevel(level) {
 export function migrateV2Level(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   return Math.min(level, 25);
+}
+/** Saves of version 3 count rounds of 30 levels; the game now has 35. A player past Under the Sea's end goes straight
+ *  into the new chapter, Starry Night; everyone else keeps their level. */
+export function migrateV3Level(level) {
+  if (!Number.isInteger(level) || level < 0) return 0;
+  return Math.min(level, 30);
 }
 /** The next uncollected stickers in the earliest unfinished six-sticker set. */
 export function stickerChoices(collected, count, setSize = 6) {
