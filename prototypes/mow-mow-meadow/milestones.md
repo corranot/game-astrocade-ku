@@ -619,3 +619,39 @@ visiting neighbours who pay 4 coins every 5 to 8 s for a minute and then stay an
   stay on the grid. The guide arrow from Buzzy also shows when a fix-up spot or the gate is on screen and more than
   1.8 m away (it sits halfway to the goal on screen), and the gate guide now uses the goal line's own test and wins
   over the mowing-patch guide, so "Drive through the gate" always has an arrow. Shots: `restoration/r2b/`.
+
+### M9 release QA (29 Nov 2026)
+
+Full QA of the Duck's Pond draft at 360x780 (en) and 360x640 (id), merged with round 2 (#363) and the guide and
+goal-pill fixes (#364) into one draft.
+
+- The new-tool camera stood outside the garden at the water stage, so a tree filled the lower 40% of the frame. It now
+  turns a little or moves closer until the camera stands inside the garden with no hedge between it and Buzzy.
+- The opening shot cropped Buzzy at the left edge behind the visitors. It now looks from higher and further back at a
+  point between Buzzy and the gate, on the side with no hedge in the way.
+- Particles are capped in screen size: a confetti square right by the camera showed as a big flat quad.
+- Note for later captures: the flow test's screenshots draw with real time, so a 2-4 s camera beat has usually ended
+  by the time the shot is taken; beat frames were captured by stepping game time and drawing two frames at once.
+- Checks: unit 21 pass; restore flow all pass (en 360x780, id 360x640); retain all pass; direction ok; upload set clean;
+  bundle test 0 errors, 49 draw calls; 4G load first frame 2.45 to 2.66 s under software GL (same batch noise as before).
+- Shots: `production/qa/evidence/mow-mow-meadow/ducks-pond/` (every stage, reveal, opening, visitors, result card
+  from the real flow, two beat frames, 2x HUD and card crops).
+- Hidden speed readout (five quick taps on the progress bar) covered the whole game in the real draft: the chip class
+  sets `inset:0`. It is a corner chip again. Readout on the owner's Chrome (ChromeOS, not a phone): about 20 to 23 fps
+  at q1 while screenshots were being captured; real phone FPS is still unmeasured.
+- Draft `01M8M792446MQY481PJ6BH099D` (pulled back, 19 of 19 files identical) published once 29 Nov 2026 17:58 UTC
+  (version `01M8M7A5RYD7Q5G7NVRM9AEDHB`): the tool said approved/live, `list_versions` shows it not yet published,
+  later shown live.
+
+### M9 round 2 (29 Nov 2026)
+
+- Opening shot looks in from the lane outside the gate: no bush in front of Buzzy, the ribbon or the visitors.
+- New-tool shots: camera about 4 m up, kept within 1.2 m of the garden, and hero shots move restore pieces and garden
+  trees between the lens and Buzzy off the camera layer while the shot runs (the director now passes `hero` through;
+  before, that check never ran). Buzzy is clear in all ten tool shots (en 360x780, id 360x640).
+- `tools/mow-fps-test.js`: real frame loop, bot driving, CPU slowed 4x, no screenshots. Main thread per frame median
+  7.4 to 8.3 ms, p95 about 16 ms at 360x780. Raw fps (5 to 6) is software GL and means nothing for a phone.
+- Restore test reload check compared the saved state with a later frame; it now compares with what was saved.
+- Draft `01M8M9ZA252V6FN00P624W3TE0` published 29 Nov 18:45 UTC as `01M8MA15RM83TZAQX875GHN330`, live.
+- Next: the opening shot leaves about 35% empty dirt at the bottom; frame it tighter on the ribbon and visitors.
+- Shots: `production/qa/evidence/mow-mow-meadow/ducks-pond/round2/`.
