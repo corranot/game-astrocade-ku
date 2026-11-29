@@ -14,6 +14,9 @@ body{display:flex;align-items:center;justify-content:center}
 #app:not(.live){background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 12.5%,transparent 12.5% 25%),linear-gradient(#bfe6f5 0%,#dff3ee 30%,#8fd05a 31%,#6db647 100%)}
 #app:not(.live)::before{content:"";position:absolute;left:50%;top:58%;width:18vmin;height:18vmin;margin:-9vmin;border-radius:38% 38% 30% 30%;background:radial-gradient(circle at 34% 36%,#fffdf2 0 9%,transparent 10%),radial-gradient(circle at 66% 36%,#fffdf2 0 9%,transparent 10%),linear-gradient(#49c7b8,#1f9c96);box-shadow:0 1.4vmin 0 #1a4a3c55;animation:ld 1s ease-in-out infinite}
 @keyframes ld{50%{transform:translateY(-1.2vmin) scale(1.04,.97)}}
+/* a touch while it loads makes the little mower hop */
+#app.hop:not(.live)::before{animation:hp .42s ease-out,ld 1s ease-in-out .42s infinite}
+@keyframes hp{45%{transform:translateY(-10vmin) rotate(-9deg) scale(.94,1.07)}80%{transform:translateY(0) scale(1.08,.92)}}
 .retry{position:absolute;left:50%;top:50%;width:30vmin;height:30vmin;margin:-15vmin;border-radius:50%;border:0;background:#fff6e6;color:#1f5a4a;font:800 14vmin/1 system-ui;box-shadow:0 1.2vmin 0 #1a4a3c66}
 .retry small{display:block;font-size:3vmin;opacity:.6}
 </style>
@@ -31,6 +34,8 @@ body{display:flex;align-items:center;justify-content:center}
     app.innerHTML = '<button class="retry" aria-label="Retry">↻<small>' + code + '</small></button>';
     app.querySelector('button').onclick = function () { location.reload(); };
   }
+  var app = document.getElementById('app');
+  app.addEventListener('pointerdown', function () { if (app.classList.contains('live')) return; app.classList.remove('hop'); void app.offsetWidth; app.classList.add('hop'); });
   window.__load = { done: function () {}, fail: fail };
   addEventListener('error', function () { setTimeout(function () { fail('ERR'); }, 4000); });
   setTimeout(function () { fail('LIB'); }, 12000);

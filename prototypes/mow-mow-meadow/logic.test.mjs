@@ -200,3 +200,43 @@ test('screenToGround: a thumb direction on the screen becomes the ground directi
   assert.deepEqual(L.screenToGround(1, 0, 0, 0, 0, 0), [0, 0], 'a flat (edge-on) view gives no direction instead of a wild one');
   assert.deepEqual(L.screenToGround(0, 0, 1, 0, 0, 1), [0, 0], 'no drag, no direction');
 });
+
+test('little tasks: two different kinds on show, a finished one is swapped for the next, targets and pay grow', () => {
+  const c = cfg(), s = L.newSave(c);
+  L.fillTasks(c, s);
+  assert.equal(s.tasks.length, 2); assert.notEqual(s.tasks[0].k, s.tasks[1].k);
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const t = s.tasks[i % 2]; seen.add(t.k);
+    assert.equal(L.taskAdd(s, t.k, t.of - 1).length, 0, 'not done one short of the target');
+    const done = L.taskAdd(s, t.k, 5); assert.deepEqual(done, [t]); assert.equal(t.n, t.of, 'never counts past the target');
+    const nx = L.taskNext(c, s, t); assert.ok(nx.of > 0 && nx.coins > 0 && nx.n === 0);
+    assert.notEqual(s.tasks[0].k, s.tasks[1].k, 'never two of one kind');
+  }
+  assert.equal(seen.size, c.retain.tasks.length, 'every kind takes a turn');
+  assert.equal(s.tasks[0].coins, c.retain.taskCoins[2]);
+  assert.deepEqual(L.cleanSave(c, JSON.parse(JSON.stringify(s))).tasks, s.tasks, 'tasks survive a save and load');
+});
+
+test('daily gift: one a day, seven days ending in a paint, a missed day loses nothing, then round again', () => {
+  const c = cfg(), s = L.newSave(c); let day = 20261201;
+  for (let i = 1; i <= 6; i++) {
+    const g = L.takeDaily(c, s, day); assert.equal(g.day, i); assert.equal(g.coins, c.retain.dailyCoins[i - 1]); assert.equal(g.paint, null);
+    assert.equal(L.dailyGift(c, s, day), null, 'only one a day'); day += i === 3 ? 5 : 1; // a gap of days keeps the place
+  }
+  const g7 = L.takeDaily(c, s, day); assert.equal(g7.day, 7); assert.equal(g7.paint, c.retain.dailyPaint); assert.ok(s.own.paint.includes(c.retain.dailyPaint)); assert.equal(s.use.paint, c.retain.dailyPaint);
+  assert.equal(L.takeDaily(c, s, day + 1).day, 1);
+  s.dg = { day: 6, ymd: day }; assert.equal(L.dailyGift(c, s, day + 1).coins, c.retain.dailyCoins[6], 'the paint is owned: day 7 pays coins');
+  assert.deepEqual(L.cleanSave(c, { dg: { day: 99, ymd: 'x' } }).dg, { day: 7, ymd: 0 });
+});
+
+test('gift box and next upgrade: the box pays more later, the cheapest upgrade leads, a late save merges by the larger', () => {
+  const c = cfg(), s = L.newSave(c);
+  assert.ok(L.boxCoins(c, 5) > L.boxCoins(c, 0) && L.boxCoins(c, 0) > 0);
+  assert.deepEqual(L.nextUpgrade(c, s), { kind: 'baler', price: L.upPrice(c, 'baler', 0) });
+  s.up = { deck: c.upgrades.levels, engine: c.upgrades.levels, baler: c.upgrades.levels }; assert.equal(L.nextUpgrade(c, s), null);
+  const a = L.newSave(c), b = L.newSave(c); a.box = 20; b.box = 50; b.boxes = 3; b.taskN = 4; L.fillTasks(c, b); b.dg = { day: 2, ymd: 20261202 };
+  const m = L.mergeSave(c, a, b); assert.equal(m.box, 50); assert.equal(m.boxes, 3); assert.equal(m.taskN, 4); assert.equal(m.tasks.length, 2); assert.deepEqual(m.dg, b.dg);
+  // the first session: tutorial pay plus one little task alone reach the first upgrade
+  assert.ok(c.retain.ftueCoins * 7 + c.retain.taskCoins[0] >= L.upPrice(c, 'baler', 0));
+});
