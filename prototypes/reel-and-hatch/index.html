@@ -178,7 +178,29 @@
         filter: brightness(1.12);
       }
     </style>
-  </head>
+  <style id="kit-grid">
+/* HUD grid (8 px): left column x 8, width 218, stacked by js/81_hudctx.js (8/52/120/188...); right tiles 64 px, words 12 px */
+#pSpeed{top:52px;height:60px;width:218px}
+#pMis{top:120px;height:60px;width:218px;max-width:none}
+#pSpeed .col{gap:2px}
+#pSpeed .bar{margin-top:1px}
+#pMis .col{gap:3px}
+#pMis .pv{font-size:13px}
+#pSpeed .boostTag{top:8px;right:8px}
+#evChip{top:188px;height:28px;width:218px}
+#pRival{left:8px!important;max-width:218px}
+#offer{top:224px}
+#rCol{grid-template-columns:repeat(2,64px);gap:8px}
+#rCol > .tile{width:64px;min-width:64px;height:64px;min-height:64px;padding:3px 1px;gap:2px}
+#rCol > .tile .ti{width:28px;height:28px}
+#rCol > .tile .tl{font-size:12px;letter-spacing:0}
+#dailyHead{font-size:20px;padding:8px}
+.dt.done{filter:none;background:linear-gradient(#1d5a96,#143e6c);position:relative}
+.dt.done .di,.dt.done .dn{opacity:.55}
+.dt.done:after{content:"";position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#3cc85a;border:2px solid var(--ink);box-sizing:border-box}
+.dt.done:before{content:"";position:absolute;right:11px;top:8px;width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg);z-index:1}
+</style>
+</head>
   <body>
     <div id="wrap">
       <div id="stage">
