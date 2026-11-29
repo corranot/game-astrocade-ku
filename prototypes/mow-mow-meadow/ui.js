@@ -213,7 +213,7 @@ const CSS = `
 .rcpt .nx .cd{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*10);background:rgba(120,40,20,.28)}
 .rcpt .nx .cd b{display:block;height:100%;background:#fff6e3;transform-origin:left;transform:scaleX(var(--cd,1))}
 [dir=rtl] .rcpt .nx .cd b{transform-origin:right}[dir=rtl] .rcpt .nx svg{transform:scaleX(-1)}
-.rcpt .sb em{position:absolute;top:calc(var(--u)*4);inset-inline-end:calc(var(--u)*4);width:calc(var(--u)*20);height:calc(var(--u)*20);border-radius:50%;background:var(--coral);border:var(--bd) solid var(--paper);display:none}
+.rcpt .sb em{position:absolute;top:calc(var(--u)*-16);inset-inline-end:calc(var(--u)*2);width:calc(var(--u)*20);height:calc(var(--u)*20);border-radius:50%;background:var(--coral);border:var(--bd) solid var(--paper);display:none}
 .rcpt .sb.dot em{display:block;animation:pulse 1.2s ease-in-out infinite}
 .rcpt .acts>.sb:only-child{flex:1}
 .rcpt .upb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:calc(var(--u)*12);align-items:center;align-content:center;min-width:0}
@@ -224,7 +224,7 @@ const CSS = `
 /* the daily gift card: a title, seven days in a row, today's gift and one button */
 .rcpt.dg{grid-row:2/6;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*16);align-items:stretch}
 .rcpt .dh{display:flex;align-items:center;gap:calc(var(--u)*12);font-size:calc(var(--u)*30);line-height:1.1;min-width:0}.rcpt .dh svg{width:calc(var(--u)*44);height:calc(var(--u)*44);flex:none;color:var(--coral)}.rcpt .dh b{flex:1;min-width:0}.rcpt .dh small{font-size:calc(var(--u)*24);opacity:.72;flex:none}
-.rcpt .days{display:flex;gap:calc(var(--u)*8)}
+.rcpt .days{display:flex;gap:calc(var(--u)*8)}.rcpt .d7{text-align:center;margin-top:calc(var(--u)*-12)}
 .rcpt .days i{flex:1 1 0;height:calc(var(--u)*60);border-radius:calc(var(--u)*16);background:#f3e7c8;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(var(--u)*28);line-height:1;box-sizing:border-box;border:var(--bd) solid transparent}
 .rcpt .days svg{width:calc(var(--u)*32);height:calc(var(--u)*32)}
 .rcpt .days .got{background:#dff2c8;color:#3f8f3a}.rcpt .days .now{background:#fff1c4;border-color:var(--gold);animation:pulse 1.2s ease-in-out infinite}
@@ -233,6 +233,7 @@ const CSS = `
 /* the little tasks under the goal line and the gift box in the button column */
 .quest .task{flex:1 1 0;padding:0;padding-inline:calc(var(--u)*12) calc(var(--u)*20);transition:background .2s}
 .task .num{font-size:calc(var(--u)*30)}
+.task .pay{flex:none;display:flex;align-items:center;gap:calc(var(--u)*2);font-size:calc(var(--u)*22);line-height:1}.task .pay svg{width:calc(var(--u)*28);height:calc(var(--u)*28)}
 .task>svg{width:calc(var(--u)*44);height:calc(var(--u)*44)}.task.k-star>svg{fill:var(--gold);stroke:#b97f1c}
 .task.done{background:#dff2c8;border-color:#9fcf7a;animation:bump .3s ease-out}
 .hud .gift{background:linear-gradient(0deg,#ffe3a0 var(--gf,0%),#fffaf0 var(--gf,0%))}
@@ -361,11 +362,11 @@ export function createUI(root, cfg, on) {
     },
     /** The countdown on the card's leading button: k from 1 (full) to 0. */
     cardBar(k) { const v = k.toFixed(2); if (E.rcpt.style.getPropertyValue('--cd') !== v) E.rcpt.style.setProperty('--cd', v); },
-    /** The daily gift card: { title, dayLabel, day (1 to 7), coins, paint: [c0, c1]|null, paintLabel, openLabel, open: fn }. Folds away by itself. */
+    /** The daily gift card: { title, dayLabel, lastLabel (what day 7 gives), day (1 to 7), coins, paint: [c0, c1]|null, paintLabel, openLabel, open: fn }. Folds away by itself. */
     daily(d, secs = 9) {
       clearTimeout(rcptT); E.rcpt.classList.add('dg');
-      E.rcpt.innerHTML = `<div class="dh">${I.gift}<b></b><small></small></div><div class="days">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<i class="${n < d.day ? 'got' : n === d.day ? 'now' : ''}">${n < d.day ? I.check : n === 7 ? I.brush : n}</i>`).join('')}</div><div class="rw">${d.paint ? `<span class="swp" style="background:linear-gradient(135deg,${d.paint[0]} 0 55%,${d.paint[1]} 55%)"></span><span></span>` : `${I.coin}<span dir="ltr">+${d.coins}</span>`}</div><div class="acts"><button class="nx" aria-label="Open">${I.gift}<span></span></button></div>`;
-      E.rcpt.querySelector('.dh b').textContent = d.title; E.rcpt.querySelector('.dh small').textContent = d.dayLabel; if (d.paint) E.rcpt.querySelector('.rw span:last-child').textContent = d.paintLabel; E.rcpt.querySelector('.nx span').textContent = d.openLabel;
+      E.rcpt.innerHTML = `<div class="dh">${I.gift}<b></b><small></small></div><div class="days">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<i class="${n < d.day ? 'got' : n === d.day ? 'now' : ''}">${n < d.day ? I.check : n === 7 ? I.brush : n}</i>`).join('')}</div><small class="cap d7"></small><div class="rw">${d.paint ? `<span class="swp" style="background:linear-gradient(135deg,${d.paint[0]} 0 55%,${d.paint[1]} 55%)"></span><span></span>` : `${I.coin}<span dir="ltr">+${d.coins}</span>`}</div><div class="acts"><button class="nx" aria-label="Open">${I.gift}<span></span></button></div>`;
+      E.rcpt.querySelector('.dh b').textContent = d.title; E.rcpt.querySelector('.dh small').textContent = d.dayLabel; E.rcpt.querySelector('.d7').textContent = d.lastLabel; if (d.paint) E.rcpt.querySelector('.rw span:last-child').textContent = d.paintLabel; E.rcpt.querySelector('.nx span').textContent = d.openLabel;
       tap(E.rcpt.querySelector('.nx'), () => { const b = E.rcpt.querySelector('.nx'); if (!b || b.disabled) return; b.disabled = true; b.style.visibility = 'hidden'; const c = E.rcpt.querySelector('.days .now'); if (c) { c.className = 'got'; c.innerHTML = I.check; } clearTimeout(rcptT); rcptT = setTimeout(() => api.receipt(null), 1500); d.open(); });
       E.rcpt.classList.add('on'); hud.classList.add('rc'); if (secs > 0) rcptT = setTimeout(() => api.receipt(null), secs * 1000);
     },
@@ -374,8 +375,8 @@ export function createUI(root, cfg, on) {
     gift(show, k, ready, label) { const key = `${show}|${Math.round(k * 20)}|${ready}|${label}`; if (key === giftKey) return; giftKey = key; E.gift.hidden = !show; E.gift.style.setProperty('--gf', Math.round(k * 20) * 5 + '%'); E.gift.classList.toggle('dot', !!ready); const c = E.gift.querySelector('.cap'); c.dataset.k = ready ? 'open' : 'b_gift'; c.textContent = label; },
     /** The little tasks under the goal line: [{ k, icon, text, label, done }], or null to hide the row. */
     tasks(list) {
-      const key = list ? list.map((t) => `${t.k}${t.text}${t.label}${t.done ? 1 : 0}`).join('|') : ''; if (key === taskKey) return; taskKey = key; E.quest.hidden = !list; if (!list) return;
-      E.quest.innerHTML = list.map((t) => `<div class="pill paper task k-${t.k}${t.done ? ' done' : ''}">${t.done ? I.check : I[t.icon]}<span class="stk"><span class="num">${t.text}</span><small class="cap"></small></span></div>`).join(''); [...E.quest.children].forEach((n, i) => { n.querySelector('.cap').textContent = list[i].label; });
+      const key = list ? list.map((t) => `${t.k}${t.text}${t.label}${t.pay}${t.done ? 1 : 0}`).join('|') : ''; if (key === taskKey) return; taskKey = key; E.quest.hidden = !list; if (!list) return;
+      E.quest.innerHTML = list.map((t) => `<div class="pill paper task k-${t.k}${t.done ? ' done' : ''}">${t.done ? I.check : I[t.icon]}<span class="stk"><span class="num">${t.text}</span><small class="cap"></small></span><span class="pay">${I.coin}<span dir="ltr">+${t.pay}</span></span></div>`).join(''); [...E.quest.children].forEach((n, i) => { n.querySelector('.cap').textContent = list[i].label; });
     },
     /** Stage point (pixels) at the middle of task `i`, or of the gift button with 'gift'. */
     spotOf(i) { const n = i === 'gift' ? E.gift : i === 'card' ? E.rcpt : E.quest.children[i], rr = root.getBoundingClientRect(); if (!n) return { x: 0, y: 0 }; const r = n.getBoundingClientRect(); return { x: r.left - rr.left + r.width / 2, y: r.top - rr.top + r.height / 2 }; },

@@ -44,7 +44,7 @@ const srv = http.createServer((req, res) => { const f = path.join(dir, decodeURI
   // 5. the daily gift: day 3 pays coins once; day 7 hands over the paint
   await ev(() => { const G = window.__game; G.ui.receipt(null); G.S.next = null; G.S.save.dg = { day: 2, ymd: 20260101 }; G.showDaily(); }); await shot('6-daily-gift', { card: '.rcpt' }, 900); let e0 = await st(); ok('the daily card shows', e0.daily);
   await ev(() => window.__game.ui.el.querySelector('.rcpt .nx').click()); await run(1); let e1 = await st(); ok('day 3 pays its coins and is marked', e1.coins > e0.coins && e1.dg.day === 3, [e0.coins, e1.coins, e1.dg]);
-  await ev(() => { const G = window.__game; G.showDaily(); G.ui.E.gift.click(); }); await run(1); ok('no second gift on the same day', (await st()).coins === e1.coins && !(await st()).daily);
+  await ev(() => { const G = window.__game; G.showDaily(); G.ui.E.gift.click(); }); await run(1); await p.waitForTimeout(1700); /* the opened card folds away 1.5 s after the tap */ ok('no second gift on the same day', (await st()).coins === e1.coins && !(await st()).daily);
   await p.waitForTimeout(1700); await ev(() => { const G = window.__game; G.ui.receipt(null); G.S.save.dg = { day: 6, ymd: 20260101 }; G.showDaily(); }); await shot('7-daily-day-7', { card: '.rcpt' }, 900);
   await ev(() => window.__game.ui.el.querySelector('.rcpt .nx').click()); await run(1.2); await shot('8-new-paint', null, 300); let e2 = await st(); ok('day 7 hands over the gold paint and puts it on', e2.paint === 'gold' && e2.dg.day === 7, e2.paint);
   // 6. the save keeps all of it
