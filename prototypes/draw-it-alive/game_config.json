@@ -126,7 +126,15 @@
       "L35": "Join the stars!",
       "L35b": "Now the tail!",
       "nightOpen": "Starry Night is open!",
-      "shareCount": "I brought {n} pictures to life! Draw the missing part and watch it come alive!"
+      "shareCount": "I brought {n} pictures to life! Draw the missing part and watch it come alive!",
+      "L36": "Draw a mud puddle!",
+      "L37": "Draw a carrot!",
+      "L38": "Draw the windmill sails!",
+      "L39": "Draw a nest!",
+      "L39b": "Now an egg!",
+      "L40": "Draw a rope!",
+      "L40b": "Now the seat!",
+      "farmOpen": "Sunny Farm is open!"
     },
     "ar": {
       "L1": "ارسم الجسر!",
@@ -214,7 +222,15 @@
       "L35": "صِل النجوم!",
       "L35b": "والآن الذيل!",
       "nightOpen": "ليلة النجوم مفتوحة!",
-      "shareCount": "أحييتُ {n} صورة! ارسم الجزء الناقص وشاهده يدبّ فيه الحياة!"
+      "shareCount": "أحييتُ {n} صورة! ارسم الجزء الناقص وشاهده يدبّ فيه الحياة!",
+      "L36": "ارسم بركة طين!",
+      "L37": "ارسم جزرة!",
+      "L38": "ارسم أجنحة الطاحونة!",
+      "L39": "ارسم عشًا!",
+      "L39b": "والآن بيضة!",
+      "L40": "ارسم حبلًا!",
+      "L40b": "والآن المقعد!",
+      "farmOpen": "المزرعة المشمسة مفتوحة!"
     },
     "es": {
       "L1": "¡Dibuja el puente!",
@@ -302,7 +318,15 @@
       "L35": "¡Une las estrellas!",
       "L35b": "¡Ahora la cola!",
       "nightOpen": "¡Noche estrellada abierta!",
-      "shareCount": "¡Di vida a {n} dibujos! Dibuja la parte que falta y mírala cobrar vida."
+      "shareCount": "¡Di vida a {n} dibujos! Dibuja la parte que falta y mírala cobrar vida.",
+      "L36": "¡Dibuja un charco de barro!",
+      "L37": "¡Dibuja una zanahoria!",
+      "L38": "¡Dibuja las aspas del molino!",
+      "L39": "¡Dibuja un nido!",
+      "L39b": "¡Ahora un huevo!",
+      "L40": "¡Dibuja una cuerda!",
+      "L40b": "¡Ahora el asiento!",
+      "farmOpen": "¡Granja soleada abierta!"
     },
     "vi": {
       "L1": "Vẽ cây cầu!",
@@ -390,7 +414,15 @@
       "L35": "Nối các vì sao!",
       "L35b": "Giờ vẽ cái đuôi!",
       "nightOpen": "Đêm đầy sao đã mở!",
-      "shareCount": "Mình đã làm {n} bức tranh sống dậy! Vẽ phần còn thiếu và xem nó sống động!"
+      "shareCount": "Mình đã làm {n} bức tranh sống dậy! Vẽ phần còn thiếu và xem nó sống động!",
+      "L36": "Vẽ vũng bùn!",
+      "L37": "Vẽ củ cà rốt!",
+      "L38": "Vẽ cánh cối xay gió!",
+      "L39": "Vẽ cái tổ!",
+      "L39b": "Giờ vẽ quả trứng!",
+      "L40": "Vẽ sợi dây!",
+      "L40b": "Giờ vẽ chỗ ngồi!",
+      "farmOpen": "Nông trại nắng đã mở!"
     },
     "hi": {
       "L1": "पुल बनाओ!",
@@ -478,7 +510,15 @@
       "L35": "तारों को जोड़ो!",
       "L35b": "अब पूँछ!",
       "nightOpen": "तारों भरी रात खुल गई!",
-      "shareCount": "मैंने {n} तस्वीरों में जान डाली! छूटा हिस्सा बनाओ और उसे ज़िंदा होते देखो!"
+      "shareCount": "मैंने {n} तस्वीरों में जान डाली! छूटा हिस्सा बनाओ और उसे ज़िंदा होते देखो!",
+      "L36": "कीचड़ का गड्ढा बनाओ!",
+      "L37": "गाजर बनाओ!",
+      "L38": "पवनचक्की के पंख बनाओ!",
+      "L39": "घोंसला बनाओ!",
+      "L39b": "अब अंडा!",
+      "L40": "रस्सी बनाओ!",
+      "L40b": "अब बैठने की तख्ती!",
+      "farmOpen": "धूप वाला खेत खुल गया!"
     },
     "bn": {
       "L1": "সেতু আঁকো!",
@@ -566,7 +606,15 @@
       "L35": "তারাগুলো জোড়ো!",
       "L35b": "এবার লেজ!",
       "nightOpen": "তারাভরা রাত খুলে গেছে!",
-      "shareCount": "আমি {n}টি ছবি জীবন্ত করেছি! হারানো অংশটা আঁকো, দেখো সেটা জীবন্ত হয়ে ওঠে!"
+      "shareCount": "আমি {n}টি ছবি জীবন্ত করেছি! হারানো অংশটা আঁকো, দেখো সেটা জীবন্ত হয়ে ওঠে!",
+      "L36": "কাদার ডোবা আঁকো!",
+      "L37": "গাজর আঁকো!",
+      "L38": "হাওয়াকলের পাখা আঁকো!",
+      "L39": "বাসা আঁকো!",
+      "L39b": "এবার ডিম!",
+      "L40": "দড়ি আঁকো!",
+      "L40b": "এবার বসার তক্তা!",
+      "farmOpen": "রোদেলা খামার খুলে গেছে!"
     },
     "id": {
       "L1": "Gambar jembatan!",
@@ -654,7 +702,15 @@
       "L35": "Hubungkan bintangnya!",
       "L35b": "Sekarang ekornya!",
       "nightOpen": "Malam Berbintang terbuka!",
-      "shareCount": "Aku menghidupkan {n} gambar! Gambar bagian yang hilang, lalu lihat jadi hidup!"
+      "shareCount": "Aku menghidupkan {n} gambar! Gambar bagian yang hilang, lalu lihat jadi hidup!",
+      "L36": "Gambar kubangan lumpur!",
+      "L37": "Gambar wortel!",
+      "L38": "Gambar baling-baling kincir!",
+      "L39": "Gambar sarang!",
+      "L39b": "Sekarang telurnya!",
+      "L40": "Gambar talinya!",
+      "L40b": "Sekarang dudukannya!",
+      "farmOpen": "Peternakan Cerah terbuka!"
     }
   },
   "rtl": [

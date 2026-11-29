@@ -121,7 +121,7 @@ function drawSpot() {
 /** The ring that points at the big next button on the first result, and the skip button while the lesson runs. */
 function drawSpotTop() {
   if (!spotOn()) return;
-  if (S.k === 'bath') { const p = (S.t * 1.2) % 1; g.strokeStyle = `rgba(255,255,255,${1 - p})`; g.lineWidth = 8; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 10 + p * 40, 0, TAU); g.stroke(); }
+  if (S.k === 'bath') { const p = (S.t * 1.2) % 1; g.save(); g.beginPath(); g.rect(0, 950, W, HV); g.clip(); g.strokeStyle = `rgba(255,255,255,${1 - p})`; g.lineWidth = 8; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 10 + p * 40, 0, TAU); g.stroke(); g.restore(); } // the ripple stays below the result panel
   if (S.k === 'bath') return;
   const b = SKIPB(); glossDisc(g, b.x + b.s / 2, b.y + b.s / 2, b.s / 2, '#FFFFFF', '#FF9CC8');
   g.fillStyle = PLUM; for (const dx of [-13, 7]) { const x = b.x + b.s / 2 + dx, y = b.y + b.s / 2 - 12; g.beginPath(); g.moveTo(x - 7, y - 13); g.lineTo(x + 9, y); g.lineTo(x - 7, y + 13); g.closePath(); g.fill(); } // skip: two arrows and the word
@@ -941,7 +941,7 @@ function update(dt) {
     const cs = carvedShare(S.soap);
     if (!S.order.free && !S.trim) { if (cs >= 0.5 && !S.mile) { S.mile = 1; praise('great'); } else if (cs >= 0.8 && S.mile === 1) { S.mile = 2; praise('almost'); } }
     if (S.stepUsed && S.idle < 3) S.carveT = (S.carveT || 0) + dt; // carving time, for the first soap's time cap
-    const capped = S.order.n === 0 && cfg.firstSoap && S.carveT >= cfg.firstSoap.carveSecs && cs >= cfg.firstSoap.carveMin;
+    const capped = S.order.n === 0 && cfg.firstSoap && !pen && S.carveT >= cfg.firstSoap.carveSecs && cs >= cfg.firstSoap.carveMin; // only between strokes: a stroke in progress is never cut short
     if (capped && cs < tuneOf('carveDone')) praise('great'); // the first soap: the knife sweeps off what is left, with a cheer
     if (cs >= (S.order.free ? 2 : tuneOf('carveDone')) || capped) finishCarve();
   } else if (S.k === 'smooth') {
@@ -1365,7 +1365,7 @@ function drawResult() {
   }
   // the customer and the three bars
   if (t > 0.9) {
-    const k = ease((t - 0.9) / 0.4), y0 = 832 + (1 - k) * 300; // ends at 950, the button row starts below it
+    const k = ease((t - 0.9) / 0.4), y0 = 824 + (1 - k) * 300; // ends at 942: the next button's ring keeps a clear gap below it
     panel(g, 20, y0, 680, 118, 30);
     const face = cellCanvas('customer_' + S.order.customer, MOOD[S.mood] ?? 0, 170), fxp = mx(24, 120);
     if (face) { g.save(); roundRect(g, fxp, y0 - 46, 120, 160, 24); g.clip(); g.drawImage(face, Math.round(fxp + 60 - face.width / 2), y0 - 50); g.restore(); } // the customer leans up out of the panel
@@ -1393,7 +1393,10 @@ function drawResult() {
     const f = rv.flash; if (f < 0.35) { g.fillStyle = `rgba(255,255,255,${0.85 * (1 - f / 0.35)})`; g.fillRect(0, -OFF, W, HV); }
     const th = save.shelf[0] && THUMBS.get(save.shelf[0]);
     if (th && f > 0.15) {
-      const k = ease((f - 0.35) / 0.9), sb = SHELFB(), x = BOWL.x + (sb.x + 46 - BOWL.x) * Math.max(0, k), y = BOWL.y + (sb.y + 46 - BOWL.y) * Math.max(0, k), sc = 1.2 - Math.max(0, k) * 0.9;
+      // it shrinks as it slides to the screen's side, rises along the edge and drops into the shelf button, so it never crosses the result's words
+      const k = Math.max(0, ease((f - 0.35) / 0.9)), sb = SHELFB(), sx = rtl() ? 28 : 692, top = 150 - OFF * 0.5, lerp = (a, b, q) => a + (b - a) * Math.min(1, Math.max(0, q));
+      const x = k < 0.35 ? lerp(BOWL.x, sx, k / 0.35) : k < 0.75 ? sx : lerp(sx, sb.x + 46, (k - 0.75) / 0.25);
+      const y = k < 0.35 ? BOWL.y : k < 0.75 ? lerp(BOWL.y, top, (k - 0.35) / 0.4) : lerp(top, sb.y + 46, (k - 0.75) / 0.25), sc = lerp(1.2, 0.22, k / 0.35);
       g.save(); g.translate(x, y); g.rotate(-0.12 + Math.max(0, k) * 0.5); g.scale(sc, sc);
       g.fillStyle = 'rgba(92,52,70,0.25)'; roundRect(g, -84, -94, 176, 196, 14); g.fill();
       g.fillStyle = '#FFFFFF'; roundRect(g, -90, -100, 180, 200, 14); g.fill();
@@ -1409,7 +1412,7 @@ function drawResult() {
     g.restore();
   }
   if (t > 1.5) { const p = 1 + Math.sin(t * 5) * 0.06; g.save(); g.translate(NEXT.x, NEXT.y); g.scale(p, p); glossDisc(g, 0, 0, NEXT.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-10, -30); g.lineTo(18, -12); g.lineTo(-10, 6); g.closePath(); g.fill(); words(T('lNext'), 0, 30, 22, NEXT.r * 2 - 36, '#FFFFFF'); g.restore();
-    const left = 1 - (t - 3.4) / tuneOf('revealSeconds'); if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 12, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
+    const left = 1 - (t - 3.4) / tuneOf('revealSeconds'); if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
   if (t > 3.5) drawShareButton();
 }
 function drawShareButton() {

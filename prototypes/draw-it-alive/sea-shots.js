@@ -2,7 +2,7 @@
 // Screenshots of the Under the Sea chapter at phone size: each level at its start, mid-draw (two-part levels),
 // in its payoff, its wall, the sea sticker set and the tablet sides, plus checks that every level is solvable by
 // its own path and that the HUD stays clear of each part. Usage: node sea-shots.js <folder> [w] [h] [langs]
-// CH=6 shoots Starry Night (levels 31-35) instead of the sea (CH=5, the default).
+// CH=6 shoots Starry Night (levels 31-35), CH=7 Sunny Farm (36-40), instead of the sea (CH=5, the default).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const out = process.argv[2] || 'evidence'; fs.mkdirSync(out, { recursive: true });
@@ -64,9 +64,9 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await page.evaluate(() => { const g = window.__game; g.save.stickers = Array.from({ length: 33 }, (_, i) => i); g.openBook(); }); await page.waitForTimeout(500); await shot(page, `${tag}-book-sea-set`);
   // a returning player from Snowy Day's end lands in the new chapter
   // returning players: a version 2 save from Snowy Day's end lands in the sea, a version 3 save past the sea in Starry Night
-  for (const [st, want] of [[{ level: 37, progressVersion: 2, stars: { 3: 3 } }, 25], [{ level: 41, progressVersion: 3, stars: { 3: 3 } }, 30]]) {
+  for (const [st, want] of [[{ level: 37, progressVersion: 2, stars: { 3: 3 } }, 25], [{ level: 41, progressVersion: 3, stars: { 3: 3 } }, 30], [{ level: 52, progressVersion: 4, stars: { 3: 3 } }, 35]]) {
     const lv = await page.evaluate((st) => { const g = window.__game; g.save.level = 0; g.applySave(st); return { level: g.save.level, v: g.save.progressVersion, stars: g.save.stars[3] }; }, st);
-    ok(lv.level === want && lv.v === 4 && lv.stars === 3, `a version ${st.progressVersion} save at level ${st.level + 1} resumes at level ${want + 1}, stars kept (${JSON.stringify(lv)})`);
+    ok(lv.level === want && lv.v === 5 && lv.stars === 3, `a version ${st.progressVersion} save at level ${st.level + 1} resumes at level ${want + 1}, stars kept (${JSON.stringify(lv)})`);
   }
   ok(page.errors.length === 0, 'walls and book: no page errors ' + page.errors.join(' | '));
   await browser.close(); server.close();

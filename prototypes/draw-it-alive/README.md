@@ -45,11 +45,18 @@ shoots and checks the chapter at phone size.
 player saves are `progressVersion: 3`. Any older build reads a version 3 save as a legacy save and remaps the
 player's level, so never restore or publish a build from before chapter 6; fix forward instead.
 
-## Chapter 7, Starry Night (draft 29 Nov 2026, publish not before 30 Nov ~17:40 UTC)
+## Chapter 8, Sunny Farm (draft 29 Nov 2026)
+
+Levels 36-40 on a sunny farm (a mud puddle for the pig, a carrot for the bunny, windmill sails, a nest then an egg
+that hatches, a rope then a seat for the pig's swing), daytime, two butterflies drift over the meadow. No new sticker
+set. Saves are `progressVersion: 5` (a version 4 player past Starry Night resumes at level 36).
+`CH=7 node sea-shots.js <folder> [w h langs]` shoots the chapter. Never roll back below chapter 8 once it is published.
+
+## Chapter 7, Starry Night (published 29 Nov 2026 20:27 UTC, version `01M8MFTTVNS0F2MB1TCYW3XHXX`)
 
 Levels 31-35 at dusk (a tent, a campfire flame, the moon and an owl, a hammock and a shooting star, a constellation
 dog), all `dark: true`; no new sticker set (the book holds six). Saves are `progressVersion: 4` (a version 3 player
 past Under the Sea resumes at level 31). The share button now nods each time a picture comes alive (from level 3,
 until the player shares once a session), and the share text counts the player's living pictures.
-`CH=6 node sea-shots.js <folder> [w h langs]` shoots the chapter. Never roll back below chapter 7 once it is
-published (same reason as below).
+`CH=6 node sea-shots.js <folder> [w h langs]` shoots the chapter. Never roll back below chapter 7 (same reason as
+below).

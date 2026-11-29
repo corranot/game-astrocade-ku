@@ -27,7 +27,7 @@
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
 import { LEVELS, pineTree, seaweed, coral } from './levels.js';
-import { migrateLegacyLevel, migrateV2Level, migrateV3Level, stickerChoices } from './progress.js';
+import { migrateLegacyLevel, migrateV2Level, migrateV3Level, migrateV4Level, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
 const W = 720, H = 1280, STEP = 8, CHAPTER = 5, SET = 6;
@@ -51,7 +51,7 @@ const STRIP = { x: 40, y: 928, w: 640, h: 152 }; // the seven-day gift strip, ab
 const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0;
-let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 4, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
+let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 5, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
 let view = 'play', wall = null, gift = null, book = null; // 'play' a level, 'wall' the finished pictures, 'box' a surprise box, 'book' the stickers
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
@@ -367,7 +367,7 @@ function drawWall() {
   g.globalAlpha = 1;
   if (wall.big >= 0) drawBig();
   if (wall.opens && wall.unlocked >= 0 && wall.next % LEVELS.length > 0) {
-    const text = wall.next % LEVELS.length === CHAPTER * 4 ? T('snowOpen') : wall.next % LEVELS.length === CHAPTER * 5 ? T('seaOpen') : wall.next % LEVELS.length === CHAPTER * 6 ? T('nightOpen') : T('open').replace('{n}', chapterOf(wall.next) + 1);
+    const text = wall.next % LEVELS.length === CHAPTER * 4 ? T('snowOpen') : wall.next % LEVELS.length === CHAPTER * 5 ? T('seaOpen') : wall.next % LEVELS.length === CHAPTER * 6 ? T('nightOpen') : wall.next % LEVELS.length === CHAPTER * 7 ? T('farmOpen') : T('open').replace('{n}', chapterOf(wall.next) + 1);
     banner(text, W / 2, 84, 46, 600, VIOLET, popIn(wall.t - wall.unlocked));
   } else if (wall.big < 0) drawAlbum(W / 2, 84); // the long goal: pictures alive so far
 }
@@ -432,6 +432,7 @@ function win(pen, from) {
   tune([659, 784, 988, 1319], 95, 0.2, 0.045);
   if (chapterOf(S.i) === 4) tune([1047, 1319, 1568, 2093], 125, 0.28, 0.035);
   if (chapterOf(S.i) === 6) tune([784, 988, 1175, 1568, 1976], 140, 0.3, 0.03); // Starry Night: a slow twinkle
+  if (chapterOf(S.i) === 7) tune([523, 659, 784, 659, 1047], 110, 0.16, 0.035); // Sunny Farm: a skipping fiddle run
   if (chapterOf(S.i) === 5) [880, 1175, 1397, 1760, 2093].forEach((f, j) => timers.push(setTimeout(() => beep(f, 0.09, 'sine', 0.04, 500), 380 + j * 70)));
   buzz('success');
   // keep the lines and the stars for the wall and for later scenes; help never replaces the player's own picture
@@ -1161,7 +1162,7 @@ function applySave(st) {
   if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'skip']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
   if (!(save.gold >= 0) && Number.isInteger(st.gold) && st.gold >= 0 && st.gold < LEVELS.length) save.gold = st.gold;
   if (Number.isInteger(st.level)) {
-    const incoming = st.progressVersion === 4 ? st.level : migrateV3Level(st.progressVersion === 3 ? st.level : migrateV2Level(st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level)));
+    const incoming = st.progressVersion === 5 ? st.level : migrateV4Level(st.progressVersion === 4 ? st.level : migrateV3Level(st.progressVersion === 3 ? st.level : migrateV2Level(st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level))));
     if (incoming > save.level) { save.level = incoming; if (!touched && view === 'play') newLevel(incoming); }
   }
   // tasks and gift days: the stored ones win when they are further along; an older save's last gift day is carried over
@@ -1173,7 +1174,7 @@ function applySave(st) {
   } else if (Number.isInteger(st.day) && st.day > mine.dg.ymd && st.day < 30000000) mine.dg.ymd = st.day;
   rt();
   // New field is additive: all legacy stars, pictures, stickers, settings and daily state remain merged above.
-  save.progressVersion = 4;
+  save.progressVersion = 5;
 }
 
 /** Entry point. The host calls this on start and on every reload. */
