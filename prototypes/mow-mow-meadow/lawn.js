@@ -146,6 +146,8 @@ export function createLawn(THREE, g, cfg, ox, oz, pal, tier, R, bladeH = 1) {
     group, g, ox, oz, uniforms: U, blades,
     /** Marks the mask changed; it is uploaded once on the next update. */
     dirty() { dirtyFlag = true; },
+    /** Uploads the mask before the next draw, for a render made outside the frame (the before picture). */
+    flush() { tex.needsUpdate = true; },
     update(t, kx, kz, moving, wide = 1) {
       U.uTime.value = t; U.uKart.value.set(kx, kz, moving); if (dirtyFlag) { tex.needsUpdate = true; dirtyFlag = false; }
       // fewer blades far from Buzzy: a far tile is small on a phone screen, and this keeps big gardens inside the triangle budget

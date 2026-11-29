@@ -393,7 +393,7 @@ export function newSave(cfg) {
   return { v: cfg.save.version, coins: 0, up: { deck: 0, engine: 0, baler: 0 }, cur: 0, gardens: [], cut: null, cutFor: -1,
     friends: [], toys: [], golden: [], gifts: [], neighbours: [], wear: null, ride: [], own: { paint: ['teal'], tint: ['classic'], trail: ['petals'] }, use: { paint: 'teal', tint: 'classic', trail: 'petals' },
     ftue: 0, ftueDone: false, mute: false, music: true, calm: false, lefty: false, lang: null, daily: { ymd: 0, done: false, stars: 0 }, m2: 0, playS: 0, parties: [],
-    box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 } };
+    box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 }, rest: { st: 0, got: [] } };
 }
 /** Cleans a loaded save: fills fields a newer build added, rounds and clamps every number, drops what it does not know. */
 export function cleanSave(cfg, raw) {
@@ -420,6 +420,7 @@ export function cleanSave(cfg, raw) {
     s.tasks = Array.isArray(raw.tasks) ? raw.tasks.filter((t) => t && kinds.includes(t.k)).slice(0, 2).map((t) => { const of = num(t.of, 1, 99999); return { k: t.k, n: num(t.n, 0, of), of, coins: num(t.coins, 0, 9999) }; }) : [];
     s.dg = { day: num(raw.dg && raw.dg.day, 0, 7), ymd: num(raw.dg && raw.dg.ymd, 0, 99991231) };
   }
+  if (cfg.restore) s.rest = cleanRest(cfg, raw.rest, s);
   return s;
 }
 /** Merges a save that arrived late into the one in play: the larger of each count, the union of each collection. Used once. */
@@ -435,8 +436,97 @@ export function mergeSave(cfg, a, late) {
   if (b.daily.ymd > o.daily.ymd) o.daily = b.daily;
   o.box = Math.max(o.box, b.box); o.boxes = Math.max(o.boxes, b.boxes); if (b.taskN > o.taskN) { o.taskN = b.taskN; o.tasks = b.tasks; }
   if (b.dg.ymd > o.dg.ymd) o.dg = b.dg;
+  if (cfg.restore) { if (b.rest.st > o.rest.st) o.rest = b.rest; else if (b.rest.st === o.rest.st) o.rest.got = [...new Set([...o.rest.got, ...b.rest.got])].sort((x, y) => x - y); }
   return o;
 }
+
+// ---------------------------------------------------------------- the restoration (one garden fixed up over six saved stages)
+
+/** Stage numbers of the restoration: 0 mow, 1 to 5 the tool stages (config order), then ready to open, then open. */
+export const REST_READY = 6, REST_OPEN = 7;
+/**
+ * The restoration part of a save. A save from before the restoration existed (no `rest`) that already finished the
+ * restoration garden counts as open when it went past it, and resumes at the first tool stage when it stands in it.
+ */
+export function cleanRest(cfg, raw, save) {
+  const R = cfg.restore, n = R.garden, done = save.gardens[n] && save.gardens[n].stars > 0;
+  if (!raw || typeof raw !== 'object') return { st: done ? (save.cur > n ? REST_OPEN : 1) : 0, got: [] };
+  const st = Number.isFinite(+raw.st) ? clamp(Math.round(+raw.st), 0, REST_OPEN) : 0, of = st >= 1 && st <= 5 ? R.stages[st].n || 0 : 0;
+  const o = { st, got: Array.isArray(raw.got) ? [...new Set(raw.got.map((x) => Math.round(+x)).filter((x) => x >= 0 && x < of))].sort((x, y) => x - y) : [] };
+  if (st >= 1 && st <= 5 && R.stages[st].cover && typeof raw.cov === 'string' && raw.cov.length < 20000 && /^[0-9a-z.]+$/.test(raw.cov)) o.cov = raw.cov;
+  return o;
+}
+/**
+ * The spots of tool stage `i` (1 to 5) in garden `g`, in garden-local metres, the same for the same garden every time.
+ * Rake, water and plant spots lie on open lawn Buzzy can reach, spaced apart and clear of the start; the hedges (trim)
+ * and the fence gaps (fix) take turns along the two side fences, with the spot just inside the fence.
+ * Each spot is { x, z, side } (side -1 west, 1 east, 0 on the lawn).
+ */
+export function restSpots(cfg, g, i) {
+  const R = cfg.restore, st = R.stages[i], kr = cfg.kart.radiusM, out = [];
+  if (st.cover) return [];
+  if (st.k === 'trim' || st.k === 'fix') {
+    // hedges at the middles of three equal parts of each side, fence gaps between them
+    const n = st.n, per = Math.ceil(n / 2), inset = R.sideInsetM, lo = g.d * 0.1, hi = g.d * 0.9, fix = st.k === 'fix';
+    for (let j = 0; j < n; j++) { const side = (j + (fix ? 1 : 0)) % 2 ? 1 : -1, q = Math.floor(j / 2), k = fix ? (q + 1) / (per + 1) : (q + 0.5) / per; out.push({ x: side < 0 ? inset : g.w - inset, z: lerp(lo, hi, k), side }); }
+    return out;
+  }
+  const Rn = rng(g.seed * 13 + i * 101), sp = R.spacingM, ok = (x, z) => { const c = Math.floor(x / g.cell), r = Math.floor(z / g.cell); if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return false; const k = r * g.cols + c; return g.type[k] === T.GRASS && g.clear[k] > kr + 0.35; };
+  for (let t = 0; t < 4000 && out.length < st.n; t++) {
+    const x = lerp(1.2, g.w - 1.2, Rn()), z = lerp(1.6, g.d - 1.6, Rn());
+    if (!ok(x, z) || Math.hypot(x - g.start.x, z - g.start.z) < 2.4 || Math.abs(z) < 2.2 && Math.abs(x - g.w / 2) < 2.5) continue;
+    if (out.some((p) => Math.hypot(p.x - x, p.z - z) < sp)) continue;
+    out.push({ x, z, side: 0 });
+  }
+  return out;
+}
+/**
+ * The layer a covering stage clears (fallen leaves to rake, dry ground to water): a grid of `cfg.restore.layerCellM`
+ * cells over garden `g`, 1 where it still lies. It is a few soft blobs on open lawn, from the garden's seed.
+ * Returns { cell, cols, rows, m, total, left }.
+ */
+const REACH = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.35, 0.35], [-0.35, 0.35], [0.35, -0.35], [-0.35, -0.35]];
+export function layerMake(cfg, g, i) {
+  const st = cfg.restore.stages[i], cell = cfg.restore.layerCellM, cols = Math.ceil(g.w / cell), rows = Math.ceil(g.d / cell), m = new Uint8Array(cols * rows), Rn = rng(g.seed * 17 + i * 31), blobs = [];
+  for (let t = 0; t < 400 && blobs.length < st.blobs; t++) {
+    const x = lerp(1.2, g.w - 1.2, Rn()), z = lerp(1.4, g.d - 1.4, Rn()), r = lerp(st.rM[0], st.rM[1], Rn());
+    if (Math.hypot(x - g.start.x, z - g.start.z) < 2 || blobs.some((b) => Math.hypot(b.x - x, b.z - z) < (b.r + r) * 0.8)) continue;
+    blobs.push({ x, z, r, a: Rn() * 6.283, e: lerp(0.65, 1, Rn()) });
+  }
+  let total = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x = (c + 0.5) * cell, z = (r + 0.5) * cell, gc = Math.floor(x / g.cell), gr = Math.floor(z / g.cell); if (gc >= g.cols || gr >= g.rows) continue;
+    const k = gr * g.cols + gc; if (g.type[k] !== T.GRASS || g.clear[k] < 0.35) continue;
+    if (!REACH.some(([a, b]) => !blocked(g, x + a, z + b, cfg.kart.radiusM))) continue; // only where Buzzy's deck can reach it, so no leaf is left by a rock or the fence
+    for (const b of blobs) { const dx = x - b.x, dz = z - b.z, u = dx * Math.cos(b.a) + dz * Math.sin(b.a), v = (-dx * Math.sin(b.a) + dz * Math.cos(b.a)) / b.e, wob = 1 + 0.18 * Math.sin(Math.atan2(v, u) * 3 + b.a * 5); if (u * u + v * v < (b.r * wob) ** 2) { m[r * cols + c] = 1; total++; break; } }
+  }
+  return { cell, cols, rows, m, total, left: total };
+}
+/** Clears the layer along Buzzy's move from (x0, z0) to (x1, z1) for `rad` metres either side. Returns the cells cleared. */
+export function layerSweep(ly, x0, z0, x1, z1, rad) {
+  const c0 = Math.max(0, Math.floor((Math.min(x0, x1) - rad) / ly.cell)), c1 = Math.min(ly.cols - 1, Math.floor((Math.max(x0, x1) + rad) / ly.cell)), r0 = Math.max(0, Math.floor((Math.min(z0, z1) - rad) / ly.cell)), r1 = Math.min(ly.rows - 1, Math.floor((Math.max(z0, z1) + rad) / ly.cell));
+  const dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz; let n = 0;
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+    const k = r * ly.cols + c; if (!ly.m[k]) continue; const px = (c + 0.5) * ly.cell - x0, pz = (r + 0.5) * ly.cell - z0, t = l2 ? clamp((px * dx + pz * dz) / l2, 0, 1) : 0;
+    if ((px - dx * t) ** 2 + (pz - dz * t) ** 2 < rad * rad) { ly.m[k] = 0; n++; }
+  }
+  ly.left -= n; return n;
+}
+/** Share of the layer cleared, 0 to 1. */
+export const layerShare = (ly) => (ly.total ? 1 - ly.left / ly.total : 1);
+/** Clears the whole layer (the end of its stage). */
+export function layerClear(ly) { ly.m.fill(0); ly.left = 0; }
+/** The nearest cell still covered, in garden metres, or null. */
+export function layerNearest(ly, x, z) { let best = null, bd = Infinity; for (let r = 0; r < ly.rows; r++) for (let c = 0; c < ly.cols; c++) if (ly.m[r * ly.cols + c]) { const px = (c + 0.5) * ly.cell, pz = (r + 0.5) * ly.cell, d = (px - x) ** 2 + (pz - z) ** 2; if (d < bd) { bd = d; best = { x: px, z: pz }; } } return best; }
+/** The layer as a short string for the save (run lengths in base 36), and back; a string that does not fit is refused. */
+export function layerPack(ly) { const out = []; let cur = 1, n = 0; for (let k = 0; k < ly.m.length; k++) { const v = ly.m[k] ? 1 : 0; if (v !== cur) { out.push(n.toString(36)); n = 0; cur = v; } n++; } out.push(n.toString(36)); return out.join('.'); }
+export function layerUnpack(ly, str) {
+  if (typeof str !== 'string' || !/^[0-9a-z.]+$/.test(str)) return false; const runs = str.split('.').map((x) => parseInt(x, 36)); if (runs.reduce((a, b) => a + b, 0) !== ly.m.length) return false;
+  let k = 0, v = 1, left = 0; for (const n of runs) { for (let i = 0; i < n; i++, k++) { if (!v) ly.m[k] = 0; if (ly.m[k]) left++; } v ^= 1; } ly.left = left; return true; // cells can only be cleared, never laid back
+}
+
+/** The first spot not yet done (`got`) whose radius `r` holds the point (lx, lz), or -1. */
+export function restHit(spots, got, lx, lz, r) { for (let j = 0; j < spots.length; j++) if (!got.includes(j) && Math.hypot(spots[j].x - lx, spots[j].z - lz) < r) return j; return -1; }
 
 /** Which district (0-based) garden n belongs to: Clover Lane 1-6, Windmill Hill 7-9, Lantern Lake 10-12 (plan sections 6.3 and 8). */
 /**

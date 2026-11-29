@@ -570,3 +570,30 @@ the build before it in the same batch (2.45 to 2.60 s against 2.61 to 2.82 s und
 ### Published (29 Nov 2026, 16:02 WIB)
 
 First publish of the game, once, on the owner's request. Version `01M8JM95F8HZYEEM78TJ6HF8R4`; status right after: visibility public, review status `pending_review`, no unpublished edits, version marked published. The owner's thumbnail was unchanged before the publish. Pending review is not a failure: do not publish again; further work goes into the next single publish after the review clears.
+
+## M9: the Duck's Pond restoration (29 Nov 2026)
+
+Plan: `restoration-plan.md`. Garden 3 (Duck's Pond, index 2, now 14 x 19 m) is an overgrown meadow brought back in six
+saved stages, each with its own tool on Buzzy: mow (to 90%), rake a leaf layer, trim 8 hedges, fix 6 fence gaps, water
+a dry-soil layer, plant 12 seed mounds. Then a before/after reveal (the before picture is rendered once from the
+garden's first look) and a ribbon at the gate: driving through it opens the garden, pays 120 coins and brings five
+visiting neighbours who pay 4 coins every 5 to 8 s for a minute and then stay and react.
+
+- New: `restore.js` (things to fix, layer sheets, ribbon, tools), restoration rules and layers in `logic.js`
+  (`restSpots`, `layerMake`/`layerSweep`/`layerPack`, `cleanRest`, merge), save field `rest = { st, got, cov }`
+  with migration (a save past garden 3 counts as open; one standing in it with its star resumes at the rake stage),
+  the stage pill and the reveal overlay in `ui.js`, side-fence gaps in `world.js`, 28 strings in seven languages.
+- Rake and water are coverage layers, not spots: a first build with 8 leaf piles and 7 dry patches took 6.5 s and
+  12 s with the bot. Layer cells sit only where Buzzy's deck can reach them (a first layer left cells by rocks that
+  could never be cleared, and the guide pointed at them forever).
+- Visitors step on game time (they were stepped only while drawing), pass Buzzy on its open side when it stands in
+  the gate, and pay while near Buzzy rather than only in the current garden (Buzzy stands in the gate after the
+  opening, which already counts as the next garden).
+- Also fixed on the way: task pill numbers like "16/80" touched the coin (now a 10u gap, a smaller size above four
+  characters); Arabic pad label 0.6 px past the 16 px margin from width rounding; the ribbon bow now sits mid-gate.
+- Bot times (`tools/mow-restore-test.js`, first-session upgrades, simulated seconds, three runs): mow 96, rake 44 to
+  73, trim 9 to 11, fix 7 to 14, water 30 to 48, plant 12 to 19, opening 1 to 2: about 4 minutes in garden 3.
+- Checks: unit 21 pass; flow test all pass at 360x780 en and 360x640 id (every stage, reload mid-stage, reveal
+  picture not blank, opening pays, visitors pay, card after the opening, save); bundle test 0 errors, 49 draw calls;
+  load (4G, phone profile) first frame 2.18 s before, 2.24 s after (+14 kB gzip, inside the 250 ms noise).
+- Shots: `production/qa/evidence/mow-mow-meadow/restoration/`.
