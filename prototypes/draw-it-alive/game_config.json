@@ -107,7 +107,16 @@
       "set0": "Friends",
       "set1": "Treats",
       "set2": "Sea",
-      "set3": "Sky"
+      "set3": "Sky",
+      "L26": "Draw the seaweed!",
+      "L27": "Draw a bubble!",
+      "L28": "Draw a path!",
+      "L29": "Draw the stalk!",
+      "L29b": "Now the light!",
+      "L30": "Draw a smile!",
+      "L30b": "Now the spout!",
+      "seaOpen": "Under the Sea is open!",
+      "seaSet": "Deep sea"
     },
     "ar": {
       "L1": "ارسم الجسر!",
@@ -177,7 +186,16 @@
       "set0": "أصدقاء",
       "set1": "حلويات",
       "set2": "البحر",
-      "set3": "السماء"
+      "set3": "السماء",
+      "L26": "ارسم عشب البحر!",
+      "L27": "ارسم فقاعة!",
+      "L28": "ارسم طريقًا!",
+      "L29": "ارسم العود!",
+      "L29b": "والآن الضوء!",
+      "L30": "ارسم ابتسامة!",
+      "L30b": "والآن نافورة الماء!",
+      "seaOpen": "تحت البحر مفتوح!",
+      "seaSet": "أعماق البحر"
     },
     "es": {
       "L1": "¡Dibuja el puente!",
@@ -247,7 +265,16 @@
       "set0": "Amigos",
       "set1": "Dulces",
       "set2": "Mar",
-      "set3": "Cielo"
+      "set3": "Cielo",
+      "L26": "¡Dibuja el alga!",
+      "L27": "¡Dibuja una burbuja!",
+      "L28": "¡Dibuja un camino!",
+      "L29": "¡Dibuja el tallo!",
+      "L29b": "¡Ahora la luz!",
+      "L30": "¡Dibuja una sonrisa!",
+      "L30b": "¡Ahora el chorro!",
+      "seaOpen": "¡Bajo el mar está abierto!",
+      "seaSet": "Mar profundo"
     },
     "vi": {
       "L1": "Vẽ cây cầu!",
@@ -317,7 +344,16 @@
       "set0": "Bạn bè",
       "set1": "Bánh kẹo",
       "set2": "Biển",
-      "set3": "Bầu trời"
+      "set3": "Bầu trời",
+      "L26": "Vẽ rong biển!",
+      "L27": "Vẽ bong bóng!",
+      "L28": "Vẽ đường đi!",
+      "L29": "Vẽ cần đèn!",
+      "L29b": "Giờ vẽ đèn!",
+      "L30": "Vẽ nụ cười!",
+      "L30b": "Giờ vẽ vòi nước!",
+      "seaOpen": "Dưới đáy biển đã mở!",
+      "seaSet": "Biển sâu"
     },
     "hi": {
       "L1": "पुल बनाओ!",
@@ -387,7 +423,16 @@
       "set0": "दोस्त",
       "set1": "मिठाई",
       "set2": "समुद्र",
-      "set3": "आसमान"
+      "set3": "आसमान",
+      "L26": "समुद्री घास बनाओ!",
+      "L27": "एक बुलबुला बनाओ!",
+      "L28": "एक रास्ता बनाओ!",
+      "L29": "डंडी बनाओ!",
+      "L29b": "अब रोशनी!",
+      "L30": "एक मुस्कान बनाओ!",
+      "L30b": "अब पानी की धार!",
+      "seaOpen": "समुद्र के नीचे खुल गया!",
+      "seaSet": "गहरा समुद्र"
     },
     "bn": {
       "L1": "সেতু আঁকো!",
@@ -457,7 +502,16 @@
       "set0": "বন্ধু",
       "set1": "মিষ্টি",
       "set2": "সমুদ্র",
-      "set3": "আকাশ"
+      "set3": "আকাশ",
+      "L26": "সামুদ্রিক ঘাস আঁকো!",
+      "L27": "একটা বুদবুদ আঁকো!",
+      "L28": "একটা পথ আঁকো!",
+      "L29": "ডাঁটা আঁকো!",
+      "L29b": "এবার আলো!",
+      "L30": "একটা হাসি আঁকো!",
+      "L30b": "এবার জলের ফোয়ারা!",
+      "seaOpen": "সমুদ্রের নিচে খুলে গেছে!",
+      "seaSet": "গভীর সমুদ্র"
     },
     "id": {
       "L1": "Gambar jembatan!",
@@ -527,7 +581,16 @@
       "set0": "Teman",
       "set1": "Kue",
       "set2": "Laut",
-      "set3": "Langit"
+      "set3": "Langit",
+      "L26": "Gambar rumput laut!",
+      "L27": "Gambar gelembung!",
+      "L28": "Gambar jalannya!",
+      "L29": "Gambar tangkainya!",
+      "L29b": "Sekarang lampunya!",
+      "L30": "Gambar senyuman!",
+      "L30b": "Sekarang semburannya!",
+      "seaOpen": "Di Bawah Laut sudah terbuka!",
+      "seaSet": "Laut dalam"
     }
   },
   "rtl": [
