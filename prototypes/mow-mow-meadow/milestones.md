@@ -615,3 +615,7 @@ visiting neighbours who pay 4 coins every 5 to 8 s for a minute and then stay an
   them further needs a bigger garden or work per spot (a new mechanic), so it is left for a design call.
 - Shots: `production/qa/evidence/mow-mow-meadow/restoration/r2/` (every stage, reveal, opening, visitors at
   360x780 en and 360x640 id, plus 2x HUD crops).
+- Review follow-up: the goal pill no longer scales on a bump or a toast (it glows; toasts only fade), so its edges
+  stay on the grid. The guide arrow from Buzzy also shows when a fix-up spot or the gate is on screen and more than
+  1.8 m away (it sits halfway to the goal on screen), and the gate guide now uses the goal line's own test and wins
+  over the mowing-patch guide, so "Drive through the gate" always has an arrow. Shots: `restoration/r2b/`.
