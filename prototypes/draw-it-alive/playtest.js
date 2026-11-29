@@ -30,6 +30,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   const target = (page) => page.evaluate(() => window.__game.target.filter((_, i) => i % 3 === 0).concat([window.__game.target[window.__game.target.length - 1]]));
   const wobble = (pts) => pts.map((p, i) => [p[0] + Math.sin(i * 1.3) * 14, p[1] + Math.cos(i * 0.9) * 14]); // a child's hand, not a ruler
   const settled = (page) => page.waitForFunction(() => !window.__game.S.pen, null, { timeout: 5000 });
+  const park = (page) => page.evaluate(() => window.__game.rt().tasks.forEach((t) => { t.of = 999; })); // tests that count drops keep the little tasks from paying (retain-shots.js checks the tasks)
   const shot = (page, name) => page.screenshot({ path: path.join(out, name + '.jpg'), quality: 82 });
 
   console.log('1. first frame is the level itself, alive, with no input');
@@ -208,7 +209,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
 
   console.log('7. a full jar gives a surprise box; every sticker comes once; a full set turns gold; the book opens from the jar and goes back');
   page = await open('&cfg=' + encodeURIComponent(JSON.stringify({ boxAutoOpen: 0.6, boxShowSeconds: 0.6 })));
-  await page.evaluate(() => { const g = window.__game; g.save.level = 1; g.save.drops = 6; g.newLevel(1); });
+  await page.evaluate(() => { const g = window.__game; g.save.level = 1; g.save.drops = 6; g.newLevel(1); }); await park(page);
   await drag(page, await target(page)); await settled(page);
   await page.waitForFunction(() => window.__game.view === 'box', null, { timeout: 8000 });
   await page.waitForTimeout(250); await shot(page, 'box-closed');
@@ -272,7 +273,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   ok(await page.evaluate(() => JSON.stringify(window.__game.save.art[12].slice(-1)) === '[[300,700]]'), 'a slide still under way is stored at its end, not bent: ' + await page.evaluate(() => JSON.stringify(window.__game.save.art[12])));
   const dr = await page.evaluate(() => { const g = window.__game; g.save.drops = 0; return true; });
   page = await open();
-  const merged2 = await page.evaluate(async () => { const g = window.__game; await new Promise((r) => setTimeout(r, 100)); return true; });
+  const merged2 = await page.evaluate(async () => { const g = window.__game; await new Promise((r) => setTimeout(r, 100)); return true; }); await park(page);
   await drag(page, await target(page)); await settled(page);
   const d2 = await page.evaluate(() => { const g = window.__game; g.applySave({ drops: 4 }); return g.save.drops; });
   ok(d2 === 7, 'drops won before the save arrived are added to the stored ones (4 + 3 = ' + d2 + ')');
@@ -408,7 +409,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await drag(page, await target(page)); await settled(page);
   await page.waitForFunction(() => window.__game.S.won > 0.55);
   await page.evaluate(() => window.__game.applySave({ drops: 0 }));
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(3000); // the last drops, a finished task's, land about 2.5 s after the win
   const jr = await page.evaluate(() => ({ jar: window.__game.jarShown, d: window.__game.save.drops }));
   ok(jr.jar === Math.min(6, jr.d), `the jar shows the drops the player has (jar ${jr.jar}, drops ${jr.d})`);
   // no box before the stored stickers are known
@@ -443,7 +444,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   // daily gift: only on a later day, never on the first day, never with the clock turned back
   const daily = async (day) => {
     page = await open();
-    await page.evaluate((day) => { const g = window.__game; g.save.day = day === 'yesterday' ? g.today() - 1 : day === 'future' ? g.today() + 5 : 0; }, day);
+    await page.evaluate((day) => { const g = window.__game; g.save.day = day === 'yesterday' ? g.today() - 1 : day === 'future' ? g.today() + 5 : 0; }, day); await park(page);
     const d0 = await page.evaluate(() => window.__game.save.drops);
     await drag(page, await target(page)); await settled(page);
     return page.evaluate((d0) => ({ daily: window.__game.S.daily, drops: window.__game.save.drops - d0, stars: window.__game.S.stars, day: window.__game.save.day, today: window.__game.today() }), d0);
