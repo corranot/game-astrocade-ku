@@ -432,7 +432,7 @@ export function run(mode = 'play') {
     if (!kitOn()) { ui.tasks(null); ui.gift(false, 0, false, ''); return; }
     for (const t of [...S.save.tasks]) if (t.n >= t.of && !(t.until > S.t)) L.taskNext(cfg, S.save, t);
     L.fillTasks(cfg, S.save);
-    ui.tasks(S.save.tasks.map((t) => ({ k: t.k, icon: TASK_ICON[t.k], text: `${t.n}/${t.of}`, label: T('q_' + t.k), done: t.n >= t.of })));
+    ui.tasks(S.save.tasks.map((t) => ({ k: t.k, icon: TASK_ICON[t.k], text: `${t.n}/${t.of}`, pay: t.coins, label: T('q_' + t.k), done: t.n >= t.of })));
     const due = dailyDue(), ready = S.save.box >= R.boxEveryS || !!due; ui.gift(true, S.save.box / R.boxEveryS, ready, T(ready ? 'open' : 'b_gift'));
     const nu = L.nextUpgrade(cfg, S.save); ui.dot('shop', !!nu && S.save.coins >= nu.price && S.sheet !== 'shop');
     if (due && !S.dgShown && S.loaded && S.t > 3 && !ui.receiptOpen() && !S.sheet && !(S.cine > 0.05) && !director.active()) showDaily();
@@ -458,7 +458,7 @@ export function run(mode = 'play') {
   /** The daily gift card: seven days in a row, today's gift and one Open button. */
   function showDaily() {
     const g = L.dailyGift(cfg, S.save, today); if (!g) return; S.dgShown = true; S.next = null; audio.sfx('rustle');
-    ui.daily({ title: T('daily_gift'), dayLabel: T('day_n').replace('{n}', g.day), day: g.day, coins: g.coins, paint: g.paint ? GOLD : null, paintLabel: T('paint'), openLabel: T('open'), open: takeDaily });
+    ui.daily({ title: T('daily_gift'), dayLabel: T('day_n').replace('{n}', g.day), lastLabel: T('day7'), day: g.day, coins: g.coins, paint: g.paint ? GOLD : null, paintLabel: T('paint'), openLabel: T('open'), open: takeDaily });
   }
   function takeDaily() {
     const g = L.takeDaily(cfg, S.save, today); if (!g) return; const kt = S.kart, p = ui.spotOf('card');

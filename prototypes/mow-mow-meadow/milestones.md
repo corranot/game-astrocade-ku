@@ -551,3 +551,11 @@ music and pose tests pass; bundle 382 kB with no errors; a 10-minute bot session
 boxes and finished 20 tasks with no error and no stall; the 4G load profile reaches the first frame no later than
 the build before it in the same batch (2.45 to 2.60 s against 2.61 to 2.82 s under software GL). Screens:
 `production/qa/evidence/mow-mow-meadow/m8-*.jpg`.
+
+### M8 round 2 (29 Nov): four small review fixes
+
+- The card's Shop dot sits on the button's top corner, clear of the label; the layout test now fails when the dot (at its largest pulse) overlaps the label's text box.
+- Each task chip shows its pay (coin and `+15`), so it reads as a task with a reward.
+- The daily card names the last gift under the day strip (`day7`, seven languages).
+- The "0%" with three stars in the first proof was a test state (stars set by hand). In a real finish by the bot the card and the HUD both read 98% with two stars: `production/qa/evidence/mow-mow-meadow/m8-r2-real-finish.jpg`.
+- Checks: unit 18 pass; flow test all pass (en, id, ar); layout 0 off at 360x780 and 360x640 in seven languages, 390x844 and 768x1024.
