@@ -15,6 +15,8 @@ ASO, art, engineering, QA), from these sources:
 - `production/market/2026-11-26T1700-deep-dig/`: the deep dig of 26 Nov. Every home row read in full
   (1,800 games), the Players' Choice pool sampled 10 times, today's ranking configs and the $100K contest
   rules. Its findings are in §11, and they update §1.1, §3.1 and §10.
+- `production/market/2026-11-28T2135-distribution-pdf/`: the owner's PDF of 28 Nov and its checklist per
+  session bucket. Read `checklist.md` there with this playbook; it lists where the PDF and our digs differ.
 - `production/market/2026-11-25T1630-distribution/`: a fresh guest capture for this playbook. It holds
   63 feed games with full fields and the theme taxonomy config.
 
