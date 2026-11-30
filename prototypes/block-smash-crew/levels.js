@@ -156,21 +156,32 @@ const BUILD = {
   },
 };
 export const KINDS = Object.keys(BUILD);
+/** What level n is before it is built: its building kind and whether it is a boss (every 5th). */
+export const levelInfo = (n) => ({ kind: KINDS[n % KINDS.length], boss: n % 5 === 4 && n < 1000 });
 
 /**
  * Builds level n (0-based): kind cycles through the 8 buildings; every full cycle the buildings grow a step.
  * Returns {grid, kind, chest: {x, z}, spawn: {x, z}, stars: star block cells, total: block count, top: highest block}.
  */
-export function buildLevel(cfg, n) {
+export function buildLevel(cfg, n, opts = {}) {
   const M = matIds(cfg), L = cfg.level;
   // every 5th level is a boss: the biggest size of its building; the look also changes with the level (theme)
-  const boss = n % 5 === 4 && n < 1000, kind = KINDS[n % KINDS.length], s = boss ? L.maxStep : Math.min(L.maxStep, Math.floor(n / KINDS.length));
+  const { boss, kind } = levelInfo(n), s = boss ? L.maxStep : Math.min(L.maxStep, Math.floor(n / KINDS.length));
   const theme = ['day', 'sunset', 'snow'][n % 3] === 'snow' && kind === 'ice' ? 'day' : ['day', 'sunset', 'snow'][n % 3];
   const rnd = rng(1000 + n * 7919);
   const g = createGrid(L.W, L.H, L.D);
   const w = Math.min(L.W - 12, L.bw + s * 2 + (kind === 'castle' ? 4 : 0)), d = Math.min(L.D - 18, L.bd + s * 2 + (kind === 'lighthouse' ? 8 : 0));
   const x0 = ((L.W - w) >> 1), z0 = 6, b = { x0, z0, x1: x0 + w - 1, z1: z0 + d - 1, s };
   const { chest } = BUILD[kind](g, M, b, rnd);
+  const fz = Math.min(L.D - 6, b.z1 + 4);
+  const spawn = { x: L.W / 2, z: Math.min(L.D - 2, fz + 5) };
+  // A new player gets one close, wobbling practice tower. It is outside the building so all eight buildings keep
+  // their normal layouts; the high star is placed on its roof and falls with it.
+  const tutorialTower = opts.firstCrash && n === 0 ? { x: Math.floor(L.W / 2), z: spawn.z - 2, height: 12 } : null;
+  if (tutorialTower) {
+    const towerMats = [M.toyBlue, M.toyYellow, M.toyRed, M.wood];
+    for (let y = 0; y < tutorialTower.height; y++) g.set(tutorialTower.x, y, tutorialTower.z, towerMats[y % towerMats.length]);
+  }
   // rooms: two inner walls between the front door and the vault, so the way in takes a few smashes
   const wallM = g.get(b.x0 + 1, 1, b.z1) || M.brick;
   for (const z of [chest.z + 3, chest.z + 5]) if (z < b.z1 - 1) for (let x = b.x0 + 1; x < b.x1; x++) for (let y = 0; y < 4; y++) if (!g.get(x, y, z)) g.set(x, y, z, z === chest.z + 3 ? wallM : M.wood);
@@ -179,7 +190,7 @@ export function buildLevel(cfg, n) {
   const ok = (m) => m && !cfg.materials[m - 1].hard && m !== M.glass && m !== M.gold;
   let top = 0; for (let y = 0; y < L.H; y++) for (let z = b.z0 - 3; z <= b.z1 + 3; z++) for (let x = b.x0 - 3; x <= b.x1 + 3; x++) if (g.get(x, y, z)) top = Math.max(top, y);
   const pick = (test) => { const c = []; for (let y = 0; y < L.H; y++) for (let z = b.z0 - 3; z <= b.z1; z++) for (let x = b.x0 - 3; x <= b.x1 + 3; x++) if (ok(g.get(x, y, z)) && test(x, y, z)) c.push([x, y, z]); return c.length ? c[Math.floor(rnd() * c.length)] : null; };
-  const high = pick((x, y, z) => y >= Math.max(5, Math.floor(top * 0.6)) && y <= top - 1);
+  const high = tutorialTower ? [tutorialTower.x, tutorialTower.height - 1, tutorialTower.z] : pick((x, y, z) => y >= Math.max(5, Math.floor(top * 0.6)) && y <= top - 1);
   const deep = pick((x, y, z) => y >= 1 && y <= 2 && z <= chest.z - 2 && z >= b.z0);
   for (const c of [high, deep]) if (c) { g.set(c[0], c[1], c[2], M.star); stars.push({ x: c[0], y: c[1], z: c[2] }); }
   // boom barrel: one in front of the building (seen from the start: the first chain of booms), a few inside along the walls
@@ -188,7 +199,6 @@ export function buildLevel(cfg, n) {
   const putKeg = (x, z) => { if (!g.get(x, 0, z) && !nearVault(x, z)) { g.set(x, 0, z, M.keg); keg.push({ x, y: 0, z }); return true; } return false; };
   // the BOOM box: ahead behind the fence, left of the hammer in the hand (in view once the front barrel opens the fence),
   // outside that barrel's blast; smashing it sets off every barrel. Two cells tall: base and handle.
-  const fz = Math.min(L.D - 6, b.z1 + 4);
   let boomBox = null;
   if (M.boomBox) for (const dx of [cfg.keg.boxSide, cfg.keg.boxSide - 1, 1, 2]) { const x = Math.floor(L.W / 2) + dx, z = fz - cfg.keg.boxAhead; if (!g.get(x, 0, z) && !g.get(x, 1, z)) { g.set(x, 0, z, M.boomBox); g.set(x, 1, z, M.boomBox); boomBox = { x, y: 0, z }; break; } }
   // no barrel stands where its own effect (cluster bombs, black hole, meteor) would reach the box
@@ -203,5 +213,5 @@ export function buildLevel(cfg, n) {
   for (const [x, z] of [[3, b.z0 + 2], [L.W - 4, b.z0 + 2], [3, b.z1 - 1], [L.W - 4, b.z1 - 1]]) if (!g.get(x, 0, z)) tree(g, M, x, z, 4 + Math.floor(rnd() * 2), rnd);
   putKeg(Math.floor(L.W / 2) - 1, fz + 2) || putKeg(Math.floor(L.W / 2) - 2, fz + 2); // straight ahead (just left of the hammer) in front of the fence: the first tap is a boom
   const total = g.count();
-  return { grid: g, kind, boss, theme, chest, spawn: { x: L.W / 2, z: Math.min(L.D - 2, fz + 5) }, stars, keg, total, box: b, fenceZ: fz, top, boomBox };
+  return { grid: g, kind, boss, theme, chest, spawn, stars, keg, total, box: b, fenceZ: fz, top, boomBox, tutorialTower };
 }

@@ -8,8 +8,6 @@
 <!-- Three.js starts loading with the page: the importmap's URL and three.core.js, which that file imports (otherwise found only after it arrived), each fetched once; the title's font file too -->
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js">
-<link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/files/baloo-2-latin-800-normal.woff2">
 <!-- the font stylesheets never hold back the first paint: they load as print sheets and the script after #app switches them on -->
 <link rel="stylesheet" data-font media="print" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
@@ -186,7 +184,10 @@ body{display:flex;align-items:center;justify-content:center}
 .btn:active{transform:translateY(var(--lip));filter:brightness(.94)}
 .btn.pri{align-self:center;min-width:var(--w-pri);max-width:100%;min-height:var(--h-pri);padding:0 var(--pad);font-size:var(--f5);background:linear-gradient(#c9ffd8 0,#67e08f 48%,#3ccf6f 52%,#22b85a 100%);box-shadow:0 var(--drop) 0 #17904a,0 calc(var(--drop)*2) calc(var(--drop)*2) rgba(20,90,50,.3);animation:pulse 1.3s ease-in-out infinite}
 .btn.pri .ico{width:var(--i3);height:var(--i3)}
-.btn.pri .tx{white-space:nowrap}
+.btn.pri .tx{white-space:nowrap;display:flex;flex-direction:column;align-items:center}
+/* the line under NEXT names the building it leads to (crown: a boss) */
+.btn.pri .nx-up{display:flex;align-items:center;gap:var(--g2);margin-top:var(--g2);font-size:.52em;opacity:.9}
+.btn.pri .nx-up .ico{width:1.3em;height:1.3em}
 .btn.sec,.btn.ibtn,.btn.tab{border:var(--lip) solid #fff;background:linear-gradient(#fff 0,#eef9ff 48%,#d6f0ff 52%,#bfe6ff 100%);box-shadow:0 var(--drop) 0 #4a8fc4}
 .btn.sec{flex-direction:column;min-height:var(--tap);min-width:var(--tap);padding:var(--g);font-size:var(--f2);border-radius:var(--rt)}
 .btn.sec.wide{flex-direction:row;gap:var(--g);font-size:var(--f3)}
@@ -335,6 +336,8 @@ body{display:flex;align-items:center;justify-content:center}
 .lvtag{display:flex;align-items:center;gap:var(--g2);font-size:var(--f3);line-height:1;padding:var(--g2) var(--m);border-radius:999px;background:linear-gradient(#fff3a8,#ffc400);color:var(--ink);box-shadow:0 var(--drop) 0 #c98a00}
 .lvtag .ico{width:var(--i2);height:var(--i2)}
 .lvtag.d{background:linear-gradient(#d4ffe0,#4bd67c);box-shadow:0 var(--drop) 0 #23944a}
+.lvtag.g{background:linear-gradient(#ffe0f0,#ff7eb6);box-shadow:0 var(--drop) 0 #c4407e}
+.lvtag.n{background:linear-gradient(#d8f2ff,#5cc0ff);box-shadow:0 var(--drop) 0 #2c86c4}
 /* level change: a white flash that fades to the new building */
 .wipe{position:absolute;inset:0;pointer-events:none;z-index:var(--z-wipe);background:radial-gradient(circle at 50% 45%,#ffffff 0,#e3f5ff 60%,#bfe6ff 100%);opacity:0}
 .wipe.go{animation:wipe var(--t-wipe) ease-out both}
@@ -358,6 +361,19 @@ body{display:flex;align-items:center;justify-content:center}
 /* touch targets of at least 96×96 (Astrocade): smaller pills keep their look, an invisible area around them takes the tap */
 .coins,.nextpill{position:relative}
 .coins::after,.nextpill::after,button.pbtn::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,calc(var(--u)*96px));height:max(100%,calc(var(--u)*96px));translate:-50% -50%}
+/* First-play smash marker and a non-modal wreck/share chip: gameplay and world input keep running beneath them. */
+.tutorial-label{position:absolute;left:0;top:0;translate:-50% -130%;padding:calc(var(--u)*8px) calc(var(--u)*18px);border:calc(var(--u)*4px) solid #fff;border-radius:999px;background:linear-gradient(#ff6f4f,#e8322b);color:#fff;font-size:var(--f3);line-height:1;white-space:nowrap;box-shadow:0 calc(var(--u)*5px) 0 #8f281d,0 0 calc(var(--u)*18px) #ffd21f;pointer-events:none;z-index:var(--z-word);animation:pulse .9s ease-in-out infinite}
+.crash-share{position:absolute;left:50%;top:calc(var(--u)*326px);translate:-50% 0;box-sizing:border-box;width:calc(100% - var(--u)*56px);max-width:calc(var(--u)*610px);min-height:calc(var(--u)*126px);padding:calc(var(--u)*10px) calc(var(--u)*14px);display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*12px);border:calc(var(--u)*4px) solid #fff;border-radius:calc(var(--u)*28px);background:linear-gradient(135deg,rgba(43,29,79,.92),rgba(31,99,150,.9));box-shadow:0 calc(var(--u)*7px) 0 rgba(24,70,140,.75),0 0 calc(var(--u)*18px) rgba(255,211,31,.6);color:#fff;pointer-events:none;z-index:var(--z-word);animation:cardin var(--t-in) var(--ease) both}
+.crash-share .cs-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*4px);font-size:var(--f2);line-height:1}
+.crash-share .cs-percent{font-size:var(--f3);white-space:nowrap;color:#ffe14a}
+.crash-share .cs-stars{display:flex;align-items:center;gap:calc(var(--u)*3px);direction:ltr;color:#fff}
+.crash-share .cs-stars img{width:calc(var(--u)*32px);height:calc(var(--u)*32px);filter:grayscale(1) opacity(.35)}
+.crash-share .cs-stars img.on{filter:none}
+.crash-share .cs-count{margin-inline-start:calc(var(--u)*6px);font-variant-numeric:tabular-nums}
+.crash-share button{position:relative;pointer-events:auto;flex:none;min-width:calc(var(--u)*132px);min-height:var(--tap);padding:0 calc(var(--u)*12px);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*6px);border:calc(var(--u)*4px) solid #fff;border-radius:calc(var(--u)*18px);background:linear-gradient(#c9ffd8,#3ccf6f);box-shadow:0 calc(var(--u)*5px) 0 #17904a;color:#183f34;font-size:var(--f2);line-height:1}
+.crash-share button:active{transform:translateY(calc(var(--u)*4px))}
+.crash-share button .ico{width:calc(var(--u)*32px);height:calc(var(--u)*32px)}
+@media (prefers-reduced-motion:reduce){.tutorial-label{animation:none!important}.crash-share{animation:none!important}}
 </style>
 </head>
 <body>
@@ -392,7 +408,7 @@ body{display:flex;align-items:center;justify-content:center}
   [].forEach.call(document.querySelectorAll('link[data-font]'), function (l) { function on() { l.media = 'all'; } if (l.sheet) on(); else l.addEventListener('load', on); });
 })();
 </script>
-<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" } }</script><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js" crossorigin><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" crossorigin>
 <script type="module" data-lib>import * as THREE from 'three'; window.THREE = THREE; window.dispatchEvent(new Event('three-ready'));</script>
 <script type="module" src="./game.js"></script>
 </body>

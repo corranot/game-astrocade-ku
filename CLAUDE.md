@@ -195,6 +195,9 @@ full plan unless they add a new game mode or rework the game.
   (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
   `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
   memory gets the short form, so the repo, memory and the coordinator stay in sync.
+- **Pull the live game before working on it (lesson 65, 30 Nov 2026).** Wishes and edits made on Astrocade do not
+  come back to the repo by themselves. Before any change to a published game, pull it and diff it against the repo's
+  upload set (`tools/astrocade-upload-set.sh`); merge what only live has before building on top.
 - **Jelly Bump Party waits for a mixed multiplayer row (Larisha, 30 Nov 2026).** Her words: "Jelly Bump Party di
   publishnya nanti kalo feed multiple player udah gak cuma di isi sama kreator yang namanya standardcombo doang"
   (09:13 WIB). Jelly Bump Party (1-4 player local multiplayer) is not published while the "Multiple Players" row is

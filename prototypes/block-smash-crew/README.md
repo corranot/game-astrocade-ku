@@ -309,3 +309,19 @@ ring (top ≈29%, side strips, bottom ≈15%) is seen. Before the first touch th
 - Look (scene.js `makeBot`): the same model scaled, a gold crown band with one gem-tipped point per knock to go (a point goes with every knock). Feel (game.js `onEvent`): a low boing (`boss.hitPitch`), BONK! in gold over the crown for a stagger; `bossDown` (string in 7 languages) as a banner with the fanfare, confetti, coins flying and slow motion.
 - Known limit: every yard has a fence 2 blocks high with posts of 3, and the hammer in the hand covers the middle right of the view, so from the spawn the boss shows from the chest up only until the fence is smashed.
 - Checks: logic.test.mjs "the boss" block; playtest.js section 23 (`ONLY=boss1`).
+
+## Retention round: reasons to press NEXT and to come back (30 Nov; game rising 47 → 316 plays a day, p50 115 s)
+- **Repo synced with live first:** the 25 Nov wish (first-crash tower intro, crash share card at 80%) and the 27 Nov
+  minified library edit were only on Astrocade; merged as a patch over the dev hooks.
+- **NEXT names where it goes:** a second line inside NEXT on the result card, "Up next: Castle", or a crown and
+  "BOSS: Toy Factory" before a boss (`levels.js levelInfo`, the same rule `buildLevel` uses).
+- **One tag per level card** (`logic.js levelTag`, most important first): DAILY ×2, BOSS BUILDING!, FREE GIFT
+  TOMORROW! (once a calendar day, on the first card after a result card, `save.teaseDay`; day one pays no gift, so
+  a new player never knew it existed), BOSS NEXT!, NEW BUILDING! (a kind with no saved trophies).
+- **Walk lesson:** a second of pushing the stick also counts (`coach.walkSec`); walking forward ran into the intro
+  tower's rubble after 1.7 m and the hint stayed up.
+- No change to the first frame, the first tap, the cover or the economy. Words in 7 languages.
+- Checks: `logic.test.mjs` 228, `journey.js` en + id (updated for the tower intro, plus NEXT line, gift tag, boss
+  label), `look.js` 7 languages, `checks.js`, feed bundle test (no fail, start 2.3 s headless, 363 KB).
+- Not proven: whether players come back for the gift (read D1 / plays after publish), real-phone feel.
+- Known, not changed: at 360x780 the 9:16 frame leaves 70 px sky-blue bands above and below.

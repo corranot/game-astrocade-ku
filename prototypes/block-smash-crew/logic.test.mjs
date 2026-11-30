@@ -4,7 +4,7 @@
 // Usage: node logic.test.mjs
 import fs from 'fs';
 import { createGrid, fill, raycast, smashSphere, collapse, weakLayer, meshRegion, remeshNearest } from './voxels.js';
-import { buildLevel, KINDS, matIds } from './levels.js';
+import { buildLevel, KINDS, matIds, levelInfo } from './levels.js';
 import * as L from './logic.js';
 import * as WD from './world.js';
 import { knock as knockBot } from './bots.js';
@@ -903,6 +903,20 @@ function play(lv, opts = {}, secs = 60, tap = WD.botTap) {
   // the last blocks of a piece, with nothing next to them: no flood at all (the marks do not move)
   const e = createGrid(6, 6, 6); fill(e, 0, 0, 0, 1, 1, 1, 1); e.set(4, 3, 4, 1); const m0 = e.mark; e.set(4, 3, 4, 0);
   check(collapse(e, [{ x: 4, y: 3, z: 4, m: 1 }]).length === 0 && e.mark === m0 && e.count() === 8, 'removing a block that touched nothing skips the ground flood');
+}
+
+// ---- what comes next: the NEXT button's building and the level card's one tag
+{
+  const all = [...Array(40).keys()];
+  check(all.every((n) => { const i = levelInfo(n), b = buildLevel(cfg, n); return i.kind === b.kind && i.boss === !!b.boss; }), 'levelInfo agrees with the built level for levels 1-40');
+  check(levelInfo(4).boss && levelInfo(9).boss && !levelInfo(5).boss && !levelInfo(1004).boss, 'every 5th level is a boss (never past 1000)');
+  check(L.levelTag({}) === null, 'no reason, no tag');
+  check(L.levelTag({ daily: true, boss: true, gift: true, fresh: true, bossNext: true }) === 'daily', 'the daily tag wins over all');
+  check(L.levelTag({ boss: true, gift: true, fresh: true }) === 'boss', 'a boss wins over the gift and a new kind');
+  check(L.levelTag({ gift: true, fresh: true, bossNext: true }) === 'gift', "tomorrow's gift wins over the boss after this one and a new kind");
+  check(L.levelTag({ fresh: true, bossNext: true }) === 'bossNext' && L.levelTag({ fresh: true }) === 'fresh', 'the boss after this one, then a new kind');
+  const keys = ['upNext', 'upBoss', 'newKind', 'bossNext', 'giftTomorrow'];
+  check(Object.values(cfg.strings).every((s) => keys.every((k) => typeof s[k] === 'string' && s[k].length)) && ['upNext', 'upBoss'].every((k) => Object.values(cfg.strings).every((s) => s[k].includes('{n}'))), 'the new words exist in every language, with {n} where a name goes');
 }
 
 console.log(fails.length ? `\n${fails.length} of ${n} FAILED` : `\nall ${n} passed`);

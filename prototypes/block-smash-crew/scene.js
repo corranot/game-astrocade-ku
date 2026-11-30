@@ -109,7 +109,8 @@ export function createScene(cv, cfg) {
     const k = ckey(cx, cy, cz), old = chunks.get(k);
     if (old) { chunkRoot.remove(old); old.geometry.dispose(); chunks.delete(k); }
     const g = W.g, sc = g.scorch, shade = sc ? (x, y, z) => 1 - sc[g.idx(x, y, z)] * 0.0033 : null;
-    const r = meshRegion(g.get, cx * CS, cy * CS, cz * CS, Math.min(g.W, (cx + 1) * CS), Math.min(g.H, (cy + 1) * CS), Math.min(g.D, (cz + 1) * CS), palette, jitter, 0, 0, 0, 0, shade, tiles);
+    const getCell = (x, y, z) => W.tutorial && x === W.tutorial.tower.x && z === W.tutorial.tower.z && y >= 0 && y < W.tutorial.tower.height ? 0 : g.get(x, y, z);
+    const r = meshRegion(getCell, cx * CS, cy * CS, cz * CS, Math.min(g.W, (cx + 1) * CS), Math.min(g.H, (cy + 1) * CS), Math.min(g.D, (cz + 1) * CS), palette, jitter, 0, 0, 0, 0, shade, tiles);
     if (!r.faces) return;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(r.positions, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(r.normals, 3)); geo.setAttribute('color', new THREE.BufferAttribute(r.colors, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(r.uvs, 2));
@@ -236,6 +237,16 @@ export function createScene(cv, cfg) {
   const D = { n: 0, p: new Float32Array(debrisMax * 3), v: new Float32Array(debrisMax * 3), r: new Float32Array(debrisMax * 3), w: new Float32Array(debrisMax * 3), s: new Float32Array(debrisMax), life: new Float32Array(debrisMax), pull: new Float32Array(debrisMax * 4), sh: new Float32Array(debrisMax * 3) }; // sh: the piece's shape (x, y, z scale)
   // per piece: how it bounces, seconds of glint left, its own colour (the glint brightens it for a moment)
   D.b = new Float32Array(debrisMax); D.g = new Float32Array(debrisMax); D.g0 = new Float32Array(debrisMax); D.c = new Float32Array(debrisMax * 3);
+  // The one-time intro tower uses a single instanced mesh and a glowing base ring; its blocks stay in the voxel grid for physics.
+  const introTower = new THREE.Group();
+  const introTowerMesh = new THREE.InstancedMesh(dGeo, dMat, 12); introTowerMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); introTowerMesh.frustumCulled = false; introTowerMesh.castShadow = true; introTower.add(introTowerMesh); scene.add(introTower);
+  const introRing = new THREE.Group();
+  const ringGeo = keep(new THREE.TorusGeometry(0.82, 0.065, 8, 36));
+  const introRingMat = keep(new THREE.MeshStandardMaterial({ color: '#fff07a', emissive: '#ffc400', emissiveIntensity: 1.6, transparent: true, opacity: 0.92, roughness: 0.35, metalness: 0.1, depthWrite: false }));
+  const introHaloMat = keep(new THREE.MeshBasicMaterial({ color: '#6ff5ff', transparent: true, opacity: 0.86, depthWrite: false }));
+  const ringCore = new THREE.Mesh(ringGeo, introRingMat), ringHalo = new THREE.Mesh(keep(new THREE.TorusGeometry(1.08, 0.025, 6, 36)), introHaloMat);
+  ringCore.rotation.x = ringHalo.rotation.x = -Math.PI / 2; introRing.add(ringCore, ringHalo); scene.add(introRing); introRing.visible = introTower.visible = false;
+  let introWobble = 0;
   // fragments, hanging dust, scorch marks and dust rings follow the tier's caps (cfg.quality.fx)
   const FR = cfg.feel.frags, FB = cfg.feel.blast, fxTier = () => (low ? cfg.quality.fx.low : cfg.quality.fx.high);
   let fragBudget = Infinity;
@@ -556,6 +567,10 @@ export function createScene(cv, cfg) {
   function event(e) {
     if (e.type === 'smash') {
       for (const c of e.removed) markCell(c.x, c.y, c.z);
+      if (W.tutorial && e.removed.some((c) => c.x === W.tutorial.tower.x && c.z === W.tutorial.tower.z)) {
+        if (W.tutorial.toppled) { introTower.visible = false; introRing.visible = false; }
+        else syncIntroTower();
+      }
       if (e.removed.some((c) => c.m === W.ids.keg || c.m === W.ids.boomBox)) placeBarrels();
       const cap = Math.min(e.removed.length, e.by === 'hammer' ? 30 : cfg.debris.perBlast), step = e.removed.length / cap;
       // the pieces of one break: more for a bigger one, never above the cap for a hit or a blast
@@ -612,6 +627,7 @@ export function createScene(cv, cfg) {
       addTrauma(Math.min(TH.shakeMax, e.fall * TH.shake), e);
     }
     else if (e.type === 'roll') { if (e.first) blastFx({ kind: 'ball', x: e.x, y: e.y, z: e.z }, 1.9); }
+    else if (e.type === 'tutorialWobble') { introWobble = 1; puff(e.x, e.y, e.z, 2.2, '#f5e5c6', 8, true); sparks(e.x, e.y, e.z, 10); addTrauma(0.2, e); hammerImpact(e, 1, cfg.materials[(W.g.get(W.tutorial.target.x, W.tutorial.target.y, W.tutorial.target.z) || 1) - 1], false); }
     else if (e.type === 'clang') { puff(e.x, e.y, e.z, 0.6, '#ffe9a0', 2); addTrauma(0.05, e); hammerImpact(e, 0, null, true); hammerLanded(MO.recoil.clang, true); }
     else if (e.type === 'bonk') { sparks(e.x, e.y, e.z, e.again ? 6 : 16); puff(e.x, e.y, e.z, 0.5, '#ffffff', 2); if (!e.again) addTrauma(0.08, e); if (e.by === 'hammer' && !e.again) hammerLanded(MO.recoil.bot, false); }
     // the boss robot knocked: sparks, a gold puff where the crown point popped off, a shake (boss.shake: stagger, down)
@@ -865,8 +881,23 @@ export function createScene(cv, cfg) {
     return best;
   }
 
+  function syncIntroTower() {
+    const T = W && W.tutorial;
+    if (!T) { introTower.visible = false; introRing.visible = false; introTowerMesh.count = 0; return; }
+    const { x, z, height } = T.tower; introTower.position.set(x + 0.5, 0, z + 0.5);
+    introRing.position.set(x + 0.5, 0.07, z + 0.5); introRing.visible = !T.toppled; introTower.visible = !T.toppled;
+    introTowerMesh.count = height;
+    for (let y = 0; y < height; y++) {
+      const m = W.g.get(x, y, z), size = m ? 0.96 : 0;
+      tmpM.compose(tmpV.set(0, y + 0.5, 0), tmpQ.identity(), tmpS.set(size, size, size)); introTowerMesh.setMatrixAt(y, tmpM);
+      tmpC.set(m && W.mats[m] ? W.mats[m].color : '#000000'); introTowerMesh.setColorAt(y, tmpC);
+    }
+    introTowerMesh.instanceMatrix.needsUpdate = true; if (introTowerMesh.instanceColor) introTowerMesh.instanceColor.needsUpdate = true;
+  }
+
   function setLevel(world) {
     W = world;
+    syncIntroTower();
     for (const v of botMeshes.values()) dropBot(v); botMeshes.clear();
     for (const m of chunks.values()) { chunkRoot.remove(m); m.geometry.dispose(); } chunks.clear(); dirty.clear();
     for (const it of falls.values()) { scene.remove(it.holder); it.mesh.geometry.dispose(); } falls.clear();
@@ -1057,6 +1088,12 @@ export function createScene(cv, cfg) {
     // nearest to the eye first, within the frame's budget (quality.remeshMs); the rest stay dirty for the next frames
     remeshNearest(dirty, camera.position.x, camera.position.y, camera.position.z, CS, cfg.quality.remeshMs, nowMs, remeshOne);
     if (isShow()) { showCamera(dt); showRain(dt); } else updateCamera(dt);
+    if (W.tutorial && !W.tutorial.toppled) {
+      introWobble *= Math.exp(-dt * 2.6);
+      introTower.rotation.z = Math.sin(time * 2.3) * 0.015 + Math.sin(time * 16) * introWobble * 0.12;
+      introTower.rotation.x = Math.cos(time * 1.9) * 0.01 + Math.cos(time * 13) * introWobble * 0.07;
+      const pulse = 1 + Math.sin(time * 4.2) * 0.07; introRing.scale.setScalar(pulse); introRing.rotation.y = time * 0.55;
+    }
     updateHero(dt); updateShots(dt); updateFx(dt); updateBots();
     if (boomBox.visible) { boomArrow.position.y = 2.25 + Math.sin(time * 4) * 0.16; boomArrow.rotation.y = time * 2; }
     draw(!isShow());
@@ -1346,6 +1383,13 @@ export function createScene(cv, cfg) {
 
   return {
     renderer, camera, event, setLevel, update, pick, screenOf, resize,
+    /** A short pooled burst of airborne dust for the wreck share moment. */
+    shareDust() {
+      if (!W) return;
+      camera.getWorldDirection(tmpV); const base = camera.position;
+      for (let i = 0; i < 12; i++) { const k = 3 + Math.random() * 4, side = (Math.random() - 0.5) * 5; puff(base.x + tmpV.x * k - tmpV.z * side, base.y + (Math.random() - 0.2) * 3, base.z + tmpV.z * k + tmpV.x * side, 1.7 + Math.random() * 2, '#efe4cf', 3, true); }
+      addTrauma(0.08, { x: W.hero.x, z: W.hero.z });
+    },
     /** Turns the camera around the hero (radians). */
     /** Turns the first-person view (radians); the player looking stops the demo's follow. */
     look(dy, dp) { cam.follow = false; cam.yaw += dy; cam.pitch = Math.max(-cfg.camera.pitchMax, Math.min(cfg.camera.pitchMax, cam.pitch + dp)); },
