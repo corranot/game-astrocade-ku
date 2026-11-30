@@ -15,6 +15,8 @@ const { row } = require('../row-crawl.js');
 
 const DELAY_MS = 800;
 const MIN_CREATOR_PLAYS = 20000; // creators below this are dropped unless seen in a row this run
+const MIN_GAME_PLAYS = 2000;     // smaller games from profiles are skipped (keeps the data branch small)
+const KEEP_DAYS = 35;            // older snapshots are deleted, except one per week
 const ALWAYS = ['Larisha'];
 const ROWS = ['recommended_for_you', 'trending', 'top_picks', 'action', 'adventure', 'arcade', 'cooking', 'farm',
   'horror', 'meme', 'platformer', 'puzzle', 'rhythm', 'simulation', 'sports', 'survival', 'tactics', 'zen',
@@ -41,12 +43,23 @@ async function profile(guest, username) {
 }
 
 /** Folds one API game object into the snapshot and meta tables. */
-function add(snap, meta, g) {
+function add(snap, meta, g, always) {
   if (!g || !g.gameId || g.isPublic === false || g.draft === true) return;
-  snap.g[g.gameId] = [g.plays || 0, g.likeCount || 0, g.commentsCount || 0, g.remixCount || 0];
-  meta[g.gameId] = { t: g.title, u: g.username, th: g.thumbnailUrl, r: g.isRemix ? 1 : 0,
-    c: g.firstPublishedTimestamp || g.createdAt || 0 };
   if (g.username) snap.c[g.username] = [g.ownerTotalPlays || 0, g.ownerFollowerCount || 0];
+  if (!always && (g.plays || 0) < MIN_GAME_PLAYS && g.username !== ALWAYS[0]) return;
+  snap.g[g.gameId] = [g.plays || 0, g.likeCount || 0, g.commentsCount || 0, g.remixCount || 0];
+  meta[g.gameId] = { t: g.title, u: g.username, r: g.isRemix ? 1 : 0, c: g.firstPublishedTimestamp || g.createdAt || 0 };
+}
+
+/** Deletes snapshots older than KEEP_DAYS, keeping the first one of each ISO week for long trends. */
+function prune(sd, now) {
+  const weeks = new Set();
+  for (const f of fs.readdirSync(sd).filter((x) => x.endsWith('.json.gz')).sort()) {
+    const t = Date.parse(f.slice(0, 10) + 'T' + f.slice(11, 13) + ':00:00Z');
+    if (now - t < KEEP_DAYS * 864e5) continue;
+    const wk = Math.floor(t / (7 * 864e5));
+    if (weeks.has(wk)) fs.unlinkSync(path.join(sd, f)); else weeks.add(wk);
+  }
 }
 
 async function main(dir) {
@@ -61,7 +74,7 @@ async function main(dir) {
     try {
       const r = await row(guest, cat);
       snap.rows[cat] = r.ids;
-      for (const id of r.ids) { add(snap, meta, r.games[id]); seen.add(r.games[id].username); }
+      for (const id of r.ids) { add(snap, meta, r.games[id], true); seen.add(r.games[id].username); }
     } catch (e) { console.error('row', cat, e.message); }
   }
   const creators = [...new Set([...known, ...seen])].filter(Boolean);
@@ -74,16 +87,20 @@ async function main(dir) {
   const keep = creators.filter((u) => seen.has(u) || (snap.c[u] && snap.c[u][0] >= MIN_CREATOR_PLAYS)).sort();
   const stamp = new Date(snap.t).toISOString().slice(0, 13).replace(/:/g, '');
   fs.writeFileSync(path.join(dir, 'snapshots', stamp + '.json.gz'), zlib.gzipSync(JSON.stringify(snap)));
+  for (const id of Object.keys(meta)) if (!snap.g[id]) delete meta[id];
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta));
+  prune(path.join(dir, 'snapshots'), snap.t);
   fs.writeFileSync(path.join(dir, 'creators.json'), JSON.stringify(keep, null, 0));
   console.log(`snapshot ${stamp}: ${Object.keys(snap.g).length} games, ${keep.length} creators kept, ${fails} profile failures`);
 }
 
 if (process.argv[2] === '--selftest') {
   const s = { g: {}, c: {} }, m = {};
-  add(s, m, { gameId: 'a', plays: 5, likeCount: 1, username: 'x', ownerTotalPlays: 9, isPublic: true });
+  add(s, m, { gameId: 'a', plays: 5000, likeCount: 1, username: 'x', ownerTotalPlays: 9, isPublic: true });
   add(s, m, { gameId: 'b', plays: 5, isPublic: false });
-  if (!s.g.a || s.g.b || s.c.x[0] !== 9 || m.a.u !== 'x') throw new Error('add failed');
+  add(s, m, { gameId: 'c', plays: 5, username: 'y' });
+  add(s, m, { gameId: 'd', plays: 5, username: 'Larisha' });
+  if (!s.g.a || s.g.b || s.g.c || !s.g.d || !s.c.y || s.c.x[0] !== 9 || m.a.u !== 'x') throw new Error('add failed');
   console.log('selftest ok');
 } else if (require.main === module) {
   main(process.argv[2] || 'traffic-data').catch((e) => { console.error(e); process.exit(1); });
