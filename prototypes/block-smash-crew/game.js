@@ -532,7 +532,7 @@ function startGame(mode) {
   // ---- input, picked by device: phone/tablet = stick (lower left) + look by dragging + HIT button;
   // desktop = WASD + mouse look (pointer lock when allowed) + click. On both, only the stick or the keys walk: a tap
   // smashes a block in reach (a far one nudges the stick) or throws a tool there, and holding keeps smashing.
-  const toFrame = (e) => { const r = root.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 720, (e.clientY - r.top) / r.height * 1280]; };
+  const toFrame = (e) => { const r = root.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 720, (e.clientY - r.top) / r.width * 720 - OFF]; };
   let touchUI = false; try { touchUI = typeof lib !== 'undefined' && typeof lib.shouldUseTouchControls === 'function' ? !!lib.shouldUseTouchControls() : matchMedia('(pointer: coarse)').matches; } catch (e) { touchUI = false; }
   root.classList.toggle('touch', touchUI); root.classList.toggle('desk', !touchUI);
   let idleT = 0; // seconds since the last smash in a level still hunting stars (the hand then points at a star)
@@ -544,7 +544,9 @@ function startGame(mode) {
   const keys = new Set();
   const STICK_R = 80;
   // the stick zone ends just above the tool bar (the tools sit at the bottom edge)
-  const STICK_Y1 = 1126;
+  // frame units: y 0..1280 is the 9:16 frame; a taller screen adds OFF rows above and below it (set in fit)
+  let OFF = 0;
+  const STICK_Y1 = 1126; // the walking thumb's zone ends here (+ OFF: the stick sits on the bottom edge)
   function firstTouch() {
     if (!demo) return true;
     // Never assume an unread slot is new: wait briefly for the existing save, then start without changing its progress.
@@ -567,7 +569,7 @@ function startGame(mode) {
     Sound.unlock(cfg); $('settings').hidden = true;
     const [x, y] = toFrame(e);
     if (demo && !firstTouch()) { e.preventDefault(); return; }
-    if (touchUI && e.pointerType !== 'mouse' && !stick && x < 360 && y > 600 && y < STICK_Y1) { // the walking thumb
+    if (touchUI && e.pointerType !== 'mouse' && !stick && x < 360 && y > 600 && y < STICK_Y1 + OFF) { // the walking thumb
       // shown once it moves: a still touch here is a tap
       stick = { id: e.pointerId, bx: x, by: y, dx: 0, dy: 0, t: performance.now(), moved: false, cx: e.clientX, cy: e.clientY };
       if (tipKey === 'find' || tipKey === 'tap') setTip(null);
@@ -622,7 +624,7 @@ function startGame(mode) {
       return;
     }
     // a tap on (or near) a shining star throws a free star bomb at it: what children tap first
-    const r = root.getBoundingClientRect(), fx = (cx - r.left) / r.width * 720, fy = (cy - r.top) / r.height * 1280;
+    const r = root.getBoundingClientRect(), fx = (cx - r.left) / r.width * 720, fy = (cy - r.top) / r.width * 720 - OFF;
     const mk = scene.starMarks().find((m) => Math.hypot(m.x - fx, m.y - fy) < 80);
     if (mk && WD.starShot(W, mk.cell)) { idleT = 0; return; }
     if (sel !== 'hammer') { useSelected(cx, cy); return; }
@@ -855,7 +857,7 @@ function startGame(mode) {
     else if (e.type === 'pop') { if (e.kind === 'hole') Sound.layers(cfg.feel.hole.sound.impact); }
   }
   // ---- missions (cfg.missions, rules in logic.js): a goal is always in view; a finished one pays and the next comes
-  const missionView = (x) => ({ ic: x.def.kind === 'tool' ? x.def.tool : cfg.missions.icon[x.def.kind], text: x.def.kind === 'tool' ? T('mTool', T(NAME[x.def.tool])) : T(cfg.missions.text[x.def.kind]), have: x.have, n: x.def.n });
+  const missionView = (x) => ({ ic: x.def.kind === 'tool' ? x.def.tool : cfg.missions.icon[x.def.kind], short: x.def.kind === 'tool' ? T(NAME[x.def.tool]) : T('ml' + x.def.kind[0].toUpperCase() + x.def.kind.slice(1)), text: x.def.kind === 'tool' ? T('mTool', T(NAME[x.def.tool])) : T(cfg.missions.text[x.def.kind]), have: x.have, n: x.def.n });
   /** Counts { kind, n, tool } on the missions; a finished one pays its coins with a word and flying coins. */
   function missionGain(x) {
     const got = L.missionsAdd(cfg, save.missions, save.owned, x.kind, x.n, x.tool);
@@ -1325,7 +1327,7 @@ function startGame(mode) {
     if (hand._k && hand._k[0] === 's') { hand._k = ''; hand.hidden = !(tipKey === 'tap' || tipKey === 'tooHard'); }
     if (hand.hidden) return;
     let x, y;
-    if (tipKey === 'tooHard') { const r = toolEls.bomb.getBoundingClientRect(), a = rootRect(); x = (r.left + r.width / 2 - a.left) / a.width * 720; y = (r.top - a.top) / a.height * 1280 - 10; }
+    if (tipKey === 'tooHard') { const r = toolEls.bomb.getBoundingClientRect(), a = rootRect(); x = (r.left + r.width / 2 - a.left) / a.width * 720; y = (r.top - a.top) / a.width * 720 - OFF - 10; }
     else { x = 400; y = 560; } // first person: point at the middle of the view
     const k = `${Math.round(x / 4)},${Math.round(y / 4)}`; if (hand._k !== k) { hand._k = k; hand.style.translate = `calc(var(--u)*${x}px) calc(var(--u)*${y}px)`; }
   }
@@ -1335,20 +1337,20 @@ function startGame(mode) {
   let coachK = null, coachHeld = null, walkD = 0, walkT = 0, lastHX = 0, lastHZ = 0, aimT = 0, lostT = 0, coachSince = 0, walkAsked = false;
   const coachDone = {}, coachShown = {};
   /** An element's centre and size in frame units. */
-  const frameRect = (el) => { const r = el.getBoundingClientRect(), a = rootRect(), k = 720 / (a.width || 720); return { x: (r.left - a.left + r.width / 2) * k, y: (r.top - a.top + r.height / 2) * k, w: r.width * k, h: r.height * k }; };
+  const frameRect = (el) => { const r = el.getBoundingClientRect(), a = rootRect(), k = 720 / (a.width || 720); return { x: (r.left - a.left + r.width / 2) * k, y: (r.top - a.top + r.height / 2) * k - OFF, w: r.width * k, h: r.height * k }; };
   /** Shows the coach step k (null hides it): a dimmed screen with a lit hole on the control, a label and a moving hand. */
   function showCoach(k) {
     if (coachK === k) return;
     coachK = k; const c = $('coach');
     if (!k) { c.hidden = true; if (tipKey) $('tip').hidden = false; return; }
     const desk = !touchUI; let cx, cy, cr, hx, hy, text, how;
-    if (k === 'walk') { const r = desk ? frameRect($('keys')) : { x: 111, y: 1029, w: 190 }; cx = r.x; cy = r.y; cr = desk ? r.w / 2 + 24 : 118; hx = cx; hy = cy + (desk ? 10 : 30); text = T(desk ? 'cWalkKeys' : 'cWalk'); how = desk ? 'press' : 'drag'; }
+    if (k === 'walk') { const r = frameRect($(desk ? 'keys' : 'stickHome')); cx = r.x; cy = r.y; cr = desk ? r.w / 2 + 24 : 118; hx = cx; hy = cy + (desk ? 10 : 30); text = T(desk ? 'cWalkKeys' : 'cWalk'); how = desk ? 'press' : 'drag'; }
     else if (k === 'look') { cx = 360; cy = 620; cr = 180; hx = 400; hy = 660; text = T(desk ? 'cLookMouse' : 'cLook'); how = 'swipe'; }
     else if (k === 'hit') { const r = frameRect($(desk ? 'cross' : 'hit')); cx = r.x; cy = r.y; cr = desk ? 90 : r.w / 2 + 26; hx = cx; hy = cy + 20; text = T(desk ? 'cHitClick' : 'cHit'); how = 'press'; }
     else { const r = frameRect(toolEls.bomb); cx = r.x; cy = r.y; cr = r.w / 2 + 22; hx = cx; hy = cy - 10; text = T('tooHard'); how = 'press'; }
     // the look label stands under the status column (a two-line wave banner ends at 292), above its ring
     const ly = k === 'look' ? 364 : Math.max(330, Math.min(860, cy - cr - 70));
-    for (const [n, v] of [['cx', cx], ['cy', cy], ['cr', cr], ['hx', hx], ['hy', hy], ['ly', ly]]) c.style.setProperty('--' + n, String(Math.round(v)));
+    for (const [n, v] of [['cx', cx], ['cy', cy + OFF], ['cr', cr], ['hx', hx], ['hy', hy + OFF], ['ly', ly + OFF]]) c.style.setProperty('--' + n, String(Math.round(v)));
     c.style.setProperty('--dim', String(cfg.coach.dim));
     c.className = 'coach ' + how; const lb = c.querySelector('.clabel'); lb.textContent = text;
     c.hidden = false; fitText(lb, 600, 44, 2); $('tip').hidden = true;
@@ -1388,7 +1390,8 @@ function startGame(mode) {
   function levelCard(n) {
     const el = $('lvcard'), tagOf = (ic, text, cls) => `<span class="lvtag${cls}">${UI.icon(ic)}<span class="tx">${text}</span></span>`, today = L.dayNum(new Date()), gift = tease && !W.daily && (save.teaseDay || 0) < today,
       tag = L.levelTag({ daily: W.daily, boss: W.boss, gift, fresh: !(String(W.n % WD.KINDS.length) in save.best), bossNext: WD.levelInfo(W.n + 1).boss });
-    tease = false; if (gift) { save.teaseDay = today; persistSoon(); }
+    // a gift tag outranked (a boss after the card) waits for the next level card
+    tease = gift && tag !== 'gift'; if (tag === 'gift') { save.teaseDay = today; persistSoon(); }
     const TAG = { daily: ['calendar', 'dailyGo', ' d'], boss: ['crown', 'boss', ''], gift: ['chest', 'giftTomorrow', ' g'], fresh: ['burst', 'newKind', ' n'], bossNext: ['crown', 'bossNext', ''] }[tag];
     el.innerHTML = `<span class="lvic">${UI.icon(W.kind in UI.ICONS ? W.kind : 'cottage')}</span><b class="out">${T('level', n + 1)}</b><span class="lvnm">${T(W.kind)}</span>${TAG ? tagOf(TAG[0], T(TAG[1]), TAG[2]) : ''}`;
     el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
@@ -1419,6 +1422,7 @@ function startGame(mode) {
     const title = card.querySelector('.title'); if (title) fitText(title, inner, 60, 2);
     const brag = card.querySelector('.brag'); if (brag) fitText(brag, inner, 30, 2);
     fitAll(card, '.mlab', 24, 1, true);
+    for (const x of card.querySelectorAll('.mcell .mshort')) fitText(x, roomIn(x.parentElement), 22, 1, 0.82);
     const nx = card.querySelector('.pri .tx'); if (nx) fitText(nx, roomIn(nx.parentElement) - 60, 52);
     fitAll(card, '.brow .tx', 24, 2);
   }
@@ -1457,7 +1461,7 @@ function startGame(mode) {
     [...box.children].forEach((el, i) => { const l = list[i]; el.hidden = !l; if (l) { el.style.translate = `calc(var(--u)*${l[0]}px) calc(var(--u)*${l[1]}px)`; el.style.setProperty('--a', l[2] + 'deg'); } });
   }
 
-  function fit() { const r = rootBox = root.getBoundingClientRect(); wordSize.clear(); root.style.setProperty('--u', String(r.width / 720)); scene.resize(r.width, r.height); }
+  function fit() { const r = rootBox = root.getBoundingClientRect(); wordSize.clear(); const tall = Math.max(1, r.height / r.width * 720 / 1280); OFF = 640 * (tall - 1); root.style.setProperty('--u', String(r.width / 720)); root.style.setProperty('--oy', OFF.toFixed(1)); scene.resize(r.width, r.height, tall); }
   const onResize = () => fit();
   window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
   const onVis = () => { Sound.suspend(document.hidden); if (document.hidden && dirtySave) persist(); };
@@ -1550,7 +1554,7 @@ function startGame(mode) {
       get W() { return W; }, get demo() { return demo; }, get save() { return save; }, get saveLoaded() { return saveLoaded; }, get lang() { return lang; }, get sel() { return sel; }, get resultsOpen() { return resultsOpen; }, get flow() { return { playT, chainT, n: chain.n, coins: chain.coins, smashed: chain.smashed }; }, cardDue() { chain.n = Math.max(chain.n, cfg.flow.cardEvery - 1); playT = Math.max(playT, cfg.flow.cardAfterSec); }, setPlayT(v) { playT = v; },
       fitText, scene, T, Sound, WD, newLevel, results, nextLevel, pickTool, onEvent, pop, banner, popIcon, starPop, waveBanner, setTip, words: WORDS, coachHold(k) { coachHeld = k; }, setLang(l) { lang = l; setDir(); signLang(); renderTools(); renderTop(); if (tipKey) setTip(tipKey); relabel(); renderMission(); }, chipShow, renderMission, missionGain, get lastMission() { return lastMission; }, missionSet(list) { save.missions = L.missionsFill(cfg, { on: list, next: save.missions.next, done: save.missions.done }, save.owned); renderMission(); }, celebrate, get lastCelebration() { return lastCelebration; }, canBuy: () => L.canBuy(cfg, save.owned, save.lv, save.coins),
       /** Client position of a frame point, for tests that touch like a finger. */
-      client(x, y) { const r = root.getBoundingClientRect(); return [r.left + x / 720 * r.width, r.top + y / 1280 * r.height]; },
+      client(x, y) { const r = root.getBoundingClientRect(); return [r.left + x / 720 * r.width, r.top + (y + OFF) / 720 * r.width]; },
       get hitState() { return hitState; }, get stopT() { return stopT; }, get quality() { return { ...qs8, base: scene.dprBase }; },
       get cfg() { return cfg; }, get textures() { return scene.renderer.info.memory.textures; }, get geometries() { return scene.renderer.info.memory.geometries; },
     },
@@ -1567,22 +1571,24 @@ const HTML = `
     <button id="gear" class="btn ibtn" aria-label="settings">${UI.icon('gear')}</button>
   </div>
   <div id="fever" class="fever" hidden></div>
-  <div id="arrows"></div>
-  <div id="tutorialLabel" class="tutorial-label" hidden></div>
-  <div id="cross" class="cross"></div>
   <div id="stickHome" class="stick home"><i></i></div>
-  <div id="stick" class="stick" hidden><i></i></div>
   <button id="hit" class="hitbtn gloss" aria-label="hit"><span class="hic">${UI.icon('burst')}</span><span class="hl out"></span></button>
   <div id="keys" class="keys out"><span>WASD</span>${UI.icon('mouse')}<span>1-6</span></div>
   <div id="tools" class="tools"></div>
   <div id="coach" class="coach" hidden><i class="cring"></i><div class="clabel"></div><div class="chand">${UI.icon('hand')}</div></div>
   <div id="lane" class="lane"><div id="ftime" class="ftime pill gloss" hidden>${UI.icon('timer')}<b></b></div><div id="tip" class="tip out" hidden></div><div id="wavebn" class="wavebn out" hidden></div><div id="lvcard" class="lvcard" hidden></div><div id="mchip" class="mchip" hidden></div></div>
+  <div id="fmid" class="fmid">
+  <div id="arrows"></div>
+  <div id="tutorialLabel" class="tutorial-label" hidden></div>
+  <div id="cross" class="cross"></div>
+  <div id="stick" class="stick" hidden><i></i></div>
   <div id="pops" class="pops"></div>
   <div id="confetti" class="confetti" hidden></div>
   <div id="flies" class="flies"></div>
   <div id="hand" class="hand" hidden>${UI.icon('hand')}</div>
-  <div id="cta" class="cta"></div>
   <div id="crashShare" class="crash-share" hidden><div class="cs-copy"><b class="cs-percent" id="crashWreck"></b><div class="cs-stars" id="crashStars"></div></div><button id="crashShareBtn" type="button"></button></div>
+  </div>
+  <div id="cta" class="cta"></div>
   <div id="panel" class="panel" hidden></div>
   <div id="shop" class="panel" hidden></div>
   <div id="settings" class="panel" hidden></div>

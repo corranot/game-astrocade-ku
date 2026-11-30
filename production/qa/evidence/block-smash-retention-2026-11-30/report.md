@@ -43,3 +43,14 @@ RTL checked), motion 8 (reuses the card's slam), clutter 9. Art of the 3D world 
 - The gift tag promises tomorrow's gift; the gift is real (`dailyGift`), but a player who opens the game on a new
   day gets it at start, not from the tag.
 - Real-phone feel and fonts not measured; effect on D1 unknown until after publish.
+
+## Round 2 (after coordinator review)
+Draft `01M8N957SSK67P0FCSMAP5MTER`, pulled back identical (13 files). Shots: `round2/` (real play flow, en + id, 360x780 at 2x).
+- **Real play flow**: tap, tower intro, the playtest bot smashes levels 1-3 to the first result card. en: "I smashed 4,256 blocks!", WRECKED 100%, NEXT "Up next: Lighthouse", then LEVEL 4 card with FREE GIFT TOMORROW. id: "Aku menghancurkan 4,122 balok!", HANCUR 98%, "Berikutnya: Mercusuar", BESOK ADA HADIAH!. No page errors.
+- **Goal tiles**: column tile, 16 units padding, count on top, a short word under it (BUILDINGS / BARRELS / BOMB), bar inside the tile 10 units above its bottom. Journey test measures inside (pad >= 16, bar inside, gap bar >= 4, centred, words fit).
+- **Letterbox gone**: the 3D scene fills the screen; the 720x1280 frame keeps its layout and slides down by `--oy` = 640*(h/w*720/1280 - 1) on taller screens, the vertical FOV widens by the same ratio, top bar stays at the top, tool tray and stick/HIT stay on the bottom margin. Measured: tools bottom margin 17 px at 360x640 and 360x780, 18 px at 390x844; 768x1024 is wider than 9:16 and unchanged.
+- **Gift tag** outranked by a boss card now waits for the next card instead of being lost.
+- Checks: logic 228 ok, first-crash ok, journey en + id ok (one id check flaked under 3 parallel browsers, passes alone), look 7 languages ok, checks.js ok, feed bundle 0 errors.
+
+### Scorecard round 2 (touched UI, 1-10)
+Readability 9, hierarchy 9, consistency 9, localisation 9, layout on tall phones 9 (fills the screen, bottom controls on the margin), clutter 9.
