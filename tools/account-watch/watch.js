@@ -85,7 +85,9 @@ function main() {
     }
     // Rates: last hour vs the game's own 24 h average.
     const last = state.hist.length >= 2 ? state.hist[state.hist.length - 2] : null;
-    const hourGain = last && last.p[id] != null ? g.plays - last.p[id] : null;
+    // Normalised to per hour, so a missed run does not read as a spike.
+    const gapH = last ? Math.max(1, (now - last.t) / 3600e3) : 1;
+    const hourGain = last && last.p[id] != null ? Math.round((g.plays - last.p[id]) / gapH) : null;
     const avg = avgPerHour(state.hist, id, 24, now);
     g.spiked = !!o.spiked;
     if (hourGain != null && avg != null && avg > 0) {
