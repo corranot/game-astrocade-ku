@@ -58,3 +58,20 @@ and a game's place in a pool does not follow its description language. Reel & Ha
 fell out of the en Farm pool after its 29 Nov 17:10 publish. Why it left the en pool is NOT known: per-language
 engagement ranking or a per-version reset are possible, neither is shown in the payload. English descriptions
 stay (harmless and clearer), but they were not the cause, and the CLAUDE.md rule from lesson 68 is reworded.
+
+## Owner analytics, Reel & Hatch (30 Nov, 10:20 UTC, owner's Chrome, read only)
+The owner analytics API offers per game and per date only: `stats`, `play_count_graph`, `play_duration_graph`,
+`ctr_graph`, `time_to_interact_graph`, `fps_distribution_graph`, `asset_download_graph`. There is no country,
+language or version breakdown, so the drop cannot be split by player language or by version from here.
+
+| UTC day | plays | p50 session | 2 min+ | time to interact p50 | feed CTR |
+|---|---|---|---|---|---|
+| 27 Nov | 831 | 105 s | 43% | 4.3 s | .59 |
+| 28 Nov | 1,847 | 109 s | 44% | 4.3 s | .54 |
+| 29 Nov (update live from 17:10) | 1,853 | 117 s | 45% | 4.2 s | .53 |
+| 30 Nov to 10:20 | 83 | 180 s | 56% | 3.3 s | 0 |
+
+Reading: engagement did not fall on 29 Nov (the day includes 7 hours of the new version) and the few players
+today play longer. A feed CTR of 0 means no feed clicks were recorded today, so the remaining plays come from
+outside the feed. The game lost feed delivery, not player quality. Other games with a 0 CTR today: Paint Peekaboo,
+Dum Biryani, Hero Bridge Royale. The mechanism is not visible from our side; no further publish is planned on it.
