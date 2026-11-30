@@ -116,3 +116,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     round. FPS at 360x780 with 4x CPU on the L44/L45 reveal: median 16.7 ms, p99 50 ms. Published 30 Nov 10:43 UTC;
     the live page still served the old build right after, as with chapter 8. *Rule:* any new HUD callout is checked
     against every HUD element in top-HUD 2x crops for the longest language before it goes to review.
+73. **A new language breaks fonts and language lists more than strings** (French for 16 games, 2026-11-30): a scan of
+    all 60 live games with `tools/lang-probe.js` (device locale per run) found French missing almost everywhere while
+    en/id/es/ar/hi/vi/bn were in. Adding fr exposed: 5 of 19 games with subset fonts lacking œ or ’ (fallback glyphs),
+    language-count logic hard-coded to 7 (`=== 7` save checks, tests expecting 7), Martabak's lists dropping English
+    whenever the language came from the device (already broken live for id), Pin & Bloom's es/id play label
+    overflowing live, and Cozy's theme chip half English in every language. Review caught labels near round-button
+    edges (Paws, Dragon) and a one-word orphan line (Date Stylist). *Rule:* a language addition checks font glyph
+    coverage for every new string, searches for language counts and "all but current" list logic, shoots every
+    language at the longest label inside round buttons with >= 8 px from the edge, and shoots after the tutorial
+    dim settles.

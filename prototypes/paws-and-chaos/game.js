@@ -8,7 +8,7 @@ import * as RT from './retain.js';
 // Sections: helpers · AudioEngine · Particles · WorldBuilder · PhysicsProps · CatController · CameraRig ·
 // QuestManager · UIManager · Game (loop, save, quality) · run().
 
-const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2021,7 +2021,7 @@ class Game {
       g.fillStyle = grad; g.fillRect(0, 930, 720, 150);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = this.lang === 'ar' ? 'rtl' : 'ltr';
       g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#6c3b2b'; g.font = '800 58px "Baloo 2", system-ui, sans-serif';
-      const look = this.lang === 'id' ? 'GAYA MENTARI' : this.lang === 'ar' ? 'إطلالة الشمس' : this.lang === 'es' ? 'LOOK DE SOL' : this.lang === 'vi' ? 'DIỆN MẠO NẮNG' : this.lang === 'hi' ? 'धूप वाला लुक' : this.lang === 'bn' ? 'রোদ্দুরের সাজ' : 'SUNBEAM LOOK';
+      const look = this.lang === 'id' ? 'GAYA MENTARI' : this.lang === 'ar' ? 'إطلالة الشمس' : this.lang === 'es' ? 'LOOK DE SOL' : this.lang === 'fr' ? 'LOOK SOLEIL' : this.lang === 'vi' ? 'DIỆN MẠO NẮNG' : this.lang === 'hi' ? 'धूप वाला लुक' : this.lang === 'bn' ? 'রোদ্দুরের সাজ' : 'SUNBEAM LOOK';
       g.strokeText(look, 360, 112); g.fillStyle = '#ffe27a'; g.fillText(look, 360, 112);
       const brand = this.lang === 'ar' ? 'مخالب وفوضى' : 'PAWS & CHAOS';
       g.font = '800 48px "Baloo 2", system-ui, sans-serif'; g.strokeText(brand, 360, 188); g.fillStyle = '#fff7df'; g.fillText(brand, 360, 188);

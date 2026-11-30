@@ -16,8 +16,8 @@ There is no game over: falls end in a soft bounce. Brand-new players get a one-t
 
 Rewards: mischief stars fill the star bar (a full bar gives fish), the red dot gives 3 fish, a yarn goal 2, golden
 fish on the top perch 3. Six fur skins (ginger, tuxedo, calico, siamese, pastel pink, cosmic galaxy) and five
-accessories (wizard hat, pirate hat, crown, propeller cap, butterfly wings). Progress is saved. 7 languages (English,
-Arabic, Spanish, Vietnamese, Hindi, Bengali, Indonesian) follow the device; change it with the globe button.
+accessories (wizard hat, pirate hat, crown, propeller cap, butterfly wings). Progress is saved. 8 languages (English,
+Arabic, Spanish, French, Vietnamese, Hindi, Bengali, Indonesian) follow the device; change it with the globe button.
 
 Little goals: two small tasks are always on show (get stars, catch the dot, find fish, bounce, score yarn, reach the
 top shelf); a finished one pays fish by itself and the next one slides in. A gift box fills while the kitten plays
@@ -32,5 +32,5 @@ on a seven-day strip; a missed day loses nothing. Every button, counter and task
 - `retain.js` — pure rules of the gift box, the little tasks and the daily gift.
 - `tutorial_logic.mjs` — pure legacy-save / onboarding compatibility rule.
 - `tests/tutorial_logic.test.mjs` — unit checks for legacy, fresh and resumed tutorial saves.
-- `game_config.json` — tuning values (the gifts and tasks under `retain`), skins, hats and all player text in 7
+- `game_config.json` — tuning values (the gifts and tasks under `retain`), skins, hats and all player text in 8
   languages; leaderboard of fish found.

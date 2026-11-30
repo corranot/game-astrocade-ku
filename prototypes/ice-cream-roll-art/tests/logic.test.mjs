@@ -12,9 +12,9 @@ test('legacy save winter trial ledger defaults safely and deduplicates new entri
   assert.deepEqual(normalizeWinterTrials(['hotcocoa', 2, 'hotcocoa']), ['hotcocoa']);
 });
 
-test('all seven supported languages include the new share and winter words', () => {
+test('all eight supported languages include the new share and winter words', () => {
   const keys = ['share', 'shareTitle', 'shareCaption', 'winterOrder', 'winterUsed', 'hotcocoa', 'peppermint', 'gingerbread', 'marshmallow', 'snowflakes', 'snowy'];
-  assert.equal(Object.keys(cfg.strings).length, 7);
+  assert.equal(Object.keys(cfg.strings).length, 8);
   for (const [lang, words] of Object.entries(cfg.strings)) for (const key of keys) assert.ok(words[key], `${lang}.${key}`);
 });
 

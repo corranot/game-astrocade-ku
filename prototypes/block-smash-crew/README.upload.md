@@ -38,7 +38,7 @@ level card tags a new building, the boss coming next, or (once a day) the free g
 
 Tools: hammer, bomb, rocket, wrecking ball, black hole and meteor. Coins unlock tools; every locked tool has one
 free try per level. Daily gift, endless levels (the buildings grow), a leaderboard of blocks smashed. No timer, no
-losing. 7 languages (English, Arabic, Spanish, Vietnamese, Hindi, Bengali, Indonesian) follow the device; change it
+losing. 8 languages (English, Arabic, Spanish, French, Vietnamese, Hindi, Bengali, Indonesian) follow the device; change it
 under ⚙️.
 
 ## Code
@@ -52,5 +52,5 @@ under ⚙️.
 - `tests/first-crash.test.mjs` — old-save handling, tutorial-targeting/collapse and share-threshold checks.
 - `bots.js` — the BONK-BOT toy robots: waves, marching, signs and costumes, the floppy ragdoll, rebooting, leaving.
 - `scene.js` — the 3D look: blocks, first-person camera, hands and tools, robots with faces, signs and costumes, flying pieces, dust, coins, explosions.
-- `game_config.json` — tuning values, sounds and all player text in 7 languages; leaderboard of blocks smashed.
+- `game_config.json` — tuning values, sounds and all player text in 8 languages; leaderboard of blocks smashed.
 - `asset_map.json` — the recorded sound effects and music.

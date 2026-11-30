@@ -15,7 +15,7 @@ import * as WD from './world.js';
 import { createScene } from './scene.js';
 import * as UI from './ui.js';
 
-const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const STAR_SVG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b0"/><stop offset=".5" stop-color="#ffd21f"/><stop offset="1" stop-color="#ff9f00"/></linearGradient></defs><path d="M50 6 61 37 94 37 67 57 77 90 50 70 23 90 33 57 6 37 39 37Z" fill="url(#g)" stroke="#7a4a00" stroke-width="7" stroke-linejoin="round"/><ellipse cx="40" cy="34" rx="7" ry="4" fill="#fff" opacity=".7" transform="rotate(-35 40 34)"/></svg>');
 const TROPHY_SVG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".55" stop-color="#ffc21f"/><stop offset="1" stop-color="#e08a00"/></linearGradient></defs><g stroke="#7a4a00" stroke-width="6" stroke-linejoin="round" fill="url(#t)"><path d="M26 12h48v22c0 16-10 28-24 28S26 50 26 34z"/><path d="M26 18H12c0 16 8 24 18 24M74 18h14c0 16-8 24-18 24" fill="none"/><path d="M44 60h12v14H44z"/><path d="M30 76h40v12H30z"/></g><ellipse cx="40" cy="26" rx="5" ry="9" fill="#fff" opacity=".6"/></svg>');
 const buzz = (kind) => { try { lib.haptics.play(kind); } catch (e) { /* no vibration here */ } };

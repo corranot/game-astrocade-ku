@@ -277,7 +277,7 @@ if (require.main === module) (async () => {
   await page.goto(`http://localhost:${port}/?local&speed=2`);
   await page.waitForFunction(() => window.__game && window.__game.S && window.__game.saveLoaded, null, { timeout: 40000 });
   const d = driver(page);
-  check(await d.g(() => __game.lang) === (['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'].includes(langArg.slice(0, 2)) ? langArg.slice(0, 2) : 'en'), 'language follows the device: ' + langArg);
+  check(await d.g(() => __game.lang) === (['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'].includes(langArg.slice(0, 2)) ? langArg.slice(0, 2) : 'en'), 'language follows the device: ' + langArg);
   check(await d.step() === 'roll', 'the first cup starts at the most satisfying step (rolling a ready sheet)');
   await page.waitForTimeout(800);
   { // before any touch the screen moves by itself (feed preview), and nothing to tap sits in the sign-in sheet zone

@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const { serve, open, GPU } = require('./playtest.js');
-const out = process.argv[2]; const langs = (process.argv[3] || 'en,ar,es,vi,hi,bn,id').split(',');
+const out = process.argv[2]; const langs = (process.argv[3] || 'en,ar,es,fr,vi,hi,bn,id').split(',');
 /**
  * Runs in the page: measures every open panel card (result card, shop, album, settings) in 720-unit design space.
  * One spacing system: the card centred with the page margin left and right and clear of the top bar and the tool

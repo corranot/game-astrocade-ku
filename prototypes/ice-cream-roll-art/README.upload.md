@@ -29,7 +29,7 @@ between cups; two little tasks (serve cups, earn stars, add toppings, perfect po
 and a new one slides in; a seven-day daily gift pays on the first cup of each day you play (a missed day loses nothing).
 Every button and item has its name under it, including each item in the order and on the rating card. The game fills
 the whole screen on any phone or tablet.
-No losing and no timers. 7 languages (English, Arabic, Spanish, Vietnamese, Hindi, Bengali, Indonesian) follow the
+No losing and no timers. 8 languages (English, Arabic, Spanish, French, Vietnamese, Hindi, Bengali, Indonesian) follow the
 device, with a 🌐 button to change.
 
 ## Code
@@ -40,5 +40,5 @@ device, with a 🌐 button to change.
 - `roll.js` — the spiral math that turns a lane of the sheet into a roll.
 - `logic.js` — orders, stars, coins, unlocks, gifts.
 - `retain.js` — the gift box, little tasks and the seven-day daily gift.
-- `game_config.json` — tuning values and all player text in 7 languages.
+- `game_config.json` — tuning values and all player text in 8 languages.
 - `tests/logic.test.mjs` — order, legacy-safe winter save field, daily special and coin unlock checks.
