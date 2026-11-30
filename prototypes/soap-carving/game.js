@@ -1398,10 +1398,12 @@ function drawResult() {
     if (face) { g.save(); roundRect(g, fxp, y0 - 46, 120, 160, 24); g.clip(); g.drawImage(face, Math.round(fxp + 60 - face.width / 2), y0 - 50); g.restore(); } // the customer leans up out of the panel
     if (t > 1.2 && !S.order.free) { // what they say, in a bubble above their head (a free soap has its own banner)
       const say = T(S.score.stars >= 2 ? 'love' : 'thanks'), pop = popIn(t - 1.2);
-      g.font = `800 24px ${FONT}`; const bw = Math.min(110, g.measureText(say).width) + 28; // it stays in the strip beside the bowl: never over the soap or the before/after handle
-      g.save(); g.translate(mx(10, bw) + bw / 2, y0 - 76); g.scale(pop, pop);
-      glossPill(g, -bw / 2, -26, bw, 52, '#FFFFFF', '#FF9CC8'); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-12, 22); g.lineTo(0, 40); g.lineTo(12, 22); g.fill();
-      words(say, 0, 1, 24, 110, PLUM); g.restore();
+      g.font = `800 24px ${FONT}`; const sp = say.split(' '), cut = Math.ceil(sp.length / 2); // it stays in the strip beside the bowl, never over the soap or the before/after handle: long words go on two lines at full size
+      const rows = g.measureText(say).width > 110 && sp.length > 1 ? [sp.slice(0, cut).join(' '), sp.slice(cut).join(' ')] : [say];
+      const bw = Math.min(110, Math.max(...rows.map((r) => g.measureText(r).width))) + 28, bh = rows.length * 30 + 22;
+      g.save(); g.translate(mx(10, bw) + bw / 2, y0 - 34); g.scale(pop, pop);
+      panel(g, -bw / 2, -bh, bw, bh, 24); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-12, -4); g.lineTo(0, 14); g.lineTo(12, -4); g.fill();
+      rows.forEach((r, i) => words(r, 0, -bh + 27 + i * 30, 24, 110, PLUM)); g.restore();
     }
     if (S.order.free) words(T('thanks'), 400, y0 + 60, 40, 480, PLUM);
     else {
