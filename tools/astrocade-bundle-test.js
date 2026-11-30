@@ -9,7 +9,7 @@
 // It then plays like a feed visitor: watches the first frames untouched, taps once with a real touch, and
 // measures the frame rate from second 5 (when Astrocade starts grading it; headless SwiftShader is far slower
 // than a phone, so the number only compares runs).
-// Usage: node tools/astrocade-bundle-test.js <game folder> [screenshot.png]
+// Usage: [LOCALE=fr-FR] node tools/astrocade-bundle-test.js <game folder> [screenshot.png]   (LOCALE: device language)
 // Prints JSON observations (feed.gpu: draw calls and triangles per frame; feed.pixels: colour, edge and contrast
 // metrics of the view after the tap, read with the threejs-qa-release skill). `fail` lists breaks of the platform's hard rules (CI fails on them): the game did
 // not start, threw errors, or hid the player's tap from the host.
@@ -84,7 +84,7 @@ async function pixelMetrics(b64) {
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const p = await (await b.newContext({ viewport: { width: W, height: H }, hasTouch: true })).newPage();
+  const p = await (await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, locale: process.env.LOCALE || undefined })).newPage();
   const console_ = []; p.on('console', (m) => m.type() === 'error' && console_.push(m.text())); p.on('pageerror', (e) => console_.push(e.message));
   const t0 = Date.now();
   await p.setContent(outer);
