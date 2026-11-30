@@ -40,3 +40,18 @@ gift box and tomorrow's coins. Re-read Soap after 48 h of the 29 Nov kit before 
 
 ~1 Dec 20:30 UTC: Rub and Soap duration buckets (share over 5 min, p50) for 30 Nov vs 28 Nov, and the Players'
 Choice draws. Publish of the Rub draft: not before 30 Nov 20:27 UTC, after coordinator review.
+
+## Round 2: French (30 Nov, asked by the localization thread)
+
+Both games showed English on French devices; Astrocade ranks per device language and fr is a priority language.
+
+- Rub It Away: `fr` table (every English key, tu-form) in `modules/strings.js`; the font gains the glyphs it lacked
+  (ç î ï È Ç œ ’) as one 2 KB subset face from Baloo 2 ExtraBold. Two labels shortened to fit their cells
+  (STICKERS, DU JOUR). Quick harness 20/20 at 360x780 and 360x640 in fr; on the pulled draft too.
+  Draft `01M8NZ2V3MNCEB6GQYT3YBPDAS` (includes the world-end caption); pulled draft = repo.
+- Soap Carving: `fr` strings in `game_config.json`, `fr` in the language button cycle. Three words shortened to fit
+  (Étoiles, Gemmes, Paillette). Full playtest 239/239 (the unknown-locale fallback test now uses de-DE).
+  Draft `01M8NZX9FQQ5KP1NA3EEJKAVJZ`; pulled draft = upload set; bundle test in fr: no errors, 60 fps.
+- Coordinator review (30 Nov): caption approved; id real-flow shot `rub-id-real-flow-world-end.jpg`.
+- Shots: `rub-fr-sheet.jpg`, `soap-fr-sheet.jpg`; full set and 2x crops in `/mnt/project-files/rub-it-away/return-2026-11-30/fr/`
+  and `/mnt/project-files/soap-carving/fr-2026-11-30/`.
