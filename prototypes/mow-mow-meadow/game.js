@@ -667,7 +667,7 @@ export function run(mode = 'play') {
   function autoFinish(s) {
     s.auto = true; const g = s.g, kx = S.kart.x - s.ox, kz = S.kart.z - s.oz, secs = cfg.finish.sweepS;
     const left = L.uncut(g).map((i) => { const x = (i % g.cols + 0.5) * g.cell, z = (Math.floor(i / g.cols) + 0.5) * g.cell; return { x, z, d: Math.hypot(x - kx, z - kz) }; }).sort((a, b) => a.d - b.d);
-    if (!left.length) return; s.sweep = true; audio.sfx('whoosh'); director.play({ id: 'sweep', pri: 5, len: secs + 0.2, at: () => ({ x: s.ox + g.w / 2, z: s.oz + g.d / 2 }), dist: Math.max(camDist(), g.d * 1.25, g.w * 2.3), pitch: 1.2, bars: true, force: true }); // the whole garden in view while the wave runs; the gate's own shot is skipped fx.ring(S.kart.x, S.kart.z, '#fff1d6', 0.6, 7, secs * 0.6, 0.5); act('cheer', 1.4); reward('milestone');
+    if (!left.length) return; s.sweep = true; audio.sfx('whoosh'); director.play({ id: 'sweep', pri: 5, len: secs + 0.2, at: () => ({ x: s.ox + g.w / 2, z: s.oz + g.d / 2 }), dist: Math.max(camDist(), g.d * 1.25, g.w * 2.3), pitch: 1.2, bars: true, force: true }); fx.ring(S.kart.x, S.kart.z, '#fff1d6', 0.6, 7, secs * 0.6, 0.5); act('cheer', 1.4); reward('milestone'); // the whole garden stays in view while the wave runs; the gate's own shot is skipped
     let at = 0; S.ents.push({ t: 0, step(dt) { this.t += dt; const upTo = Math.ceil(left.length * Math.min(1, this.t / secs)); for (; at < upTo; at++) { const q = left[at]; if (cutAt(s, q.x, q.z, g.cell * 1.5) > 0 && at % 5 === 0) fx.burst('clip', s.ox + q.x, 0.25, s.oz + q.z, calm() ? 2 : 5); } if (at >= left.length) s.sweep = false; return at < left.length; } });
   }
   /** The reveal: the before picture covers the world, a glowing line wipes it away to the garden now, then fireworks. */
