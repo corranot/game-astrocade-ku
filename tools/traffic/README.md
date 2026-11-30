@@ -7,7 +7,7 @@ Our own daily / weekly / monthly play leaderboard for Astrocade, built from publ
 | Snapshot (guest reads of the 24 home rows + every tracked creator's public profile, 1 request per 0.8 s) | `tools/traffic/snapshot.js`, run by `.github/workflows/traffic.yml` | every 6 h at :17 UTC (~15 min) |
 | Board files (`board/{games,creators,mine,info}.json`) | `tools/traffic/build.js`, same workflow | after each snapshot |
 | Data | branch `traffic-data` (never main) | pushed by the workflow |
-| Dashboard (private, Claude "Data" artifact) | https://claude.ai/artifact/EbaxYnwvVoCCaByPWcpVMU | board files re-uploaded twice a day by a scheduled task |
+| Dashboard (private, Claude "Data" artifact; page source `tools/traffic/dashboard-page.html`, stored as `files/index.html` in its store) | https://claude.ai/artifact/EbaxYnwvVoCCaByPWcpVMU | board files re-uploaded twice a day by a scheduled task |
 
 ## Numbers
 
