@@ -108,3 +108,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     place on level 3 and each chapter finale, tappable, pointing at the share button. *Rule:* after a round-2 save, merge
     its repo changes in the same PR as the save, so the repo never trails a live build; don't edit tests or config while
     a suite that reads them is running.
+
+72. **Draw It Alive chapter 9 round 2 (30 Nov 2026).** *Broke:* the first "Show a friend!" pill sat in the pips' row,
+    covered the progress dots and wrapped to two lines in some languages; review caught it from the top-HUD crops.
+    *Worked:* moving it under the share button with its arrow pointing up, shrinking the font before wrapping, and
+    centring the result banner in the space left of it; crops in five languages (en, fr, ar, id, es) settled it in one
+    round. FPS at 360x780 with 4x CPU on the L44/L45 reveal: median 16.7 ms, p99 50 ms. Published 30 Nov 10:43 UTC;
+    the live page still served the old build right after, as with chapter 8. *Rule:* any new HUD callout is checked
+    against every HUD element in top-HUD 2x crops for the longest language before it goes to review.
