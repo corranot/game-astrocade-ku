@@ -184,3 +184,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `beforePic` served every garden once each kept its untouched lawn. *Rule:* before adding an automatic moment, list
     the camera beats that can fire inside it and decide for each: skip, queue or replace; then prove it with a flow
     test that also runs as a brand-new player.
+
+81. **A screenshot taken mid-transition reports bugs that are not there** (Mow Mow Meadow finish review, 2026-11-30).
+    Review saw the finish card clipped at the top with hollow stars. *Broke:* the test drew frames in one synchronous
+    call and shot at once, so the card was caught sliding in and its star timers (real time) had not fired; the game
+    was right, the proof was wrong. Real and fixed: the goal line and star chips kept changing under the before/after
+    reveal. *Worked:* a `quiet` HUD state for the whole finish, a real-time wait before the card shot, and the test
+    now measures the card (inside the screen, 8 px from the button column, three stars filled). *Rule:* shoot a UI
+    state only after its transitions and timers have had real time to finish, and assert the settled layout in the
+    test, so a picture can never disagree with the game.
