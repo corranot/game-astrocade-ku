@@ -31,15 +31,19 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL
   const card = await g(() => { const e = document.getElementById('lvcard'), a = document.getElementById('app').getBoundingClientRect(); return !e.hidden && [...e.children].every((x) => { const r = x.getBoundingClientRect(); return r.left >= a.left - 1 && r.right <= a.right + 1; }) && e.textContent; });
   await shot('02-first-tap');
   check(!!card, `first level: the level card shows (${card})`);
+  // a new player's intro: the first tap wobbles the toy tower (ONE MORE!), the second topples it and frees a star
+  const intro0 = await g(() => !!__game.W.tutorial && __game.W.tutorial.hits === 1);
+  await g(() => __game.WD.aimHammer(__game.W, { ...__game.W.tutorial.target, type: 'block' }, false, false));
+  const crashed = await until(() => __game.W.tutorial.toppled && __game.W.got >= 1, 9000); await shot('02b-intro-crash');
+  check(intro0 && crashed, `intro: the first tap wobbles the tower (${intro0}), the second topples it and a star is found (${crashed})`);
+  check(await g(() => __game.save.learned.hit), 'the intro teaches the smash (no smash coach step later)');
   // a tap on something out of reach: the stick pulses and the coach will ask for the walk (no walk step without it)
   const pitch0 = await g(() => __game.scene.pitch); let farPt = null;
   for (const d of [3, -6]) { if (farPt) break; await g((d) => __game.scene.look(0, d), d); await page.waitForTimeout(250); farPt = await g(() => { const G = __game, c = G.client(360, 500), t = G.scene.pick(c[0], c[1]); return !t || t.type === 'air' ? 'sky' : null; }); }
   if (farPt) { await touch(5, 'pointerdown', 360, 500); await touch(5, 'pointerup', 360, 500); }
   await g((p) => __game.scene.look(0, p - __game.scene.pitch), pitch0);
-  check(!!farPt && await g(() => !__game.save.learned.hit), `a tap out of reach (${farPt}) smashes nothing`);
+  check(!!farPt, `a tap out of reach (${farPt}) asks for the walk`);
   // the first boom also sends the robot strolling in the front yard flying (BONK!)
-  const hook = await until(() => __game.W.bots[0] && __game.W.bots[0].state === 'down', 3000);
-  check(hook, 'the first tap: the boom barrel boom knocks the front-yard robot flying');
   // the first wave: robots marching in, about half with a dare sign in this language, wearing the wave's costume
   const wave = await g((l) => { const W = __game.W, list = window.gameConfig.signs[l], w1 = W.bots.filter((b) => b.wave === 1);
     const signs = w1.filter((b) => b.sign >= 0).map((b) => __game.scene.signOf(b.id)).filter(Boolean);
@@ -51,20 +55,16 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL
   // the coach: walk
   await until(() => !document.getElementById('coach').hidden); const c1 = await coach(); await shot('03-coach-walk');
   check(c1 && /drag/.test(c1.cls) && c1.inside, `coach 1: walk after a tap out of reach, spotlight on the stick (${c1 && c1.text})`);
+  const hx0 = await g(() => [__game.W.hero.x, __game.W.hero.z]);
   await touch(2, 'pointerdown', 111, 1029); for (let i = 1; i <= 6; i++) await touch(2, 'pointermove', 111, 1029 - i * 12);
   // keep walking until the lesson is learned (slow machines walk fewer blocks per second)
   const walked = await until(() => __game.save.learned.walk); await touch(2, 'pointerup', 111, 960);
   await until(() => /swipe/.test(document.getElementById('coach').className)); await shot('04-cheer');
-  const c2 = await coach(); check(walked, 'walking with the stick completes the walk lesson');
+  const c2 = await coach(); const hx1 = await g(() => [__game.W.hero.x, __game.W.hero.z]); check(walked, `walking with the stick completes the walk lesson (hero ${hx0.map((v) => v.toFixed(1))} → ${hx1.map((v) => v.toFixed(1))})`);
   check(c2 && /swipe/.test(c2.cls) && c2.inside, `coach 2: look after walking (${c2 && c2.text})`);
   await page.waitForTimeout(500); await shot('05-coach-look');
-  await touch(3, 'pointerdown', 520, 560); for (let i = 1; i <= 8; i++) await touch(3, 'pointermove', 520 - i * 10, 560); await touch(3, 'pointerup', 440, 560);
-  check(await until(() => __game.save.learned.drag, 2000), 'a swipe completes the look lesson');
-  // the coach: smash, once a block in reach sits under the crosshair
-  await g(() => { const W = __game.W; W.hero.x = W.box.x0 + 4.5; W.hero.z = W.box.z1 + 2.2; __game.scene.look(-__game.scene.yaw, -__game.scene.pitch - 0.25); });
-  await until(() => /press/.test(document.getElementById('coach').className)); const c3 = await coach(); await shot('06-coach-hit');
-  check(c3 && /press/.test(c3.cls) && c3.inside, `coach 3: smash with the HIT button (${c3 && c3.text})`);
   // a new language redraws the label on screen
+  await g(() => __game.coachHold('look')); await page.waitForTimeout(100);
   const other = lang === 'es' ? 'id' : 'es';
   const relabel = await g((o) => { const a = document.querySelector('#coach .clabel').textContent; __game.setLang(o); const b = document.querySelector('#coach .clabel').textContent; return [a, b]; }, other);
   await g((l) => __game.setLang(l), lang);
@@ -75,6 +75,13 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL
     const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight), r = { w: Math.round(el.offsetWidth * k), rows: Math.round((el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / lh), fs: +(parseFloat(cs.fontSize) * k).toFixed(1) };
     el.textContent = old; __game.fitText(el, 600, 44, 2); return r; });
   check(wrapT.w >= 480 && wrapT.w <= 601 && wrapT.rows <= 2 && wrapT.fs >= 30.7, `a long label wraps wide: ${JSON.stringify(wrapT)}`);
+  await g(() => __game.coachHold(null));
+  await touch(3, 'pointerdown', 520, 560); for (let i = 1; i <= 8; i++) await touch(3, 'pointermove', 520 - i * 10, 560); await touch(3, 'pointerup', 440, 560);
+  check(await until(() => __game.save.learned.drag, 2000), 'a swipe completes the look lesson');
+  // a block in reach under the crosshair: the smash step stays away (the intro taught it)
+  await g(() => { const W = __game.W; W.hero.x = W.box.x0 + 4.5; W.hero.z = W.box.z1 + 2.2; __game.scene.look(-__game.scene.yaw, -__game.scene.pitch - 0.25); });
+  await page.waitForTimeout(1200); await shot('06-aim');
+  check(await g(() => { const c = document.getElementById('coach'); return c.hidden || !/press/.test(c.className); }), 'no smash coach step after the intro');
   // smashing by holding a finger on the block in reach also completes the lesson
   const cross = await g(() => { const a = document.getElementById('app').getBoundingClientRect(), r = document.getElementById('cross').getBoundingClientRect(), k = 720 / a.width; return [(r.left - a.left + r.width / 2) * k, (r.top - a.top + r.height / 2) * k]; });
   await touch(4, 'pointerdown', cross[0], cross[1]); const held = await until(() => __game.save.learned.hit, 2500); await touch(4, 'pointerup', cross[0], cross[1]);
@@ -171,11 +178,26 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL
   const shared = await g(() => (window.__shared || []).length);
   const stext = await g(() => (window.__shared || [])[0] && window.__shared[0].text);
   check(!!sh && sh.trim().length > 3 && shared === 1 && stext && stext.includes(brag), `share button has its words and shares the brag (${sh}: "${stext}")`);
+  // NEXT names the building it leads to, inside its button
+  const upN = await g(() => { const b = document.getElementById("nextBtn"), u = b.querySelector('.nx-up'), br = b.getBoundingClientRect(), ur = u.getBoundingClientRect(), nx = __game.WD.levelInfo(__game.W.n + 1);
+    return { t: u.textContent, want: __game.T('upNext', __game.T(nx.kind)), inside: ur.left >= br.left + 8 && ur.right <= br.right - 8 && ur.bottom <= br.bottom && u.scrollWidth <= u.clientWidth + 1 }; });
+  check(upN.t === upN.want && upN.inside, `NEXT names the next building inside its button ("${upN.t}")`);
   await g(() => document.querySelector('#nextBtn').click());
   await page.waitForTimeout(120); await shot('11-next-flash');
   await page.waitForTimeout(500); await shot('12-next-card');
   const card2 = await g(() => document.getElementById('lvcard').textContent);
   check(/2/.test(card2), `NEXT: level 2's card (${card2})`);
+  // the first level card after a result card today: FREE GIFT TOMORROW (once a day), saved
+  const gift = await g(() => { const t = document.querySelector('#lvcard .lvtag.g .tx'); return { t: t && t.textContent, day: __game.save.teaseDay }; });
+  check(gift.t === await g(() => __game.T('giftTomorrow')) && gift.day > 0, `tomorrow's gift on the next card, once a day (${gift.t}, day ${gift.day})`);
+  // a boss after this building: the result card's NEXT says BOSS with a crown, the boss card follows
+  await g(() => { __game.newLevel(3); const W = __game.W; W.got = 3; W.phase = 'free'; __game.cardDue(); __game.onEvent({ type: 'clear' }); });
+  await page.waitForTimeout(1600); await shot('12b-result-boss');
+  const ub = await g(() => { const u = document.querySelector('#nextBtn .nx-up'); return { t: u.textContent, crown: !!u.querySelector('svg.ico'), boss: u.classList.contains('boss'), want: __game.T('upBoss', __game.T(__game.WD.levelInfo(4).kind)) }; });
+  check(ub.boss && ub.crown && ub.t === ub.want, `NEXT before a boss: crown + "${ub.t}"`);
+  await g(() => document.querySelector('#nextBtn').click()); await page.waitForTimeout(600); await shot('12c-boss-card');
+  const bc = await g(() => { const t = document.querySelector('#lvcard .lvtag .tx'); return t && t.textContent; });
+  check(bc === await g(() => __game.T('boss')) , `the boss card keeps its BOSS tag, no second gift tag (${bc})`);
   // the same daily level opened again (it was the last card shown) still shows its card
   const daily = await g(() => { __game.newLevel(33, { daily: true }); const e = document.getElementById('lvcard'); e.hidden = true; __game.newLevel(33, { daily: true }); return !e.hidden && { text: e.textContent, tag: !!e.querySelector('.lvtag.d svg.ico'), words: e.querySelector('.lvtag.d .tx').textContent === __game.T('dailyGo') }; });
   check(daily && daily.tag && daily.words, `the daily challenge has its card with the DAILY tag: calendar icon + words (${daily && daily.text})`);

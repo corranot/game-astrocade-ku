@@ -184,7 +184,10 @@ body{display:flex;align-items:center;justify-content:center}
 .btn:active{transform:translateY(var(--lip));filter:brightness(.94)}
 .btn.pri{align-self:center;min-width:var(--w-pri);max-width:100%;min-height:var(--h-pri);padding:0 var(--pad);font-size:var(--f5);background:linear-gradient(#c9ffd8 0,#67e08f 48%,#3ccf6f 52%,#22b85a 100%);box-shadow:0 var(--drop) 0 #17904a,0 calc(var(--drop)*2) calc(var(--drop)*2) rgba(20,90,50,.3);animation:pulse 1.3s ease-in-out infinite}
 .btn.pri .ico{width:var(--i3);height:var(--i3)}
-.btn.pri .tx{white-space:nowrap}
+.btn.pri .tx{white-space:nowrap;display:flex;flex-direction:column;align-items:center}
+/* the line under NEXT names the building it leads to (crown: a boss) */
+.btn.pri .nx-up{display:flex;align-items:center;gap:var(--g2);margin-top:var(--g2);font-size:.52em;opacity:.9}
+.btn.pri .nx-up .ico{width:1.3em;height:1.3em}
 .btn.sec,.btn.ibtn,.btn.tab{border:var(--lip) solid #fff;background:linear-gradient(#fff 0,#eef9ff 48%,#d6f0ff 52%,#bfe6ff 100%);box-shadow:0 var(--drop) 0 #4a8fc4}
 .btn.sec{flex-direction:column;min-height:var(--tap);min-width:var(--tap);padding:var(--g);font-size:var(--f2);border-radius:var(--rt)}
 .btn.sec.wide{flex-direction:row;gap:var(--g);font-size:var(--f3)}
@@ -333,6 +336,8 @@ body{display:flex;align-items:center;justify-content:center}
 .lvtag{display:flex;align-items:center;gap:var(--g2);font-size:var(--f3);line-height:1;padding:var(--g2) var(--m);border-radius:999px;background:linear-gradient(#fff3a8,#ffc400);color:var(--ink);box-shadow:0 var(--drop) 0 #c98a00}
 .lvtag .ico{width:var(--i2);height:var(--i2)}
 .lvtag.d{background:linear-gradient(#d4ffe0,#4bd67c);box-shadow:0 var(--drop) 0 #23944a}
+.lvtag.g{background:linear-gradient(#ffe0f0,#ff7eb6);box-shadow:0 var(--drop) 0 #c4407e}
+.lvtag.n{background:linear-gradient(#d8f2ff,#5cc0ff);box-shadow:0 var(--drop) 0 #2c86c4}
 /* level change: a white flash that fades to the new building */
 .wipe{position:absolute;inset:0;pointer-events:none;z-index:var(--z-wipe);background:radial-gradient(circle at 50% 45%,#ffffff 0,#e3f5ff 60%,#bfe6ff 100%);opacity:0}
 .wipe.go{animation:wipe var(--t-wipe) ease-out both}

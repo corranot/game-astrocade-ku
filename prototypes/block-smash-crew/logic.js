@@ -70,6 +70,11 @@ export function flatBonus(cfg, earned, mult = 1) { return Math.max(Math.round((c
 /** Calendar day as a number YYYYMMDD in local time. */
 export const dayNum = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 /** The daily gift is due when today is after the last day it was given (a clock turned back never pays). */
+/**
+ * The one tag a level card shows, most important first: the daily challenge, a boss, tomorrow's free gift (once a day,
+ * after a result card), the boss coming after this building, a building kind never played before. null: no tag.
+ */
+export const levelTag = (o) => ['daily', 'boss', 'gift', 'bossNext', 'fresh'].find((k) => o[k]) || null;
 export const dailyDue = (lastDay, today) => !lastDay || today > lastDay;
 
 /** Seconds of cooldown for a tool; smash time cuts them to a fraction. */

@@ -4,8 +4,8 @@
 // treasure chest in its steel vault and the smash-time finale. step() returns events for the look and the sound.
 // Pure (no Three.js), so whole levels can be played by a bot in Node.
 import { raycast, smashSphere, collapse, weakLayer } from './voxels.js';
-import { buildLevel, matIds, KINDS } from './levels.js';
-export { KINDS };
+import { buildLevel, matIds, KINDS, levelInfo } from './levels.js';
+export { KINDS, levelInfo };
 import { makeBots, stepBots, knockBots, knock } from './bots.js';
 import { coinsFor, createCombo, comboHit, comboTick, smashWord, cooldownOf, wreckOf, toolAt, flatBonus } from './logic.js';
 

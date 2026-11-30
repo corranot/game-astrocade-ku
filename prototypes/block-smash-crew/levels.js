@@ -156,6 +156,8 @@ const BUILD = {
   },
 };
 export const KINDS = Object.keys(BUILD);
+/** What level n is before it is built: its building kind and whether it is a boss (every 5th). */
+export const levelInfo = (n) => ({ kind: KINDS[n % KINDS.length], boss: n % 5 === 4 && n < 1000 });
 
 /**
  * Builds level n (0-based): kind cycles through the 8 buildings; every full cycle the buildings grow a step.
@@ -164,7 +166,7 @@ export const KINDS = Object.keys(BUILD);
 export function buildLevel(cfg, n, opts = {}) {
   const M = matIds(cfg), L = cfg.level;
   // every 5th level is a boss: the biggest size of its building; the look also changes with the level (theme)
-  const boss = n % 5 === 4 && n < 1000, kind = KINDS[n % KINDS.length], s = boss ? L.maxStep : Math.min(L.maxStep, Math.floor(n / KINDS.length));
+  const { boss, kind } = levelInfo(n), s = boss ? L.maxStep : Math.min(L.maxStep, Math.floor(n / KINDS.length));
   const theme = ['day', 'sunset', 'snow'][n % 3] === 'snow' && kind === 'ice' ? 'day' : ['day', 'sunset', 'snow'][n % 3];
   const rnd = rng(1000 + n * 7919);
   const g = createGrid(L.W, L.H, L.D);

@@ -247,7 +247,7 @@ function startGame(mode) {
 
   // ---- save: one slot; nothing is written until the player's own save has been read
   const LESSONS = ['bomb', 'drag', 'shop', 'walk', 'hit'];
-  const save = { v: 1, coins: 0, total: 0, level: 0, best: {}, owned: ['hammer', 'bomb'], lv: {}, learned: { bomb: false, drag: false, shop: false, walk: false, hit: false }, muted: false, lang: null, blocks: 0, levels: 0, day: 0, dailyDone: 0, bestBlast: 0, firstCrashDone: false };
+  const save = { v: 1, coins: 0, total: 0, level: 0, best: {}, owned: ['hammer', 'bomb'], lv: {}, learned: { bomb: false, drag: false, shop: false, walk: false, hit: false }, muted: false, lang: null, blocks: 0, levels: 0, day: 0, dailyDone: 0, teaseDay: 0, bestBlast: 0, firstCrashDone: false };
   // three small missions at a time (cfg.missions); their progress lives in the save
   save.missions = L.missionsFill(cfg, null, save.owned);
   let saveLoaded = false, persistT = 0, dirtySave = false;
@@ -287,7 +287,7 @@ function startGame(mode) {
     renderTools(); renderTop();
     if (!demo && lastLevelShown !== n && W.boss) setTimeout(() => { if (alive && W && W.n === n) Sound.play('fever'); }, 500);
     if (!demo && (lastLevelShown !== n || W.daily)) { lastLevelShown = n; levelCard(n); }
-    coachK = '-'; showCoach(null); walkD = 0; aimT = 0; lostT = 0; starsFlown = 0; lastHX = W.hero.x; lastHZ = W.hero.z;
+    coachK = '-'; showCoach(null); walkD = 0; walkT = 0; aimT = 0; lostT = 0; starsFlown = 0; lastHX = W.hero.x; lastHZ = W.hero.z;
     setTip(demo ? 'tap' : 'find');
   }
 
@@ -987,6 +987,8 @@ function startGame(mode) {
     // the card sums the buildings of the chain since the last card (a daily challenge shows only itself)
     const sum = W.daily ? { coins: 0, smashed: 0 } : chain, cardCoins = sum.coins + W.coins + paidBonus, cardBlocks = sum.smashed + W.smashed;
     const share = typeof lib !== 'undefined' && typeof lib.share === 'function';
+    // the building that NEXT leads to (a reason to press it: its name, and BOSS when it is one)
+    const up = WD.levelInfo(nextN());
     // the wreck figure: its name, the share wrecked, and a bar with the two trophies standing at their thresholds
     const marks = `<span class="cups">${[1, 2].map((i) => `<img src="${TROPHY_SVG}" class="${stars[i] ? 'on' : ''}" style="inset-inline-start:${cfg.stars['wreck' + i] * 100}%;animation-delay:${0.6 + i * 0.2}s" alt="">`).join('')}</span>`;
     const quiet = [UI.secondary('keepBtn', 'hammer', T('keep'))];
@@ -1000,7 +1002,7 @@ function startGame(mode) {
       ${UI.meter({ ic: 'burst', label: T('wrecked'), value: `<b>${Math.round(wr * 100)}%</b>`, part: wr, marks })}
       ${goalRow()}
       ${UI.missions(L.missionsList(cfg, save.missions).map(missionView))}
-      <div class="btns">${UI.primary('nextBtn', T('next'), UI.icon('play', 'flip'))}<div class="brow">${quiet.join('')}</div></div></div>`;
+      <div class="btns">${UI.primary('nextBtn', `${T('next')}<small class="nx-up${up.boss ? ' boss' : ''}">${up.boss ? UI.icon('crown') : ''}${T(up.boss ? 'upBoss' : 'upNext', T(up.kind))}</small>`, UI.icon('play', 'flip'))}<div class="brow">${quiet.join('')}</div></div></div>`;
     $('panel').hidden = false; resultsOpen = true; $('nextpill').hidden = true;
     Sound.play('clear'); buzz('success');
     countUp($('panel').querySelector('.cnt'), cardCoins);
@@ -1011,7 +1013,10 @@ function startGame(mode) {
     if (share) $('shareBtn').addEventListener('click', (ev) => { ev.stopPropagation(); Promise.resolve().then(() => lib.share({ text: T('brag', commas(cardBlocks)) + ' ' + T('share') })).catch(() => {}); });
   }
   // a save that came late still counts; after the daily, back to the path
-  function nextLevel() { if (!W) return; if (!W.daily) chainReset(); Sound.unlock(cfg); Sound.play('blip', 880); const n = W.daily ? save.level : Math.max(W.n + 1, save.level); wipeTo(() => newLevel(n)); }
+  const nextN = () => (W.daily ? save.level : Math.max(W.n + 1, save.level));
+  function nextLevel() { if (!W) return; if (!W.daily) chainReset(); Sound.unlock(cfg); Sound.play('blip', 880); const n = nextN(); tease = true; wipeTo(() => newLevel(n)); }
+  /** The next level card after a result card may say once a day that tomorrow brings a free gift. */
+  let tease = false;
   /** The card has been read: the next card counts from here. */
   function chainReset() { chain.n = 0; chain.coins = 0; chain.smashed = 0; chainBonus = 0; }
   function startDaily() { chainReset(); Sound.unlock(cfg); Sound.play('unlock'); const n = L.dailyLevel(cfg, L.dayNum(new Date())); wipeTo(() => newLevel(n, { daily: true })); }
@@ -1327,7 +1332,7 @@ function startGame(mode) {
   // ---- coach: the first times, a spotlight shows each control (walk, look, smash, bomb) until it has been used once
   // or for cfg.coach.maxSec at most: a step that timed out is done for this session (the save's lesson stays open).
   // The walk step waits until the player taps something out of reach (a child who only taps never needs it).
-  let coachK = null, coachHeld = null, walkD = 0, lastHX = 0, lastHZ = 0, aimT = 0, lostT = 0, coachSince = 0, walkAsked = false;
+  let coachK = null, coachHeld = null, walkD = 0, walkT = 0, lastHX = 0, lastHZ = 0, aimT = 0, lostT = 0, coachSince = 0, walkAsked = false;
   const coachDone = {}, coachShown = {};
   /** An element's centre and size in frame units. */
   const frameRect = (el) => { const r = el.getBoundingClientRect(), a = rootRect(), k = 720 / (a.width || 720); return { x: (r.left - a.left + r.width / 2) * k, y: (r.top - a.top + r.height / 2) * k, w: r.width * k, h: r.height * k }; };
@@ -1353,8 +1358,9 @@ function startGame(mode) {
     if (coachHeld) { showCoach(coachHeld); return; }
     if (demo || resultsOpen || modalOpen() || W.phase === 'free' || W.tutorial && (!W.tutorial.toppled || W.got < 1)) { showCoach(null); return; }
     const h = W.hero, d = Math.hypot(h.x - lastHX, h.z - lastHZ); lastHX = h.x; lastHZ = h.z;
-    if (h.move && (h.move.x || h.move.z)) walkD += Math.min(d, 1);
-    if (!save.learned.walk && walkD > 2) { save.learned.walk = true; persistSoon(); }
+    if (h.move && (h.move.x || h.move.z)) { walkD += Math.min(d, 1); walkT += dt; }
+    // the lesson is using the stick: a walk into the intro tower's rubble (or any wall) counts after a second of pushing
+    if (!save.learned.walk && (walkD > 2 || walkT > cfg.coach.walkSec)) { save.learned.walk = true; persistSoon(); }
     const t = scene.target, near = t && ((t.type === 'block' && t.dist <= cfg.hero.reach) || (t.type === 'bot' && t.dist <= cfg.hero.reach + 0.6));
     aimT = near ? aimT + dt : 0; lostT = near ? 0 : lostT + dt;
     let k = null;
@@ -1380,8 +1386,11 @@ function startGame(mode) {
   function cheer() { pop(T('great'), 360, 470, 'p-mid', '#7dff9a', 'thumb'); Sound.play('blip', 990); buzz('tap'); }
   /** A new level: a card with the building's icon, its number and name (and BOSS / DAILY). */
   function levelCard(n) {
-    const el = $('lvcard'), tagOf = (ic, text, cls) => `<span class="lvtag${cls}">${UI.icon(ic)}<span class="tx">${text}</span></span>`, tag = W.daily ? tagOf('calendar', T('dailyGo'), ' d') : W.boss ? tagOf('crown', T('boss'), '') : '';
-    el.innerHTML = `<span class="lvic">${UI.icon(W.kind in UI.ICONS ? W.kind : 'cottage')}</span><b class="out">${T('level', n + 1)}</b><span class="lvnm">${T(W.kind)}</span>${tag}`;
+    const el = $('lvcard'), tagOf = (ic, text, cls) => `<span class="lvtag${cls}">${UI.icon(ic)}<span class="tx">${text}</span></span>`, today = L.dayNum(new Date()), gift = tease && !W.daily && (save.teaseDay || 0) < today,
+      tag = L.levelTag({ daily: W.daily, boss: W.boss, gift, fresh: !(String(W.n % WD.KINDS.length) in save.best), bossNext: WD.levelInfo(W.n + 1).boss });
+    tease = false; if (gift) { save.teaseDay = today; persistSoon(); }
+    const TAG = { daily: ['calendar', 'dailyGo', ' d'], boss: ['crown', 'boss', ''], gift: ['chest', 'giftTomorrow', ' g'], fresh: ['burst', 'newKind', ' n'], bossNext: ['crown', 'bossNext', ''] }[tag];
+    el.innerHTML = `<span class="lvic">${UI.icon(W.kind in UI.ICONS ? W.kind : 'cottage')}</span><b class="out">${T('level', n + 1)}</b><span class="lvnm">${T(W.kind)}</span>${TAG ? tagOf(TAG[0], T(TAG[1]), TAG[2]) : ''}`;
     el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
     clearTimeout(levelCard.t); levelCard.t = setTimeout(() => { el.hidden = true; }, 2300);
     for (const x of el.querySelectorAll('b, .lvnm, .lvtag')) fitText(x, 600, x.tagName === 'B' ? 72 : x.classList.contains('lvnm') ? 44 : 30, x.classList.contains('lvnm') ? 2 : 1);
@@ -1490,7 +1499,7 @@ function startGame(mode) {
         { const f = {}; for (const [k, v] of Object.entries(save.best)) { const n = Number(k); if (Number.isFinite(n) && n >= 0) f[n % WD.KINDS.length] = Math.max(f[n % WD.KINDS.length] || 0, num(v)); } save.best = f; }
         // every lesson learned on either side stays learned (the coach never comes back for it)
         save.learned = {}; for (const k of LESSONS) save.learned[k] = !!(st.learned && st.learned[k]) || !!learned[k];
-        save.day = Math.max(num(st.day), dayLocal); save.dailyDone = Math.max(num(st.dailyDone), dailyLocal); save.bestBlast = Math.max(num(st.bestBlast), bestLocal);
+        save.day = Math.max(num(st.day), dayLocal); save.teaseDay = Math.max(num(st.teaseDay), num(save.teaseDay)); save.dailyDone = Math.max(num(st.dailyDone), dailyLocal); save.bestBlast = Math.max(num(st.bestBlast), bestLocal);
         save.lv = { ...(st.lv && typeof st.lv === 'object' ? st.lv : {}) }; for (const [k, v] of Object.entries(lvLocal)) save.lv[k] = Math.max(num(save.lv[k]) || 1, v);
         // a save from the 5-level shop keeps its levels; only known tools, whole levels inside 1..max (bounded)
         { const f = {}; for (const t of cfg.tools) if (save.lv[t.id] != null) f[t.id] = L.clampLv(cfg, num(save.lv[t.id])); save.lv = f; }
