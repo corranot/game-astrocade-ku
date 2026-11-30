@@ -1,0 +1,1056 @@
+{
+ "338691910": {
+  "score_p50_weight": 1,
+  "score_spr_weight": 1,
+  "score_feed_ctr_weight": 0.2,
+  "gumbel_temperature": 0.05,
+  "shuffle_percentage": 0.1,
+  "min_plays": 150,
+  "min_games_for_language_filter": 50,
+  "fallback_language": "en",
+  "variant_name": "gallery-v0-hybrid",
+  "include_retired_games": false,
+  "gbdt_enabled": true,
+  "gbdt_model_name": "production_fixed",
+  "gbdt_retriever_max_candidates": 300,
+  "gbdt_retriever_gumbel_temperature": 0.1,
+  "gbdt_rank_gumbel_temperature": 0.3,
+  "gbdt_replay_reduce_enabled": true,
+  "gbdt_replay_reduce_top_clear": 3,
+  "gbdt_replay_reduce_min_gap": 3,
+  "gbdt_creator_reduce_min_gap": 3,
+  "gbdt_remix_family_dedup_enabled": true,
+  "gbdt_serving": {
+   "mode": "remote",
+   "endpoint_name": "gbdt-ranker",
+   "timeout_ms": 150
+  },
+  "cold_game_insert_enabled": true,
+  "cold_game_insert_fraction": 0.075,
+  "cold_game_insert_protected_head": 3,
+  "cold_game_insert_min_separation": 0,
+  "cold_game_lower_play_threshold": 75,
+  "cold_game_min_p50": 40
+ },
+ "3478718458": {
+  "max_plays_for_new": 150,
+  "max_plays_for_beta": 75,
+  "max_top_picks": 60,
+  "max_featured": 30,
+  "max_trending": 30,
+  "score_p50_weight": 1,
+  "score_spr_weight": 1,
+  "score_gallery_ctr_weight": 0,
+  "gumbel_temperature": 0.1,
+  "premium_rows_gumbel_temperature": 0.25,
+  "theme_retriever_max_candidates": 8000,
+  "theme_rows_gumbel_temperature": 0.05,
+  "theme_row_affinity_gumbel_temperature": 0.1,
+  "diversity_total_candidates": 30,
+  "play_boost": {
+   "rise_start_plays": 0,
+   "peak_plays": 5000,
+   "fall_end_plays": 10000,
+   "max_multiplier": 1.2,
+   "max_age_days": 30
+  },
+  "update_recency_boost": {
+   "enabled": true,
+   "alpha": 0.12,
+   "half_life_days": 3,
+   "max_age_days": 30
+  },
+  "theme": {
+   "min_p50": 40,
+   "min_p75": 75
+  },
+  "min_games_for_language_filter": 5000,
+  "fallback_language": "en",
+  "row_configs": [
+   {
+    "category": "top_picks",
+    "label": "Players' Choice",
+    "size": "netflix_large"
+   },
+   {
+    "category": "featured",
+    "label": "Recommended For You",
+    "size": "netflix_small"
+   },
+   {
+    "category": "trending",
+    "label": "Trending",
+    "size": "netflix_small"
+   },
+   {
+    "category": "new",
+    "label": "New",
+    "size": "netflix_small"
+   },
+   {
+    "category": "beta",
+    "label": "Community Playtests",
+    "size": "netflix_large",
+    "description": "Be the first to play and leave feedback!",
+    "border_color": "#AD00FF",
+    "background_color": "#AD00FF1C"
+   },
+   {
+    "category": "fue_picks",
+    "label": "Start Here",
+    "size": "netflix_large"
+   },
+   {
+    "category": "because_you_played",
+    "label": "Because You Played",
+    "size": "netflix_small"
+   }
+  ],
+  "row_order": [
+   "top_picks",
+   "featured",
+   "trending",
+   "because_you_played",
+   "beta",
+   "halloween_2026"
+  ],
+  "because_you_played_enabled": true,
+  "include_retired_games": false,
+  "game_jam_tooltip": "Community competition - you be the judge!",
+  "diversity": {
+   "num_score_candidates": 20,
+   "num_score_pool": 200,
+   "spr_groups": [
+    {
+     "threshold_sec": 120,
+     "num_candidates": 20
+    },
+    {
+     "threshold_sec": 300,
+     "num_candidates": 20
+    }
+   ],
+   "min_p50": 50,
+   "top_creator_min_p50": 60,
+   "max_top_creator_candidates": 20
+  },
+  "featured_min_p50": 50,
+  "premium_row_dedup_themes": [
+   "chess",
+   "merge",
+   "creative",
+   "minecraft"
+  ],
+  "hidden_theme_rows": [
+   "minecraft",
+   "chess"
+  ],
+  "beta_min_day_n": 1,
+  "game_jam_min_day_n": 2,
+  "beta_quality_ranking_enabled": true,
+  "beta_rows_gumbel_temperature": 1,
+  "beta_remix_penalty": 0.9,
+  "beta_same_creator_penalty": 0.25,
+  "top_picks": {
+   "min_plays": 50000,
+   "pool_size": 60,
+   "min_pool_size": 20,
+   "deep_spr_threshold_sec": 300,
+   "p50_weight": 0.033,
+   "p75_weight": 0.01,
+   "deep_spr_weight": 10,
+   "retention_weight": 15,
+   "selection_temperature": 0.25,
+   "knn_dedup_enabled": true,
+   "neighbor_model": "dedup-description",
+   "manually_added": [],
+   "manually_removed": []
+  },
+  "gbdt_model_name": "production_fixed",
+  "gbdt_retriever_max_candidates": 2500,
+  "gbdt_rank_gumbel_temperature": 1,
+  "gbdt_replay_reduce_top_clear": 3,
+  "gbdt_replay_reduce_min_gap": 3,
+  "gbdt_creator_reduce_min_gap": 3,
+  "gbdt_serving": {
+   "mode": "remote",
+   "endpoint_name": "gbdt-ranker",
+   "timeout_ms": 150,
+   "retriever_max_candidates": 300
+  },
+  "theme_row_cold_game_insert_enabled": true,
+  "theme_row_cold_game_insert_fraction": 0.25,
+  "theme_row_cold_game_insert_protected_head": 1,
+  "theme_row_cold_game_insert_min_separation": 0
+ },
+ "2308516397": {
+  "premium_rows_gumbel_temperature": 0.25,
+  "theme_rows_gumbel_temperature": 0.25,
+  "diversity_total_candidates": 30,
+  "featured_min_p50": 50,
+  "play_boost": {
+   "rise_start_plays": 0,
+   "peak_plays": 5000,
+   "fall_end_plays": 10000,
+   "max_multiplier": 1.2,
+   "max_age_days": 30
+  },
+  "update_recency_boost": {
+   "enabled": true,
+   "alpha": 0.12,
+   "half_life_days": 3,
+   "max_age_days": 30
+  }
+ },
+ "1881526868": {
+  "model_name": "production_fixed",
+  "feed_enabled": true,
+  "feed_default": {
+   "retriever_max_candidates": 2500,
+   "retriever_gumbel_temperature": 0.1,
+   "rank_gumbel_temperature": 0.3,
+   "replay_reduce_enabled": true,
+   "replay_reduce_top_clear": 3,
+   "replay_reduce_min_gap": 3,
+   "creator_reduce_min_gap": 3,
+   "remix_family_dedup_enabled": true
+  },
+  "serving": {
+   "mode": "remote",
+   "endpoint_name": "gbdt-ranker",
+   "retriever_max_candidates": 300,
+   "timeout_ms": 150
+  }
+ },
+ "288433364": {
+  "plays_threshold": 200,
+  "min_p50_secs": 40
+ },
+ "1533132705": {
+  "enabled": true,
+  "shadow_mode": true,
+  "review_on_demand_enabled": true,
+  "trigger_24h_ratio": 0.05,
+  "trigger_48h_ratio": 0.05,
+  "trigger_min_plays": 1000
+ },
+ "1653160424": {
+  "lists": {
+   "global": [
+    "01KPV0PGZ3HGS79ZZ3K1C2PNCF",
+    "01K7VN0NXKJQ7Q84781PXRPTBR",
+    "01KBEZXB06FWDQX9PBCA1WNQTF",
+    "01KMBMNGHA8AD9PAZ48BV66RD9",
+    "01KQ81BJY6XSSG6PE82GM27MR1",
+    "01KM3YJ4GH97YEN65GP5KVT7S3",
+    "01KK1GABRSRW5PFH6P86MJTQJ8",
+    "01KKVPDSJD2H1063VWZAR25520",
+    "01KK1RAJAJBMQJ7EPMJKJCTMAE",
+    "01KN6Y14MCRCQR9M11GM1BETNF",
+    "01KNKVE7GPCQ51PCDH3DQ89MYX",
+    "01KGJED88XQZWX2BYPR4CYRRCP",
+    "01KMH34W2J6F0W74Y7FXR606VB",
+    "01KJ8765GQX1TTHQV2XR5JTBTG",
+    "01KNHP02C1RQHJ5Y6XQ10NK3JZ",
+    "01KPKV7T0C1YC38XZ455S7VWFQ",
+    "01KP1CZS66H55NYADBJER1XSPB",
+    "01KK8ZR1F8D71E698WDVMWF1Y4",
+    "01KM002JHDS9WRMGR4Z7JXGH5S",
+    "01KK1JFFFTBT0VJ4RCMX39Y0ZY",
+    "01KP5PP9RBTTSP4QHTDW1QR0E5",
+    "01KMR1VFKS76EF39BH0FGFA6A7",
+    "01KMDZNBHKKWVP74SYQACBPKB0",
+    "01KKMR69EE06FDVRS2PHQG6HR3",
+    "01K5SHF85TZ7CW4S58JRRHH80B",
+    "01KNBMMSVQ3B5BFEZ4ZBG24963",
+    "01KFFM8V72473W47CDWJPTP3EV",
+    "01KATC9TFN2NHZ5D85K2K86AR9",
+    "01KHGJ2TVPQF4TY4WQC3HBA7VP",
+    "01KNVQDT1JZD7H34VQBYSVGV9W"
+   ],
+   "by_language": {
+    "en": [
+     "01KK1RAJAJBMQJ7EPMJKJCTMAE",
+     "01KKMR69EE06FDVRS2PHQG6HR3",
+     "01KQ81BJY6XSSG6PE82GM27MR1",
+     "01KP5PP9RBTTSP4QHTDW1QR0E5",
+     "01K7VN0NXKJQ7Q84781PXRPTBR",
+     "01KAGEYQKN10YFQNN0GTGXK0RR",
+     "01KBEZXB06FWDQX9PBCA1WNQTF",
+     "01KMR1VFKS76EF39BH0FGFA6A7",
+     "01KPV0PGZ3HGS79ZZ3K1C2PNCF",
+     "01KMBMNGHA8AD9PAZ48BV66RD9",
+     "01KM3YJ4GH97YEN65GP5KVT7S3",
+     "01KGJED88XQZWX2BYPR4CYRRCP",
+     "01KK1GABRSRW5PFH6P86MJTQJ8",
+     "01KNBMMSVQ3B5BFEZ4ZBG24963",
+     "01KNKVE7GPCQ51PCDH3DQ89MYX",
+     "01K5SHF85TZ7CW4S58JRRHH80B",
+     "01KN6Y14MCRCQR9M11GM1BETNF",
+     "01KK1JFFFTBT0VJ4RCMX39Y0ZY",
+     "01KK8ZR1F8D71E698WDVMWF1Y4",
+     "01KJKTG0NBFYSRVY3SN7FEBYG0",
+     "01KNVQDT1JZD7H34VQBYSVGV9W",
+     "01KNHP02C1RQHJ5Y6XQ10NK3JZ",
+     "01KM002JHDS9WRMGR4Z7JXGH5S",
+     "01KKVPDSJD2H1063VWZAR25520",
+     "01KPKV7T0C1YC38XZ455S7VWFQ",
+     "01KATC9TFN2NHZ5D85K2K86AR9",
+     "01KP1CZS66H55NYADBJER1XSPB",
+     "01KNHZK6XEC5THS6W3P5RTVZ35",
+     "01KDPMK193VJ9WRFRKV1G329BG",
+     "01KNRFMQG3Y0A7EJ6KCDRRYGE7"
+    ],
+    "ar": [
+     "01KK1RAJAJBMQJ7EPMJKJCTMAE",
+     "01KKMR69EE06FDVRS2PHQG6HR3",
+     "01KQ81BJY6XSSG6PE82GM27MR1",
+     "01KP5PP9RBTTSP4QHTDW1QR0E5",
+     "01K7VN0NXKJQ7Q84781PXRPTBR",
+     "01KAGEYQKN10YFQNN0GTGXK0RR",
+     "01KBEZXB06FWDQX9PBCA1WNQTF",
+     "01KMR1VFKS76EF39BH0FGFA6A7",
+     "01KPV0PGZ3HGS79ZZ3K1C2PNCF",
+     "01KMBMNGHA8AD9PAZ48BV66RD9",
+     "01KM3YJ4GH97YEN65GP5KVT7S3",
+     "01KGJED88XQZWX2BYPR4CYRRCP",
+     "01KK1GABRSRW5PFH6P86MJTQJ8",
+     "01KNBMMSVQ3B5BFEZ4ZBG24963",
+     "01KNKVE7GPCQ51PCDH3DQ89MYX",
+     "01K5SHF85TZ7CW4S58JRRHH80B",
+     "01KN6Y14MCRCQR9M11GM1BETNF",
+     "01KK1JFFFTBT0VJ4RCMX39Y0ZY",
+     "01KK8ZR1F8D71E698WDVMWF1Y4",
+     "01KJKTG0NBFYSRVY3SN7FEBYG0",
+     "01KNVQDT1JZD7H34VQBYSVGV9W",
+     "01KNHP02C1RQHJ5Y6XQ10NK3JZ",
+     "01KM002JHDS9WRMGR4Z7JXGH5S",
+     "01KKVPDSJD2H1063VWZAR25520",
+     "01KPKV7T0C1YC38XZ455S7VWFQ",
+     "01KATC9TFN2NHZ5D85K2K86AR9",
+     "01KP1CZS66H55NYADBJER1XSPB",
+     "01KNHZK6XEC5THS6W3P5RTVZ35",
+     "01KDPMK193VJ9WRFRKV1G329BG",
+     "01KNRFMQG3Y0A7EJ6KCDRRYGE7"
+    ],
+    "fr": [
+     "01KK1RAJAJBMQJ7EPMJKJCTMAE",
+     "01KKMR69EE06FDVRS2PHQG6HR3",
+     "01KQ81BJY6XSSG6PE82GM27MR1",
+     "01KP5PP9RBTTSP4QHTDW1QR0E5",
+     "01K7VN0NXKJQ7Q84781PXRPTBR",
+     "01KAGEYQKN10YFQNN0GTGXK0RR",
+     "01KBEZXB06FWDQX9PBCA1WNQTF",
+     "01KMR1VFKS76EF39BH0FGFA6A7",
+     "01KPV0PGZ3HGS79ZZ3K1C2PNCF",
+     "01KMBMNGHA8AD9PAZ48BV66RD9",
+     "01KM3YJ4GH97YEN65GP5KVT7S3",
+     "01KGJED88XQZWX2BYPR4CYRRCP",
+     "01KK1GABRSRW5PFH6P86MJTQJ8",
+     "01KNBMMSVQ3B5BFEZ4ZBG24963",
+     "01KNKVE7GPCQ51PCDH3DQ89MYX",
+     "01K5SHF85TZ7CW4S58JRRHH80B",
+     "01KN6Y14MCRCQR9M11GM1BETNF",
+     "01KK1JFFFTBT0VJ4RCMX39Y0ZY",
+     "01KK8ZR1F8D71E698WDVMWF1Y4",
+     "01KJKTG0NBFYSRVY3SN7FEBYG0",
+     "01KNVQDT1JZD7H34VQBYSVGV9W",
+     "01KNHP02C1RQHJ5Y6XQ10NK3JZ",
+     "01KM002JHDS9WRMGR4Z7JXGH5S",
+     "01KKVPDSJD2H1063VWZAR25520",
+     "01KPKV7T0C1YC38XZ455S7VWFQ",
+     "01KATC9TFN2NHZ5D85K2K86AR9",
+     "01KP1CZS66H55NYADBJER1XSPB",
+     "01KNHZK6XEC5THS6W3P5RTVZ35",
+     "01KDPMK193VJ9WRFRKV1G329BG",
+     "01KNRFMQG3Y0A7EJ6KCDRRYGE7"
+    ],
+    "es": [
+     "01KK1RAJAJBMQJ7EPMJKJCTMAE",
+     "01KKMR69EE06FDVRS2PHQG6HR3",
+     "01KQ81BJY6XSSG6PE82GM27MR1",
+     "01KP5PP9RBTTSP4QHTDW1QR0E5",
+     "01K7VN0NXKJQ7Q84781PXRPTBR",
+     "01KAGEYQKN10YFQNN0GTGXK0RR",
+     "01KBEZXB06FWDQX9PBCA1WNQTF",
+     "01KMR1VFKS76EF39BH0FGFA6A7",
+     "01KPV0PGZ3HGS79ZZ3K1C2PNCF",
+     "01KMBMNGHA8AD9PAZ48BV66RD9",
+     "01KM3YJ4GH97YEN65GP5KVT7S3",
+     "01KGJED88XQZWX2BYPR4CYRRCP",
+     "01KK1GABRSRW5PFH6P86MJTQJ8",
+     "01KNBMMSVQ3B5BFEZ4ZBG24963",
+     "01KNKVE7GPCQ51PCDH3DQ89MYX",
+     "01K5SHF85TZ7CW4S58JRRHH80B",
+     "01KN6Y14MCRCQR9M11GM1BETNF",
+     "01KK1JFFFTBT0VJ4RCMX39Y0ZY",
+     "01KK8ZR1F8D71E698WDVMWF1Y4",
+     "01KJKTG0NBFYSRVY3SN7FEBYG0",
+     "01KNVQDT1JZD7H34VQBYSVGV9W",
+     "01KNHP02C1RQHJ5Y6XQ10NK3JZ",
+     "01KM002JHDS9WRMGR4Z7JXGH5S",
+     "01KKVPDSJD2H1063VWZAR25520",
+     "01KPKV7T0C1YC38XZ455S7VWFQ",
+     "01KATC9TFN2NHZ5D85K2K86AR9",
+     "01KP1CZS66H55NYADBJER1XSPB",
+     "01KNHZK6XEC5THS6W3P5RTVZ35",
+     "01KDPMK193VJ9WRFRKV1G329BG",
+     "01KNRFMQG3Y0A7EJ6KCDRRYGE7"
+    ],
+    "id": [
+     "01KK1RAJAJBMQJ7EPMJKJCTMAE",
+     "01KKMR69EE06FDVRS2PHQG6HR3",
+     "01KQ81BJY6XSSG6PE82GM27MR1",
+     "01KP5PP9RBTTSP4QHTDW1QR0E5",
+     "01K7VN0NXKJQ7Q84781PXRPTBR",
+     "01KAGEYQKN10YFQNN0GTGXK0RR",
+     "01KBEZXB06FWDQX9PBCA1WNQTF",
+     "01KMR1VFKS76EF39BH0FGFA6A7",
+     "01KPV0PGZ3HGS79ZZ3K1C2PNCF",
+     "01KMBMNGHA8AD9PAZ48BV66RD9",
+     "01KM3YJ4GH97YEN65GP5KVT7S3",
+     "01KGJED88XQZWX2BYPR4CYRRCP",
+     "01KK1GABRSRW5PFH6P86MJTQJ8",
+     "01KNBMMSVQ3B5BFEZ4ZBG24963",
+     "01KNKVE7GPCQ51PCDH3DQ89MYX",
+     "01K5SHF85TZ7CW4S58JRRHH80B",
+     "01KN6Y14MCRCQR9M11GM1BETNF",
+     "01KK1JFFFTBT0VJ4RCMX39Y0ZY",
+     "01KK8ZR1F8D71E698WDVMWF1Y4",
+     "01KJKTG0NBFYSRVY3SN7FEBYG0",
+     "01KNVQDT1JZD7H34VQBYSVGV9W",
+     "01KNHP02C1RQHJ5Y6XQ10NK3JZ",
+     "01KM002JHDS9WRMGR4Z7JXGH5S",
+     "01KKVPDSJD2H1063VWZAR25520",
+     "01KPKV7T0C1YC38XZ455S7VWFQ",
+     "01KATC9TFN2NHZ5D85K2K86AR9",
+     "01KP1CZS66H55NYADBJER1XSPB",
+     "01KNHZK6XEC5THS6W3P5RTVZ35",
+     "01KDPMK193VJ9WRFRKV1G329BG",
+     "01KNRFMQG3Y0A7EJ6KCDRRYGE7"
+    ]
+   }
+  },
+  "top_picks_size": 15,
+  "trending_size": 15,
+  "prepend_size": 30
+ },
+ "2471504554": {
+  "top_creators": [
+   "Google_115974500078511979658",
+   "Google_102629479448280649150",
+   "Google_101176043855299858730",
+   "Google_104255260487047076502",
+   "Google_105415465483916638668",
+   "Google_104382233802463981704",
+   "Google_114553874069403847682",
+   "Google_117656078388237521832",
+   "Google_104990266489826687802",
+   "Google_111828033204697099732",
+   "Google_102178866322846982427",
+   "Google_113629991143315502785",
+   "Google_113516519216163534855",
+   "Google_106543778294331978104",
+   "Google_118153528418745759854",
+   "Google_112483982908703433697",
+   "Google_104229077342334310707",
+   "Google_116901218324568185518",
+   "Google_102556147227532639719",
+   "Google_100476114564077199524",
+   "b80193f0-f041-708e-b9ce-91f12d4e922a",
+   "Google_103883676900343742409",
+   "Google_101409940791000758622",
+   "Google_117146879056282163562",
+   "Google_117769404165656509216",
+   "Google_114333676721585504607",
+   "Google_118090323465693738608",
+   "d8e1d340-f061-7029-d190-89d6b76ed9e4",
+   "5871a3a0-d0c1-70d6-6fd6-062298fae2b2",
+   "Google_115298327582608514912",
+   "Google_100515154378542922508",
+   "Google_108239010675069766260",
+   "38513370-a021-70cd-c185-d2cb480e0cbc",
+   "Google_114680406783207483717",
+   "Google_111941682575084590909",
+   "Google_112204364344354914163",
+   "8801c330-70b1-704f-f9da-d61acf704cfa",
+   "Google_111046400023335125016",
+   "Google_113285622117126701486",
+   "Google_118400282272081974773",
+   "Google_108713363173489900086",
+   "Google_104319474424624007828",
+   "Google_114604402807933464104",
+   "Google_111400790628961266892",
+   "Google_116089529532852572437",
+   "Google_115324321627987703375",
+   "Google_114312933552594532373",
+   "78f173b0-50d1-703f-71dd-19dfe28d3d0e",
+   "Google_115111021931251906261",
+   "Google_112794858149694705343",
+   "b801b310-6021-709c-366a-9b3e35495037",
+   "Google_105419492124987372750",
+   "Google_101688144051423303562",
+   "Google_106812695736847038163",
+   "58116340-50e1-709d-f6e9-75ea50165e8b",
+   "Google_115523076260590934077",
+   "Google_110433482542250232050",
+   "Google_116362912464598037897",
+   "Google_115067822952568002413",
+   "Google_115604070268803512221",
+   "Google_103116173060523084176",
+   "Google_109448855874922192598",
+   "Google_106040082710661609286",
+   "Google_105838967997521981870",
+   "Google_105283675867462264400",
+   "Google_114164515860519521448",
+   "Google_112737620760649080216",
+   "88a183b0-9091-70ef-ae20-e3a0fa896acc",
+   "Google_117951353942096771131",
+   "Google_105646885344721328311",
+   "Google_118253870362979131627",
+   "Google_103779509664467693555",
+   "e8d113e0-b041-70a6-5237-c84075702131",
+   "Google_105671209162121127602",
+   "Google_103264251161059252266",
+   "Google_107180884291360505045",
+   "Google_114309530937881686961",
+   "Google_102764277175921990761",
+   "f81153f0-40a1-7048-1e1a-90947b2126b6",
+   "Google_115515274604633456606",
+   "Google_104607889032169170298",
+   "e821e3c0-9011-7083-618b-1fc73407cbea",
+   "Google_110895113869186351216",
+   "Google_116487562843380796997",
+   "Google_117407314927201070086",
+   "Google_114444063442316196224",
+   "Google_108659362311114933858",
+   "Google_114654748559801482969",
+   "Google_112315831992509966125",
+   "Google_104983818210411827074",
+   "Google_101255385619786937392",
+   "f831e310-2061-703e-a12f-4c8adf369663",
+   "Google_111422239211547262858",
+   "Google_105037223576710912066",
+   "Google_116739578402093097856",
+   "Google_115948288904809250422",
+   "Google_101320652779716296171",
+   "Google_108594381451564742775",
+   "Google_102361042205658981689",
+   "Google_102269811512328162642",
+   "Google_114618185982182101129",
+   "Google_111821820705695422484",
+   "Google_101588551122111554639",
+   "Google_111778452674680663606",
+   "d88123a0-80d1-70d7-20d8-e2efe4f38dbc",
+   "Google_114562743102315454023",
+   "Google_105502724485074362610",
+   "Google_109014744975210348040",
+   "Google_108439878777958286226",
+   "Google_110191184644519641957",
+   "Google_109188666067286696461",
+   "Google_102558854022069564519",
+   "Google_102269139209164448594",
+   "Google_118156765303851395878",
+   "Google_112838070468788164016",
+   "Google_109904718644632301222",
+   "Google_105667223504694108789",
+   "Google_111842353816924482862",
+   "Google_113966743757877277497",
+   "Google_105073941168612602309",
+   "Google_103731419809189379373",
+   "Google_100016227101931237957",
+   "Google_103238256288017894236",
+   "Google_116352113652662532271",
+   "Google_101933842114955115387",
+   "Google_111429196464374890593",
+   "Google_117348634506319552217",
+   "Google_115785757552076939156",
+   "Google_113014829965984783873",
+   "Google_117951742937358860583",
+   "Google_118053676809759123173",
+   "Google_107205164805643014396",
+   "Google_116052617364365443395"
+  ]
+ },
+ "842697958": {
+  "adsets": {
+   "52664400796077": {
+    "name": "And Odd Things Cyclops",
+    "game": {
+     "gameId": "01M679H95746A3ZVV90EMF20XV",
+     "title": "The Watcher",
+     "username": "helloitism",
+     "ownerId": "Google_112658015623782244542",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_2_e797d6.webp",
+     "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_crop_a2171cce-14c6-4116-92f4-40a8da0c9ab6.webp",
+     "plays": 1422,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M679H95746A3ZVV90EMF20XV/01M6S3H2MH9ZDNBYNZH961KE7G/1793991412509/context/play.json.gz"
+    }
+   },
+   "52663340601877": {
+    "name": "And Odd Things Watcher",
+    "game": {
+     "gameId": "01M64TZKF5J4XVANV7Y35HMPJY",
+     "title": "The Watcher",
+     "username": "helloitism",
+     "ownerId": "Google_112658015623782244542",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_2_e797d6.webp",
+     "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/72744df14b8b45dfb8b8525f06981a7b.png",
+     "plays": 575,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M64TZKF5J4XVANV7Y35HMPJY/01M712G68F6CXBMV0QMV0DFDT4/1794258770320/context/play.json.gz"
+    }
+   },
+   "52668263159277": {
+    "name": "AND Ragdoll Executions",
+    "game": {
+     "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+     "title": "41 Ragdoll Executions",
+     "username": "psgame_studio",
+     "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+     "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+     "plays": 1340143,
+     "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz"
+    }
+   },
+   "52668607637077": {
+    "name": "AND Stickman Arena",
+    "game": {
+     "gameId": "01KMC9JHB175Q6T2QM28NDK3NF",
+     "title": "Stickman archer",
+     "username": "Domisthegoatya",
+     "ownerId": "Google_112880835758562419240",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_detailed3d_4_4f792f.webp",
+     "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_4668d1bf-050f-4905-803d-185275825e90.webp",
+     "plays": 33648,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01KMC9JHB175Q6T2QM28NDK3NF/01M1FR4F5CB93T0ZE08NC0EVST/1788308765939/context/play.json.gz"
+    }
+   },
+   "52669109982877": {
+    "name": "AND Feels",
+    "game": {
+     "gameId": "01M64NT8ZNJZN2EKAFNGN07WEJ",
+     "title": "Liquid light.",
+     "username": "shorty",
+     "ownerId": "Google_102231241781354278328",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_kawaii_5_7da4dc.webp",
+     "thumbnailUrl": "https://d16qq0o35va7kz.cloudfront.net/images/Google_102231241781354278328/1794227523128_01M704PKHR0YH2FG0415MQ8H6Y.png",
+     "plays": 12348,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M64NT8ZNJZN2EKAFNGN07WEJ/01M7TMACDTNZS543TDM7HWQ837/1795116315156/context/play.json.gz"
+    }
+   },
+   "52669122201877": {
+    "name": "AND Feels 2 One Little Push",
+    "game": {
+     "gameId": "01M6JBNVS68T02GMHRZ1M22C2H",
+     "title": "ONE LITTLE PUSH",
+     "username": "Toxic",
+     "ownerId": "Google_117656078388237521832",
+     "avatarHeadshotUrl": "https://d16qq0o35va7kz.cloudfront.net/profile-pictures/Google_117656078388237521832/moderated/01KYRWDC4A5B4BHZJPFPPR5EQK.jpg",
+     "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_crop_dc7bc000-5af6-44bb-a6ac-85a6c1e2f8a9.webp",
+     "plays": 34331,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M6JBNVS68T02GMHRZ1M22C2H/01M6N1TV0J8JA66FBKNV5HF7BP/1793855417942/context/play.json.gz"
+    }
+   },
+   "52669123152277": {
+    "name": "AND Feels 3 Someone Left Their Phone",
+    "game": {
+     "gameId": "01M6FARTDNVRJYJ692ADZMJ5E4",
+     "title": "Someone left their phone",
+     "username": "shorty",
+     "ownerId": "Google_102231241781354278328",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_kawaii_5_7da4dc.webp",
+     "thumbnailUrl": "https://d16qq0o35va7kz.cloudfront.net/images/Google_102231241781354278328/1794228016078_01M7055MYE3S8Z5J2HMZTHPT0V.png",
+     "plays": 10787,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M6FARTDNVRJYJ692ADZMJ5E4/01M7TMSHPSB9D2HAGWFS45ZXAH/1795116812092/context/play.json.gz"
+    }
+   }
+  },
+  "metaAdSets": {
+   "52664400796077": {
+    "name": "And Odd Things Cyclops",
+    "game": {
+     "gameId": "01M679H95746A3ZVV90EMF20XV",
+     "title": "The Watcher",
+     "username": "helloitism",
+     "ownerId": "Google_112658015623782244542",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_2_e797d6.webp",
+     "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_crop_a2171cce-14c6-4116-92f4-40a8da0c9ab6.webp",
+     "plays": 1422,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M679H95746A3ZVV90EMF20XV/01M6S3H2MH9ZDNBYNZH961KE7G/1793991412509/context/play.json.gz"
+    }
+   },
+   "52663340601877": {
+    "name": "And Odd Things Watcher",
+    "game": {
+     "gameId": "01M64TZKF5J4XVANV7Y35HMPJY",
+     "title": "The Watcher",
+     "username": "helloitism",
+     "ownerId": "Google_112658015623782244542",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_2_e797d6.webp",
+     "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/72744df14b8b45dfb8b8525f06981a7b.png",
+     "plays": 575,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M64TZKF5J4XVANV7Y35HMPJY/01M712G68F6CXBMV0QMV0DFDT4/1794258770320/context/play.json.gz"
+    }
+   },
+   "52668263159277": {
+    "name": "AND Ragdoll Executions",
+    "game": {
+     "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+     "title": "41 Ragdoll Executions",
+     "username": "psgame_studio",
+     "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+     "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+     "plays": 1340143,
+     "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz"
+    }
+   },
+   "52668607637077": {
+    "name": "AND Stickman Arena",
+    "game": {
+     "gameId": "01KMC9JHB175Q6T2QM28NDK3NF",
+     "title": "Stickman archer",
+     "username": "Domisthegoatya",
+     "ownerId": "Google_112880835758562419240",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_detailed3d_4_4f792f.webp",
+     "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_4668d1bf-050f-4905-803d-185275825e90.webp",
+     "plays": 33648,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01KMC9JHB175Q6T2QM28NDK3NF/01M1FR4F5CB93T0ZE08NC0EVST/1788308765939/context/play.json.gz"
+    }
+   },
+   "52669109982877": {
+    "name": "AND Feels",
+    "game": {
+     "gameId": "01M64NT8ZNJZN2EKAFNGN07WEJ",
+     "title": "Liquid light.",
+     "username": "shorty",
+     "ownerId": "Google_102231241781354278328",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_kawaii_5_7da4dc.webp",
+     "thumbnailUrl": "https://d16qq0o35va7kz.cloudfront.net/images/Google_102231241781354278328/1794227523128_01M704PKHR0YH2FG0415MQ8H6Y.png",
+     "plays": 12348,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M64NT8ZNJZN2EKAFNGN07WEJ/01M7TMACDTNZS543TDM7HWQ837/1795116315156/context/play.json.gz"
+    }
+   },
+   "52669122201877": {
+    "name": "AND Feels 2 One Little Push",
+    "game": {
+     "gameId": "01M6JBNVS68T02GMHRZ1M22C2H",
+     "title": "ONE LITTLE PUSH",
+     "username": "Toxic",
+     "ownerId": "Google_117656078388237521832",
+     "avatarHeadshotUrl": "https://d16qq0o35va7kz.cloudfront.net/profile-pictures/Google_117656078388237521832/moderated/01KYRWDC4A5B4BHZJPFPPR5EQK.jpg",
+     "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_crop_dc7bc000-5af6-44bb-a6ac-85a6c1e2f8a9.webp",
+     "plays": 34331,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M6JBNVS68T02GMHRZ1M22C2H/01M6N1TV0J8JA66FBKNV5HF7BP/1793855417942/context/play.json.gz"
+    }
+   },
+   "52669123152277": {
+    "name": "AND Feels 3 Someone Left Their Phone",
+    "game": {
+     "gameId": "01M6FARTDNVRJYJ692ADZMJ5E4",
+     "title": "Someone left their phone",
+     "username": "shorty",
+     "ownerId": "Google_102231241781354278328",
+     "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_kawaii_5_7da4dc.webp",
+     "thumbnailUrl": "https://d16qq0o35va7kz.cloudfront.net/images/Google_102231241781354278328/1794228016078_01M7055MYE3S8Z5J2HMZTHPT0V.png",
+     "plays": 10787,
+     "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M6FARTDNVRJYJ692ADZMJ5E4/01M7TMSHPSB9D2HAGWFS45ZXAH/1795116812092/context/play.json.gz"
+    }
+   }
+  }
+ },
+ "3870499678": {
+  "relay_fractions": {
+   "us-west-2": 1,
+   "ap-southeast-1": 1
+  },
+  "relay_api_keys": [
+   "311ede03b35816c40a3a912d303162ec"
+  ]
+ },
+ "1244603571": {
+  "dimensions": {
+   "user:edit_request:expensive:day": {
+    "window_seconds": 86400,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 200000000,
+     "internal": -1
+    }
+   },
+   "user:edit_request:expensive:week": {
+    "window_seconds": 604800,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 500000000,
+     "internal": -1
+    }
+   },
+   "user:edit_request:medium:day": {
+    "window_seconds": 86400,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 100000000,
+     "internal": -1
+    }
+   },
+   "user:edit_request:medium:week": {
+    "window_seconds": 604800,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 250000000,
+     "internal": -1
+    }
+   },
+   "user:edit_request:cheap:day": {
+    "window_seconds": 86400,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": -1,
+     "free": -1,
+     "internal": -1
+    }
+   },
+   "user:claude_agent_sdk_gcm_request:expensive:week": {
+    "window_seconds": 604800,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 800000000,
+     "internal": -1
+    }
+   },
+   "user:claude_agent_sdk_gcm_request:medium:week": {
+    "window_seconds": 604800,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 0,
+     "internal": -1
+    }
+   },
+   "user:claude_agent_sdk_gcm_request:cheap:week": {
+    "window_seconds": 604800,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": -1,
+     "free": -1,
+     "internal": -1
+    }
+   },
+   "user:pydantic_ai_codex_sub_gcm_request:expensive:week": {
+    "window_seconds": 604800,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 500000000,
+     "internal": -1
+    }
+   },
+   "user:pydantic_ai_codex_sub_gcm_request:medium:week": {
+    "window_seconds": 604800,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 500000000,
+     "internal": -1
+    }
+   },
+   "user:pydantic_ai_codex_sub_gcm_request:cheap:week": {
+    "window_seconds": 604800,
+    "unit": "dollar_cost",
+    "tiers": {
+     "shadowbanned": -1,
+     "free": -1,
+     "internal": -1
+    }
+   },
+   "user:soc_request:expensive:lifetime": {
+    "window_seconds": 0,
+    "unit": "count",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": 2,
+     "internal": -1
+    }
+   },
+   "user:soc_request:medium:lifetime": {
+    "window_seconds": 0,
+    "unit": "count",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": -1,
+     "internal": -1
+    }
+   },
+   "user:soc_request:cheap:lifetime": {
+    "window_seconds": 0,
+    "unit": "count",
+    "tiers": {
+     "shadowbanned": -1,
+     "free": -1,
+     "internal": -1
+    }
+   },
+   "user:assets:audio_music_premium:lifetime": {
+    "window_seconds": 0,
+    "unit": "count",
+    "tiers": {
+     "shadowbanned": 0,
+     "free": -1,
+     "internal": -1
+    }
+   },
+   "user:publishes:day": {
+    "window_seconds": 86400,
+    "unit": "count",
+    "tiers": {
+     "free": 2,
+     "internal": -1
+    }
+   },
+   "user:republishes:day": {
+    "window_seconds": 86400,
+    "unit": "count",
+    "tiers": {
+     "free": 5,
+     "internal": -1
+    }
+   },
+   "user:profile_picture_uploads:day": {
+    "window_seconds": 86400,
+    "unit": "count",
+    "tiers": {
+     "free": 20,
+     "internal": -1
+    }
+   },
+   "user:cover_photo_uploads:day": {
+    "window_seconds": 86400,
+    "unit": "count",
+    "tiers": {
+     "free": 20,
+     "internal": -1
+    }
+   },
+   "user:push:newgame:day": {
+    "window_seconds": 86400,
+    "unit": "count",
+    "tiers": {
+     "free": 10,
+     "internal": -1
+    }
+   },
+   "user:ai_wallet:balance": {
+    "type": "balance",
+    "window_seconds": 0,
+    "unit": "dollar_cost",
+    "tiers": {
+     "internal": -1,
+     "shadowbanned": -1,
+     "free": 0
+    }
+   }
+  },
+  "actions": {
+   "edit_request_expensive": {
+    "dims": [
+     "user:edit_request:expensive:day",
+     "user:edit_request:expensive:week",
+     "user:ai_wallet:balance"
+    ]
+   },
+   "edit_request_medium": {
+    "dims": [
+     "user:edit_request:medium:day",
+     "user:edit_request:medium:week"
+    ]
+   },
+   "edit_request_cheap": {
+    "dims": [
+     "user:edit_request:cheap:day"
+    ]
+   },
+   "claude_agent_sdk_gcm_request_expensive": {
+    "dims": [
+     "user:claude_agent_sdk_gcm_request:expensive:week"
+    ]
+   },
+   "claude_agent_sdk_gcm_request_medium": {
+    "dims": [
+     "user:claude_agent_sdk_gcm_request:medium:week"
+    ]
+   },
+   "claude_agent_sdk_gcm_request_cheap": {
+    "dims": [
+     "user:claude_agent_sdk_gcm_request:cheap:week"
+    ]
+   },
+   "pydantic_ai_codex_sub_gcm_request_expensive": {
+    "dims": [
+     "user:pydantic_ai_codex_sub_gcm_request:expensive:week"
+    ]
+   },
+   "pydantic_ai_codex_sub_gcm_request_medium": {
+    "dims": [
+     "user:pydantic_ai_codex_sub_gcm_request:medium:week"
+    ]
+   },
+   "pydantic_ai_codex_sub_gcm_request_cheap": {
+    "dims": [
+     "user:pydantic_ai_codex_sub_gcm_request:cheap:week"
+    ]
+   },
+   "soc_request_expensive": {
+    "dims": [
+     "user:soc_request:expensive:lifetime"
+    ]
+   },
+   "soc_request_medium": {
+    "dims": [
+     "user:soc_request:medium:lifetime"
+    ]
+   },
+   "soc_request_cheap": {
+    "dims": [
+     "user:soc_request:cheap:lifetime"
+    ]
+   },
+   "publish_submit": {
+    "dims": [
+     "user:publishes:day"
+    ]
+   },
+   "republish_submit": {
+    "dims": [
+     "user:republishes:day"
+    ]
+   },
+   "profile_picture_upload": {
+    "dims": [
+     "user:profile_picture_uploads:day"
+    ]
+   },
+   "cover_photo_upload": {
+    "dims": [
+     "user:cover_photo_uploads:day"
+    ]
+   },
+   "push_newgame": {
+    "dims": [
+     "user:push:newgame:day"
+    ]
+   },
+   "soc_spend_expensive": {
+    "dims": [
+     "user:ai_wallet:balance"
+    ]
+   }
+  }
+ }
+}

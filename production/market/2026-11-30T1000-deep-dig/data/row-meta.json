@@ -1,0 +1,259 @@
+{
+ "recommended_for_you": {
+  "category": "recommended_for_you",
+  "label": "Recommended For You",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKCDK7D8NX3STN2HCX4Z1",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 30,
+  "sp": {
+   "null": 30
+  },
+  "bd": {}
+ },
+ "trending": {
+  "category": "trending",
+  "label": "Discover More",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKDJZ0R1R2ZV25TF2A3YQ",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 30,
+  "sp": {
+   "null": 30
+  },
+  "bd": {}
+ },
+ "top_picks": {
+  "category": "top_picks",
+  "label": "Players' Choice",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKER7SXM1HMFRECZJ16GT",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 24,
+  "sp": {
+   "null": 24
+  },
+  "bd": {}
+ },
+ "featured": {
+  "category": "featured",
+  "label": "Featured",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKFQP80P0RF4T4RBA50X6",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "new": {
+  "category": "new",
+  "label": "New",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKGRKBDWVD6BJ483KQ245",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "beta": {
+  "category": "beta",
+  "label": "Beta",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKJCY27YFDZ5ARXGZ0P24",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "local_multiplayer": {
+  "category": "local_multiplayer",
+  "label": "Local Multiplayer",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKKW2DF3FFR1WXSSWMCPH",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "because_you_played": {
+  "category": "because_you_played",
+  "label": "Because You Played",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKMTB8TSW67NWTXJ0TED0",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "shorts_jam_2026": {
+  "category": "shorts_jam_2026",
+  "label": "Shorts Jam 2026",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKP1SE0R32J9KHQBAX91F",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "fue_picks": {
+  "category": "fue_picks",
+  "label": "Fue Picks",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKQ7D1K1741HN5QFS580P",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "community_playtests": {
+  "category": "community_playtests",
+  "label": "Community Playtests",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKREQ7Q3ATRDM42ZS6H98",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "contest": {
+  "category": "contest",
+  "label": "Contest",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKSKB9TMHDAA0Z72F8XRR",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 0,
+  "sp": {},
+  "bd": {}
+ },
+ "puzzle": {
+  "category": "puzzle",
+  "label": "Puzzle",
+  "hasMore": true,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKTJ9FJY49WJFP0VJ8FTC",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "paginationToken": "eyJjYXRlZ29yeSI6InB1enpsZSIsIm9mZnNldCI6NTAsImFsZ29yaXRobV9tZXRhZGF0YSI6eyJzZWVkIjo3fSwiZ2FsbGVyeV9pZCI6IjAxTThOWEtUWjRGWjQzNEhNN05FUlFSRENXIn0=",
+  "n": 45,
+  "sp": {
+   "null": 45
+  },
+  "bd": {}
+ },
+ "farm": {
+  "category": "farm",
+  "label": "Farm",
+  "hasMore": true,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKVKEAS38744WRZHRWHMP",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "paginationToken": "eyJjYXRlZ29yeSI6ImZhcm0iLCJvZmZzZXQiOjUwLCJhbGdvcml0aG1fbWV0YWRhdGEiOnsic2VlZCI6N30sImdhbGxlcnlfaWQiOiIwMU04TlhLVzRYNkM2UjdSNURTUjNSQ0o4SiJ9",
+  "n": 50,
+  "sp": {
+   "null": 50
+  },
+  "bd": {}
+ },
+ "rhythm": {
+  "category": "rhythm",
+  "label": "Rhythm",
+  "hasMore": false,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKWRSAWG6ZM8FXPCF7GX7",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "n": 19,
+  "sp": {
+   "null": 19
+  },
+  "bd": {}
+ },
+ "toys": {
+  "category": "toys",
+  "label": "Toys",
+  "hasMore": true,
+  "expName": "beam-web",
+  "expGroup": "stream",
+  "slateId": "01M8NXKXSPKE5E9JQ4N0V3MGVY",
+  "experiment_data": {
+   "realtime_gameplay_trigger": false,
+   "hide_play_count": true
+  },
+  "paginationToken": "eyJjYXRlZ29yeSI6InRveXMiLCJvZmZzZXQiOjUwLCJhbGdvcml0aG1fbWV0YWRhdGEiOnsic2VlZCI6N30sImdhbGxlcnlfaWQiOiIwMU04TlhLWTdIMko4VjZBQVQwNVhUV00xVyJ9",
+  "n": 44,
+  "sp": {
+   "null": 44
+  },
+  "bd": {}
+ }
+}
