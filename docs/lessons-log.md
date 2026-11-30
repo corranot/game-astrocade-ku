@@ -165,3 +165,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     went through `edit_game_file` + `save_edits` instead of re-uploading 20 files. Also: procedural mud made of flat
     blobs read as camouflage; a metaball density field shaded with a light direction, dark rim and specular reads as
     wet mud. *Rule:* review the first frame of any procedural dirt layer at 2x before building on it.
+
+79. **An automatic finish needs its own camera, and the old beats must step aside** (Mow Mow Meadow finish, 2026-11-30).
+    The last tufts now cut themselves from 85% and every garden ends on a before/after reveal. *Broke:* the first
+    version was invisible, because the gate's shot at 90% cut the camera away while the wave ran, and in the
+    restoration garden the wave's stars pre-empted the new-tool beat (the flow test caught it). *Worked:* a wide shot
+    owned by the wave, the gate's shot skipped while it runs, the restoration garden left out, and the reveal hung on
+    the three-star finish, which is where a full clear really ends (not the gate). The restoration reveal's
+    `beforePic` served every garden once each kept its untouched lawn. *Rule:* before adding an automatic moment, list
+    the camera beats that can fire inside it and decide for each: skip, queue or replace; then prove it with a flow
+    test that also runs as a brand-new player.
