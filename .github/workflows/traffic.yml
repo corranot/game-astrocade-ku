@@ -5,7 +5,8 @@ name: Traffic snapshot
 # commit per run. Scripts: tools/traffic/snapshot.js and tools/traffic/build.js (run from main).
 on:
   schedule:
-    - cron: '17 */6 * * *'
+    # :02 so the run (~25 min) is done before the dashboard refresh at :30 (07:30/13:30/19:30/01:30 WIB)
+    - cron: '2 */6 * * *'
   workflow_dispatch:
 
 permissions:
