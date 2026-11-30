@@ -132,3 +132,193 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     wish, not in this repo; Larisha said every game on her account must be watched. *Worked:* the traffic dashboard
     already tracks them (it reads her whole public profile). *Rule:* status, traffic and test-window checks start
     from `list_my_games`, never from the repo's prototype list (CLAUDE.md, "Every game on the account is monitored").
+
+75. **A goal UI gated on the whole tutorial hides the goal for the first minute** (Wonder Sprout first-15 s pass,
+    2026-11-30). *Broke:* the garden-goal chip only showed once all five FTUE steps were done, and two of them (plant,
+    evolve) need the first landmark and ~900 gems, so a new player had no goal line from ~10 s to 2+ min; the chip was
+    also icon-only. The live wish build had meanwhile dropped two duplicate sounds and fixed rush-gem counting that
+    the repo still had wrong. *Worked:* show the goal line from the first core action (first fling) whenever no
+    spotlight is up, put words and the count in it, name the growing landmark, and show the first hint on frame 1.
+    *Rule:* a first-session goal line is gated on the first core action, never on tutorial completion; check what is
+    on screen at 10, 20 and 40 s on a fresh save, not only the FTUE steps.
+76. **A wish-made multi-file game ships through server-side edits, and a bot found the first job could be lost in the
+    tutorial** (Get Off My Grass! first-15 s pass, 2026-11-30). *Broke:* `astrocade-upload-set.sh` and `load-time.js`
+    assume our flat layout (top-level `*.js`, cdnjs three r187); this game keeps 30 modules under `src/` and loads
+    three r160 from jsDelivr, so a full `begin_upload` + PUT of 43 files meant hand-copying 43 signed URLs. Headless
+    SwiftShader ran the game at ~2-3 fps, so wall-clock "at 10 s" shots all showed the same frame; game time
+    (`__game.time`) was the usable clock. A turning bot rubbed a flower bed nine times and got FIRED at 11% mowed,
+    still inside the tutorial. *Worked:* diff the pulled snapshot against the edited folder, turn each hunk into a unique
+    `edit_game_file` replacement (verified by replaying them locally), `save_edits`, then pull the draft back and
+    `diff -r` it against the upload set (identical) before the bundle test on the pulled files. First-job mercy
+    (half damage, health floor while the tutorial talks) closed the early fail. *Rule:* for a multi-file game with
+    nested folders, ship changed files as verified server-side edits and prove the result with a byte-level pull-back
+    diff; time first-minute shots by game time or game state, never wall time, in headless runs.
+77. **The first toy looked like the end, and the canvas was stretched on tall phones** (Fizzy Bath Bomb first-15 s pass,
+    2026-11-30). *Broke:* the repo held the pre-21-Nov single-file build while live ran the wish's module split
+    (`logic.js`, `game-data.js`, tests) plus the 27 Nov saves; the old `playtest.js` then failed on three stale
+    expectations (daily-streak coins, the wish's edit-mode step preview, and missing ar/hi/bn Rush strings, which were a
+    real live gap). At about 20 s the first toy's gift pill had no words and swallowed every tap except one on itself,
+    so MAKE ANOTHER never appeared for a player who did not find it; feature intros also swallowed taps for up to 6 s.
+    `canvas{height:100%;max-width:100%;aspect-ratio:9/16}` ignores the aspect ratio once both sizes are bound, so at
+    360x780 the 720x1280 game was drawn 22% taller (round bombs as ovals). Arabic book tabs used `mx()` on a box's
+    left edge, pushing tab 0 off screen. *Worked:* labelled gift that any tap opens, a short button delay after it
+    (mashing never skips the unlock), a hand under MAKE ANOTHER, intros that close on any play tap, a halfway second
+    bomb (`cfg.second`), and `width:min(100vw,100vh*9/16);height:auto` in a flex-centred body. Second toy at about
+    48-52 s instead of 65+ s in the bot run. *Rule:* on every reveal or result card a first-time player must see one
+    labelled next action within 2 s and no tap may be silently swallowed; check a canvas game at 360x780 for stretch
+    (a circle must measure round), not only in the 9:16 feed iframe.
+78. **The tutorial taught the chore before the fantasy, and a shared scratchpad mixed two games' pulls** (Snowy
+    Snapshot first-15 s pass, 2026-11-30). *Broke:* the first FTUE step was "Drag here to walk" although the fox stood
+    in photo range; the viewfinder stayed shut until the stick had walked 2 m and a tap on the snow did nothing, so an
+    idle or tapping visitor saw no photo in 40 s (median 38 s, 31% gone in 0-10 s). After the first photo the book
+    step waited for a tap with no end, and nothing said what photos were for. The live build also held the owner's
+    28 Nov wish fixes (null-safe stick, haptics, save merge, a stale-listener guard) that the repo lacked. And the
+    first pull was written to `scratchpad/live/`, which a parallel thread pulling Snip It wrote to at the same time:
+    the diff showed a different game. *Worked:* teach in fantasy order (snap first: the lens opens on the fox by
+    itself and any tap takes it; then walk to the nearest friend with no photo), keeping the save bits in place and
+    only changing the teaching order (`FTUE_ORDER`); a book step that steps aside after `hero.ftueBookS` and returns
+    after the next photo; a goal line ("Open Frozen Lake", bar, 2/14) from the first photo on. First photo at ~1.2 s
+    of game time for any first tap; the uploaded draft, pulled back, paid off on the feed bundle test's single tap.
+    *Rule:* the first tutorial step is the game's payoff action when the target is already in reach, never the
+    movement lesson; a tutorial step that waits on an optional tap must time out into normal play. Parallel threads
+    keep their own subfolder in a shared scratchpad (`scratchpad/<game-slug>/`).
+79. **The repo was a whole world behind live, and a camera beat leaked into the next level** (Snip It first-15 s pass,
+    2026-11-30). *Broke:* the 25 Nov wish (Candy Land world, `progress.js`, a sticker share card, two sounds, its
+    `tests/` file) had never been merged, so a build from the repo would have deleted five live levels; the wish's
+    share card also popped a Share button over the scene on the very first sticker (level 1, ~5 s), and its cherry
+    balloon floated off to y=131 because it was the only lifting thing without `pop`. The new first-win camera beat ran
+    on into the next level, so a swipe aimed right after NEXT missed the rope (the playtest's straight run timed out).
+    *Worked:* `diff -ruN upload-set live` as a patch, applied with fuzz to the repo files, kept the dev blocks and made
+    the repo's upload set byte-identical to live before any change; beats end in `scene.loadLevel`; the share card waits
+    for the first world (`shareFromLevel`); the top pill counts 1/5 inside a world and each win shows "N more to a new
+    world", so the world-complete celebration lands near 60 s. Baseline and new playtests fail the same 2-3 real-time
+    checks when the machine load is 20+ (toast timer, late-save delay, bar slide-in); compare against the baseline run
+    under the same load before calling them regressions. *Rule:* a camera beat or other transient view effect is reset
+    when the stage changes; a check added to a timing-sensitive test goes into the existing evaluate, not a new
+    round trip between the action and the assertion.
+80. **A skip tap aimed through the cutscene camera, and a test replay ate the cutscene budget** (+1 Mega Hammer
+    first-15 s pass, 2026-11-30). *Broke:* making the tap that skips the 3.5 s opening also smash first used the
+    finger's screen point, but the camera was still in the sky (the cutscene camera blends out over 0.5 s), so the
+    slam landed in the next zone, the view leaned there and the fruit stand went off screen; the playtest's "first
+    tap breaks the fruit" check caught it. Under a machine load of 20 the opening ended before the old playtest could
+    tap it (pre-existing failure, also on the untouched build), and replaying it from the test with `playCine` used
+    up the run's 16 s cutscene budget, so the boss cutscenes were skipped later in the run. *Worked:* the skip tap
+    slams the best spot (as Space does); the test replays the intro only when it is nearly over and gives the budget
+    back through a dev-only `cineBudget()`; game-time waits are polled with longer timeouts. *Rule:* any input that
+    can arrive during a cutscene picks targets from game state, not through the camera; a test that replays a
+    cutscene restores every per-run counter the replay touched.
+
+81. **A full-bleed canvas still flashed a different backdrop on load, and HUD pills were icon+number only** (Fizzy
+    Bath Bomb Maker first-15 s, round 2, 30 Nov). *Broke:* the first frames drew a yellow-pink-blue gradient that
+    looked nothing like the bathroom art, and the page body was flat pink before the script ran; the coin pill,
+    next-reward bar and toy-book chip had no words. *Worked:* the page CSS and the canvas fallback use a gradient
+    sampled from the backdrop image (stops in `game_config.json`), and the loop waits for the image's `decode()`
+    (capped by `bgWaitMs`) before the first game frame; each HUD pill puts icon+number on top and a 22 px label
+    under it with `maxW = w - 16`. *Rule:* a loading fallback is sampled from the art it stands in for; when one
+    HUD pill gets a label, label every pill in that row the same round.
+
+82. **Arabic signed amounts were fixed in one spot only** (Fizzy Bath Bomb Maker first-15 s, round 3, 30 Nov).
+    *Broke:* the result-card coins read "+30" after a one-off fix, but the order pill still read "20+" in Arabic,
+    and four more `'+' + n` spots (bubble bonus, gift, decor, duplicate star) had the same bug. *Worked:* one
+    `plus(n)` helper that flips the order under RTL, used at every site; grep for `'+' +` to find them all.
+    *Rule:* a direction or format fix goes into one helper and every call site in the same pass, never a single
+    inline patch.
+
+83. **Small fixes to a multi-file draft go through edit_game_file + save_edits** (Wonder Sprout, 2026-11-30).
+    *Broke:* a 3-file change still needed begin_upload + PUT for all 16 files (save_draft drops any file left out)
+    and upload ids expire after 15 minutes, so a second round meant re-issuing every upload. *Worked:* after pull_game
+    with the sync_token shows "unchanged", apply the exact local diff with edit_game_file (old/new strings copied
+    from the upload set) and save_edits, then pull the draft back and diff it against the upload set (only
+    game_config.json came back re-formatted). Also: moving one goal later in Wonder Sprout's goal list broke two
+    pacing tests, so goal order counts as pacing, not cosmetics. *Rule:* use save_draft with uploads for large or
+    many-file changes; use edit_game_file + save_edits for a few-line patch, and always verify it by pulling back.
+
+84. **New sky detail was invisible in the review shots because the headless browser runs the low tier** (Wonder Sprout
+    round 3 visual lift, 30 Nov 2026). The first pass gated the new islets, flock and sparkles behind `!art.lite`, like
+    the older sky extras. Headless Chromium in the container reports 4 cores, so `guessTier()` picks tier 0, the lite
+    path. Many budget phones land there too. The screenshots showed the same empty sky, and the change only looked
+    "done" in code. A second miss: positions in stage units ignored `VIEW.dy` (280 on a 360x780 phone), so the islets
+    sat lower than planned. *Rule:* before gating an effect on a quality tier, check which tier the evidence browser and
+    the target phones run (`__ws.quality.tier`). Draw cheap ambient detail (a few drawImage calls or paths) on every tier,
+    and anchor sky detail to the HUD (`HUD.y + HUD.h + ...`), never to fixed stage y.
+
+85. **A `//` comment added inside a one-line statement swallowed the code after it** (Snip It final pass, 30 Nov).
+    In game.js's packed win callback, a trailing `// the jingle climbs` was inserted mid-line, so `buzz('success')`,
+    the confetti and the star burst after it became comment text. Lint and the bundle test stayed green; only the
+    playtest's "the win buzzes" check caught it. Separately, "a swipe during an ending cuts nothing" raced the game
+    clock on a machine at load 20+: the ending finished before Playwright's second swipe landed. *Rule:* in packed
+    one-line code use `/* */` comments, never `//` mid-line. A test that needs a timed state to still be up holds the
+    game clock (dev-only `__game.speed = 0`) and asserts the state is still up, instead of hoping the round trip is
+    fast. Also: for a five-file change, lesson 83's edit_game_file + save_edits path beats re-uploading 28 files.
+
+85. **A usage-limit pause expired the upload URLs mid-ship, and the playtest looked hung through `| tail`** (Fizzy Bath
+    Bomb Maker first-15 s, round 4 art pass, 30 Nov 2026). The pause came between begin_upload and save_draft, so the
+    15-minute PUT URLs were dead on resume. list_versions showed nothing had been saved, so all 9 uploads were re-issued
+    and saved once (no double draft). The playtest grew to about 10.5 min after the extra room-light and prop drawing,
+    and piping it through `| tail` hid all progress until the foreground timeout killed it. Painted counter props
+    (about 27 KB webp each) were kept off the play lane and loaded after the first frame through `FIRST_IMAGE_IDS`,
+    so load start stayed at 0.7-0.8 s. *Rule:* after any pause, check list_versions and re-issue begin_upload before
+    the PUTs; run long playtests in the background with a log file; new decorative art loads after the first frame.
+
+86. **A 2D canvas game was raster-bound on the low-end proxy, and the shared box made frame numbers swing 3x**
+    (Wonder Sprout round 4, 30 Nov 2026). At 360x800, DPR 2 and 6x CPU throttle, game JS took about 1 ms per frame,
+    but frames ran 117 ms median and 183 ms p95. The rest was software rasterising. Section timing (a `getImageData`
+    flush after each draw call group) found the costs: resampled full-screen sprites, gradients rebuilt every frame,
+    `shadowBlur` pills, and a full-screen radial gradient for the tutorial dim. Fixes, all drawing-only: blit sprites
+    from copies pre-scaled to canvas pixels (`putFast`), draw static panels once and blit them (`cachedDraw`), use a
+    baked hole texture for the spotlight, and on the lowest tier redraw the far backdrop every 4th frame. Median
+    frame time dropped to about 33-50 ms. While other threads ran headless browsers, the load average was about 20
+    on 4 cores, and the same build measured anywhere from 33 to 133 ms. *Rule:* profile canvas games per draw call
+    group, not only JS. Compare A/B builds with interleaved repeat runs, and report the box load next to any
+    frame-time number. A full-screen software canvas cannot reach 16.7 ms p95 at 6x CPU; say so plainly instead of
+    chasing it.
+
+86. **A style reference turned a bowl prompt into a jar, and frame-time numbers were drowned by a shared machine**
+    (Fizzy Bath Bomb Maker round 5 art pass, 30 Nov 2026). The first painted-bowl generation passed the jar sprite as a
+    reference and came back as a jar; the same prompt with no reference gave a clean bowl. The painted bowl went in
+    behind the canvas contents, which are clipped to its opening, so the alignment cannot drift. A pale light over pastel
+    art stayed invisible until it was drawn with `screen` blending and fixed beams. The 6x-CPU frame probe ran while
+    other sessions' browsers held a load average of 24-27 on 4 cores, so intervals and even script time swung 3-10x
+    between runs; a CPU profile showed the game's own JS was a few ms and the rest was software raster, which a phone
+    does on its GPU. Baking the backdrop, veil and props into one canvas per screen size cut the 1x p95 from 33-50 ms to
+    16.8 ms on a quieter run. A wall-clock playtest check (intro gone after 6.4 s) failed once under that load and
+    passed when run alone. *Rule:* pass a reference image only when the subject matches; light on pastel art uses
+    `screen` or `lighter`; check `uptime` before any timing measurement and report the load with the number; run the
+    playtest with nothing else of yours running.
+
+87. **Corner framing leaves built from outward-leaning leaf sprites floated as wedges, and a 3-module polish cost 16 uploads** (Wonder Sprout round 5, 30 Nov).
+    What broke: leaf sprites anchored at their stem and leaning outward could not be mirrored into the upper screen corners; they read as floating wedges or sat off-screen. What worked: a dedicated baked "sprig" sprite (hanging vine, leaves, two blossoms) placed just under the HUD, mirrored for the right corner, outside the play lane. Material grain laid `source-atop` on a cached layer must never run on the live context (guard `g !== ctx`), or it paints over the whole scene. Shipping: when only a few modules change, `edit_game_file` + `save_edits` (26 edits, one save) beat begin_upload for all 16 files; verify the same way (pull, diff against the upload set, bundle test).
+    Rule: bake a purpose-built sprite for framing elements instead of reusing a gameplay sprite with a different anchor; prefer edit_game_file for small multi-module diffs.
+
+88. **Button captions need their own row in the HUD grid, and the tutorial hand covered them** (Snowy Snapshot round 2, 30 Nov).
+    What broke: adding text captions under the icon-only top pills pushed into row 2 (skip, toast, goal) until a caption band
+    (`--cap`) was added to the grid and every row-2 position moved to a shared `--r1`. The book/sound pair then needed a 2g gap
+    so the two captions did not touch, and long counters needed a measured `tight` fallback. During the FTUE the tapping hand
+    sat on the shutter and book captions, so they showed half a word ("Sn", "B"). A title/skip overlap check that read
+    `getBoundingClientRect` failed under load because the title's real-time fade had already moved it. Also, writing
+    `A && (job1) & (job2) & wait` in bash backgrounds the whole `A && (job1)` list, so a variable set in `A` is unset in job2/job3.
+    Rule: reserve a caption band in the HUD grid before adding labels; hide a button's caption while the tutorial hand taps it
+    (the coach bubble carries the word); layout checks compare layout boxes (`offsetTop`), not animated rects; set shared
+    shell variables on their own line before starting parallel jobs.
+
+87. **Tinted painted skins came out see-through because destination-in ran once per slice** (Fizzy Bath Bomb Maker
+    round 6, 30 Nov 2026). The three-slice skin was tinted with `multiply`, then cut back to its shape by redrawing the
+    three slices with `destination-in`. Each destination-in draw erases everything outside that one draw, so the result
+    was a half-transparent pill that let the backdrop through; round 5 shipped it on the HUD pills and nobody named the
+    cause. Fix: draw the untinted skin into a mask canvas once and apply destination-in with that single image. The
+    same round, the playtest's wall-clock intro check failed once at load average 20-24 and passed alone on a rerun; a
+    side-by-side game-clock probe showed the round-5 build drifting the same way, so the cause was the shared machine.
+    *Rule:* a compositing mask is applied in one draw call; when a timing check fails, run the previous build through the
+    same probe before blaming the change.
+
+88. **A painted tub needed its water clipped to the opening, and a screen-blend-only room had no shadow to contrast with**
+    (Fizzy Bath Bomb Maker round 7, 30 Nov 2026). The flat purple bath tub was swapped for a generated clawfoot tub;
+    the water, foam, ripples and the dropped bomb are drawn inside an ellipse fitted to the sprite's opening
+    (`tubOpening()`), so nothing spills over the rim, and the shop tub colour is applied with the same single-mask tint as
+    the pill skins. Room light had only ever added light (`screen`), so the beams washed out against a bright pastel room;
+    a gentle `multiply` radial baked into the cached backdrop, darkest far from the window (`roomLight.shade` 0.35), made
+    them read without dimming the pastel. The coin fly-in started behind the "NEW TOY!" headline; starting each coin
+    beside the toy card and curving out around the headline fixed it in both LTR and RTL. The upload URLs from the first
+    `begin_upload` expired across a context compaction, so all nine were reissued before the PUTs.
+    *Rule:* a painted container defines its opening once and clips every drawn content to it; lighting a pastel scene
+    adds a shadow side (multiply, baked) before adding more light; issue `begin_upload` only right before the PUTs.
