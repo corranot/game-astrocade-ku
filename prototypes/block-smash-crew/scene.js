@@ -137,6 +137,10 @@ export function createScene(cv, cfg) {
   const vmScene = new THREE.Scene();
   vmScene.add(new THREE.HemisphereLight('#e4f4ff', '#a08060', 2.2)); const vmSun = new THREE.DirectionalLight('#fff4dc', 2); vmSun.position.set(1, 2, 1.5); vmScene.add(vmSun);
   const vmCam = new THREE.PerspectiveCamera(60, 720 / 1280, 0.01, 10);
+  // a screen taller than 9:16 keeps the 9:16 view's width and shows more above and below: the vertical field of
+  // view grows by the height ratio (tall = screen height / 9:16 height)
+  let tall = 1;
+  const vfov = (f) => (tall === 1 ? f : 2 * Math.atan(Math.tan(f * Math.PI / 360) * tall) * 180 / Math.PI);
   const rig = new THREE.Group(); rig.position.set(0.1, -0.29, -0.6); rig.scale.setScalar(0.36); vmScene.add(rig); // sized for the narrow portrait view: the hammer head ±1/3 of the width // the right hand, low right of the view
   // the sleeve is long enough to leave the view at the bottom wherever the hand goes (its hand end is where it always was)
   const arm = new THREE.Group(); rig.add(arm);
@@ -937,7 +941,7 @@ export function createScene(cv, cfg) {
   }
   // the cut comes down from high above as the camera goes inside (the roof peels away from the top)
   /** Frame position (720 × 1280 units) of world point (x, y, z); z flag says it is behind the camera. */
-  function screenOf(x, y, z) { tmpV.set(x, y, z).project(camera); return [(tmpV.x + 1) / 2 * 720, (1 - tmpV.y) / 2 * 1280, tmpV.z > 1]; }
+  function screenOf(x, y, z) { tmpV.set(x, y, z).project(camera); return [(tmpV.x + 1) / 2 * 720, (1 - tmpV.y) / 2 * 1280 * tall - 640 * (tall - 1), tmpV.z > 1]; }
 
   // ---- the attract show (before the first touch): a low, wide, slowly swinging camera on the building instead of the
   // first-person view, a brighter and more saturated look, blasts in changing colours and a short brightness pulse
@@ -963,7 +967,7 @@ export function createScene(cv, cfg) {
     const a = Math.sin(show.t * C.orbit) * C.swing, rad = size * C.dist * (1 - C.push * (0.5 - 0.5 * Math.cos(show.t * C.pushRate)));
     const px = cx + Math.sin(a) * rad, pz = cz + Math.cos(a) * rad;
     cam.trauma *= Math.exp(-cfg.feel.shakeDecay * dt); cam.kick = Math.min(0.12, (cam.kick || 0)) * Math.exp(-dt * 14); cam.punch = (cam.punch || 0) * Math.exp(-dt * HM.camera.fovDecay);
-    const fov = C.fov + (cam.punch > 0.02 ? cam.punch : 0); if (Math.abs(fov - camera.fov) > 0.005) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const fov = vfov(C.fov + (cam.punch > 0.02 ? cam.punch : 0)); if (Math.abs(fov - camera.fov) > 0.005) { camera.fov = fov; camera.updateProjectionMatrix(); }
     const sh = cam.trauma * cam.trauma * 0.25, st = performance.now() / 1000, sa = sh * 0.5;
     camera.position.set(px + Math.sin(st * 39) * sa, C.y + Math.sin(st * 53 + 1) * sa, pz + Math.sin(st * 47 + 2) * sa);
     // the roof (W.top × topY) sits topAt of the way from the middle of the frame to its top edge; never a roll
@@ -1351,7 +1355,7 @@ export function createScene(cv, cfg) {
     cam.kick = Math.min(0.12, (cam.kick || 0)) * Math.exp(-dt * 14);
     // the punch: the view widens a touch when the hammer lands and comes back (exponential, like the kick)
     cam.punch = (cam.punch || 0) * Math.exp(-dt * HM.camera.fovDecay);
-    { const f = cc.fov + (cam.punch > 0.02 ? cam.punch : 0); if (Math.abs(f - camera.fov) > 0.005) { camera.fov = f; camera.updateProjectionMatrix(); } }
+    { const f = vfov(cc.fov + (cam.punch > 0.02 ? cam.punch : 0)); if (Math.abs(f - camera.fov) > 0.005) { camera.fov = f; camera.updateProjectionMatrix(); } }
     const sh = cam.trauma * cam.trauma * 0.25;
     const st = performance.now() / 1000, sa = sh * 0.5; // summed sines at unrelated rates: a per-frame random offset buzzes like static
     camera.position.set(h.x + Math.sin(st * 39) * sa, h.y + cam.eyeY + bob + Math.sin(st * 53 + 1) * sa, h.z + Math.sin(st * 47 + 2) * sa);
@@ -1379,7 +1383,7 @@ export function createScene(cv, cfg) {
     return { type: 'air', dist: gy, p: { x: o.x + d.x * gy, y: Math.max(0.5, o.y + d.y * gy), z: o.z + d.z * gy } };
   }
 
-  function resize(w, h) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); vmCam.aspect = w / h; vmCam.updateProjectionMatrix(); postSync(); }
+  function resize(w, h, t = 1) { tall = t; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); vmCam.aspect = w / h; vmCam.fov = vfov(60); vmCam.updateProjectionMatrix(); postSync(); } // the view's own fov follows tall on the next frame
 
   return {
     renderer, camera, event, setLevel, update, pick, screenOf, resize,

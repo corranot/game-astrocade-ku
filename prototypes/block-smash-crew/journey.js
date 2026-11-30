@@ -178,6 +178,12 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL
   const shared = await g(() => (window.__shared || []).length);
   const stext = await g(() => (window.__shared || [])[0] && window.__shared[0].text);
   check(!!sh && sh.trim().length > 3 && shared === 1 && stext && stext.includes(brag), `share button has its words and shares the brag (${sh}: "${stext}")`);
+  // the mission tiles: a word under each icon, content at least 16 units (8 px at 360) inside the tile, the bar inside
+  const tiles = await g(() => { const k = 720 / document.getElementById('app').getBoundingClientRect().width;
+    return [...document.querySelectorAll('#panel .mcell')].map((c) => { const r = c.getBoundingClientRect(), t = c.querySelector('.mtop').getBoundingClientRect(), w = c.querySelector('.mshort'), wr = w.getBoundingClientRect(), b = c.querySelector('.mbar').getBoundingClientRect();
+      const inl = Math.min(t.left, wr.left) - r.left, inr = r.right - Math.max(t.right, wr.right);
+      return { word: w.textContent, fits: w.scrollWidth <= w.clientWidth + 1, pad: Math.round(Math.min(inl, inr, t.top - r.top) * k), gapBar: Math.round((b.top - wr.bottom) * k), bar: Math.round(Math.min(b.left - r.left, r.right - b.right, r.bottom - b.bottom) * k), centred: Math.abs((t.left + t.right) / 2 - (r.left + r.right) / 2) * k <= 2 }; }); });
+  check(tiles.length === 3 && tiles.every((t) => t.word.length && t.fits && t.pad >= 16 && t.bar >= 8 && t.gapBar >= 4 && t.centred), `mission tiles: words, padding and bar inside (${JSON.stringify(tiles)})`);
   // NEXT names the building it leads to, inside its button
   const upN = await g(() => { const b = document.getElementById("nextBtn"), u = b.querySelector('.nx-up'), br = b.getBoundingClientRect(), ur = u.getBoundingClientRect(), nx = __game.WD.levelInfo(__game.W.n + 1);
     return { t: u.textContent, want: __game.T('upNext', __game.T(nx.kind)), inside: ur.left >= br.left + 8 && ur.right <= br.right - 8 && ur.bottom <= br.bottom && u.scrollWidth <= u.clientWidth + 1 }; });

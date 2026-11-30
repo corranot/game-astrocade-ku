@@ -97,4 +97,4 @@ const mbar = (m) => `<i class="mbar"><b style="width:${Math.round(Math.max(0, Ma
 /** A mission for the HUD chip ({ ic, text, have, n }): its icon, what to do, how far, and a thin bar along the bottom. */
 export const missionChip = (m) => `${icon(m.ic)}<span class="tx">${m.text}</span><b class="mn" dir="ltr">${m.have}/${m.n}</b>${mbar(m)}`;
 /** The missions on a card: one small cell each (icon, count, a thin bar); the card has no room for their words. */
-export const missions = (list) => `<div class="mlist">${list.map((m) => `<div class="mcell" aria-label="${m.text}">${icon(m.ic)}<b class="mn" dir="ltr">${m.have}/${m.n}</b>${mbar(m)}</div>`).join('')}</div>`;
+export const missions = (list) => `<div class="mlist">${list.map((m) => `<div class="mcell" aria-label="${m.text}"><span class="mtop">${icon(m.ic)}<b class="mn" dir="ltr">${m.have}/${m.n}</b></span><span class="mshort">${m.short || m.text}</span>${mbar(m)}</div>`).join('')}</div>`;
