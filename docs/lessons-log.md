@@ -85,3 +85,5 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     live. The guest traffic snapshot had also run only once: its 6-hourly schedule never fired, and nobody noticed
     because the dashboard showed numbers. *Rule:* row and placement claims name their device language, and row checks
     cover en, id, es, ar, fr and pt; a scheduled job is checked by its run list, not by the presence of data.
+
+69. **A one-row check turned into a wrong root cause** (Reel & Hatch, 2026-11-30): lesson 68 blamed an Indonesian language tag because Reel was in the id Farm row and not the en one. A crawl of the whole Farm and Simulation pools later showed that each device language has its own pool (27 of 98 Farm games differ, mostly English-described), so the description language was not the cause and the owner approved three publishes on a wrong reading. *Rule:* before naming a cause from a difference, compare the same difference across the whole population (all games in both pools), not only the one game; say "inferred" until it holds there.

@@ -48,3 +48,13 @@ Every game's title and description are in English. After any publish of a row-fe
 - Reading: the language tag did not follow the new description within 4.5 hours, so it is either recomputed on a
   slower cycle or taken from something other than the description (for example the in-game text the 29 Nov update
   added in 47 languages, or the owner's account locale). Unverified; next read is the owner analytics for 1 Dec.
+
+## Correction (30 Nov, 10:10 UTC): rows are per-language pools, not a language tag on the game
+A wider crawl disproves the "Reel was tagged Indonesian" reading. The Farm row crawled with three seeds for
+id/ID and en/US devices: 98 and 97 games, of which 27 are only in the id pool and 26 only in the en pool. Almost
+all the id-only games have English descriptions (Harvest Tycoon 3D, Frost Harbor, Drill to Steal an Egg, ...). In
+Simulation, 115 of 225 id-pool games are missing from the en pool. So each device language gets its own row pool,
+and a game's place in a pool does not follow its description language. Reel & Hatch is in the id Farm pool and
+fell out of the en Farm pool after its 29 Nov 17:10 publish. Why it left the en pool is NOT known: per-language
+engagement ranking or a per-version reset are possible, neither is shown in the payload. English descriptions
+stay (harmless and clearer), but they were not the cause, and the CLAUDE.md rule from lesson 68 is reworded.
