@@ -1,11 +1,12 @@
 /* Touch-first canvas screens for play, the permanent level/sticker map, settings and results. All visible controls have generous hit areas and share one layout system. */
-import { W, H, INK, COL, FONT, clamp, ease, rr, fillStroke, label, fitSize, fitLines, labelLines, drawStar, drawBulb, drawTrophy } from './util.js';
+import { W, H, STAGE, INK, COL, FONT, clamp, ease, rr, fillStroke, label, fitSize, fitLines, labelLines, drawStar, drawBulb, drawTrophy } from './util.js';
 import { drawHand } from './hand.js';
 import { sprite, background, isReal } from './assets.js';
 import { t, isJoined, isRtl } from './strings.js';
 import { Fx } from './fx.js';
 import { LEVEL_COUNT } from './save.js';
 import { LEVELS } from './levels.js';
+import { TUNE } from './rules.js';
 
 export const hits = [];
 export const tap = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
@@ -453,8 +454,8 @@ export function drawResult(g, lv, time, go, info) {
   const pull = s > 1.6 + (info && info.pullAfter || 2.4) && !lv.reducedMotion ? 0.055 : 0.025;
   const nextN = lv.daily ? info && info.playN : lv.n < LEVEL_COUNT ? lv.n + 1 : 0;
   const deco = nextN ? (gg, w, h) => thumb(gg, nextN, (rtl ? w / 2 - 18 - 72 : -w / 2 + 18), -36, 72, 72, 16, { edge: '#fff', lw: 5 }) : null;
-  if (lv.worldEnd && !lv.daily) {
-    // finished world: NEXT and SHARE share the bottom row (24 px card margins, 16 px gap, one 100 px height); NEXT stays on the reading-start side.
+  if ((lv.worldEnd || lv.stars >= 3) && !lv.daily && !lv.ftue) {
+    // finished world or a three-star picture: NEXT and SHARE share the bottom row (24 px card margins, 16 px gap, one 100 px height); NEXT stays on the reading-start side.
     // One label size for the pair; the row's width is shared out by what each word needs, so a long SHARE word (es, vi...) takes room from NEXT and both keep their word.
     const lead = deco ? 80 : 0, nt = t('next'), sh = t('share');
     let fs = 50, wn = 0, ws = 0;
@@ -521,6 +522,56 @@ function drawGift(g, lv, y0, time, go) {
   const msg = gf.n >= 2 ? t('gift_got', { n: gf.n }) : gf.n === 1 ? t('gift_got1') : t('hints_full');
   label(g, msg, clamp(x, 164, 556), y - 20 - k * 60, fitSize(g, msg, 40, 256), COL.orange, { lw: 10 });
   g.restore();
+}
+
+// ---- before/after handle on the finished picture ----
+// The picture as it was found (boot.js copies it once) covers the start side of the finished scene up to a handle.
+// The handle sweeps in by itself once, rests near the edge, and follows a finger. lv.wipeK is the covered share (0..1).
+const wipeOn = (lv) => !!lv.before && lv.fixed && !lv.ftue && lv.s - lv.cardHold > TUNE.wipeAt;
+const wipeX = (lv) => STAGE.x + STAGE.w * (isRtl() ? 1 - lv.wipeK : lv.wipeK);
+/** Picture share covered when the handle is under point p. */
+export const wipeAt = (p) => { const k = clamp((p.x - STAGE.x) / STAGE.w, 0.04, 0.96); return isRtl() ? 1 - k : k; };
+/** True when point p takes hold of the handle (a 120 px wide strip of the picture above the card). */
+export const wipeGrab = (lv, p) => wipeOn(lv) && lv.wipeK != null && Math.abs(p.x - wipeX(lv)) < 60 && p.y > STAGE.y && p.y < 660;
+export function drawWipe(g, lv, dt, held) {
+  if (!wipeOn(lv)) return;
+  const u = (lv.s - lv.cardHold - TUNE.wipeAt) / TUNE.wipeSec, rtl = isRtl();
+  if (!held && (lv.wipeAuto === undefined || lv.wipeAuto)) {
+    // one sweep: out to the peek, then back to the resting place; a touch ends it
+    lv.wipeAuto = u < 1;
+    lv.wipeK = lv.reducedMotion || u >= 1 ? TUNE.wipeRest : u < 0.45 ? TUNE.wipePeek * ease.out(u / 0.45) : TUNE.wipePeek + (TUNE.wipeRest - TUNE.wipePeek) * ease.out((u - 0.45) / 0.55);
+  } else if (held) lv.wipeAuto = false;
+  const S = STAGE, x = wipeX(lv), top = S.y, bot = S.y + S.h, ky = 430;
+  g.save(); rr(g, S.x, S.y, S.w, S.h, S.r); g.clip();
+  g.save(); g.beginPath(); if (rtl) g.rect(x, top, S.x + S.w - x, S.h); else g.rect(S.x, top, x - S.x, S.h); g.clip();
+  g.drawImage(lv.before, S.x, S.y - lv.curLift, S.w, S.h);
+  g.restore();
+  g.fillStyle = INK; g.fillRect(x - 6, top, 12, S.h); g.fillStyle = '#fff'; g.fillRect(x - 3, top, 6, S.h);
+  g.restore();
+  // the two words sit in the picture's top corners, each on its own side of the handle, and hide when their side is too narrow
+  const tag = (word, cx, col, room) => { if (room < 150) return; const fs = fitSize(g, word, 30, Math.min(200, room - 60)); g.font = '900 ' + fs + 'px ' + FONT; const w = g.measureText(word).width + 40; rr(g, cx - w / 2, top + 24, w, 52, 26); fillStroke(g, col, 5); label(g, word, cx, top + 52, fs, '#fff', { stroke: 0 }); };
+  const wb = Math.abs(x - (rtl ? S.x + S.w : S.x)), wa = S.w - wb;
+  tag(t('before'), rtl ? S.x + S.w - Math.min(140, wb / 2) : S.x + Math.min(140, wb / 2), '#7b7189', wb);
+  // at rest the before side is a sliver: its word sits under the knob instead, so the handle always says what it does
+  if (wb < 150) { const word = t('before'), fs = fitSize(g, word, 26, 150); g.font = '900 ' + fs + 'px ' + FONT; const w = g.measureText(word).width + 32, cx = clamp(x, S.x + 16 + w / 2, S.x + S.w - 16 - w / 2); rr(g, cx - w / 2, ky + 60, w, 44, 22); fillStroke(g, '#7b7189', 5); label(g, word, cx, ky + 83, fs, '#fff', { stroke: 0 }); }
+  tag(t('after'), rtl ? S.x + Math.min(140, wa / 2) : S.x + S.w - Math.min(140, wa / 2), COL.green, wa);
+  // the knob: a white disc with two arrowheads, a little alive while nobody holds it
+  const pu = held || lv.reducedMotion ? 1 : 1 + Math.sin(lv.s * 5) * 0.05;
+  g.save(); g.translate(x, ky); g.scale(pu, pu);
+  g.beginPath(); g.arc(0, 4, 44, 0, 7); g.fillStyle = INK; g.fill();
+  g.beginPath(); g.arc(0, 0, 44, 0, 7); fillStroke(g, '#fff', 6);
+  g.fillStyle = COL.blue;
+  for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 30, 0); g.lineTo(d * 10, -16); g.lineTo(d * 10, 16); g.closePath(); g.fill(); }
+  g.restore();
+}
+
+// share one finished picture: its own happy title, so the host card shows the game's live thumbnail
+export function sharePicture(lv, rec) {
+  const api = window.lib && window.lib.share;
+  if (typeof api !== 'function') return Promise.resolve();
+  const title = t('title1') + ' ' + t('title2'), text = t(lv.def.win) + (rec && rec.fast ? ' ' + t('rec_fast', { s: rec.fast.toFixed(1) }) : '');
+  try { return Promise.resolve(api({ title, description: text, text })); }
+  catch (e) { return Promise.reject(e); }
 }
 
 // share the finished world: title and text only, so the host card shows the game's live thumbnail
