@@ -44,7 +44,8 @@ async function profile(guest, username) {
 
 /** Folds one API game object into the snapshot and meta tables. */
 function add(snap, meta, g, always) {
-  if (!g || !g.gameId || g.isPublic === false || g.draft === true) return;
+  // `draft` is also true for a public game with unsaved edits (Draw It Alive), so only isPublic decides.
+  if (!g || !g.gameId || g.isPublic === false) return;
   if (g.username) snap.c[g.username] = [g.ownerTotalPlays || 0, g.ownerFollowerCount || 0];
   if (!always && (g.plays || 0) < MIN_GAME_PLAYS && g.username !== ALWAYS[0]) return;
   snap.g[g.gameId] = [g.plays || 0, g.likeCount || 0, g.commentsCount || 0, g.remixCount || 0];
