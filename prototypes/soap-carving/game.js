@@ -246,6 +246,7 @@ const SFX = {
   plopSynth: () => { beep(320, 0.18, 'sine', 0.16, -220); hiss(0.4, 0.12, 1800, 0.6); },
   step: () => tune([659, 880, 1175], 80, 0.18, 0.08),
   pick: () => beep(990, 0.06, 'triangle', 0.07),
+  slide: (k) => beep(520 + k * 300, 0.07, 'sine', 0.03, 60), // the before/after handle: a soft note that rises as it crosses
   no: () => { beep(220, 0.12, 'square', 0.05); beep(180, 0.14, 'square', 0.05, 0, 0.1); },
   unlock: () => tune([784, 988, 1175, 1568], 85, 0.25, 0.1),
   fill: (k) => tune([523 + k * 120, 659 + k * 120, 784 + k * 120], 60, 0.14, 0.06),
@@ -654,7 +655,7 @@ function stepReveal(dt) {
   if (at(3.4)) { const n = Math.min(12, Math.ceil(rv.coins / 5)); for (let i = 0; i < n; i++) coinsFlying.push({ x: 360 + (R() - 0.5) * 80, y: RES_Y()[2], t: -i * 0.06, v: rv.coins / n }); rv.paid = true; }
   if (at(3.9)) { rv.flash = 0; SFX.shutter(); buzz('tap'); } // a photo for the shelf
   if (rv.flash !== undefined) rv.flash += dt;
-  if (t > 3.4 + tuneOf('revealSeconds') && view === 'play') nextOrder(); // stars and coins take 3.4 s, then the soap is shown off
+  if (t > 3.4 + tuneOf('revealSeconds') && view === 'play' && !rv.noAuto) nextOrder(); // stars and coins take 3.4 s, then the soap is shown off
 }
 const DAILY_TEXT = 212; // room for the daily gift's words between its seven dots and its coin
 const starXY = (i) => [360 + (i - 1) * 110, RES_Y()[0]];
@@ -773,7 +774,7 @@ function down(p, touch) {
   if (inDisc(SHELFB(), p)) { view = view === 'shelf' ? 'play' : 'shelf'; pen = null; SFX.pick(); return; }
   if (view === 'shelf') return shelfTap(p);
   if (S.enter > 0 || S.trim) return;
-  if (S.k === 'bath') { if (S.reveal.t > 3.5 && inRect(SHAREB(), p)) { shareGame(); return; } if (S.reveal.t > 1.5) { SFX.pick(); nextOrder(); } return; }
+  if (S.k === 'bath') { if (S.reveal.t > 3.5 && inRect(SHAREB(), p)) { shareGame(); return; } if (wipeGrab(p)) { S.reveal.hold = S.reveal.noAuto = true; S.reveal.wk = wipeK(p); SFX.pick(); return; } if (S.reveal.t > 1.5) { SFX.pick(); nextOrder(); } return; }
   if (checkShown() && inDisc(CHECK(), p)) { SFX.pick(); if (S.k === 'carve') finishCarve(); else if (S.k === 'smooth') finishSmooth(); else if (S.k === 'stamp') nextStep(); else finishSparkle(); return; }
   if (isMake(S.k)) { // making: taps on the tray things, or a drag (stir, cool, swipe), or a hold (pour)
     S.used = true; S.stepUsed = true; S.lastAct = S.t;
@@ -792,12 +793,13 @@ function down(p, touch) {
 }
 /** The finger moved to p at time ts (the event's own time: several events can arrive in one frame on fast screens). */
 function move(p, ts = performance.now()) {
+  if (S && S.reveal && S.reveal.hold) { const rv = S.reveal; rv.wk = wipeK(p); if (Math.abs(rv.wk - (rv.wtick ?? rv.wk + 1)) > 0.045) { rv.wtick = rv.wk; SFX.slide(rv.wk); } return; }
   if (!pen) return;
   const tp = tipOf(p, pen.touch), now = ts, dt = Math.max(1 / 240, (now - pen.t) / 1000);
   pen.px = pen.x; pen.py = pen.y; pen.x = tp[0]; pen.y = tp[1]; pen.fx = p[0]; pen.fy = p[1]; pen.t = now; S.idle = 0; S.lastAct = S.t;
   if (DEBUG) { const a = performance.now(); gesture(dt); const pr = window.__prof; if (pr) { pr.g = (pr.g || 0) + performance.now() - a; pr.ge = (pr.ge || 0) + 1; } } else gesture(dt);
 }
-function up() { if (pen && S && S.k === 'carve') { if (S.dirtyIsl) dropIslands(); dropRibbon(); } if (S && isMake(S.k)) makeUp(S); pen = null; }
+function up() { if (S && S.reveal) S.reveal.hold = false; if (pen && S && S.k === 'carve') { if (S.dirtyIsl) dropIslands(); dropRibbon(); } if (S && isMake(S.k)) makeUp(S); pen = null; }
 /** The shaving on the blade breaks off and falls to the pile. */
 function dropRibbon() {
   const rb = S && S.ribbon; S.ribbon = null; if (!rb || rb.len < 18 || !pen) return;
@@ -986,7 +988,7 @@ function draw() {
   if (cineCamera()) g.drawImage(ext, 0, -OFF); // a camera off centre shows past the game's edges
   drawBack();
   if (!S) return;
-  if (S.k === 'bath') drawBath();
+  if (S.k === 'bath') { drawBath(); drawWipe(); }
   else if (isMake(S.k)) { paint(S.soap); drawMake(g, S); }
   else drawWork();
   fx.draw(g);
@@ -1011,6 +1013,7 @@ function draw() {
 function drawWork() {
   const b = cfg.bar, k = S.enter > 0 ? back3(1 - S.enter / 0.7) : 1, oy = (1 - k) * -700;
   if (paint(S.soap) > 0 && DEBUG) window.__painted = (window.__painted || 0) + 1;
+  if (S.k === 'carve' && !S.before && S.enter <= 0) { S.before = beforeCv || (beforeCv = document.createElement('canvas')); S.before.width = S.soap.canvas.width; S.before.height = S.soap.canvas.height; S.before.getContext('2d').drawImage(S.soap.canvas, 0, 0); } // the block as it was, for the before/after handle in the bath
   g.drawImage(S.soap.canvas, b.x - cfg.margin, b.y - cfg.margin + oy);
   if (S.glitCount) g.drawImage(S.glitLayer, b.x - cfg.margin, b.y - cfg.margin + oy);
   const gw = wiggle && wiggle.k === 'gemsfull' ? Math.sin(wiggle.t * 40) * 5 : 0;
@@ -1347,6 +1350,30 @@ function drawBath() {
     }
   }
 }
+// ---------- before/after handle on the finished soap ----------
+// The block as it was covers the reading-start side of the soap in the bowl up to a handle. The handle sweeps in once by
+// itself, rests near the edge and follows a finger; holding it stops the timed move to the next soap. rv.wk is the covered share.
+let beforeCv = null; // one canvas for every soap's "before" copy
+const wipeOn = () => !!(view === 'play' && S && S.before && S.reveal && save.ftue && S.reveal.t > cfg.wipe.at);
+const wipeBox = () => { const sm = S.reveal.small; return { x: BOWL.x - sm.width / 2, y: BOWL.y - sm.height / 2, w: sm.width, h: sm.height }; };
+const wipeX = () => { const b = wipeBox(), k = S.reveal.wk || 0; return b.x + b.w * (rtl() ? 1 - k : k); };
+const wipeK = (p) => { const b = wipeBox(), k = Math.min(0.96, Math.max(0.04, (p[0] - b.x) / b.w)); return rtl() ? 1 - k : k; };
+const wipeGrab = (p) => { if (!wipeOn()) return false; const b = wipeBox(); return Math.abs(p[0] - wipeX()) < 56 && p[1] > b.y - 30 && p[1] < Math.min(b.y + b.h + 30, 800); };
+function drawWipe() {
+  if (!wipeOn()) return;
+  const rv = S.reveal, wp = cfg.wipe, u = (rv.t - wp.at) / wp.secs;
+  if (!rv.hold && !rv.noAuto) rv.wk = u >= 1 ? wp.rest : u < 0.45 ? wp.peek * ease(u / 0.45) : wp.peek + (wp.rest - wp.peek) * ease((u - 0.45) / 0.55);
+  const b = wipeBox(), x = wipeX(), bob = Math.sin(rv.t * 2.4) * 5, cy = b.y + b.h / 2 + bob;
+  const rad = BOWL.d / 2 - 14, dx = Math.min(rad, Math.abs(x - BOWL.x)), half = Math.sqrt(rad * rad - dx * dx); // the block and the line stay inside the bowl's rim
+  g.save(); g.beginPath(); g.arc(BOWL.x, BOWL.y, rad, 0, TAU); g.clip(); g.beginPath(); if (rtl()) g.rect(x, b.y - 20, b.x + b.w - x + 20, b.h + 60); else g.rect(b.x - 20, b.y - 20, x - b.x + 20, b.h + 60); g.clip();
+  g.drawImage(S.before, Math.round(b.x), Math.round(b.y + bob)); g.restore();
+  g.lineCap = 'round'; for (const [c, lw] of [[PLUM, 12], ['#FFFFFF', 6]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x, BOWL.y - half + 8); g.lineTo(x, Math.min(BOWL.y + half - 8, 800)); g.stroke(); }
+  const tag = (key, cx, y, base) => { g.save(); g.translate(cx, y); g.font = `800 24px ${FONT}`; const w = Math.min(130, g.measureText(T(key)).width) + 36; glossPill(g, -w / 2, -24, w, 48, base, '#FFFFFF'); words(T(key), 0, 1, 24, 130, '#FFFFFF', PLUM); g.restore(); };
+  const s = rtl() ? -1 : 1, top = BOWL.y - BOWL.d / 2 + 22; // one word per side, fixed on the mat at the bowl's top corners
+  tag('before', BOWL.x - s * 228, top, '#9A86B8'); tag('after', BOWL.x + s * 228, top, GREEN);
+  const p = rv.hold ? 1 : 1 + Math.sin(rv.t * 5) * 0.05; g.save(); g.translate(x, cy); g.scale(p, p); glossDisc(g, 0, 0, 40, '#FFFFFF');
+  g.fillStyle = PINK; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 28, 0); g.lineTo(d * 9, -15); g.lineTo(d * 9, 15); g.closePath(); g.fill(); } g.restore();
+}
 function drawResult() {
   const rv = S.reveal, t = rv.t;
   if (S.order.free) { if (t > 1) banner(T('love'), 360, RES_Y()[1], 40, 600, PLUM, popIn(t - 1)); }
@@ -1370,11 +1397,11 @@ function drawResult() {
     const face = cellCanvas('customer_' + S.order.customer, MOOD[S.mood] ?? 0, 170), fxp = mx(24, 120);
     if (face) { g.save(); roundRect(g, fxp, y0 - 46, 120, 160, 24); g.clip(); g.drawImage(face, Math.round(fxp + 60 - face.width / 2), y0 - 50); g.restore(); } // the customer leans up out of the panel
     if (t > 1.2 && !S.order.free) { // what they say, in a bubble above their head (a free soap has its own banner)
-      const say = T(S.score.stars >= 2 ? 'love' : 'thanks'), bx = rtl() ? fxp - 20 : fxp + 120, pop = popIn(t - 1.2);
-      g.save(); g.translate(bx + (rtl() ? -110 : 110), y0 - 70); g.scale(pop, pop);
-      g.font = `800 30px ${FONT}`; const bw = Math.min(300, g.measureText(say).width) + 44;
-      glossPill(g, -bw / 2, -30, bw, 60, '#FFFFFF', '#FF9CC8'); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(rtl() ? 40 : -40, 26); g.lineTo(rtl() ? 70 : -70, 50); g.lineTo(rtl() ? 16 : -16, 28); g.fill();
-      words(say, 0, 2, 30, 300, PLUM); g.restore();
+      const say = T(S.score.stars >= 2 ? 'love' : 'thanks'), pop = popIn(t - 1.2);
+      g.font = `800 24px ${FONT}`; const bw = Math.min(110, g.measureText(say).width) + 28; // it stays in the strip beside the bowl: never over the soap or the before/after handle
+      g.save(); g.translate(mx(10, bw) + bw / 2, y0 - 76); g.scale(pop, pop);
+      glossPill(g, -bw / 2, -26, bw, 52, '#FFFFFF', '#FF9CC8'); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-12, 22); g.lineTo(0, 40); g.lineTo(12, 22); g.fill();
+      words(say, 0, 1, 24, 110, PLUM); g.restore();
     }
     if (S.order.free) words(T('thanks'), 400, y0 + 60, 40, 480, PLUM);
     else {
@@ -1412,7 +1439,7 @@ function drawResult() {
     g.restore();
   }
   if (t > 1.5) { const p = 1 + Math.sin(t * 5) * 0.06; g.save(); g.translate(NEXT.x, NEXT.y); g.scale(p, p); glossDisc(g, 0, 0, NEXT.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-10, -30); g.lineTo(18, -12); g.lineTo(-10, 6); g.closePath(); g.fill(); words(T('lNext'), 0, 30, 22, NEXT.r * 2 - 36, '#FFFFFF'); g.restore();
-    const left = 1 - (t - 3.4) / tuneOf('revealSeconds'); if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
+    const left = rv.noAuto ? 0 : 1 - (t - 3.4) / tuneOf('revealSeconds'); if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
   if (t > 3.5) drawShareButton();
 }
 function drawShareButton() {

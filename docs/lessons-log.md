@@ -132,3 +132,36 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     wish, not in this repo; Larisha said every game on her account must be watched. *Worked:* the traffic dashboard
     already tracks them (it reads her whole public profile). *Rule:* status, traffic and test-window checks start
     from `list_my_games`, never from the repo's prototype list (CLAUDE.md, "Every game on the account is monitored").
+
+75. **A new-game pick needs a live acceleration read, not only a day's ranking** (new-game plan, 2026-11-30). *Worked:*
+    re-reading the 45 fastest young games' public profiles at 12:37 UTC against the 09:49 board showed which ones were
+    speeding up (Kitten Princess Rescue 2.4K to 6.1K plays/h) rather than which were biggest (VERITY CITY); the board's
+    `day` field alone would have ranked them by size. *Broke:* the first live read got HTTP 401 because the guest id must
+    carry the `guest-` prefix, and the profile API keys games by `gameId`, not `id`. *Rule:* a concept pick compares
+    plays per hour now with the previous window (`production/market/2026-11-30T1237-new-game-trend/live.js`) and names
+    our own dead game in the same genre (here Pet Smile Clinic, 66% significant) with how the plan avoids its cause.
+
+76. **A GDD for a kids' cozy game must name the toys-row conflict up front** (Muddy Pet Rescue GDD, 2026-11-30). The
+    plan said "Toys row", but the toys definition forbids levels, and a pet sequence reads as levels; the GDD targets
+    zen and simulation instead and keeps every toys-safe choice (no currency, shop, score, fail or leaderboard).
+    *Rule:* when a GDD picks a theme row, quote the row's definition next to the design and list each mechanic that
+    could break it.
+
+77. **Check what a game already does before porting a rival's feature to it** (before/after handle, 2026-11-30).
+    The Waterpark study listed four ports. Reading the live code first showed two were already there: Draw It Alive
+    has chapter pips with "Picture n/5" and moves on by itself, and Mow Mow Meadow shows its receipt once per garden
+    while the restoration stages chain without a card. Only Rub It Away and Soap Carving lacked a before/after view,
+    so only those changed. *Worked:* one small snapshot of the untouched picture, taken on the first played frame,
+    then a draggable split on the result that the player can hold as long as they like. *Broke:* the first Soap
+    version drew the "before" block and its line over the result panel and the customer's bubble; clipping to the
+    bowl and moving the label above the knob fixed it, and only a full-size 360x780 shot showed it. *Rule:* a study's
+    "apply" list is a hypothesis; pull the live game and grep for the feature before building, and report "already
+    there" as a result.
+
+78. **Multi-module games: upload the tree, then fix small things with edit_game_file** (Muddy Pet Rescue M1,
+    2026-11-30). `tools/astrocade-upload-set.sh` only copies top-level files, so a `modules/` game needs its own
+    upload set (strip the prototype header from every module, scan the banned words across `modules/` too: a step
+    named `feed` would have tripped it). A multi-file `save_draft` replaces the whole tree, so every later small fix
+    went through `edit_game_file` + `save_edits` instead of re-uploading 20 files. Also: procedural mud made of flat
+    blobs read as camouflage; a metaball density field shaded with a light direction, dark rim and specular reads as
+    wet mud. *Rule:* review the first frame of any procedural dirt layer at 2x before building on it.

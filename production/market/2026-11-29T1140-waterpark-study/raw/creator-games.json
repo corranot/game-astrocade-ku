@@ -1,0 +1,560 @@
+[
+{
+"gameId": "01M8CY3HSH091BT9PSB2QNXY8Y",
+"title": "Abandoned Waterpark: Restoration Simulator",
+"plays": 62410,
+"likeCount": 842,
+"shares": 1454,
+"createdAt": 1795730565,
+"firstPublishedTimestamp": 1795765528
+},
+{
+"gameId": "01M8G90GE1VAGWZ8898FCQCK3Z",
+"title": "Dream House Builder: Construction Simulator",
+"plays": 178,
+"likeCount": 6,
+"shares": 0,
+"createdAt": 1795842666,
+"firstPublishedTimestamp": 1795931790
+},
+{
+"gameId": "01M8CY273P2EQDM7HRQNYSZ4Z9",
+"title": "A World Inside a Bottle",
+"plays": 992,
+"likeCount": 11,
+"shares": 82,
+"createdAt": 1795730530,
+"firstPublishedTimestamp": 1795765560
+},
+{
+"gameId": "01M80AESAQ5ZY0JAV09K77PZ3Y",
+"title": "Medical Hero: Rescue Career Simulator",
+"plays": 500,
+"likeCount": 11,
+"shares": 4,
+"createdAt": 1795307312,
+"firstPublishedTimestamp": 1795423019
+},
+{
+"gameId": "01M7W3T9457B5PK7D5JQA98TD8",
+"title": "Golden Palm Artisan",
+"plays": 1199,
+"likeCount": 18,
+"shares": 1,
+"createdAt": 1795166129,
+"firstPublishedTimestamp": 1795233462
+},
+{
+"gameId": "01M7SMP4Y0JNFWD0TMGM2PBWBT",
+"title": "Love Match Fortune",
+"plays": 378,
+"likeCount": 6,
+"shares": 1,
+"createdAt": 1795083167,
+"firstPublishedTimestamp": 1795132599
+},
+{
+"gameId": "01M7SM5RBJ5ZNC56ZAH46ZVXH1",
+"title": "My Daily Horoscope : Zodiac & Love",
+"plays": 227,
+"likeCount": 6,
+"shares": 3,
+"createdAt": 1795082621,
+"firstPublishedTimestamp": 1795132130
+},
+{
+"gameId": "01M7F4GRB1SNWT83GJV599TP7V",
+"title": "Italian Lasagna : Cooking Simulator",
+"plays": 48014,
+"likeCount": 812,
+"shares": 109,
+"createdAt": 1794730663,
+"firstPublishedTimestamp": 1794821128
+},
+{
+"gameId": "01M7CYQVK4CSVY4VXNN1RBXSDV",
+"title": "Winter Magic Coloring Book",
+"plays": 3720,
+"likeCount": 37,
+"shares": 5,
+"createdAt": 1794657492,
+"firstPublishedTimestamp": 1794727428
+},
+{
+"gameId": "01M77BC0GMKF28EXFBX6ETDCEY",
+"title": "White Lullaby: Buried Village",
+"plays": 430,
+"likeCount": 14,
+"shares": 0,
+"createdAt": 1794469397,
+"firstPublishedTimestamp": 1794522641
+},
+{
+"gameId": "01M77B3RNNWYND6X2V46YMCCCW",
+"title": "Real Train Simulator : Jakarta-Bandung",
+"plays": 4280,
+"likeCount": 94,
+"shares": 29,
+"createdAt": 1794469134,
+"firstPublishedTimestamp": 1794522655
+},
+{
+"gameId": "01M729QET1QRCJ6ZKQC56E73FW",
+"title": "My Dream Snowman : Winter DIY",
+"plays": 531,
+"likeCount": 6,
+"shares": 0,
+"createdAt": 1794299914,
+"firstPublishedTimestamp": 1794352106
+},
+{
+"gameId": "01M71ZE053W410KXBZ1T4A3X62",
+"title": "Snowflake Sugar Cookies : Cooking Simulator",
+"plays": 3818,
+"likeCount": 82,
+"shares": 14,
+"createdAt": 1794289117,
+"firstPublishedTimestamp": 1794352091
+},
+{
+"gameId": "01M6V5AD2MNAZCB57JJ9KXPVWY",
+"title": "Indonesian Egg Street Food: Cooking Simulator",
+"plays": 2358,
+"likeCount": 42,
+"shares": 7,
+"createdAt": 1794060545,
+"firstPublishedTimestamp": 1794117756
+},
+{
+"gameId": "01M6TKVBS08KNCCTVBM74C1YCG",
+"title": "Crispy Potato Cheese Balls : Cooking Simulator",
+"plays": 50375,
+"likeCount": 690,
+"shares": 186,
+"createdAt": 1794042123,
+"firstPublishedTimestamp": 1794117704
+},
+{
+"gameId": "01M6S84MAN47DM57SPKYBAYAQN",
+"title": "Cinnamon Rolls : Cooking Simulator",
+"plays": 28569,
+"likeCount": 526,
+"shares": 113,
+"createdAt": 1793996254,
+"firstPublishedTimestamp": 1794048563
+},
+{
+"gameId": "01M6FZAP4DYF8ABBMEAABJTZRB",
+"title": "Hollowmere: Don't Stare at Her",
+"plays": 29518,
+"likeCount": 516,
+"shares": 125,
+"createdAt": 1793685019,
+"firstPublishedTimestamp": 1794095708
+},
+{
+"gameId": "01M6DT1K7KZQB0CQYZ861K2PMV",
+"title": "Fried Chicken Stand: Tycoon Simulator",
+"plays": 619,
+"likeCount": 13,
+"shares": 3,
+"createdAt": 1793612369,
+"firstPublishedTimestamp": 1793761748
+},
+{
+"gameId": "01M6D2JE6Z2HAF3BV5JP8M07KQ",
+"title": "Beef Korma & Paratha: Cooking Simulator",
+"plays": 53541,
+"likeCount": 998,
+"shares": 180,
+"createdAt": 1793587755,
+"firstPublishedTimestamp": 1793592099
+},
+{
+"gameId": "01M5WJHR49XJXJ496R62XQAJ9H",
+"title": "Chicken Biryani Cooking Simulator",
+"plays": 1462,
+"likeCount": 51,
+"shares": 8,
+"createdAt": 1793034085,
+"firstPublishedTimestamp": 1793075949
+},
+{
+"gameId": "01M5QBGH8Y48K66HB34998CRZV",
+"title": "My Perfect Date : Naruto Edition",
+"plays": 4646,
+"likeCount": 118,
+"shares": 12,
+"createdAt": 1792858946,
+"firstPublishedTimestamp": 1793075881
+},
+{
+"gameId": "01M5H7NVKV0E113XGM181T7HPX",
+"title": "Bebek Bumbu Hitam Jawa Timur : Cooking Simulator",
+"plays": 28501,
+"likeCount": 490,
+"shares": 98,
+"createdAt": 1792653588,
+"firstPublishedTimestamp": 1792744238
+},
+{
+"gameId": "01M5G6J71YXFX5FJS4KT7NJN5E",
+"title": "Naruto : School Edition",
+"plays": 2391,
+"likeCount": 82,
+"shares": 18,
+"createdAt": 1792618873,
+"firstPublishedTimestamp": 1792743781
+},
+{
+"gameId": "01M578TH6S5K0N4Z5F5B9F98Y3",
+"title": "Tandoori Chicken : Cooking Simulator",
+"plays": 1636,
+"likeCount": 48,
+"shares": 5,
+"createdAt": 1792319258,
+"firstPublishedTimestamp": 1792452659
+},
+{
+"gameId": "01M54KYWZ1PCK9EKF78NSAE78C",
+"title": "Sheep Dash",
+"plays": 825,
+"likeCount": 11,
+"shares": 17,
+"createdAt": 1792230267,
+"firstPublishedTimestamp": 1792281908
+},
+{
+"gameId": "01M53JVA2MSRCBAJMPMK819D35",
+"title": "Midnight Messages : Halloween Chat Horror",
+"plays": 16652,
+"likeCount": 604,
+"shares": 219,
+"createdAt": 1792195547,
+"firstPublishedTimestamp": 1792620588
+},
+{
+"gameId": "01M513PDD5Z15X4T2E2ZRCTT1Z",
+"title": "Halloween Ghost Mochi Cooking Simulator",
+"plays": 14748,
+"likeCount": 247,
+"shares": 44,
+"createdAt": 1792112549,
+"firstPublishedTimestamp": 1792210677
+},
+{
+"gameId": "01M4WP5BZE9HVFCXFPK7FD2VKG",
+"title": "Sayadieh : Cooking Simulator",
+"plays": 35990,
+"likeCount": 751,
+"shares": 134,
+"createdAt": 1791964146,
+"firstPublishedTimestamp": 1792107103
+},
+{
+"gameId": "01M4WP1Z50GN85377S7WVDKG6S",
+"title": "Chicken Shawarma : Cooking Simulator",
+"plays": 24531,
+"likeCount": 599,
+"shares": 98,
+"createdAt": 1791964035,
+"firstPublishedTimestamp": 1792108640
+},
+{
+"gameId": "01M4QHPGMCW2BQAMZHK3JFKKNF",
+"title": "Vietnam Street Food : Cooking Simulator",
+"plays": 4604,
+"likeCount": 155,
+"shares": 13,
+"createdAt": 1791791673,
+"firstPublishedTimestamp": 1791801028
+},
+{
+"gameId": "01M4N5Z0C1Z3J2VADG45EJZH10",
+"title": "Perfume DIY",
+"plays": 1524,
+"likeCount": 39,
+"shares": 5,
+"createdAt": 1791712275,
+"firstPublishedTimestamp": 1791949526
+},
+{
+"gameId": "01M4HQ0GRV7A1SMM50WHJ0DF2H",
+"title": "Doraemon Cooking Simulator",
+"plays": 28063,
+"likeCount": 532,
+"shares": 95,
+"createdAt": 1791596000,
+"firstPublishedTimestamp": 1791702432
+},
+{
+"gameId": "01M49EWAB704EB7EM9DGKAQ036",
+"title": "Butter Chicken & Naan: Cooking Simulator",
+"plays": 165239,
+"likeCount": 3483,
+"shares": 804,
+"createdAt": 1791318974,
+"firstPublishedTimestamp": 1791521166
+},
+{
+"gameId": "01M47TS8281M4CQW6Y4MPNJDV9",
+"title": "Omurice: Cooking Simulator",
+"plays": 6276,
+"likeCount": 116,
+"shares": 58,
+"createdAt": 1791264356,
+"firstPublishedTimestamp": 1791520402
+},
+{
+"gameId": "01M448BKM7SPRPWN6J2HH5BXPJ",
+"title": "Nail Art DIY",
+"plays": 51700,
+"likeCount": 1012,
+"shares": 281,
+"createdAt": 1791144356,
+"firstPublishedTimestamp": 1791229449
+},
+{
+"gameId": "01M4485N5M1049R20716Z0EKK1",
+"title": "Phone Case DIY",
+"plays": 39828,
+"likeCount": 704,
+"shares": 225,
+"createdAt": 1791144164,
+"firstPublishedTimestamp": 1791244624
+},
+{
+"gameId": "01M3YGS9E45JR2D6F8JMEB091J",
+"title": "Bangladesh Street Food: Cooking Simulator",
+"plays": 18042,
+"likeCount": 517,
+"shares": 61,
+"createdAt": 1790951884,
+"firstPublishedTimestamp": 1791001362
+},
+{
+"gameId": "01M3TTWPB0JQRN58E3C4N3M07R",
+"title": "Halloween Monster Burger",
+"plays": 126860,
+"likeCount": 2474,
+"shares": 231,
+"createdAt": 1790828248,
+"firstPublishedTimestamp": 1790898756
+},
+{
+"gameId": "01M3SVMAX4TW30X3FNF02FQ30B",
+"title": "Cooking Oil Simulator: Sawit Kalimantan",
+"plays": 4385,
+"likeCount": 96,
+"shares": 41,
+"createdAt": 1790795467,
+"firstPublishedTimestamp": 1790910256
+},
+{
+"gameId": "01M3R2YEE8ESERE78DPA2STMDQ",
+"title": "MY PERFECT GIRLFRIEND: SHOW EDITION \ud83d\udc95",
+"plays": 11151,
+"likeCount": 322,
+"shares": 61,
+"createdAt": 1790736022,
+"firstPublishedTimestamp": 1790911664
+},
+{
+"gameId": "01M3PHGTV8HZVJP1NXEWX7YARQ",
+"title": "K-POP Demon Hunter : CONCERT WAR",
+"plays": 3600,
+"likeCount": 110,
+"shares": 35,
+"createdAt": 1790684205,
+"firstPublishedTimestamp": 1790824019
+},
+{
+"gameId": "01M3NV1X49096FMDMFH0CBEC72",
+"title": "INDIAN STREET FOOD : COOKING SIMULATOR ",
+"plays": 59162,
+"likeCount": 1429,
+"shares": 151,
+"createdAt": 1790660639,
+"firstPublishedTimestamp": 1791433939
+},
+{
+"gameId": "01M3K9D9WWVYGYGGD3KMG91T3Q",
+"title": "Indonesian Coconut Curry : Cooking Simulator",
+"plays": 14135,
+"likeCount": 393,
+"shares": 43,
+"createdAt": 1790575028,
+"firstPublishedTimestamp": 1792281242
+},
+{
+"gameId": "01M3J7QDGGJTC5HZ3EAJPPN4YX",
+"title": "Cinderella: Dream Royal Wedding \ud83d\udc51",
+"plays": 3647,
+"likeCount": 76,
+"shares": 35,
+"createdAt": 1790539727,
+"firstPublishedTimestamp": 1790660425
+},
+{
+"gameId": "01M3D75QPN2S6T6V7FE6JJ13ZC",
+"title": "Personality Test With Idol",
+"plays": 4600,
+"likeCount": 184,
+"shares": 33,
+"createdAt": 1790371371,
+"firstPublishedTimestamp": 1790391799
+},
+{
+"gameId": "01M39HHNAHGF74XR4ZXNYVNYV8",
+"title": "Daily Life of a Ladybug: 3D Simulator \ud83d\udc1e",
+"plays": 2339,
+"likeCount": 39,
+"shares": 10,
+"createdAt": 1790248017,
+"firstPublishedTimestamp": 1790304422
+},
+{
+"gameId": "01M35Y3FTDDXV9QP1M936VWFBE",
+"title": "Itik Panggang Amuntai: Cooking Simulator",
+"plays": 48248,
+"likeCount": 1116,
+"shares": 123,
+"createdAt": 1790126972,
+"firstPublishedTimestamp": 1790310226
+},
+{
+"gameId": "01M35X0Y83D6YTHKQSPZ0AAK8K",
+"title": "Hair Salon Simulator",
+"plays": 64344,
+"likeCount": 1434,
+"shares": 263,
+"createdAt": 1790125840,
+"firstPublishedTimestamp": 1790664202
+},
+{
+"gameId": "01M32RK5A5KG7YAFS2D2Q2WXZ8",
+"title": "Es Pisang Ijo : Cooking Simulator",
+"plays": 82596,
+"likeCount": 2722,
+"shares": 3951,
+"createdAt": 1790020546,
+"firstPublishedTimestamp": 1790045673
+},
+{
+"gameId": "01M3127QH9Z698BFJGHQJZ4G1M",
+"title": "Nasi Goreng Sate Taichan : Cooking Simulator",
+"plays": 79465,
+"likeCount": 1724,
+"shares": 274,
+"createdAt": 1789963538,
+"firstPublishedTimestamp": 1790048821
+},
+{
+"gameId": "01M3110G603K8PDMSSYN7C6FY4",
+"title": "Martabak Manis: Cooking Simulator",
+"plays": 28190,
+"likeCount": 602,
+"shares": 117,
+"createdAt": 1789962248,
+"firstPublishedTimestamp": 1790395832
+},
+{
+"gameId": "01M2YBSEFP80017V1E9JY3AF6Y",
+"title": "PERFECT MATCH \ud83d\udc98",
+"plays": 3901,
+"likeCount": 105,
+"shares": 31,
+"createdAt": 1789872893,
+"firstPublishedTimestamp": 1789958777
+},
+{
+"gameId": "01M2WCCMD1SJR85WY9TXJAZN5A",
+"title": "Rendang Cooking Simulator",
+"plays": 480052,
+"likeCount": 9258,
+"shares": 2580,
+"createdAt": 1789806417,
+"firstPublishedTimestamp": 1789873328
+},
+{
+"gameId": "01M2NPE37PHK12AQDRYZWNAKTZ",
+"title": "MY PERFECT BOYFRIEND: SHOW EDITION \ud83d\udc95",
+"plays": 46913,
+"likeCount": 1478,
+"shares": 383,
+"createdAt": 1789582064,
+"firstPublishedTimestamp": 1789702896
+},
+{
+"gameId": "01M2F9SS5EH3XS3ZDRPY60GWZH",
+"title": "My Dream Shopping",
+"plays": 9500,
+"likeCount": 221,
+"shares": 36,
+"createdAt": 1789367487,
+"firstPublishedTimestamp": 1789438639
+},
+{
+"gameId": "01M2C9035567H1E5ACNDAGEVSH",
+"title": "Be a CEO Wife \ud83d\udc8e",
+"plays": 17704,
+"likeCount": 460,
+"shares": 89,
+"createdAt": 1789266066,
+"firstPublishedTimestamp": 1789274159
+},
+{
+"gameId": "01M2B957EH5RE3G4F6YJC9ARC8",
+"title": "Become a Star",
+"plays": 4195,
+"likeCount": 131,
+"shares": 21,
+"createdAt": 1789232716,
+"firstPublishedTimestamp": 1789274319
+},
+{
+"gameId": "01M28VWNDGR4FEJF351JZH7MPS",
+"title": "Married To My Enemy \ud83d\udc8d",
+"plays": 53901,
+"likeCount": 1655,
+"shares": 378,
+"createdAt": 1789151594,
+"firstPublishedTimestamp": 1789185114
+},
+{
+"gameId": "01M26YANHNYK6VWE7NN3XDYFQN",
+"title": "Royal Path: The Fairy Tale Journey",
+"plays": 8098,
+"likeCount": 203,
+"shares": 21,
+"createdAt": 1789087039,
+"firstPublishedTimestamp": 1789099192
+},
+{
+"gameId": "01M260CKMQFQS8539N1K3HXQ50",
+"title": "Mafia Wife: The Vow",
+"plays": 23083,
+"likeCount": 633,
+"shares": 105,
+"createdAt": 1789055716,
+"firstPublishedTimestamp": 1789082603
+},
+{
+"gameId": "01M1FN6T7DNNVESEPFBSBDNA3B",
+"title": "Isekai: Romance \u2014 Nezuko Edition",
+"plays": 2717,
+"likeCount": 80,
+"shares": 25,
+"createdAt": 1788305709,
+"firstPublishedTimestamp": 1788388128
+},
+{
+"gameId": "01M16JXTFX894F7C3SXJF47S8N",
+"title": "7 Days Before She Forgets Me",
+"plays": 1825,
+"likeCount": 77,
+"shares": 16,
+"createdAt": 1788001327,
+"firstPublishedTimestamp": 1788036406
+}
+]

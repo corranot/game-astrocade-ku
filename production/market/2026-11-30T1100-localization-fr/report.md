@@ -58,3 +58,11 @@ Crops of the longest French strings at 360x780 (2x): `crops-fr-360x780-2x.jpg`.
 
 - `tools/row-language-check.js` in 6 languages after the publishes are served.
 - Wave 2 (tail) once French rows show wave-1 games.
+
+## Row baseline before the French publishes (deep dig crawl, 30 Nov 10:00 UTC, all 24 rows, 6 device languages)
+
+Of the 19 games with new French, only these sat in any home row (position):
+Block Smash Crew action es 52 / ar 63, arcade en 57 / id 59 / fr 57; Ice Cream Roll Art cooking en 48 / id 48 / es 50 /
+ar 55 / fr 49; Tiptoe & Hatch incremental en 72 / id 77 / ar 74 / fr 77 / pt 80; Martabak cooking pt 79, zen en 95;
+3D Date Stylist rhythm es 23; Draw It Alive puzzle en 91 / es 88. All 16 wave-1 publishes were served by 11:27 UTC
+(`unpublished_edits` false). Recheck: 1 Dec 11:30 UTC, same crawl, French rows first.
