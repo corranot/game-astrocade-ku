@@ -157,3 +157,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     bowl and moving the label above the knob fixed it, and only a full-size 360x780 shot showed it. *Rule:* a study's
     "apply" list is a hypothesis; pull the live game and grep for the feature before building, and report "already
     there" as a result.
+
+78. **Multi-module games: upload the tree, then fix small things with edit_game_file** (Muddy Pet Rescue M1,
+    2026-11-30). `tools/astrocade-upload-set.sh` only copies top-level files, so a `modules/` game needs its own
+    upload set (strip the prototype header from every module, scan the banned words across `modules/` too: a step
+    named `feed` would have tripped it). A multi-file `save_draft` replaces the whole tree, so every later small fix
+    went through `edit_game_file` + `save_edits` instead of re-uploading 20 files. Also: procedural mud made of flat
+    blobs read as camouflage; a metaball density field shaded with a light direction, dark rim and specular reads as
+    wet mud. *Rule:* review the first frame of any procedural dirt layer at 2x before building on it.
