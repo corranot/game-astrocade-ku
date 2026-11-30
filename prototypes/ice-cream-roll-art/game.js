@@ -11,7 +11,7 @@ import { createScene, PW } from './scene.js';
 import { spiralTheta } from './roll.js';
 import { boxAdd, boxFill, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain, mergeRetain } from './retain.js';
 
-const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const FULL = ['pour', 'fruit', 'chop', 'spread', 'draw', 'freeze', 'roll', 'cup', 'topping', 'serve'];
 const HOOK = ['roll', 'cup', 'topping', 'serve'];
 const STEP_ICONS = { pour: '🥛', fruit: '🍓', chop: '🔪', spread: '🌀', draw: '🎨', freeze: '❄️', roll: '🍥', topping: '🍒' };

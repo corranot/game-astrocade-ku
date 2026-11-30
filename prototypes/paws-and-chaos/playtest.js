@@ -16,7 +16,7 @@ const srv = http.createServer((q, s) => {
 const fails = [];
 const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails.push(msg); };
 const GPU = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const LANGS = { en: 'en-US', ar: 'ar-SA', es: 'es-ES', vi: 'vi-VN', hi: 'hi-IN', bn: 'bn-BD', id: 'id-ID' };
+const LANGS = { en: 'en-US', ar: 'ar-SA', es: 'es-ES', fr: 'fr-FR', vi: 'vi-VN', hi: 'hi-IN', bn: 'bn-BD', id: 'id-ID' };
 
 /** A page with the game. By default a returning player (tutorial done) with the gift box and tasks switched off, so
  * older checks see exact fish counts; opts.fresh = no save at all, opts.retain = gifts and tasks on. */

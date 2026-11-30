@@ -1,0 +1,60 @@
+Draw It Alive             28396 ar#=  885 frW=  0 esW=  1 idW=  4 | ar bn en es hi id vi
+Soap Carving               8686 ar#=  573 frW=  0 esW=  3 idW=  6 | ar bn en es hi id vi
+Rub It Away                6768 ar#= 4760 frW=  0 esW=  1 idW=  0 | ar bn en es hi id ur vi
+Reel & Hatch               1851 ar#=  712 frW=  0 esW=  5 idW=  3 | ar bn de en es fa fr he hi id it ja ko ms nl pl ps pt ru th tl tr ur vi zh
+Paws & Chaos               1725 ar#=  376 frW=  0 esW=  0 idW=  1 | ar bn en es hi id vi
+Ice Cream Roll Art         1164 ar#=  738 frW=  0 esW=  3 idW=  4 | ar bn en es hi id vi
+NEKO ZOOMIES                634 ar#=  117 frW=  0 esW=  0 idW=  1 | ar bn en es hi id vi
+Pin & Bloom                 548 ar#=    0 frW=  0 esW=  0 idW=  0 | en es id pt
+Grab and Park               515 ar#=  437 frW=  0 esW=  0 idW=  2 | ar bn en es hi id vi
+Cozy Room Designer          348 ar#= 5455 frW=  0 esW=  9 idW=  9 | ar bn en es fa hi id ms ur vi
+Splash Master #1            323 ar#= 1775 frW=  0 esW=  4 idW=  6 | ar bn en es fa hi id ms ur vi
+Block Smash Crew            317 ar#= 1161 frW=  0 esW=  0 idW=  1 | ar bn en es hi id vi
+Dum Biryani                 191 ar#= 1857 frW=  0 esW= 13 idW= 18 | ar bn en es hi id vi
+3D Date Stylist             156 ar#= 4559 frW=  2 esW=  3 idW=  9 | aa ar bn ee en es hi id ih nl oh ou vi
+Splash Master #2            149 ar#= 1453 frW=  0 esW= 11 idW=  1 | ar bn en es fa hi id ms ur vi
+Tiptoe & Hatch              148 ar#= 2533 frW=  0 esW=  4 idW=  6 | ar bn en es fa hi id ms ur vi
+Blueprint Builder           134 ar#= 1281 frW=  1 esW=  4 idW=  9 | ar bn en es hi id in jv ms su ur vi
+Martabak Master             114 ar#= 3445 frW=  0 esW=  3 idW=  4 | ar bn en es hi id vi
+Tame a Dragon                93 ar#= 2894 frW=  0 esW=  8 idW=  7 | ar bn en es hi id in jv ms su vi
+Paint Peekaboo               87 ar#= 1653 frW=  5 esW=  4 idW=  4 | ar bn de en es fa fr he hi id it ja ko ms nl pl ps pt ru th tl tr ur vi zh
+Toybox Town                  76 ar#= 1282 frW=  0 esW=  6 idW= 13 | ar bn en es hi id in jv ms su vi
+Mow Mow Meadow               63 ar#= 1542 frW=  0 esW=  5 idW=  8 | ar bn en es hi id vi
+RUN! Pet Thief 3D            57 ar#= 1891 frW=  1 esW=  4 idW=  4 | ar bn en es fa hi id in it jv ms su th vi
+Bicep Clash                  56 ar#= 2385 frW=  0 esW=  4 idW=  4 | ar bn en es hi id in jv ms su vi
+Fizzy Bath Bomb              49 ar#=  351 frW=  0 esW=  2 idW=  2 | ar bn en es hi id vi
+Hero Bridge Royale           42 ar#= 2306 frW=  1 esW=  3 idW=  1 | ar bn en es hi id pl ur vi
+Wonder Sprout                35 ar#=  420 frW=  0 esW=  0 idW=  2 | ar bn en es hi id vi
+Mega Hammer Royale           35 ar#=    0 frW=  0 esW=  0 idW=  0 | id
+Snowy Snapshot               34 ar#=  773 frW=  0 esW=  0 idW=  1 | ar bn en es hi id vi
+Snip It                      32 ar#=  314 frW=  0 esW=  0 idW=  0 | ar bn en es hi id pt vi
+Bus Telolet                  27 ar#= 1655 frW=  2 esW=  1 idW=  3 | ar bn en es hi id ms vi
+DIY Squishy Studio           27 ar#=    0 frW=  0 esW=  0 idW=  7 | cm en id in mm pc pt px
+Voxel Wonderland             27 ar#=  486 frW=  0 esW=  0 idW=  0 | ar bn en es hi id vi
+Meteor Gems                  23 ar#= 1040 frW=  0 esW=  0 idW=  0 | ar bn en es hi id vi
+Megalodon.io                 22 ar#= 1763 frW=  0 esW=  4 idW=  5 | ar bn en es hi id ms vi
+Escape the Hippo Warden      18 ar#= 1331 frW=  0 esW=  0 idW=  0 | ar bn de en es fa fr he hi id it ja ko ms nl pl ps pt ru th tl tr ur vi zh
+Ambulance Rush               16 ar#= 3543 frW=  2 esW= 10 idW= 14 | ar bn en es hi id vi
+Candy Mine Vacuum            15 ar#=  501 frW=  0 esW=  2 idW=  2 | ar bn en es hi id vi
+Juice Face Slice             12 ar#= 2030 frW=  0 esW=  1 idW=  0 | ar bn de en es fa fr he hi id it ja ko ms nl pl ps pt ru th tl tr ur vi zh
+Spooky Squad 3v3             11 ar#= 4118 frW=  0 esW=  5 idW= 11 | ar bn en es fa hi id ko ms pl th ur vi
+Sprint Past the Tsunami      11 ar#= 1363 frW=  0 esW=  3 idW=  2 | ar bn en es fa hi id ms ur vi
+Prop Heist                    8 ar#= 3066 frW=  1 esW= 11 idW=  9 | ar bn de en es fa fr hi id it ms nl pl pt tl tr ur vi
+Miawdoku                      8 ar#= 1476 frW=  0 esW= 13 idW= 16 | ar bn en es hi id nl vi
+Punch Tower                   7 ar#=  935 frW=  0 esW=  0 idW=  2 | ar bn en es fa hi id ja ko pt ru tl ur vi
+Pinata Maker                  7 ar#=  423 frW=  0 esW=  2 idW=  2 | ar bn en es hi id vi
+Pet Smile Clinic              6 ar#=    0 frW=  0 esW=  0 idW=  0 | id
+FLOW STATE                    6 ar#=    0 frW=  6 esW=  5 idW=  8 | de en es fr hi id it ja ko pt ru th tr vi zh
+Turbo Splash                  6 ar#=  160 frW=  0 esW=  0 idW=  0 | ar bo en hu id le ls lt me nd nu op rd re sh st su th ts up ve
+Giant Snowball Smash          6 ar#= 1178 frW=  4 esW=  5 idW=  4 | ar bn de en es fa fr he hi id it ja ko ms nl pl ps pt ru th tl tr ur vi zh
++1 Mega Hammer                6 ar#=  351 frW=  0 esW=  0 idW=  0 | ar bn en es hi id vi
+Tiny Town Mayhem              5 ar#= 1005 frW=  0 esW=  2 idW=  8 | ar bn en es fr hi id vi
+Kebab Street Tycoon           5 ar#= 4122 frW=  0 esW=  4 idW=  3 | ar bn en es fa hi id ja pt ru tl ur vi
+Aurora Heist                  3 ar#=  340 frW=  0 esW=  0 idW=  0 | ar en id lx ly lz px py pz
+Pixel Blast                   2 ar#=    0 frW=  0 esW=  0 idW=  0 | id
+Mega Aura                     2 ar#=  509 frW=  0 esW=  2 idW=  6 | ar bn en es fr hi id vi
+Winter Toy-Box                1 ar#=  177 frW=  0 esW=  0 idW=  0 | ar en id
+Frosty Heist                  1 ar#=    0 frW=  0 esW=  0 idW=  0 | id pt
+Asteroid Wars                 1 ar#=    0 frW=  0 esW=  0 idW=  4 | es id ms pt
+Titan Gates                   1 ar#= 1384 frW=  0 esW=  0 idW=  0 | ar bn de en es fa fr he hi id it ja ko ms nl pl ps pt ru th tl tr ur vi zh
+Toy City Stomp                0 ar#=  595 frW=  0 esW=  0 idW=  1 | ar bn en es hi id vi

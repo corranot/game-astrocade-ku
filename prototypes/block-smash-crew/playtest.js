@@ -205,7 +205,7 @@ async function main() {
   }
 
   // ---- 10. every language: text shown, Arabic right to left, HUD inside the frame and apart
-  for (const lang of ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id']) {
+  for (const lang of ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id']) {
     const { page, errors } = await open(browser, '', { port, locale: lang });
     const r = await g(page, (lang) => {
       const app = document.getElementById('app').getBoundingClientRect(), tip = document.querySelector('#tip');
