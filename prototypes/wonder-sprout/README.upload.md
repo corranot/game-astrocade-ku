@@ -42,3 +42,4 @@ Genre: casual, idle, farm, slingshot, creature collector. Ages: young children a
 - `m7-garden-goals.js`: small garden goals, one at a time, with gem rewards and gift eggs.
 - `strings.js`: every word in the seven languages.
 - `game_config.json`: all tuning values and the leaderboard setting.
+- `tests/`: plain Node unit tests for the core rules (`node tests/core.test.mjs`, `node tests/kingdom.test.mjs`).

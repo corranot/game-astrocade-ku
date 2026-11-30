@@ -12,7 +12,8 @@
   `node tests/sim.mjs 15 7` prints milestone times for one bot run.
 - Screens: `node prototypes/wonder-sprout/tests/shots.js` (needs Playwright) writes phone-portrait JPGs.
   `tests/quick.js` writes six screens fast while iterating.
-- Garden goals (`m7-garden-goals.js`): one icon-first goal at a time with gem rewards and a gift egg every
+- Garden goals (`m7-garden-goals.js`): shown from the first fling (not after the whole tutorial), one goal at a time
+  with a short worded goal line and count (`STR.*.goal`) with gem rewards and a gift egg every
   sixth (`economy.goalGems`, `goalGrowth`, `goalEggEvery`). The pacing bot plays with goals on, so their
   rewards are inside the pacing windows.
 

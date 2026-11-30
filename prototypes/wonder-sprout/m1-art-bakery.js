@@ -5,7 +5,7 @@
  * multi-stop satin gradients, a soft rim light on top, feathered contact shadows and a paper-grain pass.
  * No pure white and no neon anywhere: the brightest colour is Cream Alabaster.
  */
-import { W, H, VIEW, LAYOUT, makeRng } from './m0-orchestrator.js';
+import { W, H, VIEW, LAYOUT, HUD, makeRng } from './m0-orchestrator.js';
 
 /** The seven palette colours (plan section 5). */
 export const PAL = { cream: '#F5EFE4', plum: '#231F3A', gold: '#E6A83A', teal: '#1B7F79', coral: '#DF6458', sage: '#4D8B6F', lav: '#8E7CC3', velvet: '#1A162E' };
@@ -28,6 +28,36 @@ function mk(w, h, s) {
 /** Sprite record: canvas plus its logical size and anchor (ax, ay in 0..1). */
 function sprite(w, h, s, ax, ay, draw) { const o = mk(w, h, s); draw(o.g, w, h); return { img: o.c, w, h, ax, ay }; }
 
+// ---------- material language ----------
+// One painted material set shared by every prop: each is a small tile baked once and laid over a surface
+// (source-atop or inside a clip), so stone, wood, crystal and velvet read as different things in the same hand.
+const MATS = {};
+function matTile(kind) {
+  if (MATS[kind]) return MATS[kind];
+  const n = 96, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), rng = makeRng(kind.length * 17 + 3);
+  g.lineCap = 'round';
+  if (kind === 'stone') { // speckled grain and soft strata
+    for (let i = 0; i < 160; i++) { const d = rng() < 0.55; g.fillStyle = d ? 'rgba(35,31,58,0.55)' : 'rgba(255,248,228,0.7)'; g.beginPath(); g.arc(rng() * n, rng() * n, 0.5 + rng() * 1.3, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = 'rgba(35,31,58,0.28)'; g.lineWidth = 1; for (let y = 8; y < n; y += 15 + rng() * 10) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= n; x += 12) g.lineTo(x, y + Math.sin(x * 0.15 + y) * 1.6); g.stroke(); }
+  } else if (kind === 'wood') { // flowing grain with a knot and its rings
+    g.strokeStyle = 'rgba(70,35,20,0.45)'; g.lineWidth = 1.1; for (let y = 3; y < n; y += 5 + rng() * 3) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= n; x += 8) g.lineTo(x, y + Math.sin(x * 0.07 + y * 0.3) * 2.2); g.stroke(); }
+    g.strokeStyle = 'rgba(70,35,20,0.5)'; for (let r = 2; r < 9; r += 2.2) { g.beginPath(); g.ellipse(60, 40, r * 1.6, r, 0, 0, Math.PI * 2); g.stroke(); }
+    g.strokeStyle = 'rgba(255,236,200,0.35)'; for (let y = 6; y < n; y += 11) { g.beginPath(); g.moveTo(0, y); g.lineTo(n, y + 2); g.stroke(); }
+  } else if (kind === 'crystal') { // refraction streaks running through the facets
+    for (let i = 0; i < 9; i++) { const x = rng() * n * 1.5 - n * 0.25, w = 1 + rng() * 3; g.strokeStyle = `rgba(255,255,255,${(0.35 + rng() * 0.5).toFixed(2)})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, n + 4); g.lineTo(x + n * 0.55, -4); g.stroke(); }
+    g.strokeStyle = 'rgba(180,140,255,0.45)'; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { const x = rng() * n; g.beginPath(); g.moveTo(x, n); g.lineTo(x + n * 0.55, 0); g.stroke(); }
+  } else { // velvet: dense soft stipple with a faint nap
+    for (let i = 0; i < 520; i++) { g.fillStyle = rng() < 0.5 ? 'rgba(255,248,228,0.4)' : 'rgba(35,31,58,0.35)'; g.fillRect(rng() * n, rng() * n, 1, 1); }
+    g.strokeStyle = 'rgba(255,248,228,0.16)'; g.lineWidth = 1; for (let i = 0; i < 40; i++) { const x = rng() * n, y = rng() * n; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1.5, y - 4); g.stroke(); }
+  }
+  return (MATS[kind] = c);
+}
+/** Lay a material over what is already painted (or over the current clip), at alpha a. */
+export function matFill(g, kind, a, scale = 1) {
+  g.save(); g.globalAlpha = a; g.globalCompositeOperation = 'source-atop'; const p = g.createPattern(matTile(kind), 'repeat');
+  if (scale !== 1 && p.setTransform) p.setTransform(new DOMMatrix().scale(scale));
+  g.fillStyle = p; g.fillRect(-2000, -2000, 4000, 4000); g.restore();
+}
 /** Shared paint-tooth texture: soft light and dark mottling plus fine speckle, tiled over baked surfaces. */
 let TOOTH = null;
 function tooth() {
@@ -62,9 +92,46 @@ function finish(sp, o = {}) {
     tg.globalCompositeOperation = 'destination-out'; tg.drawImage(c, dx, dy);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.globalCompositeOperation = 'source-atop'; g.drawImage(t, 0, 0); g.restore();
   };
+  if (o.mat) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); matFill(g, o.mat, o.matA ?? 0.4, k); g.restore(); }
   if (rimA > 0) band(px, px, '#FFF4D6', rimA);
   if (bounce > 0) band(-px, -px, SUN.water, bounce);
+  // warm sun-side rim (upper right, toward the sun): a soft wide glow plus a thin bright edge
+  if (o.sunRim) { band(-px * 1.8, px * 1.8, '#FFC86B', o.sunRim * 0.45); band(-px * 0.8, px * 0.8, '#FFF1C8', o.sunRim); }
   return sp;
+}
+// ---------- cheap blits ----------
+// Software-rastered canvases (many low-end phones) pay heavily for resampled draws, gradients and blurred shadows.
+// These two helpers turn static art into plain pixel-aligned blits at the canvas's own resolution.
+const PRE = new WeakMap(), LAYERS = new Map();
+let imgVer = 0;
+const baseOnly = (ctx, m) => { const k = ctx.canvas.width / VIEW.w; return Math.abs(m.b) < 1e-6 && Math.abs(m.c) < 1e-6 && Math.abs(m.a - k) < k * 1e-3 && Math.abs(m.d - k) < k * 1e-3; };
+/** put() through a copy pre-scaled to canvas pixels; falls back to put() while the camera zooms. */
+export function putFast(ctx, sp, x, y, sx = 1, sy = sx, alpha = 1) {
+  if (!sp) return;
+  const m = ctx.getTransform();
+  if (!baseOnly(ctx, m)) { put(ctx, sp, x, y, sx, sy, 0, alpha); return; }
+  const k = ctx.canvas.width / VIEW.w, w = Math.round(sp.w * sx * k), h = Math.round(sp.h * sy * k);
+  let c = PRE.get(sp);
+  if (!c || c.width !== w || c.height !== h) { c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(sp.img, 0, 0, w, h); PRE.set(sp, c); }
+  const a0 = ctx.globalAlpha; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a0 * alpha;
+  ctx.drawImage(c, Math.round(m.a * (x - sp.w * sp.ax * sx) + m.e), Math.round(m.d * (y - sp.h * sp.ay * sy) + m.f)); ctx.restore();
+}
+/**
+ * Draw static content once into a cached canvas covering x, y, w, h (stage units), then blit it.
+ * key must change whenever the drawing would; while the transform is scaled the content is drawn live.
+ */
+export function cachedDraw(ctx, key, x, y, w, h, draw) {
+  const m = ctx.getTransform();
+  if (!baseOnly(ctx, m)) { draw(ctx); return; }
+  let e = LAYERS.get(key);
+  const k0 = ctx.canvas.width / VIEW.w;
+  if (!e || e.k !== k0) {
+    const c = document.createElement('canvas'); c.width = Math.ceil(w * k0); c.height = Math.ceil(h * k0);
+    const g = c.getContext('2d'); g.setTransform(k0, 0, 0, k0, -x * k0, -y * k0); draw(g);
+    e = { c, k: k0 }; LAYERS.delete(key); LAYERS.set(key, e);
+    if (LAYERS.size > 48) LAYERS.delete(LAYERS.keys().next().value);
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(e.c, Math.round(m.a * x + m.e), Math.round(m.d * y + m.f)); ctx.restore();
 }
 /** Draw a sprite at x, y (its anchor) with optional scale, rotation and alpha. */
 export function put(ctx, sp, x, y, sx = 1, sy = sx, rot = 0, alpha = 1) {
@@ -112,6 +179,9 @@ function bakeSky(s, wp) {
     const sun = g.createRadialGradient(560, 210, 10, 560, 210, 360); sun.addColorStop(0, rgba(wp.sun, 1)); sun.addColorStop(0.18, rgba(wp.sun, 0.6)); sun.addColorStop(0.5, rgba(wp.sun, 0.16)); sun.addColorStop(1, rgba(wp.sun, 0));
     g.fillStyle = sun; g.fillRect(0, 0, W, 760);
     g.fillStyle = '#FFF8DE'; ell(g, 560, 210, 52, 52); g.fill();
+    // late-afternoon warmth: the lower sky blushes gold toward the horizon, on the sun's side most
+    const warm = g.createLinearGradient(0, 160, 0, 760); warm.addColorStop(0, rgba('#FFB46A', 0)); warm.addColorStop(0.55, rgba('#FFB46A', 0.16)); warm.addColorStop(1, rgba('#FF9F6A', 0.1)); g.fillStyle = warm; g.fillRect(0, 0, W, 760);
+    const side = g.createRadialGradient(600, 330, 20, 600, 330, 420); side.addColorStop(0, rgba('#FFD9A0', 0.22)); side.addColorStop(1, rgba('#FFD9A0', 0)); g.fillStyle = side; g.fillRect(0, 0, W, 760);
     // a soft cumulus bank along the horizon, warm-lit on top
     const rng = makeRng(41);
     for (let i = 0; i < 26; i++) { const x = i * 30 - 20 + rng() * 20, y = 380 + rng() * 30, r = 30 + rng() * 34; const gr = g.createRadialGradient(x - r * 0.2, y - r * 0.5, r * 0.1, x, y, r); gr.addColorStop(0, rgba('#FFFDF4', 0.95)); gr.addColorStop(0.65, rgba('#E4F3FA', 0.85)); gr.addColorStop(1, rgba('#CFE9F5', 0)); g.fillStyle = gr; ell(g, x, y, r, r * 0.8); g.fill(); }
@@ -241,12 +311,18 @@ function bakeTerrace(s, wp) {
     for (const [x, yy, r] of [[30, 500, 30], [58, 610, 26], [24, 720, 36], [40, 880, 40], [690, 520, 30], [664, 640, 28], [698, 760, 36], [676, 900, 40], [150, 452, 22], [570, 452, 22]]) bush(x, yy, r);
     g.restore();
     face(); g.lineWidth = 3; g.strokeStyle = rgba(dark(wp.top, 0.35), 0.5); g.stroke();
+    // painterly mottling on the lawn: soft sunlit and shaded brush dabs plus a few grass-blade flicks (baked once)
+    g.save(); face(); g.clip();
+    for (let i = 0; i < 90; i++) { const x = 50 + rng() * 620, yy = y(440 + rng() * 520), r = 14 + rng() * 30, lit = x > 360 - (yy * 0.2); g.fillStyle = rgba(lit ? '#FFF2B8' : '#2E6B4A', 0.05 + rng() * 0.05); ell(g, x, yy, r, r * 0.45); g.fill(); }
+    g.strokeStyle = rgba('#2F7A45', 0.28); g.lineWidth = 1.6; g.lineCap = 'round';
+    for (let i = 0; i < 140; i++) { const x = 50 + rng() * 620, yy = y(450 + rng() * 510), h = 5 + rng() * 6, lean = (rng() - 0.5) * 4; g.beginPath(); g.moveTo(x, yy); g.quadraticCurveTo(x + lean * 0.3, yy - h * 0.6, x + lean, yy - h); g.stroke(); }
+    g.restore();
     // back hedge (the far edge the critter bounces on)
     for (let x = 40; x <= 680; x += 24) { const hy = y(436) - Math.sin(x * 0.05) * 3 - (x < 90 || x > 630 ? -6 : 0); g.fillStyle = satinR(g, x, hy, 20, mix(wp.hillB, PAL.teal, 0.3)); ell(g, x, hy, 20, 15); g.fill(); }
     for (let x = 52; x <= 668; x += 48) { g.fillStyle = rgba(wp.flowers[(x / 48 | 0) % 4], 0.9); ell(g, x, y(428) - Math.sin(x) * 3, 3.5, 3.5); g.fill(); }
     // carved stone trim along the front
     const ty = y(front - 6);
-    g.fillStyle = satin(g, ty - 4, ty + 44, mix(PAL.cream, PAL.gold, 0.28)); g.beginPath(); if (g.roundRect) g.roundRect(4, ty, W - 8, 42, 14); else g.rect(4, ty, W - 8, 42); g.fill();
+    g.fillStyle = satin(g, ty - 4, ty + 44, mix(PAL.cream, PAL.gold, 0.28)); g.beginPath(); if (g.roundRect) g.roundRect(4, ty, W - 8, 42, 14); else g.rect(4, ty, W - 8, 42); g.fill(); g.save(); g.clip(); matFill(g, 'stone', 0.6); g.restore();
     g.strokeStyle = rgba(PAL.plum, 0.32); g.lineWidth = 2;
     for (let x = 48; x < W; x += 72) { g.beginPath(); g.moveTo(x, ty + 4); g.lineTo(x, ty + 38); g.stroke(); }
     g.strokeStyle = rgba(PAL.cream, 0.7); g.lineWidth = 2.5; g.beginPath(); g.moveTo(16, ty + 4); g.lineTo(W - 16, ty + 4); g.stroke();
@@ -258,6 +334,17 @@ export const RUNE_X = [84, 228, 492, 636];
 export const RUNE_Y = LAYOUT.arenaBottom + 15;
 function runePath(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.7, y); g.lineTo(x, y + r); g.lineTo(x - r * 0.7, y); g.closePath(); g.moveTo(x - r * 1.1, y); g.lineTo(x + r * 1.1, y); }
 
+/** A vine sprig hanging from a screen corner: a curling stem with leaves and two blossoms (anchored top-left). */
+function bakeSprig(s, wp) {
+  return sprite(150, 190, s, 0, 0, (g) => {
+    const stem = [[0, 0], [40, 34], [62, 92], [96, 170]];
+    g.strokeStyle = dark(PAL.sage, 0.35); g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(...stem[0]); g.bezierCurveTo(...stem[1], ...stem[2], ...stem[3]); g.stroke();
+    const leaf = (x, y, a, l, c) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.5, -l * 0.32, l, 0); g.quadraticCurveTo(l * 0.5, l * 0.32, 0, 0); const gr = g.createLinearGradient(0, -l * 0.3, 0, l * 0.3); gr.addColorStop(0, light(c, 0.3)); gr.addColorStop(1, dark(c, 0.2)); g.fillStyle = gr; g.fill(); g.strokeStyle = rgba(PAL.plum, 0.45); g.lineWidth = 1.6; g.stroke(); g.strokeStyle = rgba(PAL.cream, 0.45); g.lineWidth = 1.2; g.beginPath(); g.moveTo(3, 0); g.lineTo(l * 0.85, 0); g.stroke(); g.restore(); };
+    const pts = [[14, 10, 0.2, 44], [30, 26, 2.3, 40], [46, 50, 0.5, 46], [52, 74, 2.6, 42], [66, 104, 0.7, 44], [74, 128, 2.9, 38], [88, 152, 1.0, 36]];
+    pts.forEach(([x, y, a, l], i) => leaf(x, y, a, l, i % 2 ? mix(PAL.sage, PAL.teal, 0.35) : PAL.sage));
+    for (const [x, y, c] of [[54, 64, wp.flowers[0]], [80, 140, wp.flowers[2]]]) { for (let k = 0; k < 5; k++) { const a = k * Math.PI * 0.4; g.fillStyle = c; ell(g, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 5, 5); g.fill(); } g.fillStyle = PAL.gold; ell(g, x, y, 3.5, 3.5); g.fill(); }
+  });
+}
 function bakeLeaf(s, flip, color) {
   return sprite(200, 300, s, flip ? 1 : 0, 1, (g) => {
     if (flip) { g.translate(200, 0); g.scale(-1, 1); }
@@ -286,25 +373,31 @@ function bakeMushroom(s, color) {
     shadow(g, 55, 92, 40, 10);
     g.fillStyle = satin(g, 58, 96, PAL.cream); g.beginPath(); g.moveTo(42, 92); g.quadraticCurveTo(40, 66, 47, 58); g.lineTo(63, 58); g.quadraticCurveTo(70, 66, 68, 92); g.closePath(); g.fill(); outline(g, 2.5);
     g.beginPath(); g.moveTo(10, 62); g.bezierCurveTo(8, 18, 102, 18, 100, 62); g.quadraticCurveTo(55, 76, 10, 62); g.closePath();
-    g.fillStyle = satin(g, 22, 72, color); g.fill(); outline(g, 3);
+    g.fillStyle = satin(g, 22, 72, color); g.fill(); g.save(); g.clip(); matFill(g, 'velvet', 0.75); g.restore(); outline(g, 3);
     g.save(); g.clip(); g.fillStyle = rgba(PAL.cream, 0.22); ell(g, 40, 34, 30, 12); g.fill(); g.restore();
     for (const [x, y, r] of [[34, 44, 7], [58, 33, 6], [78, 47, 8], [52, 54, 4.5]]) { g.fillStyle = satinR(g, x, y, r, PAL.cream); ell(g, x, y, r, r * 0.8); g.fill(); }
     rim(g, 55, 48, 44, 26, 0.6);
+    // trim: soft occlusion where the cap meets the stem, and a scalloped frill along the cap's lip
+    g.fillStyle = rgba(PAL.plum, 0.22); ell(g, 55, 66, 12, 4); g.fill();
+    for (let i = 0; i < 9; i++) { const u = (i + 0.5) / 9, x = 10 + 90 * u, y = (1 - u) * (1 - u) * 62 + 2 * u * (1 - u) * 76 + u * u * 62; g.fillStyle = light(color, 0.3); ell(g, x, y - 1, 4.2, 3); g.fill(); g.strokeStyle = rgba(PAL.plum, 0.45); g.lineWidth = 1.2; g.stroke(); }
   });
 }
 function bakeGeode(s, crystal) {
   return sprite(110, 110, s, 0.5, 0.6, (g) => {
     shadow(g, 55, 94, 42, 11);
     g.beginPath(); g.moveTo(14, 88); g.quadraticCurveTo(6, 58, 26, 50); g.quadraticCurveTo(55, 40, 86, 50); g.quadraticCurveTo(104, 60, 96, 88); g.quadraticCurveTo(55, 100, 14, 88); g.closePath();
-    g.fillStyle = satin(g, 44, 98, mix(PAL.lav, PAL.plum, 0.45)); g.fill(); outline(g, 3);
-    const shard = (x, y, w2, h2, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -h2); g.lineTo(w2, -h2 * 0.55); g.lineTo(w2 * 0.8, 0); g.lineTo(-w2 * 0.8, 0); g.lineTo(-w2, -h2 * 0.55); g.closePath(); const gr = g.createLinearGradient(-w2, 0, w2, 0); gr.addColorStop(0, light(c, 0.55)); gr.addColorStop(0.45, c); gr.addColorStop(1, dark(c, 0.3)); g.fillStyle = gr; g.fill(); outline(g, 2); g.strokeStyle = rgba(PAL.cream, 0.6); g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -h2); g.lineTo(0, -2); g.stroke(); g.restore(); };
+    g.fillStyle = satin(g, 44, 98, mix(PAL.lav, PAL.plum, 0.45)); g.fill(); g.save(); g.clip(); matFill(g, 'stone', 0.7); g.restore(); outline(g, 3);
+    const shard = (x, y, w2, h2, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -h2); g.lineTo(w2, -h2 * 0.55); g.lineTo(w2 * 0.8, 0); g.lineTo(-w2 * 0.8, 0); g.lineTo(-w2, -h2 * 0.55); g.closePath(); const gr = g.createLinearGradient(-w2, 0, w2, 0); gr.addColorStop(0, light(c, 0.55)); gr.addColorStop(0.45, c); gr.addColorStop(1, dark(c, 0.3)); g.fillStyle = gr; g.fill(); g.save(); g.clip(); g.rotate(-a); matFill(g, 'crystal', 0.8, 0.6); g.restore(); outline(g, 2); g.strokeStyle = rgba(PAL.cream, 0.6); g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -h2); g.lineTo(0, -2); g.stroke(); g.restore(); };
     shard(36, 70, 12, 42, -0.35, mix(crystal, PAL.lav, 0.3)); shard(74, 70, 12, 40, 0.38, mix(crystal, PAL.lav, 0.2)); shard(55, 72, 16, 60, 0, crystal); shard(45, 80, 8, 22, -0.7, light(crystal, 0.2)); shard(66, 80, 8, 24, 0.7, light(crystal, 0.2));
+    // trim: glinting mineral flecks in the rock and a star glint on the tallest point
+    for (const [x, y, r] of [[22, 82, 2.2], [30, 90, 1.6], [84, 84, 2], [90, 76, 1.5], [62, 92, 1.7]]) { g.fillStyle = rgba(PAL.gold, 0.85); ell(g, x, y, r, r); g.fill(); }
+    g.save(); g.translate(55, 14); g.fillStyle = rgba('#FFFFFF', 0.9); g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 2 : 8; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.restore();
   });
 }
 function bakeTree(s) {
   return sprite(150, 170, s, 0.5, 0.82, (g) => {
     shadow(g, 75, 150, 46, 11);
-    g.fillStyle = satin(g, 90, 150, mix(PAL.coral, PAL.plum, 0.45)); g.beginPath(); g.moveTo(64, 150); g.quadraticCurveTo(70, 110, 66, 92); g.lineTo(84, 92); g.quadraticCurveTo(80, 112, 88, 150); g.closePath(); g.fill(); outline(g, 2.5);
+    g.fillStyle = satin(g, 90, 150, mix(PAL.coral, PAL.plum, 0.45)); g.beginPath(); g.moveTo(64, 150); g.quadraticCurveTo(70, 110, 66, 92); g.lineTo(84, 92); g.quadraticCurveTo(80, 112, 88, 150); g.closePath(); g.fill(); g.save(); g.clip(); g.rotate(Math.PI / 2); matFill(g, 'wood', 0.7, 0.7); g.restore(); outline(g, 2.5);
     for (const [x, y, r, k] of [[52, 70, 36, 0.1], [98, 68, 36, 0.05], [75, 46, 44, 0.2], [75, 82, 34, 0]]) { g.fillStyle = satinR(g, x, y, r, mix(PAL.sage, PAL.teal, k)); ell(g, x, y, r, r * 0.9); g.fill(); }
     g.beginPath(); ell(g, 75, 64, 62, 46); outline(g, 0.01);
     for (const [x, y] of [[48, 62], [92, 56], [72, 34], [100, 86], [56, 92]]) starPath(g, x, y, 9, 4.2, 5), g.fillStyle = satinR(g, x, y, 9, PAL.gold), g.fill(), outline(g, 1.5);
@@ -334,7 +427,7 @@ function bakeGem(s, c) {
 }
 function bakeLog(s) {
   return sprite(32, 22, s, 0.5, 0.5, (g) => {
-    g.fillStyle = satin(g, 3, 19, mix(PAL.coral, PAL.gold, 0.35)); g.beginPath(); g.roundRect ? g.roundRect(3, 4, 24, 14, 7) : g.rect(3, 4, 24, 14); g.fill(); outline(g, 1.6);
+    g.fillStyle = satin(g, 3, 19, mix(PAL.coral, PAL.gold, 0.35)); g.beginPath(); g.roundRect ? g.roundRect(3, 4, 24, 14, 7) : g.rect(3, 4, 24, 14); g.fill(); g.save(); g.clip(); matFill(g, 'wood', 0.8, 0.4); g.restore(); outline(g, 1.6);
     g.fillStyle = light(PAL.gold, 0.4); ell(g, 25, 11, 5, 7); g.fill(); outline(g, 1.2); g.strokeStyle = rgba(PAL.coral, 0.6); g.lineWidth = 1; ell(g, 25, 11, 2.5, 3.5); g.stroke();
     g.fillStyle = PAL.sage; ell(g, 10, 4, 4, 2.5); g.fill();
   });
@@ -405,6 +498,8 @@ function bakePedestal(s) {
   });
 }
 function roof(g, x, y, w, h, c) { g.beginPath(); g.moveTo(x - w / 2, y); g.quadraticCurveTo(x, y - h * 1.2, x + w / 2, y); g.closePath(); g.fillStyle = satin(g, y - h, y, c); g.fill(); outline(g, 2.5); }
+// bakery glaze, jelly, observatory stone, wooden wheel stand, crystal fountain, lighthouse stone
+const LANDMARK_MAT = ['velvet', 'velvet', 'stone', 'wood', 'crystal', 'stone'];
 function bakeLandmark(s, i) {
   const w = 124, h = 200;
   return sprite(w, h, s, 0.5, 1, (g) => {
@@ -546,8 +641,8 @@ export function createBakery(bgScale) {
   now('hills', () => finish(bakeHills(bgScale, wp), { grain: 0.1, shade: 0.1, lit: 0.05, rimA: 0.35, bounce: 0, rimPx: 3 }));
   now('critters', () => ({ fox: bakeCritterParts(S2, 'fox') }));
   now('sling', () => bakeSling(S2));
-  now('mushroom', () => [PAL.coral, PAL.lav, PAL.teal].map((c) => finish(bakeMushroom(S2, c), { rimPx: 2.5 })));
-  now('geode', () => finish(bakeGeode(S2, PAL.teal), { grain: 0.1, rimPx: 2.5 }));
+  now('mushroom', () => [PAL.coral, PAL.lav, PAL.teal].map((c) => finish(bakeMushroom(S2, c), { rimPx: 2.5, sunRim: 0.5 })));
+  now('geode', () => finish(bakeGeode(S2, PAL.teal), { grain: 0.1, rimPx: 2.5, sunRim: 0.55 }));
   now('gem', () => bakeGem(S2, PAL.gold));
   now('glow', () => bakeGlow(S2, light(PAL.gold, 0.3), 40));
   // after the first frame, in idle slices
@@ -556,7 +651,7 @@ export function createBakery(bgScale) {
   later('grass', () => [bakeGrass(S2, 11, wp.hillB), bakeGrass(S2, 12, mix(wp.hillB, PAL.teal, 0.25)), bakeGrass(S2, 13, light(wp.hillB, 0.1))]);
   later('flowers', () => wp.flowers.map((c) => bakeFlower(S2, c)));
   later('tree', () => finish(bakeTree(S2), { rimPx: 2.5 }));
-  later('pinata', () => finish(bakePinata(S2), { grain: 0.12, rimPx: 2.5 }));
+  later('pinata', () => finish(bakePinata(S2), { grain: 0.12, rimPx: 2.5, sunRim: 0.5, mat: 'velvet', matA: 0.35 }));
   later('log', () => bakeLog(S2));
   later('gemTeal', () => bakeGem(S2, PAL.teal));
   later('gemLav', () => bakeGem(S2, PAL.lav));
@@ -564,14 +659,16 @@ export function createBakery(bgScale) {
   later('honey', () => bakeGlow(S2, PAL.gold, 14));
   later('star', () => bakeStar(S2, light(PAL.gold, 0.3)));
   later('petals', () => [bakePetal(S2, light(PAL.coral, 0.35)), bakePetal(S2, light(PAL.gold, 0.35)), bakePetal(S2, light(PAL.lav, 0.4))]);
+  later('sunPool', () => bakeGlow(1, '#FFD58A', 48));
   later('glowTeal', () => bakeGlow(S2, light(PAL.teal, 0.3), 30));
   later('glowCoral', () => bakeGlow(S2, light(PAL.coral, 0.3), 30));
+  later('sprig', () => finish(bakeSprig(S2, wp), { grain: 0.1, rimPx: 2, sunRim: 0.4, bounce: 0 }));
   later('leaves', () => [bakeLeaf(bgScale, false, mix(PAL.sage, PAL.teal, 0.4)), bakeLeaf(bgScale, true, mix(PAL.teal, PAL.sage, 0.3))]);
   later('grain', () => bakeGrain(1));
   later('nest', () => finish(bakeNest(S2), { grain: 0.14 }));
   later('eggs', () => ({ meadow: bakeEgg(S2, 'meadow'), coral: bakeEgg(S2, 'coral'), royal: bakeEgg(S2, 'royal'), gift: bakeEgg(S2, 'gift') }));
   later('pedestal', () => finish(bakePedestal(S2), { grain: 0.12 }));
-  for (let i = 0; i < 6; i++) later('landmark' + i, () => finish(bakeLandmark(S2, i), { grain: 0.12, shade: 0.18, rimPx: 2.5 }));
+  for (let i = 0; i < 6; i++) later('landmark' + i, () => finish(bakeLandmark(S2, i), { grain: 0.12, shade: 0.18, rimPx: 2.5, sunRim: 0.45, mat: LANDMARK_MAT[i], matA: 0.3 }));
   later('wheel', () => bakeWheel(S2));
   later('cabins', () => [PAL.coral, PAL.teal, PAL.lav, PAL.gold].map((c) => bakeCabin(S2, c)));
   later('bunny', () => { art.critters.bunny = bakeCritterParts(S2, 'bunny'); return true; });
@@ -613,28 +710,36 @@ export function drawBackdrop(ctx, art, t, px) {
   if (art.sky && VIEW.dy > 0) {
     // taller screen: the sky simply goes on higher, deepening toward the top, with its own slow clouds
     const im = art.sky.img, dy = VIEW.dy;
-    ctx.drawImage(im, 0, 0, im.width, 1, -VIEW.dx - 4, -dy - 2, W * 1.02 + VIEW.dx * 2 + 8, dy + 4);
-    const g = ctx.createLinearGradient(0, -dy, 0, 2); g.addColorStop(0, rgba('#2F86C8', 0.55)); g.addColorStop(1, rgba('#2F86C8', 0)); ctx.fillStyle = g; ctx.fillRect(-VIEW.dx, -dy, VIEW.w, dy + 2);
+    cachedDraw(ctx, 'skyTop' + (im.__v || (im.__v = ++imgVer)) + 'x' + dy + 'x' + VIEW.dx, -VIEW.dx - 4, -dy - 2, VIEW.w + 8, dy + 4, (g2) => {
+      g2.drawImage(im, 0, 0, im.width, 1, -VIEW.dx - 4, -dy - 2, W * 1.02 + VIEW.dx * 2 + 8, dy + 4);
+      const g = g2.createLinearGradient(0, -dy, 0, 2); g.addColorStop(0, rgba('#2F86C8', 0.55)); g.addColorStop(1, rgba('#2F86C8', 0)); g2.fillStyle = g; g2.fillRect(-VIEW.dx, -dy, VIEW.w, dy + 2);
+    });
     if (art.clouds && dy > 120) { put(ctx, art.clouds[1], ((t * 5 + 380) % 1080) - 180 - px * 6, -dy * 0.42, 0.9, 0.9, 0, 0.7); put(ctx, art.clouds[2], ((t * 3 + 820) % 1160) - 220 - px * 5, -dy * 0.8 + 40, 0.75, 0.75, 0, 0.55); }
   }
-  put(ctx, art.sky, 0 - px * 4, 0, 1.02, 1.02);
+  putFast(ctx, art.sky, 0 - px * 4, 0, 1.02, 1.02);
   if (art.clouds) {
     const c = art.clouds;
     put(ctx, c[0], ((t * 9 + 120) % 1080) - 180 - px * 8, 150, 1, 1, 0, 0.9);
     put(ctx, c[1], ((t * 6 + 620) % 1000) - 140 - px * 8, 236, 1, 1, 0, 0.8);
-    if (!art.lite) put(ctx, c[2], ((t * 4 + 300) % 1160) - 220 - px * 6, 96, 1, 1, 0, 0.7);
+    put(ctx, c[2], ((t * 4 + 300) % 1160) - 220 - px * 6, 96, 1, 1, 0, 0.7);
   }
-  // slow turning sun rays
+  // slow turning sun rays (light shafts): big additive gradients, too costly for the lowest tier, whose sky has its glow baked in
   if (!art.lite) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(560 - px * 4, 210); ctx.rotate(t * 0.03);
     for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); const g = ctx.createLinearGradient(0, 0, 520, 0); g.addColorStop(0, 'rgba(255,240,200,0.16)'); g.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(40, -6); ctx.lineTo(520, -46); ctx.lineTo(520, 46); ctx.lineTo(40, 6); ctx.fill(); }
     ctx.restore();
   }
+  const skyTop = HUD.y + HUD.h + 16 + 64 + 24; // below the goal chip, whatever the screen height
+  if (art.far) {
+    // tiny far-off islets drifting slowly across the open sky (the deepest layer, hazed by distance)
+    const f = art.far;
+    for (let i = 0; i < 2; i++) { const x = ((t * (2.2 + i * 1.3) + 670 - i * 180) % 1200) - 240 - px * (3 + i), y = Math.min(200 + i * 30, skyTop + 70 + i * 90) + Math.sin(t * 0.5 + i * 2) * 6; put(ctx, f[2 + i], x, y, 0.5 - i * 0.1, 0.5 - i * 0.1, 0, 0.78); }
+  }
   if (art.far) {
     const f = art.far, bob = Math.sin(t * 0.6) * 5;
     if (VIEW.dy > 200) put(ctx, f[1], 560 - px * 6, -VIEW.dy * 0.45 + bob * 0.5, 0.9, 0.9);
-    put(ctx, f[3], 300 - px * 6, 112 + bob * 0.4); put(ctx, f[2], 96 - px * 8, 150 - bob * 0.6);
-    put(ctx, f[1], 640 - px * 10, 292 + bob * 0.7); put(ctx, f[0], 190 - px * 13, 282 - bob);
+    putFast(ctx, f[3], 300 - px * 6, 112 + bob * 0.4); putFast(ctx, f[2], 96 - px * 8, 150 - bob * 0.6);
+    putFast(ctx, f[1], 640 - px * 10, 292 + bob * 0.7); putFast(ctx, f[0], 190 - px * 13, 282 - bob);
   }
   // a striped hot-air balloon drifting slowly through the sky
   { const bx = ((t * 7 + 520) % 1100) - 190 - px * 9, by = 190 + Math.sin(t * 0.5) * 12; ctx.save(); ctx.translate(bx, by);
@@ -644,12 +749,27 @@ export function drawBackdrop(ctx, art, t, px) {
     const sg = ctx.createLinearGradient(-30, 0, 30, 0); sg.addColorStop(0, 'rgba(255,255,255,0.35)'); sg.addColorStop(0.5, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(35,31,58,0.25)'); ctx.fillStyle = sg; ctx.fillRect(-34, -40, 68, 70); ctx.restore();
     ctx.lineWidth = 2; ctx.strokeStyle = rgba(PAL.plum, 0.6); ctx.stroke(); ctx.fillStyle = mix(PAL.coral, PAL.plum, 0.4); ctx.fillRect(-8, 39, 16, 11); ctx.restore(); }
   // a little flock of birds drifting across, wings flapping
-  if (!art.lite) {
+  {
     ctx.save(); ctx.strokeStyle = rgba(PAL.plum, 0.55); ctx.lineWidth = 2.5; ctx.lineCap = 'round';
     for (let i = 0; i < 4; i++) { const x = ((t * 34 + i * 46) % 1100) - 190, y = 170 + (i % 2) * 18 + i * 6 + Math.sin(t + i) * 6, f = Math.sin(t * 9 + i * 1.3) * 6, k = 1 - i * 0.12; ctx.beginPath(); ctx.moveTo(x - 10 * k, y - f * k); ctx.quadraticCurveTo(x - 4 * k, y - 4 * k, x, y); ctx.quadraticCurveTo(x + 4 * k, y - 4 * k, x + 10 * k, y - f * k); ctx.stroke(); }
     ctx.restore();
   }
-  put(ctx, art.hills, -px * 18 - 10, 330, 1.03, 1);
+  {
+    // a second, far-off flock gliding the other way, paler with distance
+    ctx.save(); ctx.strokeStyle = rgba(PAL.plum, 0.32); ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const x = 900 - ((t * 22 + i * 34 + 400) % 1100) - px * 4, y = Math.min(130, skyTop + 50) + i * 9 + Math.sin(t * 0.8 + i) * 4, f = Math.sin(t * 7 + i * 1.7) * 4; ctx.beginPath(); ctx.moveTo(x - 7, y - f); ctx.quadraticCurveTo(x - 3, y - 3, x, y); ctx.quadraticCurveTo(x + 3, y - 3, x + 7, y - f); ctx.stroke(); }
+    ctx.restore();
+    // twinkling sparkle motes rising through the sunny air
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 9; i++) {
+      const sx = (i * 197 + 83) % 680 + 20, span = Math.max(60, 330 - skyTop), y = 330 - ((t * (6 + (i % 3) * 3) + i * 61) % span), x = sx + Math.sin(t * 0.7 + i) * 14 - px * 5;
+      const tw = Math.max(0, Math.sin(t * (1.6 + (i % 4) * 0.4) + i * 2.1)), r = 3.5 + (i % 3) * 1.8;
+      if (tw < 0.05) continue;
+      ctx.fillStyle = `rgba(255,246,214,${(0.85 * tw).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(x, y - r * 2.2); ctx.lineTo(x + r * 0.45, y); ctx.lineTo(x, y + r * 2.2); ctx.lineTo(x - r * 0.45, y); ctx.closePath(); ctx.moveTo(x - r * 2.2, y); ctx.lineTo(x, y + r * 0.45); ctx.lineTo(x + r * 2.2, y); ctx.lineTo(x, y - r * 0.45); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  putFast(ctx, art.hills, -px * 18 - 10, 330, 1.03, 1);
   // wide screens: the hills run on past the stage edge (drawn over the sprite's own outer columns)
   if (art.hills && VIEW.dx > 0) sideFill(ctx, art.hills, -px * 18 - 10, 330, 1.03, 1);
   if (art.grass) for (let i = 0; i < 6; i++) put(ctx, art.grass[i % 3], 60 + i * 120 - px * 18, 552 - (i % 2) * 6, 1, 1, Math.sin(t * 1.4 + i) * 0.04);
@@ -672,7 +792,9 @@ function drawFlanks(ctx, art, t) {
 }
 /** The terrace with its swaying flowers and glowing runes. */
 export function drawTerrace(ctx, art, t, px) {
-  put(ctx, art.terrace, -px * 3, 400);
+  putFast(ctx, art.terrace, -px * 3, 400);
+  // live sunlight: a soft warm pool on the sun's side of the lawn that drifts and breathes like light through leaves
+  if (art.sunPool) { const a = 0.2 + 0.05 * Math.sin(t * 0.9); ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(ctx, art.sunPool, 500 + Math.sin(t * 0.35) * 46 - px * 3, 620 + Math.sin(t * 0.27) * 22, 7.5, 4, -0.25 + Math.sin(t * 0.3) * 0.05, a); ctx.restore(); }
   if (art.flowers) for (let i = 0; i < FLOWERS.length; i++) { const [x, y, k] = FLOWERS[i]; put(ctx, art.flowers[k], x - px * 3, y, 1, 1, Math.sin(t * 1.8 + i * 1.7) * 0.12); }
   if (art.glowTeal) for (let i = 0; i < RUNE_X.length; i++) put(ctx, art.glowTeal, RUNE_X[i] - px * 3, RUNE_Y, 0.9, 0.6, 0, 0.35 + 0.35 * Math.sin(t * 2 + i * 1.3));
   drawLife(ctx, art, t);
@@ -696,6 +818,9 @@ export function drawForeground(ctx, art, t) {
   if (!art.leaves) return;
   put(ctx, art.leaves[0], -50 - VIEW.dx, 1040, 0.7, 0.7, Math.sin(t * 0.9) * 0.03, 0.95);
   put(ctx, art.leaves[1], W + 50 + VIEW.dx, 1040, 0.7, 0.7, Math.sin(t * 0.8 + 1) * 0.03, 0.95);
+  // upper corners: small sprigs hanging in from the screen edges, below the goal chip and outside the play lane
+  const y = HUD.y + HUD.h + 16 + 64 + 12;
+  if (art.sprig) { put(ctx, art.sprig, -VIEW.dx - 4, y, 0.85, 0.85, Math.sin(t * 0.7) * 0.03); put(ctx, art.sprig, W + VIEW.dx + 4, y + 18, -0.75, 0.75, -Math.sin(t * 0.6 + 2) * 0.03); }
 }
 /** Paper-grain pass over the whole frame. */
 export function drawGrain(ctx, art) {

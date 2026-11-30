@@ -12,7 +12,7 @@ export const H = 1280;
 export const LAYOUT = { margin: 24, pill: 72, hudY: 24, arenaTop: 140, arenaBottom: 968, arenaLeft: 36, arenaRight: 684, dockY: 1000, slingX: 360, slingY: 896, nestX: 128, nestY: 912 };
 export const SCHEMA_VERSION = 1;
 /** Top HUD on one 8 px grid: equal 24 px margins, one 72 px pill height, 16 px gaps. */
-export const HUD = { y: 24, h: 72, gem: { x: 24, w: 200 }, wood: { x: 240, w: 168 }, track: { x: 424, w: 184 }, sound: { x: 624, w: 72 } };
+export const HUD = { y: 24, h: 72, gem: { x: 24, w: 200 }, wood: { x: 240, w: 168 }, track: { x: 424, w: 168 }, sound: { x: 608, w: 88 } };
 /** Where flying resources land on the HUD (icon centres). */
 export const HUD_TARGET = { gem: [60, 60], honey: [60, 60], wood: [276, 60] };
 /** Bottom dock: three big buttons on the same grid, 24 px margins and gaps. */

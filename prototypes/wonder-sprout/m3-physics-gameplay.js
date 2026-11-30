@@ -79,7 +79,7 @@ export const TREE_DY = 66;
 
 export function createGameplay(world) {
   const { bus, cfg, rng } = world, P = cfg.physics, R = cfg.rhythm, E = cfg.economy, RD = cfg.raid;
-  const G = { targets: [], helpers: [], aim: null, raid: null, combo: 0, time: 0, raidClock: 0, power: 1, critMult: R.critMult, enabled: true, nextRaid: RD.firstSec };
+  const G = { targets: [], helpers: [], aim: null, raid: null, combo: 0, time: 0, raidClock: 0, power: 1, critMult: R.critMult, enabled: true, raids: 0 };
   let nid = 1;
   const add = (type, x, y, v = 0) => {
     const t = { id: nid++, type, x, y, r: RADIUS[type], v, alive: true, hp: type === 'geode' ? E.geodeHp : type === 'pinata' ? E.pinataHp : 1, phase: rng() * R.period, cool: 0, wob: 0, respawn: 0, born: 1 };
@@ -139,6 +139,7 @@ export function createGameplay(world) {
   };
   G.tapTarget = (t) => {
     if (t.weak) { G.hitWeak(t, 2, true); return; }
+    if (!t.alive) return; // it burst between press and release
     const sweet = isSweet(t.phase, R);
     if (sweet) { G.nova(t); return; }
     t.wob = 1; t.cool = 0.15;
@@ -239,7 +240,7 @@ export function createGameplay(world) {
       t.phase += dt; t.cool = Math.max(0, t.cool - dt); t.wob = Math.max(0, t.wob - dt * 2.6); t.born = Math.min(1, t.born + dt * 2.5);
       if (!t.alive) { t.respawn -= dt; if (t.respawn <= 0) respawn(t); }
     }
-    if (G.enabled) { G.raidClock += dt; if (!G.raid && G.raidClock >= G.nextRaid && G.allowRaid !== false) { G.startRaid(); G.raidClock = 0; G.nextRaid = RD.everySec; } }
+    if (G.enabled) { G.raidClock += dt; if (!G.raid && G.raidClock >= (G.raids ? RD.everySec : RD.firstSec) && G.allowRaid !== false) { G.startRaid(); G.raidClock = 0; G.raids = (G.raids || 0) + 1; } }
     updRaid(dt);
     // hero
     if (hero.mode === 'fly') {
