@@ -55,6 +55,16 @@ function add(snap, meta, g, always) {
   meta[g.gameId] = { t: g.title, u: g.username, r: g.isRemix ? 1 : 0, c: g.firstPublishedTimestamp || g.createdAt || 0 };
 }
 
+/** Game ids and creator mix from a server-rendered category page (cards carry alt="<title> by <creator>"). */
+function categoryPage(html) {
+  const ids = [...new Set([...html.matchAll(/href="\/games\/[^"\/]+\/([0-9A-Z]{26})"/g)].map((m) => m[1]))];
+  const mix = {};
+  for (const k of new Set([...html.matchAll(/alt="([^"]+?) by ([^"]+?)"/g)].map((m) => m[1] + '\u0000' + m[2]))) {
+    const u = k.split('\u0000')[1]; mix[u] = (mix[u] || 0) + 1;
+  }
+  return { ids, mix };
+}
+
 /** Deletes snapshots older than KEEP_DAYS, keeping the first one of each ISO week for long trends. */
 function prune(sd, now) {
   const weeks = new Set();
@@ -87,6 +97,13 @@ async function main(dir) {
       const r = await row(guest, cat);
       const mix = {};
       for (const id of r.ids) { const u = r.games[id].username || '?'; mix[u] = (mix[u] || 0) + 1; add(snap, meta, r.games[id], true); }
+      if (!r.ids.length) { // the feed API serves this row empty to guests; the category page renders it server-side
+        await sleep(DELAY_MS);
+        const page = await fetch(`https://www.astrocade.com/category/${cat}`);
+        const p = categoryPage(await page.text());
+        snap.mp.rows[cat] = { label: r.label, games: p.ids.length, mix: p.mix, source: 'page' };
+        continue;
+      }
       snap.mp.rows[cat] = { label: r.label, games: r.ids.length, mix };
     } catch (e) { console.error('mp row', cat, e.message); }
   }
@@ -114,8 +131,11 @@ if (process.argv[2] === '--selftest') {
   add(s, m, { gameId: 'c', plays: 5, username: 'y' });
   add(s, m, { gameId: 'd', plays: 5, username: 'Larisha' });
   if (!s.g.a || s.g.b || s.g.c || !s.g.d || !s.c.y || s.c.x[0] !== 9 || m.a.u !== 'x') throw new Error('add failed');
+  const cp = categoryPage('<a href="/games/x-party/01M7934930B8FCCGT166XAW8QD"><img alt="X Party by standardcombo"></a>' +
+    '<a href="/games/x-party/01M7934930B8FCCGT166XAW8QD"><img alt="X Party by standardcombo"></a><a href="/games/y/01M7RSPPZ1AWJ17X45VNS504G8"><img alt="Y by Larisha"></a>');
+  if (cp.ids.length !== 2 || cp.mix.standardcombo !== 1 || cp.mix.Larisha !== 1) throw new Error('categoryPage failed ' + JSON.stringify(cp));
   console.log('selftest ok');
 } else if (require.main === module) {
   main(process.argv[2] || 'traffic-data').catch((e) => { console.error(e); process.exit(1); });
 }
-module.exports = { add };
+module.exports = { add, categoryPage };

@@ -16,7 +16,7 @@ Our own daily / weekly / monthly play leaderboard for Astrocade, built from publ
 - Window gain = plays now minus plays in the newest snapshot at least that long before (2 h slack). While history is shorter, the oldest snapshot is the base and `info.json` says how many hours it covers. With one snapshot only, the dashboard ranks by plays per day since release.
 - Tracked: every game seen in a home row, every public game of the owner, and every profile game with >= 2,000 plays from creators with >= 20,000 total plays (or seen in a row). A small game of a small creator outside the rows is missed.
 - Snapshots older than 35 days are pruned to one per week.
-- Multiplayer row: each snapshot also reads the jam rows `game_jam_local_multiplayer` and `local_multiplayer` ("Multiple Players") and stores their creator mix; `info.json` carries `mpGames`, `mpShare` (standardcombo %), `mpCreators`, `mpTop`. Jelly Bump Party waits until `mpShare` <= 70 (CLAUDE.md). On 30 Nov both rows were empty on the web, for guests and logged in.
+- Multiplayer row: each snapshot also reads the jam rows `game_jam_local_multiplayer` and `local_multiplayer` ("Multiple Players") and stores their creator mix; `info.json` carries `mpGames`, `mpShare` (standardcombo %), `mpCreators`, `mpTop`. Jelly Bump Party waits until `mpShare` <= 70 (CLAUDE.md). The feed API serves `local_multiplayer` empty to guests, so the snapshot then reads the server-rendered page https://www.astrocade.com/category/local_multiplayer (cards carry `alt="<title> by <creator>"`; `source: 'page'`). On 30 Nov 02:30 UTC it held 20 games, all by standardcombo (100%); `game_jam_local_multiplayer` has no page content.
 
 ## Refreshing the dashboard by hand
 
