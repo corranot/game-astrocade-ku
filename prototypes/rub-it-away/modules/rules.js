@@ -91,7 +91,7 @@ export const TUNE = Object.freeze({
   dailyHints: 1,       // collecting today's picture
   wipeAt: 2.3,         // s after the fix when the before/after handle slides in over the finished picture...
   wipePeek: 0.5,       // ...it sweeps this share of the picture back to how it was...
-  wipeRest: 0.14,      // ...and rests at this share, where a finger can drag it
+  wipeRest: 0.26,      // ...and rests at this share, where a finger can drag it
   wipeSec: 1.3,        // how long the sweep takes
   pullAfter: 2.4,      // s after the result card settles before NEXT starts its stronger pulse
 });
