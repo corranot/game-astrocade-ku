@@ -4,15 +4,15 @@ Our own daily / weekly / monthly play leaderboard for Astrocade, built from publ
 
 | Part | Where | When |
 |---|---|---|
-| Snapshot (guest reads of the 24 home rows + every tracked creator's public profile, 1 request per 0.8 s) | `tools/traffic/snapshot.js`, run by `.github/workflows/traffic.yml` | every 6 h at :17 UTC (~15 min) |
+| Snapshot (guest reads of the 24 home rows + every tracked creator's public profile, 1 request per 0.8 s) | `tools/traffic/snapshot.js`, run by `.github/workflows/traffic.yml` | every 6 h at :02 UTC (~25 min) |
 | Board files (`board/{games,creators,mine,info}.json`) | `tools/traffic/build.js`, same workflow | after each snapshot |
 | Data | branch `traffic-data` (never main) | pushed by the workflow |
-| Dashboard (private, Claude "Data" artifact; page source `tools/traffic/dashboard-page.html`, stored as `files/index.html` in its store) | https://claude.ai/artifact/EbaxYnwvVoCCaByPWcpVMU | board files re-uploaded twice a day by a scheduled task |
+| Dashboard (private, Claude "Data" artifact; page source `tools/traffic/dashboard-page.html`, stored as `files/index.html` in its store) | https://claude.ai/artifact/EbaxYnwvVoCCaByPWcpVMU | board files re-uploaded every 6 h at 00:30, 06:30, 12:30, 18:30 UTC (07:30, 13:30, 19:30, 01:30 WIB, Larisha 30 Nov) by a scheduled task that waits up to 25 min if that slot's snapshot is not pushed yet |
 
 ## Numbers
 
 - `plays` is the public play count the profile API shows (same number as `list_my_games`), not the owner analytics count.
-- Days are UTC calendar days, as Astrocade counts them (00:00 UTC = 07:00 WIB); the page shows times in WIB. "Kemarin" (`yday`) = the last full UTC day, from the first snapshot of that day (normally 00:17 UTC) to the first of the next, scaled to 24 h; the daily chart uses the same days. "24 jam" (`day`) is a rolling 24 h from the newest snapshot.
+- Days are UTC calendar days, as Astrocade counts them (00:00 UTC = 07:00 WIB); the page shows times in WIB. "Kemarin" (`yday`) = the last full UTC day, from the first snapshot of that day (normally 00:02 UTC) to the first of the next, scaled to 24 h; the daily chart uses the same days. "24 jam" (`day`) is a rolling 24 h from the newest snapshot.
 - Window gain = plays now minus plays in the newest snapshot at least that long before (2 h slack). While history is shorter, the oldest snapshot is the base and `info.json` says how many hours it covers. With one snapshot only, the dashboard ranks by plays per day since release.
 - Tracked: every game seen in a home row, every public game of the owner, and every profile game with >= 2,000 plays from creators with >= 20,000 total plays (or seen in a row). A small game of a small creator outside the rows is missed.
 - Snapshots older than 35 days are pruned to one per week.
