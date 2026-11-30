@@ -1,0 +1,27 @@
+# Owner analytics (/v3/analytics), owner's signed-in Chrome, page headers replayed, 30 Nov 2026 04:45-04:50 UTC. Read only. UTC days.
+# account all plays: 11/28:67945 11/29:53191 11/30(partial, about 4.75 h):5688
+# same point on 29 Nov (05:26 UTC read, ../2026-11-29T0525-traffic/analytics-daily.txt): account 10542
+# per game: id suffix name | plays 11/28,11/29,11/30 partial | CTR 11/28,11/29,11/30 | today p50 s | today % >= 2 min | today % 0-10 s | 29 Nov at 05:26 UTC
+9412MT Draw It Alive |32971,28396,3305|0.6,0.6,0.59|82|35|8|5618
+02Q4ES Soap Carving |14453,8686,967|0.61,0.67,0.69|69|32|7|1299
+JWNDV7 Rub It Away |9995,6768,515|0.51,0.49,0.46|65|29|10|1536
+GEAFF9 Reel & Hatch |1846,1852,32|0.54,0.53,0|174|58|11|508
+262YEZ Paws & Chaos |1623,1725,211|0.59,0.6,0.57|62|21|7|350
+4GNRC8 Ice Cream Roll Art |1222,1164,128|0.65,0.57,0.5|115|48|8|296
+N95PEH NEKO ZOOMIES |654,634,92|0.61,0.7,0.68|86|29|11|140
+9RMT4P Grab and Park |600,515,59|0.66,0.66,0.57|95|40|10|86
+QCG2NP Pin & Bloom |870,548,39|0.55,0.55,0.19|97|35|13|-
+657XF3 3D Date Stylist |155,156,20|0.54,0.5,1|49|14|19|-
+HRXCY9 Block Smash Crew |166,317,18|0.45,0.41,1|108|47|5|30
+RE2JZG Blueprint Builder |171,134,26|0.67,0.5,0|58|31|4|-
+ANT07A Dum Biryani |274,191,22|0.44,0.54,0|78|18|0|-
+8CGZ4B Splash Master #1 |773,323,19|0.64,0.69,0|65|30|5|-
+N6CKNX Cozy Room Designer |468,348,17|0.69,0.78,0.67|97|41|24|88
+22WGEX Tiptoe & Hatch |146,148,16|0.54,0.6,0|105|41|6|-
+8YYH9C Mow Mow Meadow |0,63,13|0,0.31,0.43|55|31|0|-
+NRN5QJ Splash Master #2 |205,149,13|0.58,0.36,0|55|7|7|-
+4B57WT Martabak Master |114,114,10|0.51,0.34,0|106|50|0|-
+GQFWMT Toybox Town |112,76,10|0.57,0.45,1|83|40|0|-
+Z2EFJV Paint Peekaboo |115,87,8|0.7,0.54,0|63|22|11|-
+# all other public games: under 8 plays so far today.
+# public play counts (list_my_games) 02:35 -> 04:50 UTC: Draw +1782, Soap +522, Rub +260, Paws +113, Ice +65, NEKO +43, Block Smash +14, Reel +13.
