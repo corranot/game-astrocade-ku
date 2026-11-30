@@ -4,10 +4,10 @@ Our own daily / weekly / monthly play leaderboard for Astrocade, built from publ
 
 | Part | Where | When |
 |---|---|---|
-| Snapshot (guest reads of the 24 home rows + every tracked creator's public profile, 1 request per 0.8 s) | `tools/traffic/snapshot.js`, run by `.github/workflows/traffic.yml` | every 6 h at :02 UTC (~25 min) |
+| Snapshot (guest reads of the 24 home rows + every tracked creator's public profile, 1 request per 0.5 s) | `tools/traffic/snapshot.js`, run by `.github/workflows/traffic.yml` | every 6 h at :02 UTC (~25 min) |
 | Board files (`board/{games,creators,mine,info}.json`) | `tools/traffic/build.js`, same workflow | after each snapshot |
 | Data | branch `traffic-data` (never main) | pushed by the workflow |
-| Dashboard (private, Claude "Data" artifact; page source `tools/traffic/dashboard-page.html`, stored as `files/index.html` in its store) | https://claude.ai/artifact/EbaxYnwvVoCCaByPWcpVMU | board files re-uploaded every 6 h at 00:30, 06:30, 12:30, 18:30 UTC (07:30, 13:30, 19:30, 01:30 WIB, Larisha 30 Nov) by a scheduled task in the dashboard's own project thread at :05 UTC; it dispatches the snapshot workflow itself when GitHub's cron has not started one for that slot (on 30 Nov the cron fired at neither 02:17 nor 06:02 UTC), waits for it (~25 min), then refreshes the datasets |
+| Dashboard (private, Claude "Data" artifact; page source `tools/traffic/dashboard-page.html`, stored as `files/index.html` in its store) | https://claude.ai/artifact/EbaxYnwvVoCCaByPWcpVMU | board files re-uploaded every 6 h at 00:30, 06:30, 12:30, 18:30 UTC (07:30, 13:30, 19:30, 01:30 WIB, Larisha 30 Nov) by a scheduled task in the dashboard's own project thread at :01 UTC; it dispatches the snapshot workflow itself when GitHub's cron has not started one for that slot (on 30 Nov the cron fired at neither 02:17 nor 06:02 UTC), waits for it (~20-25 min), then refreshes the datasets |
 
 ## Numbers
 

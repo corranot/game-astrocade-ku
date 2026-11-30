@@ -13,7 +13,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const { row } = require('../row-crawl.js');
 
-const DELAY_MS = 800;
+const DELAY_MS = 500;
 const MIN_CREATOR_PLAYS = 20000; // creators below this are dropped unless seen in a row this run
 const MIN_GAME_PLAYS = 2000;     // smaller games from profiles are skipped (keeps the data branch small)
 const KEEP_DAYS = 35;            // older snapshots are deleted, except one per week
