@@ -8,6 +8,22 @@ export function detectLang(list, langs) {
   return 'en';
 }
 
+/** Old saves belong to returning players: only a truly new empty slot gets the first-crash intro. */
+export function firstCrashDoneFromSave(state) {
+  if (!state || typeof state !== 'object') return false;
+  return state.firstCrashDone == null ? true : !!state.firstCrashDone;
+}
+
+/** The fresh player's opening tap should hit the tutorial block, not a nearby keg or building. */
+export function tutorialTargetOnFirstTap(world, isFirstTap) {
+  const intro = world && world.tutorial;
+  if (!isFirstTap || !intro || intro.toppled || intro.hits > 0) return null;
+  return { type: 'block', ...intro.target };
+}
+
+/** The non-modal share card appears at the wreck threshold or after every star is collected. */
+export const shouldShowCrashShare = (wrecked, got, need) => wrecked >= 0.8 || got >= need;
+
 /** Coins for a batch of removed blocks: sum of material values × the combo multiplier (× 2 in smash time). */
 export function coinsFor(cfg, removed, mult = 1) {
   let n = 0; for (const c of removed) n += (cfg.materials[c.m - 1] || {}).value || 0;

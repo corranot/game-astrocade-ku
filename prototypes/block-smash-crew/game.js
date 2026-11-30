@@ -63,7 +63,7 @@ const Sound = (() => {
     brick(k) { hiss(1300, 200, 0.22, 0.5 * k, 'lowpass'); tone('sine', 120, 50, 0.16, 0.55 * k); },
     glass(k) { hiss(5000, 3000, 0.25, 0.25 * k, 'highpass'); for (let i = 0; i < 4; i++) tone('sine', 1800 + Math.random() * 1800, 1500, 0.18, 0.12 * k, i * 0.035); },
     metal() { [523, 784, 1175].forEach((f, i) => tone('triangle', f, f * 0.99, 0.5, 0.18 / (i + 1))); hiss(3000, 1500, 0.08, 0.2); },
-    soft(k) { tone('sine', 300, 650, 0.1, 0.4 * k); hiss(1200, 500, 0.1, 0.25 * k); },
+    soft(k) { hiss(1700, 180, 0.16, 0.42 * k, 'lowpass'); tone('triangle', 240, 68, 0.15, 0.55 * k); tone('square', 125, 78, 0.07, 0.12 * k, 0.02); },
     coinS() { tone('triangle', 1319, 1319, 0.06, 0.12); tone('triangle', 1760, 1760, 0.12, 0.12, 0.05); },
     gem() { [1047, 1319, 1568, 2093].forEach((f, i) => tone('sine', f, f, 0.14, 0.2, i * 0.05)); },
     boom(k) { hiss(1600, 60, 0.6 + k * 0.5, 0.75, 'lowpass', 0, 0.8); tone('sine', 90, 30, 0.5 + k * 0.4, 0.8); tone('square', 60, 30, 0.2, 0.15); },
@@ -247,7 +247,7 @@ function startGame(mode) {
 
   // ---- save: one slot; nothing is written until the player's own save has been read
   const LESSONS = ['bomb', 'drag', 'shop', 'walk', 'hit'];
-  const save = { v: 1, coins: 0, total: 0, level: 0, best: {}, owned: ['hammer', 'bomb'], lv: {}, learned: { bomb: false, drag: false, shop: false, walk: false, hit: false }, muted: false, lang: null, blocks: 0, levels: 0, day: 0, dailyDone: 0, bestBlast: 0 };
+  const save = { v: 1, coins: 0, total: 0, level: 0, best: {}, owned: ['hammer', 'bomb'], lv: {}, learned: { bomb: false, drag: false, shop: false, walk: false, hit: false }, muted: false, lang: null, blocks: 0, levels: 0, day: 0, dailyDone: 0, bestBlast: 0, firstCrashDone: false };
   // three small missions at a time (cfg.missions); their progress lives in the save
   save.missions = L.missionsFill(cfg, null, save.owned);
   let saveLoaded = false, persistT = 0, dirtySave = false;
@@ -268,7 +268,7 @@ function startGame(mode) {
   const chain = { n: 0, coins: 0, smashed: 0 };
   function newLevel(n, opts = {}) {
     celGen++; celAt = 0; chainT = -1;
-    W = WD.createWorld(cfg, n, { demo: !!opts.demo, owned: save.owned, lv: save.lv, daily: !!opts.daily, coinMult: opts.daily ? cfg.daily.mult : 1 });
+    W = WD.createWorld(cfg, n, { demo: !!opts.demo, owned: save.owned, lv: save.lv, daily: !!opts.daily, coinMult: opts.daily ? cfg.daily.mult : 1, firstCrash: !!opts.firstCrash });
     demo = !!opts.demo;
     // the attract show starts its script over on every building; the HUD is put away while it runs
     if (demo) { showT = 0; showI = 0; showAll = 0; if (!opts.cut) { showHome = n; showN = 0; } }
@@ -276,6 +276,7 @@ function startGame(mode) {
     if (demo && mode === 'play') showTitle(); else titleOn = false;
     scene.setLevel(W);
     sel = 'hammer'; resultsOpen = false; paidStars = null; levelPaid = 0; paidBonus = 0; hardHint = null; idleT = 0; firstTap = false;
+    $('crashShare').hidden = true; crashImage = null; $('tutorialLabel').hidden = true;
     // a finger from the last level does not steer this one; in a chain the thumb stays where it is: the stick and a
     // held HIT go on in the next building (the player never let go)
     if (!opts.chain) { ptr = null; stick = null; hitHeld = false; if ($('stick')) { $('stick').hidden = true; $('stickHome').hidden = false; } }
@@ -535,6 +536,7 @@ function startGame(mode) {
   let touchUI = false; try { touchUI = typeof lib !== 'undefined' && typeof lib.shouldUseTouchControls === 'function' ? !!lib.shouldUseTouchControls() : matchMedia('(pointer: coarse)').matches; } catch (e) { touchUI = false; }
   root.classList.toggle('touch', touchUI); root.classList.toggle('desk', !touchUI);
   let idleT = 0; // seconds since the last smash in a level still hunting stars (the hand then points at a star)
+  let queuedStart = false; // first input can arrive before the save read; wait for it rather than guessing a fresh slot
   let ptr = null; // the look/tap finger {id, x, y, sx, sy, cx, cy, drag, t, hold}
   let stick = null; // the walking thumb {id, bx, by, dx, dy}
   let hitHeld = false, locked = false, usedKeys = false, lockRefused = false;
@@ -544,21 +546,27 @@ function startGame(mode) {
   // the stick zone ends just above the tool bar (the tools sit at the bottom edge)
   const STICK_Y1 = 1126;
   function firstTouch() {
-    if (!demo) return;
+    if (!demo) return true;
+    // Never assume an unread slot is new: wait briefly for the existing save, then start without changing its progress.
+    if (!saveLoaded) { queuedStart = true; return false; }
+    queuedStart = false;
+    const firstCrash = !save.firstCrashDone && save.level === 0;
+    save.firstCrashDone = true; persist();
     // the demo becomes the real game on the level the player is at
     touched = true;
     // a quick white flash covers the cut from the show to first person
     flashCut(cfg.demo.cut.flash);
-    newLevel(saveLoaded ? save.level : showHome);
+    newLevel(save.level, { firstCrash });
     firstTap = true;
     scene.follow = false;
+    return true;
   }
   function onDown(e) {
     if (mode !== 'play' || !W) return;
     if (e.target.closest && e.target.closest('button, #settings, #panel, #shop, .pill')) return; // the coins pill opens the shop, it is not a tap on the world
     Sound.unlock(cfg); $('settings').hidden = true;
     const [x, y] = toFrame(e);
-    if (demo) firstTouch();
+    if (demo && !firstTouch()) { e.preventDefault(); return; }
     if (touchUI && e.pointerType !== 'mouse' && !stick && x < 360 && y > 600 && y < STICK_Y1) { // the walking thumb
       // shown once it moves: a still touch here is a tap
       stick = { id: e.pointerId, bx: x, by: y, dx: 0, dy: 0, t: performance.now(), moved: false, cx: e.clientX, cy: e.clientY };
@@ -605,6 +613,14 @@ function startGame(mode) {
   }
   /** A tap on the world: the hammer smashes a block in reach (never walks); a tool is thrown there. */
   function tapWorld(cx, cy) {
+    // The tutorial's opening tap goes straight to its marked block: the nearby keg's blast could otherwise topple it early.
+    const introTarget = L.tutorialTargetOnFirstTap(W, firstTap);
+    if (sel === 'hammer' && introTarget) {
+      WD.aimHammer(W, introTarget, false, false);
+      firstTap = false;
+      if (!save.learned.hit) { save.learned.hit = true; persistSoon(); }
+      return;
+    }
     // a tap on (or near) a shining star throws a free star bomb at it: what children tap first
     const r = root.getBoundingClientRect(), fx = (cx - r.left) / r.width * 720, fy = (cy - r.top) / r.height * 1280;
     const mk = scene.starMarks().find((m) => Math.hypot(m.x - fx, m.y - fy) < 80);
@@ -633,7 +649,7 @@ function startGame(mode) {
     el.querySelector('i').style.transform = `translate(calc(var(--u)*${stick.dx}px),calc(var(--u)*${stick.dy}px))`;
   }
   /** HIT (button, held mouse, space): the hammer swings at the crosshair while held; a tool is thrown there once. */
-  function onHitDown() { if (mode !== 'play' || !W || resultsOpen || modalOpen()) return; firstTap = false; if (!demo && !save.learned.hit) { save.learned.hit = true; persistSoon(); } Sound.unlock(cfg); if (demo) firstTouch(); if (sel === 'hammer') hitHeld = true; else useCrosshair(); if (tipKey === 'find' || tipKey === 'tap') setTip(null); }
+  function onHitDown() { if (mode !== 'play' || !W || resultsOpen || modalOpen()) return; Sound.unlock(cfg); if (demo && !firstTouch()) return; firstTap = false; if (!demo && !save.learned.hit) { save.learned.hit = true; persistSoon(); } if (sel === 'hammer') hitHeld = true; else useCrosshair(); if (tipKey === 'find' || tipKey === 'tap') setTip(null); }
   function useCrosshair() {
     const t = scene.target || scene.pickCenter(); if (!t) return;
     const id = sel, wasOwned = save.owned.includes(id);
@@ -660,7 +676,7 @@ function startGame(mode) {
   }
   function pickTool(id) {
     if (mode !== 'play' || !W || resultsOpen) return; // nothing is bought or picked behind the result card
-    Sound.unlock(cfg); if (demo) firstTouch();
+    Sound.unlock(cfg); if (demo && !firstTouch()) return;
     const t = cfg.tools.find((x) => x.id === id), owned = save.owned.includes(id);
     if (!owned && !usable(id) && save.coins >= t.cost && saveLoaded) { // buy it, only once its free try is used (and never in smash time, which lends it)
       save.coins -= t.cost; save.owned.push(id); W.owned.push(id); persist();
@@ -703,7 +719,7 @@ function startGame(mode) {
     if (mode !== 'play' || !W) return;
     // Escape closes the open shop or settings panel
     if (e.code === 'Escape' && modalOpen()) { for (const id of ['shop', 'settings']) if (!$(id).hidden) hidePanel($(id)); Sound.play('blip'); renderTop(); e.preventDefault(); return; }
-    if (MOVE_KEYS.includes(k)) { keys.add(k); usedKeys = true; if (demo) firstTouch(); firstTap = false; Sound.unlock(cfg); e.preventDefault(); return; }
+    if (MOVE_KEYS.includes(k)) { if (demo && !firstTouch()) { e.preventDefault(); return; } keys.add(k); usedKeys = true; firstTap = false; Sound.unlock(cfg); e.preventDefault(); return; }
     if (k === ' ') { e.preventDefault(); if (!e.repeat) onHitDown(); return; }
     // nothing is picked or bought behind an open panel
     if (modalOpen()) return;
@@ -782,6 +798,7 @@ function startGame(mode) {
     } else if (e.type === 'swing') Sound.play('swing', W.hero.swingCell || W.hero.swingBot ? 1 : cfg.feel.hammer.sound.whiff);
     else if (e.type === 'hit') { if (e.n > 0 && !demo) hitStop('hammer'); }
     else if (e.type === 'topple') { Sound.play('timber'); buzz('warning'); if (!demo) { slowT = Math.max(slowT, cfg.feel.toppleSlow); banner(T('timber'), 'p-big', -80); } }
+    else if (e.type === 'tutorialWobble') { Sound.hammer(cfg.feel.hammer.sound, 'wood', 1); buzz('thud'); }
     else if (e.type === 'fuse') Sound.play('fuse');
     else if (e.type === 'detonate') { buzz('success'); if (!demo && e.n > 0) banner(T('kaboom'), 'p-big', -80); }
     else if (e.type === 'clang') { Sound.hammer(cfg.feel.hammer.sound, 'metal', 0, true); buzz('warning'); }
@@ -831,7 +848,7 @@ function startGame(mode) {
     }
     else if (e.type === 'wave') { if (!demo && e.n > 1) { waveBanner(e.n); Sound.play('horn'); buzz('warning'); } }
     else if (e.type === 'waveClear') { if (!demo) { save.coins += e.coins; save.total += e.coins; persistSoon(); celebrate(T('waveClear'), 'wave'); setTimeout(() => { if (alive) pop('+' + fmt(e.coins), 360, 780, 'p-mid', '#ffe14a'); }, 300); } }
-    else if (e.type === 'star') { if (!demo) { Sound.play('star'); buzz('success'); const [sx, sy] = scene.screenOf(e.x, e.y, e.z); if (!e.chest) pop(T('star'), sx, sy - 80, 'p-mid', '#ffe14a'); flyStar(sx, sy); persist(); } } // the chest's star: TREASURE! says it
+    else if (e.type === 'star') { if (!demo) { Sound.play('star'); Sound.play('fanfare'); buzz('success'); confetti(); const [sx, sy] = scene.screenOf(e.x, e.y, e.z); if (!e.chest) pop(T('star'), sx, sy - 80, 'p-mid', '#ffe14a'); flyStar(sx, sy); persist(); } } // the chest's star: TREASURE! says it
     else if (e.type === 'fever') { Sound.play('fever'); Sound.setTempo(150); celebrate(T('smashTime'), 'fever'); $('fever').hidden = false; $('ftime').hidden = false; sel = 'bomb'; renderTools(); setTip(null); wordsYield(); }
     else if (e.type === 'flat') { if (!demo) { save.coins += e.coins; save.total += e.coins; persistSoon(); Sound.play('fanfare'); buzz('success'); banner(T('flat'), 'p-big', -40); confetti(); lastCelebration = 'flat'; flyBonus(e.coins, 640); } }
     else if (e.type === 'clear') { $('fever').hidden = true; $('ftime').hidden = true; Sound.setTempo(118); sel = 'hammer'; renderTools(); levelEnd(); }
@@ -1064,7 +1081,7 @@ function startGame(mode) {
     if (b.dataset.tab) { openShop(b.dataset.tab); return; }
     if (b.dataset.buy) buyOrUpgrade(b.dataset.buy);
   });
-  $('coins').addEventListener('click', (e) => { e.stopPropagation(); Sound.unlock(cfg); if (demo) firstTouch(); openShop('tools'); });
+  $('coins').addEventListener('click', (e) => { e.stopPropagation(); Sound.unlock(cfg); if (demo && !firstTouch()) return; openShop('tools'); });
   $('nextpill').addEventListener('click', (e) => { e.stopPropagation(); results(); });
   $('panel').addEventListener('pointerdown', (e) => e.stopPropagation());
   $('panel').addEventListener('click', (e) => { if (e.target.closest('#goalBtn')) { e.stopPropagation(); goalTap(); } });
@@ -1092,7 +1109,69 @@ function startGame(mode) {
     if (b.id === 'setX') { hidePanel($('settings')); Sound.play('blip'); return; }
     if (b.id === 'mute') { muteTouched = true; Sound.unlock(cfg); Sound.setMuted(!Sound.muted); save.muted = Sound.muted; syncMute(); persist(); return; }
     const l = b.dataset.l; if (!l) return;
-    lang = l; save.lang = l; setDir(); signLang(); hidePanel($('settings')); renderTools(); renderTop(); if (tipKey) setTip(tipKey); relabel(); renderMission(); persist();
+    lang = l; save.lang = l; setDir(); signLang(); hidePanel($('settings')); renderTools(); renderTop(); if (tipKey) setTip(tipKey); relabel(); renderMission(); refreshCrashShare(); persist();
+  });
+
+  // ---- one-tap, non-modal wreck share card (captured once, from the current game canvas)
+  let crashImage = null;
+  function drawShareStar(ctx, x, y, r, on) {
+    ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; if (!i) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+    ctx.closePath(); ctx.fillStyle = on ? '#ffd21f' : 'rgba(255,255,255,.28)'; ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 4; ctx.fill(); ctx.stroke();
+  }
+  function makeCrashImage(percent, stars) {
+    const image = document.createElement('canvas'); image.width = 720; image.height = 1080;
+    const ctx = image.getContext('2d'); if (!ctx) return null;
+    try {
+      const sw = cv.width, sh = cv.height, target = 2 / 3; let sx = 0, sy = 0, cw = sw, ch = sh;
+      if (sw / sh > target) { cw = sh * target; sx = (sw - cw) / 2; } else { ch = sw / target; sy = (sh - ch) / 2; }
+      ctx.drawImage(cv, sx, sy, cw, ch, 0, 0, image.width, image.height); ctx.getImageData(0, 0, 1, 1);
+    } catch (e) {
+      // A local toy-block fallback keeps the built-in share image usable on a restricted WebGL canvas.
+      const g = ctx.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#1598ed'); g.addColorStop(.68, '#bcefff'); g.addColorStop(1, '#54c64e'); ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 1080);
+      for (let i = 0; i < 36; i++) { const x = 110 + (i * 83 % 500), y = 260 + (i * 137 % 550), s = 45 + (i * 17 % 50); ctx.fillStyle = ['#e0503c', '#ffd21f', '#2f5bff', '#6fe8c4'][i % 4]; ctx.fillRect(x, y, s, s); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 5; ctx.strokeRect(x, y, s, s); }
+    }
+    // A soft drifting dust veil sits over the snapped ruins, matching the in-game pooled dust burst.
+    for (let i = 0; i < 16; i++) { const x = 40 + Math.random() * 640, y = 180 + Math.random() * 600, r = 24 + Math.random() * 70, a = 0.07 + Math.random() * 0.12; const d = ctx.createRadialGradient(x, y, 1, x, y, r); d.addColorStop(0, `rgba(238,226,205,${a})`); d.addColorStop(1, 'rgba(238,226,205,0)'); ctx.fillStyle = d; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 42; i++) { ctx.fillStyle = `rgba(255,245,220,${0.18 + Math.random() * 0.35})`; ctx.beginPath(); ctx.arc(Math.random() * 720, 180 + Math.random() * 620, 1 + Math.random() * 3, 0, Math.PI * 2); ctx.fill(); }
+    const shade = ctx.createLinearGradient(0, 690, 0, 1080); shade.addColorStop(0, 'rgba(25,34,71,0)'); shade.addColorStop(.26, 'rgba(25,34,71,.76)'); shade.addColorStop(1, 'rgba(25,34,71,.96)'); ctx.fillStyle = shade; ctx.fillRect(0, 680, 720, 400);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = lang === 'ar' ? 'rtl' : 'ltr'; ctx.lineJoin = 'round';
+    ctx.font = '800 58px "Baloo 2", system-ui, sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#2b1d4f'; ctx.fillStyle = '#ffe14a'; ctx.strokeText('BLOCK SMASH CREW', 360, 792, 660); ctx.fillText('BLOCK SMASH CREW', 360, 792, 660);
+    ctx.font = '800 42px "Baloo 2", system-ui, sans-serif'; ctx.lineWidth = 7; ctx.strokeStyle = '#2b1d4f'; ctx.fillStyle = '#fff'; const label = `${T('wrecked')} ${percent}%`; ctx.strokeText(label, 360, 864, 650); ctx.fillText(label, 360, 864, 650);
+    for (let i = 0; i < 3; i++) drawShareStar(ctx, 300 + i * 60, 956, 25, i < stars);
+    ctx.direction = 'ltr'; ctx.font = '800 34px "Baloo 2", system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(`${stars}/3`, 360, 1014);
+    return image;
+  }
+  function refreshCrashShare() {
+    if (!W || $('crashShare').hidden) return;
+    const percent = Math.round(WD.wreck(W) * 100), stars = Math.min(3, W.got);
+    $('crashWreck').textContent = `${T('wrecked')} ${percent}%`;
+    $('crashStars').innerHTML = [0, 1, 2].map((i) => `<img src="${STAR_SVG}" class="${i < stars ? 'on' : ''}" alt="">`).join('') + `<b class="cs-count">${stars}/3</b>`;
+    $('crashShareBtn').innerHTML = `${UI.icon('plane')}<span>${T('shareNow')}</span>`;
+  }
+  function maybeShowCrashShare() {
+    if (!W || demo || W.shareShown || mode !== 'play' || !L.shouldShowCrashShare(WD.wreck(W), W.got, W.need)) return;
+    W.shareShown = true;
+    scene.shareDust();
+    const percent = Math.round(WD.wreck(W) * 100), stars = Math.min(3, W.got);
+    crashImage = makeCrashImage(percent, stars);
+    $('crashShare').hidden = false; refreshCrashShare();
+  }
+  function placeTutorialLabel() {
+    const el = $('tutorialLabel'), I = W && W.tutorial;
+    if (!I || demo || resultsOpen || modalOpen() || I.toppled || !W.g.get(I.target.x, I.target.y, I.target.z) || !$('lvcard').hidden) { el.hidden = true; return; }
+    const [x, y, behind] = scene.screenOf(I.target.x + 0.5, I.target.y + 0.5, I.target.z + 0.5);
+    if (behind || x < 60 || x > 660 || y < 310 || y > 900) { el.hidden = true; return; }
+    const text = T(I.hits ? 'oneMore' : 'smashHere');
+    if (el.textContent !== text) { el.textContent = text; fitText(el, 640, 30); }
+    el.hidden = false;
+    const half = el.offsetWidth / (2 * unit());
+    const left = Math.max(half + 16, Math.min(720 - half - 16, x));
+    el.style.left = `calc(var(--u)*${Math.round(left)}px)`; el.style.top = `calc(var(--u)*${Math.round(y - 92)}px)`;
+  }
+  $('crashShareBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!crashImage || typeof lib === 'undefined' || typeof lib.share !== 'function') return;
+    try { lib.share({ title: 'Block Smash Crew', description: `${T('wrecked')} ${Math.round(WD.wreck(W) * 100)}% · ${Math.min(3, W.got)}/3`, text: `${T('share')} ${T('wrecked')} ${Math.round(WD.wreck(W) * 100)}%` }); } catch (er) { /* sharing is optional on a host without a share sheet */ }
   });
 
   // ---- frame loop
@@ -1177,6 +1256,7 @@ function startGame(mode) {
     }
     scene.tool = sel;
     scene.update(W, mode === 'play' ? dt : real * 0.3);
+    if (mode === 'play' && !demo && W) { placeTutorialLabel(); maybeShowCrashShare(); }
     coinTickT -= dt; if (scene.coinArrive && coinTickT <= 0) { coinTickT = 0.05; Sound.play('coinS'); }
     if ((topT -= real) <= 0 || topDirty || save.coins !== shown.coins) { topT = 0.25; topDirty = false; renderTop(); }
     laneNow = null; arrowsNow = null;
@@ -1271,7 +1351,7 @@ function startGame(mode) {
   function coachTick(dt) {
     // a test holds one step on screen to measure and look at it
     if (coachHeld) { showCoach(coachHeld); return; }
-    if (demo || resultsOpen || modalOpen() || W.phase === 'free') { showCoach(null); return; }
+    if (demo || resultsOpen || modalOpen() || W.phase === 'free' || W.tutorial && (!W.tutorial.toppled || W.got < 1)) { showCoach(null); return; }
     const h = W.hero, d = Math.hypot(h.x - lastHX, h.z - lastHZ); lastHX = h.x; lastHZ = h.z;
     if (h.move && (h.move.x || h.move.z)) walkD += Math.min(d, 1);
     if (!save.learned.walk && walkD > 2) { save.learned.walk = true; persistSoon(); }
@@ -1403,7 +1483,7 @@ function startGame(mode) {
         const earned = save.coins, earnedTotal = save.total, blocks = save.blocks, owned = save.owned.slice(), picked = save.lang, learned = { ...save.learned }, mutedLocal = Sound.muted, levelLocal = save.level, levelsLocal = save.levels, best = { ...save.best }, dayLocal = save.day, dailyLocal = save.dailyDone, lvLocal = { ...save.lv }, bestLocal = save.bestBlast;
         const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
         save.coins = Math.max(0, num(st.coins)) + earned; save.total = num(st.total) + earnedTotal; save.blocks = num(st.blocks) + blocks;
-        save.level = Math.max(num(st.level), levelLocal); save.levels = num(st.levels) + levelsLocal;
+        save.level = Math.max(num(st.level), levelLocal); save.levels = num(st.levels) + levelsLocal; save.firstCrashDone = L.firstCrashDoneFromSave(st);
         save.owned = [...new Set(['hammer', 'bomb', ...(Array.isArray(st.owned) ? st.owned : []), ...owned])].filter((id) => cfg.tools.some((t) => t.id === id));
         save.best = { ...(st.best && typeof st.best === 'object' ? st.best : {}) }; for (const [k, v] of Object.entries(best)) save.best[k] = Math.max(num(save.best[k]), v);
         // trophies are kept per building kind (8 entries at most, however many levels are played)
@@ -1427,6 +1507,7 @@ function startGame(mode) {
       }
       saveLoaded = true;
       if (demo && !touched && save.level !== W.n) newLevel(save.level, { demo: true }); // the attract mode shows the player's next building
+      if (demo && queuedStart) firstTouch();
       renderTools(); renderTop(); if (tipKey) setTip(tipKey);
       // settings left open while the save came: the panel in the save's language
       if (!$('settings').hidden) openSettings();
@@ -1478,6 +1559,7 @@ const HTML = `
   </div>
   <div id="fever" class="fever" hidden></div>
   <div id="arrows"></div>
+  <div id="tutorialLabel" class="tutorial-label" hidden></div>
   <div id="cross" class="cross"></div>
   <div id="stickHome" class="stick home"><i></i></div>
   <div id="stick" class="stick" hidden><i></i></div>
@@ -1491,6 +1573,7 @@ const HTML = `
   <div id="flies" class="flies"></div>
   <div id="hand" class="hand" hidden>${UI.icon('hand')}</div>
   <div id="cta" class="cta"></div>
+  <div id="crashShare" class="crash-share" hidden><div class="cs-copy"><b class="cs-percent" id="crashWreck"></b><div class="cs-stars" id="crashStars"></div></div><button id="crashShareBtn" type="button"></button></div>
   <div id="panel" class="panel" hidden></div>
   <div id="shop" class="panel" hidden></div>
   <div id="settings" class="panel" hidden></div>

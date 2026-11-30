@@ -17,7 +17,7 @@ const SWING_HIT = 0.4; // share of the swing at which the hammer lands
 export function createWorld(cfg0, n, opts = {}) {
   // upgraded tools: a copy of the config with each tool's size and cooldown at the player's level for it
   const cfg = opts.lv ? { ...cfg0, tools: cfg0.tools.map((t) => ({ ...t, ...toolAt(cfg0, t, opts.lv[t.id] || 1) })) } : cfg0;
-  const L = buildLevel(cfg, n), g = L.grid, mats = [null, ...cfg.materials];
+  const L = buildLevel(cfg, n, { firstCrash: !!opts.firstCrash }), g = L.grid, mats = [null, ...cfg.materials];
   // the building as built: what a storey is measured against when it is asked to carry the rest
   g.orig = g.data.slice();
   const ids = matIds(cfg);
@@ -30,6 +30,7 @@ export function createWorld(cfg0, n, opts = {}) {
     combo: createCombo(cfg), coins: 0, smashed: 0, demo: !!opts.demo, phase: 'play', fever: 0, feverT: 0, flat: false, t: 0, ev: [], nextId: 1,
     // the daily's ×2 never stacks with a boss
     hardT: 0, used: new Set(), ids, lastHard: null, coinMult: (opts.coinMult || 1) * (L.boss && !opts.daily ? cfg.boss.mult : 1), daily: !!opts.daily, boss: !!L.boss && !opts.daily, theme: L.theme,
+    tutorial: L.tutorialTower ? { tower: L.tutorialTower, target: { x: L.tutorialTower.x, y: 1, z: L.tutorialTower.z }, hits: 0, toppled: false } : null,
   };
   // toy robots strolling around the building: targets that fly and get back up
   W.bots = []; W.waves = []; W.wave = { n: 0, t: 0 };
@@ -73,6 +74,7 @@ function afterRemove(W, removed, by, x, y, z, r, flat) {
   if (W.ids.boomBox && removed.some((c) => c.m === W.ids.boomBox)) detonateAll(W);
   // whatever lost its support falls as one piece and shatters where it lands; a tall thin piece tips over its base
   for (const cl of collapse(W.g, removed)) {
+    if (W.tutorial && cl.cells.some((c) => c.x === W.tutorial.tower.x && c.z === W.tutorial.tower.z)) W.tutorial.toppled = true;
     W.left -= cl.total;
     const land = landingDrop(W.g, cl.cells);
     const f = { id: W.nextId++, cells: cl.cells, total: cl.total, y: 0, vy: 0, drop: land, spin: (cl.cells.length % 2 ? 1 : -1) * (0.3 + Math.min(1, cl.total / 400)), th: 0, thv: 0, t: 0 };
@@ -390,7 +392,16 @@ function stepHero(W, dt) {
         // no child stays stuck at the vault: after a few bounces the hammer breaks steel once
         W.clangs = 0; blast(W, c.x + 0.5, c.y + 0.5, c.z + 0.5, hm.r + 0.2, true, 'hammer'); W.ev.push({ type: 'super', x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5 });
       } else if (m && isHard(W, m)) { W.ev.push({ type: 'clang', x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5 }); tooHard(W, c); h.bump = 0.25; }
-      else { const res = blast(W, c.x + 0.5, c.y + 0.5, c.z + 0.5, hm.r, false, 'hammer'); if (res.hard && !res.removed.length) tooHard(W, c); W.ev.push({ type: 'hit', x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5, n: res.removed.length }); }
+      else {
+        const intro = W.tutorial, target = intro && intro.target;
+        if (intro && intro.hits === 0 && c.x === target.x && c.z === target.z && c.y <= 2) {
+          // First practice bonk is a harmless wobble; the second bonk breaks the base and lets the real tower physics run.
+          intro.hits = 1; W.ev.push({ type: 'tutorialWobble', x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5 });
+          W.ev.push({ type: 'hit', x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5, n: 0, tutorial: true });
+        } else {
+          const res = blast(W, c.x + 0.5, c.y + 0.5, c.z + 0.5, hm.r, false, 'hammer'); if (res.hard && !res.removed.length) tooHard(W, c); W.ev.push({ type: 'hit', x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5, n: res.removed.length });
+        }
+      }
     }
     if (h.swingT >= 1) h.swingT = -1;
   }
