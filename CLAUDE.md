@@ -195,6 +195,12 @@ full plan unless they add a new game mode or rework the game.
   (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
   `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
   memory gets the short form, so the repo, memory and the coordinator stay in sync.
+- **Jelly Bump Party waits for a mixed multiplayer row (Larisha, 30 Nov 2026).** Her words: "Jelly Bump Party di
+  publishnya nanti kalo feed multiple player udah gak cuma di isi sama kreator yang namanya standardcombo doang"
+  (09:13 WIB). Jelly Bump Party (1-4 player local multiplayer) is not published while the "Multiple Players" row is
+  filled only by standardcombo. The traffic snapshot records that row's creator mix every 6 h and the dashboard shows
+  it (`tools/traffic/README.md`); once other creators hold a real share (standardcombo at most 70%), the coordinator
+  reviews Jelly Bump Party for publish under the usual safeguards. On 30 Nov the row was not served on the web at all.
 - **One publish per game per round.** A game is published once per round, never back
   and forth (each publish is a live change players see, and a first publish queues a
   manual Astrocade review). Finish

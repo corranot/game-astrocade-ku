@@ -32,6 +32,16 @@ function gain(id, last, base, meta) {
   return pub > base.t ? now : null;
 }
 
+/** The multiplayer jam row's creator mix in one snapshot: the fullest probed row, its size and standardcombo's share. */
+function mpSummary(snap) {
+  const rows = Object.entries((snap.mp && snap.mp.rows) || {}).sort((a, b) => b[1].games - a[1].games);
+  if (!rows.length) return { row: '', games: 0, standardcombo: 0, share: null, creators: 0, top: '' };
+  const [row, r] = rows[0];
+  const std = r.mix.standardcombo || 0;
+  const top = Object.entries(r.mix).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([u, n]) => `${u} ${n}`).join(', ');
+  return { row, games: r.games, standardcombo: std, share: r.games ? Math.round((100 * std) / r.games) : null, creators: Object.keys(r.mix).length, top };
+}
+
 function build(snaps, meta, owner) {
   snaps = snaps.slice().sort((a, b) => a.t - b.t);
   const last = snaps[snaps.length - 1];
@@ -94,7 +104,7 @@ function build(snaps, meta, owner) {
       mine.push({ date: anchors[i].d, id, title: (meta[id] || {}).t || id, plays: Math.round(Math.max(0, b.g[id][0] - before) * scale) });
     }
   }
-  const info = { updated: new Date(last.t).toISOString(), snapshots: snaps.length, first: new Date(snaps[0].t).toISOString(), hours: windows, owner };
+  const info = { updated: new Date(last.t).toISOString(), snapshots: snaps.length, first: new Date(snaps[0].t).toISOString(), hours: windows, owner, mp: mpSummary(last) };
   return { games: { ...info, rows: games }, creators: { ...info, rows: creators }, mine: { ...info, rows: mine.slice(-60 * Math.max(1, mineIds.length)) } };
 }
 
@@ -114,6 +124,8 @@ if (process.argv[2] === '--selftest') {
   if (out.creators.rows[0].day !== 90) throw new Error('creator sum wrong');
   if (out.mine.rows.length !== 4 || out.mine.rows[0].plays !== Math.round(60 * 24 / 25)) throw new Error('mine wrong ' + JSON.stringify(out.mine.rows));
   if (build([s(t0, 1)], meta, 'me').games.rows[0].day !== null) throw new Error('single snapshot must give null');
+  const mp = mpSummary({ mp: { rows: { a: { games: 0, mix: {} }, b: { games: 4, mix: { standardcombo: 3, x: 1 } } } } });
+  if (mp.row !== 'b' || mp.share !== 75 || mp.creators !== 2 || mpSummary({}).share !== null) throw new Error('mp summary wrong ' + JSON.stringify(mp));
   console.log('selftest ok');
 } else if (require.main === module) {
   const dir = process.argv[2] || 'traffic-data', owner = process.argv[3] || 'Larisha';
@@ -123,7 +135,8 @@ if (process.argv[2] === '--selftest') {
   for (const k of ['games', 'creators', 'mine']) fs.writeFileSync(path.join(dir, 'board', k + '.json'), JSON.stringify(out[k].rows));
   const i = out.games;
   fs.writeFileSync(path.join(dir, 'board', 'info.json'), JSON.stringify([{ updated: i.updated, first: i.first, snapshots: i.snapshots,
-    dayHours: i.hours.day, weekHours: i.hours.week, monthHours: i.hours.month, owner: i.owner }]));
+    dayHours: i.hours.day, weekHours: i.hours.week, monthHours: i.hours.month, owner: i.owner,
+    mpRow: i.mp.row, mpGames: i.mp.games, mpStandardcombo: i.mp.standardcombo, mpShare: i.mp.share, mpCreators: i.mp.creators, mpTop: i.mp.top }]));
   console.log(`board: ${out.games.rows.length} games, ${out.creators.rows.length} creators, ${out.mine.rows.length} day rows; windows ${JSON.stringify(out.games.hours)} h`);
 }
-module.exports = { build, baseFor, gain };
+module.exports = { build, baseFor, gain, mpSummary };

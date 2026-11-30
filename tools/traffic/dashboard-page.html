@@ -70,6 +70,8 @@ details.tk-more p { font-size: var(--cds-font-size-caption); color: var(--color-
     </div>
   </div>
 
+  <p class="tk-note" id="mp-row"><b>Baris Multiple Players:</b> <span data-draw="mp" data-source="info" data-field="mpShare" data-row="0">—</span></p>
+
   <div class="tk-bar" id="controls">
     <div class="tk-seg" role="group" aria-label="Tampilan">
       <button type="button" data-view="games" aria-pressed="true">Game</button>
@@ -289,6 +291,16 @@ dash.draw('lede', (el) => {
   let txt = `Teratas menurut ${what}: ${t.title} oleh ${t.creator} (${tkFmt(t.gain)}).`;
   if (s && s.topTitle !== '—') txt += ` Game-ku terbaik: ${s.topTitle} di peringkat ${s.bestRank}.`;
   tkText(el, txt);
+});
+
+// Jelly Bump Party waits until other creators hold a real share of the multiplayer row (owner's rule, 30 Nov).
+const MP_MAX_STANDARDCOMBO = 70;
+dash.draw('mp', (el) => {
+  const i = tkInfo(); if (!i) return tkText(el, '—');
+  if (!i.mpGames) return tkText(el, 'belum tampil di Astrocade saat dicek (dicek tiap 6 jam).');
+  const ok = i.mpShare <= MP_MAX_STANDARDCOMBO;
+  tkText(el, `${i.mpGames} game, ${i.mpShare}% milik standardcombo, ${i.mpCreators} kreator (${i.mpTop}). ` +
+    (ok ? 'Kreator lain sudah punya porsi nyata: Jelly Bump Party siap ditinjau untuk publish.' : 'Masih didominasi standardcombo: Jelly Bump Party tunggu dulu.'));
 });
 
 dash.draw('myGain', (el) => { const m = dash.data('mysum'); tkText(el, m.status === 'ok' ? tkFmt(m.data[0].gain) : '—'); });
