@@ -146,3 +146,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     zen and simulation instead and keeps every toys-safe choice (no currency, shop, score, fail or leaderboard).
     *Rule:* when a GDD picks a theme row, quote the row's definition next to the design and list each mechanic that
     could break it.
+
+77. **Check what a game already does before porting a rival's feature to it** (before/after handle, 2026-11-30).
+    The Waterpark study listed four ports. Reading the live code first showed two were already there: Draw It Alive
+    has chapter pips with "Picture n/5" and moves on by itself, and Mow Mow Meadow shows its receipt once per garden
+    while the restoration stages chain without a card. Only Rub It Away and Soap Carving lacked a before/after view,
+    so only those changed. *Worked:* one small snapshot of the untouched picture, taken on the first played frame,
+    then a draggable split on the result that the player can hold as long as they like. *Broke:* the first Soap
+    version drew the "before" block and its line over the result panel and the customer's bubble; clipping to the
+    bowl and moving the label above the knob fixed it, and only a full-size 360x780 shot showed it. *Rule:* a study's
+    "apply" list is a hypothesis; pull the live game and grep for the feature before building, and report "already
+    there" as a result.

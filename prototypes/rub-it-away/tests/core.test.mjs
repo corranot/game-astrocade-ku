@@ -68,4 +68,7 @@ assert.ok(gold('2026-11-26').length >= 5 && gold('2026-11-26').length <= 9, 'abo
 assert.notDeepEqual(gold('2026-11-26'), gold('2026-11-27'), 'golden levels shift each day');
 setLang('id'); assert.equal(t('settings'), 'SETELAN');
 setLang('ar'); assert.ok(t('settings').length > 0);
+// before/after handle: a word for each side in every language, and a sweep that ends inside the picture
+for (const [code, tb] of Object.entries(TABLES)) assert.ok(tb.before && tb.after && tb.before !== tb.after, code + ' names both sides of the handle');
+assert.ok(TUNE.wipeRest > 0.04 && TUNE.wipeRest < TUNE.wipePeek && TUNE.wipePeek <= 0.96 && TUNE.wipeSec > 0 && TUNE.wipeAt > 1.6, 'the handle rests inside the picture, after the card has settled');
 console.log('Core rules, all 72 levels/assets, save migration defaults, and eight-language labels passed.');
