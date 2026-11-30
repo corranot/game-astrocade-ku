@@ -17,6 +17,8 @@
 .tk-seg { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; flex-wrap: wrap; }
 .tk-seg button { font: inherit; font-size: var(--cds-font-size-body); background: transparent; color: var(--color-fg); border: 0; padding: 8px 12px; min-height: 40px; cursor: pointer; }
 .tk-seg button + button { border-left: 1px solid var(--color-border-line); }
+.tk-seg.tk-win { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1 1 100%; }
+.tk-seg.tk-win button { padding: 8px 4px; text-align: center; }
 .tk-seg button[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
 .tk-seg button:focus-visible, .tk-search:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
 .tk-search { font: inherit; flex: 1 1 180px; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); }
@@ -78,10 +80,11 @@ details.tk-more p { font-size: var(--cds-font-size-caption); color: var(--color-
       <button type="button" data-view="creators" aria-pressed="false">Kreator</button>
       <button type="button" data-view="mine" aria-pressed="false">Game-ku</button>
     </div>
-    <div class="tk-seg" role="group" aria-label="Rentang waktu">
-      <button type="button" data-win="day" aria-pressed="true">Harian</button>
-      <button type="button" data-win="week" aria-pressed="false">Mingguan</button>
-      <button type="button" data-win="month" aria-pressed="false">Bulanan</button>
+    <div class="tk-seg tk-win" role="group" aria-label="Rentang waktu">
+      <button type="button" data-win="day" aria-pressed="true">24 jam</button>
+      <button type="button" data-win="yday" aria-pressed="false">Kemarin</button>
+      <button type="button" data-win="week" aria-pressed="false">7 hari</button>
+      <button type="button" data-win="month" aria-pressed="false">30 hari</button>
       <button type="button" data-win="all" aria-pressed="false">Semua</button>
     </div>
     <input class="tk-search" id="tk-q" type="search" placeholder="Cari game atau kreator" aria-label="Cari game atau kreator">
@@ -96,7 +99,7 @@ details.tk-more p { font-size: var(--cds-font-size-caption); color: var(--color-
         <thead><tr>
           <th data-field="rank">#</th>
           <th class="l" data-field="title">Game</th>
-          <th data-field="gain"><span data-col="day">Play 24 jam</span><span data-col="week" hidden>Play 7 hari</span><span data-col="month" hidden>Play 30 hari</span><span data-col="all" hidden>Total play</span><span data-col="est" hidden>≈ Play/hari</span></th>
+          <th data-field="gain"><span data-col="day">Play 24 jam</span><span data-col="yday" hidden>Play kemarin</span><span data-col="week" hidden>Play 7 hari</span><span data-col="month" hidden>Play 30 hari</span><span data-col="all" hidden>Total play</span><span data-col="est" hidden>≈ Play/hari</span></th>
           <th data-field="plays">Total</th>
           <th data-field="likes">Like</th>
           <th data-field="comments">Komentar</th>
@@ -114,7 +117,7 @@ details.tk-more p { font-size: var(--cds-font-size-caption); color: var(--color-
         <thead><tr>
           <th data-field="rank">#</th>
           <th class="l" data-field="creator">Kreator</th>
-          <th data-field="gain"><span data-col="day">Play 24 jam</span><span data-col="week" hidden>Play 7 hari</span><span data-col="month" hidden>Play 30 hari</span><span data-col="all" hidden>Total play</span><span data-col="est" hidden>Total play</span></th>
+          <th data-field="gain"><span data-col="day">Play 24 jam</span><span data-col="yday" hidden>Play kemarin</span><span data-col="week" hidden>Play 7 hari</span><span data-col="month" hidden>Play 30 hari</span><span data-col="all" hidden>Total play</span><span data-col="est" hidden>Total play</span></th>
           <th data-field="plays">Total</th>
           <th data-field="games">Game</th>
           <th data-field="followers">Follower</th>
@@ -126,6 +129,7 @@ details.tk-more p { font-size: var(--cds-font-size-caption); color: var(--color-
 
   <section class="tk-sec" id="mine" hidden>
     <h2 class="tk-h2">Play harian semua game-ku</h2>
+    <p class="tk-foot">Satu batang = satu hari UTC, 07:00 sampai 07:00 WIB, sama dengan hari di analytics Astrocade.</p>
     <div class="tk-chart" data-draw="minechart" data-source="mineDaily" id="mine-chart"></div>
     <h2 class="tk-h2">Game-ku dan peringkatnya di platform</h2>
     <div class="tk-scroll">
@@ -133,7 +137,7 @@ details.tk-more p { font-size: var(--cds-font-size-caption); color: var(--color-
         <thead><tr>
           <th data-field="rank">Peringkat</th>
           <th class="l" data-field="title">Game</th>
-          <th data-field="gain"><span data-col="day">Play 24 jam</span><span data-col="week" hidden>Play 7 hari</span><span data-col="month" hidden>Play 30 hari</span><span data-col="all" hidden>Total play</span><span data-col="est" hidden>≈ Play/hari</span></th>
+          <th data-field="gain"><span data-col="day">Play 24 jam</span><span data-col="yday" hidden>Play kemarin</span><span data-col="week" hidden>Play 7 hari</span><span data-col="month" hidden>Play 30 hari</span><span data-col="all" hidden>Total play</span><span data-col="est" hidden>≈ Play/hari</span></th>
           <th data-field="plays">Total</th>
           <th data-field="likes">Like</th>
           <th data-field="comments">Komentar</th>
@@ -145,14 +149,14 @@ details.tk-more p { font-size: var(--cds-font-size-caption); color: var(--color-
 
   <details class="tk-more" id="how">
     <summary>Cara angka ini dihitung</summary>
-    <p>Tiap 6 jam kami membaca data publik Astrocade sebagai tamu: semua baris di halaman depan, lalu profil publik tiap kreator yang dikenal (kreator dengan 20 ribu play atau lebih, ditambah semua yang muncul di baris). Play 24 jam adalah total play sekarang dikurangi total play di snapshot sekitar 24 jam sebelumnya; 7 dan 30 hari dihitung sama. Selama riwayat masih lebih pendek dari rentangnya, angka dihitung dari snapshot pertama dan catatan di atas tabel menyebut berapa jam yang tercakup. Sebelum ada dua snapshot, kolom itu menampilkan perkiraan play per hari sejak rilis. Peringkat dihitung di antara game yang terlacak, jadi game yang tidak pernah muncul di baris dan kreatornya kecil bisa terlewat. Tabel menampilkan 100 teratas; game di luar 200 besar ditulis "200+".</p>
+    <p>Hari dihitung dalam UTC seperti Astrocade (hari baru mulai 07:00 WIB); semua jam di halaman ini ditulis dalam WIB. "24 jam terakhir" bergulir dari snapshot terbaru, sedangkan "Kemarin" adalah satu hari UTC penuh. Tiap 6 jam kami membaca data publik Astrocade sebagai tamu: semua baris di halaman depan, lalu profil publik tiap kreator yang dikenal (kreator dengan 20 ribu play atau lebih, ditambah semua yang muncul di baris). Play 24 jam adalah total play sekarang dikurangi total play di snapshot sekitar 24 jam sebelumnya; 7 dan 30 hari dihitung sama. Selama riwayat masih lebih pendek dari rentangnya, angka dihitung dari snapshot pertama dan catatan di atas tabel menyebut berapa jam yang tercakup. Sebelum ada dua snapshot, kolom itu menampilkan perkiraan play per hari sejak rilis. Peringkat dihitung di antara game yang terlacak, jadi game yang tidak pernah muncul di baris dan kreatornya kecil bisa terlewat. Tabel menampilkan 100 teratas; game di luar 200 besar ditulis "200+".</p>
   </details>
 </div>
 
 <script>
 // Shared view state: which list and which time window. Kept in filters so calcs rerun when they change.
 window.tkState = { win: 'day', view: 'games', q: '' };
-window.WIN_LABEL = { day: '24 jam', week: '7 hari', month: '30 hari', all: 'sepanjang masa' };
+window.WIN_LABEL = { day: '24 jam terakhir', yday: 'kemarin', week: '7 hari', month: '30 hari', all: 'sepanjang masa' };
 window.tkFmt = (n) => {
   if (n == null || isNaN(n)) return '—';
   const a = Math.abs(n);
@@ -160,7 +164,11 @@ window.tkFmt = (n) => {
   if (a >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
   return d3.format(',')(Math.round(n));
 };
-window.tkHours = (info, win) => (win === 'all' || !info) ? null : info[win + 'Hours'];
+// Hours a window covers. "yday" is the last full UTC calendar day (00:00-24:00 UTC = 07:00-07:00 WIB), always 24 h once it exists.
+window.tkHours = (info, win) => (win === 'all' || !info) ? null : win === 'yday' ? (info.ydayDate ? 24 : 0) : info[win + 'Hours'];
+// Times on the page are shown in WIB; Astrocade's day is the UTC day.
+window.tkDay = (d) => d3.utcFormat('%d %b')(new Date(d + 'T00:00:00Z'));
+window.tkWib = (iso, opts) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', ...opts }) + ' WIB';
 
 function tkRows(rows, win, info) {
   const h = tkHours(info, win);
@@ -255,7 +263,7 @@ dash.onData(() => {
   if (done) document.querySelectorAll('.dash-skeleton').forEach((el) => el.classList.remove('dash-skeleton'));
   document.querySelectorAll('[data-draw="note"]').forEach((el) => {
     const h = info.status === 'ok' ? tkHours(info.data[0], win) : null;
-    const full = { day: 24, week: 168, month: 720 }[win];
+    const full = { day: 24, yday: 24, week: 168, month: 720 }[win];
     el.hidden = !(info.status === 'ok' && win !== 'all' && (h === 0 || h < full - 2));
   });
 });
@@ -268,7 +276,7 @@ const tkInfo = () => { const i = dash.data('info'); return i.status === 'ok' ? i
 
 dash.draw('updated', (el) => {
   const i = tkInfo(); if (!i) return tkText(el, '—');
-  tkText(el, new Date(i.updated).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }));
+  tkText(el, tkWib(i.updated, { dateStyle: 'medium', timeStyle: 'short' }));
 });
 dash.draw('snaps', (el) => { const i = tkInfo(); tkText(el, i ? String(i.snapshots) : '—'); });
 dash.draw('winlabel', (el) => tkText(el, WIN_LABEL[dash.params().win || 'day']));
@@ -277,6 +285,7 @@ dash.draw('note', (el) => {
   const i = tkInfo(); const win = dash.params().win || 'day';
   if (!i || win === 'all') return tkText(el, '—');
   const h = tkHours(i, win);
+  if (win === 'yday' && !h) return tkText(el, 'Kemarin = satu hari UTC penuh (07:00 sampai 07:00 WIB), seperti cara Astrocade menghitung hari. Hari UTC penuh pertama selesai 1 Des 07:00 WIB; sampai itu kolom ini menampilkan perkiraan play per hari sejak game rilis.');
   const full = { day: '24 jam', week: '7 hari', month: '30 hari' }[win];
   tkText(el, h ? `Riwayat data baru ${h} jam, belum ${full} penuh. Angka di kolom ini adalah play selama ${h} jam itu.`
     : `Baru ada satu snapshot. Sampai snapshot berikutnya, kolom ini menampilkan perkiraan play per hari sejak game rilis (total play dibagi umur game).`);
@@ -287,7 +296,7 @@ dash.draw('lede', (el) => {
   if (g.status !== 'ok' || !g.data.length || !i) return tkText(el, '—');
   const win = dash.params().win || 'day', est = win !== 'all' && !tkHours(i, win);
   const t = g.data[0], s = m.status === 'ok' ? m.data[0] : null;
-  const what = win === 'all' ? 'total play' : est ? 'perkiraan play per hari' : 'play ' + WIN_LABEL[win] + ' terakhir';
+  const what = win === 'all' ? 'total play' : est ? 'perkiraan play per hari' : win === 'yday' ? `play kemarin (${tkDay(i.ydayDate)}, hari UTC)` : 'play ' + WIN_LABEL[win];
   let txt = `Teratas menurut ${what}: ${t.title} oleh ${t.creator} (${tkFmt(t.gain)}).`;
   if (s && s.topTitle !== '—') txt += ` Game-ku terbaik: ${s.topTitle} di peringkat ${s.bestRank}.`;
   tkText(el, txt);
@@ -308,7 +317,7 @@ dash.draw('myGainNote', (el) => {
   const i = tkInfo(); const win = dash.params().win || 'day';
   if (!i) return tkText(el, '—');
   const h = tkHours(i, win);
-  tkText(el, win === 'all' ? 'Total semua game' : !h ? 'Perkiraan dari umur game' : `Dari ${h} jam data`);
+  tkText(el, win === 'all' ? 'Total semua game' : !h ? 'Perkiraan dari umur game' : win === 'yday' ? `Hari UTC ${tkDay(i.ydayDate)}` : `Dari ${h} jam data`);
 });
 dash.draw('myTotal', (el) => { const m = dash.data('mysum'); tkText(el, m.status === 'ok' ? tkFmt(m.data[0].total) : '—'); });
 dash.draw('myGames', (el) => { const m = dash.data('mysum'); tkText(el, m.status === 'ok' ? String(m.data[0].games) : '—'); });

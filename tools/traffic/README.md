@@ -12,6 +12,7 @@ Our own daily / weekly / monthly play leaderboard for Astrocade, built from publ
 ## Numbers
 
 - `plays` is the public play count the profile API shows (same number as `list_my_games`), not the owner analytics count.
+- Days are UTC calendar days, as Astrocade counts them (00:00 UTC = 07:00 WIB); the page shows times in WIB. "Kemarin" (`yday`) = the last full UTC day, from the first snapshot of that day (normally 00:17 UTC) to the first of the next, scaled to 24 h; the daily chart uses the same days. "24 jam" (`day`) is a rolling 24 h from the newest snapshot.
 - Window gain = plays now minus plays in the newest snapshot at least that long before (2 h slack). While history is shorter, the oldest snapshot is the base and `info.json` says how many hours it covers. With one snapshot only, the dashboard ranks by plays per day since release.
 - Tracked: every game seen in a home row, every public game of the owner, and every profile game with >= 2,000 plays from creators with >= 20,000 total plays (or seen in a row). A small game of a small creator outside the rows is missed.
 - Snapshots older than 35 days are pruned to one per week.
