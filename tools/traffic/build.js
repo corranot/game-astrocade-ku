@@ -3,7 +3,7 @@
 // dashboard reads (games, creators, the owner's games by day). Pure arithmetic over the snapshots, no network.
 // A window's gain = plays in the newest snapshot minus plays in the newest snapshot at least that long before it.
 // While the history is shorter than a window, the oldest snapshot is the base and `hours` says how long it covers.
-// Usage: node tools/traffic/build.js <dataDir> [owner]    -> writes <dataDir>/board/{games,creators,mine}.json
+// Usage: node tools/traffic/build.js <dataDir> [owner]    -> writes <dataDir>/board/{games,creators,mine,info}.json
 //        node tools/traffic/build.js --selftest
 const fs = require('fs');
 const path = require('path');
@@ -46,7 +46,7 @@ function build(snaps, meta, owner) {
     const ageDays = m.c ? Math.max(1, (last.t / 1000 - m.c) / 86400) : null;
     const r = { id, title: m.t || id, creator: m.u || '', type: m.r ? 'Remix' : 'Original', plays, likes, comments, remixes,
       perDay: ageDays ? Math.round(plays / ageDays) : null, ageDays: ageDays ? Math.round(ageDays) : null,
-      mine: m.u === owner ? 1 : 0, thumb: m.th || '', url: 'https://www.astrocade.com/game/' + id };
+      mine: m.u === owner ? 1 : 0, url: 'https://www.astrocade.com/games/x/' + id };
     for (const k of Object.keys(WINDOWS)) r[k] = gain(id, last, bases[k], meta);
     return r;
   });
@@ -119,7 +119,11 @@ if (process.argv[2] === '--selftest') {
   const dir = process.argv[2] || 'traffic-data', owner = process.argv[3] || 'Larisha';
   const out = build(load(dir), JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')), owner);
   fs.mkdirSync(path.join(dir, 'board'), { recursive: true });
-  for (const [k, v] of Object.entries(out)) fs.writeFileSync(path.join(dir, 'board', k + '.json'), JSON.stringify(v));
+  // Plain row arrays, so the dashboard reads each file as rows with no loader; info.json is one row.
+  for (const k of ['games', 'creators', 'mine']) fs.writeFileSync(path.join(dir, 'board', k + '.json'), JSON.stringify(out[k].rows));
+  const i = out.games;
+  fs.writeFileSync(path.join(dir, 'board', 'info.json'), JSON.stringify([{ updated: i.updated, first: i.first, snapshots: i.snapshots,
+    dayHours: i.hours.day, weekHours: i.hours.week, monthHours: i.hours.month, owner: i.owner }]));
   console.log(`board: ${out.games.rows.length} games, ${out.creators.rows.length} creators, ${out.mine.rows.length} day rows; windows ${JSON.stringify(out.games.hours)} h`);
 }
 module.exports = { build, baseFor, gain };
