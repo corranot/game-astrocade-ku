@@ -402,7 +402,7 @@ export function run(mode = 'play') {
     act('cheer', 1.8, 1); joy(1.6);
     const rev = !s.rest && !calm() ? gardenReveal(s) : 0; // the garden before and after, then the card
     if (cam && !rev) director.play({ id: 'finale', pri: 3, len: 1.6, at: () => ({ x: S.kart.x, z: S.kart.z }), dist: camDist() * 1.2, pitch: 1.05, force: true });
-    const then = () => { if (s.n > 0) slip(s); if (L.PARTY_AFTER.includes(s.n)) party(s); };
+    const then = () => { if (s.n > 0) slip(s); ui.quiet(false); if (L.PARTY_AFTER.includes(s.n)) party(s); };
     if (rev) after(rev, then); else then();
     if (s.n === 0) board();
     persist();
@@ -658,7 +658,7 @@ export function run(mode = 'play') {
   /** A finished garden's own short reveal: the wild lawn as it was found, wiped away to the mown one. Returns its length in seconds. */
   function gardenReveal(s) {
     const g = s.g, cx = s.ox + g.w / 2, from = [cx + 8, 16.5, s.oz + g.d + 10], to = [cx - 0.4, 0, s.oz + g.d * 0.47], len = cfg.finish.revealS, push = [from[0] - 1.3, from[1] - 1.8, from[2] - 1.5];
-    const pic = beforePic(s, from, to), w0 = len * 0.25, w1 = len * 0.7; reward('reveal');
+    const pic = beforePic(s, from, to), w0 = len * 0.25, w1 = len * 0.7; reward('reveal'); ui.quiet(true);
     ui.reveal(pic, T('before'), T('after')); director.play({ id: 'reveal', pri: 6, len, bars: true, force: true, cut: true, away: 0.95, shot: shots([[0, from, to], [0.5, from, to], [1, push, to]]) });
     S.ents.push({ t: 0, step(dt) { this.t += dt; const k = clamp((this.t - w0) / (w1 - w0), 0, 1); ui.revealK(ease(k)); if (!this.sw && this.t > w0) { this.sw = true; audio.sfx('whoosh'); } if (k >= 1) { ui.reveal(null); audio.sfx('rare'); return false; } return true; } });
     return len;
