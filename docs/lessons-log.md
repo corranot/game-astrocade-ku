@@ -97,3 +97,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     (Rub's world-complete card at ~45 s, near the new p50) with nothing pointing forward. *Rule:* before a retention
     build, list the game's live return and session hooks and how long they have been live; build only what fills a
     gap the data points at, and wait about 48 h to read a kit before stacking another.
+71. **The repo was behind the live game again, and a test edited mid-run fails on its old copy** (Draw It Alive chapter 9,
+    2026-11-30): the pull-and-diff before work (lesson 65) found that chapter 8's round-2 polish (lower sun and cloud,
+    the swing's second rope, the pig on its seat) was live but never merged to the repo; building chapter 9 on the repo
+    would have silently undone it at the next publish. Patched in from the live files first. Midway, the localization
+    thread asked for French; the playtest that was already running read the new config with its old test code and
+    failed one check ("fr-FR shows fr"), so it was rerun after the test was updated, not treated as a game bug. The
+    `LOCALE` switch of `astrocade-bundle-test.js` was not on main yet, so the French screen came from `sea-shots.js`
+    with `setLang('fr')` and the playtest's fr-FR device check. New share push: a "Show a friend!" pill in the pips'
+    place on level 3 and each chapter finale, tappable, pointing at the share button. *Rule:* after a round-2 save, merge
+    its repo changes in the same PR as the save, so the repo never trails a live build; don't edit tests or config while
+    a suite that reads them is running.
