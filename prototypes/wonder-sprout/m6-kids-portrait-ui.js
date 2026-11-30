@@ -6,8 +6,8 @@
  * first-time spotlight tutorial (dim + soft cutout, icon-first hint, advances only on the real action,
  * follows moving targets, skippable, saved). Text comes from strings.js in the device language.
  */
-import { W, H, VIEW, LAYOUT, HUD, HUD_TARGET, DOCK, clamp, lerp, easeOutBack } from './m0-orchestrator.js';
-import { put, PAL, rgba, mix, LANDMARK_X, LANDMARK_BASE } from './m1-art-bakery.js';
+import { W, H, VIEW, LAYOUT, HUD, HUD_TARGET, DOCK, clamp, lerp, easeOutBack, dayKey } from './m0-orchestrator.js';
+import { put, cachedDraw, matFill, PAL, rgba, mix, LANDMARK_X, LANDMARK_BASE } from './m1-art-bakery.js';
 import { STR, LANGS, LANG_NAMES, detectLang } from './strings.js';
 
 const FONT = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif`;
@@ -52,6 +52,10 @@ export function createUI(world) {
   };
   /** Velvet-glass pill. */
   const pill = (ctx, x, y, w, h, pulse = 0, col = PAL.plum) => {
+    if (pulse < 0.005) { cachedDraw(ctx, `pill${x},${y},${w},${h},${col}`, x - 20, y - 20, w + 40, h + 44, (g) => pillBody(g, x, y, w, h, 0, col)); return; }
+    pillBody(ctx, x, y, w, h, pulse, col);
+  };
+  const pillBody = (ctx, x, y, w, h, pulse, col) => {
     ctx.save(); const s = 1 + pulse * 0.08; ctx.translate(x + w / 2, y + h / 2); ctx.scale(s, s); ctx.translate(-x - w / 2, -y - h / 2);
     ctx.shadowColor = rgba(PAL.plum, 0.35); ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
     rr(ctx, x, y, w, h, h / 2); ctx.fillStyle = rgba(col, 0.62); ctx.fill(); ctx.shadowColor = 'transparent';
@@ -61,6 +65,10 @@ export function createUI(world) {
   };
   /** Satin button tile. */
   const tile = (ctx, x, y, w, h, base, pressed = 0, dim = false) => {
+    if (pressed < 0.005 && !dim) { cachedDraw(ctx, `tile${x},${y},${w},${h},${base}`, x - 4, y - 4, w + 8, h + 18, (g) => tileBody(g, x, y, w, h, base, 0, false)); return; }
+    tileBody(ctx, x, y, w, h, base, pressed, dim);
+  };
+  const tileBody = (ctx, x, y, w, h, base, pressed, dim) => {
     ctx.save(); const s = 1 - pressed * 0.06; ctx.translate(x + w / 2, y + h / 2); ctx.scale(s, s); ctx.translate(-x - w / 2, -y - h / 2);
     // chunky toy button: dark lip under the face, a bright face with a cream inner rim and a glossy cap
     rr(ctx, x, y + 10 - pressed * 6, w, h, 36); ctx.fillStyle = mix(base, PAL.plum, 0.55); ctx.fill();
@@ -71,6 +79,14 @@ export function createUI(world) {
     rr(ctx, x + 14, y + 10, w - 28, h * 0.3, 22); const gl = ctx.createLinearGradient(0, y + 10, 0, y + 10 + h * 0.3); gl.addColorStop(0, rgba(PAL.cream, 0.42)); gl.addColorStop(1, rgba(PAL.cream, 0.04)); ctx.fillStyle = gl; ctx.fill();
     if (dim) { rr(ctx, x, y, w, h, 36); ctx.fillStyle = rgba(PAL.plum, 0.45); ctx.fill(); }
     ctx.restore();
+  };
+  /** A diagonal glint sweeping across a rounded box (period seconds between sweeps); costs nothing between sweeps. */
+  const shine = (ctx, x, y, w, h, rad, t, period = 2.6, a = 0.5) => {
+    const u = (t % period) / 0.7; if (u >= 1) return;
+    const sx = x - 60 + u * (w + 120);
+    ctx.save(); rr(ctx, x, y, w, h, rad); ctx.clip(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba(PAL.cream, a * Math.sin(u * Math.PI));
+    ctx.beginPath(); ctx.moveTo(sx, y - 4); ctx.lineTo(sx + 56, y - 4); ctx.lineTo(sx + 26, y + h + 4); ctx.lineTo(sx - 30, y + h + 4); ctx.closePath(); ctx.fill(); ctx.fillStyle = rgba(PAL.cream, a * 0.6 * Math.sin(u * Math.PI)); ctx.beginPath(); ctx.moveTo(sx + 66, y - 4); ctx.lineTo(sx + 76, y - 4); ctx.lineTo(sx + 46, y + h + 4); ctx.lineTo(sx + 36, y + h + 4); ctx.closePath(); ctx.fill(); ctx.restore();
+    if (u > 0.55) { const k = Math.sin((u - 0.55) / 0.45 * Math.PI), cx = x + w - 22, cy = y + 14, r = 10 * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba(PAL.cream, 0.9 * k); ctx.beginPath(); ctx.moveTo(cx, cy - r * 1.8); ctx.lineTo(cx + r * 0.35, cy); ctx.lineTo(cx, cy + r * 1.8); ctx.lineTo(cx - r * 0.35, cy); ctx.closePath(); ctx.moveTo(cx - r * 1.8, cy); ctx.lineTo(cx, cy + r * 0.35); ctx.lineTo(cx + r * 1.8, cy); ctx.lineTo(cx, cy - r * 0.35); ctx.closePath(); ctx.fill(); ctx.restore(); }
   };
   const badge = (ctx, x, y, t, n) => {
     const b = Math.abs(Math.sin(t * 5)) * 8; ctx.save(); ctx.translate(x, y - b);
@@ -112,8 +128,11 @@ export function createUI(world) {
   bus.on('world:done', () => { U.toast({ text: U.T('goldGo'), sub: U.T('soon'), icon: 'landmark5', share: shareable(), dur: 5 }); U.promiseTomorrow(7000); });
   bus.on('landmark:gild', (e) => U.toast({ text: U.T(e.n >= 6 ? 'goldDone' : 'golden'), sub: (STR[U.lang] || STR.en).lm[e.i], icon: 'landmark' + e.i, share: e.n >= 6 && shareable(), dur: e.n >= 6 ? 6 : 2.8 }));
   /** Once a day, tell the player a gift egg waits tomorrow (a reason to come back). */
-  U.promiseTomorrow = (delay) => { const s = S(), d = new Date().toISOString().slice(0, 10); if (s.tmrwDay === d) return; s.tmrwDay = d; world.saver.soon(); setTimeout(() => U.toast({ text: U.T('tomorrow'), icon: 'giftEgg', moon: true, dur: 3.6 }), delay || 0); };
+  U.promiseTomorrow = (delay) => { const s = S(), d = dayKey(Date.now()); if (s.tmrwDay === d) return; s.tmrwDay = d; world.saver.soon(); setTimeout(() => U.toast({ text: U.T('tomorrow'), icon: 'giftEgg', moon: true, dur: 3.6 }), delay || 0); };
   bus.on('launch', () => { U.logoGone = true; });
+  // gems that just landed in the counter, shown as a short '+N' beside the number (sums a burst, then fades)
+  U.gain = { n: 0, t: 0 };
+  bus.on('orb:arrive', (o) => { if (o.kind === 'gem' && o.dest !== 'landmark') { U.gain.n += o.value || 1; U.gain.t = 1.2; } });
 
   // ---------- FTUE ----------
   const ftueConds = [
@@ -159,7 +178,7 @@ export function createUI(world) {
     if (inR(p, U.rects.gemPill) || inR(p, U.rects.woodPill)) return true;
     return false;
   };
-  U.openDrawer = (k) => { U.open = k; world.audio.open(); bus.emit('ui:open', { k }); };
+  U.openDrawer = (k) => { U.open = k; U.openT = world.vfx ? world.vfx.time : 0; world.audio.open(); bus.emit('ui:open', { k }); };
   U.closeDrawer = () => { U.open = null; world.audio.click(); };
   U.drawerTap = (p) => {
     const R = U.rects;
@@ -174,7 +193,7 @@ export function createUI(world) {
       if (inR(p, R.rush)) { if (k.rush() > 0) { world.audio.coin(); U.closeDrawer(); } return; }
     } else if (U.open === 'evolution') {
       const list = U.evoList();
-      for (let i = 0; i < list.length; i++) if (inR(p, R['evo' + i])) { if (k.evolve(list[i].id)) { world.audio.fanfare(); U.closeDrawer(); } else world.audio.click(); return; }
+      for (let i = 0; i < list.length; i++) if (inR(p, R['evo' + i])) { if (k.evolve(list[i].id)) U.closeDrawer(); else world.audio.click(); return; }
     }
     void E;
   };
@@ -188,6 +207,7 @@ export function createUI(world) {
 
   // ---------- frame ----------
   U.update = (dt) => {
+    if (U.gain.t > 0) { U.gain.t -= dt; if (U.gain.t <= 0) U.gain.n = 0; }
     U.sessionT += dt;
     // after 8 minutes of play, promise tomorrow's gift egg once (a reason to come back)
     if (U.sessionT > 480 && !U.tmrwAsked && world.mode === 'play' && !U.toasts.length && !U.open) { U.tmrwAsked = true; U.promiseTomorrow(0); }
@@ -204,28 +224,38 @@ export function createUI(world) {
   /** Counters roll toward their value (quick, so the number never lags the gems you just caught). */
   U.rolled = {};
   U.roll = (k, v) => { const c = U.rolled[k]; if (c == null || Math.abs(v - c) < 1 || v < c) return (U.rolled[k] = v); return (U.rolled[k] = c + (v - c) * 0.2); };
+  /** Localized short labels for the HUD pills and dock cards. */
+  const L = () => (STR[U.lang] || STR.en).ui || STR.en.ui;
+  /** Small caption under a HUD number or icon. */
+  const cap = (ctx, s, x, y, align, maxW) => text(ctx, s, x, y, 18, rgba(PAL.cream, 0.92), 800, align, maxW); // pill contents are not mirrored in Arabic, so captions keep their side
   U.drawHUD = (ctx, t, V) => {
     const s = S(), R = U.rects;
     const g = { x: mir(HUD.gem.x, HUD.gem.w), y: HUD.y, w: HUD.gem.w, h: HUD.h }; R.gemPill = g;
-    pill(ctx, g.x, g.y, g.w, g.h, V.pills.gem); gemIcon(ctx, g.x + 40, g.y + 36, 1.7); text(ctx, fmt(U.roll('g', s.starGems)), g.x + 76, g.y + 38, 34, PAL.cream, 900, 'left', g.w - 92);
+    pill(ctx, g.x, g.y, g.w, g.h, V.pills.gem); shine(ctx, g.x, g.y, g.w, g.h, g.h / 2, t + 1.3, 4, 0.4); gemIcon(ctx, g.x + 40, g.y + 36, 1.7); text(ctx, fmt(U.roll('g', s.starGems)), g.x + 76, g.y + 28, 30, PAL.cream, 900, 'left', g.w - 100); cap(ctx, L().gems, g.x + 76, g.y + 56, 'left', g.w - 100);
+    if (U.gain.t > 0 && U.gain.n >= 1) {
+      // '+N' right after the number, on its row, so it never covers the caption
+      ctx.font = FONT(900, 30); const nx = g.x + 76 + ctx.measureText(fmt(U.rolled.g || 0)).width + 10, room = g.x + g.w - 24 - nx;
+      if (room >= 36) { ctx.save(); ctx.globalAlpha = clamp(U.gain.t * 2, 0, 1); text(ctx, '+' + fmt(U.gain.n), nx, g.y + 30 - (1.2 - U.gain.t) * 4, 22, PAL.gold, 900, 'left', room); ctx.restore(); }
+    }
     const w = { x: mir(HUD.wood.x, HUD.wood.w), y: HUD.y, w: HUD.wood.w, h: HUD.h }; R.woodPill = w;
     // fixed slot: the wood pill is always there so the row never jumps; it pops when the first wood lands
     const wk = spring(U.woodIn, s.stats.wood > 0 || s.magicWood >= 1 ? 1 : 0, 1 / 60), pop = 1 + Math.max(0, Math.sin(Math.min(1, wk) * Math.PI)) * 0.08;
     ctx.save(); ctx.translate(w.x + w.w / 2, w.y + w.h / 2); ctx.scale(pop, pop); ctx.translate(-w.x - w.w / 2, -w.y - w.h / 2);
     pill(ctx, w.x, w.y, w.w, w.h, V.pills.wood); ctx.globalAlpha = 0.45 + 0.55 * clamp(wk, 0, 1);
-    if (A().log) put(ctx, A().log, w.x + 40, w.y + 36, 1.6); text(ctx, fmt(U.roll('w', s.magicWood)), w.x + 72, w.y + 38, 34, PAL.cream, 900, 'left', w.w - 88); ctx.restore();
+    if (A().log) put(ctx, A().log, w.x + 40, w.y + 36, 1.6); text(ctx, fmt(U.roll('w', s.magicWood)), w.x + 76, w.y + 28, 30, PAL.cream, 900, 'left', w.w - 100); cap(ctx, L().wood, w.x + 76, w.y + 56, 'left', w.w - 100); ctx.restore();
     const k = { x: mir(HUD.track.x, HUD.track.w), y: HUD.y, w: HUD.track.w, h: HUD.h }; R.track = k;
     pill(ctx, k.x, k.y, k.w, k.h, 0);
-    ctx.save(); ctx.strokeStyle = rgba(PAL.cream, 0.5); ctx.lineWidth = 4; ctx.setLineDash([4, 8]); ctx.beginPath(); ctx.moveTo(k.x + 44, k.y + 36); ctx.lineTo(k.x + k.w - 44, k.y + 36); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = rgba(PAL.cream, 0.5); ctx.lineWidth = 4; ctx.setLineDash([4, 8]); ctx.beginPath(); ctx.moveTo(k.x + 44, k.y + 26); ctx.lineTo(k.x + k.w - 44, k.y + 26); ctx.stroke(); ctx.restore();
     for (let i = 0; i < 3; i++) {
       const cx = k.x + 44 + i * (k.w - 88) / 2, cur = i === s.worldIndex, done = i < s.worldIndex;
-      ctx.fillStyle = cur ? PAL.gold : done ? PAL.sage : rgba(PAL.cream, 0.35); ctx.beginPath(); ctx.arc(cx, k.y + 36, cur ? 17 : 12, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = rgba(PAL.plum, 0.6); ctx.stroke();
-      if (cur) { ctx.strokeStyle = PAL.gold; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, k.y + 36, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (s.landmarks.filter((l) => l.built).length / 6)); ctx.stroke(); }
-      text(ctx, String(i + 1), cx, k.y + 37, cur ? 20 : 16, cur ? PAL.plum : PAL.cream, 900);
+      ctx.fillStyle = cur ? PAL.gold : done ? PAL.sage : rgba(PAL.cream, 0.35); ctx.beginPath(); ctx.arc(cx, k.y + 26, cur ? 15 : 11, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = rgba(PAL.plum, 0.6); ctx.stroke();
+      if (cur) { ctx.strokeStyle = PAL.gold; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, k.y + 26, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (s.landmarks.filter((l) => l.built).length / 6)); ctx.stroke(); }
+      text(ctx, String(i + 1), cx, k.y + 27, cur ? 18 : 15, cur ? PAL.plum : PAL.cream, 900);
     }
+    cap(ctx, L().island, k.x + k.w / 2, k.y + 57, 'center', k.w - 32);
     const so = { x: mir(HUD.sound.x, HUD.sound.w), y: HUD.y, w: HUD.sound.w, h: HUD.h }; R.sound = so;
     pill(ctx, so.x, so.y, so.w, so.h, U.press.sound || 0);
-    drawSpeaker(ctx, so.x + 36, so.y + 36, s.sound);
+    ctx.save(); ctx.translate(so.x + so.w / 2 - 2, so.y + 26); ctx.scale(0.8, 0.8); drawSpeaker(ctx, 0, 0, s.sound); ctx.restore(); cap(ctx, L().sound, so.x + so.w / 2, so.y + 56, 'center', so.w - 32);
   };
   function drawSpeaker(ctx, x, y, on) {
     ctx.save(); ctx.fillStyle = PAL.cream; ctx.beginPath(); ctx.moveTo(x - 16, y - 7); ctx.lineTo(x - 7, y - 7); ctx.lineTo(x + 3, y - 16); ctx.lineTo(x + 3, y + 16); ctx.lineTo(x - 7, y + 7); ctx.lineTo(x - 16, y + 7); ctx.closePath(); ctx.fill();
@@ -237,25 +267,32 @@ export function createUI(world) {
   U.drawDock = (ctx, t) => {
     // a carved wooden garden shelf with a gold trim and a leafy garland along its top edge
     const x0 = -VIEW.dx, ww = VIEW.w, top = DOCK.y + 4;
-    const g = ctx.createLinearGradient(0, top, 0, H); g.addColorStop(0, '#8A5A3C'); g.addColorStop(0.25, '#6E4530'); g.addColorStop(1, '#4A2D22'); ctx.fillStyle = g; ctx.fillRect(x0, top, ww, H - top + 4);
-    ctx.save(); ctx.strokeStyle = 'rgba(40,20,14,0.28)'; ctx.lineWidth = 2;
-    for (let yy = top + 62; yy < H; yy += 58) { ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 + ww, yy); ctx.stroke(); }
-    for (let k = 0; k < 14; k++) { const xx = x0 + ((k * 151) % ww), yy = top + 30 + ((k * 89) % (H - top - 40)); ctx.beginPath(); ctx.ellipse(xx, yy, 22, 5, 0, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.restore();
-    ctx.fillStyle = mix(PAL.gold, PAL.coral, 0.2); ctx.fillRect(x0, top - 4, ww, 10); ctx.fillStyle = rgba(PAL.cream, 0.5); ctx.fillRect(x0, top - 4, ww, 3);
-    for (let xx = x0 - 10; xx < x0 + ww + 20; xx += 34) { const yy = top - 2 + Math.sin(xx * 0.09) * 3, sw = Math.sin(t * 1.6 + xx * 0.05) * 0.12; for (const [dx, a, c] of [[-8, -0.7, '#4E9E52'], [8, 0.7, '#6DBE5A']]) { ctx.save(); ctx.translate(xx + dx, yy); ctx.rotate(a + sw); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(0, 0, 15, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(35,31,58,0.35)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); } if (((xx - x0) / 34 | 0) % 3 === 1) { ctx.fillStyle = ['#F28DAE', PAL.gold, PAL.cream][Math.abs((xx / 34) | 0) % 3]; ctx.beginPath(); ctx.arc(xx, yy - 4, 5, 0, Math.PI * 2); ctx.fill(); } }
+    cachedDraw(ctx, `dock${x0},${ww},${top}`, x0, top - 4, ww, H - top + 8, (g2) => {
+      const g = g2.createLinearGradient(0, top, 0, H); g.addColorStop(0, '#8A5A3C'); g.addColorStop(0.25, '#6E4530'); g.addColorStop(1, '#4A2D22'); g2.fillStyle = g; g2.fillRect(x0, top, ww, H - top + 4); if (g2 !== ctx) matFill(g2, 'wood', 0.35, 1.6); // only into the cache: source-atop on the live canvas would cover the scene
+      g2.save(); g2.strokeStyle = 'rgba(40,20,14,0.28)'; g2.lineWidth = 2;
+      for (let yy = top + 62; yy < H; yy += 58) { g2.beginPath(); g2.moveTo(x0, yy); g2.lineTo(x0 + ww, yy); g2.stroke(); }
+      for (let k = 0; k < 14; k++) { const xx = x0 + ((k * 151) % ww), yy = top + 30 + ((k * 89) % (H - top - 40)); g2.beginPath(); g2.ellipse(xx, yy, 22, 5, 0, 0, Math.PI * 2); g2.stroke(); }
+      g2.restore();
+      g2.fillStyle = mix(PAL.gold, PAL.coral, 0.2); g2.fillRect(x0, top - 4, ww, 10); g2.fillStyle = rgba(PAL.cream, 0.5); g2.fillRect(x0, top - 4, ww, 3);
+    });
+    // leafy garland: sways live on capable phones, baked still on the lowest tier
+    const garland = (g, t) => { for (let xx = x0 - 10; xx < x0 + ww + 20; xx += 34) { const yy = top - 2 + Math.sin(xx * 0.09) * 3, sw = Math.sin(t * 1.6 + xx * 0.05) * 0.12; for (const [dx, a, c] of [[-8, -0.7, '#4E9E52'], [8, 0.7, '#6DBE5A']]) { g.save(); g.translate(xx + dx, yy); g.rotate(a + sw); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 15, 7, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(35,31,58,0.35)'; g.lineWidth = 1.5; g.stroke(); g.restore(); } if (((xx - x0) / 34 | 0) % 3 === 1) { g.fillStyle = ['#F28DAE', PAL.gold, PAL.cream][Math.abs((xx / 34) | 0) % 3]; g.beginPath(); g.arc(xx, yy - 4, 5, 0, Math.PI * 2); g.fill(); } } };
+    if (A().lite) cachedDraw(ctx, `garland${x0},${ww},${top}`, x0 - 30, top - 30, ww + 60, 60, (g) => garland(g, 0)); else garland(ctx, t);
     const bad = U.badges(), cols = ['#4FAE6A', '#8C78D8', '#EE7458'];
     for (let i = 0; i < 3; i++) {
       const r = dockRect(i), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
       tile(ctx, r.x, r.y, r.w, r.h, cols[i], U.press['d' + i] || 0);
       const A_ = A();
-      if (i === 0 && A_.eggs) put(ctx, A_.eggs.meadow, cx, cy + 40, 1.25, 1.25, Math.sin(t * 2) * 0.06);
-      if (i === 1) { const sp = A_.landmark5 || A_.landmark0; if (sp) put(ctx, sp, cx, cy + 74, 0.72, 0.72); }
-      if (i === 2) { const c = K().hero(); world.vfx.drawCritter(ctx, { id: -1, species: c.species, stage: c.stage }, cx, cy + 54, { size: 0.95, idle: true, look: world.pointer }); }
+      if (i === 0 && A_.eggs) put(ctx, A_.eggs.meadow, cx, cy + 50, 1.0, 1.0, Math.sin(t * 2) * 0.06);
+      if (i === 1) { const sp = A_.landmark5 || A_.landmark0; if (sp) put(ctx, sp, cx, cy + 78 - Math.abs(Math.sin(t * 2.2)) * 3, 0.58, 0.58); }
+      if (i === 2) { const c = K().hero(); world.vfx.drawCritter(ctx, { id: -1, species: c.species, stage: c.stage }, cx, cy + 62, { size: 0.78, idle: true, look: world.pointer }); }
+      // short label at the top of the card, clear of the edges and of the badge on the corner
+      text(ctx, L()[['eggs', 'build', 'evolve'][i]], cx, r.y + 32, 26, PAL.cream, 900, 'center', r.w - 48);
       // progress toward this button's next thing: egg warming or saving up, landmark filling, next evolution
       const p = U.dockProgress(i);
       if (p != null) { const bx = r.x + 28, bw = r.w - 56, by = r.y + r.h - 22; rr(ctx, bx, by, bw, 12, 6); ctx.fillStyle = rgba(PAL.plum, 0.55); ctx.fill(); if (p > 0.01) { rr(ctx, bx, by, Math.max(12, bw * p), 12, 6); ctx.fillStyle = p >= 1 ? mix(PAL.gold, PAL.cream, 0.3) : PAL.gold; ctx.fill(); } }
-      if (bad[i]) badge(ctx, r.x + r.w - 26, r.y + 22, t + i, 0);
+      if (p != null && p >= 1) shine(ctx, r.x, r.y, r.w, r.h, 36, t + i * 0.9); // ready: a glint sweeps the card
+      if (bad[i]) badge(ctx, r.x + r.w - 8, r.y - 8, t + i, 0); // on the corner, never over the label
     }
   };
   U.dockProgress = (i) => {
@@ -326,16 +363,27 @@ export function createUI(world) {
     ctx.restore();
   }
   /** Spotlight tutorial: dim with a soft cutout, a hint pill, and a guide from the hero to the goal. */
+  // the spotlight dim: a soft hole texture baked once, plus solid fills around it, snapped to canvas pixels
+  // (a full-screen radial gradient every frame is the costliest thing a software-drawn canvas can do)
+  let hole = null;
+  const dimAround = (ctx, x, y, R, a) => {
+    if (!hole) { hole = document.createElement('canvas'); hole.width = hole.height = 256; const hg = hole.getContext('2d'), g = hg.createRadialGradient(128, 128, 128 * 0.624, 128, 128, 128); g.addColorStop(0, rgba(PAL.velvet, 0)); g.addColorStop(1, rgba(PAL.velvet, 1)); hg.fillStyle = g; hg.fillRect(0, 0, 256, 256); }
+    const m = ctx.getTransform(), cw = ctx.canvas.width, ch = ctx.canvas.height;
+    const x0 = Math.round(m.a * (x - R) + m.e), y0 = Math.round(m.d * (y - R) + m.f), x1 = Math.round(m.a * (x + R) + m.e), y1 = Math.round(m.d * (y + R) + m.f);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= a; ctx.fillStyle = PAL.velvet;
+    ctx.fillRect(0, 0, cw, Math.max(0, y0)); ctx.fillRect(0, y1, cw, Math.max(0, ch - y1)); ctx.fillRect(0, y0, Math.max(0, x0), y1 - y0); ctx.fillRect(x1, y0, Math.max(0, cw - x1), y1 - y0);
+    ctx.drawImage(hole, x0, y0, x1 - x0, y1 - y0); ctx.restore();
+  };
   U.drawFtue = (ctx, t) => {
     U.rects.skip = null;
-    const i = U.ftue; if (i == null || U.ftueT < (i === 0 ? 1.2 : 0.5) || U.sheet) return;
+    const i = U.ftue, FT = world.cfg.ftue || {}, wait = i === 0 ? FT.firstHintSec ?? 0 : FT.hintSec ?? 0.5;
+    if (i == null || U.ftueT < wait || U.sheet) return;
     if (U.open && U.open !== (i === 3 ? 'kingdom' : i === 4 ? 'evolution' : '')) return;
     const tg = U.ftueTarget(i); if (!tg) return;
-    const a = clamp((U.ftueT - (i === 0 ? 1.2 : 0.5)) / 0.4, 0, 1);
+    const a = clamp((U.ftueT - wait) / 0.4, 0, 1);
     ctx.save(); ctx.globalAlpha = a;
     const pulse = 1 + Math.sin(t * 4) * 0.05, r = tg.r * pulse;
-    const g = ctx.createRadialGradient(tg.x, tg.y, r * 0.78, tg.x, tg.y, r * 1.25); g.addColorStop(0, rgba(PAL.velvet, 0)); g.addColorStop(1, rgba(PAL.velvet, i === 0 ? 0.22 : 0.36));
-    ctx.fillStyle = g; ctx.fillRect(-VIEW.dx, -VIEW.dy, VIEW.w, VIEW.h);
+    dimAround(ctx, tg.x, tg.y, r * 1.25, i === 0 ? 0.22 : 0.36);
     ctx.strokeStyle = rgba(PAL.gold, 0.85); ctx.lineWidth = 4; ctx.setLineDash([10, 10]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(tg.x, tg.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     const G = world.gameplay, h = G.hero;
     if (i === 0) {
@@ -348,7 +396,7 @@ export function createUI(world) {
         const p0 = [h.x, h.y - 40], p2 = [goal.x, goal.y], p1 = [(p0[0] + p2[0]) / 2, Math.min(p0[1], p2[1]) - 110];
         const shown = cyc < 0.5 ? e : 1, N = 12;
         for (let k = 1; k <= N; k++) { const q = k / N; if (q > shown + 1e-6) break; const pt = bezQ(p0, p1, p2, q); ctx.fillStyle = k % 2 ? PAL.cream : PAL.gold; ctx.strokeStyle = PAL.plum; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(pt[0], pt[1], 6 + q * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-        if (cyc >= 0.5) { const u = (cyc - 0.5) / 0.5, pt = bezQ(p0, p1, p2, u); ctx.fillStyle = PAL.gold; ctx.shadowColor = PAL.gold; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(pt[0], pt[1], 12, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
+        if (cyc >= 0.5) { const u = (cyc - 0.5) / 0.5, pt = bezQ(p0, p1, p2, u); if (A().glow) put(ctx, A().glow, pt[0], pt[1], 0.9, 0.9, 0, 0.9); ctx.fillStyle = PAL.gold; ctx.beginPath(); ctx.arc(pt[0], pt[1], 12, 0, Math.PI * 2); ctx.fill(); }
       }
       if (cyc < 0.55) {
         // down chevrons under the hero show the pull direction
@@ -395,6 +443,10 @@ export function createUI(world) {
     R.close = { x: mir(W - 136, 96), y: y0 + 24, w: 96, h: 96 }; // right edge on the 40 px content margin
     ctx.save(); ctx.translate(R.close.x + 48, R.close.y + 48); ctx.strokeStyle = PAL.cream; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-14, -14); ctx.lineTo(14, 14); ctx.moveTo(14, -14); ctx.lineTo(-14, 14); ctx.stroke(); ctx.restore();
     const top = y0 + 128;
+    // the drawer opens in two soft beats: a glint runs along the panel, then its contents rise and fade in behind it
+    if (U.open && U.openT != null) shine(ctx, 16, y0, W - 32, 140, 44, t - U.openT, 999, 0.45);
+    const ce0 = clamp((U.drawer.x - 0.55) / 0.45, 0, 1), ce = 1 - (1 - ce0) ** 3;
+    ctx.save(); ctx.globalAlpha *= ce; ctx.translate(0, (1 - ce) * 36);
     if (U.open === 'hatchery' || (!U.open && U.lastOpen === 'hatchery')) {
       const cards = [['meadow', 'buyMeadow'], ['coral', 'buyCoral']];
       cards.forEach(([kind, key], i) => {
@@ -404,11 +456,12 @@ export function createUI(world) {
         gemIcon(ctx, r.x + 176, r.y + 124, 1.6); text(ctx, fmt(E.eggCost[kind]), r.x + 238, r.y + 126, 40, ok ? PAL.cream : rgba(PAL.cream, 0.6));
         text(ctx, (STR[U.lang] || STR.en).egg[kind], r.x + 210, r.y + 52, 26, PAL.cream, 800, 'center', 180);
       });
-      const cs = s.critters, cw = 148, gap = 16, cols = 4;
-      cs.slice(0, 8).forEach((c, i) => {
+      // up to 8 friends in big 148 px cells; a bigger family switches to 6 columns so all 12 fit
+      const cs = s.critters, cols = cs.length > 8 ? 6 : 4, gap = cs.length > 8 ? 12 : 16, cw = Math.floor((W - 80 - (cols - 1) * gap) / cols);
+      cs.slice(0, 12).forEach((c, i) => {
         const col = i % cols, row = Math.floor(i / cols), r = { x: mir(40 + col * (cw + gap), cw), y: top + 224 + row * (cw + gap), w: cw, h: cw }; R['cr' + c.id] = r;
         rr(ctx, r.x, r.y, r.w, r.h, 30); ctx.fillStyle = rgba(PAL.cream, c.id === s.heroId ? 0.2 : 0.08); ctx.fill(); ctx.lineWidth = c.id === s.heroId ? 5 : 2; ctx.strokeStyle = c.id === s.heroId ? PAL.gold : rgba(PAL.cream, 0.3); ctx.stroke();
-        world.vfx.drawCritter(ctx, c, r.x + cw / 2, r.y + cw - 22, { size: 0.82, idle: true, look: world.pointer });
+        world.vfx.drawCritter(ctx, c, r.x + cw / 2, r.y + cw - 22 * cw / 148, { size: 0.82 * cw / 148, idle: true, look: world.pointer });
         for (let k2 = 0; k2 < 3; k2++) { ctx.fillStyle = k2 < c.stage ? PAL.gold : rgba(PAL.cream, 0.25); ctx.beginPath(); ctx.arc(r.x + cw / 2 - 22 + k2 * 22, r.y + cw - 10, 6, 0, Math.PI * 2); ctx.fill(); }
         if (c.id === s.heroId && A_.critters.fox) put(ctx, A_.critters.fox.crown, r.x + 26, r.y + 34, 0.6);
       });
@@ -441,6 +494,7 @@ export function createUI(world) {
         else if (A_.critters.fox) put(ctx, A_.critters.fox.crown, b.x + b.w / 2, b.y + 70, 1.2);
       });
     }
+    ctx.restore();
     if (U.open) U.lastOpen = U.open;
     ctx.restore();
   };
@@ -461,7 +515,15 @@ export function createUI(world) {
   };
   /** World-side markers: a soft arrow over an off-screen-ish nest egg is not needed; the landmark pulse is. */
   U.drawWorldMarks = (ctx, t, V) => {
-    const s = S(), ti = K().target(); if (ti < 0 || !V.landPulse) return;
+    const s = S(), ti = K().target();
+    // name tag under the landmark that is growing now: the next big build always has words, not just a ring
+    if (s.planted && s.activeLandmark < 6 && world.mode === 'play' && U.logo < 0.5) {
+      const name = (STR[U.lang] || STR.en).lm[s.activeLandmark], lx0 = LANDMARK_X[s.activeLandmark], ly = LANDMARK_BASE - 156; // above the meter ring with a clear gap, away from the trees
+      ctx.save(); ctx.globalAlpha = 1 - U.logo * 2; ctx.font = FONT(900, 22); const tw = Math.min(240, ctx.measureText(name).width + 32), lx = clamp(lx0, tw / 2 + 24, W - tw / 2 - 24);
+      rr(ctx, lx - tw / 2, ly - 20, tw, 40, 20); ctx.fillStyle = rgba(PAL.plum, 0.78 + 0.12 * (V.landPulse || 0)); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = rgba(PAL.gold, 0.8); ctx.stroke();
+      text(ctx, name, lx, ly + 1, 22, PAL.cream, 900, 'center', tw - 20); ctx.restore();
+    }
+    if (ti < 0 || !V.landPulse) return;
     const x = LANDMARK_X[ti], y = LANDMARK_BASE - (s.activeLandmark >= 6 ? 196 : 70); ctx.save(); ctx.globalAlpha = V.landPulse; ctx.strokeStyle = PAL.gold; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, 54 + (1 - V.landPulse) * 14, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   };
   return U;

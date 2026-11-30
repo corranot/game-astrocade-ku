@@ -20,7 +20,8 @@
     "offlineCapHours": 8, "offlineShare": 0.25, "maxCritters": 12, "maxEggs": 6
   },
   "raid": { "firstSec": 75, "everySec": 75, "staySec": 22, "weakHp": 3, "burstGems": 50 },
-  "fx": { "hitstopMs": 45, "shake": 1, "beatCooldownSec": 8, "particleCap": [180, 350, 600] },
-  "quality": { "scale": [0.8, 1, 1.25], "downFps": 45, "upFps": 58, "upAfterSec": 10 },
+  "fx": { "hitstopMs": 45, "shake": 1, "beatCooldownSec": 8, "particleCap": [180, 350, 600], "comboGap": 96, "comboKeep": 2, "comboOldScale": 0.55, "comboOldLife": 0.28 },
+  "quality": { "scale": [0.8, 1, 1.25], "downFps": 45, "upFps": 58, "upAfterSec": 10, "liteBgEvery": 4 },
+  "ftue": { "firstHintSec": 0, "hintSec": 0.5 },
   "persistent_storage_config": { "leaderboard": { "sort_ascending": false } }
 }

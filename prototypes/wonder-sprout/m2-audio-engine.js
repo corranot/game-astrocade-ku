@@ -36,6 +36,8 @@ export function createAudio() {
     } catch (e) { ctx = null; }
   };
   A.ready = () => !!ctx;
+  /** Silence everything while the page is hidden; unlock() resumes. */
+  A.pause = () => { try { A.stretchEnd(); if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) { /* closed */ } };
   A.setOn = (v) => { on = v; if (ctx) master.gain.setTargetAtTime(v ? 0.9 : 0, ctx.currentTime, 0.05); if (!v) A.stretchEnd(); };
   A.setMusic = (v) => { musicOn = v; };
   A.isOn = () => on;
@@ -109,6 +111,8 @@ export function createAudio() {
     if (!ctx || !on) return;
     if (duckUntil && ctx.currentTime > duckUntil) { duckUntil = 0; music.gain.setTargetAtTime(0.32, ctx.currentTime, 0.3); }
     if (!musicOn) { nextNote = Math.max(nextNote, ctx.currentTime + 0.1); return; }
+    if (nextNote < ctx.currentTime - 1) nextNote = ctx.currentTime + 0.1; // back from a hidden tab: skip, don't replay
+
     while (nextNote < ctx.currentTime + 0.25) {
       const k = MELODY[step % MELODY.length], d = nextNote - ctx.currentTime;
       if (d > -0.05 && step % 16 === 0) { const root = [0, 3, 1, 4][(step / 16 | 0) % 4]; for (const iv of [0, 2, 4]) { const f = PENTA[(root + iv) % 8] * 0.25; tone(music, 'sine', f, f, 5.4, 0.035, Math.max(0, d), 0.8); tone(music, 'triangle', f * 1.005, f * 1.005, 5.4, 0.015, Math.max(0, d), 0.8); } }

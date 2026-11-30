@@ -27,8 +27,9 @@ const DEFAULTS = {
   rhythm: { period: 2.6, ringStart: 2.3, window: 0.13, critMult: 5 },
   economy: { landmarkGems: 240, landmarkWood: 3, landmarkGrowth: 1.85, toLandmarkShare: 0.65, gemsPerHit: { mushroom: 1, geode: 3, tree: 1, pinata: 2, raid: 4 }, woodPerTreeHit: 1, geodeHp: 3, geodeBurst: 8, pinataHp: 5, pinataBurst: 18, pinataEggChance: 0.12, goalGems: 20, goalGrowth: 0.04, goalEggEvery: 6, gildBase: 1.0, gildGrowth: 1.5, gildBonus: 0.1, respawnSec: { geode: 3.5, pinata: 7 }, eggCost: { meadow: 300, coral: 1200 }, incubateSec: 5, hatchTaps: 3, evolveBase: 900, evolveGrowth: 2.3, stageMult: [1, 1.7, 2.8], helperEverySec: [4.2, 3.2, 2.4], helperGems: 2, honeyEverySec: 6, ferrisGemsPerSec: 0.8, observatoryPower: 1.15, observatoryCrit: 1.4, offlineCapHours: 8, offlineShare: 0.25, maxCritters: 12, maxEggs: 6 },
   raid: { firstSec: 75, everySec: 75, staySec: 22, weakHp: 3, burstGems: 50 },
-  fx: { hitstopMs: 45, shake: 1, beatCooldownSec: 8, particleCap: [180, 350, 600] },
-  quality: { scale: [0.8, 1, 1.25], downFps: 45, upFps: 58, upAfterSec: 10 },
+  fx: { hitstopMs: 45, shake: 1, beatCooldownSec: 8, particleCap: [180, 350, 600], comboGap: 96, comboKeep: 2, comboOldScale: 0.55, comboOldLife: 0.28 },
+  quality: { scale: [0.8, 1, 1.25], downFps: 45, upFps: 58, upAfterSec: 10, liteBgEvery: 4 },
+  ftue: { firstHintSec: 0, hintSec: 0.5 },
 };
 
 let world = null;
@@ -78,7 +79,7 @@ function build() {
   wireEvents(w);
   wireInput(w);
   addEventListener('resize', () => resize());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) w.saver.now(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { w.saver.now(); w.audio.pause(); } else if (w.audio.ready()) w.audio.unlock(); });
   w.resize = resize;
   // saved progress arrives a moment later; the island is playable meanwhile
   loadSaved().then((raw) => adopt(w, raw));
@@ -124,7 +125,6 @@ function wireEvents(w) {
   bus.on('world:done', () => audio.fanfare());
   bus.on('landmark:gild', (e) => { audio.gild(); buzz('success'); w.saver.now(); if (e.n >= 6) setTimeout(() => audio.fanfare(), 1600); });
   bus.on('wallet', () => w.saver.soon());
-  let orbN = 0; bus.on('orb:arrive', (o) => { if (o.dest !== 'landmark') audio.orb(orbN++); });
   bus.on('land', () => audio.land());
   bus.on('wall', (e) => { if (e.speed > 300) audio.bump(); });
   bus.on('egg:drop', () => audio.whoosh());
@@ -139,8 +139,8 @@ function wireInput(w) {
     w.audio.unlock();
     if (active !== null && active !== e.pointerId) return;
     const p = toStage(c, e); w.pointer = [p.x, p.y];
+    if (w.mode !== 'play') return; // edit mode is a live preview: no purchases or progress changes
     if (w.ui.down(p)) return;
-    if (w.mode !== 'play') return;
     if (w.kingdom.eggAt(p.x, p.y)) { w.kingdom.tapEgg(); return; }
     if (w.gameplay.down(p)) { active = e.pointerId; try { c.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ } }
   });
@@ -190,7 +190,16 @@ function render(w, t) {
   const px = (G.hero.x - LAYOUT.slingX) / 360;
   ctx.setTransform(sc, 0, 0, sc, VIEW.dx * sc, VIEW.dy * sc);
   ctx.save(); V.applyCamera(ctx);
-  drawBackdrop(ctx, art, t, px);
+  if (art.lite) {
+    // lowest tier: the far backdrop (sky, clouds, far islands, hills) is slow-moving, so it redraws into its own
+    // layer every few frames and is blitted in between; everything near and interactive still draws every frame
+    const L = w.bgLayer || (w.bgLayer = { c: document.createElement('canvas'), n: 0 });
+    if (L.c.width !== w.canvas.width || L.c.height !== w.canvas.height) { L.c.width = w.canvas.width; L.c.height = w.canvas.height; L.n = 0; }
+    if (--L.n <= 0) { const g = L.c.getContext('2d'); g.setTransform(sc, 0, 0, sc, VIEW.dx * sc, VIEW.dy * sc); drawBackdrop(g, art, t, px); L.n = w.cfg.quality.liteBgEvery || 4; }
+    const m = ctx.getTransform();
+    if (m.a === sc && m.d === sc && !m.b && !m.c && Math.abs(m.e - VIEW.dx * sc) < 0.5 && Math.abs(m.f - VIEW.dy * sc) < 0.5) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.c, 0, 0); ctx.restore(); }
+    else ctx.drawImage(L.c, -VIEW.dx, -VIEW.dy, L.c.width / sc, L.c.height / sc);
+  } else drawBackdrop(ctx, art, t, px);
   V.drawRainbow(ctx, t);
   K.drawLandmarks(ctx, art, t);
   drawTerrace(ctx, art, t, px);
@@ -202,7 +211,7 @@ function render(w, t) {
   V.drawSlingBack(ctx, G);
   const hero = K.hero(), h = G.hero;
   V.drawTrail(ctx, h, t);
-  V.drawCritter(ctx, hero, h.x, h.y + 30, { vx: h.vx, vy: h.vy, fly: h.mode === 'fly', idle: h.mode === 'rest', look: w.pointer, happy: h.mode !== 'fly', size: 1.2, pull: G.tension() });
+  V.drawCritter(ctx, hero, h.x, h.y + 30, { vx: h.vx, vy: h.vy, fly: h.mode === 'fly', idle: h.mode === 'rest', look: w.pointer, happy: h.mode !== 'fly', size: 1.2, pull: G.tension(), spin: true });
   V.drawSlingFront(ctx, G);
   V.drawEggFly(ctx);
   V.drawOrbs(ctx);

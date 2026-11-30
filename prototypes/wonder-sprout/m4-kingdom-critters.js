@@ -98,7 +98,7 @@ export function createKingdom(world) {
   /** An orb reached its destination. */
   K.credit = (o) => {
     const s = S();
-    if (o.kind === 'gem') { s.stats.lifetime += o.value; }
+    if (o.kind === 'gem' && !o.noLife) { s.stats.lifetime += o.value; } // rushed gems were already counted
     if (o.dest === 'landmark') {
       const need = K.activeNeeds();
       if (need) {

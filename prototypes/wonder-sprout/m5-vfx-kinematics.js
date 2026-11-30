@@ -7,8 +7,8 @@
  * a small spring rig: squash and stretch that keeps volume, blinking eyes that track the finger, bobbing
  * ears, wagging tail, flapping wings at stage 2, crown and orbiting star halo at stage 3.
  */
-import { W, H, VIEW, LAYOUT, HUD_TARGET, clamp, lerp, easeInOut, easeOut } from './m0-orchestrator.js';
-import { put, PAL, rgba, mix, SLING_TIPS, LANDMARK_X, LANDMARK_BASE } from './m1-art-bakery.js';
+import { W, H, VIEW, HUD, LAYOUT, HUD_TARGET, clamp, lerp, easeInOut, easeOut, makeRng } from './m0-orchestrator.js';
+import { put, putFast, PAL, rgba, mix, SLING_TIPS, LANDMARK_X, LANDMARK_BASE } from './m1-art-bakery.js';
 
 /** Quadratic Bezier point. */
 export function bez(p0, p1, p2, u) { const a = 1 - u; return [a * a * p0[0] + 2 * a * u * p1[0] + u * u * p2[0], a * a * p0[1] + 2 * a * u * p1[1] + u * u * p2[1]]; }
@@ -31,8 +31,9 @@ export function createVfx(world) {
   const N = 600, pool = Array.from({ length: N }, () => ({ on: false }));
   let cap = F.particleCap[1], live = 0;
   V.setTier = (tier) => { cap = F.particleCap[tier]; };
-  const spawn = (o) => { if (live >= cap) return null; for (let i = 0; i < N; i++) { const p = pool[i]; if (!p.on) { Object.assign(p, { on: true, x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 1, max: 1, rot: 0, vr: 0, s: 1, a: 1, ground: 0, drag: 0, sp: null, kind: 'sp', text: '', col: PAL.gold }, o); live++; return p; } } return null; };
+  const spawn = (o) => { if (live >= cap) return null; for (let i = 0; i < N; i++) { const p = pool[i]; if (!p.on) { Object.assign(p, { on: true, x: 0, y: 0, vx: 0, vy: 0, g: 0, life: 1, max: 1, rot: 0, vr: 0, s: 1, a: 1, ground: 0, drag: 0, sp: null, kind: 'sp', text: '', col: PAL.gold, combo: false }, o); live++; return p; } } return null; };
   const art = () => world.art;
+  const wrng = makeRng(29);
   // ---------- emitters ----------
   V.sparks = (x, y, n, spKey = 'star', speed = 380, life = 0.55) => { for (let i = 0; i < n; i++) { const a = rng() * Math.PI * 2, v = speed * (0.4 + rng() * 0.8); spawn({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3, life, max: life, s: 0.5 + rng() * 0.6, vr: (rng() - 0.5) * 10, sp: spKey }); } };
   V.shards = (x, y, n, keys = ['gemTeal', 'gemLav', 'gem']) => { for (let i = 0; i < n; i++) { const a = -Math.PI * (0.1 + rng() * 0.8), v = 260 + rng() * 420; spawn({ x, y, vx: Math.cos(a) * v * (rng() < 0.5 ? -1 : 1), vy: Math.sin(a) * v, g: 1500, ground: y + 30 + rng() * 40, life: 1.3, max: 1.3, s: 0.6 + rng() * 0.7, rot: rng() * 6, vr: (rng() - 0.5) * 14, sp: keys[i % keys.length] }); } };
@@ -41,6 +42,17 @@ export function createVfx(world) {
   V.confetti = (x, y, n) => { const cols = [PAL.gold, PAL.coral, PAL.teal, PAL.lav, mix(PAL.cream, PAL.gold, 0.3)]; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (rng() - 0.5) * 2.2, v = 400 + rng() * 520; spawn({ kind: 'conf', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 700, drag: 1.6, life: 1.8, max: 1.8, rot: rng() * 6, vr: (rng() - 0.5) * 16, s: 1, col: cols[i % cols.length] }); } };
   V.dust = (x, y, n) => { for (let i = 0; i < n; i++) { const a = Math.PI + rng() * Math.PI, v = 60 + rng() * 120; spawn({ kind: 'dust', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.3, drag: 4, life: 0.6, max: 0.6, s: 8 + rng() * 10, col: mix(PAL.cream, PAL.sage, 0.3) }); } };
   V.pop = (x, y, text, col = PAL.cream, big = false) => spawn({ kind: 'text', x, y, vy: -90, drag: 1.5, life: big ? 1.3 : 0.9, max: big ? 1.3 : 0.9, text, col, s: big ? 1.6 : 1 });
+  /** Combo label: only the newest stays big. Older ones shrink, fade fast and stack above it (same rise speed, fixed gap), so labels never overlap; kept inside the screen and below the HUD. */
+  V.comboSeq = 0;
+  V.comboPop = (x, y, text, col, big) => {
+    const g = F.comboGap, keep = F.comboKeep, top = HUD.y + HUD.h + 132 + g * keep;
+    x = clamp(x, -VIEW.dx + 90, W + VIEW.dx - 90); y = clamp(y, top, H + VIEW.dy - 60);
+    pool.filter((p) => p.on && p.combo).sort((a, b) => b.born - a.born).forEach((p, i) => {
+      if (i >= keep) { p.life = 0.001; return; }
+      p.x = x; p.y = y - g * (i + 1); p.vy = -90; p.s = p.s0 * F.comboOldScale; p.life = Math.min(p.life, F.comboOldLife);
+    });
+    const p = V.pop(x, y, text, col, big); if (p) { p.combo = true; p.born = ++V.comboSeq; p.s0 = p.s; }
+  };
   V.firework = (x, y) => { const cols = ['glow', 'glowTeal', 'glowCoral']; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, v = 300 + rng() * 80; spawn({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 260, drag: 2.2, life: 1.1, max: 1.1, s: 0.22, sp: cols[i % 3] }); } V.ring(x, y, 10, 120, 0.5, PAL.gold, 5); };
   V.shake = (k) => { V.trauma = Math.min(1, V.trauma + k * F.shake); };
   V.stop = (ms) => { V.hitstop = Math.max(V.hitstop, ms / 1000); };
@@ -66,7 +78,8 @@ export function createVfx(world) {
       if (!o.p0) { o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= Math.exp(-4 * dt); o.vy = o.vy * Math.exp(-4 * dt) + 300 * dt; if (o.t >= o.pop) { o.p0 = [o.x, o.y]; const d = destPos(o.e); o.p2 = d; o.p1 = [lerp(o.x, d[0], 0.3) + (o.x < d[0] ? -140 : 140) * rng(), Math.min(o.y, d[1]) - 120 - rng() * 120]; } continue; }
       o.fly += dt / o.dur; const u = easeInOut(Math.min(1, o.fly)), p = bez(o.p0, o.p1, o.p2, u); o.x = p[0]; o.y = p[1];
       if ((o.k + Math.floor(o.t * 30)) % 3 === 0) spawn({ x: o.x, y: o.y, vx: 0, vy: 20, drag: 2, life: 0.35, max: 0.35, s: 0.28, sp: 'star' });
-      if (o.fly >= 1) { orbs.splice(i, 1); bus.emit('orb:arrive', o.e); if (o.e.dest !== 'landmark') V.pills[o.e.kind === 'wood' ? 'wood' : 'gem'] = 1; else V.landPulse = 1; world.audio.orb(o.k); }
+      if (o.fly >= 1) { if (V.time - (V.lastLand || 0) > 0.07) { V.lastLand = V.time; V.ring(o.x, o.y, 6, 34, 0.24, o.e.kind === 'wood' ? PAL.sage : PAL.gold, 3); spawn({ kind: 'flash', x: o.x, y: o.y, life: 0.16, max: 0.16, s: 0.18 }); } // landing pop
+        orbs.splice(i, 1); bus.emit('orb:arrive', o.e); if (o.e.dest !== 'landmark') V.pills[o.e.kind === 'wood' ? 'wood' : 'gem'] = 1; else V.landPulse = 1; world.audio.orb(o.k); }
     }
   };
 
@@ -76,11 +89,18 @@ export function createVfx(world) {
     if (e.by === 'hero') { V.rig(world.state.heroId).joy = 0.45; spawn({ kind: 'burst', x: e.x, y: e.y, life: 0.18, max: 0.18, s: 34 + Math.min(30, (e.combo || 0) * 4), rot: rng() * 3, col: e.type === 'mushroom' ? mix(PAL.coral, PAL.gold, 0.5) : PAL.gold }); spawn({ kind: 'flash', x: e.x, y: e.y, life: 0.22, max: 0.22, s: 0.35 }); }
     V.sparks(e.x, e.y, e.type === 'mushroom' ? 5 : 7, e.type === 'geode' ? 'gemTeal' : 'star', 300);
     V.ring(e.x, e.y, 8, 54, 0.3, e.type === 'mushroom' ? PAL.coral : PAL.gold, 4);
+    if (e.target) e.target.flashT = V.time; // a bright hit flash on the struck target
+    if (e.by === 'hero') spawn({ kind: 'pool', x: e.x, y: (e.target ? e.target.y : e.y) + 30, life: 0.5, max: 0.5, s: 0.8, col: 'glow' }); // and a warm light pool on the ground
+    if (e.by === 'hero' && e.combo >= 5 && e.combo % 5 === 0) { const r = V.rig(world.state.heroId); r.hop = 1; }
+    if (e.type === 'mushroom') V.ring(e.x, e.y - 10, 4, 34, 0.22, mix(PAL.cream, PAL.coral, 0.3), 3); // spore puff
+    if (e.type === 'geode' && e.target && e.target.hp > 1) { V.shards(e.x, e.y, 4, ['gemTeal', 'gemLav']); V.sparks(e.target.x, e.target.y - 30, 3, 'gemTeal', 160); } // a chip flies off; the last hit bursts instead
     if (e.type === 'tree') { V.petals(e.x, e.y - 70, 4, 80); if (e.by !== 'helper') V.pop(e.x, e.y - 96, '+1', mix(PAL.coral, PAL.gold, 0.5)); }
-    if (e.by === 'hero' && e.combo >= 3) V.pop(e.x, e.y - 40, '×' + e.combo, mix(PAL.gold, PAL.cream, 0.3));
+    if (e.by === 'hero' && e.combo >= 3) V.comboPop(e.x, e.y - 40, '×' + e.combo, e.combo >= 8 ? PAL.coral : e.combo >= 5 ? PAL.gold : mix(PAL.gold, PAL.cream, 0.3), e.combo >= 5); // bigger and warmer as the chain grows
     if (e.by === 'hero') V.shake(e.type === 'mushroom' ? 0.08 : 0.12);
   });
   bus.on('burst', (e) => {
+    spawn({ kind: 'pool', x: e.x, y: e.y + 34, life: 0.9, max: 0.9, s: 1.4, col: e.type === 'pinata' ? 'glowCoral' : 'glowTeal' }); // light pool on the ground
+    if (e.by === 'hero' || e.by === 'tap') { const r = V.rig(world.state.heroId); r.hop = 1; r.joy = 1.1; } // the hero cheers: a little hop with a happy face
     spawn({ kind: 'burst', x: e.x, y: e.y, life: 0.24, max: 0.24, s: 70, rot: rng() * 3, col: e.type === 'pinata' ? PAL.coral : '#7FE0E8' }); spawn({ kind: 'flash', x: e.x, y: e.y, life: 0.3, max: 0.3, s: 0.6 });
     V.shards(e.x, e.y, e.type === 'pinata' ? 18 : 12, e.type === 'pinata' ? ['gem', 'gemCoral', 'gemTeal', 'gemLav'] : ['gemTeal', 'gemLav', 'gemTeal']);
     V.ring(e.x, e.y, 20, 140, 0.45, e.type === 'pinata' ? PAL.coral : PAL.teal, 7); V.sparks(e.x, e.y, 10, 'star', 520);
@@ -96,7 +116,7 @@ export function createVfx(world) {
     if (V.firstNova) { V.firstNova = false; V.queueBeat({ x: e.x, y: e.y, pri: 2, dur: 0.8, zoom: 1.1, slow: 0.25 }); }
   });
   bus.on('launch', (e) => { V.dust(e.x, e.y + 30, 6); V.impulse(world.state.heroId, -0.45, true); });
-  bus.on('land', (e) => { V.dust(e.x, e.y + 28, 5); V.impulse(world.state.heroId, 0.4); });
+  bus.on('land', (e) => { V.dust(e.x, e.y + 28, 7); V.impulse(world.state.heroId, 0.7); V.ring(e.x, e.y + 30, 10, 64, 0.32, PAL.cream, 3); }); // landing: a firm squash and a ring of dust
   bus.on('wall', (e) => { if (e.speed > 400) { V.dust(e.x, e.y, 3); V.impulse(world.state.heroId, 0.3); V.shake(0.06); } });
   bus.on('respawn', (e) => V.sparks(e.x, e.y, 8, 'star', 200));
   bus.on('landmark:built', (e) => {
@@ -139,7 +159,7 @@ export function createVfx(world) {
   const updRig = (r, dt) => {
     r.v += (-180 * r.sq - 12 * r.v) * dt; r.sq += r.v * dt; r.sq = clamp(r.sq, -0.45, 0.45);
     r.blink -= dt; if (r.blink < 0) { r.eyes = 0; if (r.blink < -0.12) { r.eyes = 1; r.blink = 2 + rng() * 3; } }
-    r.tail += dt; r.joy = Math.max(0, (r.joy || 0) - dt); r.pop = Math.max(0, r.pop - dt * 1.6); r.evo = Math.max(0, r.evo - dt * 0.8);
+    r.tail += dt; r.joy = Math.max(0, (r.joy || 0) - dt); r.pop = Math.max(0, r.pop - dt * 1.6); r.hop = Math.max(0, (r.hop || 0) - dt * 2.4); r.evo = Math.max(0, r.evo - dt * 0.8);
   };
   /**
    * Draw one critter at x, y (feet centre). vx, vy give stretch along motion; look is a point the eyes follow.
@@ -154,10 +174,17 @@ export function createVfx(world) {
     // shadow on the ground
     ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = PAL.plum; ctx.beginPath(); ctx.ellipse(0, 6 + (o.air || 0), 28 * size, 8 * size, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     ctx.translate(0, -(o.air || 0));
+    // hero acting: a cheer hop, a somersault in flight, and a crouch with a tremble while the sling is pulled
+    const dtl = Math.min(0.05, Math.max(0, t - (r.lt ?? t))); r.lt = t;
+    if (r.hop > 0 && !o.fly) ctx.translate(0, -Math.sin((1 - r.hop) * Math.PI) * 34 * (o.size || 1));
+    if (o.spin && o.fly) r.rot = (r.rot || 0) + dtl * 9 * r.face;
+    else if (r.rot) { const tw = Math.PI * 2, a = ((r.rot % tw) + tw) % tw, goal = a > Math.PI ? tw : 0; r.rot = a + (goal - a) * Math.min(1, dtl * 14); if (Math.abs(goal - r.rot) < 0.03) r.rot = 0; }
+    const pl = clamp(o.pull || 0, 0, 1);
+    if (pl > 0.05) { ctx.translate(Math.sin(t * 48) * pl * 1.6, 0); ctx.scale(1 + pl * 0.14, 1 - pl * 0.16); }
     if (stage === 3 && A.glow) put(ctx, A.glow, 0, -44 * size, 1.5 * size, 1.5 * size, 0, 0.35 + 0.1 * Math.sin(t * 3));
     if (st > 0.02) { ctx.rotate(ang); ctx.scale(1 + st, 1 / (1 + st)); ctx.rotate(-ang); }
     ctx.scale(size * (1 + sq * 0.6), size * (1 - sq));
-    ctx.translate(0, -30); ctx.scale(r.face, 1);
+    ctx.translate(0, -30); if (r.rot) ctx.rotate(r.rot); ctx.scale(r.face, 1);
     const flap = Math.sin(t * (o.fly ? 22 : 6)) * (o.fly ? 0.5 : 0.18);
     if (stage >= 2) { put(ctx, parts.wing, -30, -14, 1.3, 1.3, -0.45 - flap); ctx.save(); ctx.scale(-1, 1); put(ctx, parts.wing, -30, -14, 1.3, 1.3, -0.45 - flap); ctx.restore(); }
     put(ctx, parts.tail, -22, 8, 1, 1, Math.sin(r.tail * 5) * 0.25 - 0.1);
@@ -168,7 +195,7 @@ export function createVfx(world) {
     put(ctx, parts.head, hx, hy);
     // face: big glossy eyes that blink and follow the look point; the mood picks the eyes and mouth
     const look = o.look || [x + 60 * r.face, y - 60], lx = clamp((look[0] - x) / 300 * r.face, -1, 1) * 3.5, ly = clamp((look[1] - y + 60) / 300, -1, 1) * 2.5;
-    const mood = r.joy > 0 ? 'joy' : o.fly ? 'whee' : o.pull > 0.15 ? 'focus' : 'calm';
+    const mood = r.joy > 0 || r.hop > 0 ? 'joy' : o.fly ? 'whee' : o.pull > 0.15 ? 'focus' : 'calm';
     const iris = IRIS[c.species] || PAL.teal;
     for (const ex of [-15, 15]) {
       const ox = hx + ex + lx, oy = hy - 5 + ly;
@@ -203,10 +230,38 @@ export function createVfx(world) {
       else if (k.type === 'geode') sp = A.geode; else if (k.type === 'tree') sp = A.tree || null; else sp = A.pinata || null;
       if (!sp) continue;
       const bob = k.type === 'pinata' ? Math.sin(t * 2 + k.id) * 4 : 0, sq = 1 + k.wob * 0.16 * Math.sin(t * 34);
-      put(ctx, sp, k.x, k.y + bob, b * sq, b / sq, w * (k.type === 'tree' ? 0.4 : 1));
+      if (b >= 1 && k.wob < 0.005) putFast(ctx, sp, k.x, k.y + bob); else put(ctx, sp, k.x, k.y + bob, b * sq, b / sq, w * (k.type === 'tree' ? 0.4 : 1)); // at rest: a cheap pixel-aligned blit
+      const fl = k.flashT != null ? 1 - (t - k.flashT) / 0.16 : 0;
+      if (fl > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(ctx, sp, k.x, k.y + bob, b * sq * 1.04, b / sq * 1.04, w, fl * 0.55); ctx.restore(); }
+      if (k.type === 'geode' && k.hp < cfg.economy.geodeHp) drawCracks(ctx, k, b * sq, b / sq, w, t);
       if (showRings && (k.type === 'geode' || k.type === 'pinata')) V.drawRing(ctx, k.x, k.y + bob, k.r, k.phase, b);
     }
   };
+  /** Damage stages on a crystal: each hit taken adds a crack and a chip, and the core glows hotter before it bursts. */
+  const CRACKS = [
+    [[-2, -48], [3, -38], [-4, -28], [4, -16], [0, -6]],
+    [[18, -36], [22, -26], [17, -18], [24, -8]],
+    [[-20, -34], [-15, -24], [-22, -14]],
+  ];
+  function drawCracks(ctx, k, sx, sy, rot, t) {
+    const d = Math.min(CRACKS.length, cfg.economy.geodeHp - k.hp), m = k.id % 2 ? -1 : 1;
+    ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(rot); ctx.scale(sx * m, sy);
+    const heat = d / cfg.economy.geodeHp, pulse = 0.5 + 0.5 * Math.sin(t * (6 + d * 4));
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba('#9FF3FF', (0.12 + 0.16 * pulse) * heat * 1.6);
+    ctx.beginPath(); ctx.ellipse(0, -26, 22, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let i = 0; i < d + (d > 1 ? 1 : 0); i++) {
+      const c = CRACKS[i];
+      for (const [col, lw, ox] of [[rgba(PAL.plum, 0.85), 3, 0], [rgba('#E9FFFF', 0.9), 1.4, 1.5]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(c[0][0] + ox, c[0][1]);
+        for (let j = 1; j < c.length; j++) ctx.lineTo(c[j][0] + ox, c[j][1]); ctx.stroke();
+      }
+    }
+    // chips: small bites knocked out of the shard tips, a dark notch with a bright facet
+    const chip = (x, y, s) => { ctx.fillStyle = rgba(PAL.plum, 0.8); ctx.beginPath(); ctx.moveTo(x - s, y); ctx.lineTo(x + s, y - s * 0.4); ctx.lineTo(x + s * 0.2, y + s); ctx.closePath(); ctx.fill(); ctx.fillStyle = rgba('#E9FFFF', 0.85); ctx.beginPath(); ctx.moveTo(x - s * 0.4, y + s * 0.1); ctx.lineTo(x + s * 0.6, y - s * 0.1); ctx.lineTo(x + s * 0.2, y + s * 0.6); ctx.closePath(); ctx.fill(); };
+    chip(-21, -40, 5); if (d > 1) { chip(2, -54, 5); chip(23, -40, 4.5); }
+    ctx.restore();
+  }
   /** The rhythm ring: shrinks toward the core; bright gold while a tap is a SUPER NOVA. */
   V.drawRing = (ctx, x, y, r, phase, a = 1) => {
     const R = cfg.rhythm, u = (phase % R.period) / R.period, sc = 1 + (R.ringStart - 1) * (1 - u), sweet = u >= 1 - R.window || u <= R.window * 0.35;
@@ -274,6 +329,9 @@ export function createVfx(world) {
     if (V.eggFly) { V.eggFly.t += rawDt; if (V.eggFly.t > 0.9) V.eggFly = null; }
     V.pills.gem = Math.max(0, V.pills.gem - rawDt * 4); V.pills.wood = Math.max(0, V.pills.wood - rawDt * 4); V.landPulse = Math.max(0, (V.landPulse || 0) - rawDt * 4);
     for (const r of V.rigs.values()) updRig(r, rawDt);
+    // gentle wind: every few seconds a petal drifts across the meadow (own rng, so play randomness is untouched)
+    V.windT = (V.windT ?? 1.5) - rawDt;
+    if (V.windT <= 0) { V.windT = 2.2 + wrng() * 2.5; const y = 560 + wrng() * 380; spawn({ x: -VIEW.dx - 20, y, vx: 70 + wrng() * 50, vy: -8, g: 0, drag: 0, life: 9, max: 9, rot: wrng() * 6, vr: 1.5, s: 0.7 + wrng() * 0.3, sp: 'petals', a: wrng() * 3 | 0 }); }
     // beats
     if (!V.beat) { const b = pickBeat(V.beatQ, V.time, V.beatReady); if (b) { V.beat = b; if (b.slow) V.slow(b.slow * b.dur, 0.4); world.audio.sting(); } }
     let tz = 1, tx = W / 2, ty = H / 2, bars = 0;
@@ -315,6 +373,7 @@ export function createVfx(world) {
       else if (p.kind === 'conf') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, u * 3); ctx.fillStyle = p.col; ctx.fillRect(-5, -3 * Math.abs(Math.cos(p.rot * 2)) - 1, 10, 6 * Math.abs(Math.cos(p.rot * 2)) + 2); ctx.restore(); }
       else if (p.kind === 'dust') { ctx.save(); ctx.globalAlpha = u * 0.6; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (1.6 - u), 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       else if (p.kind === 'text') { ctx.save(); const s = p.s * (1 + (1 - u) * 0.2) * (u > 0.85 ? 1 + (u - 0.85) * 3 : 1); ctx.translate(p.x, p.y); ctx.scale(s, s); ctx.globalAlpha = Math.min(1, u * 3); ctx.font = '900 40px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = PAL.plum; ctx.strokeText(p.text, 0, 0); ctx.fillStyle = p.col; ctx.fillText(p.text, 0, 0); ctx.restore(); }
+      else if (p.kind === 'pool') { const sp = A[p.col] || A.glow; if (sp) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const k = p.s * (1.3 - 0.3 * u); put(ctx, sp, p.x, p.y, 2.6 * k, 0.9 * k, 0, 0.7 * u); ctx.restore(); } }
       else if (p.kind === 'flash') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; put(ctx, A.glow, p.x, p.y, 6 * p.s * (1.2 - u), 6 * p.s * (1.2 - u), 0, u); ctx.restore(); }
       else if (p.kind === 'burst') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); const R = p.s * (0.6 + (1 - u) * 0.7); ctx.globalAlpha = Math.min(1, u * 2); ctx.fillStyle = p.col; ctx.beginPath(); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, rr = k % 2 ? R * 0.45 : R; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.fillStyle = PAL.cream; ctx.beginPath(); ctx.arc(0, 0, R * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       else if (p.kind === 'pillar') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createLinearGradient(p.x - 60, 0, p.x + 60, 0); gr.addColorStop(0, rgba(PAL.gold, 0)); gr.addColorStop(0.5, rgba(mix(PAL.gold, PAL.cream, 0.5), 0.55 * Math.sin(u * Math.PI))); gr.addColorStop(1, rgba(PAL.gold, 0)); ctx.fillStyle = gr; ctx.fillRect(p.x - 60, 0, 120, p.y + 20); ctx.restore(); }
@@ -322,7 +381,7 @@ export function createVfx(world) {
   };
   V.drawOrbs = (ctx) => {
     const A = art();
-    for (const o of orbs) { const sp = o.e.kind === 'wood' ? A.log : o.e.kind === 'honey' ? A.honey : A.gem; if (!sp) continue; const s = o.p0 ? 1 - o.fly * 0.3 : 1; put(ctx, sp, o.x, o.y, s, s, o.e.kind === 'gem' ? Math.sin(o.t * 8) * 0.3 : o.t * 4); }
+    for (const o of orbs) { const sp = o.e.kind === 'wood' ? A.log : o.e.kind === 'honey' ? A.honey : A.gem; if (!sp) continue; if (A.glow && (!A.lite || o.k % 2 === 0)) put(ctx, A.glow, o.x, o.y, 0.34, 0.34, 0, 0.5); /* warm glow under each reward */ const s = o.p0 ? 1 - o.fly * 0.3 : 1; put(ctx, sp, o.x, o.y, s, s, o.e.kind === 'gem' ? Math.sin(o.t * 8) * 0.3 : o.t * 4); }
   };
   /** Letterbox bars, vignette and the world-transition curtain (screen space). */
   V.drawOverlay = (ctx) => {
