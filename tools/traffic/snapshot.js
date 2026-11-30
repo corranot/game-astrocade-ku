@@ -21,6 +21,9 @@ const ALWAYS = ['Larisha'];
 const ROWS = ['recommended_for_you', 'trending', 'top_picks', 'action', 'adventure', 'arcade', 'cooking', 'farm',
   'horror', 'meme', 'platformer', 'puzzle', 'rhythm', 'simulation', 'sports', 'survival', 'tactics', 'zen',
   'incremental', 'creative', 'educational', 'merge', 'chat', 'toys'];
+// The "Multiple Players" jam row (local multiplayer). Larisha publishes Jelly Bump Party only once this row is no
+// longer filled by one creator (standardcombo), so its creator mix is recorded every run, even while it is empty.
+const MP_ROWS = ['game_jam_local_multiplayer', 'local_multiplayer'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 
@@ -77,6 +80,15 @@ async function main(dir) {
       snap.rows[cat] = r.ids;
       for (const id of r.ids) { add(snap, meta, r.games[id], true); seen.add(r.games[id].username); }
     } catch (e) { console.error('row', cat, e.message); }
+  }
+  snap.mp = { at: snap.t, rows: {} };
+  for (const cat of MP_ROWS) {
+    try {
+      const r = await row(guest, cat);
+      const mix = {};
+      for (const id of r.ids) { const u = r.games[id].username || '?'; mix[u] = (mix[u] || 0) + 1; add(snap, meta, r.games[id], true); }
+      snap.mp.rows[cat] = { label: r.label, games: r.ids.length, mix };
+    } catch (e) { console.error('mp row', cat, e.message); }
   }
   const creators = [...new Set([...known, ...seen])].filter(Boolean);
   let fails = 0;
