@@ -1,0 +1,51 @@
+name: Traffic snapshot
+
+# Every 6 hours: one snapshot of public Astrocade play counts (guest requests, one per 0.8 s), then the small
+# board files the private traffic dashboard reads. Data lives on the `traffic-data` branch only, so main gets no
+# commit per run. Scripts: tools/traffic/snapshot.js and tools/traffic/build.js (run from main).
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: traffic-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check out the data branch (created on the first run)
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --exit-code --heads "$url" traffic-data >/dev/null; then
+            git clone --depth 1 --branch traffic-data "$url" data
+          else
+            mkdir data && cd data && git init -b traffic-data && git remote add origin "$url"
+          fi
+      - name: Snapshot
+        run: node src/tools/traffic/snapshot.js data
+      - name: Build board
+        run: node src/tools/traffic/build.js data Larisha
+      - name: Push
+        working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "data: traffic snapshot $(date -u +%Y-%m-%dT%H)"
+          for i in 1 2 3; do git push origin traffic-data && break; sleep $((i * 10)); done
