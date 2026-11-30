@@ -89,3 +89,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
 69. **A one-row check turned into a wrong root cause** (Reel & Hatch, 2026-11-30): lesson 68 blamed an Indonesian language tag because Reel was in the id Farm row and not the en one. A crawl of the whole Farm and Simulation pools later showed that each device language has its own pool (27 of 98 Farm games differ, mostly English-described), so the description language was not the cause and the owner approved three publishes on a wrong reading. *Rule:* before naming a cause from a difference, compare the same difference across the whole population (all games in both pools), not only the one game; say "inferred" until it holds there.
 
 64. **Neither scheduler fired on day one** (traffic dashboard, 2026-11-30): the GitHub `schedule` cron of traffic.yml did not run at 02:17 or 06:02 UTC (only manual dispatches ran), and the new-thread scheduled task failed at its first fire with no reason (fire_trigger: internal error). Larisha's 16:53 WIB question found the dashboard still on the 01:48 UTC snapshot. Fix: the refresh task now runs in the dashboard's own thread, dispatches the workflow itself when no run exists for the slot, waits for it, then refreshes. Lesson: after setting up any schedule, check its first real fire (run list, task last_run) instead of trusting the setup.
+
+70. **Check what a game already has before building a "retention round"** (Rub It Away, Soap Carving, 2026-11-30):
+    a strategy line asked both games for "a reason to return tomorrow and a goal at minute 5"; both already had
+    today's picture or a daily gift strip, a tomorrow teaser, a play-time gift box, tasks and a collection, all live
+    for less than a day. Building a third layer would have been blind. The one real gap was a clean stopping point
+    (Rub's world-complete card at ~45 s, near the new p50) with nothing pointing forward. *Rule:* before a retention
+    build, list the game's live return and session hooks and how long they have been live; build only what fills a
+    gap the data points at, and wait about 48 h to read a kit before stacking another.
