@@ -271,8 +271,11 @@ full plan unless they add a new game mode or rework the game.
   game's row placement for both en and id devices with `tools/row-language-check.js` after a publish. Write every
   title and description in English (the game itself stays localized); this is clarity, not a proven ranking
   lever. On a published game a new description shows only after a publish.
-- **Goal: unlimited, massive plays.** The main goal of every Astrocade game is
-  as many plays as possible, with no ceiling. Always understand and apply the
+- **Goal: unlimited, massive plays.** The main goal of every game on her account
+  (wish-made ones included) is as many plays as possible, with no ceiling; Larisha
+  restated it on 30 Nov 2026: "tujuan utama semua game aku adalah dapet plays tanpa
+  batas" (18:19 WIB). Every decision (concept, feature, fix, cover, title, publish
+  timing, what to skip) is judged by its expected effect on plays. Always understand and apply the
   recommendation and distribution patterns from the Astrocade backend digs, so
   each game gets recommended to large traffic. The playbook is
   `docs/astrocade-distribution-playbook.md`; read it before every concept,
