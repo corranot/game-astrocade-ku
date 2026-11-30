@@ -588,3 +588,24 @@ Source: `production/market/2026-11-29T1745-growth-levers/report.md` (guest, read
 - **Fast risers** (25 under 7 days): follower count irrelevant (median 74), 12 remixes, 19 leaderboards, no animated
   covers, median build 70 KB, 17 never updated, 3 colon titles (SEEN).
 - Small: `max_daily_publishes 10`; AI wallet $1 credit per 1,000 plays (cap $200); up to 2 pinned profile games.
+
+## 14. Update, 30 Nov: one home page per device language
+
+Source: `production/market/2026-11-30T1000-deep-dig/report.md` (guest, read only, 6 device languages).
+
+- **Each device language gets its own rows and ranking** (SEEN): with the same seed, en vs id/es/ar/fr/pt share only
+  1-4 of 30 games in Discover More and Recommended For You and 13-50% of each theme row; guest id and country change
+  nothing. Non-English devices see 936-1,130 games (mostly English-described) that never reach an English device.
+  Config: `min_games_for_language_filter`, `fallback_language en`; curated lists exist for en, ar, fr, es, id only.
+  INFERRED: scores are measured per language cohort, so localisation (en, ar, fr, es, id first) multiplies the
+  leaderboards a game can climb. Check rows in all six languages (`tools/row-language-check.js`).
+- **Ranking configs unchanged since 29 Nov** (SEEN, all 72 keys identical). New: edit-cost rate limits with a
+  `shadowbanned` tier, an Asia event relay (`ap-southeast-1`), and `hide_play_count: true` on guest rows (play
+  counts hidden on cards: the cover and title carry the click).
+- **Rows are no longer where our traffic comes from**: Draw It Alive (~25K/day) is in no Discover More or
+  Recommended For You draw in 4 languages and only Puzzle #88-91; it lives on the swipe feed and co-play neighbours
+  (entering on it serves 2D draw/brain puzzles). The draw-a-missing-part genre now runs ~190K plays/day across three
+  games.
+- **Week's fastest risers** (SEEN, 981 young games): open-world destructible sandbox (VERITY CITY, 80K/day, in
+  Players' Choice at 2.8 days), draw/connect 2D puzzles, restoration sims, glow-up stories, kid role-play, rescue and
+  care, "+1" growth, local-place simulators. Our last seven launches stopped under 200 plays.

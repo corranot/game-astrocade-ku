@@ -261,8 +261,8 @@ full plan unless they add a new game mode or rework the game.
 - **Titles and descriptions in English (lesson 68, 30 Nov 2026).** Astrocade home rows are filtered by the game's
   detected language against the player's device language. Reel & Hatch's Indonesian description made it an
   Indonesian-only game and cut its plays by about 93%. Every game's title and description are in English (the game
-  itself stays localized). After a publish of a row-fed game, check its rows for en and id devices with
-  `tools/row-language-check.js`. On a published game a new description shows only after a publish.
+  itself stays localized). After a publish of a row-fed game, check its rows for en, id, es, ar, fr and pt devices
+  with `tools/row-language-check.js`: every device language has its own rows and its own ranking (deep dig, 30 Nov). On a published game a new description shows only after a publish.
 - **Goal: unlimited, massive plays.** The main goal of every Astrocade game is
   as many plays as possible, with no ceiling. Always understand and apply the
   recommendation and distribution patterns from the Astrocade backend digs, so
