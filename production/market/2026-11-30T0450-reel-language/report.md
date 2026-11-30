@@ -38,3 +38,13 @@ and Asteroid Wars (01M6Z0N143E9KCC04EW25N81NZ). No title was non-English.
 ## Rule
 Every game's title and description are in English. After any publish of a row-fed game, check its rows with
 `node tools/row-language-check.js <row> <gameId>` for both en and id devices.
+
+## Update after the publishes (30 Nov, 05:39-10:01 UTC)
+- The three publishes were served from 05:39 UTC (about 18 minutes after the 05:17-05:22 publish calls; `list_versions`
+  showed `is_published: false` meanwhile). English descriptions are live on all three.
+- Reel & Hatch was still Indonesian-only in the Farm row at 05:58, 07:00 and 10:01 UTC (id devices #9-19, en devices
+  absent). Megalodon.io was in neither survival nor arcade rows for any device at 07:00.
+- Plays: 41,887 (05:58), 41,899 (07:00), 41,928 (10:01), about 10 an hour, against about 77 an hour on 29 Nov.
+- Reading: the language tag did not follow the new description within 4.5 hours, so it is either recomputed on a
+  slower cycle or taken from something other than the description (for example the in-game text the 29 Nov update
+  added in 47 languages, or the owner's account locale). Unverified; next read is the owner analytics for 1 Dec.
