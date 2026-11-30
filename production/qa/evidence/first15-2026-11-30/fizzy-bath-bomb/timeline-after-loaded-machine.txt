@@ -1,0 +1,33 @@
+0.4s first frame (step 0 drawn)
+1.0s @0s screen {"step":0,"intro":null,"prizes":false,"gift":false,"made":0,"say":"s0"}
+1.8s first input
+1.8s state 0/0/false/null/false/false
+3.7s @3s screen {"step":0,"intro":null,"prizes":false,"gift":false,"made":0,"say":"s0"}
+3.7s state 0/0/true/null/false/false
+5.9s @5s screen {"step":1,"intro":null,"prizes":false,"gift":false,"made":0,"say":"s1"}
+9.4s state 0/1/false/null/false/false
+10.8s @10s screen {"step":1,"intro":null,"prizes":false,"gift":false,"made":0,"say":"s1"}
+10.9s state 0/1/true/null/false/false
+12.2s state 0/2/false/null/false/false
+15.7s @15s screen {"step":2,"intro":null,"prizes":false,"gift":false,"made":0,"say":"s2"}
+16.6s state 0/2/true/null/false/false
+17.3s state 0/3/false/null/false/false
+19.5s state 0/3/true/null/false/false
+20.2s state 0/4/false/null/false/false
+21.5s @20s screen {"step":4,"intro":null,"prizes":false,"gift":false,"made":0,"say":"s4"}
+23.2s state 0/4/true/null/false/false
+24.4s state 0/5/false/null/false/false
+27.7s state 1/5/false/null/true/true
+30.2s state 1/5/false/null/true/false
+30.8s @30s screen {"step":5,"intro":null,"prizes":true,"gift":false,"made":1,"say":"prize"}
+33.0s state 1/0/false/order/false/false
+34.5s state 1/0/false/null/false/false
+37.6s state 1/0/true/null/false/false
+41.2s @40s screen {"step":1,"intro":null,"prizes":false,"gift":false,"made":1,"say":"s1"}
+43.1s state 1/1/false/null/false/false
+44.9s state 1/1/true/null/false/false
+46.6s state 1/2/false/null/false/false
+50.8s @50s screen {"step":2,"intro":null,"prizes":false,"gift":false,"made":1,"say":"s2"}
+54.1s state 1/2/true/null/false/false
+61.2s @60s screen {"step":3,"intro":null,"prizes":false,"gift":false,"made":1,"say":"s3"}
+65.5s errors: []

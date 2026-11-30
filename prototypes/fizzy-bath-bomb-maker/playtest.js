@@ -12,9 +12,10 @@ const ALL = ['🦆', '🐸', '🐟', '🐢', '🐙', '🦀', '🐳', '🐥', '�
   const url = q => `http://localhost:${srv.address().port}/index.html?local${q || ''}`;
   const b = await chromium.launch(), c = await b.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 }), p = await c.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-  let box;
-  const open = async (query = '') => { await p.goto(url(query)); await p.waitForFunction(() => document.getElementById('game').dataset.step === '0'); box = await p.locator('#game').boundingBox(); };
-  const X = x => box.x + x * box.width / 720, Y = y => box.y + y * box.height / 1280;
+  let box, fit;
+  // The canvas fills the screen; the 720 x 1280 play area sits at (ox, oy) inside a cw x ch canvas.
+  const open = async (query = '') => { await p.goto(url(query)); await p.waitForFunction(() => document.getElementById('game').dataset.step === '0'); box = await p.locator('#game').boundingBox(); fit = await p.evaluate(() => { const d = document.getElementById('game').dataset; return { ox: +d.ox, oy: +d.oy, cw: +d.cw, ch: +d.ch }; }); };
+  const X = x => box.x + (x + fit.ox) * box.width / fit.cw, Y = y => box.y + (y + fit.oy) * box.height / fit.ch;
   const data = k => p.evaluate(key => document.getElementById('game').dataset[key], k);
   const game = fn => p.evaluate(fn);
   const shot = async n => { if (shots) await p.screenshot({ path: path.join(shots, n + '.jpg'), type: 'jpeg', quality: 72 }); };
@@ -52,14 +53,14 @@ const ALL = ['🦆', '🐸', '🐟', '🐢', '🐙', '🦀', '🐳', '🐥', '�
     await toyShown(); await p.waitForTimeout(1900); await tap(360, 470); await s('7-prize');
     return data('toy');
   };
-  const again = async () => { await tap(360, 1010); await tap(360, 1150); await until(0, 1500); }; // open the gift box if there is one, then replay
+  const again = async () => { if (await game(() => window.__game.S.gift)) await tap(360, 1010); await p.waitForFunction(() => { const S = window.__game.S, c = window.gameConfig; return !S.gift && S.reveal > c.revealButtonDelay && S.reveal > (S.giftAt || 0) + c.giftButtonDelay; }, null, { timeout: 4000 }); await tap(360, 1150); await until(0, 1500); }; // open the gift box if there is one (the buttons wait a moment after it opens), then replay
 
   console.log('1. whole loop, book, replay');
   await open(); await p.waitForTimeout(1500); await shot('0-first-screen');
   assert(+(await data('prog')) > 0, 'the jar pours by itself before the first touch');
   await bomb({ shots: 'a', colors: [0, 0, 0] });
   let st = await game(() => ({ coins: window.__game.save.coins, recipes: window.__game.save.recipes, earned: window.__game.S.earned }));
-  assert.deepStrictEqual(st.recipes, ['0-0']); assert.strictEqual(st.earned.met, false, 'the first bomb has no customer'); assert.strictEqual(st.coins, 20, '10 base + 10 new recipe');
+  assert.deepStrictEqual(st.recipes, ['0-0']); assert.strictEqual(st.earned.met, false, 'the first bomb has no customer'); assert.strictEqual(st.coins, 30, '10 base + 10 new recipe + 10 first bomb of the day');
   await tap(621, 70); await p.waitForTimeout(300); await shot('a8-book-toys'); await tap(360, 80); await p.waitForTimeout(300); await shot('a9-book-recipes'); await tap(625, 1190);
   await again(); assert.strictEqual(await data('made'), '1'); ok('six steps, prize, coins, recipe, book, replay');
 
@@ -73,7 +74,7 @@ const ALL = ['🦆', '🐸', '🐟', '🐢', '🐙', '🦀', '🐳', '🐥', '�
   await game(() => { const G = window.__game; G.S.step = 5; G.S.col = 0; G.S.cols = [0]; G.S.ball.loose = true; });
   for (let i = 0; i < 80 && (await data('toy')) === ''; i++) await tap(360, 1150, 80);
   assert.notStrictEqual(await data('toy'), '', 'prize shown');
-  for (let i = 0; i < 10; i++) await tap(360, 1150, 80); // about one second of extra mashing
+  for (const end = Date.now() + 1000; Date.now() < end;) await tap(360, 1150, 80); // one second of extra mashing (wall time, not a tap count)
   assert.strictEqual(await data('step'), '5', 'still on the prize screen after mashing');
   await p.waitForTimeout(900); await again(); ok('button waits, then works');
 
@@ -121,7 +122,7 @@ const ALL = ['🦆', '🐸', '🐟', '🐢', '🐙', '🦀', '🐳', '🐥', '�
 
   console.log('6. three bombs with golden and double forced on; a missed order still pays the base coins');
   await open('&cfg=' + encodeURIComponent('{"goldenChance":1,"twinChance":1}'));
-  await bomb({ colors: [1, 1, 1] }); st = await game(() => window.__game.S.earned); assert.strictEqual(st.met, false); assert.strictEqual(st.coins, 20, '10 base + 10 new recipe, no order bonus'); await again();
+  await bomb({ colors: [1, 1, 1] }); st = await game(() => window.__game.S.earned); assert.strictEqual(st.met, false); assert.strictEqual(st.coins, 30, '10 base + 10 new recipe + 10 daily, no order bonus'); await again();
   await bomb({ mold: 1, shots: 'b', only: ['4-press', '5-decorate', '6-ready'] }); await again();
   const third = await bomb({ mold: 0, shots: 'c', only: ['7-prize'] });
   assert(third.includes('+'), 'third bomb holds two toys, got ' + third); assert.strictEqual(await data('made'), '3');
@@ -145,7 +146,7 @@ const ALL = ['🦆', '🐸', '🐟', '🐢', '🐙', '🦀', '🐳', '🐥', '�
 
   console.log('9. edit mode shows a picture and ignores play input');
   await open('&mode=edit'); for (let i = 0; i < 12; i++) await tap(100 + i * 45, 300 + i * 70, 30);
-  assert.strictEqual(await data('step'), '0'); ok('edit mode');
+  assert.strictEqual(await data('made'), '0'); assert.strictEqual(await data('toy'), ''); ok('edit mode (taps only preview steps, nothing is played)');
 
   console.log('10. monkey: 600 random taps and drags');
   await open('&cfg=' + encodeURIComponent('{"fizzSeconds":1.5,"pourSeconds":1}'));
@@ -236,8 +237,11 @@ const ALL = ['🦆', '🐸', '🐟', '🐢', '🐙', '🦀', '🐳', '🐥', '�
   let names = (await game(() => window.__boxes)).map(z => z.n.split(' ')[0]);
   assert(!names.includes('coins') && !names.includes('reward') && !names.includes('book') && !names.includes('order') && names.includes('mute'), 'first screen shows no coins, reward bar, book or customer: ' + names);
   assert.strictEqual(await game(() => window.__game.helpTarget().hand), 'hold', 'the spotlight starts on the jar'); await shot('n1-spotlight');
+  await p.waitForFunction(() => +document.getElementById('game').dataset.prog > 0.3);
   const t0 = Date.now();
-  await p.mouse.move(X(360), Y(700)); await p.mouse.down(); await until(1); await p.mouse.up();
+  await p.mouse.move(X(360), Y(700)); await p.mouse.down(); await p.waitForTimeout(40);
+  assert(await game(() => window.__game.S.prog > 0.25 || window.__game.S.step > 0), 'the first touch keeps the demo powder in the bowl');
+  await until(1); await p.mouse.up();
   await tap(104, 985); await p.waitForTimeout(700); await shot('n2-spot-button'); await tap(360, 1150); await until(2);
   await p.mouse.move(X(480), Y(740)); await p.mouse.down(); for (let a = 0; a < 16 && (await data('step')) === '2'; a += 0.3) await p.mouse.move(X(360 + Math.cos(a) * 120), Y(740 + Math.sin(a) * 50)); await p.mouse.up(); await until(3);
   for (let i = 0; i < 3; i++) await tap(360, 690); await until(4);
@@ -245,14 +249,15 @@ const ALL = ['🦆', '🐸', '🐟', '🐢', '🐙', '🦀', '🐳', '🐥', '�
   await p.mouse.move(X(360), Y(520)); await p.mouse.down(); await p.mouse.move(X(360), Y(800), { steps: 6 }); await p.mouse.up(); await toyShown();
   const secs = (Date.now() - t0) / 1000; console.log('  first toy after', secs.toFixed(1), 's of play'); assert(secs < 22, 'the first toy must arrive fast, took ' + secs);
   await p.waitForTimeout(1900); await shot('n3-gift');
-  assert.strictEqual(await game(() => window.__game.S.gift), true); await tap(360, 1150); assert.strictEqual(await data('step'), '5', 'no replay button before the gift is opened');
-  await tap(360, 1010); assert.strictEqual(await game(() => window.__game.S.gift), false); await p.waitForTimeout(300); await shot('n4-gift-open'); await tap(360, 1150); await until(0, 1500);
+  assert.strictEqual(await game(() => window.__game.S.gift), true); await tap(360, 1150);
+  assert.strictEqual(await data('step'), '5', 'a tap where the replay button will be never skips the gift'); assert.strictEqual(await game(() => window.__game.S.gift), false, 'a tap anywhere opens the gift'); await p.waitForTimeout(1300); await p.waitForTimeout(300); await shot('n4-gift-open'); await tap(360, 1150); await until(0, 1500);
   names = (await game(() => window.__boxes)).map(z => z.n.split(' ')[0]);
   assert(names.includes('coins') && names.includes('reward') && names.includes('book') && names.includes('order'), 'second bomb shows coins, reward bar, book and customer: ' + names);
   assert.strictEqual(await game(() => window.__game.S.intro), 'order'); await shot('n5-order-intro');
   await p.mouse.move(X(360), Y(700)); await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up();
-  assert.strictEqual(await data('prog'), '0.000', 'pouring waits while the customer is introduced');
-  await tap(360, 375); assert.deepStrictEqual(await game(() => ({ intro: window.__game.S.intro, seen: window.__game.save.seen.order })), { intro: null, seen: true });
+  assert(+(await data('prog')) > 0, 'pouring is never blocked by an introduction');
+  assert.deepStrictEqual(await game(() => ({ intro: window.__game.S.intro, seen: window.__game.save.seen.order })), { intro: null, seen: true }, 'playing closes the introduction and it is saved');
+  assert.strictEqual(await game(() => window.gameConfig.second.dropsNeeded), 2, 'the second bomb is a halfway ramp');
   assert.strictEqual(await game(() => window.__game.helpTarget()), null, 'no spotlight right after acting on the second bomb');
   await p.waitForTimeout(4400); assert.strictEqual(await game(() => window.__game.helpTarget().hand), 'hold', 'idle for four seconds brings the ghost hand back'); await shot('n6-idle-help');
   await game(() => { const G = window.__game; G.S.intro = 'order'; G.S.introT = 0; G.save.seen = {}; }); await p.waitForTimeout(6400);
