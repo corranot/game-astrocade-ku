@@ -132,3 +132,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     wish, not in this repo; Larisha said every game on her account must be watched. *Worked:* the traffic dashboard
     already tracks them (it reads her whole public profile). *Rule:* status, traffic and test-window checks start
     from `list_my_games`, never from the repo's prototype list (CLAUDE.md, "Every game on the account is monitored").
+
+75. **A new-game pick needs a live acceleration read, not only a day's ranking** (new-game plan, 2026-11-30). *Worked:*
+    re-reading the 45 fastest young games' public profiles at 12:37 UTC against the 09:49 board showed which ones were
+    speeding up (Kitten Princess Rescue 2.4K to 6.1K plays/h) rather than which were biggest (VERITY CITY); the board's
+    `day` field alone would have ranked them by size. *Broke:* the first live read got HTTP 401 because the guest id must
+    carry the `guest-` prefix, and the profile API keys games by `gameId`, not `id`. *Rule:* a concept pick compares
+    plays per hour now with the previous window (`production/market/2026-11-30T1237-new-game-trend/live.js`) and names
+    our own dead game in the same genre (here Pet Smile Clinic, 66% significant) with how the plan avoids its cause.
