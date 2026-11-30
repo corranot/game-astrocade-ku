@@ -7,6 +7,7 @@
   "flow": {"riseS": 0.25, "fallS": 0.5, "graceS": 1.2, "freshShare": 0.6, "speedMul": 1.15, "baleMul": 1.5, "ribbonS": 20},
   "economy": {"perM2": 1, "tipK": 0.25, "starFactor": [1, 1.5, 2], "findBase": 6, "findPerGarden": 2, "wetMul": 1.25, "partyCoins": [150, 400, 900], "dailyCoins": 120, "dailyFromGarden": 1, "appleCoins": 3},
   "stars": [0.9, 0.97, 1.0],
+  "finish": {"autoAt": 0.85, "sweepS": 2.2, "revealS": 2.8},
   "toyplay": {"duckWakeM": 2.4, "duckGapM": 0.65, "moleBumpM": 1.0, "applesPerTree": 3, "appleBrushM": 1.6, "appleCooldownS": 4, "sheepGapM": 0.9, "sheepSideM": 1.1, "sheepBiteM": 0.8, "sprinklerTurn": 0.9, "wetLastsS": 7, "ringBandM": 2.6, "ringCoins": 25},
   "finds": {"perM2": 0.0715, "min": 5, "spacingM": 1.6, "startClearM": 2, "goldenOneIn": 12, "firstBaleM2": 15, "firstFriendAt": 0.4},
   "guide": {"missAfterS": 4, "missFrom": 0.85},

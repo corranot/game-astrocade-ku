@@ -20,3 +20,4 @@ A gift box fills while playing and opens between soaps, holding by turns a new d
 | `retain.js` | Pure rules for the play-time gift box, the two little tasks and the seven-day gift |
 | `tests/winter-marble.mjs` | Seasonal unlock, free-carve, marble pattern and determinism checks |
 
+Before and after: in the bath, a handle slides in over the finished soap, shows the plain block it was carved from and rests at the bowl's edge. Drag it across to compare; holding it keeps the soap on show until Next is tapped.

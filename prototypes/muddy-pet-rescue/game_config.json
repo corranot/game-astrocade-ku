@@ -1,0 +1,9 @@
+{
+ "settings": {
+  "music": true,
+  "sounds": true,
+  "haptics": true,
+  "reduceMotion": false
+ },
+ "tuning": {}
+}

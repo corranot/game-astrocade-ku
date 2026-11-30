@@ -1,0 +1,457 @@
+{
+  "pet_biscuit": {
+    "animation": null,
+    "aspect_ratio": [
+      982,
+      1393
+    ],
+    "compression_suggestion": "original",
+    "description": "A cute beagle puppy sitting upright facing the viewer (slight three-quarter view), full body visible from ears to paws, tail curled up to the right side and clearly separated from the body, long floppy brown ears, tan and white fur with a white chest and white paws, big glossy brown eyes with two white highlights, small happy closed-mouth smile. Painted storybook 2D mobile game sticker art, soft painterly shading with visible fur texture, thick smooth warm dark-brown outline around the whole character, gentle rim light, kawaii proportions (head about 45 percent of height), bright clean colors, centered, no shadow on the ground, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A cute beagle puppy sitting upright facing the viewer (slight three-quarter view), full body visible from ears to paws, tail curled up to the right side and clearly separated from the body, long floppy brown ears, tan and white fur with a white chest and white paws, big glossy brown eyes with two white highlights, small happy closed-mouth smile. Painted storybook 2D mobile game sticker art, soft painterly shading with visible fur texture, thick smooth warm dark-brown outline around the whole character, gentle rim light, kawaii proportions (head about 45 percent of height), bright clean colors, centered, no shadow on the ground, no text, no background.",
+    "subtype": "character",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8NYDQFFANPQZ94XDSE6SY_905001be-90b9-4eaf-9b8a-9d65a078e6f6_2f02496c-56e0-48f9-ad8a-01fdabf58066.webp"
+  },
+  "pet_mochi": {
+    "animation": null,
+    "aspect_ratio": [
+      996,
+      1383
+    ],
+    "compression_suggestion": "original",
+    "description": "A cute fluffy white kitten sitting upright facing the viewer (slight three-quarter view), full body visible from ear tips to paws, long fluffy tail curving up on the right side and clearly separated from the body, pink inner ears and pink nose, big glossy blue eyes with two white highlights, tiny happy smile. Painted storybook 2D mobile game sticker art, soft painterly shading with visible soft fur texture, thick smooth warm dark-brown outline around the whole character, gentle rim light, kawaii proportions (head about 45 percent of height), bright clean colors, centered, no shadow on the ground, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A cute fluffy white kitten sitting upright facing the viewer (slight three-quarter view), full body visible from ear tips to paws, long fluffy tail curving up on the right side and clearly separated from the body, pink inner ears and pink nose, big glossy blue eyes with two white highlights, tiny happy smile. Painted storybook 2D mobile game sticker art, soft painterly shading with visible soft fur texture, thick smooth warm dark-brown outline around the whole character, gentle rim light, kawaii proportions (head about 45 percent of height), bright clean colors, centered, no shadow on the ground, no text, no background.",
+    "subtype": "character",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8NZR86KFTGH8F8JTSDJGR_6eba8358-060d-4237-b922-e1af7a7d0a2d_624444af-e6de-4ead-a84a-e1058f580ac4.webp"
+  },
+  "bg_rainy_street": {
+    "animation": null,
+    "aspect_ratio": [
+      1024,
+      1536
+    ],
+    "compression_suggestion": "original",
+    "description": "Portrait mobile game background, a cozy small-town street corner after rain in warm late-afternoon sunshine: colorful painted townhouses with flower boxes and lit windows in the upper half, a lamp post on the left, a small tree on the right, wet shiny cobblestone pavement with a few glistening puddles filling the lower half, a wide open empty area in the center and lower-center for characters to stand on. Gentle golden light, soft clouds, teal and sunflower-yellow accents. Painted storybook 2D mobile game art, soft painterly shading, warm brown outlines, rich but soft colors, depth with lighter far buildings, no characters, no animals, no cars, no text, no signs with words.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "Portrait mobile game background, a cozy small-town street corner after rain in warm late-afternoon sunshine: colorful painted townhouses with flower boxes and lit windows in the upper half, a lamp post on the left, a small tree on the right, wet shiny cobblestone pavement with a few glistening puddles filling the lower half, a wide open empty area in the center and lower-center for characters to stand on. Gentle golden light, soft clouds, teal and sunflower-yellow accents. Painted storybook 2D mobile game art, soft painterly shading, warm brown outlines, rich but soft colors, depth with lighter far buildings, no characters, no animals, no cars, no text, no signs with words.",
+    "subtype": "background",
+    "type": "image",
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796045763971_01M8PAPXC3GMNPKX3S9WYBSFFC.webp"
+  },
+  "obj_box": {
+    "animation": null,
+    "aspect_ratio": [
+      1210,
+      954
+    ],
+    "compression_suggestion": "original",
+    "description": "A soggy old open cardboard box seen from the front, slightly crumpled and wet with dark water stains, top flaps open and bent outward, empty, sitting on the ground. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A soggy old open cardboard box seen from the front, slightly crumpled and wet with dark water stains, top flaps open and bent outward, empty, sitting on the ground. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "subtype": "object",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8P1YDYQZ9FD05XM963634_d46ab8cb-0402-405f-bf6c-61eecd63d206_d5ca63cc-16f2-40a1-98f5-a5d5e8c8e05d.webp"
+  },
+  "obj_car": {
+    "animation": null,
+    "aspect_ratio": [
+      1452,
+      753
+    ],
+    "compression_suggestion": "original",
+    "description": "A cute rounded little vintage car parked, seen exactly from the side, pastel mint green with chrome bumpers and round headlights, a clear dark gap under the car between the wheels, wheels on the ground. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no people, no text, no license plate text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A cute rounded little vintage car parked, seen exactly from the side, pastel mint green with chrome bumpers and round headlights, a clear dark gap under the car between the wheels, wheels on the ground. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no people, no text, no license plate text, no background.",
+    "subtype": "object",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8P33K7E7NK9G4RFZD1NW9_de8f0e2b-c782-4f15-9405-db1b210706b8_1085dd47-a9bc-4529-9dc2-b4c7abac015d.webp"
+  },
+  "fam_ayu": {
+    "animation": null,
+    "aspect_ratio": [
+      968,
+      1473
+    ],
+    "compression_suggestion": "original",
+    "description": "A cheerful young girl about 8 years old with dark hair in two puffy pigtails, warm brown skin, yellow raincoat over a striped shirt, blue jeans and red rain boots, standing facing the viewer with both arms open wide for a hug, big happy smile, full body from head to boots. Painted storybook 2D mobile game sticker art, chibi-leaning proportions (big head), soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A cheerful young girl about 8 years old with dark hair in two puffy pigtails, warm brown skin, yellow raincoat over a striped shirt, blue jeans and red rain boots, standing facing the viewer with both arms open wide for a hug, big happy smile, full body from head to boots. Painted storybook 2D mobile game sticker art, chibi-leaning proportions (big head), soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "subtype": "character",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8PF5DVPRKB4AXXBC7BYTQ_5eabf565-407c-4469-b572-3d574a3f1cc9_609c2470-c8c9-476e-a327-63b4e244d9ab.webp"
+  },
+  "fam_dad": {
+    "animation": null,
+    "aspect_ratio": [
+      624,
+      1491
+    ],
+    "compression_suggestion": "original",
+    "description": "A kind friendly dad with short dark hair and a neat beard, warm brown skin, cozy green sweater, brown trousers and sneakers, standing facing the viewer, smiling warmly, one hand raised in a small wave, full body from head to shoes. Painted storybook 2D mobile game sticker art, chibi-leaning proportions (big head), soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A kind friendly dad with short dark hair and a neat beard, warm brown skin, cozy green sweater, brown trousers and sneakers, standing facing the viewer, smiling warmly, one hand raised in a small wave, full body from head to shoes. Painted storybook 2D mobile game sticker art, chibi-leaning proportions (big head), soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "subtype": "character",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8PFXTCPTJGT4JTCDGPM8T_685802c0-8e55-4981-a714-e174726603c6_79d4d920-d744-421b-8f80-fc0fc38160cd.webp"
+  },
+  "fam_grandma": {
+    "animation": null,
+    "aspect_ratio": [
+      971,
+      1493
+    ],
+    "compression_suggestion": "original",
+    "description": "A sweet smiling grandma with a silver hair bun and round glasses, rosy cheeks, lavender cardigan over a floral dress, comfy shoes, standing facing the viewer with both arms open for a hug, full body from head to shoes. Painted storybook 2D mobile game sticker art, chibi-leaning proportions (big head), soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A sweet smiling grandma with a silver hair bun and round glasses, rosy cheeks, lavender cardigan over a floral dress, comfy shoes, standing facing the viewer with both arms open for a hug, full body from head to shoes. Painted storybook 2D mobile game sticker art, chibi-leaning proportions (big head), soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "subtype": "character",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8PGR9MGDKVA1PPB97XG9M_a8102c84-16ba-4557-aaac-a05e0092c2fb_de47d576-a871-4f76-81e6-c74b140cb93b.webp"
+  },
+  "tool_shower": {
+    "animation": null,
+    "aspect_ratio": [
+      678,
+      1102
+    ],
+    "compression_suggestion": "original",
+    "description": "A cute chrome handheld shower head with a short curly light-blue hose, the round spray face tilted down-left, a few water droplets. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A cute chrome handheld shower head with a short curly light-blue hose, the round spray face tilted down-left, a few water droplets. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "subtype": "object",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8PHK0CTMVS39NTH547H8A_83abf9b0-bb54-4cff-bc0a-7de582faaa85_80330038-1bd5-4d92-b93c-e1f64df85256.webp"
+  },
+  "tool_dryer": {
+    "animation": null,
+    "aspect_ratio": [
+      914,
+      1129
+    ],
+    "compression_suggestion": "original",
+    "description": "A cute pastel pink handheld hair dryer seen from the side, nozzle pointing left, rounded shape, small white buttons, short cord curl. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A cute pastel pink handheld hair dryer seen from the side, nozzle pointing left, rounded shape, small white buttons, short cord curl. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "subtype": "object",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8WD1570T2WKQZPCJ12EYK_daecd289-7c07-473b-ad18-a6aaf6226abc_d68f164f-ef50-48d3-84c3-ebdf03e71fee.webp"
+  },
+  "tool_towel": {
+    "animation": null,
+    "aspect_ratio": [
+      1093,
+      888
+    ],
+    "compression_suggestion": "original",
+    "description": "A fluffy folded bath towel bunched in a soft rounded lump, sky blue with a cream stripe, thick terry texture. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A fluffy folded bath towel bunched in a soft rounded lump, sky blue with a cream stripe, thick terry texture. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "subtype": "object",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8WEP8XQDZP5NE4WSNVGX9_d4860a8d-e4c3-4e8c-b5d9-5c47bed758ae_b04e8ce5-6310-41b0-9b90-0d4b55c7a635.webp"
+  },
+  "tool_sponge": {
+    "animation": null,
+    "aspect_ratio": [
+      999,
+      918
+    ],
+    "compression_suggestion": "original",
+    "description": "A cute soft yellow bath sponge, rounded rectangle with little holes, a few white soap bubbles on top. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A cute soft yellow bath sponge, rounded rectangle with little holes, a few white soap bubbles on top. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no text, no background.",
+    "subtype": "object",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8P8WG4ME5RKJA4EAT2VM5J7_b1e3e017-5027-44b5-a607-0e61ca9f19b1_660ff7b3-9b3b-4350-b0a4-209c8a4a0b28.webp"
+  },
+  "music_rainy_street": {
+    "animation": null,
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "description": "Warm cozy acoustic children's game music: gentle ukulele strums, soft glockenspiel melody, light brushed percussion, a little pizzicato, hopeful and tender, 84 BPM, major key, like a heartwarming storybook about helping a puppy on a rainy day that turns sunny. Instrumental, seamless loop, no sudden loud hits.",
+    "duration_secs": 40.008,
+    "loop": true,
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M8P8WHNJGXWE21Y7HBX54M5Q_37db85c4-e35c-4b0e-85b9-a3c94137ee68_03564501-c2be-49dd-b94e-a65761548a4a.ogg",
+    "prompt": "Warm cozy acoustic children's game music: gentle ukulele strums, soft glockenspiel melody, light brushed percussion, a little pizzicato, hopeful and tender, 84 BPM, major key, like a heartwarming storybook about helping a puppy on a rainy day that turns sunny. Instrumental, seamless loop, no sudden loud hits.",
+    "subtype": "music",
+    "type": "audio",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M8P8WHNJGXWE21Y7HBX54M5Q_37db85c4-e35c-4b0e-85b9-a3c94137ee68_03564501-c2be-49dd-b94e-a65761548a4a.mp3"
+  },
+  "sfx_puppy": {
+    "animation": null,
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "description": "Two short happy cute puppy yips, small playful dog, clean, no background noise",
+    "duration_secs": 1.61,
+    "loop": false,
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M8P8WJGEBZNYANKY1685WNV3_db70fe40-a313-4e84-9298-ccd02d27a331_787f43ea-db0c-4553-b9ad-b2811d492cda.ogg",
+    "prompt": "Two short happy cute puppy yips, small playful dog, clean, no background noise",
+    "subtype": "effect",
+    "type": "audio",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M8P8WJGEBZNYANKY1685WNV3_db70fe40-a313-4e84-9298-ccd02d27a331_787f43ea-db0c-4553-b9ad-b2811d492cda.mp3"
+  },
+  "sfx_kitten": {
+    "animation": null,
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "description": "One short cute happy kitten meow, small kitten, clean, no background noise",
+    "duration_secs": 1.8,
+    "loop": false,
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M8P8WK7DPZE66ZK1G4MYSFDD_1f621b1e-4a4f-4060-954e-54a9f15eee85_5df6b6a2-f4ef-442c-80cc-b977f5ea0dd8.ogg",
+    "prompt": "One short cute happy kitten meow, small kitten, clean, no background noise",
+    "subtype": "effect",
+    "type": "audio",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M8P8WK7DPZE66ZK1G4MYSFDD_1f621b1e-4a4f-4060-954e-54a9f15eee85_5df6b6a2-f4ef-442c-80cc-b977f5ea0dd8.mp3"
+  },
+  "font_baloo2_latin": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795606843482_01M898442TZ48G22TMGT9Y4C2F.woff2",
+    "type": "other",
+    "description": "Baloo font (SIL Open Font License 1.1), weight 800"
+  },
+  "font_baloo2_latin_ext": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795606915773_01M8986ANX1NDK4Q36FS3RPMKB.woff2",
+    "type": "other",
+    "description": "Baloo font (SIL Open Font License 1.1), weight 800"
+  },
+  "font_baloo2_vietnamese": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795606917098_01M8986BZADJMQZVY9N2GR0MH7.woff2",
+    "type": "other",
+    "description": "Baloo font (SIL Open Font License 1.1), weight 800"
+  },
+  "font_baloo2_devanagari": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795606917988_01M8986CV4ZVR9X3HCKPART7K2.woff2",
+    "type": "other",
+    "description": "Baloo font (SIL Open Font License 1.1), weight 800"
+  },
+  "font_baloo_da2_bengali": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795606918803_01M8986DMKVW1ZDP2XTDDA8R11.woff2",
+    "type": "other",
+    "description": "Baloo font (SIL Open Font License 1.1), weight 800"
+  },
+  "font_baloo_bhaijaan2_arabic": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795606920202_01M8986F0ADRNKAP9Y7MR8RK17.woff2",
+    "type": "other",
+    "description": "Baloo font (SIL Open Font License 1.1), weight 800"
+  },
+  "looks_atlas": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796044121196_01M8P94S3CY4TR8HV2YRJYFYQW.webp",
+    "type": "image",
+    "aspect_ratio": [
+      1419,
+      746
+    ]
+  },
+  "pet_clover": {
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": [
+      806,
+      1148
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBEAYNVVVHADFX12Z3JXHM_95bb890f-ee79-4b1b-b5a1-6763882f3e90_e6379445-e9dd-442e-b352-04d575268538.webp"
+  },
+  "pet_pepper": {
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": [
+      813,
+      1172
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBECH27V779P5NACPA3F11_f2f0bd5d-7226-4443-9b74-ca821a0dc9a9_0f3bf8cb-7251-4ba1-8086-0d1b6dedbc1e.webp"
+  },
+  "pet_waffles": {
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": [
+      771,
+      1167
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBEE03QM6FEZJRWWWRRGFY_c8374183-fe3a-40d4-bb1a-3b0751b44ec6_c16bb54a-3a34-43dd-b3ed-291187c95c9f.webp"
+  },
+  "pet_truffle": {
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": [
+      786,
+      1076
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBEEZM6X21FFQQZ7WT0E2V_a2e58b82-3d48-4433-bb74-b2d72c3a52ed_5f51874d-8097-4be0-9b31-ee365aea518d.webp"
+  },
+  "pet_pip": {
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": [
+      788,
+      1164
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBEFT2NY5P2D8R85ZREVEN_b9febecf-3a0e-4cb0-bfad-da74b99d4980_7bef29f5-ad65-4f88-b44a-83bdd0d9221e.webp"
+  },
+  "pet_cotton": {
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": [
+      822,
+      1147
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBEGGYYQTYH1C66BX9FCJB_1b521375-0752-4248-a35d-f72865261305_7f104719-b120-4262-aaee-4e2809a2379a.webp"
+  },
+  "pet_nugget": {
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": [
+      748,
+      1093
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBEHBGSEPJR5XRGHRKE7QM_cc73140f-7307-4677-b002-0489094fdc9b_69850a04-78d5-4652-bedd-37806997dd51.webp"
+  },
+  "pet_barley": {
+    "type": "image",
+    "subtype": "character",
+    "aspect_ratio": [
+      843,
+      1137
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBEJ799FV6Y713WXA9RRRA_4876bb78-5cdc-4f14-9774-e252b7bcf1f8_2f89ee40-c9c8-4821-92fa-908d34b7db8a.webp"
+  },
+  "obj_hedge": {
+    "animation": null,
+    "aspect_ratio": [
+      1107,
+      534
+    ],
+    "compression_suggestion": "original",
+    "description": "A wide low round thorny garden hedge bush seen from the front, dense dark-green leaves with little bramble thorns and a few tiny pink flowers, wet raindrops on the leaves, flat bottom edge sitting on the ground, about twice as wide as tall. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no animals, no text, no background. Same style as the reference.",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "prompt": "A wide low round thorny garden hedge bush seen from the front, dense dark-green leaves with little bramble thorns and a few tiny pink flowers, wet raindrops on the leaves, flat bottom edge sitting on the ground, about twice as wide as tall. Painted storybook 2D mobile game sticker art, soft painterly shading, thick smooth warm dark-brown outline, gentle rim light, centered, no animals, no text, no background. Same style as the reference.",
+    "subtype": "object",
+    "type": "image",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBN41ANR4RXDBHQWWJAQQR_d0f44b96-b8e0-4576-ae16-e28bb9f9a4a4_2511e146-9aa7-40ea-ad8a-b28c2fc0c79b.webp"
+  },
+  "obj_fence": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      941,
+      659
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBN4SG2907EBDPC5NGX9FA_3a169d7d-9380-484f-b0e3-0ec8e4f5d7ec_708ffbba-2eb2-4b7d-9e3a-36edd275f289.webp"
+  },
+  "obj_pothole": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      1071,
+      464
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBN5F720AAWN12P51QRQC9_587e5cd8-9dfa-4ea7-9d0d-d650c2f1916e_f311723d-a448-4213-b557-a1fca6585d7f.webp"
+  },
+  "obj_sty": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      997,
+      702
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBN67K1QW68JE38FGVNPXQ_c39052ed-e407-488e-b206-17d6b217db2d_fd683c1f-45d1-4ccc-b56d-5c363b8fdf3d.webp"
+  },
+  "obj_weed": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      959,
+      681
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBN6ZF1HKFWSRTATCAMH73_c90b6b1b-684c-4c4b-9827-fb0c89d70872_adbc4640-5326-4466-8a36-02890a73e43c.webp"
+  },
+  "obj_hay": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      981,
+      696
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBN89E45G68JTN731XPDA3_d4f07567-b9fb-4e5e-b4a5-4e52010ef984_08e4cbb8-f712-4609-8a1d-46fffd1a8878.webp"
+  },
+  "obj_bucket": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      726,
+      582
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBN99C6SD5HZCN8TQPMR62_6762abbf-8ac7-415c-83d2-637346998582_0b1b120d-6c61-43c0-b2e4-606b1ba1a9cf.webp"
+  },
+  "obj_mudpit": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      1562,
+      430
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBNA1DPCRYS09XXD0R63BA_894636c1-db79-48cf-9e3c-c05c990d9aad_36e9e5d8-710a-45e7-9780-af312de76b98.webp"
+  },
+  "bg_farm_puddle": {
+    "type": "image",
+    "subtype": "background",
+    "aspect_ratio": [
+      768,
+      1376
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBS8RCZP6S8PBSHHRNG8ED_1c1db7e0-633a-4558-a4f9-61aada4cdfe6_a86027a9-be0e-454b-adca-3c43db6d0cad.webp"
+  },
+  "tool_shampoo": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      596,
+      916
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBSZ7XK6YKN09J73G3NCR1_e5c1cebf-14fc-4240-a483-691e51a35311_6f18fc3c-5884-4fcc-a77a-3eef7190bca4.webp"
+  },
+  "food_sheet": {
+    "type": "image",
+    "subtype": "object",
+    "aspect_ratio": [
+      1363,
+      644
+    ],
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M8PBT09HAPSBV12H6YP9S3KW_b6d0c591-dbe4-4d06-92f3-272f8266a5ed_206ae75a-9a7a-4370-b3b7-f3d874012b1a.webp"
+  },
+  "music_farm_puddle": {
+    "type": "audio",
+    "subtype": "music",
+    "duration_secs": 38.405791666666666,
+    "loop": true,
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M8PBT1NX3JSTABSAKMA2C7B4_b7bd802d-020f-4871-be11-741af02f331a_3ac7fd31-2651-4989-87b1-ad787d262244.ogg",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M8PBT1NX3JSTABSAKMA2C7B4_b7bd802d-020f-4871-be11-741af02f331a_3ac7fd31-2651-4989-87b1-ad787d262244.mp3"
+  }
+}

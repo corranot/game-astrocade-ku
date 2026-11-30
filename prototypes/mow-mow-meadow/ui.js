@@ -200,7 +200,7 @@ const CSS = `
 .badge small{font-size:calc(var(--u)*22);line-height:1.2;text-align:center;overflow-wrap:anywhere;max-width:100%}
 .rcpt{grid-column:1/3;grid-row:2/7;z-index:2;transform:translateY(-140%);transition:transform .22s cubic-bezier(.3,1.35,.5,1);padding:calc(var(--u)*16) calc(var(--u)*20);display:grid;grid-template-columns:calc(var(--u)*112) minmax(0,1fr) auto;grid-template-rows:calc(var(--u)*60) calc(var(--u)*64) var(--h) calc(var(--u)*64) var(--h);column-gap:var(--g);row-gap:calc(var(--u)*16);align-items:center;align-content:center;pointer-events:none}
 .rcpt.on{transform:none}
-.hud.rc .strip,.hud.rc .quest{visibility:hidden}
+.hud.rc .strip,.hud.rc .quest,.hud.qt .strip,.hud.qt .quest{visibility:hidden}
 .rcpt:not(.on){visibility:hidden;transition:transform .16s ease-in,visibility 0s .16s}
 .rcpt canvas{grid-column:1;grid-row:1/4;width:calc(var(--u)*112);height:calc(var(--u)*112);border-radius:50%;background:#f3e7c8}
 .rcpt .hd{grid-column:2/4;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8);min-width:0}.rcpt .big{grid-column:2;grid-row:2}.rcpt .stars{grid-column:2;grid-row:3}.rcpt .tip{grid-column:3;grid-row:2;justify-self:end}.rcpt .sh{grid-column:3;grid-row:3;justify-self:end}.rcpt .upb{grid-column:1/4;grid-row:4}.rcpt .acts{grid-column:1/4;grid-row:5}
@@ -339,6 +339,8 @@ export function createUI(root, cfg, on) {
       for (const c of E.rv.querySelectorAll('canvas')) c.remove(); E.rv.classList.toggle('on', !!pic); if (!pic) return;
       E.rv.prepend(pic); E.rv.querySelector('.bf').textContent = before; E.rv.querySelector('.af').textContent = after; api.revealK(0);
     },
+    /** Hides the goal line, its chips and the task row while a finish plays, so nothing in the HUD changes under it. */
+    quiet(on) { hud.classList.toggle('qt', !!on); },
     revealK(k) { E.rv.style.setProperty('--k', k.toFixed(3)); E.rv.classList.toggle('mid', k > 0.02 && k < 0.98); },
     setMute(m) { E.mute.classList.toggle('off', !!m); },
     showButtons(album, shop) { E.album.hidden = !album; E.shop.hidden = !shop; },

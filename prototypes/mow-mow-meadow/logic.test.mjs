@@ -293,3 +293,11 @@ test('the restoration save: new, cleaned, an old save migrated, a late save merg
   const a = L.newSave(c), b = L.newSave(c); a.rest = { st: 2, got: [1] }; b.rest = { st: 2, got: [0, 3] };
   assert.deepEqual(L.mergeSave(c, a, b).rest, { st: 2, got: [0, 1, 3] }); b.rest = { st: 4, got: [] }; assert.equal(L.mergeSave(c, a, b).rest.st, 4);
 });
+
+test('uncut lists exactly the grass still standing, and cutting them all reaches 100%', () => {
+  const c = cfg(), g = L.makeGarden(c, 1, c.seed + 7919), left = L.uncut(g);
+  assert.equal(left.length, g.grassCount - g.cutCount);
+  assert.ok(c.finish.autoAt > 0.5 && c.finish.autoAt < c.stars[0], 'the last tufts cut themselves before the first star');
+  for (const i of left) L.cutSweep(c, g, (i % g.cols + 0.5) * g.cell, (Math.floor(i / g.cols) + 0.5) * g.cell, (i % g.cols + 0.5) * g.cell, (Math.floor(i / g.cols) + 0.5) * g.cell, 0, g.cell * 1.5, 0);
+  assert.equal(L.uncut(g).length, 0); assert.equal(L.percent(g), 100); assert.equal(L.starsFor(c, g), 3);
+});

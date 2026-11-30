@@ -8,7 +8,8 @@ Clover Lane, Windmill Hill and Lantern Lake. A new Garden of the Day arrives eve
 
 - Drag anywhere to steer (or use the arrow keys / WASD). Buzzy cuts whatever it drives over.
 - Bales pop out as you mow; drive over them for coins.
-- 90% of a garden opens its gate; 97% and 100% earn more stars and a tip.
+- At 85% of a garden the last tufts cut themselves in a wave from Buzzy, so the stars and the tip follow at once.
+  Drive out through the gate to see the garden before and after.
 - Duck's Pond is an old overgrown garden to bring back in six steps, each with its own tool on Buzzy: mow, rake the
   leaves, trim the hedges, fix the fence, water the dry ground and plant flowers. Then see it before and after, and
   drive through the ribbon to open it for the visitors.

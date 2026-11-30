@@ -1,6 +1,6 @@
 name: Traffic snapshot
 
-# Every 6 hours: one snapshot of public Astrocade play counts (guest requests, one per 0.8 s), then the small
+# Every 6 hours: one snapshot of public Astrocade play counts (guest requests, one per 0.5 s), then the small
 # board files the private traffic dashboard reads. Data lives on the `traffic-data` branch only, so main gets no
 # commit per run. Scripts: tools/traffic/snapshot.js and tools/traffic/build.js (run from main).
 on:
