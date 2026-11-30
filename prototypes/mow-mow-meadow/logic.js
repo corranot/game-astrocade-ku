@@ -260,6 +260,8 @@ export const ymdOf = (date) => date.getFullYear() * 10000 + (date.getMonth() + 1
 /** Share of grass cut, 0 to 1. */
 export function coverage(g) { return g.grassCount ? g.cutCount / g.grassCount : 1; }
 /** Whole-number percent shown to the player, rounded down so 100 is only shown when true. */
+/** The grass cells still standing, as cell indices (row * cols + col). */
+export function uncut(g) { const out = []; for (let i = 0; i < g.type.length; i++) if (g.type[i] === T.GRASS && g.mask[i * 4] !== H.CUT) out.push(i); return out; }
 export function percent(g) { return g.cutCount >= g.grassCount ? 100 : Math.min(99, Math.floor(coverage(g) * 100)); }
 
 /**

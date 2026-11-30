@@ -87,7 +87,7 @@ export function run(mode = 'play') {
     const seed = cfg.seed + n * 7919 + (n === DAILY ? today : 0) + (S.replay && S.replay[n] ? S.replay[n] * 31 : 0), pre = n === 0 && early && early.seed === seed && early.src === cfgSrc ? early.g : null; if (pre) early = null;
     const rec = cfg.gardens[n], g = pre || L.makeGarden(cfg, n, seed), ox = -rec.w / 2, oz = zSouth[n] - rec.d, d = dOf(n), sr = S.save.gardens[n];
     // the restoration garden: its spots per tool stage, the untouched lawn (for the before picture) and the fence gaps
-    const rs = isRest(n) ? [0, 1, 2, 3, 4, 5].map((i) => (i ? L.restSpots(cfg, g, i) : null)) : null, raw = rs ? g.mask.slice() : null;
+    const rs = isRest(n) ? [0, 1, 2, 3, 4, 5].map((i) => (i ? L.restSpots(cfg, g, i) : null)) : null, raw = g.mask.slice(); // every garden keeps its untouched lawn for the before picture
     if (rs) g.gaps = rs[RS.stages.findIndex((q) => q.k === 'fix')].map((p) => ({ side: p.side, z: p.z, h: RS.gapHalfM }));
     if (S.cuts[n]) L.unpackCut(g, S.cuts[n]); else if (sr && sr.stars > 0 && !(S.replay && S.replay[n])) L.unpackCut(g, '0.' + g.grassCount.toString(36)); // finished earlier: shown mown
     for (const f of g.finds) if (cellCut(g, f.x, f.z)) f.found = true;
@@ -100,7 +100,7 @@ export function run(mode = 'play') {
     if (open) dress.gate.set(1);
     if (n < cfg.gardens.length - 1) for (const [i, kind] of ['deck', 'engine', 'baler'].entries()) { const p = Cast.buildPad(world, kind); p.x = i === 1 ? 2.2 : -2.2; p.z = oz - 3 - i * 2; p.group.position.set(p.x, 0, p.z); p.t = 0; p.setFill(0); world.scene.add(p.group); s.pads.push(p); }
     s.toys = createToys(toyCtx, s);
-    if (rs) { s.spots = rs; s.raw = raw; s.layers = rs.map((q, i) => (i && RS.stages[i].cover ? layerFor(g, i) : null)); s.rest = createRestore(world, cfg, s, cfg.districts[d], rs, s.layers); s.rest.show(S.save.rest.st, S.save.rest.got); if (S.save.rest.st >= L.REST_OPEN) s.visitors = visitorsIn(s, false); }
+    s.raw = raw; if (rs) { s.spots = rs; s.layers = rs.map((q, i) => (i && RS.stages[i].cover ? layerFor(g, i) : null)); s.rest = createRestore(world, cfg, s, cfg.districts[d], rs, s.layers); s.rest.show(S.save.rest.st, S.save.rest.got); if (S.save.rest.st >= L.REST_OPEN) s.visitors = visitorsIn(s, false); }
     S.slots.set(n, s); return s;
   }
   function drop(n) {
@@ -349,7 +349,7 @@ export function run(mode = 'play') {
       if (!S.save.neighbours.includes(g.id)) { S.save.neighbours.push(g.id); noteAlbum(); }
       { // the shot looks along the fence at the gate swinging open, with the neighbour cheering just beyond it
         const cx = Math.min(3.4, g.w / 2 - 0.8), f0 = [gx - cx, 1.6, gz + 1.8], f1 = [gx - cx * 0.86, 1.45, gz + 1.6], gt = [gx + 0.5, 0.85, gz - 0.4], np = s.nb.group.position; np.set(gx + 0.7, 0, gz - 1.0); s.nbFor = CL.gate; later(() => np.set(gx + L.GATE_HALF_M + 0.9, 0, gz - 1.4), CL.gate * 1000 + 300); // the neighbour cheers in the open gateway, then steps aside
-        director.play({ id: 'gate', pri: 3, len: CL.gate, bars: true, force: true, cut: true, away: 0.78, shot: shots([[0, f0, gt], [0.78, f1, gt], [1, f1, gt]]) }); }
+        if (!s.sweep) director.play({ id: 'gate', pri: 3, len: CL.gate, bars: true, force: true, cut: true, away: 0.78, shot: shots([[0, f0, gt], [0.78, f1, gt], [1, f1, gt]]) }); }
       if (s.n < cfg.gardens.length - 1) { const nx = slot(s.n + 1); if (nx.stars === 0 && !S.cuts[s.n + 1]) { nx.grow = 0; nx.lawn.setGrow(0); } }
     }
     if (k === 2) { say(ICONS.star, T('stars_n').replace('{n}', 2)); fx.burst('confetti', S.kart.x, 1.2, S.kart.z, 16); fx.ring(S.kart.x, S.kart.z, '#f6c95a', 0.5, 3, 0.6, 0.5); act('fist', 1); nbDo(s, 'cheer', 1.6); joy(); }
@@ -400,9 +400,10 @@ export function run(mode = 'play') {
     if (S.flow.ribbon && !r.rib.includes('flow')) r.rib.push('flow');
     if (g.pattern && L.styleShare(g, g.pattern) >= 0.8 && !r.rib.includes('style')) r.rib.push('style');
     act('cheer', 1.8, 1); joy(1.6);
-    if (cam) director.play({ id: 'finale', pri: 3, len: 1.6, at: () => ({ x: S.kart.x, z: S.kart.z }), dist: camDist() * 1.2, pitch: 1.05, force: true });
-    if (s.n > 0) slip(s);
-    if (L.PARTY_AFTER.includes(s.n)) party(s);
+    const rev = !s.rest && !calm() ? gardenReveal(s) : 0; // the garden before and after, then the card
+    if (cam && !rev) director.play({ id: 'finale', pri: 3, len: 1.6, at: () => ({ x: S.kart.x, z: S.kart.z }), dist: camDist() * 1.2, pitch: 1.05, force: true });
+    const then = () => { if (s.n > 0) slip(s); if (L.PARTY_AFTER.includes(s.n)) party(s); };
+    if (rev) after(rev, then); else then();
     if (s.n === 0) board();
     persist();
   }
@@ -647,12 +648,27 @@ export function run(mode = 'play') {
    */
   function beforePic(s, from, to) {
     const cam = world.camera, sun = world.sun, keep = s.g.mask.slice(), hid = S.bales.map((b) => b.m).filter((m) => m.visible);
-    s.g.mask.set(s.raw); s.lawn.flush(); s.rest.look(true); s.lawn.setBloom(-1); for (const m of hid) m.visible = false; if (S.tool) S.tool.visible = false;
+    s.g.mask.set(s.raw); s.lawn.flush(); if (s.rest) s.rest.look(true); s.lawn.setBloom(-1); for (const m of hid) m.visible = false; if (S.tool) S.tool.visible = false;
     cam.position.set(from[0], from[1], from[2]); cam.lookAt(to[0], to[1], to[2]); cam.updateMatrixWorld();
     const tp = sun.target.position, o = sun.position.clone().sub(tp); tp.set(to[0], 0, to[2] - 4); sun.position.copy(tp).add(o); world.renderer.shadowMap.needsUpdate = true;
     world.render(0); const src = world.renderer.domElement, c = document.createElement('canvas'); c.width = Math.max(2, Math.round(src.width / 2)); c.height = Math.max(2, Math.round(src.height / 2)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-    s.g.mask.set(keep); s.lawn.flush(); s.rest.look(false, S.save.rest.st, S.save.rest.got); s.lawn.setBloom(s.bloom); for (const m of hid) m.visible = true; if (S.tool) S.tool.visible = true;
+    s.g.mask.set(keep); s.lawn.flush(); if (s.rest) s.rest.look(false, S.save.rest.st, S.save.rest.got); s.lawn.setBloom(s.bloom); for (const m of hid) m.visible = true; if (S.tool) S.tool.visible = true;
     return c;
+  }
+  /** A finished garden's own short reveal: the wild lawn as it was found, wiped away to the mown one. Returns its length in seconds. */
+  function gardenReveal(s) {
+    const g = s.g, cx = s.ox + g.w / 2, from = [cx + 8, 16.5, s.oz + g.d + 10], to = [cx - 0.4, 0, s.oz + g.d * 0.47], len = cfg.finish.revealS, push = [from[0] - 1.3, from[1] - 1.8, from[2] - 1.5];
+    const pic = beforePic(s, from, to), w0 = len * 0.25, w1 = len * 0.7; reward('reveal');
+    ui.reveal(pic, T('before'), T('after')); director.play({ id: 'reveal', pri: 6, len, bars: true, force: true, cut: true, away: 0.95, shot: shots([[0, from, to], [0.5, from, to], [1, push, to]]) });
+    S.ents.push({ t: 0, step(dt) { this.t += dt; const k = clamp((this.t - w0) / (w1 - w0), 0, 1); ui.revealK(ease(k)); if (!this.sw && this.t > w0) { this.sw = true; audio.sfx('whoosh'); } if (k >= 1) { ui.reveal(null); audio.sfx('rare'); return false; } return true; } });
+    return len;
+  }
+  /** From cfg.finish.autoAt of a garden the last tufts cut themselves, in a wave that spreads out from Buzzy: nobody hunts the last blade. */
+  function autoFinish(s) {
+    s.auto = true; const g = s.g, kx = S.kart.x - s.ox, kz = S.kart.z - s.oz, secs = cfg.finish.sweepS;
+    const left = L.uncut(g).map((i) => { const x = (i % g.cols + 0.5) * g.cell, z = (Math.floor(i / g.cols) + 0.5) * g.cell; return { x, z, d: Math.hypot(x - kx, z - kz) }; }).sort((a, b) => a.d - b.d);
+    if (!left.length) return; s.sweep = true; audio.sfx('whoosh'); director.play({ id: 'sweep', pri: 5, len: secs + 0.2, at: () => ({ x: s.ox + g.w / 2, z: s.oz + g.d / 2 }), dist: Math.max(camDist(), g.d * 1.25, g.w * 2.3), pitch: 1.2, bars: true, force: true }); fx.ring(S.kart.x, S.kart.z, '#fff1d6', 0.6, 7, secs * 0.6, 0.5); act('cheer', 1.4); reward('milestone'); // the whole garden stays in view while the wave runs; the gate's own shot is skipped
+    let at = 0; S.ents.push({ t: 0, step(dt) { this.t += dt; const upTo = Math.ceil(left.length * Math.min(1, this.t / secs)); for (; at < upTo; at++) { const q = left[at]; if (cutAt(s, q.x, q.z, g.cell * 1.5) > 0 && at % 5 === 0) fx.burst('clip', s.ox + q.x, 0.25, s.oz + q.z, calm() ? 2 : 5); } if (at >= left.length) s.sweep = false; return at < left.length; } });
   }
   /** The reveal: the before picture covers the world, a glowing line wipes it away to the garden now, then fireworks. */
   function showRestored(s) {
@@ -871,6 +887,7 @@ export function run(mode = 'play') {
         const ms = Math.floor(cov * 4); if (ms > S.milestone && ms < 4) { S.milestone = ms; audio.sfx('chime'); fx.ring(kt.x, kt.z, '#f6b93b', 0.6, 2.4, 0.6, 0.4); fx.ring(kt.x, kt.z, '#fff1d6', 0.4, 3.4, 0.8, 0.35); fx.burst('confetti', kt.x, 1.2, kt.z, 12); reward('milestone'); act('fist', 0.9); nbDo(s, 'cheer', 1.4); joy(); const hp = toScreen(kt.x, 2.2, kt.z); ui.floatText(hp.x, hp.y, `${ICONS.check}${ms * 25}%`); }
         const st = L.starsFor(cfg, g); for (let k = s.stars + 1; k <= st; k++) { s.stars = k; onStar(s, k); }
         ui.setProgress(cov, L.percent(g), s.stars);
+        if (!s.auto && !s.rest && cov >= cfg.finish.autoAt && cov < 1) autoFinish(s); // the restoration garden keeps its own pace: 90% starts its tools
       }
     }
     if (S.fresh === 0) S.noProg += dt;

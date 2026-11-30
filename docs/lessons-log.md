@@ -174,3 +174,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     goal string failed on `goal.free` (free goals are per species), which was the test's bug, not the game's: write
     such assertions against the real key scheme. The worker crashed mid-round on an API error and lost about three
     hours: *Rule:* post the ETA and push work in progress early, so a crash never hides finished work.
+
+80. **An automatic finish needs its own camera, and the old beats must step aside** (Mow Mow Meadow finish, 2026-11-30).
+    The last tufts now cut themselves from 85% and every garden ends on a before/after reveal. *Broke:* the first
+    version was invisible, because the gate's shot at 90% cut the camera away while the wave ran, and in the
+    restoration garden the wave's stars pre-empted the new-tool beat (the flow test caught it). *Worked:* a wide shot
+    owned by the wave, the gate's shot skipped while it runs, the restoration garden left out, and the reveal hung on
+    the three-star finish, which is where a full clear really ends (not the gate). The restoration reveal's
+    `beforePic` served every garden once each kept its untouched lawn. *Rule:* before adding an automatic moment, list
+    the camera beats that can fire inside it and decide for each: skip, queue or replace; then prove it with a flow
+    test that also runs as a brand-new player.
