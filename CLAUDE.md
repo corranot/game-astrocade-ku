@@ -204,6 +204,14 @@ full plan unless they add a new game mode or rework the game.
   filled only by standardcombo. The traffic snapshot records that row's creator mix every 6 h and the dashboard shows
   it (`tools/traffic/README.md`); once other creators hold a real share (standardcombo at most 70%), the coordinator
   reviews Jelly Bump Party for publish under the usual safeguards. The dashboard view refreshes at 07:30, 13:30, 19:30 and 01:30 WIB (Larisha, 30 Nov), after each snapshot. The row lives at astrocade.com/category/local_multiplayer; on 30 Nov it held 20 games, all by standardcombo (100%).
+- **Every game on the account is monitored, wish-made ones too (Larisha, 30 Nov 2026).** Her words: "yang bukan
+  buatan kita itu aku bikin pake wish, harus tetep kita pantau juga, pokoknya semua game di akun aku wajib selalu di
+  pantau" (18:13 WIB). Games she made herself with Astrocade's wish (Get Off My Grass! `01M8K9Y40R21NJ7WY2M6GE9SR7`,
+  50 Ways to Kill an Immortal Mosquito `01M8KHY5BVEKYH4P2V0BYFQVYV`, 50 Ways to Squash `01M8KHW0MMP8W9VT0D6JRA6K9A`,
+  and any future one) are her games like the rest. Every status, traffic, test-window, health and row check covers
+  ALL games from `list_my_games` (private ones by status), never a list of the games built in this repo. Older
+  reports that call them "not ours" or "left alone" are superseded. Changing such a game (a fix, a cover, a publish)
+  still follows the usual rules: pull it first and treat her wish edits as the source of truth.
 - **One publish per game per round.** A game is published once per round, never back
   and forth (each publish is a live change players see, and a first publish queues a
   manual Astrocade review). Finish
