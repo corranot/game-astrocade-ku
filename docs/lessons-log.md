@@ -140,3 +140,9 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     carry the `guest-` prefix, and the profile API keys games by `gameId`, not `id`. *Rule:* a concept pick compares
     plays per hour now with the previous window (`production/market/2026-11-30T1237-new-game-trend/live.js`) and names
     our own dead game in the same genre (here Pet Smile Clinic, 66% significant) with how the plan avoids its cause.
+
+76. **A GDD for a kids' cozy game must name the toys-row conflict up front** (Muddy Pet Rescue GDD, 2026-11-30). The
+    plan said "Toys row", but the toys definition forbids levels, and a pet sequence reads as levels; the GDD targets
+    zen and simulation instead and keeps every toys-safe choice (no currency, shop, score, fail or leaderboard).
+    *Rule:* when a GDD picks a theme row, quote the row's definition next to the design and list each mechanic that
+    could break it.
