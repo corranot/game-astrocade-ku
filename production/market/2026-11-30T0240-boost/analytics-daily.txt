@@ -1,0 +1,69 @@
+# Owner analytics (/v3/analytics on astrocade-api-prod.com), replayed in the owner's signed-in Chrome
+# with the page's own headers, 30 Nov 2026 02:45-02:58 UTC. Read only. Day buckets are UTC.
+# account all plays numDays=14
+account 11/17:7419 11/18:17492 11/19:10122 11/20:8524 11/21:8333 11/22:10523 11/23:13062 11/24:16427 11/25:14619 11/26:50365 11/27:76010 11/28:67945 11/29:53175 11/30(partial ~2.8 h):2610
+# per game: id suffix | all plays 11/22..11/29 | CTR 11/27,11/28,11/29 | p50 s (7 d) | % plays >= 2 min (7 d) | % plays 0-10 s incl. 0 s (7 d)
+YFQVYV 50 Ways to Kill an Immortal Mosquito (not ours) |0,0,0,0,0,0,0,74|0,0,0.47|64|21|6
+RA6K9A 50 Ways to Squash (not ours) |0,0,0,0,0,0,0,0|0,0,0|65|0|0
+GE9SR7 Get Off My Grass! (not ours) |0,0,0,0,0,0,0,0|0,0,0|26|0|0
+8YYH9C Mow Mow Meadow |0,0,0,0,0,0,0,63|0,0,0.33|66|30|12
+GSZP7Y Snowy Snapshot |0,0,0,0,0,0,30,34|0,0.17,0.26|38|9|31
+C79MTF Wonder Sprout |0,0,0,0,0,1,37,35|0,0.29,0.27|31|6|27
+2NWX1H Meteor Gems |0,0,0,0,2,49,68,23|0.31,0.41,0.27|47|17|15
+VWW3TG Mega Hammer Royale |0,0,0,0,0,36,53,35|0.21,0.23,0.19|61|22|27
+73H0MM +1 Mega Hammer |0,0,0,0,31,27,19,6|0.35,0.42,0.33|31|8|27
+MZNGXE Voxel Wonderland |0,0,0,0,19,25,30,27|0.15,0.27,0.21|63|22|28
+ZNN68S Snip It |0,0,0,66,66,52,96,32|0.56,0.62,0.7|43|13|14
+N95PEH NEKO ZOOMIES |0,0,0,62,430,598,654,634|0.64,0.61,0.73|69|28|11
+262YEZ Paws & Chaos |0,0,133,37,815,1239,1623,1725|0.63,0.59,0.6|61|23|12
+HRXCY9 Block Smash Crew |0,2,33,28,47,80,166,316|0.4,0.45,0.39|115|43|15
+4GNRC8 Ice Cream Roll Art |0,146,177,232,515,1763,1222,1164|0.63,0.65,0.61|108|42|12
+02Q4ES Soap Carving |190,114,138,289,15223,24594,14453,8683|0.63,0.61,0.67|71|29|10
+RWHRWG Toy City Stomp |40,20,36,20,9,12,8,0|0.8,0,0|50|19|11
+9412MT Draw It Alive |925,853,978,1818,18368,29824,32971,28386|0.6,0.6,0.6|89|38|10
+8M33V7 Pinata Maker |1,8,1,4,7,11,1,7|0,0,0|96|41|6
+FF7SD1 Fizzy Bath Bomb |20,16,12,13,23,59,66,49|0.59,0.7,0.62|39|12|20
+QCG2NP Pin & Bloom |147,309,608,690,242,493,870,548|0.56,0.55,0.55|75|31|10
+JWNDV7 Rub It Away |5583,7405,9889,8412,11371,12429,9995,6769|0.53,0.51,0.49|87|36|12
+ZRVJKN Pet Smile Clinic |1,0,2,2,6,13,5,6|0.75,0,1|24|6|19
+M29W6R Winter Toy-Box |0,0,0,1,1,2,2,1|0,0,0|28|0|43
+D2AFX1 Aurora Heist |1,0,2,2,2,2,1,3|1,0,0|48|8|25
+X8V3GR Frosty Heist |0,0,1,1,1,5,2,1|0,0,0|83|17|17
+X89MFR Punch Tower |2,2,2,5,5,4,4,7|0.5,1,0.43|57|18|15
+0TS67Q Pixel Blast |6,1,3,2,3,4,1,2|0,0,0|36|25|0
+5N81NZ Asteroid Wars |0,0,1,2,1,3,3,1|0.13,0.5,0|105|33|40
+WA6K22 FLOW STATE |3,2,3,1,4,15,13,6|0.67,0.8,1|29|5|11
+DR5TK6 Turbo Splash |0,3,8,1,4,35,16,6|0.46,0.18,0|64|17|14
+3KWV3P Kebab Street Tycoon |2,1,3,1,3,12,10,5|0,0.33,0|48|14|14
+4FFKY7 Escape the Hippo Warden |2,1,3,1,1,11,8,18|0.5,0,0.19|74|30|15
+73B569 Titan Gates |1,8,1,1,1,2,0,1|0,0,0|31|22|44
+GEAFF9 Reel & Hatch |656,1564,1694,1131,589,831,1846,1851|0.59,0.54,0.53|112|44|13
+JG9RBN Giant Snowball Smash |4,0,4,0,3,4,9,6|0,0.75,0|65|26|11
+PWNG5V Juice Face Slice |0,2,1,0,10,8,12,12|0,0.25,0.5|58|7|11
+QJMFMV DIY Squishy Studio |10,6,11,4,19,30,25,27|0.4,0.43,0.38|49|17|8
+Z2EFJV Paint Peekaboo |106,119,86,56,93,172,115,87|0.59,0.7,0.54|75|36|10
+FQVZJH Mega Aura |2,0,0,0,2,0,3,2|0,0,0|47|14|0
+YS4KWT Candy Mine Vacuum |27,92,17,13,3,12,14,15|0.75,1,1|66|19|13
+9RMT4P Grab and Park |1417,1053,985,460,480,597,600,513|0.61,0.66,0.66|64|27|12
+R71JXN Tiny Town Mayhem |6,11,8,15,16,13,11,5|0.56,0,0.2|88|29|14
+657XF3 3D Date Stylist |50,39,60,39,119,162,155,156|0.64,0.54,0.5|82|29|15
+TY8ZH3 Prop Heist |6,10,7,3,5,8,7,8|0.67,0.33,0|65|29|15
+9EDBMG Megalodon.io |17,15,24,13,22,28,29,22|0.5,0,0|74|35|11
+CQ4WHZ Miawdoku |4,2,2,1,5,15,6,8|1,0,0|30|13|13
+ANT07A Dum Biryani |141,44,42,28,72,134,274,191|0.47,0.44,0.54|84|24|16
+DY2CT7 Hero Bridge Royale |9,25,29,11,189,54,51,42|0.14,1,0.33|87|35|14
+GQFWMT Toybox Town |127,168,142,124,38,162,112,76|0.65,0.57,0.45|87|35|13
+14YBF9 Tame a Dragon |5,9,22,38,36,145,102,93|0.56,0.57,0.51|64|28|11
+XXQ320 Spooky Squad 3v3 |8,6,10,37,9,12,13,11|0,0,0.5|65|33|10
+22WGEX Tiptoe & Hatch |86,81,79,89,77,126,146,148|0.52,0.54,0.6|98|38|14
+QJ39M7 Sprint Past the Tsunami |6,11,11,3,7,11,10,11|0.33,0.8,1|62|23|12
+MMH46E Bus Telolet |21,22,30,21,48,56,59,27|0.59,0.67,0.42|63|25|10
+4B57WT Martabak Master |40,39,70,40,72,128,114,114|0.36,0.51,0.34|83|35|12
+VYYX4A Ambulance Rush |9,11,15,13,20,29,29,16|1,0.5,0.25|53|18|10
+N6CKNX Cozy Room Designer |349,464,500,313,439,627,468,348|0.7,0.69,0.78|66|26|15
+NRN5QJ Splash Master #2 |49,68,89,80,161,248,205,149|0.67,0.58,0.36|70|25|15
+XD3VKR RUN! Pet Thief 3D |16,18,25,20,38,60,71,57|0.5,0.2,0.6|64|26|18
+8CGZ4B Splash Master #1 |209,221,308,282,407,649,773,323|0.66,0.64,0.69|65|23|10
+FTAJ89 Bicep Clash |59,32,45,53,43,107,88,56|0.45,0.55,0.81|64|21|12
+RE2JZG Blueprint Builder |160,39,77,41,143,182,171,134|0.58,0.67,0.5|79|31|18
+# 30 Nov partial (to ~02:45 UTC), games over 20: Draw It Alive 1246, Soap Carving 373, Rub It Away 204, Paws & Chaos 88, Ice Cream 49, NEKO 39, Grab and Park 25, Mosquito 21. Reel & Hatch and Block Smash under 20.
