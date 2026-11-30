@@ -51,8 +51,8 @@ Levels 41-45 at golden hour, all about helping animals (a ladder for a kitten on
 path that brings a duckling to its mother, a tub then a soap bubble that wash a muddy puppy, a roof then a door for
 the rescue home the friends move into). New characters `kitten`, `puppy`, `duck` in `levels.js`. Saves are
 `progressVersion: 6` (a version 5 player past Sunny Farm resumes at level 41). Share push: on the first nod (level 3)
-and on each chapter's last picture a "Show a friend!" pill takes the pips' place for `sharePillSeconds` and points at
-the share button; tapping it shares too. `CH=8 node sea-shots.js <folder> [w h langs]` shoots the chapter. Never
+and on each chapter's last picture a "Show a friend!" pill sits under the share button's word, arrow up at it, until
+the level is left (the praise banner centres in the space left of it); tapping it shares too. `CH=8 node sea-shots.js <folder> [w h langs]` shoots the chapter. Never
 roll back below chapter 9 once it is published.
 
 ## Chapter 8, Sunny Farm (published 30 Nov 2026 01:09 UTC, version `01M8N00KZ2EZP4CAHCN1SGM8AZ`)

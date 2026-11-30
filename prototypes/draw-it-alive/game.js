@@ -109,12 +109,14 @@ const popIn = (age) => (age < 0.35 ? 0.6 + 0.4 * ease(age / 0.35) + Math.sin(Mat
 
 /** The command for the part being drawn, or "try again" just after a miss; praise once the level is done. */
 function drawWords() {
+  // while the share pill shows, the banner centres in the space left of it, so neither covers the other
+  const pl = pill >= 0 && view === 'play' ? layoutPill().x - 8 : 0, bx = pl ? (24 + pl) / 2 : W / 2, bw = (m) => (pl ? Math.min(m, pl - 24 - 64) : m);
   if (S.won < 0) {
     const key = S.mood === 'sad' && S.sadFor > 0 ? 'miss' : 'L' + (S.i % LEVELS.length + 1) + (S.k ? 'b' : '');
     if (said.key !== key) said = { key, t: S.t };
-    banner(T(key), W / 2, WORDS_Y, 46, 560, key === 'miss' ? CORAL : NAVY, popIn(S.t - said.t));
-  } else if (S.daily && S.won > 1.5) banner(T('daily'), W / 2, WORDS_Y, 52, 560, CORAL, popIn(S.won - 1.5));
-  else if (S.won > starsDone()) banner(T('p' + S.stars), W / 2, WORDS_Y, 52, 520, ORANGE, popIn(S.won - starsDone()));
+    banner(T(key), bx, WORDS_Y, 46, bw(560), key === 'miss' ? CORAL : NAVY, popIn(S.t - said.t));
+  } else if (S.daily && S.won > 1.5) banner(T('daily'), bx, WORDS_Y, 52, bw(560), CORAL, popIn(S.won - 1.5));
+  else if (S.won > starsDone()) banner(T('p' + S.stars), bx, WORDS_Y, 52, bw(520), ORANGE, popIn(S.won - starsDone()));
 }
 
 // ---------- host calls that must never stop the game ----------
@@ -726,7 +728,6 @@ function drawGuide() {
 
 /** Progress pips at the top: one per level, the current one larger. */
 function drawPips() {
-  if (pill >= 0 && view === 'play') return drawSharePill();
   const n = CHAPTER, gap = 36, x0 = W / 2 - (n - 1) * gap / 2;
   for (let i = 0; i < n; i++) {
     const cur = i === S.i % n, done = i < S.i % n || (cur && S.won >= 0);
@@ -812,7 +813,7 @@ function drawWallButton() {
 
 /** The share button shows wherever the jar does, from the first win on, and on a picture opened big on the wall. */
 const shareShown = () => mode === 'play' && ((view === 'play' && (muteShown() || S.won >= 0)) || (view === 'wall' && wall.big >= 0));
-let nudge = -1, nudgedS = null, shared = false, pill = -1; // pill: seconds the "show a friend" pill has shown, -1 while hidden // the share button's nod as a picture comes alive (seconds since it began); stops once the player shares
+let nudge = -1, nudgedS = null, shared = false, pill = -1, pillS = null; // pill: seconds the "show a friend" pill has shown, -1 while hidden // the share button's nod as a picture comes alive (seconds since it began); stops once the player shares
 /** Round share button: three linked dots. It nods with a ring and a heart each time a picture comes alive. */
 function drawShareButton() {
   if (!shareShown()) return;
@@ -831,25 +832,34 @@ function drawShareButton() {
 /** Advance the share nod; it starts as each picture comes alive, from the third level on, until the player has shared once this session. */
 function updateNudge(dt) {
   if (nudge >= 0 && (nudge += dt) > cfg.shareNudgeSeconds) nudge = -1;
-  if (pill >= 0 && ((pill += dt) > cfg.sharePillSeconds || view !== 'play')) pill = -1;
+  if (pill >= 0 && ((pill += dt), view !== 'play' || pillS !== S)) pill = -1; // it stays until the level is left
   if (!shared && nudgedS !== S && view === 'play' && S.won > cfg.shareNudgeAt && S.i >= cfg.shareNudgeFromLevel) {
     nudgedS = S; nudge = 0;
-    if (S.i === cfg.shareNudgeFromLevel || S.i % CHAPTER === CHAPTER - 1) pill = 0; // the first nod and each chapter's finale also say it in words
+    if (S.i === cfg.shareNudgeFromLevel || S.i % CHAPTER === CHAPTER - 1) { pill = 0; pillS = S; } // the first nod and each chapter's finale also say it in words
   }
 }
-/** The "show a friend" pill between the wall button and the share button, in the pips' place, pointing at share. */
-const PILL = { x: 256, y: 64, w: 208, h: 96 };
-const onPill = (p) => pill >= 0 && p[0] > PILL.x && p[0] < PILL.x + PILL.w + 16 && p[1] > PILL.y && p[1] < PILL.y + PILL.h;
+/** The "show a friend" pill: under the share button's word, right on the 24 px margin, its arrow pointing up at
+ *  share. It fits its words on one line (two only when a language needs it) and never covers another HUD element:
+ *  while it shows, the praise banner centres in the space left of it. */
+const PILL = { right: W - 24, y: 212, h: 64, pad: 24, size: 26, min: 160, max: 300 };
+let pillBox = null; // { x, w, lines, px } of the pill as last laid out
+function layoutPill() {
+  const str = T('showFriend'); g.font = `bold ${PILL.size}px system-ui, 'Noto Sans', sans-serif`;
+  const inner = PILL.max - 2 * PILL.pad; let px = PILL.size, lines = [str];
+  while (px > 20 && g.measureText(str).width > inner) { px -= 2; g.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`; }
+  if (g.measureText(str).width > inner) { const sp = str.lastIndexOf(' ', Math.ceil(str.length / 2) + 2); if (sp > 0) lines = [str.slice(0, sp), str.slice(sp + 1)]; }
+  const tw = Math.max(...lines.map((l) => g.measureText(l).width)), w = Math.max(PILL.min, Math.min(PILL.max, Math.ceil(tw) + 2 * PILL.pad));
+  return (pillBox = { x: PILL.right - w, w, lines, px, h: lines.length > 1 ? PILL.h + 24 : PILL.h });
+}
+const onPill = (p) => pill >= 0 && pillBox && p[0] > pillBox.x && p[0] < pillBox.x + pillBox.w && p[1] > PILL.y - 8 && p[1] < PILL.y + pillBox.h;
 function drawSharePill() {
-  const { x, y, w, h } = PILL, cx = x + w / 2, cy = y + h / 2, pop = popIn(pill), fade = Math.min(1, (cfg.sharePillSeconds - pill) / 0.3);
-  g.save(); g.globalAlpha = Math.max(0, fade); g.translate(cx, cy); g.scale(pop, pop); g.translate(-cx, -cy);
-  box(g, x, y + 6, w, h, h / 2, 'rgba(31,42,107,0.22)');
-  g.fillStyle = CORAL; g.beginPath(); g.moveTo(x + w - 12, cy - 16); g.lineTo(x + w + 14, cy); g.lineTo(x + w - 12, cy + 16); g.fill(); // the tail points at share
-  box(g, x, y, w, h, h / 2, CORAL); box(g, x + 6, y + 6, w - 12, h - 12, h / 2 - 6, WHITE);
-  const str = T('showFriend'), maxW = w - 48; g.font = `bold 28px system-ui, 'Noto Sans', sans-serif`;
-  const sp = str.lastIndexOf(' ', Math.ceil(str.length / 2) + 2);
-  if (g.measureText(str).width > maxW * 1.15 && sp > 0) { words(str.slice(0, sp), cx, cy - 15, 26, maxW, NAVY); words(str.slice(sp + 1), cx, cy + 17, 26, maxW, NAVY); }
-  else words(str, cx, cy + 2, 28, maxW, NAVY);
+  const { x, w, lines, px, h } = layoutPill(), y = PILL.y, cx = x + w / 2, ax = SHAREB.x + SHAREB.s / 2;
+  const pop = popIn(pill);
+  g.save(); g.translate(ax, y); g.scale(pop, pop); g.translate(-ax, -y);
+  box(g, x, y + 6, w, h, Math.min(h, 64) / 2, 'rgba(31,42,107,0.22)');
+  g.fillStyle = CORAL; g.beginPath(); g.moveTo(ax - 14, y + 2); g.lineTo(ax, y - 12); g.lineTo(ax + 14, y + 2); g.fill(); // the arrow points up at share
+  box(g, x, y, w, h, Math.min(h, 64) / 2, CORAL); box(g, x + 5, y + 5, w - 10, h - 10, Math.min(h, 64) / 2 - 5, WHITE);
+  lines.forEach((l, i) => words(l, cx, y + h / 2 + (i - (lines.length - 1) / 2) * (px + 4) + 1, px, w - 2 * PILL.pad + 4, NAVY));
   g.restore();
 }
 let sharePending = false;
@@ -890,7 +900,7 @@ function draw() {
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72);
     v.addColorStop(0, 'rgba(31,42,107,0)'); v.addColorStop(1, `rgba(31,42,107,${cfg.beatVignette * b})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
-  drawStars(); drawAlbumOnWin(); drawPips(); drawMute(); drawWallButton(); drawChips(); drawJar(); drawGiftBadge(); drawWords(); drawDailyStrip();
+  drawStars(); drawAlbumOnWin(); drawPips(); drawMute(); drawWallButton(); drawChips(); drawJar(); drawGiftBadge(); drawWords(); drawDailyStrip(); if (pill >= 0 && view === 'play') drawSharePill();
   drawShareButton(); drawHudSpot();
 }
 
@@ -1240,7 +1250,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, BACK, LANGB, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }
