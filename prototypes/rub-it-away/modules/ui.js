@@ -444,8 +444,9 @@ export function drawResult(g, lv, time, go, info) {
     }
     if (full && !lv.reducedMotion) { const sw = ((time * 0.6) % 1.6) - 0.3; g.save(); g.beginPath(); g.rect(fx0, ry - fw / 2, PER * fw + (PER - 1) * fg, fw); g.clip(); /* the shine stays on the poster */ g.globalAlpha = 0.5; g.fillStyle = '#fff'; g.fillRect(fx0 + sw * (PER * (fw + fg)), ry - fw / 2, 10, fw); g.restore(); }
     // the caption names the row: this world and how many of its pictures are done
-    const cap = t('world_' + WORLDS[w0 / PER]) + '  ' + ltr((PER - left) + '/' + PER);
-    label(g, cap, 360, y0 + 337, fitSize(g, cap, 24, 386), '#6e6475', { stroke: 0 });
+    // a finished world names the one NEXT opens, so the end of a world reads as a door, not an end
+    const nw = lv.worldEnd && full && WORLDS[w0 / PER + 1], cap = t('world_' + WORLDS[w0 / PER]) + '  ' + ltr((PER - left) + '/' + PER) + (nw ? '   •   ' + t('next') + ': ' + t('world_' + nw) : '');
+    label(g, cap, 360, y0 + 337, fitSize(g, cap, 24, nw ? 560 : 386), '#6e6475', { stroke: 0 });
     if (lv.worldDone && !lv.worldEnd && lv.worldHint > 0) { const q = ease.back(clamp((s - 2.1) / 0.4)); if (q > 0) { g.save(); g.translate(rtl ? 120 : 600, y0 + 154); g.scale(0.32 * q, 0.32 * q); drawBulb(g, 0, 0, 0.9, true); label(g, '+1', 78, 4, 56, COL.orange, { lw: 12 }); g.restore(); } }
   }
   // NEXT carries a peek at the next scene; once the card has settled it pulses a little stronger (a soft pull, never an automatic move)

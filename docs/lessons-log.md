@@ -85,3 +85,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     live. The guest traffic snapshot had also run only once: its 6-hourly schedule never fired, and nobody noticed
     because the dashboard showed numbers. *Rule:* row and placement claims name their device language, and row checks
     cover en, id, es, ar, fr and pt; a scheduled job is checked by its run list, not by the presence of data.
+70. **Check what a game already has before building a "retention round"** (Rub It Away, Soap Carving, 2026-11-30):
+    a strategy line asked both games for "a reason to return tomorrow and a goal at minute 5"; both already had
+    today's picture or a daily gift strip, a tomorrow teaser, a play-time gift box, tasks and a collection, all live
+    for less than a day. Building a third layer would have been blind. The one real gap was a clean stopping point
+    (Rub's world-complete card at ~45 s, near the new p50) with nothing pointing forward. *Rule:* before a retention
+    build, list the game's live return and session hooks and how long they have been live; build only what fills a
+    gap the data points at, and wait about 48 h to read a kit before stacking another.
