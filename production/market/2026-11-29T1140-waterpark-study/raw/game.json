@@ -1,0 +1,61 @@
+{
+ "game": {
+  "gameId": "01M8CY3HSH091BT9PSB2QNXY8Y",
+  "title": "Abandoned Waterpark: Restoration Simulator",
+  "description": "Blast away years of grime with a satisfying pressure washer and bring a forgotten waterpark back to sparkling, sunny life \u2014 one pool, slide and lounger at a time.",
+  "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/a0be13aa2e544c949c38358c2ecc94e3.webp",
+  "ownerId": "Google_104935920299073905935",
+  "plays": 62410,
+  "draft": false,
+  "publishedVersionId": "01M8DZ9PZ3DAMB5P5P4QK0VSSH",
+  "contextCdnUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M8CY3HSH091BT9PSB2QNXY8Y/01M8DZ9PZ3DAMB5P5P4QK0VSSH/1795765361715/context/full.json.gz",
+  "playContextCdnUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M8CY3HSH091BT9PSB2QNXY8Y/01M8DZ9PZ3DAMB5P5P4QK0VSSH/1795765361715/context/play.json.gz",
+  "playMetadata": {
+   "gameId": "01M8CY3HSH091BT9PSB2QNXY8Y",
+   "servedVersionId": "01M8DZ9PZ3DAMB5P5P4QK0VSSH",
+   "userStateVersionId": "01M8CY3T85KKCJE6M6EHYQ1QYJ"
+  },
+  "isPublic": true,
+  "latestDraftVersionId": "01M8DZ9PZ3DAMB5P5P4QK0VSSH",
+  "latestContextCdnUrl": null,
+  "latestPlayContextCdnUrl": null,
+  "createdAt": 1795730565,
+  "isJsGame": true,
+  "username": "amanda.lee",
+  "ownerTotalPlays": 1922604,
+  "ownerFollowerCount": 216,
+  "ownerFolloweeCount": 9,
+  "ownerFriendCount": 8,
+  "pendingWishRequests": [],
+  "commentsCount": 40,
+  "likeCount": 842,
+  "shares": 1454,
+  "isLikedByUser": false,
+  "isBookmarkedByUser": false,
+  "isRemix": false,
+  "baseGameId": null,
+  "remixRootGameId": null,
+  "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_lowpoly_2_84337b.webp",
+  "animatedThumbnailUrl": null,
+  "videoPreviewUrl": null,
+  "hasLeaderboard": false,
+  "leaderboardSortAscending": null,
+  "draftLeaderboardSortAscending": null,
+  "remixCount": 0,
+  "disableRemix": true,
+  "remixLocked": false,
+  "firstPublishedTimestamp": 1795765528,
+  "lastPublishedTimestamp": 1795765528,
+  "lastUpdatedAt": 1795952399264,
+  "reviewStatus": "approved",
+  "isOwnerFollowedByViewer": false,
+  "isPinned": true,
+  "capabilities": {
+   "needs": {
+    "haptics": "optional"
+   }
+  },
+  "updatesReviewed": false,
+  "cardBadges": null
+ }
+}
