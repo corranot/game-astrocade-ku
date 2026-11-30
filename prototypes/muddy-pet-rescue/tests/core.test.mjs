@@ -10,6 +10,7 @@ import { PETS, LOOKS, LOOK_SETS, FAMILIES } from '../modules/pets.js';
 import { LANGS, KEYS, table, setLang, t, detect, isRtl } from '../modules/strings.js';
 import { CONFIG, tune } from '../modules/config.js';
 import { rng } from '../modules/util.js';
+import { readFileSync } from 'node:fs';
 
 test('recipes parse in the fixed step order', () => {
   assert.deepEqual(ST.parseRecipe('F M R L A'), ['free', 'mud', 'rinse', 'look', 'adopt']);
@@ -84,4 +85,26 @@ test('tuning overrides only apply in range', () => {
   assert.equal(tune('hint.idleS', { tuning: { 'hint.idleS': 6 } }), 6);
   assert.equal(tune('hint.idleS', { tuning: { 'hint.idleS': 99 } }), CONFIG['hint.idleS'].value);
   assert.throws(() => tune('nope', {}));
+});
+
+test('places 1-2: ten playable pets, each with art, rig, eyes, look set and a known obstacle', () => {
+  const play = PETS.filter((p) => p.art);
+  assert.equal(play.length, 10);
+  const map = JSON.parse(readFileSync(new URL('../asset_map.json', import.meta.url)));
+  for (const p of play) {
+    assert.ok(map[p.art], p.id + ' art in asset map');
+    assert.ok(['box', 'car', 'behind', 'sunk', 'top'].includes(p.free.kind), p.id);
+    if (p.free.obj) assert.ok(map[p.free.obj], p.id + ' obstacle in asset map');
+    assert.equal(p.eyes.length, 2, p.id);
+    assert.equal(LOOK_SETS[p.id].length, 3, p.id);
+    for (const l of LOOK_SETS[p.id]) assert.ok(LOOKS.find((x) => x.id === l), l);
+    const steps = ST.parseRecipe(p.recipe);
+    if (steps.includes('burrs')) assert.ok(p.burrs > 0, p.id + ' burrs count');
+    if (steps.includes('patch')) assert.ok(p.sore, p.id + ' sore spot');
+    assert.ok(['kibble', 'fish', 'carrot', 'apple', 'seeds', 'grass', 'milk'].includes(p.food), p.id);
+    assert.ok(KEYS.includes('goal.free.' + p.species), p.id + ' free goal');
+    assert.ok(KEYS.includes('ui.place.' + p.place), p.place);
+  }
+  for (const s of ST.STEPS.filter((x) => x !== 'free')) assert.ok(KEYS.includes('goal.' + s), 'goal.' + s);
+  for (const s of ['burrs', 'shampoo', 'snack', 'patch', 'fluff']) assert.notEqual(t('tut.' + s), t('goal.' + s));
 });

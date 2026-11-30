@@ -11,7 +11,7 @@ import * as SV from './save.js';
 import * as ST from './steps.js';
 import { tune } from './config.js';
 import { PETS, FAMILIES, LOOKS, LOOK_SETS } from './pets.js';
-import { makePet, makeFilm, erase, animate, draw as drawPet, toLocal, toWorld, bounds, snapshot } from './pet.js';
+import { makePet, makeFilm, erase, animate, draw as drawPet, toLocal, toWorld, bounds, snapshot, addBurrs, startFoam, addFoam, drawBandage } from './pet.js';
 import { makeFamily, animate as animFamily, draw as drawFamily, hugPoint, hugger, armsBox } from './family.js';
 import { t as T, setLang, detect, lang, LANGS, isRtl } from './strings.js';
 import { pill, text, icon, hand, rr, INK, CREAM, ACCENT, ROSE, SKY, LEAF } from './draw.js';
@@ -26,6 +26,13 @@ FX.setRng(R);
 const FIRST = ['bg_rainy_street', 'pet_biscuit', 'obj_box'];
 const LATER = ['tool_sponge', 'tool_shower', 'looks_atlas', 'fam_ayu', 'fam_dad', 'pet_mochi', 'obj_car', 'tool_towel', 'tool_dryer', 'fam_grandma'];
 const ROSTER = PETS.filter((p) => p.art);
+/** Each place: its painted backdrop and music. */
+const PLACES = { rainy: { bg: 'bg_rainy_street', music: 'music_rainy_street' }, farm: { bg: 'bg_farm_puddle', music: 'music_farm_puddle' } };
+// the rest of Rainy Street, then Farm Puddle, stream in while the first pets play
+const LATER2 = ['tool_shampoo', 'food_sheet', ...new Set(ROSTER.slice(2).flatMap((d) => [d.art, d.free.obj]).filter(Boolean)), 'bg_farm_puddle'];
+/** Treats in food_sheet (a 4 x 2 grid): column, row. */
+const FOOD = { kibble: [0, 0], fish: [1, 0], carrot: [2, 0], apple: [3, 0], seeds: [0, 1], grass: [1, 1], milk: [2, 1], bone: [3, 1] };
+const petAssets = (d) => [d.art, d.free.obj, d.free.kind === 'car' ? 'obj_car' : null, PLACES[d.place].bg].filter(Boolean);
 
 // ---------------------------------------------------------------- setup
 
@@ -58,12 +65,12 @@ export async function start(mode) {
     reduce: !!save.prefs.reduceMotion, firstTouch: false, albumScroll: 0, sinceInput: 0,
   };
   AU.setOn('music', save.prefs.music); AU.setOn('sounds', save.prefs.sounds);
-  buildBackground();
   for (let i = 0; i < 110; i++) S.rain.push({ x: R() * W, y: R() * H, v: 900 + R() * 500, l: 18 + R() * 26 });
   layout();
   S.petNo = save.pet % ROSTER.length;
   // pet 1 art is in FIRST; a saved later pet may need its art first
-  if (S.petNo !== 0) { await A.loadAll([ROSTER[S.petNo].art, ...(ROSTER[S.petNo].free.kind === 'car' ? ['obj_car'] : [])]); }
+  if (S.petNo !== 0) { await A.loadAll(petAssets(ROSTER[S.petNo])); }
+  S.place = ROSTER[S.petNo].place; useBackground(S.place);
   S.P = station(S.petNo);
   beginPet();
   snapCamera();
@@ -72,7 +79,7 @@ export async function start(mode) {
   document.addEventListener('visibilitychange', hide); addEventListener('pagehide', () => S && playMode === 'play' && SV.flush(S.save));
   last = performance.now(); raf = requestAnimationFrame(frame);
   // everything else streams in after the first frame
-  requestAnimationFrame(() => setTimeout(() => A.loadAll(LATER).then(() => { S.ready = true; }), 50));
+  requestAnimationFrame(() => setTimeout(() => A.loadAll(LATER).then(() => { S.ready = true; return A.loadAll(LATER2); }).then(() => { S.ready2 = true; }), 50));
 }
 
 /** Positions that depend on the screen height. */
@@ -84,9 +91,11 @@ function layout() {
   S.anchorY = (S.playTop + S.playBot) / 2;
 }
 
-/** A cold (rainy) version of the background: darker, bluer, less saturated. Made once. */
-function buildBackground() {
-  const im = A.get('bg_rainy_street');
+/** A place's backdrop in its cold (rainy) and warm versions; the cold one is made once per place. */
+const BGS = {};
+function buildBackground(place) {
+  if (BGS[place]) return BGS[place];
+  const im = A.get(PLACES[place].bg); if (!im) return null;
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const q = c.getContext('2d'); q.drawImage(im, 0, 0);
   const d = q.getImageData(0, 0, c.width, c.height), p = d.data;
@@ -95,30 +104,53 @@ function buildBackground() {
     p[i] = (l * 0.72 + p[i] * 0.28) * 0.62; p[i + 1] = (l * 0.72 + p[i + 1] * 0.28) * 0.7; p[i + 2] = (l * 0.72 + p[i + 2] * 0.28) * 0.86 + 18;
   }
   q.putImageData(d, 0, 0);
-  S.bgCold = c; S.bgWarm = im;
+  BGS[place] = { cold: c, warm: im };
+  return BGS[place];
 }
+function useBackground(place) { const b = buildBackground(place) || buildBackground('rainy'); S.bgCold = b.cold; S.bgWarm = b.warm; }
 
 // ---------------------------------------------------------------- pets and steps
 
 function station(no) {
   const def = ROSTER[no % ROSTER.length];
   const P = makePet(def, tune('seed') * 131 + no * 7);
-  P.s = S.petH / P.ch; P.x = 360; P.y = S.ground;
-  P.free = { kind: def.free.kind, t: 0, done: false, x: 0, gone: 0 };
+  P.s = (S.petH * (def.scale || 1)) / P.ch; P.x = 360; P.y = S.ground;
+  P.free = { kind: def.free.kind, t: 0, done: false, x: 0, gone: 0, taps: def.free.taps || 1, tapped: 0, wob: 0 };
+  P.offY = restOffY(P);
+  P.golden = ST.isGolden(no, S.day, S.save.firstDay, tune('golden.chance'), rng);
+  const R2 = rng(tune('seed') * 17 + no * 101);
+  if (def.burrs) addBurrs(P, def.burrs, R2);
+  if (def.sore) P.sore = { x: def.sore[0] * P.cw, y: def.sore[1] * P.ch, r: P.cw * 0.07 };
+  if (def.burrs || def.sore) P.before = snapshot(P, 1);
   return P;
+}
+
+/** Where a pet waits before it is freed: in the box, behind or in its obstacle, or up on the fence. */
+function restOffY(P) {
+  const f = P.def.free;
+  if (f.kind === 'box') return P.ch * P.s * 0.36;
+  if (f.kind === 'car') return -S.petH * 0.05;
+  if (f.kind === 'top') return -obstacleSize(P)[1] * (f.lift || 0.5);
+  return S.petH * (f.sink || 0);
+}
+/** World size [w, h] of a pet's obstacle picture. */
+function obstacleSize(P) {
+  const f = P.def.free, im = A.get(f.obj), w = P.cw * P.s * (f.w || 1.3);
+  const ar = im ? im.height / im.width : 0.6;
+  return [w, w * ar];
 }
 
 function beginPet() {
   const P = S.P, def = P.def;
   S.run = ST.startPet(ST.parseRecipe(def.recipe));
   S.hap = 0; P.happy = 0; S.phase = 'free'; S.idle = 0; S.card = null; S.F = null; S.tool = null;
-  if (P.free.kind === 'box') { P.offY = P.ch * P.s * 0.36; P.shiverAmt = 1.2; }
-  if (P.free.kind === 'car') { P.offY = -S.petH * 0.05; P.offX = 0; }
-  AU.music('music_rainy_street');
+  P.offY = restOffY(P); P.offX = 0;
+  if (P.free.kind === 'box') P.shiverAmt = 1.2;
+  S.place = def.place; useBackground(S.place);
+  if (S.firstTouch) AU.music(PLACES[S.place].music);
 }
 
-const petGoal = () => (S.P.def.species === 'cat' ? 'goal.free.cat' : 'goal.free.dog');
-const goalKey = () => ({ free: petGoal(), mud: 'goal.mud', rinse: 'goal.rinse', fluff: 'goal.fluff', look: 'goal.look', adopt: 'goal.adopt' })[S.phase];
+const goalKey = () => (S.phase === 'free' ? 'goal.free.' + S.P.def.species : 'goal.' + S.phase);
 
 function nextStep() {
   const id = ST.advance(S.run);
@@ -129,6 +161,13 @@ function nextStep() {
   if (id === 'mud') { S.tool = { kind: 'tool_sponge', x: P.x + 170, y: P.y - S.petH * 0.5, show: 0 }; }
   if (id === 'rinse') { makeFilm(P, R); S.tool = { kind: 'tool_shower', x: P.x + 200, y: P.y - S.petH * 0.9, show: 0, rest: [P.x + 200, P.y - S.petH * 0.9] }; AU.SFX.card(); }
   if (id === 'fluff') { S.tool = { kind: 'tool_towel', x: P.x + 180, y: P.y - S.petH * 0.4, show: 0 }; S.fluffDist = 0; S.fluffStage = 0; }
+  if (id === 'burrs') { S.tool = null; S.burrPops = 0; }
+  if (id === 'shampoo') { startFoam(P); S.tool = { kind: 'tool_shampoo', x: P.x + 175, y: P.y - S.petH * 0.5, show: 0 }; S.foamLast = null; }
+  if (id === 'snack' || id === 'patch') {
+    const rest = [P.x + 210, P.y - S.petH * (id === 'snack' ? 0.3 : 0.55)];
+    S.tool = { kind: id === 'snack' ? 'food' : 'bandage', x: rest[0], y: rest[1], show: 0, rest, held: false };
+    S.munch = null; AU.SFX.card();
+  }
   if (id === 'look') { S.tool = null; openCards(); }
   if (id === 'adopt') { S.tool = null; startFamily(); }
   if (!S.save.learned.includes(id) && ST.TEACH[id] > 1) S.newStep = { id, t: 0 };
@@ -141,9 +180,25 @@ function setHappy(v) { S.hapTarget = Math.max(S.hapTarget || 0, v); }
 // FREE ---------------------------------------------------------
 function doFree() {
   const P = S.P; if (P.free.done) return;
-  P.free.done = true; P.free.t = 0;
+  const f = P.free;
+  if (++f.tapped < f.taps) { // a stubborn one: it wobbles and rises a little first
+    f.wob = 1; P.offY *= 0.55; P.giggle = 1; AU.SFX.plop(); haptic('tap');
+    FX.emit('chunk', P.x, P.y - 20, 10, { dir: -Math.PI / 2, spread: 1.8, speed: 520, g: 1400, color: ['#5b3a1e', '#6b4424'], size: 12, life: 0.7, spin: 10 });
+    ST.report(S.run, f.tapped / f.taps); setHappy(0.06); return;
+  }
+  f.done = true; f.t = 0;
   ST.report(S.run, 1);
-  if (P.free.kind === 'box') {
+  if (f.kind === 'sunk') {
+    AU.SFX.plop(); AU.SFX.poof(); haptic('tap');
+    P.hop = { t: 0, dur: 0.6, h: 170, fromY: P.offY };
+    FX.emit('chunk', P.x, P.y - 10, 18, { dir: -Math.PI / 2, spread: 2.2, speed: 620, g: 1500, color: ['#5b3a1e', '#6b4424', '#76502e'], size: 13, life: 0.8, spin: 12 });
+  } else if (f.kind === 'behind' || f.kind === 'top') {
+    AU.SFX.box(); haptic('tap');
+    P.hop = { t: 0, dur: f.kind === 'top' ? 0.7 : 0.55, h: f.kind === 'top' ? 120 : 150, fromY: P.offY };
+    const [ow, oh] = obstacleSize(P);
+    FX.emit(P.def.place === 'farm' ? 'chunk' : 'drop', P.x, P.y - oh * 0.6, 12, { speed: 380, g: 1200, color: P.def.free.obj === 'obj_hay' ? ['#e8c25a', '#d4a83c'] : P.def.free.obj === 'obj_weed' || P.def.free.obj === 'obj_hedge' ? ['#5aa04a', '#3f7d3a'] : ['#9fd3ff', '#c9a27a'], size: 9, life: 0.7, spin: 8 });
+    void ow;
+  } else if (f.kind === 'box') {
     AU.SFX.box(); haptic('tap');
     P.hop = { t: 0, dur: 0.6, h: 190, fromY: P.offY };
     FX.emit('drop', P.x, P.y - S.petH * 0.5, 14, { speed: 420, g: 1200, color: '#9fd3ff', size: 8, life: 0.6 });
@@ -190,8 +245,7 @@ function finishMud() {
   const [bx, by, bw, bh] = bounds(P);
   for (let i = 0; i < 18; i++) FX.emit('spark', bx + bw * (0.2 + R() * 0.6), by + bh * (0.15 + R() * 0.75), 1, { speed: 60, g: -40, color: '#fff6c8', size: 16, life: 0.9, noScale: true });
   AU.SFX.chime(); haptic('success');
-  praise('praise.clean');
-  beat('reveal', 2);
+  if (P.golden) { S.goldRevealT = 0; praise('ui.golden'); goldFanfare(); beat('golden', 3); } else { praise('praise.clean'); beat('reveal', 2); }
   learned('mud');
   if (S.tut && S.petNo === 0) tutNext();
   setTimeout(nextStep, 650);
@@ -203,6 +257,7 @@ function spray(x, y) {
   const [lx, ly] = toLocal(P, x, y);
   let n = 0;
   if (P.film && P.filmCov) { erase(P.film, lx, ly, rL * 1.1); n = P.filmCov.stamp(lx, ly, rL); P.dirty = true; }
+  if (P.foam) { erase(P.foam, lx, ly, rL * 1.15); if (R() < 0.4) FX.emit('bubble', x, y, 1, { speed: 160, g: -120, color: '#ffffff', size: 12, life: 0.9 }); }
   P.eyesClosed = 0.85; P.dirty = true;
   const pct = P.filmCov ? P.filmCov.pct() : 1;
   if (ST.report(S.run, pct, tune('step.rinse.clearPct') / 100)) finishRinse();
@@ -212,7 +267,7 @@ function spray(x, y) {
 
 function finishRinse() {
   const P = S.P; S.ptr.down = false; AU.loop('hiss', 0);
-  S.autoFade = { layer: 'film', t: 0 };
+  S.autoFade = { layer: 'film', t: 0 }; P.foam = null;
   P.eyesClosed = 0; P.dirty = true;
   const next = S.run.steps[S.run.i + 1];
   if (next === 'fluff') { P.wet = 1; P.sy = 0.97; P.shiverAmt = 0.7; AU.SFX.splash(); }
@@ -239,7 +294,7 @@ function rubFluff(ax, ay, bx, by) {
   else { AU.loop('squelch', clamp(d / S.dt / 4000, 0, 0.5)); if (R() < 0.3) FX.emit('drop', bx, by, 1, { speed: 160, g: 900, color: '#bfe6ff', size: 6, life: 0.5 }); }
   const stage = Math.floor(k * 3 + 1e-6);
   if (stage > S.fluffStage) {
-    S.fluffStage = stage; P.fluffPop = 1; P.fluff = stage / 3; AU.SFX.poof(); haptic('tap');
+    S.fluffStage = stage; P.fluffPop = P.def.extraFluffy ? 1.6 : 1; P.fluff = (stage / 3) * (P.def.extraFluffy ? 2.2 : 1); AU.SFX.poof(); haptic('tap');
     const [cx, cy] = [P.x, P.y - S.petH * 0.5];
     FX.emit('fluff', cx, cy, 14, { speed: 380, g: -80, color: ['#ffffff', '#fff4e0'], size: 18, life: 1.0 });
   }
@@ -249,11 +304,97 @@ function rubFluff(ax, ay, bx, by) {
 
 function finishFluff() {
   const P = S.P; S.ptr.down = false; AU.loop('whirr', 0); AU.loop('squelch', 0);
-  P.wet = 0; P.fluff = 1; P.sy = 1; P.shiverAmt = 0; P.dirty = true; S.tool = null;
+  P.wet = 0; P.fluff = P.def.extraFluffy ? 2.2 : 1; P.sy = 1; P.shiverAmt = 0; P.dirty = true; S.tool = null;
   praise('praise.fluffy'); AU.SFX.sparkle(); haptic('success');
   learned('fluff');
   setTimeout(nextStep, 650);
 }
+
+// BURRS --------------------------------------------------------
+function tapBurr(wx, wy) {
+  const P = S.P; if (!P.burrs) return;
+  const [lx, ly] = toLocal(P, wx, wy), reach = 60 / (P.s * S.cam.z);
+  let best = null, bd = 1e9;
+  for (const b of P.burrs) if (!b.gone) { const d = Math.hypot(lx - b.x, ly - b.y); if (d < bd) { bd = d; best = b; } }
+  if (!best || bd > Math.max(best.r * 2.4, reach)) return;
+  best.gone = true; P.dirty = true; P.giggle = 1; S.burrPops++;
+  const [bx, by] = toWorld(P, best.x, best.y);
+  AU.SFX.pop(S.burrPops); haptic('tap');
+  FX.emit('ring', bx, by, 1, { speed: 0, g: 0, color: '#fff6c8', size: 34, life: 0.45, noScale: true });
+  FX.emit('chunk', bx, by, 8, { speed: 420, g: 1300, color: ['#8a7a2c', '#5d4f18', '#c4b25a'], size: 8, life: 0.7, spin: 16 });
+  FX.emit('spark', bx, by, 5, { speed: 220, g: 0, color: '#ffffff', size: 12, life: 0.5 });
+  const left = P.burrs.filter((b) => !b.gone).length;
+  if (left) praise('praise.pop');
+  if (ST.report(S.run, 1 - left / P.burrs.length)) {
+    AU.SFX.chime(); haptic('success'); praise('praise.clean'); setHappy(0.36); learned('burrs');
+    setTimeout(nextStep, 600);
+  } else setHappy(0.24 + (S.burrPops / P.burrs.length) * 0.1);
+}
+
+// SHAMPOO ------------------------------------------------------
+function rubFoam(ax, ay, bx, by) {
+  const P = S.P, rL = (34 * U / S.cam.z) / P.s, d = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.ceil(d / (rL * P.s * 0.5)));
+  let got = 0;
+  for (let i = 1; i <= n; i++) {
+    const [lx, ly] = toLocal(P, ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n);
+    if (P.alphaAt(lx, ly) < 0.3) continue;
+    got += addFoam(P, lx, ly, rL, R);
+  }
+  if (got || d > 2) { P.giggle = Math.min(1, P.giggle + 0.05); P.eyesClosed = 0.6; }
+  if (got && R() < 0.6) FX.emit('bubble', bx, by, 2, { speed: 140, g: -160, color: ['#ffffff', '#e8f4ff', '#ffe8f6'], size: 14, life: 1.1 });
+  AU.loop('squelch', clamp(d / S.dt / 5000, 0, 0.35));
+  if (got && R() < 0.25) AU.SFX.pop(Math.floor(R() * 6));
+  const pct = P.foamCov.pct();
+  setHappy(0.36 + pct * 0.06);
+  if (ST.report(S.run, pct, 0.85)) {
+    S.ptr.down = false; AU.loop('squelch', 0); P.eyesClosed = 0; S.tool = null;
+    const [x0, y0, w0, h0] = bounds(P);
+    FX.emit('bubble', x0 + w0 / 2, y0 + h0 * 0.5, 22, { speed: 380, g: -140, color: ['#ffffff', '#e8f4ff', '#ffe8f6'], size: 18, life: 1.4 });
+    praise('praise.bubbly'); AU.SFX.sparkle(); haptic('success'); learned('shampoo');
+    setTimeout(nextStep, 600);
+  }
+}
+
+// SNACK and PATCH: drag the item to the mouth or to the sore -----
+function mouthWorld() { const P = S.P, m = P.def.rig.find((b) => b.id === 'jaw'); return toWorld(P, m.x * P.cw, (m.y + 0.03) * P.ch); }
+function soreWorld() { const P = S.P; return toWorld(P, P.sore.x, P.sore.y); }
+function dragItem() {
+  const T0 = S.tool, P = S.P; if (!T0 || S.munch) return;
+  if (S.phase === 'snack') {
+    const [mx, my] = mouthWorld();
+    if (Math.hypot(T0.x - mx, T0.y - my) < 60 * 1.4 / S.cam.z) { S.munch = { t: 0, bites: 0 }; S.ptr.down = false; T0.x = mx + 30; T0.y = my + 10; AU.voice(P.def.voice, 0.6, 1.2); }
+  } else if (S.phase === 'patch' && P.sore) {
+    const [sx, sy] = soreWorld();
+    if (Math.hypot(T0.x - sx, T0.y - sy) < 48 * 1.6 / S.cam.z) {
+      S.ptr.down = false; S.tool = null; P.bandage = { x: P.sore.x, y: P.sore.y, r: P.sore.r, k: 0 }; P.dirty = true;
+      FX.emit('ring', sx, sy, 1, { speed: 0, g: 0, color: '#ff8fb1', size: 40, life: 0.5, noScale: true });
+      FX.emit('heart', sx, sy, 6, { speed: 260, g: -140, color: ['#ff6f91', '#ff9ab3'], size: 18, life: 1.1 });
+      AU.SFX.box(); AU.SFX.chime(); haptic('success'); praise('praise.better'); P.giggle = 1; setHappy(0.82);
+      ST.report(S.run, 1); learned('patch'); setTimeout(nextStep, 700);
+    }
+  }
+}
+function updateMunch(dt) {
+  const M0 = S.munch; if (!M0) return;
+  const P = S.P; M0.t += dt;
+  const bite = Math.floor(M0.t / 0.32);
+  P.mouth = Math.max(0, Math.sin((M0.t / 0.32) * Math.PI)); P.dirty = true;
+  if (bite > M0.bites && M0.bites < 4) {
+    M0.bites = bite; const [mx, my] = mouthWorld();
+    AU.burst(0.07, 1800 + M0.bites * 200, 1.4, 0.22); AU.tone(300 + M0.bites * 40, 0.06, 'triangle', 0.1, 0.7); haptic('tap');
+    FX.emit('chunk', mx, my + 10, 5, { speed: 220, g: 1200, color: ['#d9a05b', '#b07a3a', '#fff1c8'], size: 7, life: 0.6, spin: 10 });
+  }
+  if (M0.bites >= 4 && M0.t > 1.35) {
+    S.munch = null; S.tool = null; P.mouth = 0; P.giggle = 1;
+    const [mx, my] = mouthWorld();
+    FX.emit('heart', mx, my - 40, 7, { speed: 260, g: -160, color: ['#ff6f91', '#ff9ab3', '#ffc2d4'], size: 20, life: 1.2 });
+    praise('praise.yum'); AU.SFX.chime(); haptic('success'); setHappy(0.86);
+    ST.report(S.run, 1); learned('snack'); setTimeout(nextStep, 600);
+  }
+}
+
+// GOLDEN -------------------------------------------------------
+function goldFanfare() { [0, 4, 7, 12, 16].forEach((st, i) => AU.tone(659 * Math.pow(2, st / 12), 0.6, 'triangle', 0.14, 1, i * 0.08)); AU.tone(1318, 1.0, 'sine', 0.08, 1, 0.42); }
 
 // LOOK ---------------------------------------------------------
 function openCards() {
@@ -286,11 +427,11 @@ function pickLook(i) {
 // ADOPT --------------------------------------------------------
 function startFamily() {
   const fam = FAMILIES[S.petNo % FAMILIES.length];
-  S.F = makeFamily(fam, S.ground + 20, Math.min(820, S.petH * 1.5));
+  S.F = makeFamily(fam, S.ground + 20, Math.min(760, S.petH * 1.3));
   const M0 = S.F.members[0];
-  M0.x = 900; M0.tx = 470;
-  if (S.F.members[1]) { S.F.members[1].x = 1080; S.F.members[1].tx = 640; }
-  S.petShift = { from: S.P.x, to: 200, t: 0 };
+  M0.x = 900; M0.tx = 455;
+  if (S.F.members[1]) { S.F.members[1].x = 1080; S.F.members[1].tx = 615; }
+  S.petShift = { from: S.P.x, to: 205, t: 0 };
   AU.SFX.hum();
 }
 
@@ -316,7 +457,8 @@ function adoptHug() {
   S.ribbon = { t: 0 }; beat('adopt', 3);
   // save the rescue
   const id = P.def.id;
-  S.save.adopted.push({ id, look: P.look, day: S.day });
+  S.save.adopted.push({ id, look: P.look, day: S.day, golden: !!P.golden });
+  if (P.golden) { S.save.gift.playS = giftNeed(); S.giftPulse = 1; setTimeout(goldFanfare, 300); FX.emit('spark', hx, hy, 24, { speed: 460, g: 200, color: ['#ffd54a', '#fff3a8', '#ffb300'], size: 16, life: 1.2 }); }
   S.save.pet = (S.petNo + 1) % ROSTER.length;
   if (S.tut) { S.tut = false; S.save.tutorialDone = true; }
   SV.save(S.save);
@@ -329,16 +471,19 @@ function adoptHug() {
 function afterAdopt() {
   // the family walks off with the pet, then the before/after card
   const F = S.F; for (const m of F.members) m.tx = -420;
-  setTimeout(() => {
-    S.card = { t: 0, wipe: 1, held: false, auto: tune('next.autoS') + 1.5, drag: false, before: S.P.before, after: S.P.after || snapshot(S.P) };
+  const nextNo = (S.petNo + 1) % ROSTER.length;
+  const loaded = A.loadAll(petAssets(ROSTER[nextNo]));
+  setTimeout(() => loaded.then(() => {
+    S.card = { t: 0, wipe: 1, held: false, auto: tune('next.autoS') + 2.8, drag: false, before: S.P.before, after: S.P.after || snapshot(S.P) };
     AU.SFX.card();
-    S.next = station((S.petNo + 1) % ROSTER.length); S.next.x = 360 + W; S.next.offY = S.next.free.kind === 'box' ? S.next.ch * S.next.s * 0.36 : -S.petH * 0.05;
-  }, 900);
+    S.next = station(nextNo); S.next.x = 360 + W;
+  }), 900);
 }
 
 function goNext() {
   if (S.pan) return; S.card = null;
-  S.pan = { t: 0, dur: 0.9 }; AU.SFX.whoosh();
+  const np = S.next ? S.next.def.place : S.place;
+  S.pan = { t: 0, dur: np !== S.place ? 1.4 : 0.9, to: np !== S.place ? buildBackground(np) : null }; AU.SFX.whoosh();
 }
 
 function finishPan() {
@@ -363,7 +508,9 @@ function camTarget() {
   const P = S.P;
   if (S.phase === 'adopt' || S.pan) return { x: 360, y: S.anchorY, z: 1 };
   const look = S.phase === 'look' ? 90 : 0;
-  return { x: P.x, y: P.y - S.petH * 0.5 + look, z: tune('cam.workZoom') };
+  const tiny = (P.def.scale || 1) < 0.8 ? 1.12 : 1;
+  const up = P.free.done ? 0 : Math.min(0, P.offY) * 0.7; // a pet up on a fence: frame it
+  return { x: P.x, y: P.y + up - S.petH * 0.5 * (P.def.scale || 1) + look, z: tune('cam.workZoom') * tiny };
 }
 function snapCamera() { const c = camTarget(); Object.assign(S.cam, c); }
 
@@ -380,7 +527,7 @@ const goalRect = () => [M, M + BTN + M, W - 2 * M, 72];
 const settingsRect = () => [M, H - M - BTN, BTN, BTN];
 const giftRect = () => [(W - BTN) / 2, H - M - BTN, BTN, BTN];
 const hintRect = () => [W - M - BTN, H - M - BTN, BTN, BTN];
-const skipRect = () => [W - M - 176, M + BTN + M + 72 + M, 176, 72];
+const skipRect = () => hintRect(); // the tutorial's Skip takes the Hint slot (the spotlight already hints)
 const inR = (p, r) => p[0] >= r[0] && p[0] <= r[0] + r[2] && p[1] >= r[1] && p[1] <= r[1] + r[3];
 const mirror = (r) => (isRtl() ? [W - r[0] - r[2], r[1], r[2], r[3]] : r);
 
@@ -396,22 +543,24 @@ function bindInput() {
 
 function onDown(p) {
   S.sinceInput = 0; S.idle = 0; S.hintForce = 0;
-  if (!S.firstTouch) { S.firstTouch = true; AU.start(); AU.music('music_rainy_street'); }
+  if (!S.firstTouch) { S.firstTouch = true; AU.start(); AU.music(PLACES[S.place].music); }
   if (S.panel) { panelTap(p); return; }
   if (S.card && cardTap(p)) return;
-  if (S.tut && inR(p, mirror(skipRect())) && !S.save.tutorialDone) { S.tut = false; S.save.tutorialDone = true; SV.save(S.save); AU.SFX.tick(); return; }
+  if (S.tut && !S.save.tutorialDone && inR(p, mirror(skipRect()))) { S.tut = false; S.save.tutorialDone = true; SV.save(S.save); AU.SFX.tick(); return; }
   if (inR(p, mirror(homeRect())) || inR(p, mirror(albumRect()))) { S.panel = { kind: 'album', t: 0 }; AU.SFX.card(); return; }
   if (inR(p, mirror(settingsRect()))) { S.panel = { kind: 'settings', t: 0 }; AU.SFX.card(); return; }
   if (inR(p, giftRect())) { openGift(); return; }
-  if (inR(p, mirror(hintRect()))) { S.hintForce = 3; AU.SFX.tick(); return; }
+  if (!S.tut && inR(p, mirror(hintRect()))) { S.hintForce = 3; AU.SFX.tick(); return; }
   if (S.pan) return;
   const w = screenToWorld(p[0], p[1]);
   S.ptr.down = true; S.ptr.x = w[0]; S.ptr.y = w[1]; S.ptr.sx = p[0]; S.ptr.sy = p[1];
   if (S.phase === 'free') { doFree(); S.ptr.down = false; return; }
   if (S.phase === 'look' && S.cards) { const rs = cardRects(); rs.forEach((r, i) => { if (inR(p, r)) pickLook(i); }); S.ptr.down = false; return; }
   if (S.phase === 'adopt') { doAdopt(); S.ptr.down = false; return; }
+  if (S.phase === 'burrs') { tapBurr(w[0], w[1]); S.ptr.down = false; return; }
   if (S.phase === 'mud') rubMud(w[0], w[1], w[0], w[1]);
-  if (S.phase === 'rinse') { S.tool.held = true; }
+  if (S.phase === 'shampoo') rubFoam(w[0], w[1], w[0], w[1]);
+  if (S.phase === 'rinse' || ((S.phase === 'snack' || S.phase === 'patch') && S.tool && !S.munch)) { S.tool.held = true; }
   if (!S.P.tapT || S.P.t - S.P.tapT > 1.5) { S.P.tapT = S.P.t; }
 }
 
@@ -424,6 +573,7 @@ function onMove(p) {
   const ax = S.ptr.x, ay = S.ptr.y; S.ptr.x = w[0]; S.ptr.y = w[1];
   if (S.phase === 'mud') rubMud(ax, ay, w[0], w[1]);
   if (S.phase === 'fluff') rubFluff(ax, ay, w[0], w[1]);
+  if (S.phase === 'shampoo') rubFoam(ax, ay, w[0], w[1]);
 }
 
 function onUp() {
@@ -478,8 +628,9 @@ function panelTap(p) {
 }
 
 // before/after card
-function cardRectFull() { const w = W - 2 * M - 48, h = 24 + 470 + 24 + BTN + 24; return [(W - w) / 2, S.playTop + 8, w, h]; }
-function cardPhotoRect() { const [x, y, w] = cardRectFull(); return [x + 20, y + 24, w - 40, 470]; }
+function cardPhotoH() { return clamp(H - (M + BTN + M) * 2 - (24 + 24 + BTN + 24) - 64, 560, 820); }
+function cardRectFull() { const w = W - 2 * M, h = 24 + cardPhotoH() + 24 + BTN + 24; return [M, M + BTN + M + Math.max(0, (H - 2 * (M + BTN + M) - h) / 2 - 24), w, h]; }
+function cardPhotoRect() { const [x, y, w] = cardRectFull(); return [x + 20, y + 24, w - 40, cardPhotoH()]; }
 function cardButtons() { const [x, y, w, h] = cardRectFull(); const bw = (w - 40 - 16) / 2; return { share: [x + 20, y + h - 24 - BTN, bw, BTN], next: [x + 20 + bw + 16, y + h - 24 - BTN, bw, BTN] }; }
 function cardTap(p) {
   const C = S.card; if (!C || C.t < 0.2) return false;
@@ -507,6 +658,9 @@ function spotTarget() {
   const ph = S.phase;
   if (S.newStep && S.newStep.id === ph && !S.tut) {
     if (ph === 'fluff') return { rect: boxToScreen(bounds(P)), key: 'tut.fluff', hand: 'rub' };
+    if (ph === 'shampoo') return { rect: boxToScreen(bounds(P)), key: 'tut.shampoo', hand: 'rub' };
+    if (ph === 'burrs' && P.burrs) { const b = P.burrs.find((x) => !x.gone); if (!b) return null; const [wx, wy] = toWorld(P, b.x, b.y); const [sx, sy] = worldToScreen(wx, wy); return { rect: [sx - 70, sy - 70, 140, 140], key: 'tut.burrs', hand: 'tap' }; }
+    if ((ph === 'snack' || ph === 'patch') && S.tool && !S.munch) return { rect: dragSpotRect(), key: ph === 'snack' ? 'tut.snack' : 'tut.patch', hand: 'drag' };
     return null;
   }
   if (!S.tut || S.petNo !== 0) return null;
@@ -516,6 +670,13 @@ function spotTarget() {
   if (ph === 'look' && S.cards) { const rs = cardRects(); return { rect: [rs[0][0] - 12, rs[0][1] - 12, rs[2][0] + rs[2][2] - rs[0][0] + 24, rs[0][3] + 24], key: 'tut.look', hand: 'tapCard' }; }
   if (ph === 'adopt' && S.F && familyReady() && S.adoptT == null) return { rect: boxToScreen(armsBox(S.F)), key: 'tut.adopt', hand: 'tap' };
   return null;
+}
+
+/** Screen rect covering the item and where it goes (mouth or sore). */
+function dragTarget() { return S.phase === 'snack' ? mouthWorld() : S.P.sore ? soreWorld() : [S.P.x, S.P.y - S.petH * 0.5]; }
+function dragSpotRect() {
+  const [tx, ty] = worldToScreen(S.tool.x, S.tool.y), [ex, ey] = worldToScreen(...dragTarget());
+  const x0 = Math.min(tx, ex) - 80, y0 = Math.min(ty, ey) - 80; return [x0, y0, Math.max(tx, ex) + 80 - x0, Math.max(ty, ey) + 80 - y0];
 }
 
 // ---------------------------------------------------------------- frame
@@ -579,7 +740,7 @@ function update(dt, rdt) {
   if (S.tool) {
     S.tool.show = Math.min(1, S.tool.show + dt * 3);
     if (S.ptr.down) {
-      const off = S.tool.kind === 'tool_shower' ? [70, -150] : [26, -36];
+      const off = S.tool.kind === 'tool_shower' ? [70, -150] : S.tool.kind === 'food' || S.tool.kind === 'bandage' ? [0, -70] : [26, -36];
       S.tool.x += (S.ptr.x + off[0] / S.cam.z - S.tool.x) * Math.min(1, dt * 25); S.tool.y += (S.ptr.y + off[1] / S.cam.z - S.tool.y) * Math.min(1, dt * 25);
       if (S.phase === 'rinse') {
         const n = spray(S.ptr.x, S.ptr.y); AU.loop('hiss', 1);
@@ -588,11 +749,18 @@ function update(dt, rdt) {
         if (R() < 0.5) FX.emit('drop', S.ptr.x, S.ptr.y, 2, { dir: -Math.PI / 2, spread: 2.2, speed: 260, g: 1400, color: '#bfe6ff', size: 6, life: 0.5 });
         void n;
       }
-    } else if (S.tool.rest && S.phase === 'rinse') {
+      if (S.phase === 'snack' || S.phase === 'patch') dragItem();
+    } else if (S.tool.rest && !S.munch) {
       S.tool.x += (S.tool.rest[0] + Math.sin(S.t * 2) * 6 - S.tool.x) * Math.min(1, dt * 4); S.tool.y += (S.tool.rest[1] + Math.cos(S.t * 2.4) * 8 - S.tool.y) * Math.min(1, dt * 4);
     }
   }
-  if (S.ptr.down && S.phase === 'fluff' && S.tool) { /* rubbing handled on move */ }
+  updateMunch(dt);
+  // the obstacle wobbles after a tap that did not free the pet yet
+  if (P.free.wob > 0) P.free.wob = Math.max(0, P.free.wob - dt * 2.5);
+  // golden shine fades in as the mud comes off, gold motes rise
+  const mudDone = S.run && S.run.steps.indexOf('mud') < S.run.i;
+  P.goldK = P.golden ? clamp((P.goldK || 0) + dt * (mudDone ? 1.5 : 0)) : 0;
+  if (P.goldK > 0.3 && R() < dt * 6 * S.tier) { const b = bounds(P); FX.emit('spark', b[0] + b[2] * (0.15 + R() * 0.7), b[1] + b[3] * (0.2 + R() * 0.7), 1, { speed: 40, g: -60, color: ['#ffd54a', '#fff3a8'], size: 10, life: 1.2 }); }
   // looks at the finger (or the tool, or the camera)
   const lookAt = S.ptr.down ? [S.ptr.x, S.ptr.y] : S.tool ? [S.tool.x, S.tool.y] : S.F ? [hugger(S.F).x, S.ground - 500] : [P.x, P.y - 200];
   animate(P, dt, lookAt, S.reduce);
@@ -605,7 +773,8 @@ function update(dt, rdt) {
   S.bump = Math.max(0, S.bump - rdt * 3); S.giftPulse = Math.max(0, S.giftPulse - rdt * 2);
   if (S.card) {
     const C = S.card; C.t += rdt;
-    if (!C.drag && !C.held) C.wipe = 1 - 0.82 * easeInOut(clamp((C.t - 0.5) / 1.2));
+    // one sweep from Before to After, then rest at 30/70 so both sides read
+    if (!C.drag && !C.held) C.wipe = C.t < 1.7 ? 1 - 0.96 * easeInOut(clamp((C.t - 0.5) / 1.2)) : lerp(0.04, 0.3, easeOut(clamp((C.t - 1.7) / 0.6)));
     if (!C.held && C.t > C.auto) goNext();
   }
   if (S.pan) {
@@ -635,7 +804,9 @@ function render() {
   const par = (S.cam.x - 360) * -0.15 - S.panK * 360;
   const bx = (W - bw) / 2 + par;
   const drawBg = (im, a) => { g.globalAlpha = a; g.drawImage(im, bx, 0, bw, H); if (bx + bw < W) { g.save(); g.translate(bx + bw * 2, 0); g.scale(-1, 1); g.drawImage(im, 0, 0, bw, H); g.restore(); } };
-  drawBg(S.bgCold, 1); drawBg(S.bgWarm, clamp(h * 1.15)); g.globalAlpha = 1;
+  drawBg(S.bgCold, 1); drawBg(S.bgWarm, clamp(h * 1.15));
+  if (S.pan && S.pan.to) drawBg(S.pan.to.cold, clamp(S.panK * 1.2));
+  g.globalAlpha = 1;
   // dark rain clouds fading out, sun beam fading in
   if (h < 1) { const gr = g.createLinearGradient(0, 0, 0, H * 0.5); gr.addColorStop(0, `rgba(40,52,74,${0.55 * (1 - h)})`); gr.addColorStop(1, 'rgba(40,52,74,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H * 0.5); }
   if (h > 0.05) {
@@ -654,11 +825,10 @@ function render() {
   g.setTransform(z, 0, 0, z, 360 - S.cam.x * z, S.anchorY - S.cam.y * z);
   const shift = -S.panK * W;
   g.save(); g.translate(shift, 0);
+  // the family stands behind the pet, so the pet always reads in front (and lands on the hugger's chest)
+  if (S.F) drawFamily(g, S.F);
   drawStation(P, true);
-  if (S.F) {
-    drawFamily(g, S.F);
-    if (P.held) drawPet(g, P, A.get('looks_atlas'));
-  }
+  if (S.F && P.held) drawPet(g, P, A.get('looks_atlas'));
   g.restore();
   if (S.next) { g.save(); g.translate(shift, 0); drawStation(S.next, false); g.restore(); }
   drawTool();
@@ -708,6 +878,7 @@ function drawStation(P, current) {
       return;
     }
   }
+  if ((f.kind === 'behind' || f.kind === 'sunk' || f.kind === 'top') && A.get(P.def.free.obj)) { drawObstacle(P, current); return; }
   const hide = f.kind === 'car' && !f.done; // behind the car, nothing shows below its wheels
   if (hide) { g.save(); g.beginPath(); g.rect(-4000, -4000, 8720, P.y - 70 + 4000); g.clip(); }
   if (!P.held || !current) drawPet(g, P, A.get('looks_atlas'));
@@ -715,15 +886,57 @@ function drawStation(P, current) {
   if (f.kind === 'car') {
     const im = A.get('obj_car'); if (im && f.x > -1400) {
       const cw = 680, ch = cw * (im.height / im.width);
-      g.drawImage(im, P.x - cw * 0.56 + f.x, P.y - ch + 20 + (f.done ? Math.sin(S.t * 30) * 2 : 0), cw, ch);
+      g.drawImage(im, P.x - cw * 0.52 + f.x, P.y - ch + 20 + (f.done ? Math.sin(S.t * 30) * 2 : 0), cw, ch);
     }
   }
 }
 
+/** Hedge, fence, pothole, sty, weed, hay, bucket or mud pit: drawn around the pet, then cleared away once it is free. */
+function drawObstacle(P, current) {
+  const f = P.free, d = P.def.free, im = A.get(d.obj), [ow, oh] = obstacleSize(P);
+  const sunk = f.kind === 'sunk', behind = f.kind === 'behind';
+  const oy = sunk ? P.y - oh * 0.6 : P.y - oh + oh * 0.04, ox = P.x - ow / 2;
+  const exit = d.exit || (behind ? 'slide' : 'fade');
+  const delay = behind ? 0 : 0.6;
+  const gone = f.done ? easeInOut(clamp((f.t - delay) / 0.75)) : 0;
+  const wob = Math.sin(S.t * 40) * f.wob * 0.05 + (f.done ? 0 : Math.sin(S.t * 2.4) * 0.008);
+  const place = (fn) => {
+    if (gone >= 1) return;
+    g.save(); g.globalAlpha = exit === 'fade' || exit === 'slide' ? 1 - gone : 1 - Math.max(0, gone - 0.6) / 0.4;
+    const cx = ox + ow / 2, cy = oy + oh;
+    g.translate(cx, cy);
+    if (exit === 'slide') g.translate(gone * 300, gone * 60);
+    if (exit === 'roll') { g.translate(gone * 620, 0); g.rotate(gone * 2.4); }
+    if (exit === 'fall') { g.translate(0, gone * 30); g.rotate(-gone * 0.9); }
+    g.rotate(wob); g.translate(-cx, -cy); fn(); g.restore();
+  };
+  const whole = () => g.drawImage(im, ox, oy, ow, oh);
+  const lipY = oy + oh * (d.lip || 0.45);
+  const front = () => { const sy0 = im.height * (d.lip || 0.45); g.drawImage(im, 0, sy0, im.width, im.height - sy0, ox, lipY, ow, oh - (lipY - oy)); };
+  const petNow = () => { if (!P.held || !current) drawPet(g, P, A.get('looks_atlas')); };
+  if (f.kind === 'top') { place(whole); petNow(); return; }
+  if (sunk) {
+    place(whole);
+    if (!f.done || P.hop) { g.save(); g.beginPath(); g.rect(-4000, -4000, 8720, lipY + oh * 0.06 + 4000); g.clip(); petNow(); g.restore(); place(front); }
+    else petNow();
+    return;
+  }
+  // behind: the pet peeks over the obstacle, nothing of it shows below the ground line
+  if (!f.done) { g.save(); g.beginPath(); g.rect(-4000, -4000, 8720, P.y + 4000); g.clip(); petNow(); g.restore(); } else petNow();
+  place(whole);
+}
+
 function drawTool() {
   const T0 = S.tool; if (!T0 || S.pan) return;
+  if (T0.kind === 'bandage') { const k = backOut(T0.show); g.save(); g.translate(T0.x, T0.y); g.scale(k / S.cam.z, k / S.cam.z); drawBandage(g, 0, 0, 52, 1); g.restore(); return; }
+  if (T0.kind === 'food') {
+    const fs = A.get('food_sheet'), c = FOOD[S.P.def.food] || FOOD.kibble; if (!fs) return;
+    const cw = fs.width / 4, ch = fs.height / 2, sz = 120 / S.cam.z, left = S.munch ? 1 - Math.min(4, S.munch.bites) * 0.22 : 1, k = backOut(T0.show) * left;
+    g.save(); g.translate(T0.x, T0.y + (S.munch ? Math.sin(S.munch.t * 20) * 3 : 0)); g.scale(k, k); g.rotate(Math.sin(S.t * 3) * 0.06);
+    g.drawImage(fs, c[0] * cw, c[1] * ch, cw, ch, -sz / 2, -sz / 2, sz, sz * (ch / cw)); g.restore(); return;
+  }
   const im = A.get(T0.kind); if (!im) return;
-  const sz = { tool_sponge: 130, tool_shower: 170, tool_towel: 170, tool_dryer: 160 }[T0.kind] / S.cam.z * 1.0;
+  const sz = { tool_sponge: 130, tool_shower: 170, tool_towel: 170, tool_dryer: 160, tool_shampoo: 120 }[T0.kind] / S.cam.z * 1.0;
   const w = sz, h = sz * (im.height / im.width), k = backOut(T0.show);
   const rub = S.ptr.down ? Math.sin(S.t * 30) * 0.08 : Math.sin(S.t * 3) * 0.05;
   g.save(); g.translate(T0.x, T0.y); g.scale(k, k); g.rotate(rub);
@@ -755,14 +968,14 @@ function drawHUD() {
   btn(albumRect(), 'album', `${S.save.adopted.length}/40`, { bump: S.bump });
   // place pill: name + one long progress bar over the place's five pets (current pet fills as its steps go)
   const pr = placeRect(); pill(g, pr[0], pr[1], pr[2], pr[3], { r: 32 });
-  text(g, T('ui.place.rainy'), pr[0] + pr[2] / 2, pr[1] + 34, 26, pr[2] - 40);
+  text(g, T('ui.place.' + S.place), pr[0] + pr[2] / 2, pr[1] + 34, 26, pr[2] - 40);
   const bx = pr[0] + 28, by = pr[1] + 64, bw = pr[2] - 56, bh = 26, seg = 5, gap = 8, sw = (bw - gap * (seg - 1)) / seg;
-  const inPlace = S.save.adopted.length % 5;
+  const inPlace = ROSTER.filter((d) => d.place === S.P.def.place).indexOf(S.P.def);
   const curK = S.run ? (S.run.i + (S.run.done ? 0 : S.run.progress)) / S.run.steps.length : 0;
   for (let i = 0; i < seg; i++) {
     const x = bx + i * (sw + gap); g.fillStyle = 'rgba(90,52,24,0.16)'; rr(g, x, by, sw, bh, bh / 2); g.fill();
-    let f = i < inPlace ? 1 : i === inPlace && S.adoptT == null ? curK : 0;
-    if (S.adoptT != null && i === (inPlace + 4) % 5) f = 1;
+    let f = i < inPlace ? 1 : i === inPlace ? curK : 0;
+    if (S.adoptT != null && i === inPlace) f = 1;
     if (f > 0) { const gr = g.createLinearGradient(0, by, 0, by + bh); gr.addColorStop(0, '#9be07a'); gr.addColorStop(1, '#4fb34f'); g.fillStyle = gr; rr(g, x, by, Math.max(bh, sw * f), bh, bh / 2); g.fill(); }
     g.lineWidth = 3; g.strokeStyle = INK; rr(g, x, by, sw, bh, bh / 2); g.stroke();
     if (isRtl()) { /* the bar reads right to left */ }
@@ -782,8 +995,8 @@ function drawHUD() {
   const giftK = S.save.gift.playS / giftNeed();
   btn(settingsRect(), 'gear', T('ui.settings'));
   btn(giftRect(), 'gift', T('ui.gift'), { ring: giftK, bump: giftK >= 1 ? 0.5 + 0.5 * Math.sin(S.t * 6) : S.giftPulse, badge: giftK >= 1 ? '!' : null });
-  btn(hintRect(), 'hint', T('ui.hint'));
-  if (S.tut && !S.save.tutorialDone && !S.card) { const r = mirror(skipRect()); pill(g, r[0], r[1], r[2], r[3]); text(g, T('ui.skip'), r[0] + r[2] / 2, r[1] + r[3] / 2 + 1, 26, r[2] - 32); }
+  if (S.tut && !S.save.tutorialDone) btn(skipRect(), 'next', T('ui.skip'));
+  else btn(hintRect(), 'hint', T('ui.hint'));
   g.globalAlpha = 1;
 }
 
@@ -839,20 +1052,26 @@ function drawCard() {
   pill(g, x, y, w, h, { r: 26, top: '#ffffff', bottom: '#fff6e4' });
   const [px, py, pw, ph] = cardPhotoRect();
   g.save(); rr(g, px, py, pw, ph, 14); g.clip();
-  const sky = g.createLinearGradient(0, py, 0, py + ph); sky.addColorStop(0, '#cfe9ff'); sky.addColorStop(1, '#fff1d6'); g.fillStyle = sky; g.fillRect(px, py, pw, ph);
-  const s = Math.min(pw / 240, ph / 320), iw = 240 * s, ih = 320 * s, ix = px + (pw - iw) / 2, iy = py + ph - ih;
+  const ih = ph * 0.86, iw = ih * 0.75, ix = px + (pw - iw) / 2, iy = py + ph * 0.97 - ih;
   const split = px + pw * C.wipe;
-  g.save(); g.beginPath(); g.rect(px, py, split - px, ph); g.clip(); g.fillStyle = '#8796a8'; g.fillRect(px, py, pw, ph); g.drawImage(C.before, ix, iy, iw, ih); g.restore();
-  g.save(); g.beginPath(); g.rect(split, py, px + pw - split, ph); g.clip(); g.drawImage(C.after, ix, iy, iw, ih); g.restore();
+  // each side is a photo in its own scene: the rainy street before, the sunny street after
+  const scene = (bg, img, warm) => {
+    if (bg) { const sw = bg.width * 0.62, sh = sw * (ph / pw); g.drawImage(bg, (bg.width - sw) / 2, bg.height * 0.9 - sh, sw, sh, px, py, pw, ph); }
+    g.fillStyle = warm ? 'rgba(255,214,150,0.12)' : 'rgba(40,60,90,0.18)'; g.fillRect(px, py, pw, ph);
+    g.fillStyle = 'rgba(30,18,8,0.28)'; g.beginPath(); g.ellipse(px + pw / 2, py + ph * 0.955, iw * 0.36, ih * 0.04, 0, 0, TAU); g.fill();
+    g.drawImage(img, ix, iy, iw, ih);
+  };
+  g.save(); g.beginPath(); g.rect(px, py, split - px, ph); g.clip(); scene(S.bgCold, C.before, false); g.restore();
+  g.save(); g.beginPath(); g.rect(split, py, px + pw - split, ph); g.clip(); scene(S.bgWarm, C.after, true); g.restore();
   g.restore();
   // divider and handle
   g.fillStyle = '#fff'; g.fillRect(split - 3, py, 6, ph);
-  g.beginPath(); g.arc(split, py + ph / 2, 26, 0, TAU); g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+  g.beginPath(); g.arc(split, py + ph / 2, 34, 0, TAU); g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
   g.fillStyle = INK; g.beginPath(); g.moveTo(split - 6, py + ph / 2 - 10); g.lineTo(split - 16, py + ph / 2); g.lineTo(split - 6, py + ph / 2 + 10); g.fill();
   g.beginPath(); g.moveTo(split + 6, py + ph / 2 - 10); g.lineTo(split + 16, py + ph / 2); g.lineTo(split + 6, py + ph / 2 + 10); g.fill();
   g.lineWidth = 5; g.strokeStyle = INK; rr(g, px, py, pw, ph, 14); g.stroke();
-  const tag = (str, tx, col) => { g.font = "800 22px 'Baloo 2', sans-serif"; const tw = g.measureText(str).width + 28; pill(g, tx - tw / 2, py + 14, tw, 40, { top: col, bottom: col, lw: 3 }); text(g, str, tx, py + 35, 22, tw - 16, { color: '#fff' }); };
-  tag(T('ui.before'), px + 70, '#7f8ea3'); tag(T('ui.after'), px + pw - 70, '#ff8a3c');
+  const tag = (str, tx, col) => { g.font = "800 28px 'Baloo 2', sans-serif"; const tw = Math.min(220, g.measureText(str).width + 36); pill(g, tx - tw / 2, py + 16, tw, 48, { top: col, bottom: col, lw: 3 }); text(g, str, tx, py + 41, 28, tw - 20, { color: '#fff', min: 18 }); };
+  tag(T('ui.before'), px + 16 + 110 * 0.5 + 40, '#7f8ea3'); tag(T('ui.after'), px + pw - 16 - 95, '#ff8a3c');
   const b = cardButtons();
   pill(g, b.share[0], b.share[1], b.share[2], b.share[3], { r: 30, top: '#7fd0ff', bottom: '#3fa9e8' });
   icon(g, 'share', b.share[0] + 44, b.share[1] + BTN / 2, 34, '#fff'); text(g, T('ui.share'), b.share[0] + b.share[2] / 2 + 22, b.share[1] + BTN / 2 + 2, 30, b.share[2] - 84, { color: '#fff', min: 20 });
@@ -901,7 +1120,8 @@ function drawPanel() {
     for (let i = 0; i < 40; i++) {
       const c = i % cols, r = Math.floor(i / cols), sx = x + 32 + c * (sw + gap), sy = top + r * (sh + gap) - S.albumScroll;
       const def = PETS[i];
-      g.fillStyle = done[def && def.id] ? '#fffdf6' : 'rgba(90,52,24,0.1)'; rr(g, sx, sy, sw, sh, 14); g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(90,52,24,0.45)'; g.stroke();
+      const gold = done[def && def.id] && done[def.id].golden;
+      g.fillStyle = gold ? '#fff4c2' : done[def && def.id] ? '#fffdf6' : 'rgba(90,52,24,0.1)'; rr(g, sx, sy, sw, sh, 14); g.fill(); g.lineWidth = gold ? 6 : 3; g.strokeStyle = gold ? '#e8a91c' : 'rgba(90,52,24,0.45)'; g.stroke();
       if (def && def.art && A.get(def.art)) {
         const im = A.get(def.art), s = Math.min((sw - 16) / im.width, (sh - 44) / im.height);
         g.save(); if (!done[def.id]) { g.globalAlpha = 0.25; g.filter = 'brightness(0)'; }
@@ -937,7 +1157,8 @@ function drawHandFor(kind, r) {
   if (kind === 'tap' || kind === 'tapCard') { const cx = kind === 'tapCard' ? x + w / 2 : x + w * 0.55, cy = y + h * (kind === 'tapCard' ? 0.2 : 0.5); const p = Math.max(0, Math.sin(t * 5)); hand(g, cx + 10, cy + 10 - p * 22, 110, p); if (p > 0.95) { g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 30, 0, TAU); g.stroke(); } }
   if (kind === 'rub') { const cx = x + w / 2 + Math.sin(t * 5) * w * 0.25, cy = y + h * 0.45 + Math.sin(t * 10) * 14; hand(g, cx, cy, 110, 0.5); }
   if (kind === 'drag' && S.tool) {
-    const [tx, ty] = worldToScreen(S.tool.x, S.tool.y); const b = boxToScreen(bounds(S.P)); const ex = b[0] + b[2] * 0.5, ey = b[1] + b[3] * 0.5;
+    const [tx, ty] = worldToScreen(S.tool.x, S.tool.y); const b = boxToScreen(bounds(S.P));
+    const [ex, ey] = S.phase === 'snack' || S.phase === 'patch' ? worldToScreen(...dragTarget()) : [b[0] + b[2] * 0.5, b[1] + b[3] * 0.5];
     const k = (t * 0.7) % 1, e = easeInOut(clamp(k * 1.3));
     g.save(); g.setLineDash([10, 12]); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 6; g.beginPath(); g.moveTo(tx, ty + 40); g.lineTo(ex, ey); g.stroke(); g.restore();
     hand(g, lerp(tx, ex, e), lerp(ty + 40, ey, e), 110, 0.6);
@@ -950,11 +1171,16 @@ function drawIdleHint() {
   if (!show) return;
   const P = S.P;
   if (S.phase === 'mud' && P.dirtCov) { const c = P.dirtCov.remainingCentre(); if (c) { const [wx, wy] = toWorld(P, c[0], c[1]); const [sx, sy] = worldToScreen(wx, wy); hand(g, sx + Math.sin(S.t * 6) * 40, sy, 100, 0.5); } }
-  else if (S.phase === 'rinse' || S.phase === 'fluff') drawHandFor(S.phase === 'rinse' ? 'drag' : 'rub', boxToScreen(bounds(P)));
+  else if (S.phase === 'rinse' || S.phase === 'fluff' || S.phase === 'shampoo') drawHandFor(S.phase === 'rinse' ? 'drag' : 'rub', boxToScreen(bounds(P)));
+  else if ((S.phase === 'snack' || S.phase === 'patch') && S.tool && !S.munch) drawHandFor('drag', boxToScreen(bounds(P)));
+  else if (S.phase === 'burrs' && P.burrs) { const b = P.burrs.find((x) => !x.gone); if (b) { const [sx, sy] = worldToScreen(...toWorld(P, b.x, b.y)); drawHandFor('tap', [sx - 60, sy - 60, 120, 120]); } }
   else if (S.phase === 'free') drawHandFor('tap', boxToScreen(bounds(P)));
   else if (S.phase === 'look' && S.cards) { const rs = cardRects(); drawHandFor('tapCard', rs[1]); }
   else if (S.phase === 'adopt' && S.F && familyReady()) drawHandFor('tap', boxToScreen(armsBox(S.F)));
 }
 
 /** Debug hooks for automated checks. */
-export const debug = { state: () => S, worldToScreen: (x, y) => worldToScreen(x, y), bounds: () => bounds(S.P), cardRects, cardButtons: () => cardButtons(), giftRect, homeRect };
+export const debug = {
+  targets: () => ({ tool: S.tool ? worldToScreen(S.tool.x, S.tool.y) : null, target: (S.phase === 'snack' || S.phase === 'patch') && S.tool ? worldToScreen(...dragTarget()) : null,
+    burrs: S.P && S.P.burrs ? S.P.burrs.filter((b) => !b.gone).map((b) => worldToScreen(...toWorld(S.P, b.x, b.y))) : [] }),
+  state: () => S, worldToScreen: (x, y) => worldToScreen(x, y), bounds: () => bounds(S.P), cardRects, cardButtons: () => cardButtons(), giftRect, homeRect };

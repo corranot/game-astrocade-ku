@@ -166,7 +166,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     blobs read as camouflage; a metaball density field shaded with a light direction, dark rim and specular reads as
     wet mud. *Rule:* review the first frame of any procedural dirt layer at 2x before building on it.
 
-79. **An automatic finish needs its own camera, and the old beats must step aside** (Mow Mow Meadow finish, 2026-11-30).
+79. **Muddy Pet Rescue M2: one obstacle model for eight pets, and a test caught a missing key (30 Nov 2026).** Eight
+    new "free" scenes (hedge, fence top, pothole, sty, pond weed, hay, bucket, mud pit) became three drawing kinds
+    (`behind`, `sunk`, `top`) driven by data (obstacle id, width, sink, lip, taps, exit) instead of eight code paths.
+    Generated obstacles came back at very different aspect ratios (0.27 to 0.8), so first-pass widths hid two pets
+    completely; sizes were tuned from the measured aspect, not the prompt. A roster test asserting every step has a
+    goal string failed on `goal.free` (free goals are per species), which was the test's bug, not the game's: write
+    such assertions against the real key scheme. The worker crashed mid-round on an API error and lost about three
+    hours: *Rule:* post the ETA and push work in progress early, so a crash never hides finished work.
+
+80. **An automatic finish needs its own camera, and the old beats must step aside** (Mow Mow Meadow finish, 2026-11-30).
     The last tufts now cut themselves from 85% and every garden ends on a before/after reveal. *Broke:* the first
     version was invisible, because the gate's shot at 90% cut the camera away while the wave ran, and in the
     restoration garden the wave's stars pre-empted the new-tool beat (the flow test caught it). *Worked:* a wide shot
