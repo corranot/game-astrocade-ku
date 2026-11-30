@@ -1,0 +1,40 @@
+# Reel & Hatch traffic collapse: row language filter (30 Nov 2026, 04:50-05:20 UTC)
+
+## Cause (measured)
+Reel & Hatch (01M6H8H0CNN2WGAA3VE9GEAFF9) fell to x0.07 of the previous day's pace on 30 Nov and seemed to be in no
+home row. A crawl of the Farm row as fresh guests with different device headers (`tools/row-language-check.js`)
+shows it is still in Farm, but only for Indonesian-language devices:
+
+| client-device-language / user-country | seed 1 | seed 777 |
+|---|---|---|
+| id / ID (04:50) | #12 of 49 | #10 of 61 |
+| en / ID (04:50) | absent (65) | absent (51) |
+| en / US (04:50) | absent (65) | absent (51) |
+| id / ID (05:16) | #15 of 55 | #19 of 58 |
+| en / * (05:16) | absent | absent |
+
+So home rows are filtered by the game's language against the device language. Reel's description was the only
+Indonesian text on its card ("Game mancing arcade santai: ...", unchanged since at least 27 Nov, when it was in
+Farm for English guests). INFERRED: the 29 Nov 17:10 UTC publish re-ran the language classification and tagged the
+game Indonesian, which cut it off from the English audience.
+
+Ruled out:
+- Broken build: today's sessions p50 174 s, 58% over 2 min (owner analytics, `../2026-11-30T0440-traffic/`).
+- Text edits: title, description and thumbnail identical to the 27 and 28 Nov crawls.
+- Plays cutoff: the Farm row holds games down to 129 lifetime plays.
+- Game design document or other metadata: context files of row games and dropped games show no pattern.
+
+## Same pattern in other games
+Of the owner's 63 public games, three had Indonesian descriptions: Reel & Hatch, Megalodon.io (01M4G7RFBHSTXHGB5NWW9EDBMG)
+and Asteroid Wars (01M6Z0N143E9KCC04EW25N81NZ). No title was non-English.
+
+## Fix
+- English descriptions (same meaning) saved through `save_draft` for all three, 04:55-05:00 UTC.
+- `save_draft` text did NOT reach the public game record of a published game: after the 05:04 UTC stats batch the
+  public description was still Indonesian. The public card follows the published version, so a publish is needed.
+- Owner approved an urgent publish of all three (decision card, 05:17 UTC). Asteroid Wars published 05:17 UTC
+  (approved, live). Reel & Hatch and Megalodon.io: see the update below.
+
+## Rule
+Every game's title and description are in English. After any publish of a row-fed game, check its rows with
+`node tools/row-language-check.js <row> <gameId>` for both en and id devices.
