@@ -1,0 +1,25 @@
+# Traffic dashboard ("Astrocade Topper Kita")
+
+Our own daily / weekly / monthly play leaderboard for Astrocade, built from public data only.
+
+| Part | Where | When |
+|---|---|---|
+| Snapshot (guest reads of the 24 home rows + every tracked creator's public profile, 1 request per 0.8 s) | `tools/traffic/snapshot.js`, run by `.github/workflows/traffic.yml` | every 6 h at :17 UTC (~15 min) |
+| Board files (`board/{games,creators,mine,info}.json`) | `tools/traffic/build.js`, same workflow | after each snapshot |
+| Data | branch `traffic-data` (never main) | pushed by the workflow |
+| Dashboard (private, Claude "Data" artifact) | https://claude.ai/artifact/EbaxYnwvVoCCaByPWcpVMU | board files re-uploaded twice a day by a scheduled task |
+
+## Numbers
+
+- `plays` is the public play count the profile API shows (same number as `list_my_games`), not the owner analytics count.
+- Window gain = plays now minus plays in the newest snapshot at least that long before (2 h slack). While history is shorter, the oldest snapshot is the base and `info.json` says how many hours it covers. With one snapshot only, the dashboard ranks by plays per day since release.
+- Tracked: every game seen in a home row, every public game of the owner, and every profile game with >= 2,000 plays from creators with >= 20,000 total plays (or seen in a row). A small game of a small creator outside the rows is missed.
+- Snapshots older than 35 days are pruned to one per week.
+
+## Refreshing the dashboard by hand
+
+1. `git fetch origin traffic-data && mkdir -p /tmp/board && for f in games creators mine info; do git show origin/traffic-data:board/$f.json > /tmp/board/$f.json; done`
+2. Read `datasets/{games,creators,mine,info}` with `ArtifactData get` on the dashboard url (note each `version` and old `source.url`).
+3. Upload each file with `Artifact publish` (`url` = dashboard, `asset: true`, one call per file).
+4. `ArtifactData batch` update each dataset: `source: {kind: "file", url: <new /_blob/id>, name, format: "json"}`, `updated: {at: <info.updated>, by: "Snapshot data publik Astrocade (tamu)"}`, pinned with `if_version`.
+5. Delete the old blobs (`Artifact delete`, `path` = old id).
