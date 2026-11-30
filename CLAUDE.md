@@ -200,7 +200,7 @@ full plan unless they add a new game mode or rework the game.
   (09:13 WIB). Jelly Bump Party (1-4 player local multiplayer) is not published while the "Multiple Players" row is
   filled only by standardcombo. The traffic snapshot records that row's creator mix every 6 h and the dashboard shows
   it (`tools/traffic/README.md`); once other creators hold a real share (standardcombo at most 70%), the coordinator
-  reviews Jelly Bump Party for publish under the usual safeguards. On 30 Nov the row was not served on the web at all.
+  reviews Jelly Bump Party for publish under the usual safeguards. The row lives at astrocade.com/category/local_multiplayer; on 30 Nov it held 20 games, all by standardcombo (100%).
 - **One publish per game per round.** A game is published once per round, never back
   and forth (each publish is a live change players see, and a first publish queues a
   manual Astrocade review). Finish
