@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { LEVELS } from '../levels.js';
 import { STICKERS } from '../art.js';
-import { migrateLegacyLevel, migrateV2Level, migrateV3Level, migrateV4Level, stickerChoices } from '../progress.js';
+import { migrateLegacyLevel, migrateV2Level, migrateV3Level, migrateV4Level, migrateV5Level, stickerChoices } from '../progress.js';
 
 test('legacy completed chapter four flows into the new chapter without losing its milestone', () => {
   assert.equal(migrateLegacyLevel(19), 19);
@@ -25,7 +25,7 @@ test('version 2 saves past Snowy Day go straight into Under the Sea; earlier lev
 });
 
 test('the sea chapter adds five puzzles after Snowy Day, two of them with two parts', () => {
-  assert.equal(LEVELS.length, 40);
+  assert.equal(LEVELS.length, 45);
   const sea = LEVELS.slice(25, 30);
   assert.ok(sea.every((lv) => typeof lv.back === 'function' && typeof lv.live === 'function'));
   assert.equal(sea.filter((lv) => Array.isArray(lv.parts) && lv.parts.length === 2).length, 2);
@@ -49,9 +49,9 @@ test('winter stickers unlock only after the original 24 are complete', () => {
 
 test('new chapter, share and puzzle words exist in every existing language', async () => {
   const cfg = JSON.parse(await readFile(new URL('../game_config.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(cfg.strings).sort(), ['ar', 'bn', 'en', 'es', 'hi', 'id', 'vi']);
+  assert.deepEqual(Object.keys(cfg.strings).sort(), ['ar', 'bn', 'en', 'es', 'fr', 'hi', 'id', 'vi']);
   for (const words of Object.values(cfg.strings)) {
-    for (const key of ['share', 'shareText', 'myDrawing', 'snowChapter', 'winterSet', 'snowOpen', 'L21', 'L22', 'L23', 'L24', 'L25', 'L26', 'L27', 'L28', 'L29', 'L29b', 'L30', 'L30b', 'seaOpen', 'seaSet', 'L31', 'L32', 'L33', 'L34', 'L34b', 'L35', 'L35b', 'nightOpen', 'shareCount', 'L36', 'L37', 'L38', 'L39', 'L39b', 'L40', 'L40b', 'farmOpen']) {
+    for (const key of ['share', 'shareText', 'myDrawing', 'snowChapter', 'winterSet', 'snowOpen', 'L21', 'L22', 'L23', 'L24', 'L25', 'L26', 'L27', 'L28', 'L29', 'L29b', 'L30', 'L30b', 'seaOpen', 'seaSet', 'L31', 'L32', 'L33', 'L34', 'L34b', 'L35', 'L35b', 'nightOpen', 'shareCount', 'L36', 'L37', 'L38', 'L39', 'L39b', 'L40', 'L40b', 'farmOpen', 'L41', 'L42', 'L43', 'L44', 'L44b', 'L45', 'L45b', 'rescueOpen', 'showFriend']) {
       assert.equal(typeof words[key], 'string', `missing ${key}`);
       assert.ok(words[key].length > 0, `empty ${key}`);
     }
@@ -84,9 +84,25 @@ test('version 4 saves past Starry Night resume at Sunny Farm, others keep their 
 });
 
 test('Sunny Farm adds five daytime puzzles after the night, two of them with two parts, clear of the HUD', () => {
-  const farm = LEVELS.slice(35);
+  const farm = LEVELS.slice(35, 40);
   assert.equal(farm.length, 5);
   assert.ok(farm.every((lv) => !lv.dark && typeof lv.back === 'function' && typeof lv.live === 'function'));
   assert.equal(farm.filter((lv) => Array.isArray(lv.parts) && lv.parts.length === 2).length, 2);
   assert.ok(farm.every((lv) => (lv.parts || [{ target: lv.target }]).every((p) => p.target.every(([x, y]) => x > 60 && x < 660 && y > 540 && y < 960))));
+});
+
+test('version 5 saves past Sunny Farm resume at Rescue Friends, others keep their level', () => {
+  assert.equal(migrateV5Level(39), 39);
+  assert.equal(migrateV5Level(40), 40);
+  assert.equal(migrateV5Level(63), 40);
+  assert.equal(migrateV5Level(-1), 0);
+  assert.equal(migrateV5Level(migrateV4Level(52)), 35);
+});
+
+test('Rescue Friends adds five daytime puzzles after the farm, two of them with two parts, clear of the HUD', () => {
+  const rescue = LEVELS.slice(40);
+  assert.equal(rescue.length, 5);
+  assert.ok(rescue.every((lv) => !lv.dark && typeof lv.back === 'function' && typeof lv.live === 'function'));
+  assert.equal(rescue.filter((lv) => Array.isArray(lv.parts) && lv.parts.length === 2).length, 2);
+  assert.ok(rescue.every((lv) => (lv.parts || [{ target: lv.target }]).every((p) => p.target.every(([x, y]) => x > 60 && x < 660 && y > 540 && y < 960))));
 });

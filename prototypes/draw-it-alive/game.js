@@ -15,7 +15,7 @@
  * then opens the next chapter. Every star is a paint drop for the jar; a full jar gives a surprise box with a
  * sticker the player does not have yet (six sets of six), kept in the sticker book behind the jar. The first
  * win of a new day gives extra drops; a tap on the padlock opens the next chapter; a tapped picture on the
- * wall is shown large. A share button (top right) sends the game to a friend and nods once at a peak moment. Levels 36-70 show every scene mirrored.
+ * wall is shown large. A share button (top right) sends the game to a friend and nods once at a peak moment. Levels 46-90 show every scene mirrored.
  * Two little tasks sit on the bottom row (pictures, stars, perfect pictures); a finished one pays paint drops by
  * itself and the next takes its place. The first win of a day pays that day's gift from a seven-day strip (days
  * played count, a missed day loses nothing). Every button carries a short word, and the wall's way on says
@@ -27,7 +27,7 @@
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
 import { LEVELS, pineTree, seaweed, coral } from './levels.js';
-import { migrateLegacyLevel, migrateV2Level, migrateV3Level, migrateV4Level, stickerChoices } from './progress.js';
+import { migrateLegacyLevel, migrateV2Level, migrateV3Level, migrateV4Level, migrateV5Level, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
 const W = 720, H = 1280, STEP = 8, CHAPTER = 5, SET = 6;
@@ -51,7 +51,7 @@ const STRIP = { x: 40, y: 928, w: 640, h: 152 }; // the seven-day gift strip, ab
 const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0;
-let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 5, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
+let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 6, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
 let view = 'play', wall = null, gift = null, book = null; // 'play' a level, 'wall' the finished pictures, 'box' a surprise box, 'book' the stickers
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
@@ -367,7 +367,7 @@ function drawWall() {
   g.globalAlpha = 1;
   if (wall.big >= 0) drawBig();
   if (wall.opens && wall.unlocked >= 0 && wall.next % LEVELS.length > 0) {
-    const text = wall.next % LEVELS.length === CHAPTER * 4 ? T('snowOpen') : wall.next % LEVELS.length === CHAPTER * 5 ? T('seaOpen') : wall.next % LEVELS.length === CHAPTER * 6 ? T('nightOpen') : wall.next % LEVELS.length === CHAPTER * 7 ? T('farmOpen') : T('open').replace('{n}', chapterOf(wall.next) + 1);
+    const text = wall.next % LEVELS.length === CHAPTER * 4 ? T('snowOpen') : wall.next % LEVELS.length === CHAPTER * 5 ? T('seaOpen') : wall.next % LEVELS.length === CHAPTER * 6 ? T('nightOpen') : wall.next % LEVELS.length === CHAPTER * 7 ? T('farmOpen') : wall.next % LEVELS.length === CHAPTER * 8 ? T('rescueOpen') : T('open').replace('{n}', chapterOf(wall.next) + 1);
     banner(text, W / 2, 84, 46, 600, VIOLET, popIn(wall.t - wall.unlocked));
   } else if (wall.big < 0) drawAlbum(W / 2, 84); // the long goal: pictures alive so far
 }
@@ -468,7 +468,7 @@ function pressTarget(p) {
   if (view === 'box') return 'box';
   if (view === 'book') return 'book';
   if (!S.lines.length && tour() && tour() !== 'draw' && onButton(SKIPB, p)) return 'skipTour';
-  if (shareShown() && onButton(SHAREB, p)) return 'share';
+  if (shareShown() && (onButton(SHAREB, p) || onPill(p))) return 'share';
   if (wallShown() && onButton(WALLB, p)) return 'toWall';
   if (muteShown() && onButton(JAR, p)) return 'jar';
   if (muteShown() && onButton(MUTE, p)) return 'mute';
@@ -480,7 +480,7 @@ function pressTarget(p) {
 function release(p) {
   const pr = press; press = null;
   if (!pr || dist(p, pr.p) > cfg.tapTravel) return;
-  if (pr.what === 'share' && onButton(SHAREB, p)) return shareGame();
+  if (pr.what === 'share' && (onButton(SHAREB, p) || onPill(p))) return shareGame();
   if (pr.what === 'wall') return wallTap(p);
   if (pr.what === 'skipTour' && onButton(SKIPB, p)) { (save.ftue || (save.ftue = {})).skip = true; persist(); return; }
   if (pr.what === 'toWall' && onButton(WALLB, p)) { if (!(save.ftue || {}).wall) { (save.ftue || (save.ftue = {})).wall = true; persist(); } const c = wallChapter(); return openWall(c, S.i, false); }
@@ -726,6 +726,7 @@ function drawGuide() {
 
 /** Progress pips at the top: one per level, the current one larger. */
 function drawPips() {
+  if (pill >= 0 && view === 'play') return drawSharePill();
   const n = CHAPTER, gap = 36, x0 = W / 2 - (n - 1) * gap / 2;
   for (let i = 0; i < n; i++) {
     const cur = i === S.i % n, done = i < S.i % n || (cur && S.won >= 0);
@@ -811,7 +812,7 @@ function drawWallButton() {
 
 /** The share button shows wherever the jar does, from the first win on, and on a picture opened big on the wall. */
 const shareShown = () => mode === 'play' && ((view === 'play' && (muteShown() || S.won >= 0)) || (view === 'wall' && wall.big >= 0));
-let nudge = -1, nudgedS = null, shared = false; // the share button's nod as a picture comes alive (seconds since it began); stops once the player shares
+let nudge = -1, nudgedS = null, shared = false, pill = -1; // pill: seconds the "show a friend" pill has shown, -1 while hidden // the share button's nod as a picture comes alive (seconds since it began); stops once the player shares
 /** Round share button: three linked dots. It nods with a ring and a heart each time a picture comes alive. */
 function drawShareButton() {
   if (!shareShown()) return;
@@ -830,13 +831,32 @@ function drawShareButton() {
 /** Advance the share nod; it starts as each picture comes alive, from the third level on, until the player has shared once this session. */
 function updateNudge(dt) {
   if (nudge >= 0 && (nudge += dt) > cfg.shareNudgeSeconds) nudge = -1;
-  if (!shared && nudgedS !== S && view === 'play' && S.won > cfg.shareNudgeAt && S.i >= cfg.shareNudgeFromLevel) { nudgedS = S; nudge = 0; }
+  if (pill >= 0 && ((pill += dt) > cfg.sharePillSeconds || view !== 'play')) pill = -1;
+  if (!shared && nudgedS !== S && view === 'play' && S.won > cfg.shareNudgeAt && S.i >= cfg.shareNudgeFromLevel) {
+    nudgedS = S; nudge = 0;
+    if (S.i === cfg.shareNudgeFromLevel || S.i % CHAPTER === CHAPTER - 1) pill = 0; // the first nod and each chapter's finale also say it in words
+  }
+}
+/** The "show a friend" pill between the wall button and the share button, in the pips' place, pointing at share. */
+const PILL = { x: 256, y: 64, w: 208, h: 96 };
+const onPill = (p) => pill >= 0 && p[0] > PILL.x && p[0] < PILL.x + PILL.w + 16 && p[1] > PILL.y && p[1] < PILL.y + PILL.h;
+function drawSharePill() {
+  const { x, y, w, h } = PILL, cx = x + w / 2, cy = y + h / 2, pop = popIn(pill), fade = Math.min(1, (cfg.sharePillSeconds - pill) / 0.3);
+  g.save(); g.globalAlpha = Math.max(0, fade); g.translate(cx, cy); g.scale(pop, pop); g.translate(-cx, -cy);
+  box(g, x, y + 6, w, h, h / 2, 'rgba(31,42,107,0.22)');
+  g.fillStyle = CORAL; g.beginPath(); g.moveTo(x + w - 12, cy - 16); g.lineTo(x + w + 14, cy); g.lineTo(x + w - 12, cy + 16); g.fill(); // the tail points at share
+  box(g, x, y, w, h, h / 2, CORAL); box(g, x + 6, y + 6, w - 12, h - 12, h / 2 - 6, WHITE);
+  const str = T('showFriend'), maxW = w - 48; g.font = `bold 28px system-ui, 'Noto Sans', sans-serif`;
+  const sp = str.lastIndexOf(' ', Math.ceil(str.length / 2) + 2);
+  if (g.measureText(str).width > maxW * 1.15 && sp > 0) { words(str.slice(0, sp), cx, cy - 15, 26, maxW, NAVY); words(str.slice(sp + 1), cx, cy + 17, 26, maxW, NAVY); }
+  else words(str, cx, cy + 2, 28, maxW, NAVY);
+  g.restore();
 }
 let sharePending = false;
 /** One-tap share of the game; the text counts the player's living pictures, the host's card shows the game's current picture. */
 function shareGame() {
   if (sharePending || !lib.share) return;
-  sharePending = true; nudge = -1; shared = true; setTimeout(() => { sharePending = false; }, 3000); // never a dead button if the sheet never answers
+  sharePending = true; nudge = -1; pill = -1; shared = true; setTimeout(() => { sharePending = false; }, 3000); // never a dead button if the sheet never answers
   beep(880, 0.08, 'triangle'); buzz('tap');
   const alive = LEVELS.filter((_, n) => drawnAll(n)).length;
   Promise.resolve().then(() => lib.share({ text: alive >= 2 ? T('shareCount').replace('{n}', alive) : T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
@@ -1162,7 +1182,7 @@ function applySave(st) {
   if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'skip']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
   if (!(save.gold >= 0) && Number.isInteger(st.gold) && st.gold >= 0 && st.gold < LEVELS.length) save.gold = st.gold;
   if (Number.isInteger(st.level)) {
-    const incoming = st.progressVersion === 5 ? st.level : migrateV4Level(st.progressVersion === 4 ? st.level : migrateV3Level(st.progressVersion === 3 ? st.level : migrateV2Level(st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level))));
+    const incoming = st.progressVersion === 6 ? st.level : migrateV5Level(st.progressVersion === 5 ? st.level : migrateV4Level(st.progressVersion === 4 ? st.level : migrateV3Level(st.progressVersion === 3 ? st.level : migrateV2Level(st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level)))));
     if (incoming > save.level) { save.level = incoming; if (!touched && view === 'play') newLevel(incoming); }
   }
   // tasks and gift days: the stored ones win when they are further along; an older save's last gift day is carried over
@@ -1174,7 +1194,7 @@ function applySave(st) {
   } else if (Number.isInteger(st.day) && st.day > mine.dg.ymd && st.day < 30000000) mine.dg.ymd = st.day;
   rt();
   // New field is additive: all legacy stars, pictures, stickers, settings and daily state remain merged above.
-  save.progressVersion = 5;
+  save.progressVersion = 6;
 }
 
 /** Entry point. The host calls this on start and on every reload. */

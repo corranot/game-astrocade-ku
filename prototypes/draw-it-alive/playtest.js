@@ -285,16 +285,16 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   s = await state(page); ok(s.misses === 0 && !s.pen, 'a line lifted just before opening the book is dropped, not judged as a miss');
 
 
-  console.log('11. words: the device language is used (seven languages, others fall back to English), every text fits big enough, the globe changes it');
-  for (const loc of ['en-US', 'ar-SA', 'es-MX', 'vi-VN', 'hi-IN', 'bn-BD', 'id-ID', 'fr-FR']) {
+  console.log('11. words: the device language is used (eight languages, others fall back to English), every text fits big enough, the globe changes it');
+  for (const loc of ['en-US', 'ar-SA', 'es-MX', 'vi-VN', 'hi-IN', 'bn-BD', 'id-ID', 'fr-FR', 'de-DE']) {
     if (current) await current.context().close();
     const ctx = await browser.newContext({ viewport: { width: 720, height: 1280 }, locale: loc });
     page = current = await ctx.newPage(); page.errors = []; page.on('pageerror', (e) => page.errors.push(String(e)));
     await page.goto(base + '&cfg=' + encodeURIComponent(JSON.stringify({ boxAutoOpen: 99 }))); await page.waitForFunction(() => window.__game && window.__game.S && window.__frames > 3);
-    const want = loc === 'fr-FR' ? 'en' : loc.split('-')[0];
+    const want = loc === 'de-DE' ? 'en' : loc.split('-')[0];
     const got = await page.evaluate(() => window.__game.lang);
     ok(got === want, `${loc}: the game shows ${got}`);
-    if (loc === 'fr-FR') continue;
+    if (loc === 'de-DE') continue;
     // the smallest size any text shrinks to, with the widths the game gives it
     const small = await page.evaluate(() => {
       const g = window.__game, c = document.createElement('canvas').getContext('2d'); let worst = [99, ''];

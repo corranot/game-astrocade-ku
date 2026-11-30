@@ -89,3 +89,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
 69. **A one-row check turned into a wrong root cause** (Reel & Hatch, 2026-11-30): lesson 68 blamed an Indonesian language tag because Reel was in the id Farm row and not the en one. A crawl of the whole Farm and Simulation pools later showed that each device language has its own pool (27 of 98 Farm games differ, mostly English-described), so the description language was not the cause and the owner approved three publishes on a wrong reading. *Rule:* before naming a cause from a difference, compare the same difference across the whole population (all games in both pools), not only the one game; say "inferred" until it holds there.
 
 64. **Neither scheduler fired on day one** (traffic dashboard, 2026-11-30): the GitHub `schedule` cron of traffic.yml did not run at 02:17 or 06:02 UTC (only manual dispatches ran), and the new-thread scheduled task failed at its first fire with no reason (fire_trigger: internal error). Larisha's 16:53 WIB question found the dashboard still on the 01:48 UTC snapshot. Fix: the refresh task now runs in the dashboard's own thread, dispatches the workflow itself when no run exists for the slot, waits for it, then refreshes. Lesson: after setting up any schedule, check its first real fire (run list, task last_run) instead of trusting the setup.
+70. **The repo was behind the live game again, and a test edited mid-run fails on its old copy** (Draw It Alive chapter 9,
+    2026-11-30): the pull-and-diff before work (lesson 65) found that chapter 8's round-2 polish (lower sun and cloud,
+    the swing's second rope, the pig on its seat) was live but never merged to the repo; building chapter 9 on the repo
+    would have silently undone it at the next publish. Patched in from the live files first. Midway, the localization
+    thread asked for French; the playtest that was already running read the new config with its old test code and
+    failed one check ("fr-FR shows fr"), so it was rerun after the test was updated, not treated as a game bug. The
+    `LOCALE` switch of `astrocade-bundle-test.js` was not on main yet, so the French screen came from `sea-shots.js`
+    with `setLang('fr')` and the playtest's fr-FR device check. New share push: a "Show a friend!" pill in the pips'
+    place on level 3 and each chapter finale, tappable, pointing at the share button. *Rule:* after a round-2 save, merge
+    its repo changes in the same PR as the save, so the repo never trails a live build; don't edit tests or config while
+    a suite that reads them is running.
