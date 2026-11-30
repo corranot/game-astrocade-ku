@@ -38,3 +38,40 @@ and Asteroid Wars (01M6Z0N143E9KCC04EW25N81NZ). No title was non-English.
 ## Rule
 Every game's title and description are in English. After any publish of a row-fed game, check its rows with
 `node tools/row-language-check.js <row> <gameId>` for both en and id devices.
+
+## Update after the publishes (30 Nov, 05:39-10:01 UTC)
+- The three publishes were served from 05:39 UTC (about 18 minutes after the 05:17-05:22 publish calls; `list_versions`
+  showed `is_published: false` meanwhile). English descriptions are live on all three.
+- Reel & Hatch was still Indonesian-only in the Farm row at 05:58, 07:00 and 10:01 UTC (id devices #9-19, en devices
+  absent). Megalodon.io was in neither survival nor arcade rows for any device at 07:00.
+- Plays: 41,887 (05:58), 41,899 (07:00), 41,928 (10:01), about 10 an hour, against about 77 an hour on 29 Nov.
+- Reading: the language tag did not follow the new description within 4.5 hours, so it is either recomputed on a
+  slower cycle or taken from something other than the description (for example the in-game text the 29 Nov update
+  added in 47 languages, or the owner's account locale). Unverified; next read is the owner analytics for 1 Dec.
+
+## Correction (30 Nov, 10:10 UTC): rows are per-language pools, not a language tag on the game
+A wider crawl disproves the "Reel was tagged Indonesian" reading. The Farm row crawled with three seeds for
+id/ID and en/US devices: 98 and 97 games, of which 27 are only in the id pool and 26 only in the en pool. Almost
+all the id-only games have English descriptions (Harvest Tycoon 3D, Frost Harbor, Drill to Steal an Egg, ...). In
+Simulation, 115 of 225 id-pool games are missing from the en pool. So each device language gets its own row pool,
+and a game's place in a pool does not follow its description language. Reel & Hatch is in the id Farm pool and
+fell out of the en Farm pool after its 29 Nov 17:10 publish. Why it left the en pool is NOT known: per-language
+engagement ranking or a per-version reset are possible, neither is shown in the payload. English descriptions
+stay (harmless and clearer), but they were not the cause, and the CLAUDE.md rule from lesson 68 is reworded.
+
+## Owner analytics, Reel & Hatch (30 Nov, 10:20 UTC, owner's Chrome, read only)
+The owner analytics API offers per game and per date only: `stats`, `play_count_graph`, `play_duration_graph`,
+`ctr_graph`, `time_to_interact_graph`, `fps_distribution_graph`, `asset_download_graph`. There is no country,
+language or version breakdown, so the drop cannot be split by player language or by version from here.
+
+| UTC day | plays | p50 session | 2 min+ | time to interact p50 | feed CTR |
+|---|---|---|---|---|---|
+| 27 Nov | 831 | 105 s | 43% | 4.3 s | .59 |
+| 28 Nov | 1,847 | 109 s | 44% | 4.3 s | .54 |
+| 29 Nov (update live from 17:10) | 1,853 | 117 s | 45% | 4.2 s | .53 |
+| 30 Nov to 10:20 | 83 | 180 s | 56% | 3.3 s | 0 |
+
+Reading: engagement did not fall on 29 Nov (the day includes 7 hours of the new version) and the few players
+today play longer. A feed CTR of 0 means no feed clicks were recorded today, so the remaining plays come from
+outside the feed. The game lost feed delivery, not player quality. Other games with a 0 CTR today: Paint Peekaboo,
+Dum Biryani, Hero Bridge Royale. The mechanism is not visible from our side; no further publish is planned on it.
