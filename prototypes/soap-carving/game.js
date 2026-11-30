@@ -246,6 +246,7 @@ const SFX = {
   plopSynth: () => { beep(320, 0.18, 'sine', 0.16, -220); hiss(0.4, 0.12, 1800, 0.6); },
   step: () => tune([659, 880, 1175], 80, 0.18, 0.08),
   pick: () => beep(990, 0.06, 'triangle', 0.07),
+  slide: (k) => beep(520 + k * 300, 0.07, 'sine', 0.03, 60), // the before/after handle: a soft note that rises as it crosses
   no: () => { beep(220, 0.12, 'square', 0.05); beep(180, 0.14, 'square', 0.05, 0, 0.1); },
   unlock: () => tune([784, 988, 1175, 1568], 85, 0.25, 0.1),
   fill: (k) => tune([523 + k * 120, 659 + k * 120, 784 + k * 120], 60, 0.14, 0.06),
@@ -792,7 +793,7 @@ function down(p, touch) {
 }
 /** The finger moved to p at time ts (the event's own time: several events can arrive in one frame on fast screens). */
 function move(p, ts = performance.now()) {
-  if (S && S.reveal && S.reveal.hold) { S.reveal.wk = wipeK(p); return; }
+  if (S && S.reveal && S.reveal.hold) { const rv = S.reveal; rv.wk = wipeK(p); if (Math.abs(rv.wk - (rv.wtick ?? rv.wk + 1)) > 0.045) { rv.wtick = rv.wk; SFX.slide(rv.wk); } return; }
   if (!pen) return;
   const tp = tipOf(p, pen.touch), now = ts, dt = Math.max(1 / 240, (now - pen.t) / 1000);
   pen.px = pen.x; pen.py = pen.y; pen.x = tp[0]; pen.y = tp[1]; pen.fx = p[0]; pen.fy = p[1]; pen.t = now; S.idle = 0; S.lastAct = S.t;
@@ -1362,15 +1363,14 @@ function drawWipe() {
   if (!wipeOn()) return;
   const rv = S.reveal, wp = cfg.wipe, u = (rv.t - wp.at) / wp.secs;
   if (!rv.hold && !rv.noAuto) rv.wk = u >= 1 ? wp.rest : u < 0.45 ? wp.peek * ease(u / 0.45) : wp.peek + (wp.rest - wp.peek) * ease((u - 0.45) / 0.55);
-  const b = wipeBox(), x = wipeX(), bob = Math.sin(rv.t * 2.4) * 5, cy = b.y + b.h / 2 + bob, near = rtl() ? b.x + b.w : b.x, wb = Math.abs(x - near), wa = b.w - wb;
+  const b = wipeBox(), x = wipeX(), bob = Math.sin(rv.t * 2.4) * 5, cy = b.y + b.h / 2 + bob;
   const rad = BOWL.d / 2 - 14, dx = Math.min(rad, Math.abs(x - BOWL.x)), half = Math.sqrt(rad * rad - dx * dx); // the block and the line stay inside the bowl's rim
   g.save(); g.beginPath(); g.arc(BOWL.x, BOWL.y, rad, 0, TAU); g.clip(); g.beginPath(); if (rtl()) g.rect(x, b.y - 20, b.x + b.w - x + 20, b.h + 60); else g.rect(b.x - 20, b.y - 20, x - b.x + 20, b.h + 60); g.clip();
   g.drawImage(S.before, Math.round(b.x), Math.round(b.y + bob)); g.restore();
   g.lineCap = 'round'; for (const [c, lw] of [[PLUM, 12], ['#FFFFFF', 6]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x, BOWL.y - half + 8); g.lineTo(x, Math.min(BOWL.y + half - 8, 800)); g.stroke(); }
   const tag = (key, cx, y, base) => { g.save(); g.translate(cx, y); g.font = `800 24px ${FONT}`; const w = Math.min(130, g.measureText(T(key)).width) + 36; glossPill(g, -w / 2, -24, w, 48, base, '#FFFFFF'); words(T(key), 0, 1, 24, 130, '#FFFFFF', PLUM); g.restore(); };
-  const s = rtl() ? -1 : 1, top = b.y + bob + 34;
-  if (wb >= 150) tag('before', x - s * 86, top, '#9A86B8'); else tag('before', Math.min(b.x + b.w - 70, Math.max(b.x + 70, x)), cy - 76, '#9A86B8'); // a sliver: the word sits over the knob, clear of the customer's bubble
-  if (wa >= 150) tag('after', x + s * 86, top, GREEN);
+  const s = rtl() ? -1 : 1, top = BOWL.y - BOWL.d / 2 + 22; // one word per side, fixed on the mat at the bowl's top corners
+  tag('before', BOWL.x - s * 228, top, '#9A86B8'); tag('after', BOWL.x + s * 228, top, GREEN);
   const p = rv.hold ? 1 : 1 + Math.sin(rv.t * 5) * 0.05; g.save(); g.translate(x, cy); g.scale(p, p); glossDisc(g, 0, 0, 40, '#FFFFFF');
   g.fillStyle = PINK; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 28, 0); g.lineTo(d * 9, -15); g.lineTo(d * 9, 15); g.closePath(); g.fill(); } g.restore();
 }
@@ -1397,11 +1397,11 @@ function drawResult() {
     const face = cellCanvas('customer_' + S.order.customer, MOOD[S.mood] ?? 0, 170), fxp = mx(24, 120);
     if (face) { g.save(); roundRect(g, fxp, y0 - 46, 120, 160, 24); g.clip(); g.drawImage(face, Math.round(fxp + 60 - face.width / 2), y0 - 50); g.restore(); } // the customer leans up out of the panel
     if (t > 1.2 && !S.order.free) { // what they say, in a bubble above their head (a free soap has its own banner)
-      const say = T(S.score.stars >= 2 ? 'love' : 'thanks'), bx = rtl() ? fxp - 20 : fxp + 120, pop = popIn(t - 1.2);
-      g.save(); g.translate(bx + (rtl() ? -110 : 110), y0 - 70); g.scale(pop, pop);
-      g.font = `800 30px ${FONT}`; const bw = Math.min(300, g.measureText(say).width) + 44;
-      glossPill(g, -bw / 2, -30, bw, 60, '#FFFFFF', '#FF9CC8'); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(rtl() ? 40 : -40, 26); g.lineTo(rtl() ? 70 : -70, 50); g.lineTo(rtl() ? 16 : -16, 28); g.fill();
-      words(say, 0, 2, 30, 300, PLUM); g.restore();
+      const say = T(S.score.stars >= 2 ? 'love' : 'thanks'), pop = popIn(t - 1.2);
+      g.font = `800 24px ${FONT}`; const bw = Math.min(110, g.measureText(say).width) + 28; // it stays in the strip beside the bowl: never over the soap or the before/after handle
+      g.save(); g.translate(mx(10, bw) + bw / 2, y0 - 76); g.scale(pop, pop);
+      glossPill(g, -bw / 2, -26, bw, 52, '#FFFFFF', '#FF9CC8'); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-12, 22); g.lineTo(0, 40); g.lineTo(12, 22); g.fill();
+      words(say, 0, 1, 24, 110, PLUM); g.restore();
     }
     if (S.order.free) words(T('thanks'), 400, y0 + 60, 40, 480, PLUM);
     else {

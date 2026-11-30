@@ -548,13 +548,10 @@ export function drawWipe(g, lv, dt, held) {
   g.restore();
   g.fillStyle = INK; g.fillRect(x - 6, top, 12, S.h); g.fillStyle = '#fff'; g.fillRect(x - 3, top, 6, S.h);
   g.restore();
-  // the two words sit in the picture's top corners, each on its own side of the handle, and hide when their side is too narrow
-  const tag = (word, cx, col, room) => { if (room < 150) return; const fs = fitSize(g, word, 30, Math.min(200, room - 60)); g.font = '900 ' + fs + 'px ' + FONT; const w = g.measureText(word).width + 40; rr(g, cx - w / 2, top + 24, w, 52, 26); fillStroke(g, col, 5); label(g, word, cx, top + 52, fs, '#fff', { stroke: 0 }); };
+  // one word per side, fixed in the picture's top corners; a word hides only while the handle's line would cut through it
   const wb = Math.abs(x - (rtl ? S.x + S.w : S.x)), wa = S.w - wb;
-  tag(t('before'), rtl ? S.x + S.w - Math.min(140, wb / 2) : S.x + Math.min(140, wb / 2), '#7b7189', wb);
-  // at rest the before side is a sliver: its word sits under the knob instead, so the handle always says what it does
-  if (wb < 150) { const word = t('before'), fs = fitSize(g, word, 26, 150); g.font = '900 ' + fs + 'px ' + FONT; const w = g.measureText(word).width + 32, cx = clamp(x, S.x + 16 + w / 2, S.x + S.w - 16 - w / 2); rr(g, cx - w / 2, ky + 60, w, 44, 22); fillStroke(g, '#7b7189', 5); label(g, word, cx, ky + 83, fs, '#fff', { stroke: 0 }); }
-  tag(t('after'), rtl ? S.x + Math.min(140, wa / 2) : S.x + S.w - Math.min(140, wa / 2), COL.green, wa);
+  const tag = (word, left, col, room) => { const fs = fitSize(g, word, 28, 100); g.font = '900 ' + fs + 'px ' + FONT; const w = g.measureText(word).width + 36; if (room < w + 32) return; const cx = left ? S.x + 20 + w / 2 : S.x + S.w - 20 - w / 2; rr(g, cx - w / 2, top + 20, w, 48, 24); fillStroke(g, col, 5); label(g, word, cx, top + 46, fs, '#fff', { stroke: 0 }); };
+  tag(t('before'), !rtl, '#7b7189', wb); tag(t('after'), rtl, COL.green, wa);
   // the knob: a white disc with two arrowheads, a little alive while nobody holds it
   const pu = held || lv.reducedMotion ? 1 : 1 + Math.sin(lv.s * 5) * 0.05;
   g.save(); g.translate(x, ky); g.scale(pu, pu);

@@ -16,7 +16,7 @@
  "glitterTarget": 18,
  "sparkleAuto": 5,
  "revealSeconds": 4.5,
- "wipe": {"at": 4.4, "secs": 1.4, "peek": 0.55, "rest": 0.12},
+ "wipe": {"at": 4.4, "secs": 1.4, "peek": 0.55, "rest": 0.25},
  "coinPerStar": 10,
  "priceBase": 50,
  "priceStep": 10,

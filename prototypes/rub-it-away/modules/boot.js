@@ -165,7 +165,7 @@ export function start(mode = 'play') {
     if (scr === 'play' && lv) lv.down(p);
   };
   let wiping = false;   // a finger holds the before/after handle
-  const onMove = (e) => { if (down && wiping && lv) lv.wipeK = UI.wipeAt(pos(e)); else if (down && !consumed && scr === 'play' && lv) lv.move(pos(e)); };
+  const onMove = (e) => { if (down && wiping && lv) { lv.wipeK = UI.wipeAt(pos(e)); if (Math.abs(lv.wipeK - (lv.wipeTick ?? 2)) > 0.045) { lv.wipeTick = lv.wipeK; AU.sfx('tick', 1.35 + lv.wipeK * 0.5, 0.32); } } else if (down && !consumed && scr === 'play' && lv) lv.move(pos(e)); };
   const release = () => { down = false; wiping = false; if (lv) lv.up(); };
   cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove);
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
@@ -187,10 +187,10 @@ export function start(mode = 'play') {
       UI.snaps.set(l.n, sn);
     } catch (e) { /* the poster falls back to the scene's background */ }
   }
-  /** Copies the scene as the player found it into a half-size canvas, for the before/after handle on the finished picture (drawImage only). */
+  /** Copies the scene as the player found it into a canvas of the same sharpness, for the before/after handle on the finished picture (drawImage only). */
   function snapBefore(l) {
     try {
-      const b = document.createElement('canvas'); b.width = STAGE.w / 2; b.height = STAGE.h / 2;
+      const b = document.createElement('canvas'); b.width = Math.round(STAGE.w * resScale); b.height = Math.round(STAGE.h * resScale);
       b.getContext('2d').drawImage(cv, STAGE.x * resScale, STAGE.y * resScale, STAGE.w * resScale, STAGE.h * resScale, 0, 0, b.width, b.height);
       l.before = b;
     } catch (e) { l.before = null; /* no handle on this picture */ }
