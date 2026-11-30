@@ -126,3 +126,9 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     coverage for every new string, searches for language counts and "all but current" list logic, shoots every
     language at the longest label inside round buttons with >= 8 px from the edge, and shoots after the tutorial
     dim settles.
+
+74. **"All games" means every game on the account** (2026-11-30). *Broke:* reports from 29-30 Nov tagged Get Off My
+    Grass! and the two 50 Ways games "not ours" and left them out of checks, because they were made with Astrocade's
+    wish, not in this repo; Larisha said every game on her account must be watched. *Worked:* the traffic dashboard
+    already tracks them (it reads her whole public profile). *Rule:* status, traffic and test-window checks start
+    from `list_my_games`, never from the repo's prototype list (CLAUDE.md, "Every game on the account is monitored").
