@@ -6,6 +6,7 @@
 // Profile: 390x844 phone, 4x CPU, 4G 60 ms / 9 Mbps (PROFILE=slow4g: 150 ms / 1.6 Mbps, PROFILE=3mbps: 100 ms / 3 Mbps). Software GL here, so GPU
 // work is slower than a phone; compare runs with each other.
 // GONE=<selector> adds "gone": when the game's loading overlay is hidden (the real time to play).
+// LOCALE=<bcp47> sets the device language (navigator.language), e.g. fr-FR to check a translation.
 // Usage: node tools/live-load.js <srcdoc.html> <msgs.json> [runs] [shot-prefix]   -> one JSON line per run
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), zlib = require('zlib');
 const [sdPath, msgPath, runsArg, shot] = process.argv.slice(2); const runs = +runsArg || 1;
@@ -27,7 +28,7 @@ const srv = http.createServer((q, r) => { if (q.url === '/sd') { r.writeHead(200
   r.writeHead(200, { 'content-type': 'text/html' }); r.end(parent); }).listen(0, async () => {
   const port = srv.address().port, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   for (let i = 0; i < runs; i++) {
-    const ctx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const ctx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: process.env.LOCALE || undefined });
     await ctx.addInitScript(([GONE, MATCH]) => { if (window === top) return; const o = performance.timeOrigin - top.performance.timeOrigin; const T = top.__ft = top.__ft || {};
       const hit = () => { if (T.first) return; T.first = performance.now() + o; requestAnimationFrame(() => requestAnimationFrame(() => { T.frame = performance.now() + o; })); };
       // glMs: main-thread time inside WebGL calls before "frame". Swiftshader does its compile and raster work in the

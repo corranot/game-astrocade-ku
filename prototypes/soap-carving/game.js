@@ -21,7 +21,7 @@ import { orderShape, winterMarble } from './winter.js';
 import { boxAdd, boxNeed, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
 const DEBUG = location.search.includes('local');
-const W = 720, H = 1280, TAU = Math.PI * 2, LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+const W = 720, H = 1280, TAU = Math.PI * 2, LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const FONT = "'Baloo 2', 'Baloo Da 2', 'Baloo Bhaijaan 2', system-ui, 'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Devanagari', 'Noto Sans Bengali', sans-serif";
 // the recipes: the first soap is short (carving on the very first touch); every later soap is made from scratch
 const SHORT = ['carve', 'smooth', 'sparkle', 'bath'], READY = ['carve', 'smooth', 'stamp', 'sparkle', 'bath'], FULL = [...MAKE_STEPS, ...READY];

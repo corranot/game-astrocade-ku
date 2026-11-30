@@ -11,7 +11,7 @@ const server = http.createServer((q, r) => {
 });
 let failed = 0;
 const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); if (!cond) failed++; };
-const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'), 'utf8')), BAR = cfg.bar;
 
 (async () => {
@@ -220,7 +220,7 @@ const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'game_config.json'),
     await G(page, () => { window.__game.save.giftDue = true; window.__game.nextOrder(); }); await page.waitForTimeout(600); await shot(page, `lang-${l}-10-gift`);
     ok(page.errors.length === 0 && await G(page, () => window.__game.view === 'gift'), `${l}: making, stamp and gift screens drawn`);
   }
-  page = await open('', { locale: 'fr-FR' }); ok(await G(page, () => window.__game.lang) === 'en', 'an unknown locale falls back to English');
+  page = await open('', { locale: 'de-DE' }); ok(await G(page, () => window.__game.lang) === 'en', 'an unknown locale falls back to English');
   page = await open(); await G(page, () => { window.__game.view = 'shelf'; }); await page.waitForTimeout(100);
   const lb = await G(page, () => window.__game.LANGB()); await page.mouse.click(lb.x + 50, lb.y + 40);
   ok(await G(page, () => window.__game.lang === 'ar' && window.__game.save.lang === 'ar'), 'the globe changes the language and keeps the choice');
