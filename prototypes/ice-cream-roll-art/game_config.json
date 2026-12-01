@@ -68,7 +68,9 @@
     "daily": 30,
     "dailyFrom": 2,
     "vipMult": 2,
-    "todayBonus": 40
+    "todayBonus": 40,
+    "recipeBonus": 25,
+    "bookBonus": 300
   },
   "gift": {
     "every": 3
@@ -363,7 +365,21 @@
       "is_strawberry": "Straw­berry",
       "is_chocolate": "Choco­late",
       "is_blueberry": "Blue­berry",
-      "bs_strawberry": "Pink milk"
+      "bs_strawberry": "Pink milk",
+      "recipe": "New recipe order!",
+      "recipeB": "Recipe",
+      "book": "Recipe book",
+      "learnNew": "New recipe!",
+      "learnTry": "2 stars to learn",
+      "bookFull": "Book complete!",
+      "r_dream": "Strawberry Dream",
+      "r_chocoban": "Choco Banana",
+      "r_mango": "Mango Sunshine",
+      "r_kiwi": "Kiwi Splash",
+      "r_cookies": "Cookies & Cream",
+      "r_matcha": "Matcha Berry",
+      "r_ocean": "Blue Ocean",
+      "r_dragon": "Dragon Party"
     },
     "ar": {
       "pour": "اضغط مطولاً للصب!",
@@ -473,7 +489,21 @@
       "p_rolls": "لفائف",
       "okL": "تم",
       "noL": "ناقص",
-      "bs_strawberry": "حليب وردي"
+      "bs_strawberry": "حليب وردي",
+      "recipe": "طلب وصفة جديدة!",
+      "recipeB": "وصفة",
+      "book": "كتاب الوصفات",
+      "learnNew": "وصفة جديدة!",
+      "learnTry": "نجمتان للتعلّم",
+      "bookFull": "اكتمل الكتاب!",
+      "r_dream": "حلم الفراولة",
+      "r_chocoban": "شوكو موز",
+      "r_mango": "شمس المانجو",
+      "r_kiwi": "رذاذ الكيوي",
+      "r_cookies": "كوكيز وكريمة",
+      "r_matcha": "ماتشا وتوت",
+      "r_ocean": "المحيط الأزرق",
+      "r_dragon": "حفلة التنين"
     },
     "es": {
       "pour": "¡Mantén para verter!",
@@ -584,7 +614,21 @@
       "okL": "Hecho",
       "noL": "Falta",
       "is_chocolate": "Choco­late",
-      "bs_strawberry": "Leche rosa"
+      "bs_strawberry": "Leche rosa",
+      "recipe": "¡Pedido de receta!",
+      "recipeB": "Receta",
+      "book": "Recetario",
+      "learnNew": "¡Receta nueva!",
+      "learnTry": "2 estrellas para aprender",
+      "bookFull": "¡Recetario completo!",
+      "r_dream": "Sueño de Fresa",
+      "r_chocoban": "Choco Plátano",
+      "r_mango": "Mango Sol",
+      "r_kiwi": "Kiwi Fresco",
+      "r_cookies": "Galleta y Crema",
+      "r_matcha": "Matcha Fresa",
+      "r_ocean": "Océano Azul",
+      "r_dragon": "Fiesta Dragón"
     },
     "fr": {
       "pour": "Maintiens pour verser!",
@@ -700,7 +744,21 @@
       "is_strawberry": "Fraise",
       "is_chocolate": "Choco­lat",
       "is_blueberry": "Myr­tille",
-      "bs_strawberry": "Lait rose"
+      "bs_strawberry": "Lait rose",
+      "recipe": "Commande recette !",
+      "recipeB": "Recette",
+      "book": "Livre de recettes",
+      "learnNew": "Nouvelle recette !",
+      "learnTry": "2 étoiles pour apprendre",
+      "bookFull": "Livre complet !",
+      "r_dream": "Rêve de Fraise",
+      "r_chocoban": "Choco Banane",
+      "r_mango": "Mangue Soleil",
+      "r_kiwi": "Kiwi Frais",
+      "r_cookies": "Cookies Crème",
+      "r_matcha": "Matcha Fraise",
+      "r_ocean": "Océan Bleu",
+      "r_dragon": "Fête du Dragon"
     },
     "vi": {
       "pour": "Giữ để rót!",
@@ -811,7 +869,21 @@
       "okL": "Xong",
       "noL": "Thiếu",
       "is_marshmallow": "Kẹo xốp",
-      "bs_strawberry": "Sữa dâu"
+      "bs_strawberry": "Sữa dâu",
+      "recipe": "Đơn công thức mới!",
+      "recipeB": "Công thức",
+      "book": "Sổ công thức",
+      "learnNew": "Công thức mới!",
+      "learnTry": "2 sao để học",
+      "bookFull": "Đủ sổ rồi!",
+      "r_dream": "Mơ Dâu Tây",
+      "r_chocoban": "Sô-cô-la Chuối",
+      "r_mango": "Nắng Xoài",
+      "r_kiwi": "Kiwi Mát",
+      "r_cookies": "Bánh Quy Kem",
+      "r_matcha": "Matcha Dâu",
+      "r_ocean": "Biển Xanh",
+      "r_dragon": "Tiệc Thanh Long"
     },
     "hi": {
       "pour": "डालने को दबाए रखो!",
@@ -921,7 +993,21 @@
       "p_rolls": "रोल",
       "okL": "हो गया",
       "noL": "छूटा",
-      "bs_strawberry": "गुलाबी दूध"
+      "bs_strawberry": "गुलाबी दूध",
+      "recipe": "नई रेसिपी ऑर्डर!",
+      "recipeB": "रेसिपी",
+      "book": "रेसिपी बुक",
+      "learnNew": "नई रेसिपी!",
+      "learnTry": "सीखने को 2 तारे",
+      "bookFull": "बुक पूरी!",
+      "r_dream": "स्ट्रॉबेरी ड्रीम",
+      "r_chocoban": "चॉको केला",
+      "r_mango": "आम की धूप",
+      "r_kiwi": "कीवी स्प्लैश",
+      "r_cookies": "कुकीज़ क्रीम",
+      "r_matcha": "माचा बेरी",
+      "r_ocean": "नीला सागर",
+      "r_dragon": "ड्रैगन पार्टी"
     },
     "bn": {
       "pour": "ঢালতে চেপে ধরো!",
@@ -1031,7 +1117,21 @@
       "p_rolls": "রোল",
       "okL": "হয়েছে",
       "noL": "বাদ",
-      "bs_strawberry": "গোলাপি দুধ"
+      "bs_strawberry": "গোলাপি দুধ",
+      "recipe": "নতুন রেসিপি অর্ডার!",
+      "recipeB": "রেসিপি",
+      "book": "রেসিপি বই",
+      "learnNew": "নতুন রেসিপি!",
+      "learnTry": "শিখতে ২টি তারা",
+      "bookFull": "বই সম্পূর্ণ!",
+      "r_dream": "স্ট্রবেরি স্বপ্ন",
+      "r_chocoban": "চকো কলা",
+      "r_mango": "আমের রোদ",
+      "r_kiwi": "কিউই ঝলক",
+      "r_cookies": "কুকিজ ক্রিম",
+      "r_matcha": "মাচা বেরি",
+      "r_ocean": "নীল সাগর",
+      "r_dragon": "ড্রাগন পার্টি"
     },
     "id": {
       "pour": "Tahan untuk tuang!",
@@ -1143,7 +1243,21 @@
       "noL": "Kurang",
       "is_marshmallow": "Marsmelo",
       "is_watermelon": "Se­mangka",
-      "bs_strawberry": "Susu pink"
+      "bs_strawberry": "Susu pink",
+      "recipe": "Pesanan resep baru!",
+      "recipeB": "Resep",
+      "book": "Buku resep",
+      "learnNew": "Resep baru!",
+      "learnTry": "2 bintang untuk belajar",
+      "bookFull": "Buku lengkap!",
+      "r_dream": "Mimpi Stroberi",
+      "r_chocoban": "Coklat Pisang",
+      "r_mango": "Mangga Ceria",
+      "r_kiwi": "Kiwi Segar",
+      "r_cookies": "Kukis & Krim",
+      "r_matcha": "Matcha Beri",
+      "r_ocean": "Laut Biru",
+      "r_dragon": "Pesta Naga"
     }
   },
   "sprites": {
@@ -1448,5 +1562,103 @@
       200
     ],
     "payShowS": 1.6
-  }
+  },
+  "recipe": {
+    "from": 4,
+    "every": 3,
+    "learnStars": 2
+  },
+  "recipes": [
+    {
+      "id": "r_dream",
+      "base": "strawberry",
+      "fruits": [
+        "strawberry"
+      ],
+      "toppings": [
+        "whip",
+        "cherry"
+      ],
+      "art": "heart"
+    },
+    {
+      "id": "r_chocoban",
+      "base": "chocolate",
+      "fruits": [
+        "banana"
+      ],
+      "toppings": [
+        "choco",
+        "whip"
+      ]
+    },
+    {
+      "id": "r_mango",
+      "base": "milk",
+      "fruits": [
+        "mango"
+      ],
+      "toppings": [
+        "sprinkles",
+        "cherry"
+      ],
+      "art": "star"
+    },
+    {
+      "id": "r_kiwi",
+      "base": "milk",
+      "fruits": [
+        "kiwi",
+        "banana"
+      ],
+      "toppings": [
+        "whip"
+      ]
+    },
+    {
+      "id": "r_cookies",
+      "base": "milk",
+      "fruits": [
+        "cookie"
+      ],
+      "toppings": [
+        "choco",
+        "wafer"
+      ]
+    },
+    {
+      "id": "r_matcha",
+      "base": "matcha",
+      "fruits": [
+        "strawberry"
+      ],
+      "toppings": [
+        "whip"
+      ],
+      "art": "smile"
+    },
+    {
+      "id": "r_ocean",
+      "base": "ocean",
+      "fruits": [
+        "blueberry"
+      ],
+      "toppings": [
+        "gummy"
+      ]
+    },
+    {
+      "id": "r_dragon",
+      "base": "taro",
+      "fruits": [
+        "dragonfruit",
+        "mango"
+      ],
+      "toppings": [
+        "sprinkles",
+        "gummy"
+      ],
+      "art": "star"
+    }
+  ]
 }

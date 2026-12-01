@@ -24,7 +24,10 @@ day there is a Today's Special order, the same for everyone. My Cups (🍨) keep
 you pick paper cup designs. Coins unlock new flavours (matcha, ocean, taro), fruit,
 toppings and syrups; anything locked can be tried for free in the current cup. A cozy winter set adds hot cocoa, peppermint,
 gingerbread, snowflake sprinkles and a snowy cup design; each newly added winter item has one free try before purchase.
-The rating card has a one-tap share image and shared pictures join My Cups. A gift box fills while you play and opens
+A Recipe Book holds 8 signature recipes (Strawberry Dream, Choco Banana, Mango Sunshine, Kiwi Splash, Cookies & Cream,
+Matcha Berry, Blue Ocean, Dragon Party): every third cup from the fifth, a customer orders the next recipe you can make
+with what you own (📖 badge with its name). Two stars or more learn it, with a stamp on the rating card and the book's
+progress; the full book pays a 300-coin bonus once. The rating card has a one-tap share image and shared pictures join My Cups. A gift box fills while you play and opens
 between cups; two little tasks (serve cups, earn stars, add toppings, perfect pours, draw art) pay coins by themselves
 and a new one slides in; a seven-day daily gift pays on the first cup of each day you play (a missed day loses nothing).
 Every button and item has its name under it, including each item in the order and on the rating card. The game fills
@@ -38,7 +41,7 @@ device, with a 🌐 button to change.
 - `scene.js` — the 3D stall: plate, fruit, spatulas, rolls, cup, toppings, effects.
 - `sheet.js` — the cream sheet painted on canvas (pour, juice, spread, syrup art, frost).
 - `roll.js` — the spiral math that turns a lane of the sheet into a roll.
-- `logic.js` — orders, stars, coins, unlocks, gifts.
+- `logic.js` — orders, recipe book orders, stars, coins, unlocks, gifts.
 - `retain.js` — the gift box, little tasks and the seven-day daily gift.
 - `game_config.json` — tuning values and all player text in 8 languages.
-- `tests/logic.test.mjs` — order, legacy-safe winter save field, daily special and coin unlock checks.
+- `tests/logic.test.mjs` — order, legacy-safe winter save field, daily special, coin unlock and recipe book checks.
