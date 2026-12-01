@@ -735,3 +735,9 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    The host also dropped an inline `<script>` from Tiny Town's `index.html` head when it built the served page (the
    shim never reached players; Squishy's survived). Put such shims in `game.js`, and verify the fix on a fresh
    `tools/live-capture.js` capture after publish, not only on the draft.
+136. **Idle prompts must come from no input, not from no reward** (1 Dec 2026, Voxel, NEKO, Paws, Tiny Town). Three
+   of five live games showed nothing to a player who stopped touching (Voxel after its tutorial, NEKO only a purr,
+   Paws only 10 s after the last fish), and Tiny Town's opening scene ran about 8 s hands-off. Each idle timer must
+   reset on touch and fire a worded prompt by 3-4 s; story scenes stay under 5 s or advance on tap. Test an idle
+   prompt by watching the element's class changes (a MutationObserver), not with shots 2 s apart: a 1.9 s banner
+   falls between them. Container WebGL is software rendered, so its FPS numbers are not phone numbers.
