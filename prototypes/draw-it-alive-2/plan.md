@@ -1,6 +1,9 @@
 # Draw It Alive 2: Fix & Rescue, game plan
 
-Status: **plan only, waiting for Larisha's approval.** No code is written and nothing is remixed or published until
+Status: **approved by Larisha on 1 Dec 2026 (09:30 UTC).** The full design is `gdd-storyboard.md`; its picture list
+(§5) replaces the table in §4 below, which repeated some of part 1's parts.
+
+Original status: **plan only, waiting for Larisha's approval.** No code is written and nothing is remixed or published until
 she says yes (CLAUDE.md, Plan Before Building). Written 1 Dec 2026 by the full team (creative, design, retention,
 art, audio, UX, QA, distribution).
 
