@@ -64,10 +64,15 @@ visible goal (Waterpark pattern).
 
 `rub-en-L3-countdown.jpg` (bar on NEXT, handle at rest), `rub-*-crop2x-next-bar.jpg` and `rub-crops-next-bar-sheet.jpg`
 (bar clear of the peek picture, en and ar), `rub-*-L6-world-card.jpg` (world card, NEXT + SHARE),
-`soap-en-2-holding.jpg`, `soap-en-3-released-ring.jpg` (ring back on Next after release; score bars empty because
+`soap-en-4-real-play-bath-bars.jpg` (real bot-played first soap: bars filled, 3 stars, ring on Next), `soap-en-2-holding.jpg`, `soap-en-3-released-ring.jpg` (ring back on Next after release; score bars empty because
 the test finishes the soap through its own skip steps).
 
 ## Read after publish
 
 Rub: 10-30 s share back to 12-14% and the >5 min share, day 1 and day 2. Soap: >5 min share. Both on web and app
 (analytics has no platform split; rows on android + web over 5 seeds per lesson 102).
+
+## Published (coordinator approved, 1 Dec 09:34 UTC; Rub as an urgent fix)
+
+Rub publish version `01M8RFAQE79KMSMQWGV7AV1SFY` (09:35:16 UTC), Soap `01M8RFB60JXFX8B3WNKX3ZH2HY` (09:35:31 UTC);
+`publish_game` said approved/live for both. Saves and leaderboard kept.
