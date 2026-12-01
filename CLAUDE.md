@@ -280,6 +280,12 @@ full plan unless they add a new game mode or rework the game.
   each game gets recommended to large traffic. The playbook is
   `docs/astrocade-distribution-playbook.md`; read it before every concept,
   build, update and publish, and refresh it after each new backend dig.
+- **Unlimited plays on BOTH the Astrocade web and the Astrocade app (Larisha, 1 Dec 2026).** Her words: "aku butuh
+  rekomendasi terbaik supaya game2ku dapet plays sangat banyak tanpa batas di web astrocade & aplikasi astrocade, ini
+  aturan wajib" (16:10 WIB). Every game, update, recommendation and report aims for plays on both surfaces and is
+  measured on both: the web (`x-app-platform: web`) and the Android/iOS app (`android`, `ios`), which run different
+  recommenders (playbook §16). Row, feed and Players' Choice placement is read on web and app, over at least 5 random
+  seeds (app: at least 5 fresh guests), before any claim; a plan or report that covers only the web is incomplete.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game

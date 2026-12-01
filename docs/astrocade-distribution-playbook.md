@@ -633,3 +633,44 @@ Source: `production/market/2026-12-01T0820-deep-dig/report.md` (guest web + andr
 - **"Party" row** (was "Multiple Players"): 20/20 standardcombo games, 44-123K plays each in ~10 days, built
   server-side, empty from the feed API on every platform.
 - Ranking configs byte-identical to 30 Nov (77 keys). Static-vs-GIF cover effect not measurable after one day.
+
+## 16. App distribution (Android/iOS): what drives it and how we test it
+
+Larisha's rule (1 Dec): every game aims for unlimited plays on the web AND the app, measured on both.
+Source: `production/market/2026-12-01T0820-deep-dig/report.md` §1-2. SEEN = measured 1 Dec; INFERRED = our reading.
+
+### What we know
+
+- **Separate recommender** (SEEN). The feed API answers per `x-app-platform`. Web is one cell (`beam-web / stream`,
+  `realtime_gameplay_trigger: false`). App guests are split per guest over at least five experiments:
+  `recsys-long-time-holdout-backtest / rebeam` (about half), `new-beam-app-v1 / new_beam`, `beam-ranker-v2`
+  (`gallery`, `short`, `w2`, `control`) and `recsys_reranker_recipes_v2` (`semantic-code`, `semantic-code-skipped`,
+  `skipped-neighbors`, `control`). All app cells have `realtime_gameplay_trigger: true` and `hide_play_count: true`.
+- **Short, proven rows** (SEEN). Discover More, For You and Players' Choice serve 10-13 games per page on the app
+  (30 on web); theme rows 40-80 (about 100 on web); median game 44.5 days old with 26K plays. Same seed, web and app
+  share 0 of 30 Trending games and 6-14 games of a theme row.
+- **Our standing on 1 Dec** (SEEN): 6 of 480 app row reads (Dum Biryani, Cooking #41-48); 0 of 594 app swipe-feed
+  cards. Games in the web top 100 (Ice Cream #53-61, Reel #13-17, Tiptoe #64-80) were absent on the app.
+- **Ranking inputs** (config SEEN, app weighting INFERRED): the same scores as the web (p50 x1, significant-play
+  rate x1, feed CTR x0.2, Players' Choice retention and >5 min share), re-ranked in real time after each game a
+  player finishes, using co-play "neighbors" and a "semantic code" similarity (INFERRED: an embedding of the game's
+  code or content). So on the app a game is pulled in mainly as the next game after a similar one the player liked.
+
+### What that means for our games (INFERRED, test each)
+
+1. **Sit next to a proven game.** The app re-ranks from what was just played: a sequel (self-remix) of our own hit,
+   or a game in a crowded proven genre (draw/connect puzzles, cleaning/restoration, dress-up), has neighbours that
+   can pull it in. A one-off concept has none.
+2. **Win the comparison with 26K-play, 44-day-old games**: p50 well above 40 s, a high share of sessions past 90 s
+   and past 5 minutes, and a reason to come back. Short app rows leave no room for mid-table games.
+3. **Clear identity in code and text**: one genre, plainly named in title and description, so a semantic match
+   lands it beside the right games (untested).
+
+### How we test (every publish and every dig)
+
+- Rows: `x-app-platform` android and ios, at least 5 fresh guests each (arms are assigned per guest), en and id,
+  up to 3 pages; plus the web with at least 5 random seeds. Record the arm (`expName/expGroup`) with each read.
+  Script: `production/market/2026-12-01T0820-deep-dig/data/app.js` (and `seeds.js` for the web).
+- Feed: `filter=feed` with the app platform, 10+ guests x 3 pages (`feed2.js`, `PLAT=android|ios`).
+- Report app and web side by side: appearances per 100 reads, best position, and which arm showed the game.
+- Not exposed: the app vs web split of our plays. Owner analytics has no platform filter; watch for one.
