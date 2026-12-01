@@ -205,7 +205,18 @@
       "r22": "Skipper",
       "r23": "Twinkle",
       "r24": "Bobber",
-      "friend1": "1 friend"
+      "friend1": "1 friend",
+      "L26": "Draw a plank!",
+      "L27": "Draw a stake!",
+      "L28": "Draw a perch!",
+      "L29": "Draw the pond!",
+      "L30": "Draw an arch!",
+      "L30b": "Now a vine!",
+      "r25": "Clover",
+      "r26": "Goldie",
+      "r27": "Duet",
+      "r28": "Lily",
+      "r29": "Rosie"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -364,7 +375,18 @@
       "r22": "القبطان",
       "r23": "لمعة",
       "r24": "عوّامة",
-      "friend1": "صديق واحد"
+      "friend1": "صديق واحد",
+      "L26": "ارسم لوحًا خشبيًا!",
+      "L27": "ارسم عصا دعم!",
+      "L28": "ارسم مجثمًا!",
+      "L29": "ارسم البركة!",
+      "L30": "ارسم قوسًا!",
+      "L30b": "والآن نبتة متسلقة!",
+      "r25": "برسيم",
+      "r26": "ذهبية",
+      "r27": "ثنائي",
+      "r28": "زنبقة",
+      "r29": "وردة"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -523,7 +545,18 @@
       "r22": "Capitán",
       "r23": "Brillito",
       "r24": "Flotín",
-      "friend1": "1 amigo"
+      "friend1": "1 amigo",
+      "L26": "¡Dibuja una tabla!",
+      "L27": "¡Dibuja un palo!",
+      "L28": "¡Dibuja una percha!",
+      "L29": "¡Dibuja el estanque!",
+      "L30": "¡Dibuja un arco!",
+      "L30b": "¡Ahora una enredadera!",
+      "r25": "Trébol",
+      "r26": "Girasol",
+      "r27": "Dúo",
+      "r28": "Nenúfar",
+      "r29": "Rosita"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -682,7 +715,18 @@
       "r22": "Thuyền Trưởng",
       "r23": "Lấp Lánh",
       "r24": "Phao Phao",
-      "friend1": "1 người bạn"
+      "friend1": "1 người bạn",
+      "L26": "Vẽ tấm ván!",
+      "L27": "Vẽ cọc đỡ!",
+      "L28": "Vẽ cành đậu!",
+      "L29": "Vẽ cái ao!",
+      "L30": "Vẽ cổng vòm!",
+      "L30b": "Giờ vẽ dây leo!",
+      "r25": "Cỏ Ba Lá",
+      "r26": "Hướng Dương",
+      "r27": "Song Ca",
+      "r28": "Hoa Súng",
+      "r29": "Hồng Nhung"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -841,7 +885,18 @@
       "r22": "कप्तान",
       "r23": "टिमटिम",
       "r24": "तैरू",
-      "friend1": "1 दोस्त"
+      "friend1": "1 दोस्त",
+      "L26": "तख़्ता बनाओ!",
+      "L27": "सहारे की छड़ी बनाओ!",
+      "L28": "बैठने की डंडी बनाओ!",
+      "L29": "तालाब बनाओ!",
+      "L30": "मेहराब बनाओ!",
+      "L30b": "अब एक बेल!",
+      "r25": "क्लोवर",
+      "r26": "सुनहरी",
+      "r27": "जुगलबंदी",
+      "r28": "कमलिनी",
+      "r29": "गुलाबो"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -1000,7 +1055,18 @@
       "r22": "কাপ্তান",
       "r23": "ঝিকমিক",
       "r24": "ভাসু",
-      "friend1": "1 বন্ধু"
+      "friend1": "1 বন্ধু",
+      "L26": "তক্তা আঁকো!",
+      "L27": "খুঁটি আঁকো!",
+      "L28": "বসার দাঁড় আঁকো!",
+      "L29": "পুকুর আঁকো!",
+      "L30": "খিলান আঁকো!",
+      "L30b": "এবার একটা লতা!",
+      "r25": "ক্লোভার",
+      "r26": "সোনালি",
+      "r27": "যুগল",
+      "r28": "শাপলা",
+      "r29": "গোলাপি"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -1159,7 +1225,18 @@
       "r22": "Kapten",
       "r23": "Kelip",
       "r24": "Pelampung",
-      "friend1": "1 teman"
+      "friend1": "1 teman",
+      "L26": "Gambar papan!",
+      "L27": "Gambar tiang penyangga!",
+      "L28": "Gambar tempat hinggap!",
+      "L29": "Gambar kolamnya!",
+      "L30": "Gambar gapura!",
+      "L30b": "Sekarang tanaman rambat!",
+      "r25": "Semanggi",
+      "r26": "Mentari",
+      "r27": "Duet",
+      "r28": "Teratai",
+      "r29": "Mawar"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1318,7 +1395,18 @@
       "r22": "Capitaine",
       "r23": "Scintille",
       "r24": "Bouée",
-      "friend1": "1 ami"
+      "friend1": "1 ami",
+      "L26": "Dessine une planche !",
+      "L27": "Dessine un tuteur !",
+      "L28": "Dessine un perchoir !",
+      "L29": "Dessine la mare !",
+      "L30": "Dessine une arche !",
+      "L30b": "Maintenant une liane !",
+      "r25": "Trèfle",
+      "r26": "Tournesol",
+      "r27": "Duo",
+      "r28": "Nénuphar",
+      "r29": "Rosette"
     }
   },
   "rtl": [

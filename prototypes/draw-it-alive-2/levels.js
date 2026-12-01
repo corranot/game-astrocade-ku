@@ -978,6 +978,58 @@ function litter(ctx, kind) {
   sticker(() => { if (kind === 0) { box(ctx, -14, -22, 28, 44, 8, TOY_GREY); box(ctx, -14, -6, 28, 12, 0, CORAL); } else if (kind === 1) blob(ctx, 0, 0, 20, 18, WHITE); else { box(ctx, -11, -26, 22, 50, 8, '#8FE3C0'); box(ctx, -6, -36, 12, 14, 4, '#8FE3C0'); } });
 }
 
+// ---------- chapter 6: garden glow-up (spring, pink and leaf green) ----------
+const SPRING_SKY = '#C6F0FF', LEAF = '#8EDB6E', PINKY = '#FF8FC8', SOIL = '#C9A77C', PETAL = '#FFC93D', SEED = '#8B5A3C';
+/** The spring garden: a pale sky, a soft hill, flower beds and grass from y = 900. */
+function springGarden(ctx, sun = [600, 540]) {
+  dots(ctx);
+  if (sun) sticker(() => blob(ctx, sun[0], sun[1], 48, 48, SUNNY));
+  sticker(() => { blob(ctx, 150, 600, 58, 26, WHITE); blob(ctx, 196, 586, 44, 30, WHITE); });
+  ctx.fillStyle = '#B5E8A0'; ctx.beginPath(); ctx.ellipse(520, 900, 340, 120, 0, 0, 7); ctx.fill();
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, LEAF));
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; for (const [x, y, r] of [[130, 1020, 60], [480, 1120, 80], [650, 990, 40]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.35, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 40, 900, GRASS); tuft(ctx, 690, 900, GRASS); bloom(ctx, 120, 1000, 15, PINKY); bloom(ctx, 590, 1040, 16, SUNNY); bloom(ctx, 330, 1150, 14, VIOLET); });
+  front(ctx, GRASS, PINKY);
+}
+/** A small songbird sitting with its feet on (x, y); dir 1 faces right; flap beats its wing, sing opens its beak. */
+function songbird(ctx, x, y, t, color, mood, dir = 1, flap = 0, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  sticker(() => {
+    stick(ctx, [[-6, -14], [-6, 0]], 5, ORANGE); stick(ctx, [[6, -14], [6, 0]], 5, ORANGE);
+    shape(ctx, [[-22, -32], [-50, -46], [-46, -22]], color);
+    blob(ctx, 0, -32, 28, 22, color); blob(ctx, 18, -60, 20, 19, color);
+    shape(ctx, [[34, -64], [50, -58], [34, -52]], ORANGE);
+    ctx.save(); ctx.translate(-4, -40); ctx.rotate(-0.2 - flap * Math.abs(Math.sin(t * 16)) * 1.1); blob(ctx, -12, 6, 20, 11, WHITE); ctx.restore();
+  });
+  ctx.scale(dir, 1); face(ctx, 18 * dir, -60, 20, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A sunflower head at (x, y), turned by rot. */
+function sunflowerHead(ctx, x, y, r, t, mood, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  sticker(() => { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + Math.sin(t * 2) * 0.03; blob(ctx, Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, r * 0.42, r * 0.2, PETAL, a); } blob(ctx, 0, 0, r * 0.62, r * 0.62, SEED); });
+  ctx.rotate(-rot * 0.4); face(ctx, 0, 0, r * 0.7, mood, t, null); ctx.restore();
+}
+/** A garden fence: two rails and posts; low false leaves the lower rail out between x 240 and 480. */
+function gardenFence(ctx, low = true) {
+  sticker(() => {
+    stick(ctx, [[-20, 790], [740, 790]], 18, FENCE);
+    if (low) stick(ctx, [[-20, 850], [740, 850]], 18, FENCE); else { stick(ctx, [[-20, 850], [250, 850]], 18, FENCE); stick(ctx, [[470, 850], [740, 850]], 18, FENCE); }
+    for (const x of [100, 240, 480, 620]) { box(ctx, x - 14, 740, 28, 168, 8, FENCE); shape(ctx, [[x - 14, 742], [x, 722], [x + 14, 742]], FENCE); }
+  });
+}
+/** A little striped bee at (x, y). */
+function bee(ctx, x, y, t, mood) {
+  sticker(() => { blob(ctx, x - 8, y - 18, 12, 16, WHITE, -0.4 + Math.sin(t * 30) * 0.4); blob(ctx, x + 8, y - 18, 12, 16, WHITE, 0.4 - Math.sin(t * 30) * 0.4); blob(ctx, x, y, 22, 17, SUNNY); });
+  ctx.fillStyle = NAVY; ctx.fillRect(x - 8, y - 15, 6, 30); ctx.fillRect(x + 4, y - 15, 6, 30);
+  face(ctx, x + 12, y - 2, 14, mood, t, null);
+}
+/** A lily pad with a pink flower opening (open 0-1). */
+function lily(ctx, x, y, open, r = 34) {
+  sticker(() => blob(ctx, x, y, r, r * 0.42, GRASS));
+  if (open > 0) sticker(() => { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.5 * open; blob(ctx, x + Math.cos(a) * 12 * open, y - 8 + Math.sin(a) * 12 * open, 9, 15 * open + 4, PINKY, a + Math.PI / 2); } });
+}
+
 export const LEVELS = [
   // ======== chapter 1: Puppy Park (rescue) ========
   // 1 -------- Patch's leash snapped: draw a leash from his collar to the owner's hand (one easy line)
@@ -1483,6 +1535,93 @@ export const LEVELS = [
       hearts(ctx, w, 1.8, kx, ky - 230);
     },
   },
+  // ======== chapter 6: Garden Glow-up (fix, spring, pink and leaf green) ========
+  // 26 -------- the fence has a gap and a bunny keeps escaping: draw a plank; the bunny pops back over and nuzzles it
+  {
+    bg: SPRING_SKY, target: [[250, 850], [470, 850]], notes: [523, 659, 784, 1047], slow: 1.0,
+    cues: [[0.3, 500, 0.08, 'square', 0], [0.5, 520, 0.08, 'square', 0], [1.0, 700, 0.3, 'sine', 500], [1.7, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { springGarden(ctx); sticker(() => { for (const [x, c] of [[160, PINKY], [300, SUNNY], [430, VIOLET], [570, CORAL]]) { stick(ctx, [[x, 800], [x, 720]], 7, GRASS); bloom(ctx, x, 712, 16, c); } }); },
+    live(ctx, S) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.3) / 0.8) : 0, behind = k > 0.55;
+      const x0 = 360 + Math.sin(S.t * 1.2) * 220, bx = w >= 0 ? x0 + (360 - x0) * k : x0, by = 990 + (835 - 990) * k - Math.sin(k * Math.PI) * 220 - (w < 0 ? hop(S.t, 4, 30) : 0);
+      const draw = () => { ctx.save(); ctx.translate(bx, by); ctx.rotate(behind && w > 1.2 ? Math.sin(S.t * 5) * 0.12 : 0); bunny(ctx, 0, 0, S.t, moodOf(S, 0.9), 1, w < 0 ? (Math.cos(S.t * 1.2) >= 0 ? 1 : -1) : 1, behind ? Math.sin(S.t * 6) * 0.2 : 0); ctx.restore(); };
+      if (behind) draw();
+      gardenFence(ctx, false);
+      if (S.stroke) sticker(() => S.part(ctx, 18, FENCE));
+      if (!behind) draw();
+      hearts(ctx, w, 1.4, 420, 640);
+      if (k >= 1) S.once('home', () => S.burst(360, 760, 26));
+    },
+  },
+  // 27 -------- a sunflower droops, too heavy: draw a stake; the stem straightens along it and the flower grins at the sun
+  {
+    bg: SPRING_SKY, target: [[470, 900], [470, 560]], notes: [440, 554, 659, 880], slow: 1.1,
+    cues: [[0.4, 300, 0.6, 'sine', 400], [1.1, 880, 0.1, 'triangle', 0], [1.3, 1047, 0.1, 'triangle', 0], [1.9, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { springGarden(ctx, [140, 560]); sticker(() => box(ctx, 330, 880, 200, 40, 18, SOIL)); },
+    live(ctx, S) {
+      const w = S.won, u = w >= 0 ? ease((w - 0.3) / 1.0) : Math.sin(S.t * 1.5) * 0.04, l = S.stroke;
+      const sx = l ? centroid(l)[0] : 470, lerp = (a, b) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+      const stem = curve([[420, 900], lerp([430, 760], [sx - 30, 760]), lerp([520, 700], [sx - 30, 640]), lerp([570, 790], [sx - 30, 560])]);
+      if (l) sticker(() => S.part(ctx, 14, WOOD));
+      sticker(() => { stick(ctx, stem, 16, GRASS); const m = pointAt(stem, 0.45); blob(ctx, m[0] - 30, m[1], 30, 13, GRASS, -0.5); blob(ctx, m[0] + 30, m[1] + 20, 30, 13, GRASS, 0.5); });
+      if (u > 0.8) sticker(() => { for (const y of [780, 650]) stick(ctx, [[sx - 34, y], [sx + 4, y]], 8, CORAL); });
+      const h = stem[stem.length - 1], turn = 2.2 * (1 - u) - (w > 1.3 ? 0.25 : 0);
+      sunflowerHead(ctx, h[0] + 20 * (1 - u), h[1] + 40 * (1 - u), 56, S.t, moodOf(S, 1.0), turn);
+      hearts(ctx, w, 1.5, h[0] + 80, h[1] - 90);
+      if (u >= 1) S.once('up', () => S.burst(h[0], h[1], 30));
+    },
+  },
+  // 28 -------- a bird house has nowhere to land: draw a perch; two birds land on it and sing a duet
+  {
+    bg: SPRING_SKY, target: [[300, 664], [420, 664]], notes: [659, 784, 988, 1319], slow: 1.0,
+    cues: [[0.6, 1319, 0.12, 'triangle', 200], [0.8, 1568, 0.12, 'triangle', 200], [1.3, 1175, 0.15, 'triangle', 0], [1.5, 1568, 0.15, 'triangle', 0], [1.7, 1319, 0.15, 'triangle', 0], [2.1, 1760, 0.3, 'triangle', 0]],
+    back(ctx) { springGarden(ctx); sticker(() => { box(ctx, 352, 680, 16, 230, 6, WOOD_DARK); box(ctx, 290, 540, 140, 140, 18, PINKY); shape(ctx, [[268, 552], [360, 464], [452, 552]], VIOLET); }); ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(360, 600, 22, 0, 7); ctx.fill(); },
+    live(ctx, S) {
+      const w = S.won, l = S.stroke, perch = l ? l.reduce((a, q) => a + q[1], 0) / l.length : 664;
+      if (l) sticker(() => S.part(ctx, 12, WOOD));
+      [[SKY, 318, -1], [CORAL, 402, 1]].forEach(([c, px, side], i) => {
+        const k = w >= 0 ? ease((w - 0.3 - i * 0.25) / 0.6) : 0, a = S.t * 1.6 + i * Math.PI, fx = 360 + Math.cos(a) * 220, fy = 470 + Math.sin(a * 2) * 40;
+        const x = fx + (px - fx) * k, y = fy + (perch - 6 - fy) * k, sing = w > 1.2 && Math.sin(S.t * 6 + i * Math.PI) > 0;
+        songbird(ctx, x, y, S.t + i, c, moodOf(S, 0.9), k >= 1 ? -side : (Math.sin(a) > 0 ? -1 : 1), k < 1 ? 1 : 0, 1.1);
+        if (sing) note(ctx, x + side * 50, y - 110 - ((S.t * 60) % 40), 22, c);
+      });
+      hearts(ctx, w, 1.6, 520, 520);
+      if (w > 1.0) S.once('land', () => S.burst(360, perch - 40, 24));
+    },
+  },
+  // 29 -------- the garden pond is dry and cracked: draw the pond; it fills, lilies open and a frog lands with a plop
+  {
+    bg: SPRING_SKY, closed: true, target: oval(380, 960, 190, 56), notes: [392, 494, 587, 784], slow: 1.3,
+    cues: [[0.2, 200, 1.0, 'sine', 200], [1.3, 700, 0.1, 'triangle', -500], [1.4, 250, 0.3, 'sine', -80], [2.0, 1175, 0.3, 'triangle', 0]],
+    back(ctx) { springGarden(ctx); ctx.fillStyle = SOIL; ctx.beginPath(); ctx.ellipse(380, 960, 210, 64, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#A88560'; ctx.lineWidth = 4; for (const p of [[[260, 950], [300, 940], [320, 970]], [[400, 930], [430, 960], [470, 950]], [[340, 990], [380, 975], [420, 1000]]]) { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (const q of p) ctx.lineTo(q[0], q[1]); ctx.stroke(); } },
+    live(ctx, S) {
+      const w = S.won, p = S.stroke, fill = w >= 0 ? ease(w / 0.9) : 0, open = w >= 0 ? ease((w - 0.8) / 0.6) : 0, k = w >= 0 ? ease((w - 1.0) / 0.5) : 0;
+      let c = [380, 960];
+      if (p) { c = centroid(p); const ys = p.map((q) => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        ctx.save(); trace2(ctx, p); ctx.clip(); ctx.fillStyle = '#5FC8F5'; ctx.fillRect(0, y1 - (y1 - y0) * fill, 720, 400); ctx.restore(); sticker(() => S.part(ctx, 10, '#A88560'));
+        if (fill > 0.8) { lily(ctx, c[0] - 90, c[1] + 4, open); lily(ctx, c[0] + 20, c[1] - 10, open, 40); lily(ctx, c[0] + 110, c[1] + 10, open * 0.8, 28); } }
+      const fx = 110 + (c[0] + 20 - 110) * k, fy = 900 + (c[1] - 10 - 900) * k - Math.sin(k * Math.PI) * 200;
+      frog(ctx, fx, fy, S.t, moodOf(S, 1.3), 0.85, 1, k > 0 && k < 1 ? 1 : 0);
+      if (k >= 1) { S.once('plop', () => S.burst(c[0] + 20, c[1] - 20, 28)); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 4; const a = ((w - 1.5) * 0.8) % 1; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.ellipse(c[0] + 20, c[1], 40 + a * 90, 10 + a * 22, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+      hearts(ctx, w, 1.6, c[0] + 120, c[1] - 160);
+    },
+  },
+  // 30 -------- a bare garden arch looks sad: draw an arch, then a vine; leaves grow along it and roses bloom one by one
+  {
+    bg: SPRING_SKY, notes: [523, 659, 784, 1047, 1319], slow: 1.5,
+    parts: [{ target: curve([[220, 900], [228, 660], [360, 560], [492, 660], [500, 900]]) }, { target: curve([[200, 860], [270, 760], [250, 660], [330, 590], [420, 600], [480, 680], [520, 780]]) }],
+    cues: [[0.4, 784, 0.1, 'triangle', 0], [0.7, 880, 0.1, 'triangle', 0], [1.0, 988, 0.1, 'triangle', 0], [1.3, 1175, 0.1, 'triangle', 0], [1.6, 1319, 0.1, 'triangle', 0], [2.2, 1568, 0.4, 'triangle', 0]],
+    back(ctx) { springGarden(ctx); sticker(() => { box(ctx, 300, 930, 120, 260, 30, '#F2E3C6'); }); },
+    live(ctx, S) {
+      const w = S.won, arch = S.lines[0], vine = S.lines[1], grow = w >= 0 ? ease(w / 1.0) : 0;
+      if (arch) sticker(() => S.part(ctx, 24, WHITE, 0));
+      if (vine) { const v = upTo(vine, Math.max(0.02, grow)); sticker(() => stick(ctx, v, 10, GRASS)); for (let i = 1; i < 12; i++) { const f = i / 12; if (f > grow) break; const q = pointAt(vine, f); sticker(() => blob(ctx, q[0] + (i % 2 ? 14 : -14), q[1], 15, 8, GRASS, i % 2 ? 0.6 : -0.6)); } }
+      if (vine) for (let i = 0; i < 6; i++) { const f = 0.08 + i * 0.17, o = w >= 0 ? ease((w - 0.6 - i * 0.2) / 0.3) : 0; if (o <= 0) continue; const q = pointAt(vine, f); sticker(() => bloom(ctx, q[0], q[1], 14 * o, i % 2 ? PINKY : CORAL)); if (o >= 1) S.once('rose' + i, () => S.burst(q[0], q[1], 8)); }
+      const happy = w > 1.4, bx = happy ? 360 + Math.cos(S.t * 1.5) * 150 : 560 + Math.sin(S.t * 0.8) * 30, by = happy ? 650 + Math.sin(S.t * 3) * 60 : 840 + Math.sin(S.t * 2) * 10;
+      bee(ctx, bx, by, S.t, moodOf(S, 1.4));
+      hearts(ctx, w, 2.0, 360, 500);
+    },
+  },
 ];
 
 // ---------- My Town: who each picture brings to Brightbrook ----------
@@ -1490,7 +1629,8 @@ export const LEVELS = [
 export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse', 'teddy', 'robot', 'musicbox', 'train',
   'shelfKitten', 'yarnKitten', 'boxKitten', 'pipeKitten', 'catTree',
   'flowerbed', 'frogBoot', 'washing', 'duckling', 'paperBoat',
-  'seaTurtle', 'crabCastle', 'gull', 'starPool', 'lifebuoy'];
+  'seaTurtle', 'crabCastle', 'gull', 'starPool', 'lifebuoy',
+  'plankBunny', 'sunflower', 'birdHouse', 'gardenPond', 'roseArch'];
 /** Every plain friend the town can show (for later chapters' pictures and for checks of a full town). */
 export const TOWN_KINDS = [...RESIDENT_OF, 'kitten', 'bunny', 'turtle', 'owl', 'fish', 'penguin', 'snail', 'piglet', 'duck', 'crab', 'sheep', 'chick'];
 /** The rare friends of the picture of the day (the pool grows with the chapters). */
@@ -1545,6 +1685,11 @@ export function resident(ctx, kind, t, mood, act = 0) {
     case 'gull': sticker(() => shape(ctx, [[60, -110], [130, -110], [120, 0], [70, 0]], MINT)); gull(ctx, -20, 0, t, mood, 1.25, 1, act, 0.3 + 0.7 * Math.abs(Math.sin(t * 1.5))); break;
     case 'starPool': sticker(() => blob(ctx, 0, -20, 120, 30, '#E8C27E')); ctx.fillStyle = '#5FD0F5'; ctx.beginPath(); ctx.ellipse(0, -20, 112, 24, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(0, -80 - act * 20); ctx.rotate(Math.sin(t * 2) * 0.15 + act * t * 4); starfish(ctx, 0, 0, t, ORANGE, mood, 1.6); ctx.restore(); break;
     case 'lifebuoy': sticker(() => { box(ctx, -9, -200, 18, 200, 6, WOOD_DARK); stick(ctx, [[0, -196], [0, -188]], 8, NAVY); }); ctx.save(); ctx.translate(0, -140); ctx.rotate(Math.sin(t * 2) * 0.12 + act * Math.sin(t * 9) * 0.2); sticker(() => stick(ctx, circle(0, 0, 39), 26, WHITE)); ctx.strokeStyle = CORAL; ctx.lineWidth = 26; ctx.lineCap = 'butt'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 0, 39, i * Math.PI / 2, i * Math.PI / 2 + 0.6); ctx.stroke(); } ctx.restore(); duckFloat(ctx, 70, -18); break;
+    case 'plankBunny': bunny(ctx, 10, -20, t, mood, 0.85, 1, act * 0.4 + Math.sin(t * 4) * 0.05); sticker(() => { stick(ctx, [[-120, -100], [120, -100]], 16, FENCE); stick(ctx, [[-120, -48], [120, -48]], 16, FENCE); for (const x of [-100, 100]) box(ctx, x - 12, -140, 24, 140, 8, FENCE); }); break;
+    case 'sunflower': sticker(() => { box(ctx, 26, -200, 12, 200, 5, WOOD); stick(ctx, [[0, 0], [6, -170]], 14, GRASS); blob(ctx, -26, -80, 26, 11, GRASS, -0.5); stick(ctx, [[2, -120], [32, -120]], 7, CORAL); }); sunflowerHead(ctx, 6, -190, 46, t, mood, Math.sin(t * 1.5) * 0.15 + act * Math.sin(t * 8) * 0.3); break;
+    case 'birdHouse': sticker(() => { box(ctx, -8, -120, 16, 120, 6, WOOD_DARK); box(ctx, -56, -230, 112, 110, 16, PINKY); shape(ctx, [[-74, -222], [0, -290], [74, -222]], VIOLET); stick(ctx, [[-54, -110], [54, -110]], 10, WOOD); }); ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(0, -180, 17, 0, 7); ctx.fill(); songbird(ctx, -30, -114, t, SKY, mood, 1, act, 0.8); songbird(ctx, 30, -114, t + 1, CORAL, mood, -1, act, 0.8); break;
+    case 'gardenPond': sticker(() => blob(ctx, 0, -20, 130, 34, '#A88560')); ctx.fillStyle = '#5FC8F5'; ctx.beginPath(); ctx.ellipse(0, -20, 120, 28, 0, 0, 7); ctx.fill(); lily(ctx, -60, -16, 1, 30); lily(ctx, 40, -22, 1, 36); frog(ctx, 40, -24 - act * 30, t, mood, 0.7, -1, act); break;
+    case 'roseArch': sticker(() => stick(ctx, curve([[-90, 0], [-86, -150], [0, -210], [86, -150], [90, 0]]), 18, WHITE)); sticker(() => stick(ctx, curve([[-100, -20], [-70, -120], [-40, -190], [30, -200], [80, -130], [100, -40]]), 7, GRASS)); [[-84, -100], [-40, -186], [30, -200], [84, -120], [-90, -30], [94, -40]].forEach(([x, y], i) => sticker(() => bloom(ctx, x, y, 12 + Math.sin(t * 3 + i) * 1.5, i % 2 ? PINKY : CORAL))); bee(ctx, Math.cos(t * 1.5) * 50, -110 + Math.sin(t * 3) * 20, t, mood); break;
     case 'rainbowKitten': case 'kitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
     case 'starryBunny': case 'bunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
     case 'pearlTurtle': case 'turtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;
