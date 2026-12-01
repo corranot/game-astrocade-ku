@@ -488,7 +488,8 @@
    "kCoral": "sea turtle",
    "kFrostbite": "baby dragon",
    "kGlimmer": "firefly",
-   "kCaptain": "corgi"
+   "kCaptain": "corgi",
+   "lBack": "Back"
   },
   "ar": {
    "carve": "اكسر الجليد!",
@@ -694,7 +695,8 @@
    "kCoral": "سلحفاة بحرية",
    "kFrostbite": "تنين صغير",
    "kGlimmer": "يراعة",
-   "kCaptain": "كورجي"
+   "kCaptain": "كورجي",
+   "lBack": "رجوع"
   },
   "es": {
    "carve": "¡Pica el hielo!",
@@ -900,7 +902,8 @@
    "kCoral": "tortuga",
    "kFrostbite": "dragoncito",
    "kGlimmer": "luciérnaga",
-   "kCaptain": "corgi"
+   "kCaptain": "corgi",
+   "lBack": "Atrás"
   },
   "fr": {
    "carve": "Casse la glace !",
@@ -1106,7 +1109,8 @@
    "kCoral": "tortue",
    "kFrostbite": "bébé dragon",
    "kGlimmer": "luciole",
-   "kCaptain": "corgi"
+   "kCaptain": "corgi",
+   "lBack": "Retour"
   },
   "vi": {
    "carve": "Đục lớp băng!",
@@ -1312,7 +1316,8 @@
    "kCoral": "rùa biển",
    "kFrostbite": "rồng con",
    "kGlimmer": "đom đóm",
-   "kCaptain": "chó corgi"
+   "kCaptain": "chó corgi",
+   "lBack": "Lùi"
   },
   "hi": {
    "carve": "बर्फ़ तोड़ो!",
@@ -1518,7 +1523,8 @@
    "kCoral": "समुद्री कछुआ",
    "kFrostbite": "नन्हा ड्रैगन",
    "kGlimmer": "जुगनू",
-   "kCaptain": "कॉर्गी"
+   "kCaptain": "कॉर्गी",
+   "lBack": "पीछे"
   },
   "bn": {
    "carve": "বরফ ভাঙো!",
@@ -1724,7 +1730,8 @@
    "kCoral": "সামুদ্রিক কচ্ছপ",
    "kFrostbite": "ছোট ড্রাগন",
    "kGlimmer": "জোনাকি",
-   "kCaptain": "কর্গি"
+   "kCaptain": "কর্গি",
+   "lBack": "পিছনে"
   },
   "id": {
    "carve": "Pecahkan esnya!",
@@ -1930,7 +1937,8 @@
    "kCoral": "penyu",
    "kFrostbite": "naga kecil",
    "kGlimmer": "kunang-kunang",
-   "kCaptain": "corgi"
+   "kCaptain": "corgi",
+   "lBack": "Kembali"
   }
  },
  "persistent_storage_config": {
@@ -3689,7 +3697,10 @@
      0.959,
      0.799
     ]
-   }
+   },
+   "skip": [
+    "boots"
+   ]
   },
   {
    "id": "otis",
@@ -3739,7 +3750,11 @@
      0.959,
      0.686
     ]
-   }
+   },
+   "skip": [
+    "boots",
+    "earmuffs"
+   ]
   },
   {
    "id": "lily",
@@ -3864,7 +3879,10 @@
      0.959,
      0.409
     ]
-   }
+   },
+   "skip": [
+    "boots"
+   ]
   },
   {
    "id": "prickles",
@@ -4289,7 +4307,10 @@
      0.959,
      0.783
     ]
-   }
+   },
+   "skip": [
+    "boots"
+   ]
   },
   {
    "id": "nanook",
@@ -4364,7 +4385,11 @@
      0.959,
      0.672
     ]
-   }
+   },
+   "skip": [
+    "boots",
+    "earmuffs"
+   ]
   },
   {
    "id": "bo",
@@ -4700,7 +4725,10 @@
      0.959,
      0.561
     ]
-   }
+   },
+   "skip": [
+    "boots"
+   ]
   },
   {
    "id": "frostbite",
@@ -4752,7 +4780,11 @@
      0.959,
      0.52
     ]
-   }
+   },
+   "skip": [
+    "boots",
+    "earmuffs"
+   ]
   },
   {
    "id": "captain",

@@ -572,3 +572,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     the playtest (`firstDay`) made the once-a-day rare testable at once.
     *Rule:* any layout with mixed row sizes is checked with every slot filled, and a remix's page background and
     preview are replaced with the new game's in its first milestone.
+
+121. **A cover panel that is not opaque is not a cover, and an item list needs a fits-this-character rule**
+    (Ice Chip Rescue publish candidate, 1 Dec 2026). Review found the finale panel at 95% opacity letting the result
+    screen's bubble and bars ghost through, the hero friend half under it, a disabled page arrow at 40% alpha that read
+    as broken, a sledding friend clipped at the screen edge, and boots offered to a goldfish. What worked: hiding the
+    UI under the panel instead of tinting over it, wrapping pages so no arrow is ever disabled, keeping moving actors
+    inside the screen with a fade, and a per-character `skip` list that filters the tray and the drawing. Pulling the
+    saved draft back and diffing it against the upload set proved the real build matched.
+    *Rule:* a panel shown over another screen hides that screen's UI; every wearable list is filtered per character;
+    an arrow or button is never shown half-transparent as "off".
