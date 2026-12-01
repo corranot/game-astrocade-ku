@@ -872,6 +872,55 @@ function backyard(ctx, wet = true) {
 /** Little purr waves rising beside a happy cat. */
 function purr(ctx, w, x, y) { ctx.strokeStyle = 'rgba(138,107,240,0.8)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { const a = (w * 0.8 + i / 3) % 1; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(x + a * 20, y - a * 60, 10 + i * 4, -0.8, 0.8); ctx.stroke(); } ctx.globalAlpha = 1; }
 
+// ---------- chapter 4: a rainy day that turns sunny ----------
+const RAINY = '#AFC0E2', FROG = '#5FD068', FROG_DARK = '#2FA24A', BOOT = '#FF5C6C', COAT = '#FFD23D', PUDDLE = 'rgba(79,160,245,0.55)';
+/** A round green frog with its feet on (x, y); dir 1 faces right; jump (0-1) stretches its legs. */
+function frog(ctx, x, y, t, mood, k = 1, dir = 1, jump = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 50);
+  sticker(() => {
+    for (const s of [-1, 1]) { blob(ctx, s * 38, -14 + jump * 10, 22, 12 + jump * 10, FROG_DARK); }
+    blob(ctx, 0, -46, 52, 40, FROG);
+    for (const s of [-1, 1]) blob(ctx, s * 24, -86, 20, 20, FROG);
+  });
+  for (const s of [-1, 1]) { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(s * 24, -88, 12, 0, 7); ctx.fill(); ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(s * 24 + 3, -86, 6, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#C8F5B8'; ctx.beginPath(); ctx.ellipse(0, -34, 32, 20, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); if (mood === 'happy') ctx.arc(0, -60, 16, 0.3, Math.PI - 0.3); else ctx.arc(0, -46, 12, Math.PI + 0.4, -0.4); ctx.stroke();
+  ctx.fillStyle = BLUSH; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 34, -58, 7, 4, 0, 0, 7); ctx.fill(); }
+  borderScale(was); ctx.restore();
+}
+/** A rainy street: a blue-grey sky, a house wall on the left with a roof edge, a pavement and road from y = 900. */
+function rainyStreet(ctx, house = true) {
+  dots(ctx);
+  if (house) sticker(() => { box(ctx, -30, 420, 220, 480, 10, '#FFE9C7'); shape(ctx, [[-50, 440], [210, 440], [190, 400], [-30, 400]], '#7E8BC9'); box(ctx, 40, 560, 90, 90, 12, '#BFE9FF'); });
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, '#8FD4A0'));
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; for (const [x, y, r] of [[200, 1040, 80], [560, 1120, 90]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 690, 900, MINT); bloom(ctx, 620, 1020, 15, SUNNY); bloom(ctx, 90, 1150, 14, CORAL); });
+  front(ctx, MINT, SKY);
+}
+/** The sun coming out once the rain stops (a: 0-1). */
+function sunOut(ctx, a, x = 600, y = 560) { if (a <= 0) return; ctx.globalAlpha = a; sticker(() => blob(ctx, x, y + (1 - a) * 80, 52, 52, SUNNY)); ctx.globalAlpha = 1; }
+/** Rain falling over [x0, x1] (fade 0-1 stops it); stop(x) is the top of a roof at x, or null. */
+function rainOver(ctx, S, x0, x1, fade, stop) {
+  if (fade >= 1) return; ctx.fillStyle = '#4F8FE6'; ctx.globalAlpha = 1 - fade;
+  for (let i = 0; i < 14; i++) { const x = x0 + (i + 0.5) * (x1 - x0) / 14, y = 300 + (S.t * 560 + i * 131) % 620, r = stop && stop(x); if (r != null && y > r - 10) continue; if (y > 905) continue; ctx.beginPath(); ctx.ellipse(x, y, 5, 12, 0, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+/** A small child in a yellow raincoat with its feet on (0, 0); wave (0-1) lifts an arm. */
+function kid(ctx, t, mood, wave = 0) {
+  shadow(ctx, 0, 4, 50);
+  const a = wave ? -1.2 - Math.sin(t * 8) * 0.4 * wave : 0.3;
+  sticker(() => {
+    box(ctx, -26, -40, 20, 42, 8, NAVY); box(ctx, 6, -40, 20, 42, 8, NAVY);
+    shape(ctx, [[-40, -40], [40, -40], [30, -130], [-30, -130]], COAT);
+    stick(ctx, [[-26, -120], [-50, -70]], 16, COAT);
+    stick(ctx, [[26, -120], [26 + Math.cos(a) * 52, -120 + Math.sin(a) * 52]], 16, COAT);
+    blob(ctx, 0, -168, 42, 42, '#FFD8B5');
+    shape(ctx, [[-46, -170], [0, -222], [46, -170]], COAT);
+  });
+  face(ctx, 0, -160, 40, mood, t, null);
+}
+
 export const LEVELS = [
   // ======== chapter 1: Puppy Park (rescue) ========
   // 1 -------- Patch's leash snapped: draw a leash from his collar to the owner's hand (one easy line)
@@ -1189,12 +1238,109 @@ export const LEVELS = [
       if (w > 1.9) S.once('curl', () => S.burst(px, top - 20, 30));
     },
   },
+  // ======== chapter 4: Rainy Day (fix, blue-grey turning sunny) ========
+  // 16 -------- rain pours from the roof onto the flowerbed: draw a gutter and the water runs away from the flowers
+  {
+    bg: RAINY, target: [[150, 452], [600, 520]], notes: [523, 659, 784, 1047], slow: 1.1,
+    cues: [[0.3, 1500, 0.05, 'sine', -400], [0.6, 1700, 0.05, 'sine', -400], [0.9, 1300, 0.05, 'sine', -400], [1.4, 660, 0.3, 'triangle', 200], [2.0, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { rainyStreet(ctx); sticker(() => { box(ctx, 600, 520, 30, 380, 10, TOY_GREY); box(ctx, 200, 860, 330, 50, 18, '#9B6A45'); }); },
+    live(ctx, S) {
+      const w = S.won, up = w >= 0 ? ease((w - 0.9) / 0.8) : 0, g = S.stroke;
+      rainOver(ctx, S, 160, 560, w >= 0 ? clamp01((w - 1.4) / 0.6) : 0, g ? () => 470 : null);
+      if (g) { sticker(() => S.part(ctx, 22, TOY_GREY)); if (w >= 0 && w < 2.4) sticker(() => { for (let i = 0; i < 5; i++) { const p = pointAt(g[0][0] <= g[g.length - 1][0] ? g : g.slice().reverse(), (w * 0.9 + i / 5) % 1); blob(ctx, p[0], p[1] - 4, 9, 7, '#7FC8FF'); } }); }
+      if (w >= 0) { ctx.fillStyle = PUDDLE; ctx.beginPath(); ctx.ellipse(640, 912, 40 + up * 30, 10, 0, 0, 7); ctx.fill(); }
+      [250, 330, 410, 490].forEach((x, i) => { const droop = 1 - up, sway = Math.sin(S.t * 2 + i) * 3; ctx.save(); ctx.translate(x, 862); ctx.rotate((droop * 0.9 + sway * 0.02) * (i % 2 ? 1 : -1)); sticker(() => { stick(ctx, [[0, 0], [0, -90]], 8, GRASS); bloom(ctx, 0, -100, 20, [CORAL, SUNNY, '#FF9EC4', VIOLET][i]); }); ctx.restore(); });
+      sunOut(ctx, w >= 0 ? clamp01((w - 1.5) / 0.6) : 0);
+      hearts(ctx, w, 1.8, 370, 700);
+      if (w > 1.0) S.once('lift', () => S.burst(370, 760, 28));
+    },
+  },
+  // 17 -------- a frog wants to splash but has no boot: draw a boot; the frog hops in and splashes a big puddle
+  {
+    bg: RAINY, closed: true, target: loop([[380, 700], [470, 700], [470, 830], [560, 846], [560, 900], [380, 900]]), notes: [392, 523, 659, 784], slow: 1.3,
+    cues: [[0.5, 300, 0.3, 'sine', 500], [1.1, 200, 0.3, 'sine', -80], [1.3, 1600, 0.06, 'sine', -600], [2.0, 1047, 0.3, 'triangle', 0]],
+    back(ctx) { rainyStreet(ctx, false); ctx.fillStyle = PUDDLE; ctx.beginPath(); ctx.ellipse(470, 920, 170, 26, 0, 0, 7); ctx.fill(); },
+    live(ctx, S) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.4) / 0.6) : 0, inBoot = w >= 1.0, b = S.stroke;
+      rainOver(ctx, S, 80, 660, w >= 0 ? clamp01((w - 1.6) / 0.6) : 0, null);
+      const top = b ? b.reduce((a, q) => Math.min(a, q[1]), 1e9) : 700, bx = b ? (b.reduce((a, q) => Math.min(a, q[0]), 1e9) + 45) : 425;
+      const stomp = inBoot ? hop(w - 1.0, 4, 26) : 0;
+      if (!inBoot) frog(ctx, 180 + k * (bx - 180), 900 - Math.sin(k * Math.PI) * 220 - (k > 0.9 ? (top + 30 - 900) * (k - 0.9) * 10 : 0), S.t, moodOf(S), 1, 1, k > 0 && k < 1 ? 1 : 0);
+      if (b) { ctx.save(); ctx.translate(0, -stomp); sticker(() => S.part(ctx, 0, BOOT)); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(bx - 34, top + 24, 70, 10); ctx.restore(); }
+      if (inBoot) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 720, top + 16 - stomp); ctx.clip(); frog(ctx, bx, top + 70 - stomp, S.t, 'happy', 1, 1, 0); ctx.restore(); }
+      if (inBoot && stomp < 3) S.once('splash', () => S.burst(470, 900, 30));
+      if (inBoot) { ctx.fillStyle = '#7FC8FF'; for (let i = 0; i < 6; i++) { const a = ((w - 1.0) * 1.2 + i / 6) % 1, s = i % 2 ? 1 : -1; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(470 + s * (60 + a * 140), 900 - Math.sin(a * Math.PI) * 120, 9, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+      sunOut(ctx, w >= 0 ? clamp01((w - 1.6) / 0.6) : 0, 140, 560);
+      hearts(ctx, w, 1.6, 520, top - 130);
+    },
+  },
+  // 18 -------- the washing lies in the mud: draw a washing line between the poles; the clothes hop on and flap dry
+  {
+    bg: RAINY, target: curve([[140, 560], [360, 630], [580, 560]]), notes: [587, 740, 880, 1175], slow: 1.0,
+    cues: [[0.4, 800, 0.06, 'square', 200], [0.7, 900, 0.06, 'square', 200], [1.0, 1000, 0.06, 'square', 200], [1.6, 1400, 0.2, 'triangle', 0], [2.2, 1568, 0.3, 'triangle', 0]],
+    back(ctx) { rainyStreet(ctx, false); sticker(() => { box(ctx, 120, 540, 22, 360, 8, WOOD_DARK); box(ctx, 578, 540, 22, 360, 8, WOOD_DARK); }); ctx.fillStyle = 'rgba(155,106,69,0.6)'; ctx.beginPath(); ctx.ellipse(360, 930, 220, 30, 0, 0, 7); ctx.fill(); },
+    live(ctx, S) {
+      const w = S.won, l = S.stroke;
+      if (l) sticker(() => S.part(ctx, 8, WHITE));
+      const clothes = [[CORAL, 'shirt'], [SKY, 'sock'], [SUNNY, 'shirt'], [VIOLET, 'sock'], [MINT, 'shirt']];
+      clothes.forEach(([c, kind], i) => {
+        const at = (i + 1) / 6, go = w >= 0 ? ease((w - 0.3 - i * 0.18) / 0.5) : 0, line = l ? (l[0][0] <= l[l.length - 1][0] ? l : l.slice().reverse()) : null;
+        const hang = line ? pointAt(line, at) : [140 + at * 440, 600], gx = 200 + i * 80, gy = 920;
+        const x = gx + (hang[0] - gx) * go, y = gy + (hang[1] + 6 - gy) * go - Math.sin(go * Math.PI) * 120, flap = go >= 1 ? Math.sin(S.t * 6 + i) * 0.18 : 0, spin = kind === 'sock' && i === 3 && w > 1.6 ? (w - 1.6) * 8 : 0;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(go >= 1 ? flap + spin : go < 0.01 ? 1.4 * (i % 2 ? 1 : -1) : 0);
+        sticker(() => { if (kind === 'shirt') shape(ctx, [[-34, 0], [34, 0], [44, 24], [26, 30], [26, 80], [-26, 80], [-26, 30], [-44, 24]], go < 0.3 ? '#B08B6A' : c); else { box(ctx, -10, 0, 22, 54, 8, go < 0.3 ? '#B08B6A' : c); box(ctx, -10, 40, 40, 20, 9, go < 0.3 ? '#B08B6A' : c); } });
+        if (go >= 1) { ctx.fillStyle = WOOD_DARK; ctx.fillRect(-4, -8, 8, 14); }
+        ctx.restore();
+      });
+      sunOut(ctx, w >= 0 ? clamp01((w - 1.2) / 0.6) : 0, 360, 420);
+      hearts(ctx, w, 1.8, 360, 760);
+      if (w > 1.3) S.once('dry', () => S.burst(360, 600, 30));
+    },
+  },
+  // 19 -------- a duckling is soaked and sneezing: draw a raincoat round it; it quacks and stomps in the puddles
+  {
+    bg: RAINY, closed: true, target: loop([[312, 780], [408, 780], [448, 900], [272, 900]]), notes: [523, 659, 784, 1047], slow: 1.2,
+    cues: [[0.5, 900, 0.12, 'square', -300], [0.9, 900, 0.12, 'square', -300], [1.4, 220, 0.2, 'sine', -60], [2.0, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { rainyStreet(ctx, false); ctx.fillStyle = PUDDLE; for (const [x, r] of [[200, 90], [520, 110]]) { ctx.beginPath(); ctx.ellipse(x, 918, r, 18, 0, 0, 7); ctx.fill(); } },
+    live(ctx, S) {
+      const w = S.won, c = S.stroke, dressed = w >= 0.5, stomp = w > 1.0 ? Math.sin((w - 1.0) * 5) : 0, dx = w > 1.0 ? Math.sin((w - 1.0) * 1.4) * 120 : 0;
+      rainOver(ctx, S, 120, 600, w >= 0 ? clamp01((w - 1.8) / 0.6) : 0, c ? (x) => (Math.abs(x - 360 - dx) < 90 ? 780 : null) : null);
+      const shiver = w < 0 ? Math.sin(S.t * 40) * 3 : 0, x = 360 + dx + shiver, y = 900 - Math.max(0, stomp) * 18;
+      const duckling = () => { ctx.save(); ctx.translate(x, y); ctx.scale(0.95, 0.95); chick(ctx, 0, 0, SUNNY, dx >= 0 ? 1 : -1, dressed ? 'happy' : before(S), S.t, null); ctx.restore(); };
+      duckling();
+      if (c) { const [cx, cy] = centroid(c); ctx.save(); ctx.translate(x - 360, y - 900); if (!dressed) { ctx.translate(cx, cy); ctx.scale(1 + (0.5 - Math.max(0, w)) * 0.3, 1); ctx.translate(-cx, -cy); } ctx.globalAlpha = 0.92; sticker(() => S.part(ctx, 0, COAT)); ctx.globalAlpha = 1; ctx.fillStyle = WHITE; for (const yy of [820, 852, 884]) { ctx.beginPath(); ctx.arc(cx, yy, 6, 0, 7); ctx.fill(); } ctx.restore();
+        const ct = c.reduce((a, q) => Math.min(a, q[1]), 1e9) + (y - 900); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 720, ct + 64); ctx.clip(); duckling(); ctx.restore(); } // its head pokes out of the coat
+      if (w < 0 && Math.sin(S.t * 1.3) > 0.9) { sticker(() => blob(ctx, 420, 780, 14, 10, WHITE)); } // a sneeze
+      if (stomp > 0.95) S.once('stomp' + Math.floor((w - 1.0) * 5 / Math.PI), () => S.burst(x, 905, 12));
+      sunOut(ctx, w >= 0 ? clamp01((w - 1.8) / 0.6) : 0, 600, 560);
+      hearts(ctx, w, 1.4, x + 40, 640);
+    },
+  },
+  // 20 -------- the street floods and a paper boat is stuck: draw the drain, then a paper boat; it floats to a child
+  {
+    bg: RAINY, notes: [523, 659, 784, 1047, 1319], slow: 1.4,
+    parts: [{ target: oval(200, 1000, 64, 24), closed: true }, { target: loop([[380, 860], [560, 860], [520, 912], [420, 912]]), closed: true }],
+    cues: [[0.4, 500, 0.8, 'sine', -300], [1.3, 900, 0.1, 'triangle', 0], [1.6, 1100, 0.1, 'triangle', 0], [2.3, 1568, 0.4, 'triangle', 0]],
+    back(ctx) { rainyStreet(ctx, false); },
+    live(ctx, S) {
+      const w = S.won, drain = S.lines[0], boat = S.lines[1], low = S.age(0) >= 0 && drain ? clamp01(S.age(0) / 1.6) : 0;
+      ctx.fillStyle = PUDDLE; ctx.beginPath(); ctx.ellipse(380, 930, 330 - low * 120, 60 - low * 30, 0, 0, 7); ctx.fill();
+      if (drain) { sticker(() => S.part(ctx, 0, '#5B6480', 0)); ctx.strokeStyle = TOY_GREY; ctx.lineWidth = 5; const [cx, cy] = centroid(drain); for (const d of [-24, 0, 24]) { ctx.beginPath(); ctx.moveTo(cx + d, cy - 16); ctx.lineTo(cx + d, cy + 16); ctx.stroke(); } if (low < 1) { ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(cx, cy, 30, S.t * 6, S.t * 6 + 4); ctx.stroke(); } }
+      const float = w >= 0 ? ease((w - 0.5) / 1.3) : 0;
+      if (boat) { const [bx] = centroid(boat), tx = 460 - bx; ctx.save(); ctx.translate(tx * float, Math.sin(S.t * 3) * 4); ctx.rotate(Math.sin(S.t * 2) * 0.04); sticker(() => S.part(ctx, 0, WHITE, 1)); sticker(() => shape(ctx, [[bx - 6, 860], [bx + 4, 790], [bx + 46, 860]], '#E8F2FF')); ctx.restore(); }
+      const happy = w > 1.6; ctx.save(); ctx.translate(575, 900); ctx.scale(-0.85, 0.85); kid(ctx, S.t, happy ? 'happy' : 'sad', happy ? 0.8 : 0); ctx.restore();
+      sunOut(ctx, w >= 0 ? clamp01((w - 1.4) / 0.6) : 0, 140, 540);
+      hearts(ctx, w, 1.8, 540, 680);
+      if (w > 1.7) S.once('catch', () => S.burst(480, 860, 30));
+    },
+  },
 ];
 
 // ---------- My Town: who each picture brings to Brightbrook ----------
 /** The friend each picture of chapters 1-2 sends to My Town, in level order. */
 export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse', 'teddy', 'robot', 'musicbox', 'train',
-  'shelfKitten', 'yarnKitten', 'boxKitten', 'pipeKitten', 'catTree'];
+  'shelfKitten', 'yarnKitten', 'boxKitten', 'pipeKitten', 'catTree',
+  'flowerbed', 'frogBoot', 'washing', 'duckling', 'paperBoat'];
 /** Every plain friend the town can show (for later chapters' pictures and for checks of a full town). */
 export const TOWN_KINDS = [...RESIDENT_OF, 'kitten', 'bunny', 'turtle', 'owl', 'fish', 'penguin', 'snail', 'piglet', 'duck', 'crab', 'sheep', 'chick'];
 /** The rare friends of the picture of the day (the pool grows with the chapters). */
@@ -1239,6 +1385,11 @@ export function resident(ctx, kind, t, mood, act = 0) {
     case 'boxKitten': kitten(ctx, 0, -40 - act * 10, t, mood, k * 0.85, 1, 0, 0, CREAM_FUR, CREAM_DARK); sticker(() => { box(ctx, -80, -90, 160, 92, 8, CARDBOARD); shape(ctx, [[-80, -88], [-104, -120], [-30, -116], [-14, -88]], CARDBOARD); }); break;
     case 'pipeKitten': sticker(() => box(ctx, -110, -40, 70, 38, 18, TOY_GREY)); kitten(ctx, 20, 0, t, mood, k * 0.9, 1, act * 0.6, 0, LILAC_FUR, LILAC_DARK); break;
     case 'catTree': sticker(() => { box(ctx, -14, -150, 28, 150, 8, WOOD); blob(ctx, 0, -150, 70, 22, '#FFB0D9'); }); kitten(ctx, 0, -156, t, mood, k * 0.6, 1, 0.4, 0.4, WHITE_FUR, KITTY); break;
+    case 'flowerbed': sticker(() => box(ctx, -100, -30, 200, 34, 14, '#9B6A45')); [-66, -22, 22, 66].forEach((x, i) => { const sw = Math.sin(t * 2 + i) * 0.08 + act * Math.sin(t * 9 + i) * 0.2; ctx.save(); ctx.translate(x, -28); ctx.rotate(sw); sticker(() => { stick(ctx, [[0, 0], [0, -90]], 8, GRASS); bloom(ctx, 0, -100, 20, [CORAL, SUNNY, '#FF9EC4', VIOLET][i]); }); ctx.restore(); }); face(ctx, -22, -100, 22, mood, t, null); break;
+    case 'frogBoot': sticker(() => shape(ctx, [[-50, -120], [30, -120], [30, -40], [90, -30], [90, 0], [-50, 0]], BOOT)); ctx.save(); ctx.beginPath(); ctx.rect(-200, -400, 400, 284); ctx.clip(); frog(ctx, -10, -60 - act * 20, t, mood, 0.9, 1, 0); ctx.restore(); break;
+    case 'washing': sticker(() => { box(ctx, -110, -200, 12, 200, 6, WOOD_DARK); box(ctx, 98, -200, 12, 200, 6, WOOD_DARK); }); ctx.strokeStyle = WHITE; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-104, -190); ctx.quadraticCurveTo(0, -160, 104, -190); ctx.stroke(); [[-60, CORAL], [0, SKY], [56, SUNNY]].forEach(([x, c], i) => { ctx.save(); ctx.translate(x, -176); ctx.rotate(Math.sin(t * 5 + i) * 0.15); sticker(() => shape(ctx, [[-22, 0], [22, 0], [28, 16], [16, 20], [16, 56], [-16, 56], [-16, 20], [-28, 16]], c)); ctx.restore(); }); break;
+    case 'duckling': ctx.save(); ctx.scale(0.75, 0.75); chick(ctx, 0, 0, SUNNY, 1, mood, t, null, act * Math.sin(t * 8) * 0.1); ctx.restore(); sticker(() => shape(ctx, [[-38, -42], [38, -42], [54, 0], [-54, 0]], COAT)); ctx.fillStyle = WHITE; for (const y of [-30, -12]) { ctx.beginPath(); ctx.arc(0, y, 5, 0, 7); ctx.fill(); } break;
+    case 'paperBoat': ctx.fillStyle = PUDDLE; ctx.beginPath(); ctx.ellipse(0, -6, 110, 16, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(0, Math.sin(t * 3) * 4); sticker(() => { shape(ctx, [[-70, -50], [70, -50], [46, -10], [-46, -10]], WHITE); shape(ctx, [[-6, -50], [4, -120], [46, -50]], '#E8F2FF'); }); ctx.restore(); frog(ctx, -40, -50, t, mood, 0.5, 1, act); break;
     case 'rainbowKitten': case 'kitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
     case 'starryBunny': case 'bunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
     case 'pearlTurtle': case 'turtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;

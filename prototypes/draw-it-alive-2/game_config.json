@@ -182,7 +182,18 @@
       "r11": "Smoky",
       "r12": "Biscuit",
       "r13": "Lavender",
-      "r14": "Snowball"
+      "r14": "Snowball",
+      "L16": "Draw a gutter!",
+      "L17": "Draw a boot!",
+      "L18": "Draw a washing line!",
+      "L19": "Draw a raincoat!",
+      "L20": "Draw the drain!",
+      "L20b": "Now a paper boat!",
+      "r15": "Bloom",
+      "r16": "Hopper",
+      "r17": "Flappy",
+      "r18": "Puddles",
+      "r19": "Sailor"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -318,7 +329,18 @@
       "r11": "دخان",
       "r12": "بسكويت",
       "r13": "خزامى",
-      "r14": "كرة الثلج"
+      "r14": "كرة الثلج",
+      "L16": "ارسم مزرابًا!",
+      "L17": "ارسم حذاءً!",
+      "L18": "ارسم حبل غسيل!",
+      "L19": "ارسم معطف مطر!",
+      "L20": "ارسم البالوعة!",
+      "L20b": "والآن قاربًا ورقيًا!",
+      "r15": "زهرة",
+      "r16": "قفّاز",
+      "r17": "رفرف",
+      "r18": "برك",
+      "r19": "بحّار"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -454,7 +476,18 @@
       "r11": "Humito",
       "r12": "Galleta",
       "r13": "Lavanda",
-      "r14": "Copito"
+      "r14": "Copito",
+      "L16": "¡Dibuja un canalón!",
+      "L17": "¡Dibuja una bota!",
+      "L18": "¡Dibuja un tendedero!",
+      "L19": "¡Dibuja un impermeable!",
+      "L20": "¡Dibuja la alcantarilla!",
+      "L20b": "¡Ahora un barco de papel!",
+      "r15": "Flor",
+      "r16": "Saltarín",
+      "r17": "Aleteo",
+      "r18": "Charquitos",
+      "r19": "Marinero"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -590,7 +623,18 @@
       "r11": "Khói",
       "r12": "Bánh Quy",
       "r13": "Oải Hương",
-      "r14": "Bông Tuyết"
+      "r14": "Bông Tuyết",
+      "L16": "Vẽ máng nước!",
+      "L17": "Vẽ chiếc ủng!",
+      "L18": "Vẽ dây phơi!",
+      "L19": "Vẽ áo mưa!",
+      "L20": "Vẽ cống thoát!",
+      "L20b": "Giờ vẽ thuyền giấy!",
+      "r15": "Hoa Nở",
+      "r16": "Nhảy Nhót",
+      "r17": "Phấp Phới",
+      "r18": "Vũng Nước",
+      "r19": "Thủy Thủ"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -726,7 +770,18 @@
       "r11": "धुआँ",
       "r12": "बिस्कुट",
       "r13": "लैवेंडर",
-      "r14": "बर्फ़ी"
+      "r14": "बर्फ़ी",
+      "L16": "नाली बनाओ!",
+      "L17": "जूता बनाओ!",
+      "L18": "कपड़े की रस्सी बनाओ!",
+      "L19": "रेनकोट बनाओ!",
+      "L20": "नाली का छेद बनाओ!",
+      "L20b": "अब काग़ज़ की नाव!",
+      "r15": "खिली",
+      "r16": "फुदकू",
+      "r17": "फड़फड़",
+      "r18": "छपाक",
+      "r19": "नाविक"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -862,7 +917,18 @@
       "r11": "ধোঁয়া",
       "r12": "বিস্কুট",
       "r13": "ল্যাভেন্ডার",
-      "r14": "তুষার"
+      "r14": "তুষার",
+      "L16": "নালা আঁকো!",
+      "L17": "বুট আঁকো!",
+      "L18": "কাপড় শুকানোর দড়ি আঁকো!",
+      "L19": "রেইনকোট আঁকো!",
+      "L20": "ড্রেন আঁকো!",
+      "L20b": "এবার কাগজের নৌকা!",
+      "r15": "ফুলকি",
+      "r16": "লাফু",
+      "r17": "ফড়ফড়",
+      "r18": "ছপছপ",
+      "r19": "মাঝি"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -998,7 +1064,18 @@
       "r11": "Asap",
       "r12": "Biskuit",
       "r13": "Lavender",
-      "r14": "Salju"
+      "r14": "Salju",
+      "L16": "Gambar talang!",
+      "L17": "Gambar sepatu bot!",
+      "L18": "Gambar tali jemuran!",
+      "L19": "Gambar jas hujan!",
+      "L20": "Gambar saluran air!",
+      "L20b": "Sekarang perahu kertas!",
+      "r15": "Mekar",
+      "r16": "Lompat",
+      "r17": "Kibar",
+      "r18": "Kecipak",
+      "r19": "Pelaut"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1134,7 +1211,18 @@
       "r11": "Fumée",
       "r12": "Biscuit",
       "r13": "Lavande",
-      "r14": "Flocon"
+      "r14": "Flocon",
+      "L16": "Dessine une gouttière !",
+      "L17": "Dessine une botte !",
+      "L18": "Dessine une corde à linge !",
+      "L19": "Dessine un imperméable !",
+      "L20": "Dessine la bouche d’égout !",
+      "L20b": "Maintenant un bateau en papier !",
+      "r15": "Fleurette",
+      "r16": "Sautille",
+      "r17": "Flotte",
+      "r18": "Flaque",
+      "r19": "Matelot"
     }
   },
   "rtl": [
