@@ -58,7 +58,11 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   };
   const mark = (s) => top.evaluate(([x, y]) => { const d = document.getElementById('dot'); d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.display = 'block'; }, s);
   const unmark = () => top.evaluate(() => { document.getElementById('dot').style.display = 'none'; });
-  const touch = (type, s) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: s[0], y: s[1], id: 1, radiusX: 6, radiusY: 6, force: 1 }] });
+  // STUCK=1: the browser itself keeps one finger down whose lift never came, so every later touch is non-primary
+  const STUCK = !!process.env.STUCK, held = [{ x: 30, y: VH / 2, id: 9, radiusX: 6, radiusY: 6, force: 1 }];
+  const touch = (type, s) => cdp.send('Input.dispatchTouchEvent', STUCK
+    ? { type, touchPoints: type === 'touchEnd' ? [{ x: s[0], y: s[1], id: 1 }] : held.concat([{ x: s[0], y: s[1], id: 1, radiusX: 6, radiusY: 6, force: 1 }]) } // touchEnd lists the lifted point
+    : { type, touchPoints: type === 'touchEnd' ? [] : [{ x: s[0], y: s[1], id: 1, radiusX: 6, radiusY: 6, force: 1 }] });
   const tap = async (p, name) => { const s = await toScreen(p); await mark(s); if (name) await shot(name); await touch('touchStart', s); await top.waitForTimeout(60); await touch('touchEnd', s); await top.waitForTimeout(250); await unmark(); };
   const drag = async (pts, holdShot) => {
     const ss = []; for (const p of pts) ss.push(await toScreen(p));
@@ -89,6 +93,9 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   };
   const throughBoxes = async () => { for (let k = 0; k < 40; k++) { const v = await view(); if (v !== 'box') return v; await tap([360, 760]); await top.waitForTimeout(300); } return view(); };
 
+  // a finger lift the app swallowed: one pointerdown that never ends (lesson 126), before any real touch
+  await G(() => { const c = document.getElementById('game'), r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, pointerType: 'touch', clientX: r.left + 5, clientY: r.top + r.height / 2, bubbles: true })); });
+  if (STUCK) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: held }); await top.waitForTimeout(600); }
   // 1. first frame
   await top.waitForTimeout(1500);
   ok(await G(() => window.__game.S.i === 0 && window.__game.view === 'play'), 'first frame is picture 1, no menu');

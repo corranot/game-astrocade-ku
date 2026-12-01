@@ -655,3 +655,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     app-sized (360x780) and feed-sized (720x1280 scaled), with CDP touch events only: 28/28 steps, 0 errors.
     *Rule:* a touch harness page carries `<meta name="viewport" content="width=device-width,initial-scale=1">`, and
     the audit plays the pulled draft, not the repo folder (`prototypes/draw-it-alive-2/touch-check.js`).
+
+128. **A stuck browser finger makes every later touch non-primary** (Fix It Doodle: Pet Rescue, 1 Dec 2026). After
+    lesson 126 the touch audit added a second kind of lost lift: the browser itself keeps one finger down (CDP
+    touchStart with no touchEnd), so every new touch arrives with `isPrimary: false`. The saved draft, which only
+    followed primary pointers, ignored all of them: no picture drawn and no button worked. A JS-dispatched stuck
+    `pointerdown` alone did not show it, because it does not change the browser's own primary state. Fix: the game
+    follows one `pointerId`; a non-primary touch takes over once the followed finger has been quiet for
+    `staleFinger` (0.4 s), and `lostpointercapture` and window `blur` end the touch. Old draft 0/28 under `STUCK=1`,
+    new draft 28/28 (`touch-check.js`). *Rule:* a touch audit injects both kinds of lost lift: a script
+    `pointerdown` and a browser-held touch (`STUCK=1`).
