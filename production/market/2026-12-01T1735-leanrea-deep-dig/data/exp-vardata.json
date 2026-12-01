@@ -1,0 +1,649 @@
+{
+  "captured_at_utc": "2026-12-01T17:35:30Z",
+  "source": "https://www.astrocade.com/api/exp-vardata/sdk/v2/vardata?v=0",
+  "flag_count": 160,
+  "flags": {
+    "ad-e2e-tiny-planet-chopper": {
+      "key": "gallery",
+      "experimentKey": "exp-1"
+    },
+    "ad-meta-and-odd-things-hush": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "ad-meta-and-odd-things-hush2": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "agentic-gcm": {
+      "key": "pydantic_ai",
+      "experimentKey": "exp-1"
+    },
+    "agentic-gcm-medium-model": {
+      "key": "off"
+    },
+    "agentic-gcm-ultrafast": {
+      "key": "off"
+    },
+    "analytics-username-override": {
+      "key": "off"
+    },
+    "another-experiment": {
+      "key": "off"
+    },
+    "app-review-experiment": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "app-review-play-exit": {
+      "key": "on"
+    },
+    "appsflyer": {
+      "key": "on"
+    },
+    "assets-compression-strategy": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "astro-cards": {
+      "key": "control",
+      "experimentKey": "exp-6"
+    },
+    "beam-web": {
+      "key": "stream",
+      "experimentKey": "exp-11",
+      "payload": {
+        "feed": {
+          "client_settings": {
+            "hide_play_count": true
+          },
+          "history_enabled": true,
+          "i2i_ratio": 0.5,
+          "mode": "serve",
+          "num_games_to_rank": 2000,
+          "num_games_to_rerank": 100,
+          "rerank": {
+            "timeout_ms": 300
+          },
+          "served_model": "modelEntity-2-seq20260916_02",
+          "timeout_ms": 800
+        },
+        "gallery": {
+          "client_settings": {
+            "hide_play_count": true
+          },
+          "head_rows": "recommended_trending",
+          "history_enabled": true,
+          "mode": "serve",
+          "num_games_to_rank": 5000,
+          "num_games_to_rerank": 100,
+          "rerank": {
+            "timeout_ms": 300
+          },
+          "served_model": "modelEntity-1-seq20260916_02",
+          "timeout_ms": 1000
+        }
+      }
+    },
+    "block-user": {
+      "key": "on"
+    },
+    "cache-game-assets": {
+      "key": "off"
+    },
+    "chunk-recovery": {
+      "key": "retry",
+      "experimentKey": "rollout-1"
+    },
+    "claude-46-smart-edit-enabled": {
+      "key": "on",
+      "experimentKey": "exp-1"
+    },
+    "cold-game-feed-insert": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "comment-ranking": {
+      "key": "on"
+    },
+    "comment_translation": {
+      "key": "treatment",
+      "experimentKey": "exp-3"
+    },
+    "community-playtest": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "create-ds-experiment": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "create-route-experiment": {
+      "key": "treatment",
+      "experimentKey": "exp-5"
+    },
+    "creator-sharing": {
+      "key": "on",
+      "experimentKey": "rollout-1"
+    },
+    "creator-studio-new-metrics": {
+      "key": "on"
+    },
+    "creator-studio-new-metrics-mobile": {
+      "key": "on"
+    },
+    "d0-s1-client-notif": {
+      "key": "off"
+    },
+    "d0-straight-to-feed": {
+      "key": "control",
+      "experimentKey": "exp-7"
+    },
+    "datamodel_entity_read_cache": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "debug_experiment_1": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "design-system-experiment": {
+      "key": "big-socials-yes-thumbnail",
+      "experimentKey": "exp-10"
+    },
+    "direct-moderated-upload": {
+      "key": "on"
+    },
+    "discovery-feed": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "edge-collector-rn": {
+      "key": "edge",
+      "experimentKey": "exp-1"
+    },
+    "editor-games-feed-experiment": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "enable-animation-for-all-edits": {
+      "key": "off"
+    },
+    "enable-create-device-features-dialog": {
+      "key": "on"
+    },
+    "enable-game-device-features": {
+      "key": "on"
+    },
+    "enable-gcm-lib-llm": {
+      "key": "on"
+    },
+    "enable-gcm-lib-vibrate": {
+      "key": "off"
+    },
+    "enable-show-all-button": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "enable-task-plan-mode": {
+      "key": "on",
+      "experimentKey": "rollout-1"
+    },
+    "enable-undo-wish": {
+      "key": "on"
+    },
+    "enable-web-game-device-features": {
+      "key": "on"
+    },
+    "enable-workspace-mode": {
+      "key": "off"
+    },
+    "feed-bottom-bar-abc-test": {
+      "key": "back",
+      "experimentKey": "exp-1"
+    },
+    "feed-feedback-report": {
+      "key": "on"
+    },
+    "feed-first-user-experience-experiment": {
+      "key": "variant-b",
+      "experimentKey": "exp-5"
+    },
+    "feed-hide-social-count-play-mode": {
+      "key": "off"
+    },
+    "feed-iframe-shell": {
+      "key": "control",
+      "experimentKey": "exp-5"
+    },
+    "feed-not-interested": {
+      "key": "off"
+    },
+    "feed-on-ecs": {
+      "key": "treatment",
+      "experimentKey": "exp-2"
+    },
+    "feed-redesign-experiment": {
+      "key": "variant-c",
+      "experimentKey": "exp-5"
+    },
+    "feed-reload-no-history": {
+      "key": "on"
+    },
+    "feed-share-count": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "feed-share-icon": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "feed-unified-share": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "feels-v3-app": {
+      "key": "mixed-v3",
+      "experimentKey": "exp-1"
+    },
+    "feels-v3-d7-app": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "follow-feature": {
+      "key": "on"
+    },
+    "force-update-config": {
+      "key": "on",
+      "payload": {
+        "android": {
+          "minVersion": "1.4.3"
+        },
+        "ios": {
+          "minVersion": "0.0.1"
+        }
+      }
+    },
+    "gallery-d0-hero": {
+      "key": "control",
+      "experimentKey": "exp-4"
+    },
+    "gallery-d0-hero-app": {
+      "key": "control",
+      "experimentKey": "exp-5"
+    },
+    "gallery-tags": {
+      "key": "control",
+      "experimentKey": "exp-3"
+    },
+    "game-audio-layer": {
+      "key": "on"
+    },
+    "game-context-loading-experiment": {
+      "key": "off"
+    },
+    "game-context-loading-experiment-2": {
+      "key": "off"
+    },
+    "game-preload": {
+      "key": "off"
+    },
+    "game-process": {
+      "key": "off"
+    },
+    "game-process-kill-switch": {
+      "key": "off"
+    },
+    "game-process-test-off": {
+      "key": "off"
+    },
+    "game-screenshots": {
+      "key": "treatment",
+      "experimentKey": "exp-3"
+    },
+    "gcm-ci-canary": {
+      "key": "off"
+    },
+    "gcm-claude-code-subscription": {
+      "key": "off"
+    },
+    "gcm2-free-creation-model": {
+      "key": "off"
+    },
+    "gesture-logging-v2": {
+      "key": "on"
+    },
+    "gpt-56-luna-fast-edit": {
+      "key": "on",
+      "experimentKey": "exp-1"
+    },
+    "gpt-image-2-5-covers": {
+      "key": "on"
+    },
+    "gpt-image-2-5-flare-assets": {
+      "key": "on"
+    },
+    "hide-usernames-on-mobile-gallery-experiment": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "home-blue-box": {
+      "key": "off"
+    },
+    "home-red-box": {
+      "key": "off"
+    },
+    "homepage-feed-variants-experiment": {
+      "key": "gallery-v0-hybrid",
+      "experimentKey": "exp-4"
+    },
+    "iframe-cache-strategy": {
+      "key": "off"
+    },
+    "immersive-feed": {
+      "key": "off"
+    },
+    "include-technical-details-in-history": {
+      "key": "on",
+      "experimentKey": "exp-1"
+    },
+    "instrumentation-kill-switch": {
+      "key": "off"
+    },
+    "leaderboard-share-experiment": {
+      "key": "share-to-compete-dynamic-thumbnail",
+      "experimentKey": "exp-6"
+    },
+    "leaderboard-share-prompt-app": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "leaderboard-share-prompt-web": {
+      "key": "off"
+    },
+    "live-thumbnail-experiment": {
+      "key": "off"
+    },
+    "memory-recycle": {
+      "key": "deferred",
+      "experimentKey": "exp-1"
+    },
+    "meta-conversions-enabled": {
+      "key": "on"
+    },
+    "mobile-editor-toggle-allowed": {
+      "key": "off"
+    },
+    "mobile-grid-gallery": {
+      "key": "off"
+    },
+    "mobile-playlists-experiment": {
+      "key": "off"
+    },
+    "my-arcade-experiment": {
+      "key": "off"
+    },
+    "nav-bar-redesign": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "new-creator-gcm1-vs-gcm2": {
+      "key": "gcm2-trial-creations-opus-5-5",
+      "experimentKey": "exp-2"
+    },
+    "notification_v2_experiment": {
+      "key": "off"
+    },
+    "nux-gate-screen": {
+      "key": "control",
+      "experimentKey": "exp-5"
+    },
+    "nux-gate-screen-ios": {
+      "key": "off"
+    },
+    "opus5-terra-smart-edit": {
+      "key": "on",
+      "experimentKey": "exp-1"
+    },
+    "perf-improvements": {
+      "key": "on",
+      "payload": {
+        "backgroundFreeze": false,
+        "powervrCanvasCpuRasterExemptGameIds": [
+          "01M3XXVCGKNC1BR7PR90TTQPET",
+          "01KTW3CWDEAB2798T8KGQCPHYB",
+          "01M44D12FT4RPW7HBCE4Z3EE21",
+          "01KSB3XGVJT9E9V5WS1CDF518N",
+          "01M28YWE6JP1MXZ01DKK1CP2C0",
+          "01KZMR555HA511YGB15CN1QVEN",
+          "01M7J9ZNRWT1JF9H3PX167PS2B",
+          "01M2CBG1SVARAV10A1EMP3ED7V",
+          "01M7CG41M3QRBGHCEH4AEX23T1",
+          "01M7B37Z2K6SHD27AB5353PJNE",
+          "01M7R8ZW6M6GRYXM7H8FSMV9VJ",
+          "01M7T85N5FENN979JPT80RMN95"
+        ]
+      }
+    },
+    "play-sign-in": {
+      "key": "off"
+    },
+    "play-without-reload-mobile": {
+      "key": "on",
+      "experimentKey": "exp-1"
+    },
+    "play-without-reload-web": {
+      "key": "on",
+      "experimentKey": "exp-1"
+    },
+    "publish-requirements": {
+      "key": "off"
+    },
+    "push_global_holdout": {
+      "key": "on",
+      "experimentKey": "exp-1"
+    },
+    "push_heads_up": {
+      "key": "heads_up",
+      "experimentKey": "exp-1"
+    },
+    "push_localization": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "push_new_player_v2": {
+      "key": "continue",
+      "experimentKey": "exp-1"
+    },
+    "ranked_feed_list_cache": {
+      "key": "treatment",
+      "experimentKey": "exp-3"
+    },
+    "recsys-gallery-gbdt-1": {
+      "key": "gbdt",
+      "experimentKey": "exp-1"
+    },
+    "recsys-gallery-gbdt-2": {
+      "key": "gate_row",
+      "experimentKey": "exp-4"
+    },
+    "recsys-use-gumbel-sort": {
+      "key": "treatment",
+      "experimentKey": "exp-2"
+    },
+    "recsys-v0": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "recsys-v0-pipelined": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "recsys_cold_games_v2": {
+      "key": "cold-insert-playtest",
+      "experimentKey": "exp-1",
+      "payload": {
+        "feed": {
+          "cold_insert": {
+            "fraction": 0.05,
+            "min_separation": 0,
+            "protected_head": 3
+          },
+          "cold_insert_source": "cold_list",
+          "exclude_unmeasured": true,
+          "warm_pool": "graduated"
+        },
+        "gallery": {
+          "exclude_unmeasured": true,
+          "theme_cold_seeding": "cold_list",
+          "warm_pool": "graduated"
+        }
+      }
+    },
+    "remix-import-access": {
+      "key": "off"
+    },
+    "remove-mockup": {
+      "key": "remove-mockup",
+      "experimentKey": "exp-1"
+    },
+    "root-route-experiment": {
+      "key": "off"
+    },
+    "root-route-variants-experiment": {
+      "key": "off"
+    },
+    "search": {
+      "key": "typeahead",
+      "experimentKey": "exp-1"
+    },
+    "share-icon-experiment": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "share-on-replay": {
+      "key": "copylink",
+      "experimentKey": "exp-5"
+    },
+    "share-preview-card": {
+      "key": "branded"
+    },
+    "share-prompt-after-playtime": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "share-sheet-v2": {
+      "key": "row",
+      "experimentKey": "exp-1"
+    },
+    "share-short-link": {
+      "key": "on"
+    },
+    "show-analytics-link": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "show-comments-button": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "show-leaderboard-button": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "show-new-home-feed": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "show-thumbnail-in-feed-experiment": {
+      "key": "treatment",
+      "experimentKey": "exp-4"
+    },
+    "skip-ui-polish-agent": {
+      "key": "on",
+      "experimentKey": "rollout-1"
+    },
+    "smart-model-trial-enabled": {
+      "key": "on",
+      "experimentKey": "exp-5"
+    },
+    "social-button-variants-experiment": {
+      "key": "three-icons",
+      "experimentKey": "exp-5"
+    },
+    "social-button-variants-experiment-v2": {
+      "key": "two-icons",
+      "experimentKey": "exp-1"
+    },
+    "star-creator": {
+      "key": "on"
+    },
+    "supress-back-button-android-gallery": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "swipe-feed-variants-experiment": {
+      "key": "control",
+      "experimentKey": "exp-2"
+    },
+    "theme-affinity-ordering": {
+      "key": "treatment",
+      "experimentKey": "exp-3"
+    },
+    "tier-curation": {
+      "key": "off"
+    },
+    "top-picks-realtime-v2": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "use-feed-path": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "w2a-gallery-card": {
+      "key": "control",
+      "experimentKey": "exp-1"
+    },
+    "w2a-gallery-pill": {
+      "key": "off"
+    },
+    "w2a-game-chip": {
+      "key": "off"
+    },
+    "watchdog-after-inject": {
+      "key": "on"
+    },
+    "web-auth-interstitial": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "web-game-screenshots": {
+      "key": "off"
+    },
+    "web-google-one-tap": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "web-to-app-prompt-experiment": {
+      "key": "off"
+    },
+    "web-to-app-triggers": {
+      "key": "off"
+    },
+    "webview-seam-recycle": {
+      "key": "on"
+    },
+    "weekly-leaderboard-2": {
+      "key": "tabs-default-weekly",
+      "experimentKey": "exp-1"
+    },
+    "while-you-wait-panel-experiment": {
+      "key": "treatment",
+      "experimentKey": "exp-1"
+    },
+    "wish-feedback-panel": {
+      "key": "off"
+    }
+  }
+}
