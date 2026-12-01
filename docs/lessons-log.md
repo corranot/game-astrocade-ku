@@ -540,3 +540,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     for the part 1 build. Review also found the town full of puppy clones (half of chapter 1's residents were puppy
     variants): every picture now sends its own kind of friend. *Rule:* when a sequel reuses a test suite, port every
     check to the new flow before calling a failure pre-existing, and judge frame cost by measured game work.
+
+118. **A remix's new verbs reuse the base's steps, and the art must be placed per item, not per slot** (Ice Chip
+    Rescue M2, 1 Dec 2026). What worked: Warm, Dress and Cocoa reuse Soap's smooth, stamp and bath step keys, so FTUE,
+    scoring, saves and tests kept working while the play changed; Warm is a coarse frost grid (12 px cells) over the
+    friend that a mitten rub thaws, drawn with one masked canvas. What broke: one anchor per slot put the scarf on
+    the belly, boots off the feet and mittens nowhere useful, so each item got its own scale and offset (k, dy) and
+    a render of every friend wearing every item (`dress-all-friends.jpg`) became the check; mittens were dropped
+    from Dress. An image model given a penguin as reference drew the duckling as a penguin: generate distinct
+    animals without a reference. The cocoa tub first covered the result rows; a full-size shot at 360x780 caught it.
+    *Rule:* for any wearable or attachable item, render every item on every character before review.
+

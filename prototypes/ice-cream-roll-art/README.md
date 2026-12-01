@@ -37,6 +37,12 @@ screens widen the vertical field of view so the plate keeps its width); the cup 
 curve (it was washed out); the order bubble is a centred grid of tiles with a word under each item; the rating card
 names every check and has a one-line key for the tick and the cross.
 
+**Recipe book (1 Dec 2026).** 8 named recipes (`recipes` and `recipe` in game_config.json, rules in logic.js
+`recipeOrder`/`cleanBook`/`recipeLearned`): from cup 5, every third cup (never a VIP cup) orders the next unlearned
+recipe the player can make; 2+ stars learn it (save `book`, `bookDone`); the full book pays `coins.bookBonus` once.
+Aim: a named-dish, multi-session goal for the app cooking row (`production/market/2026-12-01T1200-app-cooking-row/`).
+Evidence: `node recipe-shots.js <out>`.
+
 **Findings so far.**
 - Seen from above, a lying roll reads as a flat block. Standing each roll on its end as soon as it is scraped shows
   the spiral, which is the money shot.

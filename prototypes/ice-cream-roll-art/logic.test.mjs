@@ -136,4 +136,36 @@ t('chocolate cream never gets chocolate syrup by default', () => {
   const free = cfg.syrups.filter((x) => !x.cost).map((x) => x.id);
   for (const f of cfg.fruits) assert.notEqual(R.bestSyrup(cfg, R.creamColour(cfg, 'chocolate', [f.id]), free, ['chocsyrup']), 'chocsyrup');
 });
+t('recipe book: orders, learning, unlock gate and clean saves', () => {
+  assert.equal(cfg.recipes.length, 8);
+  for (const r of cfg.recipes) {
+    assert.ok(cfg.bases.some((b) => b.id === r.base), r.id);
+    for (const f of r.fruits) assert.ok(cfg.fruits.some((x) => x.id === f), r.id + f);
+    for (const tp of r.toppings) assert.ok(cfg.toppings.some((x) => x.id === tp), r.id + tp);
+    if (r.art) assert.ok(cfg.stencils.includes(r.art));
+    for (const l of Object.keys(cfg.strings)) assert.ok(cfg.strings[l][r.id], l + ' ' + r.id);
+  }
+  // cups 4, 7, 10 ... never a VIP cup (every 3rd from 3)
+  for (let n = 0; n < 40; n++) {
+    const o = R.recipeOrder(cfg, [], [], n);
+    assert.equal(!!o, n >= 4 && (n - 4) % 3 === 0, 'n=' + n);
+    if (o) assert.notEqual(n % (cfg.order.vipEvery || 3), 0);
+  }
+  const first = R.recipeOrder(cfg, [], [], 4);
+  assert.equal(first.recipe, 'r_dream'); assert.equal(first.special, 'recipe'); assert.equal(first.art, 'heart');
+  // learned ones are skipped; one needing a locked item waits until it is bought
+  assert.equal(R.recipeOrder(cfg, [], ['r_dream', 'r_chocoban', 'r_mango', 'r_kiwi'], 7), null);
+  assert.equal(R.recipeOrder(cfg, ['cookie', 'wafer'], ['r_dream', 'r_chocoban', 'r_mango', 'r_kiwi'], 7).recipe, 'r_cookies');
+  const all = cfg.recipes.map((r) => r.id), every = ['matcha', 'ocean', 'taro', 'cookie', 'blueberry', 'dragonfruit', 'wafer', 'gummy'];
+  assert.equal(R.recipeOrder(cfg, every, all, 7), null);
+  // a recipe order is always makeable from what the player owns
+  const o = R.recipeOrder(cfg, every, all.slice(0, 7), 10); assert.equal(o.recipe, 'r_dragon');
+  assert.equal(R.recipeLearned(cfg, 2), true); assert.equal(R.recipeLearned(cfg, 1), false);
+  assert.equal(R.coinsFor(cfg, 3, false, 'recipe'), R.coinsFor(cfg, 3, false) + cfg.coins.recipeBonus);
+  assert.deepEqual(R.cleanBook(cfg, ['r_dream', 'r_dream', 'nope', 7]), ['r_dream']);
+  assert.deepEqual(R.cleanBook(cfg, null), []);
+  // a perfect recipe cup scores 3 stars (the order is fully makeable)
+  const made = { base: o.base, fruits: o.fruits.flatMap((f) => Array(R.piecesFor(o)).fill(f)), pour: 1, cover: 1, rolls: 1, toppings: o.toppings, art: o.art };
+  assert.equal(R.scoreCup(cfg, o, made).stars, 3);
+});
 console.log(`\n${n} passed`);

@@ -357,5 +357,25 @@
     "subtype": "effect",
     "type": "audio",
     "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M8RQD75T69BFSE2QH110JRGF_85c49599-369f-4083-b3e2-0b4e1e964068_7ac69cd8-86fc-4fe7-870a-48e59f6cf6d6.mp3"
+  },
+  "friend_puddles": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796127547481_01M8RRPR2SZPH58HM57WVBA7WK.webp",
+    "type": "image"
+  },
+  "cocoa_tub": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796127549065_01M8RRPSM97BW1BFTY5ATD4F4E.webp",
+    "type": "image"
+  },
+  "friend_clover": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796127546557_01M8RRPQ5XWVV7BS22K5DW767M.webp",
+    "type": "image"
+  },
+  "friend_mama_pebble": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796127548314_01M8RRPRWT727B00G6P0B8FYCX.webp",
+    "type": "image"
+  },
+  "dress_sheet": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796127550056_01M8RRPTK8B2YDKTTC54RKE47B.webp",
+    "type": "image"
   }
 }
