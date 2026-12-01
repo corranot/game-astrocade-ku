@@ -109,7 +109,7 @@ function startGame(mode) {
   setDir();
 
   // ---- save (one slot, read before any write)
-  const save = { coins: 0, cups: 0, owned: [], learned: {}, lastDaily: 0, lang: null, muted: false, shelf: [], cupStyle: 'pink', todayDone: 0, winterTrials: [], rt: null };
+  const save = { coins: 0, cups: 0, owned: [], learned: {}, lastDaily: 0, lang: null, muted: false, shelf: [], cupStyle: 'pink', todayDone: 0, winterTrials: [], rt: null, book: [], bookDone: false };
   const RC = cfg.retain; save.rt = cleanRetain(RC, null); keepTasks(RC, save.rt);
   const snaps = []; // photos of this session's cups (the save keeps only the recipes)
   let saveLoaded = false;
@@ -141,6 +141,8 @@ function startGame(mode) {
     let order = R.makeOrder(cfg, save.owned, n, rng);
     // once a day (from the third cup, never on a VIP cup) the order is today's special, the same for everyone
     if (saveLoaded && n >= 2 && !order.special && (Number(save.todayDone) || 0) < today) order = R.dailyOrder(cfg, today);
+    // every few cups a named recipe from the book not learned yet (waits for the save, where the book lives)
+    if (saveLoaded && !order.special) order = R.recipeOrder(cfg, save.owned, save.book, n) || order;
     S = {
       n, order, steps: n === 0 ? HOOK : FULL, si: 0, step: null, t: 0, idle: 0, busy: false, trial: [],
       made: { base: order.base, fruits: [], pour: 0, cover: 0, rolls: 1, toppings: [], art: null },
@@ -535,6 +537,15 @@ function startGame(mode) {
     const coins = R.coinsFor(cfg, res.stars, drew && S.n > 0, S.order.special);
     save.coins += coins; save.cups += 1;
     if (S.order.special === 'today') save.todayDone = Math.max(Number(save.todayDone) || 0, R.dayNum(new Date()));
+    // a recipe cup with enough stars goes into the book; the last recipe pays the full-book bonus once
+    S.learnt = null;
+    if (S.order.special === 'recipe') {
+      const id = S.order.recipe, ok = R.recipeLearned(cfg, res.stars) && !save.book.includes(id);
+      if (ok) save.book.push(id);
+      const full = ok && !save.bookDone && save.book.length >= cfg.recipes.length;
+      if (full) { save.bookDone = true; save.coins += cfg.coins.bookBonus || 0; }
+      S.learnt = { id, ok, full };
+    }
     save.shelf = [...(save.shelf || []), { b: S.made.base, f: S.made.fruits[0], s: res.stars, a: S.made.art, c: S.style, n: S.n }].slice(-24);
     if (snaps[0] && S.snapped) snaps[0].saved = true;
     if (winterCup(S)) Sound.play('sfx_winter');
@@ -615,13 +626,17 @@ function startGame(mode) {
     const today = R.dayNum(new Date()), pips = (d) => `<span class="pips">${[1, 2, 3, 4, 5, 6, 7].map((i) => `<i class="${i < d ? 'got' : i === d ? 'now' : ''}"></i>`).join('')}</span>`;
     const daily = S.daily ? `<div class="daily now"><span class="dg">🎁</span><b class="lbl">${T('day')} ${S.daily.day}</b>${pips(S.daily.day)}<span class="dc"><i class="coin"></i>+${S.daily.coins}</span></div>`
       : saveLoaded && S.n > 0 && Number(save.lastDaily) >= today ? `<div class="daily"><span class="dg">🎁</span><b class="lbl">${T('tmr')}</b>${pips(save.rt.day % 7 + 1)}<span class="dc"><i class="coin"></i>+${dailyNext(RC, save.rt)}</span></div>` : '';
+    // the recipe book: the recipe's name, learned or not, and the book's progress as one pip per recipe
+    const L = S.learnt, nb = (cfg.recipes || []).length;
+    const book = L ? `<div class="daily book${L.ok ? ' now' : ''}"><span class="dg">📖</span><span class="bk"><b class="lbl bn">${T(L.ok ? (L.full ? 'bookFull' : 'learnNew') : 'learnTry')}</b><b class="lbl rn">${T(L.id)}</b></span><span class="pips">${cfg.recipes.map((r) => `<i class="${save.book.includes(r.id) ? (r.id === L.id && L.ok ? 'now' : 'got') : ''}"></i>`).join('')}</span><span class="dc">${L.full ? `<i class="coin"></i>+${cfg.coins.bookBonus}` : `${save.book.length}/${nb}`}</span></div>` : '';
     p.innerHTML = `<div class="card fit"><div class="rays"></div><div class="face" style="${cell}"></div>${photo}
       <div class="stars">${[0, 1, 2].map((i) => `<span class="star ${i < res.stars ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.22}s">${STAR}</span>`).join('')}</div>
       <div class="parts" style="--cols:${((n) => (n <= 5 ? n : Math.ceil(n / 2)))(S.order.fruits.length + S.order.toppings.length + (S.order.art ? 1 : 0) + 3)}">${partsHtml(res.parts)}</div>
       <div class="legend"><span><i class="ok">✓</i>${T('okL')}</span><span><i class="no">✗</i>${T('noL')}</span></div>
-      <div class="earn out"><i class="coin"></i>+<b id="earnN">0</b></div>${daily}
+      <div class="earn out"><i class="coin"></i>+<b id="earnN">0</b></div>${book}${daily}
       <div class="rating-actions"><button id="shareBtn" class="share-btn gloss out">${T('share')}</button>${nextHtml()}</div></div>`;
     fitAll(p.querySelectorAll('.daily .lbl, .parts .lbl'));
+    if (L && L.ok) setTimeout(() => { if (alive) { Sound.play('sfx_win', 0.55, 1.1); buzz('success'); react(1, '📖'); } }, 1100);
     if (S.daily) setTimeout(() => { if (alive) { Sound.play('sfx_coin', 0.6, 1.3); buzz('success'); } }, 1000);
     for (let i = 0; i < res.stars; i++) setTimeout(() => { if (alive) { Sound.play('sfx_coin', 0.5, 1 + i * 0.15); buzz('tick'); } }, 250 + i * 220);
     let shown = 0; const step = () => { if (!alive || $('panel').hidden) return; shown = Math.min(coins, shown + Math.ceil(coins / 12)); const el = $('earnN'); if (el) el.textContent = shown; if (shown < coins) setTimeout(step, 50); };
@@ -820,7 +835,7 @@ function startGame(mode) {
     const art = o.art ? tile(now('draw', S.made.art === o.art), stencilIcon(o.art), o.art) : '';
     const baseOk = S.made.base === o.base && S.made.pour >= cfg.pour.band[0];
     const badgeOf = (ic, w) => `<span class="badge ${o.special || 'winter'}"><span>${ic}</span><b class="lbl">${T(w)}</b></span>`;
-    const badge = o.special ? badgeOf(o.special === 'vip' ? '👑' : '⭐', o.special === 'vip' ? 'vipB' : 'todayB') : o.winter ? badgeOf('❄️', 'winterB') : '';
+    const badge = o.special === 'recipe' ? badgeOf('📖', o.recipe) : o.special ? badgeOf(o.special === 'vip' ? '👑' : '⭐', o.special === 'vip' ? 'vipB' : 'todayB') : o.winter ? badgeOf('❄️', 'winterB') : '';
     const n = 1 + o.fruits.length + o.toppings.length + (o.art ? 1 : 0), b = $('bubble');
     b.innerHTML = `${badge}<div class="oitems" style="--cols:${n <= 4 ? n : Math.ceil(n / 2)}">${tile(now('pour', baseOk), bottleIcon(baseById[o.base].color), o.base, '', true)}${fruitHtml}${topHtml}${art}</div>`;
     fitAll(b.querySelectorAll('.lbl'));
@@ -1012,7 +1027,7 @@ function startGame(mode) {
     // the player's save: coins earned before it arrived are added on top, never overwritten
     const read = (tries) => Promise.resolve().then(() => lib.getUserGameState()).then((r) => {
       if (!alive) return;
-      const st = r && r.state; const earned = save.coins, cups = save.cups, picked = save.lang, ownedBefore = save.owned.slice(), learnedBefore = { ...save.learned }, lastDailyBefore = Number(save.lastDaily) || 0, shelfBefore = (save.shelf || []).slice(), todayBefore = Number(save.todayDone) || 0, styleBefore = save.cupStyle, styleTouched = save.cupStyle !== 'pink', rtBefore = JSON.parse(JSON.stringify(save.rt)), winterTrialsBefore = R.normalizeWinterTrials(save.winterTrials);
+      const st = r && r.state; const earned = save.coins, cups = save.cups, picked = save.lang, ownedBefore = save.owned.slice(), learnedBefore = { ...save.learned }, lastDailyBefore = Number(save.lastDaily) || 0, shelfBefore = (save.shelf || []).slice(), todayBefore = Number(save.todayDone) || 0, styleBefore = save.cupStyle, styleTouched = save.cupStyle !== 'pink', rtBefore = JSON.parse(JSON.stringify(save.rt)), winterTrialsBefore = R.normalizeWinterTrials(save.winterTrials), bookBefore = save.book.slice(), bookDoneBefore = save.bookDone;
       if (st && typeof st === 'object') {
         Object.assign(save, st);
         save.coins = (Number(st.coins) || 0) + earned; save.cups = (Number(st.cups) || 0) + cups;
@@ -1025,11 +1040,13 @@ function startGame(mode) {
         if (muteTouched) save.muted = Sound.muted; else { Sound.setMuted(!!st.muted); $('mute').querySelector('.ico').textContent = Sound.muted ? '🔇' : '🔊'; }
         save.lastDaily = Math.max(Number(st.lastDaily) || 0, lastDailyBefore);
         save.todayDone = Math.max(Number(st.todayDone) || 0, todayBefore);
+        save.book = R.cleanBook(cfg, [...(Array.isArray(st.book) ? st.book : []), ...bookBefore]); save.bookDone = st.bookDone === true || bookDoneBefore;
         save.rt = mergeRetain(RC, st.rt, rtBefore); // gifts and tasks: the stored ones lead, play before the save arrived counts on top
         if (styleTouched) save.cupStyle = styleBefore; else if (!(cfg.cupStyles || []).some((c) => c.id === save.cupStyle)) save.cupStyle = 'pink';
         if (S) { S.style = null; applyStyle(S.styleTry || save.cupStyle); }
         // a returning player who has not touched yet skips the short first cup
-        if (cups === 0 && save.cups > 0 && S && S.n === 0 && S.t < 30 && !S.touched) newCup();
+        // the save is in from here on, so the returning cup can be today's special or a recipe
+        if (cups === 0 && save.cups > 0 && S && S.n === 0 && S.t < 30 && !S.touched) { saveLoaded = true; newCup(); }
       }
       saveLoaded = true; renderCoins(); if (S && S.trayItems) setTray(S.trayItems); renderCaps();
       if (earned || cups || picked || winterTrialsBefore.length) persist();

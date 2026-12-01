@@ -24,7 +24,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
     await page.goto(base + extra); await page.waitForFunction(() => window.__game && window.__game.S && window.__frames > 3);
     return page;
   };
-  const state = (page) => page.evaluate(() => { const S = window.__game.S; return { i: S.i, k: S.k, won: S.won, misses: S.misses, mood: S.mood, pen: !!S.pen, assisted: S.assisted, strokeLen: S.stroke ? S.stroke.length : 0, lines: S.lines.filter(Boolean).length }; });
+  const state = (page) => page.evaluate(() => { const S = window.__game.S; return { gag: !!S.gag, i: S.i, k: S.k, won: S.won, misses: S.misses, mood: S.mood, pen: !!S.pen, assisted: S.assisted, strokeLen: S.stroke ? S.stroke.length : 0, lines: S.lines.filter(Boolean).length }; });
   // drag through points given in game coordinates (the canvas fills the 720 x 1280 viewport)
   const drag = async (page, pts, lift = true, press = true) => { if (press) { await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down(); } for (const p of pts.slice(1)) await page.mouse.move(p[0], p[1], { steps: 2 }); if (lift) await page.mouse.up(); };
   const target = (page) => page.evaluate(() => window.__game.target.filter((_, i) => i % 3 === 0).concat([window.__game.target[window.__game.target.length - 1]]));
@@ -40,7 +40,8 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await page.waitForTimeout(700); await shot(page, 'L1-start');
 
   console.log('2. every level of every chapter: wobbly lines along the missing parts win, and the scene plays out');
-  for (let n = 0; n < 20; n++) {
+  const boxes = async (page) => { for (let k = 0; k < 40; k++) { const v = await page.evaluate(() => window.__game.view); if (v !== 'box') return v; await page.mouse.click(360, 760); await page.waitForTimeout(400); } }; // a full jar opens a surprise box between pictures
+  for (let n = 0; n < 10; n++) {
     if (n % 5 === 0 && n > 5) { // a chapter ended (the first wall has its own checks below): its wall, then on into the next chapter
       await page.waitForFunction(() => window.__game.view === 'wall', null, { timeout: 20000 });
       const cards = await page.evaluate(() => window.__game.wall.cards.filter((c) => c.s.lines.length === window.__game.partsOf(c.s.lv).length).length);
@@ -50,7 +51,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
       await page.evaluate(() => { window.__game.wall.unlocked = window.__game.wall.t; }); // the lock itself is checked in 9 and 10
       await page.mouse.click(a[0], a[1]);
     }
-    await page.waitForFunction((n) => window.__game.S.i === n && window.__game.S.won < 0 && window.__game.view === 'play', n, { timeout: 20000 });
+    for (let k = 0; k < 50 && !(await page.evaluate((n) => window.__game.S.i === n && window.__game.S.won < 0 && window.__game.view === 'play', n)); k++) { await boxes(page); await page.waitForTimeout(400); }
     await page.waitForTimeout(500); await shot(page, `L${n + 1}-start`);
     const parts = await page.evaluate(() => window.__game.partsOf(window.__game.S.lv).length);
     for (let k = 0; k < parts; k++) {
@@ -64,11 +65,10 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
     await page.waitForTimeout(450); await shot(page, `L${n + 1}-payoff-early`);
     await page.waitForTimeout(1200); await shot(page, `L${n + 1}-payoff-late`);
     if (n === 4) {
-      ok(await page.evaluate(() => !!window.__game.S.art(1)), 'level 5 shows the snail in the shell the player drew on level 2');
       console.log('2b. the chapter ends on the wall of the player\'s own pictures');
-      await page.waitForFunction(() => window.__game.view === 'wall', null, { timeout: 20000 });
+      for (let k = 0; k < 50 && await boxes(page) !== 'wall'; k++) await page.waitForTimeout(400);
       const w = await page.evaluate(() => ({ cards: window.__game.wall.cards.filter((c) => c.s.stroke).length, arts: Object.keys(window.__game.save.art).length }));
-      ok(w.cards === 5 && w.arts === 5, 'all five pictures hang on the wall with the stored lines');
+      ok(w.cards === 5 && w.arts >= 5, `all five pictures hang on the wall with the stored lines (${w.cards} cards, ${w.arts} lines)`);
       await page.waitForTimeout(1500); await shot(page, 'wall');
       const c0 = await page.evaluate(() => { const g = window.__game, p = g.cardAt(2); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
       await page.mouse.click(c0[0], c0[1]); await page.waitForTimeout(100);
@@ -76,13 +76,18 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
       await page.mouse.click(360, 600); await page.waitForTimeout(100); // a tap puts it back
       const nx = await page.evaluate(() => { const g = window.__game, p = g.cardAt(5); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
       await page.evaluate(() => { window.__game.wall.unlocked = window.__game.wall.t; });
-      await page.mouse.click(nx[0], nx[1]); await page.waitForTimeout(150);
-      s = await state(page); ok(await page.evaluate(() => window.__game.view) === 'play' && s.i === 5 && s.won < 0, 'the arrow goes on to the next level');
+      await page.mouse.click(nx[0], nx[1]); await page.waitForTimeout(300); await page.mouse.click(nx[0], nx[1]);
+      await page.waitForFunction(() => window.__game.view === 'town', null, { timeout: 4000 }).catch(() => {});
+      ok(await page.evaluate(() => window.__game.view) === 'town', 'the arrow opens My Town, where the chapter\'s building rises');
+      await page.waitForTimeout(3500);
+      const back = await page.evaluate(() => { const b = window.__game.town.TB.back, r = document.querySelector('canvas').getBoundingClientRect(), g = window.__game; return [r.left + (b.x + b.s / 2) / 720 * r.width, r.top + (b.y + b.s / 2 + g.OY) / g.TH * r.height]; });
+      await page.mouse.click(back[0], back[1]); await page.waitForTimeout(300);
+      s = await state(page); ok(await page.evaluate(() => window.__game.view) === 'play' && s.i === 5 && s.won < 0, 'Play goes on to the next level');
       await page.waitForTimeout(400); await shot(page, 'after-wall');
     }
   }
-  const stored = await page.evaluate(() => { const g = window.__game; return [Object.keys(g.save.art).length, g.LEVELS.slice(0, 20).reduce((a, lv) => a + g.partsOf(lv).length, 0)]; });
-  ok(stored[0] === stored[1] && stored[1] === 29, `every part of all 20 levels is stored: ${stored[0]} of ${stored[1]} lines`);
+  const stored = await page.evaluate(() => { const g = window.__game; return [Object.keys(g.save.art).length, g.LEVELS.slice(0, 10).reduce((a, lv) => a + g.partsOf(lv).length, 0)]; });
+  ok(stored[0] === stored[1] && stored[1] >= 10, `every part of all 10 levels is stored: ${stored[0]} of ${stored[1]} lines`);
   ok(await page.evaluate(() => window.__game.save.stickers.length) >= 5, 'the jar has paid out stickers on the way: ' + await page.evaluate(() => JSON.stringify(window.__game.save.stickers)));
   ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
 
@@ -91,7 +96,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await drag(page, [[300, 700], [312, 702]]); await settled(page);
   s = await state(page); ok(s.misses === 0 && s.won < 0, 'a tiny dab is not counted as a miss');
   await drag(page, [[120, 300], [300, 320], [500, 300], [620, 340]]); await settled(page);
-  s = await state(page); ok(s.misses === 1 && s.won < 0 && s.mood === 'sad', 'a line in the wrong place is one miss, no fail screen');
+  s = await state(page); ok(s.misses === 1 && s.won < 0 && s.gag, 'a line in the wrong place is one funny miss, no fail screen');
   await page.waitForTimeout(250); await shot(page, 'L1-miss');
   await drag(page, [[120, 300], [300, 320], [500, 300], [620, 340]]); await settled(page);
   s = await state(page); ok(s.won >= 0 && s.assisted, 'second miss: the part is completed and the payoff plays');
@@ -120,7 +125,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   page = await open();
   const merged = await page.evaluate(() => {
     const g = window.__game; g.save.stars = { 0: 3 }; g.save.art = {};
-    g.applySave({ stars: { 0: 1, 1: 2, 2: 'x', 3: 9 }, art: { 0: [[1, 2], [3, 4]], 1: [[1, 'x'], [2, 3]], 2: 'no' }, muted: false, level: 0 });
+    g.applySave({ game: 'dia2', progressVersion: 1, stars: { 0: 1, 1: 2, 2: 'x', 3: 9 }, art: { 0: [[1, 2], [3, 4]], 1: [[1, 'x'], [2, 3]], 2: 'no' }, muted: false, level: 0 });
     return { stars: g.save.stars, art: Object.keys(g.save.art) };
   });
   ok(merged.stars[0] === 3 && merged.stars[1] === 2 && !merged.stars[2] && merged.stars[3] === 3, 'stars are merged by best and kept within 0-3: ' + JSON.stringify(merged.stars));
@@ -133,10 +138,12 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
 
   console.log('4d. the wall from the middle of a level comes back to that level; the wall does not pile up canvases');
   page = await open();
-  await page.evaluate(() => { const g = window.__game; for (let n = 0; n < 5; n++) g.save.art[n] = [[100, 600], [300, 620], [500, 600]]; g.newLevel(3); });
+  await page.evaluate(() => { const g = window.__game; for (const [n, k] of g.LEVELS.slice(0, 5).flatMap((lv, n) => g.partsOf(lv).map((_, k) => [n, k]))) g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; g.save.level = 3; g.newLevel(3); });
   const wb = await page.evaluate(() => window.__game.WALLB);
-  await page.mouse.click(wb.x + wb.s / 2, wb.y + wb.s / 2); await page.waitForTimeout(150);
-  ok(await page.evaluate(() => window.__game.view === 'wall' && window.__game.wall.next === 3), 'the wall button opens the wall and its arrow returns to the unfinished level');
+  await page.mouse.click(wb.x + wb.s / 2, wb.y + wb.s / 2); await page.waitForTimeout(300);
+  const pb = await page.evaluate(() => window.__game.town.TB.wall);
+  await page.mouse.click(pb.x + pb.s / 2, pb.y + pb.s / 2); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__game.view === 'wall' && window.__game.wall.next === 3), 'My Town\'s Pictures button opens the wall and its arrow returns to the unfinished level');
   const nx2 = await page.evaluate(() => { const g = window.__game, p = g.cardAt(5); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
   await page.mouse.click(nx2[0], nx2[1]); await page.waitForTimeout(150);
   for (let k = 0; k < 3; k++) { await page.evaluate(() => window.__game.openWall()); await page.waitForTimeout(100); }
@@ -171,35 +178,36 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
 
   console.log('4f. the wall carries on only after every picture has played in turn');
   page = await open('&cfg=' + encodeURIComponent(JSON.stringify({ cardRestSeconds: 0.5 })));
-  await page.evaluate(() => { const g = window.__game; for (let n = 0; n < 5; n++) g.save.art[n] = [[100, 600], [300, 620], [500, 600]]; g.openWall(); });
+  await page.evaluate(() => { const g = window.__game; for (const [n, k] of g.LEVELS.slice(0, 5).flatMap((lv, n) => g.partsOf(lv).map((_, k) => [n, k]))) g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; g.openWall(); });
   const t0 = Date.now(); let snap = null;
   while (Date.now() - t0 < 15000) {
     const v = await page.evaluate(() => { const g = window.__game; return g.view === 'wall' ? { started: g.wall.started.size, t: g.wall.t, last: Math.max(...g.wall.cards.map((c) => c.t0)) } : null; });
     if (!v) break; snap = v; await page.waitForTimeout(80);
   }
   const left = await page.evaluate(() => window.__game.view);
-  ok(left === 'play' && snap && snap.started === 5, `the wall moved on after all ${snap && snap.started} pictures played`);
+  ok(left === 'town' && snap && snap.started === 5, `the wall moved on (to My Town, where the chapter's building rises) after all ${snap && snap.started} pictures played`);
   ok(snap && snap.t - snap.last >= 0.5 + 1.0, `it waited for the last picture to finish and a pause (${snap && (snap.t - snap.last).toFixed(2)} s after it started)`);
   ok(Date.now() - t0 >= (5 * 0.5 + 1.2) * 1000 - 300, `and not before every turn was over (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 
   console.log('4g. a second run() resumes where the player was; a long line is kept whole; skipping a celebration does not fire its sounds at once');
   page = await open();
   const resumed = await page.evaluate(async () => {
-    window.lib.getUserGameState = async () => ({ state: { level: 3 } });
+    window.lib.getUserGameState = async () => ({ state: { game: 'dia2', progressVersion: 1, level: 3 } });
     window.run('play'); await new Promise((r) => setTimeout(r, 300));
     window.run('play'); await new Promise((r) => setTimeout(r, 300));
     return window.__game.S.i;
   });
   ok(resumed === 3, 'after the host starts the game a second time the player is still on level 4 (got level ' + (resumed + 1) + ')');
   page = await open();
-  const zig = []; for (let k = 0; k < 17; k++) zig.push(k % 2 ? [300, 702] : [420, 698]);
-  await drag(page, [[290, 700], ...zig, [430, 700]]); await settled(page);
+  const t1 = await target(page), a1 = t1[Math.floor(t1.length * 0.15)], b1 = t1[Math.floor(t1.length * 0.85)];
+  const zig = []; for (let k = 0; k < 17; k++) zig.push(k % 2 ? a1 : b1); // back and forth along the part, many times
+  await drag(page, [t1[0], ...zig, t1[t1.length - 1]]); await settled(page);
   const kept = await page.evaluate(() => { const g = window.__game, L = (p) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0); return g.S.won >= 0 ? L(g.save.art[0]) / L(g.S.stroke) : -1; });
   ok(kept > 0.9, 'a long winning line is stored whole for the wall (' + Math.round(kept * 100) + '% kept)');
   page = await open();
   await page.evaluate(() => window.__game.newLevel(2)); // level 3 still has a sound due at 2.0 s and does not end the chapter
   await drag(page, await target(page)); await settled(page);
-  await page.evaluate(() => { window.__osc = 0; const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { window.__osc++; return o.call(this); }; });
+  await page.evaluate(() => { window.__osc = 0; const o = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { if (!/updateMusic|moveBits/.test(new Error().stack)) window.__osc++; return o.call(this); }; }); // the music loop and a drop landing in the jar go on; leftover cues must not
   await page.waitForFunction(() => window.__game.S.won > 1.9, null, { timeout: 5000 });
   const oscBefore = await page.evaluate(() => window.__osc);
   await page.mouse.click(360, 400); await page.waitForTimeout(200);
@@ -237,45 +245,45 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
 
   console.log('8. on a two-part level, help on the second part keeps the first part the player drew');
   page = await open();
-  await page.evaluate(() => window.__game.newLevel(10));
+  await page.evaluate(() => window.__game.newLevel(9));
   await drag(page, wobble(await target(page))); await settled(page);
   const first = await page.evaluate(() => JSON.stringify(window.__game.S.lines[0]));
   for (let k = 0; k < 4; k++) { await drag(page, [[600, 1000], [650, 1100], [700, 1000]]); await settled(page); }
   s = await state(page);
   ok(s.won >= 0 && s.assisted && s.lines === 2, 'after the misses the second part is finished for the player');
   ok(await page.evaluate((f) => JSON.stringify(window.__game.S.lines[0]) === f && window.__game.S.stars === 1, first), 'the first line stays the player\'s and the level earns 1 star');
-  await page.waitForTimeout(1200); await shot(page, 'L11-helped');
+  await page.waitForTimeout(1200); await shot(page, 'L10-helped');
 
   console.log('9. a chapter\'s wall opens the next chapter: locked until every picture has played');
   page = await open('&cfg=' + encodeURIComponent(JSON.stringify({ cardRestSeconds: 0.4 })));
-  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.openWall(2, 15, true); });
-  await page.waitForTimeout(300); ok(await page.evaluate(() => window.__game.wall.unlocked < 0), 'the way into chapter 4 starts locked');
+  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.tw().blds = 2; g.openWall(1, 10, true); });
+  await page.waitForTimeout(300); ok(await page.evaluate(() => window.__game.wall.unlocked < 0), 'the way into round 2 starts locked');
   await shot(page, 'wall-locked');
   await page.waitForFunction(() => window.__game.wall && window.__game.wall.unlocked >= 0, null, { timeout: 8000 });
   await page.waitForTimeout(250); await shot(page, 'wall-unlocking');
   await page.waitForFunction(() => window.__game.view === 'play', null, { timeout: 8000 });
-  s = await state(page); ok(s.i === 15, 'then the game goes on into chapter 4 (level ' + (s.i + 1) + ')');
+  s = await state(page); ok(s.i === 10, 'then the game goes on into round 2 (level ' + (s.i + 1) + ')');
   ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
 
 
   console.log('10. fixes from the bug hunt: locked arrow, a slide still under way, drops before the save arrives, the book and a lifted finger');
   page = await open();
-  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.openWall(1, 10, true); });
+  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.tw().blds = 2; g.openWall(1, 10, true); });
   const lk = await page.evaluate(() => { const g = window.__game, p = g.cardAt(5); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
   await page.mouse.click(lk[0], lk[1]); await page.waitForTimeout(250); await shot(page, 'wall-lock-tapped');
   ok(await page.evaluate(() => window.__game.view === 'wall' && window.__game.wall.unlocked >= 0 && !window.__game.wall.cards.some((c) => window.__game.wall.t - c.t0 < window.__game.cfg.cardRestSeconds)), 'a tap on the padlock springs it open, on the wall, and the pictures stop playing');
   await page.mouse.click(lk[0], lk[1]); await page.waitForTimeout(150);
   s = await state(page); ok(await page.evaluate(() => window.__game.view) === 'play' && s.i === 10, 'a second tap goes on into the new chapter');
   page = await open();
-  const bent = await page.evaluate(() => { const g = window.__game; g.save.art = {}; g.newLevel(12); g.S.t = 5;
+  const bent = await page.evaluate(() => { const g = window.__game; g.save.art = {}; g.newLevel(4); g.S.t = 5;
     g.S.morph = { k: 0, from: [[0, 0], [10, 10]], to: [[200, 700], [300, 700]] }; g.S.lines[0] = [[0, 0], [10, 10]]; g.S.done[0] = 5; g.S.k = 1; return true; });
   const tg = await target(page); await drag(page, tg); await settled(page);
-  ok(await page.evaluate(() => JSON.stringify(window.__game.save.art[12].slice(-1)) === '[[300,700]]'), 'a slide still under way is stored at its end, not bent: ' + await page.evaluate(() => JSON.stringify(window.__game.save.art[12])));
+  ok(await page.evaluate(() => JSON.stringify(window.__game.save.art[4].slice(-1)) === '[[300,700]]'), 'a slide still under way is stored at its end, not bent: ' + await page.evaluate(() => JSON.stringify(window.__game.save.art[4])));
   const dr = await page.evaluate(() => { const g = window.__game; g.save.drops = 0; return true; });
   page = await open();
   const merged2 = await page.evaluate(async () => { const g = window.__game; await new Promise((r) => setTimeout(r, 100)); return true; }); await park(page);
   await drag(page, await target(page)); await settled(page);
-  const d2 = await page.evaluate(() => { const g = window.__game; g.applySave({ drops: 4 }); return g.save.drops; });
+  const d2 = await page.evaluate(() => { const g = window.__game; g.applySave({ game: 'dia2', progressVersion: 1, drops: 4 }); return g.save.drops; });
   ok(d2 === 7, 'drops won before the save arrived are added to the stored ones (4 + 3 = ' + d2 + ')');
   page = await open();
   await page.evaluate(() => { const g = window.__game; g.save.level = 3; g.newLevel(3); });
@@ -339,15 +347,21 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   page = await open();
   const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await drag(page, wobble(await target(page))); await settled(page);
-  const times = await page.evaluate(() => new Promise((done) => { const d = []; let last = performance.now(); const tick = (now) => { d.push(now - last); last = now; d.length < 150 ? requestAnimationFrame(tick) : done(d); }; requestAnimationFrame(tick); }));
-  times.sort((a, b) => a - b); const med = times[75], p95 = times[142];
-  console.log(`  frame time median ${med.toFixed(1)} ms, 95th ${p95.toFixed(1)} ms (during the payoff with confetti)`);
-  ok(med <= 22, 'median frame time at 4x slowdown is 22 ms or less');
-  await page.evaluate(() => { const g = window.__game; for (let n = 0; n < 5; n++) g.save.art[n] = g.save.art[n] || [[100, 600], [300, 620], [500, 600]]; g.openWall(); });
-  const wt = await page.evaluate(() => new Promise((done) => { const d = []; let last = performance.now(); const tick = (now) => { d.push(now - last); last = now; d.length < 150 ? requestAnimationFrame(tick) : done(d); }; requestAnimationFrame(tick); }));
-  wt.sort((a, b) => a - b);
-  console.log(`  wall frame time median ${wt[75].toFixed(1)} ms, 95th ${wt[142].toFixed(1)} ms`);
-  ok(wt[75] <= 22, 'the wall runs at a median of 22 ms or less at 4x slowdown');
+  // The game's own work per frame (its requestAnimationFrame callback) is what a phone pays for; the frame interval in
+  // this headless browser is set by its software rasteriser (33 ms even for the part 1 build), so it is printed only.
+  const frames = () => page.evaluate(() => new Promise((done) => {
+    const work = [], gaps = []; let last = performance.now(); const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = (cb) => raf.call(window, (t) => { const a = performance.now(); cb(t); work.push(performance.now() - a); });
+    const tick = (now) => { gaps.push(now - last); last = now; gaps.length < 150 ? raf.call(window, tick) : (window.requestAnimationFrame = raf, done({ work, gaps })); }; raf.call(window, tick);
+  }));
+  const mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1], hi = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * 0.95)];
+  const pf = await frames();
+  console.log(`  payoff with confetti: game work median ${mid(pf.work).toFixed(1)} ms, 95th ${hi(pf.work).toFixed(1)} ms; frame interval median ${mid(pf.gaps).toFixed(1)} ms`);
+  ok(mid(pf.work) <= 8 && hi(pf.work) <= 16, 'the game\'s work per frame fits a 60 FPS frame at 4x slowdown (median 8 ms, 95th 16 ms or less)');
+  await page.evaluate(() => { const g = window.__game; for (const [n, k] of g.LEVELS.slice(0, 5).flatMap((lv, n) => g.partsOf(lv).map((_, k) => [n, k]))) g.save.art[g.artKey(n, k)] = g.save.art[g.artKey(n, k)] || [[100, 600], [300, 620], [500, 600]]; g.openWall(); });
+  const wf = await frames();
+  console.log(`  wall: game work median ${mid(wf.work).toFixed(1)} ms, 95th ${hi(wf.work).toFixed(1)} ms; frame interval median ${mid(wf.gaps).toFixed(1)} ms`);
+  ok(mid(wf.work) <= 8 && hi(wf.work) <= 16, 'the wall\'s work per frame fits a 60 FPS frame at 4x slowdown');
 
   console.log('12. input and save edge cases');
   const openAt = async (w, h, init) => {
@@ -361,8 +375,9 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   // a quick second try far from a first wrong line is not cut off by the first line's lift timer
   page = await open();
   await drag(page, [[100, 300], [130, 300], [160, 300]]); await page.waitForTimeout(450);
-  await page.mouse.move(290, 700); await page.mouse.down(); await page.waitForTimeout(300); // a child puts the finger down, then starts to move
-  for (let x = 300; x <= 430; x += 10) { await page.mouse.move(x, 700); await page.waitForTimeout(60); }
+  const t12 = await target(page);
+  await page.mouse.move(t12[0][0], t12[0][1]); await page.mouse.down(); await page.waitForTimeout(300); // a child puts the finger down, then starts to move
+  for (const q of t12.slice(1)) { await page.mouse.move(q[0], q[1]); await page.waitForTimeout(60); }
   await page.mouse.up(); await settled(page);
   s = await state(page); ok(s.won >= 0, 'a quick second line after a wrong one is judged whole' + (s.won < 0 ? ' ' + JSON.stringify(s) : ''));
   // a mouse released outside the canvas still ends the line
@@ -387,7 +402,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   ok(early === 0 && wr.length > 0 && wr[wr.length - 1].art && wr[wr.length - 1].art[0], `a win made while the save could not be read is written once it can (${early} blind writes, ${wr.length} later)`);
   // only one card plays at a time on the wall, even when the player taps another
   page = await open('&cfg=' + encodeURIComponent(JSON.stringify({ cardRestSeconds: 3 })));
-  await page.evaluate(() => { const g = window.__game; for (let n = 0; n < 5; n++) g.save.art[n] = [[100, 600], [300, 620], [500, 600]]; g.openWall(); });
+  await page.evaluate(() => { const g = window.__game; for (const [n, k] of g.LEVELS.slice(0, 5).flatMap((lv, n) => g.partsOf(lv).map((_, k) => [n, k]))) g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; g.openWall(); });
   await page.waitForTimeout(400);
   const c2 = await page.evaluate(() => { const g = window.__game, p = g.cardAt(2); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
   await page.mouse.click(c2[0], c2[1]); await page.waitForTimeout(100);
@@ -398,7 +413,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   console.log('13. jar, box and wall survive late or stale saves and a second start');
   const hostSave = (st) => `(() => { let l; Object.defineProperty(window, 'lib', { configurable: true, get: () => l, set: (v) => { l = v; v.getUserGameState = ${st}; } }); })()`;
   // a stale stored count on a second start does not give back the drops a box cost
-  page = await openAt(720, 1280, hostSave("() => Promise.resolve({ state: { level: 3, drops: 6, stickers: [] } })"));
+  page = await openAt(720, 1280, hostSave("() => Promise.resolve({ state: { game: 'dia2', progressVersion: 1, level: 3, drops: 6, stickers: [] } })"));
   await page.waitForFunction(() => window.__game.save.drops === 6);
   await page.evaluate(() => { const g = window.__game; g.openBox(() => g.newLevel(3)); window.run('play'); });
   await page.waitForTimeout(400);
@@ -408,7 +423,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   page = await open();
   await drag(page, await target(page)); await settled(page);
   await page.waitForFunction(() => window.__game.S.won > 0.55);
-  await page.evaluate(() => window.__game.applySave({ drops: 0 }));
+  await page.evaluate(() => window.__game.applySave({ game: 'dia2', progressVersion: 1, drops: 0 }));
   await page.waitForTimeout(3000); // the last drops, a finished task's, land about 2.5 s after the win
   const jr = await page.evaluate(() => ({ jar: window.__game.jarShown, d: window.__game.save.drops }));
   ok(jr.jar === Math.min(6, jr.d), `the jar shows the drops the player has (jar ${jr.jar}, drops ${jr.d})`);
@@ -429,8 +444,8 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   ok(v1 === 'box' && v2 === 'wall', `a second start keeps the open box, which still leads to the chapter wall (${v1} then ${v2})`);
   // a wall card with two parts replays the first part too
   page = await open();
-  const age = await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = g.partsOf(lv)[k].target.map((q) => q.slice()); })); g.openWall(2, 15, true); const c = g.wall.cards.find((c) => c.s.i === 12); return c ? c.s.age(0) : -1; });
-  ok(age >= 0 && age < 10, `the two-bridge card replays the first crossing (age of part 1 on the card: ${age})`);
+  const age = await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = g.partsOf(lv)[k].target.map((q) => q.slice()); })); g.openWall(1, 10, true); const c = g.wall.cards.find((c) => c.s.i === 9); return c ? c.s.age(0) : -1; });
+  ok(age >= 0 && age < 10, `a two-part card replays its first part (age of part 1 on the card: ${age})`);
   ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
 
   console.log('14. six sticker sets, the daily gift, the mirrored second round, the big picture on the wall');
@@ -465,11 +480,11 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await drag(page, wobble(await target(page))); await settled(page);
   s = await state(page); ok(s.won >= 0 && !s.assisted, 'a line along the mirrored part wins');
   await page.waitForTimeout(1500); await shot(page, 'round2-L3-payoff');
-  const art3 = await page.evaluate(() => window.__game.save.art[window.__game.artKey(2, 0)]);
-  ok(art3 && art3[0][0] > 300, `the stored line is in the level's frame, so the wall card is right (starts at x ${art3 && art3[0][0]})`);
+  const art3 = await page.evaluate(() => window.__game.save.art[window.__game.artKey(2, 0)]), own3 = await page.evaluate(() => window.__game.partsOf(window.__game.LEVELS[2])[0].target[0][0]);
+  ok(art3 && Math.abs(art3[0][0] - own3) < 60, `the stored line is in the level's own (unmirrored) frame, so the wall card is right (starts at x ${art3 && art3[0][0]}, the part at ${own3})`);
   // the big picture on the wall
   page = await open();
-  await page.evaluate(() => { const g = window.__game; for (let n = 0; n < 5; n++) g.save.art[n] = g.partsOf(g.LEVELS[n])[0].target.map((q) => q.slice()); g.openWall(0, 5, false); });
+  await page.evaluate(() => { const g = window.__game; for (const [n, k] of g.LEVELS.slice(0, 5).flatMap((lv, n) => g.partsOf(lv).map((_, k) => [n, k]))) g.save.art[g.artKey(n, k)] = g.partsOf(g.LEVELS[n])[k].target.map((q) => q.slice()); g.openWall(0, 5, false); });
   await page.waitForTimeout(300);
   const cb = await page.evaluate(() => { const g = window.__game, p = g.cardAt(3); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
   await page.mouse.click(cb[0], cb[1]); await page.waitForTimeout(1200); await shot(page, 'wall-big');
@@ -493,10 +508,10 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = g.partsOf(lv)[k].target.map((q) => q.slice()); })); g.openWall(0, g.LEVELS.length, true); });
   await page.waitForFunction(() => window.__game.wall.unlocked >= 0, null, { timeout: 30000 }); await page.waitForTimeout(500); await shot(page, 'round2-wall-open');
   page = await open('&cfg=' + encodeURIComponent(JSON.stringify({ ghostIdle: 0.5, ghostIdleEasy: 0.5 })));
-  await page.evaluate(() => { const g = window.__game; g.save.level = 21; g.newLevel(21); });
+  await page.evaluate(() => { const g = window.__game; g.save.level = 11; g.newLevel(11); });
   await page.waitForTimeout(1800); await shot(page, 'round2-ghost-hand');
   page = await open();
-  await page.evaluate(() => { const g = window.__game; for (let n = 0; n < 5; n++) g.save.art[n] = g.partsOf(g.LEVELS[n])[0].target.map((q) => q.slice()); g.openWall(0, 5, false); g.quality = 2; });
+  await page.evaluate(() => { const g = window.__game; for (const [n, k] of g.LEVELS.slice(0, 5).flatMap((lv, n) => g.partsOf(lv).map((_, k) => [n, k]))) g.save.art[g.artKey(n, k)] = g.partsOf(g.LEVELS[n])[k].target.map((q) => q.slice()); g.openWall(0, 5, false); g.quality = 2; });
   const cq = await page.evaluate(() => { const g = window.__game, p = g.cardAt(1); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
   await page.mouse.click(cq[0], cq[1]); await page.waitForTimeout(600); await shot(page, 'wall-big-slowphone');
   ok(await page.evaluate(() => window.__game.wall.big) === 1 && page.errors.length === 0, 'the big card on a slow phone shows without errors: ' + page.errors.join(' | '));

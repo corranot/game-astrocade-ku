@@ -26,8 +26,8 @@
  "priceBase": 50,
  "priceStep": 10,
  "idleHand": 4,
- "bevel": 6,
- "depth": 30,
+ "bevel": 9,
+ "depth": 40,
  "margin": 20,
  "shadowX": 10,
  "shadowY": 8,
@@ -56,10 +56,10 @@
  "confetti": 120,
  "slowFrameMs": 30,
  "bar": {
-  "x": 170,
-  "y": 420,
-  "w": 380,
-  "h": 460,
+  "x": 150,
+  "y": 410,
+  "w": 408,
+  "h": 520,
   "r": 48
  },
  "shapes": [
@@ -323,7 +323,7 @@
    "pour": "Hold to pour!",
    "cool": "Rub to cool!",
    "pop": "Swipe down!",
-   "stamp": "Press a stamp!",
+   "stamp": "Dress up!",
    "perfect": "Perfect pour!",
    "gift": "Tap the gift!",
    "great": "Great job!",
@@ -345,7 +345,7 @@
    "lClose": "Close",
    "sCarve": "Chip",
    "sSmooth": "Warm",
-   "sStamp": "Stamp",
+   "sStamp": "Dress",
    "sSparkle": "Sparkle",
    "sBath": "Cocoa",
    "sChop": "Chop",
@@ -356,7 +356,7 @@
    "sCool": "Cool",
    "sPop": "Pop out",
    "lWants": "Frozen!",
-   "lPay": "Pay",
+   "lPay": "Reward",
    "lCharms": "Charms",
    "lColors": "Colors",
    "lLang": "Language",
@@ -370,7 +370,17 @@
    "fMochi": "Mochi",
    "kPip": "penguin",
    "kBiscuit": "puppy",
-   "kMochi": "kitten"
+   "kMochi": "kitten",
+   "lNextFr": "Next friend",
+   "rYard": "Snowy Yard",
+   "kDress": "Wear",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "bunny",
+   "kPuddles": "duckling",
+   "kMama": "penguins",
+   "wThaw": "Warm again!"
   },
   "ar": {
    "carve": "اكسر الجليد!",
@@ -411,7 +421,7 @@
    "pour": "اضغط مطولًا للصب!",
    "cool": "افرك للتبريد!",
    "pop": "اسحب للأسفل!",
-   "stamp": "اضغط الختم!",
+   "stamp": "ألبسه!",
    "perfect": "صبّ مثالي!",
    "gift": "المس الهدية!",
    "great": "عمل رائع!",
@@ -433,7 +443,7 @@
    "lClose": "إغلاق",
    "sCarve": "كسر",
    "sSmooth": "دفء",
-   "sStamp": "ختم",
+   "sStamp": "لبس",
    "sSparkle": "لمعان",
    "sBath": "كاكاو",
    "sChop": "تقطيع",
@@ -444,7 +454,7 @@
    "sCool": "تبريد",
    "sPop": "إخراج",
    "lWants": "متجمد!",
-   "lPay": "الأجر",
+   "lPay": "مكافأة",
    "lCharms": "تمائم",
    "lColors": "ألوان",
    "lLang": "اللغة",
@@ -458,7 +468,17 @@
    "fMochi": "موتشي",
    "kPip": "بطريق",
    "kBiscuit": "جرو",
-   "kMochi": "قطة صغيرة"
+   "kMochi": "قطة صغيرة",
+   "lNextFr": "الصديق التالي",
+   "rYard": "الفناء الثلجي",
+   "kDress": "ملابس",
+   "fClover": "كلوفر",
+   "fPuddles": "بادلز",
+   "fMama": "وادل",
+   "kClover": "أرنب",
+   "kPuddles": "بطة صغيرة",
+   "kMama": "بطاريق",
+   "wThaw": "دافئ من جديد!"
   },
   "es": {
    "carve": "¡Pica el hielo!",
@@ -499,7 +519,7 @@
    "pour": "¡Mantén para verter!",
    "cool": "¡Frota para enfriar!",
    "pop": "¡Desliza hacia abajo!",
-   "stamp": "¡Pon un sello!",
+   "stamp": "¡A vestirse!",
    "perfect": "¡Vertido perfecto!",
    "gift": "¡Toca el regalo!",
    "great": "¡Muy bien!",
@@ -521,7 +541,7 @@
    "lClose": "Cerrar",
    "sCarve": "Picar",
    "sSmooth": "Calentar",
-   "sStamp": "Sello",
+   "sStamp": "Vestir",
    "sSparkle": "Brillo",
    "sBath": "Cacao",
    "sChop": "Cortar",
@@ -532,7 +552,7 @@
    "sCool": "Enfriar",
    "sPop": "Sacar",
    "lWants": "¡Helado!",
-   "lPay": "Pago",
+   "lPay": "Premio",
    "lCharms": "Amuletos",
    "lColors": "Colores",
    "lLang": "Idioma",
@@ -546,11 +566,21 @@
    "fMochi": "Mochi",
    "kPip": "pingüino",
    "kBiscuit": "cachorro",
-   "kMochi": "gatito"
+   "kMochi": "gatito",
+   "lNextFr": "Siguiente",
+   "rYard": "Patio Nevado",
+   "kDress": "Ropa",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "conejito",
+   "kPuddles": "patito",
+   "kMama": "pingüinos",
+   "wThaw": "¡Calentito!"
   },
   "fr": {
    "carve": "Casse la glace !",
-   "smooth": "Frotte pour réchauffer !",
+   "smooth": "Frotte pour chauffer !",
    "sparkle": "Mets des paillettes !",
    "bath": "L’heure du chocolat !",
    "oops": "Brr ! Doucement !",
@@ -587,7 +617,7 @@
    "pour": "Maintiens pour verser !",
    "cool": "Frotte pour refroidir !",
    "pop": "Glisse vers le bas !",
-   "stamp": "Mets un tampon !",
+   "stamp": "Habille-le !",
    "perfect": "Versé parfait !",
    "gift": "Touche le cadeau !",
    "great": "Très bien !",
@@ -609,7 +639,7 @@
    "lClose": "Fermer",
    "sCarve": "Casser",
    "sSmooth": "Chauffer",
-   "sStamp": "Tampon",
+   "sStamp": "Habiller",
    "sSparkle": "Éclat",
    "sBath": "Chocolat",
    "sChop": "Couper",
@@ -620,7 +650,7 @@
    "sCool": "Refroidir",
    "sPop": "Démouler",
    "lWants": "Gelé !",
-   "lPay": "Paie",
+   "lPay": "Gain",
    "lCharms": "Breloques",
    "lColors": "Couleurs",
    "lLang": "Langue",
@@ -634,7 +664,17 @@
    "fMochi": "Mochi",
    "kPip": "manchot",
    "kBiscuit": "chiot",
-   "kMochi": "chaton"
+   "kMochi": "chaton",
+   "lNextFr": "Ami suivant",
+   "rYard": "Cour enneigée",
+   "kDress": "Habits",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "lapin",
+   "kPuddles": "caneton",
+   "kMama": "manchots",
+   "wThaw": "Au chaud !"
   },
   "vi": {
    "carve": "Đục lớp băng!",
@@ -675,7 +715,7 @@
    "pour": "Giữ để rót!",
    "cool": "Xoa cho nguội!",
    "pop": "Vuốt xuống!",
-   "stamp": "Đóng con dấu!",
+   "stamp": "Mặc đồ nào!",
    "perfect": "Rót hoàn hảo!",
    "gift": "Chạm hộp quà!",
    "great": "Giỏi lắm!",
@@ -697,7 +737,7 @@
    "lClose": "Đóng",
    "sCarve": "Đục",
    "sSmooth": "Sưởi",
-   "sStamp": "Dấu",
+   "sStamp": "Mặc đồ",
    "sSparkle": "Lấp lánh",
    "sBath": "Ca cao",
    "sChop": "Cắt",
@@ -708,7 +748,7 @@
    "sCool": "Làm mát",
    "sPop": "Lấy ra",
    "lWants": "Lạnh cóng!",
-   "lPay": "Trả",
+   "lPay": "Thưởng",
    "lCharms": "Bùa",
    "lColors": "Màu",
    "lLang": "Ngôn ngữ",
@@ -722,7 +762,17 @@
    "fMochi": "Mochi",
    "kPip": "chim cánh cụt",
    "kBiscuit": "cún con",
-   "kMochi": "mèo con"
+   "kMochi": "mèo con",
+   "lNextFr": "Bạn tiếp theo",
+   "rYard": "Sân Tuyết",
+   "kDress": "Mặc",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "thỏ con",
+   "kPuddles": "vịt con",
+   "kMama": "cánh cụt",
+   "wThaw": "Ấm lại rồi!"
   },
   "hi": {
    "carve": "बर्फ़ तोड़ो!",
@@ -763,7 +813,7 @@
    "pour": "डालने को दबाए रखो!",
    "cool": "ठंडा करने को रगड़ो!",
    "pop": "नीचे स्वाइप करो!",
-   "stamp": "मुहर लगाओ!",
+   "stamp": "कपड़े पहनाओ!",
    "perfect": "एकदम सही डाला!",
    "gift": "तोहफ़ा छुओ!",
    "great": "बहुत बढ़िया!",
@@ -785,7 +835,7 @@
    "lClose": "बंद",
    "sCarve": "तोड़ो",
    "sSmooth": "गरम",
-   "sStamp": "मोहर",
+   "sStamp": "कपड़े",
    "sSparkle": "चमक",
    "sBath": "कोको",
    "sChop": "काटो",
@@ -810,7 +860,17 @@
    "fMochi": "मोची",
    "kPip": "पेंगुइन",
    "kBiscuit": "पिल्ला",
-   "kMochi": "बिल्ली का बच्चा"
+   "kMochi": "बिल्ली का बच्चा",
+   "lNextFr": "अगला दोस्त",
+   "rYard": "बर्फीला आँगन",
+   "kDress": "पहनो",
+   "fClover": "क्लोवर",
+   "fPuddles": "पडल्स",
+   "fMama": "वैडल",
+   "kClover": "खरगोश",
+   "kPuddles": "बत्तख का बच्चा",
+   "kMama": "पेंगुइन",
+   "wThaw": "फिर से गर्म!"
   },
   "bn": {
    "carve": "বরফ ভাঙো!",
@@ -851,7 +911,7 @@
    "pour": "ঢালতে চেপে ধরো!",
    "cool": "ঠান্ডা করতে ঘষো!",
    "pop": "নিচে টানো!",
-   "stamp": "সিল লাগাও!",
+   "stamp": "জামা পরাও!",
    "perfect": "দারুণ ঢালা!",
    "gift": "উপহার ছোঁও!",
    "great": "দারুণ হয়েছে!",
@@ -873,7 +933,7 @@
    "lClose": "বন্ধ",
    "sCarve": "ভাঙো",
    "sSmooth": "গরম",
-   "sStamp": "ছাপ",
+   "sStamp": "সাজাও",
    "sSparkle": "ঝিলিক",
    "sBath": "কোকো",
    "sChop": "কাটো",
@@ -898,7 +958,17 @@
    "fMochi": "মোচি",
    "kPip": "পেঙ্গুইন",
    "kBiscuit": "কুকুরছানা",
-   "kMochi": "বিড়ালছানা"
+   "kMochi": "বিড়ালছানা",
+   "lNextFr": "পরের বন্ধু",
+   "rYard": "বরফের উঠোন",
+   "kDress": "পরাও",
+   "fClover": "ক্লোভার",
+   "fPuddles": "পাডলস",
+   "fMama": "ওয়াডল",
+   "kClover": "খরগোশ",
+   "kPuddles": "হাঁসের ছানা",
+   "kMama": "পেঙ্গুইন",
+   "wThaw": "আবার উষ্ণ!"
   },
   "id": {
    "carve": "Pecahkan esnya!",
@@ -939,7 +1009,7 @@
    "pour": "Tahan untuk tuang!",
    "cool": "Gosok biar dingin!",
    "pop": "Usap ke bawah!",
-   "stamp": "Tekan capnya!",
+   "stamp": "Pakaikan baju!",
    "perfect": "Tuangan sempurna!",
    "gift": "Ketuk hadiahnya!",
    "great": "Hebat!",
@@ -961,7 +1031,7 @@
    "lClose": "Tutup",
    "sCarve": "Pecah",
    "sSmooth": "Hangat",
-   "sStamp": "Cap",
+   "sStamp": "Pakaian",
    "sSparkle": "Kilau",
    "sBath": "Cokelat",
    "sChop": "Potong",
@@ -972,7 +1042,7 @@
    "sCool": "Dingin",
    "sPop": "Lepas",
    "lWants": "Beku!",
-   "lPay": "Bayar",
+   "lPay": "Hadiah",
    "lCharms": "Jimat",
    "lColors": "Warna",
    "lLang": "Bahasa",
@@ -986,7 +1056,17 @@
    "fMochi": "Mochi",
    "kPip": "penguin",
    "kBiscuit": "anak anjing",
-   "kMochi": "anak kucing"
+   "kMochi": "anak kucing",
+   "lNextFr": "Teman berikut",
+   "rYard": "Halaman Salju",
+   "kDress": "Pakai",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "kelinci",
+   "kPuddles": "anak bebek",
+   "kMama": "penguin",
+   "wThaw": "Hangat lagi!"
   }
  },
  "persistent_storage_config": {
@@ -1325,6 +1405,86 @@
      480
     ]
    ]
+  },
+  "friend_clover": {
+   "cells": [
+    [
+     0,
+     0,
+     366,
+     480
+    ]
+   ]
+  },
+  "friend_mama_pebble": {
+   "cells": [
+    [
+     0,
+     0,
+     285,
+     520
+    ]
+   ]
+  },
+  "friend_puddles": {
+   "cells": [
+    [
+     0,
+     0,
+     312,
+     480
+    ]
+   ]
+  },
+  "cocoa_tub": {
+   "cells": [
+    [
+     0,
+     0,
+     560,
+     583
+    ]
+   ]
+  },
+  "dress_sheet": {
+   "cells": [
+    [
+     10,
+     0,
+     206,
+     223
+    ],
+    [
+     257,
+     0,
+     222,
+     235
+    ],
+    [
+     515,
+     33,
+     215,
+     187
+    ],
+    [
+     0,
+     252,
+     235,
+     202
+    ],
+    [
+     258,
+     275,
+     220,
+     179
+    ],
+    [
+     500,
+     279,
+     242,
+     175
+    ]
+   ]
   }
  },
  "chopCubes": 5,
@@ -1416,7 +1576,8 @@
   "carveMin": 0.3,
   "smoothDone": 0.15,
   "sparkleAuto": 2.5,
-  "revealSeconds": 9
+  "revealSeconds": 9,
+  "warmDone": 0.15
  },
  "ribbonMax": 150,
  "ribbonCells": 60,
@@ -1530,23 +1691,196 @@
    "sprite": "friend_pip",
    "name": "fPip",
    "kind": "kPip",
-   "margin": 18
+   "margin": 18,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.5,
+     0.1,
+     0.5
+    ],
+    "neck": [
+     0.5,
+     0.5,
+     0.6
+    ],
+    "feet": [
+     0.5,
+     0.94,
+     0.72
+    ]
+   }
   },
   {
    "id": "biscuit",
    "sprite": "friend_biscuit",
    "name": "fBiscuit",
    "kind": "kBiscuit",
-   "margin": 18
+   "margin": 18,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.73,
+     0.42,
+     0.4
+    ],
+    "neck": [
+     0.5,
+     0.52,
+     0.42
+    ],
+    "feet": [
+     0.22,
+     0.9,
+     0.6
+    ]
+   }
   },
   {
    "id": "mochi",
    "sprite": "friend_mochi",
    "name": "fMochi",
    "kind": "kMochi",
-   "margin": 18
+   "margin": 18,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.36,
+     0.1,
+     0.42
+    ],
+    "neck": [
+     0.42,
+     0.45,
+     0.45
+    ],
+    "feet": [
+     0.52,
+     0.95,
+     0.6
+    ]
+   }
+  },
+  {
+   "id": "clover",
+   "sprite": "friend_clover",
+   "name": "fClover",
+   "kind": "kClover",
+   "margin": 18,
+   "fav": "earmuffs",
+   "at": {
+    "head": [
+     0.5,
+     0.1,
+     0.56
+    ],
+    "neck": [
+     0.52,
+     0.6,
+     0.5
+    ],
+    "feet": [
+     0.5,
+     0.93,
+     0.7
+    ]
+   }
+  },
+  {
+   "id": "puddles",
+   "sprite": "friend_puddles",
+   "name": "fPuddles",
+   "kind": "kPuddles",
+   "margin": 18,
+   "fav": "boots",
+   "at": {
+    "head": [
+     0.45,
+     0.07,
+     0.46
+    ],
+    "neck": [
+     0.5,
+     0.55,
+     0.55
+    ],
+    "feet": [
+     0.52,
+     0.93,
+     0.85
+    ]
+   }
+  },
+  {
+   "id": "mama",
+   "sprite": "friend_mama_pebble",
+   "name": "fMama",
+   "kind": "kMama",
+   "margin": 18,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.45,
+     0.05,
+     0.5
+    ],
+    "neck": [
+     0.48,
+     0.3,
+     0.6
+    ],
+    "feet": [
+     0.5,
+     0.97,
+     0.8
+    ]
+   }
   }
  ],
  "iceAlpha": 0.6,
- "shardEvery": 160
+ "shardEvery": 300,
+ "shardKeep": 0.2,
+ "dress": [
+  {
+   "id": "hat",
+   "cell": 0,
+   "slot": "head",
+   "k": 1,
+   "dy": -0.22
+  },
+  {
+   "id": "scarf",
+   "cell": 1,
+   "slot": "neck",
+   "k": 0.85,
+   "dy": 0.2
+  },
+  {
+   "id": "bow",
+   "cell": 2,
+   "slot": "head",
+   "k": 0.62,
+   "dy": -0.05
+  },
+  {
+   "id": "earmuffs",
+   "cell": 3,
+   "slot": "head",
+   "k": 1.0,
+   "dy": 0.08
+  },
+  {
+   "id": "boots",
+   "cell": 4,
+   "slot": "feet",
+   "k": 0.55,
+   "dy": -0.32
+  }
+ ],
+ "dressMax": 2,
+ "warmRate": 0.009,
+ "mittenR": 50,
+ "warmDone": 0.08,
+ "warmCheck": 0.35,
+ "warmCheckSecs": 8
 }
