@@ -411,3 +411,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     already approved, while the morning dig still listed them as pending. *Rule:* rank remix or sequel candidates by
     current daily plays and session profile, not lifetime plays; read `list_my_games` in the same round before writing
     any status line.
+
+104. **A timed event that only lives in the last sea is invisible, and its end date is a cliff** (Reel & Hatch, 1 Dec 2026).
+    The Festival of Lights shipped on 25 Nov as a fixed 7-day window with its egg only in sea 11 (unlocked at 180M
+    cash), so almost no player could catch it, and on 2 Dec it would have left the game with no live event. Making it
+    weekly and every-sea was a small rules change: the hatch odds follow the sea the egg came from, so early seas
+    gain no late-sea income, and a pity counter gives a new player the first Lantern Egg right after the tutorial.
+    Also: `edit_game_file` decodes `\uXXXX` in old_string, so an old_string copied from game.js escapes never matches;
+    anchor on ASCII text next to it instead. *Rule:* every live event reaches the first sea and has no end date
+    without a follow-up; check event end dates in every game update.

@@ -1,0 +1,86 @@
+# Reel & Hatch: weekly Festival of Lights in every sea, 1 Dec 2026
+
+Game `01M6H8H0CNN2WGAA3VE9GEAFF9`. Live before this work: `01M8NEDYDVMS708641W4F6QM30` (30 Nov 05:21 UTC); its
+95 files were pulled and matched this folder byte for byte. Draft saved 1 Dec as `01M8REZMA0CQQJJK3GJC0XJ6BV`
+(sync_token `262e82352a329a7d74ae336780a30fad`), pulled back: all 95 files equal this folder (game.js differs only in
+`\uXXXX` escapes, which the server stores as the characters; the pulled game.js is the copy in the repo). Not
+published: waiting for the coordinator's review.
+
+## Why this update
+
+The 1 Dec dig (`production/market/2026-12-01T0820-deep-dig/report.md`) asks for one real content and retention update
+before about 3 Dec: Reel & Hatch has our best sessions (p50 111 s, 20.5% over 5 min) and sits 6.9K plays under the
+Players' Choice floor. The game already has missions and a pier chest, play-time gifts up to 30 min, a 7-day gift,
+away earnings, Golden Spot and a codex, so another daily system would add nothing. Two real gaps were found in code:
+
+1. **The Festival of Lights ended on 2 Dec 18:16 UTC** (`FESTIVAL_START_MS` + 7 days). After that the game had no
+   live event at all.
+2. **Lantern Eggs dropped only in sea 11, Crystal Reef** (unlocked at 180M cash). Almost every player saw the
+   festival badge but could never catch its egg.
+
+## What changed
+
+| Change | Where |
+|---|---|
+| The festival repeats every week, forever; the badge counts the days left in this week ("Festival of Lights · 2d left" now, 7d on 2 Dec after 18:16 UTC) | `js/event_rules.js` `festivalActive`, `festivalDaysLeft`, `festivalWeek` |
+| Lantern Eggs drop in every sea after the tutorial (TUT.DONE); 8% per egg in seas 1-10, 12% in sea 11 as before | `canRollFestivalEgg`, `festivalDropChance`, `rollEgg` in `js/05_data.js` |
+| First Lantern Egg is guaranteed by the 6th egg after the tutorial for a player who owns no festival creature (pity, session counter) | `festivalPityDue`, `FESTIVAL_PITY = 5` |
+| A Lantern Egg hatches by the sea it was caught in, so early seas get no late-sea income: seas 1-2 common/uncommon 75/25, 3-5 uncommon/rare 70/30, 6-8 rare/epic 65/35, 9-11 the original rare/epic/mythic 55/35/10 | `FESTIVAL_BANDS`, `eventCreaturePick(creatures, roll, sea)` |
+| Two new festival creatures for the first seas: Lantern Guppy (common, rose) and Lantern Crab (uncommon, orange); names in en/id/es/pt/ar like the other festival names | `CREATURES` ids 70, 71; `js/strings.js` |
+| Every festival creature carries a small glowing sky lantern that bobs above it (one shared geometry and material) | `skyLantern()` in `js/40_mob.js` |
+| Golden Spot and the lucky upgrade no longer turn a Lantern Egg into another egg, and the lucky upgrade never rolls a Lantern Egg | `clockEgg`, `eggOf` in `js/58_clocks.js` |
+
+Session effect intended (INFERRED, to read in analytics): a new player finishes the tutorial in about 2-3 min, gets a
+Lantern Egg within about 5 more eggs and a new codex creature 90 s later, which lands around minute 5-7: the bucket the
+dig wants to grow. The weekly countdown gives a reason to come back. Pre-tutorial rolls are byte-identical to before
+(the legacy-roll test still passes). Nothing is platform-specific, so web and app players get the same update.
+
+## Checks
+
+- Unit tests: all 20 test files pass, with new cases for the weekly window, every-sea drops, the tutorial gate, pity,
+  per-sea bands (no mythic before sea 9) and a first-sea hatch. `tests/load_data.mjs` now imports the real
+  `event_rules.js` instead of a stub, so the data tests run the real festival rules.
+- `bash tools/ci-checks.sh prototypes/reel-and-hatch/`: ok.
+- Feed bundle test on the pulled draft: starts, 0 errors, tap reaches host, 74 draw calls, 108K triangles (same as
+  the live build).
+- Bundle grows by about 5 KB; no new asset, no new request.
+- Screens at 360x780 (en, id, ar), saves set up with a Lantern Egg in the bag and festival creatures on the farm:
+
+| Shot | Shows |
+|---|---|
+| `01-360x780-en-hud-festival-lantern-egg-in-bag.jpg` | HUD with the festival badge in the left column, Lantern Egg in bag slot 2 |
+| `02-360x780-en-farm-lantern-creatures.jpg` | Farm panel listing Lantern Guppy and Lantern Crab |
+| `03-360x780-en-codex-lantern-creatures.jpg` | Codex 7/71 with all five festival creatures and their lanterns |
+| `04-360x780-id-hud.jpg`, `05-360x780-ar-hud.jpg` | Badge localized (id "Festival Cahaya · sisa 2 hari", ar right-to-left) |
+| `06`-`10` crop2x | Badge en/ar, farm rows, codex cards, bag slot |
+
+Copies in `/mnt/project-files/reel-hatch/festival-weekly/`.
+
+## Risks and what was not checked
+
+- A Lantern Egg caught in the sea and run home was not driven end to end in the browser (the cast/chase needs real
+  play); the catch path is the existing one for egg 47 and the roll is unit-tested. Ask for one real-play screen in
+  the coordinator's review if wanted.
+- The pity counter is per session, so a player who never hatches a festival creature gets at most one guaranteed
+  Lantern Egg per session.
+- The Lantern Egg keeps its Mythic carry weight, so the run home is a little slower than a common egg in sea 1.
+- Phone FPS not measured on a real phone (software GL only; draw calls and triangles unchanged in the feed view).
+- The other 41 languages show the two new names in English, like the earlier festival names.
+
+## Owner complaints checklist
+
+| Item | Result |
+|---|---|
+| Text on everything | New creatures have names and rarity text; badge has words |
+| Tidy HUD grid | Unchanged layout; badge sits in the existing left column slot |
+| Panels fit content | Farm and codex panels unchanged |
+| Layered effects | Lantern catch already plays golden + gift stings; new sky lantern adds a living detail |
+| Active characters | Lanterns bob and turn; creatures keep their idle animations |
+| FTUE | No Lantern Egg before the tutorial ends |
+| Fast first load | +5 KB, no new asset |
+| Checked on the real draft | Draft pulled back, 95 files compared, bundle test run on it |
+
+## aaa-graphics scorecard (this change only)
+
+Silhouette 8, Material 8, Lighting 8, Color 9, Motion 8, VFX 7, UI 8, Readability 9, Performance 9, Identity 9.
+The lantern is small at codex-card size; it reads as a warm glow, not detail.
