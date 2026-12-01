@@ -584,3 +584,25 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     screen; using three depths (back lane behind the lawn, street between) kept zero same-row and building
     collisions at a 980 px block with 8-10 residents per screen. *Rule:* a fixture may speed a test up but never
     change on-screen numbers or text, and a layout fix is checked for density as well as collisions.
+
+122. **A grid built from one formula breaks at the row where the formula changes; render the full set before review**
+    (Ice Chip Rescue M4, 1 Dec 2026). The rare-friends page used `row = floor(i / 4)` for every slot, but rows 3 and 4
+    hold three slots each, so two friends landed on the same spot and the page showed 13 of 14; only a shot with the
+    page nearly full caught it. Review also found the finale parade drawn straight over the result card's bars (fixed
+    with a frosted plate behind it), the rare order still showing the golden "Sparkle" banner and the sled naming the
+    wrong next friend while a rare was pending, the page background left over from the base game (orange letterbox
+    on a tablet), and a duplicate getter key that only the bundle build warned about. What worked: lazy-loading the
+    50 friend sprites and five region scenes kept the feed start at 1.1 s with 60 fps, and a save-field argument on
+    the playtest (`firstDay`) made the once-a-day rare testable at once.
+    *Rule:* any layout with mixed row sizes is checked with every slot filled, and a remix's page background and
+    preview are replaced with the new game's in its first milestone.
+
+123. **A cover panel that is not opaque is not a cover, and an item list needs a fits-this-character rule**
+    (Ice Chip Rescue publish candidate, 1 Dec 2026). Review found the finale panel at 95% opacity letting the result
+    screen's bubble and bars ghost through, the hero friend half under it, a disabled page arrow at 40% alpha that read
+    as broken, a sledding friend clipped at the screen edge, and boots offered to a goldfish. What worked: hiding the
+    UI under the panel instead of tinting over it, wrapping pages so no arrow is ever disabled, keeping moving actors
+    inside the screen with a fade, and a per-character `skip` list that filters the tray and the drawing. Pulling the
+    saved draft back and diffing it against the upload set proved the real build matched.
+    *Rule:* a panel shown over another screen hides that screen's UI; every wearable list is filtered per character;
+    an arrow or button is never shown half-transparent as "off".
