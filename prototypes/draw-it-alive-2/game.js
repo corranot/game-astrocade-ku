@@ -160,6 +160,8 @@ function drawWords() {
 const buzz = (kind) => { try { if (lib.haptics && lib.haptics.play) lib.haptics.play(kind); } catch (e) { /* no vibration here */ } };
 /** Write the save, but only after the player's own save has been read, so it can never overwrite it. */
 const persist = () => { if (mode === 'play' && saveRead) Promise.resolve().then(() => lib.saveUserGameState(save)).catch(() => {}); };
+/** The weekly board ranks players by every star they have earned; posted after each win and on each start, so a new week counts too. */
+const postScore = () => { const n = Object.values(save.stars).reduce((a, b) => a + b, 0); if (mode === 'play' && saveRead && n > 0) Promise.resolve().then(() => lib.addPlayerScoreToLeaderboard(n)).catch(() => {}); };
 
 // ---------- sound (synthesized; starts on the first touch) ----------
 function beep(freq, len, type = 'sine', vol = 0.1, slide = 0) {
@@ -322,6 +324,9 @@ function updateWall(dt) {
   wall.t += dt; moveBits(dt);
   for (const c of wall.cards) c.pop = Math.max(0, c.pop - dt * 3);
   if (wall.big >= 0) { if (wall.t - wall.bigAt < cfg.cardRestSeconds + cfg.bigExtra) { wall.rest = 0; return; } wall.big = -1; }
+  // at a chapter's end the way on opens within seconds and the game goes on by itself, so no one waits long with nothing to do
+  if (wall.opens && wall.t >= cfg.wallPrompt) unlock();
+  if (wall.opens && wall.t >= cfg.wallSeconds) return leaveWall();
   // one card at a time plays its scene, each once, in turn; the others show their finished picture
   const playing = wall.cards.some((c) => wall.t - c.t0 < cfg.cardRestSeconds);
   if (playing) { wall.rest = 0; return; }
@@ -514,7 +519,7 @@ function win(pen, from) {
   }
   // little tasks count the picture, its stars and a perfect one; a finished task pays by itself
   countTask('pic', 1); countTask('star', S.stars); if (S.stars === 3) countTask('perfect', 1);
-  persist();
+  persist(); if (!daily) postScore();
 }
 
 // ---------- input ----------
@@ -1531,6 +1536,7 @@ function run(m) {
       saveRead = true; // from now on the save may be written
       applySave(r && r.state);
       persist(); // progress made before the read arrived is written now, merged with the stored one
+      postScore();
     }).catch(() => { if (me === runs) setTimeout(() => read(tries + 1), Math.min(30000, 4000 * tries)); }); // never give up: writing blind could erase the player's real save
     read(1);
   }

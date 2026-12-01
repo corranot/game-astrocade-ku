@@ -720,3 +720,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     so `.claude/settings.json` now sets `CAVEMAN_DEFAULT_MODE=ultracave` and `PONYTAIL_DEFAULT_MODE=ultra`. *Rule:*
     when a standing rule maps to a tool's own config switch, set the switch too; never patch synced upstream skill
     files (the daily auto-sync wipes them).
+
+135. **Measure passive time with a player who taps nothing** (Fix It Doodle: Pet Rescue, 2 Dec 2026). An input-pacing
+    check that takes every tap offered looks fine (3.3 s at most between inputs, a tap always offered within 2.4 s),
+    but a player who only draws sat through 33.9 s at a chapter's end: win, gift box, and a wall that played its five
+    pictures one at a time before going on. The wall now opens the way on after 3 s and goes on by itself after 5 s
+    (14.6 s from win to My Town, which then waits for the player's tap); the box sticker shows 2 s. A win followed by
+    a box still runs on its own about 8 s for a player who never taps. `input-gaps.js` prints both views.
+    *Rule:* report input pacing for both a tapping and a non-tapping player; any screen that plays on by itself for
+    more than 5 s either offers a tap that moves on at once or is cut.

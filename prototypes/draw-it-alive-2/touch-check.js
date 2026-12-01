@@ -2,7 +2,8 @@
 // Plays the saved upload set with real touch only (CDP touch events, no mouse), the way a phone does: the host's
 // bundle in a sandboxed srcdoc iframe, sized like the app's game area (360x780) or like the web feed (720x1280
 // scaled). The game's state is read for timing only; every action is a touch at the spot the button is drawn.
-// Usage: [FEED=1] node touch-check.js <upload set folder> <shots folder>
+// PLAIN=1 skips the swallowed lift; STUCK=1 also keeps a browser-held finger down for the whole run.
+// Usage: [FEED=1] [PLAIN=1] [STUCK=1] node touch-check.js <upload set folder> <shots folder>
 const { execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -23,11 +24,11 @@ const config = fs.readFileSync(path.join(dir, 'game_config.json'), 'utf8');
 const host = `<script>
 window.__errs = []; addEventListener('error', (e) => __errs.push(String(e.message))); addEventListener('unhandledrejection', (e) => __errs.push('rejection: ' + (e.reason && e.reason.message || e.reason)));
 window.__g = { touchstart: 0, touchend: 0, pointerdown: 0 }; for (const t of ['touchstart', 'touchend', 'pointerdown']) document.addEventListener(t, () => __g[t]++);
-window.__calls = { save: 0, share: 0 }; window.__saved = null;
+window.__calls = { save: 0, share: 0, board: [] }; window.__saved = null;
 window.gameConfig = ${config};
 const none = async () => ({}), off = { supported: false, async start() { return 'unavailable'; }, stop() {} };
 window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, deleteUserGameState: none,
-  async saveUserGameState(s) { __calls.save++; __saved = JSON.parse(JSON.stringify(s)); return {}; }, async share() { __calls.share++; }, shouldUseTouchControls: () => true,
+  async saveUserGameState(s) { __calls.save++; __saved = JSON.parse(JSON.stringify(s)); return {}; }, async share() { __calls.share++; }, async addPlayerScoreToLeaderboard(n) { __calls.board.push(n); return {}; }, shouldUseTouchControls: () => true,
   getAsset: () => undefined, haptics: { supported: false, play() {}, start() {}, stop() {} } };
 addEventListener('load', () => window.run && window.run('play'));
 </script>`;
@@ -94,7 +95,7 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   const throughBoxes = async () => { for (let k = 0; k < 40; k++) { const v = await view(); if (v !== 'box') return v; await tap([360, 760]); await top.waitForTimeout(300); } return view(); };
 
   // a finger lift the app swallowed: one pointerdown that never ends (lesson 126), before any real touch
-  await G(() => { const c = document.getElementById('game'), r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, pointerType: 'touch', clientX: r.left + 5, clientY: r.top + r.height / 2, bubbles: true })); });
+  if (!process.env.PLAIN) await G(() => { const c = document.getElementById('game'), r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, pointerType: 'touch', clientX: r.left + 5, clientY: r.top + r.height / 2, bubbles: true })); });
   if (STUCK) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: held }); await top.waitForTimeout(600); }
   // 1. first frame
   await top.waitForTimeout(1500);
@@ -172,7 +173,7 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   const errs = await G(() => window.__errs);
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
   ok(await G(() => window.__calls.save > 0), 'progress saved');
-  console.log(JSON.stringify({ mode: FEED ? 'feed 720x1280 scaled' : 'app 360x780', issues, touches: await G(() => window.__g), shots: step }));
+  console.log(JSON.stringify({ mode: FEED ? 'feed 720x1280 scaled' : 'app 360x780', issues, touches: await G(() => window.__g), board: await G(() => window.__calls.board), shots: step }));
   await browser.close();
   process.exit(issues.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

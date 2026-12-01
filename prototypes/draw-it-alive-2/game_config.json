@@ -20,12 +20,13 @@
   "ghostIdleEasy": 2.5,
   "ghostIdle": 6,
   "morphSeconds": 0.4,
-  "wallSeconds": 10,
+  "wallSeconds": 5,
+  "wallPrompt": 3,
   "cardRestSeconds": 4.5,
   "wallEndPause": 1.2,
   "jarDrops": 6,
   "boxAutoOpen": 3,
-  "boxShowSeconds": 2.6,
+  "boxShowSeconds": 2,
   "shareNudgeSeconds": 2.4,
   "shareNudgeFromLevel": 2,
   "shareNudgeAt": 0.8,
@@ -2024,5 +2025,10 @@
   "tallMax": 1640,
   "townHintFrom": 2,
   "heroIntro": 2.6,
-  "heroHold": 6
+  "heroHold": 2,
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
 }
