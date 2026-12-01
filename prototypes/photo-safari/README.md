@@ -3,6 +3,11 @@
 A one-finger 3D wildlife photo game for Astrocade, built from `plan.md` (milestones M1 to M4).
 Game-only text for the upload is in `README.upload.md`.
 
+**The live game is ahead of this folder** (1 Dec 2026): Astrocade holds later work (text labels on HUD buttons, goal
+bar, eyelids, frost) that never came back here. `live-upload/` is the live upload set pulled on 1 Dec with the
+lost-finger-lift fix, saved as the draft. Build the next change on `live-upload/`, or merge it into this folder
+first (it has no dev hooks: `touch-audit.js` adds a read-only one in its test server).
+
 ## Run
 
 - Local: serve this folder and open `index.html?local` (stands in for the host; `&lang=ar`, `&tier=0..2`,

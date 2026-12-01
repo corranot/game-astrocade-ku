@@ -665,3 +665,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `staleFinger` (0.4 s), and `lostpointercapture` and window `blur` end the touch. Old draft 0/28 under `STUCK=1`,
     new draft 28/28 (`touch-check.js`). *Rule:* a touch audit injects both kinds of lost lift: a script
     `pointerdown` and a browser-held touch (`STUCK=1`).
+
+129. **The lost-lift lock was in every touch game, in three shapes** (Wonder Sprout, Mow Mow Meadow, Snowy Snapshot,
+    1 Dec 2026). After Ice Chip Rescue, the same lock turned up in three more live games: Sprout ignored every
+    `pointerdown` while a fling pointer was held (all canvas buttons dead too), Mow ignored new touches while
+    `S.stick.on`, and Snowy kept a walk finger and a look finger and gave a new walk-zone touch to neither. Each
+    `touch-audit.js` (CDP touch at 360x780, one swallowed lift first) failed on the old code and passed on the fix.
+    Snowy's repo folder was behind live, so the fix went onto the pulled live set (`photo-safari/live-upload/`).
+    *Rule:* any game that keeps a pointer id lets a new primary pointer replace a stale one and ends the touch on
+    `lostpointercapture` and window `blur`; grep new games for `pointerId` before review.
