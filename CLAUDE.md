@@ -293,6 +293,14 @@ full plan unless they add a new game mode or rework the game.
   must be saved into the repository in its canonical place (`production/market/`, `data/account-snapshots/`,
   `docs/astrocade-distribution-playbook.md`, `docs/lessons-log.md`, `ASTROCADE.md`) and pushed cleanly via PR — never
   left only in chat or scratch files — while keeping the repo free of clutter, raw bloat >250 KB evidence, and secrets.
+- **Mandatory Astrocade gates must be `SEEN` backend evidence only — no assumptions (Larisha, 2 Dec 2026).** Her words:
+  "acuan syarat wajib yang kita pake itu harus bener2 udah terbukti dari backend astrocade langsung, jangan pake asumsi"
+  (05:41 WIB). Every mandatory platform gate or viral criterion we cite, design around, or enforce must come strictly
+  from directly verified Astrocade backend configs, production runtime JS, or live API responses (`SEEN`, canonical list
+  in `docs/astrocade-distribution-playbook.md` §0.1). Never promote `INFERRED` assumptions, sample correlations, or
+  internal heuristics (such as invented day-spacing numbers, title-length correlations, or unverified stage-duration
+  targets) into mandatory platform requirements; keep owner studio rules explicitly separate from Astrocade backend
+  gates, and label unexposed server internals `UNKNOWN`.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game

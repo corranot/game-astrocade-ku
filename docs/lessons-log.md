@@ -794,3 +794,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    a retention moment must wait until its widget is on screen (the set cheer is held while a making step hides the
    strip), and touch-audit steps that reboot the page must reset earlier init flags (`__fullRecipe`) and press the
    lost finger again, or a later part plays the wrong recipe or sends stale held touches.
+143. **Never present `INFERRED` heuristics as mandatory Astrocade backend gates** (2 Dec 2026, 05:41 WIB). When asked
+   what a new game must pass to go viral, we mixed directly verified backend configs (`SEEN`) with inferred design
+   heuristics (such as "space new launches 3–5 days", "stage 1 in 12–18 s", "significant play >= 80%", and "14-char
+   title"). Checking `bedah.md` §5 confirmed that `80% significant play` was an old analytics observation, not a server
+   threshold — the real `SEEN` gate is `{"plays_threshold":200,"min_p50_secs":40}`, and the real `beta` overlap rule is
+   `max_plays_for_beta:75` + `beta_same_creator_penalty:0.25`. Larisha set a permanent rule: mandatory Astrocade
+   requirements must come exclusively from directly verified backend/runtime evidence (`SEEN`), never assumptions.
+   *Rule:* cite only `docs/astrocade-distribution-playbook.md` §0.1 for mandatory Astrocade platform gates, keep owner
+   studio rules explicitly distinct from platform gates, and label every assumption `INFERRED` or `UNKNOWN`.
