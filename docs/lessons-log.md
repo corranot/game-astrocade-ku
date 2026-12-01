@@ -713,3 +713,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     audits (normal and held) pass. *Rule:* every touch audit runs twice, normal and `STUCK=1`, before a draft is called
     ready; an icon `<canvas>` inside a `<button>` is a button target, not the game canvas.
 
+
+134. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
+    2026). Type 1: a finger whose lift never arrived kept the stage's `d.down` set, so every later stir was ignored
+    (live build burnt the onions at 0/100). Type 2: with one finger held, every later touch is `isPrimary:false` and
+    the browser fires no click, so title buttons, panel close, Cook again and Next dish all went dead on live. Fixes:
+    a new pointerdown releases a stuck pointer, `lostpointercapture` releases it too, and a capture-phase shim clicks
+    a button for a non-primary touch tap. Two test traps: a scripted stuck pointer must use an id Chrome will not
+    reuse (Chrome numbers real touches 2, 3, ... so id 7 collided; 999 did not), and while a CDP finger is held,
+    CSS transitions in headless Chrome can lag past a second, so read a panel's state by its class and tap a
+    button only once its box is stable.
+    *Rule:* every touch audit runs plain, script-stuck and held-finger modes and taps every DOM button by real touch.

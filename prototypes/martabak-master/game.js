@@ -7806,7 +7806,7 @@ import {
               // mouse: biarkan default agar mousedown/mouseup sampai ke gesture tracker Astrocade (quality-mandate §0n)
               if (e.pointerType !== 'mouse') e.preventDefault();
               ensureAudio();
-              if (P.down && P.id !== e.pointerId) return;
+              if (P.down && P.id !== e.pointerId) forceUp(); // a new finger replaces a stuck one (lost pointerup)
               var p = toCanvas(e);
               P.down = true;
               P.id = e.pointerId;
@@ -10007,6 +10007,9 @@ import {
           },
           st: function () {
             return {
+              pd: P.down,
+              OY: OY,
+              pid: P.id,
               step: step,
               scene: scene,
               overlay: overlay,
