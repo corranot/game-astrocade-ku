@@ -448,5 +448,5 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     9:16 view, so the bottom showed the island's edge and the empty cloud sea; a view offset that adds the height on
     top fixed it. Also: a whole young-games round (4 games) stopped on a usage limit with drafts saved but no review
     package and no repo commit, and the drafts sat for 14 hours. *Rule:* app-shape shots use a 720 px wide, phone-tall
-    iframe (); a full-screen change is checked at the bottom edge after the camera pulls
+    iframe (`tools/app-shape-shots.js`); a full-screen change is checked at the bottom edge after the camera pulls
     back; a thread that saves drafts commits their sources the same round.
