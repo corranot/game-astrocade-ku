@@ -143,7 +143,7 @@ const onB = (b, p) => Math.hypot(p[0] - b.x - b.s / 2, p[1] - b.y - b.s / 2) <= 
 
 /** Where friend i stands on screen now (feet), with its scale: strolling on the street, playing on the lawn. */
 function spotOf(it, i, t, cam, R) {
-  const k = ROW_K[it.row]; let x = it.x - cam, y = rowY(R, it.row), dir = 1, rot = 0, act = 0;
+  const k = ROW_K[it.row] * (0.88 + ((i * 37) % 5) * 0.06); let x = it.x - cam, y = rowY(R, it.row), dir = 1, rot = 0, act = 0;
   if (it.row === 1) { const ph = t * 0.35 + i * 1.3; x += Math.sin(ph) * 36; dir = Math.cos(ph) >= 0 ? 1 : -1; y -= Math.abs(Math.sin(t * 7 + i)) * 6; }
   else {
     const play = i % 3, ph = t + i * 0.9;

@@ -530,3 +530,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `begin_upload` (asset) + `upload_asset` after local trimming; the raw CDN url in `asset_map.json` is only a
     placeholder until then. Open in M2: step row still shows Soap's Stamp/Sparkle, the Friends icon is the soap shelf,
     and the shard spray is a little heavy.
+
+117. **A part 1 playtest fails in a sequel for reasons that are not bugs, and one that is** (Draw It Alive 2 M5,
+    1 Dec 2026). playtest.js still expected part 1: 20 levels, sad misses, its own save without a game id, part 1
+    coordinates, the wall button. Each check was moved to part 2's real flow (10 levels, funny misses, the dia2 save,
+    the town's Pictures button, targets read from the level) and one real crash surfaced: a wall card with a stored
+    line under three points threw in the robot level. Frame checks now assert the game's own work per frame (its
+    requestAnimationFrame callback, p95 4.7-10.9 ms at 4x CPU) and print the headless interval, which is 33 ms even
+    for the part 1 build. Review also found the town full of puppy clones (half of chapter 1's residents were puppy
+    variants): every picture now sends its own kind of friend. *Rule:* when a sequel reuses a test suite, port every
+    check to the new flow before calling a failure pre-existing, and judge frame cost by measured game work.
