@@ -451,10 +451,35 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     iframe (`tools/app-shape-shots.js`); a full-screen change is checked at the bottom edge after the camera pulls
     back; a thread that saves drafts commits their sources the same round.
 
-108. **A sequel in its parent's feed family must not carry the parent's name where players see it** (Draw It Alive 2
+108. **A scheduled task whose session hits a usage limit stops firing, silently** (GitHub health check, 1 Dec 2026).
+    The hourly account watch hit its 5-hour limit at 20:19 UTC on 30 Nov; neither it nor the dashboard refresh task
+    fired again for about 14 hours, so the 1 Dec 00:30 refresh, the 30 Nov account-snapshot PR and the watch reports
+    were all missing, and the GitHub cron had also skipped its 00:02 traffic slot. On GitHub itself nothing was
+    broken: the failed Checks runs were each followed by a green run and a merge (one "Head branch was modified"
+    auto-merge race, one CI failure fixed by the next push). *Rule:* a repo or monitoring health check reads each
+    scheduled task's `last_fired_at`, not only `enabled`, and treats a gap longer than two intervals as an outage.
+
+109. **A capture that presses keys turns a phone into a desktop, and a test save is not a play flow** (Reel & Hatch,
+    1 Dec 2026). Review found keyboard help and a SPACE tag in the shots: the capture script pressed keys, and the game
+    switched to desktop mode on any keydown, even on hosts that declare touch. Fix: keydown switches to desktop only
+    when `lib.shouldUseTouchControls()` is false, and evidence comes from a touch-emulated bot (CDP touch, isMobile)
+    that plays the real flow: cast, catch, place the egg, wait, hatch. The bot caught the guaranteed Lantern Egg on
+    egg 4 (77 s) and hatched it at 179 s with no errors. Review also caught a LUCKY chip showing "0:00" for a
+    permanent boost; a timer shows only while one runs. *Rule:* capture phone evidence with touch input only, and
+    prove a new drop with a bot run of the real flow, not a crafted save that skips to the result.
+
+110. **A sequel in its parent's feed family must not carry the parent's name where players see it** (Draw It Alive 2
     M2, 1 Dec 2026). Feed dedup makes near-copies compete with the parent (remix study, PR 438), and the M1 build still
     had the old name in the share text of all 8 languages, the settings panel and the page title. *Rule:* keep the
     working name in as few player-visible places as possible and grep for the parent's name before every draft save.
     Also: `begin_upload` ids last 15 minutes, so stage files only after the last code change, and stage small files
     the same way instead of pasting them inline. A branch restarted from main needs a fresh `git fetch` first: a
     stale main dropped the just-merged M1 files from the restart.
+
+111. **A shot run can hide a frame-time cliff that only shows in one view** (Draw It Alive 2 M3, 1 Dec 2026). The
+    town looked fine but ran 50-66 ms p95 at 4x CPU against 33 ms for a picture: seven rare friends re-tinted and
+    re-haloed every frame, plus bordered sparkles. Caching each rare friend as a tinted sprite with the halo baked in,
+    and the sky once per day/night, brought the town to 33 ms, equal to a picture. Also: the M2 funny-miss check
+    failed once under 4x CPU throttling (mouse steps dropped) and passed twice unthrottled on both the old and new
+    build. *Rule:* measure every new view against an existing view on the same machine, and re-run a gesture test
+    unthrottled before blaming the code.

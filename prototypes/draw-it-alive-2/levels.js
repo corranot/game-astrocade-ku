@@ -1054,3 +1054,37 @@ export const LEVELS = [
     },
   },
 ];
+
+// ---------- My Town: who each picture brings to Brightbrook ----------
+/** The friend each picture of chapters 1-2 sends to My Town, in level order. */
+export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse', 'teddy', 'robot', 'musicbox', 'train'];
+/** The rare friends of the picture of the day (the pool grows with the chapters). */
+export const RARES = ['goldPuppy', 'rainbowKitten', 'starryBunny', 'pearlTurtle', 'moonOwl', 'cometFish', 'honeyBear'];
+/** The colour a rare friend is washed with, and the colour of its halo. */
+export const RARE_TINT = { goldPuppy: '#FFC23D', rainbowKitten: 'rainbow', starryBunny: '#9B8CFF', pearlTurtle: '#F3EEFF', moonOwl: '#7F93FF', cometFish: '#7FE8FF', honeyBear: '#FFB347' };
+
+/**
+ * Draws a town friend standing with its feet on (0, 0), facing right, about 180 px tall.
+ * act (0-1) is its reaction to a tap or an arrival: a bigger wag, a wave, a spin.
+ */
+export function resident(ctx, kind, t, mood, act = 0) {
+  const k = 0.95;
+  switch (kind) {
+    case 'patch': case 'goldPuppy': patch(ctx, 0, 0, t, mood, k * 1.05, 1, 0.3 + act); break;
+    case 'zip': puppy(ctx, 0, 0, t, mood, k, 1, 0, 0.6 + act); sticker(() => blob(ctx, -96, -8, 34, 11, CORAL)); ctx.fillStyle = WHITE; ctx.beginPath(); ctx.ellipse(-96, -10, 16, 4, 0, 0, 7); ctx.fill(); break;
+    case 'splash': sticker(() => { box(ctx, 54, -34, 76, 34, 12, SKY); }); ctx.fillStyle = '#BFEFFF'; ctx.beginPath(); ctx.ellipse(92, -32, 30, 6, 0, 0, 7); ctx.fill(); puppy(ctx, -20, 0, t, mood, k * 0.92, 1, 0, 0.4 + act); break;
+    case 'snooze': sticker(() => blob(ctx, 0, -8, 96, 24, '#FF9EC4')); puppy(ctx, 0, -6, t * (act ? 1 : 0.3), act ? 'happy' : 'wait', k * 0.9, 1, 0, act); if (!act) snore(ctx, t, 60, -150); break;
+    case 'dash': sticker(() => stick(ctx, [[-130, 0], [-130, -110], [-60, -150], [0, -110], [0, 0]], 26, ORANGE)); puppy(ctx, 40, 0, t, mood, k * 0.85, 1, 0, 0.5 + act); break;
+    case 'mouse': ctx.save(); ctx.scale(0.75, 0.75); windupMouse(ctx, 0, 0, t, mood, 1, t * (2 + act * 10)); ctx.restore(); break;
+    case 'teddy': case 'honeyBear': bear(ctx, 0, 0, t, mood, k, act, 1); break;
+    case 'robot': ctx.save(); ctx.scale(0.46, 0.46); robot(ctx, 0, 0, t, mood, 1); ctx.restore(); break;
+    case 'musicbox': ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(-360, -902); musicBox(ctx, t, t * (0.8 + act * 6), mood); ctx.restore(); break;
+    case 'train': ctx.save(); ctx.scale(0.8, 0.8); toyTrain(ctx, 0, -10, Math.sin(t * 9) * act * 0.08, t, mood); ctx.restore(); break;
+    case 'rainbowKitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
+    case 'starryBunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
+    case 'pearlTurtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;
+    case 'moonOwl': owl(ctx, 0, -10, t, true, act * 0.6); break;
+    case 'cometFish': fish(ctx, 0, -90 + Math.sin(t * 2) * 8, 1, SKY, t, mood, 1.2); break;
+    default: puppy(ctx, 0, 0, t, mood, k);
+  }
+}

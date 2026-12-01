@@ -26,7 +26,8 @@
  * cached cards and animates one at a time. Tunable numbers live in game_config.json.
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, face, centroid, moved, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
-import { LEVELS, pineTree, seaweed, coral } from './levels.js';
+import { LEVELS, pineTree, seaweed, coral, RARES } from './levels.js';
+import * as town from './town.js';
 import { SAVE_ID, isOwnSave, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
@@ -51,7 +52,7 @@ const STRIP = { x: 40, y: 928, w: 640, h: 152 }; // the seven-day gift strip, ab
 const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0;
-let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, game: SAVE_ID, progressVersion: 1, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
+let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, game: SAVE_ID, progressVersion: 1, ftue: {}, gold: -1, rt: null, town: null }, saveRead = false, muteTouched = false;
 let view = 'play', wall = null, gift = null, book = null; // 'play' a level, 'wall' the finished pictures, 'box' a surprise box, 'book' the stickers
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
@@ -111,11 +112,13 @@ const popIn = (age) => (age < 0.35 ? 0.6 + 0.4 * ease(age / 0.35) + Math.sin(Mat
 function drawWords() {
   // while the share pill shows, the banner centres in the space left of it, so neither covers the other
   const pl = pill >= 0 && view === 'play' ? layoutPill().x - 8 : 0, bx = pl ? (24 + pl) / 2 : W / 2, bw = (m) => (pl ? Math.min(m, pl - 24 - 64) : m);
+  const hud = tour(); if (hud === 'jar' || hud === 'town') return; // the spotlight's own line says what to do now; the hand would cover the command
   if (S.won < 0) {
-    const key = S.gag || (S.mood === 'sad' && S.sadFor > 0) ? 'miss' : 'L' + (S.i % LEVELS.length + 1) + (S.k ? 'b' : '');
+    const key = S.gag ? 'miss_' + S.gag.kind : S.mood === 'sad' && S.sadFor > 0 ? 'miss' : 'L' + (S.i % LEVELS.length + 1) + (S.k ? 'b' : '');
     if (said.key !== key) said = { key, t: S.t };
-    banner(T(key), bx, WORDS_Y, 46, bw(560), key === 'miss' ? CORAL : NAVY, popIn(S.t - said.t));
+    banner(T(key), bx, WORDS_Y, 46, bw(560), key.startsWith('miss') ? CORAL : NAVY, popIn(S.t - said.t));
   } else if (S.daily && S.won > 1.5) banner(T('daily'), bx, WORDS_Y, 52, bw(560), CORAL, popIn(S.won - 1.5));
+  else if (S.dailyPic && S.won > starsDone()) banner(T(S.newFriend ? 'rareFriend' : 'p' + S.stars), bx, WORDS_Y, 52, bw(520), ORANGE, popIn(S.won - starsDone()));
   else if (S.won > starsDone()) banner(T('p' + S.stars), bx, WORDS_Y, 52, bw(520), ORANGE, popIn(S.won - starsDone()));
 }
 
@@ -192,10 +195,10 @@ function setPart(k) {
 }
 
 /** Start level i: build its hidden path and its back layer. */
-function newLevel(i) {
+function newLevel(i, daily = null) {
   const lv = LEVELS[i % LEVELS.length];
   hush(); view = 'play'; wall = null; gift = null; book = null; press = null; pointerDown = false; nudge = -1;
-  S = scene(lv, i); S.flip = Math.floor(i / LEVELS.length) % 2 === 1; setPart(0);
+  S = scene(lv, i); S.flip = (Math.floor(i / LEVELS.length) % 2 === 1) !== !!daily; S.dailyPic = daily; setPart(0); // the picture of the day is a past picture seen the other way round
   bits = [];
   back = back || document.createElement('canvas'); back.width = W; back.height = H;
   const b = back.getContext('2d'); b.fillStyle = lv.bg; b.fillRect(0, 0, W, H); if (S.flip) { b.translate(W, 0); b.scale(-1, 1); } lv.back(b);
@@ -272,7 +275,7 @@ function wallTap(p) {
   const nx = cardAt(CHAPTER);
   if (Math.hypot(p[0] - nx.x - CARD.w / 2, p[1] - nx.y - CARD.h / 2) < 130) {
     if (wall.opens && wall.unlocked < 0) { for (const c of wall.cards) c.t0 = -99; wall.cards.forEach((_, n) => wall.started.add(n)); unlock(); return; } // a tap springs the lock open; the pictures stop playing
-    beep(880, 0.1, 'triangle'); buzz('tap'); return newLevel(wall.next); }
+    beep(880, 0.1, 'triangle'); buzz('tap'); return leaveWall(); }
   wall.cards.forEach((c, n) => {
     const { x, y } = cardAt(n);
     if (!c.s.lines.length || p[0] < x || p[0] > x + CARD.w || p[1] < y || p[1] > y + CARD.h) return;
@@ -297,7 +300,7 @@ function updateWall(dt) {
   // (longer when the wall is kept still on a slow phone)
   unlock();
   wall.rest += dt;
-  if (wall.rest > (quality < 2 ? cfg.wallEndPause : cfg.wallSeconds)) newLevel(wall.next);
+  if (wall.rest > (quality < 2 ? cfg.wallEndPause : cfg.wallSeconds)) leaveWall();
 }
 
 /** 0..1: how far the wall is through playing its pictures; 1 once the way on is open. */
@@ -455,19 +458,21 @@ function win(pen, from) {
   swell(); // the before/after reveal: a soft riser that lands on a warm chord
   buzz('success');
   // keep the lines and the stars for the wall and for later scenes; help never replaces the player's own picture
-  const n = S.i % LEVELS.length;
-  save.stars[n] = Math.max(save.stars[n] || 0, S.stars);
-  const mine = !S.assisted || !drawnAll(n);
+  const n = S.i % LEVELS.length, daily = S.dailyPic;
+  S.newFriend = daily ? !tw().rares.includes(daily.rare) : !drawnAll(n);
+  if (daily) { tw().dd = today(); if (S.newFriend) tw().rares.push(daily.rare); }
+  else save.stars[n] = Math.max(save.stars[n] || 0, S.stars);
+  const mine = !daily && (!S.assisted || !drawnAll(n));
   // up to 90 points whatever the length, so a long line is kept whole
   if (mine) S.lines.forEach((l, j) => { const m = S.morph && S.morph.k === j ? S.morph.to : l; save.art[artKey(n, j)] = resample(m, Math.max(12, pathLen(m) / 89)).slice(0, 90).map((p) => [Math.round(p[0]), Math.round(p[1])]); });
-  save.level = Math.max(save.level, S.i + 1);
-  // every star is a paint drop that flies to the jar
-  save.drops += S.stars; dropsSince += S.stars;
-  for (let j = 0; j < S.stars; j++) flyers.push({ x: W / 2 + (j - 1) * 112, y: STARS_Y, t: -0.55 - j * 0.25 });
+  if (!daily) save.level = Math.max(save.level, S.i + 1);
+  // every star is a paint drop that flies to the jar (twice over on the picture of the day)
+  const paid = S.stars * (daily ? cfg.dailyPicDrops : 1); save.drops += paid; dropsSince += paid;
+  for (let j = 0; j < paid; j++) flyers.push({ x: W / 2 + ((j % 3) - 1) * 112, y: STARS_Y, t: -0.55 - j * 0.25 });
   // the first win of a new day brings a gift of extra drops; a clock turned back gives nothing
   // (the very first picture ever stays short: day 1 of the seven-day strip comes with the second one)
   const td = today();
-  if (saveRead && td >= save.day) {
+  if (saveRead && td >= save.day && !daily) {
     const gift = save.day > 0 ? takeDaily(cfg.retain, rt(), td) : null;
     if (gift) { save.gold = n; S.daily = gift.drops; S.dailyDay = gift.day; save.drops += S.daily; dropsSince += S.daily; for (let j = 0; j < S.daily; j++) flyers.push({ x: W / 2 + (j - (S.daily - 1) / 2) * 56, y: STARS_Y - 20, t: -1.7 - j * 0.12 }); }
     save.day = td;
@@ -483,12 +488,13 @@ const onButton = (b, p) => Math.hypot(p[0] - b.x - b.s / 2, p[1] - b.y - b.s / 2
 
 /** What a press at p would trigger, or null for drawing. */
 function pressTarget(p) {
+  if (view === 'town') return 'town';
   if (view === 'wall') return shareShown() && onButton(SHAREB, p) ? 'share' : 'wall';
   if (view === 'box') return 'box';
   if (view === 'book') return 'book';
   if (!S.lines.length && tour() && tour() !== 'draw' && onButton(SKIPB, p)) return 'skipTour';
   if (shareShown() && (onButton(SHAREB, p) || onPill(p))) return 'share';
-  if (wallShown() && onButton(WALLB, p)) return 'toWall';
+  if (townOpen() && onButton(WALLB, p)) return 'toTown';
   if (muteShown() && onButton(JAR, p)) return 'jar';
   if (muteShown() && onButton(MUTE, p)) return 'mute';
   if (S.won >= 0) return 'skip';
@@ -498,11 +504,12 @@ function pressTarget(p) {
 /** Buttons act on release with little travel, so a swipe to the next game or a gripping thumb does nothing. */
 function release(p) {
   const pr = press; press = null;
+  if (pr && pr.what === 'town') { town.up(); if (dist(p, pr.p) <= cfg.tapTravel) town.tap(p); return; }
   if (!pr || dist(p, pr.p) > cfg.tapTravel) return;
   if (pr.what === 'share' && (onButton(SHAREB, p) || onPill(p))) return shareGame();
   if (pr.what === 'wall') return wallTap(p);
   if (pr.what === 'skipTour' && onButton(SKIPB, p)) { (save.ftue || (save.ftue = {})).skip = true; persist(); return; }
-  if (pr.what === 'toWall' && onButton(WALLB, p)) { if (!(save.ftue || {}).wall) { (save.ftue || (save.ftue = {})).wall = true; persist(); } const c = wallChapter(); return openWall(c, S.i, false); }
+  if (pr.what === 'toTown' && onButton(WALLB, p)) { beep(880, 0.1, 'triangle'); buzz('tap'); return openTown(() => { view = 'play'; S.idle = 0; }); }
   if (pr.what === 'jar' && onButton(JAR, p)) { if (!(save.ftue || {}).jar) { (save.ftue || (save.ftue = {})).jar = true; persist(); } return openBook(); }
   if (pr.what === 'box') return gift.open < 0 ? popBox() : gift.t - gift.open > cfg.skipAfter * 0.5 ? gift.then() : undefined;
   if (pr.what === 'book') {
@@ -519,13 +526,14 @@ function bindInput() {
     e.preventDefault(); startAudio(); touched = true;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
     const p = point(e), what = pressTarget(p);
-    if (what) { press = { what, p }; return; }
+    if (what) { press = { what, p }; if (what === 'town') town.down(p); return; }
     pointerDown = true; S.look = p; S.mood = 'draw'; S.sadFor = 0; S.idle = 0;
     // a finger that lifts and comes back near the end of the line carries on with it
     if (S.pen && S.liftAt && dist(p, S.pen[S.pen.length - 1]) <= cfg.liftReach) S.liftAt = 0;
     else { S.pen = [p]; S.faded = null; S.gag = null; S.liftAt = 0; }
   });
   cv.addEventListener('pointermove', (e) => {
+    if (press && press.what === 'town' && e.isPrimary) return town.move(point(e));
     if (!pointerDown || !S.pen || !e.isPrimary) return;
     const p = point(e); p[0] = Math.max(0, Math.min(W, p[0])); p[1] = Math.max(0, Math.min(H, p[1]));
     S.look = p;
@@ -546,7 +554,7 @@ function bindInput() {
     const pen = toLevel(resample(S.pen, STEP));
     if (e.type === 'pointerup' && longEnough(pen) && passes(pen)) judge(); else S.liftAt = performance.now();
   };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { press = null; up(e); });
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { if (view === 'town') town.up(); press = null; up(e); });
   document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
 }
 
@@ -560,7 +568,86 @@ const muteShown = () => mode === 'play' && view === 'play' && (S.i > 0 || (save.
 function wallChapter() { for (let c = chapterOf(S.i); c >= 0; c--) if (chapterDrawn(c)) return c; return -1; }
 
 /** The wall button shows once a whole chapter is drawn. */
-const wallShown = () => mode === 'play' && view === 'play' && S.won < 0 && !S.lines.length && wallChapter() >= 0; // not while a part is drawn: leaving would lose it
+
+// ---------- My Town and the picture of the day ----------
+/** The town part of the save: friends already greeted ('n3' a picture's friend, 'r2' a rare one), buildings raised,
+ *  rare friends owned, and the last day the picture of the day was fixed. */
+const tw = () => save.town || (save.town = { seen: [], blds: 0, rares: [], dd: 0 });
+function mergeTown(o) {
+  if (!o || typeof o !== 'object') return; const m = tw();
+  if (Array.isArray(o.seen)) for (const k of o.seen) if (typeof k === 'string' && /^[nr]\d{1,3}$/.test(k) && !m.seen.includes(k)) m.seen.push(k);
+  if (Number.isInteger(o.blds)) m.blds = Math.max(m.blds, Math.min(LEVELS.length / CHAPTER, Math.max(0, o.blds)));
+  if (Array.isArray(o.rares)) for (const r of o.rares) if (Number.isInteger(r) && r >= 0 && r < RARES.length && !m.rares.includes(r)) m.rares.push(r);
+  if (Number.isInteger(o.dd) && o.dd > m.dd && o.dd < 30000000) m.dd = o.dd;
+}
+/** The town button shows from the first friend on (also through a celebration, where the "+1" flies to it). */
+const townShown = () => mode === 'play' && view === 'play' && save.level > 0 && !S.dailyPic && (S.won >= 0 || !S.lines.length);
+/** ...and opens only between pictures: leaving mid-picture would lose a drawn part. */
+const townOpen = () => townShown() && S.won < 0 && !S.lines.length;
+/** 'open' when today's picture of the day waits, 'done' once fixed today, null before chapter 2 is finished. */
+const dailyState = () => (chapterDrawn(cfg.dailyFromChapter) ? (tw().dd >= today() ? 'done' : 'open') : null);
+
+/** Opens My Town; then runs when the player leaves it. New friends hop in, a finished chapter's building rises. */
+function openTown(then) {
+  hush(); view = 'town'; bits = []; flyers = []; pointerDown = false; press = null; gift = null; book = null; townThen = then;
+  (save.ftue || (save.ftue = {})).town = true;
+  const chapters = Math.min(LEVELS.length / CHAPTER, chapterOf(Math.min(save.level, LEVELS.length - 1)) + 1);
+  const drawn = LEVELS.map((_, n) => drawnAll(n)), done = Array.from({ length: chapters }, (_, c) => chapterDrawn(c));
+  const L = town.layout(drawn, chapters, done, tw().rares), m = tw(), key = (it) => (it.rare >= 0 ? 'r' + it.rare : 'n' + it.n);
+  const built = done.filter(Boolean).length, raise = built > m.blds ? done.findIndex((d, c) => d && c >= m.blds) : -1;
+  const isNew = (it) => it.type === 'res' && !m.seen.includes(key(it));
+  town.open({ ...L, fresh: L.items.map(isNew), raise, daily: dailyState(), wallOpen: wallChapter() >= 0, hour: new Date().getHours() });
+  for (const it of L.items) if (it.type === 'res' && !m.seen.includes(key(it))) m.seen.push(key(it));
+  m.blds = Math.max(m.blds, built); persist();
+}
+let townThen = null;
+/** The wall leads on through the town when a finished chapter's building has not risen yet. */
+function leaveWall() {
+  const next = wall.next, built = Array.from({ length: LEVELS.length / CHAPTER }, (_, c) => chapterDrawn(c)).filter(Boolean).length;
+  if (built > tw().blds) return openTown(() => newLevel(next));
+  newLevel(next);
+}
+/** Today's picture of the day: a past picture the other way round, with a rare friend waiting in it. */
+function playDaily() {
+  const pool = cfg.dailyPool, e = pool[town.dailyPick(today(), pool.length)];
+  newLevel(e[0], { rare: e[1] });
+}
+/** The rare friend waits at the edge of the picture of the day, sad until the picture comes alive; a gold frame says
+ *  this picture is special. Drawn in the screen's frame. */
+function drawDailyPic() {
+  const d = S.dailyPic, w = S.won, happy = w >= 0, x = cfg.dailyFriendAt[0], y = cfg.dailyFriendAt[1] - (happy ? Math.abs(Math.sin(w * 6)) * 30 * Math.max(0, 1 - w / 2) : 0);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  town.friend(g, RARES[d.rare], x, y, S.t, happy ? 'happy' : 'sad', happy ? 0.6 : 0, 0.75);
+  tag(T('rareFriend'), { x, y: y - 190 }, ORANGE, WHITE, 28, 220);
+  g.lineWidth = 14; g.strokeStyle = SUNNY; g.strokeRect(7, 7, W - 14, H - 14); g.lineWidth = 4; g.strokeStyle = WHITE; g.strokeRect(18, 18, W - 36, H - 36);
+  g.restore();
+}
+
+/** The My Town button: a little house with Patch at the door. It bounces when a "+1" lands; a gold dot says today's
+ *  picture waits. */
+let townPop = 0;
+function drawTownButton() {
+  if (!townShown() && tour() !== 'town') return;
+  const b = WALLB, cx = b.x + b.s / 2, cy = b.y + b.s / 2, k = 1 + Math.sin(Math.min(1, townPop) * Math.PI) * 0.18;
+  g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-cx, -cy);
+  disc(b);
+  box(g, b.x + 22, b.y + 44, 52, 34, 6, SUNNY);
+  g.fillStyle = CORAL; g.beginPath(); g.moveTo(b.x + 14, b.y + 48); g.lineTo(cx, b.y + 18); g.lineTo(b.x + 82, b.y + 48); g.closePath(); g.fill();
+  g.fillStyle = '#F2D4A8'; g.beginPath(); g.arc(cx, b.y + 64, 12, 0, 7); g.fill(); // Patch looks out of the door
+  g.fillStyle = '#A86A3D'; g.beginPath(); g.ellipse(cx - 11, b.y + 62, 5, 9, 0.4, 0, 7); g.fill(); g.fillStyle = SKY; g.beginPath(); g.ellipse(cx + 11, b.y + 62, 5, 9, -0.4, 0, 7); g.fill();
+  g.fillStyle = NAVY; g.beginPath(); g.arc(cx - 4, b.y + 62, 2, 0, 7); g.arc(cx + 4, b.y + 62, 2, 0, 7); g.fill();
+  g.restore();
+  if (dailyState() === 'open' && townShown()) { g.fillStyle = SUNNY; g.beginPath(); g.arc(b.x + b.s - 10, b.y + 12, 13, 0, 7); g.fill(); g.strokeStyle = WHITE; g.lineWidth = 4; g.stroke(); }
+  tag(T('town'), b);
+}
+/** After a win that brings a new friend, a "+1 My Town" pill flies from the picture to the town button; Patch cheers. */
+function drawPlusOne() {
+  if (view !== 'play' || S.won < 0 || !S.newFriend || S.dailyPic) return;
+  const k = (S.won - cfg.plusOneAt) / 0.8; if (k < 0) return;
+  if (k >= 1) { S.once('plus1', () => { townPop = 0.001; beep(1175, 0.08, 'triangle', 0.08); timers.push(setTimeout(() => beep(1568, 0.1, 'triangle', 0.07), 90)); buzz('tap'); }); return; }
+  const e = ease(k), x0 = W / 2, y0 = ALBUM_Y + 96, x1 = WALLB.x + WALLB.s / 2, y1 = WALLB.y + WALLB.s / 2;
+  banner(T('plus1'), x0 + (x1 - x0) * e, y0 + (y1 - y0) * e - Math.sin(e * Math.PI) * 120, 30, 260, MINT, 1 - e * 0.5);
+}
 
 const celebrate = () => (S.i === 0 ? cfg.celebrateSeconds : cfg.celebrateLater) + (S.daily ? cfg.retain.dailySeconds : 0);
 /** Today as a number (20261119), from the device calendar, so a new day starts at local midnight. */
@@ -568,6 +655,7 @@ const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.
 
 /** After a celebration: a surprise box when the jar is full, then the next level, or the wall at a chapter's end. */
 function finish() {
+  if (S.dailyPic) { const back_ = () => newLevel(save.level); return saveRead && save.drops >= cfg.jarDrops && save.stickers.length < STICKERS.length ? openBox(() => openTown(back_)) : openTown(back_); }
   const next = S.i + 1, go = next % CHAPTER === 0 ? () => openWall(chapterOf(S.i), next, true) : () => newLevel(next);
   if (saveRead && save.drops >= cfg.jarDrops && save.stickers.length < STICKERS.length) openBox(go); else go();
 }
@@ -672,7 +760,9 @@ function drawBook() {
 }
 
 function update(dt) {
+  if (townPop > 0 && (townPop += dt * 2.5) > 1) townPop = 0;
   clock += dt; updateNudge(dt); updateMusic(dt); updateChips(dt);
+  if (view === 'town') return town.update(dt);
   if (view === 'wall') return updateWall(dt);
   if (view === 'box') return updateBox(dt);
   if (view === 'book') { book.t += dt; return; }
@@ -822,13 +912,11 @@ function drawMute() {
 }
 
 /** Button to the wall: a little framed picture. */
-function drawWallButton() {
-  if (!wallShown()) return;
-  const { x, y } = WALLB; disc(WALLB);
+function pictureIcon(b) {
+  const { x, y } = b;
   box(g, x + 24, y + 28, 48, 40, 8, VIOLET);
   g.fillStyle = SUNNY; g.beginPath(); g.arc(x + 58, y + 42, 7, 0, 7); g.fill();
   g.fillStyle = MINT; g.beginPath(); g.moveTo(x + 28, y + 64); g.lineTo(x + 44, y + 46); g.lineTo(x + 60, y + 64); g.closePath(); g.fill();
-  tag(T('pictures'), WALLB);
 }
 
 /** The share button shows wherever the jar does, from the first win on, and on a picture opened big on the wall. */
@@ -897,6 +985,7 @@ function draw() {
   // the screen's side margins (a blurred copy of the scene) fade with the picture until it comes alive
   const veiled = view === 'play' && S.won < 0;
   if (bg && veiled !== bgVeiled) { bgVeiled = veiled; bg.style.transition = `filter ${cfg.veilSeconds}s`; bg.style.filter = veiled ? cfg.veilMargin : ''; }
+  if (view === 'town') { g.setTransform(1, 0, 0, 1, 0, 0); return town.draw(g, { pictureIcon }); }
   if (view === 'wall') return drawWall();
   if (view === 'book') return drawBook();
   if (view === 'box') { drawBox(); drawJar(); return; }
@@ -909,6 +998,7 @@ function draw() {
     S.lv.live(g, S); drawVeil(); drawShine(); drawSpot(); drawGuide(); S.look = look; g.restore();
     if (handAt) { hand(handAt[0], handAt[1]); handAt = null; }
   } else { S.lv.live(g, S); drawVeil(); drawShine(); drawSpot(); drawGuide(); }
+  if (S.dailyPic) drawDailyPic();
   if (S.gag) drawGag();
   if (S.faded) { const k = S.faded.age / 0.45; g.save(); g.globalAlpha = 1 - k; g.translate(Math.sin(k * 30) * 6, 0); sticker(() => stick(g, S.faded.pts, 22, PEN)); g.restore(); }
   if (S.pen) {
@@ -925,8 +1015,8 @@ function draw() {
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72);
     v.addColorStop(0, 'rgba(31,42,107,0)'); v.addColorStop(1, `rgba(31,42,107,${cfg.beatVignette * b})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
-  drawStars(); drawAlbumOnWin(); drawPips(); drawMute(); drawWallButton(); drawChips(); drawJar(); drawGiftBadge(); drawWords(); drawDailyStrip(); if (pill >= 0 && view === 'play') drawSharePill();
-  drawShareButton(); drawHudSpot();
+  drawStars(); drawAlbumOnWin(); drawPips(); drawMute(); drawTownButton(); drawChips(); drawJar(); drawGiftBadge(); drawWords(); drawDailyStrip(); if (pill >= 0 && view === 'play') drawSharePill();
+  drawPlusOne(); drawShareButton(); drawHudSpot();
 }
 
 // ---------- the alive moment: a short camera beat on the player's line ----------
@@ -1025,13 +1115,13 @@ function tour() {
   if (S.i === 0 && save.level === 0 && !touched) return 'draw';
   const F = save.ftue || (save.ftue = {});
   if (F.skip || !saveRead || S.t > cfg.spotSeconds) return null;
-  const step = !F.jar && save.stickers.length && jarShown_() ? 'jar' : !F.wall && wallShown() ? 'wall' : null;
+  const step = !F.jar && save.stickers.length && jarShown_() ? 'jar' : !F.town && townOpen() && save.level >= cfg.townHintFrom ? 'town' : null;
   if (!step) return null;
   if (spotLevels[step].last !== S.i) { spotLevels[step].last = S.i; spotLevels[step].n++; } // a level that shows it counts once
   if (spotLevels[step].n > cfg.spotLevels) { F[step] = true; persist(); return null; } // shown on a few levels: done for good, it never nags
   return step;
 }
-const spotLevels = { jar: { last: -1, n: 0 }, wall: { last: -1, n: 0 } };
+const spotLevels = { jar: { last: -1, n: 0 }, town: { last: -1, n: 0 } };
 /** Dim with a soft round hole at (x, y), radius r; alpha fades in. */
 let dim = 0, dimWas = 0; // the spotlight's shade this frame, carried past the picture's edges on tall and wide screens
 function spot(x, y, r, a) {
@@ -1048,14 +1138,14 @@ function drawSpot() {
 }
 /** HUD spotlights: the jar after the first sticker, the wall button once a chapter is done; a hand taps it, skip below. */
 function drawHudSpot() {
-  const step = tour(); if (step !== 'jar' && step !== 'wall') return;
+  const step = tour(); if (step !== 'jar' && step !== 'town') return;
   const b = step === 'jar' ? JAR : WALLB, cx = b.x + b.s / 2, cy = b.y + b.s / 2, a = cfg.spotDim * Math.min(1, S.t / 0.4);
   spot(cx, cy, b.s / 2 + 8, a); // tight, so the ring stays off the neighbouring button
-  if (step === 'jar') { drawJar(); drawGiftBadge(); } else drawWallButton();
+  if (step === 'jar') { drawJar(); drawGiftBadge(); } else drawTownButton();
   const k = (S.t % 1.2) / 1.2, press = k < 0.3 ? Math.sin(k / 0.3 * Math.PI) * 14 : 0;
   hand(cx + 18 + press * 0.5, cy + 22 + press);
-  tag(T(step === 'jar' ? 'stickers' : 'pictures'), b); // the button's word stays readable over the hand
-  banner(T(step === 'jar' ? 'hintJar' : 'hintWall'), W / 2, 336, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
+  tag(T(step === 'jar' ? 'stickers' : 'town'), b); // the button's word stays readable over the hand
+  banner(T(step === 'jar' ? 'hintJar' : 'hintTown'), W / 2, 336, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
   disc(SKIPB); tag(T('skip'), SKIPB); g.strokeStyle = NAVY; g.lineWidth = 8; g.lineCap = 'round';
   const sx = SKIPB.x + SKIPB.s / 2, sy = SKIPB.y + SKIPB.s / 2; g.beginPath(); g.moveTo(sx - 16, sy - 16); g.lineTo(sx + 16, sy + 16); g.moveTo(sx + 16, sy - 16); g.lineTo(sx - 16, sy + 16); g.stroke();
 }
@@ -1067,7 +1157,7 @@ let clock = 0, chipFx = [], chipInk = [[], []]; // seconds played this visit; ta
 function rt() { if (!save.rt) save.rt = cleanRetain(cfg.retain, null); keepTasks(cfg.retain, save.rt); return save.rt; }
 const chipAt = (i) => ({ x: CHIP.x + i * (CHIP.w + CHIP.gap), y: CHIP.y, w: CHIP.w, h: CHIP.h });
 /** The chips show with the jar, and step aside for a tutorial spotlight. */
-const chipsShown = () => { if (!jarShown_()) return false; const step = tour(); return step !== 'jar' && step !== 'wall'; };
+const chipsShown = () => { if (!jarShown_() || S.dailyPic) return false; const step = tour(); return step !== 'jar' && step !== 'town'; };
 /** Count amount toward tasks of kind k. A task that fills pays its drops to the jar by itself and the next one takes its place. */
 function countTask(k, amount) {
   for (const t of taskAdd(rt(), k, amount)) {
@@ -1234,9 +1324,10 @@ function paintSides(c, src, r, k, decor) {
 function paintBackdrop() {
   if (!bg) return;
   const scene = view === 'play' ? back : view === 'wall' ? wallBack : null, src = scene || cv, w = innerWidth, h = innerHeight;
-  const key = view + '|' + (view === 'play' ? S.i : wall ? wall.c : '') + '|' + w + 'x' + h;
+  const key = view + '|' + (view === 'play' ? S.i : view === 'town' ? town.state().night : wall ? wall.c : '') + '|' + w + 'x' + h;
   if (key === bgFor) return; bgFor = key;
   bg.width = w; bg.height = h; const c = bg.getContext('2d'), r = cv.getBoundingClientRect(), k = r.width / W;
+  if (view === 'town') { const n = town.state().night; c.fillStyle = n ? '#2A2F7A' : '#7FD8FF'; c.fillRect(0, 0, w, h / 2); c.fillStyle = n ? '#3E9A6A' : '#5DD39A'; c.fillRect(0, h / 2, w, h - h / 2); return; } // the town's sky above, its grass below
   if (!scene) { c.drawImage(edgeStrip(src, 0, 0, 24, H, 1), 0, 0, 1, 1, 0, 0, w, h); return; } // book and box: their panel colour
   c.drawImage(edgeStrip(src, 0, H - 120, W, 120, 1), 0, 0, 1, 1, 0, 0, w, h); // ground everywhere first
   const sw = Math.min(W, Math.ceil(r.left / k) + 2), sh = Math.min(H, Math.ceil(r.top / k) + 2);
@@ -1269,7 +1360,8 @@ function applySave(st) {
   if (Array.isArray(st.stickers)) for (const id of st.stickers) if (Number.isInteger(id) && id >= 0 && id < STICKERS.length && !save.stickers.includes(id)) save.stickers.push(id);
   if (!dropsMerged && Number.isInteger(st.drops) && st.drops >= 0) { dropsMerged = true; save.drops = Math.max(0, Math.min(99, st.drops + dropsSince)); jarShown = Math.min(cfg.jarDrops, Math.max(0, save.drops - flyers.length)); } // drops still flying land on top
   if (Number.isInteger(st.day) && st.day > save.day && st.day < 30000000) save.day = st.day;
-  if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'skip']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
+  mergeTown(st.town);
+  if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'town', 'skip']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
   if (!(save.gold >= 0) && Number.isInteger(st.gold) && st.gold >= 0 && st.gold < LEVELS.length) save.gold = st.gold;
   if (Number.isInteger(st.level)) {
     const incoming = Math.max(0, st.level);
@@ -1308,6 +1400,7 @@ function run(m) {
       },
     });
   } catch (e) { /* settings panel not offered here */ }
+  town.init({ T, banner, tag, disc, words, beep, tune, buzz, back: () => { const f = townThen; townThen = null; (f || (() => newLevel(save.level)))(); }, toWall: () => openWall(wallChapter(), save.level, false), playDaily });
   cancelAnimationFrame(raf); hush(); pointerDown = false; touched = false; press = null; flyers = []; chipFx = []; rt(); jarShown = Math.min(cfg.jarDrops, save.drops);
   lang = save.lang || detectLang();
   if (mode !== 'play' || !((view === 'box' && gift) || (view === 'wall' && wall))) newLevel(mode === 'play' ? save.level : 0); // a second start resumes where the player is (an open box or wall stays: it leads on by itself); edit mode shows level 1
@@ -1329,7 +1422,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, openTown, playDaily, dailyState, tw, town, RARES, townTest(v) { hush(); view = 'town'; press = null; town.open(v); }, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }
