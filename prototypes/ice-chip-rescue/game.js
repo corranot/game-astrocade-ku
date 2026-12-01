@@ -13,7 +13,7 @@
  * Arabic right to left; the globe on the shelf screen changes it). Tunable numbers live in game_config.json.
  */
 import { PLUM, PINK, GREEN, tint, glossDisc, glossPill, panel, rays, vignette, roundRect } from './ui.js';
-import { loadSprites, loadRest, loadedN, previewIn, ready, settled, cellCanvas, drawCell, drawCellAt, drawTable, drawBowl, image } from './sprites.js';
+import { loadSprites, loadRest, loadedN, previewIn, ready, settled, cellCanvas, drawCell, drawCellAt, drawTable, drawBowl, image, want } from './sprites.js';
 import { rng, makeSoap, markDirty, carve, trimRows, carvedShare, sponge, edgeCells, meanRough, takeIslands, islandSprite, shapeScore, sparkleScore, verdict, soapCount, encodeMask, decodeMask, marbleAlbedo, attachPaint, paint, stamp as pressStamp } from './soap.js';
 import { POT, MAKE_STEPS, initMake, isMake, makeState, makeTray, makeDown, makeMove, makeUp, makeUpdate, makeProgress, drawMake, drawMakeTray, drawMakeTool, makeHand, perfectAge, makeStop, fillShare, potSide, landAt, fillCentre } from './make.js';
 import { createFx, ribbonShape, strokeCurl } from './fx.js';
@@ -33,7 +33,7 @@ const back3 = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.7; return 1 
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0, base = null, tables = [], ti = 0, fx = null, vig = null, chrome = null, chromeKey = '';
 const SAVE_ID = 'ice'; // own save: a save from another game is never merged
-let save = { game: SAVE_ID, progressVersion: 1, n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 } };
+let save = { game: SAVE_ID, progressVersion: 1, n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 }, wore: {}, rareAt: [], rareDay: 0, firstDay: 0 }; // wore: what each rescued friend wore, by id; rareAt: the n of each friend of the day
 let saveRead = false, merged = false, muteTouched = false, touched = false;
 let view = 'play', S = null, lang = 'en', pen = null, penId = null, coinShown = 0, coinPulse = 0, wiggle = null, shake = 0, freeNext = false;
 // tall phones: the canvas grows to HV high and the 1280-high game sits in the middle, OFF below the top;
@@ -111,7 +111,7 @@ const spotOn = () => !!spotRect() || (!save.ftue && mode === 'play' && view === 
 function drawSpot() {
   const r = spotRect(); if (!r) return;
   const a = Math.min(1, (S.t - (S.promptAt || 0)) * 3), k = 1 + Math.sin(S.t * 4) * 0.012;
-  g.save(); g.fillStyle = `rgba(40,16,50,${0.5 * a})`;
+  g.save(); g.fillStyle = `rgba(16,28,44,${0.3 * a})`; // a light, neutral dim: the lesson stays readable around the hole
   g.beginPath(); g.rect(0, -OFF, W, HV);
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2, w = r.w * k, h = r.h * k, x = cx - w / 2, y = cy - h / 2, q = 44;
   g.moveTo(x + q, y); g.arcTo(x, y, x, y + h, q); g.arcTo(x, y + h, x + w, y + h, q); g.arcTo(x + w, y + h, x + w, y, q); g.arcTo(x + w, y, x, y, q); g.closePath(); // the hole, wound the other way
@@ -302,11 +302,12 @@ function makeOrder(n) {
   const plain = cfg.marbles.filter((m) => m.id !== 'gold' && (n >= cfg.freeAfter || !['frost', 'candy_cane'].includes(m.id)) && owns('marbles', m.id)).map((m) => m.id);
   const golden = n % 4 === 3, freeCarve = freeNext;
   let marble = 'ice'; // every block is clear ice; golden blocks become Sparkle friends
-  const friend = cfg.friends[n % cfg.friends.length].id;
+  const ri = (save.rareAt || []).indexOf(n), rare = ri >= 0 || (n === save.n && rareDue()), rs = RARES();
+  const friend = rare ? rs[(ri >= 0 ? ri : save.rareAt.length) % rs.length].id : REGS()[regIdx(n) % REGS().length].id; // the friend of the day takes its turn without moving the regular line
   // Six familiar soaps first; four winter silhouettes then arrive one by one. Free carve uses
   // them as a guide while retaining its original no-fail, player-made outline.
   const shape = freeCarve ? orderShape(n, freeCarve, cfg.freeAfter, cfg.shapes, (length) => Math.floor(r() * length)) : 'friend';
-  const o = { n, shape, friend, marble, golden: golden && !freeCarve, customer: cfg.customers[n % cfg.customers.length], charm: null, glitter: null, gem: null, stamp: null, simple: n < 2, free: freeCarve, scratch: !freeCarve && n % cfg.scratchEvery === cfg.scratchEvery - 1 };
+  const o = { n, shape, friend, rare, marble, golden: (golden || rare) && !freeCarve, customer: cfg.customers[n % cfg.customers.length], charm: null, glitter: null, gem: null, stamp: null, simple: n < 2, free: freeCarve, scratch: !freeCarve && n % cfg.scratchEvery === cfg.scratchEvery - 1 };
   if (n % 5 === 4) { const left = [...Array(8).keys()].filter((c) => !save.charms.includes(c)); o.charm = left.length ? left[Math.floor(r() * left.length) % left.length] : Math.floor(r() * 8) % 8; }
   const f = save.fresh;
   if (f && f.k === 'glitters' && owns('glitters', f.id)) o.glitter = f.id;
@@ -366,6 +367,14 @@ const albedoOf = (id, w, h) => {
 
 // ---------- friends ----------
 const friendOf = (id) => cfg.friends.find((f) => f.id === id) || cfg.friends[0];
+const REGS = () => cfg.friends.filter((f) => !f.rare), RARES = () => cfg.friends.filter((f) => f.rare);
+/** The regular friend number of rescue n: rescues made by friends of the day are not counted. */
+const regIdx = (n) => n - (save.rareAt || []).filter((x) => x < n).length;
+/** The region (0-5) regular rescue number i belongs to; it stays on the last one after the finale. */
+const regionAt = (i) => cfg.regions[Math.min(cfg.regions.length - 1, Math.floor((i % REGS().length) / 6))];
+const regionOfN = (n) => regionAt(regIdx(n));
+/** A friend of the day waits: after the first region, once per local day from the second day, until all rares are home. */
+const rareDue = () => !!cfg.regions && RARES().length > 0 && regIdx(save.n) >= 6 && save.rareDay !== today() && today() > (save.firstDay || today()) && (save.rareAt || []).length < RARES().length;
 /** Where friend f sits in the block: scale and top-left in block cells, leaving room for its ice margin. */
 function friendFit(f, im) {
   const b = cfg.bar, pad = f.margin + 26, s = Math.min((b.w - pad * 2) / im.naturalWidth, (b.h - pad * 2) / im.naturalHeight);
@@ -434,7 +443,7 @@ function warmRub(x0, y0, x1, y1) {
 function warmMean() { const Wm = S.warm; if (!Wm || !Wm.body.length) return 0; let s = 0; for (const k of Wm.body) s += Wm.fr[k]; return s / Wm.body.length; }
 /** The thawing friend: full colour, under the frozen look and the ice skin that the frost map still holds. */
 function drawWarm(oy) {
-  const b = cfg.bar, f = S.ffit, Wm = S.warm, im = image(happyOf(S.friend)); if (!im || !f) return;
+  const b = cfg.bar, f = S.ffit, Wm = S.warm, im = happyIm(S.friend); if (!im || !f) return;
   const hop = S.thaw != null ? Math.sin(Math.min(1, (S.t - S.thaw) / 0.5) * Math.PI) : 0, sq = 1 + hop * 0.06;
   g.save(); g.translate(b.x + f.x + f.w / 2, b.y + f.y + f.h + oy - hop * 36); g.scale(1 / sq, sq); g.drawImage(im, -f.w / 2, -f.h, f.w, f.h); g.restore();
   if (!Wm) return;
@@ -462,26 +471,44 @@ function finishWarm() {
 
 // ---------- dress: cosy items from the tray pop onto the friend ----------
 const dressOf = (id) => cfg.dress.find((d) => d.id === id);
+/** The items friend fr can wear: a fish has no feet for boots, a narwhal no ears for earmuffs. */
+const dressFor = (fr) => cfg.dress.filter((d) => !(fr && fr.skip || []).includes(d.id));
 /** The friend's smiling picture once it is warm (its plain one until that art arrives). */
-const happyOf = (fr) => (image(fr.sprite + '_happy') ? fr.sprite + '_happy' : fr.sprite);
+const HAPPY = new Map();
+/** The smiling picture fitted onto the frozen picture's frame (bottom centre), so it lands exactly where the frozen one was. */
+function happyIm(fr) {
+  const base = image(fr.sprite), hp = image(fr.sprite + '_happy'); if (!base || !hp) return base;
+  let c = HAPPY.get(fr.id); if (c) return c;
+  c = document.createElement('canvas'); c.width = base.naturalWidth; c.height = base.naturalHeight;
+  const k = Math.min(c.width / hp.naturalWidth, c.height / hp.naturalHeight), w = hp.naturalWidth * k, h = hp.naturalHeight * k, q = c.getContext('2d'); q.imageSmoothingQuality = 'high';
+  q.drawImage(hp, (c.width - w) / 2, c.height - h, w, h); c.naturalWidth = c.width; c.naturalHeight = c.height;
+  HAPPY.set(fr.id, c); return c;
+}
+const FACES = new Map();
+/** A friend's smiling picture scaled to fit a box of size s (cached). */
+function faceOf(fr, s) {
+  const im = happyIm(fr); if (!im) return null; const key = fr.id + (im === image(fr.sprite) ? '0' : '1') + '@' + Math.round(s); let c = FACES.get(key);
+  if (!c) { const k = s / Math.max(im.naturalWidth, im.naturalHeight); c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, 0, 0, c.width, c.height); if (FACES.size > 120) FACES.clear(); FACES.set(key, c); }
+  return c;
+}
 /** Draw the items in worn (ids, or {id, t} with a pop age) on friend fr drawn at x, y, w x h, into context q. */
 function drawWornOn(q, fr, worn, x, y, w, h) {
   for (const it of worn) {
-    const id = it.id || it, d = dressOf(id), a = d && fr.at && fr.at[d.slot]; if (!a) continue;
+    const id = it.id || it, d = dressOf(id), a = d && fr.at && fr.at[d.slot]; if (!a || (fr.skip || []).includes(id)) continue;
     const s = a[2] * w * (d.k || 1) * (it.t != null ? popIn(it.t) : 1);
     if (s > 2) drawCell(q, 'dress_sheet', d.cell, x + a[0] * w, y + a[1] * h + (d.dy || 0) * a[2] * w * (d.k || 1), s); // dy: the item's own offset from its slot, in its size
   }
 }
 /** A friend's picture with what it wears, height h, in a new canvas with room for a hat (null while its art loads). */
 function dressedFriend(fr, worn, h) {
-  const im = image(happyOf(fr)); if (!im) return null;
+  const im = happyIm(fr); if (!im) return null;
   const w = Math.round(im.naturalWidth * h / im.naturalHeight), pad = Math.round(h * 0.14), c = document.createElement('canvas');
   c.width = w + pad * 2; c.height = h + pad * 2; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high';
   q.drawImage(im, pad, pad, w, h); drawWornOn(q, fr, worn, pad, pad, w, h); return c;
 }
 /** Put item id on the friend; one per body slot, at most cfg.dressMax. */
 function wear(id) {
-  const d = dressOf(id); if (!d) return;
+  const d = dressOf(id); if (!d || !dressFor(S.friend).includes(d)) return;
   const same = S.stamps.findIndex((q) => dressOf(q.id).slot === d.slot);
   if (same >= 0) S.stamps.splice(same, 1); else if (S.stamps.length >= cfg.dressMax) S.stamps.shift();
   S.stamps.push({ id, t: 0 }); S.stepUsed = true; S.used = true; S.lastAct = S.t;
@@ -491,7 +518,7 @@ function wear(id) {
 }
 /** The warm friend after Warm: full colour with what it wears, a little bounce when it gets something. */
 function drawDressed(oy) {
-  const b = cfg.bar, f = S.ffit, im = image(happyOf(S.friend)); if (!im || !f) return;
+  const b = cfg.bar, f = S.ffit, im = happyIm(S.friend); if (!im || !f) return;
   const last = S.stamps.length ? S.stamps[S.stamps.length - 1].t : 9, joy = Math.pow(Math.max(0, Math.sin(S.t * 2.2)), 10) * 0.55; // a happy little hop every few seconds
   const hop = (last < 0.4 ? Math.sin(last / 0.4 * Math.PI) : 0) + joy, breathe = 1 + Math.sin(S.t * 2.4) * 0.012 + joy * 0.05;
   g.save(); g.translate(b.x + f.x + f.w / 2, b.y + f.y + f.h + oy - hop * 18); g.scale(1 / breathe, breathe); g.translate(-f.w / 2, -f.h);
@@ -500,6 +527,7 @@ function drawDressed(oy) {
 
 // ---------- a new soap ----------
 function newOrder(n, enter, ready = false) {
+  if (cfg.regions) { want(regionOfN(n + 1).bg); const nf = friendOf(makeOrder(n + 1).friend); want(nf.sprite); want(nf.sprite + '_happy'); } // what comes next starts loading now
   const o = makeOrder(n), b = cfg.bar, fit = fitOf(o.shape), fr = o.shape === 'friend' ? friendOf(o.friend) : null, fim = fr && image(fr.sprite), ffit = fim && friendFit(fr, fim);
   freeNext = false;
   const bar = rasterize(b.w, b.h, (q) => { roundRect(q, 0, 0, b.w, b.h, b.r); q.fill(); });
@@ -522,6 +550,7 @@ function newOrder(n, enter, ready = false) {
     charm: o.charm === null ? null : placeCharm(soap, n, o.charm), mood: 'calm', moodT: 0, reveal: null, photo: null, oopsT: 9, pileFade: enter ? 1 : 0, speed: 0, done: false,
   };
   if (isMake(S.k)) S.make = makeState(S);
+  if (cfg.regions && fr) S.note = !o.rare && regIdx(n) === 12 ? { key: 'lChisel', t: 0 } : null; // the chisel's first block (a friend of the day has its gold banner)
   if (isWinterShape(o.shape) && !save.winterSeen.includes(o.shape)) {
     S.winterNew = true;
     save.winterSeen.push(o.shape);
@@ -593,7 +622,7 @@ function carveAlong(ax, ay, bx, by, dt) {
   let removed = 0, skid = 0, nick = 0, lx = ax, ly = ay;
   for (let i = 1; i <= n; i++) {
     const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n, [cx0, cy0] = barXY(lx, ly), [cx1, cy1] = barXY(x, y);
-    const res = carve(s, cx0, cy0, cx1, cy1, cfg.knifeR, fastNow);
+    const res = carve(s, cx0, cy0, cx1, cy1, cfg.knifeR * (cfg.regions && !S.order.rare && cfg.regions.indexOf(regionOfN(S.n)) >= 2 ? cfg.chiselK : 1), fastNow); // from the Ice Cave on, the chisel takes bigger chips
     removed += res.removed; skid += res.skid; nick += res.nick; lx = x; ly = y;
     if (res.removed) {
       S.shaveAcc += res.removed;
@@ -770,6 +799,9 @@ function startReveal() {
   S.reveal = { t: 0, coins, small: dressed || sm, k, foam: dressed ? [] : foam, paid: false, stars: 0, bars: 0, daily, cocoa: !!dressed };
   // the save, written once per soap
   save.n++; save.coins += coins; save.stars += S.score.stars;
+  if (!save.firstDay) save.firstDay = today();
+  if (S.friend) save.wore[S.friend.id] = S.stamps.map((q) => q.id); // the village keeps every friend in what it wore
+  if (S.order.rare) { save.rareAt.push(S.n); save.rareDay = today(); }
   if (!S.order.free && !save.made.includes(S.order.shape)) save.made.push(S.order.shape);
   S.tip = !tipShown; tipShown = true; // once a session: tomorrow brings a gift
   const entry = { fr: S.friend ? S.friend.id : undefined, wn: S.friend ? S.stamps.map((q) => q.id) : undefined, m: encodeMask(S.soap), mb: S.order.marble, g: S.glitSel, gc: S.glitCount, gems: S.gems.map((gm) => [gm.id, Math.round(gm.x), Math.round(gm.y)]), st: S.stamps.map((q) => [q.id, Math.round(q.x), Math.round(q.y)]), s: S.score.stars, sh: S.order.shape, cu: S.order.customer };
@@ -796,7 +828,11 @@ function stepReveal(dt) {
   const rv = S.reveal, t0 = rv.t; rv.t += dt; const t = rv.t;
   const at = (s) => t0 < s && t >= s;
   if (at(0.5)) { const st = S.score.stars, k = save.n === 1 ? 'first' : S.winterNew ? 'newShape' : st === 3 ? 'perfect' : null; if (k) beat(k, BOWL.x, BOWL.y); }
-  if (at(3.0) && S.friend && S.n % 6 === 5) { rv.region = true; beat('region', 360, 640); SFX.winter(); burst(360, 400, cfg.confetti, true); } // the sixth friend home: the region is saved
+  if (at(3.0) && S.friend && !S.order.rare && regIdx(S.n) % 6 === 5) { // the sixth friend home: the region is saved; the 36th warms the whole valley
+    rv.region = regionOfN(S.n); rv.finale = regIdx(S.n) === REGS().length - 1; beat(rv.finale ? 'finale' : 'region', 360, 640); SFX.winter(); burst(360, 400, cfg.confetti, true);
+    if (rv.finale) { rv.hold = true; for (let i = 0; i < 3; i++) setTimeout(() => { if (S && S.reveal === rv) { burst(160 + i * 200, 300 + (i % 2) * 120, cfg.confetti, true); SFX.wow(); } }, 700 + i * 650); }
+  }
+  if (at(1.0) && S.order.rare) { burst(360, 420, cfg.confetti, true); SFX.wow(); } // a friend of the day: gold confetti
   if (at(0.55)) { SFX.plop(); buzz('thud'); fx.ring(BOWL.x, BOWL.y, 120, 1.2); fx.ring(BOWL.x, BOWL.y, 80, 0.9); for (let i = 0; i < 18; i++) fx.bubble(BOWL.x + (R() - 0.5) * 300, BOWL.y + 60 + R() * 120, 6 + R() * 12, -40 - R() * 80, 1.4 + R()); }
   if (t > 0.6 && t < 3.5 && every('bub', 90)) { fx.bubble(BOWL.x + (R() - 0.5) * 340, BOWL.y + 100 + R() * 80, 5 + R() * 12, -50 - R() * 70, 1.5 + R()); if (R() < 0.4) SFX.pop(); }
   if (t > 0.8 && every('ring', 900)) fx.ring(BOWL.x, BOWL.y, 150 + R() * 30, 1.4);
@@ -858,7 +894,7 @@ const TRAY_R = { stamps: 40, glitters: 34, gems: 35, dress: 40 };
 const oneRow = (it) => it.k === 'stamps' || it.k === 'dress'; // a single tray row, centred
 /** Where one tray item is drawn, as rectangles [x0, y0, x1, y1]: its 98x78 cell, its picture, and for a locked one its padlock and price (picture above, price below, all inside the cell). */
 function trayCell(row, it) {
-  const [x0, y0] = slotXY(row, it.j), x = it.k === 'dress' ? mx(388 + (it.j - (cfg.dress.length - 1) / 2) * 118) : x0, y = it.k === 'stamps' || it.k === 'dress' ? 998 + TRAY_DY : y0, r = it.locked ? 22 : TRAY_R[it.k], cy = it.locked ? y - 13 : y;
+  const [x0, y0] = slotXY(row, it.j), x = it.k === 'dress' ? mx(388 + (it.j - (dressFor(S.friend).length - 1) / 2) * 118) : x0, y = it.k === 'stamps' || it.k === 'dress' ? 998 + TRAY_DY : y0, r = it.locked ? 22 : TRAY_R[it.k], cy = it.locked ? y - 13 : y;
   const c = { x, y, cy, sc: r / TRAY_R[it.k], cell: [x - 49, y - (oneRow(it) ? 43 : 39), x + 49, y + (oneRow(it) ? 43 : 39)], icon: [x - r, cy - r, x + r, cy + r] };
   if (it.locked) { c.lock = [x + 12, cy - 22, x + 32, cy]; c.tag = [x - 40, y + 9, x + 40, y + 39]; }
   return c;
@@ -871,7 +907,8 @@ const SHELF_END = 1108;
 const SY = (y) => 1088 - (1088 - y) * (942 + OFF) / 942;
 const SHELF_CELL = (i) => [mx(30 + (i % 4) * 168, 150), SY(204 + Math.floor(i / 4) * 182)];
 const CHARM_XY = (i) => [mx(80 + i * 80), SY(828)], SHOP_XY = (j) => [mx(150 + j * 140), SY(936)];
-const LANGB = () => ({ x: freeOpen() ? mx(30, 300) : 210, y: cfg.friends ? 1068 + OFF * 0.5 : 1004, w: 300, h: 84 }), FREEB = () => ({ x: mx(390, 300), y: 1004, w: 300, h: 84 }); // alone, the language button sits in the middle
+const LANGB = () => (cfg.regions ? GIFTB() : { x: freeOpen() ? mx(30, 300) : 210, y: 1004, w: 300, h: 84 }), // the village keeps it in the top row, where the gift pill sits during play
+  FREEB = () => ({ x: mx(390, 300), y: 1004, w: 300, h: 84 }); // alone, the language button sits in the middle
 const inDisc = (b, p) => Math.hypot(p[0] - b.x - b.s / 2, p[1] - b.y - b.s / 2) <= b.s / 2 + 8;
 const inRect = (b, p) => p[0] >= b.x && p[0] <= b.x + b.w && p[1] >= b.y && p[1] <= b.y + b.h;
 const gemCell = (id) => { const gm = cfg.gems.find((x) => x.id === id); return gm ? gm.cell : 0; };
@@ -904,32 +941,32 @@ function taskIcon(k, x, y, r) {
 /** The bottom strip: the next friend waiting on Tug's sled, frozen, and the region's six-friend progress. */
 const SLED = () => ({ x: 16, y: 1176 + OFF * 0.6, w: 688, h: 88 });
 function drawSled() {
-  const b = SLED(), nf = friendOf(makeOrder(S.n + 1).friend), cy = b.y + b.h / 2, at = (dx) => (rtl() ? b.x + b.w - dx : b.x + dx);
-  glossPill(g, b.x, b.y, b.w, b.h, '#FFFFFF', '#9FDCF5');
+  const b = SLED(), no = S.order.rare && !save.rareAt.includes(S.n) ? { ...makeOrder(S.n + 1), friend: REGS()[regIdx(S.n) % REGS().length].id, rare: false } : makeOrder(S.n + 1), nf = friendOf(no.friend), cy = b.y + b.h / 2, at = (dx) => (rtl() ? b.x + b.w - dx : b.x + dx);
+  glossPill(g, b.x, b.y, b.w, b.h, no.rare ? '#FFF3C4' : '#FFFFFF', no.rare ? '#FFD23F' : '#9FDCF5'); // a friend of the day rides a golden sled
   const c = cellCanvas(nf.sprite, 0, 60), px = at(56); // the next friend in a small ice cube
   g.save(); roundRect(g, px - 32, cy - 32, 64, 64, 14); g.fillStyle = '#CDEFFF'; g.fill(); g.clip(); if (c) g.drawImage(c, px - c.width / 2, cy - 28); g.fillStyle = 'rgba(150,210,240,0.5)'; g.fillRect(px - 32, cy - 32, 64, 64); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(px - 26, cy - 26, 8, 30); g.restore();
   g.lineWidth = 3; g.strokeStyle = '#FFFFFF'; roundRect(g, px - 32, cy - 32, 64, 64, 14); g.stroke();
-  words(T('lNextFr'), at(212), cy - 15, 20, 220, '#2B78B8'); words(T(nf.name), at(212), cy + 17, 26, 220, PLUM);
-  const done = S.n % 6; // six friends to a region; dots fill as they are saved
-  words(T('rYard'), at(560), cy - 15, 20, 220, '#2B78B8');
+  words(T(no.rare ? 'fotd' : 'lNextFr'), at(212), cy - 15, 20, 220, no.rare ? '#C07A00' : '#2B78B8'); words(T(nf.name), at(212), cy + 17, 26, 220, PLUM);
+  const rg = regionOfN(S.n), done = regIdx(S.n) % 6; // six friends to a region; dots fill as they are saved
+  words(T(rg.name), at(560), cy - 15, 20, 220, '#2B78B8');
   for (let i = 0; i < 6; i++) { const dx = at(560 + (i - 2.5) * 30); g.fillStyle = i < done ? '#3EC5FF' : i === done ? '#FFFFFF' : 'rgba(74,35,102,0.16)'; g.beginPath(); g.arc(dx, cy + 18, i === done ? 11 : 9, 0, TAU); g.fill(); if (i === done) { g.lineWidth = 3; g.strokeStyle = '#3EC5FF'; g.stroke(); } }
 }
 /** Under the result: the Snowy Yard with this region's rescued friends, and the new friend walking in to join them. */
 const YARD = new Map();
 function drawYard(t) {
-  const sb = SLED(), y0 = 1112, b = { x: 16, y: y0, w: 688, h: sb.y + sb.h - y0 }, done = S.n % 6, hh = Math.min(170, b.h - 92); // tall enough to read, short enough to stay under the Snowy Yard label
+  const sb = SLED(), y0 = 1112, b = { x: 16, y: y0, w: 688, h: sb.y + sb.h - y0 }, ri = regIdx(S.n), rg = S.order.rare ? null : regionAt(ri), done = rg ? ri % 6 : 0, hh = Math.min(170, b.h - 92); // tall enough to read, short enough to stay under the Snowy Yard label
   g.save(); g.globalAlpha = Math.min(1, (t - 1.2) * 3);
-  const bg = image('bg_snowy_yard'); g.save(); roundRect(g, b.x, b.y, b.w, b.h, 28); g.fillStyle = '#E8F6FF'; g.fill(); g.clip();
+  const bg = image(rg ? rg.bg : 'bg_snowy_yard') || image('bg_snowy_yard'), yl = rg ? T(rg.name) : T('fotd'); g.save(); roundRect(g, b.x, b.y, b.w, b.h, 28); g.fillStyle = '#E8F6FF'; g.fill(); g.clip();
   if (bg) { const k = b.w / bg.naturalWidth, ih = bg.naturalHeight * k; g.drawImage(bg, b.x, b.y - ih * 0.3, b.w, ih); } // the yard's own snowy cabin and fence behind the friends
   const snow = g.createLinearGradient(0, b.y + b.h - 70, 0, b.y + b.h); snow.addColorStop(0, 'rgba(255,255,255,0)'); snow.addColorStop(0.5, 'rgba(255,255,255,0.9)'); snow.addColorStop(1, '#F2FAFF');
   g.fillStyle = snow; g.fillRect(b.x, b.y + b.h - 70, b.w, 70); g.restore();
   g.lineWidth = 5; g.strokeStyle = '#FFFFFF'; roundRect(g, b.x, b.y, b.w, b.h, 28); g.stroke();
-  g.font = `800 22px ${FONT}`; const lw = Math.min(300, g.measureText(T('rYard')).width + 48); glossPill(g, b.x + b.w / 2 - lw / 2, b.y + 8, lw, 40, '#FFFFFF', '#9FDCF5'); words(T('rYard'), b.x + b.w / 2, b.y + 29, 22, lw - 32, '#2B78B8');
+  g.font = `800 22px ${FONT}`; const lw = Math.min(320, g.measureText(yl).width + 48); glossPill(g, b.x + b.w / 2 - lw / 2, b.y + 8, lw, 40, rg ? '#FFFFFF' : '#FFE27A', '#9FDCF5'); words(yl, b.x + b.w / 2, b.y + 29, 22, lw - 32, rg ? '#2B78B8' : PLUM);
   const gap = Math.min(112, (b.w - 90) / (done + 1)), gx = (i) => b.x + b.w / 2 + (i - done / 2) * gap * (rtl() ? -1 : 1), foot = b.y + b.h - 14;
   for (let i = 0; i < done; i++) { // friends already home in this yard, cheering
-    const fr = friendOf(makeOrder(S.n - done + i).friend); if (!fr) continue;
-    const e = save.shelf.find((x, k) => k > 0 && x.fr === fr.id), key = fr.id + '|' + (e ? (e.wn || []).join() : '') + '|' + hh; // in what it wore when it was saved
-    if (!YARD.has(key)) { const c0 = dressedFriend(fr, e ? e.wn || [] : [], hh); if (!c0) continue; YARD.set(key, c0); }
+    const fr = REGS()[(ri - done + i) % REGS().length]; if (!fr) continue;
+    const wn = save.wore[fr.id] || [], key = fr.id + '|' + wn.join() + '|' + hh; // in what it wore when it was saved
+    if (!YARD.has(key)) { const c0 = dressedFriend(fr, wn, hh); if (!c0) continue; YARD.set(key, c0); }
     const c = YARD.get(key), j = Math.max(0, Math.sin(t * 4 + i * 1.3)) * (t > 2.6 && t < 4 ? 10 : 2), ch = hh * 1.28, cw = c.width * ch / c.height;
     g.drawImage(c, Math.round(gx(i) - cw / 2), Math.round(foot - ch + hh * 0.14 - j), cw, ch);
   }
@@ -966,7 +1003,7 @@ function down(p, touch) {
   if (inDisc(MUTE(), p)) { save.muted = !save.muted; muteTouched = true; if (save.muted) { fizz(false); pourLoop(false); } music(!save.muted); SFX.pick(); persist(); return; }
   if (spotRect() && inDisc(SKIPB(), p)) { save.ftue = true; SFX.pick(); persist(); return; } // skip the lesson
   if (view === 'gift') return giftTap(); // the gift screen holds every tap until the box is opened and closed
-  if (inDisc(SHELFB(), p)) { view = view === 'shelf' ? 'play' : 'shelf'; pen = null; SFX.pick(); if (view === 'shelf' && cfg.friends && save.n >= 6 && !save.learned.includes('village')) { save.learned.push('village'); persist(); } return; }
+  if (inDisc(SHELFB(), p)) { view = view === 'shelf' ? 'play' : 'shelf'; pen = null; SFX.pick(); if (view === 'shelf' && cfg.regions) openVillage(); if (view === 'shelf' && cfg.friends && save.n >= 6 && !save.learned.includes('village')) { save.learned.push('village'); persist(); } return; }
   if (view === 'shelf') return shelfTap(p);
   if (S.enter > 0 || S.trim) return;
   if (S.k === 'bath') { if (S.reveal.t > 3.5 && inRect(SHAREB(), p)) { S.reveal.from = Infinity; shareGame(); return; } /* after Share the bath waits for Next */ if (wipeGrab(p)) { S.reveal.hold = S.reveal.noAuto = true; S.reveal.wk = wipeK(p); SFX.pick(); return; } if (S.reveal.t > 1.5) { SFX.pick(); nextOrder(); } return; }
@@ -1063,7 +1100,7 @@ function gemTap(p) {
 }
 /** The two tray rows: glitter colours and gems; locked ones show a price. */
 function trayItems() {
-  if (S.k === 'stamp' && S.friend) return [cfg.dress.map((x, j) => ({ k: 'dress', id: x.id, j, locked: false })), []];
+  if (S.k === 'stamp' && S.friend) return [dressFor(S.friend).map((x, j) => ({ k: 'dress', id: x.id, j, locked: false })), []];
   if (S.k === 'stamp') return [cfg.stamps.map((x, j) => ({ k: 'stamps', id: x.id, j, locked: !owns('stamps', x.id) })), []];
   return [cfg.glitters.map((x, j) => ({ k: 'glitters', id: x.id, j, locked: !owns('glitters', x.id) })), cfg.gems.map((x, j) => ({ k: 'gems', id: x.id, j, locked: !owns('gems', x.id) }))];
 }
@@ -1126,6 +1163,7 @@ function update(dt) {
   if (S.pileFade > 0) S.pileFade = Math.max(0, S.pileFade - dt * 2);
   if (S.charm && S.charm.state === 'out') S.charm.t += dt;
   if (S.praise) S.praise.t += dt;
+  if (S.note && S.enter <= 0) S.note.t += dt;
   S.rub = (S.rub || 0) * 0.7 + ((S.rubD || 0) / Math.max(dt, 1e-3)) * 0.3; S.rubD = 0; // the sponge springs back when the finger rests
   if (S.enter > 0) { S.enter = Math.max(0, S.enter - dt); return; }
   if (S.moodT > 0 && (S.moodT -= dt) <= 0 && S.k !== 'bath') S.mood = 'calm';
@@ -1172,20 +1210,22 @@ function update(dt) {
 // ---------- draw ----------
 const booting = () => bootT < 2.5 && !settled() && !ready('bg_snowy_yard');
 /** The table art with its vignette, made once (again when the painted table arrives). */
+/** The scenery behind the block: the region of the friend being freed. */
+const bgNow = () => (cfg.regions ? regionOfN(S ? S.n : save.n).bg : 'bg_snowy_yard');
 function makeBase() {
   ext = ext || document.createElement('canvas'); ext.width = W; ext.height = HV;
   const q = ext.getContext('2d');
-  const tb = drawTable(q, W, HV);
+  const id = bgNow(), tb = drawTable(q, W, HV, id);
   if (!tb) { const gr = q.createLinearGradient(0, 0, 0, HV); gr.addColorStop(0, '#FFE1B8'); gr.addColorStop(1, '#F7C98F'); q.fillStyle = gr; q.fillRect(0, 0, W, HV); q.fillStyle = '#BFF0DD'; roundRect(q, 60, 300 + OFF, 600, 720, 40); q.fill(); }
   q.drawImage(vignette(W, HV), 0, 0);
   base = base || document.createElement('canvas'); base.width = W; base.height = H;
   base.getContext('2d').drawImage(ext, 0, -OFF); // the game's own 1280 high slice of the same picture, so there is no seam
-  base.__prev = tb === 'preview'; base.__plain = tb !== true;
+  base.__prev = tb === 'preview'; base.__plain = tb !== true; base.__bg = id;
 }
 /** A table canvas back to the bare table: the pile of shavings lands on it. */
 function freshTable(c) { if (!base) makeBase(); c.getContext('2d').drawImage(base, 0, 0); }
 function drawBack() {
-  if (!base || (base.__plain && (ready('bg_snowy_yard') || (!base.__prev && previewIn())))) { makeBase(); for (const c of tables) freshTable(c); }
+  if (!base || (base.__plain && (ready(bgNow()) || (base.__prev && ready('bg_snowy_yard')) || (!base.__prev && previewIn()))) || (base.__bg !== bgNow() && ready(bgNow()))) { makeBase(); for (const c of tables) freshTable(c); } // a new region's scenery swaps in once it has loaded
   g.drawImage(tables[ti], 0, 0);
   if (S && S.pileFade > 0) { g.globalAlpha = S.pileFade; g.drawImage(tables[1 - ti], 0, 0); g.globalAlpha = 1; }
 }
@@ -1225,14 +1265,20 @@ function draw() {
 function vilHint() {
   if (mode !== 'play' || !S || save.n < 6 || !cfg.friends) return null;
   if (view === 'play' && !save.learned.includes('village') && (S.k === 'bath' ? S.reveal.t > (S.reveal.region ? 6.3 : 4.2) : !S.used && S.enter <= 0)) { const b = SHELFB(); return { x: b.x + b.s / 2, y: b.y + b.s / 2, r: 64, key: 'vSee', below: true }; }
-  if (view === 'shelf' && !save.learned.includes('vilTap')) { const [x, fy, k] = villageSpots()[0]; return { x, y: fy - 110 * k, r: 130 * k, key: 'vTapFr', below: false }; }
+  if (view === 'shelf' && !save.learned.includes('vilTap')) { const i = villageFriends().findIndex((f) => f.wn); if (i < 0) return null; const [x, fy, k] = villageSpots()[i]; return { x, y: fy - 110 * k, r: 130 * k, key: 'vTapFr', below: false }; }
   return null;
 }
 function drawVilHint() {
   const h = vilHint(); if (!h) return;
   const k = 1 + Math.sin(S.t * 4) * 0.03, r = h.r * k;
-  g.save(); g.fillStyle = 'rgba(40,16,50,0.5)'; g.beginPath(); g.rect(0, -OFF, W, HV); g.moveTo(h.x + r, h.y); g.arc(h.x, h.y, r, 0, TAU, true); g.fill('evenodd');
+  g.save(); g.fillStyle = 'rgba(16,28,44,0.3)'; g.beginPath(); g.rect(0, -OFF, W, HV); g.moveTo(h.x + r, h.y); g.arc(h.x, h.y, r, 0, TAU, true); g.fill('evenodd');
   g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(h.x, h.y, r, 0, TAU); g.stroke(); g.restore();
+  if (h.key === 'vSee' && S && S.k === 'bath') { // on the result screen: a narrow two-line bubble under the button, clear of the stars
+    const sx = starXY(2)[0] + 42 + 8, x0 = rtl() ? 16 : Math.max(sx, W - 16 - 200), x1 = rtl() ? Math.min(W - sx, 216) : W - 16, bw = x1 - x0, top = h.y + r + 12;
+    const ws = T(h.key).split(/[ \u00a0]/), cut = Math.ceil(ws.length / 2), l1 = ws.slice(0, cut).join(' '), l2 = ws.slice(cut).join(' ');
+    glossPill(g, x0, top, bw, l2 ? 96 : 64, '#FFFFFF', '#FF9CC8'); words(l1, x0 + bw / 2, top + (l2 ? 30 : 33), 28, bw - 32, PLUM); if (l2) words(l2, x0 + bw / 2, top + 66, 28, bw - 32, PLUM);
+    return;
+  }
   const tx = Math.max(180, Math.min(W - 180, h.x)), ty = h.below ? h.y + r + 52 : h.y - r - 40; g.font = `800 28px ${FONT}`; const tw = Math.min(340, g.measureText(T(h.key)).width + 56);
   glossPill(g, Math.max(16, Math.min(W - 16 - tw, tx - tw / 2)), ty - 32, tw, 64, '#FFFFFF', '#FF9CC8'); words(T(h.key), Math.max(16 + tw / 2, Math.min(W - 16 - tw / 2, tx)), ty + 1, 28, tw - 36, PLUM);
 }
@@ -1271,6 +1317,7 @@ function drawTug(oy) {
 /** "Perfect pour!" and the carving praise, at eye level. */
 function drawPerfect() {
   const a = perfectAge(S); if (a >= 0 && a < 1.3 && isMake(S.k)) banner(T('perfect'), 360, 470, 44, 560, '#1E9E5A', popIn(a));
+  const nt = S.note; if (nt && nt.t < 2.8 && S.k === 'carve' && !(S.praise && S.praise.t < 1.1)) { g.globalAlpha = Math.min(1, (2.8 - nt.t) * 4); banner(T(nt.key), 360, 470, 40, 600, nt.gold ? PLUM : '#2B78B8', popIn(nt.t), nt.gold ? '#FFE27A' : '#FFFFFF'); g.globalAlpha = 1; }
   const p = S.praise; if (p && p.t < 1.1 && (S.k === 'carve' || S.thaw != null)) { g.globalAlpha = Math.min(1, (1.1 - p.t) * 4); banner(T(p.key), 360, 470, 44, 560, '#1E9E5A', popIn(p.t)); g.globalAlpha = 1; }
 }
 /** A rubber stamp: a wooden knob, a pink base and the picture it presses. */
@@ -1529,7 +1576,7 @@ function drawPrompt() {
   const oops = S.oopsT < 1.1, txt = oops ? T('oops') : T(key === 'carve' && S.order.free ? 'carveFree' : key), cx = mx(244);
   banner(txt, cx, 248 + (oops ? Math.sin(S.oopsT * 30) * 3 : 0), 36, 380, oops ? '#E0245E' : PLUM, popIn(oops ? S.oopsT : age), '#FFFFFF', 440); // one fixed pill: its left edge is the skip's
   const sk = !!spotRect(), bx = sk ? mx(300) : cx, bw = sk ? 268 : 380; // second row: beside the skip when it shows
-  if (S.order.golden && (S.k === 'carve' || isMake(S.k))) banner(T('golden'), bx, 344, 28, bw - 60, '#B87400', 1, '#FFF4C2', bw);
+  if (S.order.golden && (S.k === 'carve' || isMake(S.k))) banner(T(S.order.rare ? 'fotd' : 'golden'), bx, 344, 28, bw - 60, '#B87400', 1, '#FFF4C2', bw);
   else if (S.k === 'sparkle' && S.gemSel >= 0) banner(T('gem'), bx, 344, 28, bw - 60, PLUM, 1, '#FFFFFF', bw);
 }
 function drawOrder() {
@@ -1537,7 +1584,7 @@ function drawOrder() {
   g.save(); g.translate(ox, 0);
   panel(g, o.x, o.y, o.w, o.h, 30);
   const fr = S.friend, px = rtl() ? o.x + o.w - 70 : o.x + 70;
-  const face = fr && cellCanvas(S.k === 'carve' ? fr.sprite : happyOf(fr), 0, 112);
+  const face = fr && (S.k === 'carve' ? cellCanvas(fr.sprite, 0, 112) : faceOf(fr, 112));
   g.save(); roundRect(g, px - 58, o.y + 12, 116, 116, 22); g.fillStyle = '#E3F6FF'; g.fill(); g.clip();
   if (face) { const sh = S.k === 'carve' ? Math.sin(S.t * 60) : 0; g.drawImage(face, Math.round(px - face.width / 2 + sh), o.y + 16); g.fillStyle = S.k === 'carve' ? 'rgba(150,210,240,0.35)' : 'rgba(0,0,0,0)'; g.fillRect(px - 58, o.y + 12, 116, 116); }
   g.restore();
@@ -1573,7 +1620,7 @@ function drawTray() {
     const sel = it.k === 'dress' ? S.stamps.some((q) => q.id === it.id) : oneRow(it) ? S.stampSel === it.j : row === 0 ? S.gemSel < 0 && S.glitSel === it.j : S.gemSel === it.j;
     if (sel) { g.fillStyle = 'rgba(255,95,162,0.25)'; g.beginPath(); g.arc(x, y, oneRow(it) ? 48 : 40, 0, TAU); g.fill(); g.strokeStyle = PINK; g.lineWidth = 5; g.stroke(); }
     g.save(); g.translate(x + wig, c.cy); g.scale(c.sc, c.sc); // a locked one is drawn smaller, in the upper part of its cell, over its price
-    if (it.k === 'dress') { glossDisc(g, 0, 0, 40, S.friend && S.friend.fav === it.id ? '#FFE3EF' : '#EAF7FF'); drawCell(g, 'dress_sheet', cfg.dress[it.j].cell, 0, 0, 64); if (S.friend && S.friend.fav === it.id) { g.fillStyle = PINK; g.beginPath(); g.arc(28, -28, 9, 0, TAU); g.fill(); } }
+    if (it.k === 'dress') { glossDisc(g, 0, 0, 40, S.friend && S.friend.fav === it.id ? '#FFE3EF' : '#EAF7FF'); drawCell(g, 'dress_sheet', dressOf(it.id).cell, 0, 0, 64); if (S.friend && S.friend.fav === it.id) { g.fillStyle = PINK; g.beginPath(); g.arc(28, -28, 9, 0, TAU); g.fill(); } }
     else if (it.k === 'stamps') { glossDisc(g, 0, 0, 40, '#FFE3EF'); g.save(); g.translate(-26, -26); g.scale(0.52, 0.52); g.fillStyle = '#FF5FA2'; g.fill(pathOf(cfg.stamps[it.j].shape)); g.restore(); }
     else if (row === 0) { glossDisc(g, 0, 0, 34, cfg.glitters[it.j].c, '#FFFFFF'); for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(-14 + ((k * 37) % 28), -10 + ((k * 23) % 22), 3, 3); } }
     else if (!drawCell(g, 'gems_sheet', cfg.gems[it.j].cell, 0, 0, 70)) glossDisc(g, 0, 0, 30, '#FF4D6D');
@@ -1602,7 +1649,7 @@ function traceOf(S) {
 function handAt() {
   const b = cfg.bar, t = (S.t % 1.6) / 1.6, f = S.fit;
   if (isMake(S.k)) return makeHand(S, t);
-  if (S.k === 'stamp' && S.friend) { const j = Math.max(0, cfg.dress.findIndex((d) => d.id === S.friend.fav)), c = trayCell(0, { k: 'dress', j, locked: false }); return [c.x, c.y]; } // tap the friend's favourite
+  if (S.k === 'stamp' && S.friend) { const j = Math.max(0, dressFor(S.friend).findIndex((d) => d.id === S.friend.fav)), c = trayCell(0, { k: 'dress', j, locked: false }); return [c.x, c.y]; } // tap the friend's favourite
   if (S.k === 'smooth' && S.warm && S.ffit) { const ff = S.ffit, a = Math.sin(t * TAU * 2); return [b.x + ff.x + ff.w / 2 + a * 46, b.y + ff.y + ff.h * 0.42 + Math.cos(t * TAU) * 30]; }
   if (S.k === 'stamp') return [b.x + b.w / 2 + Math.sin(t * TAU) * 40, b.y + b.h * 0.45];
   if (S.k === 'carve') { // trace just outside the dashed line where soap is left, so the knife shows the cut
@@ -1708,11 +1755,11 @@ function drawResult() {
       g.restore();
     }
   }
-  // the customer and the three bars
-  if (t > 0.9) {
+  // the customer and the three bars (the finale's plate takes their place)
+  if (t > 0.9 && !(rv.finale && t > 3.2)) {
     const k = ease((t - 0.9) / 0.4), y0 = 824 + (1 - k) * 300; // ends at 942: the next button's ring keeps a clear gap below it
     panel(g, 20, y0, 680, 118, 30);
-    const face = S.friend ? cellCanvas(happyOf(S.friend), 0, 150) : cellCanvas('customer_' + S.order.customer, MOOD[S.mood] ?? 0, 170), fxp = mx(24, 120);
+    const face = S.friend ? faceOf(S.friend, 150) : cellCanvas('customer_' + S.order.customer, MOOD[S.mood] ?? 0, 170), fxp = mx(24, 120);
     if (face) { g.save(); roundRect(g, fxp, y0 - 46, 120, 160, 24); g.clip(); g.drawImage(face, Math.round(fxp + 60 - face.width / 2), y0 - 50); g.restore(); } // the customer leans up out of the panel
     if (t > 1.2 && !S.order.free) { // what they say, in a bubble above their head (a free soap has its own banner)
       const say = T(S.score.stars >= 2 ? 'love' : 'thanks'), pop = popIn(t - 1.2);
@@ -1763,11 +1810,15 @@ function drawResult() {
     const left = rv.hold ? 0 : 1 - (t - Math.max(3.4, rv.from || 0)) / tuneOf('revealSeconds'); if (t > 3.4 && left > 0 && left <= 1) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
   if (t > 3.5) drawShareButton();
   if (S.friend && t > 1.2) drawYard(t);
-  if (rv.region && t > 3.0 && t < 6.2) { // the region-saved ribbon over a sun sweep
-    const u = t - 3.0, a = Math.min(1, u * 4, (6.2 - t) * 3), sw = -200 + u / 1.6 * 1120;
+  if (rv.region && t > 3.0 && (rv.finale || t < 6.2)) { // the region-saved ribbon over a sun sweep (the finale's stays)
+    const u = t - 3.0, a = rv.finale ? Math.min(1, u * 4) : Math.min(1, u * 4, (6.2 - t) * 3), sw = -200 + u / 1.6 * 1120;
     g.save(); g.globalAlpha = a * 0.5; const sg = g.createLinearGradient(sw - 160, 0, sw + 160, 0); sg.addColorStop(0, 'rgba(255,240,180,0)'); sg.addColorStop(0.5, 'rgba(255,240,180,0.9)'); sg.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = sg; g.fillRect(0, -OFF, W, HV); g.restore();
-    g.save(); g.globalAlpha = a; const p = popIn(u * 1.2); g.translate(360, 560); g.scale(p, p);
-    g.font = `800 44px ${FONT}`; const tw = Math.min(640, g.measureText(T('rDone')).width + 96); glossPill(g, -tw / 2, -52, tw, 104, '#FFE27A', '#FFFFFF'); words(T('rDone'), 0, 2, 44, tw - 64, PLUM, '#FFFFFF'); g.restore();
+    if (rv.finale) { g.save(); g.globalAlpha = a; const pg = g.createLinearGradient(0, 640, 0, 956); pg.addColorStop(0, '#F4FAFF'); pg.addColorStop(1, '#DCEFFB'); g.fillStyle = pg; roundRect(g, 16, 640, 688, 316, 36); g.fill(); g.lineWidth = 4; g.strokeStyle = '#FFFFFF'; g.stroke(); g.restore(); } // a frosted plate so the parade reads over the result card
+    g.save(); g.globalAlpha = a; const p = popIn(u * 1.2); g.translate(360, rv.finale ? 684 : 560); g.scale(p, p);
+    const msg = rv.finale ? T('finale') : T('rDone').replace('{r}', T(rv.region.name)); g.font = `800 44px ${FONT}`; const tw = Math.min(660, g.measureText(msg).width + 96); glossPill(g, -tw / 2, -52, tw, 104, '#FFE27A', '#FFFFFF'); words(msg, 0, 2, 44, tw - 64, PLUM, '#FFFFFF');
+    if (rv.finale) { g.font = `800 28px ${FONT}`; const t2 = T('finale2'), w2 = Math.min(560, g.measureText(t2).width + 64); glossPill(g, -w2 / 2, 66, w2, 60, '#FFFFFF', '#FFE27A'); words(t2, 0, 97, 28, w2 - 40, '#2B78B8'); }
+    g.restore();
+    if (rv.finale && u > 0.6) drawParade(u - 0.6);
   }
 }
 function drawShareButton() {
@@ -1795,55 +1846,99 @@ function thumbOf(e) {
   for (const [id, x, y] of e.gems) { const cc = cellCanvas('gems_sheet', gemCell(id), 16); if (cc) q.drawImage(cc, x / 3 + K.margin - 8, y / 3 + K.margin - 8); }
   const out = thumbFrom(c); THUMBS.set(e, out); return out;
 }
-// ---------- the Snow Village: every friend saved so far, home in the yard ----------
-const VIL_SPOTS = [[170, 620, 0.84], [360, 606, 0.84], [550, 620, 0.84], [140, 930, 1], [360, 948, 1], [580, 930, 1]]; // x, feet y, scale: a back row and a front row
-const villageSpots = () => VIL_SPOTS.map(([x, y, k]) => [mx(x), SY(y), k]);
-let vilTap = null; // { i, t }: the friend tapped last, for its hop and name label
-/** Region 1's friends, each with the outfit it wore when it was saved (null while still frozen). */
+// ---------- the Snow Village: one page per region (its own scenery and building), then the rare friends ----------
+/** Village y for a 720x1280 layout, stretched to the whole visible height on a taller screen. */
+const VY = (y) => -OFF + y * (1280 + 2 * OFF) / 1280;
+const VIL_SPOTS = [[130, 690, 0.94], [360, 670, 0.94], [590, 690, 0.94], [140, 1000, 1.1], [360, 1020, 1.1], [580, 1000, 1.1]]; // x, feet y, scale: a back row and a front row
+const RARE_SPOTS = () => [...Array(14).keys()].map((i) => { const row = i < 8 ? Math.floor(i / 4) : 2 + Math.floor((i - 8) / 3), n = row < 2 ? 4 : 3, j = i < 8 ? i % 4 : (i - 8) % 3; return [360 + (j - (n - 1) / 2) * 168, 470 + row * 176, 0.62]; });
+let vilTap = null, vilPage = 0, vilT = 0; // the friend tapped last (its hop and name), the page on show, time on this page
+const villageSpots = () => (vilPage < cfg.regions.length ? VIL_SPOTS : RARE_SPOTS()).map(([x, y, k]) => [mx(x), VY(y), k]);
+/** The friends of the page on show, each with the outfit it wore when it was saved (null while still frozen). */
 function villageFriends() {
-  return cfg.friends.slice(0, 6).map((fr) => { const e = save.shelf.find((x) => x.fr === fr.id); return { fr, wn: e ? e.wn || [] : null }; });
+  const list = vilPage < cfg.regions.length ? REGS().slice(vilPage * 6, vilPage * 6 + 6) : RARES();
+  return list.map((fr) => ({ fr, wn: save.wore[fr.id] || null }));
+}
+const savedIn = (p) => (p < cfg.regions.length ? REGS().slice(p * 6, p * 6 + 6) : RARES()).filter((f) => save.wore[f.id]).length;
+/** The page to open on: where the newest friend lives. */
+function openVillage() { const e = save.shelf[0], f = e && e.fr && cfg.friends.find((x) => x.id === e.fr); vilPage = f ? (f.rare ? cfg.regions.length : Math.floor(REGS().indexOf(f) / 6)) : 0; vilT = 0; vilTap = null; }
+const PAGEB = (d) => ({ x: d < 0 ? mx(16, 96) : mx(608, 96), y: VY(150) - 16, s: 96 }); // the arrows beside the page's name
+const CHIP = (i) => { const n = cfg.regions.length + 1, w = 88, gap = (688 - n * w) / (n - 1); return { x: mx(16 + i * (w + gap), w), y: VY(1150), w, h: 104 }; };
+/** Falling snow, two depths, from time alone (no particles to keep). */
+function snowfall(top, bot, t) {
+  g.fillStyle = 'rgba(255,255,255,0.85)';
+  for (let i = 0; i < 46; i++) { const sp = i % 2 ? 46 : 80, r = i % 2 ? 3.5 : 6, h = bot - top + 40, x = ((i * 157.3 + Math.sin(t * 0.8 + i) * 26) % W + W) % W, y = top - 20 + ((i * 97.1 + t * sp) % h); g.globalAlpha = i % 2 ? 0.55 : 0.85; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  g.globalAlpha = 1;
 }
 function drawVillage() {
-  const bg = image('bg_snowy_yard'), top = 120 - OFF, h = 1280 + OFF - top; // under the HUD row, down to the screen's bottom
+  const P = vilPage, rg = cfg.regions[P], bg = image(rg ? rg.bg : 'bg_snowy_yard') || image('bg_snowy_yard'), top = 120 - OFF, h = 1280 + OFF - top, t = S.t;
+  if (rg && cfg.regions[P + 1]) want(cfg.regions[P + 1].bg); // the next page's scenery on its way
   if (bg) { const k = Math.max(W / bg.naturalWidth, h / bg.naturalHeight); g.save(); g.beginPath(); g.rect(0, top, W, h); g.clip(); g.drawImage(bg, (W - bg.naturalWidth * k) / 2, top, bg.naturalWidth * k, bg.naturalHeight * k); g.restore(); } else { g.fillStyle = '#E8F6FF'; g.fillRect(0, top, W, h); }
-  const sn = g.createLinearGradient(0, SY(560), 0, 1280 + OFF); sn.addColorStop(0, 'rgba(255,255,255,0)'); sn.addColorStop(0.35, 'rgba(248,252,255,0.85)'); sn.addColorStop(1, '#F2FAFF');
-  g.fillStyle = sn; g.fillRect(0, SY(560), W, 1280 + OFF - SY(560)); // a snowy village green the friends stand on
-  const fs = villageFriends(), saved = fs.filter((f) => f.wn).length, sp = villageSpots(), newest = save.shelf[0] && save.shelf[0].fr;
-  g.font = `800 40px ${FONT}`; const tw = Math.min(560, g.measureText(T('vTitle')).width + 72);
-  glossPill(g, 360 - tw / 2, SY(150), tw, 72, '#FFFFFF', '#9FDCF5'); words(T('vTitle'), 360, SY(150) + 38, 40, tw - 48, PLUM);
-  const cnt = T('vCount').replace('{n}', saved).replace('{m}', 36); g.font = `800 24px ${FONT}`; const cw = Math.min(400, g.measureText(cnt).width + 56);
-  glossPill(g, 360 - cw / 2, SY(238), cw, 48, '#E3F6FF', '#FFFFFF'); words(cnt, 360, SY(238) + 25, 24, cw - 32, '#2B78B8');
-  const order = [0, 1, 2, 3, 4, 5].sort((a, b) => sp[a][1] - sp[b][1]); // back row first
+  if (!rg) { const gl = g.createRadialGradient(360, VY(640), 60, 360, VY(640), 620); gl.addColorStop(0, 'rgba(255,226,122,0.55)'); gl.addColorStop(1, 'rgba(255,226,122,0)'); g.fillStyle = gl; g.fillRect(0, top, W, h); } // the rare page glows gold
+  if (rg && rg.smoke && bg) for (let i = 0; i < 5; i++) { const k = Math.max(W / bg.naturalWidth, h / bg.naturalHeight), u = ((t * 0.35 + i / 5) % 1), [sx, sy] = rg.smoke, x = (W - bg.naturalWidth * k) / 2 + sx * bg.naturalWidth / 720 * k + Math.sin(u * 5 + i) * 14 + u * 30, y = top + sy * bg.naturalHeight / 1280 * k - u * 140; g.fillStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; g.beginPath(); g.arc(x, y, 12 + u * 26, 0, TAU); g.fill(); } // chimney smoke
+  const sn = g.createLinearGradient(0, VY(520), 0, 1280 + OFF); sn.addColorStop(0, 'rgba(255,255,255,0)'); sn.addColorStop(0.3, 'rgba(248,252,255,0.45)'); sn.addColorStop(1, 'rgba(242,250,255,0.85)');
+  g.fillStyle = sn; g.fillRect(0, VY(520), W, 1280 + OFF - VY(520)); // a snowy village green the friends stand on
+  // title: the village, then the page with arrows either side, then this page's count
+  const pn = rg ? T(rg.name) : T('rRare'); g.font = `800 40px ${FONT}`; const tw = Math.min(440, g.measureText(pn).width + 72);
+  glossPill(g, 360 - tw / 2, VY(150) - 4, tw, 72, rg ? '#FFFFFF' : '#FFE27A', '#9FDCF5'); words(pn, 360, VY(150) + 34, 40, tw - 48, PLUM);
+  for (const d of [-1, 1]) { const pb = PAGEB(d), cx = pb.x + 48, cy = pb.y + 48; glossDisc(g, cx, cy, 48, '#FFFFFF', '#5DB8E8'); const dir = (rtl() ? -d : d); g.fillStyle = '#2B78B8'; g.beginPath(); g.moveTo(cx + dir * 16, cy); g.lineTo(cx - dir * 12, cy - 20); g.lineTo(cx - dir * 12, cy + 20); g.closePath(); g.fill(); const lb = T(d < 0 ? 'lBack' : 'lNext'); g.font = `800 24px ${FONT}`; const lw = Math.min(128, Math.max(96, g.measureText(lb).width + 32)); glossPill(g, cx - lw / 2, cy + 56, lw, 40, '#FFFFFF', '#5DB8E8'); words(lb, cx, cy + 77, 24, lw - 20, '#2B78B8'); } // both arrows always work: the pages wrap around
+  const fs = villageFriends(), m = fs.length, cnt = T('vCount').replace('{n}', fs.filter((f) => f.wn).length).replace('{m}', m); g.font = `800 24px ${FONT}`; const cw = Math.min(400, g.measureText(cnt).width + 56);
+  glossPill(g, 360 - cw / 2, VY(244), cw, 48, '#E3F6FF', '#FFFFFF'); words(cnt, 360, VY(244) + 25, 24, cw - 32, '#2B78B8');
+  const sp = villageSpots(), newest = save.shelf[0] && save.shelf[0].fr, order = [...sp.keys()].sort((a, b) => sp[a][1] - sp[b][1]); // back row first
   for (const i of order) {
     const f = fs[i], [x, fy, k] = sp[i], hh = 240 * k;
     g.fillStyle = 'rgba(60,110,150,0.16)'; g.beginPath(); g.ellipse(x, fy, 70 * k, 14 * k, 0, 0, TAU); g.fill();
-    if (!f.wn) { // still frozen: a little ice block with its silhouette and a question mark
-      const bw = 120 * k, bh = 150 * k; g.save(); roundRect(g, x - bw / 2, fy - bh, bw, bh, 18 * k); g.fillStyle = 'rgba(205,239,255,0.85)'; g.fill(); g.clip();
-      const c = cellCanvas(f.fr.sprite, 0, bh * 0.8); if (c) { g.globalAlpha = 0.28; g.drawImage(c, x - c.width / 2, fy - bh * 0.9); g.globalAlpha = 1; }
+    if (f.fr.rare && f.wn) { g.save(); g.lineWidth = 6; g.strokeStyle = '#FFD23F'; g.fillStyle = 'rgba(255,226,122,0.35)'; g.beginPath(); g.ellipse(x, fy - hh * 0.45, 92 * k, hh * 0.62, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); } // a rare friend's gold rim
+    if (!f.wn) { // still frozen: an ice block with its faint silhouette and a question mark
+      const bw = 128 * k, bh = 168 * k; g.save(); roundRect(g, x - bw / 2, fy - bh, bw, bh, 20 * k); g.fillStyle = f.fr.rare ? 'rgba(255,240,190,0.9)' : 'rgba(205,239,255,0.9)'; g.fill(); g.clip();
+      const c = cellCanvas(f.fr.sprite, 0, bh * 0.86); if (c) { g.globalAlpha = 0.2; g.filter = 'brightness(0.35)'; g.drawImage(c, x - c.width / 2, fy - bh * 0.93); g.filter = 'none'; g.globalAlpha = 1; } // the shape is there, the friend is a surprise
+      const gl = (t * 0.4 + i * 0.23) % 1.6; if (gl < 1) { g.fillStyle = 'rgba(255,255,255,0.55)'; g.save(); g.translate(x - bw / 2 + gl * (bw + 40) - 20, fy - bh); g.rotate(0.35); g.fillRect(0, -10, 14, bh + 30); g.restore(); } // a glint runs across
       g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x - bw / 2 + 10, fy - bh + 10, 10, bh - 20); g.restore();
-      g.lineWidth = 4; g.strokeStyle = '#FFFFFF'; roundRect(g, x - bw / 2, fy - bh, bw, bh, 18 * k); g.stroke();
-      words('?', x, fy - bh / 2, 44 * k, 60, '#FFFFFF', '#7CC8F0'); continue;
+      g.lineWidth = 4; g.strokeStyle = f.fr.rare ? '#FFD23F' : '#FFFFFF'; roundRect(g, x - bw / 2, fy - bh, bw, bh, 20 * k); g.stroke();
+      words('?', x, fy - bh / 2, 52 * k, 60, '#FFFFFF', f.fr.rare ? '#E5A800' : '#5FB4E6'); continue;
     }
     const key = 'v|' + f.fr.id + '|' + f.wn.join() + '|' + Math.round(hh); if (!YARD.has(key)) { const c0 = dressedFriend(f.fr, f.wn, hh); if (!c0) continue; YARD.set(key, c0); }
     const c = YARD.get(key), ph = i * 1.7, tp = vilTap && vilTap.i === i ? vilTap.t : 9;
-    const hop = Math.pow(Math.max(0, Math.sin(S.t * 1.6 + ph)), 12) * 14 + (tp < 0.5 ? Math.sin(tp / 0.5 * Math.PI) * 46 : 0), br = 1 + Math.sin(S.t * 2.2 + ph) * 0.015;
-    const ch = c.height, cw2 = c.width; g.save(); g.translate(x, fy + hh * 0.14 - hop); g.scale(1 / br, br); g.rotate(tp < 0.8 ? Math.sin(tp * 18) * 0.08 * (1 - tp / 0.8) : Math.sin(S.t * 1.1 + ph) * 0.02); g.drawImage(c, -cw2 / 2, -ch); g.restore();
+    const hop = Math.pow(Math.max(0, Math.sin(t * 1.6 + ph)), 12) * 14 + (tp < 0.5 ? Math.sin(tp / 0.5 * Math.PI) * 46 : 0), br = 1 + Math.sin(t * 2.2 + ph) * 0.015;
+    const ch = c.height, cw2 = c.width; g.save(); g.translate(x, fy + hh * 0.14 - hop); g.scale(1 / br, br); g.rotate(tp < 0.8 ? Math.sin(tp * 18) * 0.08 * (1 - tp / 0.8) : Math.sin(t * 1.1 + ph) * 0.02); g.drawImage(c, -cw2 / 2, -ch); g.restore();
     if (f.fr.id === newest) banner(T('new'), Math.min(W - 80, x + 52 * k), fy - hh - 6, 20, 80, '#FFFFFF', 1, PINK);
-    if (tp < 2.2) { const a = Math.min(1, (2.2 - tp) * 3); g.globalAlpha = a; g.font = `800 26px ${FONT}`; const nw = Math.min(260, g.measureText(T(f.fr.name)).width + 44); glossPill(g, x - nw / 2, fy - hh - 70, nw, 52, '#FFFFFF', '#FF9CC8'); words(T(f.fr.name), x, fy - hh - 43, 26, nw - 28, PLUM); g.globalAlpha = 1; }
+    if (tp < 2.2) { const a = Math.min(1, (2.2 - tp) * 3); g.globalAlpha = a; g.font = `800 26px ${FONT}`; const nw = Math.min(260, g.measureText(T(f.fr.name)).width + 44); glossPill(g, Math.max(8, Math.min(W - 8 - nw, x - nw / 2)), fy - hh - 70, nw, 52, '#FFFFFF', '#FF9CC8'); words(T(f.fr.name), Math.max(8 + nw / 2, Math.min(W - 8 - nw / 2, x)), fy - hh - 43, 26, nw - 28, PLUM); g.globalAlpha = 1; }
+  }
+  const home = fs.filter((f) => f.wn); // one of this page's friends sleds across the snow now and then
+  if (home.length) { const u = (t % 9) / 4.5; if (u < 1) { const f = home[Math.floor(t / 9) % home.length], c = dressedFriend(f.fr, f.wn, 110), y = VY(1098), x = rtl() ? W - 90 - u * (W - 180) : 90 + u * (W - 180), bob = Math.sin(u * 30) * 3, fade = Math.min(1, u * 6, (1 - u) * 6);
+    if (c) { g.save(); g.globalAlpha = fade; g.translate(x, y + bob); g.rotate(-0.05); g.fillStyle = '#D9483B'; roundRect(g, -70, -6, 140, 22, 10); g.fill(); g.strokeStyle = '#8A3A1C'; g.lineWidth = 5; g.beginPath(); g.moveTo(-74, 22); g.lineTo(70, 22); g.quadraticCurveTo(92, 22, 86, 4); g.stroke(); g.drawImage(c, -c.width * 0.5, -c.height + 8, c.width, c.height); g.restore(); if (every('sledSnow', 60)) fx.speck(x - (rtl() ? -60 : 60), y + 16, rtl() ? 60 : -60, -30, 140, '#FFFFFF', 5); } } }
+  snowfall(top, 1280 + OFF, t);
+  for (let i = 0; i <= cfg.regions.length; i++) { // the pages as chips: a face and the count, the one on show raised
+    const b = CHIP(i), on = i === vilPage, n = savedIn(i), all = i < cfg.regions.length ? 6 : RARES().length, lift = on ? 10 : 0, done = n === all;
+    glossPill(g, b.x, b.y - lift, b.w, b.h, on ? '#FFFFFF' : done ? '#E8FFF0' : '#EAF6FF', on ? '#FF9CC8' : i < cfg.regions.length ? '#9FDCF5' : '#FFD23F');
+    const fr = (i < cfg.regions.length ? REGS().slice(i * 6, i * 6 + 6) : RARES()).find((f) => save.wore[f.id]), fc = fr ? faceOf(fr, 52) : null;
+    if (fc) g.drawImage(fc, b.x + b.w / 2 - fc.width / 2, b.y - lift + 10); else words(i < cfg.regions.length ? '?' : '★', b.x + b.w / 2, b.y - lift + 38, 34, 60, '#9FC6DD');
+    words(n + '/' + all, b.x + b.w / 2, b.y - lift + 82, 20, b.w - 12, done ? '#1F9C4B' : PLUM);
   }
 }
-/** A tap in the village: the friend under it hops, giggles and says its name. Returns true when it hit one. */
+/** A tap in the village: the arrows and chips turn the page; a friend under the finger hops, giggles and says its name. Returns true when it hit something. */
 function villageTap(p) {
+  const go = (np) => { const n = cfg.regions.length + 1; np = ((np % n) + n) % n; if (np === vilPage) return; vilPage = np; vilT = 0; vilTap = null; SFX.pick(); buzz('tap'); };
+  for (const d of [-1, 1]) { const pb = PAGEB(d); if (inDisc(pb, p)) { go(vilPage + d); return true; } }
+  for (let i = 0; i <= cfg.regions.length; i++) if (inRect(CHIP(i), p)) { go(i); return true; }
   const fs = villageFriends(), sp = villageSpots();
   for (let i = sp.length - 1; i >= 0; i--) { const [x, fy, k] = sp[i]; if (Math.abs(p[0] - x) < 80 * k && p[1] < fy + 10 && p[1] > fy - 260 * k) {
     if (fs[i].wn) { vilTap = { i, t: 0 }; if (!save.learned.includes('vilTap')) { save.learned.push('vilTap'); persist(); } SFX.squeak(); buzz('tap'); burst(x, fy - 120 * k, 8, false); for (let j = 0; j < 4; j++) fx.twinkle(x + (R() - 0.5) * 120, fy - 100 * k - R() * 120, 16, 0.6, j % 2 ? '#FF8FC0' : '#FFFFFF'); } else { SFX.pick(); wiggle = { k: 'vil' + i, t: 0 }; }
     return true; } }
   return false;
 }
+/** The finale: every friend of the valley marches past, two rows, waving. */
+function drawParade(u) { // every friend home, one hopping row across the finale's plate
+  const fs = REGS(), sp = 92, len = fs.length * sp, y = 916;
+  g.save(); roundRect(g, 16, 640, 688, 316, 36); g.clip();
+  for (let i = 0; i < fs.length; i++) { const c = faceOf(fs[i], 76); if (!c) continue;
+    const x = ((i * sp - u * 110) % len + len) % len - sp; if (x > W + sp || x < -sp) continue; const hop = Math.abs(Math.sin(u * 6 + i)) * 10;
+    g.globalAlpha = Math.min(1, u * 2); g.drawImage(c, x - c.width / 2, y - c.height - hop); g.globalAlpha = 1; }
+  g.restore();
+}
 function drawShelf() {
   if (cfg.friends) { // the ice game's Friends screen is the village
     drawVillage();
-    const lb = LANGB(); glossPill(g, lb.x, lb.y, lb.w, lb.h, '#FFFFFF', '#9BD8FF'); iconGlobe(rtl() ? lb.x + lb.w - 44 : lb.x + 44, lb.y + lb.h / 2, 24); words(T('lLang'), lb.x + lb.w / 2 + (rtl() ? -24 : 24), lb.y + 24, 18, lb.w - 108, PLUM); words(T('lang'), lb.x + lb.w / 2 + (rtl() ? -24 : 24), lb.y + 54, 28, lb.w - 108, PLUM);
+    const lb = LANGB(), tx = lb.x + lb.w / 2 + (rtl() ? -28 : 28); glossPill(g, lb.x, lb.y, lb.w, lb.h, '#FFFFFF', '#9BD8FF'); iconGlobe(rtl() ? lb.x + lb.w - 44 : lb.x + 44, lb.y + lb.h / 2, 24); words(T('lLang'), tx, lb.y + 30, 20, lb.w - 100, '#2B78B8'); words(T('lang'), tx, lb.y + 64, 26, lb.w - 100, PLUM); // in the top row, where the gift pill sits during play
     return;
   }
   const wall = g.createLinearGradient(0, 120 - OFF, 0, SHELF_END); wall.addColorStop(0, '#FFF3E6'); wall.addColorStop(1, '#FFE3EE');
@@ -1956,6 +2051,11 @@ function applySave(st) {
   for (const k of ['marbles', 'glitters', 'gems', 'stamps']) if (Array.isArray(ow[k])) for (const id of ow[k]) if (cfg[k].some((x) => x.id === id && x.shop) && !save.owned[k].includes(id)) save.owned[k].push(id);
   if (Array.isArray(st.shelf)) for (const e of st.shelf.slice(0, 12)) { const c = cleanEntry(e); if (c && save.shelf.length < 12) save.shelf.push(c); }
   if (Array.isArray(st.learned)) for (const k of st.learned) if ((FULL.includes(k) || k === 'village' || k === 'vilTap') && !save.learned.includes(k)) save.learned.push(k);
+  if (st.wore && typeof st.wore === 'object') for (const [id, wn] of Object.entries(st.wore)) if (cfg.friends.some((f) => f.id === id) && Array.isArray(wn) && !save.wore[id]) save.wore[id] = wn.filter((x) => cfg.dress.some((d) => d.id === x)).slice(0, cfg.dressMax);
+  for (const e of save.shelf) if (e.fr && !save.wore[e.fr]) save.wore[e.fr] = e.wn || []; // saves from before the village kept outfits
+  if (Array.isArray(st.rareAt)) save.rareAt = [...new Set(st.rareAt.filter((x) => int(x, 0, 1e6) !== null && x < n0).concat(save.rareAt.map((x) => x + n0)))].sort((a, b) => a - b).slice(0, RARES().length);
+  if (int(st.rareDay, 20200101, 21001231)) save.rareDay = Math.max(save.rareDay || 0, st.rareDay);
+  if (int(st.firstDay, 20200101, 21001231)) save.firstDay = save.firstDay ? Math.min(save.firstDay, st.firstDay) : st.firstDay;
   if (Array.isArray(st.made)) for (const id of st.made) if (cfg.shapes.some((x) => x.id === id) && !save.made.includes(id)) save.made.push(id);
   save.ftue = save.ftue || st.ftue === true || n0 > 0; // a returning player has seen the basics
   if (Array.isArray(st.charms)) for (const c of st.charms) if (int(c, 0, 7) !== null && !save.charms.includes(c)) save.charms.push(c);
@@ -2020,10 +2120,10 @@ if (DEBUG) {
   const read = window.__slowSave ? () => new Promise((r) => { window.__resolveSave = r; }) : window.__saved ? async () => ({ state: window.__saved }) : none;
   window.lib = { showGameParameters() {}, log() {}, getAsset: (id) => (window.__noAssets ? undefined : /^(sfx|music)_/.test(id) ? { url: './' + id + '.mp3', type: 'audio' } : /^font_/.test(id) ? { url: './' + id + '.woff2', type: 'other' } : { url: './' + id + '.webp', type: 'image' }), getUserGameState: read, saveUserGameState: (s) => { (window.__writes = window.__writes || []).push(JSON.parse(JSON.stringify(s))); return none(); }, addPlayerScoreToLeaderboard: none, share: async (options) => { window.__shared = options; }, haptics: { play() {}, start() {}, stop() {} } };
   window.__game = {
-    get S() { return S; }, villageSpots, openFriends() { view = 'shelf'; }, testShelf(k, ids, wn) { save.shelf = ids.slice(0, k).reverse().map((id, i) => ({ fr: id, wn: wn[k - 1 - i] || [], sh: 'friend', s: 3 })); save.n = k; }, get save() { return save; }, set save(v) { save = v; }, get view() { return view; }, set view(v) { view = v; }, get cfg() { return cfg; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; },
+    get S() { return S; }, villageSpots, openFriends() { view = 'shelf'; }, testShelf(k, ids, wn) { save.shelf = ids.slice(0, k).reverse().map((id, i) => ({ fr: id, wn: wn[k - 1 - i] || [], sh: 'friend', s: 3 })); save.wore = {}; ids.slice(0, k).forEach((id, i) => { save.wore[id] = wn[i] || []; }); save.n = k; openVillage(); }, set vilPage(v) { vilPage = v; }, get vilPage() { return vilPage; }, regIdx, rareDue, REGS, RARES, get save() { return save; }, set save(v) { save = v; }, get view() { return view; }, set view(v) { view = v; }, get cfg() { return cfg; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; },
     get quality() { return quality; }, set quality(q) { quality = q; }, get fx() { return fx; }, get pen() { return pen; }, get coinShown() { return coinShown; }, set coinShown(v) { coinShown = v; },
     booting, T, detectLang, applySave, nextStep, fillShare, potSide, giftDots, landAt, fillCentre, sounds: () => Object.keys(REC), get musicOn() { return !!musicNode; }, today, drawKnife, drawShaker, MOUTH_UP, isMake, makeProgress: () => makeProgress(S), stepPos, GIFTB, get gift() { return gift; }, newOrder, makeOrder, finishCarve, finishSmooth, finishSparkle, nextOrder, checkShown, handShown, wipeX, wipeBox, wipeOn, handAt, trayItems, price, carvedShare: () => carvedShare(S.soap),
-    get OFF() { return OFF; }, trayRects, STEP_Y, STEP_R, STEP_KEY, RES_Y, DAILY_TEXT, GIFT_NEXT, CHARM_XY, SHELF_END, get gift() { return gift; }, TASKB, TASK_COL, TASK_KEY, tasksShown, get claim() { return claim; }, measure: (str, px) => { g.font = `800 ${px}px ${FONT}`; return g.measureText(str).width; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
+    get OFF() { return OFF; }, trayRects, STEP_Y, STEP_R, STEP_KEY, RES_Y, DAILY_TEXT, GIFT_NEXT, CHARM_XY, SHELF_END, TASKB, TASK_COL, TASK_KEY, tasksShown, get claim() { return claim; }, measure: (str, px) => { g.font = `800 ${px}px ${FONT}`; return g.measureText(str).width; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
     MUTE, SHELFB, CHECK, NEXT, ORDER, SLED, warmMean, dressedFriend, friendOf, slotXY, SHELF_CELL, SHOP_XY, LANGB, FREEB, BOWL, freeOpen, set freeNext(v) { freeNext = v; },
   };
   const q = new URLSearchParams(location.search);

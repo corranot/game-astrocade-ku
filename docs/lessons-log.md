@@ -560,3 +560,49 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     shot timed near a camera flash looked like a white-out bug; check the reveal timeline before chasing one.
     *Rule:* every new character variant reruns the every-item render, and evidence shots avoid flash frames.
 
+
+120. **Content at scale needs fit tests and fixtures that grow with it** (Draw It Alive 2 chapters 3-12, 1 Dec 2026).
+    Adding 50 pictures and 50 town friends broke three things no single-picture check showed: tall friends (bird
+    house, carousel, festival stage, igloo) were cut off by a fixed 260x250 town sprite; ring parts (hoop, lifebuoy)
+    drew as filled discs because a closed part is always filled; and a level comment with "soaked" failed CI because
+    the upload-set word check matches inside words. A playtest fixture that marked every picture drawn but kept
+    `blds = 2` also stopped matching the game once 12 chapters existed (the wall correctly went to the town to raise
+    the missing buildings). Fixes: a 340x320 sprite plus `resident-fit.js`, which renders every friend and fails on
+    any that spills out (watched failing on 9 friends first); rings drawn as stroked loops; the fixture derives the
+    building count from the level count. *Rule:* when content multiplies, add a check that walks every item
+    (fit, render, words), run the upload-set check before each push, and derive test fixtures from the data, never
+    from the count at the time the test was written.
+    Review then showed the town crowded: friends on a 620 px block overlapped the house corners and each other. Each
+    friend now gets its own lot (block 1260 px), checked by measuring every friend at its real size and stroll
+    against buildings and same-row neighbours (78 hits before, 0 after), and name bubbles sit above the friend's own
+    top. *Rule:* place props and characters by measured extents, never by guessed slot numbers.
+
+121. **Test fixtures leak into review shots, and spacing alone trades away density** (Draw It Alive 2 publish
+    candidate review, 1 Dec 2026). The shot script set every task's target to 999 to stop task pop-ups, and the
+    review read "Pictures 1/999" as a game bug; fixtures that change what the player sees must keep real values (the
+    script now resets counts instead). Spreading friends to a 1260 px block cured overlaps but left 2-3 friends per
+    screen; using three depths (back lane behind the lawn, street between) kept zero same-row and building
+    collisions at a 980 px block with 8-10 residents per screen. *Rule:* a fixture may speed a test up but never
+    change on-screen numbers or text, and a layout fix is checked for density as well as collisions.
+
+122. **A grid built from one formula breaks at the row where the formula changes; render the full set before review**
+    (Ice Chip Rescue M4, 1 Dec 2026). The rare-friends page used `row = floor(i / 4)` for every slot, but rows 3 and 4
+    hold three slots each, so two friends landed on the same spot and the page showed 13 of 14; only a shot with the
+    page nearly full caught it. Review also found the finale parade drawn straight over the result card's bars (fixed
+    with a frosted plate behind it), the rare order still showing the golden "Sparkle" banner and the sled naming the
+    wrong next friend while a rare was pending, the page background left over from the base game (orange letterbox
+    on a tablet), and a duplicate getter key that only the bundle build warned about. What worked: lazy-loading the
+    50 friend sprites and five region scenes kept the feed start at 1.1 s with 60 fps, and a save-field argument on
+    the playtest (`firstDay`) made the once-a-day rare testable at once.
+    *Rule:* any layout with mixed row sizes is checked with every slot filled, and a remix's page background and
+    preview are replaced with the new game's in its first milestone.
+
+123. **A cover panel that is not opaque is not a cover, and an item list needs a fits-this-character rule**
+    (Ice Chip Rescue publish candidate, 1 Dec 2026). Review found the finale panel at 95% opacity letting the result
+    screen's bubble and bars ghost through, the hero friend half under it, a disabled page arrow at 40% alpha that read
+    as broken, a sledding friend clipped at the screen edge, and boots offered to a goldfish. What worked: hiding the
+    UI under the panel instead of tinting over it, wrapping pages so no arrow is ever disabled, keeping moving actors
+    inside the screen with a fade, and a per-character `skip` list that filters the tray and the drawing. Pulling the
+    saved draft back and diffing it against the upload set proved the real build matched.
+    *Rule:* a panel shown over another screen hides that screen's UI; every wearable list is filtered per character;
+    an arrow or button is never shown half-transparent as "off".

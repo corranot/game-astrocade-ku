@@ -18,8 +18,9 @@ puzzle, fix and rescue, creative, casual, relaxing. Ages: young children and up,
 
 ## What is inside
 
-- 10 pictures in two chapters so far, plus 14 pictures of the day: Puppy Park (a leash, a frisbee, a hose, a pillow, a tunnel and a flag) and
-  Broken Toys (a wind-up key, a teddy's ear, a robot's arm, a music box crank, a train track and its smoke).
+- 60 pictures in 12 chapters, plus 14 pictures of the day: Puppy Park, Broken Toys, Cat Café, Rainy Day, Beach,
+  Spring Garden, Farm, Snowy Hill, Ocean, Bakery, Forest Helpers and the Festival. Leashes, frisbees, train tracks,
+  umbrellas, lifebuoys, fences, sleds, boats, oven doors, bridges, bunting and fireworks: every one is drawn by you.
 - A wall of your own pictures at the end of each chapter; tap a picture to see it big.
 - **My Town**: every friend you rescue moves into the town of Brightbrook. Friends stroll on the street, play on the
   lawn and wave from balloons; each finished chapter raises a new building. Tap a friend to hear its name.
@@ -37,7 +38,7 @@ puzzle, fix and rescue, creative, casual, relaxing. Ages: young children and up,
   wall, paint jar, surprise box, sticker book, daily gift, languages, sound, save and load through `lib`.
   `window.run(mode)` is the entry point (`play` and `edit`).
 - `town.js`: My Town (street layout, friends, buildings, day and night) and the pick of the picture of the day.
-- `levels.js`: the pictures and the 14 pictures of the day; each has its hidden part path, a background drawn once and a live layer that animates
+- `levels.js`: the 60 pictures and the 14 pictures of the day; each has its hidden part path, a background drawn once and a live layer that animates
   the scene with the player's line.
 - `art.js`: the sticker-style drawing kit, the stickers and path maths.
 - `progress.js`: save helpers (this game's own save) and sticker-set selection.

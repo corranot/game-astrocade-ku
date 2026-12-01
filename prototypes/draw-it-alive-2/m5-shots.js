@@ -109,11 +109,8 @@ const ok = (c, w) => { console.log((c ? '  ok  ' : '  FAIL ') + w); if (!c) fail
   // 7. sixty friends, at noon and at night, scrolled through; frame times at 4x CPU
   const cdp = await ctx.newCDPSession(page);
   const big = async (hour) => G((hour) => {
-    const g = window.__game, kinds = g.TOWN_KINDS.filter((k) => k !== 'patch'); // later chapters bring new kinds of friends
-    const drawn = Array(10).fill(true), L = g.town.layout(drawn, 2, [true, true], []);
-    const items = L.items.slice(); let x = 200 + 2 * g.town.BLOCK;
-    for (let c = 2; c < 12; c++) { items.push({ type: 'bld', c, x: x + 160, built: true }); g.town.SLOTS.forEach(([dx, row], j) => items.push({ type: 'res', kind: kinds[(c * 5 + j) % kinds.length], n: (c * 5 + j) % 10, rare: -1, x: x + dx, row })); x += g.town.BLOCK; }
-    g.RARES.forEach((kind, r) => items.push({ type: 'res', kind, n: -1, rare: r, x: x + 65 + r * 130, row: 1 + (r % 2) })); x += g.RARES.length * 130;
+    const g = window.__game, n = g.LEVELS.length, chapters = n / 5; // the real street once every picture is fixed and every rare friend found
+    const { items, width } = g.town.layout(Array(n).fill(true), chapters, Array(chapters).fill(true), g.RARES.map((_, r) => r)), x = width - 120;
     g.townTest({ items, width: x + 120, fresh: items.map(() => false), raise: -1, daily: 'done', wallOpen: true, hour });
     return items.filter((it) => it.type === 'res').length;
   }, hour);
