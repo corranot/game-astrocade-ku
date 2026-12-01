@@ -1,0 +1,14 @@
+{
+  "tuning": {
+    "coinMultiplier": 1,
+    "timingForgiveness": 1,
+    "dailyStreakBonus": 40,
+    "unlockAllDishes": false,
+    "chefRush": true,
+    "rushFastSeconds": 60,
+    "rushSlowSeconds": 150,
+    "rushMaxCoins": 80
+  },
+  "editor": { "layout": {} },
+  "persistent_storage_config": { "leaderboard": { "sort_ascending": false } }
+}
