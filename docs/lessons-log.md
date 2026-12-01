@@ -458,3 +458,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     broken: the failed Checks runs were each followed by a green run and a merge (one "Head branch was modified"
     auto-merge race, one CI failure fixed by the next push). *Rule:* a repo or monitoring health check reads each
     scheduled task's `last_fired_at`, not only `enabled`, and treats a gap longer than two intervals as an outage.
+
+109. **A capture that presses keys turns a phone into a desktop, and a test save is not a play flow** (Reel & Hatch,
+    1 Dec 2026). Review found keyboard help and a SPACE tag in the shots: the capture script pressed keys, and the game
+    switched to desktop mode on any keydown, even on hosts that declare touch. Fix: keydown switches to desktop only
+    when `lib.shouldUseTouchControls()` is false, and evidence comes from a touch-emulated bot (CDP touch, isMobile)
+    that plays the real flow: cast, catch, place the egg, wait, hatch. The bot caught the guaranteed Lantern Egg on
+    egg 4 (77 s) and hatched it at 179 s with no errors. Review also caught a LUCKY chip showing "0:00" for a
+    permanent boost; a timer shows only while one runs. *Rule:* capture phone evidence with touch input only, and
+    prove a new drop with a bot run of the real flow, not a crafted save that skips to the result.

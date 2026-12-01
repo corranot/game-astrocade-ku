@@ -84,3 +84,25 @@ Copies in `/mnt/project-files/reel-hatch/festival-weekly/`.
 
 Silhouette 8, Material 8, Lighting 8, Color 9, Motion 8, VFX 7, UI 8, Readability 9, Performance 9, Identity 9.
 The lantern is small at codex-card size; it reads as a warm glow, not detail.
+
+## Round 2 (coordinator review fixes)
+
+Draft `01M8RHG5V5Z1R7V24H0ZBX807S`, pulled back and matched to the repo (95 files; escape-only differences in game.js).
+
+1. Touch devices never show keyboard help: keydown switches to desktop only when the host does not declare touch
+   (`js/06_device.js`). All round 2 shots use CDP touch emulation (isMobile, hasTouch), no key presses.
+2. LUCKY chip: the timer shows only while a timed boost runs (`js/80_ui.js`); a permanent x1.25 shows "X1.25".
+3. Real play flow at 360x780 touch: a bot follows the guide, casts, reels, places the egg, waits and hatches. From a
+   post-tutorial save it caught the Lantern Egg on egg 4 (77 s, pity) and hatched a Lantern Crab at 179 s, no console
+   errors. Tutorial steps 0 to 5 from a fresh save were also driven by touch (`r2-14-tutorial-start.jpg`).
+4. Hatch reveal for festival creatures: ten sky lanterns with an additive glow rise in a ring around the creature,
+   with a golden chime (`lanternSwarm` in `js/40_mob.js`, used by `cutHatch` in `js/78_cut.js`). One shared sprite
+   material and one shared lantern geometry.
+
+Shots: `r2-11-touch-lantern-catch.jpg`, `r2-12-touch-lantern-hatch.jpg`, `r2-13-touch-farm-after.jpg`,
+`r2-14-tutorial-start.jpg` and their `-crop` 2x crops.
+
+Scorecard after round 2: VFX 7 -> 8 (hatch swarm), UI 8 -> 9 (no stray 0:00, no keyboard hint on touch); others
+unchanged.
+
+Checks: 20 unit test files pass, bundle test no errors and no fails, ci-checks pass.
