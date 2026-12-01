@@ -483,3 +483,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     failed once under 4x CPU throttling (mouse steps dropped) and passed twice unthrottled on both the old and new
     build. *Rule:* measure every new view against an existing view on the same machine, and re-run a gesture test
     unthrottled before blaming the code.
+
+112. **Two systems that each declutter their own labels still overlap each other** (Reel & Hatch, 1 Dec 2026).
+    Review found a farm egg label over a creature label. Own-farm tags had a declutter pass; neighbour-farm egg
+    tags and runner name tags did not take part, and a first-shown tag was clamped to the screen edge only after
+    the pass (its width was unknown), so it could slide onto a neighbour for a frame. Fix: one pass for every world
+    tag of the farms, clamped with the measured width inside the pass, a blocked tag stacks up to two rows higher
+    before it hides, and 8 CSS px between kept tags; runner tags compare real widths with a 10 px gap. A touch bot
+    logged every visible tag pair each step: 0 overlaps in two 240 s runs and a 70-step crowded-farm probe. The same
+    review pass found the rare-catch card over the move controls with a glyph-only close button. *Rule:* when a game
+    has more than one source of world labels, check overlaps across all of them with a bot that measures every
+    visible pair while walking, not one screenshot.
