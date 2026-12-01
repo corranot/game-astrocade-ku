@@ -138,4 +138,4 @@ if (process.argv[2] === '--selftest') {
 } else if (require.main === module) {
   main(process.argv[2] || 'traffic-data').catch((e) => { console.error(e); process.exit(1); });
 }
-module.exports = { add, categoryPage };
+module.exports = { add, categoryPage, profile };
