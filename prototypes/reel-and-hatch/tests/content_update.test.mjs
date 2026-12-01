@@ -13,7 +13,7 @@ for (const rarity of [...new Set(D.CRS.slice(0, 59).map(c => c.rarity))]) {
 }
 assert.equal(D.EGGS.filter(e => e.biome === 11 && !e.event).length, 6);
 assert.deepEqual(D.EGGS.filter(e => e.event).map(e => e.id), [47]);
-assert.deepEqual(D.CRS.filter(c => c.event).map(c => c.id), [67, 68, 69]);
+assert.deepEqual(D.CRS.filter(c => c.event).map(c => c.id), [67, 68, 69, 70, 71]);
 assert.deepEqual(D.BIOMES[10].pool, [41, 42, 43, 44, 45, 46, 38, 39, 40]);
 assert.equal(D.MONSTERS.length, 11);
 assert.equal(D.bossMove(11), 'shatter');
@@ -41,12 +41,23 @@ for (let sea = 1; sea <= 10; sea++) for (let i = 0; i < 80; i++) {
   assert.equal(actual, expected, `legacy sea ${sea} roll ${i} stays identical`);
 }
 
-// Event access is limited to Crystal Reef and existing Lantern Eggs remain hatchable afterward.
-core.S.festivalStart = Date.now() - 1000; core.rnd = () => 0.001;
+// The rolls above run before the tutorial is done (S.tut 0), so no Lantern Egg can appear there.
+// After the tutorial the weekly festival drops Lantern Eggs in every sea, and an egg's sea picks its creature.
+core.S.tut = 7; core.S.festivalStart = FESTIVAL_START_MS; core.rnd = () => 0.001;
 assert.equal(D.rollEgg(D.BIOMES[10], .5, false, 1, false).id, 47);
-core.S.festivalStart = FESTIVAL_START_MS - FESTIVAL_DURATION_MS - 1;
+assert.equal(D.rollEgg(D.BIOMES[0], .5, false, 1, false).id, 47, 'Lantern Eggs reach the first sea');
+core.S.festivalStart = FESTIVAL_START_MS - 1000; core.S.codex = [];
 core.rnd = () => 0.99;
-assert.equal(D.hatchCreature(D.EGG_BY.get(47), 1).id, 69, 'an owned Festival egg stays hatchable after expiry');
+assert.equal(D.hatchCreature(D.EGG_BY.get(47), 1).id, 69, 'a Lantern Egg with no recorded sea keeps the Crystal Reef odds');
+assert.equal(D.hatchCreature(D.EGG_BY.get(47), 1, 1).id, 71, 'a first-sea Lantern Egg hatches a first-sea creature');
+// Pity: a player with no festival creature gets a Lantern Egg after five missed rolls.
+let got = 0; core.rnd = () => 0.5;
+for (let i = 0; i < 6; i++) got += D.rollEgg(D.BIOMES[0], .5, false, 1, false).id === 47 ? 1 : 0;
+assert.equal(got, 1, 'pity gives exactly one Lantern Egg in six rolls');
+core.S.codex = [70]; got = 0;
+for (let i = 0; i < 12; i++) got += D.rollEgg(D.BIOMES[0], .5, false, 1, false).id === 47 ? 1 : 0;
+assert.equal(got, 0, 'no pity once a festival creature is owned');
+core.S.tut = 0; core.S.codex = [];
 assert.equal(D.hatchCreature(D.EGG_BY.get(41), 1, 11).biome, 11);
 
 // Save compatibility: prior fields remain in place; only the optional sea/event fields are appended.

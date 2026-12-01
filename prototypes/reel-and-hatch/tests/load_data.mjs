@@ -16,9 +16,10 @@ globalThis.__TEST_CORE__ = core;
 
 export async function loadData() {
   const src = fs.readFileSync(new URL('../js/05_data.js', import.meta.url), 'utf8');
-  const head = 'import"./00_core.js";import{CFG,R,S,TN,TX,clamp}from"./00_core.js";import{FESTIVAL_DROP_CHANCE,FESTIVAL_EGG_ID,canRollFestivalEgg,eventCreaturePick}from"./event_rules.js";import{FIRST_SAFE_EGG_REWARD}from"./experience_rules.js";';
+  const head = 'import"./00_core.js";import{CFG,R,S,TN,TX,clamp}from"./00_core.js";import{FESTIVAL_CREATURE_IDS,FESTIVAL_EGG_ID,canRollFestivalEgg,eventCreaturePick,festivalDropChance,festivalPityDue}from"./event_rules.js";import{FIRST_SAFE_EGG_REWARD}from"./experience_rules.js";';
   if (!src.startsWith(head)) throw new Error('05_data.js imports changed; update tests/load_data.mjs');
-  const stub = 'const __C=globalThis.__TEST_CORE__,CFG=__C.CFG,LG=__C.LG,S=__C.S,R=()=>__C.rnd(),TN=s=>s,TX=s=>__C.LG==="id"&&s==="Your farm pays more"?"Kebunmu menghasilkan lebih banyak":__C.LG==="id"&&s==="Rarer eggs on every cast"?"Telur langka di setiap lemparan":__C.LG==="id"&&s==="Run and train faster"?"Lari dan latihan lebih cepat":__C.LG==="id"&&s==="Hatch an egg"?"Tetas telur":__C.LG==="id"&&s==="RUN HOME!"?"LARI PULANG!":s,clamp=(v,a,b)=>v<a?a:v>b?b:v,FESTIVAL_DROP_CHANCE=.12,FESTIVAL_EGG_ID=47,canRollFestivalEgg=(n,start,now)=>n===11&&Number.isFinite(start)&&start>0&&now>=start&&now<start+604800000,eventCreaturePick=(cs,r)=>{const a=cs.filter(c=>c.event).sort((x,y)=>x.rank-y.rank);if(!a.length)return null;const x=(r||0)*100;return a[x<55?0:x<90?1:2]},FIRST_SAFE_EGG_REWARD=10000;';
+  const rules = new URL('../js/event_rules.js', import.meta.url).href;
+  const stub = `import{FESTIVAL_CREATURE_IDS,FESTIVAL_EGG_ID,canRollFestivalEgg,eventCreaturePick,festivalDropChance,festivalPityDue}from"${rules}";` + 'const __C=globalThis.__TEST_CORE__,CFG=__C.CFG,LG=__C.LG,S=__C.S,R=()=>__C.rnd(),TN=s=>s,TX=s=>__C.LG==="id"&&s==="Your farm pays more"?"Kebunmu menghasilkan lebih banyak":__C.LG==="id"&&s==="Rarer eggs on every cast"?"Telur langka di setiap lemparan":__C.LG==="id"&&s==="Run and train faster"?"Lari dan latihan lebih cepat":__C.LG==="id"&&s==="Hatch an egg"?"Tetas telur":__C.LG==="id"&&s==="RUN HOME!"?"LARI PULANG!":s,clamp=(v,a,b)=>v<a?a:v>b?b:v,FIRST_SAFE_EGG_REWARD=10000;';
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rh-')), '05_data.mjs');
   fs.writeFileSync(file, stub + src.slice(head.length));
   return import(pathToFileURL(file).href);
