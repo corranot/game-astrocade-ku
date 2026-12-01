@@ -5,7 +5,9 @@
 set -euo pipefail
 src=$1 out=$2
 mkdir -p "$out"
-for p in "$src"/index.html "$src"/*.js; do # every module the game loads; test scripts stay home
+for p in "$src"/index.html "$src"/*.js "$src"/*.mjs; do # every module the game loads; test scripts stay home
+  [ -e "$p" ] || continue # no .mjs in this game
+  case $p in *.test.mjs) continue;; esac # unit tests stay home
   f=$(basename "$p")
   grep -q "require('playwright')" "$p" && continue # test and check scripts drive a browser; they never ship
   grep -q "require('fs')" "$p" && continue # Node build tools (e.g. build-single.js) read files; they never ship
@@ -26,5 +28,5 @@ done
 [ -f "$src/README.upload.md" ] && grep -v 'PROTOTYPE - NOT FOR PRODUCTION' "$src/README.upload.md" > "$out/README.md"
 banned='prototype|playtest|soak|audit|astrocade\.md|claude|anthropic|subagent|\bagent\b|\bAI\b|leanrea|caveman|ponytail|crazyharibo|cashflow|\bfeed\b|\btrend|research'
 if grep -nEi "$banned" "$out"/*; then echo "FAIL: workflow words left in the upload set" >&2; exit 1; fi
-for f in "$out"/*.js; do node --check "$f"; done
+for f in "$out"/*.js "$out"/*.mjs; do [ -e "$f" ] && node --check "$f"; done
 echo "upload set ready: $(ls "$out" | tr '\n' ' ')"

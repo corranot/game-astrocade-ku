@@ -665,3 +665,17 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `staleFinger` (0.4 s), and `lostpointercapture` and window `blur` end the touch. Old draft 0/28 under `STUCK=1`,
     new draft 28/28 (`touch-check.js`). *Rule:* a touch audit injects both kinds of lost lift: a script
     `pointerdown` and a browser-held touch (`STUCK=1`).
+
+129. **The tap lock was in most of the account, not one game** (1 Dec 2026). After Ice Chip Rescue, a scan of every
+    game on the account found the same latch (one finger id kept, every other touch ignored until it lifts) in 5
+    repo games we own here (Soap Carving, Toy City Stomp, Meteor Gems, Block Smash Crew, Ice Chip Rescue), 5 more in
+    other threads, and 27 of the 56 games outside the repo (11 on the main control, 16 on a joystick or camera only);
+    full list in `production/qa/evidence/tap-lock-2026-12-01/account-scan.md`. The touch audit reproduced it on the
+    live Soap, Toy City and Meteor builds before the fix. Fix used: any new finger with another id takes over at
+    once (its old action is released), and `blur` / `lostpointercapture` end the touch. It needs no `isPrimary`, so
+    it also passes the browser-held touch of lesson 128. A shared harness now does this for any game:
+    `tools/touch-audit/audit.js` with a per-game step file (real CDP touch at 360x780, script lost lift by default,
+    browser-held touch with `STUCK=1`). Toy City's live build had an intro the repo lacked; pulling first (lesson 65)
+    kept it. Also, again: a `//` comment pasted into the middle of a one-line handler commented out the rest of the
+    line. *Rule:* when one input bug is found, scan every game on the account for the same pattern the same day;
+    and a code comment always goes on its own line, never inside a line of code.

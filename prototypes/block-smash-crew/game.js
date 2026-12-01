@@ -569,7 +569,7 @@ function startGame(mode) {
     Sound.unlock(cfg); $('settings').hidden = true;
     const [x, y] = toFrame(e);
     if (demo && !firstTouch()) { e.preventDefault(); return; }
-    if (touchUI && e.pointerType !== 'mouse' && !stick && x < 360 && y > 600 && y < STICK_Y1 + OFF) { // the walking thumb
+    if (touchUI && e.pointerType !== 'mouse' && (!stick || stick.id !== e.pointerId) && x < 360 && y > 600 && y < STICK_Y1 + OFF) { // the walking thumb
       // shown once it moves: a still touch here is a tap
       stick = { id: e.pointerId, bx: x, by: y, dx: 0, dy: 0, t: performance.now(), moved: false, cx: e.clientX, cy: e.clientY };
       if (tipKey === 'find' || tipKey === 'tap') setTip(null);
@@ -582,7 +582,8 @@ function startGame(mode) {
       if (asked && !lockRefused) { e.preventDefault(); return; }
     }
     if (locked) { onHitDown(); e.preventDefault(); return; }
-    if (ptr && ptr.id !== e.pointerId) return; // a third finger is ignored
+    if (ptr && ptr.id === e.pointerId) return;
+    if (ptr && W) WD.release(W); // a new finger takes over: an earlier lift the app swallowed must not lock every tap
     ptr = { id: e.pointerId, x, y, sx: x, sy: y, cx: e.clientX, cy: e.clientY, drag: false, t: performance.now() };
     if (sel === 'hammer' && (tipKey === 'find' || tipKey === 'tap')) setTip(null);
     // the hammer waits: a quick tap aims on release, a still hold after 120 ms; a drag only looks (it never swings)
@@ -728,7 +729,7 @@ function startGame(mode) {
     const dm = /^Digit([1-6])$/.exec(e.code || ''), i = dm ? Number(dm[1]) - 1 : '123456'.indexOf(e.key); if (i >= 0 && cfg.tools[i]) { pickTool(cfg.tools[i].id); e.preventDefault(); }
   };
   window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
-  const onBlur = () => { keys.clear(); hitHeld = false; };
+  const onBlur = () => { keys.clear(); hitHeld = false; if (stick) { stick = null; showStick(); } if (ptr) { ptr = null; if (W) WD.release(W); } }; // a touch held when focus left never lifts
   window.addEventListener('blur', onBlur);
 
   // ---- world events → sounds, words, coins

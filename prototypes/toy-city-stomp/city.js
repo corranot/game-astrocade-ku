@@ -203,10 +203,10 @@ export function createCity(scene, cfg, rng, quality, opts = {}) {
   // ---------- buildings
   const buildings = [];
   let intact = 0;
-  function addBuilding(k, x0, z0) {
+  function addBuilding(k, x0, z0, heightOverride = 0, shape = null) {
     const c = classes[k - 1], id = buildings.length, start = count;
     const body = PALETTE[Math.floor(rng() * PALETTE.length)], roofCol = ROOF[Math.floor(rng() * ROOF.length)], awn = AWNING[Math.floor(rng() * AWNING.length)];
-    const { w, d, h } = c;
+    const w = shape && shape.w || c.w, d = shape && shape.d || c.d, h = heightOverride || c.h;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) {
       const edgeX = x === 0 || x === w - 1, edgeZ = z === 0 || z === d - 1;
       if (!(edgeX || edgeZ || y === h - 1)) continue; // hollow toy shell
@@ -227,6 +227,7 @@ export function createCity(scene, cfg, rng, quality, opts = {}) {
     const total = count - start;
     buildings.push({ id, k, x0, z0, w, d, h: h + c.roof, start, total, alive: total, state: 'intact', cx: x0 + w / 2, cz: z0 + d / 2, topple: null });
     intact++;
+    return buildings[buildings.length - 1];
   }
   const centre = Math.floor(C.lots / 2);
   const kinds = ['cottages', 'cottages', 'cottages', 'cottages', 'cottages', 'shops', 'shops', 'shops', 'shops', 'shops', 'apart', 'apart', 'apart', 'apart', 'apart', 'tower', 'tower', 'tower', 'tower', 'park', 'park', 'cottages', 'shops', 'apart'];
@@ -237,10 +238,24 @@ export function createCity(scene, cfg, rng, quality, opts = {}) {
   // two lots in front of Bonbon, so each city looks different
   let clockI = centre, clockJ = centre;
   if (opts.shuffle) { clockI = Math.floor(rng() * C.lots); clockJ = Math.floor(rng() * (C.lots - 2)); }
+  else if (opts.intro) { clockI = 0; clockJ = 0; } // keep the clock tower visible beside the one-time starter lane
+  let introTarget = null;
+  const introLane = !!opts.intro && C.lots >= 4;
   for (let i = 0; i < C.lots; i++) for (let j = 0; j < C.lots; j++) {
     const lx = -half + C.road + i * pitch, lz = -half + C.road + j * pitch, L = C.lotSize;
-    // fixed lots: the clock tower, cottages where Bonbon starts, and just ahead a lot built to fall
-    // like dominoes (an apartment in front of a row of shops), so the first domino comes early
+    // A first-time-only chain of eleven small, tall block towers. Every tower is class 2 (available at stage 1),
+    // and uses the ordinary collapse and point rules; their short gaps make the first swipe spectacular.
+    if (introLane && i === centre) {
+      if (j === 0) {
+        const x0 = lx + Math.floor((L - classes[1].w) / 2), firstZ = half - 14.5;
+        for (let n = 0; n < 11; n++) {
+          const b = addBuilding(2, x0, firstZ - n * 5 - 0.5, 9, { w: 1, d: 1 });
+          if (n === 0) introTarget = b;
+        }
+      }
+      continue;
+    }
+    // fixed lots: the clock tower and the familiar first-city cottage / domino street
     const kind = i === clockI && j === clockJ ? 'clock' : (i === centre && j === C.lots - 1) ? 'cottages' : (i === centre && j === C.lots - 2) ? 'domino' : kinds[ki++ % kinds.length];
     const place = (k, fx, fz) => { const c = classes[k - 1]; addBuilding(k, Math.round(lx + fx * (L - c.w)), Math.round(lz + fz * (L - c.d))); };
     if (kind === 'clock') place(5, 0.5, 0.5);
@@ -311,6 +326,53 @@ export function createCity(scene, cfg, rng, quality, opts = {}) {
   for (const m of [cones, scoops]) { m.frustumCulled = false; for (let i = 0; i < cars.length; i++) m.setMatrixAt(i, mtx.makeScale(0, 0, 0)); }
   cars.forEach((c, i) => scoops.setColorAt(i, col.setHex([0xff9cc6, 0xfff0b3, 0xa8f0d8][i % 3])));
   group.add(carBody, carTop, carTrim, carWheels, cones, scoops);
+  // Tiny rooftop flags sway in the sea breeze. A handful of meshes keeps them visible without a heavy effect pass.
+  const flagPoleGeo = keep(new THREE.CylinderGeometry(0.045, 0.07, 1.45, 6));
+  const flagClothGeo = keep(new THREE.PlaneGeometry(1.25, 0.72));
+  const flagPoleMat = keep(toon({ color: 0x8a5a3c }));
+  const flagMats = [0xff5a4f, 0xffc531, 0x3fa9ff].map((color) => keep(new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })));
+  const flags = [];
+  for (const [i, b] of buildings.filter((x) => x.k >= 3).slice(0, 4).entries()) {
+    const mast = new THREE.Mesh(flagPoleGeo, flagPoleMat); mast.position.set(b.cx, b.h + 0.72, b.cz); mast.castShadow = true; group.add(mast);
+    const cloth = new THREE.Mesh(flagClothGeo, flagMats[i % flagMats.length]); cloth.position.set(b.cx + 0.67, b.h + 1.18, b.cz); group.add(cloth);
+    flags.push({ cloth, phase: i * 1.7 });
+  }
+  let windT = 0;
+  function updateFlags(dt) { windT += dt; for (const f of flags) { f.cloth.rotation.y = Math.sin(windT * 2.1 + f.phase) * 0.13; f.cloth.rotation.z = Math.sin(windT * 3.2 + f.phase) * 0.09; } }
+  // A small 3-cart toy train follows a square route on the outer road. Every part is instanced and pooled.
+  const trainN = 3, trainR = Math.max(10, half - C.road / 2 - (opts.intro ? 0 : pitch)), trainSide = trainR * 2, trainRoute = trainSide * 4;
+  const trainBodyMat = keep(toon({ color: 0xffffff, vertexColors: true })), trainCabMat = keep(toon({ color: 0xffffff, vertexColors: true })), trainWheelMat = keep(toon({ color: 0x4c415d }));
+  const trainBodies = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(2.1, 0.6, 1.25)), trainBodyMat, trainN);
+  const trainCabs = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(0.9, 0.62, 0.85)), trainCabMat, trainN);
+  const trainWheels = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(0.22, 0.22, 0.17, 8).rotateZ(Math.PI / 2)), trainWheelMat, trainN * 4);
+  for (const m of [trainBodies, trainCabs, trainWheels]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+  [0xff5fa2, 0xffc531, 0x3fa9ff].forEach((color, i) => { trainBodies.setColorAt(i, col.setHex(color)); trainCabs.setColorAt(i, col.setHex([0xffd6e8, 0xfff0b3, 0xcff0ff][i])); });
+  const trainYaw = new THREE.Quaternion(), wheelAxle = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2), trainWheelQ = new THREE.Quaternion();
+  const trainPos = new THREE.Vector3(), trainSample = new THREE.Vector3(), trainWheelPos = new THREE.Vector3(); let trainDistance = 0;
+  const sampleTrain = (distance, out) => {
+    let d = ((distance % trainRoute) + trainRoute) % trainRoute, x, z, yaw;
+    if (d < trainSide) { x = -trainR; z = -trainR + d; yaw = 0; }
+    else if (d < trainSide * 2) { d -= trainSide; x = -trainR + d; z = trainR; yaw = Math.PI / 2; }
+    else if (d < trainSide * 3) { d -= trainSide * 2; x = trainR; z = trainR - d; yaw = Math.PI; }
+    else { d -= trainSide * 3; x = trainR - d; z = -trainR; yaw = -Math.PI / 2; }
+    return out.set(x, yaw, z);
+  };
+  function updateTrain(dt) {
+    trainDistance = (trainDistance + 3.4 * dt) % trainRoute;
+    for (let i = 0; i < trainN; i++) {
+      sampleTrain(trainDistance - i * 3.6, trainSample); trainPos.set(trainSample.x, 0, trainSample.z); trainYaw.setFromAxisAngle(yAxis, trainSample.y);
+      trainBodies.setMatrixAt(i, mtx.compose(v3.set(trainPos.x, 0.78, trainPos.z), trainYaw, one));
+      trainCabs.setMatrixAt(i, mtx.compose(trainWheelPos.set(0, 1.36, 0.18).applyQuaternion(trainYaw).add(trainPos), trainYaw, one));
+      trainWheelQ.copy(trainYaw).multiply(wheelAxle);
+      for (let w = 0; w < 4; w++) {
+        const sx = (w < 2 ? -0.72 : 0.72), sz = (w % 2 ? -0.42 : 0.42);
+        trainWheelPos.set(sx, 0.36, sz).applyQuaternion(trainYaw).add(trainPos);
+        trainWheels.setMatrixAt(i * 4 + w, mtx.compose(trainWheelPos, trainWheelQ, one));
+      }
+    }
+    trainBodies.instanceMatrix.needsUpdate = trainCabs.instanceMatrix.needsUpdate = trainWheels.instanceMatrix.needsUpdate = true;
+  }
+  group.add(trainBodies, trainCabs, trainWheels);
   const yAxis = new THREE.Vector3(0, 1, 0), xAxis = new THREE.Vector3(1, 0, 0), wheelPos = new THREE.Vector3();
   function updateCars(dt) {
     for (let i = 0; i < cars.length; i++) {
@@ -653,7 +715,7 @@ export function createCity(scene, cfg, rng, quality, opts = {}) {
 
   function update(dt, monster) {
     seaT += dt; seaMat.uniforms.uT.value = seaT;
-    updateTopples(dt); updateBlocks(dt, monster); updateCars(dt); updateParticles(dt); updateFeet(dt);
+    updateTopples(dt); updateBlocks(dt, monster); updateCars(dt); updateTrain(dt); updateFlags(dt); updateParticles(dt); updateFeet(dt);
     if (dMax >= 0) {
       const a = blocks.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(dMin * 16, (dMax - dMin + 1) * 16); a.needsUpdate = true;
       dMin = Infinity; dMax = -1;
@@ -666,10 +728,10 @@ export function createCity(scene, cfg, rng, quality, opts = {}) {
   function setXray(cam, mon, r) { const u = blockMat.userData.uniforms; u.uCam.value.copy(cam); u.uMon.value.copy(mon); u.uR.value = r; }
 
   return {
-    start: { x: -half + C.road + centre * pitch + C.lotSize / 2, z: half - 1 }, // in front of the cottages lot
+    start: introTarget ? { x: introTarget.cx, z: introTarget.cz + introTarget.d / 2 + 2.8 } : { x: -half + C.road + centre * pitch + C.lotSize / 2, z: half - 1 }, // in front of the cottages lot, or beside the first-play chain
     /** Ice-cream trucks still driving, for the jingle. */
     iceTrucks: () => cars.filter((x) => x.icecream && x.squash <= 0),
-    group, buildings, cars, half, span, events, update, setXray, bite, collapse, touching, nearest, squashCars, crushTrees, pickCar, throwCar,
+    group, buildings, cars, half, span, events, update, setXray, bite, collapse, touching, nearest, squashCars, crushTrees, pickCar, throwCar, introTarget,
     puff, burstConfetti, releaseResidents, footprint,
     intactLeft: () => intact,
     /** Paints a standing building's blocks one colour (windows a pale shade), or back to their own with null. */
