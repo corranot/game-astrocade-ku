@@ -256,7 +256,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
 
   console.log('9. a chapter\'s wall opens the next chapter: locked until every picture has played');
   page = await open('&cfg=' + encodeURIComponent(JSON.stringify({ cardRestSeconds: 0.4 })));
-  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.tw().blds = 2; g.openWall(1, 10, true); });
+  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.tw().blds = g.LEVELS.length / 5; /* every chapter is drawn, so every building is already up */ g.openWall(1, 10, true); });
   await page.waitForTimeout(300); ok(await page.evaluate(() => window.__game.wall.unlocked < 0), 'the way into round 2 starts locked');
   await shot(page, 'wall-locked');
   await page.waitForFunction(() => window.__game.wall && window.__game.wall.unlocked >= 0, null, { timeout: 8000 });
@@ -268,7 +268,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
 
   console.log('10. fixes from the bug hunt: locked arrow, a slide still under way, drops before the save arrives, the book and a lifted finger');
   page = await open();
-  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.tw().blds = 2; g.openWall(1, 10, true); });
+  await page.evaluate(() => { const g = window.__game; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.tw().blds = g.LEVELS.length / 5; /* every chapter is drawn, so every building is already up */ g.openWall(1, 10, true); });
   const lk = await page.evaluate(() => { const g = window.__game, p = g.cardAt(5); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
   await page.mouse.click(lk[0], lk[1]); await page.waitForTimeout(250); await shot(page, 'wall-lock-tapped');
   ok(await page.evaluate(() => window.__game.view === 'wall' && window.__game.wall.unlocked >= 0 && !window.__game.wall.cards.some((c) => window.__game.wall.t - c.t0 < window.__game.cfg.cardRestSeconds)), 'a tap on the padlock springs it open, on the wall, and the pictures stop playing');

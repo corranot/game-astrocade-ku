@@ -14,10 +14,12 @@ import { resident, RESIDENT_OF, RARES, RARE_TINT } from './levels.js';
 export const W = 720, H = 1280;
 /** Street geometry in stage px: lot width, building plot width, the gate's width, one chapter's block (its building
  *  and the five friends around it). */
-export const LOT = 150, PLOT = 320, GATE = 200, CHAPTER = 5, BLOCK = PLOT + 2 * LOT, RARE_STEP = 130;
-/** Where a chapter's five friends live, from the block's left edge: [x, row]; row 1 is the street, row 2 the front
- *  lawn. Two lawn friends flank the building's door, so every screen shows a crowd at two depths. */
-export const SLOTS = [[410, 2], [350, 1], [530, 2], [465, 1], [580, 1]]; // all on the lots beside the building, clear of its walls
+export const LOT = 330, PLOT = 320, GATE = 200, CHAPTER = 5, BLOCK = PLOT + 2 * LOT, RARE_STEP = 130;
+/** Where a chapter's five friends live, from the block's left edge: [x, row]; row 0 is the back lane, row 1 the
+ *  street, row 2 the front lawn. Two play on the lawn with a friend on the lane right behind each, and one strolls the
+ *  street between them, so every screen shows friends at three depths. Measured on every friend (resident-fit.js),
+ *  none touches a building or a neighbour in its row. */
+export const SLOTS = [[480, 2], [640, 1], [800, 2], [480, 0], [800, 0]];
 
 /**
  * Where everything stands. drawn[n] is true once picture n is fixed; chapters is how many chapters the player has
@@ -65,7 +67,7 @@ function rows() {
   const oy = ui.oy ? ui.oy() : 0, bot = H + oy, lawn = bot - 206, street = lawn - 170;
   return { oy, top: -oy, bot, btn: bot - 184, lawn, street, lane: street - 190 };
 }
-const ROW_K = [0.5, 0.8, 0.95]; // back lane, street, lawn
+export const ROW_K = [0.5, 0.8, 0.95]; // back lane, street, lawn
 
 /**
  * Opens the town. view: { items, width, fresh, raise, daily, wallOpen, hour }. fresh[i] is true for a friend that
@@ -84,7 +86,8 @@ export function open(view) {
   st = { ...view, t: 0, arrivals, bits: [], cam: 0, vel: 0, drag: null, tapped: -1, tapAt: 0, focus: lastX, night: isNight(view.hour), raised: false, walkers };
   const bx = view.raise >= 0 ? view.items.find((it) => it.type === 'bld' && it.c === view.raise).x : null;
   st.lead = lead; st.bx = bx;
-  st.cam = clampCam(bx != null ? bx - W * 0.5 : arrivals.length ? view.items[arrivals[0].i].x - W * 0.55 : 0);
+  const first = view.items.find((it) => it.type === 'bld'); // with nothing arriving, open on the first building and the friends beside it
+  st.cam = clampCam(bx != null ? bx - W * 0.5 : arrivals.length ? view.items[arrivals[0].i].x - W * 0.55 : first ? first.x - 200 : 0);
   ui.tune([523, 659, 784, 1047], 120, 0.22, 0.07);
   return st;
 }
@@ -93,7 +96,7 @@ const clampCam = (c) => Math.max(0, Math.min(Math.max(0, (st ? st.width : W) - W
 
 /** Seconds into the visit when friend item i lands on its spot, or 0 when it was already home. */
 const landAt = (i) => { const a = st.arrivals.find((q) => q.i === i); return a ? a.t0 + 0.7 : 0; };
-const rowY = (R, row) => (row === 2 ? R.lawn : R.street);
+const rowY = (R, row) => (row === 2 ? R.lawn : row === 1 ? R.street : R.lane);
 
 export function update(dt) {
   st.t += dt; const R = rows();
@@ -305,7 +308,7 @@ export function draw(ctx, hud) {
   ctx.fillStyle = night ? '#3E9A6A' : '#7FD9A6'; ctx.fillRect(0, hz - 92, W, R.lane - hz + 92);
   for (let i = Math.floor(cam * 0.5 / 220) - 1; i < Math.floor((cam * 0.5 + W) / 220) + 2; i++) {
     const x = i * 220 - cam * 0.5 + 60, sway = Math.sin(t * 1.3 + i) * 4, m = (i % 3 + 3) % 3, b = hz - 30;
-    if (m === 1) { // a little house down the lane, smoke curling from its chimney
+    if (m !== 0) { // little houses down the lane, smoke curling from their chimneys
       const wall = ['#FFE7C7', '#FFD3E2', '#D9F0FF'][(i % 3 + 3) % 3];
       ctx.fillStyle = night ? '#8A80C9' : wall; ctx.fillRect(x - 56, b - 90, 112, 90);
       ctx.fillStyle = night ? '#5A4FA0' : ['#FF8A7A', '#B98CFF', '#4CB6FF'][(i % 2 + 2) % 2]; ctx.beginPath(); ctx.moveTo(x - 70, b - 86); ctx.lineTo(x, b - 142); ctx.lineTo(x + 70, b - 86); ctx.fill(); ctx.fillRect(x + 22, b - 140, 16, 34);
@@ -350,14 +353,14 @@ export function draw(ctx, hud) {
   });
   let newest = -1; for (let i = st.items.length - 1; i >= 0; i--) if (st.items[i].type === 'res') { newest = i; break; }
   const tags = [];
-  for (const row of [1, 2]) st.items.forEach((it, i) => {
+  for (const row of [0, 1, 2]) st.items.forEach((it, i) => {
     if (it.type !== 'res' || it.row !== row) return;
     const a = st.arrivals.find((q) => q.i === i), s = spotOf(it, i, t, cam, R); let { x, y, k } = s;
     if (a) { const q = (t - a.t0) / 0.7; if (q < 0) return; if (q < 1) { x -= (1 - q) * 380; y -= Math.sin(q * Math.PI) * 200; k *= 0.9 + q * 0.1; } }
     if (x < -130 || x > W + 130) return;
     const tapped = st.tapped === i ? Math.max(0, 1 - (t - st.tapAt) / 1.2) : 0, wave = i === newest && t < 3.5 ? 0.6 : 0, jump = tapped > 0 ? Math.abs(Math.sin((1 - tapped) * Math.PI * 2)) * 40 * tapped : 0;
     friend(ctx, it.kind, x, y - jump, t + i * 0.37, 'happy', Math.max(tapped, wave, s.act), k, s.dir, s.rot);
-    const ty = y - 230 * k;
+    const ty = y + sprite(it.kind, 'happy', 0).oy * k - 34; // just above the friend's own top, so a tall neighbour never sits under it
     if (tapped > 0) tags.push([ui.T(it.rare >= 0 ? 'rare' + it.rare : 'r' + it.n), x, ty, CORAL]);
     else if (it.n === 0 && t < 3) tags.push([ui.T('hi'), x, ty, CORAL]);
     else if (i === newest && a && t > a.t0 + 0.7 && t < a.t0 + 3) tags.push([ui.T(it.rare >= 0 ? 'rareFriend' : 'newTag'), x, ty, it.rare >= 0 ? ORANGE : MINT]);
@@ -368,7 +371,7 @@ export function draw(ctx, hud) {
   ctx.globalAlpha = 1;
   for (const b of st.bits) { ctx.globalAlpha = Math.min(1, b.life * 2); const x = b.x - cam; if (b.heart) heart(ctx, x, b.y, b.s, b.c); else { ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(x, b.y, b.s, 0, 7); ctx.fill(); } }
   ctx.globalAlpha = 1;
-  for (const [str, x, y, c] of tags) label(str, x, y, c, 30, 240); // names on top of the crowd
+  for (const [str, x, y, c] of tags) if (x > 0 && x < W) label(str, Math.max(90, Math.min(W - 90, x)), y, c, 30, 240); // names on top of the crowd, only for a friend on screen, never cut by the edge
   // HUD: the title and friend count at the top, the way to the pictures, today's picture, the way back at the bottom
   ui.banner(ui.T('town'), W / 2, R.top + 112, 52, 420, VIOLET, 1);
   const shown = st.items.filter((it, i) => it.type === 'res' && t >= landAt(i)).length;
