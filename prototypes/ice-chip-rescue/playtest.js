@@ -9,7 +9,8 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComp
   await new Promise((r) => srv.listen(0, r)); const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2 });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  await p.addInitScript(([n, lang]) => { window.__saved = { game: 'ice', progressVersion: 1, n, ftue: n > 0, lang }; window.__noBox = true; }, [n, lang]);
+  const extra = JSON.parse(process.argv[6] || '{}'); // more save fields, e.g. '{"firstDay":20200101}' for a friend of the day
+  await p.addInitScript(([n, lang, extra]) => { window.__saved = { game: 'ice', progressVersion: 1, n, ftue: n > 0, lang, ...extra }; window.__noBox = true; }, [n, lang, extra]);
   await p.goto(`http://127.0.0.1:${srv.address().port}/index.html?local`);
   await p.waitForFunction(() => window.__game && window.__game.S && !window.__game.booting(), null, { timeout: 15000 });
   await p.waitForTimeout(1500);

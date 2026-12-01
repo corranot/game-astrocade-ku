@@ -560,3 +560,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     shot timed near a camera flash looked like a white-out bug; check the reveal timeline before chasing one.
     *Rule:* every new character variant reruns the every-item render, and evidence shots avoid flash frames.
 
+
+120. **A grid built from one formula breaks at the row where the formula changes; render the full set before review**
+    (Ice Chip Rescue M4, 1 Dec 2026). The rare-friends page used `row = floor(i / 4)` for every slot, but rows 3 and 4
+    hold three slots each, so two friends landed on the same spot and the page showed 13 of 14; only a shot with the
+    page nearly full caught it. Review also found the finale parade drawn straight over the result card's bars (fixed
+    with a frosted plate behind it), the rare order still showing the golden "Sparkle" banner and the sled naming the
+    wrong next friend while a rare was pending, the page background left over from the base game (orange letterbox
+    on a tablet), and a duplicate getter key that only the bundle build warned about. What worked: lazy-loading the
+    50 friend sprites and five region scenes kept the feed start at 1.1 s with 60 fps, and a save-field argument on
+    the playtest (`firstDay`) made the once-a-day rare testable at once.
+    *Rule:* any layout with mixed row sizes is checked with every slot filled, and a remix's page background and
+    preview are replaced with the new game's in its first milestone.
