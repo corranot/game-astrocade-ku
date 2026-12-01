@@ -849,7 +849,10 @@
       "time": "Time",
       "bestCombo": "Best combo",
       "squash": "SQUASH!",
-      "bonk": "BONK!"
+      "bonk": "BONK!",
+      "share": "SHARE",
+      "shareScore": "SCORE",
+      "shareStage": "STAGE"
     },
     "id": {
       "golden": "GEDUNG EMAS!",
@@ -917,7 +920,10 @@
       "time": "Waktu",
       "bestCombo": "Kombo terbaik",
       "squash": "PENYOK!",
-      "bonk": "BONK!"
+      "bonk": "BONK!",
+      "share": "BAGIKAN",
+      "shareScore": "SKOR",
+      "shareStage": "TAHAP"
     },
     "ar": {
       "golden": "مبنى ذهبي!",
@@ -985,7 +991,10 @@
       "time": "الوقت",
       "bestCombo": "أفضل كومبو",
       "squash": "انسحق!",
-      "bonk": "بونك!"
+      "bonk": "بونك!",
+      "share": "مشاركة",
+      "shareScore": "النقاط",
+      "shareStage": "المرحلة"
     },
     "es": {
       "golden": "¡EDIFICIO DORADO!",
@@ -1053,7 +1062,10 @@
       "time": "Tiempo",
       "bestCombo": "Mejor combo",
       "squash": "¡PLAF!",
-      "bonk": "¡BONK!"
+      "bonk": "¡BONK!",
+      "share": "COMPARTIR",
+      "shareScore": "PUNTOS",
+      "shareStage": "ETAPA"
     },
     "vi": {
       "golden": "TÒA NHÀ VÀNG!",
@@ -1121,7 +1133,10 @@
       "time": "Thời gian",
       "bestCombo": "Combo cao nhất",
       "squash": "BẸP!",
-      "bonk": "BỐP!"
+      "bonk": "BỐP!",
+      "share": "CHIA SẺ",
+      "shareScore": "ĐIỂM",
+      "shareStage": "MÀN"
     },
     "hi": {
       "golden": "सोने की इमारत!",
@@ -1189,7 +1204,10 @@
       "time": "समय",
       "bestCombo": "सबसे बड़ा कॉम्बो",
       "squash": "पिचक!",
-      "bonk": "धड़ाम!"
+      "bonk": "धड़ाम!",
+      "share": "साझा करें",
+      "shareScore": "स्कोर",
+      "shareStage": "स्तर"
     },
     "bn": {
       "golden": "সোনার বাড়ি!",
@@ -1257,7 +1275,10 @@
       "time": "সময়",
       "bestCombo": "সেরা কম্বো",
       "squash": "চ্যাপ্টা!",
-      "bonk": "ধপাস!"
+      "bonk": "ধপাস!",
+      "share": "শেয়ার",
+      "shareScore": "স্কোর",
+      "shareStage": "ধাপ"
     }
   },
   "persistent_storage_config": {

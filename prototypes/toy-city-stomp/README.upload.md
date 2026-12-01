@@ -9,7 +9,7 @@ cars squash and pop back, and the little toy residents float away happily on bal
 
 ## How to play
 
-- Swipe anywhere to walk. Bonbon breaks what it touches by itself.
+- Swipe anywhere to walk. Bonbon breaks what it touches by itself. A first-time profile starts beside a short, ordinary-rule domino lane with a glowing target arrow.
 - Fill the grow bar to grow (8 sizes). Bigger Bonbon breaks bigger buildings; a building that is too big bounces.
 - The more you smash, the more wanted stars: toy cars, foam tanks and bubble helicopters come. Their hits only
   make Bonbon dizzy for a moment. Squash them for points.
@@ -29,7 +29,7 @@ cars squash and pop back, and the little toy residents float away happily on bal
 - Full 3D cel-shaded toy diorama with very thin ink outlines, a sea horizon, buildings that turn see-through when they hide Bonbon.
 - Combo ×10, dominoes, cracks and glass, dust, confetti, recorded sounds and music.
 - 10 moves, 3 mission tiers, a boss with three phases, Rainbow Mode, 6 themed cities, 13 costumes, 18 stickers.
-- Result screen: blocks smashed, all-time total, the next move to save for, and the top 3 by all-time blocks smashed.
+- Result screen: blocks smashed, all-time total, the next move to save for, and the top 3 by all-time blocks smashed. It also makes a locally rendered stomp-share card with Bonbon, score and stage.
 - 7 languages (English, Arabic, Spanish, Vietnamese, Hindi, Bengali, Indonesian), picked from the device.
 - Touch or mouse and keyboard, picked automatically; quality adjusts itself on slower phones.
 
@@ -46,4 +46,5 @@ cars squash and pop back, and the little toy residents float away happily on bal
 - `moves.js`: the button moves and the shop rules.
 - `missions.js`: missions and their rewards.
 - `game_config.json`: every tunable number, the city themes, costumes and stickers, and all texts in 7 languages; declares the leaderboard.
+- `intro.mjs`: a pure, save-aware gate for first-play onboarding; `tests/intro.test.mjs` checks legacy progress and safe defaults.
 - `asset_map.json`: music and sound effects.
