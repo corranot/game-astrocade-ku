@@ -31,7 +31,8 @@ export function festivalUiUpdate(phase = "play") {
   if (!badge) festivalUiInit();
   if (!badge) return;
   festivalEnsureStart();
-  const active = phase === "play" && festivalActive(S.festivalStart, Date.now());
+  // the badge waits for the end of the tutorial (step 7), so the first minutes show only the next action
+  const active = phase === "play" && S.tut >= 7 && festivalActive(S.festivalStart, Date.now());
   badge.classList.toggle("on", active);
   const text = active ? TX("Festival of Lights · {d}d left", { d: festivalDaysLeft(S.festivalStart, Date.now()) }) : "";
   if (text !== lastBadgeText) { badge.textContent = text; lastBadgeText = text; }

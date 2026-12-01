@@ -720,3 +720,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     so `.claude/settings.json` now sets `CAVEMAN_DEFAULT_MODE=ultracave` and `PONYTAIL_DEFAULT_MODE=ultra`. *Rule:*
     when a standing rule maps to a tool's own config switch, set the switch too; never patch synced upstream skill
     files (the daily auto-sync wipes them).
+
+135. **A host `run()` that never resolves, and a tutorial that ends on a 2-minute idle belt** (Reel & Hatch Wave 1,
+    2 Dec 2026). The war-room audit's ten findings were all real in the live build. The worst two were invisible in
+    play: the entry called `window.run()` itself after boot, which overwrote the host's pending resolver (so the host's
+    own `run("play")` promise never settled), and `hap()` called `lib.haptics.play` bare (`lib is not defined` showed up
+    in the first local touch audit). The retention killer was data: the tutorial ended at speed 20 and the next sea
+    needed 250 on a 1-per-step belt, so a new player stood still on the treadmill for about 2 minutes with no input.
+    Fix: resolvers are an array and the entry stores `run` instead of calling it; eggs brought home add 8 belt steps of
+    speed, a tap on the belt is an extra step (one per 0.4 s), and seas 2 and 3 need 150 and 600. The touch audit for a
+    3D walk-around game had to steer by the game's own nav route (`NAV.route`), not straight at the goal, or the bot
+    walks into the back of a stall; the treadmill is mounted from a shop row (`Run!`), not the action button.
+    *Rule:* in a game with a host entry, grep for the entry calling its own exported `run()`; in a progression game,
+    compute the seconds from the end of the tutorial to the next gate at the starting rate before shipping.
