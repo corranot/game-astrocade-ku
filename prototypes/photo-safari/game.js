@@ -493,31 +493,54 @@ export function run(mode = 'play') {
   function onDown(e) {
     if (!play || bot || e.target.closest('button') || bookOpen) return;
     gesture();
+    if (e.isPrimary && (input.id !== null || look.id !== null)) releaseFingers(); // the first finger down again: any finger still held lost its lift to the app
+    else if (!e.isPrimary) { // the browser may still count a lost finger as down: a quiet one gives its role to this touch
+      const walk = inWalkZone(e.clientX, e.clientY), f = walk ? input : look;
+      if (f.id !== null && f.id !== e.pointerId) { if (performance.now() - f.at < 400) { pending = e.pointerId; return; } if (walk) { input.id = null; input.drag = false; input.dx = input.dy = 0; } else { look.id = null; look.drag = false; } }
+    }
+    pending = null;
     if (input.id === null && inWalkZone(e.clientX, e.clientY)) {
       try { root.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer */ }
-      Object.assign(input, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, drag: true, target: null });
+      Object.assign(input, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, drag: true, target: null, at: performance.now() });
       const r = rootRect(); placeStick(e.clientX - r.left, e.clientY - r.top, true);
     } else if (look.id === null) {
       try { root.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer */ }
-      Object.assign(look, { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, drag: false });
+      Object.assign(look, { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, drag: false, at: performance.now() });
     }
   }
+  let pending = null; // a touch held back by a stuck finger that was not yet quiet
   function onMove(e) {
+    if (e.pointerId === pending) onDown(e);
     if (e.pointerId === look.id) {
+      look.at = performance.now();
       if (!look.drag && Math.hypot(e.clientX - look.x0, e.clientY - look.y0) >= cfg.hero.tapMaxPx * unit()) { look.drag = true; look.lx = e.clientX; look.ly = e.clientY; }
       if (look.drag) lookBy(e.clientX, e.clientY);
     } else if (e.pointerId === input.id) {
-      input.dx = e.clientX - input.x0; input.dy = e.clientY - input.y0;
+      input.at = performance.now(); input.dx = e.clientX - input.x0; input.dy = e.clientY - input.y0;
       const m = cfg.hero.stickMaxPx * unit(), l = Math.hypot(input.dx, input.dy), k = l > m ? m / l : 1; $('stick').firstChild.style.transform = `translate(${input.dx * k}px,${input.dy * k}px)`;
     }
   }
   function onUp(e) {
+    if (e.pointerId === pending) pending = null;
     if (e.pointerId === look.id) { look.id = null; look.drag = false; }
     else if (e.pointerId === input.id) { input.id = null; input.drag = false; input.dx = input.dy = 0; placeStick(0, 0, false); }
   }
   function releaseFingers() { input.id = null; input.drag = false; input.dx = input.dy = 0; look.id = null; look.drag = false; placeStick(0, 0, false); }
   root.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press never opens the browser menu
-  root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp);
+  // A tap by a non-primary touch fires no click (the browser still counts a finger whose lift was lost as down), so
+  // buttons would go dead: such a still tap clicks its target itself (and a late browser click for it is dropped).
+  function tapWithoutClick() {
+    if (window.__tapNoClick) return; window.__tapNoClick = true; // once per page, also when the game is rebuilt
+    let el = null, x = 0, y = 0, made = null;
+    addEventListener('click', (e) => { if (e.isTrusted && made && performance.now() - made.at < 400 && made.t.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); made = null; } }, true);
+    addEventListener('pointerdown', (e) => { const g = e.target; el = e.pointerType === 'touch' && !e.isPrimary && g.closest ? g.closest('button') || (g instanceof HTMLCanvasElement ? null : g) : null; x = e.clientX; y = e.clientY; }, true);
+    addEventListener('pointerup', (e) => {
+      const t = el; el = null; if (!t || e.isPrimary || Math.hypot(e.clientX - x, e.clientY - y) > 24) return;
+      made = { t, at: performance.now() }; t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+    }, true);
+  }
+  tapWithoutClick();
+  root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp); root.addEventListener('lostpointercapture', onUp);
   const onKey = (e) => {
     if (!play || bot) return;
     const k = e.key.toLowerCase();
@@ -530,7 +553,7 @@ export function run(mode = 'play') {
     } else input.keys.delete(k);
   };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey);
-  const onBlur = () => { input.keys.clear(); }; addEventListener('blur', onBlur); // a key released in another window never sends keyup
+  const onBlur = () => { input.keys.clear(); releaseFingers(); }; addEventListener('blur', onBlur); // a key released in another window never sends keyup
   $('shutter').addEventListener('click', () => { gesture(); snap(); });
   $('treat').addEventListener('click', () => { gesture(); toss(); });
   // "wait for night": once every day animal is done, the clock runs fast to nightfall instead of making the player wait
@@ -1122,7 +1145,7 @@ export function run(mode = 'play') {
     destroy() {
       alive = false; saveNow(); cancelAnimationFrame(raf); ro.disconnect();
       document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', onBlur);
-      root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointercancel', onUp);
+      root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointercancel', onUp); root.removeEventListener('lostpointercapture', onUp);
       fx.dispose(); W.dispose(); root.innerHTML = ''; if (window.__ss === api) window.__ss = null;
     },
   };

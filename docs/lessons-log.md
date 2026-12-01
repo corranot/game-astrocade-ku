@@ -636,3 +636,80 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* before any draft is called ready, approved or published, play it start to finish at 360x780 with real touch
     input from the real start flow, and attach a shot of each step reached by touch (`CLAUDE.md`, QA skill step 7,
     complaints checklist).
+
+126. **One lost finger lift must never lock a touch game** (Ice Chip Rescue, 1 Dec 2026). Larisha found the draft
+    dead to taps in the Android app while web and every local test worked. Root cause: input kept one `penId` and
+    ignored every new `pointerdown` until that pointer's `pointerup`/`pointercancel` arrived; when the app's own
+    gesture handling swallows the lift, the game ignores all later touches. Reproduced by dispatching one
+    `pointerdown` with no lift, then real touch events: chipping 0%, Friends button dead. Fix: a new primary
+    pointer replaces a stale one, and `lostpointercapture` and window `blur` also end the touch. Soap Carving has
+    the same code and the same latent bug. `playtest.js` now has `TOUCH=1` (CDP touch events plus one swallowed
+    lift up front). *Rule:* every touch game is played start to finish with real touch events and one injected
+    lost lift before review; mouse-only playtests do not count as an app test.
+
+127. **A touch harness needs its own viewport meta, and the input path is only proven on the shipped files** (Fix It
+    Doodle: Pet Rescue touch audit, 1 Dec 2026). The first real-touch run (`isMobile: true`) passed, but the shots
+    showed the game at 37% width: the outer test page had no viewport meta, so the phone emulation laid it out at
+    980 px and scaled it down. Touches still landed, so the pass was real, but the shots were not the phone shape.
+    The audit ran on the pulled draft (the shipped, dev-stripped files) inside the host's sandboxed iframe, both
+    app-sized (360x780) and feed-sized (720x1280 scaled), with CDP touch events only: 28/28 steps, 0 errors.
+    *Rule:* a touch harness page carries `<meta name="viewport" content="width=device-width,initial-scale=1">`, and
+    the audit plays the pulled draft, not the repo folder (`prototypes/draw-it-alive-2/touch-check.js`).
+
+128. **A stuck browser finger makes every later touch non-primary** (Fix It Doodle: Pet Rescue, 1 Dec 2026). After
+    lesson 126 the touch audit added a second kind of lost lift: the browser itself keeps one finger down (CDP
+    touchStart with no touchEnd), so every new touch arrives with `isPrimary: false`. The saved draft, which only
+    followed primary pointers, ignored all of them: no picture drawn and no button worked. A JS-dispatched stuck
+    `pointerdown` alone did not show it, because it does not change the browser's own primary state. Fix: the game
+    follows one `pointerId`; a non-primary touch takes over once the followed finger has been quiet for
+    `staleFinger` (0.4 s), and `lostpointercapture` and window `blur` end the touch. Old draft 0/28 under `STUCK=1`,
+    new draft 28/28 (`touch-check.js`). *Rule:* a touch audit injects both kinds of lost lift: a script
+    `pointerdown` and a browser-held touch (`STUCK=1`).
+
+129. **The lost-lift lock was in every touch game, in three shapes** (Wonder Sprout, Mow Mow Meadow, Snowy Snapshot,
+    1 Dec 2026). After Ice Chip Rescue, the same lock turned up in three more live games: Sprout ignored every
+    `pointerdown` while a fling pointer was held (all canvas buttons dead too), Mow ignored new touches while
+    `S.stick.on`, and Snowy kept a walk finger and a look finger and gave a new walk-zone touch to neither. Each
+    `touch-audit.js` (CDP touch at 360x780, one swallowed lift first) failed on the old code and passed on the fix.
+    Snowy's repo folder was behind live, so the fix went onto the pulled live set (`photo-safari/live-upload/`).
+    *Rule:* any game that keeps a pointer id lets a new primary pointer replace a stale one and ends the touch on
+    `lostpointercapture` and window `blur`; grep new games for `pointerId` before review.
+
+130. **Client `exp-vardata` + runtime telemetry reveal `i2i_ratio: 0.5`, `recsys_cold_games_v2`, `beta` at `dayN >= 1`, and the 5-second `hadInput` trap** (Leanrea backend deep-dig, 1 Dec 2026 17:35 UTC). What we missed before: earlier digs only captured Statsig (`/v1/initialize`) and probed `/v4/feed` with `user-day-n: 0`, missing the 160-flag `/api/exp-vardata/sdk/v2/vardata` payload and returning-user surfaces. Live capture showed `beam-web` feed uses `i2i_ratio: 0.5` (`modelEntity-2-seq20260916_02`), `recsys_cold_games_v2` splits `graduated` vs `cold_list` on `dayN >= 1` (4/10 Android D7 guests vs 0/10 D0), and `beta` ("Community Playtests") is active at `dayN >= 1` (`beta_min_day_n: 1`) with `beta_same_creator_penalty: 0.25`. Runtime chunks (`0t6dhg1_dyy1h.js`, `19nyn3kf0j8yr.js`, `0omp5f-yu1d5f.js`) showed active play only accrues on 5-second heartbeats with `hadInput: true`, `FEED_GAME_FPS` sends `fpsStd/fpsMin/fpsP99`, ad conversion values `D1-7` 5-15 min returns at `$5-$15` (50-150x a 40s session), and `CFG 2545188187` scores `polish_level` (`high` explicitly rewards leaderboard support & juicy feedback). Neither Larisha nor `standardcombo` is in `top_creators` (`CFG 2471504554`). Larisha also set the standing rule: "semua apapun wajib simpan ke repo".
+    *Rule:* design for touch every <=3-4 s (no >5 s passive waits), ship Weekly Leaderboard + `lib.saveUserGameState` + `lib.share`, space new launches >=3-5 days apart, test `/v4/feed` at both `dayN=0` and `dayN>=1`, and save every research/analytics/deep-dig artifact to the repo (`production/market/`, `data/account-snapshots/`, playbook, `ASTROCADE.md`).
+
+
+131. **DOM buttons on `pointerup` survive a held finger; `click` buttons do not** (Draw It Alive, 50 Ways to Kill an
+    Immortal Mosquito, 1 Dec 2026). With a browser-held finger every new touch is non-primary and fires no `click`.
+    Draw It Alive and Fix It Doodle draw every button on the canvas, and Mosquito's DOM buttons listen to
+    `pointerup`, so pause, resume and the card buttons all worked under `STUCK=1`; only the canvas `isPrimary` filter
+    was dead (live Mosquito: the first-kill tutorial tap did nothing, 0 kills; fixed: kills and buttons work in both
+    modes). A wish-made game is pulled live, fixed on that pull only and audited from its real start flow
+    (intro, title, night list, tutorial) with its own small harness (`production/qa/evidence/mosquito-touch-fix/`).
+    *Rule:* in the held-finger audit, check what each button listens to: `click` needs the capture-phase shim,
+    `pointerup` and canvas hit tests need only the stale-finger takeover.
+
+132. **The tap lock was in most of the account, not one game** (1 Dec 2026). After Ice Chip Rescue, a scan of every
+    game on the account found the same latch (one finger id kept, every other touch ignored until it lifts) in 5
+    repo games we own here (Soap Carving, Toy City Stomp, Meteor Gems, Block Smash Crew, Ice Chip Rescue), 5 more in
+    other threads, and 27 of the 56 games outside the repo (11 on the main control, 16 on a joystick or camera only);
+    full list in `production/qa/evidence/tap-lock-2026-12-01/account-scan.md`. The touch audit reproduced it on the
+    live Soap, Toy City and Meteor builds before the fix. Fix used: any new finger with another id takes over at
+    once (its old action is released), and `blur` / `lostpointercapture` end the touch. It needs no `isPrimary`, so
+    it also passes the browser-held touch of lesson 128. A shared harness now does this for any game:
+    `tools/touch-audit/audit.js` with a per-game step file (real CDP touch at 360x780, script lost lift by default,
+    browser-held touch with `STUCK=1`). Toy City's live build had an intro the repo lacked; pulling first (lesson 65)
+    kept it. Also, again: a `//` comment pasted into the middle of a one-line handler commented out the rest of the
+    line. *Rule:* when one input bug is found, scan every game on the account for the same pattern the same day;
+    and a code comment always goes on its own line, never inside a line of code.
+
+133. **The isPrimary-only fix was not enough on the three live touch games** (Wonder Sprout, Mow Mow Meadow, Snowy
+    Snapshot, 1 Dec 2026). Their first fix (lesson 129, published 17:31 UTC) let only a new *primary* pointer replace a
+    stuck one. Under a browser-held finger (`STUCK=1`: CDP touchStart with no touchEnd) every new touch is non-primary,
+    so the audits failed again: Sprout flings, Mow stick and sound/Shop/album, Snowy walk, shutter, book, treat and sound.
+    Fix: a non-primary touch takes over a pointer that has been quiet for 0.4 s (on its down, or on its first move if it
+    landed sooner), and a once-per-page capture shim turns a still non-primary tap on a button (`closest('button')`,
+    so an icon canvas inside a button counts) into a synchronous click, dropping a late trusted click for it. All six
+    audits (normal and held) pass. *Rule:* every touch audit runs twice, normal and `STUCK=1`, before a draft is called
+    ready; an icon `<canvas>` inside a `<button>` is a button target, not the game canvas.
+

@@ -134,20 +134,30 @@ function wireEvents(w) {
 
 function wireInput(w) {
   const c = w.canvas;
-  let active = null;
-  c.addEventListener('pointerdown', (e) => {
-    w.audio.unlock();
-    if (active !== null && active !== e.pointerId) return;
+  let active = null, activeAt = 0, waiting = null;
+  const down = (e) => {
+    if (active !== null) { // a finger whose lift never arrived (the app took the gesture) must not lock out every later touch
+      // the browser may still count that finger as down, so later touches are non-primary: they take over once it is quiet
+      if (active === e.pointerId || (!e.isPrimary && performance.now() - activeAt < 400)) { waiting = e.pointerId; return; }
+      active = null; w.gameplay.cancel();
+    }
+    waiting = null;
     const p = toStage(c, e); w.pointer = [p.x, p.y];
     if (w.mode !== 'play') return; // edit mode is a live preview: no purchases or progress changes
     if (w.ui.down(p)) return;
     if (w.kingdom.eggAt(p.x, p.y)) { w.kingdom.tapEgg(); return; }
-    if (w.gameplay.down(p)) { active = e.pointerId; try { c.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ } }
+    if (w.gameplay.down(p)) { active = e.pointerId; activeAt = performance.now(); try { c.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ } }
+  };
+  c.addEventListener('pointerdown', (e) => { w.audio.unlock(); down(e); });
+  c.addEventListener('pointermove', (e) => {
+    if (e.pointerId === waiting && performance.now() - activeAt >= 400) down(e); // a touch held back by a quiet stuck finger takes over as it moves
+    const p = toStage(c, e); w.pointer = [p.x, p.y]; if (e.pointerId === active) { activeAt = performance.now(); w.gameplay.move(p); }
   });
-  c.addEventListener('pointermove', (e) => { const p = toStage(c, e); w.pointer = [p.x, p.y]; if (e.pointerId === active) w.gameplay.move(p); });
-  const end = (e) => { if (e.pointerId !== active) return; active = null; w.gameplay.up(); };
+  const end = (e) => { if (e.pointerId === waiting) waiting = null; if (e.pointerId !== active) return; active = null; w.gameplay.up(); };
   c.addEventListener('pointerup', end);
-  c.addEventListener('pointercancel', (e) => { if (e.pointerId !== active) return; active = null; w.gameplay.cancel(); });
+  const cancel = (e) => { if (e.pointerId !== active) return; active = null; w.gameplay.cancel(); };
+  c.addEventListener('pointercancel', cancel); c.addEventListener('lostpointercapture', cancel);
+  addEventListener('blur', () => { if (active !== null) { active = null; w.gameplay.cancel(); } }); // the page lost focus mid-touch: the lift will never come
   c.addEventListener('contextmenu', (e) => e.preventDefault());
   // keyboard: Space flings at the last aim, 1-3 open drawers, Esc closes, M toggles sound
   let lastPull = { x: 0, y: 120 };

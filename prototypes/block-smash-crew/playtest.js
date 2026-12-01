@@ -20,7 +20,7 @@ const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!o
 const BOT = `window.__bot = (on) => { clearInterval(window.__botI); if (!on) return; window.__botI = setInterval(() => { const G = __game; if (!G || !G.W || G.resultsOpen) return; const W = G.W; const b = G.WD.botTap(W); if (!b) return; if (b.tool === 'hammer') G.WD.aimHammer(W, b.t, true); else G.WD.useTool(W, b.tool, b.p); }, 250 / (window.__speed || 1)); };`;
 
 async function open(browser, q = '', opts = {}) {
-  const page = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: opts.dpr || 1, locale: opts.locale || 'en-US', hasTouch: !!opts.touch, isMobile: !!opts.touch }); // touch: a phone (coarse pointer → stick + HIT)
+  const page = await browser.newPage({ viewport: { width: 360, height: opts.h || 640 }, deviceScaleFactor: opts.dpr || 1, locale: opts.locale || 'en-US', hasTouch: !!opts.touch, isMobile: !!opts.touch }); // touch: a phone (coarse pointer → stick + HIT)
   const errors = []; page.on('pageerror', (e) => errors.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).map((x) => x.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\//, '')).join(' < '))); page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()); });
   if (opts.init) await page.addInitScript(opts.init);
   await page.addInitScript(`window.__speed = ${opts.speed || 1};` + BOT);
