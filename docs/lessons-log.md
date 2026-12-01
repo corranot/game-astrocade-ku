@@ -404,7 +404,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* row placement is measured on android and web, over at least 5 random seeds, before any claim that a game
     entered or left a row.
 
-103. **A timed event that only lives in the last sea is invisible, and its end date is a cliff** (Reel & Hatch, 1 Dec 2026).
+103. **A sequel plan starts from the parent's live numbers and the account list, not from memory** (Draw It Alive 2 plan,
+    1 Dec 2026). What worked: ranking the next sequels from `list_my_games` lifetime plays plus the owner-analytics daily
+    plays showed that two "big" parents (Splash Master, Paint Peekaboo) are dormant (65-186 plays a day), so their
+    sequels have weaker neighbour pull than the young hits (Soap, Rub). The same read showed Mega Dozer and Mutant Lab
+    already approved, while the morning dig still listed them as pending. *Rule:* rank remix or sequel candidates by
+    current daily plays and session profile, not lifetime plays; read `list_my_games` in the same round before writing
+    any status line.
+
+104. **A timed event that only lives in the last sea is invisible, and its end date is a cliff** (Reel & Hatch, 1 Dec 2026).
     The Festival of Lights shipped on 25 Nov as a fixed 7-day window with its egg only in sea 11 (unlocked at 180M
     cash), so almost no player could catch it, and on 2 Dec it would have left the game with no live event. Making it
     weekly and every-sea was a small rules change: the hatch odds follow the sea the egg came from, so early seas

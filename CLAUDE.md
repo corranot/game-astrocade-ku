@@ -347,7 +347,7 @@ full plan unless they add a new game mode or rework the game.
   letterbox bars or a vignette, VFX and an audio sting, then eases back. Beats are
   0.6 to 2 s, never block input, and run through a priority queue with a cooldown
   so they never pile up or get annoying in the core loop.
-- **Live events reach every player and never just stop (lesson 103, 1 Dec 2026).** A timed event drops its
+- **Live events reach every player and never just stop (lesson 104, 1 Dec 2026).** A timed event drops its
   content from the first sea or level onward, and its end date is checked on every update of the game: an event
   that would end with nothing after it repeats or hands over to the next one.
 - **Everything has a text label.** Every icon, button, goal, pickup, guidance and
