@@ -137,7 +137,10 @@ function wireInput(w) {
   let active = null;
   c.addEventListener('pointerdown', (e) => {
     w.audio.unlock();
-    if (active !== null && active !== e.pointerId) return;
+    if (active !== null) { // a finger whose lift never arrived (the app took the gesture) must not lock out every later touch
+      if (active === e.pointerId || !e.isPrimary) return;
+      active = null; w.gameplay.cancel();
+    }
     const p = toStage(c, e); w.pointer = [p.x, p.y];
     if (w.mode !== 'play') return; // edit mode is a live preview: no purchases or progress changes
     if (w.ui.down(p)) return;
@@ -147,7 +150,9 @@ function wireInput(w) {
   c.addEventListener('pointermove', (e) => { const p = toStage(c, e); w.pointer = [p.x, p.y]; if (e.pointerId === active) w.gameplay.move(p); });
   const end = (e) => { if (e.pointerId !== active) return; active = null; w.gameplay.up(); };
   c.addEventListener('pointerup', end);
-  c.addEventListener('pointercancel', (e) => { if (e.pointerId !== active) return; active = null; w.gameplay.cancel(); });
+  const cancel = (e) => { if (e.pointerId !== active) return; active = null; w.gameplay.cancel(); };
+  c.addEventListener('pointercancel', cancel); c.addEventListener('lostpointercapture', cancel);
+  addEventListener('blur', () => { if (active !== null) { active = null; w.gameplay.cancel(); } }); // the page lost focus mid-touch: the lift will never come
   c.addEventListener('contextmenu', (e) => e.preventDefault());
   // keyboard: Space flings at the last aim, 1-3 open drawers, Esc closes, M toggles sound
   let lastPull = { x: 0, y: 120 };

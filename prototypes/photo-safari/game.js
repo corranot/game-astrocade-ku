@@ -493,6 +493,7 @@ export function run(mode = 'play') {
   function onDown(e) {
     if (!play || bot || e.target.closest('button') || bookOpen) return;
     gesture();
+    if (e.isPrimary && (input.id !== null || look.id !== null)) releaseFingers(); // the first finger down again: any finger still held lost its lift to the app
     if (input.id === null && inWalkZone(e.clientX, e.clientY)) {
       try { root.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer */ }
       Object.assign(input, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, drag: true, target: null });
@@ -517,7 +518,7 @@ export function run(mode = 'play') {
   }
   function releaseFingers() { input.id = null; input.drag = false; input.dx = input.dy = 0; look.id = null; look.drag = false; placeStick(0, 0, false); }
   root.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press never opens the browser menu
-  root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp);
+  root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp); root.addEventListener('lostpointercapture', onUp);
   const onKey = (e) => {
     if (!play || bot) return;
     const k = e.key.toLowerCase();
@@ -530,7 +531,7 @@ export function run(mode = 'play') {
     } else input.keys.delete(k);
   };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey);
-  const onBlur = () => { input.keys.clear(); }; addEventListener('blur', onBlur); // a key released in another window never sends keyup
+  const onBlur = () => { input.keys.clear(); releaseFingers(); }; addEventListener('blur', onBlur); // a key released in another window never sends keyup
   $('shutter').addEventListener('click', () => { gesture(); snap(); });
   $('treat').addEventListener('click', () => { gesture(); toss(); });
   // "wait for night": once every day animal is done, the clock runs fast to nightfall instead of making the player wait
@@ -1122,7 +1123,7 @@ export function run(mode = 'play') {
     destroy() {
       alive = false; saveNow(); cancelAnimationFrame(raf); ro.disconnect();
       document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', onBlur);
-      root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointercancel', onUp);
+      root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointercancel', onUp); root.removeEventListener('lostpointercapture', onUp);
       fx.dispose(); W.dispose(); root.innerHTML = ''; if (window.__ss === api) window.__ss = null;
     },
   };
