@@ -392,7 +392,9 @@ export function paint(S) {
           const d = mx * 0.55 + my - h * 0.3, fac = (Math.max(0, 1 - Math.abs(d) / 10) * 0.55 + Math.max(0, 1 - Math.abs(d - 74) / 4) * 0.4) * tt;
           const lip = Math.max(0, 1 - Math.abs(e - 0.45) / 0.18) * 0.5, wb = fac + lip;
           px[o] = r0 + spec * 1.4 + band + (255 - r0) * wb; px[o + 1] = g0 + spec * 1.4 + band + (255 - g0) * wb; px[o + 2] = b0 + spec * 1.4 + band + (255 - b0) * wb;
-          px[o + 3] = Math.min(255, 255 * (S.k.ice + 0.62 * e + 0.6 * chalk + wb * 0.5) + spec * 0.8); // clear in the middle, white at cut and rough edges
+          const fog = S.t[i] ? 0 : Math.min(1, Math.abs(S.sd[i]) / 16) * (S.k.iceFog || 0); // the ice away from the friend is cloudier, so the block reads solid and the friend shows through a clearer window
+          px[o] += (236 - px[o]) * fog; px[o + 1] += (246 - px[o + 1]) * fog; px[o + 2] += (255 - px[o + 2]) * fog;
+          px[o + 3] = Math.min(255, 255 * (S.k.ice + fog + 0.62 * e + 0.6 * chalk + wb * 0.5) + spec * 0.8); // clear in the middle, white at cut and rough edges
           continue;
         }
         px[o] = r0 + spec + band; px[o + 1] = g0 + spec + band; px[o + 2] = b0 + spec + band;
