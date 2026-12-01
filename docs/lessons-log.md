@@ -720,3 +720,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     so `.claude/settings.json` now sets `CAVEMAN_DEFAULT_MODE=ultracave` and `PONYTAIL_DEFAULT_MODE=ultra`. *Rule:*
     when a standing rule maps to a tool's own config switch, set the switch too; never patch synced upstream skill
     files (the daily auto-sync wipes them).
+
+135. **A requested feature already existed, and one ask conflicted with a standing rule** (Draw It Alive leaderboard,
+    1 Dec 2026). The round asked for a weekly leaderboard, a share button at the reveal with a before/after card, and
+    the picture count in the description. Checked first: the share button already nods at every reveal (and a pill
+    asks on each chapter finale); the description already said "50 pictures"; a game-side weekly reset is not
+    possible (one platform board, no reset API). Built only the missing part: a leaderboard of total stars (best per
+    picture, at most 150, only grows, posted after each win and once when a returning save loads, never 0). The image
+    card was left out because CLAUDE.md allows a custom share image only when the owner asks; reported instead of
+    built. Also: the coordinator worried that the host strips inline head scripts; the tap shims live in `game.js`,
+    and a held-finger probe on the captured served pages (Toy City, Meteor Gems, Block Smash) clicked buttons.
+    *Rule:* before building an asked feature, check whether the game already has it, and check each ask against
+    CLAUDE.md; build the gap, report the rest in one line.
