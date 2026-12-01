@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { dailyOrder, makeOrder, mulberry32, normalizeWinterTrials, buy } from '../logic.js';
+import { dailyOrder, makeOrder, mulberry32, normalizeWinterTrials, buy, recipeOrder, cleanBook } from '../logic.js';
 
 const cfg = JSON.parse(readFileSync(resolve('game_config.json'), 'utf8'));
 
@@ -61,4 +61,12 @@ test('order names are distinct in every language: a base never reads like a frui
     const order = [...cfg.bases.map((b) => name(b.id, true)), ...cfg.fruits.map((f) => name(f.id)), ...cfg.toppings.map((t) => name(t.id))];
     assert.equal(new Set(order).size, order.length, `${lang}: ${order.filter((v, i) => order.indexOf(v) !== i)}`);
   }
+});
+
+test('recipe book orders skip learned and locked recipes and clean old saves', () => {
+  assert.equal(recipeOrder(cfg, [], [], 4).recipe, 'r_dream');
+  assert.equal(recipeOrder(cfg, [], [], 5), null);
+  assert.equal(recipeOrder(cfg, [], ['r_dream', 'r_chocoban', 'r_mango', 'r_kiwi'], 7), null);
+  assert.deepEqual(cleanBook(cfg, undefined), []);
+  assert.deepEqual(cleanBook(cfg, ['r_kiwi', 'r_kiwi', 'x']), ['r_kiwi']);
 });
