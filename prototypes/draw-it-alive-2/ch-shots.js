@@ -13,12 +13,12 @@ let failed = 0; const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ')
   const browser = await chromium.launch(), page = await (await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2 })).newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html?local`); await page.waitForFunction(() => window.__game && window.__game.S && window.__frames > 3);
-  await page.evaluate(() => { const g = window.__game; g.save.ftue = { jar: true, town: true, wall: true, box: true }; g.rt().tasks.forEach((t) => { t.of = 999; }); });
+  await page.evaluate(() => { const g = window.__game; g.save.ftue = { jar: true, town: true, wall: true, box: true }; });
   const toClient = (pts) => page.evaluate((pts) => { const g = window.__game, r = document.querySelector('canvas').getBoundingClientRect(); return pts.map(([x, y]) => [r.left + x / 720 * r.width, r.top + (y + g.OY) / g.TH * r.height]); }, pts);
   const shot = (name) => page.screenshot({ path: path.join(out, name + '.jpg'), quality: 82 });
   const wob = (pts) => pts.map((p, i) => [p[0] + Math.sin(i * 1.3) * 8, p[1] + Math.cos(i * 0.9) * 8]);
   for (let i = +from; i <= +to; i++) {
-    await page.evaluate((i) => { const g = window.__game; g.save.level = i; g.newLevel(i); }, i); await page.waitForTimeout(900);
+    await page.evaluate((i) => { const g = window.__game; g.save.level = i; g.rt().tasks.forEach((t) => { t.n = 0; }); g.newLevel(i); }, i); // the real task targets; counts start fresh so no task pops mid-shot await page.waitForTimeout(900);
     const n = String(i + 1).padStart(2, '0'); await shot(`L${n}-a-waiting`);
     const parts = await page.evaluate(() => window.__game.partsOf(window.__game.S.lv).length);
     for (let k = 0; k < parts; k++) {
@@ -32,8 +32,8 @@ let failed = 0; const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ')
     await page.waitForFunction(() => window.__game.S.won > 2.2, null, { timeout: 5000 }).catch(() => {}); await shot(`L${n}-c-alive`);
   }
   // the residents these pictures send to My Town, all together on the street
-  await page.evaluate(([a, b]) => { const g = window.__game, kinds = g.TOWN_KINDS.slice(a, b + 1), items = [];
-    kinds.forEach((kind, j) => items.push({ type: 'res', kind, n: a + j, rare: -1, x: 260 + j * 110, row: 1 + (j % 2) }));
+  await page.evaluate(async ([a, b]) => { const g = window.__game, kinds = g.TOWN_KINDS.slice(a, b + 1), items = [], { SLOTS } = await import('./town.js');
+    kinds.forEach((kind, j) => items.push({ type: 'res', kind, n: a + j, rare: -1, x: SLOTS[j % SLOTS.length][0] - 420, row: SLOTS[j % SLOTS.length][1] })); // their real lots, scrolled into view
     g.townTest({ items, width: 1200, fresh: items.map(() => false), raise: -1, daily: 'done', wallOpen: true, hour: 12 }); }, [+from, +to]);
   await page.waitForTimeout(900); await shot(`town-${from}-${to}`);
   ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));

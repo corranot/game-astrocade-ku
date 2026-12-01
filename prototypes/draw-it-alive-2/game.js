@@ -26,7 +26,7 @@
  * cached cards and animates one at a time. Tunable numbers live in game_config.json.
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, face, centroid, moved, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
-import { LEVELS, DAILY, pineTree, seaweed, coral, RARES, TOWN_KINDS } from './levels.js';
+import { LEVELS, DAILY, pineTree, seaweed, coral, RARES, TOWN_KINDS, RESIDENT_OF } from './levels.js';
 import * as town from './town.js';
 import { SAVE_ID, isOwnSave, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
@@ -85,7 +85,7 @@ function tallBack() {
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0;
 let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, game: SAVE_ID, progressVersion: 1, ftue: {}, gold: -1, rt: null, town: null }, saveRead = false, muteTouched = false;
-let view = 'play', wall = null, gift = null, book = null; // 'play' a level, 'wall' the finished pictures, 'box' a surprise box, 'book' the stickers
+let view = 'play', wall = null, gift = null, book = null, hero = null; // 'play' a level, 'wall' the finished pictures, 'box' a surprise box, 'book' the stickers
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
 let S = null, target = [], targetLen = 0, closed = false, back = null, bits = [];
@@ -526,6 +526,7 @@ function pressTarget(p) {
   if (view === 'town') return 'town';
   if (view === 'wall') return shareShown() && onButton(SHAREB, p) ? 'share' : 'wall';
   if (view === 'box') return 'box';
+  if (view === 'hero') return 'hero';
   if (view === 'book') return 'book';
   if (!S.lines.length && tour() && tour() !== 'draw' && onButton(SKIPB, p)) return 'skipTour';
   if (shareShown() && (onButton(SHAREB, p) || onPill(p))) return 'share';
@@ -546,6 +547,7 @@ function release(p) {
   if (pr.what === 'skipTour' && onButton(SKIPB, p)) { (save.ftue || (save.ftue = {})).skip = true; persist(); return; }
   if (pr.what === 'toTown' && onButton(WALLB, p)) { beep(880, 0.1, 'triangle'); buzz('tap'); return openTown(() => { view = 'play'; S.idle = 0; }); }
   if (pr.what === 'jar' && onButton(JAR, p)) { if (!(save.ftue || {}).jar) { (save.ftue || (save.ftue = {})).jar = true; persist(); } return openBook(); }
+  if (pr.what === 'hero') return heroTap();
   if (pr.what === 'box') return gift.open < 0 ? popBox() : gift.t - gift.open > cfg.skipAfter * 0.5 ? gift.then() : undefined;
   if (pr.what === 'book') {
     if (p[0] > LANGB.x && p[0] < LANGB.x + LANGB.w && p[1] > LANGB.y && p[1] < LANGB.y + LANGB.h) { const all = Object.keys(cfg.strings); lang = save.lang = all[(all.indexOf(lang) + 1) % all.length]; persist(); beep(760, 0.07); return; }
@@ -639,8 +641,9 @@ let townThen = null;
 /** The wall leads on through the town when a finished chapter's building has not risen yet. */
 function leaveWall() {
   const next = wall.next, built = Array.from({ length: LEVELS.length / CHAPTER }, (_, c) => chapterDrawn(c)).filter(Boolean).length;
-  if (built > tw().blds) return openTown(() => newLevel(next));
-  newLevel(next);
+  const go = next === LEVELS.length && !(save.ftue || {}).hero ? () => openHero(() => newLevel(next)) : () => newLevel(next); // the last picture: the Town Hero medal and the credits, once
+  if (built > tw().blds) return openTown(go);
+  go();
 }
 /** Today's picture of the day: one of fourteen pictures, the same for everyone today, with its rare friend in trouble. */
 function playDaily() {
@@ -801,6 +804,7 @@ function update(dt) {
   if (view === 'town') return town.update(dt);
   if (view === 'wall') return updateWall(dt);
   if (view === 'box') return updateBox(dt);
+  if (view === 'hero') return updateHero(dt);
   if (view === 'book') { book.t += dt; return; }
   S.quality = quality;
   if (S.freeze > 0) { S.freeze -= dt; return; } // a short hold on the hit
@@ -828,6 +832,62 @@ function update(dt) {
   moveBits(dt);
 }
 
+// ---------- the finale: Town Hero ----------
+/** After the last picture: a gold medal, every friend in a rolling cast list, then play goes on. Shown once. */
+function openHero(then) {
+  (save.ftue || (save.ftue = {})).hero = true; persist();
+  hush(); view = 'hero'; press = null; pointerDown = false; bits = []; flyers = [];
+  hero = { t: 0, then, bursts: 0 };
+  tune([523, 659, 784, 1047, 1319, 1568, 2093], 110, 0.28, 0.1); buzz('success');
+}
+const HERO_ROW = 250, HERO_COLS = 3, HERO_SPEED = 260, HERO_CAST = () => Math.ceil(LEVELS.length / HERO_COLS);
+/** Seconds until the cast list has rolled past. */
+const heroEnd = () => cfg.heroIntro + (HERO_CAST() * HERO_ROW + 520) / HERO_SPEED;
+function updateHero(dt) {
+  hero.t += dt; moveBits(dt);
+  if (hero.bursts < 4 && hero.t > hero.bursts * 0.7) { confetti(W * (0.2 + 0.6 * ((hero.bursts * 0.37) % 1)), 360, cfg.confetti); hero.bursts++; } // a few bursts, not a flood
+  if (hero.t > heroEnd() + cfg.heroHold) hero.then();
+}
+/** A tap rolls the list to its end; a tap at the end plays on. */
+function heroTap() {
+  if (hero.t < 1.2) return;
+  if (hero.t < heroEnd()) { hero.t = heroEnd(); beep(880, 0.08, 'triangle'); return; }
+  beep(880, 0.1, 'triangle'); hero.then();
+}
+function drawHero() {
+  const t = hero.t, cx = W / 2;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); dots(g, -OY, TH);
+  // rays behind the medal, the ribbon, then the gold medal with its star; it drops in and bounces
+  const drop = popIn(t), my = 470;
+  g.save(); g.translate(cx, my); g.rotate(t * 0.4); g.fillStyle = 'rgba(255,255,255,0.16)';
+  for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(-70, -620); g.lineTo(70, -620); g.fill(); }
+  g.restore();
+  g.save(); g.translate(cx, my); g.scale(drop, drop); g.rotate(Math.sin(t * 2) * 0.05);
+  sticker(() => { shape(g, [[-80, -230], [-20, -230], [30, -90], [-30, -90]], CORAL); shape(g, [[80, -230], [20, -230], [-30, -90], [30, -90]], SKY); });
+  sticker(() => { g.fillStyle = SUNNY; g.beginPath(); g.arc(0, 0, 130, 0, 7); g.fill(); });
+  g.fillStyle = ORANGE; g.beginPath(); g.arc(0, 0, 100, 0, 7); g.fill();
+  star(g, 0, 0, 74, SUNNY, Math.sin(t * 1.5) * 0.2);
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.ellipse(-50, -60, 30, 14, -0.6, 0, 7); g.fill(); // a shine
+  g.restore();
+  banner(T('townHero'), cx, 180, 60, 560, ORANGE, popIn(t - 0.3));
+  words(T('heroLine').replace('{n}', LEVELS.length), cx, 690, 36, 640, WHITE);
+  // the cast: every friend with its name, rolling up from under the medal
+  const top = 760, bot = H + OY - 30, roll = Math.max(0, t - cfg.heroIntro) * HERO_SPEED, end = t >= heroEnd();
+  g.save(); g.beginPath(); g.rect(0, top, W, bot - top); g.clip();
+  const y0 = bot + 40 - Math.min(roll, HERO_CAST() * HERO_ROW + 520);
+  for (let n = 0; n < LEVELS.length; n++) {
+    const y = y0 + Math.floor(n / HERO_COLS) * HERO_ROW, x = cx + ((n % HERO_COLS) - 1) * 220;
+    if (y < top - 40 || y > bot + HERO_ROW) continue;
+    town.friend(g, RESIDENT_OF[n], x, y + 170, t + n * 0.4, 'happy', Math.sin(t * 3 + n) > 0.6 ? 0.6 : 0, 0.7);
+    words(T('r' + n), x, y + 204, 28, 210, WHITE);
+  }
+  const ty = y0 + HERO_CAST() * HERO_ROW + 120;
+  if (ty > top && ty < bot + 60) banner(T('thanks'), cx, ty, 48, 520, VIOLET, 1);
+  g.restore();
+  if (end) { banner(T('heroTap'), cx, bot - 150, 34, 560, MINT, popIn(t - heroEnd())); hand(cx + 20, bot - 70 + Math.abs(Math.sin(t * 4)) * 16); } // the hand taps just under the line, never over its words
+  for (const b of bits) { g.globalAlpha = Math.min(1, b.life * 3); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.s, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+}
 function moveBits(dt) {
   let k = 0;
   for (const b of bits) { b.life -= dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.life > 0 && b.y < H + 40) bits[k++] = b; }
@@ -1026,6 +1086,7 @@ function draw() {
   if (view === 'wall') return drawWall();
   if (view === 'book') return drawBook();
   if (view === 'box') { drawBox(); drawJar(); return; }
+  if (view === 'hero') return drawHero();
   const punch = S.won >= 0 && S.won < 0.3 ? 1 + Math.sin(S.won / 0.3 * Math.PI) * 0.035 : 1, b = beat(), z = punch * (1 + cfg.beatZoom * b);
   const [fx, fy] = b > 0 ? focus() : [W / 2, H / 2];
   g.setTransform(z, 0, 0, z, fx * (1 - z), fy * (1 - z));
@@ -1408,7 +1469,7 @@ function applySave(st) {
   if (!dropsMerged && Number.isInteger(st.drops) && st.drops >= 0) { dropsMerged = true; save.drops = Math.max(0, Math.min(99, st.drops + dropsSince)); jarShown = Math.min(cfg.jarDrops, Math.max(0, save.drops - flyers.length)); } // drops still flying land on top
   if (Number.isInteger(st.day) && st.day > save.day && st.day < 30000000) save.day = st.day;
   mergeTown(st.town);
-  if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'town', 'skip', 'box']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
+  if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'town', 'skip', 'box', 'hero']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
   if (!(save.gold >= 0) && Number.isInteger(st.gold) && st.gold >= 0 && st.gold < LEVELS.length) save.gold = st.gold;
   if (Number.isInteger(st.level)) {
     const incoming = Math.max(0, st.level);
@@ -1471,7 +1532,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, openTown, playDaily, dailyState, tw, town, RARES, TOWN_KINDS, townTest(v) { hush(); view = 'town'; press = null; town.open(v); }, get OY() { return OY; }, get TH() { return TH; }, DAILY, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, openHero, get hero() { return hero; }, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, openTown, playDaily, dailyState, tw, town, RARES, TOWN_KINDS, townTest(v) { hush(); view = 'town'; press = null; town.open(v); }, get OY() { return OY; }, get TH() { return TH; }, DAILY, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }
