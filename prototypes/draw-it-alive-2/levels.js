@@ -1,0 +1,1056 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+/**
+ * Fix & Rescue pictures, five to a chapter. Each picture starts broken, faded or with a friend in trouble; the
+ * game lays a dusty film over it until it comes alive (game.js). Each picture has one or two parts missing; the player draws them
+ * one after the other and the scene comes alive using the player's own lines.
+ *   bg      background colour
+ *   target  the hidden path the stroke is compared with (array of [x, y])
+ *   closed  true when the part is a closed shape
+ *   parts   for a level with more than one part: [{ target, closed }] in drawing order
+ *   dark    a night or deep scene: light progress dots
+ *   ownGlow the level lights the player's lines itself, so the game adds no blur or shine to them
+ *   notes   the win jingle, as frequencies
+ *   slow    seconds after the win when the payoff's peak plays at half speed for a moment (the slow-motion beat)
+ *   decor   'snow', 'sea' or 'night': what the side margins of a wide screen show
+ *   cues    sounds during the payoff: [seconds after the win, frequency, length, wave, pitch slide]
+ *   back(ctx)     everything that never moves; drawn once per level
+ *   live(ctx, S)  everything that moves; drawn every frame
+ * S = { t, won (-1, or seconds since every part is drawn), mood, look, stroke (the player's line once solved),
+ *       lines[k] the player's line for part k once drawn, age(k) seconds since part k was drawn,
+ *       part(ctx, width, color, k = 0) draws line k as its part,
+ *       once(key, fn) runs fn a single time, burst(x, y, n) throws confetti,
+ *       art(i) the line the player drew for level i earlier, or null }
+ */
+import { sticker, blob, box, stick, shape, shadow, star, face, heart, tuft, bloom, dots, front, curve, circle, spiral, offsetPath, resample, borderScale, upTo, pointAt, pathLen, centroid, moved, loop,
+  WHITE, NAVY, BLUSH, MINT, SUNNY, CORAL, ORANGE, VIOLET, SKY, GRASS, PEN } from './art.js';
+
+/** Skies chosen against what stands in front of them (green grass and hills, yellow chicks and suns). */
+const LIGHT_SKY = '#80D8FF', LILAC_SKY = '#D7C9FF', ROCK = '#B49BFF';
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const ease = (k) => 1 - Math.pow(1 - clamp01(k), 3);
+const hop = (s, speed, height) => Math.abs(Math.sin(s * speed)) * height;
+
+/** Plank marks across a bridge or ramp line. */
+function planks(ctx, line) {
+  if (!line) return;
+  ctx.strokeStyle = '#D9690A'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  const pts = resample(line, 28);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, p = pts[i];
+    ctx.beginPath(); ctx.moveTo(p[0] + dy / L * 9, p[1] - dx / L * 9); ctx.lineTo(p[0] - dy / L * 9, p[1] + dx / L * 9); ctx.stroke();
+  }
+}
+
+/** Belly and wing shades for each body colour. */
+const TONES = { [SUNNY]: ['#FFF0B3', '#F2A91F'], [VIOLET]: ['#B49BFF', '#5A2FE0'] };
+
+/** A round chick standing with its feet on (x0, y0); dir is 1 facing right, -1 facing left; lean tips it forward. */
+function chick(ctx, x0, y0, color, dir, mood, t, look, lean = 0) {
+  const K = 1.3, x = 0, y = 0;
+  if (look) look = [(look[0] - x0) / K, (look[1] - y0) / K];
+  const [belly, wing] = TONES[color] || [WHITE, color];
+  ctx.save(); ctx.translate(x0, y0); ctx.scale(K, K); const was = borderScale(1 / K);
+  shadow(ctx, x, y + 4, 46);
+  ctx.rotate(lean);
+  sticker(() => {
+    stick(ctx, [[x - 16, y - 12], [x - 16, y - 2]], 10, ORANGE); stick(ctx, [[x + 16, y - 12], [x + 16, y - 2]], 10, ORANGE);
+    stick(ctx, [[x - 4, y - 96], [x - 12, y - 112]], 7, color); stick(ctx, [[x + 4, y - 97], [x + 6, y - 116]], 7, color);
+    blob(ctx, x, y - 54, 50, 46, color);
+    blob(ctx, x + dir * 4, y - 36, 30, 20, belly);
+    shape(ctx, [[x + dir * 44, y - 62], [x + dir * 74, y - 50], [x + dir * 44, y - 40]], ORANGE);
+    blob(ctx, x - dir * 30, y - 46, 16, 22, wing, dir * 0.5);
+    face(ctx, x + dir * 12, y - 66, 34, mood, t, look);
+  });
+  borderScale(was); ctx.restore();
+}
+
+/** A snail facing right with the middle of its foot on the origin. Its shell centre is at (-30, -145). */
+function snail(ctx, mood, t, look, nod, turn) {
+  sticker(() => {
+    stick(ctx, [[130 + turn, -182 + nod], [116 + turn, -240 + nod]], 12, CORAL); stick(ctx, [[166 + turn, -182 + nod], [184 + turn, -238 + nod]], 12, CORAL);
+    blob(ctx, 116 + turn, -244 + nod, 15, 15, CORAL); blob(ctx, 184 + turn, -242 + nod, 15, 15, CORAL);
+    stick(ctx, [[-180, -28], [80, -28], [135, -70], [146 + turn, -135 + nod]], 56, CORAL);
+    blob(ctx, 148 + turn, -150 + nod, 48, 44, CORAL);
+    face(ctx, 154 + turn, -156 + nod, 36, mood, t, look);
+  });
+}
+
+/** True when a stored line is a closed shape big enough to be a shell. */
+function roundEnough(p) {
+  if (!p || p.length < 8) return false;
+  let w = 0, h = 0; const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]);
+  w = Math.max(...xs) - Math.min(...xs); h = Math.max(...ys) - Math.min(...ys);
+  return w > 80 && h > 80;
+}
+
+/** The shell used on level 5 when the player has not drawn one yet. */
+const DEFAULT_SHELL = circle(250, 705, 100);
+
+/** The snail in the shell the player drew on level 2 (or a round one), its foot centred on (x, y).
+ *  dir -1 faces left; rot tips it along a slope. */
+function shelled(ctx, S, x, y, rot = 0, K = 0.62, dir = 1) {
+  const shell = roundEnough(S.art(1)) ? S.art(1) : DEFAULT_SHELL, [cx, cy] = centroid(shell);
+  shadow(ctx, x, y + 2, 160 * K);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.max(-0.7, Math.min(0.7, rot))); ctx.scale(K * dir, K); const was = borderScale(1 / K);
+  ctx.save(); ctx.translate(-280, -850); sticker(() => shape(ctx, shell, VIOLET)); swirl(ctx, spiral(cx, cy, 58)); ctx.restore();
+  snail(ctx, S.mood, S.t, null, S.won < 0 ? Math.sin(S.t * 2) * 6 : hop(S.won, 6, 5), S.mood === 'draw' ? -14 : 0);
+  borderScale(was); ctx.restore();
+}
+
+/** The light spiral line inside a shell. */
+function swirl(ctx, sp, color = '#C9B6FF', w = 12) {
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = color; ctx.lineWidth = w;
+  ctx.beginPath(); ctx.moveTo(sp[0][0], sp[0][1]); for (const q of sp) ctx.lineTo(q[0], q[1]); ctx.stroke();
+}
+
+/** The watering can with a face, tipped by tip around its handle. */
+function can(ctx, S, tip) {
+  shadow(ctx, 180, 1012, 120);
+  ctx.save(); ctx.translate(180, 540); ctx.rotate(tip); ctx.translate(-180, -540);
+  sticker(() => {
+    stick(ctx, [[110, 490], [62, 520], [70, 580], [112, 596]], 18, VIOLET);
+    stick(ctx, [[250, 560], [318, 500]], 26, VIOLET);
+    box(ctx, 100, 470, 160, 140, 28, VIOLET);
+    face(ctx, 180, 532, 40, S.mood, S.t, S.look);
+  });
+  ctx.restore();
+}
+
+/** The player's line as a rainbow, five bands wide. */
+function rainbow(ctx, line) {
+  sticker(() => stick(ctx, line, 56, CORAL));
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 12;
+  for (const [d, c] of [[-11, ORANGE], [0, SUNNY], [11, MINT], [22, VIOLET]]) {
+    const band = d ? offsetPath(line, d) : line;
+    ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(band[0][0], band[0][1]); for (const p of band) ctx.lineTo(p[0], p[1]); ctx.stroke();
+  }
+}
+
+/** The rain cloud at x = cx with its rain; shelter(x) is the top of a roof at x, or null, and stops the drops. */
+function rainCloud(ctx, S, cx, clear, happy, shelter) {
+  if (clear < 1) {
+    ctx.fillStyle = '#1FA2E6'; ctx.globalAlpha = 1 - clear;
+    for (let i = 0; i < 9; i++) {
+      const y = 345 + (S.t * 520 + i * 97) % 440, x = cx - 150 + i * 38, roof = shelter && shelter(x);
+      if (roof != null && y > roof - 10) { if (y < roof + 30) { ctx.beginPath(); ctx.ellipse(x, roof - 12, 12, 5, 0, 0, 7); ctx.fill(); } continue; }
+      ctx.beginPath(); ctx.ellipse(x, y, 6, 13, 0, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  sticker(() => { blob(ctx, cx - 70, 290, 90, 50, WHITE); blob(ctx, cx + 30, 262, 96, 66, WHITE); blob(ctx, cx + 120, 296, 70, 44, WHITE); face(ctx, cx + 20, 280, 44, happy ? 'happy' : 'sad', S.t, null); });
+}
+
+/** Rays turning round a closed line, for a sun the player drew. */
+function sunRays(ctx, line, t, grow = 1) {
+  const [cx, cy] = centroid(line); let r = 0; for (const q of line) r += Math.hypot(q[0] - cx, q[1] - cy) / line.length;
+  sticker(() => { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + t * 0.8; stick(ctx, [[cx + Math.cos(a) * (r + 22), cy + Math.sin(a) * (r + 22)], [cx + Math.cos(a) * (r + 22 + 30 * grow), cy + Math.sin(a) * (r + 22 + 30 * grow)]], 14, SUNNY); } });
+  return [cx, cy, r];
+}
+
+/** Top of line at x (the smallest y of its points within 14 px of x), or null when the line does not reach x. */
+function topAt(line, x) { let y = null; for (const q of line) if (Math.abs(q[0] - x) < 14 && (y === null || q[1] < y)) y = q[1]; return y; }
+
+/** A strawberry of size k (0 eaten .. 1 whole) at (x, y). */
+function berry(ctx, x, y, k) {
+  if (k < 0.02) return;
+  sticker(() => { blob(ctx, x, y, 34 * k, 40 * k, CORAL); shape(ctx, [[x - 16 * k, y - 36 * k], [x, y - 54 * k], [x + 16 * k, y - 36 * k]], GRASS); });
+}
+
+/** The park: sky, a hill, flat grass from y = 950. */
+function park(ctx) {
+  dots(ctx);
+  sticker(() => { blob(ctx, 150, 250, 64, 30, WHITE); blob(ctx, 205, 232, 50, 36, WHITE); blob(ctx, 600, 640, 56, 28, WHITE); });
+  ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(600, 960, 280, 110, 0, 0, 7); ctx.fill();
+  sticker(() => box(ctx, -40, 950, 800, 400, 0, GRASS));
+  sticker(() => { tuft(ctx, 200, 1020, MINT); tuft(ctx, 520, 1020, MINT); bloom(ctx, 460, 1000, 15, SUNNY); bloom(ctx, 250, 1040, 16, CORAL); });
+  front(ctx, MINT, SUNNY);
+}
+
+/** The road: grass with a lilac road, for the bike. */
+function road(ctx) {
+  dots(ctx);
+  sticker(() => blob(ctx, 600, 330, 58, 58, SUNNY));
+  sticker(() => { blob(ctx, 160, 420, 66, 30, WHITE); blob(ctx, 214, 402, 50, 36, WHITE); });
+  ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(150, 905, 260, 90, 0, 0, 7); ctx.fill();
+  sticker(() => box(ctx, -40, 902, 800, 500, 0, MINT));
+  ctx.fillStyle = '#C9B6FF'; ctx.fillRect(0, 902, 720, 60);
+  sticker(() => { bloom(ctx, 330, 1040, 16, CORAL); bloom(ctx, 470, 1000, 14, SUNNY); });
+  front(ctx, GRASS, CORAL);
+}
+
+/** The sea, with the boat's hull floating at the middle. */
+function sea(ctx) {
+  dots(ctx);
+  sticker(() => blob(ctx, 140, 300, 58, 58, SUNNY));
+  sticker(() => { blob(ctx, 560, 280, 66, 30, WHITE); blob(ctx, 616, 262, 50, 36, WHITE); });
+  ctx.fillStyle = '#1FA2E6'; ctx.fillRect(0, 840, 720, 440);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (const [x, y, r] of [[300, 1000, 50], [520, 1100, 40], [200, 1190, 30]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.35, 0, 0, 7); ctx.fill(); }
+}
+
+/** The big chick's room: pink wall, mint floor. */
+function room(ctx) {
+  dots(ctx);
+  sticker(() => box(ctx, -40, 1000, 800, 400, 0, MINT));
+  sticker(() => { box(ctx, 70, 300, 150, 130, 20, SKY); box(ctx, 500, 280, 150, 160, 20, SUNNY); });
+  ctx.fillStyle = WHITE; ctx.fillRect(141, 300, 8, 130); ctx.fillRect(70, 361, 150, 8);
+  front(ctx, GRASS, CORAL);
+}
+
+/** The party: bunting along the top, a floor from y = 900. */
+function party(ctx) {
+  dots(ctx);
+  ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 390); ctx.quadraticCurveTo(360, 460, 720, 390); ctx.stroke(); // below the stars of a win
+  sticker(() => { const cs = [CORAL, MINT, VIOLET, SUNNY, ORANGE]; for (let i = 0; i < 9; i++) { const x = 40 + i * 80, y = 390 + Math.sin(i / 8 * Math.PI) * 36; shape(ctx, [[x - 26, y], [x + 26, y], [x, y + 50]], cs[i % 5]); } });
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, MINT));
+  front(ctx, GRASS, CORAL);
+}
+
+/** A big round flat ellipse path, for leaves. */
+const oval = (cx, cy, rx, ry, n = 40) => { const out = []; for (let i = 0; i <= n; i++) { const a = Math.PI + i / n * Math.PI * 2; out.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return out; };
+
+// ---------- scenes (the parts that never move; several levels share one) ----------
+/** The pond: grass banks over water. plats are [left x, width] of each bank; sun false leaves the sky empty. */
+function pond(ctx, sun = true, plats = [[-40, 330], [430, 330]], tufts = [40, 262, 468, 700]) {
+  dots(ctx);
+  ctx.fillStyle = '#1FA2E6'; ctx.fillRect(0, 930, 720, 350);
+  if (sun) sticker(() => blob(ctx, 636, 420, 54, 54, SUNNY));
+  sticker(() => { blob(ctx, 150, 330, 70, 34, WHITE); blob(ctx, 210, 310, 56, 40, WHITE); blob(ctx, 440, 470, 60, 30, WHITE); });
+  sticker(() => { for (const [x, w] of plats) box(ctx, x, 700, w, 700, 36, MINT); });
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (const [x, y, r] of [[90, 820, 34], [210, 960, 22], [140, 1130, 40], [520, 880, 26], [640, 1010, 38], [560, 1170, 24]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.7, 0, 0, 7); ctx.fill(); }
+  sticker(() => { for (const x of tufts) tuft(ctx, x, 700, GRASS); });
+  front(ctx, GRASS, CORAL);
+}
+
+function meadow(ctx) {
+  dots(ctx);
+  sticker(() => blob(ctx, 610, 430, 62, 62, SUNNY));
+  sticker(() => { blob(ctx, 140, 380, 64, 30, WHITE); blob(ctx, 196, 362, 50, 36, WHITE); });
+  ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(560, 870, 260, 110, 0, 0, 7); ctx.fill();
+  sticker(() => box(ctx, -40, 850, 800, 500, 0, GRASS));
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  for (const [x, y, r] of [[120, 1010, 60], [470, 1120, 80], [640, 960, 44]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 50, 850, MINT); tuft(ctx, 560, 850, MINT); tuft(ctx, 680, 850, MINT); });
+  sticker(() => { bloom(ctx, 130, 990, 15, SUNNY); bloom(ctx, 500, 1000, 18, ORANGE); bloom(ctx, 300, 1040, 16, SUNNY); });
+  front(ctx, MINT, SUNNY);
+}
+
+function garden(ctx) {
+  ctx.fillStyle = '#FFE27A'; ctx.beginPath(); ctx.arc(540, 430, 250, 0, 7); ctx.fill();
+  dots(ctx);
+  sticker(() => box(ctx, -40, 1010, 800, 400, 0, MINT));
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  for (const [x, y, r] of [[330, 1120, 70], [620, 1200, 50], [90, 1210, 44]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 330, 1010, GRASS); tuft(ctx, 690, 1010, GRASS); tuft(ctx, 20, 1010, GRASS); });
+  sticker(() => { box(ctx, 478, 900, 140, 112, 20, CORAL); box(ctx, 462, 880, 172, 40, 16, '#E63E52'); });
+  sticker(() => { box(ctx, 150, 640, 60, 372, 10, ORANGE); box(ctx, 70, 612, 220, 44, 16, ORANGE); });
+  front(ctx, GRASS, CORAL);
+}
+
+function hills(ctx) {
+  dots(ctx);
+  ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(130, 880, 250, 100, 0, 0, 7); ctx.fill();
+  sticker(() => box(ctx, -40, 860, 800, 500, 0, MINT));
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (const [x, y, r] of [[120, 980, 50], [520, 1090, 70], [300, 1190, 40]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 60, 860, GRASS); tuft(ctx, 650, 860, GRASS); tuft(ctx, 360, 860, GRASS); });
+  sticker(() => { bloom(ctx, 240, 1000, 16, SUNNY); bloom(ctx, 590, 985, 15, CORAL); });
+  front(ctx, GRASS, VIOLET);
+}
+
+function rock(ctx) {
+  dots(ctx);
+  sticker(() => blob(ctx, 130, 300, 62, 62, SUNNY));
+  ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(220, 870, 240, 90, 0, 0, 7); ctx.fill();
+  sticker(() => box(ctx, -40, 850, 800, 500, 0, GRASS));
+  sticker(() => box(ctx, 470, 600, 330, 300, 30, ROCK)); // a lilac rock, clear of the blue sky
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  for (const [x, y, r] of [[560, 720, 40], [660, 800, 30], [150, 1010, 60], [450, 1140, 70]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.5, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 40, 850, MINT); tuft(ctx, 250, 850, MINT); tuft(ctx, 690, 600, MINT); });
+  sticker(() => { bloom(ctx, 120, 990, 15, SUNNY); bloom(ctx, 330, 1030, 17, ORANGE); });
+  front(ctx, MINT, CORAL);
+}
+
+// ---------- chapter 5: snowy day ----------
+const WINTER = '#7CCFF5', ICE = '#8DE1F3', PINE = '#29B989';
+function snowGround(ctx) {
+  dots(ctx);
+  ctx.fillStyle = '#C4E6F8'; ctx.beginPath(); ctx.moveTo(0, 900); ctx.quadraticCurveTo(180, 830, 360, 900); ctx.quadraticCurveTo(530, 820, 720, 890); ctx.lineTo(720, 1280); ctx.lineTo(0, 1280); ctx.fill();
+  ctx.fillStyle = '#E4F5FD'; ctx.beginPath(); ctx.moveTo(0, 980); ctx.quadraticCurveTo(210, 910, 390, 980); ctx.quadraticCurveTo(550, 900, 720, 970); ctx.lineTo(720, 1280); ctx.lineTo(0, 1280); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  for (const [x, y, r] of [[110, 340, 48], [170, 325, 34], [530, 290, 50], [590, 305, 34]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.55, 0, 0, 7); ctx.fill(); }
+}
+/** A snowy pine; also drawn by the game beside the scene on wide screens. */
+export function pineTree(ctx, x, y, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  sticker(() => { box(ctx, -13, -105, 26, 112, 7, '#A86B46'); shape(ctx, [[0, -300], [88, -155], [-88, -155]], PINE); shape(ctx, [[0, -230], [108, -75], [-108, -75]], '#36C995'); });
+  sticker(() => { blob(ctx, -37, -154, 10, 8, WHITE); blob(ctx, 36, -84, 12, 8, WHITE); blob(ctx, 8, -260, 9, 7, WHITE); }); ctx.restore();
+}
+function snowWeather(ctx, S) {
+  const count = qualitySnowCount(S);
+  ctx.save(); ctx.globalAlpha = 0.76; ctx.fillStyle = WHITE;
+  for (let i = 0; i < count; i++) {
+    const x = (i * 191 + Math.sin(S.t * 0.7 + i * 1.7) * 16 + 720) % 720;
+    const y = (i * 137 + S.t * (26 + i % 5 * 8)) % 1280, r = 2 + i % 3;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    if (i % 7 === 0) { ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+// Keep weather particle work bounded on slower phones; the scene has no per-frame allocations beyond this loop.
+const qualitySnowCount = (S) => S.quiet || S.quality >= 2 ? 9 : S.quality === 1 ? 15 : 23;
+function winterLiveWeather(ctx, S) { snowWeather(ctx, S); }
+function snowman(ctx, t, happy, bob = 0) {
+  const y = 0; shadow(ctx, 360, 930, 150);
+  sticker(() => { blob(ctx, 360, 800 + bob, 142, 134, WHITE); blob(ctx, 360, 630 + bob, 105, 102, WHITE); blob(ctx, 360, 492 + bob, 75, 70, WHITE); stick(ctx, [[286, 640 + bob], [222, 600 + bob]], 13, '#9B704D'); stick(ctx, [[434, 640 + bob], [498, 600 + bob]], 13, '#9B704D'); shape(ctx, [[357, 510 + bob], [430, 528 + bob], [359, 542 + bob]], ORANGE); });
+  face(ctx, 360, 484 + bob, 46, happy ? 'happy' : 'wait', t, null);
+  for (let i = 0; i < 3; i++) blob(ctx, 360, 760 + i * 35 + bob, 7, 7, NAVY);
+}
+function penguin(ctx, x, y, rot = 0, happy = true) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  sticker(() => { blob(ctx, 0, -65, 58, 88, NAVY); blob(ctx, 0, -51, 34, 58, WHITE); blob(ctx, -30, -5, 26, 12, ORANGE, -0.12); blob(ctx, 30, -5, 26, 12, ORANGE, 0.12); shape(ctx, [[-10, -118], [0, -104], [10, -118]], ORANGE); });
+  face(ctx, 0, -104, 31, happy ? 'happy' : 'wait', 1, null); ctx.restore();
+}
+function winterScenery(ctx, trees = true) { snowGround(ctx); if (trees) { pineTree(ctx, 90, 930, 0.86); pineTree(ctx, 630, 930, 1.05); } }
+
+
+// ---------- chapter 6: under the sea ----------
+const SEA = '#4FC0F5', DEEP = '#2A55B8', SAND = '#FFE3A3', CORAL_PINK = '#FF7FB0', SEAWEED = GRASS;
+/** The reef: a sea that deepens downwards, slanting light, far rocks, a sandy floor and sea grass in front.
+ *  deep darkens it for the lantern fish's level. */
+function reef(ctx, deep = false) {
+  const gr = ctx.createLinearGradient(0, 0, 0, 1280);
+  gr.addColorStop(0, deep ? '#3A6FD0' : '#7FDBFF'); gr.addColorStop(0.7, deep ? DEEP : '#36A8EE'); gr.addColorStop(1, deep ? '#1F4596' : '#2B95E0');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 720, 1280);
+  ctx.fillStyle = 'rgba(255,255,255,0.10)'; // light from the surface
+  for (const [x, w, d] of [[90, 70, 120], [300, 110, 170], [560, 80, 150]]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w, 0); ctx.lineTo(x + w + d, 980); ctx.lineTo(x + d - 40, 980); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  for (let i = 0; i < 14; i++) { const x = (i * 211 + 40) % 720, y = 120 + (i * 157) % 760; ctx.beginPath(); ctx.arc(x, y, 4 + i % 3 * 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = deep ? 'rgba(18,34,96,0.55)' : 'rgba(31,90,180,0.35)'; // far rocks
+  for (const [x, rx, ry] of [[90, 170, 90], [430, 140, 70], [700, 160, 110]]) { ctx.beginPath(); ctx.ellipse(x, 960, rx, ry, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = deep ? '#E8C98A' : SAND; ctx.beginPath(); ctx.moveTo(0, 950); ctx.quadraticCurveTo(200, 910, 380, 950); ctx.quadraticCurveTo(560, 990, 720, 940); ctx.lineTo(720, 1280); ctx.lineTo(0, 1280); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (const [x, y, r] of [[120, 1010, 40], [470, 1050, 56], [640, 1000, 28]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, 7); ctx.fill(); }
+  sticker(() => { seaweed(ctx, 40, 960, 0.9); seaweed(ctx, 690, 950, 1.1); coral(ctx, 120, 965, 0.8); coral(ctx, 600, 960, 0.7, VIOLET); });
+  sticker(() => { shellPink(ctx, 300, 1030); blob(ctx, 540, 1040, 14, 10, WHITE); });
+  seaFront(ctx);
+}
+/** A tall wavy sea grass rooted at (x, y); also drawn by the game beside the scene on wide screens. */
+export function seaweed(ctx, x, y, k = 1, sway = 0) {
+  stick(ctx, [[x, y], [x - 18 * k + sway * 0.3, y - 70 * k], [x + 14 * k + sway * 0.6, y - 140 * k], [x - 10 * k + sway, y - 210 * k]], 18 * k, SEAWEED);
+  stick(ctx, [[x + 10 * k, y], [x + 30 * k + sway * 0.3, y - 60 * k], [x + 18 * k + sway * 0.6, y - 120 * k]], 14 * k, '#36C995');
+}
+/** A pink branching coral standing on (x, y). */
+export function coral(ctx, x, y, k = 1, color = CORAL_PINK) {
+  for (const [a, b, c, d] of [[0, 0, 0, -110], [0, -50, -46, -96], [0, -66, 44, -120], [-46, -96, -60, -130]]) stick(ctx, [[x + a * k, y + b * k], [x + c * k, y + d * k]], 18 * k, color);
+}
+function shellPink(ctx, x, y) { shape(ctx, [[x - 24, y + 6], [x, y - 22], [x + 24, y + 6]], CORAL_PINK); blob(ctx, x, y + 6, 24, 8, CORAL_PINK); }
+/** Sea grass and pebbles along the bottom edge, in front of everything in the back layer. */
+function seaFront(ctx) {
+  ctx.save(); ctx.translate(0, 1240); ctx.scale(1.8, 1.8); const was = borderScale(1 / 1.8);
+  sticker(() => { tuft(ctx, 30, 22, SEAWEED); tuft(ctx, 200, 22, SEAWEED); tuft(ctx, 370, 22, SEAWEED); blob(ctx, 112, 10, 14, 10, CORAL_PINK); blob(ctx, 292, 12, 12, 9, SUNNY); });
+  borderScale(was); ctx.restore();
+}
+/** Bubbles rising through the water; fewer on slower phones and on the wall's small cards. */
+function seaBubbles(ctx, S) {
+  const count = S.quiet || S.quality >= 2 ? 6 : S.quality === 1 ? 9 : 13;
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3;
+  for (let i = 0; i < count; i++) {
+    const x = (i * 173 + 50) % 720 + Math.sin(S.t * 1.6 + i) * 10, y = 1000 - (i * 211 + S.t * (40 + i % 4 * 14)) % 900, r = 5 + i % 3 * 3;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  }
+  ctx.restore();
+}
+/** A round little fish at (x, y); dir 1 faces right. */
+function fish(ctx, x, y, dir, color, t, mood, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  const flap = Math.sin(t * 9) * 6;
+  sticker(() => { shape(ctx, [[-34, 0], [-66, -24 - flap], [-66, 24 + flap]], color); blob(ctx, -4, -30, 16, 10, color, -0.4); blob(ctx, 0, 0, 44, 32, color); });
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(-2, 12, 26, 10, 0, 0, 7); ctx.fill();
+  face(ctx, 14, -4, 24, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A crab standing on (x, y); wave lifts its claws. */
+function crab(ctx, x, y, t, mood, wave = 0) {
+  sticker(() => {
+    for (const sd of [-1, 1]) {
+      for (let j = 0; j < 3; j++) stick(ctx, [[x + sd * (20 + j * 12), y - 30], [x + sd * (44 + j * 12), y - 10], [x + sd * (50 + j * 12), y]], 9, CORAL);
+      const a = -0.9 - wave * 0.6 + Math.sin(t * 4 + sd) * 0.15 * (wave ? 1 : 0.3), ex = x + sd * (56 + Math.cos(a) * 10), ey = y - 52 + Math.sin(a) * 34;
+      stick(ctx, [[x + sd * 40, y - 44], [ex, ey]], 11, CORAL);
+      blob(ctx, ex, ey - 8, 16, 14, CORAL); shape(ctx, [[ex - 4, ey - 18], [ex + sd * 18, ey - 30], [ex + sd * 12, ey - 8]], CORAL);
+    }
+    blob(ctx, x, y - 42, 54, 36, CORAL);
+  });
+  face(ctx, x, y - 46, 38, mood, t, null);
+}
+/** A sea turtle at (x, y) heading along rot; k scales it. */
+function turtle(ctx, x, y, rot, t, mood, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k, k); const was = borderScale(1 / k);
+  const paddle = Math.sin(t * 5) * 0.35;
+  sticker(() => {
+    blob(ctx, 26, -36, 34, 14, MINT, -0.6 - paddle); blob(ctx, 26, 36, 34, 14, MINT, 0.6 + paddle);
+    blob(ctx, -40, -28, 22, 10, MINT, 0.5 + paddle); blob(ctx, -40, 28, 22, 10, MINT, -0.5 - paddle);
+    blob(ctx, 70, 0, 26, 22, MINT); blob(ctx, 0, 0, 62, 44, SEAWEED);
+  });
+  ctx.fillStyle = 'rgba(255,255,255,0.3)'; for (const [a, b] of [[0, 0], [-28, -14], [28, -14], [-28, 14], [28, 14]]) { ctx.beginPath(); ctx.ellipse(a, b, 12, 9, 0, 0, 7); ctx.fill(); }
+  ctx.rotate(-rot); face(ctx, Math.cos(rot) * 74, Math.sin(rot) * 74 - 2, 22, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** The lantern fish: a big round violet fish with its middle at (x, y). */
+function lanternFish(ctx, x, y, t, mood, look) {
+  const sw = Math.sin(t * 3) * 8;
+  sticker(() => { shape(ctx, [[x - 110, y], [x - 190, y - 70 - sw], [x - 170, y], [x - 190, y + 70 + sw]], VIOLET); blob(ctx, x - 10, y - 104, 40, 18, VIOLET, -0.3); blob(ctx, x, y, 130, 108, VIOLET); blob(ctx, x - 10, y + 64, 26, 14, '#5A2FE0', 0.4); });
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.ellipse(x + 10, y + 44, 86, 40, 0, 0, 7); ctx.fill();
+  face(ctx, x + 40, y - 14, 64, mood, t, look);
+}
+/** Glowing lamp at the end of the lantern fish's stalk. */
+function lampGlow(ctx, cx, cy, r, k) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const gl = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r * (2.2 + k));
+  gl.addColorStop(0, 'rgba(255,240,150,0.75)'); gl.addColorStop(1, 'rgba(255,240,150,0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, r * (2.2 + k), 0, 7); ctx.fill(); ctx.restore();
+}
+/** A jellyfish floating at (x, y). */
+function jelly(ctx, x, y, t, color = BLUSH) {
+  sticker(() => { for (let i = 0; i < 3; i++) stick(ctx, [[x - 22 + i * 22, y + 4], [x - 28 + i * 22 + Math.sin(t * 3 + i) * 8, y + 40], [x - 20 + i * 22, y + 74]], 8, color); blob(ctx, x, y - 10, 44, 36, color); box(ctx, x - 44, y - 12, 88, 18, 8, color); });
+  face(ctx, x, y - 14, 30, 'happy', t, null);
+}
+/** A starfish lying at (x, y). */
+function starfish(ctx, x, y, t) { sticker(() => star(ctx, x, y, 34, ORANGE, Math.sin(t * 2) * 0.1)); face(ctx, x, y + 2, 20, 'happy', t, null); }
+/** The whale: violet with a pale belly, lying on the sand, its blowhole at (380, 724). awake opens its eyes. */
+function whale(ctx, S, awake, bob) {
+  ctx.save(); ctx.translate(0, bob);
+  const flick = Math.sin(S.t * 2) * 0.1;
+  sticker(() => {
+    ctx.save(); ctx.translate(170, 850); ctx.rotate(flick);
+    stick(ctx, [[0, 0], [-60, -40], [-90, -100]], 54, VIOLET); blob(ctx, -122, -118, 50, 22, VIOLET, -0.5); blob(ctx, -70, -132, 50, 22, VIOLET, 0.7);
+    ctx.restore();
+    blob(ctx, 380, 840, 230, 120, VIOLET); blob(ctx, 500, 930, 54, 22, '#5A2FE0', 0.5);
+  });
+  ctx.fillStyle = '#B49BFF'; ctx.beginPath(); ctx.ellipse(400, 918, 170, 40, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(320, 764, 110, 28, -0.15, 0, 7); ctx.fill();
+  ctx.fillStyle = '#5A2FE0'; ctx.beginPath(); ctx.ellipse(380, 728, 16, 6, 0, 0, 7); ctx.fill(); // the blowhole
+  ctx.fillStyle = ctx.strokeStyle = NAVY; ctx.lineCap = 'round'; ctx.lineWidth = 7;
+  for (const ex of [318, 448]) {
+    if (awake) { const bl = (S.t % 3.9) < 0.12; ctx.beginPath(); ctx.ellipse(ex, 804, 12, bl ? 2 : 15, 0, 0, 7); ctx.fill(); if (!bl) { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(ex - 4, 798, 5, 0, 7); ctx.fill(); ctx.fillStyle = NAVY; } }
+    else { ctx.beginPath(); ctx.arc(ex, 798, 14, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 0.7; ctx.fillStyle = BLUSH; for (const ex of [278, 488]) { ctx.beginPath(); ctx.ellipse(ex, 838, 20, 12, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+  ctx.restore();
+}
+/** Sleepy z's drifting up from (x, y). */
+function snooze(ctx, x, y, t) {
+  ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.lineCap = ctx.lineJoin = 'round';
+  for (let i = 0; i < 3; i++) { const a = (t * 0.5 + i / 3) % 1, s = 10 + a * 14, zx = x + a * 50, zy = y - a * 120; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.moveTo(zx - s, zy - s); ctx.lineTo(zx + s, zy - s); ctx.lineTo(zx - s, zy + s); ctx.lineTo(zx + s, zy + s); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+/** Shear around a root point, for sea grass that sways. */
+function swayAt(ctx, x, y, k) { ctx.translate(x, y); ctx.transform(1, 0, k, 1, 0, 0); ctx.translate(-x, -y); }
+
+// ---------- chapter 7: starry night ----------
+const NIGHT = '#4A44B0', CAMP_GRASS = '#2FB57A', BEAR = '#C07A4A', MUZZLE = '#F6CFA4', BUNNY = '#EDE3FF', TENT = '#FF8A1F', BARK = '#9B5E3C';
+/** The camp at dusk: an indigo sky that warms to pink at the hills, fixed stars, dark far hills and a green meadow. */
+function camp(ctx) {
+  const gr = ctx.createLinearGradient(0, 0, 0, 920);
+  gr.addColorStop(0, '#2E3290'); gr.addColorStop(0.55, '#5A4BC0'); gr.addColorStop(0.85, '#B07BD6'); gr.addColorStop(1, '#F29BBE');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, 720, 1280);
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.arc((i * 263 + 30) % 720, 40 + (i * 149) % 700, 2 + i % 3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#3D3A96'; for (const [x, rx, ry] of [[100, 230, 90], [470, 200, 70], [720, 220, 110]]) { ctx.beginPath(); ctx.ellipse(x, 910, rx, ry, 0, 0, 7); ctx.fill(); }
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, CAMP_GRASS));
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  for (const [x, y, r] of [[120, 1000, 50], [520, 1100, 70], [300, 1200, 40]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 40, 900, GRASS); tuft(ctx, 690, 900, GRASS); });
+  front(ctx, GRASS, BLUSH);
+}
+/** Twinkling stars and fireflies over the camp; fewer on slower phones and on the wall's small cards. */
+function nightLife(ctx, S, bright = 0) {
+  const n = S.quiet || S.quality >= 2 ? 5 : S.quality === 1 ? 8 : 12;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const x = (i * 263 + 30) % 720, y = 40 + (i * 149) % 700, a = 0.25 + 0.35 * Math.max(0, Math.sin(S.t * 2 + i * 1.7)) + bright * 0.3;
+    ctx.fillStyle = `rgba(255,250,210,${Math.min(1, a)})`; ctx.beginPath(); ctx.arc(x, y, 4 + i % 3, 0, 7); ctx.fill();
+  }
+  for (let i = 0; i < Math.ceil(n / 3); i++) { // fireflies drift over the meadow
+    const x = (i * 241 + S.t * (18 + i * 6)) % 760 - 20, y = 860 + Math.sin(S.t * 1.3 + i * 2) * 40 - i * 30, gl = 0.5 + 0.5 * Math.sin(S.t * 4 + i);
+    ctx.fillStyle = `rgba(220,255,120,${0.25 * gl})`; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill();
+    ctx.fillStyle = `rgba(240,255,170,${0.5 + 0.5 * gl})`; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+const glowSprites = {}; // one soft dot per colour, painted once; a gradient per glow per frame cost slow phones a frame in the star level
+/** A soft round glow at (x, y), added on top of the scene. */
+function glow(ctx, x, y, r, color, a) {
+  let sp = glowSprites[color];
+  if (!sp) {
+    sp = glowSprites[color] = document.createElement('canvas'); sp.width = sp.height = 128; const c = sp.getContext('2d');
+    const gl = c.createRadialGradient(64, 64, 0, 64, 64, 64); gl.addColorStop(0, `rgba(${color},1)`); gl.addColorStop(1, `rgba(${color},0)`);
+    c.fillStyle = gl; c.fillRect(0, 0, 128, 128);
+  }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, Math.min(1, a));
+  ctx.drawImage(sp, x - r, y - r, r * 2, r * 2); ctx.restore();
+}
+/** A pale bunny with its feet on (x, y); dir 1 faces right. ear tips one ear (a wave). */
+function bunny(ctx, x, y, t, mood, k = 1, dir = 1, ear = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 44);
+  sticker(() => {
+    blob(ctx, -18, -150, 15, 46, BUNNY, -0.15); blob(ctx, 18, -152, 15, 46, BUNNY, 0.15 + ear);
+    blob(ctx, -22, -8, 20, 12, BUNNY); blob(ctx, 22, -8, 20, 12, BUNNY); blob(ctx, -40, -42, 14, 14, WHITE);
+    blob(ctx, 0, -48, 44, 44, BUNNY); blob(ctx, 4, -104, 46, 40, BUNNY);
+  });
+  ctx.fillStyle = BLUSH; for (const [a, r] of [[-0.15, -18], [0.15 + ear, 18]]) { ctx.save(); ctx.translate(r, -152); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 0, 6, 30, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  ctx.scale(dir, 1); face(ctx, 6 * dir, -106, 34, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A brown bear standing with its feet on (x, y); arm lifts its right arm (0 down, 1 up). */
+function bear(ctx, x, y, t, mood, k = 1, arm = 0, ear = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 60);
+  const ax = 58 + arm * 14, ay = -60 - arm * 70;
+  sticker(() => {
+    blob(ctx, -40, -132, 20, 20, BEAR); if (ear > 0) blob(ctx, 40, -132, 20 * ear, 20 * ear, BEAR);
+    blob(ctx, -26, -8, 24, 14, BEAR); blob(ctx, 26, -8, 24, 14, BEAR);
+    stick(ctx, [[-44, -66], [-60, -36]], 26, BEAR); stick(ctx, [[44, -70], [ax, ay]], 26, BEAR);
+    blob(ctx, 0, -50, 56, 52, BEAR); blob(ctx, 0, -108, 54, 46, BEAR);
+  });
+  ctx.fillStyle = MUZZLE; ctx.beginPath(); ctx.ellipse(0, -36, 34, 28, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, -94, 22, 15, 0, 0, 7); ctx.fill();
+  for (const sx of ear > 0 ? [-40, 40] : [-40]) { ctx.beginPath(); ctx.arc(sx, -132, sx > 0 ? 9 * ear : 9, 0, 7); ctx.fill(); }
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.ellipse(0, -100, 8, 6, 0, 0, 7); ctx.fill();
+  face(ctx, 0, -114, 40, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** An owl sitting on (x, y); awake opens its big eyes, flap lifts its wings. */
+function owl(ctx, x, y, t, awake, flap = 0) {
+  sticker(() => {
+    blob(ctx, x - 50, y - 50, 18, 36, VIOLET, 0.3 + flap); blob(ctx, x + 50, y - 50, 18, 36, VIOLET, -0.3 - flap);
+    shape(ctx, [[x - 40, y - 108], [x - 30, y - 140], [x - 12, y - 110]], VIOLET); shape(ctx, [[x + 40, y - 108], [x + 30, y - 140], [x + 12, y - 110]], VIOLET);
+    blob(ctx, x, y - 64, 50, 62, VIOLET); stick(ctx, [[x - 12, y - 4], [x - 14, y + 6]], 8, ORANGE); stick(ctx, [[x + 12, y - 4], [x + 14, y + 6]], 8, ORANGE);
+  });
+  ctx.fillStyle = '#B49BFF'; ctx.beginPath(); ctx.ellipse(x, y - 40, 32, 34, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = ctx.strokeStyle = NAVY; ctx.lineCap = 'round'; ctx.lineWidth = 6;
+  for (const sd of [-1, 1]) {
+    const ex = x + sd * 22, ey = y - 84;
+    ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(ex, ey, 19, 0, 7); ctx.fill(); ctx.fillStyle = NAVY;
+    if (awake) { const bl = (t % 3.3) < 0.12; ctx.beginPath(); ctx.ellipse(ex, ey, 10, bl ? 2 : 11, 0, 0, 7); ctx.fill(); if (!bl) { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(ex - 3, ey - 4, 4, 0, 7); ctx.fill(); ctx.fillStyle = NAVY; } }
+    else { ctx.beginPath(); ctx.arc(ex, ey - 4, 11, 0.3, Math.PI - 0.3); ctx.stroke(); }
+  }
+  ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.moveTo(x - 8, y - 70); ctx.lineTo(x + 8, y - 70); ctx.lineTo(x, y - 56); ctx.fill();
+}
+/** A round-topped tree, its trunk standing on (x, y). */
+function campTree(ctx, x, y, h = 300) {
+  sticker(() => { box(ctx, x - 16, y - h, 32, h + 6, 10, BARK); blob(ctx, x, y - h - 40, 96, 80, '#1F9E6E'); blob(ctx, x - 50, y - h + 10, 56, 44, '#1F9E6E'); blob(ctx, x + 52, y - h + 6, 56, 44, '#27B07B'); });
+}
+/** Closed teardrop with its round bottom resting on (cx, by), h tall. */
+function flameShape(cx, by, w, h) { return curve([[cx, by - h], [cx + w * 0.55, by - h * 0.45], [cx + w * 0.5, by - h * 0.1], [cx, by], [cx - w * 0.5, by - h * 0.1], [cx - w * 0.55, by - h * 0.45], [cx, by - h]]); }
+
+// ---------- chapter 8: sunny farm ----------
+const FARM_SKY = '#8FE0FF', PIG = '#FFA8C5', PIG_DARK = '#F47BA6', MUD = '#9B6A45', BARN = '#E8484F', FENCE = '#FFF1DC', CARROT = '#FF8A1F';
+/** The farm in the morning: a red barn on the right (barn false leaves it out), a white fence on the meadow. The sun
+ *  and the cloud sit low in the sky, below the result stars and the picture count, at [x, y] per level. */
+function farm(ctx, barn = true, sun = [110, 600], cloud = [450, 585]) {
+  dots(ctx);
+  sticker(() => blob(ctx, sun[0], sun[1], 46, 46, SUNNY));
+  if (cloud) sticker(() => { blob(ctx, cloud[0], cloud[1], 56, 26, WHITE); blob(ctx, cloud[0] + 46, cloud[1] - 14, 42, 30, WHITE); });
+  ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(200, 890, 280, 90, 0, 0, 7); ctx.fill();
+  if (barn) sticker(() => { box(ctx, 570, 700, 190, 200, 8, BARN); shape(ctx, [[550, 712], [665, 616], [780, 712]], '#B8323A'); box(ctx, 620, 790, 70, 112, 6, FENCE); });
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, GRASS));
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  for (const [x, y, r] of [[120, 1010, 60], [470, 1120, 80], [640, 980, 44]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7); ctx.fill(); }
+  sticker(() => { stick(ctx, [[-20, 862], [740, 862]], 10, FENCE); for (let x = 24; x < 720; x += 96) box(ctx, x - 8, 830, 16, 76, 6, FENCE); });
+  sticker(() => { tuft(ctx, 60, 900, MINT); tuft(ctx, 420, 900, MINT); bloom(ctx, 140, 1000, 15, SUNNY); bloom(ctx, 560, 1030, 16, CORAL); });
+  front(ctx, MINT, SUNNY);
+}
+/** Two butterflies drifting over the meadow (one on slower phones and on the wall's small cards). */
+function farmLife(ctx, S) {
+  const n = S.quiet || S.quality >= 2 ? 1 : 2;
+  for (let i = 0; i < n; i++) {
+    const x = (i * 330 + S.t * (40 + i * 14)) % 820 - 50, y = 620 + i * 90 + Math.sin(S.t * 2 + i * 3) * 30, f = 0.25 + 0.75 * Math.abs(Math.sin(S.t * 12 + i));
+    const c = i ? CORAL : VIOLET;
+    sticker(() => { blob(ctx, x - 13 * f, y - 8, 14 * f, 13, c, -0.5); blob(ctx, x + 13 * f, y - 8, 14 * f, 13, c, 0.5); blob(ctx, x - 9 * f, y + 9, 9 * f, 9, c); blob(ctx, x + 9 * f, y + 9, 9 * f, 9, c); stick(ctx, [[x, y - 14], [x, y + 14]], 7, NAVY); }); // two wing pairs and a body, so it reads as a butterfly
+  }
+}
+/** A round pink pig with its feet on (x, y); dir 1 faces right; mud (0-1) adds brown spots. */
+function pig(ctx, x, y, t, mood, k = 1, dir = 1, mud = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 70);
+  ctx.strokeStyle = PIG_DARK; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(-80, -82, 11, 0.3, 4.6 + Math.sin(t * 6) * 0.5); ctx.stroke(); // the tail curls
+  sticker(() => {
+    for (const lx of [-40, -14, 18, 44]) box(ctx, lx - 10, -34, 20, 38, 8, PIG_DARK);
+    blob(ctx, 0, -66, 74, 50, PIG);
+    shape(ctx, [[42, -124], [52, -158], [72, -122]], PIG_DARK); shape(ctx, [[80, -116], [98, -146], [104, -108]], PIG_DARK);
+    blob(ctx, 66, -88, 44, 40, PIG);
+    blob(ctx, 106, -80, 17, 14, PIG_DARK);
+  });
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(101, -80, 3.5, 0, 7); ctx.arc(111, -80, 3.5, 0, 7); ctx.fill();
+  if (mud > 0) { ctx.fillStyle = `rgba(155,106,69,${Math.min(1, mud) * 0.85})`; for (const [a, b, r] of [[-30, -50, 18], [10, -80, 12], [30, -40, 14], [-50, -84, 10], [70, -60, 9]]) { ctx.beginPath(); ctx.ellipse(a, b, r, r * 0.8, 0, 0, 7); ctx.fill(); } }
+  ctx.scale(dir, 1); face(ctx, 60 * dir, -98, 32, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** The windmill tower, its hub at (360, 700). */
+function windmill(ctx) {
+  sticker(() => { shape(ctx, [[316, 906], [334, 700], [386, 700], [404, 906]], '#FFC98A'); box(ctx, 344, 830, 32, 76, 10, BARK); box(ctx, 348, 750, 24, 30, 8, SKY); });
+}
+/** A big tree on the left with a long branch out to the right, for the swing. */
+function swingTree(ctx) {
+  sticker(() => { box(ctx, 110, 620, 60, 286, 14, BARK); stick(ctx, [[150, 650], [540, 628]], 24, BARK); blob(ctx, 130, 600, 100, 62, '#1F9E6E'); blob(ctx, 60, 640, 52, 40, '#1F9E6E'); blob(ctx, 220, 628, 58, 40, '#27B07B'); });
+}
+/** A carrot as a closed outline, its tip down at (cx, ty). */
+const carrotShape = (cx, ty) => curve([[cx, ty], [cx - 56, ty - 170], [cx, ty - 210], [cx + 56, ty - 170], [cx, ty]]);
+
+// ---------- chapter 9: rescue friends ----------
+const RESCUE_SKY = '#FFD9B8', KITTY = '#FFB35C', KITTY_DARK = '#E8862A', PUP = '#F2D4A8', PUP_EAR = '#A86A3D', MILK = '#FFFDF5', ROOF = '#E8484F', WALL_CREAM = '#FFE9C7', LILY = '#2FB57A', STREAM = '#4FC0F5';
+/** The rescue meadow at golden hour: a low sun (sun false leaves it out), soft hills, a fence post with a heart sign. */
+function rescue(ctx, sun = [610, 620], stream = false) {
+  dots(ctx);
+  if (sun) sticker(() => blob(ctx, sun[0], sun[1], 44, 44, SUNNY));
+  ctx.fillStyle = '#9BE3B0'; ctx.beginPath(); ctx.ellipse(520, 900, 320, 96, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#7AD69B'; ctx.beginPath(); ctx.ellipse(120, 900, 240, 70, 0, 0, 7); ctx.fill();
+  sticker(() => box(ctx, -40, 896, 800, 500, 0, GRASS));
+  if (stream) { sticker(() => box(ctx, 228, 896, 268, 500, 40, STREAM)); ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (const [x, y] of [[300, 980], [420, 1060], [330, 1160]]) { ctx.beginPath(); ctx.ellipse(x, y, 34, 7, 0, 0, 7); ctx.fill(); } }
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  for (const [x, y, r] of [[110, 1030, 60], [600, 1120, 70]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 40, 896, MINT); tuft(ctx, 680, 896, MINT); bloom(ctx, 150, 1010, 15, SUNNY); bloom(ctx, 590, 1040, 16, CORAL); });
+  front(ctx, MINT, BLUSH);
+}
+/** Little hearts rising from (x, y) after the win, starting at second from. */
+function hearts(ctx, w, from, x, y) {
+  for (let i = 0; i < 3; i++) { const a = w - from - i * 0.3; if (a > 0 && a < 1.4) { ctx.save(); ctx.globalAlpha = 1 - a / 1.4; sticker(() => heart(ctx, x + Math.sin(a * 5 + i) * 16, y - a * 120, 13 + i * 3, CORAL)); ctx.restore(); } }
+}
+/** An orange tabby kitten with its feet on (x, y); dir 1 faces right; tail (0-1) lifts its tail, lap bobs its head down. */
+function kitten(ctx, x, y, t, mood, k = 1, dir = 1, tail = 0, lap = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 46);
+  const tw = Math.sin(t * 3) * 8, hy = lap * 26;
+  sticker(() => {
+    stick(ctx, [[-36, -34], [-62, -52 - tail * 30], [-58 + tw, -84 - tail * 50]], 14, KITTY);
+    for (const lx of [-30, -12, 12, 30]) box(ctx, lx - 8, -28, 16, 30, 7, KITTY);
+    blob(ctx, 0, -42, 46, 32, KITTY);
+    shape(ctx, [[2, -116 + hy], [10, -150 + hy], [26, -124 + hy]], KITTY); shape(ctx, [[40, -124 + hy], [56, -148 + hy], [62, -112 + hy]], KITTY);
+    blob(ctx, 32, -94 + hy, 38, 34, KITTY);
+  });
+  ctx.strokeStyle = KITTY_DARK; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  for (const sx of [-20, -2, 16]) { ctx.beginPath(); ctx.moveTo(sx, -72); ctx.lineTo(sx + 4, -52); ctx.stroke(); }
+  ctx.fillStyle = BLUSH; ctx.beginPath(); ctx.moveTo(10, -122 + hy); ctx.lineTo(12, -138 + hy); ctx.lineTo(20, -124 + hy); ctx.fill(); ctx.beginPath(); ctx.moveTo(44, -124 + hy); ctx.lineTo(54, -138 + hy); ctx.lineTo(56, -118 + hy); ctx.fill();
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 3; for (const [a, b] of [[-6, 2], [6, -2]]) { ctx.beginPath(); ctx.moveTo(52, -80 + hy + b); ctx.lineTo(82, -84 + hy + a); ctx.stroke(); }
+  ctx.scale(dir, 1); face(ctx, 30 * dir, -98 + hy, 30, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A floppy-eared puppy with its feet on (x, y); dir 1 faces right; mud (0-1) adds brown spots, wag speeds its tail. */
+function puppy(ctx, x, y, t, mood, k = 1, dir = 1, mud = 0, wag = 0.3) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 60);
+  const tw = Math.sin(t * (4 + wag * 16)) * (8 + wag * 14);
+  sticker(() => {
+    stick(ctx, [[-48, -56], [-70 + tw * 0.4, -86], [-64 + tw, -108]], 14, PUP);
+    for (const lx of [-36, -14, 16, 38]) box(ctx, lx - 10, -32, 20, 34, 8, PUP);
+    blob(ctx, 0, -50, 56, 36, PUP);
+    blob(ctx, 40, -100, 42, 38, PUP);
+    blob(ctx, 74, -88, 22, 16, MILK);
+    blob(ctx, 14, -98, 14, 30, PUP_EAR, 0.35); blob(ctx, 64, -112, 13, 26, PUP_EAR, -0.9);
+  });
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.ellipse(92, -92, 9, 7, 0, 0, 7); ctx.fill();
+  if (mud > 0) { ctx.fillStyle = `rgba(155,106,69,${Math.min(1, mud) * 0.9})`; for (const [a, b, r] of [[-24, -48, 16], [14, -36, 12], [30, -62, 10], [-44, -30, 9], [40, -118, 9], [56, -92, 7]]) { ctx.beginPath(); ctx.ellipse(a, b, r, r * 0.8, 0, 0, 7); ctx.fill(); } }
+  ctx.scale(dir, 1); face(ctx, 42 * dir, -104, 30, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A white mother duck with her feet on (x, y); dir 1 faces right. */
+function duck(ctx, x, y, t, mood, k = 1, dir = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 56);
+  const bob = Math.sin(t * 2.4) * 3;
+  sticker(() => {
+    stick(ctx, [[-14, -18], [-14, -2]], 9, ORANGE); stick(ctx, [[14, -18], [14, -2]], 9, ORANGE);
+    shape(ctx, [[-60, -64], [-84, -86], [-56, -44]], WHITE);
+    blob(ctx, 0, -48, 62, 36, WHITE);
+    stick(ctx, [[30, -60], [38, -96 + bob]], 30, WHITE);
+    blob(ctx, 42, -112 + bob, 30, 28, WHITE);
+    shape(ctx, [[64, -116 + bob], [94, -106 + bob], [64, -98 + bob]], ORANGE);
+  });
+  ctx.fillStyle = '#E3E8FF'; ctx.beginPath(); ctx.ellipse(-8, -50, 32, 18, -0.2, 0, 7); ctx.fill();
+  ctx.scale(dir, 1); face(ctx, 44 * dir, -114 + bob, 26, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** The big tree on the right with a long branch out to the left, where the kitten is stuck. */
+function rescueTree(ctx) {
+  sticker(() => { box(ctx, 560, 600, 60, 300, 14, BARK); stick(ctx, [[580, 660], [370, 640]], 22, BARK); blob(ctx, 600, 610, 96, 56, '#1F9E6E'); blob(ctx, 680, 650, 50, 40, '#27B07B'); });
+}
+/** The rescue home: cream walls with two windows; lit (0-1) warms the windows. */
+function home(ctx, lit = 0) {
+  sticker(() => box(ctx, 220, 720, 280, 180, 10, WALL_CREAM));
+  ctx.fillStyle = lit > 0 ? `rgb(255,${Math.round(236 - 26 * lit)},${Math.round(160 - 100 * lit)})` : SKY;
+  for (const wx of [244, 420]) box(ctx, wx, 748, 56, 56, 10, ctx.fillStyle);
+}
+/** A closed arched door, its bottom on (cx, by). */
+/** Trace a closed path for clipping. */
+function trace2(ctx, p) { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (const q of p) ctx.lineTo(q[0], q[1]); ctx.closePath(); }
+const doorShape = (cx, by, w, h) => curve([[cx - w / 2, by], [cx - w / 2, by - h + w / 2], [cx - w / 3, by - h + 6], [cx, by - h], [cx + w / 3, by - h + 6], [cx + w / 2, by - h + w / 2], [cx + w / 2, by], [cx - w / 2, by]]);
+
+// ---------- chapter 10: fix it up ----------
+const TOWN_SKY = '#A8E4FF', STONE = '#EBD9BF', STONE_DARK = '#D6BE9C', BRICK = '#F0A27A', LAMP = '#2E7D6B', GLASS = '#BFE9FF', DUSK = '#6F63C9';
+/** The town square: two little houses at the sides, a cobbled street, flower pots; dusk dims the sky light. */
+function town(ctx, dusk = false) {
+  dots(ctx);
+  if (!dusk) sticker(() => { blob(ctx, 130, 572, 50, 22, WHITE); blob(ctx, 166, 558, 36, 20, WHITE); });
+  sticker(() => {
+    box(ctx, 10, 720, 150, 180, 8, '#FFD6E0'); shape(ctx, [[-6, 728], [85, 640], [176, 728]], ROOF);
+    box(ctx, 560, 700, 150, 200, 8, '#D8F5E4'); shape(ctx, [[544, 708], [635, 616], [726, 708]], VIOLET);
+  });
+  const win = dusk ? '#FFE27A' : SKY;
+  for (const [x, y] of [[34, 760], [104, 760], [584, 740], [654, 740]]) box(ctx, x, y, 40, 44, 8, win);
+  sticker(() => box(ctx, -40, 896, 800, 500, 0, STONE));
+  ctx.fillStyle = STONE_DARK; for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { ctx.beginPath(); ctx.ellipse(c * 92 + (r % 2) * 46 + 10, 940 + r * 64, 34, 13, 0, 0, 7); ctx.fill(); }
+  sticker(() => { box(ctx, 26, 870, 44, 30, 8, CORAL); bloom(ctx, 48, 860, 12, SUNNY); box(ctx, 650, 870, 44, 30, 8, CORAL); bloom(ctx, 672, 860, 12, BLUSH); });
+  front(ctx, MINT, BLUSH);
+}
+/**
+ * The chapter's signature: until the picture comes alive, the town is faded and dusty; a finished first part keeps
+ * its colour; on the win, colour washes back in a ring that grows from (cx, cy), trailing sparkles.
+ * Call it at the end of live(), after everything in the scene; keep() redraws a finished first part in colour.
+ */
+function restoreVeil(ctx, S, cx, cy, keep) {
+  const w = S.won, R = 1500, r = w >= 0 ? R * ease(w / 0.9) : 0;
+  if (r >= R) return;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-80, -80, 880, 1440); if (r > 0) ctx.arc(cx, cy, r, 0, Math.PI * 2, true);
+  ctx.globalAlpha = 0.55; ctx.fillStyle = '#B9AE9E'; ctx.fill('evenodd'); // a dusty film; a 'saturation' blend looked greyer but doubled the slow-phone frame time
+  ctx.globalAlpha = 1; ctx.restore();
+  if (w < 0) { // dust drifting in the old air, and the player's own lines stay bright
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; for (let i = 0; i < 8; i++) { const x = (i * 97 + S.t * (12 + i * 3)) % 720, y = 480 + ((i * 131 + S.t * 9) % 420); ctx.beginPath(); ctx.arc(x, y, 3 + (i % 3), 0, 7); ctx.fill(); }
+    if (keep && S.lines[0]) keep();
+    return;
+  }
+  const a = 1 - r / R; // the bright edge of the colour wave, with sparkles riding it
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = WHITE; ctx.lineWidth = 16 * a + 4; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 10; i++) { const t = i / 10 * Math.PI * 2 + w * 2; sticker(() => star(ctx, cx + Math.cos(t) * r, cy + Math.sin(t) * r, 14 * a + 6, SUNNY, t)); }
+  ctx.restore();
+}
+/** A teddy with a torn tummy (torn 1) leaking stuffing. */
+function tear(ctx, x, y, torn) {
+  if (torn <= 0) return;
+  ctx.save(); ctx.globalAlpha = torn; ctx.fillStyle = '#6B3E22'; ctx.beginPath(); ctx.ellipse(x, y, 40, 34, 0.2, 0, 7); ctx.fill();
+  ctx.fillStyle = WHITE; for (const [a, b, r] of [[-14, -8, 14], [10, 4, 16], [-2, 16, 12], [22, -14, 10]]) { ctx.beginPath(); ctx.arc(x + a, y + b, r, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+/** The old stone fountain: a wide basin, a pillar and a top bowl with a spout on its right lip. */
+function fountain(ctx, water) {
+  sticker(() => { blob(ctx, 360, 884, 250, 48, '#C9D3E0'); box(ctx, 336, 650, 48, 230, 12, '#C9D3E0'); blob(ctx, 360, 650, 76, 22, '#C9D3E0'); blob(ctx, 404, 634, 14, 12, '#AEB9C8'); });
+  ctx.fillStyle = water > 0 ? `rgba(79,192,245,${0.85 * water})` : '#A5ADB8'; ctx.beginPath(); ctx.ellipse(360, 880, 214 * (water > 0 ? 1 : 0.96), 30, 0, 0, 7); ctx.fill();
+}
+/** A pendulum clock tower in the middle of the square; open shows the dark pendulum window. */
+function tower(ctx) {
+  sticker(() => { box(ctx, 262, 470, 196, 430, 12, BRICK); shape(ctx, [[244, 484], [360, 380], [476, 484]], ROOF); box(ctx, 312, 672, 96, 206, 40, '#5A3B2E'); });
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; for (let y = 500; y < 880; y += 52) ctx.fillRect(262, y, 196, 6);
+}
+const windowShape = loop([[230, 620], [390, 620], [390, 760], [230, 760]]);
+
+
+// ======================================================================================================
+// Fix & Rescue
+// ======================================================================================================
+const HAND = '#FFD8B5', TOY_GREY = '#B8C2D6', TOY_DARK = '#7D89A6', WOOD = '#D99A5B', WOOD_DARK = '#B97A42', WALL_WARM = '#FFE7C7', RAIL = '#8A5A3B';
+const PARK_SKY = '#9FE3FF', ROOM = '#FFE7C7';
+/** The face a friend shows before its picture is fixed: sad, or watching while the player draws. */
+const before = (S) => (S.mood === 'draw' ? 'draw' : 'sad');
+/** A friend's face: happy once the picture is alive, else its before face. */
+const moodOf = (S, from = 0) => (S.won >= from ? 'happy' : before(S));
+
+/** Patch, the cream puppy of Brightbrook: the puppy with a blue plaster on its front paw. */
+function patch(ctx, x, y, t, mood, k = 1, dir = 1, wag = 0.3) {
+  puppy(ctx, x, y, t, mood, k, dir, 0, wag);
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k);
+  ctx.fillStyle = SKY; ctx.beginPath(); ctx.ellipse(38, -14, 13, 7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = WHITE; ctx.fillRect(34, -17, 2, 6); ctx.fillRect(40, -17, 2, 6);
+  ctx.restore();
+}
+/** The owner's arm reaching in from the right edge, hand at (hx, hy). */
+function ownerHand(ctx, hx, hy) {
+  sticker(() => { stick(ctx, [[780, hy - 80], [hx + 40, hy - 6]], 58, VIOLET); blob(ctx, hx + 6, hy, 34, 28, HAND, 0.2); blob(ctx, hx - 24, hy - 14, 12, 18, HAND, -0.5); });
+}
+/** Little "z"s drifting up from (x, y) while something sleeps. */
+function snore(ctx, t, x, y) {
+  ctx.save(); ctx.fillStyle = NAVY; ctx.textAlign = 'center';
+  for (let i = 0; i < 3; i++) { const a = (t * 0.6 + i / 3) % 1; ctx.globalAlpha = Math.sin(a * Math.PI); ctx.font = `bold ${26 + a * 22}px sans-serif`; ctx.fillText('z', x + a * 50 + Math.sin(a * 6) * 8, y - a * 130); }
+  ctx.restore();
+}
+/** A musical note glyph at (x, y). */
+function note(ctx, x, y, s, color) { sticker(() => { blob(ctx, x, y, s * 0.55, s * 0.42, color, -0.4); stick(ctx, [[x + s * 0.45, y - s * 0.1], [x + s * 0.45, y - s * 1.4], [x + s * 0.95, y - s * 1.1]], s * 0.22, color); }); }
+
+/** The playroom: a warm wall with a window, a wooden floor and a round rug. */
+function playroom(ctx) {
+  sticker(() => { box(ctx, 470, 360, 190, 170, 16, SKY); });
+  ctx.fillStyle = WHITE; ctx.fillRect(560, 360, 10, 170); ctx.fillRect(470, 440, 190, 10);
+  sticker(() => blob(ctx, 520, 410, 30, 16, WHITE));
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let x = 20; x < 720; x += 90) ctx.fillRect(x, 230, 34, 660);
+  sticker(() => box(ctx, -40, 880, 800, 500, 0, WOOD));
+  ctx.fillStyle = WOOD_DARK; for (let y = 950; y < 1280; y += 70) ctx.fillRect(0, y, 720, 5);
+  ctx.fillStyle = '#FF9EC4'; ctx.beginPath(); ctx.ellipse(360, 1010, 300, 60, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#FFC3DA'; ctx.beginPath(); ctx.ellipse(360, 1010, 220, 40, 0, 0, 7); ctx.fill();
+  sticker(() => { box(ctx, 40, 780, 70, 100, 10, SUNNY); box(ctx, 50, 720, 50, 60, 10, MINT); blob(ctx, 660, 850, 30, 30, CORAL); });
+}
+/** A grey wind-up mouse with its wheels on (x, y); dir 1 faces right. */
+function windupMouse(ctx, x, y, t, mood, dir = 1, roll = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+  shadow(ctx, 0, 4, 90);
+  sticker(() => {
+    stick(ctx, [[-86, -40], [-130, -30], [-140, -60], [-118, -76]], 9, BLUSH);
+    for (const wx of [-48, 48]) blob(ctx, wx, -14, 18, 18, TOY_DARK);
+    blob(ctx, 0, -62, 96, 58, TOY_GREY);
+    blob(ctx, 52, -112, 30, 30, TOY_GREY); blob(ctx, 52, -112, 17, 17, BLUSH);
+    shape(ctx, [[70, -82], [126, -56], [72, -40]], TOY_GREY);
+  });
+  ctx.fillStyle = BLUSH; ctx.beginPath(); ctx.arc(126, -56, 9, 0, 7); ctx.fill();
+  ctx.strokeStyle = WHITE; ctx.lineWidth = 4; for (const wx of [-48, 48]) { ctx.beginPath(); ctx.moveTo(wx, -14); ctx.lineTo(wx + Math.cos(roll) * 14, -14 + Math.sin(roll) * 14); ctx.stroke(); }
+  ctx.scale(dir, 1); face(ctx, 74 * dir, -70, 30, mood, t, null);
+  ctx.restore();
+}
+/** A toy robot standing on (x, y) with its left arm; eyes light up when on. */
+function robot(ctx, x, y, t, mood, on = 0) {
+  ctx.save(); ctx.translate(x, y);
+  shadow(ctx, 0, 4, 90);
+  sticker(() => {
+    box(ctx, -60, -60, 40, 60, 10, TOY_DARK); box(ctx, 20, -60, 40, 60, 10, TOY_DARK);
+    stick(ctx, [[-80, -210], [-130, -110]], 26, TOY_GREY);
+    box(ctx, -80, -250, 160, 200, 22, TOY_GREY);
+    box(ctx, -60, -370, 120, 110, 24, TOY_GREY);
+    stick(ctx, [[0, -370], [0, -410]], 8, TOY_DARK); blob(ctx, 0, -418, 14, 14, on ? CORAL : TOY_DARK);
+  });
+  for (let i = 0; i < 3; i++) { const lit = on && Math.floor(t * 4 + i) % 3 === 0; box(ctx, -44 + i * 32, -200, 24, 24, 6, lit ? [MINT, SUNNY, CORAL][i] : TOY_DARK); }
+  box(ctx, -46, -350, 92, 60, 16, on ? '#2A3A6B' : '#5A6480');
+  face(ctx, 0, -330, 46, mood, t, null);
+  ctx.restore();
+}
+/** A music box with its lid open; spin turns the dancer on top. */
+function musicBox(ctx, t, spin, mood) {
+  shadow(ctx, 360, 902, 170);
+  sticker(() => { box(ctx, 220, 760, 280, 140, 18, CORAL); shape(ctx, [[220, 760], [250, 600], [530, 600], [500, 760]], '#FF7FB0'); });
+  ctx.fillStyle = SUNNY; ctx.fillRect(220, 800, 280, 12); ctx.beginPath(); ctx.arc(360, 850, 16, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(360, 760); ctx.scale(Math.cos(spin) || 0.01, 1);
+  sticker(() => { stick(ctx, [[0, 0], [0, -40]], 8, HAND); shape(ctx, [[-46, -40], [46, -40], [14, -72], [-14, -72]], BLUSH); box(ctx, -12, -110, 24, 42, 10, BLUSH); stick(ctx, [[-10, -100], [-40, -130]], 7, HAND); stick(ctx, [[10, -100], [40, -130]], 7, HAND); blob(ctx, 0, -134, 22, 22, HAND); });
+  ctx.restore();
+  face(ctx, 360, -134 + 760, 22, mood, t, null);
+}
+/** A toy steam train centred at (x, y), tilted by rot; dir 1 faces right. */
+function toyTrain(ctx, x, y, rot, t, mood) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  shadow(ctx, 0, 6, 100);
+  sticker(() => {
+    for (const wx of [-60, 0, 60]) blob(ctx, wx, -10, 22, 22, NAVY);
+    box(ctx, -100, -100, 200, 80, 16, CORAL); box(ctx, -100, -170, 80, 80, 12, SKY); box(ctx, 34, -150, 34, 52, 8, NAVY);
+    blob(ctx, 100, -60, 30, 36, SUNNY);
+  });
+  face(ctx, 100, -64, 30, mood, t, null);
+  ctx.restore();
+}
+/** The chimney top of a toy train placed at (x, y) with tilt rot. */
+const chimneyOf = (x, y, rot) => [x + Math.cos(rot) * 51 - Math.sin(rot) * -150, y + Math.sin(rot) * 51 + Math.cos(rot) * -150];
+
+export const LEVELS = [
+  // ======== chapter 1: Puppy Park (rescue) ========
+  // 1 -------- Patch's leash snapped: draw a leash from his collar to the owner's hand (one easy line)
+  {
+    bg: PARK_SKY, target: curve([[214, 818], [330, 834], [460, 792], [556, 714]]), notes: [523, 659, 784, 1047], slow: 1.0,
+    cues: [[0.9, 700, 0.08, 'square', 300], [1.1, 760, 0.08, 'square', 300], [1.8, 1319, 0.3, 'triangle', 0]],
+    back: (ctx) => rescue(ctx, [600, 380]),
+    live(ctx, S) {
+      const w = S.won, walk = w >= 0 ? ease((w - 0.7) / 1.3) : 0, dx = walk * 150;
+      const pat = w > 1.9 ? Math.abs(Math.sin((w - 1.9) * 9)) * 22 : 0;
+      ownerHand(ctx, 562, 708 + (w < 0 ? Math.sin(S.t * 1.8) * 6 : pat));
+      if (S.stroke) { // the leash is the player's own line; its collar end follows Patch
+        const n = S.stroke.length - 1, leash = S.stroke.map((p, i) => [p[0] + dx * (1 - i / n), p[1] - (w >= 0 ? hop(w, 8, 6) * (1 - i / n) : 0)]);
+        sticker(() => stick(ctx, leash, 12, CORAL));
+      } else sticker(() => stick(ctx, [[214, 818], [226, 850]], 12, CORAL)); // the snapped end
+      const y = 900 - (w >= 0 && walk < 1 ? hop(walk, 14, 14) : 0);
+      patch(ctx, 170 + dx, y, S.t, moodOf(S), 1.1, 1, w >= 0 ? 1 : 0.05);
+      hearts(ctx, w, 1.6, 300 + dx * 0.5, 680);
+      if (w > 1.5) S.once('yay', () => S.burst(250 + dx, 760, 36));
+    },
+  },
+  // 2 -------- nothing to play with: draw a frisbee (a closed round shape) and Patch leaps to catch it
+  {
+    bg: PARK_SKY, closed: true, target: circle(500, 600, 64), notes: [392, 523, 659, 880], slow: 1.15,
+    cues: [[0.5, 500, 0.6, 'sine', 700], [1.2, 1500, 0.06, 'triangle', 0], [1.9, 1319, 0.3, 'triangle', 0]],
+    back: (ctx) => rescue(ctx, [120, 380]),
+    live(ctx, S) {
+      const w = S.won, fly = w >= 0 ? ease((w - 0.45) / 0.85) : 0, jump = w > 0.85 && w < 1.65 ? Math.sin((w - 0.85) / 0.8 * Math.PI) : 0;
+      const px = 220 + (w > 0.85 ? ease((w - 0.85) / 0.8) * 70 : 0), py = 900 - jump * 170;
+      patch(ctx, px, py, S.t, moodOf(S), 1.1, 1, w >= 0 ? 1 : 0.05);
+      if (S.stroke) {
+        const [cx, cy] = centroid(S.stroke), mouth = [px + 104, py - 116];
+        const tx = cx + (mouth[0] - cx) * fly, ty = cy + (mouth[1] - cy) * fly - Math.sin(fly * Math.PI) * 120, k = 1 - fly * 0.45;
+        ctx.save(); ctx.translate(tx, ty); ctx.rotate(fly * 7); ctx.scale(k, k * (w >= 0 && fly < 1 ? 0.75 : 1)); ctx.translate(-cx, -cy); const was = borderScale(1 / k);
+        sticker(() => S.part(ctx, 0, CORAL));
+        ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.62)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke();
+        borderScale(was); ctx.restore();
+      }
+      hearts(ctx, w, 1.8, px + 60, py - 180);
+      if (w > 1.65) S.once('land', () => S.burst(px, 900, 30));
+    },
+  },
+  // 3 -------- the dog bowl is dry and the tap is far: draw a hose from the tap down into the bowl
+  {
+    bg: PARK_SKY, target: curve([[150, 612], [300, 570], [470, 660], [540, 846]]), notes: [587, 740, 880, 1175], slow: 1.1,
+    cues: [[0.2, 1900, 0.05, 'sine', -500], [0.45, 2100, 0.05, 'sine', -500], [0.7, 1800, 0.05, 'sine', -500], [1.3, 600, 0.12, 'sine', 200], [1.5, 600, 0.12, 'sine', 200], [2.0, 1319, 0.4, 'triangle', 0]],
+    back(ctx) {
+      rescue(ctx, [380, 360]);
+      sticker(() => { box(ctx, 40, 520, 90, 380, 12, BRICK); stick(ctx, [[120, 600], [152, 600], [152, 616]], 20, TOY_GREY); blob(ctx, 120, 576, 18, 10, CORAL); });
+      sticker(() => { shape(ctx, [[460, 860], [620, 860], [600, 900], [480, 900]], SKY); });
+    },
+    live(ctx, S) {
+      const w = S.won, fill = w >= 0 ? ease((w - 0.4) / 0.9) : 0;
+      ctx.fillStyle = fill > 0 ? `rgba(79,192,245,${0.4 + 0.6 * fill})` : '#C9B08A'; ctx.beginPath(); ctx.ellipse(540, 862, 74 * (0.6 + 0.4 * fill), 10, 0, 0, 7); ctx.fill();
+      if (S.stroke) {
+        sticker(() => S.part(ctx, 20, GRASS));
+        if (w >= 0 && w < 2.4) { const len = pathLen(S.stroke); sticker(() => { for (let i = 0; i < 4; i++) { const p = pointAt(S.stroke, (w * 260 / Math.max(80, len) + i / 4) % 1); blob(ctx, p[0], p[1], 7, 7, WHITE); } }); }
+      }
+      const lap = w > 1.2 ? Math.abs(Math.sin((w - 1.2) * 7)) * 10 : 0, pant = w < 0 ? Math.sin(S.t * 9) * 2 : 0;
+      patch(ctx, 660, 904 + lap + pant, S.t, moodOf(S, 1.1), 0.95, -1, w > 1.2 ? 1 : 0.05);
+      if (w > 0.9) S.once('splash', () => S.burst(540, 850, 30));
+      hearts(ctx, w, 1.9, 640, 720);
+    },
+  },
+  // 4 -------- a sleepy puppy shivers on the hard ground: draw a pillow and it flops onto it
+  {
+    bg: PARK_SKY, closed: true, target: oval(470, 846, 132, 48), notes: [392, 494, 587, 784], slow: 1.2,
+    cues: [[0.6, 400, 0.4, 'sine', 600], [1.3, 220, 0.25, 'sine', -60], [2.0, 988, 0.35, 'triangle', 0]],
+    back: (ctx) => rescue(ctx, [610, 400]),
+    live(ctx, S) {
+      const w = S.won, hopK = w >= 0 ? ease((w - 0.55) / 0.75) : 0, landed = w >= 1.3;
+      const squash = landed && w < 1.7 ? 1 - Math.sin((w - 1.3) / 0.4 * Math.PI) * 0.22 : 1;
+      if (S.stroke) {
+        ctx.save(); ctx.translate(0, 894); ctx.scale(1, squash); ctx.translate(0, -894);
+        sticker(() => S.part(ctx, 0, BLUSH));
+        const [cx, cy] = centroid(S.stroke); ctx.strokeStyle = WHITE; ctx.lineWidth = 5; ctx.setLineDash([12, 12]); ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.75)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+      }
+      const x = 190 + hopK * 280, y = 900 - Math.sin(hopK * Math.PI) * 190 - (landed ? 56 * squash : hopK * 56), shiver = w < 0 ? Math.sin(S.t * 40) * 3 : 0;
+      puppy(ctx, x + shiver, y, S.t, landed ? 'happy' : before(S), 0.9, 1, 0, landed ? 0.1 : 0.05);
+      if (landed) snore(ctx, w, x + 70, y - 120);
+      if (w > 1.3) S.once('flop', () => S.burst(470, 840, 24));
+    },
+  },
+  // 5 -------- the agility course is broken: draw a tunnel, then a flag; the puppies race through
+  {
+    bg: PARK_SKY, notes: [523, 659, 784, 1047, 1319], slow: 1.0,
+    parts: [{ target: curve([[190, 896], [196, 740], [310, 666], [424, 740], [430, 896]]) }, { target: [[600, 896], [600, 640]] }],
+    cues: [[0.5, 900, 0.06, 'square', 200], [0.8, 900, 0.06, 'square', 200], [1.1, 900, 0.06, 'square', 200], [2.2, 1568, 0.4, 'triangle', 0]],
+    back: (ctx) => rescue(ctx, [120, 380]),
+    live(ctx, S) {
+      const w = S.won, run = (lag) => (w >= 0 ? ease((w - 0.3 - lag) / 1.7) : 0);
+      const pup = (lag, k, t0) => { const r = run(lag), x = 80 + r * 470, y = 900 - (r > 0 && r < 1 ? hop(r, 22, 18) : 0); puppy(ctx, x, y, S.t + t0, w >= 0 ? 'happy' : before(S), k, 1, 0, w >= 0 ? 1 : 0.05); return [x, y]; };
+      const a = pup(0.3, 0.75, 1.1), b = pup(0, 0.85, 0);
+      if (S.lines[0]) { sticker(() => S.part(ctx, 56, ORANGE, 0)); ctx.save(); ctx.setLineDash([22, 26]); ctx.strokeStyle = SUNNY; ctx.lineWidth = 30; ctx.lineCap = 'butt'; ctx.beginPath(); S.lines[0].forEach((q) => ctx.lineTo(q[0], q[1])); ctx.stroke(); ctx.restore(); }
+      if (S.lines[1]) {
+        sticker(() => S.part(ctx, 12, NAVY, 1));
+        const top = S.lines[1].reduce((m, q) => (q[1] < m[1] ? q : m)), flap = Math.sin(S.t * 6) * (w >= 0 ? 14 : 5);
+        sticker(() => shape(ctx, [[top[0], top[1]], [top[0] + 96, top[1] + 30 + flap], [top[0], top[1] + 64]], MINT));
+      }
+      if (w > 2.1) { const m = ease((w - 2.1) / 0.4); sticker(() => { stick(ctx, [[b[0] + 40, b[1] - 120], [b[0] + 40, b[1] - 170 * m]], 6, CORAL); star(ctx, b[0] + 40, b[1] - 190 * m, 30 * m, SUNNY); }); S.once('medal', () => S.burst(b[0] + 40, b[1] - 190, 40)); }
+      hearts(ctx, w, 2.0, a[0] + 40, a[1] - 160);
+    },
+  },
+  // ======== chapter 2: Broken Toys (fix) ========
+  // 6 -------- the wind-up mouse has no key: draw the key's loop and it zooms around the room
+  {
+    bg: ROOM, closed: true, target: circle(232, 742, 46), notes: [659, 784, 988, 1319], slow: 1.5,
+    cues: [[0.2, 1200, 0.04, 'square', 0], [0.35, 1000, 0.04, 'square', 0], [0.5, 1200, 0.04, 'square', 0], [0.7, 300, 1.6, 'sawtooth', 500], [2.6, 1319, 0.3, 'triangle', 0]],
+    back: playroom,
+    live(ctx, S) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.7) / 2.0) : 0, road = [[300, 900], [600, 900], [130, 900], [300, 900]];
+      const p = pointAt(road, k), q = pointAt(road, Math.min(1, k + 0.02)), dir = k > 0 && k < 1 ? Math.sign(q[0] - p[0]) || 1 : 1, dx = p[0] - 300;
+      windupMouse(ctx, p[0], 900 - (k > 0 && k < 1 ? hop(k, 30, 6) : 0), S.t, moodOf(S, 0.7), dir, k * 60);
+      sticker(() => stick(ctx, [[232 + dx * 1, 820], [232 + dx, 790]], 12, SUNNY));
+      if (S.stroke) {
+        const [cx, cy] = centroid(S.stroke), turn = w >= 0 ? Math.cos(w * 9) : 1;
+        ctx.save(); ctx.translate(cx + dx, cy); ctx.scale(Math.abs(turn) < 0.08 ? 0.08 : turn, 1); ctx.translate(-cx, -cy);
+        sticker(() => S.part(ctx, 0, SUNNY));
+        ctx.fillStyle = ROOM; ctx.beginPath(); ctx.ellipse(cx, cy, 16, 16, 0, 0, 7); ctx.fill();
+        ctx.restore();
+      }
+      if (w > 2.7) S.once('stop', () => S.burst(300, 840, 30));
+      hearts(ctx, w, 2.7, 360, 720);
+    },
+  },
+  // 7 -------- the teddy has lost an ear: draw a round ear; it boings into place and wiggles
+  {
+    bg: ROOM, closed: true, target: circle(424, 733, 34), notes: [523, 659, 784, 1047], slow: 0.8,
+    cues: [[0.3, 300, 0.3, 'sine', 700], [0.9, 1500, 0.05, 'triangle', 0], [1.1, 1700, 0.05, 'triangle', 0], [1.8, 1319, 0.35, 'triangle', 0]],
+    back: playroom,
+    live(ctx, S) {
+      const w = S.won, happy = w >= 0.5, bob = happy ? hop(w, 6, 14) : 0;
+      bear(ctx, 360, 944 - bob, S.t, happy ? 'happy' : before(S), 1.6, happy ? 0.5 + Math.sin(w * 8) * 0.5 : 0, 0);
+      if (S.stroke) {
+        const [cx, cy] = centroid(S.stroke), pop = w >= 0 && w < 0.6 ? 1 + Math.sin(w / 0.6 * Math.PI) * 0.35 : 1, wig = happy ? Math.sin(w * 10) * 0.25 * Math.max(0, 1 - (w - 0.5) / 1.5) : 0;
+        ctx.save(); ctx.translate(cx, cy + 20 - bob); ctx.rotate(wig); ctx.scale(pop, pop); ctx.translate(-cx, -cy - 20);
+        sticker(() => S.part(ctx, 0, BEAR));
+        ctx.fillStyle = MUZZLE; ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.5)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      hearts(ctx, w, 1.4, 470, 640);
+      if (w > 1.4) S.once('hug', () => S.burst(360, 760, 40));
+    },
+  },
+  // 8 -------- the robot has one arm and can't wave: draw an arm; it tests it and waves hello
+  {
+    bg: ROOM, target: [[414, 690], [560, 600]], notes: [784, 988, 1175, 1568], slow: 1.0,
+    cues: [[0.4, 880, 0.08, 'square', 0], [0.55, 1320, 0.08, 'square', 0], [0.7, 1760, 0.12, 'square', 0], [1.6, 1047, 0.08, 'square', 0], [1.75, 1319, 0.08, 'square', 0], [2.2, 1568, 0.3, 'triangle', 0]],
+    back: playroom,
+    live(ctx, S) {
+      const w = S.won, on = w >= 0 ? 1 : 0;
+      robot(ctx, 330, 900, S.t, moodOf(S, 0.3), on);
+      if (S.stroke) {
+        const sh = S.stroke[0], wave = w > 0.8 ? Math.sin((w - 0.8) * 9) * 0.4 : 0;
+        ctx.save(); ctx.translate(sh[0], sh[1]); ctx.rotate(wave); ctx.translate(-sh[0], -sh[1]);
+        sticker(() => S.part(ctx, 26, TOY_GREY));
+        const e = S.stroke[S.stroke.length - 1], d = Math.atan2(e[1] - S.stroke[S.stroke.length - 3][1], e[0] - S.stroke[S.stroke.length - 3][0]);
+        sticker(() => { for (const s of [-0.6, 0.6]) stick(ctx, [[e[0], e[1]], [e[0] + Math.cos(d + s) * 34, e[1] + Math.sin(d + s) * 34]], 12, TOY_DARK); });
+        ctx.restore();
+      }
+      if (w > 0.3) S.once('on', () => S.burst(330, 500, 24));
+      hearts(ctx, w, 1.8, 250, 460);
+    },
+  },
+  // 9 -------- the music box is silent: draw its crank (a zigzag); it turns and the dancer spins
+  {
+    bg: ROOM, target: [[500, 820], [560, 820], [560, 760], [612, 760]], notes: [659, 784, 880, 1047, 1319], slow: 1.2,
+    cues: [[0.5, 1047, 0.2, 'triangle', 0], [0.8, 1319, 0.2, 'triangle', 0], [1.1, 1568, 0.2, 'triangle', 0], [1.4, 1319, 0.2, 'triangle', 0], [1.7, 1175, 0.2, 'triangle', 0], [2.0, 1047, 0.4, 'triangle', 0]],
+    back: playroom,
+    live(ctx, S) {
+      const w = S.won, spin = w >= 0 ? w * 5 : 0;
+      musicBox(ctx, S.t, spin, moodOf(S, 0.4));
+      if (S.stroke) {
+        const pin = S.stroke[0];
+        ctx.save(); ctx.translate(pin[0], pin[1]); ctx.rotate(w >= 0 ? w * 4 : 0); ctx.translate(-pin[0], -pin[1]);
+        sticker(() => S.part(ctx, 16, SUNNY)); ctx.restore();
+      }
+      if (w >= 0.3) for (let i = 0; i < 4; i++) { const a = (w * 0.5 + i / 4) % 1; ctx.save(); ctx.globalAlpha = Math.sin(a * Math.PI); note(ctx, 300 + i * 50 + Math.sin(a * 6 + i) * 30, 600 - a * 260, 24, [VIOLET, CORAL, SKY, MINT][i]); ctx.restore(); }
+      hearts(ctx, w, 2.0, 360, 560);
+    },
+  },
+  // 10 -------- the toy train's track is broken: draw the track, then its smoke; it runs your track puffing your smoke
+  {
+    bg: ROOM, notes: [523, 659, 784, 1047, 1319], slow: 1.4,
+    parts: [{ target: curve([[70, 880], [230, 830], [430, 900], [650, 850]]) }, { target: curve([[162, 690], [210, 610], [170, 540], [236, 460]]) }],
+    cues: [[0.5, 300, 0.1, 'square', 0], [0.8, 300, 0.1, 'square', 0], [1.1, 300, 0.1, 'square', 0], [1.5, 880, 0.3, 'square', -200], [2.4, 1319, 0.4, 'triangle', 0]],
+    back(ctx) {
+      playroom(ctx);
+      ctx.save(); ctx.globalAlpha = 0.6; sticker(() => { for (const [x, y, r] of [[300, 930, 0.4], [470, 960, -0.3], [560, 925, 0.8]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); box(ctx, -40, -8, 80, 16, 6, RAIL); ctx.restore(); } }); ctx.restore();
+    },
+    live(ctx, S) {
+      const w = S.won, track = S.lines[0];
+      if (track) { planks(ctx, track); sticker(() => S.part(ctx, 12, RAIL, 0)); }
+      let x = 120, y = 870, rot = 0;
+      if (track && w >= 0) { const k = 0.02 + ease((w - 0.4) / 2.0) * 0.7, p = pointAt(track, k), q = pointAt(track, Math.min(1, k + 0.02)); x = p[0]; y = p[1] - 14; rot = Math.atan2(q[1] - p[1], q[0] - p[0]) * 0.6; }
+      else if (track) { const p = pointAt(track, 0.02); x = p[0] + 40; y = p[1] - 14; }
+      const smoke = S.lines[1], ch = chimneyOf(x, y, rot);
+      if (smoke) {
+        const o = [ch[0] - smoke[0][0], ch[1] - smoke[0][1]], path = smoke.map((q) => [q[0] + o[0], q[1] + o[1]]);
+        if (w < 0) sticker(() => S.part(ctx, 18, WHITE, 1));
+        else sticker(() => { for (let i = 0; i < 5; i++) { const a = (w * 0.9 + i / 5) % 1, p = pointAt(path, a); blob(ctx, p[0], p[1], 16 + a * 26, 14 + a * 22, WHITE); } });
+      }
+      toyTrain(ctx, x, y, rot, S.t, moodOf(S, 0.3));
+      if (w > 2.3) S.once('arrive', () => S.burst(x, y - 100, 40));
+      hearts(ctx, w, 2.4, x - 40, y - 220);
+    },
+  },
+];
