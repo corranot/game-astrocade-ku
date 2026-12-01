@@ -674,3 +674,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     Snowy's repo folder was behind live, so the fix went onto the pulled live set (`photo-safari/live-upload/`).
     *Rule:* any game that keeps a pointer id lets a new primary pointer replace a stale one and ends the touch on
     `lostpointercapture` and window `blur`; grep new games for `pointerId` before review.
+
+130. **A click shim must not stack on a game's own second-finger handling** (Voxel Wonderland, NEKO ZOOMIES, Paws &
+   Chaos, DIY Squishy Studio, Tiny Town Mayhem, 1 Dec 2026). The five account games outside the repo each latched one
+   pointer id (stick, camera or press) and went dead after a lost lift; a new finger now takes over the slot, and blur
+   or lostpointercapture release it. With a browser-held finger, Squishy and Tiny Town buttons (click handlers) also
+   died, so they got the capture-phase click replay. Voxel did not: its button helper already fires on a non-primary
+   pointerup, and the replay toggled build mode twice (caught by the held-finger audit). NEKO and Paws buttons are
+   pointerdown, so they need nothing. Rule: before adding the replay shim, grep the game for `isPrimary` and `'click'`;
+   add it only where buttons rely on click and nothing handles non-primary taps. Audit every fix in all three modes
+   (plain, stuck pointerdown, browser-held finger) with `tools/touch-audit/audit.js` (`LOST=2`), live and fix side by
+   side, so the before shows the bug and the after shows the cure. In the held mode, CDP touchEnd lists only the
+   released fingers, and each new gesture needs fresh finger ids or the browser reads it as a move.
