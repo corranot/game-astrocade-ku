@@ -803,3 +803,8 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    requirements must come exclusively from directly verified backend/runtime evidence (`SEEN`), never assumptions.
    *Rule:* cite only `docs/astrocade-distribution-playbook.md` §0.1 for mandatory Astrocade platform gates, keep owner
    studio rules explicitly distinct from platform gates, and label every assumption `INFERRED` or `UNKNOWN`.
+144. **Never present neutral options without naming one #1 recommendation** (2 Dec 2026, 06:21 WIB). When presenting
+   3 new-game brainstorm options, we listed pros/cons and asked Larisha to pick without naming our single best
+   recommendation. She set a permanent rule: "kamu wajib selalu kasih aku rekomendasi terbaik selama kita ngobrol."
+   *Rule:* in every discussion, brainstorm, or decision point, lead with one clear #1 recommendation backed by `SEEN`
+   data and concrete reasons, then briefly list alternatives and tradeoffs.
