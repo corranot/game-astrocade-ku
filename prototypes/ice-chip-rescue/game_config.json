@@ -1,0 +1,1552 @@
+{
+ "knifeR": 18,
+ "knifeStep": 6,
+ "insideSpeed": 2200,
+ "protect": 0,
+ "core": 8,
+ "tol": 10,
+ "simpleTol": 16,
+ "shaveEvery": 240,
+ "carveDone": 0.92,
+ "carveCheck": 0.75,
+ "spongeR": 46,
+ "spongeRate": 2.2,
+ "smoothDone": 0.08,
+ "smoothCheck": 0.35,
+ "glitterTarget": 18,
+ "sparkleAuto": 5,
+ "revealSeconds": 4.5,
+ "wipe": {
+  "at": 4.4,
+  "secs": 1.4,
+  "peek": 0.55,
+  "rest": 0.25
+ },
+ "coinPerStar": 10,
+ "priceBase": 50,
+ "priceStep": 10,
+ "idleHand": 4,
+ "bevel": 6,
+ "depth": 30,
+ "margin": 20,
+ "shadowX": 10,
+ "shadowY": 8,
+ "freeAfter": 6,
+ "scratchEvery": 100000,
+ "quickMake": [
+  [
+   "color",
+   "pour",
+   "pop"
+  ],
+  [
+   "chop",
+   "scent",
+   "pour",
+   "pop"
+  ],
+  [
+   "color",
+   "stir",
+   "pour",
+   "cool",
+   "pop"
+  ]
+ ],
+ "confetti": 120,
+ "slowFrameMs": 30,
+ "bar": {
+  "x": 170,
+  "y": 420,
+  "w": 380,
+  "h": 460,
+  "r": 48
+ },
+ "shapes": [
+  {
+   "id": "heart",
+   "d": "M50 92 C20 70 2 52 2 30 C2 14 14 4 28 4 C38 4 46 10 50 18 C54 10 62 4 72 4 C86 4 98 14 98 30 C98 52 80 70 50 92 Z"
+  },
+  {
+   "id": "star",
+   "star": [
+    5,
+    0.5
+   ]
+  },
+  {
+   "id": "duck",
+   "d": "M30 92 C10 92 2 78 6 64 C10 52 22 48 34 50 C28 42 26 32 28 24 C32 10 44 4 56 6 C70 8 78 18 78 30 L95 33 C99 35 98 41 94 43 L76 48 C74 52 72 56 70 58 C84 58 96 64 98 74 C100 86 90 92 78 92 Z"
+  },
+  {
+   "id": "flower",
+   "flower": [
+    6,
+    0.55
+   ]
+  },
+  {
+   "id": "fish",
+   "d": "M4 50 C16 24 44 14 64 30 L94 10 C88 30 88 70 94 90 L64 70 C44 86 16 76 4 50 Z"
+  },
+  {
+   "id": "cat",
+   "d": "M14 94 C4 82 4 62 10 48 L8 6 L36 28 C44 26 56 26 64 28 L92 6 L90 48 C96 62 96 82 86 94 Z"
+  },
+  {
+   "id": "crown",
+   "d": "M6 90 L8 26 L30 52 L50 10 L70 52 L92 26 L94 90 Z"
+  },
+  {
+   "id": "cloud",
+   "d": "M22 80 C6 80 0 66 6 56 C0 42 12 30 26 34 C28 18 44 12 56 20 C64 8 86 10 90 28 C100 32 102 50 94 58 C100 70 92 82 78 80 Z"
+  },
+  {
+   "id": "snowman",
+   "winter": true,
+   "d": "M50 5 C36 5 26 16 26 29 C26 40 32 49 42 53 C22 57 12 73 15 87 C18 98 32 100 50 100 C68 100 82 98 85 87 C88 73 78 57 58 53 C68 49 74 40 74 29 C74 16 64 5 50 5 Z"
+  },
+  {
+   "id": "penguin",
+   "winter": true,
+   "d": "M50 5 C32 5 22 18 22 36 C14 40 10 48 11 58 C12 69 18 77 23 81 L20 90 C18 97 28 100 36 94 C44 99 56 99 64 94 C72 100 82 97 80 90 L77 81 C82 77 88 69 89 58 C90 48 86 40 78 36 C78 18 68 5 50 5 Z"
+  },
+  {
+   "id": "mitten",
+   "winter": true,
+   "d": "M32 30 C25 27 18 31 17 38 C16 44 20 49 25 52 L24 73 C23 81 27 87 34 89 L34 96 C34 100 66 100 66 96 L66 89 C73 87 77 81 76 73 L75 39 C75 31 64 28 58 34 L55 37 L55 17 C55 8 43 8 43 17 L43 32 L42 17 C42 9 31 9 31 18 Z"
+  },
+  {
+   "id": "snowflake",
+   "winter": true,
+   "snowflake": true
+  }
+ ],
+ "marbles": [
+  {
+   "id": "ice",
+   "base": "#BDEBFA",
+   "vein": "#FFFFFF",
+   "swirl": "#86D3F2",
+   "inner": "#EAFBFF",
+   "kind": "ice"
+  },
+  {
+   "id": "pink",
+   "base": "#FF9EC4",
+   "vein": "#FFFFFF",
+   "swirl": "#E2589A",
+   "inner": "#FFE1EE",
+   "kind": "marble"
+  },
+  {
+   "id": "lavender",
+   "base": "#C3A8FF",
+   "vein": "#FFFFFF",
+   "swirl": "#8E6CF0",
+   "inner": "#EFE6FF",
+   "kind": "marble"
+  },
+  {
+   "id": "mint",
+   "base": "#8FE8C8",
+   "vein": "#FFFFFF",
+   "swirl": "#3FC79A",
+   "inner": "#E3FFF4",
+   "kind": "speckle"
+  },
+  {
+   "id": "honey",
+   "base": "#FFD27A",
+   "vein": "#FFF6D8",
+   "swirl": "#F5A623",
+   "inner": "#FFF2CC",
+   "kind": "marble"
+  },
+  {
+   "id": "gold",
+   "base": "#FFD54A",
+   "vein": "#FFFBE0",
+   "swirl": "#E8A317",
+   "inner": "#FFF0B0",
+   "kind": "speckle",
+   "shop": true
+  },
+  {
+   "id": "rainbow",
+   "base": "#FFFFFF",
+   "vein": "#FFFFFF",
+   "swirl": "#FFFFFF",
+   "inner": "#FFF4FB",
+   "kind": "layers",
+   "shop": true
+  },
+  {
+   "id": "galaxy",
+   "base": "#A99BFF",
+   "vein": "#FFFFFF",
+   "swirl": "#6FD0FF",
+   "inner": "#ECE8FF",
+   "kind": "galaxy",
+   "shop": true
+  },
+  {
+   "id": "ocean",
+   "base": "#7FD6FF",
+   "vein": "#FFFFFF",
+   "swirl": "#3BA7F0",
+   "inner": "#E2F7FF",
+   "kind": "marble",
+   "shop": true
+  },
+  {
+   "id": "frost",
+   "base": "#B8E5F5",
+   "vein": "#FFFFFF",
+   "swirl": "#F3FCFF",
+   "inner": "#E8FAFF",
+   "kind": "frost"
+  },
+  {
+   "id": "candy_cane",
+   "base": "#FFF8F3",
+   "vein": "#FFFFFF",
+   "swirl": "#EF5367",
+   "inner": "#FFF0F2",
+   "kind": "candyCane"
+  }
+ ],
+ "glitters": [
+  {
+   "id": "silver",
+   "c": "#E4ECFA"
+  },
+  {
+   "id": "gold",
+   "c": "#FFD23F"
+  },
+  {
+   "id": "pink",
+   "c": "#FF5FA2"
+  },
+  {
+   "id": "sky",
+   "c": "#3EC5FF",
+   "shop": true
+  },
+  {
+   "id": "lime",
+   "c": "#7CF25A",
+   "shop": true
+  },
+  {
+   "id": "violet",
+   "c": "#B57BFF",
+   "shop": true
+  }
+ ],
+ "gems": [
+  {
+   "id": "ruby",
+   "cell": 0
+  },
+  {
+   "id": "heart",
+   "cell": 1
+  },
+  {
+   "id": "star",
+   "cell": 2
+  },
+  {
+   "id": "emerald",
+   "cell": 3,
+   "shop": true
+  },
+  {
+   "id": "sapphire",
+   "cell": 4,
+   "shop": true
+  },
+  {
+   "id": "pearl",
+   "cell": 7,
+   "shop": true
+  }
+ ],
+ "customers": [
+  "mia",
+  "omar",
+  "lin",
+  "grandpa"
+ ],
+ "rtl": [
+  "ar"
+ ],
+ "strings": {
+  "en": {
+   "carve": "Chip the ice!",
+   "smooth": "Rub to warm!",
+   "sparkle": "Add sparkles!",
+   "bath": "Cocoa time!",
+   "oops": "Brr! Gently!",
+   "p3": "WOW! Perfect rescue!",
+   "p2": "So cosy!",
+   "p1": "Saved!",
+   "love": "I love you!",
+   "thanks": "Thank you!",
+   "please": "Help me!",
+   "charm": "Treasure found!",
+   "golden": "Sparkle friend!",
+   "shelf": "Village",
+   "free": "Free chip",
+   "shape": "Gentle",
+   "smoothBar": "Warm",
+   "sparkleBar": "Cosy",
+   "new": "NEW!",
+   "share": "Share",
+   "before": "Before",
+   "after": "After",
+   "shareCard": "My rescued friend",
+   "shareDesc": "I'm saving frozen friends in Ice Chip Rescue! Can you help?",
+   "snowman": "Snowman",
+   "penguin": "Penguin",
+   "mitten": "Mitten",
+   "snowflake": "Snowflake",
+   "lang": "English",
+   "gem": "Tap your friend!",
+   "carveFree": "Chip any way!",
+   "chop": "Tap to chop!",
+   "color": "Add colors!",
+   "stir": "Stir in circles!",
+   "scent": "Pick a scent!",
+   "pour": "Hold to pour!",
+   "cool": "Rub to cool!",
+   "pop": "Swipe down!",
+   "stamp": "Press a stamp!",
+   "perfect": "Perfect pour!",
+   "gift": "Tap the gift!",
+   "great": "Great job!",
+   "almost": "Almost there!",
+   "stop": "STOP!",
+   "tomorrow": "Come back tomorrow for a gift!",
+   "lSoaps": "Friends",
+   "lSound": "Sound",
+   "lGift": "Gift",
+   "lSkip": "Skip",
+   "lDone": "Done",
+   "lNext": "Next",
+   "tSoap": "Free friends",
+   "tStar": "Earn stars",
+   "tGem": "Add gems",
+   "tThree": "3-star rescues",
+   "day": "Day",
+   "tmr": "Tomorrow",
+   "lClose": "Close",
+   "sCarve": "Chip",
+   "sSmooth": "Warm",
+   "sStamp": "Stamp",
+   "sSparkle": "Sparkle",
+   "sBath": "Cocoa",
+   "sChop": "Chop",
+   "sColor": "Color",
+   "sStir": "Stir",
+   "sScent": "Scent",
+   "sPour": "Pour",
+   "sCool": "Cool",
+   "sPop": "Pop out",
+   "lWants": "Frozen!",
+   "lPay": "Pay",
+   "lCharms": "Charms",
+   "lColors": "Colors",
+   "lLang": "Language",
+   "kStamps": "Stamp",
+   "kGlitters": "Glitter",
+   "kGems": "Gem",
+   "kMarbles": "Ice color",
+   "kCoins": "Coins",
+   "fPip": "Pip",
+   "fBiscuit": "Biscuit",
+   "fMochi": "Mochi",
+   "kPip": "penguin",
+   "kBiscuit": "puppy",
+   "kMochi": "kitten"
+  },
+  "ar": {
+   "carve": "اكسر الجليد!",
+   "smooth": "افرك للتدفئة!",
+   "sparkle": "أضف اللمعان!",
+   "bath": "وقت الكاكاو!",
+   "oops": "برر! بلطف!",
+   "p3": "واو! إنقاذ مثالي!",
+   "p2": "دافئ جدًا!",
+   "p1": "نجا!",
+   "love": "أحبك!",
+   "thanks": "شكرًا لك!",
+   "please": "ساعدني!",
+   "charm": "وجدت كنزًا!",
+   "golden": "صديق لامع!",
+   "shelf": "القرية",
+   "free": "كسر حر",
+   "shape": "لطيف",
+   "smoothBar": "دافئ",
+   "sparkleBar": "مريح",
+   "new": "جديد!",
+   "share": "مشاركة",
+   "before": "قبل",
+   "after": "بعد",
+   "shareCard": "صديقي الذي أنقذته",
+   "shareDesc": "أنا أنقذ أصدقاء متجمدين في Ice Chip Rescue! هل تساعدني؟",
+   "snowman": "رجل الثلج",
+   "penguin": "بطريق",
+   "mitten": "قفاز",
+   "snowflake": "ندفة ثلج",
+   "lang": "العربية",
+   "gem": "المس صديقك!",
+   "carveFree": "اكسر كما تشاء!",
+   "chop": "اضغط للتقطيع!",
+   "color": "أضف الألوان!",
+   "stir": "حرّك في دوائر!",
+   "scent": "اختر عطرًا!",
+   "pour": "اضغط مطولًا للصب!",
+   "cool": "افرك للتبريد!",
+   "pop": "اسحب للأسفل!",
+   "stamp": "اضغط الختم!",
+   "perfect": "صبّ مثالي!",
+   "gift": "المس الهدية!",
+   "great": "عمل رائع!",
+   "almost": "اقتربت!",
+   "stop": "توقف!",
+   "tomorrow": "عد غدًا لتحصل على هدية!",
+   "lSoaps": "أصدقاء",
+   "lSound": "صوت",
+   "lGift": "هدية",
+   "lSkip": "تخطٍّ",
+   "lDone": "تم",
+   "lNext": "التالي",
+   "tSoap": "حرّر أصدقاء",
+   "tStar": "اجمع نجومًا",
+   "tGem": "أضف جواهر",
+   "tThree": "إنقاذ بثلاث نجوم",
+   "day": "يوم",
+   "tmr": "غدًا",
+   "lClose": "إغلاق",
+   "sCarve": "كسر",
+   "sSmooth": "دفء",
+   "sStamp": "ختم",
+   "sSparkle": "لمعان",
+   "sBath": "كاكاو",
+   "sChop": "تقطيع",
+   "sColor": "لون",
+   "sStir": "تحريك",
+   "sScent": "عطر",
+   "sPour": "صبّ",
+   "sCool": "تبريد",
+   "sPop": "إخراج",
+   "lWants": "متجمد!",
+   "lPay": "الأجر",
+   "lCharms": "تمائم",
+   "lColors": "ألوان",
+   "lLang": "اللغة",
+   "kStamps": "ختم",
+   "kGlitters": "بريق",
+   "kGems": "جوهرة",
+   "kMarbles": "لون الجليد",
+   "kCoins": "عملات",
+   "fPip": "بيب",
+   "fBiscuit": "بسكويت",
+   "fMochi": "موتشي",
+   "kPip": "بطريق",
+   "kBiscuit": "جرو",
+   "kMochi": "قطة صغيرة"
+  },
+  "es": {
+   "carve": "¡Pica el hielo!",
+   "smooth": "¡Frota para calentar!",
+   "sparkle": "¡Pon brillitos!",
+   "bath": "¡Hora del cacao!",
+   "oops": "¡Brr! ¡Despacio!",
+   "p3": "¡GUAU! ¡Rescate perfecto!",
+   "p2": "¡Qué calentito!",
+   "p1": "¡A salvo!",
+   "love": "¡Te quiero!",
+   "thanks": "¡Gracias!",
+   "please": "¡Ayúdame!",
+   "charm": "¡Un tesoro!",
+   "golden": "¡Amigo brillante!",
+   "shelf": "Pueblo",
+   "free": "Picar libre",
+   "shape": "Suave",
+   "smoothBar": "Calor",
+   "sparkleBar": "Cómodo",
+   "new": "¡NUEVO!",
+   "share": "Compartir",
+   "before": "Antes",
+   "after": "Después",
+   "shareCard": "Mi amigo rescatado",
+   "shareDesc": "¡Estoy rescatando amigos congelados en Ice Chip Rescue! ¿Me ayudas?",
+   "snowman": "Muñeco de nieve",
+   "penguin": "Pingüino",
+   "mitten": "Manopla",
+   "snowflake": "Copo de nieve",
+   "lang": "Español",
+   "gem": "¡Toca a tu amigo!",
+   "carveFree": "¡Pica como quieras!",
+   "chop": "¡Toca para cortar!",
+   "color": "¡Pon colores!",
+   "stir": "¡Remueve en círculos!",
+   "scent": "¡Elige un aroma!",
+   "pour": "¡Mantén para verter!",
+   "cool": "¡Frota para enfriar!",
+   "pop": "¡Desliza hacia abajo!",
+   "stamp": "¡Pon un sello!",
+   "perfect": "¡Vertido perfecto!",
+   "gift": "¡Toca el regalo!",
+   "great": "¡Muy bien!",
+   "almost": "¡Casi listo!",
+   "stop": "¡ALTO!",
+   "tomorrow": "¡Vuelve mañana por un regalo!",
+   "lSoaps": "Amigos",
+   "lSound": "Sonido",
+   "lGift": "Regalo",
+   "lSkip": "Saltar",
+   "lDone": "Listo",
+   "lNext": "Sigue",
+   "tSoap": "Libera amigos",
+   "tStar": "Gana estrellas",
+   "tGem": "Pon gemas",
+   "tThree": "3 estrellas",
+   "day": "Día",
+   "tmr": "Mañana",
+   "lClose": "Cerrar",
+   "sCarve": "Picar",
+   "sSmooth": "Calentar",
+   "sStamp": "Sello",
+   "sSparkle": "Brillo",
+   "sBath": "Cacao",
+   "sChop": "Cortar",
+   "sColor": "Color",
+   "sStir": "Mezclar",
+   "sScent": "Aroma",
+   "sPour": "Verter",
+   "sCool": "Enfriar",
+   "sPop": "Sacar",
+   "lWants": "¡Helado!",
+   "lPay": "Pago",
+   "lCharms": "Amuletos",
+   "lColors": "Colores",
+   "lLang": "Idioma",
+   "kStamps": "Sello",
+   "kGlitters": "Brillo",
+   "kGems": "Gema",
+   "kMarbles": "Color del hielo",
+   "kCoins": "Monedas",
+   "fPip": "Pip",
+   "fBiscuit": "Galleta",
+   "fMochi": "Mochi",
+   "kPip": "pingüino",
+   "kBiscuit": "cachorro",
+   "kMochi": "gatito"
+  },
+  "fr": {
+   "carve": "Casse la glace !",
+   "smooth": "Frotte pour réchauffer !",
+   "sparkle": "Mets des paillettes !",
+   "bath": "L’heure du chocolat !",
+   "oops": "Brr ! Doucement !",
+   "p3": "WAOUH ! Sauvetage parfait !",
+   "p2": "Tout chaud !",
+   "p1": "Sauvé !",
+   "love": "Je t’adore !",
+   "thanks": "Merci !",
+   "please": "Aide-moi !",
+   "charm": "Un trésor !",
+   "golden": "Ami scintillant !",
+   "shelf": "Village",
+   "free": "Casse libre",
+   "shape": "Doux",
+   "smoothBar": "Chaud",
+   "sparkleBar": "Douillet",
+   "new": "NOUVEAU !",
+   "share": "Partager",
+   "before": "Avant",
+   "after": "Après",
+   "shareCard": "Mon ami sauvé",
+   "shareDesc": "Je sauve des amis gelés dans Ice Chip Rescue ! Tu m’aides ?",
+   "snowman": "Bonhomme de neige",
+   "penguin": "Pingouin",
+   "mitten": "Moufle",
+   "snowflake": "Flocon",
+   "lang": "Français",
+   "gem": "Touche ton ami !",
+   "carveFree": "Casse comme tu veux !",
+   "chop": "Touche pour couper !",
+   "color": "Ajoute des couleurs !",
+   "stir": "Tourne en rond !",
+   "scent": "Choisis un parfum !",
+   "pour": "Maintiens pour verser !",
+   "cool": "Frotte pour refroidir !",
+   "pop": "Glisse vers le bas !",
+   "stamp": "Mets un tampon !",
+   "perfect": "Versé parfait !",
+   "gift": "Touche le cadeau !",
+   "great": "Très bien !",
+   "almost": "Presque fini !",
+   "stop": "STOP !",
+   "tomorrow": "Reviens demain pour un cadeau !",
+   "lSoaps": "Amis",
+   "lSound": "Son",
+   "lGift": "Cadeau",
+   "lSkip": "Passer",
+   "lDone": "Fini",
+   "lNext": "Suite",
+   "tSoap": "Libère des amis",
+   "tStar": "Étoiles",
+   "tGem": "Gemmes",
+   "tThree": "3 étoiles",
+   "day": "Jour",
+   "tmr": "Demain",
+   "lClose": "Fermer",
+   "sCarve": "Casser",
+   "sSmooth": "Chauffer",
+   "sStamp": "Tampon",
+   "sSparkle": "Éclat",
+   "sBath": "Chocolat",
+   "sChop": "Couper",
+   "sColor": "Couleur",
+   "sStir": "Mélanger",
+   "sScent": "Parfum",
+   "sPour": "Verser",
+   "sCool": "Refroidir",
+   "sPop": "Démouler",
+   "lWants": "Gelé !",
+   "lPay": "Paie",
+   "lCharms": "Breloques",
+   "lColors": "Couleurs",
+   "lLang": "Langue",
+   "kStamps": "Tampon",
+   "kGlitters": "Paillette",
+   "kGems": "Gemme",
+   "kMarbles": "Couleur de glace",
+   "kCoins": "Pièces",
+   "fPip": "Pip",
+   "fBiscuit": "Biscuit",
+   "fMochi": "Mochi",
+   "kPip": "manchot",
+   "kBiscuit": "chiot",
+   "kMochi": "chaton"
+  },
+  "vi": {
+   "carve": "Đục lớp băng!",
+   "smooth": "Xoa cho ấm!",
+   "sparkle": "Thêm kim tuyến!",
+   "bath": "Giờ ca cao!",
+   "oops": "Brr! Nhẹ thôi!",
+   "p3": "WOW! Cứu hoàn hảo!",
+   "p2": "Ấm quá!",
+   "p1": "Được cứu rồi!",
+   "love": "Thương bạn!",
+   "thanks": "Cảm ơn bạn!",
+   "please": "Cứu mình!",
+   "charm": "Tìm thấy kho báu!",
+   "golden": "Bạn lấp lánh!",
+   "shelf": "Làng",
+   "free": "Đục tự do",
+   "shape": "Nhẹ tay",
+   "smoothBar": "Ấm",
+   "sparkleBar": "Ấm áp",
+   "new": "MỚI!",
+   "share": "Chia sẻ",
+   "before": "Trước",
+   "after": "Sau",
+   "shareCard": "Bạn mình đã cứu",
+   "shareDesc": "Mình đang giải cứu những người bạn bị đóng băng trong Ice Chip Rescue! Bạn giúp nhé?",
+   "snowman": "Người tuyết",
+   "penguin": "Chim cánh cụt",
+   "mitten": "Găng tay len",
+   "snowflake": "Bông tuyết",
+   "lang": "Tiếng Việt",
+   "gem": "Chạm vào bạn!",
+   "carveFree": "Đục tùy thích!",
+   "chop": "Chạm để cắt!",
+   "color": "Thêm màu!",
+   "stir": "Khuấy vòng tròn!",
+   "scent": "Chọn mùi hương!",
+   "pour": "Giữ để rót!",
+   "cool": "Xoa cho nguội!",
+   "pop": "Vuốt xuống!",
+   "stamp": "Đóng con dấu!",
+   "perfect": "Rót hoàn hảo!",
+   "gift": "Chạm hộp quà!",
+   "great": "Giỏi lắm!",
+   "almost": "Sắp xong rồi!",
+   "stop": "DỪNG!",
+   "tomorrow": "Mai quay lại nhận quà nhé!",
+   "lSoaps": "Bạn bè",
+   "lSound": "Tiếng",
+   "lGift": "Quà",
+   "lSkip": "Bỏ qua",
+   "lDone": "Xong",
+   "lNext": "Tiếp",
+   "tSoap": "Cứu bạn",
+   "tStar": "Nhận sao",
+   "tGem": "Gắn đá quý",
+   "tThree": "Cứu 3 sao",
+   "day": "Ngày",
+   "tmr": "Ngày mai",
+   "lClose": "Đóng",
+   "sCarve": "Đục",
+   "sSmooth": "Sưởi",
+   "sStamp": "Dấu",
+   "sSparkle": "Lấp lánh",
+   "sBath": "Ca cao",
+   "sChop": "Cắt",
+   "sColor": "Màu",
+   "sStir": "Khuấy",
+   "sScent": "Hương",
+   "sPour": "Rót",
+   "sCool": "Làm mát",
+   "sPop": "Lấy ra",
+   "lWants": "Lạnh cóng!",
+   "lPay": "Trả",
+   "lCharms": "Bùa",
+   "lColors": "Màu",
+   "lLang": "Ngôn ngữ",
+   "kStamps": "Con dấu",
+   "kGlitters": "Nhũ",
+   "kGems": "Đá quý",
+   "kMarbles": "Màu băng",
+   "kCoins": "Xu",
+   "fPip": "Pip",
+   "fBiscuit": "Bánh Quy",
+   "fMochi": "Mochi",
+   "kPip": "chim cánh cụt",
+   "kBiscuit": "cún con",
+   "kMochi": "mèo con"
+  },
+  "hi": {
+   "carve": "बर्फ़ तोड़ो!",
+   "smooth": "रगड़कर गरम करो!",
+   "sparkle": "चमक लगाओ!",
+   "bath": "कोको का समय!",
+   "oops": "ब्र्र! धीरे से!",
+   "p3": "वाह! बढ़िया बचाव!",
+   "p2": "कितना आरामदायक!",
+   "p1": "बच गया!",
+   "love": "तुम प्यारे हो!",
+   "thanks": "धन्यवाद!",
+   "please": "मेरी मदद करो!",
+   "charm": "ख़ज़ाना मिला!",
+   "golden": "चमकीला दोस्त!",
+   "shelf": "गाँव",
+   "free": "खुला तोड़ो",
+   "shape": "नरमी",
+   "smoothBar": "गरम",
+   "sparkleBar": "आराम",
+   "new": "नया!",
+   "share": "साझा करें",
+   "before": "पहले",
+   "after": "बाद",
+   "shareCard": "मेरा बचाया दोस्त",
+   "shareDesc": "मैं Ice Chip Rescue में जमे हुए दोस्तों को बचा रहा हूँ! मदद करोगे?",
+   "snowman": "हिममानव",
+   "penguin": "पेंगुइन",
+   "mitten": "दस्ताना",
+   "snowflake": "हिमकण",
+   "lang": "हिन्दी",
+   "gem": "दोस्त को छुओ!",
+   "carveFree": "जैसे चाहो तोड़ो!",
+   "chop": "काटने को छुओ!",
+   "color": "रंग डालो!",
+   "stir": "गोल-गोल घुमाओ!",
+   "scent": "खुशबू चुनो!",
+   "pour": "डालने को दबाए रखो!",
+   "cool": "ठंडा करने को रगड़ो!",
+   "pop": "नीचे स्वाइप करो!",
+   "stamp": "मुहर लगाओ!",
+   "perfect": "एकदम सही डाला!",
+   "gift": "तोहफ़ा छुओ!",
+   "great": "बहुत बढ़िया!",
+   "almost": "बस थोड़ा और!",
+   "stop": "रुको!",
+   "tomorrow": "कल फिर आओ, तोहफ़ा मिलेगा!",
+   "lSoaps": "दोस्त",
+   "lSound": "आवाज़",
+   "lGift": "उपहार",
+   "lSkip": "छोड़ें",
+   "lDone": "हो गया",
+   "lNext": "आगे",
+   "tSoap": "दोस्त बचाओ",
+   "tStar": "तारे कमाओ",
+   "tGem": "रत्न लगाओ",
+   "tThree": "3-स्टार बचाव",
+   "day": "दिन",
+   "tmr": "कल",
+   "lClose": "बंद",
+   "sCarve": "तोड़ो",
+   "sSmooth": "गरम",
+   "sStamp": "मोहर",
+   "sSparkle": "चमक",
+   "sBath": "कोको",
+   "sChop": "काटो",
+   "sColor": "रंग",
+   "sStir": "घोलो",
+   "sScent": "खुशबू",
+   "sPour": "डालो",
+   "sCool": "ठंडा",
+   "sPop": "निकालो",
+   "lWants": "जम गया!",
+   "lPay": "इनाम",
+   "lCharms": "ताबीज़",
+   "lColors": "रंग",
+   "lLang": "भाषा",
+   "kStamps": "मोहर",
+   "kGlitters": "चमकी",
+   "kGems": "रत्न",
+   "kMarbles": "बर्फ़ का रंग",
+   "kCoins": "सिक्के",
+   "fPip": "पिप",
+   "fBiscuit": "बिस्कुट",
+   "fMochi": "मोची",
+   "kPip": "पेंगुइन",
+   "kBiscuit": "पिल्ला",
+   "kMochi": "बिल्ली का बच्चा"
+  },
+  "bn": {
+   "carve": "বরফ ভাঙো!",
+   "smooth": "ঘষে গরম করো!",
+   "sparkle": "ঝিকিমিকি দাও!",
+   "bath": "কোকোর সময়!",
+   "oops": "ব্রর! আস্তে!",
+   "p3": "ওয়াও! দারুণ উদ্ধার!",
+   "p2": "কী আরাম!",
+   "p1": "বেঁচে গেল!",
+   "love": "তোমায় ভালোবাসি!",
+   "thanks": "ধন্যবাদ!",
+   "please": "আমাকে বাঁচাও!",
+   "charm": "গুপ্তধন পেলাম!",
+   "golden": "ঝলমলে বন্ধু!",
+   "shelf": "গ্রাম",
+   "free": "মুক্ত ভাঙা",
+   "shape": "আলতো",
+   "smoothBar": "উষ্ণ",
+   "sparkleBar": "আরাম",
+   "new": "নতুন!",
+   "share": "শেয়ার",
+   "before": "আগে",
+   "after": "পরে",
+   "shareCard": "আমার বাঁচানো বন্ধু",
+   "shareDesc": "আমি Ice Chip Rescue-এ জমে যাওয়া বন্ধুদের বাঁচাচ্ছি! তুমি সাহায্য করবে?",
+   "snowman": "তুষারমানব",
+   "penguin": "পেঙ্গুইন",
+   "mitten": "দস্তানা",
+   "snowflake": "তুষারফুল",
+   "lang": "বাংলা",
+   "gem": "বন্ধুকে ছোঁও!",
+   "carveFree": "যেমন খুশি ভাঙো!",
+   "chop": "কাটতে ছোঁও!",
+   "color": "রং দাও!",
+   "stir": "গোল করে নাড়ো!",
+   "scent": "সুগন্ধ বাছো!",
+   "pour": "ঢালতে চেপে ধরো!",
+   "cool": "ঠান্ডা করতে ঘষো!",
+   "pop": "নিচে টানো!",
+   "stamp": "সিল লাগাও!",
+   "perfect": "দারুণ ঢালা!",
+   "gift": "উপহার ছোঁও!",
+   "great": "দারুণ হয়েছে!",
+   "almost": "প্রায় হয়ে গেছে!",
+   "stop": "থামো!",
+   "tomorrow": "কাল আবার এসো, উপহার পাবে!",
+   "lSoaps": "বন্ধু",
+   "lSound": "শব্দ",
+   "lGift": "উপহার",
+   "lSkip": "বাদ দাও",
+   "lDone": "হয়েছে",
+   "lNext": "পরের",
+   "tSoap": "বন্ধু বাঁচাও",
+   "tStar": "তারা জেতো",
+   "tGem": "রত্ন বসাও",
+   "tThree": "৩-তারা উদ্ধার",
+   "day": "দিন",
+   "tmr": "কাল",
+   "lClose": "বন্ধ",
+   "sCarve": "ভাঙো",
+   "sSmooth": "গরম",
+   "sStamp": "ছাপ",
+   "sSparkle": "ঝিলিক",
+   "sBath": "কোকো",
+   "sChop": "কাটো",
+   "sColor": "রং",
+   "sStir": "নাড়ো",
+   "sScent": "সুবাস",
+   "sPour": "ঢালো",
+   "sCool": "ঠান্ডা",
+   "sPop": "বের করো",
+   "lWants": "জমে গেছে!",
+   "lPay": "পুরস্কার",
+   "lCharms": "তাবিজ",
+   "lColors": "রং",
+   "lLang": "ভাষা",
+   "kStamps": "ছাপ",
+   "kGlitters": "চুমকি",
+   "kGems": "রত্ন",
+   "kMarbles": "বরফের রং",
+   "kCoins": "কয়েন",
+   "fPip": "পিপ",
+   "fBiscuit": "বিস্কুট",
+   "fMochi": "মোচি",
+   "kPip": "পেঙ্গুইন",
+   "kBiscuit": "কুকুরছানা",
+   "kMochi": "বিড়ালছানা"
+  },
+  "id": {
+   "carve": "Pecahkan esnya!",
+   "smooth": "Gosok biar hangat!",
+   "sparkle": "Tambah gliter!",
+   "bath": "Waktunya cokelat!",
+   "oops": "Brr! Pelan-pelan!",
+   "p3": "WOW! Penyelamatan sempurna!",
+   "p2": "Hangat sekali!",
+   "p1": "Selamat!",
+   "love": "Sayang kamu!",
+   "thanks": "Terima kasih!",
+   "please": "Tolong aku!",
+   "charm": "Ada harta!",
+   "golden": "Teman berkilau!",
+   "shelf": "Desa",
+   "free": "Pecah bebas",
+   "shape": "Lembut",
+   "smoothBar": "Hangat",
+   "sparkleBar": "Nyaman",
+   "new": "BARU!",
+   "share": "Bagikan",
+   "before": "Sebelum",
+   "after": "Sesudah",
+   "shareCard": "Teman yang kuselamatkan",
+   "shareDesc": "Aku lagi menyelamatkan teman-teman yang membeku di Ice Chip Rescue! Bantu aku, yuk!",
+   "snowman": "Manusia salju",
+   "penguin": "Penguin",
+   "mitten": "Sarung tangan",
+   "snowflake": "Kepingan salju",
+   "lang": "Bahasa Indonesia",
+   "gem": "Ketuk temanmu!",
+   "carveFree": "Pecahkan sesukamu!",
+   "chop": "Ketuk untuk potong!",
+   "color": "Tambah warna!",
+   "stir": "Aduk memutar!",
+   "scent": "Pilih aroma!",
+   "pour": "Tahan untuk tuang!",
+   "cool": "Gosok biar dingin!",
+   "pop": "Usap ke bawah!",
+   "stamp": "Tekan capnya!",
+   "perfect": "Tuangan sempurna!",
+   "gift": "Ketuk hadiahnya!",
+   "great": "Hebat!",
+   "almost": "Sedikit lagi!",
+   "stop": "STOP!",
+   "tomorrow": "Kembali besok, ada hadiah!",
+   "lSoaps": "Teman",
+   "lSound": "Suara",
+   "lGift": "Hadiah",
+   "lSkip": "Lewati",
+   "lDone": "Selesai",
+   "lNext": "Lanjut",
+   "tSoap": "Bebaskan",
+   "tStar": "Raih bintang",
+   "tGem": "Pasang permata",
+   "tThree": "Bintang 3",
+   "day": "Hari",
+   "tmr": "Besok",
+   "lClose": "Tutup",
+   "sCarve": "Pecah",
+   "sSmooth": "Hangat",
+   "sStamp": "Cap",
+   "sSparkle": "Kilau",
+   "sBath": "Cokelat",
+   "sChop": "Potong",
+   "sColor": "Warna",
+   "sStir": "Aduk",
+   "sScent": "Wangi",
+   "sPour": "Tuang",
+   "sCool": "Dingin",
+   "sPop": "Lepas",
+   "lWants": "Beku!",
+   "lPay": "Bayar",
+   "lCharms": "Jimat",
+   "lColors": "Warna",
+   "lLang": "Bahasa",
+   "kStamps": "Cap",
+   "kGlitters": "Glitter",
+   "kGems": "Permata",
+   "kMarbles": "Warna es",
+   "kCoins": "Koin",
+   "fPip": "Pip",
+   "fBiscuit": "Biskuit",
+   "fMochi": "Mochi",
+   "kPip": "penguin",
+   "kBiscuit": "anak anjing",
+   "kMochi": "anak kucing"
+  }
+ },
+ "persistent_storage_config": {
+  "leaderboard": {
+   "sort_ascending": false
+  }
+ },
+ "sprites": {
+  "customer_mia": {
+   "cells": [
+    [
+     0,
+     1,
+     489,
+     636
+    ],
+    [
+     490,
+     0,
+     498,
+     636
+    ],
+    [
+     4,
+     663,
+     479,
+     637
+    ],
+    [
+     494,
+     663,
+     483,
+     637
+    ]
+   ]
+  },
+  "customer_omar": {
+   "cells": [
+    [
+     0,
+     0,
+     408,
+     602
+    ],
+    [
+     480,
+     0,
+     394,
+     607
+    ],
+    [
+     0,
+     637,
+     397,
+     597
+    ],
+    [
+     475,
+     635,
+     391,
+     599
+    ]
+   ]
+  },
+  "customer_lin": {
+   "cells": [
+    [
+     0,
+     0,
+     470,
+     648
+    ],
+    [
+     475,
+     0,
+     484,
+     648
+    ],
+    [
+     0,
+     696,
+     469,
+     638
+    ],
+    [
+     473,
+     695,
+     479,
+     639
+    ]
+   ]
+  },
+  "customer_grandpa": {
+   "cells": [
+    [
+     0,
+     0,
+     458,
+     689
+    ],
+    [
+     484,
+     8,
+     462,
+     684
+    ],
+    [
+     0,
+     740,
+     450,
+     682
+    ],
+    [
+     485,
+     737,
+     461,
+     685
+    ]
+   ]
+  },
+  "tools_sheet": {
+   "cells": [
+    [
+     11,
+     7,
+     391,
+     393
+    ],
+    [
+     483,
+     0,
+     401,
+     398
+    ],
+    [
+     1015,
+     0,
+     258,
+     387
+    ],
+    [
+     0,
+     490,
+     404,
+     410
+    ],
+    [
+     578,
+     478,
+     246,
+     422
+    ],
+    [
+     952,
+     494,
+     365,
+     399
+    ]
+   ]
+  },
+  "gems_sheet": {
+   "cells": [
+    [
+     0,
+     20,
+     287,
+     301
+    ],
+    [
+     356,
+     24,
+     336,
+     309
+    ],
+    [
+     755,
+     0,
+     335,
+     331
+    ],
+    [
+     1164,
+     24,
+     291,
+     304
+    ],
+    [
+     20,
+     445,
+     248,
+     346
+    ],
+    [
+     399,
+     452,
+     249,
+     339
+    ],
+    [
+     764,
+     462,
+     310,
+     318
+    ],
+    [
+     1161,
+     462,
+     294,
+     310
+    ]
+   ]
+  },
+  "charms_sheet": {
+   "cells": [
+    [
+     23,
+     0,
+     324,
+     329
+    ],
+    [
+     370,
+     0,
+     314,
+     301
+    ],
+    [
+     730,
+     23,
+     309,
+     272
+    ],
+    [
+     1081,
+     0,
+     306,
+     333
+    ],
+    [
+     0,
+     470,
+     356,
+     285
+    ],
+    [
+     392,
+     441,
+     286,
+     338
+    ],
+    [
+     741,
+     452,
+     304,
+     291
+    ],
+    [
+     1077,
+     451,
+     310,
+     290
+    ]
+   ]
+  },
+  "soap_cube": {
+   "cells": [
+    [
+     0,
+     0,
+     845,
+     866
+    ]
+   ]
+  },
+  "gift_box": {
+   "cells": [
+    [
+     0,
+     0,
+     835,
+     880
+    ]
+   ]
+  },
+  "pot_flat": {
+   "cells": [
+    [
+     0,
+     0,
+     1005,
+     801
+    ]
+   ],
+   "centre": [
+    0.5,
+    0.4994
+   ],
+   "opening": 0.3557
+  },
+  "friend_pip": {
+   "cells": [
+    [
+     0,
+     0,
+     395,
+     480
+    ]
+   ]
+  },
+  "friend_biscuit": {
+   "cells": [
+    [
+     0,
+     0,
+     440,
+     480
+    ]
+   ]
+  },
+  "friend_mochi": {
+   "cells": [
+    [
+     0,
+     0,
+     344,
+     480
+    ]
+   ]
+  },
+  "tug_husky": {
+   "cells": [
+    [
+     0,
+     0,
+     313,
+     480
+    ]
+   ]
+  }
+ },
+ "chopCubes": 5,
+ "colorDrops": 3,
+ "stirTurns": 5,
+ "pourRate": 0.42,
+ "pourMin": 0.6,
+ "pourLo": 0.86,
+ "pourHi": 0.98,
+ "perfectCoins": 5,
+ "coolDist": 5000,
+ "stepCoins": 1,
+ "giftEvery": 3,
+ "giftCoins": 50,
+ "stampSize": 104,
+ "stampMax": 3,
+ "stamps": [
+  {
+   "id": "heart",
+   "shape": "heart"
+  },
+  {
+   "id": "star",
+   "shape": "star"
+  },
+  {
+   "id": "flower",
+   "shape": "flower"
+  },
+  {
+   "id": "cat",
+   "shape": "cat",
+   "shop": true
+  },
+  {
+   "id": "crown",
+   "shape": "crown",
+   "shop": true
+  },
+  {
+   "id": "duck",
+   "shape": "duck",
+   "shop": true
+  }
+ ],
+ "coolDone": 0.9,
+ "sounds": {
+  "sfx_squeak": {
+   "skip": 0.035,
+   "gain": 0.53
+  },
+  "sfx_plop": {
+   "skip": 0.507,
+   "gain": 0.5
+  },
+  "sfx_chop": {
+   "skip": 0.523,
+   "gain": 0.5
+  },
+  "sfx_pour": {
+   "skip": 0,
+   "gain": 2.5
+  },
+  "sfx_glitter": {
+   "skip": 0.104,
+   "gain": 0.69
+  },
+  "sfx_win": {
+   "skip": 0.0,
+   "gain": 0.5
+  },
+  "music_studio": {
+   "skip": 0,
+   "gain": 0.5
+  },
+  "sfx_ice_chip": {
+   "skip": 0.0,
+   "gain": 0.65
+  },
+  "sfx_ice_crack": {
+   "skip": 0.0,
+   "gain": 0.55
+  }
+ },
+ "smoothCheckSecs": 8,
+ "firstSoap": {
+  "carveDone": 0.62,
+  "carveSecs": 16,
+  "carveMin": 0.3,
+  "smoothDone": 0.15,
+  "sparkleAuto": 2.5,
+  "revealSeconds": 9
+ },
+ "ribbonMax": 150,
+ "ribbonCells": 60,
+ "bgPreview": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAgABIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDU0/UYJSPtKfLI7bWXnHIwP51c1G/07To0dS7yt9wImfxPsO9ZqEiQqPmPQthRke/UH602+iWYhnurpMgqdoUgA/lV1a1vhkOnQv8AEjSS+s3RWaa2ZmGSfMxn8O1FYi6fchQI7qz2AYXJbOKKr21XsvvYexpd39xZDqkx27gO24YpZpQy4JHFVoWW9hAth/pSMQ6MwBJ64UZPAp9vbSyTMLmGRERSScY6e9cksPPnOqNaHJctow2LzL07XAorGGv3KjaNVtQBxjyP/saK6lFdzn5vI//Z",
+ "firstSprites": [
+  "bg_snowy_yard",
+  "friend_pip",
+  "tug_husky"
+ ],
+ "cineCooldown": 6,
+ "cineSlowRate": 0.25,
+ "cine": {
+  "first": {
+   "zoom": 1.16,
+   "dur": 1.8,
+   "ease": 0.35,
+   "slow": 0.18,
+   "prio": 4,
+   "sting": true,
+   "always": true
+  },
+  "newShape": {
+   "zoom": 1.14,
+   "dur": 1.6,
+   "ease": 0.35,
+   "slow": 0.15,
+   "prio": 3,
+   "sting": true
+  },
+  "perfect": {
+   "zoom": 1.12,
+   "dur": 1.4,
+   "ease": 0.3,
+   "slow": 0.12,
+   "prio": 2,
+   "sting": true
+  },
+  "charm": {
+   "zoom": 1.0,
+   "dur": 1.0,
+   "ease": 0.25,
+   "slow": 0.12,
+   "prio": 3
+  },
+  "gift": {
+   "zoom": 1.08,
+   "dur": 1.2,
+   "ease": 0.3,
+   "slow": 0,
+   "prio": 2,
+   "sting": true
+  }
+ },
+ "maxHeight": 1600,
+ "retain": {
+  "boxFirstS": 45,
+  "boxEveryS": 75,
+  "boxCoins": 40,
+  "tasks": [
+   {
+    "k": "soap",
+    "of": [
+     1,
+     3,
+     5
+    ]
+   },
+   {
+    "k": "star",
+    "of": [
+     3,
+     6,
+     9
+    ]
+   },
+   {
+    "k": "gem",
+    "of": [
+     3,
+     6,
+     9
+    ]
+   },
+   {
+    "k": "three",
+    "of": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "taskCoins": [
+   15,
+   25,
+   40
+  ],
+  "dailyCoins": [
+   30,
+   40,
+   50,
+   60,
+   80,
+   100,
+   200
+  ]
+ },
+ "friends": [
+  {
+   "id": "pip",
+   "sprite": "friend_pip",
+   "name": "fPip",
+   "kind": "kPip",
+   "margin": 18
+  },
+  {
+   "id": "biscuit",
+   "sprite": "friend_biscuit",
+   "name": "fBiscuit",
+   "kind": "kBiscuit",
+   "margin": 18
+  },
+  {
+   "id": "mochi",
+   "sprite": "friend_mochi",
+   "name": "fMochi",
+   "kind": "kMochi",
+   "margin": 18
+  }
+ ],
+ "iceAlpha": 0.6,
+ "shardEvery": 160
+}

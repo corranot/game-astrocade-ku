@@ -17,7 +17,7 @@ export const W = 720, H = 1280;
 export const LOT = 150, PLOT = 320, GATE = 200, CHAPTER = 5, BLOCK = PLOT + 2 * LOT, RARE_STEP = 130;
 /** Where a chapter's five friends live, from the block's left edge: [x, row]; row 1 is the street, row 2 the front
  *  lawn. Two lawn friends flank the building's door, so every screen shows a crowd at two depths. */
-export const SLOTS = [[60, 2], [270, 2], [400, 1], [570, 1], [485, 2]];
+export const SLOTS = [[410, 2], [350, 1], [530, 2], [465, 1], [580, 1]]; // all on the lots beside the building, clear of its walls
 
 /**
  * Where everything stands. drawn[n] is true once picture n is fixed; chapters is how many chapters the player has
@@ -143,7 +143,7 @@ const onB = (b, p) => Math.hypot(p[0] - b.x - b.s / 2, p[1] - b.y - b.s / 2) <= 
 
 /** Where friend i stands on screen now (feet), with its scale: strolling on the street, playing on the lawn. */
 function spotOf(it, i, t, cam, R) {
-  const k = ROW_K[it.row]; let x = it.x - cam, y = rowY(R, it.row), dir = 1, rot = 0, act = 0;
+  const k = ROW_K[it.row] * (0.88 + ((i * 37) % 5) * 0.06); let x = it.x - cam, y = rowY(R, it.row), dir = 1, rot = 0, act = 0;
   if (it.row === 1) { const ph = t * 0.35 + i * 1.3; x += Math.sin(ph) * 36; dir = Math.cos(ph) >= 0 ? 1 : -1; y -= Math.abs(Math.sin(t * 7 + i)) * 6; }
   else {
     const play = i % 3, ph = t + i * 0.9;

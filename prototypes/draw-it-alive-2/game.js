@@ -26,7 +26,7 @@
  * cached cards and animates one at a time. Tunable numbers live in game_config.json.
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, face, centroid, moved, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
-import { LEVELS, DAILY, pineTree, seaweed, coral, RARES } from './levels.js';
+import { LEVELS, DAILY, pineTree, seaweed, coral, RARES, TOWN_KINDS } from './levels.js';
 import * as town from './town.js';
 import { SAVE_ID, isOwnSave, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
@@ -652,6 +652,7 @@ function playDaily() {
 function drawDailyPic() {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   if (S.won < 0 && S.at) tag(T('rareFriend'), { x: S.at[0], y: S.at[1] - 232, clamp: true }, ORANGE, WHITE, 28, 220);
+  if (S.won > 0.9 && S.obj) { const k = Math.min(1, (S.won - 0.9) / 0.25); banner(T('R_' + S.lv.prop), Math.max(190, Math.min(W - 190, S.obj[0])), S.obj[1], 34, 240, MINT, 0.6 + 0.4 * k); } // a pill on the grass says what the drawing became, clear of the result card and inside the screen
   g.lineWidth = 14; g.strokeStyle = SUNNY; g.strokeRect(7, 7 - OY, W - 14, TH - 14); g.lineWidth = 4; g.strokeStyle = WHITE; g.strokeRect(18, 18 - OY, W - 36, TH - 36);
   g.restore();
 }
@@ -1470,7 +1471,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, openTown, playDaily, dailyState, tw, town, RARES, townTest(v) { hush(); view = 'town'; press = null; town.open(v); }, get OY() { return OY; }, get TH() { return TH; }, DAILY, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, openTown, playDaily, dailyState, tw, town, RARES, TOWN_KINDS, townTest(v) { hush(); view = 'town'; press = null; town.open(v); }, get OY() { return OY; }, get TH() { return TH; }, DAILY, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }

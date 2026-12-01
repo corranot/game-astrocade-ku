@@ -553,7 +553,7 @@ function farm(ctx, barn = true, sun = [110, 600], cloud = [450, 585]) {
   sticker(() => blob(ctx, sun[0], sun[1], 46, 46, SUNNY));
   if (cloud) sticker(() => { blob(ctx, cloud[0], cloud[1], 56, 26, WHITE); blob(ctx, cloud[0] + 46, cloud[1] - 14, 42, 30, WHITE); });
   ctx.fillStyle = '#35CC8B'; ctx.beginPath(); ctx.ellipse(200, 890, 280, 90, 0, 0, 7); ctx.fill();
-  if (barn) sticker(() => { box(ctx, 570, 700, 190, 200, 8, BARN); shape(ctx, [[550, 712], [665, 616], [780, 712]], '#B8323A'); box(ctx, 620, 790, 70, 112, 6, FENCE); });
+  if (barn) { const bx = barn === true ? 570 : barn; sticker(() => { box(ctx, bx, 700, 190, 200, 8, BARN); shape(ctx, [[bx - 20, 712], [bx + 95, 616], [bx + 210, 712]], '#B8323A'); box(ctx, bx + 50, 790, 70, 112, 6, FENCE); }); }
   sticker(() => box(ctx, -40, 900, 800, 500, 0, GRASS));
   ctx.fillStyle = 'rgba(255,255,255,0.16)';
   for (const [x, y, r] of [[120, 1010, 60], [470, 1120, 80], [640, 980, 44]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7); ctx.fill(); }
@@ -618,18 +618,18 @@ function hearts(ctx, w, from, x, y) {
   for (let i = 0; i < 3; i++) { const a = w - from - i * 0.3; if (a > 0 && a < 1.4) { ctx.save(); ctx.globalAlpha = 1 - a / 1.4; sticker(() => heart(ctx, x + Math.sin(a * 5 + i) * 16, y - a * 120, 13 + i * 3, CORAL)); ctx.restore(); } }
 }
 /** An orange tabby kitten with its feet on (x, y); dir 1 faces right; tail (0-1) lifts its tail, lap bobs its head down. */
-function kitten(ctx, x, y, t, mood, k = 1, dir = 1, tail = 0, lap = 0) {
+function kitten(ctx, x, y, t, mood, k = 1, dir = 1, tail = 0, lap = 0, fur = KITTY, dark = KITTY_DARK) {
   ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
   shadow(ctx, 0, 4, 46);
   const tw = Math.sin(t * 3) * 8, hy = lap * 26;
   sticker(() => {
-    stick(ctx, [[-36, -34], [-62, -52 - tail * 30], [-58 + tw, -84 - tail * 50]], 14, KITTY);
-    for (const lx of [-30, -12, 12, 30]) box(ctx, lx - 8, -28, 16, 30, 7, KITTY);
-    blob(ctx, 0, -42, 46, 32, KITTY);
-    shape(ctx, [[2, -116 + hy], [10, -150 + hy], [26, -124 + hy]], KITTY); shape(ctx, [[40, -124 + hy], [56, -148 + hy], [62, -112 + hy]], KITTY);
-    blob(ctx, 32, -94 + hy, 38, 34, KITTY);
+    stick(ctx, [[-36, -34], [-62, -52 - tail * 30], [-58 + tw, -84 - tail * 50]], 14, fur);
+    for (const lx of [-30, -12, 12, 30]) box(ctx, lx - 8, -28, 16, 30, 7, fur);
+    blob(ctx, 0, -42, 46, 32, fur);
+    shape(ctx, [[2, -116 + hy], [10, -150 + hy], [26, -124 + hy]], fur); shape(ctx, [[40, -124 + hy], [56, -148 + hy], [62, -112 + hy]], fur);
+    blob(ctx, 32, -94 + hy, 38, 34, fur);
   });
-  ctx.strokeStyle = KITTY_DARK; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.strokeStyle = dark; ctx.lineWidth = 6; ctx.lineCap = 'round';
   for (const sx of [-20, -2, 16]) { ctx.beginPath(); ctx.moveTo(sx, -72); ctx.lineTo(sx + 4, -52); ctx.stroke(); }
   ctx.fillStyle = BLUSH; ctx.beginPath(); ctx.moveTo(10, -122 + hy); ctx.lineTo(12, -138 + hy); ctx.lineTo(20, -124 + hy); ctx.fill(); ctx.beginPath(); ctx.moveTo(44, -124 + hy); ctx.lineTo(54, -138 + hy); ctx.lineTo(56, -118 + hy); ctx.fill();
   ctx.strokeStyle = NAVY; ctx.lineWidth = 3; for (const [a, b] of [[-6, 2], [6, -2]]) { ctx.beginPath(); ctx.moveTo(52, -80 + hy + b); ctx.lineTo(82, -84 + hy + a); ctx.stroke(); }
@@ -845,6 +845,33 @@ function toyTrain(ctx, x, y, rot, t, mood) {
 /** The chimney top of a toy train placed at (x, y) with tilt rot. */
 const chimneyOf = (x, y, rot) => [x + Math.cos(rot) * 51 - Math.sin(rot) * -150, y + Math.sin(rot) * 51 + Math.cos(rot) * -150];
 
+// ---------- chapter 3: a cosy house and its backyard ----------
+const COSY = '#FFDCC4', RAIN_SKY = '#C7C2EE', CARDBOARD = '#E2A86A', CARDBOARD_DARK = '#B97A42';
+const GREY_FUR = '#B8C2D6', GREY_DARK = '#8C97B0', CREAM_FUR = '#FFF1D6', CREAM_DARK = '#E8C98F', LILAC_FUR = '#CDB8FF', LILAC_DARK = '#A68CF0', WHITE_FUR = '#FFFFFF';
+/** A cosy room: peach wall with lilac stripes, a lilac curtained window, a wooden floor from y = 900 and a round rug. */
+function cosy(ctx) {
+  ctx.fillStyle = 'rgba(183,155,255,0.18)'; for (let x = 30; x < 720; x += 110) ctx.fillRect(x, 220, 40, 680);
+  sticker(() => { box(ctx, 90, 330, 190, 170, 18, '#BFE9FF'); }); ctx.fillStyle = WHITE; ctx.fillRect(180, 330, 10, 170); ctx.fillRect(90, 410, 190, 10);
+  sticker(() => { shape(ctx, [[70, 310], [150, 310], [110, 520], [70, 520]], '#B79BFF'); shape(ctx, [[220, 310], [300, 310], [300, 520], [260, 520]], '#B79BFF'); box(ctx, 56, 296, 258, 22, 10, WOOD_DARK); });
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, WOOD));
+  ctx.fillStyle = WOOD_DARK; for (let y = 960; y < 1280; y += 70) ctx.fillRect(0, y, 720, 5);
+  ctx.fillStyle = '#C9A6FF'; ctx.beginPath(); ctx.ellipse(360, 1030, 290, 58, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#E2D2FF'; ctx.beginPath(); ctx.ellipse(360, 1030, 210, 38, 0, 0, 7); ctx.fill();
+  sticker(() => { box(ctx, 610, 800, 70, 100, 12, '#FF9EC4'); blob(ctx, 645, 780, 30, 22, MINT); blob(ctx, 630, 760, 16, 12, MINT); });
+}
+/** The backyard: a lilac sky, a picket fence, grass from y = 900; wet adds puddles. */
+function backyard(ctx, wet = true) {
+  dots(ctx);
+  ctx.fillStyle = '#B5E8C8'; ctx.beginPath(); ctx.ellipse(500, 900, 330, 90, 0, 0, 7); ctx.fill();
+  sticker(() => { stick(ctx, [[-20, 820], [740, 820]], 10, FENCE); for (let x = 40; x < 720; x += 90) box(ctx, x - 9, 760, 18, 140, 7, FENCE); });
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, GRASS));
+  if (wet) { ctx.fillStyle = 'rgba(150,140,230,0.45)'; for (const [x, y, r] of [[140, 1020, 70], [560, 1100, 90]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, 7); ctx.fill(); } }
+  sticker(() => { tuft(ctx, 40, 900, MINT); tuft(ctx, 680, 900, MINT); bloom(ctx, 160, 1150, 15, '#B79BFF'); bloom(ctx, 600, 1010, 16, CORAL); });
+  front(ctx, MINT, '#B79BFF');
+}
+/** Little purr waves rising beside a happy cat. */
+function purr(ctx, w, x, y) { ctx.strokeStyle = 'rgba(138,107,240,0.8)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; for (let i = 0; i < 3; i++) { const a = (w * 0.8 + i / 3) % 1; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(x + a * 20, y - a * 60, 10 + i * 4, -0.8, 0.8); ctx.stroke(); } ctx.globalAlpha = 1; }
+
 export const LEVELS = [
   // ======== chapter 1: Puppy Park (rescue) ========
   // 1 -------- Patch's leash snapped: draw a leash from his collar to the owner's hand (one easy line)
@@ -1002,7 +1029,7 @@ export const LEVELS = [
         const sh = S.stroke[0], wave = w > 0.8 ? Math.sin((w - 0.8) * 9) * 0.4 : 0;
         ctx.save(); ctx.translate(sh[0], sh[1]); ctx.rotate(wave); ctx.translate(-sh[0], -sh[1]);
         sticker(() => S.part(ctx, 26, TOY_GREY));
-        const e = S.stroke[S.stroke.length - 1], d = Math.atan2(e[1] - S.stroke[S.stroke.length - 3][1], e[0] - S.stroke[S.stroke.length - 3][0]);
+        const e = S.stroke[S.stroke.length - 1], b = S.stroke[Math.max(0, S.stroke.length - 3)], d = Math.atan2(e[1] - b[1], e[0] - b[0]); // a short stored line has fewer than three points
         sticker(() => { for (const s of [-0.6, 0.6]) stick(ctx, [[e[0], e[1]], [e[0] + Math.cos(d + s) * 34, e[1] + Math.sin(d + s) * 34]], 12, TOY_DARK); });
         ctx.restore();
       }
@@ -1053,11 +1080,123 @@ export const LEVELS = [
       hearts(ctx, w, 2.4, x - 40, y - 220);
     },
   },
+  // ======== chapter 3: Kitten Rescue (rescue, a cosy house and its backyard, peach and lilac) ========
+  // 11 -------- a kitten clings to a high shelf: draw a cushion and it drops onto it, bounces and purrs
+  {
+    bg: COSY, closed: true, target: oval(450, 862, 124, 42), notes: [523, 659, 784, 1047], slow: 1.2,
+    cues: [[0.5, 900, 0.3, 'sine', -500], [1.1, 260, 0.2, 'sine', -60], [1.6, 330, 0.5, 'triangle', 40], [2.2, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { cosy(ctx); sticker(() => { box(ctx, 380, 560, 280, 26, 10, WOOD_DARK); for (const [x, h, c] of [[560, 70, CORAL], [592, 86, SKY], [626, 62, SUNNY]]) box(ctx, x, 560 - h, 28, h, 6, c); }); },
+    live(ctx, S) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.35) / 0.7) : 0, landed = w >= 1.05, sq = landed && w < 1.5 ? 1 - Math.sin((w - 1.05) / 0.45 * Math.PI) * 0.24 : 1;
+      if (S.stroke) { ctx.save(); ctx.translate(0, 900); ctx.scale(1, sq); ctx.translate(0, -900); sticker(() => S.part(ctx, 0, '#C9A6FF')); const [cx, cy] = centroid(S.stroke); ctx.strokeStyle = WHITE; ctx.lineWidth = 5; ctx.setLineDash([12, 12]); ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.72)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
+      const shiver = w < 0 ? Math.sin(S.t * 38) * 3 : 0, bounce = landed ? hop(w - 1.05, 5, 26) * Math.max(0, 1 - (w - 1.05) / 1.2) : 0;
+      const x = 470 - k * 20, y = 560 + k * (856 - 560) - bounce;
+      kitten(ctx, x + shiver, y, S.t, landed ? 'happy' : before(S), 0.95, -1, landed ? 0.4 : 0, 0);
+      if (landed) { purr(ctx, w, x + 70, y - 150); S.obj = [450, 970]; }
+      hearts(ctx, w, 1.5, 420, 680);
+      if (landed) S.once('flop', () => S.burst(450, 850, 26));
+    },
+  },
+  // 12 -------- a kitten sits sadly with nothing to play: draw a yarn ball and it rolls, the kitten pounces
+  {
+    bg: COSY, closed: true, target: circle(470, 836, 56), notes: [587, 698, 880, 1175], slow: 1.0,
+    cues: [[0.4, 500, 0.4, 'triangle', -200], [0.9, 1200, 0.08, 'square', 0], [1.5, 1400, 0.08, 'square', 0], [2.0, 1568, 0.3, 'triangle', 0]],
+    back: (ctx) => cosy(ctx),
+    live(ctx, S) {
+      const w = S.won; let bx = 470, by = 836, r = 56;
+      if (S.stroke) {
+        const [cx, cy] = centroid(S.stroke); r = S.stroke.reduce((a, q) => a + Math.hypot(q[0] - cx, q[1] - cy), 0) / S.stroke.length;
+        const roll = w >= 0 ? Math.sin(Math.max(0, w - 0.3) * 1.6) * 150 : 0, dy = w >= 0 ? (900 - r - cy) * Math.min(1, w / 0.3) : 0;
+        bx = cx + roll; by = cy + dy;
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(roll / Math.max(20, r)); ctx.translate(-cx, -cy);
+        sticker(() => S.part(ctx, 0, '#B79BFF'));
+        ctx.save(); ctx.beginPath(); S.stroke.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.clip();
+        ctx.strokeStyle = '#8A6BF0'; ctx.lineWidth = 5; for (const a of [-0.6, 0, 0.6]) { ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.1, r * 0.45, a + 0.9, 0, 7); ctx.stroke(); }
+        ctx.restore(); ctx.restore();
+        if (w >= 0) { ctx.strokeStyle = '#B79BFF'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx - r * 0.7, by + r * 0.6); ctx.quadraticCurveTo(bx - r * 1.6, 906, bx - r * 2.6, 900); ctx.stroke(); } // a loose thread trails behind
+        S.obj = [bx, 990];
+      }
+      const chase = w >= 0.3, kx = chase ? Math.max(130, Math.min(600, bx - 150)) : 200, ky = 900 - (chase ? hop(w, 4.5, 34) : 0);
+      kitten(ctx, kx, ky, S.t, moodOf(S), 0.95, 1, chase ? 0.8 : 0, 0, GREY_FUR, GREY_DARK);
+      hearts(ctx, w, 1.6, kx + 40, ky - 230);
+      if (w > 0.3) S.once('pounce', () => S.burst(bx, 880, 22));
+    },
+  },
+  // 13 -------- a kitten shivers in the rain: draw a box round it; the box lands over it and the kitten peeks out dry
+  {
+    bg: RAIN_SKY, closed: true, target: loop([[280, 700], [450, 700], [450, 890], [280, 890]]), notes: [440, 554, 659, 880], slow: 1.2,
+    cues: [[0.4, 700, 0.2, 'sine', -400], [0.9, 180, 0.15, 'square', 0], [1.4, 880, 0.2, 'triangle', 0], [2.1, 1175, 0.3, 'triangle', 0]],
+    back: (ctx) => backyard(ctx),
+    live(ctx, S) {
+      const w = S.won, drop = w >= 0 ? ease(w / 0.6) : 0, top = S.stroke ? S.stroke.reduce((a, q) => Math.min(a, q[1]), 1e9) : 700, peek = w > 0.8 ? ease((w - 0.8) / 0.5) : 0;
+      rainCloud(ctx, S, 360 + (w > 1.6 ? ease((w - 1.6) / 0.8) : 0) * 320, w > 1.6 ? ease((w - 1.6) / 0.8) : 0, w > 0.8, S.stroke ? (x) => (x > 270 && x < 460 ? top - (1 - drop) * 220 : null) : null);
+      const shiver = w < 0 ? Math.sin(S.t * 40) * 3 : 0;
+      if (!S.stroke || w < 0) kitten(ctx, 364 + shiver, 890, S.t, before(S), 0.9, 1, 0, 0, CREAM_FUR, CREAM_DARK);
+      if (S.stroke) {
+        ctx.save(); ctx.translate(0, -(1 - drop) * 220);
+        sticker(() => S.part(ctx, 0, CARDBOARD));
+        ctx.strokeStyle = CARDBOARD_DARK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(300, top + 40); ctx.lineTo(430, top + 40); ctx.stroke();
+        sticker(() => { shape(ctx, [[282, top + 2], [250, top - 34], [330, top - 30], [352, top + 2]], CARDBOARD); shape(ctx, [[378, top + 2], [400, top - 30], [480, top - 34], [448, top + 2]], CARDBOARD); }); // the open flaps
+        ctx.restore();
+        if (w >= 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 720, top + 30); ctx.clip(); kitten(ctx, 364, top + 150 - peek * 60, S.t, peek > 0.5 ? 'happy' : 'sad', 0.9, 1, 0, 0, CREAM_FUR, CREAM_DARK); ctx.restore(); S.obj = [365, 990]; }
+      }
+      hearts(ctx, w, 1.4, 420, top - 120);
+      if (w > 0.6) S.once('thump', () => S.burst(365, 890, 26));
+    },
+  },
+  // 14 -------- a kitten is stuck in a drain pipe: draw a pipe down to the grass and it slides out, then sneezes
+  {
+    bg: RAIN_SKY, target: curve([[200, 600], [320, 640], [440, 800], [570, 890]]), notes: [523, 622, 784, 1047], slow: 1.1,
+    cues: [[0.4, 600, 0.6, 'sine', 500], [1.4, 300, 0.2, 'square', -100], [1.8, 1400, 0.1, 'triangle', 0], [2.2, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { backyard(ctx, true); sticker(() => { box(ctx, -20, 420, 120, 480, 12, WALL_CREAM); box(ctx, 60, 560, 140, 76, 30, TOY_GREY); }); ctx.fillStyle = '#5B6480'; ctx.beginPath(); ctx.ellipse(196, 598, 16, 34, 0, 0, 7); ctx.fill(); },
+    live(ctx, S) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.3) / 1.0) : 0; let x = 186, y = 640, rot = 0;
+      if (S.stroke) { sticker(() => S.part(ctx, 34, TOY_GREY)); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 6; ctx.beginPath(); S.stroke.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1] - 8) : ctx.moveTo(q[0], q[1] - 8))); ctx.stroke(); }
+      if (S.stroke && k > 0) { const l = S.stroke[0][0] <= S.stroke[S.stroke.length - 1][0] ? S.stroke : S.stroke.slice().reverse(), p = pointAt(l, Math.min(1, k)), q = pointAt(l, Math.min(1, k + 0.05)); x = p[0]; y = p[1] - 14; rot = Math.atan2(q[1] - p[1], q[0] - p[0]) * 0.5; }
+      if (w > 1.3) { x = Math.min(600, x + (w - 1.3) * 40); y = 890; rot = 0; }
+      const peek = w < 0 ? Math.sin(S.t * 2) * 6 : 0;
+      ctx.save(); ctx.translate(x + peek, y); ctx.rotate(rot); kitten(ctx, 0, 0, S.t, w > 1.3 ? 'happy' : before(S), 0.85, 1, 0, 0, LILAC_FUR, LILAC_DARK); ctx.restore();
+      if (w > 1.4 && w < 2.2) { ctx.globalAlpha = 1 - (w - 1.4) / 0.8; sticker(() => { blob(ctx, x + 80, y - 120, 22, 16, WHITE); blob(ctx, x + 110, y - 140, 14, 10, WHITE); }); ctx.globalAlpha = 1; } // a sneeze
+      if (S.stroke) S.obj = [440, 990];
+      hearts(ctx, w, 1.8, 520, 700);
+      if (w > 1.3) S.once('out', () => S.burst(560, 880, 28));
+    },
+  },
+  // 15 -------- three kittens have nowhere to climb: draw a post, then a bed on top; they climb and the last curls up
+  {
+    bg: COSY, notes: [523, 659, 784, 1047, 1319], slow: 1.3,
+    parts: [{ target: [[470, 890], [470, 610]] }, { target: oval(470, 580, 96, 32), closed: true }],
+    cues: [[0.5, 700, 0.08, 'square', 200], [0.8, 800, 0.08, 'square', 200], [1.1, 900, 0.08, 'square', 200], [1.8, 330, 0.5, 'triangle', 40], [2.4, 1568, 0.4, 'triangle', 0]],
+    back: (ctx) => cosy(ctx),
+    live(ctx, S) {
+      const w = S.won, post = S.lines[0], bed = S.lines[1];
+      if (post) { sticker(() => S.part(ctx, 30, WOOD, 0)); ctx.strokeStyle = WOOD_DARK; ctx.lineWidth = 4; const n = Math.floor(pathLen(post) / 26); for (let i = 1; i < n; i++) { const p = pointAt(post, i / n); ctx.beginPath(); ctx.moveTo(p[0] - 15, p[1] - 4); ctx.lineTo(p[0] + 15, p[1] + 4); ctx.stroke(); } }
+      if (bed) { sticker(() => S.part(ctx, 0, '#FFB0D9', 1)); const [cx, cy] = centroid(bed); ctx.fillStyle = '#FFD3EA'; ctx.beginPath(); ctx.ellipse(cx, cy - 4, 60, 14, 0, 0, 7); ctx.fill(); }
+      const top = post ? Math.min(post[0][1], post[post.length - 1][1]) : 610, px = post ? (post[0][0] + post[post.length - 1][0]) / 2 : 470;
+      const mid = (top + 900) / 2;
+      // grey climbs halfway and clings to the post, cream trots to the foot of it and waves, white climbs into the bed
+      const go = (i) => (w >= 0 ? clamp01((w - 0.3 - i * 0.3) / 0.9) : 0);
+      const g0 = go(0), g1 = go(1), g2 = go(2);
+      let gx = 150 + (px - 34 - 150) * clamp01(g0 / 0.4), gy = 900, gr = 0; if (g0 > 0.4) { const up = (g0 - 0.4) / 0.6; gy = 900 - up * (900 - mid - 40); gr = -1.2 * clamp01(up * 3); }
+      ctx.save(); ctx.translate(gx, gy); ctx.rotate(gr); kitten(ctx, 0, 0, S.t, moodOf(S), 0.72, 1, 0.5, 0, GREY_FUR, GREY_DARK); ctx.restore();
+      const cx2 = 250 + (px + 70 - 250) * g1; kitten(ctx, cx2, 900 - (g1 > 0 && g1 < 1 ? hop(g1, 9, 14) : 0), S.t + 1, moodOf(S), 0.72, g1 >= 1 ? -1 : 1, g1 >= 1 ? 0.9 : 0.4, 0, CREAM_FUR, CREAM_DARK);
+      let wx = 90 + (px - 90) * clamp01(g2 / 0.35), wy = 900, wr = 0; if (g2 > 0.35) { const up = (g2 - 0.35) / 0.65; wy = 900 - up * (900 - top + 8); wr = up < 1 ? -1.2 : 0; }
+      const curled = w > 1.9; if (curled) { wx = px; wy = top - 8; wr = 0; }
+      ctx.save(); ctx.translate(wx, wy); ctx.rotate(wr); kitten(ctx, 0, 0, S.t + 2, curled ? 'happy' : moodOf(S), 0.72, 1, 0.5, curled ? 0.4 : 0, WHITE_FUR, KITTY); ctx.restore();
+      if (w > 1.9) purr(ctx, w, px + 60, top - 140);
+      if (bed) S.obj = [470, 990];
+      hearts(ctx, w, 2.0, px - 60, top - 160);
+      if (w > 1.9) S.once('curl', () => S.burst(px, top - 20, 30));
+    },
+  },
 ];
 
 // ---------- My Town: who each picture brings to Brightbrook ----------
 /** The friend each picture of chapters 1-2 sends to My Town, in level order. */
-export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse', 'teddy', 'robot', 'musicbox', 'train'];
+export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse', 'teddy', 'robot', 'musicbox', 'train',
+  'shelfKitten', 'yarnKitten', 'boxKitten', 'pipeKitten', 'catTree'];
+/** Every plain friend the town can show (for later chapters' pictures and for checks of a full town). */
+export const TOWN_KINDS = [...RESIDENT_OF, 'kitten', 'bunny', 'turtle', 'owl', 'fish', 'penguin', 'snail', 'piglet', 'duck', 'crab', 'sheep', 'chick'];
 /** The rare friends of the picture of the day (the pool grows with the chapters). */
 export const RARES = ['goldPuppy', 'rainbowKitten', 'starryBunny', 'pearlTurtle', 'moonOwl', 'cometFish', 'honeyBear',
   'auroraPenguin', 'crystalSnail', 'candyPiglet', 'blossomDuck', 'rubyCrab', 'cloudSheep', 'sunnyChick'];
@@ -1086,27 +1225,32 @@ export function resident(ctx, kind, t, mood, act = 0) {
   const k = 0.95;
   switch (kind) {
     case 'patch': case 'goldPuppy': patch(ctx, 0, 0, t, mood, k * 1.05, 1, 0.3 + act); break;
-    case 'zip': puppy(ctx, 0, 0, t, mood, k, 1, 0, 0.6 + act); sticker(() => blob(ctx, -96, -8, 34, 11, CORAL)); ctx.fillStyle = WHITE; ctx.beginPath(); ctx.ellipse(-96, -10, 16, 4, 0, 0, 7); ctx.fill(); break;
-    case 'splash': sticker(() => { box(ctx, 54, -34, 76, 34, 12, SKY); }); ctx.fillStyle = '#BFEFFF'; ctx.beginPath(); ctx.ellipse(92, -32, 30, 6, 0, 0, 7); ctx.fill(); puppy(ctx, -20, 0, t, mood, k * 0.92, 1, 0, 0.4 + act); break;
-    case 'snooze': sticker(() => blob(ctx, 0, -8, 96, 24, '#FF9EC4')); puppy(ctx, 0, -6, t * (act ? 1 : 0.3), act ? 'happy' : 'wait', k * 0.9, 1, 0, act); if (!act) snore(ctx, t, 60, -150); break;
-    case 'dash': sticker(() => stick(ctx, [[-130, 0], [-130, -110], [-60, -150], [0, -110], [0, 0]], 26, ORANGE)); puppy(ctx, 40, 0, t, mood, k * 0.85, 1, 0, 0.5 + act); break;
+    case 'zip': sticker(() => blob(ctx, -96, -8, 34, 11, CORAL)); ctx.fillStyle = WHITE; ctx.beginPath(); ctx.ellipse(-96, -10, 16, 4, 0, 0, 7); ctx.fill(); kitten(ctx, 10, 0, t, mood, k * 0.95, 1, 0.6 + act); break;
+    case 'splash': sticker(() => { box(ctx, 54, -34, 76, 34, 12, SKY); }); ctx.fillStyle = '#BFEFFF'; ctx.beginPath(); ctx.ellipse(92, -32, 30, 6, 0, 0, 7); ctx.fill(); duck(ctx, -20, 0, t, mood, k * 0.9, 1); break;
+    case 'snooze': sticker(() => blob(ctx, 0, -8, 96, 24, '#FF9EC4')); bunny(ctx, 0, -6, t * (act ? 1 : 0.3), act ? 'happy' : 'wait', k * 0.9, 1, act * 0.4); if (!act) snore(ctx, t, 60, -150); break;
+    case 'dash': sticker(() => stick(ctx, [[-130, 0], [-130, -110], [-60, -150], [0, -110], [0, 0]], 26, ORANGE)); pig(ctx, 40, 0, t, mood, k * 0.8, 1, 0); break;
     case 'mouse': ctx.save(); ctx.scale(0.75, 0.75); windupMouse(ctx, 0, 0, t, mood, 1, t * (2 + act * 10)); ctx.restore(); break;
     case 'teddy': case 'honeyBear': bear(ctx, 0, 0, t, mood, k, act, 1); break;
     case 'robot': ctx.save(); ctx.scale(0.46, 0.46); robot(ctx, 0, 0, t, mood, 1); ctx.restore(); break;
     case 'musicbox': ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(-360, -902); musicBox(ctx, t, t * (0.8 + act * 6), mood); ctx.restore(); break;
     case 'train': ctx.save(); ctx.scale(0.8, 0.8); toyTrain(ctx, 0, -10, Math.sin(t * 9) * act * 0.08, t, mood); ctx.restore(); break;
-    case 'rainbowKitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
-    case 'starryBunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
-    case 'pearlTurtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;
-    case 'moonOwl': owl(ctx, 0, -10, t, true, act * 0.6); break;
-    case 'cometFish': fish(ctx, 0, -90 + Math.sin(t * 2) * 8, 1, SKY, t, mood, 1.2); break;
-    case 'auroraPenguin': ctx.save(); ctx.scale(1.1, 1.1); penguin(ctx, 0, 0, Math.sin(t * 2) * 0.05 * act, mood !== 'sad'); ctx.restore(); break;
-    case 'crystalSnail': ctx.save(); ctx.scale(0.5, 0.5); sticker(() => blob(ctx, -30, -150, 104, 98, VIOLET)); swirl(ctx, spiral(-30, -150, 58)); snail(ctx, mood, t, null, act * Math.sin(t * 8) * 6, 0); ctx.restore(); break;
-    case 'candyPiglet': pig(ctx, 0, 0, t, mood, k * 0.9, 1, 0); break;
-    case 'blossomDuck': duck(ctx, 0, 0, t, mood, k * 0.95, 1); break;
-    case 'rubyCrab': crab(ctx, 0, 0, t, mood, act); break;
-    case 'cloudSheep': sheep(ctx, t, mood, act); break;
-    case 'sunnyChick': chick(ctx, 0, 0, SUNNY, 1, mood, t, null, Math.sin(t * 3) * 0.06 * act); break;
+    case 'shelfKitten': sticker(() => blob(ctx, 0, -10, 92, 24, '#C9A6FF')); kitten(ctx, 0, -16, t, mood, k * 0.9, 1, 0.4 + act * 0.4, 0); break;
+    case 'yarnKitten': sticker(() => blob(ctx, 80, -30, 30, 30, '#B79BFF')); kitten(ctx, -20, 0, t, mood, k * 0.9, 1, 0.6 + act * 0.4, 0, GREY_FUR, GREY_DARK); break;
+    case 'boxKitten': kitten(ctx, 0, -40 - act * 10, t, mood, k * 0.85, 1, 0, 0, CREAM_FUR, CREAM_DARK); sticker(() => { box(ctx, -80, -90, 160, 92, 8, CARDBOARD); shape(ctx, [[-80, -88], [-104, -120], [-30, -116], [-14, -88]], CARDBOARD); }); break;
+    case 'pipeKitten': sticker(() => box(ctx, -110, -40, 70, 38, 18, TOY_GREY)); kitten(ctx, 20, 0, t, mood, k * 0.9, 1, act * 0.6, 0, LILAC_FUR, LILAC_DARK); break;
+    case 'catTree': sticker(() => { box(ctx, -14, -150, 28, 150, 8, WOOD); blob(ctx, 0, -150, 70, 22, '#FFB0D9'); }); kitten(ctx, 0, -156, t, mood, k * 0.6, 1, 0.4, 0.4, WHITE_FUR, KITTY); break;
+    case 'rainbowKitten': case 'kitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
+    case 'starryBunny': case 'bunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
+    case 'pearlTurtle': case 'turtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;
+    case 'moonOwl': case 'owl': owl(ctx, 0, -10, t, true, act * 0.6); break;
+    case 'cometFish': case 'fish': fish(ctx, 0, -90 + Math.sin(t * 2) * 8, 1, SKY, t, mood, 1.2); break;
+    case 'auroraPenguin': case 'penguin': ctx.save(); ctx.scale(1.1, 1.1); penguin(ctx, 0, 0, Math.sin(t * 2) * 0.05 * act, mood !== 'sad'); ctx.restore(); break;
+    case 'crystalSnail': case 'snail': ctx.save(); ctx.scale(0.5, 0.5); sticker(() => blob(ctx, -30, -150, 104, 98, VIOLET)); swirl(ctx, spiral(-30, -150, 58)); snail(ctx, mood, t, null, act * Math.sin(t * 8) * 6, 0); ctx.restore(); break;
+    case 'candyPiglet': case 'piglet': pig(ctx, 0, 0, t, mood, k * 0.9, 1, 0); break;
+    case 'blossomDuck': case 'duck': duck(ctx, 0, 0, t, mood, k * 0.95, 1); break;
+    case 'rubyCrab': case 'crab': crab(ctx, 0, 0, t, mood, act); break;
+    case 'cloudSheep': case 'sheep': sheep(ctx, t, mood, act); break;
+    case 'sunnyChick': case 'chick': chick(ctx, 0, 0, SUNNY, 1, mood, t, null, Math.sin(t * 3) * 0.06 * act); break;
     default: puppy(ctx, 0, 0, t, mood, k);
   }
 }
@@ -1117,10 +1261,10 @@ const DSET = {
   park: { bg: PARK_SKY, g: 896, back: (c) => rescue(c, [600, 380]) },
   stream: { bg: PARK_SKY, g: 896, back: (c) => rescue(c, [130, 360], true) },
   room: { bg: ROOM, g: 880, back: (c) => playroom(c) },
-  farm: { bg: LIGHT_SKY, g: 900, back: (c) => farm(c, true, [110, 430], [400, 390]) },
+  farm: { bg: LIGHT_SKY, g: 900, back: (c) => farm(c, 470, [110, 430], [330, 390]) },
   camp: { bg: '#2E3290', g: 900, back: (c) => camp(c), dark: true, decor: 'night' },
   meadow: { bg: LIGHT_SKY, g: 850, back: (c) => meadow(c) },
-  snow: { bg: LIGHT_SKY, g: 930, back: (c) => { winterScenery(c, false); pineTree(c, 640, 930, 0.95); }, decor: 'snow' },
+  snow: { bg: LIGHT_SKY, g: 930, back: (c) => winterScenery(c, false), decor: 'snow' },
 };
 /** A paper kite with a bow tail, its middle on (x, y). */
 function kite(ctx, x, y, rot, t) {
@@ -1139,9 +1283,10 @@ const PROPS = {
   kite: { target: (G) => curve([[262, G - 100], [300, G - 290], [430, 560], [520, 470]]),
     back() {},
     live(ctx, S, G, f) {
-      const w = S.won, up = w >= 0 ? ease(w / 1.2) : 0, kx = 520 + up * (40 + Math.sin(w * 1.4) * 50), ky = 470 - up * 170 + (w >= 0 ? Math.cos(w * 2.1) * 24 : Math.sin(S.t * 2) * 12);
+      const w = S.won, up = w >= 0 ? ease(w / 1.2) : 0, kx = 520 + up * (30 + Math.sin(w * 1.4) * 40), ky = 470 - up * 110 + (w >= 0 ? Math.cos(w * 2.1) * 24 : Math.sin(S.t * 2) * 12);
       const line = ordered(S, leftFirst);
       if (line) { const n = line.length - 1, d = [kx - 520, ky - 470]; sticker(() => stick(ctx, line.map((p, i) => [p[0] + d[0] * i / n, p[1] + d[1] * i / n]), 7, NAVY)); }
+      S.obj = [kx, G + 70];
       kite(ctx, kx, ky, w >= 0 ? Math.sin(w * 2) * 0.25 : 0.9 + Math.sin(S.t * 2) * 0.1, S.t);
       S.friend(ctx, f, 210, G - (w >= 0 ? hop(w, 7, 18) : 0), S.t, moodOf(S), w >= 0 ? 0.6 : 0, 0.9); S.at = [210, G];
       hearts(ctx, w, 1.4, 260, G - 230);
@@ -1150,14 +1295,26 @@ const PROPS = {
   ball: { closed: true, target: (G) => circle(480, G - 110, 62),
     back() {},
     live(ctx, S, G, f) {
-      const w = S.won, b = w >= 0 ? Math.abs(Math.sin(w * 3.2)) : 0, fy = w >= 0 ? hop(w + 0.25, 3.2, 40) : 0;
+      const w = S.won;
+      let bx = 480, fy = 0;
       if (S.stroke) {
-        const [cx, cy] = centroid(S.stroke), dx = w >= 0 ? -ease(w / 0.8) * 90 : 0, dy = -b * 260 * Math.min(1, Math.max(0, w) * 2);
-        ctx.save(); ctx.translate(cx + dx, cy + dy); ctx.rotate(w * 4); ctx.translate(-cx, -cy); sticker(() => S.part(ctx, 0, VIOLET)); ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.6)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke(); ctx.restore();
+        const [cx, cy] = centroid(S.stroke), r = S.stroke.reduce((a, q) => a + Math.hypot(q[0] - cx, q[1] - cy), 0) / S.stroke.length;
+        const drop = w >= 0 ? Math.min(1, w / 0.35) : 0, roll = w >= 0.35 ? -Math.sin((w - 0.35) * 1.7) * 120 : 0;
+        const dy = (G - r - cy) * drop * drop - (w >= 0.35 ? Math.abs(Math.sin((w - 0.35) * 3.4)) * 70 : 0); // lands on the grass, then bounces low
+        bx = cx + roll;
+        ctx.save(); ctx.translate(cx + roll, cy + dy); ctx.rotate(roll / Math.max(20, r)); ctx.translate(-cx, -cy);
+        sticker(() => S.part(ctx, 0, VIOLET));
+        ctx.save(); ctx.beginPath(); S.stroke.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.clip(); // beach-ball stripes inside the player's own shape
+        for (const [o, c] of [[-0.7, SUNNY], [0, WHITE], [0.7, MINT]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(cx + o * r, cy, r * 0.22, r * 1.4, 0, 0, 7); ctx.fill(); }
+        ctx.restore();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.ellipse(cx - r * 0.35, cy - r * 0.4, r * 0.18, r * 0.11, -0.6, 0, 7); ctx.fill();
+        ctx.restore();
+        S.obj = [cx + roll, G + 70];
+        if (w >= 0.35) fy = Math.max(0, 1 - Math.abs(cx + roll - 330) / 140) * 30; // the friend hops as the ball comes close
       }
       S.friend(ctx, f, 230, G - fy, S.t, moodOf(S), w >= 0 ? 0.6 : 0, 0.9); S.at = [230, G];
       hearts(ctx, w, 1.6, 300, G - 240);
-      if (w > 0.4) S.once('bounce', () => S.burst(400, G - 20, 24));
+      if (w > 0.35) S.once('bounce', () => S.burst(bx, G - 10, 24));
     } },
   bed: { closed: true, target: (G) => oval(470, G - 34, 130, 46),
     back() {},
@@ -1167,6 +1324,7 @@ const PROPS = {
       const x = 200 + k * 270, y = G - Math.sin(k * Math.PI) * 180 - k * 50, shiver = w < 0 ? Math.sin(S.t * 40) * 3 : 0;
       S.friend(ctx, f, x + shiver, y, S.t, landed ? 'happy' : before(S), landed ? 0.6 : 0, 0.85); S.at = [x, G];
       if (landed) snore(ctx, w, x + 60, y - 170);
+      S.obj = [470, G + 70];
       if (w > 1.2) S.once('flop', () => S.burst(470, G - 50, 24));
     } },
   umbrella: { target: (G) => curve([[320, G - 250], [370, G - 330], [490, G - 330], [540, G - 250]]),
@@ -1174,14 +1332,14 @@ const PROPS = {
     live(ctx, S, G, f) {
       const w = S.won, clear = w >= 0 ? ease((w - 0.9) / 0.8) : 0, line = S.stroke;
       const roof = line ? (x) => { if (x < line[0][0] - 10 || x > line[line.length - 1][0] + 10) return null; let y = 1e9; for (const p of line) if (Math.abs(p[0] - x) < 30) y = Math.min(y, p[1]); return y < 1e9 ? y : null; } : null;
-      if (w > 1.2) { ctx.save(); ctx.globalAlpha = Math.min(1, (w - 1.2) / 0.5); rainbow(ctx, curve([[120, 560], [300, 330], [600, 380], [700, 560]])); ctx.restore(); }
+      if (w > 1.2) { ctx.save(); ctx.globalAlpha = Math.min(1, (w - 1.2) / 0.5); rainbow(ctx, curve([[100, 560], [280, 340], [540, 360], [620, 560]])); ctx.restore(); }
       rainCloud(ctx, S, 430 + clear * 260, clear, w >= 0, roof);
-      if (line) { const top = line.reduce((a, p) => (p[1] < a[1] ? p : a), line[0]); sticker(() => stick(ctx, [[top[0], top[1] + 10], [top[0], G - 110], [top[0] - 20, G - 96]], 10, NAVY)); sticker(() => S.part(ctx, 22, CORAL)); }
+      if (line) { const top = line.reduce((a, p) => (p[1] < a[1] ? p : a), line[0]); sticker(() => stick(ctx, [[top[0], top[1] + 10], [top[0], G - 110], [top[0] - 20, G - 96]], 10, NAVY)); sticker(() => S.part(ctx, 22, CORAL)); S.obj = [top[0], G + 70]; }
       S.friend(ctx, f, 430, G - (w > 1.2 ? hop(w, 6, 14) : 0), S.t, moodOf(S, 0.3), w > 1.2 ? 0.6 : 0, 0.9); S.at = [430, G];
       hearts(ctx, w, 1.6, 470, G - 230);
     } },
   swing: { target: () => [[380, 410], [380, 600], [380, 760]],
-    back(c, G) { sticker(() => { box(c, 596, 340, 52, G - 340, 14, '#B97A42'); stick(c, [[260, 400], [630, 380]], 34, '#B97A42'); blob(c, 640, 320, 110, 90, GRASS); blob(c, 520, 340, 80, 60, GRASS); }); },
+    back(c, G) { sticker(() => { box(c, 596, 340, 52, G - 340, 14, '#B97A42'); stick(c, [[260, 400], [630, 380]], 34, '#B97A42'); blob(c, 600, 320, 82, 80, GRASS); blob(c, 510, 340, 80, 60, GRASS); }); },
     live(ctx, S, G, f) {
       const w = S.won, a = w >= 0 ? Math.sin(w * 2.6) * 0.5 * Math.min(1, w / 0.8) : 0;
       if (S.stroke) {
@@ -1192,7 +1350,7 @@ const PROPS = {
         ctx.restore();
       }
       if (w < 0) S.friend(ctx, f, 380, G, S.t, before(S), 0, 0.9);
-      S.at = [380, G];
+      S.at = [380, G]; S.obj = [380, G + 70];
       hearts(ctx, w, 1.4, 470, G - 300);
       if (w > 0.4) S.once('whee', () => S.burst(380, G - 220, 26));
     } },
@@ -1200,18 +1358,18 @@ const PROPS = {
     back() {},
     live(ctx, S, G, f) {
       const w = S.won, k = w >= 0 ? ease((w - 0.3) / 1.5) : 0; let x = 150, y = G;
-      if (S.stroke) { sticker(() => S.part(ctx, 26, '#F5A04A')); planks(ctx, S.stroke); }
+      if (S.stroke) { sticker(() => S.part(ctx, 26, '#F5A04A')); planks(ctx, S.stroke); S.obj = [362, G + 70]; }
       const line = ordered(S, leftFirst);
-      if (line && k > 0) { const L = 1.25; if (k * L < 1) { const p = pointAt(line, k * L); x = p[0]; y = p[1]; } else { const e = line[line.length - 1]; x = e[0] + (k * L - 1) / (L - 1) * 90; y = G; } x = k * L < 0.02 ? 150 + k * L * 2300 : x; }
+      if (line && k > 0) { const L = 1.25; if (k * L < 1) { const p = pointAt(line, k * L); x = p[0]; y = p[1]; } else { const e = line[line.length - 1]; x = e[0] + (k * L - 1) / (L - 1) * 40; y = G; } x = k * L < 0.02 ? 150 + k * L * 2300 : x; }
       S.friend(ctx, f, x, y - (w >= 0 ? hop(w, 9, 12) : 0), S.t, moodOf(S), w >= 0 ? 0.6 : 0, 0.85); S.at = [x, G];
-      hearts(ctx, w, 1.9, 600, G - 220);
-      if (w > 1.8) S.once('over', () => S.burst(620, G - 40, 30));
+      hearts(ctx, w, 1.9, 560, G - 220);
+      if (w > 1.8) S.once('over', () => S.burst(570, G - 40, 30));
     } },
   slide: { target: (G) => curve([[214, G - 330], [330, G - 250], [440, G - 80], [590, G - 8]]),
     back(c, G) { sticker(() => { box(c, 60, G - 330, 150, 330, 16, SUNNY); box(c, 50, G - 352, 170, 34, 12, CORAL); }); c.fillStyle = 'rgba(31,42,107,0.25)'; for (let y = G - 300; y < G; y += 50) c.fillRect(84, y, 102, 8); },
     live(ctx, S, G, f) {
       const w = S.won, k = w >= 0 ? ease((w - 0.3) / 1.0) : 0; let x = 135, y = G - 352, rot = 0;
-      if (S.stroke) { sticker(() => S.part(ctx, 32, SKY)); if (k > 0) { const l = ordered(S, topFirst), p = pointAt(l, Math.min(1, k)), q = pointAt(l, Math.min(1, k + 0.05)); x = p[0]; y = p[1] - 14; rot = Math.atan2(q[1] - p[1], q[0] - p[0]) * 0.6; } }
+      if (S.stroke) { S.obj = [430, G + 70]; sticker(() => S.part(ctx, 32, SKY)); if (k > 0) { const l = ordered(S, topFirst), p = pointAt(l, Math.min(1, k)), q = pointAt(l, Math.min(1, k + 0.05)); x = p[0]; y = p[1] - 14; rot = Math.atan2(q[1] - p[1], q[0] - p[0]) * 0.6; } }
       if (w > 1.3) { y = G - hop(w - 1.3, 6, 30); x = 600; }
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot); S.friend(ctx, f, 0, 0, S.t, moodOf(S), w >= 0 ? 0.6 : 0, 0.8); ctx.restore(); S.at = [Math.max(150, Math.min(570, x)), Math.max(G - 330, y)];
       hearts(ctx, w, 1.4, 560, G - 220);

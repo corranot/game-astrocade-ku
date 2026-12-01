@@ -67,8 +67,13 @@ appearances rise for wave-1 games while en/id stay flat.
    already takes one of ours (Dum Biryani #26-29) and Ice Cream sits at web #56: a new content pack plus a plain
    "cooking" identity in title and description for Ice Cream Roll Art, Martabak and Dum Biryani (semantic-code arm),
    published under the 24 h rule.
-3. **Raise likes and shares per play.** App rows run higher like and share rates; our games ask for neither at the
-   natural peak. One end-of-session moment per game that invites a like or share (host `lib.share`, no image),
-   starting with Reel & Hatch, Draw It Alive and Rub It Away (our biggest feeders).
+3. ~~Raise likes and shares per play.~~ **Withdrawn (12:00 UTC, same day).** Our own rates, from the public
+   profile (27 games over 5K plays): median 15.5 likes and 33.1 shares per 1,000 plays, against 17.2 and 5.1 for
+   app-row games. Shares are already 6x the app median (Rub 48.5, Reel 24.7, Draw 9.7) and likes within 2 per 1,000;
+   the gap in §4 compared app games with web-only games, not with ours. A game also cannot ask for a like: `lib`
+   has no like API and the host's heart sits outside the iframe. So a like/share prompt is not the app lever.
+   **Replacement lever 3: session quality vs the app pool.** App rows hold 31K-play, 37-day games and re-rank after
+   each game a player finishes; the scores that decide entry are p50 and the >90 s / >5 min shares (playbook §16).
+   Raise those in the games nearest the app genres (cooking, sorting/find puzzles, dress-up), measured by the daily run.
 
 Measure each with the daily run: app appearances per 100 reads, per game.
