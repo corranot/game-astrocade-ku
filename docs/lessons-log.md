@@ -741,3 +741,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    reset on touch and fire a worded prompt by 3-4 s; story scenes stay under 5 s or advance on tap. Test an idle
    prompt by watching the element's class changes (a MutationObserver), not with shots 2 s apart: a 1.9 s banner
    falls between them. Container WebGL is software rendered, so its FPS numbers are not phone numbers.
+137. **A board's score decides who can climb it** (2 Dec 2026, Soap Carving). The host's leaderboard opens on its
+   weekly tab, but Soap sent lifetime total stars, so a new player could never pass a veteran there. The score is now
+   stars earned this week (reset Monday, kept in the save), and the rank the call returns is shown in the game. Pair
+   the score change with `keep_leaderboard: false` at the next publish, or the old lifetime totals sit on top. Also:
+   a retention moment must wait until its widget is on screen (the set cheer is held while a making step hides the
+   strip), and touch-audit steps that reboot the page must reset earlier init flags (`__fullRecipe`) and press the
+   lost finger again, or a later part plays the wrong recipe or sends stale held touches.

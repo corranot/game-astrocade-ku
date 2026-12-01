@@ -18,7 +18,7 @@ import { rng, makeSoap, markDirty, carve, trimRows, carvedShare, sponge, edgeCel
 import { POT, MAKE_STEPS, initMake, isMake, makeState, makeTray, makeDown, makeMove, makeUp, makeUpdate, makeProgress, drawMake, drawMakeTray, drawMakeTool, makeHand, perfectAge, makeStop, fillShare, potSide, landAt, fillCentre } from './make.js';
 import { createFx, ribbonShape, strokeCurl } from './fx.js';
 import { orderShape, winterMarble } from './winter.js';
-import { boxAdd, boxNeed, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
+import { boxAdd, boxNeed, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain, weekRoll, todaySoap, setAdd, dayOfWeek } from './retain.js';
 
 const DEBUG = location.search.includes('local');
 const W = 720, H = 1280, TAU = Math.PI * 2, LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
@@ -32,14 +32,14 @@ const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 const back3 = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0, base = null, tables = [], ti = 0, fx = null, vig = null, chrome = null, chromeKey = '';
-let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 } };
+let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 }, set: { n: 0 }, wk: { id: 0, days: 0, stars: 0 } };
 let saveRead = false, merged = false, muteTouched = false, touched = false;
 let view = 'play', S = null, lang = 'en', pen = null, penId = null, coinShown = 0, coinPulse = 0, wiggle = null, shake = 0, freeNext = false;
 // tall phones: the canvas grows to HV high and the 1280-high game sits in the middle, OFF below the top;
 // the table art fills the extra height and the top HUD row moves up to the screen edge
 let HV = 1280, OFF = 0;
 let coinShake = 0, quality = 0, frameTimes = [], slow = 0, fast = 0, RES = 1, bootT = 0, photoSel = -1, coinsFlying = [];
-let ac = null, noiseBuf = null, fizzNode = null, gift = null, giftPop = 9, claim = null;
+let ac = null, noiseBuf = null, fizzNode = null, gift = null, giftPop = 9, claim = null, setFx = null, rank = null;
 const ALB = new Map(), ALB_SMALL = new Map(), THUMBS = new WeakMap(), throttle = {};
 const R = rng(12345); // looks only (curls, sparkles); rules are seeded per order
 const every = (key, ms) => { const t = performance.now(); if (t - (throttle[key] || 0) < ms) return false; throttle[key] = t; return true; };
@@ -165,7 +165,8 @@ function cineVignette() {
 const buzz = (kind) => { try { lib.haptics.play(kind); } catch (e) { /* no vibration here */ } };
 /** Write the save, only after the player's stored save was read, so it can never be overwritten blind. */
 const persist = () => { if (mode === 'play' && saveRead) Promise.resolve().then(() => lib.saveUserGameState(save)).catch(() => {}); };
-const submitScore = () => { if (mode === 'play' && saveRead) Promise.resolve().then(() => lib.addPlayerScoreToLeaderboard(save.stars)).catch(() => {}); };
+/** The board ranks stars earned this week (the host's board opens on its weekly tab), so a new player can climb it; the rank comes back for the set strip. */
+const submitScore = () => { weekRoll(save, today()); if (mode === 'play' && saveRead && save.wk.stars > 0) Promise.resolve().then(() => lib.addPlayerScoreToLeaderboard(save.wk.stars)).then((r) => { rank = r && Number.isInteger(r.userRank) && r.userRank > 0 ? r.userRank : rank; }).catch(() => {}); };
 
 // ---------- sound (synthesized; starts on the first touch) ----------
 // ---------- recorded sounds from the asset map; the synthesized ones stay as the fallback ----------
@@ -624,6 +625,8 @@ function startReveal() {
   if (save.fresh && ((save.fresh.k === 'marbles' && S.order.marble === save.fresh.id) || (save.fresh.k === 'glitters' && S.order.glitter === save.fresh.id) || (save.fresh.k === 'gems' && S.order.gem === save.fresh.id) || (save.fresh.k === 'stamps' && S.order.stamp === save.fresh.id))) save.fresh = null;
   save.day = Math.max(save.day || 0, today());
   taskAdd(save, 'soap', 1); taskAdd(save, 'star', S.score.stars); if (S.score.stars === 3) taskAdd(save, 'three', 1);
+  const set = setAdd(cfg.retain, save, today(), S.score.stars); // five soaps make a set; today's first set brings today's soap into the week album
+  if (set) { save.coins += set.coins; if (!set.first) save.giftDue = true; S.reveal.set = set; }
   persist(); submitScore();
   fizz(true);
 }
@@ -652,6 +655,7 @@ function stepReveal(dt) {
     for (let i = 0; i < S.score.stars; i++) if (at(2.6 + i * 0.28)) { rv.stars = i + 1; SFX.star(i); buzz('tap'); burst(starXY(i)[0], starXY(i)[1], 10, false); }
     if (at(2.6 + S.score.stars * 0.28 + 0.1) && S.score.stars >= 2) { SFX.wow(); burst(360, 300, cfg.confetti * (S.score.stars === 3 ? 1 : 0.5), true); buzz('success'); }
   }
+  if (at(2.0) && rv.set) celebrateSet(rv.set);
   if (at(3.4)) { const n = Math.min(12, Math.ceil(rv.coins / 5)); for (let i = 0; i < n; i++) coinsFlying.push({ x: 360 + (R() - 0.5) * 80, y: RES_Y()[2], t: -i * 0.06, v: rv.coins / n }); rv.paid = true; }
   if (at(3.9)) { rv.flash = 0; SFX.shutter(); buzz('tap'); } // a photo for the shelf
   if (rv.flash !== undefined) rv.flash += dt;
@@ -661,6 +665,7 @@ const DAILY_TEXT = 212; // room for the daily gift's words between its seven dot
 const starXY = (i) => [360 + (i - 1) * 110, RES_Y()[0]];
 function nextOrder() {
   fizz(false);
+  if (S.reveal && S.reveal.set && !S.reveal.set.shown) celebrateSet(S.reveal.set); // tapped Next early: the set still gets its moment, on the strip
   if (!save.ftue) { save.ftue = true; persist(); } // the first soap went all the way round: the lesson is done
   if (save.giftDue) return showGift();
   newOrder(save.n, true);
@@ -759,6 +764,60 @@ function drawTasks() {
     g.font = `800 26px ${FONT}`; g.fillStyle = done ? '#1F9C4B' : PLUM; g.fillText('+' + t.coins, at((C.pay[0] + C.pay[1]) / 2), cy + 2);
     g.restore();
   }
+}
+
+// ---------- today's set: five soaps under one strip, today's soap for the week album, this week's stars ----------
+/** The strip under the task chips (and under the result's Next row): 16 px margins, 8 px clear of the ring above. */
+const SETB = () => ({ x: 16, y: 1104, w: 688, h: 80 });
+const setShown = () => view === 'play' && save.ftue && S && S.enter <= 0 && (S.k === 'bath' ? S.reveal && S.reveal.t > 1.5 : !trayShown() && !isMake(S.k));
+/** Today's soap of day ymd, from every carvable shape and colour. */
+const daySoap = (ymd) => todaySoap(cfg.shapes.map((x) => x.id), cfg.marbles.map((m) => m.id), ymd);
+/** Day i (0 Monday) of this week as YYYYMMDD. */
+const weekDay = (i) => { const w = weekRoll(save, today()).id, d = new Date(Date.UTC(Math.floor(w / 10000), Math.floor(w / 100) % 100 - 1, w % 100 + i)); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+const MEDALS = new Map();
+/** A little soap of the given shape and marble, glossy, with a white rim (88 px, cached). */
+function medal(shape, marble) {
+  const key = shape + '|' + marble; if (MEDALS.has(key)) return MEDALS.get(key);
+  const c = document.createElement('canvas'); c.width = c.height = 88; const q = c.getContext('2d'), k = 0.76, o = 44 - 50 * k;
+  q.save(); q.translate(o + 2, o + 4); q.scale(k, k); q.fillStyle = 'rgba(74,35,102,0.28)'; q.fill(pathOf(shape)); q.restore(); // a soft drop under it
+  q.save(); q.translate(o, o); q.scale(k, k); q.lineWidth = 10; q.strokeStyle = '#FFFFFF'; q.lineJoin = 'round'; q.stroke(pathOf(shape)); q.clip(pathOf(shape)); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(cellCanvasMarble(MARBLE(marble)), 0, 0); q.restore();
+  MEDALS.set(key, c); return c;
+}
+/** The set just finished: today's soap flies from the bowl into its day, coins fly to the counter, a word and a cheer. */
+function celebrateSet(set) {
+  set.shown = true; const b = SETB(); setFx = { t: 0, first: set.first, day: dayOfWeek(today()) };
+  beat('set', 360, 700); // a small push in on the whole table: the strip stays where the player looks SFX.unlock(); SFX.wow(); buzz('success'); burst(b.x + b.w / 2, b.y + b.h / 2, cfg.confetti * 0.6, true); fx.ring(mx(64), b.y + b.h / 2, 80, 0.9);
+  const n = Math.min(10, Math.ceil(set.coins / 10)); for (let j = 0; j < n; j++) coinsFlying.push({ x: mx(64) + (R() - 0.5) * 60, y: b.y + 20, t: -0.4 - j * 0.06, v: set.coins / n }); // paid with the soap; the counter catches up as they land
+}
+function drawSet() {
+  const b = SETB(), ymd = today(), wk = weekRoll(save, ymd), ts = daySoap(ymd), have = !!(wk.days & (1 << dayOfWeek(ymd))), cy = b.y + b.h / 2, n = save.set.n;
+  const at = (dx) => (rtl() ? b.x + b.w - dx : b.x + dx), f = setFx, pop = f ? 1 + Math.sin(Math.min(1, f.t / 0.35) * Math.PI) * 0.06 : 1, len = cfg.retain.setLen;
+  g.save(); g.translate(b.x + b.w / 2, cy); g.scale(pop, pop); g.translate(-b.x - b.w / 2, -cy);
+  glossPill(g, b.x, b.y, b.w, b.h, have ? '#FFF4D6' : '#FFFFFF', have ? '#FFC94D' : '#FF9CC8');
+  // today's soap with a ring that fills one fifth per soap; a gold ring once it is in the album
+  const mx0 = at(52), shown = f && f.t < 0.6 ? len : n;
+  g.lineCap = 'round'; g.lineWidth = 7; g.strokeStyle = 'rgba(74,35,102,0.14)'; g.beginPath(); g.arc(mx0, cy, 33, 0, TAU); g.stroke();
+  if (have) { g.strokeStyle = '#FFC94D'; g.beginPath(); g.arc(mx0, cy, 33, 0, TAU); g.stroke(); } // in the album today: a gold rim, the next set fills over it
+  if (shown > 0) { g.strokeStyle = PINK; g.beginPath(); g.arc(mx0, cy, 33, -Math.PI / 2, -Math.PI / 2 + TAU * shown / len); g.stroke(); }
+  const md = medal(ts.shape, ts.marble), ms = 54 * (f && f.t < 0.5 ? 1 + Math.sin(f.t / 0.5 * Math.PI) * 0.25 : 1); g.drawImage(md, mx0 - ms / 2, cy - ms / 2, ms, ms);
+  // the five soaps of this set as pips, with the count
+  words(T('lToday'), at(190), b.y + 24, 22, 180, PLUM);
+  for (let i = 0; i < len; i++) { const x = at(112 + i * 30), on = i < shown; g.fillStyle = on ? PINK : 'rgba(74,35,102,0.16)'; g.beginPath(); g.arc(x, b.y + 56, on ? 10 : 8, 0, TAU); g.fill(); if (on) { g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.arc(x - 3, b.y + 52, 3, 0, TAU); g.fill(); } }
+  g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 22px ${FONT}`; g.fillStyle = PLUM; g.fillText(`${shown}/${len}`, at(268), b.y + 57);
+  g.fillStyle = 'rgba(74,35,102,0.14)'; g.fillRect(at(rtl() ? 306 : 302), b.y + 14, 4, b.h - 28); // the divider
+  // this week: stars (and the board rank once known) over seven days; a collected day shows its soap
+  words(T('lWeek'), at(448), b.y + 24, 22, 220, PLUM);
+  starPath(at(588), b.y + 24, 13); g.fillStyle = '#FFD23F'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#E59A00'; g.stroke();
+  words(rank ? `${wk.stars} #${rank}` : String(wk.stars), at(632), b.y + 25, 22, 76, PLUM); // this week's stars: the board's score
+  const td = dayOfWeek(ymd);
+  for (let i = 0; i < 7; i++) {
+    const x = at(338 + i * 52), y = b.y + 57, got = wk.days & (1 << i), fly = f && f.first && i === f.day ? ease((f.t - 1.5) / 0.6) : 1; // lands once the word has gone
+    if (got && fly > 0) { const d = daySoap(weekDay(i)), z = 44 * fly + 12 * Math.sin(fly * Math.PI); g.drawImage(medal(d.shape, d.marble), x - z / 2, y - z / 2, z, z); }
+    else { g.fillStyle = i === td ? 'rgba(255,95,162,0.22)' : 'rgba(74,35,102,0.12)'; g.beginPath(); g.arc(x, y, 12, 0, TAU); g.fill(); }
+    if (i === td && !got) { g.lineWidth = 3; g.strokeStyle = PINK; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.stroke(); }
+  }
+  g.restore();
+  if (f && f.t < 1.5) { const k = popIn(f.t) * (f.t > 1.25 ? 1 - (f.t - 1.25) / 0.25 : 1); if (k > 0.05) banner(T(f.first ? 'setDone' : 'setGift'), 360, cy, 32, 640, PLUM, k, '#FFF4D6'); } // the word covers the strip for a moment, clear of Next above it
 }
 
 // ---------- input ----------
@@ -937,7 +996,7 @@ function update(dt) {
   if (window.__noBox) save.box = 0; // tests: no gift box unless a test asks for one
   // dev:end
   if (S.idle < 10 && !save.giftDue && boxAdd(cfg.retain, save, dt)) { save.giftDue = true; giftPop = 0; SFX.unlock(); buzz('success'); } // the gift box fills while playing; it opens after this soap
-  giftPop += dt; stepTasks(dt);
+  giftPop += dt; stepTasks(dt); if (setFx && setShown() && (setFx.t += dt) > 2.4) setFx = null; // waits for the strip, so a set finished before a making step still gets its moment
   if (S.trim) { stepTrim(dt); return; }
   if (isMake(S.k)) makeUpdate(S, dt);
   else if (S.k === 'carve') {
@@ -1006,6 +1065,7 @@ function draw() {
     if (checkShown()) drawCheck();
     if (trayShown()) drawTray();
     if (tasksShown()) drawTasks();
+    if (setShown()) drawSet();
     if (handShown()) drawHand();
     if (S.k === 'bath') drawResult();
   } else if (view === 'gift') drawGift();
@@ -1590,6 +1650,9 @@ function applySave(st) {
   save.box = Math.max(save.box, rt.box); save.boxes += rt.boxes;
   if (rt.tasks.length) { save.tasks = rt.tasks; save.taskN = rt.taskN; for (const t of mine) taskAdd(save, t.k, t.n); }
   save.dg = save.dg.ymd > rt.dg.ymd ? { day: (rt.dg.day % 7) + 1, ymd: save.dg.ymd } : rt.dg;
+  save.set.n = Math.min(cfg.retain.setLen - 1, save.set.n + rt.set.n); // soaps made before the save arrived count on top
+  if (rt.wk.id === save.wk.id || !save.wk.id) { const mine = save.wk; save.wk = { id: rt.wk.id, days: rt.wk.days | (mine.id === rt.wk.id ? mine.days : 0), stars: rt.wk.stars + (mine.id === rt.wk.id ? mine.stars : 0) }; }
+  weekRoll(save, today());
   keepTasks(cfg.retain, save);
   coinShown = save.coins;
   if (n0 > 0 && before === 0 && !touched && view === 'play') newOrder(save.n, false, true); // a returning player meets their next customer
@@ -1647,6 +1710,7 @@ if (DEBUG) {
     get quality() { return quality; }, set quality(q) { quality = q; }, get fx() { return fx; }, get pen() { return pen; }, get coinShown() { return coinShown; }, set coinShown(v) { coinShown = v; },
     booting, T, detectLang, applySave, nextStep, fillShare, potSide, giftDots, landAt, fillCentre, sounds: () => Object.keys(REC), get musicOn() { return !!musicNode; }, today, drawKnife, drawShaker, MOUTH_UP, isMake, makeProgress: () => makeProgress(S), stepPos, GIFTB, get gift() { return gift; }, newOrder, makeOrder, finishCarve, finishSmooth, finishSparkle, nextOrder, checkShown, handShown, wipeX, wipeBox, wipeOn, handAt, trayItems, price, carvedShare: () => carvedShare(S.soap),
     get OFF() { return OFF; }, trayRects, STEP_Y, STEP_R, STEP_KEY, RES_Y, DAILY_TEXT, GIFT_NEXT, CHARM_XY, SHELF_END, get gift() { return gift; }, TASKB, TASK_COL, TASK_KEY, tasksShown, get claim() { return claim; }, measure: (str, px) => { g.font = `800 ${px}px ${FONT}`; return g.measureText(str).width; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
+    SETB, setShown, get setFx() { return setFx; }, celebrateSet, daySoap,
     MUTE, SHELFB, CHECK, NEXT, ORDER, slotXY, SHELF_CELL, SHOP_XY, LANGB, FREEB, BOWL, freeOpen, set freeNext(v) { freeNext = v; },
   };
   const q = new URLSearchParams(location.search);
