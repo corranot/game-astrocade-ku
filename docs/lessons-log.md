@@ -628,3 +628,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* before review, render every screen at 360x640, 360x780 and 390x844 and check three things: is there any
     empty band, does any icon lack words, and does any overlay sit on a sign or title. Shrink evidence before
     committing it, and pull the draft back to confirm it is the tested build.
+
+125. **An approval without a real-touch playtest is not an approval** (Ice Chip Rescue, 1 Dec 2026). The sequel passed
+    review and screenshots, yet did not respond to taps in the Astrocade Android app. Checks had clicked with the mouse
+    or driven state directly, so a layer that swallowed touch went unseen. Larisha made the full playtest audit
+    ("cek audit uji main") very mandatory (2 Dec 00:00 WIB).
+    *Rule:* before any draft is called ready, approved or published, play it start to finish at 360x780 with real touch
+    input from the real start flow, and attach a shot of each step reached by touch (`CLAUDE.md`, QA skill step 7,
+    complaints checklist).

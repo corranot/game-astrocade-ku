@@ -371,6 +371,15 @@ full plan unless they add a new game mode or rework the game.
   visible reaction to each event (a find, a bump, a milestone, an upgrade, a win). Nobody
   stands still as a statue. New poses pass the no-clip check and stay within the rig's joint
   ranges (Larisha, 28 Nov).
+- **Full touch playtest audit before "ready" (Larisha, 2 Dec 2026, VERY MANDATORY).** Her words: "kamu harus selalu
+  paham bahwa cek audit uji main itu aturan sangat wajib" (00:00 WIB). Trigger: Ice Chip Rescue was approved but did
+  not respond to taps in the Astrocade Android app (1 Dec). Before any game draft is called ready, approved, sent to
+  the coordinator as final, or published, run a full playtest audit start to finish at 360x780 with REAL touch input
+  (touch emulation firing touchstart/pointerdown with `pointerType: touch`, not mouse clicks only), from the real start
+  flow: loading, FTUE, every button, the core loop, the result screen and the next level. Confirm nothing blocks taps
+  (overlays, `pointer-events`, a stuck loading screen, a canvas under a hidden layer). The report attaches a screenshot
+  of each step reached by touch. No exceptions: sequels, remixes and small updates included. A review or a 10/10
+  score without this audit is not approval.
 - **Effective and efficient (Larisha, 29 Nov, mandatory for all work).** Fast AND thorough.
   Root cause first; fix everything known in one batch; run independent work in parallel;
   quick targeted checks each round; produce only proof that will be inspected. Verify at

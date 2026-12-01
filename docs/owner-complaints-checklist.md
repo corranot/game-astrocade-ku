@@ -5,6 +5,8 @@ update is called ready, check the build against each line at full size on her ph
 (tall narrow, about 360x780) and with 2x crops of every control and text. Add a line whenever
 she raises something new.
 
+- [ ] **Full touch playtest audit.** Played start to finish at 360x780 with real touch input (touchstart/pointerdown),
+      from the real start flow through FTUE, every button, result and next level; nothing blocks taps; a shot of each step.
 - [ ] **Text on everything.** Every icon, button, goal, pickup, guide and tutorial step has a short label.
 - [ ] **Tidy HUD grid.** One 8 px grid, equal margins and gaps, shared heights, aligned centres.
 - [ ] **Tidy text inside buttons.** Equal padding left and right, content centred, one colour and
