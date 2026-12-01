@@ -383,3 +383,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `begin_upload` expired across a context compaction, so all nine were reissued before the PUTs.
     *Rule:* a painted container defines its opening once and clips every drawn content to it; lighting a pastel scene
     adds a shadow side (multiply, baked) before adding more light; issue `begin_upload` only right before the PUTs.
+
+101. **Every row read so far was the website's; the app ranks differently, and one seed is noise** (backend dig, 1 Dec 2026).
+    What broke: all earlier digs and the traffic snapshot read home rows with `x-app-platform: web` and one seed. The
+    app (where Larisha tests) runs its own recsys experiments with real-time re-ranking and shorter, older rows; our
+    games barely appear there (6 of 480 app row reads). The same seed kept only 34% of the English theme-row catalogue
+    overnight, so "Reel gone from English rows" and "Ice Cream gone from en Cooking" were partly sampling noise
+    (5 seeds: Reel en Farm 4/5, Ice Cream 3/5). What worked: replaying the Studio analytics page headers in her Chrome
+    gave daily plays, CTR and session buckets for all games in one pass (run the loop un-awaited and poll; a 45 s
+    eval limit kills an awaited loop).
+    *Rule:* row placement is measured on android and web, over at least 5 random seeds, before any claim that a game
+    entered or left a row.
