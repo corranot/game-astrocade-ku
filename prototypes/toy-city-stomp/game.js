@@ -14,6 +14,17 @@ import { MOVES, moveInfo, moveReady, buyMove } from './moves.js';
 import { createMissions } from './missions.js';
 import { createMoveFx } from './movefx.js';
 import { toon } from './toon.js';
+import { shouldPlayIntro } from './intro.mjs';
+
+// When the browser still holds a finger whose lift the app swallowed, every new touch is a second (non-primary) one
+// and gets no click: a touch that starts and ends on the same button, without sliding off, clicks it here.
+if (!window.__tapShim) {
+  window.__tapShim = new Map();
+  const skip = (b) => b.matches('[data-down]'); // buttons that already act on pointerdown
+  addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch' || e.isPrimary) return; const b = e.target.closest && e.target.closest('button'); if (b && !skip(b)) window.__tapShim.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); }, true);
+  addEventListener('pointerup', (e) => { const q = window.__tapShim.get(e.pointerId); if (!q) return; window.__tapShim.delete(e.pointerId); if (q.b.isConnected && !q.b.disabled && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 24) q.b.click(); }, true);
+  addEventListener('pointercancel', (e) => window.__tapShim.delete(e.pointerId), true);
+}
 
 const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
 const LANG_NAMES = { en: 'English', ar: 'العربية', es: 'Español', vi: 'Tiếng Việt', hi: 'हिन्दी', bn: 'বাংলা', id: 'Indonesia' };
@@ -102,6 +113,7 @@ const Sound = (() => {
     step(stage) { if (!play('sfx_stomp', 0.18 + stage * 0.03, 1.2 - stage * 0.05)) tone('sine', 90 - stage * 6, 45, 0.12, 0.12 + stage * 0.02); },
     win() { if (play('sfx_win', 0.55)) return; [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f, 0.25, 0.25, i * 0.12)); },
     pop() { tone('sine', 700, 1200, 0.08, 0.15); },
+    giggle() { tone('triangle', 760, 1120, 0.11, 0.055); tone('triangle', 980, 1380, 0.12, 0.05, 0.12); },
     glass(n) { if (play('sfx_glass', 0.3, 0.9 + Math.random() * 0.3)) return; for (let i = 0; i < Math.min(4, 1 + (n >> 2)); i++) tone('triangle', 2400 + Math.random() * 1600, 3200 + Math.random() * 1200, 0.09, 0.07, i * 0.035); },
     creak() { tone('sawtooth', 140, 90, 0.45, 0.08); },
     jingle(vol = 0.08) { [784, 659, 784, 880, 784, 659, 523].forEach((f, i) => tone('triangle', f, f, 0.14, vol, i * 0.16)); },
@@ -255,7 +267,7 @@ function startGame(mode) {
     <div class="pops" id="pops"></div>
     <div class="stick" id="stick" hidden><div class="knob" id="knob"></div></div>
     <div class="hint" id="hint"><div class="hand">👆</div><div class="hint-t gloss" id="hintT"></div></div>
-    <button class="skill" id="skill" hidden><span class="ring" id="ring"></span><span class="sk-ico" id="skIco">🌀</span></button>
+    <button class="skill" id="skill" data-down hidden><span class="ring" id="ring"></span><span class="sk-ico" id="skIco">🌀</span></button>
     <div class="result" id="result" hidden></div>
     <div class="shop" id="shop" hidden></div>
     <div class="album" id="album" hidden></div>
@@ -292,6 +304,7 @@ function startGame(mode) {
     iconWatch.observe(hud, { childList: true, subtree: true, characterData: true });
   }
   const lbox = document.createElement('div'); lbox.className = 'lb'; hud.prepend(lbox); // letterbox bars for cinematic shots, under the HUD
+  const introArrow = document.createElement('div'); introArrow.className = 'intro-arrow'; introArrow.textContent = '↓'; introArrow.setAttribute('aria-hidden', 'true'); $('pops').appendChild(introArrow);
   const setDir = () => { hud.dir = lang === 'ar' ? 'rtl' : 'ltr'; $('hintT').textContent = T('swipe'); };
   setDir();
 
@@ -339,12 +352,13 @@ function startGame(mode) {
     // moves the seed on, so the layout, colours and the clock tower's place change
     // the Daily City: the same seed and city for every player today, picked from the map's 📅
     const daily = wantDaily, day = today(); // the day is fixed when the round starts (a round across midnight stays yesterday's)
+    const intro = mode === 'play' && !daily && shouldPlayIntro(save);
     wantDaily = false;
     const n = save.rounds || 0, ti = daily ? day % THEMES.length : themeIndex(); // the same city for every player today, open or not
     rng = mulberry32(daily ? ((day * 7919 + 12345) >>> 0) : (((cfg.seed || 1) + n * 7919) >>> 0));
     const newSky = ti !== skyShown;
     if (newSky) { applySky(THEMES[ti]); skyShown = ti; }
-    city = createCity(scene, cfg, rng, quality, { shuffle: n > 0 || daily, theme: THEMES[ti] });
+    city = createCity(scene, cfg, rng, quality, { shuffle: n > 0 || daily, theme: THEMES[ti], intro });
     if (army) army.dispose();
     army = createArmy(scene, cfg, rng, quality, city, { boss: THEMES[ti].boss });
     missions = createMissions(rng, !!save.tutorialDone, missionDone, levelOf);
@@ -352,14 +366,14 @@ function startGame(mode) {
     S = {
       x: city.start.x, z: city.start.z, yaw: Math.PI, stage: 1, xp: 0, points: 0, coins: 0, combo: 0, comboT: 0, bestCombo: 0,
       time: 0, attackT: 0, tooBigT: 0, slowT: 0, hitstopT: 0, lookT: 0, turnT: 0, lookP: new THREE.Vector3(), fidgeted: false, airY: 0, trauma: 0, finished: false, idle: 0, touched: false,
-      skillCd: 0, spinT: 0, sweepT: 0, moving: false, speed: 0, chainShown: 0, stepT: 0, firstBonk: false,
+      skillCd: 0, spinT: 0, sweepT: 0, moving: false, speed: 0, chainShown: 0, stepT: 0, firstBonk: false, intro, introTarget: intro ? city.introTarget : null, introTargetDown: false, growPulseT: 0,
       scale: G.baseScale, scaleTarget: G.baseScale, kbX: 0, kbZ: 0, bonusCoins: 0, trucks: 0, truckSet: new Set(), rainbowUsed: false, rainbowT: 0, jingleT: 2, spirit: 0, dizzyT: 0, clock: 0, acts: [], jump: null, skillCdMax: 1, bossDone: false, avoidX: 0, avoidZ: 0, avoidT: 0, pct: 100, cars: 0, hits: 0, blocks0: 0, poseT: 0, carTipT: 2, thrown: 0, daily, dailyBonus: 0, theme: ti, day, collapses: 0, stickerAt: 0, newSticker: '', newCity: -1,
     };
     const SA = (cfg.stickers && cfg.stickers.atCollapse) || [4, 22];
     S.stickerAt = SA[0] + Math.floor(rng() * (SA[1] - SA[0] + 1)); // the n-th building the child knocks down hides a sticker
     target = null; lookAt = null;
     bon.setStage(1); bon.setRainbow(false); bon.face('happy', 0); bon.root.position.set(S.x, 0, S.z); bon.root.scale.setScalar(G.baseScale); bon.resetTail();
-    $('result').hidden = true; $('skill').hidden = true; $('hint').hidden = mode !== 'play'; hud.classList.remove('ended'); $('langs').hidden = true; $('album').hidden = true;
+    $('result').hidden = true; $('skill').hidden = true; $('hint').hidden = mode !== 'play'; hud.classList.toggle('intro', intro); introArrow.hidden = !intro; hud.classList.remove('ended'); $('langs').hidden = true; $('album').hidden = true;
     follow.init = false; follow.vx = follow.vz = 0;
     S.spirit = spiritMax(); $('bossbar').hidden = true; refreshSkill(); $('shop').hidden = true;
     hudCache.coins = hudCache.stage = hudCache.bar = hudCache.combo = hudCache.pct = hudCache.spirit = hudCache.wanted = hudCache.boss = hudCache.mission = null;
@@ -377,7 +391,7 @@ function startGame(mode) {
   /** The city to play: the one picked on the map, never past the last one opened. */
   const themeIndex = () => Math.min(unlockedCount() - 1, Math.max(0, Number(save.theme) || 0));
 
-  const save = { best: null, coins: 0, bestCombo: 0, lang: null, owned: [], equipped: 'spin', tutorialDone: false, rounds: 0, smashed: 0, muted: false, unlocked: 1, theme: 0, wardrobe: [], hat: 'none', skin: 'pink', stickers: [], threwCar: false, lastDay: null, streak: 0, dailyDay: null, dailyBest: null };
+  const save = { best: null, coins: 0, bestCombo: 0, lang: null, owned: [], equipped: 'spin', tutorialDone: false, introPlayed: false, rounds: 0, smashed: 0, muted: false, unlocked: 1, theme: 0, wardrobe: [], hat: 'none', skin: 'pink', stickers: [], threwCar: false, lastDay: null, streak: 0, dailyDay: null, dailyBest: null };
   let saveLoaded = false;
   const persist = () => { if (mode === 'play' && saveLoaded) Promise.resolve().then(() => lib.saveUserGameState({ ...save })).catch(() => {}); };
 
@@ -539,8 +553,8 @@ function startGame(mode) {
   }
   function grow() {
     S.stage++; S.scaleTarget = G.baseScale * Math.pow(G.scaleRatio, S.stage - 1); S.spirit += cfg.army.spirit.perStage;
-    S.slowT = FX.slowmoSec; shake(0.35);
-    bon.setStage(S.stage); bon.roar(); Sound.roar(S.stage); buzz('success'); mission('grow', S.stage);
+    S.slowT = Math.max(S.slowT, 0.5); S.growPulseT = 0.5; shake(0.35);
+    bon.setStage(S.stage); bon.pose('roar', 0.7); bon.roar(); Sound.roar(S.stage); buzz('success'); mission('grow', S.stage);
     if (!S.jump && !bon.posing) S.poseT = 0.9; // turns to face the player for a moment (not in the middle of a move)
     if (S.touched) startCine('grow', S.x, S.z, CN.growSec);
     banner(T('grow'));
@@ -561,12 +575,13 @@ function startGame(mode) {
     // the blocks already down are left out of the count
     if (!S.touched) { S.coins = 0; S.points = 0; S.blocks0 = city.buildings.reduce((n, b) => n + (b.state === 'intact' ? 0 : b.total), 0); hudCache.coins = null; }
     S.touched = true; S.idle = 0; $('hint').hidden = true;
+    if (S.intro) { save.introPlayed = true; persist(); }
   }
   const onDown = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.target.closest && e.target.closest('button, .result, .langs, .shop, .album, #gift')) return;
     $('langs').hidden = true; // a tap in the game closes the settings
-    if (input.id !== null) return; // a second finger does not steer
+    if (input.id !== null && e.pointerId === input.id) return; // a new finger takes over: an earlier lift the app swallowed must not lock the game
     input.id = e.pointerId; input.sx = e.clientX; input.sy = e.clientY; input.dx = input.dy = 0; input.t0 = performance.now(); input.ox = e.clientX; input.oy = e.clientY;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture not available */ }
     wake();
@@ -783,7 +798,8 @@ function startGame(mode) {
     S.turnT -= dt; if (!mag && S.turnT > 0) { let d = Math.atan2(S.lookP.x - S.x, S.lookP.z - S.z) - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); S.yaw += d * Math.min(1, dt * 8); } // turns to point at a tapped spot
     if (mag) S.idle = 0; else S.idle += dt;
     // nobody steering: walk to the nearest building Bonbon can break (the game plays itself behind the Play card)
-    if (!mag && S.dizzyT <= 0 && S.poseT <= 0 && (S.idle > cfg.idleAutoplaySec || !S.touched)) {
+    const attract = !S.touched && !S.intro;
+    if (!mag && S.dizzyT <= 0 && S.poseT <= 0 && (S.idle > cfg.idleAutoplaySec || attract)) {
       const bossAt = army.bossReach();
       if (bossAt) target = { cx: bossAt.x, cz: bossAt.z, state: 'intact', boss: true };
       else if (!target || target.state !== 'intact' || target.boss) target = city.nearest(S.x, S.z, (b) => b.k <= S.stage + 1, 0.8); // prefers what lies ahead, as a child dragging up
@@ -828,7 +844,7 @@ function startGame(mode) {
         continue;
       }
       if (S.attackT <= 0) {
-        S.attackT = MC.attackSec; bon.stomp(1); bon.face('angry', 0.5);
+        S.attackT = MC.attackSec; bon.stomp(1); bon.face('angry', 0.5); mfx.ring(S.x, S.z, 0xffc531, 2.8 * S.scale, 0.48); Sound.boing();
         dirV.set(-nx, 0, -nz);
         biteP.set(h.px - nx * 0.6, THREE.MathUtils.clamp(1.3 * S.scale, 0.6, b.h - 0.5), h.pz - nz * 0.6);
         const n = city.bite(b, biteP, MC.biteRadius * Math.pow(S.scale, 0.85), dirV);
@@ -876,6 +892,7 @@ function startGame(mode) {
   function drainEvents() {
     for (const e of city.events.splice(0)) {
       if (e.type === 'collapse') {
+        if (e.b === S.introTarget) { S.introTargetDown = true; S.intro = false; introArrow.hidden = true; hud.classList.remove('intro'); }
         hitCombo();
         if (S.touched && ++S.collapses === S.stickerAt) giveSticker(e.x, e.z);
         if (e.b === S.golden) { // caught in time
@@ -887,7 +904,7 @@ function startGame(mode) {
         score(PT.perClass * e.b.k * e.b.k, e.x, Math.min(e.b.h, 8), e.z, label);
         mission(e.b.h >= cfg.toppleMinHeight ? 'tower' : 'house'); if (S.rainbowT > 0) city.burstConfetti(e.x, 3, e.z, 18, [0xff5a4f, 0xffc531, 0x6fd64b, 0x3fa9ff, 0x9b6bff]); if (e.chain > 0) mission('domino', e.chain + 1);
         if (S.touched && (e.b.k >= (CN.collapseMinClass || 5) || e.chain >= 2) && S.time - lastCollapseCine > (CN.collapseEverySec || 9)) { lastCollapseCine = S.time; startCine('collapse', e.x, e.z, CN.collapseSec); }
-        Sound.collapse(e.b.k); if (e.b.k >= 3) shake(0.1 + e.b.k * 0.05); S.hitstopT = FX.hitstopSec; buzz(e.b.k >= 3 ? 'thud' : 'tap');
+        Sound.collapse(e.b.k); if (e.chain > 0) Sound.giggle(); if (e.b.k >= 3) shake(0.1 + e.b.k * 0.05); S.hitstopT = FX.hitstopSec; buzz(e.b.k >= 3 ? 'thud' : 'tap');
         const [sx, sy] = screenOf(e.x, 2, e.z); flyCoins(sx, sy, e.b.k + 1); setTimeout(() => Sound.coin(e.b.k), 300);
         if (e.chain > 0) { bon.laugh(); if (e.chain + 1 > S.chainShown) { S.chainShown = e.chain + 1; banner(T('domino') + ' ×' + (e.chain + 1) + '!', 1.2); } }
       } else if (e.type === 'carLand') {
@@ -896,7 +913,7 @@ function startGame(mode) {
       } else if (e.type === 'glass') { Sound.glass(e.n);
       } else if (e.type === 'creak') { Sound.creak(); bon.face('surprised', 0.4);
       } else if (e.type === 'land') {
-        Sound.land(); shake(0.45); buzz('thud'); S.slowT = Math.max(S.slowT, e.hits ? 0.6 : 0.25);
+        Sound.land(); mfx.ring(e.x, e.z, 0xffe066, 5.5 + e.b.h * 0.35, 0.72); shake(0.45); buzz('thud'); S.slowT = Math.max(S.slowT, e.hits ? 0.6 : 0.25);
         city.burstConfetti(e.x, 3, e.z, 16);
         const br = army.bossReach(); if (br && Math.hypot(br.x - e.x, br.z - e.z) < br.r + e.b.h * 0.5) army.damageBoss(cfg.boss.dominoDmg, 'domino');
       }
@@ -986,6 +1003,46 @@ function startGame(mode) {
         box.hidden = false;
       }).catch(() => {});
   }
+  let shareCardCanvas = null;
+  /** Captures the final 3D scene once and makes a locally drawn 2:3 share card (no image/network request). */
+  function makeShareCard() {
+    const w = 480, h = 720, pixels = new Uint8Array(w * h * 4), targetRT = new THREE.WebGLRenderTarget(w, h, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, depthBuffer: true, stencilBuffer: false });
+    const oldAspect = camera.aspect, oldZoom = camera.zoom, oldW = edgeRT.width, oldH = edgeRT.height, oldPos = camera.position.clone(), oldQ = camera.quaternion.clone(), oldHeroScale = bon.root.scale.x;
+    try {
+      const heroScale = Math.max(S.scale, G.baseScale * Math.pow(G.scaleRatio, S.stage - 1));
+      bon.root.scale.setScalar(heroScale); bon.root.position.set(S.x, 0, S.z); bon.root.rotation.y = S.yaw; bon.root.updateMatrixWorld(true);
+      const fx = Math.sin(S.yaw), fz = Math.cos(S.yaw), sx = fz, sz = -fx;
+      camera.aspect = w / h; camera.zoom = 1.65; camera.position.set(S.x + fx * 6.3 * heroScale + sx * 1.2 * heroScale, 4.4 * heroScale, S.z + fz * 6.3 * heroScale + sz * 1.2 * heroScale);
+      camera.lookAt(S.x, 1.1 * heroScale, S.z); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+      city.setXray(camera.position, monV.set(S.x, 1.4 * S.scale, S.z), 1.6 * S.scale);
+      edgeRT.setSize(w, h); edgeMat.uniforms.uTexel.value.set(1 / w, 1 / h);
+      renderer.setRenderTarget(edgeRT); renderer.render(scene, camera);
+      renderer.setRenderTarget(targetRT); renderer.render(edgeScene, edgeCam); renderer.readRenderTargetPixels(targetRT, 0, 0, w, h, pixels);
+    } finally {
+      renderer.setRenderTarget(null); bon.root.scale.setScalar(oldHeroScale); bon.root.updateMatrixWorld(true); camera.position.copy(oldPos); camera.quaternion.copy(oldQ); camera.aspect = oldAspect; camera.zoom = oldZoom; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+      city.setXray(camera.position, monV.set(S.x, 1.4 * S.scale, S.z), 1.6 * S.scale); edgeRT.setSize(oldW, oldH); edgeMat.uniforms.uTexel.value.set(1 / oldW, 1 / oldH); targetRT.dispose();
+    }
+    const photo = document.createElement('canvas'); photo.width = w; photo.height = h;
+    const pc = photo.getContext('2d'), image = pc.createImageData(w, h), row = w * 4;
+    for (let y = 0; y < h; y++) image.data.set(pixels.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+    pc.putImageData(image, 0, 0);
+    const card = document.createElement('canvas'); card.width = 720; card.height = 1080;
+    const c = card.getContext('2d'); c.drawImage(photo, 0, 0, card.width, card.height);
+    const top = c.createLinearGradient(0, 0, 0, 210); top.addColorStop(0, 'rgba(36,18,63,.88)'); top.addColorStop(1, 'rgba(36,18,63,0)'); c.fillStyle = top; c.fillRect(0, 0, 720, 220);
+    c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 13; c.strokeStyle = '#24123f'; c.fillStyle = '#ffc531';
+    c.font = '900 66px "Baloo 2", system-ui, sans-serif'; c.strokeText('TOY CITY STOMP', 360, 82); c.fillText('TOY CITY STOMP', 360, 82);
+    c.font = '900 38px "Baloo 2", system-ui, sans-serif'; c.fillStyle = '#fff'; c.lineWidth = 9; c.strokeText('GIANT MONSTER SMASH', 360, 142); c.fillText('GIANT MONSTER SMASH', 360, 142);
+    c.fillStyle = 'rgba(36,18,63,.88)'; c.beginPath(); c.roundRect(45, 875, 630, 165, 30); c.fill();
+    c.direction = lang === 'ar' ? 'rtl' : 'ltr'; c.font = lang === 'ar' ? '900 48px "Baloo Bhaijaan 2", system-ui, sans-serif' : '900 48px "Baloo 2", system-ui, sans-serif'; c.lineWidth = 8; c.fillStyle = '#fff'; c.strokeText(`${T('shareScore')}  ${fmt(S.points)}`, 360, 944); c.fillText(`${T('shareScore')}  ${fmt(S.points)}`, 360, 944);
+    c.fillStyle = '#ffc531'; c.strokeText(`${T('shareStage')}  ${S.stage}`, 360, 1005); c.fillText(`${T('shareStage')}  ${S.stage}`, 360, 1005);
+    photo.width = 0; photo.height = 0;
+    return card;
+  }
+  function paintSharePreview(card, preview) {
+    if (!card || !preview) return;
+    const c = preview.getContext('2d'); c.clearRect(0, 0, preview.width, preview.height);
+    c.drawImage(card, 0, 550, 720, 310, 0, 0, preview.width, preview.height);
+  }
   function finish() {
     army.clearAll();
     hideMarker('gold'); hideMarker('candy'); candyMesh.visible = false; hud.classList.remove('fever'); if (S.megaT > 0 && S.rainbowT <= 0) bon.setRainbow(false); S.megaT = 0; S.scaleTarget = stageScale();
@@ -1016,6 +1073,7 @@ function startGame(mode) {
     const goal = nextGoal();
     r.innerHTML = `<div class="card">
       <h2 dir="auto">${S.daily ? '📅 ' + T('daily') : T('flat')}</h2>
+      <canvas class="share-preview" id="sharePreview" width="440" height="190" aria-hidden="true"></canvas>
       <div class="stars out">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}" style="animation-delay:${0.3 + i * 0.25}s">${i <= stars ? '★' : '☆'}</span>`).join('')}</div>
       <div class="smash"><b class="out" id="blk" dir="ltr">0</b><span dir="auto">${T('smashed')}</span></div>
       <div class="chips" dir="ltr"><span>⏱ ${mmss}</span><span>🚗 ${S.cars}</span><span>🎈 ${city.rescued()}</span><span>🔥 ×${comboMult(S.bestCombo, CB)}</span></div>
@@ -1028,18 +1086,19 @@ function startGame(mode) {
     </div>
     <div class="map" id="map"></div>
     <div class="cityname out" id="cityName" dir="auto"></div>
-    <div class="endbtns"><button class="again gloss out" id="again">${T('again')}</button>
+    <div class="endbtns"><div class="result-actions"><button class="again gloss out" id="again">${T('again')}</button><button class="share-btn gloss out" id="share" type="button">${T('share')}</button></div>
     <div class="row3"><button class="toshop gloss" id="toShop"><span class="coin-ico"></span> ${T('shop')}${canBuy() ? '<span class="badge">!</span>' : ''}</button>
     <button class="toalbum gloss" id="toAlbum" aria-label="${T('album')}">📖${S.newSticker ? `<span class="badge">${S.newSticker}</span>` : ''}</button></div></div>`;
-    setTimeout(() => { if (!S.finished) return; r.hidden = false; hud.classList.add('ended'); $('langs').hidden = true; if (giftWaiting) dailyGift(); countUp(r.querySelector('#blk'), blocks); r.querySelector('#again').onclick = () => { Sound.unlock(); newRound(); }; r.querySelector('#toShop').onclick = () => { Sound.unlock(); openShop(); }; r.querySelector('#toAlbum').onclick = () => { Sound.unlock(); openAlbum(); };
+    setTimeout(() => { if (!S.finished) return; r.hidden = false; hud.classList.add('ended'); $('langs').hidden = true; if (giftWaiting) dailyGift(); countUp(r.querySelector('#blk'), blocks); try { shareCardCanvas = makeShareCard(); paintSharePreview(shareCardCanvas, r.querySelector('#sharePreview')); } catch (e) { console.warn('Share preview capture skipped', e); } r.querySelector('#again').onclick = () => { Sound.unlock(); newRound(); }; r.querySelector('#share').onclick = () => { Sound.unlock(); if (typeof lib.share === 'function' && shareCardCanvas) lib.share({ title: 'Toy City Stomp', text: `${T('shareScore')} ${fmt(S.points)} · ${T('shareStage')} ${S.stage}` }); }; r.querySelector('#toShop').onclick = () => { Sound.unlock(); openShop(); }; r.querySelector('#toAlbum').onclick = () => { Sound.unlock(); openAlbum(); };
     }, 1600);
     S.newCity = newCity; renderMap();
   }
   /** The daily gift: coming back on the next day grows a 7-day streak of coins; a missed day starts again. */
   function dailyGift() {
     if (mode !== 'play' || (new URLSearchParams(location.search).has('local') && !new URLSearchParams(location.search).has('daily'))) return; // dev runs skip it
-    // mid-round the card waits for the result screen (it would cover the game while the clock runs)
-    if (S && S.touched && !S.finished) { giftWaiting = true; return; }
+    // On a new profile, keep the opening 40 seconds uninterrupted; collect the gift afterwards.
+    const introGiftReady = S && S.introTargetDown && S.stage >= 3 && S.time >= 40;
+    if (S && !S.finished && (S.intro || S.touched && !introGiftReady)) { giftWaiting = true; return; }
     giftWaiting = false;
     const d = today(), lv = Number(save.lastDay), last = Number.isFinite(lv) ? Math.floor(lv) : null;
     if (last !== null && last >= d) return; // already today, or a clock set back: nothing to pay
@@ -1091,7 +1150,9 @@ function startGame(mode) {
   function shake(a) { if (!calm) S.trauma = Math.min(0.6, S.trauma + a); }
   function updateCamera(dt) {
     S.scale += (S.scaleTarget - S.scale) * Math.min(1, dt * 3);
-    bon.root.scale.setScalar(S.scale);
+    S.growPulseT = Math.max(0, S.growPulseT - dt);
+    const puff = S.growPulseT > 0 ? 1 + 0.16 * Math.sin((1 - S.growPulseT / 0.5) * Math.PI) : 1;
+    bon.root.scale.setScalar(S.scale * puff);
     // the camera follows a smoothed copy of Bonbon's position (critically damped), so wall pushes, bites and
     // bounces never jerk the view
     if (!follow.init) { follow.x = S.x; follow.z = S.z; follow.init = true; }
@@ -1162,7 +1223,7 @@ function startGame(mode) {
   }
 
   // ---------- loop
-  let last = performance.now(), raf = 0, alive = true, fps = 0, ringShown = -1, drawn = 0;
+  let last = performance.now(), raf = 0, alive = true, fps = 0, ringShown = -1, drawn = 0, rainbowGlow = false;
   const SIM = Math.max(1, Math.min(8, +(params.get('speed') || 1))); // test runs only: more steps per frame
   function frame(now) {
     if (!alive) return;
@@ -1172,6 +1233,12 @@ function startGame(mode) {
     fps = fps * 0.95 + (1 / Math.max(raw, 0.001)) * 0.05;
     if (!frozen) for (let k = 0; k < SIM; k++) simulate(raw); // frozen: tests only, a still frame for close-ups
     updateCamera(raw); army.draw(); mfx.update(raw);
+    const glowOn = S.rainbowT > 0; if (glowOn !== rainbowGlow) { rainbowGlow = glowOn; canvas.classList.toggle('rainbow', glowOn); }
+    if (S.intro && !S.introTargetDown && S.introTarget) {
+      const p = screenOf(S.introTarget.cx, S.introTarget.h + 2.2, S.introTarget.cz);
+      introArrow.hidden = projV.z > 1 || p[0] < 0.06 || p[0] > 0.94 || p[1] < 0.14 || p[1] > 0.88;
+      if (!introArrow.hidden) { introArrow.style.left = (p[0] * 100) + '%'; introArrow.style.top = (p[1] * 100) + '%'; }
+    } else introArrow.hidden = true;
     bannerT -= raw; if (bannerT <= 0) $('banner').classList.remove('show');
     const ring = S.skillCd > 0 ? Math.ceil(S.skillCd / (S.skillCdMax || 1) * 20) / 20 : 0;
     if (ring !== ringShown) { ringShown = ring; $('ring').style.setProperty('--p', ring); $('skill').classList.toggle('ready', ring === 0); }
@@ -1193,6 +1260,7 @@ function startGame(mode) {
       S.jingleT -= raw; // an ice-cream truck nearby plays its tune now and then: a clue, never explained
       if (S.jingleT <= 0) { S.jingleT = 4; const t = city.iceTrucks().find((c) => Math.hypot(c.x - S.x, c.z - S.z) < 30 * Math.sqrt(S.scale)); if (t) Sound.jingle(); }
       drainEvents(); sweep(dt);
+      if (giftWaiting && S.introTargetDown && S.stage >= 3 && S.time >= 40) dailyGift();
       // until the child has thrown a car once, a finger now and then points at a car Bonbon could pick up
       if (!save.threwCar && S.touched && S.stage >= 2 && (S.carTipT -= raw) <= 0) {
         S.carTipT = 4;
@@ -1249,9 +1317,11 @@ function startGame(mode) {
       const st = r && r.state;
       const dayMarks = { lastDay: save.lastDay, streak: save.streak, dailyDay: save.dailyDay, dailyBest: save.dailyBest };
       const roundsBefore = save.rounds || 0, smashedBefore = save.smashed || 0, unlockedBefore = unlockedCount(), themeBefore = save.theme, wardrobeBefore = save.wardrobe.slice(), stickersBefore = save.stickers.slice(), hatBefore = save.hat, skinBefore = save.skin;
-      const earned = save.coins, best = save.best, combo = save.bestCombo, picked = save.lang, ownedBefore = save.owned.slice(), equippedBefore = save.equipped, tutorialBefore = save.tutorialDone;
+      const earned = save.coins, best = save.best, combo = save.bestCombo, picked = save.lang, ownedBefore = save.owned.slice(), equippedBefore = save.equipped, tutorialBefore = save.tutorialDone, introPlayedBefore = save.introPlayed;
       if (st) {
+        const savedProgress = !shouldPlayIntro(st);
         Object.assign(save, st);
+        save.introPlayed = !!(st.introPlayed || introPlayedBefore || savedProgress);
         save.coins = (st.coins || 0) + earned;
         if (best !== null) save.best = save.best === null ? best : Math.min(best, save.best);
         save.bestCombo = Math.max(combo, st.bestCombo || 0);
@@ -1272,8 +1342,11 @@ function startGame(mode) {
       }
       // a player who did the tutorial before should not get it again just because the save arrived late
       if (save.tutorialDone && missions && missions.tutorial && !S.touched) missions = createMissions(rng, true, missionDone, levelOf);
-      // nobody has touched yet: rebuild so a returning player sees the city after their last one
-      if (save.rounds > 0 && roundsBefore === 0 && S && !S.touched && !S.finished) { const open = !$('langs').hidden; newRound(); $('langs').hidden = !open; }
+      // Nobody has touched yet: rebuild if a legacy save reveals that this isn't a brand-new player.
+      const noLongerFirstPlay = !shouldPlayIntro(save);
+      if (S && !S.touched && !S.finished && ((save.rounds > 0 && roundsBefore === 0) || (S.intro && noLongerFirstPlay))) {
+        const open = !$('langs').hidden; newRound(); $('langs').hidden = !open;
+      } else if (S && S.intro && noLongerFirstPlay) { S.intro = false; S.introTarget = null; introArrow.hidden = true; hud.classList.remove('intro'); }
       saveLoaded = true; dailyGift(); hudCache.coins = null; updateHud(); if (S && !S.finished) refreshSkill();
       if (earned > 0 || picked || ownedBefore.length || roundsBefore) persist();
       if (st && st.muted && !Sound.muted) Sound.setMuted(true);
@@ -1295,11 +1368,11 @@ function startGame(mode) {
       alive = false; cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', onBlur); root.removeEventListener('contextmenu', noMenu); document.removeEventListener('visibilitychange', onVis); Sound.stopMusic(); window.removeEventListener('resize', onResize);
-      if (iconWatch) iconWatch.disconnect(); city.dispose(); army.dispose(); bon.dispose(); mfx.dispose(); candyMesh.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); sky.geometry.dispose(); skyMat.dispose(); edgeRT.dispose(); edgeMat.dispose(); edgeQuad.geometry.dispose();
+      if (iconWatch) iconWatch.disconnect(); if (shareCardCanvas) { shareCardCanvas.width = 0; shareCardCanvas.height = 0; shareCardCanvas = null; } city.dispose(); army.dispose(); bon.dispose(); mfx.dispose(); candyMesh.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); sky.geometry.dispose(); skyMat.dispose(); edgeRT.dispose(); edgeMat.dispose(); edgeQuad.geometry.dispose();
       renderer.dispose(); renderer.forceContextLoss(); root.innerHTML = '';
     },
     debug: {
-      get S() { return S; }, get city() { return city; }, get army() { return army; }, get missions() { return missions; }, get save() { return save; }, openShop, openAlbum, fx, eventsUpdate: (dt) => eventsUpdate(dt), feverCheck: () => feverCheck(), startCine: (...a) => startCine(...a), get cine() { return cine; }, get posing() { return bon.posing; }, freeze(v) { frozen = !!v; }, closeUp(p, l) { camOverride = p ? { p: new THREE.Vector3(...p), l: new THREE.Vector3(...l) } : null; }, bossName: () => bossName(), dailyGift: () => dailyGift(), today: () => today(), get wantDaily() { return wantDaily; }, set wantDaily(v) { wantDaily = v; }, wear: () => wearCostume(), get skyTop() { return skyMat.uniforms.uTop.value.getHexString(); }, get textures() { return renderer.info.memory.textures; }, edgeMat, comic: (...a) => comic(...a), tapAt: (x, y) => tapAt(x, y), screenOfCar: (c) => { const [sx, sy] = screenOf(c.x, 0.8, c.z); const r = root.getBoundingClientRect(); return [r.left + sx * r.width, r.top + sy * r.height]; }, get hatOn() { return bon.hatOn; }, get tier() { return tier; }, get fps() { return fps; }, get lang() { return lang; },
+      get S() { return S; }, get city() { return city; }, get army() { return army; }, get missions() { return missions; }, get save() { return save; }, openShop, openAlbum, fx, eventsUpdate: (dt) => eventsUpdate(dt), feverCheck: () => feverCheck(), startCine: (...a) => startCine(...a), get cine() { return cine; }, get posing() { return bon.posing; }, freeze(v) { frozen = !!v; }, closeUp(p, l) { camOverride = p ? { p: new THREE.Vector3(...p), l: new THREE.Vector3(...l) } : null; }, bossName: () => bossName(), dailyGift: () => dailyGift(), today: () => today(), get wantDaily() { return wantDaily; }, set wantDaily(v) { wantDaily = v; }, wear: () => wearCostume(), get skyTop() { return skyMat.uniforms.uTop.value.getHexString(); }, get textures() { return renderer.info.memory.textures; }, edgeMat, comic: (...a) => comic(...a), tapAt: (x, y) => tapAt(x, y), screenOfCar: (c) => { const [sx, sy] = screenOf(c.x, 0.8, c.z); const r = root.getBoundingClientRect(); return [r.left + sx * r.width, r.top + sy * r.height]; }, get hatOn() { return bon.hatOn; }, get tier() { return tier; }, get fps() { return fps; }, get lang() { return lang; }, get shareCardCanvas() { return shareCardCanvas; },
       setLang(l) { lang = l; setDir(); }, T, Sound, newRound, finish, useSkill, input, renderer, camera,
       grow() { S.xp = xpFor(S.stage, G); score(0, S.x, 1, S.z); },
     },
@@ -1311,7 +1384,7 @@ window.run = run;
 // Outside Astrocade (?local): stand in for the host, read the config file and start.
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
   const none = async () => ({});
-  window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, addPlayerScoreToLeaderboard: none, getTopNEntriesFromLeaderboard: none,
+  window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, addPlayerScoreToLeaderboard: none, getTopNEntriesFromLeaderboard: none, share: async (options) => { window.__sharedImage = options && options.image; },
     shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches, haptics: { play() {}, start() {}, stop() {} } };
   Promise.all([fetch('./game_config.json').then((r) => r.json()), fetch('./asset_map.json').then((r) => r.json()).catch(() => ({}))]).then(([c, assets]) => {
     window.lib.getAsset = (id) => assets[id];
