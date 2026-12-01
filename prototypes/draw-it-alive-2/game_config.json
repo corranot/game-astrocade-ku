@@ -282,7 +282,11 @@
       "r56": "Marchy",
       "r57": "Twirl",
       "r58": "Boom",
-      "r59": "Star"
+      "r59": "Star",
+      "townHero": "Town Hero!",
+      "heroLine": "All {n} friends are home!",
+      "thanks": "Thank you!",
+      "heroTap": "Tap to keep playing"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -518,7 +522,11 @@
       "r56": "موكب",
       "r57": "دوّار",
       "r58": "بوم",
-      "r59": "نجمة"
+      "r59": "نجمة",
+      "townHero": "بطل المدينة!",
+      "heroLine": "كل الأصدقاء الـ{n} في البيت!",
+      "thanks": "شكرًا!",
+      "heroTap": "اضغط لتكمل اللعب"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -754,7 +762,11 @@
       "r56": "Desfile",
       "r57": "Vueltas",
       "r58": "Bum",
-      "r59": "Estrella"
+      "r59": "Estrella",
+      "townHero": "¡Héroe del pueblo!",
+      "heroLine": "¡Los {n} amigos están en casa!",
+      "thanks": "¡Gracias!",
+      "heroTap": "Toca para seguir jugando"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -990,7 +1002,11 @@
       "r56": "Diễu Hành",
       "r57": "Xoay Xoay",
       "r58": "Thùng Thùng",
-      "r59": "Ngôi Sao"
+      "r59": "Ngôi Sao",
+      "townHero": "Anh hùng thị trấn!",
+      "heroLine": "Cả {n} bạn đã về nhà!",
+      "thanks": "Cảm ơn bạn!",
+      "heroTap": "Chạm để chơi tiếp"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -1226,7 +1242,11 @@
       "r56": "कदमू",
       "r57": "घुमू",
       "r58": "ढमढम",
-      "r59": "सितारा"
+      "r59": "सितारा",
+      "townHero": "शहर का हीरो!",
+      "heroLine": "सभी {n} दोस्त घर आ गए!",
+      "thanks": "धन्यवाद!",
+      "heroTap": "खेलते रहने के लिए टैप करें"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -1462,7 +1482,11 @@
       "r56": "কুচকাওয়াজ",
       "r57": "ঘুরন্তি",
       "r58": "ঢমঢম",
-      "r59": "তারা"
+      "r59": "তারা",
+      "townHero": "শহরের হিরো!",
+      "heroLine": "সব {n} বন্ধু বাড়ি ফিরেছে!",
+      "thanks": "ধন্যবাদ!",
+      "heroTap": "খেলা চালিয়ে যেতে ট্যাপ করো"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -1698,7 +1722,11 @@
       "r56": "Pawai",
       "r57": "Putar",
       "r58": "Dum",
-      "r59": "Bintang"
+      "r59": "Bintang",
+      "townHero": "Pahlawan Kota!",
+      "heroLine": "Ke-{n} teman sudah pulang!",
+      "thanks": "Terima kasih!",
+      "heroTap": "Ketuk untuk lanjut main"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1934,7 +1962,11 @@
       "r56": "Défilé",
       "r57": "Manège",
       "r58": "Boum",
-      "r59": "Vedette"
+      "r59": "Vedette",
+      "townHero": "Héros de la ville !",
+      "heroLine": "Les {n} amis sont à la maison !",
+      "thanks": "Merci !",
+      "heroTap": "Touche pour continuer"
     }
   },
   "rtl": [
@@ -1989,5 +2021,7 @@
   "dailyFromChapter": 1,
   "plusOneAt": 1.2,
   "tallMax": 1640,
-  "townHintFrom": 2
+  "townHintFrom": 2,
+  "heroIntro": 2.6,
+  "heroHold": 6
 }

@@ -32,7 +32,7 @@ const server = http.createServer((q, r) => { const f = path.join(__dirname, deco
     const HALF = 140, GAP = 16, blds = items.filter((it) => it.type === 'bld'); // a building's walls and eaves, half width
     const fr = items.map((it, i) => { if (it.type !== 'res') return null; const k = town.ROW_K[it.row] * (0.88 + ((i * 37) % 5) * 0.06), s = it.row === 1 ? 36 : 10, [a, b] = wide[it.kind]; return { ...it, l: it.x + a * k - s, r: it.x + b * k + s }; }).filter(Boolean);
     for (const f of fr) for (const b of blds) if (f.r > b.x - HALF - GAP && f.l < b.x + HALF + GAP) out.push(`${f.kind} stands within ${GAP}px of the building at x ${b.x}`);
-    for (const row of [1, 2]) { const r = fr.filter((f) => f.row === row).sort((p, q) => p.x - q.x); for (let i = 1; i < r.length; i++) if (r[i].l < r[i - 1].r) out.push(`${r[i - 1].kind} and ${r[i].kind} overlap by ${Math.round(r[i - 1].r - r[i].l)}px`); }
+    for (const row of [0, 1, 2]) { const r = fr.filter((f) => f.row === row).sort((p, q) => p.x - q.x); for (let i = 1; i < r.length; i++) if (r[i].l < r[i - 1].r) out.push(`${r[i - 1].kind} and ${r[i].kind} overlap by ${Math.round(r[i - 1].r - r[i].l)}px`); }
     return out;
   });
   for (const b of bad) console.log('  FAIL ' + b);
