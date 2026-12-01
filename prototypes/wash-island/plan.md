@@ -7,13 +7,29 @@ Data sources (`SEEN`, saved in `production/market/2026-12-02T0615-new-game-brain
 - Verified `SEEN`-only Astrocade backend gates: `docs/astrocade-distribution-playbook.md` §0.1.
 - Mandatory checklists read before planning: `docs/lessons-log.md` (through #144), `docs/owner-complaints-checklist.md`, `CLAUDE.md` Game Quality Standard, and `production/market/2026-11-28T2135-distribution-pdf/checklist.md`.
 
-## 0. Why This Game (and Why Not Resume `muddy-pet-rescue`)
+## 0. Backend Proof (`SEEN` Live Inspection) and Evidence Boundary
 
-- **Traffic proof (24 h platform leaders, non-owner):** `Kitten Princess Rescue` (+111.8K/24 h, accelerating; 260K in 5.5 d) + `Abandoned Waterpark: Restoration Simulator` (+60.7K/24 h; 213K in 4.7 d) = **~172K plays/24 h** from two original games.
-- **Why fresh 3D `Wash Island` instead of continuing `prototypes/muddy-pet-rescue/` (2D, paused at M1):**
-  1. `muddy-pet-rescue` targets `toys` and intentionally omits a leaderboard, upgrades, and currency (`toys` forbids them, playbook §0.1). That forfeits `weekly-leaderboard-2: tabs-default-weekly`, `leaderboard-share-experiment`, and LLM `polish_level: high` ("leaderboard support").
-  2. Our 1 Dec deep dig showed 0/480 Android app row appearances for our 2D games, while 3D progression/collection games dominate dual-platform `top_picks` (`Throw Food for Animals`, `Titan Transformer`, `Steal an Egg`).
-  3. A 3D explorable island restoration + pet-rescue sanctuary combines both top-velocity mechanics into one cohesive world that naturally holds players past 120 s, 300 s, and D1–D7 return windows.
+Live read-only inspection of `v3/games` + `playMetadata.contextCdnUrl` on 2 Dec 2026 (06:49 WIB / 1 Dec 23:49Z)
+for the top 5 non-owner platform leaders:
+
+| Game | Live 24 h pace | Engine (`SEEN` in `game_code`) | Code KB | `.glb` | `saveUserGameState` | Leaderboard (`persistent_storage_config`) | `lib.share` | `lib.haptics` |
+|---|---:|---|---:|---:|:---:|:---:|:---:|:---:|
+| VERITY CITY | +132.7K | Three.js 3D | 5,240 | 150 | Yes | Yes | No | No |
+| Kitten Princess Rescue | +111.8K | 2D Canvas (`155` images) | 107 | 0 | Yes | No | No | No |
+| Abandoned Waterpark: Restoration Simulator | +60.7K | **Three.js 3D (procedural)** | **249** | **0** | **Yes** | **Yes** | **Yes** | **Yes** |
+| Cheat Sheet: 3D Exam Stealth | +60.6K | Three.js 3D | 97 | 3 | Yes | Yes | No | Yes |
+| Throw Food for Animals (`5/5` web + Android `top_picks`) | — | Bundled engine | 3,487 | 0 | Yes | Yes | No | No |
+
+**What the backend data directly proves (`SEEN`):**
+- **5/5 (100%)** use `lib.saveUserGameState`.
+- **4/5 (80%)** enable `persistent_storage_config.leaderboard` (every single top-5 game that appeared in Players' Choice or Android trending has a leaderboard; `Kitten Princess Rescue` has no leaderboard and appeared 0/5 in both `web:top_picks` and `android:top_picks`).
+- **`Abandoned Waterpark: Restoration Simulator`** proves that a **lightweight procedural Three.js 3D restoration game with 0 `.glb` models (249 KB code)** using **all four Astrocade levers** (`saveUserGameState`, leaderboard, `lib.share`, `lib.haptics`) reaches **+60.7K plays/24 h** at 4.7 days old.
+- Why fresh 3D `Wash Island` instead of continuing `prototypes/muddy-pet-rescue/` (2D, paused at M1): `muddy-pet-rescue` targets `toys`, which explicitly forbids leaderboards, upgrades, and currency (`SEEN`, `theme-taxonomy.json`). `Wash Island` follows the proven **procedural Three.js 3D (0 `.glb`) + leaderboard + save + share** stack of `Abandoned Waterpark` while keeping rescue-and-before/after appeal.
+
+**Evidence boundary for this entire plan:**
+- **Backend requirements (`SEEN` only):** exclusively the verified gates in `docs/astrocade-distribution-playbook.md` §0.1 (`plays_threshold: 200 / min_p50_secs: 40`, 5 s `hadInput` heartbeat, 0-interaction drop, `min_p75: 75`, `featured_min_p50: 50`, `top_picks` 50K + `15×retention + 10×(>300s)`, `toys` leaderboard ban, `FEED_GAME_FPS` Optimal `40+`, 30-day boost windows, per-language and web/app split).
+- **Owner studio rules (`CLAUDE.md`, not backend requirements):** 31-bone `chibi-base` rig, 8 px HUD grid, text labels on every control, spotlight FTUE, 7 languages, ≤ 2 s load target, `360×780` real-touch + `STUCK=1` audit, owner-made thumbnail.
+- **Game design choices (our implementation to clear the `SEEN` gates):** 8 zones across 3 biomes, 24 rescued pets, 5 upgrades, Helper Bot, Foam Surge, Before & After card, 7-day streak chest.
 
 ---
 
