@@ -94,6 +94,8 @@ export const TUNE = Object.freeze({
   wipeRest: 0.26,      // ...and rests at this share, where a finger can drag it
   wipeSec: 1.3,        // how long the sweep takes
   pullAfter: 2.4,      // s after the result card settles before NEXT starts its stronger pulse
+  autoNext: 4,         // s the result card waits, untouched, before NEXT opens the next picture by itself (a finger on the screen restarts it)...
+  autoNextWorld: 6,    // ...and on a finished world's card, which also carries SHARE
 });
 
 /** Local calendar day as YYYY-MM-DD: today's picture changes at the player's own midnight. */

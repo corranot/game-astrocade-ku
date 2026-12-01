@@ -420,3 +420,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     Also: `edit_game_file` decodes `\uXXXX` in old_string, so an old_string copied from game.js escapes never matches;
     anchor on ASCII text next to it instead. *Rule:* every live event reaches the first sea and has no end date
     without a follow-up; check event end dates in every game update.
+
+105. **A shortening that hits one game only is a regression, not the audience** (Rub It Away and Soap Carving, 1 Dec
+    2026). What broke: Rub's 10-30 s sessions jumped from 12-14% to 22% on the first full day after its 30 Nov 17:03
+    publish (SHARE on every three-star card, before/after handle), while Draw It Alive, Reel & Hatch and Soap stayed
+    flat on the same partial day; and Soap's handle set a flag that stopped the next soap for good once touched. What
+    worked: day buckets from `/v3/analytics` by differencing `numDays=n` and `n-1` (the page header capture via a
+    wrapped `fetch`, then clicking a game and a range to see the real query keys `gameId,numDays,filter`), compared
+    across games on the same partial day; plays divided by CTR to show the fall is impressions. Fix: result cards
+    flow on by themselves (any touch restarts the wait, share holds the card), share only at a world's end, releasing
+    the handle restarts the countdown.
+    *Rule:* after every publish, read the day-bucket shift against two other games on the same day; a touch on an
+    optional control pauses an auto-advance, never cancels it for good.

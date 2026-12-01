@@ -137,9 +137,10 @@ export function start(mode = 'play') {
       lv.fx.confetti(275, 1180, 40); lv.fx.spark(275, 1190, 12); AU.sfx('arp'); AU.sfx('star', 1.2);
     },
     share: () => {
-      if (!lv || !lv.fixed) return;
+      if (!lv || !lv.worldEnd) return;
+      lv.autoOff = true;   // a player who shares stays on this card until they tap NEXT
       const report = (e) => { try { window.lib.log('world share failed: ' + String(e)); } catch (ignored) { /* optional log */ } };
-      try { Promise.resolve(lv.worldEnd ? UI.shareWorld(lv, S.rec) : UI.sharePicture(lv, S.rec)).catch(report); } catch (e) { report(e); }
+      try { Promise.resolve(UI.shareWorld(lv, S.rec)).catch(report); } catch (e) { report(e); }
     },
     shareAll: () => {
       const report = (e) => { try { window.lib.log('share failed: ' + String(e)); } catch (ignored) { /* optional log */ } };
@@ -155,7 +156,7 @@ export function start(mode = 'play') {
   };
 
   const onDown = (e) => {
-    AU.unlock(); down = true; consumed = false;
+    AU.unlock(); down = true; consumed = false; if (lv) lv.autoS = 0;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture is optional */ }
     if (busy || scr === 'loading') { consumed = true; return; }
     const p = pos(e), h = UI.pick(p);
@@ -166,7 +167,7 @@ export function start(mode = 'play') {
   };
   let wiping = false;   // a finger holds the before/after handle
   const onMove = (e) => { if (down && wiping && lv) { lv.wipeK = UI.wipeAt(pos(e)); if (Math.abs(lv.wipeK - (lv.wipeTick ?? 2)) > 0.045) { lv.wipeTick = lv.wipeK; AU.sfx('tick', 1.35 + lv.wipeK * 0.5, 0.32); } } else if (down && !consumed && scr === 'play' && lv) lv.move(pos(e)); };
-  const release = () => { down = false; wiping = false; if (lv) lv.up(); };
+  const release = () => { down = false; wiping = false; if (lv) { lv.up(); lv.autoS = 0; } };
   cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove);
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 
@@ -216,6 +217,8 @@ export function start(mode = 'play') {
     else if (scr === 'end') UI.drawEnd(g, uiTime, dt, info(), go);
     else if (scr === 'play' && lv) {
       lv.update(dt); lv.draw(g); giftT += dt;
+      // the solved picture flows into the next one: NEXT's bar runs down while nobody touches the screen, then it opens by itself (no card is an end)
+      if (lv.resultReady() && !lv.ftue && !lv.autoOff && !down && !busy && lv.n < LEVEL_COUNT && (lv.autoS = (lv.autoS || 0) + dt) > UI.autoSec(lv)) { lv.autoOff = true; go.next(); }
       if (lv.before === undefined) { if (lv.fixed || (lv.n <= 2 && !lv.touched)) lv.before = null; else snapBefore(lv); }   // the picture as it was found, on its first frame; none while the coach hand is on it
       UI.drawWipe(g, lv, dt, wiping);
       if (lv.fixed && lv.s >= 1.15 && !lv.snapped) { lv.snapped = true; snapScene(lv); }   // the happy scene, before the HUD and card cover it: the world poster's picture of this level
