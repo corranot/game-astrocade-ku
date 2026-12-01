@@ -455,8 +455,8 @@ export function drawResult(g, lv, time, go, info) {
   const nextN = lv.daily ? info && info.playN : lv.n < LEVEL_COUNT ? lv.n + 1 : 0;
   const deco = nextN ? (gg, w, h) => thumb(gg, nextN, (rtl ? w / 2 - 18 - 72 : -w / 2 + 18), -36, 72, 72, 16, { edge: '#fff', lw: 5 }) : null;
   let nb;   // NEXT's centre and width, for its countdown bar
-  if (lv.worldEnd && !lv.daily && !lv.ftue) {
-    // finished world: NEXT and SHARE share the bottom row (24 px card margins, 16 px gap, one 100 px height); NEXT stays on the reading-start side.
+  if (!lv.ftue && (lv.stars >= 3 || lv.worldEnd)) {
+    // every finished picture: NEXT and SHARE share the bottom row (24 px card margins, 16 px gap, one 100 px height); NEXT stays on the reading-start side.
     // One label size for the pair; the row's width is shared out by what each word needs, so a long SHARE word (es, vi...) takes room from NEXT and both keep their word.
     const lead = deco ? 80 : 0, nt = t('next'), sh = t('share');
     let fs = 50, wn = 0, ws = 0;
@@ -476,7 +476,19 @@ export function drawResult(g, lv, time, go, info) {
     const full = nb[1] - 64 - nb[2], bw = full * k, a = nb[0] - nb[1] / 2 + 32 + (rtl ? 0 : nb[2]), x0 = rtl ? a + full - bw : a;
     g.save(); g.globalAlpha = Math.min(1, u); rr(g, x0, by + 30, bw, 12, 6); g.fillStyle = 'rgba(255,255,255,0.92)'; g.fill(); g.restore();
   }
+  if (info && info.week > 0 && !lv.ftue) drawWeekPill(g, info, y0);
   if (lv.gift) drawGift(g, lv, y0, time, go);
+}
+
+// this week's count (and board rank once the host answers) in a pill on the card's top edge: the card keeps its height
+function drawWeekPill(g, info, y0) {
+  const msg = t('week_n', { n: ltr(String(info.week)) }) + (info.weekRank > 0 ? '  •  ' + ltr('#' + info.weekRank) : ''), fs = fitSize(g, msg, 28, 480);
+  g.font = '900 ' + fs + 'px ' + FONT;
+  const w = Math.min(528, g.measureText(msg).width + 56);
+  rr(g, 360 - w / 2, y0 - 28, w, 48, 24); fillStroke(g, INK, 0);
+  rr(g, 360 - w / 2, y0 - 32, w, 48, 24); fillStroke(g, COL.gold, 6);
+  label(g, msg, 360, y0 - 8, fs, '#fff', { lw: 7 });
+  if (DEV) rows.push({ id: 'week', x: 360 - w / 2, y: y0 - 32, w, h: 48 });
 }
 
 // WORLD COMPLETE: a gold ribbon with turning rays over the top of the scene for about 2.5 s, then it fades
@@ -532,7 +544,8 @@ function drawGift(g, lv, y0, time, go) {
 }
 
 /** Seconds an untouched result card waits before NEXT opens the next picture by itself. */
-export const autoSec = (lv) => (lv.worldEnd ? TUNE.autoNextWorld : TUNE.autoNext);
+// a finale's own show (cardHold) already held the scene, so its card waits only what is left of the 5 s budget
+export const autoSec = (lv) => Math.max(1.3, (lv.worldEnd ? TUNE.autoNextWorld : TUNE.autoNext) - (lv.cardHold || 0));
 
 // ---- before/after handle on the finished picture ----
 // The picture as it was found (boot.js copies it once) covers the start side of the finished scene up to a handle.
@@ -579,6 +592,15 @@ export function shareWorld(lv, rec) {
   if (typeof api !== 'function') return Promise.resolve();
   const text = t('world_share', { world: worldName }) + (rec && rec.fast ? ' ' + t('rec_fast', { s: rec.fast.toFixed(1) }) : '');
   try { return Promise.resolve(api({ title: worldName, description: text, text })); }
+  catch (e) { return Promise.reject(e); }
+}
+
+// share this week's count from any finished picture's card
+export function shareWeek(n) {
+  const api = window.lib && window.lib.share;
+  if (typeof api !== 'function') return Promise.resolve();
+  const title = t('title1') + ' ' + t('title2'), text = t('week_share', { n: Math.max(1, n) });
+  try { return Promise.resolve(api({ title, description: text, text })); }
   catch (e) { return Promise.reject(e); }
 }
 
