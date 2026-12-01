@@ -504,3 +504,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     option, and a "N friends" counter must match what is visible (show the crowd). Frame time under 4x CPU in
     swiftshader is raster-bound and noisy (p95 33-67 ms with ~1.5 ms of JS); judge by JS draw time and cut raster
     cost with trimmed sprite caches and cached ground tiles, not by one p95 number.
+
+114. **A sequel plan starts from an empty search slot, not from the base's theme** (Soap Carving 2 plan, 1 Dec 2026).
+    Guest `/v3/search` for 24 queries showed the carve genre is large (Woodturner Workshop 517K, Wood Sculpt 3D 215K)
+    while "ice carving", "carve ice" and "ice sculpture" hold only shaved-ice food games under 8.3K plays, and animal
+    rescue is the fastest riser. The plan keeps Soap Carving's verb and code and moves the fantasy to freeing frozen
+    animals, with a title that shares no word with the base or with our other sequel ("Pet Rescue"). Search hides
+    games under 500 plays, so a title check can only rule out bigger namesakes. *Rule:* before naming a sequel, search
+    the genre words and each candidate title, save the raw results, and avoid the base's key words, our other titles'
+    bigrams and IP words (e.g. "Frozen").
