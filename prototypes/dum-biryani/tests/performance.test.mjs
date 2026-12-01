@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { particleQuality, nextParticleTier } from '../src/performance.js';
+const tiers = [0, 1, 2, 3].map((p) => particleQuality(1, p));
+assert.ok(Math.abs(tiers[0] - 0.75) < 1e-9);
+assert.ok(Math.abs(tiers[1] - 0.6) < 1e-9);
+assert.ok(Math.abs(tiers[2] - 0.45) < 1e-9);
+assert.ok(Math.abs(tiers[3] - 0.3) < 1e-9);
+assert.ok(tiers.every((q, i) => i === 0 || q < tiers[i - 1]));
+assert.equal(nextParticleTier(0), 1);
+assert.equal(nextParticleTier(2), 3);
+assert.equal(nextParticleTier(3), 3);
+assert.ok(particleQuality(3, 3) < particleQuality(3, 0));
+console.log('adaptive performance tests passed');

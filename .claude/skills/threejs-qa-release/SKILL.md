@@ -34,6 +34,8 @@ Prove the game works the way a player meets it, then hand a shippable build to `
 5. Phone-portrait screenshots of active play at 360x640, 390x844, 430x932, 768x1024, plus FTUE steps. On each, check the text-label rule in `CLAUDE.md`: every icon, button, goal, pickup, guide and tutorial step carries words, and no text is clipped in any shipped language.
 6. For animation, camera or signature VFX changes: frames at anticipation, impact and aftermath, and with the hero moved to far corners and after a cinematic.
 
+7. **Touch playtest audit (every round that calls a build ready, no exceptions).** At 360x780 with touch emulation (`hasTouch: true`, `isMobile: true`; tap via `page.touchscreen.tap` or dispatched `touchstart`/`pointerdown` with `pointerType: 'touch'`, never mouse only), play from the real start flow: loading, FTUE, every button, core loop, result, next level. Confirm each tap changes the game (no overlay, `pointer-events` or stuck loader swallowing it) and save a shot of each step reached by touch. See the touch-audit rule in `CLAUDE.md`.
+
 The full bot playtest (`references/playtest-bot.md` pattern, the game's own `playtest.js`) runs only before a publish or when pacing changes.
 
 ## Reading the numbers

@@ -584,3 +584,58 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     screen; using three depths (back lane behind the lawn, street between) kept zero same-row and building
     collisions at a 980 px block with 8-10 residents per screen. *Rule:* a fixture may speed a test up but never
     change on-screen numbers or text, and a layout fix is checked for density as well as collisions.
+<<<<<<< HEAD
+=======
+
+122. **A grid built from one formula breaks at the row where the formula changes; render the full set before review**
+    (Ice Chip Rescue M4, 1 Dec 2026). The rare-friends page used `row = floor(i / 4)` for every slot, but rows 3 and 4
+    hold three slots each, so two friends landed on the same spot and the page showed 13 of 14; only a shot with the
+    page nearly full caught it. Review also found the finale parade drawn straight over the result card's bars (fixed
+    with a frosted plate behind it), the rare order still showing the golden "Sparkle" banner and the sled naming the
+    wrong next friend while a rare was pending, the page background left over from the base game (orange letterbox
+    on a tablet), and a duplicate getter key that only the bundle build warned about. What worked: lazy-loading the
+    50 friend sprites and five region scenes kept the feed start at 1.1 s with 60 fps, and a save-field argument on
+    the playtest (`firstDay`) made the once-a-day rare testable at once.
+    *Rule:* any layout with mixed row sizes is checked with every slot filled, and a remix's page background and
+    preview are replaced with the new game's in its first milestone.
+
+123. **A cover panel that is not opaque is not a cover, and an item list needs a fits-this-character rule**
+    (Ice Chip Rescue publish candidate, 1 Dec 2026). Review found the finale panel at 95% opacity letting the result
+    screen's bubble and bars ghost through, the hero friend half under it, a disabled page arrow at 40% alpha that read
+    as broken, a sledding friend clipped at the screen edge, and boots offered to a goldfish. What worked: hiding the
+    UI under the panel instead of tinting over it, wrapping pages so no arrow is ever disabled, keeping moving actors
+    inside the screen with a fade, and a per-character `skip` list that filters the tray and the drawing. Pulling the
+    saved draft back and diffing it against the upload set proved the real build matched.
+    *Rule:* a panel shown over another screen hides that screen's UI; every wearable list is filtered per character;
+    an arrow or button is never shown half-transparent as "off".
+
+124. **On the app cooking row, the update boost decides which game's update matters most, and review rounds are where
+    the polish lands** (Ice Cream Roll Art, Martabak Master, Dum Biryani recipe updates, 1 Dec 2026). The app Cooking
+    row was old and proven (median 48 days, 14K plays), and its #1 slots used "<Dish>: Cooking Simulator" and
+    "<Dish> Master" titles, which our titles already matched, so nothing was renamed. Only Ice Cream (8 days old) gets
+    the update boost (games up to 30 days); Dum (54 d) and Martabak (70 d) were updated for longer sessions and a
+    reason to return (a recipe book with stamps and a full-book reward). What broke:
+    - Upload ids expired after 15 minutes, before a late fix; `edit_game_file` + `save_edits` did the fix instead.
+    - A PR auto-merged before its fix commit, so the fix needed a follow-up PR after merging main.
+    - Evidence files over 250 KB failed CI.
+    - A recipe order never appeared for a returning player because a "save loaded" flag was set after the first cup.
+    Coordinator visual review caught, over three rounds:
+    - navy bands on tall phones;
+    - unlabelled topping, trophy and settings icons;
+    - a flat pan;
+    - a banner over the stall sign;
+    - dead space under the tray;
+    - a floating Share pill;
+    - an unlock line touching its chips.
+    *Rule:* before review, render every screen at 360x640, 360x780 and 390x844 and check three things: is there any
+    empty band, does any icon lack words, and does any overlay sit on a sign or title. Shrink evidence before
+    committing it, and pull the draft back to confirm it is the tested build.
+
+125. **An approval without a real-touch playtest is not an approval** (Ice Chip Rescue, 1 Dec 2026). The sequel passed
+    review and screenshots, yet did not respond to taps in the Astrocade Android app. Checks had clicked with the mouse
+    or driven state directly, so a layer that swallowed touch went unseen. Larisha made the full playtest audit
+    ("cek audit uji main") very mandatory (2 Dec 00:00 WIB).
+    *Rule:* before any draft is called ready, approved or published, play it start to finish at 360x780 with real touch
+    input from the real start flow, and attach a shot of each step reached by touch (`CLAUDE.md`, QA skill step 7,
+    complaints checklist).
+>>>>>>> origin/main
