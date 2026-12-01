@@ -666,7 +666,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     new draft 28/28 (`touch-check.js`). *Rule:* a touch audit injects both kinds of lost lift: a script
     `pointerdown` and a browser-held touch (`STUCK=1`).
 
-128. **The lost-lift lock was in every touch game, in three shapes** (Wonder Sprout, Mow Mow Meadow, Snowy Snapshot,
+129. **The lost-lift lock was in every touch game, in three shapes** (Wonder Sprout, Mow Mow Meadow, Snowy Snapshot,
     1 Dec 2026). After Ice Chip Rescue, the same lock turned up in three more live games: Sprout ignored every
     `pointerdown` while a fling pointer was held (all canvas buttons dead too), Mow ignored new touches while
     `S.stick.on`, and Snowy kept a walk finger and a look finger and gave a new walk-zone touch to neither. Each
