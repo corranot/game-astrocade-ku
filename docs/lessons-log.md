@@ -584,8 +584,6 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     screen; using three depths (back lane behind the lawn, street between) kept zero same-row and building
     collisions at a 980 px block with 8-10 residents per screen. *Rule:* a fixture may speed a test up but never
     change on-screen numbers or text, and a layout fix is checked for density as well as collisions.
-<<<<<<< HEAD
-=======
 
 122. **A grid built from one formula breaks at the row where the formula changes; render the full set before review**
     (Ice Chip Rescue M4, 1 Dec 2026). The rare-friends page used `row = floor(i / 4)` for every slot, but rows 3 and 4
@@ -638,4 +636,3 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* before any draft is called ready, approved or published, play it start to finish at 360x780 with real touch
     input from the real start flow, and attach a shot of each step reached by touch (`CLAUDE.md`, QA skill step 7,
     complaints checklist).
->>>>>>> origin/main
