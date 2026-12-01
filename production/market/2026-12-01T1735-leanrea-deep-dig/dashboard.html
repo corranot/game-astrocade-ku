@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics Akun Astrocade — Larisha</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #0b1020; --card: #121933; --border: #253059;
+      --foreground: #f1f5f9; --muted-foreground: #94a3b8;
+      --primary: #3b82f6; --primary-foreground: #ffffff;
+      --success: #22c55e; --warning: #f59e0b; --error: #ef4444;
+      --chart-1: #3b82f6; --chart-2: #22c55e; --chart-3: #f59e0b; --chart-4: #a855f7;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f8fafc; --card: #ffffff; --border: #e2e8f0;
+        --foreground: #0f172a; --muted-foreground: #64748b;
+        --primary: #2563eb; --primary-foreground: #ffffff;
+        --success: #16a34a; --warning: #d97706; --error: #dc2626;
+      }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .tab-btn[aria-selected="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .pill-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--foreground); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Analytics Akun Astrocade</h1>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--success)]">LIVE MCP · 68 Game</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          Live MCP: <span class="font-mono text-[var(--foreground)]">2 Des 00:15 WIB</span> (1 Des 17:15 UTC) ·
+          Owner Analytics (p50/p75/CTR): <span class="font-mono text-[var(--foreground)]">1 Des 15:50 WIB</span> ·
+          Visibilitas Web/App: <span class="font-mono text-[var(--foreground)]">1 Des 19:32 WIB</span>
+        </p>
+      </div>
+      <div class="text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2">
+        Perbandingan jam sama (<span class="font-mono text-[var(--foreground)]">19:00–00:15 WIB</span>):
+        <span class="font-mono font-semibold text-[var(--foreground)]">2.557 → 2.285/jam</span>
+        <span class="font-mono font-semibold text-[var(--warning)]">(-11%)</span>
+      </div>
+    </header>
+
+    <!-- KPI Row -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs text-[var(--muted-foreground)]">Total Plays Seumur Hidup</div>
+        <div class="text-2xl font-bold tabular-nums mt-1">1.774.385</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">65 publik · 3 private · 7 game ≥100K · 6 game 50–100K</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs text-[var(--muted-foreground)]">Live 24 Jam Terakhir</div>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span class="text-2xl font-bold tabular-nums">38.703</span>
+          <span class="text-xs font-mono font-semibold text-[var(--warning)]">-10,3% vs 30 Nov</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">Penurunan melambat (29→30 Nov -18,9%); Draw It Alive stabil</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs text-[var(--muted-foreground)]">Risiko Konsentrasi (24j)</div>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span class="text-2xl font-bold tabular-nums">61,0%</span>
+          <span class="text-xs font-mono text-[var(--error)]">1 game saja</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">Draw It Alive 61,0% · Top 3: 82,9% · Top 5: 88,5%</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="text-xs text-[var(--muted-foreground)]">Visibilitas Row App</div>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span class="text-2xl font-bold tabular-nums">1 / 65</span>
+          <span class="text-xs font-mono text-[var(--error)]">Top 5 = 0%</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-1">Cuma Dum Biryani (#25 Cooking). Web: 8 game muncul</div>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1" role="tablist">
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] transition" data-tab="overview" aria-selected="true">Ringkasan &amp; Momentum</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] transition" data-tab="matrix" aria-selected="false">Matriks Sesi vs Trafik</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] transition" data-tab="table" aria-selected="false">Semua 68 Game</button>
+      <button class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] transition" data-tab="covers" aria-selected="false">GIF vs WebP &amp; Cold-Start</button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 7-day trend chart -->
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold">Tren Plays Harian Akun (25 Nov – Live 24j)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">25–30 Nov dari owner analytics · Batang terakhir = delta live 24 jam (dinormalisasi)</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-1)"></span>Owner Analytics</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-2)"></span>Live 24j MCP</span>
+            </div>
+          </div>
+          <div id="daily-chart" class="w-full overflow-x-auto"></div>
+        </div>
+
+        <!-- Players' Choice & Cold Start tracker -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div>
+            <h2 class="text-sm font-bold">Target Milestone &amp; Players' Choice</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Ambang Players' Choice = 50K plays + retensi &amp; sesi &gt;5 mnt</p>
+          </div>
+          <div id="milestones" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Same-hour Movers -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-[var(--success)]">Naik / Stabil Hari Ini (Jam Sama 12–17 UTC)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Plays/jam 1 Des dibanding 30 Nov di jam puncak yang sama</p>
+            </div>
+          </div>
+          <div id="movers-up" class="space-y-2"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-[var(--error)]">Turun Paling Tajam Hari Ini (Jam Sama 12–17 UTC)</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Game aktif yang kehilangan kecepatan paling besar</p>
+            </div>
+          </div>
+          <div id="movers-down" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SESSION QUALITY MATRIX -->
+    <section id="tab-matrix" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold">Kualitas Sesi (p50 vs % &gt;5 Menit) · Ukuran Gelembung = Live 24j</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Kuadran kanan atas = game dengan retensi sesi elit (kandidat kuat Players' Choice / sekuel). Klik atau arahkan kursor ke titik.</p>
+          </div>
+          <div id="scatter-detail" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            Arahkan kursor ke titik untuk detail
+          </div>
+        </div>
+        <div id="scatter-chart" class="w-full overflow-x-auto"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <h3 class="text-sm font-bold mb-2">Hidden Gems (Sesi Elit, Distribusi Kurang)</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mb-3">p50 ≥ 80 dtk &amp; sesi &gt;5 mnt ≥ 12%, tapi trafik belum sebanding kualitas mainnya:</p>
+          <div id="hidden-gems" class="space-y-2"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <h3 class="text-sm font-bold mb-2">Trafik Besar tapi Rawan Meluruh</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mb-3">Game top-10 dengan p50 ≤ 75 dtk atau &gt;5 mnt &lt; 8% (rentan kalah lawan game 100K+ di feed):</p>
+          <div id="vulnerable-hits" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ALL 68 GAMES TABLE -->
+    <section id="tab-table" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+          <input id="search-input" type="search" placeholder="Cari judul atau ID game..."
+            class="w-full sm:w-72 px-3 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none" />
+          <div id="filter-pills" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 sm:pb-0">
+            <button class="pill-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-filter="all" aria-pressed="true">Semua (68)</button>
+            <button class="pill-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-filter="active" aria-pressed="false">Aktif ≥50/24j</button>
+            <button class="pill-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-filter="elite" aria-pressed="false">Sesi Elit (&gt;5m ≥12%)</button>
+            <button class="pill-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-filter="recent" aria-pressed="false">Baru ≤10 hari</button>
+            <button class="pill-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-filter="gif" aria-pressed="false">Cover GIF</button>
+            <button class="pill-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-filter="cold" aria-pressed="false">&lt;200 Plays</button>
+            <button class="pill-btn px-2.5 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)]" data-filter="private" aria-pressed="false">Private (3)</button>
+          </div>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)]" id="table-count">Menampilkan 68 game · Klik header kolom untuk urutkan</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 sortable" data-sort="t">Game</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="p">Lifetime</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="d24">Live 24j ▼</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="d30">30 Nov</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="hrPct">Jam Sama</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="p50">p50/p75</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="gt5">&gt;5 mnt</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="ctr30">CTR 27→30</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="sh1k">Sh/1K</th>
+                <th class="py-2 px-2 text-right sortable" data-sort="age">Umur</th>
+                <th class="py-2 pl-2 text-right">Cover · Vis</th>
+              </tr>
+            </thead>
+            <tbody id="games-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: COVERS & COLD START -->
+    <section id="tab-covers" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Cover GIF (9 Game Utama)</div>
+          <div class="text-xl font-bold tabular-nums mt-1">32.764 <span class="text-xs font-mono text-[var(--warning)]">-11% vs 30 Nov</span></div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1">Jam sama 12–17Z: 2.185 → 1.917/jam (-12%). CTR rata-rata kuat (Draw 60%, Soap 67%, NEKO 63%).</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">WebP Katalog (55 Game, tanpa Rub)</div>
+          <div class="text-xl font-bold tabular-nums mt-1">2.999 <span class="text-xs font-mono text-[var(--success)]">+10% vs 30 Nov</span></div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1">Jam sama 12–17Z: 178 → 213/jam (+20%). Dipicu pantulan Toybox, Candy Mine, Grab &amp; Park, Blueprint.</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+          <div class="text-xs text-[var(--muted-foreground)]">Rub It Away (Pindah ke WebP)</div>
+          <div class="text-xl font-bold tabular-nums mt-1">2.943 <span class="text-xs font-mono text-[var(--error)]">-16% vs 30 Nov</span></div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-1">CTR jatuh 53% → 46% (terendah di top 10). Jangan ganti GIF top earners sebelum cek CTR 2 Des.</div>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <h2 class="text-sm font-bold mb-1">Audit Cold-Start: Semua Rilis 10 Hari Terakhir &amp; Draft Private</h2>
+        <p class="text-xs text-[var(--muted-foreground)] mb-3">Gerbang cold-start Astrocade: ≥200 plays &amp; median p50 ≥40 dtk. Di bawah itu, slot uji berhenti.</p>
+        <div id="coldstart-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const DATA = {"meta":{"liveAtUtc":"2026-12-01T17:15:05.712Z","liveAtWib":"2026-12-02 00:15 WIB","ownerAnalyticsAt":"2026-12-01 15:50 WIB (08:50 UTC)","visibilityAt":"2026-12-01 19:32 WIB (12:32 UTC)","sameHourWindow":"12:00–17:15 UTC (19:00–00:15 WIB)","totalGames":68,"publicGames":65,"privateGames":3,"totalLifetime":1774385,"live24h":38703,"hr30Total":2557,"hr01Total":2285,"dailySeries":[{"label":"25 Nov","plays":14622,"type":"owner"},{"label":"26 Nov","plays":50365,"type":"owner"},{"label":"27 Nov","plays":76015,"type":"owner"},{"label":"28 Nov","plays":67963,"type":"owner"},{"label":"29 Nov","plays":53210,"type":"owner"},{"label":"30 Nov","plays":43138,"type":"owner"},{"label":"Live 24j","plays":38703,"type":"live"}]},"games":[{"id":"01M8RPV3DXRN8ZWH8F0W73G6SE","id6":"73G6SE","t":"Ice Chip Rescue","v":"private","rv":"not_ready","up":true,"p":0,"d24":0,"d30":null,"d29":null,"d28":null,"hr30":null,"hr01":null,"hrPct":null,"p50":null,"p75":null,"gt5":null,"ctr27":null,"ctr30":null,"sh1k":null,"age":null,"th":null,"wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M8RFB452KEYRZKG8FV9AAENM","id6":"9AAENM","t":"Fix It Doodle: Pet Rescue","v":"private","rv":"not_ready","up":true,"p":0,"d24":0,"d30":null,"d29":null,"d28":null,"hr30":null,"hr01":null,"hrPct":null,"p50":null,"p75":null,"gt5":null,"ctr27":null,"ctr30":null,"sh1k":null,"age":null,"th":null,"wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M8N8WM2WVX03GCG1KWVW2WA5","id6":"VW2WA5","t":"Mega Dozer: Crush & Mine Tycoon","v":"public","rv":"approved","up":false,"p":128,"d24":126,"d30":0,"d29":0,"d28":0,"hr30":0,"hr01":8,"hrPct":null,"p50":0,"p75":0,"gt5":null,"ctr27":null,"ctr30":null,"sh1k":0,"age":0.4,"th":"webp","wVis":60,"aVis":0,"aIn":"","wIn":"incremental:en"},{"id":"01M8N7Q8A4R3CYCQ0BQRCDSYZP","id6":"CDSYZP","t":"Mutant Lab: Fuse & Flex Arena","v":"public","rv":"approved","up":false,"p":77,"d24":76,"d30":0,"d29":0,"d28":0,"hr30":0,"hr01":6,"hrPct":null,"p50":0,"p75":0,"gt5":null,"ctr27":null,"ctr30":null,"sh1k":null,"age":0.4,"th":"webp","wVis":30,"aVis":0,"aIn":"","wIn":"merge:en"},{"id":"01M8KHY5BVEKYH4P2V0BYFQVYV","id6":"YFQVYV","t":"50 Ways to Kill an Immortal Mosquito","v":"public","rv":"approved","up":false,"p":330,"d24":75,"d30":203,"d29":74,"d28":0,"hr30":10,"hr01":1,"hrPct":-90,"p50":61,"p75":97,"gt5":1.2,"ctr27":null,"ctr30":45,"sh1k":18.8,"age":2.2,"th":"gif","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M8KHW0MMP8W9VT0D6JRA6K9A","id6":"RA6K9A","t":"50 Ways to Squash","v":"public","rv":"approved","up":false,"p":158,"d24":53,"d30":98,"d29":0,"d28":0,"hr30":3,"hr01":3,"hrPct":0,"p50":49,"p75":75,"gt5":0,"ctr27":null,"ctr30":40,"sh1k":0,"age":1.7,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M8K9Y40R21NJ7WY2M6GE9SR7","id6":"GE9SR7","t":"Get Off My Grass!","v":"public","rv":"approved","up":false,"p":261,"d24":90,"d30":169,"d29":0,"d28":0,"hr30":6,"hr01":8,"hrPct":33,"p50":61,"p75":124,"gt5":8.9,"ctr27":null,"ctr30":43,"sh1k":0,"age":1.7,"th":"gif","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M8GVJ830TW5T0VFCA38YYH9C","id6":"8YYH9C","t":"Mow Mow Meadow","v":"public","rv":"approved","up":false,"p":158,"d24":26,"d30":69,"d29":63,"d28":0,"hr30":5,"hr01":0,"hrPct":-100,"p50":57,"p75":128,"gt5":5.8,"ctr27":null,"ctr30":36,"sh1k":19.2,"age":2.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M8ETG84FAKHGSM83GCGSZP7Y","id6":"GSZP7Y","t":"Snowy Snapshot","v":"public","rv":"approved","up":false,"p":81,"d24":1,"d30":4,"d29":34,"d28":30,"hr30":1,"hr01":0,"hrPct":-100,"p50":36,"p75":59,"gt5":2.4,"ctr27":null,"ctr30":null,"sh1k":0,"age":3.4,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M8EJ7X7EKNY9RKG55KC79MTF","id6":"C79MTF","t":"Wonder Sprout","v":"public","rv":"approved","up":false,"p":84,"d24":0,"d30":3,"d29":35,"d28":37,"hr30":0,"hr01":0,"hrPct":null,"p50":31,"p75":57,"gt5":4.7,"ctr27":null,"ctr30":null,"sh1k":0,"age":3.4,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M8A23YRDQ60NVF82G02NWX1H","id6":"2NWX1H","t":"Meteor Gems","v":"public","rv":"approved","up":false,"p":157,"d24":0,"d30":1,"d29":23,"d28":68,"hr30":0,"hr01":0,"hrPct":null,"p50":47,"p75":89,"gt5":3.1,"ctr27":31,"ctr30":null,"sh1k":25.5,"age":4.4,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M898474E6SGEW5JE2RVWW3TG","id6":"VWW3TG","t":"Mega Hammer Royale: Sky Forge","v":"public","rv":"approved","up":false,"p":178,"d24":14,"d30":8,"d29":35,"d28":53,"hr30":1,"hr01":1,"hrPct":0,"p50":60,"p75":118,"gt5":10.7,"ctr27":21,"ctr30":36,"sh1k":0,"age":4.4,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M88DAAFTWX92H6DF0Q73H0MM","id6":"73H0MM","t":"+1 Mega Hammer: Smash and Grow","v":"public","rv":"approved","up":false,"p":95,"d24":1,"d30":0,"d29":6,"d28":19,"hr30":0,"hr01":0,"hrPct":null,"p50":30,"p75":56,"gt5":1.1,"ctr27":35,"ctr30":null,"sh1k":0,"age":5.5,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M87H6GDS3KK07Q3Z38MZNGXE","id6":"MZNGXE","t":"Voxel Wonderland: Sky Island Builder","v":"public","rv":"approved","up":false,"p":179,"d24":37,"d30":16,"d29":27,"d28":30,"hr30":1,"hr01":3,"hrPct":200,"p50":72,"p75":148,"gt5":9.7,"ctr27":15,"ctr30":18,"sh1k":6.6,"age":5.5,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M86VN0RJ9J9C6KQVMJZNN68S","id6":"ZNN68S","t":"Snip It: Cut to Fix","v":"public","rv":"approved","up":false,"p":331,"d24":1,"d30":5,"d29":32,"d28":96,"hr30":0,"hr01":0,"hrPct":null,"p50":43,"p75":74,"gt5":2.1,"ctr27":56,"ctr30":null,"sh1k":181.8,"age":6.5,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M86DW148VER9R37N1CN95PEH","id6":"N95PEH","t":"NEKO ZOOMIES: The Great Toyroom Caper","v":"public","rv":"approved","up":false,"p":3307,"d24":458,"d30":574,"d29":634,"d28":654,"hr30":34,"hr01":31,"hrPct":-9,"p50":67,"p75":133,"gt5":6.1,"ctr27":64,"ctr30":63,"sh1k":54.6,"age":6.5,"th":"gif","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M864715VW2G1XCCDYA262YEZ","id6":"262YEZ","t":"Paws & Chaos: Sunbeam Kingdom","v":"public","rv":"approved","up":false,"p":7651,"d24":989,"d30":1485,"d29":1725,"d28":1623,"hr30":77,"hr01":47,"hrPct":-39,"p50":60,"p75":113,"gt5":4.7,"ctr27":63,"ctr30":60,"sh1k":50.3,"age":7.4,"th":"gif","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7YWVX1JHRJH2KJ0P7HRXCY9","id6":"HRXCY9","t":"Block Smash Crew: Smash & Destroy Buildings","v":"public","rv":"approved","up":false,"p":1183,"d24":30,"d30":297,"d29":317,"d28":166,"hr30":39,"hr01":1,"hrPct":-97,"p50":101,"p75":204,"gt5":12.5,"ctr27":40,"ctr30":35,"sh1k":31.5,"age":7.5,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7YNER3F86YMCHGKYP3EZXYR","id6":"3EZXYR","t":"Jelly Bump Party: 1-4 Player Sumo","v":"private","rv":"not_ready","up":true,"p":1,"d24":0,"d30":null,"d29":null,"d28":null,"hr30":0,"hr01":null,"hrPct":null,"p50":null,"p75":null,"gt5":null,"ctr27":null,"ctr30":null,"sh1k":1000,"age":null,"th":"gif","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7Y5W8MM2NWA5KPRQN4GNRC8","id6":"4GNRC8","t":"Ice Cream Roll Art: DIY ASMR Maker","v":"public","rv":"approved","up":false,"p":6507,"d24":607,"d30":872,"d29":1165,"d28":1222,"hr30":49,"hr01":22,"hrPct":-55,"p50":107,"p75":220,"gt5":15,"ctr27":63,"ctr30":53,"sh1k":41.6,"age":8.5,"th":"gif","wVis":220,"aVis":0,"aIn":"","wIn":"cooking:en cooking:fr cooking:id"},{"id":"01M7XNBZ4G6HXCWJ8QW902Q4ES","id6":"02Q4ES","t":"Soap Carving: Satisfying ASMR","v":"public","rv":"approved","up":false,"p":75815,"d24":5533,"d30":8479,"d29":8689,"d28":14466,"hr30":502,"hr01":242,"hrPct":-52,"p50":70,"p75":140,"gt5":7.2,"ctr27":63,"ctr30":67,"sh1k":36.9,"age":9.4,"th":"gif","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7T76RT3XB9F68N8FGRWHRWG","id6":"RWHRWG","t":"Toy City Stomp: Giant Monster Smash","v":"public","rv":"approved","up":false,"p":192,"d24":1,"d30":5,"d29":0,"d28":8,"hr30":0,"hr01":0,"hrPct":null,"p50":50,"p75":95,"gt5":7,"ctr27":80,"ctr30":50,"sh1k":0,"age":10.4,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7S3R108GQ3T2VKX5P9412MT","id6":"9412MT","t":"Draw It Alive: Draw the Missing Part","v":"public","rv":"approved","up":false,"p":158021,"d24":23628,"d30":23920,"d29":28407,"d28":32973,"hr30":1394,"hr01":1479,"hrPct":6,"p50":87,"p75":185,"gt5":12.8,"ctr27":60,"ctr30":60,"sh1k":9.7,"age":11.4,"th":"gif","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7QHXBYRP167NRSCKP8M33V7","id6":"8M33V7","t":"Pinata Maker: Smash Party","v":"public","rv":"approved","up":false,"p":226,"d24":2,"d30":1,"d29":7,"d28":1,"hr30":0,"hr01":0,"hrPct":null,"p50":96,"p75":188,"gt5":15.6,"ctr27":null,"ctr30":null,"sh1k":22.3,"age":12.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7PTJ29PVDBSQ2H2Z9FF7SD1","id6":"FF7SD1","t":"Fizzy Bath Bomb Maker: DIY ASMR","v":"public","rv":"approved","up":false,"p":558,"d24":8,"d30":17,"d29":49,"d28":66,"hr30":0,"hr01":0,"hrPct":null,"p50":39,"p75":74,"gt5":2.4,"ctr27":59,"ctr30":62,"sh1k":41.4,"age":13.4,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7KYFYEV5SHEP0X8YKQCG2NP","id6":"QCG2NP","t":"Pin & Bloom: Water Puzzle","v":"public","rv":"approved","up":false,"p":5208,"d24":242,"d30":311,"d29":549,"d28":870,"hr30":24,"hr01":10,"hrPct":-58,"p50":73,"p75":141,"gt5":6.7,"ctr27":56,"ctr30":60,"sh1k":57,"age":14.4,"th":"gif","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7C5BWPZGS45D5RKJ1JWNDV7","id6":"JWNDV7","t":"Rub It Away","v":"public","rv":"approved","up":false,"p":111831,"d24":2943,"d30":3508,"d29":6770,"d28":9996,"hr30":193,"hr01":155,"hrPct":-20,"p50":84,"p75":171,"gt5":10,"ctr27":53,"ctr30":46,"sh1k":47.8,"age":16.4,"th":"webp","wVis":30,"aVis":0,"aIn":"","wIn":"trending:en"},{"id":"01M7BAHWKWGAQ1FQ8NMDZRVJKN","id6":"ZRVJKN","t":"Pet Smile Clinic: Cozy ASMR","v":"public","rv":"approved","up":false,"p":281,"d24":3,"d30":6,"d29":6,"d28":5,"hr30":0,"hr01":0,"hrPct":null,"p50":26,"p75":59,"gt5":0,"ctr27":75,"ctr30":null,"sh1k":0,"age":16.4,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7ACXJ0KBPKPRNKHJDM29W6R","id6":"M29W6R","t":"Winter Toy-Box: Snowball Arena","v":"public","rv":"approved","up":false,"p":232,"d24":3,"d30":0,"d29":1,"d28":2,"hr30":0,"hr01":0,"hrPct":null,"p50":28,"p75":56,"gt5":0,"ctr27":null,"ctr30":null,"sh1k":8.7,"age":17.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7A4D2P3GTM28T5AK1D2AFX1","id6":"D2AFX1","t":"Aurora Heist: Egg Snatcher","v":"public","rv":"approved","up":false,"p":487,"d24":5,"d30":4,"d29":3,"d28":1,"hr30":0,"hr01":0,"hrPct":null,"p50":55,"p75":102,"gt5":0,"ctr27":100,"ctr30":100,"sh1k":20.6,"age":17.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M7A427YW89MNWHDZK8X8V3GR","id6":"X8V3GR","t":"Frosty Heist","v":"public","rv":"approved","up":false,"p":237,"d24":5,"d30":7,"d29":1,"d28":2,"hr30":1,"hr01":0,"hrPct":-100,"p50":78,"p75":92,"gt5":5.9,"ctr27":null,"ctr30":31,"sh1k":25.9,"age":18.2,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M72XW17AEJDHE66A70X89MFR","id6":"X89MFR","t":"Punch Tower","v":"public","rv":"approved","up":false,"p":449,"d24":4,"d30":7,"d29":7,"d28":4,"hr30":0,"hr01":1,"hrPct":null,"p50":60,"p75":74,"gt5":8.1,"ctr27":50,"ctr30":75,"sh1k":42.6,"age":18.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M70NSXY1A0T8XMZJMM0TS67Q","id6":"0TS67Q","t":"Pixel Blast","v":"public","rv":"approved","up":false,"p":230,"d24":1,"d30":1,"d29":2,"d28":1,"hr30":0,"hr01":0,"hrPct":null,"p50":48,"p75":139,"gt5":7.7,"ctr27":null,"ctr30":null,"sh1k":4.4,"age":20.2,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M6Z0N143E9KCC04EW25N81NZ","id6":"5N81NZ","t":"Asteroid Wars","v":"public","rv":"approved","up":false,"p":190,"d24":0,"d30":0,"d29":1,"d28":3,"hr30":0,"hr01":0,"hrPct":null,"p50":63,"p75":164,"gt5":7.1,"ctr27":13,"ctr30":null,"sh1k":5.3,"age":21.1,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M6YR6N6PSQ184GK4JXWA6K22","id6":"WA6K22","t":"FLOW STATE","v":"public","rv":"approved","up":false,"p":207,"d24":3,"d30":4,"d29":6,"d28":13,"hr30":0,"hr01":0,"hrPct":null,"p50":29,"p75":56,"gt5":2.3,"ctr27":67,"ctr30":null,"sh1k":9.8,"age":21.1,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M6YPVCKVZH0A51BVQPDR5TK6","id6":"DR5TK6","t":"Turbo Splash: Water Slide Racer","v":"public","rv":"approved","up":false,"p":339,"d24":0,"d30":3,"d29":6,"d28":16,"hr30":0,"hr01":0,"hrPct":null,"p50":64,"p75":99,"gt5":7,"ctr27":46,"ctr30":null,"sh1k":5.9,"age":22.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M6W92A4DWQXMB30MDG3KWV3P","id6":"3KWV3P","t":"Kebab Street Tycoon: Spit Roast Street","v":"public","rv":"approved","up":false,"p":308,"d24":4,"d30":4,"d29":5,"d28":10,"hr30":0,"hr01":0,"hrPct":null,"p50":34,"p75":92,"gt5":2.6,"ctr27":null,"ctr30":null,"sh1k":6.5,"age":22.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M6M019TGZY9M9A561W4FFKY7","id6":"4FFKY7","t":"Escape the Hippo Warden: Sneak & Chase","v":"public","rv":"approved","up":false,"p":344,"d24":4,"d30":2,"d29":18,"d28":8,"hr30":0,"hr01":0,"hrPct":null,"p50":83,"p75":150,"gt5":6.5,"ctr27":50,"ctr30":null,"sh1k":11.7,"age":24.2,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M6KGGVV2BT4KYPTXHA73B569","id6":"73B569","t":"Titan Gates: Army Merge Run","v":"public","rv":"approved","up":false,"p":319,"d24":1,"d30":2,"d29":1,"d28":0,"hr30":0,"hr01":0,"hrPct":null,"p50":47,"p75":299,"gt5":12.5,"ctr27":null,"ctr30":null,"sh1k":28.3,"age":25.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M6H8H0CNN2WGAA3VE9GEAFF9","id6":"GEAFF9","t":"Reel & Hatch","v":"public","rv":"approved","up":false,"p":43625,"d24":1142,"d30":901,"d29":1853,"d28":1847,"hr30":89,"hr01":77,"hrPct":-13,"p50":111,"p75":262,"gt5":20.5,"ctr27":59,"ctr30":53,"sh1k":24.7,"age":23.3,"th":"gif","wVis":360,"aVis":0,"aIn":"","wIn":"farm:en farm:fr farm:id"},{"id":"01M6FH7M1V415Q031Q3ZJG9RBN","id6":"JG9RBN","t":"Giant Snowball Smash","v":"public","rv":"approved","up":false,"p":321,"d24":3,"d30":6,"d29":6,"d28":9,"hr30":0,"hr01":0,"hrPct":null,"p50":58,"p75":74,"gt5":6.7,"ctr27":null,"ctr30":null,"sh1k":37.6,"age":27.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M6ENMAWWN2K2F7VZSYPWNG5V","id6":"PWNG5V","t":"Juice Face Slice: Fruit Frenzy","v":"public","rv":"approved","up":false,"p":375,"d24":9,"d30":9,"d29":12,"d28":12,"hr30":1,"hr01":0,"hrPct":-100,"p50":62,"p75":80,"gt5":1.7,"ctr27":null,"ctr30":100,"sh1k":21.4,"age":27.9,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M5P88BV7Y5BGK91533QJMFMV","id6":"QJMFMV","t":"DIY Squishy Studio","v":"public","rv":"approved","up":false,"p":1195,"d24":0,"d30":30,"d29":27,"d28":25,"hr30":0,"hr01":0,"hrPct":null,"p50":50,"p75":99,"gt5":4.2,"ctr27":40,"ctr30":62,"sh1k":25.1,"age":38.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M5P4XVCSEW5HG1Y6SPZ2EFJV","id6":"Z2EFJV","t":"Paint Peekaboo: Hide & Seek","v":"public","rv":"approved","up":false,"p":100629,"d24":74,"d30":65,"d29":87,"d28":115,"hr30":5,"hr01":7,"hrPct":40,"p50":72,"p75":172,"gt5":12.2,"ctr27":59,"ctr30":47,"sh1k":34.1,"age":38.2,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M5KVG20QW86AQWDCWKFQVZJH","id6":"FQVZJH","t":"Mega Aura: Kubo’s Schoolyard Adventure","v":"public","rv":"approved","up":false,"p":407,"d24":0,"d30":6,"d29":2,"d28":3,"hr30":0,"hr01":0,"hrPct":null,"p50":75,"p75":111,"gt5":7.1,"ctr27":null,"ctr30":100,"sh1k":19.7,"age":36.3,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M5HDVA3PBW60BKV28WYS4KWT","id6":"YS4KWT","t":"Candy Mine Vacuum: Candy Collector","v":"public","rv":"approved","up":false,"p":2414,"d24":188,"d30":27,"d29":15,"d28":14,"hr30":2,"hr01":29,"hrPct":1350,"p50":68,"p75":100,"gt5":2,"ctr27":75,"ctr30":52,"sh1k":37.8,"age":39.4,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M5E0WJN48YN5H2H0979RMT4P","id6":"9RMT4P","t":"Grab and Park: Car Tycoon","v":"public","rv":"approved","up":false,"p":28529,"d24":819,"d30":654,"d29":515,"d28":601,"hr30":41,"hr01":50,"hrPct":22,"p50":64,"p75":132,"gt5":8.6,"ctr27":61,"ctr30":70,"sh1k":35.6,"age":39.5,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M595QGNCARTXYT93FYR71JXN","id6":"R71JXN","t":"Tiny Town Mayhem: Toybox Sandbox","v":"public","rv":"approved","up":false,"p":10026,"d24":3,"d30":5,"d29":5,"d28":11,"hr30":0,"hr01":0,"hrPct":null,"p50":88,"p75":182,"gt5":9.1,"ctr27":56,"ctr30":null,"sh1k":50.4,"age":40.6,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M4RAG8B50E91E68TGC657XF3","id6":"657XF3","t":"3D Date Stylist: Fashion & Romance","v":"public","rv":"approved","up":false,"p":70768,"d24":86,"d30":128,"d29":156,"d28":155,"hr30":9,"hr01":2,"hrPct":-78,"p50":81,"p75":136,"gt5":3.6,"ctr27":64,"ctr30":64,"sh1k":36.7,"age":49.2,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M4PYCE06RE08NQTB1STY8ZH3","id6":"TY8ZH3","t":"Prop Heist: 3D Prop Hunt","v":"public","rv":"approved","up":false,"p":1819,"d24":3,"d30":4,"d29":8,"d28":7,"hr30":0,"hr01":0,"hrPct":null,"p50":65,"p75":165,"gt5":10.5,"ctr27":67,"ctr30":null,"sh1k":10.5,"age":49,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M4G7RFBHSTXHGB5NWW9EDBMG","id6":"9EDBMG","t":"Megalodon.io: Eat & Evolve","v":"public","rv":"approved","up":false,"p":21807,"d24":37,"d30":31,"d29":22,"d28":29,"hr30":4,"hr01":3,"hrPct":-25,"p50":67,"p75":178,"gt5":13.8,"ctr27":50,"ctr30":null,"sh1k":40.9,"age":53.1,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M4E7SKMRNT12Z4DXXSCQ4WHZ","id6":"CQ4WHZ","t":"Miawdoku: Cat Logic Puzzle","v":"public","rv":"approved","up":false,"p":930,"d24":4,"d30":11,"d29":8,"d28":6,"hr30":1,"hr01":0,"hrPct":-100,"p50":34,"p75":59,"gt5":8,"ctr27":100,"ctr30":null,"sh1k":15.1,"age":53.8,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M4B3C16EP0FEHXZXR0ANT07A","id6":"ANT07A","t":"Dum Biryani: Cooking Simulator","v":"public","rv":"approved","up":false,"p":52619,"d24":53,"d30":81,"d29":191,"d28":274,"hr30":3,"hr01":3,"hrPct":0,"p50":83,"p75":121,"gt5":1.7,"ctr27":47,"ctr30":100,"sh1k":26.1,"age":54.3,"th":"webp","wVis":80,"aVis":70,"aIn":"cooking:en cooking:fr cooking:id","wIn":"cooking:fr cooking:id"},{"id":"01M49RBJM0T3XWR29RPNDY2CT7","id6":"DY2CT7","t":"Hero Bridge Royale: Build & Race","v":"public","rv":"approved","up":false,"p":97749,"d24":43,"d30":47,"d29":42,"d28":51,"hr30":4,"hr01":3,"hrPct":-25,"p50":87,"p75":157,"gt5":7.3,"ctr27":14,"ctr30":52,"sh1k":75.2,"age":55.7,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M49NYWF6S2F0AD8FSGGQFWMT","id6":"GQFWMT","t":"Toybox Town: Block Tower Mayhem","v":"public","rv":"approved","up":false,"p":27405,"d24":275,"d30":87,"d29":76,"d28":112,"hr30":4,"hr01":26,"hrPct":550,"p50":83,"p75":188,"gt5":14.7,"ctr27":65,"ctr30":63,"sh1k":31.4,"age":55.7,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M4376DX6B79P5T3QBM14YBF9","id6":"14YBF9","t":"Tame a Dragon: Sky Riders","v":"public","rv":"approved","up":false,"p":3528,"d24":67,"d30":84,"d29":93,"d28":102,"hr30":7,"hr01":3,"hrPct":-57,"p50":63,"p75":134,"gt5":9.3,"ctr27":56,"ctr30":55,"sh1k":30,"age":58.1,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M431FK2M75DNRYNPS9XXQ320","id6":"XXQ320","t":"Spooky Squad 3v3","v":"public","rv":"approved","up":false,"p":8410,"d24":4,"d30":4,"d29":11,"d28":13,"hr30":0,"hr01":0,"hrPct":null,"p50":65,"p75":167,"gt5":9.6,"ctr27":null,"ctr30":null,"sh1k":5.7,"age":58.2,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M3MERZT2D8D0W7914322WGEX","id6":"22WGEX","t":"Tiptoe & Hatch: Dino Egg Escape","v":"public","rv":"approved","up":false,"p":87246,"d24":153,"d30":122,"d29":148,"d28":146,"hr30":7,"hr01":8,"hrPct":14,"p50":101,"p75":206,"gt5":14.8,"ctr27":52,"ctr30":54,"sh1k":31.8,"age":63.5,"th":"webp","wVis":250,"aVis":0,"aIn":"","wIn":"incremental:en incremental:fr incremental:id"},{"id":"01M3DQF68CG2FXDE3FNBQJ39M7","id6":"QJ39M7","t":"Sprint Past the Tsunami","v":"public","rv":"approved","up":false,"p":5227,"d24":2,"d30":3,"d29":11,"d28":10,"hr30":0,"hr01":0,"hrPct":null,"p50":56,"p75":104,"gt5":2.2,"ctr27":33,"ctr30":100,"sh1k":12.6,"age":66.6,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M3AQTGPPWQNMGM04V7MMH46E","id6":"MMH46E","t":"Bus Telolet","v":"public","rv":"approved","up":false,"p":73133,"d24":40,"d30":41,"d29":27,"d28":59,"hr30":2,"hr01":3,"hrPct":50,"p50":63,"p75":129,"gt5":7,"ctr27":59,"ctr30":67,"sh1k":11.1,"age":67.7,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M33MSKFT36P0DA6D6Q4B57WT","id6":"4B57WT","t":"Martabak Master: Street Food Chef","v":"public","rv":"approved","up":false,"p":45265,"d24":57,"d30":65,"d29":114,"d28":114,"hr30":2,"hr01":2,"hrPct":0,"p50":79,"p75":146,"gt5":7.2,"ctr27":36,"ctr30":67,"sh1k":33.1,"age":69.7,"th":"webp","wVis":80,"aVis":0,"aIn":"","wIn":"cooking:en cooking:fr"},{"id":"01M2RGTJT86J3JEW95HMVYYX4A","id6":"VYYX4A","t":"Ambulance Rush: City Rescue","v":"public","rv":"approved","up":false,"p":32630,"d24":21,"d30":32,"d29":16,"d28":29,"hr30":2,"hr01":1,"hrPct":-50,"p50":49,"p75":103,"gt5":2,"ctr27":100,"ctr30":74,"sh1k":8.9,"age":72.8,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01M1SCRT4KPGXM6TFVYAN6CKNX","id6":"N6CKNX","t":"Cozy Room Designer: Heart Home","v":"public","rv":"approved","up":false,"p":35115,"d24":65,"d30":88,"d29":348,"d28":468,"hr30":3,"hr01":5,"hrPct":67,"p50":65,"p75":129,"gt5":5.1,"ctr27":70,"ctr30":48,"sh1k":30.2,"age":86.8,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01KZYC4AF96QEJVYP7GYNRN5QJ","id6":"NRN5QJ","t":"Splash Master #2","v":"public","rv":"approved","up":false,"p":153837,"d24":109,"d30":101,"d29":149,"d28":205,"hr30":5,"hr01":6,"hrPct":20,"p50":70,"p75":127,"gt5":5.1,"ctr27":67,"ctr30":50,"sh1k":50.7,"age":104.7,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01KZP4G80SRT1BPK5D91XD3VKR","id6":"XD3VKR","t":"RUN! Pet Thief 3D","v":"public","rv":"approved","up":false,"p":113415,"d24":36,"d30":51,"d29":57,"d28":71,"hr30":3,"hr01":2,"hrPct":-33,"p50":67,"p75":136,"gt5":3.9,"ctr27":50,"ctr30":50,"sh1k":22,"age":112.7,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01KZKHJZ4JD9K79DZW8V8CGZ4B","id6":"8CGZ4B","t":"Splash Master #1: Waterpark Dive","v":"public","rv":"approved","up":false,"p":219974,"d24":162,"d30":186,"d29":323,"d28":773,"hr30":12,"hr01":9,"hrPct":-25,"p50":65,"p75":118,"gt5":3,"ctr27":66,"ctr30":50,"sh1k":32.6,"age":114,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01KZFXPKRZM322JPN7PTFTAJ89","id6":"FTAJ89","t":"Bicep Clash: Arm Wrestling Clicker","v":"public","rv":"approved","up":false,"p":36513,"d24":23,"d30":18,"d29":56,"d28":88,"hr30":1,"hr01":1,"hrPct":0,"p50":61,"p75":110,"gt5":5.7,"ctr27":45,"ctr30":50,"sh1k":21.3,"age":114.8,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""},{"id":"01KYWAC2F1ZG47ESZSFDRE2JZG","id6":"RE2JZG","t":"Blueprint Builder: Cozy House Puzzle","v":"public","rv":"approved","up":false,"p":123134,"d24":254,"d30":166,"d29":134,"d28":171,"hr30":8,"hr01":22,"hrPct":175,"p50":81,"p75":173,"gt5":10.9,"ctr27":58,"ctr30":63,"sh1k":41,"age":122.8,"th":"webp","wVis":0,"aVis":0,"aIn":"","wIn":""}]};
+
+    const fmt = n => n == null ? '—' : Number(n).toLocaleString('id-ID');
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    // Tabs
+    const tabs = document.querySelectorAll('.tab-btn');
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabs.forEach(b => b.setAttribute('aria-selected', b === btn ? 'true' : 'false'));
+        ['overview', 'matrix', 'table', 'covers'].forEach(id => {
+          document.getElementById('tab-' + id).classList.toggle('hidden', id !== target);
+        });
+      });
+    });
+
+    // 1. Daily Bar Chart (SVG)
+    function renderDailyChart() {
+      const s = DATA.meta.dailySeries;
+      const W = 680, H = 250, padL = 52, padR = 16, padT = 28, padB = 38;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const maxV = 80000;
+      const bw = Math.floor(cw / s.length * 0.56);
+      const step = cw / s.length;
+
+      let grid = '';
+      for (const v of [0, 20000, 40000, 60000, 80000]) {
+        const y = padT + ch - (v / maxV) * ch;
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,3" />`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${v === 0 ? '0' : (v/1000) + 'K'}</text>`;
+      }
+
+      let bars = '';
+      s.forEach((d, i) => {
+        const cx = padL + step * i + step / 2;
+        const bh = Math.max(2, (d.plays / maxV) * ch);
+        const y = padT + ch - bh;
+        const fill = d.type === 'live' ? 'var(--chart-2)' : 'var(--chart-1)';
+        const prev = i > 0 ? s[i - 1].plays : null;
+        const pct = prev ? Math.round(((d.plays - prev) / prev) * 100) : null;
+        const pctLabel = pct == null ? '' : (pct >= 0 ? `+${pct}%` : `${pct}%`);
+        const pctColor = pct == null ? 'var(--muted-foreground)' : (pct >= 0 ? 'var(--success)' : 'var(--warning)');
+
+        bars += `
+          <rect x="${cx - bw/2}" y="${y}" width="${bw}" height="${bh}" rx="6" fill="${fill}" opacity="0.9" />
+          <text x="${cx}" y="${y - 6}" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="600">${(d.plays/1000).toFixed(1)}K</text>
+          ${pctLabel ? `<text x="${cx}" y="${y - 20}" text-anchor="middle" fill="${pctColor}" font-size="12">${pctLabel}</text>` : ''}
+          <text x="${cx}" y="${H - 12}" text-anchor="middle" fill="${d.type === 'live' ? 'var(--foreground)' : 'var(--muted-foreground)'}" font-size="12" font-weight="${d.type === 'live' ? '700' : '400'}">${d.label}</text>
+        `;
+      });
+
+      document.getElementById('daily-chart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[520px] h-auto" role="img" aria-label="Tren plays harian">
+          ${grid}${bars}
+        </svg>
+      `;
+    }
+
+    // 2. Milestones
+    function renderMilestones() {
+      const items = [
+        { name: 'Reel & Hatch', cur: 43625, goal: 50000, sub: 'Kurang 6.375 → Players\' Choice · p50 111d · >5m 20,5% · Jendela update habis ~8 Des', color: 'var(--success)' },
+        { name: 'Martabak Master', cur: 45265, goal: 50000, sub: 'Kurang 4.735 → 50K · Trafik pelan (57/24j), >5m 7,2%', color: 'var(--chart-3)' },
+        { name: 'Hero Bridge Royale', cur: 97749, goal: 100000, sub: 'Kurang 2.251 → Klub 100K (jadi game ke-8)', color: 'var(--chart-1)' },
+        { name: 'Voxel Wonderland', cur: 179, goal: 200, sub: 'Kurang 21 → Gerbang cold-start 200 · Naik 200% di jam sama · p50 72d', color: 'var(--chart-2)' },
+        { name: 'Mega Dozer (baru 0,4h)', cur: 128, goal: 200, sub: 'Kurang 72 → Gerbang 200 · 8 plays/jam · Web incremental 60%', color: 'var(--chart-4)' },
+        { name: 'Mutant Lab (baru 0,4h)', cur: 77, goal: 200, sub: 'Kurang 123 → Gerbang 200 · 6 plays/jam · Web merge 30%', color: 'var(--warning)' },
+      ];
+      document.getElementById('milestones').innerHTML = items.map(it => {
+        const pct = Math.min(100, (it.cur / it.goal) * 100).toFixed(1);
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold truncate pr-2">${esc(it.name)}</span>
+              <span class="font-mono tabular-nums shrink-0">${fmt(it.cur)} / ${fmt(it.goal)} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--border)]">
+              <div class="h-full rounded-full" style="width:${pct}%;background:${it.color}"></div>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)]">${esc(it.sub)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 3. Same-hour Movers
+    function renderMovers() {
+      const active = DATA.games.filter(g => g.v === 'public' && g.hr30 != null && g.hr01 != null && (g.hr30 >= 2 || g.hr01 >= 6));
+      const up = active.filter(g => g.hr01 >= g.hr30 && g.hr01 >= 6)
+        .sort((a, b) => (b.hr01 - b.hr30) - (a.hr01 - a.hr30)).slice(0, 7);
+      const down = active.filter(g => g.hr01 < g.hr30 && g.hr30 >= 8)
+        .sort((a, b) => (a.hr01 - a.hr30) - (b.hr01 - b.hr30)).slice(0, 7);
+
+      const renderList = (arr, isUp) => arr.map(g => {
+        const badge = g.hr30 === 0 ? 'BARU' : `${g.hrPct >= 0 ? '+' : ''}${g.hrPct}%`;
+        const col = isUp ? 'var(--success)' : 'var(--error)';
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+            <div class="min-w-0">
+              <div class="font-semibold truncate">${esc(g.t)}</div>
+              <div class="text-[var(--muted-foreground)]">Live 24j: <span class="font-mono text-[var(--foreground)]">${fmt(g.d24)}</span> · p50: ${g.p50 ?? '—'}d · &gt;5m: ${g.gt5 ?? '—'}%</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-mono font-bold tabular-nums">${g.hr30} → ${g.hr01}/jam</div>
+              <div class="font-mono font-semibold" style="color:${col}">${badge}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('movers-up').innerHTML = renderList(up, true);
+      document.getElementById('movers-down').innerHTML = renderList(down, false);
+    }
+
+    // 4. Scatter Matrix (p50 vs >5 min)
+    function renderScatter() {
+      const pts = DATA.games.filter(g => g.v === 'public' && g.p50 > 0 && g.gt5 != null && (g.p >= 200 || g.d24 >= 20));
+      const W = 720, H = 340, padL = 52, padR = 24, padT = 20, padB = 42;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const maxX = 120, maxY = 23;
+
+      const sx = x => padL + (Math.min(x, maxX) / maxX) * cw;
+      const sy = y => padT + ch - (Math.min(y, maxY) / maxY) * ch;
+
+      // Threshold bands: p50 = 40 (cold start), p50 = 80 & gt5 = 12 (elite)
+      let svg = `
+        <rect x="${sx(80)}" y="${padT}" width="${sx(maxX) - sx(80)}" height="${sy(12) - padT}" fill="var(--success)" opacity="0.08" />
+        <text x="${sx(maxX) - 6}" y="${padT + 16}" text-anchor="end" fill="var(--success)" font-size="12" font-weight="600">Zona Elit (p50 ≥80d, &gt;5m ≥12%)</text>
+        <line x1="${sx(40)}" y1="${padT}" x2="${sx(40)}" y2="${padT + ch}" stroke="var(--warning)" stroke-dasharray="4,4" />
+        <text x="${sx(40) + 4}" y="${padT + ch - 6}" fill="var(--warning)" font-size="12">Gerbang 40d</text>
+      `;
+
+      for (const x of [0, 30, 60, 90, 120]) {
+        svg += `<line x1="${sx(x)}" y1="${padT}" x2="${sx(x)}" y2="${padT+ch}" stroke="var(--border)" stroke-dasharray="2,3" />`;
+        svg += `<text x="${sx(x)}" y="${H - 14}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${x}d</text>`;
+      }
+      for (const y of [0, 5, 10, 15, 20]) {
+        svg += `<line x1="${padL}" y1="${sy(y)}" x2="${padL+cw}" y2="${sy(y)}" stroke="var(--border)" stroke-dasharray="2,3" />`;
+        svg += `<text x="${padL - 8}" y="${sy(y) + 4}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${y}%</text>`;
+      }
+      svg += `<text x="${padL + cw/2}" y="${H - 1}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Median Sesi p50 (detik)</text>`;
+
+      const labelIds = new Set(['9412MT','02Q4ES','JWNDV7','GEAFF9','4GNRC8','HRXCY9','22WGEX','GQFWMT','262YEZ','9RMT4P','RE2JZG']);
+      pts.sort((a, b) => b.d24 - a.d24).forEach(g => {
+        const r = Math.max(5, Math.min(24, 4 + Math.sqrt(Math.max(1, g.d24)) * 0.13));
+        const fill = g.p50 >= 80 && g.gt5 >= 12 ? 'var(--success)' : (g.d24 >= 500 ? 'var(--chart-1)' : 'var(--chart-4)');
+        const cx = sx(g.p50), cy = sy(g.gt5);
+        svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" fill-opacity="0.72" stroke="var(--background)" stroke-width="1.5" class="scatter-pt cursor-pointer" data-id="${g.id6}" />`;
+        if (labelIds.has(g.id6)) {
+          const short = g.t.split(':')[0].slice(0, 16);
+          svg += `<text x="${cx}" y="${cy - r - 3}" text-anchor="middle" fill="var(--foreground)" font-size="12" pointer-events="none">${esc(short)}</text>`;
+        }
+      });
+
+      document.getElementById('scatter-chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[560px] h-auto">${svg}</svg>`;
+      const detailEl = document.getElementById('scatter-detail');
+      const byId6 = new Map(DATA.games.map(g => [g.id6, g]));
+      document.querySelectorAll('.scatter-pt').forEach(el => {
+        const show = () => {
+          const g = byId6.get(el.dataset.id);
+          detailEl.textContent = `${g.t} · Life ${fmt(g.p)} · Live24j ${fmt(g.d24)} · p50 ${g.p50}d / p75 ${g.p75}d · >5m ${g.gt5}% · CTR ${g.ctr30 ?? '—'}%`;
+        };
+        el.addEventListener('mouseenter', show);
+        el.addEventListener('click', show);
+      });
+
+      // Hidden gems & vulnerable
+      const gems = DATA.games.filter(g => g.v === 'public' && g.p50 >= 80 && g.gt5 >= 12 && g.d24 < 5000)
+        .sort((a, b) => b.gt5 - a.gt5);
+      document.getElementById('hidden-gems').innerHTML = gems.map(g => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+          <div class="min-w-0">
+            <div class="font-semibold truncate">${esc(g.t)}</div>
+            <div class="text-[var(--muted-foreground)]">Life ${fmt(g.p)} · Live 24j ${fmt(g.d24)} · App Vis ${g.aVis}%</div>
+          </div>
+          <div class="text-right font-mono shrink-0">
+            <div class="text-[var(--success)] font-bold">p50 ${g.p50}d · &gt;5m ${g.gt5}%</div>
+            <div class="text-[var(--muted-foreground)]">CTR ${g.ctr30 ?? '—'}%</div>
+          </div>
+        </div>
+      `).join('');
+
+      const vuln = DATA.games.filter(g => g.v === 'public' && g.d24 >= 200 && (g.p50 <= 75 || g.gt5 < 8))
+        .sort((a, b) => b.d24 - a.d24);
+      document.getElementById('vulnerable-hits').innerHTML = vuln.map(g => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs">
+          <div class="min-w-0">
+            <div class="font-semibold truncate">${esc(g.t)}</div>
+            <div class="text-[var(--muted-foreground)]">Life ${fmt(g.p)} · Jam sama ${g.hrPct != null ? (g.hrPct >= 0 ? '+' : '') + g.hrPct + '%' : '—'}</div>
+          </div>
+          <div class="text-right font-mono shrink-0">
+            <div class="text-[var(--warning)] font-bold">Live 24j ${fmt(g.d24)}</div>
+            <div class="text-[var(--muted-foreground)]">p50 ${g.p50}d · &gt;5m ${g.gt5}%</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 5. Full Table
+    let sortKey = 'd24', sortDir = -1, curFilter = 'all', curQuery = '';
+    function renderTable() {
+      const q = curQuery.trim().toLowerCase();
+      let list = DATA.games.filter(g => {
+        if (q && !g.t.toLowerCase().includes(q) && !g.id6.toLowerCase().includes(q)) return false;
+        if (curFilter === 'active') return g.d24 >= 50;
+        if (curFilter === 'elite') return g.gt5 != null && g.gt5 >= 12;
+        if (curFilter === 'recent') return g.age != null && g.age <= 10;
+        if (curFilter === 'gif') return g.th === 'gif';
+        if (curFilter === 'cold') return g.v === 'public' && g.p < 200;
+        if (curFilter === 'private') return g.v !== 'public';
+        return true;
+      });
+      list.sort((a, b) => {
+        const av = a[sortKey], bv = b[sortKey];
+        if (sortKey === 't') return sortDir * String(av).localeCompare(String(bv));
+        const na = av == null ? -1e9 : av, nb = bv == null ? -1e9 : bv;
+        return sortDir * (na - nb);
+      });
+      document.getElementById('table-count').textContent = `Menampilkan ${list.length} dari 68 game · Klik header kolom untuk urutkan`;
+      document.getElementById('games-tbody').innerHTML = list.map(g => {
+        const hrBadge = g.hrPct == null ? '<span class="text-[var(--muted-foreground)]">—</span>' :
+          `<span class="font-mono font-semibold" style="color:${g.hrPct >= 0 ? 'var(--success)' : 'var(--error)'}">${g.hrPct >= 0 ? '+' : ''}${g.hrPct}%</span>`;
+        const ctrStr = (g.ctr27 != null || g.ctr30 != null) ? `${g.ctr27 ?? '—'}→${g.ctr30 ?? '—'}%` : '—';
+        const statusBadge = g.v !== 'public' ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--warning)]">private</span>' : '';
+        const visStr = g.aVis > 0 ? `<span class="text-[var(--success)] font-semibold">App ${g.aVis}%</span>` : (g.wVis > 0 ? `Web ${g.wVis}%` : '—');
+        return `
+          <tr class="hover:bg-[var(--background)]">
+            <td class="py-2 pr-3 max-w-[240px]">
+              <div class="font-medium truncate">${esc(g.t)}${statusBadge}</div>
+              <div class="font-mono text-[var(--muted-foreground)]">${g.id6}</div>
+            </td>
+            <td class="py-2 px-2 text-right font-mono tabular-nums">${fmt(g.p)}</td>
+            <td class="py-2 px-2 text-right font-mono tabular-nums font-bold">${fmt(g.d24)}</td>
+            <td class="py-2 px-2 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${fmt(g.d30)}</td>
+            <td class="py-2 px-2 text-right tabular-nums">${hrBadge}</td>
+            <td class="py-2 px-2 text-right font-mono tabular-nums">${g.p50 != null ? `${g.p50}/${g.p75}` : '—'}</td>
+            <td class="py-2 px-2 text-right font-mono tabular-nums">${g.gt5 != null ? g.gt5 + '%' : '—'}</td>
+            <td class="py-2 px-2 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${ctrStr}</td>
+            <td class="py-2 px-2 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${g.sh1k != null ? g.sh1k : '—'}</td>
+            <td class="py-2 px-2 text-right font-mono tabular-nums text-[var(--muted-foreground)]">${g.age != null ? g.age + 'h' : '—'}</td>
+            <td class="py-2 pl-2 text-right font-mono text-[var(--muted-foreground)]">${g.th || '—'} · ${visStr}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('search-input').addEventListener('input', e => { curQuery = e.target.value; renderTable(); });
+    document.querySelectorAll('.pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        curFilter = btn.dataset.filter;
+        document.querySelectorAll('.pill-btn').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        renderTable();
+      });
+    });
+    document.querySelectorAll('th.sortable').forEach(th => {
+      th.addEventListener('click', () => {
+        const k = th.dataset.sort;
+        if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 't' ? 1 : -1; }
+        renderTable();
+      });
+    });
+
+    // 6. Cold-start grid
+    function renderColdStart() {
+      const recent = DATA.games.filter(g => g.v !== 'public' || (g.age != null && g.age <= 10));
+      document.getElementById('coldstart-list').innerHTML = recent.map(g => {
+        let state = 'Lolos & Aktif', col = 'var(--success)';
+        if (g.v !== 'public') { state = 'Draft Private'; col = 'var(--muted-foreground)'; }
+        else if (g.age < 1) { state = 'Uji Hari 1'; col = 'var(--chart-2)'; }
+        else if (g.p < 200) { state = 'Macet <200'; col = 'var(--error)'; }
+        else if (g.d24 < 30) { state = 'Melambat / Mati'; col = 'var(--warning)'; }
+        return `
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <span class="font-semibold leading-snug">${esc(g.t)}</span>
+              <span class="font-mono font-semibold shrink-0" style="color:${col}">${state}</span>
+            </div>
+            <div class="font-mono text-[var(--muted-foreground)]">
+              Life: <span class="text-[var(--foreground)]">${fmt(g.p)}</span> · 24j: <span class="text-[var(--foreground)]">${fmt(g.d24)}</span> · Umur: ${g.age != null ? g.age + 'h' : 'baru'}
+            </div>
+            <div class="font-mono text-[var(--muted-foreground)]">
+              p50/p75: ${g.p50 ?? '—'}/${g.p75 ?? '—'}d · &gt;5m: ${g.gt5 ?? '—'}% · CTR: ${g.ctr30 ?? '—'}%
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderDailyChart();
+    renderMilestones();
+    renderMovers();
+    renderScatter();
+    renderTable();
+    renderColdStart();
+  </script>
+</body>
+</html>

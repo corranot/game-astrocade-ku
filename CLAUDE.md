@@ -286,6 +286,11 @@ full plan unless they add a new game mode or rework the game.
   measured on both: the web (`x-app-platform: web`) and the Android/iOS app (`android`, `ios`), which run different
   recommenders (playbook §16). Row, feed and Players' Choice placement is read on web and app, over at least 5 random
   seeds (app: at least 5 fresh guests), before any claim; a plan or report that covers only the web is incomplete.
+- **Everything is saved to the repo (Larisha, 1 Dec 2026).** Her words: "semua apapun wajib simpan ke repo" (2 Dec
+  00:41 WIB). Every piece of work, backend dig, analytics report, account snapshot, strategy note, lesson and decision
+  must be saved into the repository in its canonical place (`production/market/`, `data/account-snapshots/`,
+  `docs/astrocade-distribution-playbook.md`, `docs/lessons-log.md`, `ASTROCADE.md`) and pushed cleanly via PR — never
+  left only in chat or scratch files — while keeping the repo free of clutter, raw bloat >250 KB evidence, and secrets.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game
