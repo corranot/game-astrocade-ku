@@ -45,7 +45,16 @@ shoots and checks the chapter at phone size.
 player saves are `progressVersion: 3`. Any older build reads a version 3 save as a legacy save and remaps the
 player's level, so never restore or publish a build from before chapter 6; fix forward instead.
 
-## Chapter 9, Rescue Friends (draft 30 Nov 2026)
+## Chapter 10, Fix It Up (draft 1 Dec 2026)
+
+Levels 46-50 in a faded old town (a patch for a torn teddy, water for a dry fountain, a window for an old house, a lamp
+post then its lamp at dusk, a clock then its pendulum on the clock tower). Each picture starts under a dusty film
+(`restoreVeil` in `levels.js`) and, when it comes alive, colour washes back in a ring from the drawn part with sparkles
+on its edge. A `saturation` blend gave a truer grey but doubled the 4x-CPU p95 frame time (33 ms vs 16.8 ms), so the film
+is a plain alpha fill. Saves are `progressVersion: 7` (a version 6 player past Rescue Friends resumes at level 46).
+`CH=9 node sea-shots.js <folder> [w h langs]` shoots the chapter. Never roll back below chapter 10 once it is published.
+
+## Chapter 9, Rescue Friends (published 30 Nov 2026 10:43 UTC)
 
 Levels 41-45 at golden hour, all about helping animals (a ladder for a kitten on a branch, a bowl of milk, a lily-pad
 path that brings a duckling to its mother, a tub then a soap bubble that wash a muddy puppy, a roof then a door for

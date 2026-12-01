@@ -383,3 +383,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `begin_upload` expired across a context compaction, so all nine were reissued before the PUTs.
     *Rule:* a painted container defines its opening once and clips every drawn content to it; lighting a pastel scene
     adds a shadow side (multiply, baked) before adding more light; issue `begin_upload` only right before the PUTs.
+
+101. **A canvas `saturation` blend doubled the slow-phone frame time, and `S.part` fills closed shapes** (Draw It Alive
+    chapter 10, 1 Dec 2026). The restoration chapter first greyed each picture with a full-screen
+    `globalCompositeOperation = 'saturation'` fill: at 4x CPU the pre-win p95 went from 16.8 ms to 33.4 ms on all five
+    levels (load 0.4); a plain alpha film gave the same before/after read at 16.8 ms. The first review also found the
+    window and clock face solid brown, because `S.part` fills a closed part; outlines are drawn with `stick` on the
+    closed line instead. *Rule:* non-separable blend modes (saturation, color, hue, luminosity) are measured at 4x CPU
+    before they ship, and a full-screen one is replaced by an alpha layer; a closed part that must stay see-through is
+    outlined with `stick`, not `S.part`.
