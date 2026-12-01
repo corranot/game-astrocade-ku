@@ -440,3 +440,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* a sequel is a remix with a new theme, new content, new title words and a new description, launched when the
     parent's daily plays have settled; measure parent and sequel together for 48 hours on web and app.
 
+
+107. **A 360-px-wide iframe is the wrong phone for games laid out in 720 px, and a full-screen view can show past the
+    world's edge** (pending drafts check, 1 Dec 2026). What broke: shooting Get Off My Grass! with a 360 CSS px iframe
+    clipped its HUD (Mower label cut, timer and pause off-screen); the host gives games a 720 px wide frame, and in a
+    720-wide frame the HUD fits. +1 Mega Hammer's new full-screen view added the extra tall-phone height below the
+    9:16 view, so the bottom showed the island's edge and the empty cloud sea; a view offset that adds the height on
+    top fixed it. Also: a whole young-games round (4 games) stopped on a usage limit with drafts saved but no review
+    package and no repo commit, and the drafts sat for 14 hours. *Rule:* app-shape shots use a 720 px wide, phone-tall
+    iframe (); a full-screen change is checked at the bottom edge after the camera pulls
+    back; a thread that saves drafts commits their sources the same round.
