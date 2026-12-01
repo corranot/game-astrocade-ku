@@ -1,4 +1,4 @@
-/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25, version 3 saves 30, version 4 saves 35, version 5 saves 40; the current game has 45. */
+/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25, version 3 saves 30, version 4 saves 35, version 5 saves 40, version 6 saves 45; the current game has 50. */
 export function migrateLegacyLevel(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   // Level 20 is the old first-run chapter-4 finish, so it now leads straight into Snowy Day.
@@ -29,6 +29,12 @@ export function migrateV4Level(level) {
 export function migrateV5Level(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   return Math.min(level, 40);
+}
+/** Saves of version 6 count rounds of 45 levels; the game now has 50. A player past Rescue Friends' end goes straight
+ *  into the new chapter, Fix It Up; everyone else keeps their level. */
+export function migrateV6Level(level) {
+  if (!Number.isInteger(level) || level < 0) return 0;
+  return Math.min(level, 45);
 }
 /** The next uncollected stickers in the earliest unfinished six-sticker set. */
 export function stickerChoices(collected, count, setSize = 6) {
