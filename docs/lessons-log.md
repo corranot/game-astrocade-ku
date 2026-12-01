@@ -735,7 +735,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    The host also dropped an inline `<script>` from Tiny Town's `index.html` head when it built the served page (the
    shim never reached players; Squishy's survived). Put such shims in `game.js`, and verify the fix on a fresh
    `tools/live-capture.js` capture after publish, not only on the draft.
-136. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
+136. **Idle prompts must come from no input, not from no reward** (1 Dec 2026, Voxel, NEKO, Paws, Tiny Town). Three
+   of five live games showed nothing to a player who stopped touching (Voxel after its tutorial, NEKO only a purr,
+   Paws only 10 s after the last fish), and Tiny Town's opening scene ran about 8 s hands-off. Each idle timer must
+   reset on touch and fire a worded prompt by 3-4 s; story scenes stay under 5 s or advance on tap. Test an idle
+   prompt by watching the element's class changes (a MutationObserver), not with shots 2 s apart: a 1.9 s banner
+   falls between them. Container WebGL is software rendered, so its FPS numbers are not phone numbers.
+137. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
     2026). Type 1: a finger whose lift never arrived kept the stage's `d.down` set, so every later stir was ignored
     (live build burnt the onions at 0/100). Type 2: with one finger held, every later touch is `isPrimary:false` and
     the browser fires no click, so title buttons, panel close, Cook again and Next dish all went dead on live. Fixes:
@@ -745,7 +751,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     CSS transitions in headless Chrome can lag past a second, so read a panel's state by its class and tap a
     button only once its box is stable.
     *Rule:* every touch audit runs plain, script-stuck and held-finger modes and taps every DOM button by real touch.
-137. **Measure input gaps and low-end fps with the right probe** (Martabak Master, 1 Dec 2026). A touch bot that logs
+138. **Measure input gaps and low-end fps with the right probe** (Martabak Master, 1 Dec 2026). A touch bot that logs
     every pointer event's time found one passive stretch per order: from dropping the box until "Tap to continue"
     took 5.0 to 5.2 s, because the customer's reaction ran 1.4 s and the continue hint waited until 3.2 s into the
     result card. Fixed by shortening the reaction to 1.0 s, letting a tap skip it, and showing the hint at 2.6 s, when
