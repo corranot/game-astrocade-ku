@@ -450,3 +450,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     package and no repo commit, and the drafts sat for 14 hours. *Rule:* app-shape shots use a 720 px wide, phone-tall
     iframe (`tools/app-shape-shots.js`); a full-screen change is checked at the bottom edge after the camera pulls
     back; a thread that saves drafts commits their sources the same round.
+
+108. **A sequel in its parent's feed family must not carry the parent's name where players see it** (Draw It Alive 2
+    M2, 1 Dec 2026). Feed dedup makes near-copies compete with the parent (remix study, PR 438), and the M1 build still
+    had the old name in the share text of all 8 languages, the settings panel and the page title. *Rule:* keep the
+    working name in as few player-visible places as possible and grep for the parent's name before every draft save.
+    Also: `begin_upload` ids last 15 minutes, so stage files only after the last code change, and stage small files
+    the same way instead of pasting them inline. A branch restarted from main needs a fresh `git fetch` first: a
+    stale main dropped the just-merged M1 files from the restart.
