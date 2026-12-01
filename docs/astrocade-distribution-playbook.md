@@ -692,3 +692,21 @@ Source: `production/market/2026-12-01T0950-remix-effect/report.md`.
   not a remix) took 67% of Splash Master #1's plays the day it launched and then faded (SEEN analytics).
 - Rule of thumb (INFERRED): a sequel must be a different game to players and to the dedups (new theme, new content,
   new title words, new description) and should launch when the parent has settled, not at its peak.
+
+## 18. Update, 1 Dec (17:35 UTC): `exp-vardata`, `i2i_ratio: 0.5`, `recsys_cold_games_v2`, runtime telemetry & LLM `polish_level`
+
+Source: `production/market/2026-12-01T1735-leanrea-deep-dig/report.md` (Leanrea: 162 production JS chunks, 160 `exp-vardata` flags, live Statsig diff, D0 vs D7 `/v4/feed`, live MCP `list_my_games`).
+
+- **Second experiment engine (`/api/exp-vardata/sdk/v2/vardata`, 160 flags, SEEN):**
+  - `beam-web` (`exp-11`): feed uses `modelEntity-2-seq20260916_02` with **`i2i_ratio: 0.5`** (50% of swipe feed retrieval is Item-to-Item neighbors), `num_games_to_rank: 2000`, `rerank: 100`; gallery uses `modelEntity-1-seq20260916_02`, `num_games_to_rank: 5000`, `rerank: 100`.
+  - **`recsys_cold_games_v2`** (`cold-insert-playtest`): separates `warm_pool: "graduated"` (`exclude_unmeasured: true`) from `cold_insert_source: "cold_list"` (`fraction: 0.05`, `protected_head: 3`). Live Android probe: 0/10 on `D0` vs **4/10 (40%) on `D7`**.
+  - Active levers: `weekly-leaderboard-2: tabs-default-weekly`, `leaderboard-share-experiment: share-to-compete-dynamic-thumbnail`, `share-on-replay: copylink`, `show-thumbnail-in-feed-experiment: treatment`, `play-without-reload-mobile/web: on`, `push_new_player_v2: continue`, `top-picks-realtime-v2: treatment`, `theme-affinity-ordering: treatment`, `perf-improvements` (`powervrCanvasCpuRasterExemptGameIds`).
+- **`beta` ("Community Playtests") is NOT empty — gated by `beta_min_day_n: 1` (SEEN):** at `user-day-n: 7`, serves 22–25 games on web and 3–4 on Android (56 unique games in 6 reads, <150 plays). `beta_same_creator_penalty: 0.25` penalizes same-day multi-game launches by 75% (space new launches ≥3–5 days apart).
+- **Exact runtime telemetry (`0t6dhg1_dyy1h.js`, `19nyn3kf0j8yr.js`, `1eq6hrpj0sw-x.js`, `2fwjyxecs69yt.js`, SEEN):**
+  - 5-second `GAME_INTERACTION_HEARTBEAT` (`hadInput: "true"|"false"`): `ActiveGameSessionTracker` only counts `onActivePlay` when `hadInput === true` → **no passive waits > 5 s**; require touch every ≤3–4 s.
+  - `FEED_GAME_FPS` logs `fps`, **`fpsStd`**, **`fpsMin`**, `fpsP50`, `fpsP90`, `fpsP99` (jitter/spikes hurt directly).
+  - `D1` (`24–48 h`), `D3` (`72–96 h`), `D7` (`168–192 h`), `D30` (`720–744 h`) retention fires on `GAME_INTERACTION_HEARTBEAT`.
+- **Unit economics conversion ladder (`0omp5f-yu1d5f.js`, SEEN):** `30s/40s` = `$0.10` → `5m` = `$0.50` → `10m` / `2nd session ≥60s` / `D1–7 return` = `$1.00` → **`D1–7 return 5m` = `$5.00` (50x)** → **`15m` = `$15.00` (150x)** → **`30m` = `$30.00` (300x)**. Explains Players' Choice `15*retention + 10*deep_spr(>300s)` and home diversity `spr_groups: [120s, 300s]`.
+- **LLM 14-dimension taxonomy & `polish_level` (`CFG 2545188187`, SEEN):** `high` explicitly cites juicy feedback, optimized loading, and **leaderboard support**; `exceptional` cites layered polish systems and clearly thought-out code. `hidden_theme_rows: ["minecraft","chess"]`; `premium_row_dedup_themes: ["chess","merge","creative","minecraft"]`.
+- **Account standing (1 Dec 17:15–17:35 UTC, SEEN):** neither Larisha (`Google_110121609879044057577`) nor `standardcombo` is in `top_creators` (`CFG 2471504554`, 133 IDs). Android `dayN=7` theme rows: 0/24 hits. Live 24h plays: `38,703` (-10.3% vs 30 Nov; same-hour `12–17Z` -11%); Draw It Alive stabilized (`+6%` same-hr, 61% of account); `Reel & Hatch` `43,625` plays (`+27%` 24h, `fp` 8 Nov → update boost open until ~8 Dec).
+
