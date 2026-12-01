@@ -271,7 +271,18 @@
       "r51": "Nutty",
       "r52": "Hoot",
       "r53": "Honey",
-      "r54": "Prickles"
+      "r54": "Prickles",
+      "L56": "Draw the bunting!",
+      "L57": "Draw a flag!",
+      "L58": "Draw a pole!",
+      "L59": "Draw a drum!",
+      "L60": "Draw a stage!",
+      "L60b": "Now the fireworks!",
+      "r55": "Flutter",
+      "r56": "Marchy",
+      "r57": "Twirl",
+      "r58": "Boom",
+      "r59": "Star"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -496,7 +507,18 @@
       "r51": "بندق",
       "r52": "هوهو",
       "r53": "عسل",
-      "r54": "شوكي"
+      "r54": "شوكي",
+      "L56": "ارسم الزينة!",
+      "L57": "ارسم علمًا!",
+      "L58": "ارسم عمودًا!",
+      "L59": "ارسم طبلة!",
+      "L60": "ارسم مسرحًا!",
+      "L60b": "والآن الألعاب النارية!",
+      "r55": "رفّاف",
+      "r56": "موكب",
+      "r57": "دوّار",
+      "r58": "بوم",
+      "r59": "نجمة"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -721,7 +743,18 @@
       "r51": "Avellano",
       "r52": "Ulu",
       "r53": "Miel",
-      "r54": "Pinchitos"
+      "r54": "Pinchitos",
+      "L56": "¡Dibuja los banderines!",
+      "L57": "¡Dibuja una bandera!",
+      "L58": "¡Dibuja un poste!",
+      "L59": "¡Dibuja un tambor!",
+      "L60": "¡Dibuja un escenario!",
+      "L60b": "¡Ahora los fuegos artificiales!",
+      "r55": "Ondita",
+      "r56": "Desfile",
+      "r57": "Vueltas",
+      "r58": "Bum",
+      "r59": "Estrella"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -946,7 +979,18 @@
       "r51": "Hạt Dẻ",
       "r52": "Cú Cú",
       "r53": "Mật Ong",
-      "r54": "Gai Gai"
+      "r54": "Gai Gai",
+      "L56": "Vẽ dây cờ!",
+      "L57": "Vẽ lá cờ!",
+      "L58": "Vẽ cây cột!",
+      "L59": "Vẽ cái trống!",
+      "L60": "Vẽ sân khấu!",
+      "L60b": "Giờ vẽ pháo hoa!",
+      "r55": "Phấp Phới",
+      "r56": "Diễu Hành",
+      "r57": "Xoay Xoay",
+      "r58": "Thùng Thùng",
+      "r59": "Ngôi Sao"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -1171,7 +1215,18 @@
       "r51": "गिलू",
       "r52": "हू हू",
       "r53": "शहद",
-      "r54": "काँटू"
+      "r54": "काँटू",
+      "L56": "झंडियाँ बनाओ!",
+      "L57": "झंडा बनाओ!",
+      "L58": "खंभा बनाओ!",
+      "L59": "ढोल बनाओ!",
+      "L60": "मंच बनाओ!",
+      "L60b": "अब आतिशबाज़ी!",
+      "r55": "लहरू",
+      "r56": "कदमू",
+      "r57": "घुमू",
+      "r58": "ढमढम",
+      "r59": "सितारा"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -1396,7 +1451,18 @@
       "r51": "কাঠবি",
       "r52": "হুতুম",
       "r53": "মধু",
-      "r54": "কাঁটু"
+      "r54": "কাঁটু",
+      "L56": "পতাকার মালা আঁকো!",
+      "L57": "পতাকা আঁকো!",
+      "L58": "খুঁটি আঁকো!",
+      "L59": "ঢোল আঁকো!",
+      "L60": "মঞ্চ আঁকো!",
+      "L60b": "এবার আতশবাজি!",
+      "r55": "দোদুল",
+      "r56": "কুচকাওয়াজ",
+      "r57": "ঘুরন্তি",
+      "r58": "ঢমঢম",
+      "r59": "তারা"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -1621,7 +1687,18 @@
       "r51": "Kenari",
       "r52": "Kukuk",
       "r53": "Madu",
-      "r54": "Duri"
+      "r54": "Duri",
+      "L56": "Gambar bendera hias!",
+      "L57": "Gambar bendera!",
+      "L58": "Gambar tiang!",
+      "L59": "Gambar drum!",
+      "L60": "Gambar panggung!",
+      "L60b": "Sekarang kembang api!",
+      "r55": "Kibar",
+      "r56": "Pawai",
+      "r57": "Putar",
+      "r58": "Dum",
+      "r59": "Bintang"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1846,7 +1923,18 @@
       "r51": "Noisette",
       "r52": "Hibou",
       "r53": "Miel",
-      "r54": "Piquant"
+      "r54": "Piquant",
+      "L56": "Dessine les fanions !",
+      "L57": "Dessine un drapeau !",
+      "L58": "Dessine une barre !",
+      "L59": "Dessine un tambour !",
+      "L60": "Dessine une scène !",
+      "L60b": "Maintenant le feu d'artifice !",
+      "r55": "Fanion",
+      "r56": "Défilé",
+      "r57": "Manège",
+      "r58": "Boum",
+      "r59": "Vedette"
     }
   },
   "rtl": [
