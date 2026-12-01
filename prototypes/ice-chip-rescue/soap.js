@@ -388,8 +388,15 @@ export function paint(S) {
         const shade = (0.5 + 0.62 * diff) * (1 - emb[i] * 0.2), a3 = i * 3, glow = 0.16 * e, chalk = 0.42 * ro;
         let r0 = alb[a3] * (shade + glow), g0 = alb[a3 + 1] * (shade + glow), b0 = alb[a3 + 2] * (shade + glow);
         r0 += (250 - r0) * chalk; g0 += (246 - g0) * chalk; b0 += (240 - b0) * chalk;
+        if (S.k.ice) { // a crystal block: two glassy facet glints across the top, a frosted rim and a bright inner lip
+          const d = mx * 0.55 + my - h * 0.3, fac = (Math.max(0, 1 - Math.abs(d) / 10) * 0.55 + Math.max(0, 1 - Math.abs(d - 74) / 4) * 0.4) * tt;
+          const lip = Math.max(0, 1 - Math.abs(e - 0.45) / 0.18) * 0.5, wb = fac + lip;
+          px[o] = r0 + spec * 1.4 + band + (255 - r0) * wb; px[o + 1] = g0 + spec * 1.4 + band + (255 - g0) * wb; px[o + 2] = b0 + spec * 1.4 + band + (255 - b0) * wb;
+          px[o + 3] = Math.min(255, 255 * (S.k.ice + 0.62 * e + 0.6 * chalk + wb * 0.5) + spec * 0.8); // clear in the middle, white at cut and rough edges
+          continue;
+        }
         px[o] = r0 + spec + band; px[o + 1] = g0 + spec + band; px[o + 2] = b0 + spec + band;
-        px[o + 3] = S.k.ice ? Math.min(255, 255 * (S.k.ice + 0.5 * e + 0.6 * chalk) + spec * 0.6) : 255; // ice: clear in the middle, white at cut and rough edges
+        px[o + 3] = 255;
         continue;
       }
       const k = my - lastTop;
@@ -404,7 +411,12 @@ export function paint(S) {
         if (k <= 2) s += 0.22; // the lit lip of the edge
         if (k >= D - 1) s -= 0.12; // contact with the table
         const glow = 0.1 * (1 - f);
-        px[o] = r0 * (s + glow); px[o + 1] = g0 * (s + glow); px[o + 2] = b0 * (s + glow); px[o + 3] = S.k.ice ? 225 : 255;
+        if (S.k.ice) { // the cut ice wall: frosted and lighter than the clear top, bluer toward the deck, so the block reads thick
+          const fr = 0.55 - 0.35 * f + (k <= 2 ? 0.35 : 0);
+          px[o] = (r0 * (s + glow)) * (1 - fr) + 236 * fr; px[o + 1] = (g0 * (s + glow)) * (1 - fr) + 248 * fr; px[o + 2] = (b0 * (s + glow)) * (1 - fr) + 255 * fr; px[o + 3] = 238;
+          continue;
+        }
+        px[o] = r0 * (s + glow); px[o + 1] = g0 * (s + glow); px[o + 2] = b0 * (s + glow); px[o + 3] = 255;
         continue;
       }
       // ---- shadow on the table, cast from the bottom of the bar
