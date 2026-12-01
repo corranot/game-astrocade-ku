@@ -1,6 +1,6 @@
 # Soap Carving 2 (working name), game plan: "Ice Chip Rescue"
 
-Status: **plan only, waiting for Larisha's approval.** No code is written and nothing is remixed or published until
+Status: **approved by Larisha on 1 Dec 2026 (11:40 UTC); the full design is `gdd-storyboard.md`, which wins where they differ.** Original status: plan only, waiting for approval. No code is written and nothing is remixed or published until
 she says yes (CLAUDE.md, Plan Before Building). Written 1 Dec 2026 by the full team (creative, design, retention,
 art, audio, UX, QA, distribution). The folder name `soap-2` is internal; the game never says "Soap" or "Carving".
 
