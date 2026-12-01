@@ -504,3 +504,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     option, and a "N friends" counter must match what is visible (show the crowd). Frame time under 4x CPU in
     swiftshader is raster-bound and noisy (p95 33-67 ms with ~1.5 ms of JS); judge by JS draw time and cut raster
     cost with trimmed sprite caches and cached ground tiles, not by one p95 number.
+
+114. **A new language does not move a game into rows by itself** (French wave 1, 1 Dec 2026). 24 h after 19 games got
+    French, French rows held the same 3 games at the same depth as en/id, all there before. What broke: wave 1 was
+    justified by an inferred payoff. What worked: a gate ("wave 2 only once wave 1 shows") stopped 30 more publishes.
+    Rule: a localization wave needs a measured row or play gain from the previous wave first; the daily visibility run
+    (`tools/traffic/visibility.js`) is the measure. Also: on the app, 15 of 18 low-play young row entries are remixes.
+

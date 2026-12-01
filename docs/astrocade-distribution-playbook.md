@@ -675,6 +675,13 @@ Source: `production/market/2026-12-01T0820-deep-dig/report.md` §1-2. SEEN = mea
 - Report app and web side by side: appearances per 100 reads, best position, and which arm showed the game.
 - Not exposed: the app vs web split of our plays. Owner analytics has no platform filter; watch for one.
 
+### Daily measurement and first result (1 Dec, 11:30 UTC)
+
+`tools/traffic/visibility.js` runs once a day in the traffic workflow (web, android, ios x en, id, fr x 5 guests,
+all rows + feed) and writes `board/visibility.json`. First run: 4 of 65 games in web rows, 1 in app rows (Dum
+Biryani, app cooking #26-29), 0 in app feeds. App theme rows: median 37 days and 30.8K plays; 15 of 18 young app
+entries under 5K plays are remixes (SEEN). Report: `production/market/2026-12-01T1130-app-visibility/report.md`.
+
 ## 17. Remixes and duplicates (1 Dec)
 
 Source: `production/market/2026-12-01T0950-remix-effect/report.md`.

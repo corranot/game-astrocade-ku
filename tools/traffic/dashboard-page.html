@@ -145,6 +145,22 @@ details.tk-more p { font-size: var(--cds-font-size-caption); color: var(--color-
         <tbody data-draw="mbody"></tbody>
       </table>
     </div>
+    <h2 class="tk-h2">Muncul di mana: web vs aplikasi</h2>
+    <p class="tk-foot">Sekali sehari: 5 tamu baru per bahasa (en, id, fr) di web, Android dan iOS membaca semua baris depan dan feed geser. Angka = kemunculan per 100 baris yang dibaca; "terbaik" = posisi tertinggi.</p>
+    <div class="tk-scroll">
+      <table class="tk-table" data-source="visibility" data-row-key="id">
+        <thead><tr>
+          <th class="l" data-field="title">Game</th>
+          <th data-field="app">Baris app</th>
+          <th data-field="appBest">Terbaik app</th>
+          <th data-field="appFeed">Feed app</th>
+          <th data-field="web">Baris web</th>
+          <th data-field="webBest">Terbaik web</th>
+          <th data-field="webFeed">Feed web</th>
+        </tr></thead>
+        <tbody data-draw="vbody"></tbody>
+      </table>
+    </div>
   </section>
 
   <details class="tk-more" id="how">
@@ -372,6 +388,17 @@ dash.draw('mbody', (tb) => {
     const tr = document.createElement('tr'); tr.dataset.key = r.id;
     tkCell(tr, typeof r.rank === 'number' ? '#' + r.rank : r.rank); tkNameCell(tr, r.title, '', r.url);
     tkCell(tr, tkGainFmt(r.gain), 'tk-up'); tkCell(tr, tkFmt(r.plays)); tkCell(tr, tkFmt(r.likes)); tkCell(tr, tkFmt(r.comments));
+    return tr;
+  }));
+});
+
+dash.draw('vbody', (tb) => {
+  const v = dash.data('visibility');
+  if (v.status !== 'ok' || !v.data.length) return tkEmpty(tb, 7, v.status);
+  tb.replaceChildren(...v.data.map((r) => {
+    const tr = document.createElement('tr'); tr.dataset.key = r.id;
+    tkNameCell(tr, r.title, r.appIn ? 'App: ' + r.appIn : '', r.url);
+    for (const k of ['app', 'appBest', 'appFeed', 'web', 'webBest', 'webFeed']) tkCell(tr, r[k] == null || r[k] === 0 ? '—' : (k.endsWith('Best') ? '#' : '') + r[k]);
     return tr;
   }));
 });
