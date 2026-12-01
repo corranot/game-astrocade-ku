@@ -143,6 +143,10 @@ full plan unless they add a new game mode or rework the game.
     commands, paths, numbers, error strings and the owner's language are never
     cut, and its clarity exceptions (warnings, irreversible actions, questions
     to the owner) still use full sentences.
+  - Defaults: `.claude/settings.json` sets `CAVEMAN_DEFAULT_MODE=ultracave` and
+    `PONYTAIL_DEFAULT_MODE=ultra`, so hosts with the caveman/ponytail plugins start at
+    ultra on their own; the skill files' own "default: full" text is upstream (synced
+    daily) and this rule wins over it.
   - ponytail: level `ultra` (`/ponytail ultra`, `.claude/skills/ponytail/SKILL.md`, and the global Antigravity `ponytail` skill). On top of the smallest change that fully works, question
     the request first and push back on any part the need does not justify.
 - **New-game concepts follow platform traffic.** Base new-game concepts on the

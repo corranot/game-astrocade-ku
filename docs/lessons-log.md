@@ -714,7 +714,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     ready; an icon `<canvas>` inside a `<button>` is a button target, not the game canvas.
 
 
-134. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
+134. **A rule in prose is not a default** (2 Dec 2026). The "caveman and ponytail always ultra" rule lived in
+    CLAUDE.md and the SessionStart echo, but both plugins still fell back to their own defaults (`caveman`, `full`)
+    on any host that loads them, and the synced skill files say "full (default)". Both plugins read an env default,
+    so `.claude/settings.json` now sets `CAVEMAN_DEFAULT_MODE=ultracave` and `PONYTAIL_DEFAULT_MODE=ultra`. *Rule:*
+    when a standing rule maps to a tool's own config switch, set the switch too; never patch synced upstream skill
+    files (the daily auto-sync wipes them).
+
+135. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
     2026). Type 1: a finger whose lift never arrived kept the stage's `d.down` set, so every later stir was ignored
     (live build burnt the onions at 0/100). Type 2: with one finger held, every later touch is `isPrimary:false` and
     the browser fires no click, so title buttons, panel close, Cook again and Next dish all went dead on live. Fixes:
