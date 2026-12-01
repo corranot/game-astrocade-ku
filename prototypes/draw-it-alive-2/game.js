@@ -840,7 +840,7 @@ function openHero(then) {
   hero = { t: 0, then, bursts: 0 };
   tune([523, 659, 784, 1047, 1319, 1568, 2093], 110, 0.28, 0.1); buzz('success');
 }
-const HERO_ROW = 190, HERO_COLS = 3, HERO_SPEED = 210, HERO_CAST = () => Math.ceil(LEVELS.length / HERO_COLS);
+const HERO_ROW = 250, HERO_COLS = 3, HERO_SPEED = 260, HERO_CAST = () => Math.ceil(LEVELS.length / HERO_COLS);
 /** Seconds until the cast list has rolled past. */
 const heroEnd = () => cfg.heroIntro + (HERO_CAST() * HERO_ROW + 520) / HERO_SPEED;
 function updateHero(dt) {
@@ -878,8 +878,8 @@ function drawHero() {
   for (let n = 0; n < LEVELS.length; n++) {
     const y = y0 + Math.floor(n / HERO_COLS) * HERO_ROW, x = cx + ((n % HERO_COLS) - 1) * 220;
     if (y < top - 40 || y > bot + HERO_ROW) continue;
-    town.friend(g, RESIDENT_OF[n], x, y + 100, t + n * 0.4, 'happy', Math.sin(t * 3 + n) > 0.6 ? 0.6 : 0, 0.48);
-    words(T('r' + n), x, y + 136, 26, 200, WHITE);
+    town.friend(g, RESIDENT_OF[n], x, y + 170, t + n * 0.4, 'happy', Math.sin(t * 3 + n) > 0.6 ? 0.6 : 0, 0.7);
+    words(T('r' + n), x, y + 204, 28, 210, WHITE);
   }
   const ty = y0 + HERO_CAST() * HERO_ROW + 120;
   if (ty > top && ty < bot + 60) banner(T('thanks'), cx, ty, 48, 520, VIOLET, 1);
