@@ -1088,6 +1088,42 @@ function pump(ctx) {
   sticker(() => { box(ctx, 130, 640, 60, 270, 14, '#5B8FD9'); box(ctx, 120, 620, 80, 40, 14, '#3F6FB8'); stick(ctx, [[190, 700], [250, 700], [256, 730]], 20, '#3F6FB8'); blob(ctx, 200, 636, 12, 12, NAVY); });
 }
 
+// ---------- chapter 8: snowy fix (dusk, warm windows) ----------
+const DUSK_SKY = '#7C8FE0', SNOW = '#F2F7FF', SNOW_SHADE = '#D5E2F7', WARM = '#FFB347', SCARF = '#FF5C6C', BLUEBIRD = '#6FB8FF';
+/** A snowy evening: a dusk sky, far houses with warm windows, snow from y = 900; slope [x0, y0, x1, y1] adds a hill. */
+function duskSnow(ctx, slope = null) {
+  const g = ctx.createLinearGradient(0, 300, 0, 900); g.addColorStop(0, DUSK_SKY); g.addColorStop(1, '#C9B6F0'); ctx.fillStyle = g; ctx.fillRect(0, 300, 720, 600);
+  dots(ctx);
+  sticker(() => blob(ctx, 600, 520, 40, 40, '#FFF3C4'));
+  sticker(() => { for (const [x, h] of [[60, 120], [180, 90], [520, 110], [650, 80]]) { box(ctx, x - 50, 900 - h, 100, h, 8, '#9C8FD9'); shape(ctx, [[x - 60, 908 - h], [x, 860 - h], [x + 60, 908 - h]], '#6F63C9'); } });
+  ctx.fillStyle = WARM; for (const [x, h] of [[60, 120], [180, 90], [520, 110], [650, 80]]) { ctx.fillRect(x - 30, 930 - h, 22, 22); ctx.fillRect(x + 8, 930 - h, 22, 22); }
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, SNOW));
+  if (slope) { const [x0, y0, x1, y1] = slope; sticker(() => shape(ctx, [[-40, y0], [x0, y0], [x1, y1], [760, y1], [760, 1400], [-40, 1400]], SNOW)); }
+  ctx.fillStyle = 'rgba(160,180,230,0.35)'; for (const [x, y, r] of [[140, 1030, 70], [500, 1120, 90], [640, 990, 44]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.25, 0, 0, 7); ctx.fill(); }
+  front(ctx, '#9FD3C7', SCARF);
+}
+/** A snowman with its base on (x, y), no arms; hat tips the hat (0-1). */
+function snowman2(ctx, x, y, t, mood, k = 1, tip = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 90);
+  sticker(() => { blob(ctx, 0, -80, 92, 82, WHITE); blob(ctx, 0, -210, 68, 62, WHITE); blob(ctx, 0, -318, 52, 48, WHITE); stick(ctx, [[-44, -262], [44, -262]], 18, SCARF); stick(ctx, [[30, -258], [44, -210]], 16, SCARF); });
+  ctx.fillStyle = NAVY; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, -230 + i * 34, 6, 0, 7); ctx.fill(); }
+  sticker(() => shape(ctx, [[2, -318], [52, -306], [2, -300]], ORANGE));
+  ctx.save(); ctx.translate(0, -356 - tip * 40); ctx.rotate(-tip * 0.5); sticker(() => { box(ctx, -50, -6, 100, 14, 6, NAVY); box(ctx, -32, -62, 64, 60, 8, NAVY); box(ctx, -32, -22, 64, 12, 0, SCARF); }); ctx.restore();
+  face(ctx, -6, -326, 40, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A woolly hat (a beanie) whose rim is on (0, 0), w wide. */
+function beanie(ctx, w, color = SCARF) {
+  sticker(() => { blob(ctx, 0, -w * 0.32, w * 0.5, w * 0.42, color); box(ctx, -w * 0.55, -w * 0.12, w * 1.1, w * 0.24, w * 0.1, WHITE); blob(ctx, 0, -w * 0.78, w * 0.16, w * 0.16, WHITE); });
+}
+/** A snowflake with six arms, its middle at (x, y). */
+function flake(ctx, x, y, r, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  for (const [c, lw] of [[WHITE, 18], ['#9FD8FF', 8]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.lineCap = 'round'; for (let i = 0; i < 6; i++) { ctx.save(); ctx.rotate(i * Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r); ctx.moveTo(0, -r * 0.55); ctx.lineTo(-r * 0.25, -r * 0.8); ctx.moveTo(0, -r * 0.55); ctx.lineTo(r * 0.25, -r * 0.8); ctx.stroke(); ctx.restore(); } }
+  ctx.restore();
+}
+
 export const LEVELS = [
   // ======== chapter 1: Puppy Park (rescue) ========
   // 1 -------- Patch's leash snapped: draw a leash from his collar to the owner's hand (one easy line)
@@ -1761,6 +1797,93 @@ export const LEVELS = [
       if (w > 1.6) S.once('drink', () => S.burst(450, 840, 30));
     },
   },
+  // ======== chapter 8: Snowy Fix (fix, dusk with warm windows) ========
+  // 36 -------- a snowman has no arms and can't sweep: draw a broom; it sweeps the path clear and tips its hat
+  {
+    bg: DUSK_SKY, dark: true, decor: 'snow', target: [[470, 600], [560, 900]], notes: [523, 659, 784, 1047], slow: 1.1,
+    cues: [[0.4, 500, 0.3, 'sawtooth', -300], [0.8, 500, 0.3, 'sawtooth', -300], [1.2, 500, 0.3, 'sawtooth', -300], [1.9, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { duskSnow(ctx); },
+    live(ctx, S) {
+      const w = S.won, b = S.stroke, sweep = w >= 0 && w < 1.6 ? Math.sin(w * 7) * 0.35 : 0, clear = w >= 0 ? ease(w / 1.5) : 0, tip = w >= 0 ? clamp01(Math.sin(clamp01((w - 1.7) / 0.8) * Math.PI)) : 0;
+      ctx.fillStyle = '#C9B6F0'; ctx.beginPath(); ctx.ellipse(470, 1010, 230, 40, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = SNOW; ctx.globalAlpha = 1 - clear; ctx.beginPath(); ctx.ellipse(470, 1010, 236, 46, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      if (clear > 0 && clear < 1) for (let i = 0; i < 6; i++) { const a = (w * 1.6 + i / 6) % 1; ctx.fillStyle = WHITE; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(560 + a * 120, 980 - Math.sin(a * Math.PI) * 90, 10, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+      snowman2(ctx, 300, 930, S.t, moodOf(S, 0.5), 0.95, tip);
+      if (b) { const top = b[0][1] < b[b.length - 1][1] ? b[0] : b[b.length - 1], low = top === b[0] ? b[b.length - 1] : b[0]; ctx.save(); ctx.translate(top[0], top[1]); ctx.rotate(sweep); ctx.translate(-top[0], -top[1]); sticker(() => { S.part(ctx, 12, WOOD); ctx.save(); ctx.translate(low[0], low[1]); ctx.rotate(Math.atan2(low[1] - top[1], low[0] - top[0]) - Math.PI / 2); shape(ctx, [[-16, -10], [16, -10], [34, 50], [-34, 50]], HAY); ctx.restore(); }); ctx.restore();
+        if (w >= 0) sticker(() => stick(ctx, [[360, 720], [top[0] + 10, top[1] + 60]], 10, WOOD_DARK)); }
+      winterLiveWeather(ctx, S);
+      hearts(ctx, w, 1.8, 300, 520);
+      if (tip > 0.9) S.once('tip', () => S.burst(300, 560, 24));
+    },
+  },
+  // 37 -------- a penguin keeps slipping on the slope: draw a rail; it slides down holding on and whoops
+  {
+    bg: DUSK_SKY, dark: true, decor: 'snow', target: [[120, 610], [600, 850]], notes: [587, 740, 880, 1175], slow: 1.0,
+    cues: [[0.3, 400, 0.8, 'sine', 900], [1.2, 1175, 0.15, 'triangle', 0], [1.4, 1568, 0.25, 'triangle', 0]],
+    back(ctx) { duskSnow(ctx, [60, 700, 640, 930]); sticker(() => { box(ctx, 112, 600, 14, 110, 5, WOOD_DARK); box(ctx, 592, 840, 14, 100, 5, WOOD_DARK); }); },
+    live(ctx, S) {
+      const w = S.won, r = S.stroke, slip = w < 0 ? (S.t * 0.5) % 1 : 0, ride = w >= 0 ? ease(w / 1.6) : 0;
+      if (r) sticker(() => S.part(ctx, 12, SCARF));
+      let x, y, rot;
+      if (w < 0) { x = 120 + slip * 120; y = 700 + slip * 50; rot = Math.sin(S.t * 10) * 0.4; }
+      else { x = 130 + ride * 440; y = 704 + ride * 220; rot = -0.4 * (1 - ride) + (ride >= 1 ? Math.sin(S.t * 4) * 0.1 : 0); }
+      penguin(ctx, x, y, w >= 0 && ride < 1 ? 0.45 : rot, w >= 0.2);
+      if (w >= 0 && ride < 1) { sticker(() => stick(ctx, [[x + 10, y - 70], [x + 26, y - 104]], 12, NAVY)); for (let i = 0; i < 4; i++) { const a = (w * 2 + i / 4) % 1; ctx.fillStyle = WHITE; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(x - 30 - a * 60, y - a * 50, 8, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+      if (ride >= 1) S.once('whee', () => S.burst(x, y - 80, 28));
+      winterLiveWeather(ctx, S);
+      hearts(ctx, w, 1.6, 560, 660);
+    },
+  },
+  // 38 -------- a small bird is cold on a branch: draw a hat; it lands on the bird, which fluffs up warm and chirps
+  {
+    bg: DUSK_SKY, dark: true, decor: 'snow', closed: true, target: loop([[300, 560], [310, 500], [360, 460], [410, 500], [420, 560]]), notes: [784, 988, 1175, 1568], slow: 1.0,
+    cues: [[0.5, 600, 0.2, 'sine', -300], [1.1, 1568, 0.08, 'triangle', 300], [1.3, 1760, 0.08, 'triangle', 300], [1.5, 2093, 0.15, 'triangle', 0]],
+    back(ctx) { duskSnow(ctx); sticker(() => { stick(ctx, [[-20, 770], [300, 750], [520, 770]], 26, BARK); stick(ctx, [[300, 750], [380, 700]], 14, BARK); blob(ctx, 120, 752, 70, 14, WHITE); blob(ctx, 430, 758, 50, 12, WHITE); }); },
+    live(ctx, S) {
+      const w = S.won, h = S.stroke, land = w >= 0 ? ease(w / 0.7) : 0, puff = w >= 0 ? 1 + ease((w - 0.7) / 0.4) * 0.15 : 1, shiver = w < 0 ? Math.sin(S.t * 40) * 2 : 0;
+      ctx.save(); ctx.translate(270 + shiver, 756); ctx.scale(puff, puff); songbird(ctx, 0, 0, S.t, BLUEBIRD, moodOf(S, 0.7), 1, 0, 1.2); ctx.restore();
+      if (h) { const [cx, cy] = centroid(h), tx = 290, ty = 756 - 84 * puff, s = 1 - land * 0.5; ctx.save(); ctx.translate(cx + (tx - cx) * land, cy + (ty - cy) * land - Math.sin(land * Math.PI) * 60); ctx.rotate(land * 0.25); ctx.scale(s, s); ctx.translate(-cx, -cy); sticker(() => S.part(ctx, 0, SCARF)); const bot = h.reduce((a, q) => Math.max(a, q[1]), 0); sticker(() => { box(ctx, cx - 70, bot - 22, 140, 26, 12, WHITE); blob(ctx, cx, h.reduce((a, q) => Math.min(a, q[1]), 1e9) - 10, 18, 18, WHITE); }); ctx.restore(); }
+      if (w > 1.1 && Math.sin(S.t * 6) > 0) note(ctx, 360, 640 - ((S.t * 50) % 40), 24, BLUEBIRD);
+      if (land >= 1) S.once('warm', () => S.burst(290, 680, 24));
+      winterLiveWeather(ctx, S);
+      hearts(ctx, w, 1.5, 420, 600);
+    },
+  },
+  // 39 -------- kids can't go down the hill: draw a sled; two kids ride it down and the snow sprays
+  {
+    bg: DUSK_SKY, dark: true, decor: 'snow', closed: true, target: loop([[150, 690], [330, 690], [350, 740], [150, 740]]), notes: [523, 659, 784, 1047], slow: 1.2,
+    cues: [[0.4, 700, 0.08, 'square', 0], [0.6, 800, 0.08, 'square', 0], [0.8, 300, 1.0, 'sine', 600], [1.9, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { duskSnow(ctx, [380, 760, 660, 940]); },
+    live(ctx, S) {
+      const w = S.won, s = S.stroke, board = w >= 0 ? ease(w / 0.5) : 0, ride = w >= 0 ? ease((w - 0.6) / 1.2) : 0;
+      const [cx, cy] = s ? centroid(s) : [250, 715], dx = ride * 300, dy = ride * 190 + (ride > 0 ? Math.max(0, (cx + dx) - 380) * 0 : 0), rot = ride > 0 && ride < 1 ? 0.6 : 0;
+      ctx.save(); ctx.translate(cx + dx, cy + dy); ctx.rotate(rot * Math.min(1, ride * 6)); ctx.translate(-cx, -cy);
+      if (s) { sticker(() => S.part(ctx, 0, SCARF)); const bot = s.reduce((a, q) => Math.max(a, q[1]), 0), x0 = s.reduce((a, q) => Math.min(a, q[0]), 1e9), x1 = s.reduce((a, q) => Math.max(a, q[0]), 0); sticker(() => stick(ctx, [[x0, bot + 12], [x1, bot + 12], [x1 + 24, bot - 10]], 8, TOY_GREY)); }
+      for (let i = 0; i < 2; i++) { const kx0 = 100 + i * 80, ky0 = 800, tx = cx - 40 + i * 70, ty = cy + 6, kx = kx0 + (tx - kx0) * board, ky = ky0 + (ty - ky0) * board - Math.sin(board * Math.PI) * 60; ctx.save(); ctx.translate(kx, ky); ctx.scale(0.6, board > 0.9 ? 0.48 : 0.6); kid(ctx, S.t + i, moodOf(S, 0.5), ride > 0 ? 1 : 0, i ? BLUEBIRD : SCARF); ctx.restore(); }
+      ctx.restore();
+      if (ride > 0 && ride < 1) for (let i = 0; i < 6; i++) { const a = (w * 2.5 + i / 6) % 1; ctx.fillStyle = WHITE; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(cx + dx - 120 - a * 80, cy + dy + 30 - Math.sin(a * Math.PI) * 70, 9, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+      if (ride >= 1) S.once('bottom', () => S.burst(cx + dx, cy + dy, 30));
+      winterLiveWeather(ctx, S);
+      hearts(ctx, w, 1.9, cx + dx, cy + dy - 180);
+    },
+  },
+  // 40 -------- a family has nowhere warm: draw an igloo, then a snowflake; the igloo glows and the flake spins down
+  {
+    bg: DUSK_SKY, dark: true, decor: 'snow', notes: [523, 659, 784, 1047, 1319], slow: 1.5,
+    parts: [{ target: curve([[200, 900], [222, 760], [360, 680], [498, 760], [520, 900]]) }, { target: [[250, 520], [300, 450], [350, 520], [400, 450], [450, 520], [500, 450]] }],
+    cues: [[0.3, 900, 0.3, 'triangle', 0], [0.8, 1200, 0.2, 'triangle', -200], [1.3, 1568, 0.15, 'triangle', 0], [1.6, 2093, 0.4, 'triangle', 0]],
+    back(ctx) { duskSnow(ctx); },
+    live(ctx, S) {
+      const w = S.won, dome = S.lines[0], fl = S.lines[1], glowA = w >= 0 ? ease(w / 0.8) : 0, inside = w >= 0 ? ease((w - 0.6) / 0.8) : 0;
+      if (dome) { sticker(() => S.part(ctx, 0, SNOW, 0)); ctx.save(); trace2(ctx, dome); ctx.clip(); ctx.strokeStyle = SNOW_SHADE; ctx.lineWidth = 5; for (let y = 880; y > 640; y -= 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(720, y); ctx.stroke(); for (let x = (y / 44 % 2) * 40; x < 720; x += 80) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 44); ctx.stroke(); } } ctx.restore(); sticker(() => S.part(ctx, 10, WHITE, 0));
+        const [dx] = centroid(dome); sticker(() => box(ctx, dx - 50, 820, 100, 84, 46, glowA > 0 ? WARM : '#3B3A7A')); if (glowA > 0) { ctx.save(); ctx.globalAlpha = glowA * 0.45; ctx.fillStyle = '#FFE27A'; ctx.beginPath(); ctx.ellipse(dx, 860, 160, 70, 0, 0, 7); ctx.fill(); ctx.restore(); } }
+      const fam = [[560, 1.0], [630, 0.7], [470, 0.6]];
+      fam.forEach(([x0, k], i) => { const dx = dome ? centroid(dome)[0] : 360, tx = dx - 30 + i * 40, x = x0 + (tx - x0) * inside, y = 930 - inside * 20, shiver = w < 0 ? Math.sin(S.t * 30 + i) * 2 : 0; if (inside >= 1 && i > 0) return; ctx.save(); ctx.translate(x + shiver, y); ctx.scale(k * 0.8, k * 0.8); penguin(ctx, 0, 0, inside > 0 && inside < 1 ? Math.sin(S.t * 10) * 0.1 : 0, w >= 0); ctx.restore(); });
+      if (fl) { const [fx, fy] = centroid(fl), drop = w >= 0 ? ease((w - 0.4) / 1.4) : 0, r = Math.max(50, pathLen(fl) / 8); ctx.save(); ctx.globalAlpha = 0.35; S.part(ctx, 8, WHITE, 1); ctx.restore(); flake(ctx, fx, fy + drop * 140, r * (1 - drop * 0.3), S.t * 0.8); if (drop >= 1) S.once('sparkle', () => S.burst(fx, fy + 140, 34)); }
+      winterLiveWeather(ctx, S);
+      hearts(ctx, w, 2.0, 560, 640);
+    },
+  },
 ];
 
 // ---------- My Town: who each picture brings to Brightbrook ----------
@@ -1770,7 +1893,8 @@ export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse',
   'flowerbed', 'frogBoot', 'washing', 'duckling', 'paperBoat',
   'seaTurtle', 'crabCastle', 'gull', 'starPool', 'lifebuoy',
   'plankBunny', 'sunflower', 'birdHouse', 'gardenPond', 'roseArch',
-  'sheepGate', 'chickBasket', 'cow', 'pony', 'waterPump'];
+  'sheepGate', 'chickBasket', 'cow', 'pony', 'waterPump',
+  'snowman', 'railPenguin', 'hatBird', 'sled', 'igloo'];
 /** Every plain friend the town can show (for later chapters' pictures and for checks of a full town). */
 export const TOWN_KINDS = [...RESIDENT_OF, 'kitten', 'bunny', 'turtle', 'owl', 'fish', 'penguin', 'snail', 'piglet', 'duck', 'crab', 'sheep', 'chick'];
 /** The rare friends of the picture of the day (the pool grows with the chapters). */
@@ -1835,6 +1959,11 @@ export function resident(ctx, kind, t, mood, act = 0) {
     case 'cow': cow(ctx, -20, 0, t, mood, 0.8, 1, act * 0.5); break;
     case 'pony': pony(ctx, -30, 0, t, mood, 0.8, 1, act); break;
     case 'waterPump': ctx.save(); ctx.scale(0.55, 0.55); ctx.translate(-200, -910); pump(ctx); ctx.restore(); sticker(() => shape(ctx, [[10, -60], [130, -60], [120, 0], [20, 0]], WOOD)); ctx.fillStyle = '#5FC8F5'; ctx.fillRect(20, -54, 100, 16); if (act || Math.sin(t * 2) > 0.3) { ctx.fillStyle = '#7FC8FF'; ctx.fillRect(28, -92, 8, 36); } break;
+    case 'snowman': snowman2(ctx, 0, 0, t, mood, 0.52, act * Math.abs(Math.sin(t * 4))); sticker(() => { stick(ctx, [[30, -120], [80, -20]], 8, WOOD); shape(ctx, [[70, -30], [92, -30], [102, 6], [62, 6]], HAY); }); break;
+    case 'railPenguin': sticker(() => { box(ctx, -110, -110, 10, 110, 4, WOOD_DARK); box(ctx, 100, -60, 10, 60, 4, WOOD_DARK); stick(ctx, [[-106, -104], [106, -54]], 10, SCARF); }); ctx.save(); ctx.scale(0.8, 0.8); penguin(ctx, 0, -10, -0.25 + Math.sin(t * 3) * 0.06 * (1 + act), true); sticker(() => stick(ctx, [[-30, -96], [26, -96]], 12, SCARF)); ctx.restore(); break;
+    case 'hatBird': sticker(() => stick(ctx, [[-110, -10], [110, -20]], 18, BARK)); ctx.save(); ctx.translate(0, -14); ctx.scale(1.3 + act * 0.1, 1.3 + act * 0.1); songbird(ctx, 0, 0, t, BLUEBIRD, mood, 1, act, 1); ctx.translate(18, -74); ctx.rotate(0.2); beanie(ctx, 46); ctx.restore(); break;
+    case 'sled': sticker(() => { box(ctx, -110, -40, 220, 30, 12, SCARF); stick(ctx, [[-110, -2], [110, -2], [132, -24]], 8, TOY_GREY); }); ctx.save(); ctx.translate(-30, -36); ctx.scale(0.5, 0.42); kid(ctx, t, mood, act, SCARF); ctx.restore(); ctx.save(); ctx.translate(40, -36); ctx.scale(0.5, 0.42); kid(ctx, t + 1, mood, act, BLUEBIRD); ctx.restore(); break;
+    case 'igloo': sticker(() => blob(ctx, 0, -10, 120, 110, SNOW)); ctx.fillStyle = SNOW; ctx.fillRect(-130, -10, 260, 20); ctx.strokeStyle = SNOW_SHADE; ctx.lineWidth = 4; for (const y of [-40, -80]) { ctx.beginPath(); ctx.moveTo(-110, y); ctx.lineTo(110, y); ctx.stroke(); } sticker(() => box(ctx, -36, -70, 72, 70, 34, WARM)); ctx.save(); ctx.translate(0, -4); ctx.scale(0.5, 0.5); penguin(ctx, 0, 0, Math.sin(t * 2) * 0.1 * (1 + act), true); ctx.restore(); flake(ctx, 90, -150 + Math.sin(t * 2) * 8, 22, t); break;
     case 'rainbowKitten': case 'kitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
     case 'starryBunny': case 'bunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
     case 'pearlTurtle': case 'turtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;

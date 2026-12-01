@@ -227,7 +227,18 @@
       "r31": "Peep Peep",
       "r32": "Daisy",
       "r33": "Twinkle Toes",
-      "r34": "Splashy"
+      "r34": "Splashy",
+      "L36": "Draw a broom!",
+      "L37": "Draw a rail!",
+      "L38": "Draw a hat!",
+      "L39": "Draw a sled!",
+      "L40": "Draw an igloo!",
+      "L40b": "Now a snowflake!",
+      "r35": "Frosty",
+      "r36": "Slider",
+      "r37": "Cosy",
+      "r38": "Zoom",
+      "r39": "Glow"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -408,7 +419,18 @@
       "r31": "صوصو",
       "r32": "أقحوان",
       "r33": "خفيف",
-      "r34": "رشّاش"
+      "r34": "رشّاش",
+      "L36": "ارسم مكنسة!",
+      "L37": "ارسم درابزينًا!",
+      "L38": "ارسم قبعة!",
+      "L39": "ارسم مزلجة!",
+      "L40": "ارسم كوخًا ثلجيًا!",
+      "L40b": "والآن ندفة ثلج!",
+      "r35": "صقيع",
+      "r36": "زلّاج",
+      "r37": "دفّوء",
+      "r38": "زووم",
+      "r39": "توهج"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -589,7 +611,18 @@
       "r31": "Pío Pío",
       "r32": "Margarita",
       "r33": "Trotón",
-      "r34": "Chorrito"
+      "r34": "Chorrito",
+      "L36": "¡Dibuja una escoba!",
+      "L37": "¡Dibuja una baranda!",
+      "L38": "¡Dibuja un gorro!",
+      "L39": "¡Dibuja un trineo!",
+      "L40": "¡Dibuja un iglú!",
+      "L40b": "¡Ahora un copo de nieve!",
+      "r35": "Copito",
+      "r36": "Resbalón",
+      "r37": "Abriguito",
+      "r38": "Zum",
+      "r39": "Brillo"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -770,7 +803,18 @@
       "r31": "Chíp Chíp",
       "r32": "Bò Sữa",
       "r33": "Lóc Cóc",
-      "r34": "Róc Rách"
+      "r34": "Róc Rách",
+      "L36": "Vẽ cây chổi!",
+      "L37": "Vẽ tay vịn!",
+      "L38": "Vẽ cái mũ!",
+      "L39": "Vẽ xe trượt tuyết!",
+      "L40": "Vẽ lều tuyết!",
+      "L40b": "Giờ vẽ bông tuyết!",
+      "r35": "Người Tuyết",
+      "r36": "Cầu Trượt",
+      "r37": "Ấm Áp",
+      "r38": "Vèo Vèo",
+      "r39": "Ấm Ánh"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -951,7 +995,18 @@
       "r31": "चूँ चूँ",
       "r32": "गौरी",
       "r33": "छमछम",
-      "r34": "छपछप"
+      "r34": "छपछप",
+      "L36": "झाड़ू बनाओ!",
+      "L37": "रेलिंग बनाओ!",
+      "L38": "टोपी बनाओ!",
+      "L39": "स्लेज बनाओ!",
+      "L40": "इग्लू बनाओ!",
+      "L40b": "अब एक हिमकण!",
+      "r35": "बर्फ़ू",
+      "r36": "फिसलू",
+      "r37": "गर्मू",
+      "r38": "सर्रर",
+      "r39": "रोशनी"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -1132,7 +1187,18 @@
       "r31": "চিঁ চিঁ",
       "r32": "দুধলি",
       "r33": "টগবগ",
-      "r34": "ছলছল"
+      "r34": "ছলছল",
+      "L36": "ঝাড়ু আঁকো!",
+      "L37": "রেলিং আঁকো!",
+      "L38": "টুপি আঁকো!",
+      "L39": "স্লেজ আঁকো!",
+      "L40": "ইগলু আঁকো!",
+      "L40b": "এবার একটা তুষারকণা!",
+      "r35": "তুষারু",
+      "r36": "পিছলু",
+      "r37": "উষ্ণ",
+      "r38": "সাঁই",
+      "r39": "আলো"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -1313,7 +1379,18 @@
       "r31": "Ciap Ciap",
       "r32": "Belang",
       "r33": "Derap",
-      "r34": "Byur"
+      "r34": "Byur",
+      "L36": "Gambar sapu!",
+      "L37": "Gambar pegangan!",
+      "L38": "Gambar topi!",
+      "L39": "Gambar kereta luncur!",
+      "L40": "Gambar iglo!",
+      "L40b": "Sekarang kepingan salju!",
+      "r35": "Salju",
+      "r36": "Seluncur",
+      "r37": "Hangat",
+      "r38": "Wuss",
+      "r39": "Cahaya"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1494,7 +1571,18 @@
       "r31": "Piou Piou",
       "r32": "Marguerite",
       "r33": "Trotteur",
-      "r34": "Plouf"
+      "r34": "Plouf",
+      "L36": "Dessine un balai !",
+      "L37": "Dessine une rampe !",
+      "L38": "Dessine un bonnet !",
+      "L39": "Dessine une luge !",
+      "L40": "Dessine un igloo !",
+      "L40b": "Maintenant un flocon !",
+      "r35": "Givré",
+      "r36": "Glissou",
+      "r37": "Douillet",
+      "r38": "Zoum",
+      "r39": "Lueur"
     }
   },
   "rtl": [
