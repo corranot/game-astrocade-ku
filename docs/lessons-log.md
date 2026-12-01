@@ -713,3 +713,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     audits (normal and held) pass. *Rule:* every touch audit runs twice, normal and `STUCK=1`, before a draft is called
     ready; an icon `<canvas>` inside a `<button>` is a button target, not the game canvas.
 
+
+134. **A rule in prose is not a default** (2 Dec 2026). The "caveman and ponytail always ultra" rule lived in
+    CLAUDE.md and the SessionStart echo, but both plugins still fell back to their own defaults (`caveman`, `full`)
+    on any host that loads them, and the synced skill files say "full (default)". Both plugins read an env default,
+    so `.claude/settings.json` now sets `CAVEMAN_DEFAULT_MODE=ultracave` and `PONYTAIL_DEFAULT_MODE=ultra`. *Rule:*
+    when a standing rule maps to a tool's own config switch, set the switch too; never patch synced upstream skill
+    files (the daily auto-sync wipes them).
