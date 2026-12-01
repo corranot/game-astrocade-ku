@@ -721,7 +721,21 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     when a standing rule maps to a tool's own config switch, set the switch too; never patch synced upstream skill
     files (the daily auto-sync wipes them).
 
-135. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
+135. **A click shim must not stack on a game's own second-finger handling** (Voxel Wonderland, NEKO ZOOMIES, Paws &
+   Chaos, DIY Squishy Studio, Tiny Town Mayhem, 1 Dec 2026). The five account games outside the repo each latched one
+   pointer id (stick, camera or press) and went dead after a lost lift; a new finger now takes over the slot, and blur
+   or lostpointercapture release it. With a browser-held finger, Squishy and Tiny Town buttons (click handlers) also
+   died, so they got the capture-phase click replay. Voxel did not: its button helper already fires on a non-primary
+   pointerup, and the replay toggled build mode twice (caught by the held-finger audit). NEKO and Paws buttons are
+   pointerdown, so they need nothing. Rule: before adding the replay shim, grep the game for `isPrimary` and `'click'`;
+   add it only where buttons rely on click and nothing handles non-primary taps. Audit every fix in all three modes
+   (plain, stuck pointerdown, browser-held finger) with `tools/touch-audit/served.js` (`LOST=2`, on a live capture) or `audit.js` (`MODE=held`, on a game folder), live and fix side by
+   side, so the before shows the bug and the after shows the cure. In the held mode, CDP touchEnd lists only the
+   released fingers, and each new gesture needs fresh finger ids or the browser reads it as a move.
+   The host also dropped an inline `<script>` from Tiny Town's `index.html` head when it built the served page (the
+   shim never reached players; Squishy's survived). Put such shims in `game.js`, and verify the fix on a fresh
+   `tools/live-capture.js` capture after publish, not only on the draft.
+136. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
     2026). Type 1: a finger whose lift never arrived kept the stage's `d.down` set, so every later stir was ignored
     (live build burnt the onions at 0/100). Type 2: with one finger held, every later touch is `isPrimary:false` and
     the browser fires no click, so title buttons, panel close, Cook again and Next dish all went dead on live. Fixes:
