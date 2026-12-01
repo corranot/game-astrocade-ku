@@ -1,4 +1,4 @@
-/* Compact, backwards-compatible save layer: progress, permanent funny-reaction stickers and player accessibility preferences. Today's picture is an album count, never a streak; no leaderboard activity. */
+/* Compact, backwards-compatible save layer: progress, permanent funny-reaction stickers and player accessibility preferences. Today's picture is an album count, never a streak; pictures fixed this week go to the weekly board. */
 import { normalizePrefs, extendProgressArray } from './rules.js';
 
 export const LEVEL_COUNT = 72;
@@ -17,6 +17,7 @@ export const S = {
   goldDay: '',    // golden pictures already paid today, as 'YYYY-MM-DD:n,n,...' (one hint per golden level per day)
   ftue: false,    // the first-time spotlight tour is finished or skipped
   days: 0,        // different days played so far (the seven-day gift strip counts these; never a streak, never reset)
+  week: { k: '', n: 0 },   // pictures fixed in the UTC week starting Monday k (the weekly board's score)
 };
 export const HINT_MAX = 99;
 let loaded = false, dirty = false, reading = false, saving = false, flushTimer = 0, readTimer = 0;
@@ -47,6 +48,10 @@ function merge(st) {
     if (typeof r.day === 'string' && r.day >= S.rec.day && Number.isFinite(r.dayN)) { if (r.day > S.rec.day) S.rec.dayN = 0; S.rec.day = r.day.slice(0, 10); S.rec.dayN = Math.max(S.rec.dayN, Math.min(9999, Math.floor(r.dayN))); }
   }
   if (typeof st.goldDay === 'string' && st.goldDay.length < 400 && st.goldDay.slice(0, 10) >= S.goldDay.slice(0, 10)) S.goldDay = st.goldDay;
+  if (st.week && typeof st.week.k === 'string' && Number.isFinite(st.week.n)) {
+    const k = st.week.k.slice(0, 10), n = Math.max(0, Math.min(99999, Math.floor(st.week.n)));
+    if (k > S.week.k) S.week = { k, n }; else if (k === S.week.k) S.week.n = Math.max(S.week.n, n);
+  }
   if (Number.isFinite(st.days)) S.days = Math.max(S.days, Math.min(9999, Math.floor(st.days)));
   // a player who already got past level 1 before the tour existed never sees it
   S.ftue = S.ftue || st.ftue === true || S.reached > 1;
@@ -92,6 +97,7 @@ export async function flush() {
     goldDay: S.goldDay,
     ftue: S.ftue,
     days: S.days,
+    week: { ...S.week },
   };
   let ok = false;
   try { const response = await window.lib.saveUserGameState(snapshot); ok = !failed(response); }

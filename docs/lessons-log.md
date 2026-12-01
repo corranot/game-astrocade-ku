@@ -741,3 +741,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    reset on touch and fire a worded prompt by 3-4 s; story scenes stay under 5 s or advance on tap. Test an idle
    prompt by watching the element's class changes (a MutationObserver), not with shots 2 s apart: a 1.9 s banner
    falls between them. Container WebGL is software rendered, so its FPS numbers are not phone numbers.
+137. **A publish is not live until the served page says so; the host keeps an inline head script** (tap-lock live check,
+   2026-12-01). Asked whether the host strips the click shim from `index.html`, the served `srcdoc` of all five fixed
+   games was captured (`tools/live-capture.js`) and a held-finger tap was fired on the real astrocade.com page: the shim
+   was served and a non-primary tap clicked the button in Blueprint, Cozy, Megalodon, Ambulance and Splash #1. At first
+   Splash and Ambulance still served the 29-30 Nov build about 15 minutes after their publish (the published copy was
+   still `is_published: false`); 45 minutes later both served the fix. The host collapses whitespace in what it serves
+   (`endPtr(null,true)`), so a marker check must ignore whitespace and comments. *Rule:* confirm a fix live by grepping
+   the served page and running one held-finger tap there, not by `unpublished_edits`; a game with no DOM `<button>` is
+   tested on its tap text. In a local sandboxed-iframe harness, a classic script's `import()` resolves against
+   `about:blank` (opaque origin), so module games need `allow-same-origin` there.
+138. **A finale's show counts toward the passive gap** (Rub It Away weekly round, 2026-12-01). Cutting auto NEXT to 2.6 s
+   (3.4 s after a world) kept every fix-to-next gap near 3-4 s, but the level 60 finale holds the card 2.5 s for its
+   fireworks, which made 6.5 s hands-off. The card's countdown now subtracts the hold (minimum 1.3 s), giving 4.4 s.
+   A bot that rubs all 72 levels hands-off found it; a 2-minute run would not have reached level 60. *Rule:* measure
+   the hands-off gap on every level, finales and world ends included, not on a sample.

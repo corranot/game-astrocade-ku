@@ -8,7 +8,7 @@ import { isRtl as isRtlNow } from './strings.js';
 import * as AU from './audio.js';
 import { S, LEVEL_COUNT, HINT_MAX, totalStars, startRead, commit } from './save.js';
 import { startEditor } from './editor.js';
-import { TUNE, dayKey, nextDayKey, dailyLevel, giftMeter, dayGift, qualityStep, goldenLevel } from './rules.js';
+import { TUNE, dayKey, weekKey, nextDayKey, dailyLevel, giftMeter, dayGift, qualityStep, goldenLevel } from './rules.js';
 import { setFxQuality } from './fx.js';
 
 export function start(mode = 'play') {
@@ -37,7 +37,19 @@ export function start(mode = 'play') {
     if (!dayC || now !== dayAt) { dayAt = now; const key = dayKey(); if (!dayC || dayC.key !== key) dayC = { key, n: dailyLevel(key, LEVEL_COUNT), tomorrowN: dailyLevel(nextDayKey(key), LEVEL_COUNT) }; }
     return { key: dayC.key, n: dayC.n, tomorrowN: dayC.tomorrowN, done: S.dailyDay === dayC.key, count: S.dailyN };
   };
-  const info = () => ({ rec: S.rec, reached: S.reached, stars: S.stars, total: totalStars(), hints: S.hints, returning: S.reached > 1, playN: playN(), below: S.stars.filter((v) => v < 3).length, gags: S.gags, prefs: S.prefs, snowWorldSeen: S.snowWorldSeen, candyWorldSeen: S.candyWorldSeen, daily: daily(), ftue: S.ftue, gift: giftMeter(giftT, giftsGiven), giftGot, pullAfter: TUNE.pullAfter });
+  const info = () => ({ rec: S.rec, reached: S.reached, stars: S.stars, total: totalStars(), hints: S.hints, returning: S.reached > 1, playN: playN(), below: S.stars.filter((v) => v < 3).length, gags: S.gags, prefs: S.prefs, snowWorldSeen: S.snowWorldSeen, candyWorldSeen: S.candyWorldSeen, daily: daily(), ftue: S.ftue, gift: giftMeter(giftT, giftsGiven), giftGot, pullAfter: TUNE.pullAfter, week: S.week.k === weekKey() ? S.week.n : 0, weekRank });
+  // weekly board: every fixed picture (today's too) adds one; the score goes up once at a time and its rank comes back for the card
+  let weekRank = 0, weekSending = false, weekAgain = false;
+  const sendWeek = () => {
+    const api = window.lib && window.lib.addPlayerScoreToLeaderboard;
+    if (typeof api !== 'function') return;
+    if (weekSending) { weekAgain = true; return; }
+    weekSending = true; weekAgain = false;
+    const done = () => { weekSending = false; if (weekAgain) sendWeek(); };
+    try {
+      Promise.resolve(api(S.week.n, 1)).then((r) => { const k = r && Number(r.userRank); if (k > 0) weekRank = Math.floor(k); }, (e) => { try { window.lib.log('board: ' + String(e)); } catch (x) { /* optional log */ } }).then(done, done);
+    } catch (e) { done(); }
+  };
 
   function applyPrefs() {
     AU.configureAudio(S.prefs);
@@ -71,6 +83,8 @@ export function start(mode = 'play') {
   }
 
   function onSolve(n, stars) {
+    const wk = weekKey(); if (S.week.k !== wk) S.week = { k: wk, n: 0 };
+    S.week.n++; sendWeek();
     const newDay = dayKey() > S.rec.day;   // the first picture solved on a day the player had not played yet
     // personal bests: a NEW RECORD moment for the fastest rub (from level 3, beating an earlier best) or for beating the best day's picture count
     if (lv) {
@@ -137,10 +151,10 @@ export function start(mode = 'play') {
       lv.fx.confetti(275, 1180, 40); lv.fx.spark(275, 1190, 12); AU.sfx('arp'); AU.sfx('star', 1.2);
     },
     share: () => {
-      if (!lv || !lv.worldEnd) return;
+      if (!lv || !lv.fixed) return;
       lv.autoOff = true;   // a player who shares stays on this card until they tap NEXT
       const report = (e) => { try { window.lib.log('world share failed: ' + String(e)); } catch (ignored) { /* optional log */ } };
-      try { Promise.resolve(UI.shareWorld(lv, S.rec)).catch(report); } catch (e) { report(e); }
+      try { Promise.resolve(lv.worldEnd && !lv.daily ? UI.shareWorld(lv, S.rec) : UI.shareWeek(S.week.n)).catch(report); } catch (e) { report(e); }
     },
     shareAll: () => {
       const report = (e) => { try { window.lib.log('share failed: ' + String(e)); } catch (ignored) { /* optional log */ } };
@@ -170,6 +184,7 @@ export function start(mode = 'play') {
   const release = () => { down = false; wiping = false; if (lv) { lv.up(); lv.autoS = 0; } };
   cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove);
   cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+  cv.addEventListener('lostpointercapture', release);   // a lift the host swallowed must not hold the card's auto NEXT forever
 
   const bgS = document.createElement('canvas'); bgS.width = 1; bgS.height = 2; const bgC = bgS.getContext('2d', { willReadFrequently: true });
   let prev = performance.now(), slowSec = 0, quality = 2, resScale = 1;
@@ -236,13 +251,13 @@ export function start(mode = 'play') {
   window.__RUB_CLEANUP = () => {
     active = false; down = false; cancelAnimationFrame(raf); window.removeEventListener('resize', resize);
     cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove);
-    cv.removeEventListener('pointerup', release); cv.removeEventListener('pointercancel', release);
+    cv.removeEventListener('pointerup', release); cv.removeEventListener('pointercancel', release); cv.removeEventListener('lostpointercapture', release);
     AU.configureAudio({ music: false, effects: false }); document.body.style.background = '';
   };
 
   if (window.__RUB_DEV) {
     window.__rub = () => ({ scr, n: lv ? lv.n : 0, fixed: lv ? lv.fixed : false, result: lv ? lv.resultReady() : false, errors: lv ? lv.errors : 0, stars: lv ? lv.stars : 0, progress: lv ? lv.progress() : 0, reached: S.reached, prefs: { ...S.prefs } });
-    window.__rubS = S; window.__rubGift = (sec) => { giftT = sec; }; window.__rubQ = (q) => { if (q != null) { quality = q; applyQuality(); } return { quality, resScale, slowSec, giftT, giftsGiven }; }; window.__rubGo = (n, mode) => { if (mode !== 'daily') S.reached = Math.max(S.reached, n); openLevel(n, mode); }; window.__rubGoFn = go; window.__rubLv = () => lv;
+    window.__rubS = S; window.__rubGift = (sec) => { giftT = sec; }; window.__rubQ = (q) => { if (q != null) { quality = q; applyQuality(); } return { quality, resScale, slowSec, giftT, giftsGiven }; }; window.__rubGo = (n, mode) => { if (mode !== 'daily') S.reached = Math.max(S.reached, n); openLevel(n, mode); }; window.__rubGoFn = go; window.__rubLv = () => lv; window.__rubHits = () => UI.hits.map((h) => ({ x: h.x, y: h.y, w: h.w, h: h.h, fn: h.fn.name }));
   }
 
   startRead().then(() => { if (active) applyPrefs(); });
