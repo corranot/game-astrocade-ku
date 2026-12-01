@@ -778,7 +778,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     no-poll probe, not only the touch bot.
     *Rule:* every hadInput audit lists all gaps over 3 s with their step, and every fps check reports both the
     full-flow run and a no-poll idle probe.
-141. **A board's score decides who can climb it** (2 Dec 2026, Soap Carving). The host's leaderboard opens on its
+
+141. **Fill the tall phone, not only the HUD** (Rub It Away tall-phone round, 2026-12-01). The pill fix passed, but
+    review found ~150 px and ~170 px dead bands at 360x780 because the canvas stayed 720x1280 letterboxed. Fix:
+    the canvas height follows the screen (`VIEW.th = clamp(720*h/w, 1280, 1640)`), the top HUD shifts up by `oy`,
+    the bottom HUD and result card shift down by `oy`, the picture frame grows by `oy` each way with the
+    background's own edges mirrored into the gap, and hit boxes and pointer mapping carry the same offset. Held
+    audit after the change: en/id/ar 12 levels each, longest gap 4.2 s, levels 58-70 longest 4.4 s, 0 errors.
+    *Rule:* every 2D game review shot at 360x780 is checked for empty bands above the top bar and below the
+    bottom row before anything else; a fixed-aspect canvas is not done until it fills tall screens.
+142. **A board's score decides who can climb it** (2 Dec 2026, Soap Carving). The host's leaderboard opens on its
    weekly tab, but Soap sent lifetime total stars, so a new player could never pass a veteran there. The score is now
    stars earned this week (reset Monday, kept in the save), and the rank the call returns is shown in the game. Pair
    the score change with `keep_leaderboard: false` at the next publish, or the old lifetime totals sit on top. Also:

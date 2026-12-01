@@ -1,5 +1,5 @@
 /* Play-mode runtime: a portrait 720×1280 one-touch puzzle with explicit result-card pacing, optional settings, permanent progress, today's picture, golden pictures and session gifts (nothing is ever lost, no streaks, no leaderboard pressure). */
-import { W, H, COL, INK, STAGE } from './util.js';
+import { W, H, COL, INK, STAGE, VIEW } from './util.js';
 import { LEVEL_ASSETS } from './levels.js';
 import { loadMany } from './assets.js';
 import { Level } from './level.js';
@@ -20,10 +20,15 @@ export function start(mode = 'play') {
   let scr = 'loading', from = 'menu', settingsFrom = 'menu', pct = 0, time = 0, fade = 0, lv = null, busy = false, down = false, consumed = false, shownAt = -1e9, active = true, raf = 0;
   const ready = new Set();
 
+  // a tall phone gets a taller canvas (up to 720x1640) instead of empty bands; the 1280 layout sits VIEW.oy lower in it
   const resize = () => {
-    const s = Math.min(window.innerWidth / W, window.innerHeight / H);
-    cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px';
+    const iw = Math.max(1, window.innerWidth), ih = Math.max(1, window.innerHeight);
+    VIEW.th = Math.round(Math.max(H, Math.min(1640, W * ih / iw))); VIEW.oy = (VIEW.th - H) / 2;
+    if (cv.height !== Math.round(VIEW.th * resScale)) { cv.width = Math.round(W * resScale); cv.height = Math.round(VIEW.th * resScale); }
+    const s = Math.min(iw / W, ih / VIEW.th);
+    cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(VIEW.th * s) + 'px';
   };
+  let resScale = 1;
   resize(); window.addEventListener('resize', resize);
 
   const show = (name) => { scr = name; fade = 0.24; shownAt = performance.now(); bgAsk = true; };
@@ -166,7 +171,7 @@ export function start(mode = 'play') {
 
   const pos = (e) => {
     const r = cv.getBoundingClientRect();
-    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * VIEW.th / r.height - VIEW.oy };
   };
 
   const onDown = (e) => {
@@ -187,11 +192,11 @@ export function start(mode = 'play') {
   cv.addEventListener('lostpointercapture', release);   // a lift the host swallowed must not hold the card's auto NEXT forever
 
   const bgS = document.createElement('canvas'); bgS.width = 1; bgS.height = 2; const bgC = bgS.getContext('2d', { willReadFrequently: true });
-  let prev = performance.now(), slowSec = 0, quality = 2, resScale = 1;
+  let prev = performance.now(), slowSec = 0, quality = 2;
   function applyQuality() {
     setFxQuality(quality >= 2 ? 1 : 0.5);
     resScale = quality >= 1 ? 1 : 0.75;
-    if (cv.width !== Math.round(W * resScale)) { cv.width = Math.round(W * resScale); cv.height = Math.round(H * resScale); }
+    if (cv.width !== Math.round(W * resScale)) { cv.width = Math.round(W * resScale); cv.height = Math.round(VIEW.th * resScale); }
   }
   /** Copies a square of the solved scene, centred on the fixed thing, into a small canvas for the world poster (drawImage only: the game canvas is never read back). */
   function snapScene(l) {
@@ -199,15 +204,16 @@ export function start(mode = 'play') {
       const side = 560, who = l.main || l.things.find((o) => o.role === 'actor') || l.target, c0 = who ? who.center(l.t) : { x: 360, y: 640 }, c = { x: c0.x, y: c0.y - (l.curLift || 0) };   // the happy hero, where it stands once the scene has panned up
       const sx = Math.max(STAGE.x, Math.min(STAGE.x + STAGE.w - side, c.x - side / 2)), sy = Math.max(STAGE.y, Math.min(STAGE.y + STAGE.h - side, c.y - side / 2));
       const sn = document.createElement('canvas'); sn.width = sn.height = 112;
-      sn.getContext('2d').drawImage(cv, sx * resScale, sy * resScale, side * resScale, side * resScale, 0, 0, 112, 112);
+      sn.getContext('2d').drawImage(cv, sx * resScale, (sy + VIEW.oy) * resScale, side * resScale, side * resScale, 0, 0, 112, 112);
       UI.snaps.set(l.n, sn);
     } catch (e) { /* the poster falls back to the scene's background */ }
   }
   /** Copies the scene as the player found it into a canvas of the same sharpness, for the before/after handle on the finished picture (drawImage only). */
   function snapBefore(l) {
     try {
-      const b = document.createElement('canvas'); b.width = Math.round(STAGE.w * resScale); b.height = Math.round(STAGE.h * resScale);
-      b.getContext('2d').drawImage(cv, STAGE.x * resScale, STAGE.y * resScale, STAGE.w * resScale, STAGE.h * resScale, 0, 0, b.width, b.height);
+      const fh = STAGE.h + 2 * VIEW.oy;   // the whole picture frame (taller on a tall phone), which starts at canvas y STAGE.y
+      const b = document.createElement('canvas'); b.width = Math.round(STAGE.w * resScale); b.height = Math.round(fh * resScale);
+      b.getContext('2d').drawImage(cv, STAGE.x * resScale, STAGE.y * resScale, STAGE.w * resScale, fh * resScale, 0, 0, b.width, b.height);
       l.before = b;
     } catch (e) { l.before = null; /* no handle on this picture */ }
   }
@@ -221,10 +227,10 @@ export function start(mode = 'play') {
       const q = qualityStep(quality, slowSec);
       if (q !== quality) { quality = q; slowSec = 0; applyQuality(); }
     }
-    g.setTransform(resScale, 0, 0, resScale, 0, 0);
+    g.setTransform(resScale, 0, 0, resScale, 0, VIEW.oy * resScale);
     UI.hits.length = 0;
     const uiTime = S.prefs.reduceMotion ? (scr === 'menu' ? 3.5 : 0) : time;
-    g.fillStyle = scr === 'loading' ? INK : COL.bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = scr === 'loading' ? INK : COL.bg; g.fillRect(0, -VIEW.oy, W, VIEW.th);
     if (scr === 'loading') UI.drawLoading(g, pct, uiTime);
     else if (scr === 'menu') UI.drawMenu(g, uiTime, info(), go);
     else if (scr === 'map') UI.drawMap(g, uiTime, info(), go);
@@ -243,8 +249,10 @@ export function start(mode = 'play') {
     }
     // the page behind the canvas (the bars above and below it on tall phones) takes the screen's own top and bottom colours, so the scene runs to the screen edges
     // (the two pixels are copied to a tiny scratch canvas and read there, so the game canvas itself is never read back)
+    // other screens keep the 1280 layout: the strips above and below it continue its own top and bottom rows
+    if (VIEW.oy > 0 && scr !== 'play') { const o = Math.round(VIEW.oy * resScale), h0 = Math.round(H * resScale); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, o + 1, cv.width, 1, 0, 0, cv.width, o + 1); g.drawImage(cv, 0, o + h0 - 2, cv.width, 1, 0, o + h0 - 1, cv.width, cv.height - o - h0 + 1); g.setTransform(resScale, 0, 0, resScale, 0, VIEW.oy * resScale); }
     if (bgAsk) { bgAsk = false; try { bgC.drawImage(cv, 8, 2, 1, 1, 0, 0, 1, 1); bgC.drawImage(cv, 8, cv.height - 3, 1, 1, 0, 1, 1, 1); const d = bgC.getImageData(0, 0, 1, 2).data; document.body.style.background = 'linear-gradient(rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ') 50%,rgb(' + d[4] + ',' + d[5] + ',' + d[6] + ') 50%)'; } catch (e) { document.body.style.background = ''; } }
-    if (fade > 0) { fade -= dt; g.globalAlpha = Math.max(0, fade / 0.24); g.fillStyle = INK; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    if (fade > 0) { fade -= dt; g.globalAlpha = Math.max(0, fade / 0.24); g.fillStyle = INK; g.fillRect(0, -VIEW.oy, W, VIEW.th); g.globalAlpha = 1; }
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);

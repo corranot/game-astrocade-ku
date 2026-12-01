@@ -3,7 +3,7 @@ import { LEVELS } from './levels.js';
 import { Thing, BRUSH } from './thing.js';
 import { Fx, Weather } from './fx.js';
 import { background, sprite } from './assets.js';
-import { STAGE, INK, COL, clamp, ease, rr, fillStroke, label, fitSize } from './util.js';
+import { STAGE, VIEW, INK, COL, clamp, ease, rr, fillStroke, label, fitSize } from './util.js';
 import { drawHand } from './hand.js';
 import { t } from './strings.js';
 import * as AU from './audio.js';
@@ -332,8 +332,9 @@ export class Level {
   }
 
   draw(g) {
-    const S = STAGE, t0 = this.reducedMotion ? 0 : this.t;
-    g.save(); rr(g, S.x, S.y, S.w, S.h, S.r); g.clip();
+    // F: the picture's frame; on a tall phone it grows by VIEW.oy above and below the 1280 layout's stage S, and the picture itself stays put
+    const S = STAGE, oy = VIEW.oy, F = { x: S.x, y: S.y - oy, w: S.w, h: S.h + 2 * oy }, t0 = this.reducedMotion ? 0 : this.t;
+    g.save(); rr(g, F.x, F.y, F.w, F.h, S.r); g.clip();
     const iw = this.bg.width || this.bg.naturalWidth, ih = this.bg.height || this.bg.naturalHeight;
     const sc = Math.max((S.w + 40) / iw, S.h / ih), bw = iw * sc, bh = ih * sc;
     const lift = this.fixed ? this.lift * ease.out(clamp((this.s - 0.3) / 0.8)) : 0;
@@ -344,25 +345,28 @@ export class Level {
     if (pu > 0.001) { const m = this.main0, px = m ? m.x : 360, py = m ? m.y - m.h * m.ay * 0.5 : 600; g.translate(px, py); g.scale(1 + 0.06 * pu, 1 + 0.06 * pu); g.translate(-px, -py); }
     const bx = S.x + S.w / 2 - bw / 2 + Math.sin(t0 * 0.3) * 6;
     g.drawImage(this.bg, bx, S.y + S.h - bh, bw, bh);
+    // a tall frame above the picture's own top: its top edge, mirrored
+    const gapT = S.y + S.h - bh - (F.y - lift);
+    if (gapT > 0) { const hh = Math.min(ih, (gapT + 3) / sc); g.save(); g.translate(0, S.y + S.h - bh + 1); g.scale(1, -1); g.drawImage(this.bg, 0, 0, iw, hh, bx, 0, bw, gapT + 3); g.restore(); }
     if (this.def.bgHide === 'wheel') this.hideBgWheel(g, bx, S.y + S.h - bh, bw / 1024);
-    if (lift > 0.5) {
-      // the pan up opens a gap below the picture: fill it with the picture's own bottom edge mirrored (no stretched streaks)
-      const hh = Math.min(ih, (lift + 3) / sc);
-      g.save(); g.translate(0, S.y + S.h - 1 + lift + 3); g.scale(1, -1); g.drawImage(this.bg, 0, ih - hh, iw, hh, bx, 0, bw, lift + 3); g.restore();
+    if (lift + oy > 0.5) {
+      // the pan up (and a tall frame) opens a gap below the picture: fill it with the picture's own bottom edge mirrored (no stretched streaks)
+      const gh = lift + oy + 3, hh = Math.min(ih, gh / sc);
+      g.save(); g.translate(0, S.y + S.h - 1 + gh); g.scale(1, -1); g.drawImage(this.bg, 0, ih - hh, iw, hh, bx, 0, bw, gh); g.restore();
     }
     const k = this.fixed ? clamp(this.s / 0.8) : 0, prog = this.progress();
-    if (this.def.gloom) { g.fillStyle = 'rgba(96,108,130,' + 0.5 * (1 - ease.out(k)) * (1 - prog * 0.5) + ')'; g.fillRect(S.x, S.y, S.w, S.h); }
-    if (this.def.night) { g.fillStyle = 'rgba(24,32,96,' + 0.62 * (1 - ease.out(k)) + ')'; g.fillRect(S.x, S.y, S.w, S.h); }
-    if (this.def.dark) { g.fillStyle = 'rgba(4,22,58,' + 0.66 * (1 - ease.out(k)) + ')'; g.fillRect(S.x, S.y, S.w, S.h + this.lift + 3); }
+    if (this.def.gloom) { g.fillStyle = 'rgba(96,108,130,' + 0.5 * (1 - ease.out(k)) * (1 - prog * 0.5) + ')'; g.fillRect(F.x, F.y, F.w, F.h + lift); }
+    if (this.def.night) { g.fillStyle = 'rgba(24,32,96,' + 0.62 * (1 - ease.out(k)) + ')'; g.fillRect(F.x, F.y, F.w, F.h + lift); }
+    if (this.def.dark) { g.fillStyle = 'rgba(4,22,58,' + 0.66 * (1 - ease.out(k)) + ')'; g.fillRect(F.x, F.y, F.w, F.h + this.lift + 3); }
     if (this.def.evening) {
       // dusk stays through the result; the lit fire adds a warm glow (gold, orange) around itself
       // dusk: stays through the result (campfire) or lifts away on the fix (dusk: 'lift', the big wheel); the lit thing named by def.glow adds a warm glow (gold, orange) around itself
-      g.fillStyle = 'rgba(120,40,70,' + (this.def.dusk === 'lift' ? 0.5 * (1 - 0.85 * ease.out(k)) : 0.5 - 0.12 * ease.out(k)) + ')'; g.fillRect(S.x, S.y, S.w, S.h + lift + 3);
+      g.fillStyle = 'rgba(120,40,70,' + (this.def.dusk === 'lift' ? 0.5 * (1 - 0.85 * ease.out(k)) : 0.5 - 0.12 * ease.out(k)) + ')'; g.fillRect(F.x, F.y, F.w, F.h + lift + 3);
       const gl0 = this.def.glow || 'campfire_lit', fl = this.fixed ? this.things.find((q) => q.asset === gl0) : null;
       if (fl) {
         const gr = g.createRadialGradient(fl.x, fl.y - fl.h * (fl.ay - 0.6), 20, fl.x, fl.y - fl.h * (fl.ay - 0.6), 420), a = ease.out(k) * (0.78 + Math.sin(t0 * 7) * 0.06);
         gr.addColorStop(0, 'rgba(235,180,57,' + 0.55 * a + ')'); gr.addColorStop(0.5, 'rgba(232,116,59,' + 0.25 * a + ')'); gr.addColorStop(1, 'rgba(232,116,59,0)');
-        g.fillStyle = gr; g.fillRect(S.x, S.y, S.w, S.h + lift + 3);
+        g.fillStyle = gr; g.fillRect(F.x, F.y, F.w, F.h + lift + 3);
       }
     }
     if (!this.reducedMotion) this.drawAmb(g, t0, lift);
@@ -383,7 +387,7 @@ export class Level {
     if (this.fixed && !this.reducedMotion) this.drawTwinkle(g, t0);
     this.fx.drawLow(g);
     g.restore(); g.restore();
-    rr(g, S.x, S.y, S.w, S.h, S.r); g.lineWidth = 9; g.strokeStyle = INK; g.stroke();
+    rr(g, F.x, F.y, F.w, F.h, S.r); g.lineWidth = 9; g.strokeStyle = INK; g.stroke();
     if (this.golden && !this.fixed) this.drawGolden(g);
     this.drawHint(g);
     this.drawProgress(g);
