@@ -745,3 +745,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     CSS transitions in headless Chrome can lag past a second, so read a panel's state by its class and tap a
     button only once its box is stable.
     *Rule:* every touch audit runs plain, script-stuck and held-finger modes and taps every DOM button by real touch.
+137. **Measure input gaps and low-end fps with the right probe** (Martabak Master, 1 Dec 2026). A touch bot that logs
+    every pointer event's time found one passive stretch per order: from dropping the box until "Tap to continue"
+    took 5.0 to 5.2 s, because the customer's reaction ran 1.4 s and the continue hint waited until 3.2 s into the
+    result card. Fixed by shortening the reaction to 1.0 s, letting a tap skip it, and showing the hint at 2.6 s, when
+    the button is ready. The gap is now 4.0 to 4.1 s and no gap passes 5 s. At 4x CPU throttle the profile was about
+    65% native "(program)" time and under 20% game JS, and a lower DPR barely changed it. The real lever was the
+    adaptive-quality watchdog: it ignored the title screen (28 fps there) and stepped down one 0.5 at a time (two
+    cache-rebuild hitches). Running it on the title too (after 3 s) and dropping straight to 1x when far too slow
+    gave a title mean of 54 fps and a play fpsMin of 51 instead of 28. Bot polling costs fps, so measure fps with a
+    no-poll probe, not only the touch bot.
+    *Rule:* every hadInput audit lists all gaps over 3 s with their step, and every fps check reports both the
+    full-flow run and a no-poll idle probe.

@@ -7211,7 +7211,7 @@ import {
                 M.box.s = lerp(1, 0.36, ef);
                 if (M.fly.t >= 1) M.fly = null;
               }
-              if (stepT > 1.4) {
+              if (stepT > 1.0) {
                 setStep('result');
                 sfx('fanfare');
               }
@@ -7643,6 +7643,9 @@ import {
                 M.boxBack = null;
                 grabbed = 'box';
               }
+              break;
+            case 'eat':
+              if (!M.fly && stepT < 1.0) stepT = 1.0; // impatient tap: straight to the result card
               break;
             case 'result':
               if (RES.t < 2.6) RES.t = 2.6;
@@ -9996,7 +9999,7 @@ import {
             case 'reveal':
               return stepT > 1.2 ? { type: 'tap', x: 360, y: 900 } : null;
             case 'result':
-              return RES.t > 3.2 ? { type: 'tap', x: 360, y: 1050 } : null;
+              return RES.t > 2.6 ? { type: 'tap', x: 360, y: 1050 } : null;
           }
           return null;
         }
@@ -11743,12 +11746,13 @@ import {
           }
 
           // one-way quality watchdog (only while actually playing)
-          if (scene === 'play' && !document.hidden) {
+          if ((scene === 'play' || (scene === 'title' && titleT > 3)) && !document.hidden) {
             ewma = ewma * 0.95 + dt * 1000 * 0.05;
             if (ewma > 19.5 && dprCap > 1) {
               slowT += dt;
               if (slowT > 2) {
-                dprCap = Math.max(1, dprCap - 0.5);
+                // far too slow: drop straight to 1x so the cache rebuild hitch happens only once
+                dprCap = ewma > 26 ? 1 : Math.max(1, dprCap - 0.5);
                 resize();
                 slowT = 0;
                 ewma = 16;
