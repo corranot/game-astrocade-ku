@@ -94,9 +94,16 @@ export const TUNE = Object.freeze({
   wipeRest: 0.26,      // ...and rests at this share, where a finger can drag it
   wipeSec: 1.3,        // how long the sweep takes
   pullAfter: 2.4,      // s after the result card settles before NEXT starts its stronger pulse
-  autoNext: 4,         // s the result card waits, untouched, before NEXT opens the next picture by itself (a finger on the screen restarts it)...
-  autoNextWorld: 6,    // ...and on a finished world's card, which also carries SHARE
+  autoNext: 2.6,       // s the result card waits, untouched, before NEXT opens the next picture by itself (a finger on the screen restarts it);
+                       // last rub -> card (1.1 s) -> NEXT stays under 5 s with nothing to do
+  autoNextWorld: 3.4,  // ...and on a finished world's card (its WORLD COMPLETE ribbon needs the extra beat)
 });
+
+/** The week a picture counts toward on the weekly board: the date (YYYY-MM-DD, UTC) of that week's Monday. */
+export function weekKey(date) {
+  const d = date || new Date(), m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7));
+  return m.toISOString().slice(0, 10);
+}
 
 /** Local calendar day as YYYY-MM-DD: today's picture changes at the player's own midnight. */
 export function dayKey(date) {
