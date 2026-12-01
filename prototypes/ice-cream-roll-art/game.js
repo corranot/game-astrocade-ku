@@ -227,7 +227,7 @@ function startGame(mode) {
     if (mode !== 'play' || !S) return;
     Sound.unlock(cfg);
     if (e.target && e.target.closest && e.target.closest('button')) return; // buttons keep their own click (no capture)
-    if (pid !== null && e.pointerId !== pid) return; // one finger at a time
+    if (pid !== null && e.pointerId !== pid) up({ pointerId: pid }); // a new finger replaces a stuck one (lost pointerup)
     pid = e.pointerId; try { root.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
     S.idle = 0; hideHint();
     const p = scene.pick(e.clientX, e.clientY); S.at = p;
@@ -987,6 +987,8 @@ function startGame(mode) {
   };
   const onLost = (e) => { if (e.pointerId === pid) up(e); };
   root.addEventListener('lostpointercapture', onLost);
+  const onBlur = () => { if (pid !== null) up({ pointerId: pid }); };
+  window.addEventListener('blur', onBlur);
   document.addEventListener('visibilitychange', onVis);
   const onResize = () => { scene.resize(); fit(); };
   window.addEventListener('resize', onResize);
@@ -1062,7 +1064,7 @@ function startGame(mode) {
     destroy() {
       alive = false; cancelAnimationFrame(raf); loops.pour(false); loops.freeze(false);
       root.removeEventListener('pointerdown', onDown); window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
-      root.removeEventListener('contextmenu', noMenu); root.removeEventListener('pointerdown', onTouched, true); root.removeEventListener('lostpointercapture', onLost); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onResize);
+      root.removeEventListener('contextmenu', noMenu); root.removeEventListener('pointerdown', onTouched, true); root.removeEventListener('lostpointercapture', onLost); window.removeEventListener('blur', onBlur); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', onResize);
       scene.dispose(); root.innerHTML = '';
     },
     debug: {

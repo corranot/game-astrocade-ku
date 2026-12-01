@@ -379,8 +379,8 @@ export function drawResult(g, lv, time, go, info) {
   if (s <= 1.1) return;
   // The card is a stack of rows with one 24 px gap (12 px on a 360 wide phone) between them and to the card's edge:
   // title 64, stars 84, poster 128 (six pictures over their caption), an optional 34 px extra row, buttons 100.
-  // The extra row is the seven-day gift strip on the first picture of a day, otherwise how full the play-time gift box is (never both).
-  const row = lv.dayGift ? 'day' : !lv.daily && !lv.gift && info && info.gift ? 'gift' : '', ex = row ? 58 : 0, CARD = 508 + ex;
+  // The extra row is the seven-day gift strip on the first picture of a day, else this week's count (the weekly board), else how full the play-time gift box is (one at a time).
+  const row = lv.dayGift ? 'day' : info && info.week > 0 && !lv.ftue ? 'week' : !lv.daily && !lv.gift && info && info.gift ? 'gift' : '', ex = row ? 58 : 0, CARD = 508 + ex;
   const u = lv.reducedMotion ? 1 : ease.back(clamp((s - 1.1) / 0.5)), y0 = 1300 - u * (CARD + 54), rtl = isRtl(), by = y0 + 422 + ex;
   rr(g, 40, y0 + 12, 640, CARD, 44); fillStroke(g, INK, 0);
   rr(g, 40, y0, 640, CARD, 44); fillStroke(g, '#fbefd0', 8);
@@ -392,7 +392,8 @@ export function drawResult(g, lv, time, go, info) {
   if (row) {
     // the row's parts are laid out in reading order and centred as one group
     const gy = y0 + 389, parts = [];
-    if (row === 'gift') {
+    if (row === 'week') parts.push([0, () => drawWeekPill(g, info, gy)]);
+    else if (row === 'gift') {
       const word = t('gift_word'), fs = fitSize(g, word, 32, 160), fr = info.gift.frac; g.font = '900 ' + fs + 'px ' + FONT;
       parts.push([48, (x) => { g.save(); g.translate(x + 24, gy + 4); g.scale(0.42, 0.42); giftBox(g); g.restore(); }]);
       parts.push([g.measureText(word).width, (x, w) => label(g, word, x + w / 2, gy + 2, fs, COL.red, { stroke: 0 })]);
@@ -476,19 +477,18 @@ export function drawResult(g, lv, time, go, info) {
     const full = nb[1] - 64 - nb[2], bw = full * k, a = nb[0] - nb[1] / 2 + 32 + (rtl ? 0 : nb[2]), x0 = rtl ? a + full - bw : a;
     g.save(); g.globalAlpha = Math.min(1, u); rr(g, x0, by + 30, bw, 12, 6); g.fillStyle = 'rgba(255,255,255,0.92)'; g.fill(); g.restore();
   }
-  if (info && info.week > 0 && !lv.ftue) drawWeekPill(g, info, y0);
   if (lv.gift) drawGift(g, lv, y0, time, go);
 }
 
-// this week's count (and board rank once the host answers) in a pill on the card's top edge: the card keeps its height
-function drawWeekPill(g, info, y0) {
+// this week's count (and board rank once the host answers) in a gold pill centred on the card's extra row (cy)
+function drawWeekPill(g, info, cy) {
   const msg = t('week_n', { n: ltr(String(info.week)) }) + (info.weekRank > 0 ? '  •  ' + ltr('#' + info.weekRank) : ''), fs = fitSize(g, msg, 28, 480);
   g.font = '900 ' + fs + 'px ' + FONT;
   const w = Math.min(528, g.measureText(msg).width + 56);
-  rr(g, 360 - w / 2, y0 - 28, w, 48, 24); fillStroke(g, INK, 0);
-  rr(g, 360 - w / 2, y0 - 32, w, 48, 24); fillStroke(g, COL.gold, 6);
-  label(g, msg, 360, y0 - 8, fs, '#fff', { lw: 7 });
-  if (DEV) rows.push({ id: 'week', x: 360 - w / 2, y: y0 - 32, w, h: 48 });
+  rr(g, 360 - w / 2, cy - 18, w, 44, 22); fillStroke(g, INK, 0);
+  rr(g, 360 - w / 2, cy - 22, w, 44, 22); fillStroke(g, COL.gold, 5);
+  label(g, msg, 360, cy + 1, fs, '#fff', { lw: 7 });
+  if (DEV) rows.push({ id: 'week', x: 360 - w / 2, y: cy - 22, w, h: 44 });
 }
 
 // WORLD COMPLETE: a gold ribbon with turning rays over the top of the scene for about 2.5 s, then it fades
