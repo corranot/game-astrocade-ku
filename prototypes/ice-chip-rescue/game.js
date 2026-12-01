@@ -1273,6 +1273,12 @@ function drawVilHint() {
   const k = 1 + Math.sin(S.t * 4) * 0.03, r = h.r * k;
   g.save(); g.fillStyle = 'rgba(16,28,44,0.3)'; g.beginPath(); g.rect(0, -OFF, W, HV); g.moveTo(h.x + r, h.y); g.arc(h.x, h.y, r, 0, TAU, true); g.fill('evenodd');
   g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(h.x, h.y, r, 0, TAU); g.stroke(); g.restore();
+  if (h.key === 'vSee' && S && S.k === 'bath') { // on the result screen: a narrow two-line bubble under the button, clear of the stars
+    const sx = starXY(2)[0] + 42 + 8, x0 = rtl() ? 16 : Math.max(sx, W - 16 - 200), x1 = rtl() ? Math.min(W - sx, 216) : W - 16, bw = x1 - x0, top = h.y + r + 12;
+    const ws = T(h.key).split(/[ \u00a0]/), cut = Math.ceil(ws.length / 2), l1 = ws.slice(0, cut).join(' '), l2 = ws.slice(cut).join(' ');
+    glossPill(g, x0, top, bw, l2 ? 96 : 64, '#FFFFFF', '#FF9CC8'); words(l1, x0 + bw / 2, top + (l2 ? 30 : 33), 28, bw - 32, PLUM); if (l2) words(l2, x0 + bw / 2, top + 66, 28, bw - 32, PLUM);
+    return;
+  }
   const tx = Math.max(180, Math.min(W - 180, h.x)), ty = h.below ? h.y + r + 52 : h.y - r - 40; g.font = `800 28px ${FONT}`; const tw = Math.min(340, g.measureText(T(h.key)).width + 56);
   glossPill(g, Math.max(16, Math.min(W - 16 - tw, tx - tw / 2)), ty - 32, tw, 64, '#FFFFFF', '#FF9CC8'); words(T(h.key), Math.max(16 + tw / 2, Math.min(W - 16 - tw / 2, tx)), ty + 1, 28, tw - 36, PLUM);
 }
