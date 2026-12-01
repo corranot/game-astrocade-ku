@@ -164,7 +164,14 @@
       "D_swing": "Draw a swing rope!",
       "D_bridge": "Draw a bridge!",
       "D_slide": "Draw a slide!",
-      "hintBox": "Tap the box to open it!"
+      "hintBox": "Tap the box to open it!",
+      "R_kite": "Kite!",
+      "R_ball": "Ball!",
+      "R_bed": "Bed!",
+      "R_umbrella": "Umbrella!",
+      "R_swing": "Swing!",
+      "R_bridge": "Bridge!",
+      "R_slide": "Slide!"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -282,7 +289,14 @@
       "D_swing": "ارسم حبل الأرجوحة!",
       "D_bridge": "ارسم جسرًا!",
       "D_slide": "ارسم زلاقة!",
-      "hintBox": "اضغط الصندوق لفتحه!"
+      "hintBox": "اضغط الصندوق لفتحه!",
+      "R_kite": "طائرة ورقية!",
+      "R_ball": "كرة!",
+      "R_bed": "سرير!",
+      "R_umbrella": "مظلة!",
+      "R_swing": "أرجوحة!",
+      "R_bridge": "جسر!",
+      "R_slide": "زحليقة!"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -400,7 +414,14 @@
       "D_swing": "¡Dibuja la cuerda!",
       "D_bridge": "¡Dibuja un puente!",
       "D_slide": "¡Dibuja un tobogán!",
-      "hintBox": "¡Toca la caja para abrirla!"
+      "hintBox": "¡Toca la caja para abrirla!",
+      "R_kite": "¡Cometa!",
+      "R_ball": "¡Pelota!",
+      "R_bed": "¡Cama!",
+      "R_umbrella": "¡Paraguas!",
+      "R_swing": "¡Columpio!",
+      "R_bridge": "¡Puente!",
+      "R_slide": "¡Tobogán!"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -518,7 +539,14 @@
       "D_swing": "Vẽ dây xích đu!",
       "D_bridge": "Vẽ cây cầu!",
       "D_slide": "Vẽ cầu trượt!",
-      "hintBox": "Chạm hộp để mở!"
+      "hintBox": "Chạm hộp để mở!",
+      "R_kite": "Diều!",
+      "R_ball": "Bóng!",
+      "R_bed": "Giường!",
+      "R_umbrella": "Ô!",
+      "R_swing": "Xích đu!",
+      "R_bridge": "Cầu!",
+      "R_slide": "Cầu trượt!"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -636,7 +664,14 @@
       "D_swing": "झूले की रस्सी बनाओ!",
       "D_bridge": "पुल बनाओ!",
       "D_slide": "फिसलपट्टी बनाओ!",
-      "hintBox": "खोलने के लिए डिब्बा छुओ!"
+      "hintBox": "खोलने के लिए डिब्बा छुओ!",
+      "R_kite": "पतंग!",
+      "R_ball": "गेंद!",
+      "R_bed": "बिस्तर!",
+      "R_umbrella": "छाता!",
+      "R_swing": "झूला!",
+      "R_bridge": "पुल!",
+      "R_slide": "फिसलपट्टी!"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -754,7 +789,14 @@
       "D_swing": "দোলনার দড়ি আঁকো!",
       "D_bridge": "একটা সেতু আঁকো!",
       "D_slide": "একটা স্লাইড আঁকো!",
-      "hintBox": "খুলতে বাক্সটা ছোঁও!"
+      "hintBox": "খুলতে বাক্সটা ছোঁও!",
+      "R_kite": "ঘুড়ি!",
+      "R_ball": "বল!",
+      "R_bed": "বিছানা!",
+      "R_umbrella": "ছাতা!",
+      "R_swing": "দোলনা!",
+      "R_bridge": "সেতু!",
+      "R_slide": "স্লাইড!"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -872,7 +914,14 @@
       "D_swing": "Gambar tali ayunan!",
       "D_bridge": "Gambar jembatan!",
       "D_slide": "Gambar perosotan!",
-      "hintBox": "Ketuk kotak untuk membuka!"
+      "hintBox": "Ketuk kotak untuk membuka!",
+      "R_kite": "Layangan!",
+      "R_ball": "Bola!",
+      "R_bed": "Kasur!",
+      "R_umbrella": "Payung!",
+      "R_swing": "Ayunan!",
+      "R_bridge": "Jembatan!",
+      "R_slide": "Perosotan!"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -990,7 +1039,14 @@
       "D_swing": "Dessine la corde !",
       "D_bridge": "Dessine un pont !",
       "D_slide": "Dessine un toboggan !",
-      "hintBox": "Touche la boîte pour l’ouvrir !"
+      "hintBox": "Touche la boîte pour l’ouvrir !",
+      "R_kite": "Cerf-volant !",
+      "R_ball": "Ballon !",
+      "R_bed": "Lit !",
+      "R_umbrella": "Parapluie !",
+      "R_swing": "Balançoire !",
+      "R_bridge": "Pont !",
+      "R_slide": "Toboggan !"
     }
   },
   "rtl": [
