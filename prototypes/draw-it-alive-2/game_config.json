@@ -216,7 +216,18 @@
       "r26": "Goldie",
       "r27": "Duet",
       "r28": "Lily",
-      "r29": "Rosie"
+      "r29": "Rosie",
+      "L31": "Draw a gate!",
+      "L32": "Draw a basket!",
+      "L33": "Draw a haystack!",
+      "L34": "Draw a horseshoe!",
+      "L35": "Draw a trough!",
+      "L35b": "Now the handle!",
+      "r30": "Fluffy",
+      "r31": "Peep Peep",
+      "r32": "Daisy",
+      "r33": "Twinkle Toes",
+      "r34": "Splashy"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -386,7 +397,18 @@
       "r26": "ذهبية",
       "r27": "ثنائي",
       "r28": "زنبقة",
-      "r29": "وردة"
+      "r29": "وردة",
+      "L31": "ارسم بوابة!",
+      "L32": "ارسم سلة!",
+      "L33": "ارسم كومة قش!",
+      "L34": "ارسم حدوة حصان!",
+      "L35": "ارسم حوض ماء!",
+      "L35b": "والآن المقبض!",
+      "r30": "منفوش",
+      "r31": "صوصو",
+      "r32": "أقحوان",
+      "r33": "خفيف",
+      "r34": "رشّاش"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -556,7 +578,18 @@
       "r26": "Girasol",
       "r27": "Dúo",
       "r28": "Nenúfar",
-      "r29": "Rosita"
+      "r29": "Rosita",
+      "L31": "¡Dibuja una puerta!",
+      "L32": "¡Dibuja una cesta!",
+      "L33": "¡Dibuja un pajar!",
+      "L34": "¡Dibuja una herradura!",
+      "L35": "¡Dibuja un bebedero!",
+      "L35b": "¡Ahora la manija!",
+      "r30": "Algodón",
+      "r31": "Pío Pío",
+      "r32": "Margarita",
+      "r33": "Trotón",
+      "r34": "Chorrito"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -726,7 +759,18 @@
       "r26": "Hướng Dương",
       "r27": "Song Ca",
       "r28": "Hoa Súng",
-      "r29": "Hồng Nhung"
+      "r29": "Hồng Nhung",
+      "L31": "Vẽ cánh cổng!",
+      "L32": "Vẽ cái giỏ!",
+      "L33": "Vẽ đống rơm!",
+      "L34": "Vẽ móng ngựa!",
+      "L35": "Vẽ máng nước!",
+      "L35b": "Giờ vẽ tay cầm!",
+      "r30": "Bông Xù",
+      "r31": "Chíp Chíp",
+      "r32": "Bò Sữa",
+      "r33": "Lóc Cóc",
+      "r34": "Róc Rách"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -896,7 +940,18 @@
       "r26": "सुनहरी",
       "r27": "जुगलबंदी",
       "r28": "कमलिनी",
-      "r29": "गुलाबो"
+      "r29": "गुलाबो",
+      "L31": "फाटक बनाओ!",
+      "L32": "टोकरी बनाओ!",
+      "L33": "भूसे का ढेर बनाओ!",
+      "L34": "घोड़े की नाल बनाओ!",
+      "L35": "पानी की नाँद बनाओ!",
+      "L35b": "अब हत्था!",
+      "r30": "रुई",
+      "r31": "चूँ चूँ",
+      "r32": "गौरी",
+      "r33": "छमछम",
+      "r34": "छपछप"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -1066,7 +1121,18 @@
       "r26": "সোনালি",
       "r27": "যুগল",
       "r28": "শাপলা",
-      "r29": "গোলাপি"
+      "r29": "গোলাপি",
+      "L31": "ফটক আঁকো!",
+      "L32": "ঝুড়ি আঁকো!",
+      "L33": "খড়ের গাদা আঁকো!",
+      "L34": "ঘোড়ার নাল আঁকো!",
+      "L35": "জলের গামলা আঁকো!",
+      "L35b": "এবার হাতল!",
+      "r30": "তুলো",
+      "r31": "চিঁ চিঁ",
+      "r32": "দুধলি",
+      "r33": "টগবগ",
+      "r34": "ছলছল"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -1236,7 +1302,18 @@
       "r26": "Mentari",
       "r27": "Duet",
       "r28": "Teratai",
-      "r29": "Mawar"
+      "r29": "Mawar",
+      "L31": "Gambar pintu pagar!",
+      "L32": "Gambar keranjang!",
+      "L33": "Gambar tumpukan jerami!",
+      "L34": "Gambar tapal kuda!",
+      "L35": "Gambar bak minum!",
+      "L35b": "Sekarang gagangnya!",
+      "r30": "Kapas",
+      "r31": "Ciap Ciap",
+      "r32": "Belang",
+      "r33": "Derap",
+      "r34": "Byur"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1406,7 +1483,18 @@
       "r26": "Tournesol",
       "r27": "Duo",
       "r28": "Nénuphar",
-      "r29": "Rosette"
+      "r29": "Rosette",
+      "L31": "Dessine un portail !",
+      "L32": "Dessine un panier !",
+      "L33": "Dessine une meule de foin !",
+      "L34": "Dessine un fer à cheval !",
+      "L35": "Dessine un abreuvoir !",
+      "L35b": "Maintenant la poignée !",
+      "r30": "Frisette",
+      "r31": "Piou Piou",
+      "r32": "Marguerite",
+      "r33": "Trotteur",
+      "r34": "Plouf"
     }
   },
   "rtl": [

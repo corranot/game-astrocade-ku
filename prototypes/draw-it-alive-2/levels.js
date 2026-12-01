@@ -1030,6 +1030,64 @@ function lily(ctx, x, y, open, r = 34) {
   if (open > 0) sticker(() => { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.5 * open; blob(ctx, x + Math.cos(a) * 12 * open, y - 8 + Math.sin(a) * 12 * open, 9, 15 * open + 4, PINKY, a + Math.PI / 2); } });
 }
 
+// ---------- chapter 7: farm friends (golden afternoon) ----------
+const GOLD_SKY = '#FFE0A3', FARM_GRASS = '#9CCF5E', HAY = '#F5C842', HAY_DARK = '#D9A21F', PONY = '#D9925A', MANE = '#7A4A2A', COW_SPOT = '#3B3552';
+/** The farm in the golden afternoon: a low sun, a hill, the red barn at barnX (or none), grass from y = 900. */
+function goldenFarm(ctx, barnX = null) {
+  dots(ctx);
+  ctx.fillStyle = 'rgba(255,190,90,0.35)'; ctx.beginPath(); ctx.arc(610, 560, 120, 0, 7); ctx.fill();
+  sticker(() => blob(ctx, 610, 560, 50, 50, '#FFB347'));
+  sticker(() => { blob(ctx, 140, 590, 56, 24, WHITE); blob(ctx, 184, 576, 42, 28, WHITE); });
+  ctx.fillStyle = '#B9DB7A'; ctx.beginPath(); ctx.ellipse(220, 900, 320, 110, 0, 0, 7); ctx.fill();
+  if (barnX != null) sticker(() => { box(ctx, barnX, 720, 170, 180, 8, BARN); shape(ctx, [[barnX - 18, 732], [barnX + 85, 640], [barnX + 188, 732]], '#B8323A'); box(ctx, barnX + 50, 800, 70, 100, 6, FENCE); stick(ctx, [[barnX + 50, 800], [barnX + 120, 900]], 6, '#B8323A'); stick(ctx, [[barnX + 120, 800], [barnX + 50, 900]], 6, '#B8323A'); });
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, FARM_GRASS));
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'; for (const [x, y, r] of [[120, 1010, 60], [470, 1120, 80], [640, 980, 44]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7); ctx.fill(); }
+  sticker(() => { tuft(ctx, 60, 900, GRASS); tuft(ctx, 420, 900, GRASS); bloom(ctx, 140, 1000, 15, SUNNY); bloom(ctx, 560, 1030, 16, CORAL); });
+  front(ctx, GRASS, SUNNY);
+}
+/** A black-and-white cow with its feet on (x, y), facing right; chew (0-1) bobs its head down to eat. */
+function cow(ctx, x, y, t, mood, k = 1, dir = 1, chew = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 80);
+  const hy = chew * (30 + Math.sin(t * 8) * 6);
+  ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-82, -100); ctx.quadraticCurveTo(-110, -70 + Math.sin(t * 3) * 10, -100, -40); ctx.stroke();
+  sticker(() => {
+    for (const lx of [-56, -28, 30, 56]) box(ctx, lx - 11, -50, 22, 52, 8, WHITE);
+    blob(ctx, 0, -86, 90, 50, WHITE);
+    shape(ctx, [[60, -150 + hy], [52, -176 + hy], [74, -152 + hy]], '#FFE9A8'); shape(ctx, [[104, -150 + hy], [114, -176 + hy], [118, -148 + hy]], '#FFE9A8');
+    blob(ctx, 88, -118 + hy, 42, 38, WHITE); blob(ctx, 62, -140 + hy, 18, 9, WHITE, -0.5);
+    blob(ctx, 100, -94 + hy, 30, 20, '#FFC2D1');
+  });
+  ctx.fillStyle = COW_SPOT; for (const [a, b, r] of [[-40, -96, 22], [12, -70, 16], [40, -110, 12], [-66, -70, 10]]) { ctx.beginPath(); ctx.ellipse(a, b, r, r * 0.8, 0.3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(94, -94 + hy, 3.5, 0, 7); ctx.arc(108, -94 + hy, 3.5, 0, 7); ctx.fill();
+  ctx.scale(dir, 1); face(ctx, 82 * dir, -124 + hy, 30, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A pony with its hooves on (x, y), facing right; prance (0-1) lifts its front legs; limp bends one hoof up. */
+function pony(ctx, x, y, t, mood, k = 1, dir = 1, prance = 0, limp = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 76);
+  const lift = prance * Math.abs(Math.sin(t * 7)) * 30;
+  ctx.save(); ctx.translate(0, -lift * 0.4); ctx.rotate(-prance * 0.08);
+  sticker(() => {
+    stick(ctx, [[-70, -100], [-104, -60 + Math.sin(t * 4) * 8], [-96, -30]], 18, MANE);
+    box(ctx, -60, -70, 20, 70, 8, PONY); box(ctx, -34, -70, 20, 70, 8, PONY);
+    box(ctx, 34, -70 - lift, 20, 70 - limp * 22, 8, PONY); box(ctx, 58, -70 - lift * 0.6, 20, 70, 8, PONY);
+    blob(ctx, 0, -100, 82, 42, PONY);
+    stick(ctx, [[54, -110], [84, -170]], 40, PONY);
+    blob(ctx, 104, -176, 40, 30, PONY, 0.5); blob(ctx, 126, -158, 22, 18, '#F2C1A0');
+    shape(ctx, [[76, -204], [82, -236], [96, -206]], PONY);
+    stick(ctx, [[70, -200], [56, -160], [50, -120]], 16, MANE);
+  });
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(130, -160, 3, 0, 7); ctx.fill();
+  ctx.scale(dir, 1); face(ctx, 100 * dir, -182, 26, mood, t, null); ctx.restore();
+  borderScale(was); ctx.restore();
+}
+/** A farm water pump at x 160: its body, the spout over x 260 and a pivot at (200, 640). */
+function pump(ctx) {
+  sticker(() => { box(ctx, 130, 640, 60, 270, 14, '#5B8FD9'); box(ctx, 120, 620, 80, 40, 14, '#3F6FB8'); stick(ctx, [[190, 700], [250, 700], [256, 730]], 20, '#3F6FB8'); blob(ctx, 200, 636, 12, 12, NAVY); });
+}
+
 export const LEVELS = [
   // ======== chapter 1: Puppy Park (rescue) ========
   // 1 -------- Patch's leash snapped: draw a leash from his collar to the owner's hand (one easy line)
@@ -1622,6 +1680,87 @@ export const LEVELS = [
       hearts(ctx, w, 2.0, 360, 500);
     },
   },
+  // ======== chapter 7: Farm Friends (rescue, golden afternoon) ========
+  // 31 -------- sheep are stuck outside their field: draw a gate; it swings open and the sheep bound through one by one
+  {
+    bg: GOLD_SKY, closed: true, target: loop([[300, 760], [440, 760], [440, 900], [300, 900]]), notes: [392, 494, 587, 784], slow: 1.2,
+    cues: [[0.4, 300, 0.3, 'sawtooth', -100], [0.9, 700, 0.12, 'triangle', 300], [1.2, 760, 0.12, 'triangle', 300], [1.5, 820, 0.12, 'triangle', 300], [2.0, 1175, 0.3, 'triangle', 0]],
+    back(ctx) { goldenFarm(ctx, 520); },
+    live(ctx, S) {
+      const w = S.won, g = S.stroke, open = w >= 0 ? ease((w - 0.3) / 0.5) : 0;
+      const fence = () => sticker(() => { stick(ctx, [[-20, 800], [290, 800]], 14, FENCE); stick(ctx, [[-20, 860], [290, 860]], 14, FENCE); stick(ctx, [[450, 800], [740, 800]], 14, FENCE); stick(ctx, [[450, 860], [740, 860]], 14, FENCE); for (const x of [40, 160, 290, 450, 580, 700]) box(ctx, x - 10, 760, 20, 150, 6, FENCE); });
+      const sheepAt = (i) => { const go = w >= 0 ? ease((w - 0.8 - i * 0.35) / 0.6) : 0, sx = 560 + i * 70 - go * (230 + i * 40), sy = 1010 - i * 20 - go * (150 - i * 20) - Math.sin(go * Math.PI) * 120 - (w < 0 ? hop(S.t + i, 3, 10) : 0); return [go, sx, sy]; };
+      for (let i = 0; i < 3; i++) { const [go, sx, sy] = sheepAt(i); if (go > 0.6) { ctx.save(); ctx.translate(sx, sy); ctx.scale(-0.7, 0.7); sheep(ctx, S.t + i, 'happy', 1); ctx.restore(); } }
+      fence();
+      if (g) { const x0 = g.reduce((a, q) => Math.min(a, q[0]), 1e9); ctx.save(); ctx.translate(x0, 0); ctx.scale(1 - open * 0.75, 1); ctx.translate(-x0, 0); sticker(() => S.part(ctx, 0, WOOD)); const [cx, cy] = centroid(g); ctx.strokeStyle = WOOD_DARK; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx - 50, cy - 50); ctx.lineTo(cx + 50, cy + 50); ctx.stroke(); ctx.restore(); }
+      for (let i = 0; i < 3; i++) { const [go, sx, sy] = sheepAt(i); if (go <= 0.6) { ctx.save(); ctx.translate(sx, sy); ctx.scale(-0.8, 0.8); sheep(ctx, S.t + i, go > 0 ? 'happy' : before(S), go > 0 ? 1 : 0); ctx.restore(); } }
+      hearts(ctx, w, 2.0, 370, 640);
+      if (w > 2.0) S.once('in', () => S.burst(370, 760, 26));
+    },
+  },
+  // 32 -------- chicks are scattered in the long grass: draw a basket; the chicks hop in and peep in a chord
+  {
+    bg: GOLD_SKY, closed: true, target: loop([[290, 820], [296, 866], [340, 900], [420, 900], [464, 866], [470, 820]]), notes: [659, 784, 988, 1319], slow: 1.2,
+    cues: [[0.5, 1568, 0.08, 'triangle', 300], [0.8, 1760, 0.08, 'triangle', 300], [1.1, 1976, 0.08, 'triangle', 300], [1.4, 2093, 0.08, 'triangle', 300], [1.9, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { goldenFarm(ctx, 540); sticker(() => { for (const x of [80, 200, 560, 660]) tuft(ctx, x, 960, GRASS); }); },
+    live(ctx, S) {
+      const w = S.won, b = S.stroke, rim = b ? b.reduce((a, q) => Math.min(a, q[1]), 1e9) : 820, [cx] = b ? centroid(b) : [380];
+      if (b) sticker(() => { const x0 = b.reduce((a, q) => Math.min(a, q[0]), 1e9), x1 = b.reduce((a, q) => Math.max(a, q[0]), 0); stick(ctx, curve([[x0 + 10, rim], [cx, rim - 110], [x1 - 10, rim]]), 12, WOOD_DARK); });
+      const spots = [[110, 980], [230, 1040], [560, 1000], [650, 1060]];
+      spots.forEach(([x0, y0], i) => { const k = w >= 0 ? ease((w - 0.3 - i * 0.3) / 0.45) : 0, tx = cx - 60 + i * 40, ty = rim + 30, x = x0 + (tx - x0) * k, y = y0 + (ty - y0) * k - Math.sin(k * Math.PI) * 160 - (w < 0 ? hop(S.t + i, 5, 12) : 0);
+        chick(ctx, x, y, SUNNY, x0 < 380 && k < 1 ? 1 : -1, k > 0 ? 'happy' : before(S), S.t + i, null, k >= 1 ? Math.sin(S.t * 6 + i) * 0.1 : 0);
+        if (k >= 1) S.once('in' + i, () => S.burst(tx, ty - 40, 8)); });
+      if (b) { sticker(() => S.part(ctx, 0, '#E8B464')); ctx.save(); trace2(ctx, b); ctx.clip(); ctx.strokeStyle = '#C98F3E'; ctx.lineWidth = 5; for (let y = rim + 16; y < rim + 100; y += 18) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(720, y); ctx.stroke(); } for (let x = 0; x < 720; x += 26) { ctx.beginPath(); ctx.moveTo(x, rim); ctx.lineTo(x + 8, rim + 120); ctx.stroke(); } ctx.restore(); }
+      hearts(ctx, w, 1.8, cx + 90, rim - 160);
+    },
+  },
+  // 33 -------- the cow is hungry and the field is bare: draw a haystack; the cow munches it and moos
+  {
+    bg: GOLD_SKY, closed: true, target: loop([[380, 900], [396, 800], [470, 750], [544, 800], [560, 900]]), notes: [262, 330, 392, 523], slow: 1.1,
+    cues: [[0.5, 180, 0.9, 'sawtooth', -40], [1.5, 600, 0.05, 'square', 0], [1.7, 600, 0.05, 'square', 0], [1.9, 600, 0.05, 'square', 0], [2.4, 1047, 0.3, 'triangle', 0]],
+    back(ctx) { goldenFarm(ctx); ctx.fillStyle = 'rgba(155,106,69,0.35)'; ctx.beginPath(); ctx.ellipse(380, 930, 300, 40, 0, 0, 7); ctx.fill(); },
+    live(ctx, S) {
+      const w = S.won, h = S.stroke, eat = w >= 0 ? clamp01((w - 0.6) / 1.4) : 0, chew = w >= 0.6 && w < 2.2 ? 1 : 0;
+      if (h) { const [cx] = centroid(h), base = h.reduce((a, q) => Math.max(a, q[1]), 0), s = 1 - eat * 0.18; ctx.save(); ctx.translate(cx, base); ctx.scale(s, s); ctx.translate(-cx, -base); sticker(() => S.part(ctx, 0, HAY)); ctx.strokeStyle = HAY_DARK; ctx.lineWidth = 4; for (let i = 0; i < 7; i++) { const x = cx - 60 + i * 20; ctx.beginPath(); ctx.moveTo(x, base - 10); ctx.lineTo(x + 6, base - 90 + Math.abs(i - 3) * 14); ctx.stroke(); } ctx.restore();
+        if (chew) for (let i = 0; i < 4; i++) { const a = ((w - 0.6) * 1.3 + i / 4) % 1; ctx.save(); ctx.globalAlpha = 1 - a; ctx.translate(cx - 70 - a * 60, 800 - Math.sin(a * Math.PI) * 80); ctx.rotate(a * 6 + i); ctx.fillStyle = HAY_DARK; ctx.fillRect(-12, -2, 24, 4); ctx.restore(); } }
+      const walk = w >= 0 ? ease(w / 0.6) : 0, x = 170 + walk * 70;
+      cow(ctx, x, 930, S.t, moodOf(S, 0.6), 1, 1, chew ? 0.6 : (w < 0 ? 0.15 + Math.sin(S.t) * 0.1 : 0));
+      if (w > 2.2) { const m = Math.min(1, (w - 2.2) / 0.3); note(ctx, x + 110, 700 - m * 40, 28, MANE); note(ctx, x + 160, 660 - m * 60, 22, MANE); }
+      hearts(ctx, w, 2.3, x - 40, 680);
+      if (w > 2.2) S.once('moo', () => S.burst(x + 80, 760, 24));
+    },
+  },
+  // 34 -------- the pony limps, a shoe is lost: draw a horseshoe; it clicks on and the pony prances
+  {
+    bg: GOLD_SKY, target: curve([[290, 600], [292, 700], [360, 750], [428, 700], [430, 600]]), notes: [523, 659, 784, 1047], slow: 1.2,
+    cues: [[0.6, 1500, 0.06, 'square', 0], [1.1, 600, 0.06, 'square', 0], [1.3, 650, 0.06, 'square', 0], [1.5, 600, 0.06, 'square', 0], [1.7, 650, 0.06, 'square', 0], [2.1, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { goldenFarm(ctx); },
+    live(ctx, S) {
+      const w = S.won, s = S.stroke, fly = w >= 0 ? ease(w / 0.6) : 0, on = fly >= 1, prance = w >= 0 ? ease((w - 0.8) / 0.4) : 0;
+      const px = 330 + (w > 1.2 ? Math.sin((w - 1.2) * 1.5) * 90 : 0), limp = on ? 0 : 1, bob = !on ? Math.abs(Math.sin(S.t * 3)) * 6 : 0;
+      pony(ctx, px, 920 - bob, S.t, moodOf(S, 0.7), 1, w > 1.2 && Math.cos((w - 1.2) * 1.5) < 0 ? -1 : 1, prance, limp);
+      if (s && !on) { const [cx, cy] = centroid(s), tx = px + 44, ty = 912; ctx.save(); ctx.translate(cx + (tx - cx) * fly, cy + (ty - cy) * fly - Math.sin(fly * Math.PI) * 80); ctx.scale(1 - fly * 0.82, 1 - fly * 0.82); ctx.translate(-cx, -cy); sticker(() => S.part(ctx, 22, TOY_GREY)); ctx.restore(); }
+      if (on) { S.once('click', () => S.burst(px + 44, 900, 24)); const d = w > 1.2 && Math.cos((w - 1.2) * 1.5) < 0 ? -1 : 1; sticker(() => stick(ctx, curve([[px + d * 34, 914 - prance * 12], [px + d * 44, 924 - prance * 12], [px + d * 54, 914 - prance * 12]]), 7, TOY_GREY)); }
+      hearts(ctx, w, 1.6, px + 90, 620);
+    },
+  },
+  // 35 -------- the animals are thirsty and the pump is broken: draw a trough, then the handle; water fills it and everyone drinks
+  {
+    bg: GOLD_SKY, notes: [392, 494, 587, 784, 988], slow: 1.4,
+    parts: [{ target: loop([[300, 840], [600, 840], [580, 910], [320, 910]]), closed: true }, { target: [[200, 636], [320, 580]] }],
+    cues: [[0.3, 300, 0.15, 'square', 200], [0.7, 300, 0.15, 'square', 200], [1.1, 300, 0.15, 'square', 200], [1.4, 500, 0.6, 'sine', -200], [2.2, 1319, 0.4, 'triangle', 0]],
+    back(ctx) { goldenFarm(ctx, 540); pump(ctx); },
+    live(ctx, S) {
+      const w = S.won, tr = S.lines[0], hd = S.lines[1], pumpA = w >= 0 && w < 1.6 ? Math.sin(w * 8) * 0.35 : 0, fill = w >= 0 ? ease((w - 0.4) / 1.2) : 0, come = w >= 0 ? ease((w - 1.0) / 0.8) : 0;
+      if (hd) { ctx.save(); ctx.translate(200, 636); ctx.rotate(pumpA); ctx.translate(-200, -636); sticker(() => S.part(ctx, 16, '#3F6FB8', 1)); ctx.restore(); }
+      if (w >= 0 && w < 1.8) { ctx.fillStyle = '#7FC8FF'; ctx.fillRect(250, 736, 12, (tr ? tr.reduce((a, q) => Math.min(a, q[1]), 1e9) : 840) - 736 + 20); }
+      const drinkers = [[(x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(-0.6, 0.6); sheep(ctx, S.t, come >= 1 ? 'happy' : before(S), come > 0 ? 1 : 0); ctx.restore(); }, 700, 1080], [(x, y) => pig(ctx, x, y, S.t, come >= 1 ? 'happy' : before(S), 0.6, -1, 0), 760, 1020], [(x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.7, 0.7); chick(ctx, 0, 0, SUNNY, -1, come >= 1 ? 'happy' : before(S), S.t, null, come >= 1 ? 0.3 : 0); ctx.restore(); }, 660, 960]];
+      drinkers.forEach(([draw, x0, y0], i) => { const tx = [560, 420, 270][i], ty = [1020, 1030, 1010][i], q = clamp01(come * 1.3 - i * 0.15); draw(x0 + (tx - x0) * q, y0 + (ty - y0) * q - (q > 0 && q < 1 ? hop(w, 6, 20) : 0)); });
+      if (tr) { sticker(() => S.part(ctx, 0, WOOD, 0)); const ys = tr.map((q) => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys); ctx.save(); trace2(ctx, tr); ctx.clip(); ctx.fillStyle = '#5FC8F5'; ctx.fillRect(0, y1 - (y1 - y0) * fill * 0.8, 720, 300); ctx.restore(); }
+      hearts(ctx, w, 2.0, 450, 680);
+      if (w > 1.6) S.once('drink', () => S.burst(450, 840, 30));
+    },
+  },
 ];
 
 // ---------- My Town: who each picture brings to Brightbrook ----------
@@ -1630,7 +1769,8 @@ export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse',
   'shelfKitten', 'yarnKitten', 'boxKitten', 'pipeKitten', 'catTree',
   'flowerbed', 'frogBoot', 'washing', 'duckling', 'paperBoat',
   'seaTurtle', 'crabCastle', 'gull', 'starPool', 'lifebuoy',
-  'plankBunny', 'sunflower', 'birdHouse', 'gardenPond', 'roseArch'];
+  'plankBunny', 'sunflower', 'birdHouse', 'gardenPond', 'roseArch',
+  'sheepGate', 'chickBasket', 'cow', 'pony', 'waterPump'];
 /** Every plain friend the town can show (for later chapters' pictures and for checks of a full town). */
 export const TOWN_KINDS = [...RESIDENT_OF, 'kitten', 'bunny', 'turtle', 'owl', 'fish', 'penguin', 'snail', 'piglet', 'duck', 'crab', 'sheep', 'chick'];
 /** The rare friends of the picture of the day (the pool grows with the chapters). */
@@ -1690,6 +1830,11 @@ export function resident(ctx, kind, t, mood, act = 0) {
     case 'birdHouse': sticker(() => { box(ctx, -8, -120, 16, 120, 6, WOOD_DARK); box(ctx, -56, -230, 112, 110, 16, PINKY); shape(ctx, [[-74, -222], [0, -290], [74, -222]], VIOLET); stick(ctx, [[-54, -110], [54, -110]], 10, WOOD); }); ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(0, -180, 17, 0, 7); ctx.fill(); songbird(ctx, -30, -114, t, SKY, mood, 1, act, 0.8); songbird(ctx, 30, -114, t + 1, CORAL, mood, -1, act, 0.8); break;
     case 'gardenPond': sticker(() => blob(ctx, 0, -20, 130, 34, '#A88560')); ctx.fillStyle = '#5FC8F5'; ctx.beginPath(); ctx.ellipse(0, -20, 120, 28, 0, 0, 7); ctx.fill(); lily(ctx, -60, -16, 1, 30); lily(ctx, 40, -22, 1, 36); frog(ctx, 40, -24 - act * 30, t, mood, 0.7, -1, act); break;
     case 'roseArch': sticker(() => stick(ctx, curve([[-90, 0], [-86, -150], [0, -210], [86, -150], [90, 0]]), 18, WHITE)); sticker(() => stick(ctx, curve([[-100, -20], [-70, -120], [-40, -190], [30, -200], [80, -130], [100, -40]]), 7, GRASS)); [[-84, -100], [-40, -186], [30, -200], [84, -120], [-90, -30], [94, -40]].forEach(([x, y], i) => sticker(() => bloom(ctx, x, y, 12 + Math.sin(t * 3 + i) * 1.5, i % 2 ? PINKY : CORAL))); bee(ctx, Math.cos(t * 1.5) * 50, -110 + Math.sin(t * 3) * 20, t, mood); break;
+    case 'sheepGate': sticker(() => { box(ctx, -130, -110, 16, 110, 6, FENCE); stick(ctx, [[-122, -90], [-40, -70]], 12, WOOD); stick(ctx, [[-122, -40], [-40, -30]], 12, WOOD); }); ctx.save(); ctx.translate(30, 0); ctx.scale(0.85, 0.85); sheep(ctx, t, mood, act); ctx.restore(); break;
+    case 'chickBasket': ctx.save(); ctx.scale(0.75, 0.75); chick(ctx, -40, -70, SUNNY, 1, mood, t, null, Math.sin(t * 5) * 0.1); chick(ctx, 40, -76, SUNNY, -1, mood, t + 1, null, Math.sin(t * 5 + 1) * 0.1 + act * 0.3); ctx.restore(); sticker(() => { stick(ctx, curve([[-80, -60], [0, -190], [80, -60]]), 10, WOOD_DARK); shape(ctx, [[-90, -64], [90, -64], [70, 0], [-70, 0]], '#E8B464'); }); break;
+    case 'cow': cow(ctx, -20, 0, t, mood, 0.8, 1, act * 0.5); break;
+    case 'pony': pony(ctx, -30, 0, t, mood, 0.8, 1, act); break;
+    case 'waterPump': ctx.save(); ctx.scale(0.55, 0.55); ctx.translate(-200, -910); pump(ctx); ctx.restore(); sticker(() => shape(ctx, [[10, -60], [130, -60], [120, 0], [20, 0]], WOOD)); ctx.fillStyle = '#5FC8F5'; ctx.fillRect(20, -54, 100, 16); if (act || Math.sin(t * 2) > 0.3) { ctx.fillStyle = '#7FC8FF'; ctx.fillRect(28, -92, 8, 36); } break;
     case 'rainbowKitten': case 'kitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
     case 'starryBunny': case 'bunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
     case 'pearlTurtle': case 'turtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;
