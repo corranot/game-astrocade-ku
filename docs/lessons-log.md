@@ -636,3 +636,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* before any draft is called ready, approved or published, play it start to finish at 360x780 with real touch
     input from the real start flow, and attach a shot of each step reached by touch (`CLAUDE.md`, QA skill step 7,
     complaints checklist).
+
+126. **A touch harness needs its own viewport meta, and the input path is only proven on the shipped files** (Fix It
+    Doodle: Pet Rescue touch audit, 1 Dec 2026). The first real-touch run (`isMobile: true`) passed, but the shots
+    showed the game at 37% width: the outer test page had no viewport meta, so the phone emulation laid it out at
+    980 px and scaled it down. Touches still landed, so the pass was real, but the shots were not the phone shape.
+    The audit ran on the pulled draft (the shipped, dev-stripped files) inside the host's sandboxed iframe, both
+    app-sized (360x780) and feed-sized (720x1280 scaled), with CDP touch events only: 28/28 steps, 0 errors.
+    *Rule:* a touch harness page carries `<meta name="viewport" content="width=device-width,initial-scale=1">`, and
+    the audit plays the pulled draft, not the repo folder (`prototypes/draw-it-alive-2/touch-check.js`).
