@@ -2372,6 +2372,7 @@ import {
         rec_done: ['Learned', 'Dipelajari', 'सीख ली', 'Đã học', 'Aprendida', 'শেখা হয়েছে', 'تعلّمتها', 'Apprise'],
         rec_ready: ['Ready to cook', 'Siap dimasak', 'पकाने को तैयार', 'Sẵn sàng nấu', 'Lista para cocinar', 'রান্নার জন্য তৈরি', 'جاهزة للطهي', 'Prête à cuisiner'],
         rec_needs: ['Needs {t}', 'Perlu {t}', 'चाहिए {t}', 'Cần {t}', 'Necesita {t}', 'দরকার {t}', 'تحتاج {t}', 'Il faut {t}'],
+        chal_lbl: ['Challenge', 'Tantangan', 'चुनौती', 'Thử thách', 'Reto', 'চ্যালেঞ্জ', 'تحدٍّ', 'Défi'],
         rec_all: ['All recipes learned!', 'Semua resep dipelajari!', 'सारी रेसिपी सीख लीं!', 'Đã học hết công thức!', '¡Todas las recetas aprendidas!', 'সব রেসিপি শেখা হয়েছে!', 'تعلّمت كل الوصفات!', 'Toutes les recettes apprises !'],
       });
 
@@ -3714,13 +3715,21 @@ import {
         var ctx = cvs.getContext('2d', { alpha: false });
         var dprCap = Math.min(2, window.devicePixelRatio || 1),
           SC = 1,
-          bgDirty = true;
+          bgDirty = true,
+          // Tall phones: the canvas grows to TH stage units (1280..1640) and every frame is drawn
+          // shifted down by OY, so game logic and hit tests keep the 720x1280 stage coordinates;
+          // the extra sky and counter are painted around it and the top HUD rides up by OY.
+          TH = H,
+          OY = 0,
+          SHY = 0;
         function resize() {
           var vw = window.innerWidth || W,
             vh = window.innerHeight || H;
-          var s = Math.min(vw / W, vh / H);
+          TH = Math.round(Math.max(H, Math.min(1640, (W * vh) / vw)));
+          OY = (TH - H) / 2;
+          var s = Math.min(vw / W, vh / TH);
           var cw = Math.max(1, Math.floor(W * s)),
-            ch = Math.max(1, Math.floor(H * s));
+            ch = Math.max(1, Math.floor(TH * s));
           cvs.style.width = cw + 'px';
           cvs.style.height = ch + 'px';
           var d = Math.min(dprCap, window.devicePixelRatio || 1);
@@ -3728,6 +3737,9 @@ import {
           cvs.height = Math.max(1, Math.round(ch * d));
           SC = cvs.width / W;
           bgDirty = true;
+          // tall phones: the tool tray sits a little lower so the counter below it holds props, not dead wood
+          SHY = Math.round(Math.min(40, OY * 0.3));
+          if (M && scene === 'play') layoutShelf();
         }
         window.addEventListener('resize', resize);
         resize();
@@ -4043,27 +4055,64 @@ import {
           c.fill();
           rr(c, RIM + 4, -18, 20, 36, 8);
           c.fill();
-          var g = c.createRadialGradient(-60, -80, 20, 0, 0, RIM);
-          g.addColorStop(0, '#5a5a66');
-          g.addColorStop(0.8, '#2c2c34');
-          g.addColorStop(1, '#16161b');
+          // cast-iron body: warm seasoned iron, outer bevel, machined rings, sheen
+          var g = c.createRadialGradient(-70, -90, 20, 0, 0, RIM);
+          g.addColorStop(0, '#6a6470');
+          g.addColorStop(0.55, '#3a363e');
+          g.addColorStop(0.85, '#26232a');
+          g.addColorStop(1, '#141217');
           c.fillStyle = g;
           circle(c, 0, 0, RIM);
           c.fill();
-          c.strokeStyle = 'rgba(255,255,255,0.25)';
-          c.lineWidth = 3;
+          c.lineWidth = 2;
+          for (var ri = R + 18; ri < RIM - 8; ri += 9) {
+            c.strokeStyle = ri % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.18)';
+            circle(c, 0, 0, ri);
+            c.stroke();
+          }
+          // rim: bright top-left lip, dark bottom-right lip
+          c.lineWidth = 5;
+          c.strokeStyle = 'rgba(255,236,214,0.42)';
           c.beginPath();
-          c.arc(0, 0, RIM - 4, Math.PI * 1.05, Math.PI * 1.55);
+          c.arc(0, 0, RIM - 3, Math.PI * 0.95, Math.PI * 1.6);
           c.stroke();
-          var g2 = c.createRadialGradient(-40, -60, 10, 0, 0, R + 8);
-          g2.addColorStop(0, '#46464f');
-          g2.addColorStop(1, '#23232a');
+          c.strokeStyle = 'rgba(0,0,0,0.55)';
+          c.beginPath();
+          c.arc(0, 0, RIM - 3, Math.PI * 1.95, Math.PI * 0.6);
+          c.stroke();
+          c.lineWidth = 2;
+          c.strokeStyle = 'rgba(255,170,90,0.22)';
+          c.beginPath();
+          c.arc(0, 0, RIM - 9, Math.PI * 1.7, Math.PI * 0.35);
+          c.stroke();
+          // cooking well: seasoned black with a warm heat glow and a soft specular sheen
+          var g2 = c.createRadialGradient(0, 0, 10, 0, 0, R + 8);
+          g2.addColorStop(0, '#4a3a34');
+          g2.addColorStop(0.6, '#2e2a2f');
+          g2.addColorStop(1, '#1c1a1f');
           c.fillStyle = g2;
           circle(c, 0, 0, R + 8);
           c.fill();
-          c.strokeStyle = 'rgba(0,0,0,0.5)';
-          c.lineWidth = 4;
+          var g3 = c.createRadialGradient(-R * 0.45, -R * 0.5, 4, -R * 0.45, -R * 0.5, R * 0.75);
+          g3.addColorStop(0, 'rgba(255,255,255,0.20)');
+          g3.addColorStop(1, 'rgba(255,255,255,0)');
+          c.fillStyle = g3;
           circle(c, 0, 0, R + 8);
+          c.fill();
+          c.strokeStyle = 'rgba(255,255,255,0.10)';
+          c.lineWidth = 2;
+          for (var rj = 34; rj < R; rj += 30) {
+            circle(c, 0, 0, rj);
+            c.stroke();
+          }
+          c.strokeStyle = 'rgba(0,0,0,0.6)';
+          c.lineWidth = 5;
+          circle(c, 0, 0, R + 8);
+          c.stroke();
+          c.strokeStyle = 'rgba(255,220,190,0.18)';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.arc(0, 0, R + 5, Math.PI * 0.15, Math.PI * 0.85);
           c.stroke();
           // board
           s = (RIM + 30) * 2;
@@ -4737,18 +4786,24 @@ import {
           }
           if (c.dch) {
             // floating trophy badge
-            var by2 = hy - 60 + Math.sin(TM * 3) * 5;
+            var by2 = hy - 60 + Math.sin(TM * 3) * 5,
+              bxx = Math.min(116, W - 16 - 44 - (c.x || 0));
             ctx.fillStyle = 'rgba(255,220,90,0.35)';
-            circle(ctx, 84, by2, 34);
+            circle(ctx, bxx, by2, 34);
             ctx.fill();
             ctx.fillStyle = '#ffcf33';
-            circle(ctx, 84, by2, 25);
+            circle(ctx, bxx, by2, 25);
             ctx.fill();
             ctx.strokeStyle = '#b07a10';
             ctx.lineWidth = 3;
-            circle(ctx, 84, by2, 25);
+            circle(ctx, bxx, by2, 25);
             ctx.stroke();
-            txt('🏆', 84, by2 + 1, 26, '#fff');
+            txt('🏆', bxx, by2 + 1, 26, '#fff');
+            // text label under the badge (every icon has words)
+            ctx.fillStyle = 'rgba(20,10,40,0.78)';
+            rr(ctx, bxx - 44, by2 + 32, 88, 24, 12);
+            ctx.fill();
+            txt(T('chal_lbl'), bxx, by2 + 44, 15, '#ffe07a', { max: 80 });
           }
           if (c.gold) {
             // crown
@@ -5567,7 +5622,7 @@ import {
             var cnt = Math.min(per, n - r * per),
               tot = cnt * size + (cnt - 1) * gap,
               x0 = (W - tot) / 2,
-              y = rows === 2 ? 1114 + r * 84 : 1134;
+              y = (rows === 2 ? 1114 + r * 84 : 1134) + SHY;
             for (var i = 0; i < cnt; i++)
               shelf.push({
                 id: ids[r * per + i],
@@ -7431,15 +7486,16 @@ import {
         }
 
         // ---------- INPUT ----------
-        var UI = [];
+        var UI = [],
+          UIDY = 0; // vertical offset of what is being drawn (HUD rows anchored to the real screen edges)
         function ui(r, fn) {
-          UI.push({ r: r, fn: fn });
+          UI.push({ r: UIDY ? { x: r.x, y: r.y + UIDY, w: r.w, h: r.h } : r, fn: fn });
         }
         function toCanvas(e) {
           var rect = cvs.getBoundingClientRect();
           return {
             x: ((e.clientX - rect.left) / rect.width) * W,
-            y: ((e.clientY - rect.top) / rect.height) * H,
+            y: ((e.clientY - rect.top) / rect.height) * TH - OY,
           };
         }
         function onDown(x, y) {
@@ -8032,8 +8088,31 @@ import {
         function render() {
           UI.length = 0;
 
-          ctx.setTransform(SC, 0, 0, SC, 0, 0);
+          ctx.setTransform(SC, 0, 0, SC, 0, SC * OY);
           if (scene !== 'boot' && (bgDirty || !bgCvs)) buildBg();
+          if (OY > 0 && bgCvs) {
+            // extra sky above and counter below: the stage's own edge rows, mirrored outward
+            var oq = Math.ceil(OY);
+            ctx.save();
+            ctx.scale(1, -1);
+            // sky: the stage's top 88 rows (stars only, above the stall banner), mirrored block by block
+            for (var ky = 0; ky < oq; ky += 88) {
+              var kh = Math.min(88, oq - ky);
+              if ((ky / 88) % 2 === 0) ctx.drawImage(bgCvs, 0, 0, W * SC, kh * SC, 0, ky, W, kh);
+              else {
+                ctx.save();
+                ctx.translate(0, ky + kh);
+                ctx.scale(1, -1);
+                ctx.drawImage(bgCvs, 0, (88 - kh) * SC, W * SC, kh * SC, 0, 0, W, kh);
+                ctx.restore();
+              }
+            }
+            ctx.drawImage(bgCvs, 0, (H - oq) * SC, W * SC, oq * SC, 0, -H - oq, W, oq);
+            ctx.restore();
+          } else if (OY > 0) {
+            ctx.fillStyle = '#171142';
+            ctx.fillRect(0, -OY, W, H + 2 * OY);
+          }
           var camS = 1,
             camX = 0,
             camCY = 380,
@@ -8076,7 +8155,7 @@ import {
             g0.addColorStop(0, '#171142');
             g0.addColorStop(1, '#6b3b19');
             ctx.fillStyle = g0;
-            ctx.fillRect(0, 0, W, H);
+            ctx.fillRect(0, -OY, W, H + 2 * OY);
           }
           if (scene !== 'boot') drawStallDynamic();
           if (camOn && scene === 'title') {
@@ -8099,16 +8178,23 @@ import {
           }
           if (scene === 'play' && CAMFX.flash > 0) {
             ctx.fillStyle = 'rgba(255,248,225,' + 0.55 * CAMFX.flash * CAMFX.flash + ')';
-            ctx.fillRect(0, 0, W, H);
+            ctx.fillRect(0, -OY, W, H + 2 * OY);
           }
           if (scene === 'play' && CAMFX.zoom >= 0) {
             // cinematic letterbox bars during the final-cut punch-in
             var lb = 70 * Math.sin(Math.PI * Math.min(1, CAMFX.zoom * 1.2));
             ctx.fillStyle = 'rgba(0,0,0,0.85)';
-            ctx.fillRect(0, 0, W, lb);
-            ctx.fillRect(0, H - lb, W, lb);
+            ctx.fillRect(0, -OY, W, lb);
+            ctx.fillRect(0, H + OY - lb, W, lb);
           }
-          if (scene !== 'boot' && PLAY) drawHUD();
+          if (scene !== 'boot' && PLAY) {
+            ctx.save();
+            ctx.translate(0, -OY);
+            UIDY = -OY;
+            drawHUD();
+            UIDY = 0;
+            ctx.restore();
+          }
           drawToast();
 
           if (overlay === 'settings') drawSettings();
@@ -8118,7 +8204,7 @@ import {
           else if (overlay === 'away') drawAway();
           if (fadeA > 0) {
             ctx.fillStyle = 'rgba(20,10,40,' + eIn(fadeA) + ')';
-            ctx.fillRect(0, 0, W, H);
+            ctx.fillRect(0, -OY, W, H + 2 * OY);
           }
         }
         function drawStallDynamic() {
@@ -8308,7 +8394,7 @@ import {
         }
         function drawBoot() {
           ctx.fillStyle = 'rgba(20,10,40,0.55)';
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
           var pct = loadPct(),
             f = pct / 100,
             fin = LOAD.fin >= 0 ? LOAD.fin : 0;
@@ -8599,6 +8685,25 @@ import {
               ctx.stroke();
             }
             drawCached(panCvs, PX, M.panY);
+            // hot empty pan: three soft steam wisps rising from the well
+            if (M.surface === 'pan' && step === 'pour' && M.fill < 0.02) {
+              ctx.save();
+              ctx.lineCap = 'round';
+              ctx.lineWidth = 10;
+              for (var wi = 0; wi < 3; wi++) {
+                var wph = (TM * 0.35 + wi / 3) % 1,
+                  wx = PX + (wi - 1) * R * 0.5,
+                  wy = M.panY + R * 0.3 - wph * R * 0.9;
+                ctx.strokeStyle = 'rgba(255,255,255,' + (0.16 * Math.sin(wph * Math.PI)).toFixed(3) + ')';
+                ctx.beginPath();
+                for (var wk = 0; wk <= 6; wk++) {
+                  var yy2 = wy - wk * 16;
+                  ctx[wk ? 'lineTo' : 'moveTo'](wx + Math.sin(TM * 2 + wk * 0.9 + wi * 2) * 10, yy2);
+                }
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
           }
           if (M.boardY < H + 300) drawCached(boardCvs, PX, M.boardY);
           drawCakeAll();
@@ -8640,6 +8745,7 @@ import {
           if (step === 'box' || step === 'serve' || (step === 'eat' && M.fly)) drawBoxStage();
           drawHeld();
           drawCaption();
+          drawCounterProps();
           drawShelf();
           if (step === 'reveal') drawReveal();
           drawSpot();
@@ -8673,6 +8779,18 @@ import {
             lines = wrapLines(line, bw - 44, fs, 800);
           }
           if (lines.length > 2) bh = 176 + (Math.min(4, lines.length) - 2) * (fs + 4) + 4;
+          var nIc = brief.kind === 'surprise' ? 0 : brief.tops.length;
+          if (nIc) bh += 20;
+          // extras (pieces, style, batter) sit right of the icons, or on their own row when they don't fit
+          var extra =
+            (brief.dish === 'banh' || brief.dish === 'puri' ? '' : '✂ ' + brief.pieces) +
+            (brief.style !== 'normal'
+              ? '  ·  ' + T(brief.style === 'thick' ? 'thick' : 'crispy2')
+              : '') +
+            (brief.batter ? '  ·  ' + IT(brief.batter) : ''),
+            eavail;
+          var eRow = nIc > 0 && wrapLines(extra, bw - 44 - nIc * 84 - 4, 20, 700).length > 1;
+          if (eRow) bh += 24;
           ctx.save();
           ctx.translate(bx + bw, by + 60);
           ctx.scale(s, s);
@@ -8720,36 +8838,39 @@ import {
               max: bw - 44,
               ra: bx + bw - 22,
             });
-          // icons row
-          var ix = bx + 26,
-            iy = by + bh - 32;
+          // icons row: each topping icon gets its name underneath (labels rule)
           var icons = brief.kind === 'surprise' ? [] : brief.tops;
+          var CW = 84,
+            iy = by + bh - (icons.length ? 50 : 32),
+            ix = bx + 22 + CW / 2;
+          var ex = icons.length ? bx + 22 + icons.length * CW + 4 : bx + 22;
           icons.forEach(function (t, k) {
             var done = brief.dish === 'puri' ? ppHas(t) : (M.tops[t] || 0) >= needFor(t);
+            var cx2 = ix + k * CW;
             ctx.fillStyle = done ? '#d9f7e3' : '#f3e7d2';
-            circle(ctx, ix + k * 46, iy, 19);
+            circle(ctx, cx2, iy, 19);
             ctx.fill();
-            drawMiniTop(t, ix + k * 46, iy);
+            drawMiniTop(t, cx2, iy);
             if (done) {
               ctx.fillStyle = '#1e9a57';
-              circle(ctx, ix + k * 46 + 14, iy - 13, 9);
+              circle(ctx, cx2 + 14, iy - 13, 9);
               ctx.fill();
-              txt('✓', ix + k * 46 + 14, iy - 12, 14, '#fff');
+              txt('✓', cx2 + 14, iy - 12, 14, '#fff');
             }
+            var tl = wrapLines(IT(t), CW - 4, 14, 700).slice(0, 2);
+            for (var li = 0; li < tl.length; li++)
+              txt(tl[li], cx2, iy + 31 + li * 14 - (tl.length - 1) * 4, tl.length > 1 ? 13 : 15, done ? '#1e7a47' : '#7a4a26', { max: CW - 4 });
           });
-          var ex = ix + icons.length * 46 + (icons.length ? 6 : -8);
-          var extra =
-            (brief.dish === 'banh' || brief.dish === 'puri' ? '' : '✂ ' + brief.pieces) +
-            (brief.style !== 'normal'
-              ? '  ·  ' + T(brief.style === 'thick' ? 'thick' : 'crispy2')
-              : '') +
-            (brief.batter ? '  ·  ' + IT(brief.batter) : '');
-          var eavail = bx + bw - ex - 16,
-            el = wrapLines(extra, eavail, 20, 700);
+          if (eRow) {
+            ex = bx + 22;
+            eavail = bw - 44;
+          } else eavail = bx + bw - ex - 16;
+          var el = wrapLines(extra, eavail, 20, 700);
           if (el.length > 1) el = wrapLines(extra, eavail, 16, 700).slice(0, 2);
-          var efs = el.length > 1 ? 16 : 22;
+          var efs = el.length > 1 ? 16 : 20;
+          var ey = eRow ? iy - 44 : iy + 8;
           for (var ei = 0; ei < el.length; ei++)
-            txt(el[ei], ex, iy + (ei - (el.length - 1) / 2) * 19, efs, '#7a4a26', {
+            txt(el[ei], ex, ey + (ei - (el.length - 1) / 2) * 19, efs, '#7a4a26', {
               align: 'left',
               max: eavail,
               ra: bx + bw - 16,
@@ -9358,6 +9479,109 @@ import {
             ctx.fill();
           }
         }
+        // ---------- COUNTER PROPS (tall phones, cached) ----------
+        var propsCvs = null,
+          PROPS_H = 104;
+        function buildProps() {
+          propsCvs = mkCanvas(W * CQ, PROPS_H * CQ);
+          var keep = ctx;
+          ctx = propsCvs.getContext('2d');
+          ctx.scale(CQ, CQ);
+          var base = PROPS_H - 14;
+          // ledge the props stand on
+          ctx.fillStyle = '#a8683a';
+          ctx.fillRect(0, base, W, 10);
+          ctx.fillStyle = 'rgba(255,255,255,0.2)';
+          ctx.fillRect(0, base + 1, W, 3);
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(0, base + 10, W, 4);
+          function shadow(x, w) {
+            ctx.fillStyle = 'rgba(0,0,0,0.25)';
+            ctx.beginPath();
+            ctx.ellipse(x, base, w, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          function jar(x, w, h, fill, lid, bits) {
+            shadow(x, w * 0.6);
+            ctx.fillStyle = 'rgba(230,245,255,0.35)';
+            rr(ctx, x - w / 2, base - h, w, h, 12);
+            ctx.fill();
+            ctx.fillStyle = fill;
+            rr(ctx, x - w / 2 + 5, base - h * 0.62, w - 10, h * 0.62 - 5, 8);
+            ctx.fill();
+            if (bits) {
+              ctx.fillStyle = bits;
+              for (var k = 0; k < 9; k++) ctx.fillRect(x - w / 2 + 10 + ((k * 13) % (w - 22)), base - h * 0.55 + ((k * 7) % (h * 0.45)), 6, 3);
+            }
+            ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+            ctx.lineWidth = 3;
+            rr(ctx, x - w / 2, base - h, w, h, 12);
+            ctx.stroke();
+            ctx.fillStyle = lid;
+            rr(ctx, x - w / 2 - 3, base - h - 12, w + 6, 16, 6);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.fillRect(x - w / 2 + 6, base - h - 9, w - 12, 3);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.fillRect(x - w / 2 + 7, base - h + 8, 5, h - 20);
+          }
+          function bowl(x, w, fill, bits) {
+            shadow(x, w * 0.55);
+            ctx.fillStyle = fill;
+            ctx.beginPath();
+            ctx.ellipse(x, base - 34, w / 2 - 6, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            for (var k = 0; k < 7; k++) {
+              ctx.fillStyle = bits;
+              ctx.fillRect(x - w / 2 + 12 + k * ((w - 30) / 6), base - 40 + (k % 3) * 4, 7, 3);
+            }
+            var g = ctx.createLinearGradient(0, base - 34, 0, base);
+            g.addColorStop(0, '#f2f6fb');
+            g.addColorStop(1, '#b9c6d6');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(x - w / 2, base - 34);
+            ctx.quadraticCurveTo(x - w / 2 + 4, base, x, base - 2);
+            ctx.quadraticCurveTo(x + w / 2 - 4, base, x + w / 2, base - 34);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#2e7fd6';
+            ctx.fillRect(x - w / 2 + 8, base - 26, w - 16, 4);
+          }
+          // stacked takeaway boxes
+          shadow(86, 56);
+          drawBox(86, base - 30, 0.3, 1, 0);
+          drawBox(92, base - 62, 0.28, 1, -0.05);
+          jar(206, 58, 74, '#fbf7ee', '#d8392b');
+          bowl(318, 104, '#ffe07a', '#f0b429');
+          jar(430, 54, 66, '#4a2a18', '#1e9a57', '#e8c79a');
+          bowl(540, 96, '#f4efe2', '#d9c9a6');
+          // condensed-milk can
+          shadow(648, 30);
+          var cg = ctx.createLinearGradient(626, 0, 670, 0);
+          cg.addColorStop(0, '#9aa7b5');
+          cg.addColorStop(0.45, '#eef2f6');
+          cg.addColorStop(1, '#8e9aa8');
+          ctx.fillStyle = cg;
+          rr(ctx, 626, base - 62, 44, 62, 6);
+          ctx.fill();
+          ctx.fillStyle = '#2e7fd6';
+          ctx.fillRect(626, base - 48, 44, 26);
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(648, base - 35, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx = keep;
+        }
+        function drawCounterProps() {
+          // only where the tall-phone counter has room under the tray; decoration only, takes no taps
+          var trayBot = 0;
+          for (var i = 0; i < shelf.length; i++) trayBot = Math.max(trayBot, shelf[i].y + shelf[i].h + 6);
+          var top = H + OY - 8 - PROPS_H;
+          if (top < Math.max(trayBot, 1246 + SHY) + 2) return;
+          if (!propsCvs) buildProps();
+          ctx.drawImage(propsCvs, 0, top, W, PROPS_H);
+        }
         function drawShelf() {
           for (var i = 0; i < shelf.length; i++) {
             var s = shelf[i],
@@ -9458,7 +9682,7 @@ import {
           var t = stepT,
             a = clamp(t / 0.3, 0, 1);
           ctx.fillStyle = 'rgba(20,8,2,' + 0.62 * a + ')';
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
           // rays
           ctx.save();
           ctx.translate(360, 640);
@@ -9521,7 +9745,7 @@ import {
           var t = RES.t,
             a = clamp(t / 0.25, 0, 1);
           ctx.fillStyle = 'rgba(20,8,2,' + 0.55 * a + ')';
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
           var s = eBack(clamp(t / 0.45, 0, 1));
           ctx.save();
           ctx.translate(360, 640);
@@ -9848,7 +10072,7 @@ import {
           gr.addColorStop(0, 'rgba(12,5,0,0)');
           gr.addColorStop(1, 'rgba(12,5,0,' + SPOT.a.toFixed(3) + ')');
           ctx.fillStyle = gr;
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
           ctx.strokeStyle = 'rgba(255,230,150,' + (0.5 * SPOT.a).toFixed(3) + ')';
           ctx.lineWidth = 4;
           ctx.setLineDash([10, 12]);
@@ -9918,7 +10142,7 @@ import {
         // ----- NIGHT END -----
         function drawNight() {
           ctx.fillStyle = 'rgba(20,8,2,0.45)';
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
           var x = 40,
             y = 170,
             w = 640,
@@ -10079,7 +10303,7 @@ import {
         }
         function drawShop() {
           ctx.fillStyle = 'rgba(20,8,2,0.55)';
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
           ctx.fillStyle = '#fff8ea';
           rr(ctx, 24, 96, 672, 1004, 36);
           ctx.fill();
@@ -10283,8 +10507,8 @@ import {
         // ---------- RETENTION UI ----------
         function panelBase(title, y, h) {
           ctx.fillStyle = 'rgba(10,5,20,0.7)';
-          ctx.fillRect(0, 0, W, H);
-          ui({ x: 0, y: 0, w: W, h: H }, function () {
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
+          ui({ x: 0, y: -OY, w: W, h: H + 2 * OY }, function () {
             overlay = null;
           });
           var x = 50,
@@ -10684,8 +10908,8 @@ import {
         }
         function drawAway() {
           ctx.fillStyle = 'rgba(10,5,20,0.7)';
-          ctx.fillRect(0, 0, W, H);
-          ui({ x: 0, y: 0, w: W, h: H }, claimAway);
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
+          ui({ x: 0, y: -OY, w: W, h: H + 2 * OY }, claimAway);
           if (!pendingAway) return;
           var y0 = 380,
             x = 60,
@@ -11182,7 +11406,7 @@ import {
             ctx.fill();
             txt('🔥 ×' + S.streak, 560, 51, 24, '#fff');
           }
-          if (scene === 'play' || scene === 'night') {
+          if ((scene === 'play' || scene === 'night') && !(toastCompact && toast && toast.t >= 0)) {
             var ev = eventFor(S.night);
             ctx.fillStyle = 'rgba(20,10,40,0.7)';
             rr(ctx, 236, 20, 248, 60, 30);
@@ -11217,25 +11441,69 @@ import {
           circle(ctx, 0, 0, 5);
           ctx.fill();
           ctx.restore();
-          ui({ x: 638, y: 14, w: 76, h: 76 }, function () {
+          // text label under the gear (every icon has words)
+          ctx.fillStyle = 'rgba(20,10,40,0.7)';
+          rr(ctx, 628, 84, 92, 22, 11);
+          ctx.fill();
+          txt(T('settings'), 674, 96, 14, '#fff', { max: 84 });
+          ui({ x: 628, y: 14, w: 92, h: 92 }, function () {
             overlay = overlay ? null : 'settings';
           });
         }
+        var toastCompact = false;
         function drawToast() {
           if (!toast || toast.t < 0) return;
           var life = toast.big ? 3.4 : 2.8,
             a = toast.t < 0.2 ? toast.t / 0.2 : toast.t > life - 0.5 ? (life - toast.t) / 0.5 : 1;
           var y =
-            scene === 'play' ? (step === 'result' ? 1150 : 428) : scene === 'shop' ? 1060 : 110;
+            scene === 'play' ? (step === 'result' ? 1150 : 138 - OY * 0.5) : scene === 'shop' ? 1060 : 110;
+          var sz = toast.big ? 34 : 28,
+            th = toast.sub ? 92 : 56,
+            compact = false;
+          if (scene === 'play' && step !== 'result') {
+            // in the sky between the HUD (incl. gear label, bottom 106) and the stall sign (top 92), 8 px clear of both
+            var top = 106 - OY + 8,
+              bot = 92 - 8;
+            if (bot - top >= th) y = (top + bot) / 2;
+            else {
+              // short screens have no sky: the toast takes the top bar's centre slot over the night pill
+              compact = true;
+              y = 50 - OY;
+            }
+          }
+          toastCompact = compact && toast.t >= 0;
           ctx.globalAlpha = clamp(a, 0, 1);
-          var sz = toast.big ? 34 : 28;
+          if (compact) {
+            ctx.font = font(26, 800);
+            var cw2 = Math.min(264, ctx.measureText(toast.text).width + 48);
+            if (toast.sub) {
+              ctx.font = font(15, 700);
+              cw2 = Math.min(264, Math.max(cw2, ctx.measureText(toast.sub).width + 40));
+            }
+            ctx.save();
+            ctx.translate(360, y);
+            ctx.fillStyle = toast.big ? 'rgba(160,30,20,0.96)' : 'rgba(30,14,4,0.92)';
+            rr(ctx, -cw2 / 2, -30, cw2, 60, 30);
+            ctx.fill();
+            if (toast.big) {
+              ctx.strokeStyle = '#ffd24a';
+              ctx.lineWidth = 3;
+              rr(ctx, -cw2 / 2, -30, cw2, 60, 30);
+              ctx.stroke();
+            }
+            txt(toast.text, 0, toast.sub ? -8 : 1, toast.sub ? 22 : 26, '#ffe07a', { max: cw2 - 32 });
+            if (toast.sub) txt(toast.sub, 0, 16, 15, '#fff3d0', { max: cw2 - 32, w: 700 });
+            ctx.restore();
+            ctx.globalAlpha = 1;
+            return;
+          }
           ctx.font = font(sz, 800);
           var w = Math.min(680, ctx.measureText(toast.text).width + 70);
           if (toast.sub) {
             ctx.font = font(22, 700);
             w = Math.min(680, Math.max(w, ctx.measureText(toast.sub).width + 60));
           }
-          var h = toast.sub ? 92 : 56,
+          var h = th,
             sc = toast.big ? eBack(clamp(toast.t / 0.35, 0, 1)) : 1;
           ctx.save();
           ctx.translate(360, y + (1 - a) * 20);
@@ -11255,6 +11523,7 @@ import {
           ctx.globalAlpha = 1;
         }
         function drawLangChips(y) {
+          y += OY;
           var others = S.langOrder.slice(1),
             gap = 7,
             cw = Math.min(104, Math.floor((W - 20 - (others.length - 1) * gap) / others.length)),
@@ -11276,8 +11545,8 @@ import {
         }
         function drawSettings() {
           ctx.fillStyle = 'rgba(10,5,20,0.7)';
-          ctx.fillRect(0, 0, W, H);
-          ui({ x: 0, y: 0, w: W, h: H }, function () {
+          ctx.fillRect(0, -OY, W, H + 2 * OY);
+          ui({ x: 0, y: -OY, w: W, h: H + 2 * OY }, function () {
             overlay = null;
           });
           var x = 50,
