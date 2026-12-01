@@ -52,7 +52,7 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   const G = (fn, a) => fr.evaluate(fn, a);
   // stage point -> top-page CSS px, through the canvas rect and the iframe's own scale
   const toScreen = async (p) => {
-    const r = await G(() => { const c = document.getElementById('game').getBoundingClientRect(); const g = window.__game; return { l: c.left, t: c.top, w: c.width, h: c.height, OY: g.OY, TH: g.TH }; });
+    const r = await G(() => { const c = document.getElementById('game').getBoundingClientRect(); const g = window.__game; return { l: c.left, t: c.top, w: c.width, h: c.height, OY: g.OY || 0, TH: g.TH || document.getElementById('game').height }; });
     const k = FEED ? VW / 720 : 1;
     return [(r.l + p[0] / 720 * r.w) * k, (r.t + (p[1] + r.OY) / r.TH * r.h) * k];
   };
@@ -132,12 +132,15 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   while (await G((l) => window.__game.lang !== l, l0)) await tap(await bt('LANGB'));
   await tap(await bt('BACK'), 'tap-book-back');
   ok(await until(() => window.__game.view === 'play', null, 2000), 'book back returns to the picture');
-  await tap(await bt('WALLB'), 'tap-town');
-  ok(await until(() => window.__game.view === 'town', null, 2000), 'town button opens My Town');
-  await top.waitForTimeout(2500); await shot('town');
-  const TB = await G(() => window.__game.town.TB);
-  await tap(btn(TB.back), 'tap-town-back');
-  ok(await until(() => window.__game.view === 'play', null, 3000), 'town back returns to the picture');
+  const hasTown = await G(() => !!window.__game.town);
+  await tap(await bt('WALLB'), hasTown ? 'tap-town' : 'tap-wall-button');
+  if (hasTown) {
+    ok(await until(() => window.__game.view === 'town', null, 2000), 'town button opens My Town');
+    await top.waitForTimeout(2500); await shot('town');
+    const TB = await G(() => window.__game.town.TB);
+    await tap(btn(TB.back), 'tap-town-back');
+    ok(await until(() => window.__game.view === 'play', null, 3000), 'town back returns to the picture');
+  } else ok(await G(() => window.__game.view === 'play'), 'no wall button before the first chapter is done (a tap there draws)');
   // 5. pictures 3-5, then the wall
   for (let n = 3; n <= 5; n++) { await playLevel(n, n === 5); await until(() => window.__game.S.won > 3, null, 8000); await tap([360, 700]); await throughBoxes(); }
   ok(await until(() => window.__game.view === 'wall', null, 20000), 'chapter 1 ends on the wall');
@@ -154,6 +157,16 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   await top.waitForTimeout(2500); await shot('after-wall-' + await view());
   if (await view() === 'town') { const TB2 = await G(() => window.__game.town.TB); await top.waitForTimeout(3000); await shot('town-after-wall'); await tap(btn(TB2.back), 'tap-town-back-2'); }
   await throughBoxes();
+  if (!hasTown) { // the base game's wall button shows from chapter 2: it opens the wall, whose next card leads back
+    ok(await until(() => { const g = window.__game; return g.view === 'play' && g.S.won < 0; }), 'picture 6 up');
+    await top.waitForTimeout(800);
+    await tap(await bt('WALLB'), 'tap-wall-button');
+    ok(await until(() => window.__game.view === 'wall', null, 2000), 'wall button opens the picture wall');
+    await top.waitForTimeout(2000); await shot('wall-from-button');
+    const nb = await G(() => { const g = window.__game, p = g.cardAt(5); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
+    await tap(nb, 'tap-wall-back');
+    ok(await until(() => window.__game.view === 'play', null, 3000), 'wall leads back to the picture');
+  }
   // 6. chapter 2, picture 6
   await playLevel(6, true);
   const errs = await G(() => window.__errs);

@@ -16,7 +16,10 @@ srv.listen(0, async () => {
   await p.waitForTimeout(1500);
   const ev = (f, a) => p.evaluate(f, a);
   const cdp = await ctx.newCDPSession(p);
-  const tch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  // STUCK=1: the browser itself keeps one finger down (its lift never came), so every later touch is non-primary
+  const HELD = process.env.STUCK ? [{ x: 6, y: 390, id: 9 }] : []; let lastT = [0, 0];
+  const tch = (type, x, y) => { if (type !== 'touchEnd') lastT = [x, y]; return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? (HELD.length ? [{ x: lastT[0], y: lastT[1], id: 1 }] : []) : HELD.concat([{ x, y, id: 1 }]) }); };
+  if (HELD.length) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: HELD }); await p.waitForTimeout(600); }
   const tap = async (x, y) => { await tch('touchStart', x, y); await p.waitForTimeout(60); await tch('touchEnd'); await p.waitForTimeout(80); };
   const tapEl = async (sel) => { const r = await ev((s) => { const e = typeof s === 'string' ? document.querySelector(s) : null; if (!e) return null; const b = e.getBoundingClientRect(); return b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null; }, sel); if (!r) return false; await tap(r.x, r.y); return true; };
   const shot = (n) => p.screenshot({ path: path.join(out, n + '.jpg'), type: 'jpeg', quality: 85, timeout: 120000 });

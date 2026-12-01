@@ -34,7 +34,10 @@ let fails = 0; const ok = (what, pass, got) => { console.log(pass ? 'ok  ' : 'FA
   const box = await pg.evaluate(() => { const r = document.getElementById('c').getBoundingClientRect(), v = __ws.VIEW, k = r.width / v.w; return { x: r.left + v.dx * k, y: r.top + v.dy * k, k }; });
   const P = (x, y) => [box.x + x * box.k, box.y + y * box.k];
   const cdp = await ctx.newCDPSession(pg);
-  const tch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  // STUCK=1: the browser itself keeps one finger down (its lift never came), so every later touch is non-primary
+  const HELD = process.env.STUCK ? [{ x: 6, y: 390, id: 9 }] : []; let lastT = [0, 0];
+  const tch = (type, x, y) => { if (type !== 'touchEnd') lastT = [x, y]; return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? (HELD.length ? [{ x: lastT[0], y: lastT[1], id: 1 }] : []) : HELD.concat([{ x, y, id: 1 }]) }); };
+  if (HELD.length) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: HELD }); await pg.waitForTimeout(600); }
   const tap = async (x, y) => { const [a, c] = P(x, y); await tch('touchStart', a, c); await pg.waitForTimeout(50); await tch('touchEnd'); await pg.waitForTimeout(60); };
   const drag = async (x0, y0, x1, y1) => { const [a, c] = P(x0, y0), [d, e] = P(x1, y1); await tch('touchStart', a, c); for (let i = 1; i <= 12; i++) { await tch('touchMove', a + (d - a) * i / 12, c + (e - c) * i / 12); await pg.waitForTimeout(20); } await pg.waitForTimeout(120); await tch('touchEnd'); };
   const ev = (f, a) => pg.evaluate(f, a);

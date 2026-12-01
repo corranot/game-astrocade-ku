@@ -1,71 +1,48 @@
-// Touch playtest audit of a game page as Astrocade serves it, at the phone shape the owner tests on (360x780).
-// Input: a srcdoc (the page the host puts in the game iframe; tools/live-capture.js saves the live one) and the
-// host's RUN_WITH_CONFIG message. A local parent page sets the srcdoc on a full-screen iframe, answers the lib's
-// requests (a new player's empty save; SAVE=<json> for a returning one) and starts the game on IFRAME_READY.
-// All input is REAL touch: CDP Input.dispatchTouchEvent, so the browser makes touchstart/pointerdown with
-// pointerType "touch", as in the Android app. A flow file drives the play; its stuck(x, y) helper injects a finger
-// whose lift never arrives (a pointerdown with no pointerup/pointercancel, as when the app swallows a gesture),
-// which is how a tap-lock bug is reproduced before the real flow starts.
-// Usage: node tools/touch-audit/audit.js <srcdoc.html> <msgs.json> <out dir> <flow.js>
-//   flow.js: module.exports = async (A) => { await A.tap(x, y); await A.shot('2-play'); ... }
-// Prints one JSON line: steps, page errors, and what the flow logged with A.log(). Shots are JPG, 2x.
+// Touch playtest audit for any game folder: serves it, opens it on a 360x780 phone with real touch (CDP
+// Input.dispatchTouchEvent, so the page sees touchstart and pointerdown with pointerType "touch"), first presses one
+// finger whose lift never arrives (a script pointerdown, or with STUCK=1 a touch the browser itself keeps holding, so
+// every later touch is non-primary), then runs the game's own step file and
+// saves a full-size shot of every step. Exits 1 when a step's check fails or the page logs an error.
+// Usage: node tools/touch-audit/audit.js <game dir> <steps.js> <shot dir> [lang] [save json]
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
-const [sdPath, msgPath, out, flowPath] = process.argv.slice(2);
-const sd = fs.readFileSync(sdPath, 'utf8'), flow = require(path.resolve(flowPath));
-const rwc = JSON.parse(fs.readFileSync(msgPath, 'utf8')).find((m) => m.type === 'RUN_WITH_CONFIG');
-fs.mkdirSync(out, { recursive: true });
-const parent = `<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%;display:block}</style><body><script>
-const RWC = ${JSON.stringify(rwc)}; const R = { USER_GAME_STATE_GET: 'USER_GAME_STATE_RESPONSE', USER_GAME_STATE_SET: 'USER_GAME_STATE_RESPONSE', USER_GAME_STATE_DELETE: 'USER_GAME_STATE_RESPONSE', LEADERBOARD_ADD_SCORE: 'LEADERBOARD_RESPONSE', LEADERBOARD_GET_ENTRIES: 'LEADERBOARD_RESPONSE', DEVICE_REQUEST: 'DEVICE_RESPONSE', SHARE_REQUEST: 'SHARE_RESPONSE' };
-window.__saves = 0;
-fetch('/sd').then(r => r.text()).then(t => { const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen'; f.sandbox = 'allow-scripts allow-same-origin allow-pointer-lock allow-popups'; f.srcdoc = t; document.body.appendChild(f);
- addEventListener('message', e => { const d = e.data || {}; if (d.type === 'IFRAME_READY') f.contentWindow.postMessage({ ...RWC, runId: 'r' + Date.now() }, '*');
-  else if (R[d.type] && d.messageId) { if (d.type === 'USER_GAME_STATE_SET') __saves++; f.contentWindow.postMessage({ type: R[d.type], messageId: d.messageId, response: d.type === 'USER_GAME_STATE_GET' ? { data: { success: true, state: ${process.env.SAVE || 'null'} } } : {} }, '*'); }
-  else if (d.type === 'GAME_ERROR') (window.__errs = window.__errs || []).push(String(d.error && d.error.message).slice(0, 160)); }); });
-</script>`;
-const srv = http.createServer((q, r) => { if (q.url === '/sd') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(sd); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(parent); });
-srv.listen(0, async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const p = await ctx.newPage(), errs = [], steps = [], logs = {};
-  p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
-  await p.goto('http://127.0.0.1:' + srv.address().port + '/');
-  const cdp = await ctx.newCDPSession(p);
-  // LOST=2: the first stuck() is a real browser touch that never ends (the browser itself holds it), so every
-  // later touch is a second finger (isPrimary false). Ids: the held finger is 0, the flow's fingers 1, 2, ...
-  let ghost = null;
-  const touch = function touch(type, pts) {
-    if (!ghost) return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
-    if (type === 'touchStart' && !touch.live) { touch.base = (touch.base || 0) + 10; touch.live = true; } // a new gesture gets fresh finger ids
-    if (type === 'touchEnd') { touch.live = false; return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: touch.last || [] }); } // lists only the released fingers
-    touch.last = pts.map(([x, y], i) => ({ x, y, id: touch.base + i }));
-    return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: ghost[0], y: ghost[1], id: 0 }].concat(touch.last) });
-  };
-  let frame = null;
-  for (let i = 0; i < 120 && !frame; i++) { await p.waitForTimeout(250); frame = p.frames().find((f) => f !== p.mainFrame()); }
-  await frame.waitForLoadState('domcontentloaded').catch(() => {});
-  await frame.evaluate(() => addEventListener('pointerdown', (e) => { window.__prim = (window.__prim || []).concat(e.pointerType + ':' + e.isPrimary).slice(-4); }, true)).catch(() => {});
+const [dir, stepsFile, out, lang = 'en', saveJson] = process.argv.slice(2);
+// MODE=plain: no lost lift; stuck (default): a script pointerdown that never lifts; held: the browser itself keeps a
+// finger down, so every later touch is non-primary and gets no click (STUCK=1 is the old name for held)
+const MODE = process.env.MODE || (process.env.STUCK ? 'held' : 'stuck'); fs.mkdirSync(out, { recursive: true });
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d); } }); });
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: lang });
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errs.push(m.text()); });
+  if (saveJson) await p.addInitScript((s) => { window.__saved = JSON.parse(s); }, saveJson);
+  const cdp = await ctx.newCDPSession(p); let at = [0, 0], held = [];
+  // a touch the browser still holds (STUCK=1) stays in every event's list, so each new finger is a second, non-primary touch
+  const send = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [{ x: at[0], y: at[1], id: 1 }] : [...held.map((q) => ({ ...q })), { x: at[0], y: at[1], id: 1 }] }); // touchEnd lists only the finger that lifts
+  let n = 0, fails = 0; const log = [];
   const A = {
-    p, frame, touch, wait: (ms) => p.waitForTimeout(ms),
-    tap: async (x, y, ms = 60) => { await touch('touchStart', [[x, y]]); await p.waitForTimeout(ms); await touch('touchEnd', []); await p.waitForTimeout(80); },
-    hold: async (x, y, ms) => { await touch('touchStart', [[x, y]]); await p.waitForTimeout(ms); await touch('touchEnd', []); },
-    drag: async (pts, ms = 30) => { await touch('touchStart', [pts[0]]); for (const q of pts.slice(1)) { await touch('touchMove', [q]); await p.waitForTimeout(ms); } await touch('touchEnd', []); },
-    // two fingers: hold the first (e.g. a joystick) while the second drags
-    stickAndDrag: async (s, pts, ms = 30) => { await touch('touchStart', [s]); for (const q of pts) { await touch('touchMove', [s, q]); await p.waitForTimeout(ms); } await touch('touchEnd', []); },
-    stickHold: async (s, to, ms) => { await touch('touchStart', [s]); const n = Math.max(2, Math.round(ms / 50)); for (let i = 1; i <= n; i++) { await touch('touchMove', [[s[0] + (to[0] - s[0]) * Math.min(1, i / 4), s[1] + (to[1] - s[1]) * Math.min(1, i / 4)]]); await p.waitForTimeout(50); } await touch('touchEnd', []); },
-    // a finger whose lift never arrives: pointerdown (and touchstart) on whatever is at (x, y), no up or cancel ever
-    stuck: async (x, y, id = 9001) => { if (process.env.LOST === '2' && !ghost) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 0 }] }); ghost = [x, y]; await p.waitForTimeout(100); return 'held'; } return A.stuck1(x, y, id); },
-    stuck1: (x, y, id = 9001) => frame.evaluate(([x, y, id]) => { const el = document.elementFromPoint(x, y); if (!el) return null;
-      const o = { pointerId: id, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, composed: true, button: 0, buttons: 1 };
-      el.dispatchEvent(new PointerEvent('pointerdown', o)); return el.id || el.className || el.tagName; }, [x, y, id]),
-    primary: () => frame.evaluate(() => window.__prim || null),
-    shot: async (name) => { await p.screenshot({ path: path.join(out, name + '.jpg'), type: 'jpeg', quality: 72 }); steps.push(name); },
-    ev: (fn, arg) => frame.evaluate(fn, arg),
-    box: (sel) => frame.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height } : null; }, sel),
-    log: (k, v) => { logs[k] = v; },
+    page: p, lang,
+    wait: (ms) => p.waitForTimeout(ms),
+    until: (f, a, timeout = 15000) => p.waitForFunction(f, a, { timeout }),
+    probe: (f, a) => p.evaluate(f, a),
+    /** A tap at viewport point (x, y). */
+    tap: async (x, y, hold = 50) => { at = [x, y]; await send('touchStart'); await p.waitForTimeout(hold); await send('touchEnd'); },
+    /** A finger drag through viewport points, one move every ms. */
+    drag: async (pts, ms = 16) => { at = pts[0]; await send('touchStart'); for (const q of pts.slice(1)) { at = q; await send('touchMove'); await p.waitForTimeout(ms); } await send('touchEnd'); },
+    /** A finger pressed at (x, y) and kept down until lift(). */
+    press: async (x, y) => { at = [x, y]; await send('touchStart'); },
+    lift: () => send('touchEnd'),
+    /** Taps the centre of the element matched by sel (by touch, not click). */
+    tapEl: async (sel) => { const r = await p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, sel); if (!r) throw new Error('no element ' + sel); await A.tap(r[0], r[1]); },
+    /** The lost lift: a finger goes down on whatever is at (x, y) and never comes up. */
+    lostLift: async (x = 180, y = 420) => { if (MODE === 'plain') return; if (MODE === 'held') { if (held.length) { held = []; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: 0, y: 0, id: 0 }] }); } at = [x, y]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 0 }] }); held = [{ x, y, id: 0 }]; return; } return A.scriptLift(x, y); },
+    scriptLift: (x = 180, y = 420) => p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y) || document.body; e.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true })); }, [x, y]),
+    shot: async (name) => { n++; const f = `${String(n).padStart(2, '0')}-${name}.jpg`; await p.screenshot({ path: path.join(out, f), quality: 85 }); return f; },
+    check: (cond, what) => { log.push((cond ? 'ok   ' : 'FAIL ') + what); console.log((cond ? '  ok  ' : '  FAIL ') + what); if (!cond) fails++; },
   };
-  try { await flow(A); } catch (e) { errs.push('flow: ' + String(e).slice(0, 300)); }
-  const hostErrs = await p.evaluate(() => window.__errs || []).catch(() => ['page closed']), saves = await p.evaluate(() => window.__saves).catch(() => null);
-  const prim = await frame.evaluate(() => window.__prim || []).catch(() => []);
-  console.log(JSON.stringify({ steps, saves, lastPointerdowns: prim, errs: errs.concat(hostErrs), logs }));
+  await p.goto(`http://127.0.0.1:${srv.address().port}/index.html?local`);
+  try { await require(path.resolve(stepsFile))(A); } catch (e) { fails++; console.log('  FAIL step threw: ' + String(e).slice(0, 300)); await A.shot('threw').catch(() => {}); }
+  if (errs.length) { fails++; console.log('  FAIL page errors: ' + errs.slice(0, 5).join(' | ')); }
+  console.log(fails ? `touch audit: ${fails} failed` : 'touch audit: all ok'); process.exitCode = fails ? 1 : 0;
   await b.close(); srv.close();
-});
+})();

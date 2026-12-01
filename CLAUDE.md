@@ -135,17 +135,19 @@ full plan unless they add a new game mode or rework the game.
   at the start of every session and keep them on for all work in this project.
   `caveman` shapes chat replies only; anything persisted (code, docs, commits,
   PRs) stays in normal prose, as that skill already says.
-- **Caveman and ponytail always at ultra (Larisha, 29 Nov).** Every session and
-  every thread runs both at their top level, next to `leanrea`:
-  - caveman: the `ultracave` skill (`/ultracave`, alias `/caveman ultra`). It
-    cannot be started through the Skill tool, so read and follow
-    `.claude/skills/ultracave/SKILL.md` at session start, in place of plain
+- **Caveman and ponytail always at ultra everywhere (Larisha, 29 Nov; reinforced universal 2 Dec 2026).**
+  Her words: "di githubku ada caveman & ponytail, kamu wajib selalu aktifkan ultra semuanya, apapun kapanpun dimanapun siapapun dll mulai dari sekarang". Every session, thread, subagent, coordinator, tool, and host runs both at level `ultra` from the first reply without waiting to be asked, next to `leanrea`, until she explicitly says "stop caveman", "stop ponytail", or "normal mode":
+  - caveman: the `ultracave` skill (`/ultracave`, alias `/caveman ultra`). Read and follow
+    `.claude/skills/ultracave/SKILL.md` (and the global Antigravity `ultracave` skill) at session start, in place of plain
     `caveman`. Chat replies become fragments with each fact said once; code,
     commands, paths, numbers, error strings and the owner's language are never
     cut, and its clarity exceptions (warnings, irreversible actions, questions
     to the owner) still use full sentences.
-  - ponytail: level `ultra` (`/ponytail ultra`, or the `ponytail` skill with
-    argument `ultra`). On top of the smallest change that fully works, question
+  - Defaults: `.claude/settings.json` sets `CAVEMAN_DEFAULT_MODE=ultracave` and
+    `PONYTAIL_DEFAULT_MODE=ultra`, so hosts with the caveman/ponytail plugins start at
+    ultra on their own; the skill files' own "default: full" text is upstream (synced
+    daily) and this rule wins over it.
+  - ponytail: level `ultra` (`/ponytail ultra`, `.claude/skills/ponytail/SKILL.md`, and the global Antigravity `ponytail` skill). On top of the smallest change that fully works, question
     the request first and push back on any part the need does not justify.
 - **New-game concepts follow platform traffic.** Base new-game concepts on the
   latest Astrocade platform-wide data on the games with the most daily plays,
@@ -286,6 +288,11 @@ full plan unless they add a new game mode or rework the game.
   measured on both: the web (`x-app-platform: web`) and the Android/iOS app (`android`, `ios`), which run different
   recommenders (playbook §16). Row, feed and Players' Choice placement is read on web and app, over at least 5 random
   seeds (app: at least 5 fresh guests), before any claim; a plan or report that covers only the web is incomplete.
+- **Everything is saved to the repo (Larisha, 1 Dec 2026).** Her words: "semua apapun wajib simpan ke repo" (2 Dec
+  00:41 WIB). Every piece of work, backend dig, analytics report, account snapshot, strategy note, lesson and decision
+  must be saved into the repository in its canonical place (`production/market/`, `data/account-snapshots/`,
+  `docs/astrocade-distribution-playbook.md`, `docs/lessons-log.md`, `ASTROCADE.md`) and pushed cleanly via PR — never
+  left only in chat or scratch files — while keeping the repo free of clutter, raw bloat >250 KB evidence, and secrets.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game

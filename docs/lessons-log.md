@@ -675,7 +675,53 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* any game that keeps a pointer id lets a new primary pointer replace a stale one and ends the touch on
     `lostpointercapture` and window `blur`; grep new games for `pointerId` before review.
 
-130. **A click shim must not stack on a game's own second-finger handling** (Voxel Wonderland, NEKO ZOOMIES, Paws &
+130. **Client `exp-vardata` + runtime telemetry reveal `i2i_ratio: 0.5`, `recsys_cold_games_v2`, `beta` at `dayN >= 1`, and the 5-second `hadInput` trap** (Leanrea backend deep-dig, 1 Dec 2026 17:35 UTC). What we missed before: earlier digs only captured Statsig (`/v1/initialize`) and probed `/v4/feed` with `user-day-n: 0`, missing the 160-flag `/api/exp-vardata/sdk/v2/vardata` payload and returning-user surfaces. Live capture showed `beam-web` feed uses `i2i_ratio: 0.5` (`modelEntity-2-seq20260916_02`), `recsys_cold_games_v2` splits `graduated` vs `cold_list` on `dayN >= 1` (4/10 Android D7 guests vs 0/10 D0), and `beta` ("Community Playtests") is active at `dayN >= 1` (`beta_min_day_n: 1`) with `beta_same_creator_penalty: 0.25`. Runtime chunks (`0t6dhg1_dyy1h.js`, `19nyn3kf0j8yr.js`, `0omp5f-yu1d5f.js`) showed active play only accrues on 5-second heartbeats with `hadInput: true`, `FEED_GAME_FPS` sends `fpsStd/fpsMin/fpsP99`, ad conversion values `D1-7` 5-15 min returns at `$5-$15` (50-150x a 40s session), and `CFG 2545188187` scores `polish_level` (`high` explicitly rewards leaderboard support & juicy feedback). Neither Larisha nor `standardcombo` is in `top_creators` (`CFG 2471504554`). Larisha also set the standing rule: "semua apapun wajib simpan ke repo".
+    *Rule:* design for touch every <=3-4 s (no >5 s passive waits), ship Weekly Leaderboard + `lib.saveUserGameState` + `lib.share`, space new launches >=3-5 days apart, test `/v4/feed` at both `dayN=0` and `dayN>=1`, and save every research/analytics/deep-dig artifact to the repo (`production/market/`, `data/account-snapshots/`, playbook, `ASTROCADE.md`).
+
+
+131. **DOM buttons on `pointerup` survive a held finger; `click` buttons do not** (Draw It Alive, 50 Ways to Kill an
+    Immortal Mosquito, 1 Dec 2026). With a browser-held finger every new touch is non-primary and fires no `click`.
+    Draw It Alive and Fix It Doodle draw every button on the canvas, and Mosquito's DOM buttons listen to
+    `pointerup`, so pause, resume and the card buttons all worked under `STUCK=1`; only the canvas `isPrimary` filter
+    was dead (live Mosquito: the first-kill tutorial tap did nothing, 0 kills; fixed: kills and buttons work in both
+    modes). A wish-made game is pulled live, fixed on that pull only and audited from its real start flow
+    (intro, title, night list, tutorial) with its own small harness (`production/qa/evidence/mosquito-touch-fix/`).
+    *Rule:* in the held-finger audit, check what each button listens to: `click` needs the capture-phase shim,
+    `pointerup` and canvas hit tests need only the stale-finger takeover.
+
+132. **The tap lock was in most of the account, not one game** (1 Dec 2026). After Ice Chip Rescue, a scan of every
+    game on the account found the same latch (one finger id kept, every other touch ignored until it lifts) in 5
+    repo games we own here (Soap Carving, Toy City Stomp, Meteor Gems, Block Smash Crew, Ice Chip Rescue), 5 more in
+    other threads, and 27 of the 56 games outside the repo (11 on the main control, 16 on a joystick or camera only);
+    full list in `production/qa/evidence/tap-lock-2026-12-01/account-scan.md`. The touch audit reproduced it on the
+    live Soap, Toy City and Meteor builds before the fix. Fix used: any new finger with another id takes over at
+    once (its old action is released), and `blur` / `lostpointercapture` end the touch. It needs no `isPrimary`, so
+    it also passes the browser-held touch of lesson 128. A shared harness now does this for any game:
+    `tools/touch-audit/audit.js` with a per-game step file (real CDP touch at 360x780, script lost lift by default,
+    browser-held touch with `STUCK=1`). Toy City's live build had an intro the repo lacked; pulling first (lesson 65)
+    kept it. Also, again: a `//` comment pasted into the middle of a one-line handler commented out the rest of the
+    line. *Rule:* when one input bug is found, scan every game on the account for the same pattern the same day;
+    and a code comment always goes on its own line, never inside a line of code.
+
+133. **The isPrimary-only fix was not enough on the three live touch games** (Wonder Sprout, Mow Mow Meadow, Snowy
+    Snapshot, 1 Dec 2026). Their first fix (lesson 129, published 17:31 UTC) let only a new *primary* pointer replace a
+    stuck one. Under a browser-held finger (`STUCK=1`: CDP touchStart with no touchEnd) every new touch is non-primary,
+    so the audits failed again: Sprout flings, Mow stick and sound/Shop/album, Snowy walk, shutter, book, treat and sound.
+    Fix: a non-primary touch takes over a pointer that has been quiet for 0.4 s (on its down, or on its first move if it
+    landed sooner), and a once-per-page capture shim turns a still non-primary tap on a button (`closest('button')`,
+    so an icon canvas inside a button counts) into a synchronous click, dropping a late trusted click for it. All six
+    audits (normal and held) pass. *Rule:* every touch audit runs twice, normal and `STUCK=1`, before a draft is called
+    ready; an icon `<canvas>` inside a `<button>` is a button target, not the game canvas.
+
+
+134. **A rule in prose is not a default** (2 Dec 2026). The "caveman and ponytail always ultra" rule lived in
+    CLAUDE.md and the SessionStart echo, but both plugins still fell back to their own defaults (`caveman`, `full`)
+    on any host that loads them, and the synced skill files say "full (default)". Both plugins read an env default,
+    so `.claude/settings.json` now sets `CAVEMAN_DEFAULT_MODE=ultracave` and `PONYTAIL_DEFAULT_MODE=ultra`. *Rule:*
+    when a standing rule maps to a tool's own config switch, set the switch too; never patch synced upstream skill
+    files (the daily auto-sync wipes them).
+
+135. **A click shim must not stack on a game's own second-finger handling** (Voxel Wonderland, NEKO ZOOMIES, Paws &
    Chaos, DIY Squishy Studio, Tiny Town Mayhem, 1 Dec 2026). The five account games outside the repo each latched one
    pointer id (stick, camera or press) and went dead after a lost lift; a new finger now takes over the slot, and blur
    or lostpointercapture release it. With a browser-held finger, Squishy and Tiny Town buttons (click handlers) also
@@ -683,6 +729,9 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    pointerup, and the replay toggled build mode twice (caught by the held-finger audit). NEKO and Paws buttons are
    pointerdown, so they need nothing. Rule: before adding the replay shim, grep the game for `isPrimary` and `'click'`;
    add it only where buttons rely on click and nothing handles non-primary taps. Audit every fix in all three modes
-   (plain, stuck pointerdown, browser-held finger) with `tools/touch-audit/audit.js` (`LOST=2`), live and fix side by
+   (plain, stuck pointerdown, browser-held finger) with `tools/touch-audit/served.js` (`LOST=2`, on a live capture) or `audit.js` (`MODE=held`, on a game folder), live and fix side by
    side, so the before shows the bug and the after shows the cure. In the held mode, CDP touchEnd lists only the
    released fingers, and each new gesture needs fresh finger ids or the browser reads it as a move.
+   The host also dropped an inline `<script>` from Tiny Town's `index.html` head when it built the served page (the
+   shim never reached players; Squishy's survived). Put such shims in `game.js`, and verify the fix on a fresh
+   `tools/live-capture.js` capture after publish, not only on the draft.
