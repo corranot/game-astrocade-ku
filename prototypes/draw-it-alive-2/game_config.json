@@ -260,7 +260,18 @@
       "r46": "Sprinkles",
       "r47": "Crumbs",
       "r48": "Ding Dong",
-      "r49": "Sweetie"
+      "r49": "Sweetie",
+      "L51": "Draw a log!",
+      "L52": "Draw an acorn!",
+      "L53": "Draw a branch!",
+      "L54": "Draw a beehive!",
+      "L55": "Draw a leaf pile!",
+      "L55b": "Now a mushroom!",
+      "r50": "Rusty",
+      "r51": "Nutty",
+      "r52": "Hoot",
+      "r53": "Honey",
+      "r54": "Prickles"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -474,7 +485,18 @@
       "r46": "حلوى",
       "r47": "فتات",
       "r48": "دينغ دونغ",
-      "r49": "حلوة"
+      "r49": "حلوة",
+      "L51": "ارسم جذع شجرة!",
+      "L52": "ارسم بلوطة!",
+      "L53": "ارسم غصنًا!",
+      "L54": "ارسم خلية نحل!",
+      "L55": "ارسم كومة أوراق!",
+      "L55b": "والآن فطرًا!",
+      "r50": "صدئ",
+      "r51": "بندق",
+      "r52": "هوهو",
+      "r53": "عسل",
+      "r54": "شوكي"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -688,7 +710,18 @@
       "r46": "Chispitas",
       "r47": "Migas",
       "r48": "Din Don",
-      "r49": "Dulzura"
+      "r49": "Dulzura",
+      "L51": "¡Dibuja un tronco!",
+      "L52": "¡Dibuja una bellota!",
+      "L53": "¡Dibuja una rama!",
+      "L54": "¡Dibuja una colmena!",
+      "L55": "¡Dibuja un montón de hojas!",
+      "L55b": "¡Ahora una seta!",
+      "r50": "Rojizo",
+      "r51": "Avellano",
+      "r52": "Ulu",
+      "r53": "Miel",
+      "r54": "Pinchitos"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -902,7 +935,18 @@
       "r46": "Rắc Rắc",
       "r47": "Vụn Bánh",
       "r48": "Kính Coong",
-      "r49": "Ngọt Ngào"
+      "r49": "Ngọt Ngào",
+      "L51": "Vẽ khúc gỗ!",
+      "L52": "Vẽ hạt sồi!",
+      "L53": "Vẽ cành cây!",
+      "L54": "Vẽ tổ ong!",
+      "L55": "Vẽ đống lá!",
+      "L55b": "Giờ vẽ cây nấm!",
+      "r50": "Cáo Nhỏ",
+      "r51": "Hạt Dẻ",
+      "r52": "Cú Cú",
+      "r53": "Mật Ong",
+      "r54": "Gai Gai"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -1116,7 +1160,18 @@
       "r46": "छिड़कू",
       "r47": "चूरा",
       "r48": "टन टन",
-      "r49": "मिठू"
+      "r49": "मिठू",
+      "L51": "लट्ठा बनाओ!",
+      "L52": "बलूत बनाओ!",
+      "L53": "डाल बनाओ!",
+      "L54": "छत्ता बनाओ!",
+      "L55": "पत्तों का ढेर बनाओ!",
+      "L55b": "अब एक मशरूम!",
+      "r50": "लाली",
+      "r51": "गिलू",
+      "r52": "हू हू",
+      "r53": "शहद",
+      "r54": "काँटू"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -1330,7 +1385,18 @@
       "r46": "রঙিন",
       "r47": "গুঁড়ো",
       "r48": "টুং টাং",
-      "r49": "মিষ্টি"
+      "r49": "মিষ্টি",
+      "L51": "গুঁড়ি আঁকো!",
+      "L52": "ওক ফল আঁকো!",
+      "L53": "ডাল আঁকো!",
+      "L54": "মৌচাক আঁকো!",
+      "L55": "পাতার স্তূপ আঁকো!",
+      "L55b": "এবার একটা ব্যাঙের ছাতা!",
+      "r50": "লালু",
+      "r51": "কাঠবি",
+      "r52": "হুতুম",
+      "r53": "মধু",
+      "r54": "কাঁটু"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -1544,7 +1610,18 @@
       "r46": "Meses",
       "r47": "Remah",
       "r48": "Ting Tong",
-      "r49": "Manis"
+      "r49": "Manis",
+      "L51": "Gambar batang kayu!",
+      "L52": "Gambar biji ek!",
+      "L53": "Gambar dahan!",
+      "L54": "Gambar sarang lebah!",
+      "L55": "Gambar tumpukan daun!",
+      "L55b": "Sekarang jamur!",
+      "r50": "Rubah",
+      "r51": "Kenari",
+      "r52": "Kukuk",
+      "r53": "Madu",
+      "r54": "Duri"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1758,7 +1835,18 @@
       "r46": "Paillettes",
       "r47": "Miettes",
       "r48": "Ding Dong",
-      "r49": "Sucré"
+      "r49": "Sucré",
+      "L51": "Dessine un tronc !",
+      "L52": "Dessine un gland !",
+      "L53": "Dessine une branche !",
+      "L54": "Dessine une ruche !",
+      "L55": "Dessine un tas de feuilles !",
+      "L55b": "Maintenant un champignon !",
+      "r50": "Roux",
+      "r51": "Noisette",
+      "r52": "Hibou",
+      "r53": "Miel",
+      "r54": "Piquant"
     }
   },
   "rtl": [
