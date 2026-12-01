@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 /**
- * Levels, five to a chapter. Each level is a scene with one or two parts missing; the player draws them
+ * Fix & Rescue pictures, five to a chapter. Each picture starts broken, faded or with a friend in trouble; the
+ * game lays a dusty film over it until it comes alive (game.js). Each picture has one or two parts missing; the player draws them
  * one after the other and the scene comes alive using the player's own lines.
  *   bg      background colour
  *   target  the hidden path the stroke is compared with (array of [x, y])
@@ -9,6 +10,8 @@
  *   dark    a night or deep scene: light progress dots
  *   ownGlow the level lights the player's lines itself, so the game adds no blur or shine to them
  *   notes   the win jingle, as frequencies
+ *   slow    seconds after the win when the payoff's peak plays at half speed for a moment (the slow-motion beat)
+ *   decor   'snow', 'sea' or 'night': what the side margins of a wide screen show
  *   cues    sounds during the payoff: [seconds after the win, frequency, length, wave, pitch slide]
  *   back(ctx)     everything that never moves; drawn once per level
  *   live(ctx, S)  everything that moves; drawn every frame
@@ -501,18 +504,18 @@ function bunny(ctx, x, y, t, mood, k = 1, dir = 1, ear = 0) {
   borderScale(was); ctx.restore();
 }
 /** A brown bear standing with its feet on (x, y); arm lifts its right arm (0 down, 1 up). */
-function bear(ctx, x, y, t, mood, k = 1, arm = 0) {
+function bear(ctx, x, y, t, mood, k = 1, arm = 0, ear = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); const was = borderScale(1 / k);
   shadow(ctx, 0, 4, 60);
   const ax = 58 + arm * 14, ay = -60 - arm * 70;
   sticker(() => {
-    blob(ctx, -40, -132, 20, 20, BEAR); blob(ctx, 40, -132, 20, 20, BEAR);
+    blob(ctx, -40, -132, 20, 20, BEAR); if (ear > 0) blob(ctx, 40, -132, 20 * ear, 20 * ear, BEAR);
     blob(ctx, -26, -8, 24, 14, BEAR); blob(ctx, 26, -8, 24, 14, BEAR);
     stick(ctx, [[-44, -66], [-60, -36]], 26, BEAR); stick(ctx, [[44, -70], [ax, ay]], 26, BEAR);
     blob(ctx, 0, -50, 56, 52, BEAR); blob(ctx, 0, -108, 54, 46, BEAR);
   });
   ctx.fillStyle = MUZZLE; ctx.beginPath(); ctx.ellipse(0, -36, 34, 28, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, -94, 22, 15, 0, 0, 7); ctx.fill();
-  for (const sx of [-40, 40]) { ctx.beginPath(); ctx.arc(sx, -132, 9, 0, 7); ctx.fill(); }
+  for (const sx of ear > 0 ? [-40, 40] : [-40]) { ctx.beginPath(); ctx.arc(sx, -132, sx > 0 ? 9 * ear : 9, 0, 7); ctx.fill(); }
   ctx.fillStyle = NAVY; ctx.beginPath(); ctx.ellipse(0, -100, 8, 6, 0, 0, 7); ctx.fill();
   face(ctx, 0, -114, 40, mood, t, null);
   borderScale(was); ctx.restore();
@@ -741,1222 +744,347 @@ function tower(ctx) {
 }
 const windowShape = loop([[230, 620], [390, 620], [390, 760], [230, 760]]);
 
-export const LEVELS = [
-  // 1 -------- a bridge for the chick: one short, level line
-  {
-    bg: SKY, target: [[290, 700], [430, 700]], notes: [523, 659, 784, 1047],
-    cues: [[1.6, 1500, 0.07, 'sine', 300], [1.75, 1700, 0.07, 'sine', 300], [1.95, 1500, 0.07, 'sine', 300]],
-    back: (ctx) => pond(ctx),
-    live(ctx, S) {
-      const w = S.won;
-      // a fish leaps in the gap when the bridge is up
-      if (w > 0.3 && w < 1.5) {
-        const k = (w - 0.3) / 1.2, fx = 330 + k * 60, fy = 1010 - Math.sin(k * Math.PI) * 190;
-        ctx.save(); ctx.translate(fx, fy); ctx.rotate(-1.2 + k * 2.4);
-        sticker(() => { shape(ctx, [[-30, 0], [-52, -18], [-52, 18]], CORAL); blob(ctx, 0, 0, 34, 20, CORAL); });
-        ctx.fillStyle = '#1F2A6B'; ctx.beginPath(); ctx.arc(14, -5, 4, 0, 7); ctx.fill();
-        ctx.restore();
-      }
-      sticker(() => S.part(ctx, 26, ORANGE));
-      planks(ctx, S.stroke);
-      const cheer = w > 1.5 ? hop(w - 1.5, 8, 22) : 0;
-      chick(ctx, 622, 700 - cheer, VIOLET, -1, w >= 0 ? 'happy' : 'wait', S.t + 1.3, null, w < 0 ? Math.sin(S.t * 1.7) * 0.04 : 0);
-      let x = 170, y = 700 - (w < 0 ? hop(S.t, 2.2, 6) : 0), lean = S.mood === 'draw' ? 0.12 : 0;
-      if (w >= 0) {
-        // walk the player's own line, then on to the friend
-        const road = [[170, 700], ...S.stroke, [425, 700]], k = ease((w - 0.35) / 1.1), p = pointAt(road, k);
-        x = p[0]; y = p[1] - (k < 1 ? hop(k, 16, 24) : cheer); lean = k < 1 ? 0.1 : 0;
-      }
-      chick(ctx, x, y, SUNNY, 1, S.mood, S.t, S.look, lean);
-      if (w > 1.55) {
-        for (let i = 0; i < 3; i++) {
-          const a = w - 1.55 - i * 0.28; if (a < 0 || a > 1.4) continue;
-          ctx.save(); ctx.globalAlpha = 1 - a / 1.4;
-          sticker(() => heart(ctx, 524 + Math.sin(a * 5 + i) * 16, 560 - a * 150, 13 + i * 3, CORAL));
-          ctx.restore();
-        }
-      }
-    },
-  },
-  // 2 -------- a shell for the snail: one closed round shape
-  {
-    bg: LIGHT_SKY, closed: true, target: circle(250, 705, 100), notes: [392, 523, 659, 880],
-    cues: [[0.55, 240, 1.5, 'sine', 420]],
-    back: meadow,
-    live(ctx, S) {
-      const w = S.won, dx = w >= 0 ? ease((w - 0.5) / 2.2) * 190 : 0, x = 250 + dx;
-      const bob = w >= 0 ? Math.sin(w * 9) * 0.05 : 0;
-      if (dx > 4) { ctx.save(); ctx.globalAlpha = 0.55; ctx.lineCap = 'round'; ctx.strokeStyle = '#A8F5D6'; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(100, 850); ctx.lineTo(100 + dx, 850); ctx.stroke(); ctx.restore(); }
-      shadow(ctx, x + 10, 852, 170);
-      if (w >= 0) {
-        ctx.save(); ctx.translate(x, 705); ctx.rotate(bob); ctx.translate(-250, -705);
-        sticker(() => S.part(ctx, 24, VIOLET));
-        // the spiral grows inside the shell the player drew
-        const turns = spiral(250, 705, 62);
-        ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#C9B6FF'; ctx.lineWidth = 12; ctx.beginPath();
-        const shown = upTo(turns, ease((w - 0.2) / 0.8)); ctx.moveTo(shown[0][0], shown[0][1]); for (const p of shown) ctx.lineTo(p[0], p[1]); ctx.stroke();
-        ctx.restore();
-      }
-      const nod = w < 0 ? Math.sin(S.t * 2) * 6 : hop(w, 6, 5), turn = S.mood === 'draw' ? -14 : 0, ox = x + 30;
-      ctx.save(); ctx.translate(ox, 850); snail(ctx, S.mood, S.t, S.look && [S.look[0] - ox, S.look[1] - 850], nod, turn); ctx.restore();
-    },
-  },
-  // 3 -------- water for the flower: a curve that joins two things
-  {
-    bg: LILAC_SKY, target: curve([[318, 500], [420, 470], [505, 590], [548, 790]]), notes: [587, 740, 880, 1175],
-    cues: [[0.2, 1900, 0.05, 'sine', -500], [0.45, 2100, 0.05, 'sine', -500], [0.7, 1800, 0.05, 'sine', -500], [0.95, 2000, 0.05, 'sine', -500], [1.2, 1900, 0.05, 'sine', -500], [2.0, 1319, 0.5, 'triangle', 0]],
-    back: garden,
-    live(ctx, S) {
-      const w = S.won, grow = ease((w - 0.7) / 1.3), tip = w >= 0 ? 0.1 : Math.sin(S.t * 1.6) * 0.03 + (S.mood === 'draw' ? 0.06 : 0);
-      // the water is the player's line; drops run along it, and it runs dry once the flower is up
-      const dry = w >= 0 ? ease((w - 2.1) / 0.6) : 0, wet = w >= 0 && dry < 1 ? upTo(S.stroke.slice().reverse(), 1 - dry).reverse() : null;
-      if (wet && wet.length > 1) {
-        sticker(() => stick(ctx, wet, 26, SKY));
-        const len = pathLen(wet);
-        sticker(() => { for (let i = 0; i < 4; i++) { const p = pointAt(wet, (w * 200 / Math.max(60, len) + i / 4) % 1); blob(ctx, p[0], p[1], 7, 7, WHITE); } });
-      }
-      // sprout, then stem and flower
-      const top = 880 - 30 - 230 * grow, sway = w >= 0 ? Math.sin(w * 4) * 8 * grow : Math.sin(S.t * 2.2) * 3;
-      sticker(() => {
-        stick(ctx, [[548, 884], [548 + sway * 0.4, (884 + top) / 2], [548 + sway, top]], 14, GRASS);
-        blob(ctx, 574 + sway * 0.3, 860 - 60 * grow, 24, 12, GRASS, -0.5);
-        if (grow > 0.25) {
-          const r = 38 * ease((grow - 0.25) / 0.6);
-          for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + w * 0.6; blob(ctx, 548 + sway + Math.cos(a) * r * 1.25, top + Math.sin(a) * r * 1.25, r, r, CORAL); }
-          blob(ctx, 548 + sway, top, r * 1.05, r * 1.05, WHITE);
-          if (r > 30) face(ctx, 548 + sway, top - 6, 30, 'happy', S.t, null);
-        }
-      });
-      if (grow > 0.92) S.once('bloom', () => S.burst(548, top, 40));
-      can(ctx, S, tip); // the watering can tips forward when the water flows
-    },
-  },
-  // 4 -------- a rainbow over the chicks: one big arc
-  {
-    bg: SKY, target: curve([[130, 660], [190, 470], [360, 390], [530, 470], [590, 660]]), notes: [523, 659, 784, 988],
-    cues: [[0.9, 1500, 0.07, 'sine', 300], [1.05, 1700, 0.07, 'sine', 300], [1.6, 1319, 0.4, 'triangle', 0]],
-    back: hills,
-    live(ctx, S) {
-      const w = S.won, clear = w >= 0 ? ease(w / 1.2) : 0;
-      // the sun comes out as the cloud drifts off
-      if (clear > 0) sticker(() => blob(ctx, 110, 330 + (1 - clear) * 120, 62 * clear, 62 * clear, SUNNY));
-      if (w >= 0) rainbow(ctx, S.stroke);
-      rainCloud(ctx, S, 330 + clear * 520, clear, w >= 0, null);
-      const j = w > 0.9 ? hop(w - 0.9, 7, 30) : 0, shiver = w < 0 ? Math.sin(S.t * 30) * 2 : 0;
-      chick(ctx, 250 + shiver, 860 - j, SUNNY, 1, S.mood, S.t, S.look);
-      chick(ctx, 480 - shiver, 860 - (w > 1.05 ? hop(w - 1.05, 7, 30) : 0), VIOLET, -1, w >= 0 ? 'happy' : 'wait', S.t + 1.3, S.look);
-    },
-  },
-  // 5 -------- a ramp for the snail, who wears the shell the player drew: one sloping line
-  {
-    bg: LIGHT_SKY, target: [[300, 846], [470, 600]], notes: [392, 523, 659, 784, 1047],
-    cues: [[0.5, 260, 1.6, 'sine', 500], [2.5, 1319, 0.12, 'triangle', 0], [2.65, 1568, 0.3, 'triangle', 0]],
-    back: rock,
-    live(ctx, S) {
-      const w = S.won;
-      sticker(() => S.part(ctx, 26, ORANGE));
-      planks(ctx, S.stroke);
-      // the strawberry on the rock, eaten at the end
-      const left = w > 2.5 ? 1 - ease((w - 2.5) / 0.4) : 1, bobble = Math.sin(S.t * 3) * 3;
-      if (left > 0.02) sticker(() => { blob(ctx, 672, 560 + bobble, 34 * left, 40 * left, CORAL); shape(ctx, [[656, 524 + bobble], [672, 506 + bobble], [688, 524 + bobble]].map((p) => [672 + (p[0] - 672) * left, p[1]]), GRASS); });
-      // the snail crawls to the ramp, up the player's line and on to the berry
-      let p = [150, 850], rot = 0;
-      if (w >= 0) {
-        const road = [[150, 850], [280, 850], ...S.stroke, [585, 600]], k = ease((w - 0.4) / 2.2);
-        p = pointAt(road, k); const q = pointAt(road, Math.min(1, k + 0.03)); rot = k < 1 ? Math.atan2(q[1] - p[1], q[0] - p[0]) : 0;
-      }
-      shelled(ctx, S, p[0], p[1], rot);
-    },
-  },
-  // ======== chapter 2: the same places, a different part missing ========
-  // 6 -------- the sun over the pond: a closed round shape
-  {
-    bg: SKY, closed: true, target: circle(590, 410, 76), notes: [523, 659, 784, 1047],
-    cues: [[0.4, 880, 0.3, 'triangle', 300], [1.5, 1319, 0.12, 'triangle', 0], [1.65, 1568, 0.3, 'triangle', 0]],
-    back(ctx) { pond(ctx, false); sticker(() => stick(ctx, [[290, 700], [430, 700]], 26, ORANGE)); planks(ctx, [[290, 700], [360, 700], [430, 700]]); },
-    live(ctx, S) {
-      const w = S.won, cold = w < 0 ? Math.sin(S.t * 30) * 2 : 0;
-      if (w >= 0) {
-        const [cx, cy] = sunRays(ctx, S.stroke, S.t, ease(w / 0.6));
-        sticker(() => { S.part(ctx, 0, SUNNY); face(ctx, cx, cy, 46, 'happy', S.t, null); });
-      }
-      // the chicks shiver until the sun is out, then meet on the bridge
-      const k = ease((w - 0.6) / 1.2), j = w > 1.9 ? hop(w - 1.9, 7, 24) : 0;
-      chick(ctx, 170 + k * 140 + cold, 700 - j, SUNNY, 1, S.mood, S.t, S.look);
-      chick(ctx, 600 - k * 150 - cold, 700 - (w > 2 ? hop(w - 2, 7, 24) : 0), VIOLET, -1, w >= 0 ? 'happy' : 'wait', S.t + 1.3, S.look);
-    },
-  },
-  // 7 -------- a leaf for the snail to eat: a closed flat shape
-  {
-    bg: LIGHT_SKY, closed: true, target: oval(530, 790, 100, 50), notes: [392, 523, 659, 880],
-    cues: [[1.1, 300, 0.08, 'square', -100], [1.4, 300, 0.08, 'square', -100], [1.7, 300, 0.08, 'square', -100], [2.2, 1319, 0.3, 'triangle', 0]],
-    back: meadow,
-    live(ctx, S) {
-      const w = S.won, eat = ease((w - 1.0) / 1.1), x = 200 + ease((w - 0.3) / 0.7) * 90;
-      shelled(ctx, S, x, 850, 0, 0.8);
-      if (w >= 0 && eat < 0.98) { // in front of the snail: the leaf shrinks into its mouth (face at (154, -141) in its frame, scaled 0.8)
-        const [cx, cy] = centroid(S.stroke), mx = x + 154 * 0.8, my = 850 - 141 * 0.8;
-        const leaf = moved(S.stroke, cx, cy, 1 - eat, (mx - cx) * eat, (my - cy) * eat);
-        sticker(() => shape(ctx, leaf, '#A6E85A'));
-        const [lx, ly] = centroid(leaf); ctx.strokeStyle = '#5FB82E'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(lx - 60 * (1 - eat), ly); ctx.lineTo(lx + 60 * (1 - eat), ly); ctx.stroke();
-      }
-      if (w > 2.1) S.once('yum', () => S.burst(400, 700, 30));
-      if (w > 2.1) { const a = Math.min(1, w - 2.1); ctx.save(); ctx.globalAlpha = 1 - a; sticker(() => heart(ctx, 330, 640 - a * 120, 18, CORAL)); ctx.restore(); }
-    },
-  },
-  // 8 -------- a stem for the flower: one line straight up
-  {
-    bg: LILAC_SKY, target: [[548, 872], [548, 610]], notes: [587, 740, 880, 1175],
-    cues: [[0.4, 600, 0.6, 'sine', 600], [1.4, 1319, 0.5, 'triangle', 0]],
-    back: garden,
-    live(ctx, S) {
-      const w = S.won;
-      if (w >= 0) {
-        sticker(() => {
-          S.part(ctx, 14, GRASS);
-          for (const [k, d] of [[0.35, 1], [0.6, -1]]) { const p = pointAt(S.stroke, k), g = ease((w - 0.3) / 0.5); blob(ctx, p[0] + d * 22 * g, p[1] - 4, 24 * g, 11 * g, GRASS, d * -0.5); }
-        });
-      }
-      // the flower head lies by the pot, then flies up to the top of the player's stem and opens
-      const top = w >= 0 ? S.stroke[S.stroke.length - 1] : [548, 610], fly = ease((w - 0.3) / 0.8), open = ease((w - 1.0) / 0.6);
-      const hx = 400 + (top[0] - 400) * fly, hy = 975 + (top[1] - 975) * fly - Math.sin(fly * Math.PI) * 80, r = 22 + 16 * open;
-      sticker(() => {
-        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + S.t * 0.6 * open; blob(ctx, hx + Math.cos(a) * r * 1.25, hy + Math.sin(a) * r * 1.25, r, r, CORAL); }
-        blob(ctx, hx, hy, r * 1.05, r * 1.05, WHITE);
-        face(ctx, hx, hy - 4, 26, w >= 0 ? 'happy' : S.mood === 'draw' ? 'draw' : 'sad', S.t, null);
-      });
-      if (open > 0.9) S.once('bloom', () => S.burst(hx, hy, 40));
-      can(ctx, S, w >= 0 ? 0.1 : Math.sin(S.t * 1.6) * 0.03);
-    },
-  },
-  // 9 -------- an umbrella over the chicks: a small arc
-  {
-    bg: SKY, target: curve([[180, 690], [230, 580], [365, 535], [500, 580], [550, 690]]), notes: [523, 659, 784, 988],
-    cues: [[0.3, 700, 0.06, 'sine', 0], [0.5, 760, 0.06, 'sine', 0], [0.7, 700, 0.06, 'sine', 0], [2.0, 1319, 0.4, 'triangle', 0]],
-    back: hills,
-    live(ctx, S) {
-      const w = S.won, clear = w >= 0 ? ease((w - 1.4) / 1.0) : 0;
-      if (clear > 0) sticker(() => blob(ctx, 110, 330 + (1 - clear) * 120, 62 * clear, 62 * clear, SUNNY));
-      rainCloud(ctx, S, 330 + clear * 520, clear, w > 1.4, w >= 0 ? (x) => topAt(S.stroke, x) : null);
-      if (w >= 0) {
-        const tip = S.stroke.reduce((a, q) => (q[1] < a[1] ? q : a));
-        sticker(() => { stick(ctx, [tip, [tip[0], 800], [tip[0] + 22, 822]], 12, ORANGE); shape(ctx, S.stroke, CORAL); });
-        ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.lineCap = 'round';
-        for (const k of [0.25, 0.5, 0.75]) { const p = pointAt(S.stroke, k); ctx.beginPath(); ctx.moveTo(tip[0], tip[1] + 8); ctx.lineTo(p[0], p[1]); ctx.stroke(); }
-      }
-      const shiver = w < 0 ? Math.sin(S.t * 30) * 2 : 0, j = w > 2 ? hop(w - 2, 7, 26) : 0;
-      chick(ctx, 280 + shiver, 860 - j, SUNNY, 1, S.mood, S.t, S.look);
-      chick(ctx, 450 - shiver, 860 - (w > 2.1 ? hop(w - 2.1, 7, 26) : 0), VIOLET, -1, w >= 0 ? 'happy' : 'wait', S.t + 1.3, S.look);
-    },
-  },
-  // 10 -------- a slide off the rock: one curve down
-  {
-    bg: LIGHT_SKY, target: curve([[470, 612], [420, 650], [340, 760], [250, 846]]), notes: [784, 659, 523, 392, 1047],
-    cues: [[0.5, 900, 1.0, 'sine', -600], [2.1, 1319, 0.12, 'triangle', 0], [2.25, 1568, 0.3, 'triangle', 0]],
-    back: rock,
-    live(ctx, S) {
-      const w = S.won;
-      if (w >= 0) sticker(() => S.part(ctx, 26, CORAL));
-      berry(ctx, 110, 820 + Math.sin(S.t * 3) * 3, w > 1.9 ? 1 - ease((w - 1.9) / 0.4) : 1);
-      let p = [600, 600], rot = 0;
-      if (w >= 0) {
-        const path = [[600, 600], [480, 600], ...S.stroke, [220, 850]], k = ease((w - 0.4) / 1.3);
-        p = pointAt(path, k); const q = pointAt(path, Math.min(1, k + 0.03)); rot = k < 1 ? Math.atan2(p[1] - q[1], p[0] - q[0]) : 0;
-      }
-      shelled(ctx, S, p[0], p[1], rot, 0.62, -1);
-    },
-  },
-  // ======== chapter 3: two parts to draw ========
-  // 11 -------- a balloon and its string
-  {
-    bg: SKY, notes: [523, 659, 784, 1047],
-    parts: [{ target: circle(330, 430, 90), closed: true }, { target: curve([[330, 522], [355, 640], [325, 760], [342, 878]]) }],
-    cues: [[0.4, 500, 1.2, 'sine', 500], [1.8, 1319, 0.3, 'triangle', 0]],
-    back: park,
-    live(ctx, S) {
-      const w = S.won, lift = w >= 0 ? -ease((w - 0.4) / 1.4) * 70 + Math.sin(w * 3) * 8 : 0;
-      ctx.save(); ctx.translate(0, lift);
-      if (S.lines[1]) sticker(() => S.part(ctx, 7, NAVY, 1));
-      if (S.lines[0]) { sticker(() => S.part(ctx, 0, CORAL, 0)); const [cx, cy] = centroid(S.lines[0]); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(cx - 34, cy - 34, 14, 22, 0.6, 0, 7); ctx.fill(); }
-      chick(ctx, 380, 950, SUNNY, 1, S.mood, S.t, S.look, w >= 0 ? Math.sin(w * 3) * 0.08 : 0);
-      ctx.restore();
-      if (w > 1.8) S.once('up', () => S.burst(360, 700, 30));
-    },
-  },
-  // 12 -------- two wheels for the bike
-  {
-    bg: SKY, notes: [440, 554, 659, 880],
-    parts: [{ target: circle(230, 830, 72), closed: true }, { target: circle(490, 830, 72), closed: true }],
-    cues: [[0.3, 900, 0.08, 'square', 0], [0.45, 900, 0.08, 'square', 0], [1.5, 1319, 0.3, 'triangle', 0]],
-    back: road,
-    live(ctx, S) {
-      const w = S.won, roll = w >= 0 ? w * 7 : 0, bob = w >= 0 ? Math.abs(Math.sin(w * 9)) * 4 : 0;
-      // road dashes run past once the bike rides
-      ctx.fillStyle = WHITE; for (let i = 0; i < 6; i++) { const x = ((i * 160 - roll * 60) % 960 + 960) % 960 - 120; ctx.fillRect(x, 928, 70, 10); }
-      ctx.save(); ctx.translate(0, -bob);
-      sticker(() => {
-        stick(ctx, [[230, 830], [330, 730], [450, 730], [490, 830]], 14, CORAL); stick(ctx, [[330, 730], [370, 830], [230, 830]], 14, CORAL);
-        stick(ctx, [[450, 730], [440, 680], [470, 672]], 12, CORAL); box(ctx, 300, 712, 64, 18, 9, NAVY);
-      });
-      for (let k = 0; k < 2; k++) {
-        if (!S.lines[k]) continue;
-        const [cx, cy] = centroid(S.lines[k]), a = roll, c = Math.cos(a), sn = Math.sin(a), wheel = S.lines[k].map((q) => [cx + (q[0] - cx) * c - (q[1] - cy) * sn, cy + (q[0] - cx) * sn + (q[1] - cy) * c]);
-        sticker(() => stick(ctx, wheel, 18, VIOLET));
-        ctx.strokeStyle = '#C9B6FF'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-        for (let i = 0; i < 3; i++) { const b = a + i * Math.PI / 3; ctx.beginPath(); ctx.moveTo(cx - Math.cos(b) * 54, cy - Math.sin(b) * 54); ctx.lineTo(cx + Math.cos(b) * 54, cy + Math.sin(b) * 54); ctx.stroke(); }
-        sticker(() => blob(ctx, cx, cy, 10, 10, WHITE));
-      }
-      chick(ctx, 330, 722, SUNNY, 1, S.mood, S.t, S.look, w >= 0 ? 0.12 : 0);
-      ctx.restore();
-      if (w > 0.6 && w < 2.2) { ctx.strokeStyle = WHITE; ctx.lineWidth = 6; for (let i = 0; i < 3; i++) { const y = 660 + i * 50, x = 120 - ((w * 400 + i * 90) % 200); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 60, y); ctx.stroke(); } }
-    },
-  },
-  // 13 -------- two bridges across the pond
-  {
-    bg: SKY, notes: [523, 659, 784, 1047],
-    parts: [{ target: [[200, 700], [300, 700]] }, { target: [[420, 700], [520, 700]] }],
-    cues: [[1.6, 1500, 0.07, 'sine', 300], [1.75, 1700, 0.07, 'sine', 300]],
-    back: (ctx) => pond(ctx, true, [[-40, 240], [300, 120], [520, 240]], [40, 360, 700]),
-    live(ctx, S) {
-      const w = S.won;
-      for (let k = 0; k < 2; k++) if (S.lines[k]) { sticker(() => S.part(ctx, 26, ORANGE, k)); planks(ctx, S.lines[k]); }
-      chick(ctx, 640, 700 - (w > 1.5 ? hop(w - 1.5, 8, 22) : 0), VIOLET, -1, w >= 0 ? 'happy' : 'wait', S.t + 1.3, null);
-      // the chick crosses the first bridge as soon as it is drawn, and the second at the end
-      let x = 100, y = 700 - (S.lines[0] ? 0 : hop(S.t, 2.2, 6));
-      if (S.lines[0]) {
-        const a = ease(S.age(0) / 1.1), r1 = [[100, 700], ...S.lines[0], [340, 700]], p = pointAt(r1, a);
-        x = p[0]; y = p[1] - (a < 1 ? hop(a, 14, 20) : 0);
-      }
-      const wait = Math.max(0, 1.1 - (S.age(0) - w)); // the first crossing finishes before the second starts
-      if (w >= 0 && w > 0.3 + wait) {
-        const b = ease((w - 0.3 - wait) / 1.1), p = pointAt([[340, 700], ...S.lines[1], [585, 700]], b);
-        x = p[0]; y = p[1] - (b < 1 ? hop(b, 14, 20) : 0);
-      }
-      chick(ctx, x, y, SUNNY, 1, S.mood, S.t, S.look);
-    },
-  },
-  // 14 -------- a shell for the baby snail: one small closed shape
-  {
-    bg: LIGHT_SKY, closed: true, target: circle(455, 777, 52), notes: [392, 523, 659, 880],
-    cues: [[0.55, 300, 1.4, 'sine', 400], [2.0, 1319, 0.3, 'triangle', 0]],
-    back: meadow,
-    live(ctx, S) {
-      const w = S.won, go = w >= 0 ? ease((w - 0.8) / 1.8) * 110 : 0, K = 0.5;
-      shelled(ctx, S, 170 + go, 850, 0, 0.75);
-      ctx.save(); ctx.translate(go, 0);
-      if (w >= 0) { const [cx, cy] = centroid(S.stroke); sticker(() => S.part(ctx, 0, SUNNY)); swirl(ctx, spiral(cx, cy, 30), '#FFF0B3', 9); }
-      ctx.save(); ctx.translate(470, 850); ctx.scale(K, K); const was = borderScale(1 / K);
-      snail(ctx, w >= 0 ? 'happy' : S.mood === 'draw' ? 'draw' : 'sad', S.t, null, w < 0 ? Math.sin(S.t * 2.4) * 6 : hop(w, 6, 5), 0);
-      borderScale(was); ctx.restore(); ctx.restore();
-      if (w > 0.4 && w < 2) { const a = (w - 0.4) / 1.6; ctx.save(); ctx.globalAlpha = 1 - a; sticker(() => heart(ctx, 360, 620 - a * 120, 16, CORAL)); ctx.restore(); }
-    },
-  },
-  // 15 -------- glasses for the big chick: two round lenses
-  {
-    bg: BLUSH, notes: [523, 659, 784, 1047],
-    parts: [{ target: circle(288, 640, 60), closed: true }, { target: circle(432, 640, 60), closed: true }],
-    cues: [[0.3, 1200, 0.1, 'triangle', 400], [1.4, 1319, 0.3, 'triangle', 0]],
-    back: room,
-    live(ctx, S) {
-      const w = S.won, bob = Math.sin(S.t * 2) * 4;
-      // a butterfly flutters round; the chick follows it once it can see
-      const bt = S.t * 0.9, bx = 360 + Math.cos(bt) * 250, by = 420 + Math.sin(bt * 2) * 70, flap = Math.abs(Math.sin(S.t * 14));
-      ctx.save(); ctx.translate(0, bob);
-      sticker(() => {
-        stick(ctx, [[300, 990], [300, 1010]], 16, ORANGE); stick(ctx, [[420, 990], [420, 1010]], 16, ORANGE);
-        blob(ctx, 360, 780, 230, 220, SUNNY); blob(ctx, 360, 860, 140, 110, '#FFF0B3');
-        blob(ctx, 140, 820, 40, 80, '#F2A91F', 0.3); blob(ctx, 580, 820, 40, 80, '#F2A91F', -0.3);
-        stick(ctx, [[350, 560], [330, 520]], 12, SUNNY); stick(ctx, [[370, 560], [384, 516]], 12, SUNNY);
-        face(ctx, 360, 640, 200, w >= 0 ? 'draw' : S.mood === 'sad' ? 'sad' : 'wait', S.t, w >= 0 ? [bx, by] : null);
-        shape(ctx, [[318, 696], [402, 696], [360, 752]], ORANGE); // the beak covers the mouth
-      });
-      ctx.strokeStyle = NAVY; ctx.lineCap = 'round';
-      for (let k = 0; k < 2; k++) if (S.lines[k]) { sticker(() => stick(ctx, S.lines[k], 14, VIOLET)); const [cx, cy] = centroid(S.lines[k]); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, 36, 3.6, 4.4); ctx.stroke(); }
-      if (S.lines[0] && S.lines[1]) { const a = centroid(S.lines[0]), b = centroid(S.lines[1]); sticker(() => stick(ctx, [[a[0] + 56, a[1] - 6], [360, a[1] - 18], [b[0] - 56, b[1] - 6]], 10, VIOLET)); }
-      ctx.restore();
-      sticker(() => { blob(ctx, bx - 16, by, 18, 22 * flap + 4, CORAL, 0.4); blob(ctx, bx + 16, by, 18, 22 * flap + 4, CORAL, -0.4); blob(ctx, bx, by, 5, 14, NAVY); });
-      if (w > 0.5 && w < 2.2) { const a = (w - 0.5) / 1.7; ctx.save(); ctx.globalAlpha = 1 - a; sticker(() => { heart(ctx, 150, 500 - a * 140, 16, CORAL); heart(ctx, 570, 480 - a * 150, 14, CORAL); }); ctx.restore(); }
-    },
-  },
-  // ======== chapter 4: two parts, bigger scenes ========
-  // 16 -------- a mast and a sail for the boat
-  {
-    bg: SKY, notes: [392, 494, 587, 784],
-    parts: [{ target: [[360, 790], [360, 470]] }, { target: loop([[380, 490], [560, 760], [380, 760]]), closed: true }],
-    cues: [[0.4, 500, 1.0, 'sine', 300], [1.6, 1319, 0.3, 'triangle', 0]],
-    back: sea,
-    live(ctx, S) {
-      const w = S.won, rock = Math.sin(S.t * 1.8) * (w >= 0 ? 0.05 : 0.02), wave = S.t * (w >= 0 ? 160 : 40);
-      ctx.save(); ctx.translate(360, 840); ctx.rotate(rock); ctx.translate(-360, -840);
-      if (S.lines[0]) sticker(() => S.part(ctx, 16, ORANGE, 0));
-      if (S.lines[1]) {
-        // the sail fills with wind: it swells sideways from the mast
-        const puff = w >= 0 ? 1.06 + Math.sin(w * 4) * 0.05 : 1, sail = S.lines[1].map((q) => [375 + (q[0] - 375) * puff, q[1]]);
-        sticker(() => shape(ctx, sail, '#FFF0B3'));
-        ctx.save(); ctx.beginPath(); ctx.moveTo(sail[0][0], sail[0][1]); for (const q of sail) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.clip();
-        ctx.fillStyle = CORAL; ctx.fillRect(300, 620, 300, 26); ctx.fillRect(300, 690, 300, 26); ctx.restore();
-      }
-      chick(ctx, 250, 800, SUNNY, 1, S.mood, S.t, S.look);
-      sticker(() => { shape(ctx, [[180, 790], [560, 790], [500, 880], [240, 880]], CORAL); box(ctx, 220, 806, 300, 14, 7, WHITE); });
-      ctx.restore();
-      // waves scroll past; faster once the boat sails
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-      for (let i = 0; i < 7; i++) { const x = ((i * 130 - wave) % 910 + 910) % 910 - 100; ctx.beginPath(); ctx.arc(x, 880, 26, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
-      if (w > 0.8) { const a = ((w - 0.8) % 2.4) / 1.2; if (a < 1) { const fx = 560 + a * 120, fy = 960 - Math.sin(a * Math.PI) * 140; sticker(() => blob(ctx, fx, fy, 26, 16, ORANGE, -1 + a * 2)); } }
-    },
-  },
-  // 17 -------- up the rock and down the other side: a ramp and a slide
-  {
-    bg: LIGHT_SKY, notes: [392, 523, 659, 784, 1047],
-    parts: [{ target: [[200, 846], [330, 676]] }, { target: curve([[500, 676], [545, 710], [585, 790], [610, 846]]) }],
-    cues: [[0.5, 260, 1.2, 'sine', 500], [1.8, 900, 0.9, 'sine', -600], [3.0, 1319, 0.12, 'triangle', 0], [3.15, 1568, 0.3, 'triangle', 0]],
-    back(ctx) {
-      dots(ctx);
-      sticker(() => blob(ctx, 600, 300, 62, 62, SUNNY));
-      sticker(() => box(ctx, -40, 850, 800, 500, 0, GRASS));
-      sticker(() => box(ctx, 330, 670, 170, 250, 30, ROCK)); // lilac, clear of the blue sky
-      ctx.fillStyle = 'rgba(255,255,255,0.16)'; for (const [x, y, r] of [[390, 760, 30], [450, 820, 24], [330, 1080, 70]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.5, 0, 0, 7); ctx.fill(); }
-      sticker(() => { tuft(ctx, 460, 670, MINT); bloom(ctx, 250, 985, 15, SUNNY); bloom(ctx, 470, 980, 16, ORANGE); });
-      front(ctx, MINT, CORAL);
-    },
-    live(ctx, S) {
-      const w = S.won;
-      for (let k = 0; k < 2; k++) if (S.lines[k]) { sticker(() => S.part(ctx, 26, k ? CORAL : ORANGE, k)); if (!k) planks(ctx, S.lines[0]); }
-      berry(ctx, 670, 820 + Math.sin(S.t * 3) * 3, w > 2.9 ? 1 - ease((w - 2.9) / 0.4) : 1);
-      let p = [40, 850], rot = 0;
-      if (w >= 0) {
-        const path = [[40, 850], ...S.lines[0], [415, 668], ...S.lines[1], [560, 850]], k = ease((w - 0.4) / 2.4);
-        p = pointAt(path, k); const q = pointAt(path, Math.min(1, k + 0.03)); rot = k < 1 ? Math.atan2(q[1] - p[1], q[0] - p[0]) : 0;
-      }
-      shelled(ctx, S, p[0], p[1], rot, 0.55);
-    },
-  },
-  // 18 -------- a rainbow, then the sun
-  {
-    bg: SKY, notes: [523, 659, 784, 988, 1319],
-    parts: [{ target: curve([[130, 660], [190, 470], [360, 390], [530, 470], [590, 660]]) }, { target: circle(96, 390, 56), closed: true }],
-    cues: [[0.9, 1500, 0.07, 'sine', 300], [1.05, 1700, 0.07, 'sine', 300], [1.6, 1319, 0.4, 'triangle', 0]],
-    back: hills,
-    live(ctx, S) {
-      const w = S.won, clear = w >= 0 ? ease(w / 1.2) : 0;
-      if (S.lines[0]) rainbow(ctx, S.lines[0]);
-      if (w >= 0) { const [cx, cy] = sunRays(ctx, S.lines[1], S.t, ease(w / 0.6)); sticker(() => { S.part(ctx, 0, SUNNY, 1); face(ctx, cx, cy, 40, 'happy', S.t, null); }); }
-      rainCloud(ctx, S, 330 + clear * 560, clear, w >= 0, S.lines[0] ? (x) => topAt(S.lines[0], x) : null);
-      const j = w > 0.9 ? hop(w - 0.9, 7, 30) : 0, shiver = w < 0 && !S.lines[0] ? Math.sin(S.t * 30) * 2 : 0;
-      chick(ctx, 250 + shiver, 860 - j, SUNNY, 1, S.mood, S.t, S.look);
-      chick(ctx, 480 - shiver, 860 - (w > 1.05 ? hop(w - 1.05, 7, 30) : 0), VIOLET, -1, w >= 0 || S.lines[0] ? 'happy' : 'wait', S.t + 1.3, S.look);
-    },
-  },
-  // 19 -------- a kite and its string
-  {
-    bg: SKY, notes: [587, 740, 880, 1175],
-    parts: [{ target: loop([[500, 330], [590, 450], [500, 570], [410, 450]]), closed: true }, { target: curve([[500, 572], [440, 680], [330, 760], [262, 882]]) }],
-    cues: [[0.4, 700, 1.0, 'sine', 500], [1.6, 1319, 0.3, 'triangle', 0]],
-    back: park,
-    live(ctx, S) {
-      const w = S.won, sx = w >= 0 ? Math.sin(w * 2.2) * 40 : 0, sy = w >= 0 ? Math.cos(w * 3) * 12 : 0;
-      if (S.lines[1]) { const n = S.lines[1].length, str = S.lines[1].map((q, i) => [q[0] + sx * (1 - i / n), q[1] + sy * (1 - i / n)]); sticker(() => stick(ctx, str, 6, NAVY)); }
-      if (S.lines[0]) {
-        const kite = moved(S.lines[0], 0, 0, 1, sx, sy), [cx, cy] = centroid(kite), bottom = kite.reduce((a, q) => (q[1] > a[1] ? q : a));
-        const tail = [0, 1, 2, 3].map((i) => [bottom[0] + 30 + i * 28 + Math.sin(S.t * 4 + i) * 10, bottom[1] + 20 + i * 34]); // the tail trails away from the string
-        sticker(() => { stick(ctx, [bottom, ...tail], 5, NAVY); for (const q of tail) shape(ctx, [[q[0] - 14, q[1] - 10], [q[0] + 14, q[1] + 10], [q[0] + 14, q[1] - 10], [q[0] - 14, q[1] + 10]], CORAL); shape(ctx, kite, VIOLET); });
-        ctx.strokeStyle = '#C9B6FF'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(cx, cy - 100); ctx.lineTo(cx, cy + 100); ctx.moveTo(cx - 80, cy); ctx.lineTo(cx + 80, cy); ctx.stroke();
-        if (w >= 0) sticker(() => face(ctx, cx, cy, 36, 'happy', S.t, null));
-      }
-      chick(ctx, 300, 950 - (w > 1 ? hop(w - 1, 6, 20) : 0), SUNNY, 1, S.mood, S.t, S.look, w >= 0 ? -0.08 : 0);
-    },
-  },
-  // 20 -------- the party: a table, then the cake
-  {
-    bg: LIGHT_SKY, notes: [523, 659, 784, 1047, 1319],
-    parts: [{ target: [[200, 800], [520, 800]] }, { target: loop([[270, 786], [270, 650], [450, 650], [450, 786]]), closed: true }],
-    cues: [[0.5, 1047, 0.15, 'triangle', 0], [0.7, 1319, 0.15, 'triangle', 0], [0.9, 1568, 0.3, 'triangle', 0], [2.0, 2093, 0.4, 'triangle', 0]],
-    back: party,
-    live(ctx, S) {
-      const w = S.won;
-      if (S.lines[0]) {
-        const a = pointAt(S.lines[0], 0.15), b = pointAt(S.lines[0], 0.85);
-        sticker(() => { stick(ctx, [a, [a[0], 900]], 18, ORANGE); stick(ctx, [b, [b[0], 900]], 18, ORANGE); S.part(ctx, 26, ORANGE, 0); });
-      }
-      if (S.lines[1]) {
-        const cake = S.lines[1], top = Math.min(...cake.map((q) => q[1])), xs = cake.map((q) => q[0]), l = Math.min(...xs), r = Math.max(...xs);
-        sticker(() => S.part(ctx, 0, BLUSH, 1));
-        ctx.save(); ctx.beginPath(); ctx.moveTo(cake[0][0], cake[0][1]); for (const q of cake) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.clip();
-        ctx.fillStyle = WHITE; ctx.beginPath(); ctx.moveTo(l - 20, top - 20); ctx.lineTo(r + 20, top - 20);
-        for (let x = r + 20; x >= l - 20; x -= 20) ctx.lineTo(x, top + 30 + Math.sin(x * 0.12) * 10);
-        ctx.fill(); ctx.restore();
-        if (w >= 0) {
-          const lit = ease(w / 0.5);
-          sticker(() => { for (let i = 0; i < 3; i++) { const x = l + (r - l) * (0.25 + i * 0.25); box(ctx, x - 8, top - 50, 16, 50, 6, [SKY, MINT, VIOLET][i]); blob(ctx, x, top - 64 + Math.sin(S.t * 12 + i) * 2, 9 * lit, 15 * lit, ORANGE); } });
-        }
-      }
-      const j = w > 0.9 ? hop(w - 0.9, 7, 30) : 0;
-      chick(ctx, 80, 900 - j, SUNNY, 1, S.mood, S.t, S.look);
-      chick(ctx, 640, 900 - (w > 1 ? hop(w - 1, 7, 30) : 0), VIOLET, -1, w >= 0 ? 'happy' : 'wait', S.t + 1.3, S.look);
-      if (w > 0.6) S.once('pop1', () => S.burst(200, 500, 40));
-      if (w > 1.1) S.once('pop2', () => S.burst(520, 480, 40));
-    },
-  },
-  // ======== chapter 5: Snowy Day ========
-  // 21 -------- a scarf for a chilly snowman
-  {
-    bg: WINTER, target: curve([[263, 676], [306, 711], [360, 694], [414, 711], [457, 676]]), notes: [659, 784, 988, 1319],
-    back(ctx) { winterScenery(ctx); },
-    live(ctx, S) {
-      const w = S.won, bob = w >= 0 ? Math.sin(w * 8) * 5 : Math.sin(S.t * 2) * 2;
-      snowman(ctx, S.t, w >= 0, bob);
-      if (S.lines[0]) sticker(() => S.part(ctx, 24, CORAL));
-      if (w > 1.2) S.once('snowman', () => S.burst(360, 630, 28));
-      winterLiveWeather(ctx, S);
-    },
-  },
-  // 22 -------- a sled hill for a sliding penguin
-  {
-    bg: WINTER, target: curve([[150, 790], [255, 860], [370, 872], [495, 824], [610, 710]]), notes: [784, 659, 523, 1047],
-    back(ctx) { winterScenery(ctx); pineTree(ctx, 350, 930, 0.82); },
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      if (line) sticker(() => S.part(ctx, 34, ICE));
-      let p = [150, 790], rot = 0;
-      if (w >= 0 && line) { const k = ease((w - 0.25) / 2.2); p = pointAt(line, k); const q = pointAt(line, Math.min(1, k + 0.025)); rot = Math.atan2(q[1] - p[1], q[0] - p[0]); }
-      const bob = w >= 0 ? Math.abs(Math.sin(w * 10)) * 5 : 0;
-      ctx.save(); ctx.translate(p[0], p[1] - 68 - bob); ctx.rotate(rot);
-      sticker(() => { stick(ctx, [[-48, 0], [42, 0], [56, -8]], 12, CORAL); stick(ctx, [[-38, 10], [40, 10]], 6, WHITE); });
-      penguin(ctx, 0, 0, 0, w >= 0); ctx.restore();
-      if (w > 1.2) S.once('slide', () => S.burst(p[0], p[1], 24));
-      winterLiveWeather(ctx, S);
-    },
-  },
-  // 23 -------- a chimney so the cozy house can breathe smoke
-  {
-    bg: WINTER, target: [[518, 626], [518, 426]], notes: [523, 659, 784, 1175],
-    back(ctx) {
-      snowGround(ctx);
-      sticker(() => { box(ctx, 175, 630, 370, 285, 28, '#F7B56B'); shape(ctx, [[145, 642], [360, 418], [575, 642]], CORAL); box(ctx, 310, 750, 100, 165, 14, '#A86B46'); box(ctx, 215, 690, 76, 76, 12, SKY); box(ctx, 430, 690, 76, 76, 12, SKY); });
-      stick(ctx, [[150, 638], [360, 415], [570, 638]], 18, WHITE);
-      sticker(() => { blob(ctx, 248, 723, 8, 8, SUNNY); blob(ctx, 468, 723, 8, 8, SUNNY); });
-    },
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      if (line) {
-        sticker(() => S.part(ctx, 34, ORANGE));
-        const top = line.reduce((a, p) => p[1] < a[1] ? p : a);
-        for (let i = 0; i < 3; i++) { const age = Math.max(0, w - 0.45 - i * 0.3), y = top[1] - age * 105; if (w > 0.4 && age < 1.5) { ctx.save(); ctx.globalAlpha = 1 - age / 1.5; sticker(() => blob(ctx, top[0] + Math.sin(age * 3 + i) * 16, y, 16 + age * 3, 22 + age * 4, WHITE)); ctx.restore(); } }
-      }
-      winterLiveWeather(ctx, S);
-    },
-  },
-  // 24 -------- a string of lights between snowy trees
-  {
-    bg: WINTER, target: curve([[128, 565], [238, 634], [360, 654], [482, 632], [592, 565]]), notes: [659, 784, 988, 1319, 1568],
-    back(ctx) { snowGround(ctx); pineTree(ctx, 112, 940, 1.18); pineTree(ctx, 608, 940, 1.18); pineTree(ctx, 360, 955, 0.7); },
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      if (line) {
-        sticker(() => S.part(ctx, 9, NAVY));
-        sticker(() => { const cs = [CORAL, SUNNY, SKY, VIOLET, MINT, ORANGE, CORAL]; for (let i = 0; i < 7; i++) { const p = pointAt(line, (i + 0.5) / 7), glow = w >= 0 ? 1 + Math.sin(w * 8 + i) * 0.16 : 1; stick(ctx, [p, [p[0], p[1] + 20]], 5, NAVY); blob(ctx, p[0], p[1] + 29, 13 * glow, 17 * glow, cs[i]); } });
-      }
-      winterLiveWeather(ctx, S);
-    },
-  },
-  // 25 -------- a frozen pond line for a skating duck
-  {
-    bg: WINTER, target: curve([[160, 822], [260, 792], [390, 806], [535, 770]]), notes: [587, 740, 880, 1175, 1568],
-    back(ctx) {
-      snowGround(ctx);
-      ctx.fillStyle = '#8DE1F3'; ctx.beginPath(); ctx.ellipse(355, 910, 270, 155, 0, 0, 7); ctx.fill();
-      ctx.strokeStyle = WHITE; ctx.lineWidth = 12; ctx.beginPath(); ctx.ellipse(355, 910, 270, 155, 0, 0, 7); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.58)'; for (const [x, y, r] of [[210, 890, 28], [430, 960, 36], [535, 865, 22]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.35, -0.15, 0, 7); ctx.fill(); }
-    },
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0]; if (line) sticker(() => S.part(ctx, 20, WHITE));
-      let p = w >= 0 ? [160, 822] : [84, 1045], rot = 0; // waits clear of the start dot
-      if (w >= 0 && line) { const k = ease((w - 0.2) / 2.2); p = pointAt(line, k); const q = pointAt(line, Math.min(1, k + 0.03)); rot = Math.atan2(q[1] - p[1], q[0] - p[0]); }
-      chick(ctx, p[0], p[1] - 12, SUNNY, 1, w >= 0 ? 'happy' : S.mood, S.t, null, rot * 0.22);
-      if (w > 1.5) { ctx.fillStyle = WHITE; for (let i = 0; i < 4; i++) { const q = pointAt(line || target, (w * 0.18 + i / 4) % 1); blob(ctx, q[0], q[1] + 15, 5, 5, WHITE); } }
-      winterLiveWeather(ctx, S);
-    },
-  },
 
-  // ======== chapter 6: Under the Sea ========
-  // 26 -------- sea grass for the little fish to play in: one wavy line upwards
+// ======================================================================================================
+// Fix & Rescue
+// ======================================================================================================
+const HAND = '#FFD8B5', TOY_GREY = '#B8C2D6', TOY_DARK = '#7D89A6', WOOD = '#D99A5B', WOOD_DARK = '#B97A42', WALL_WARM = '#FFE7C7', RAIL = '#8A5A3B';
+const PARK_SKY = '#9FE3FF', ROOM = '#FFE7C7';
+/** The face a friend shows before its picture is fixed: sad, or watching while the player draws. */
+const before = (S) => (S.mood === 'draw' ? 'draw' : 'sad');
+/** A friend's face: happy once the picture is alive, else its before face. */
+const moodOf = (S, from = 0) => (S.won >= from ? 'happy' : before(S));
+
+/** Patch, the cream puppy of Brightbrook: the puppy with a blue plaster on its front paw. */
+function patch(ctx, x, y, t, mood, k = 1, dir = 1, wag = 0.3) {
+  puppy(ctx, x, y, t, mood, k, dir, 0, wag);
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k);
+  ctx.fillStyle = SKY; ctx.beginPath(); ctx.ellipse(38, -14, 13, 7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = WHITE; ctx.fillRect(34, -17, 2, 6); ctx.fillRect(40, -17, 2, 6);
+  ctx.restore();
+}
+/** The owner's arm reaching in from the right edge, hand at (hx, hy). */
+function ownerHand(ctx, hx, hy) {
+  sticker(() => { stick(ctx, [[780, hy - 80], [hx + 40, hy - 6]], 58, VIOLET); blob(ctx, hx + 6, hy, 34, 28, HAND, 0.2); blob(ctx, hx - 24, hy - 14, 12, 18, HAND, -0.5); });
+}
+/** Little "z"s drifting up from (x, y) while something sleeps. */
+function snore(ctx, t, x, y) {
+  ctx.save(); ctx.fillStyle = NAVY; ctx.textAlign = 'center';
+  for (let i = 0; i < 3; i++) { const a = (t * 0.6 + i / 3) % 1; ctx.globalAlpha = Math.sin(a * Math.PI); ctx.font = `bold ${26 + a * 22}px sans-serif`; ctx.fillText('z', x + a * 50 + Math.sin(a * 6) * 8, y - a * 130); }
+  ctx.restore();
+}
+/** A musical note glyph at (x, y). */
+function note(ctx, x, y, s, color) { sticker(() => { blob(ctx, x, y, s * 0.55, s * 0.42, color, -0.4); stick(ctx, [[x + s * 0.45, y - s * 0.1], [x + s * 0.45, y - s * 1.4], [x + s * 0.95, y - s * 1.1]], s * 0.22, color); }); }
+
+/** The playroom: a warm wall with a window, a wooden floor and a round rug. */
+function playroom(ctx) {
+  sticker(() => { box(ctx, 470, 360, 190, 170, 16, SKY); });
+  ctx.fillStyle = WHITE; ctx.fillRect(560, 360, 10, 170); ctx.fillRect(470, 440, 190, 10);
+  sticker(() => blob(ctx, 520, 410, 30, 16, WHITE));
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (let x = 20; x < 720; x += 90) ctx.fillRect(x, 230, 34, 660);
+  sticker(() => box(ctx, -40, 880, 800, 500, 0, WOOD));
+  ctx.fillStyle = WOOD_DARK; for (let y = 950; y < 1280; y += 70) ctx.fillRect(0, y, 720, 5);
+  ctx.fillStyle = '#FF9EC4'; ctx.beginPath(); ctx.ellipse(360, 1010, 300, 60, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#FFC3DA'; ctx.beginPath(); ctx.ellipse(360, 1010, 220, 40, 0, 0, 7); ctx.fill();
+  sticker(() => { box(ctx, 40, 780, 70, 100, 10, SUNNY); box(ctx, 50, 720, 50, 60, 10, MINT); blob(ctx, 660, 850, 30, 30, CORAL); });
+}
+/** A grey wind-up mouse with its wheels on (x, y); dir 1 faces right. */
+function windupMouse(ctx, x, y, t, mood, dir = 1, roll = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+  shadow(ctx, 0, 4, 90);
+  sticker(() => {
+    stick(ctx, [[-86, -40], [-130, -30], [-140, -60], [-118, -76]], 9, BLUSH);
+    for (const wx of [-48, 48]) blob(ctx, wx, -14, 18, 18, TOY_DARK);
+    blob(ctx, 0, -62, 96, 58, TOY_GREY);
+    blob(ctx, 52, -112, 30, 30, TOY_GREY); blob(ctx, 52, -112, 17, 17, BLUSH);
+    shape(ctx, [[70, -82], [126, -56], [72, -40]], TOY_GREY);
+  });
+  ctx.fillStyle = BLUSH; ctx.beginPath(); ctx.arc(126, -56, 9, 0, 7); ctx.fill();
+  ctx.strokeStyle = WHITE; ctx.lineWidth = 4; for (const wx of [-48, 48]) { ctx.beginPath(); ctx.moveTo(wx, -14); ctx.lineTo(wx + Math.cos(roll) * 14, -14 + Math.sin(roll) * 14); ctx.stroke(); }
+  ctx.scale(dir, 1); face(ctx, 74 * dir, -70, 30, mood, t, null);
+  ctx.restore();
+}
+/** A toy robot standing on (x, y) with its left arm; eyes light up when on. */
+function robot(ctx, x, y, t, mood, on = 0) {
+  ctx.save(); ctx.translate(x, y);
+  shadow(ctx, 0, 4, 90);
+  sticker(() => {
+    box(ctx, -60, -60, 40, 60, 10, TOY_DARK); box(ctx, 20, -60, 40, 60, 10, TOY_DARK);
+    stick(ctx, [[-80, -210], [-130, -110]], 26, TOY_GREY);
+    box(ctx, -80, -250, 160, 200, 22, TOY_GREY);
+    box(ctx, -60, -370, 120, 110, 24, TOY_GREY);
+    stick(ctx, [[0, -370], [0, -410]], 8, TOY_DARK); blob(ctx, 0, -418, 14, 14, on ? CORAL : TOY_DARK);
+  });
+  for (let i = 0; i < 3; i++) { const lit = on && Math.floor(t * 4 + i) % 3 === 0; box(ctx, -44 + i * 32, -200, 24, 24, 6, lit ? [MINT, SUNNY, CORAL][i] : TOY_DARK); }
+  box(ctx, -46, -350, 92, 60, 16, on ? '#2A3A6B' : '#5A6480');
+  face(ctx, 0, -330, 46, mood, t, null);
+  ctx.restore();
+}
+/** A music box with its lid open; spin turns the dancer on top. */
+function musicBox(ctx, t, spin, mood) {
+  shadow(ctx, 360, 902, 170);
+  sticker(() => { box(ctx, 220, 760, 280, 140, 18, CORAL); shape(ctx, [[220, 760], [250, 600], [530, 600], [500, 760]], '#FF7FB0'); });
+  ctx.fillStyle = SUNNY; ctx.fillRect(220, 800, 280, 12); ctx.beginPath(); ctx.arc(360, 850, 16, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(360, 760); ctx.scale(Math.cos(spin) || 0.01, 1);
+  sticker(() => { stick(ctx, [[0, 0], [0, -40]], 8, HAND); shape(ctx, [[-46, -40], [46, -40], [14, -72], [-14, -72]], BLUSH); box(ctx, -12, -110, 24, 42, 10, BLUSH); stick(ctx, [[-10, -100], [-40, -130]], 7, HAND); stick(ctx, [[10, -100], [40, -130]], 7, HAND); blob(ctx, 0, -134, 22, 22, HAND); });
+  ctx.restore();
+  face(ctx, 360, -134 + 760, 22, mood, t, null);
+}
+/** A toy steam train centred at (x, y), tilted by rot; dir 1 faces right. */
+function toyTrain(ctx, x, y, rot, t, mood) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  shadow(ctx, 0, 6, 100);
+  sticker(() => {
+    for (const wx of [-60, 0, 60]) blob(ctx, wx, -10, 22, 22, NAVY);
+    box(ctx, -100, -100, 200, 80, 16, CORAL); box(ctx, -100, -170, 80, 80, 12, SKY); box(ctx, 34, -150, 34, 52, 8, NAVY);
+    blob(ctx, 100, -60, 30, 36, SUNNY);
+  });
+  face(ctx, 100, -64, 30, mood, t, null);
+  ctx.restore();
+}
+/** The chimney top of a toy train placed at (x, y) with tilt rot. */
+const chimneyOf = (x, y, rot) => [x + Math.cos(rot) * 51 - Math.sin(rot) * -150, y + Math.sin(rot) * 51 + Math.cos(rot) * -150];
+
+export const LEVELS = [
+  // ======== chapter 1: Puppy Park (rescue) ========
+  // 1 -------- Patch's leash snapped: draw a leash from his collar to the owner's hand (one easy line)
   {
-    bg: SEA, target: curve([[360, 940], [318, 850], [402, 760], [318, 670], [360, 580]]), notes: [587, 698, 880, 1175],
-    cues: [[0.4, 900, 0.08, 'sine', 600], [0.6, 1100, 0.08, 'sine', 600], [0.8, 1300, 0.08, 'sine', 600], [1.8, 1568, 0.3, 'triangle', 0]],
-    back: (ctx) => reef(ctx),
+    bg: PARK_SKY, target: curve([[214, 818], [330, 834], [460, 792], [556, 714]]), notes: [523, 659, 784, 1047], slow: 1.0,
+    cues: [[0.9, 700, 0.08, 'square', 300], [1.1, 760, 0.08, 'square', 300], [1.8, 1319, 0.3, 'triangle', 0]],
+    back: (ctx) => rescue(ctx, [600, 380]),
     live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      if (line) {
-        ctx.save(); swayAt(ctx, line[0][0], line[0][1], Math.sin(S.t * 1.8) * (w >= 0 ? 0.12 : 0.04));
-        sticker(() => S.part(ctx, 30, SEAWEED));
-        if (w > 0.2) sticker(() => { for (let i = 1; i < 4; i++) { const p = pointAt(line, i / 4), k = ease((w - 0.2 - i * 0.15) / 0.4); if (k > 0) blob(ctx, p[0] + (i % 2 ? 22 : -22), p[1], 22 * k, 10 * k, '#36C995', i % 2 ? -0.5 : 0.5); } });
-        ctx.restore();
-      }
-      // two little fish wait nervously, then play round the player's sea grass
-      if (w >= 0 && line) {
-        const k = ease(w / 0.8), [cx] = centroid(line), cy = 740;
-        for (let j = 0; j < 2; j++) {
-          const a = S.t * 1.6 + j * Math.PI, fx = cx + Math.cos(a) * 130 * k + (1 - k) * (j ? 560 - cx : 160 - cx), fy = cy + Math.sin(a * 2) * 70 * k + (1 - k) * 60;
-          fish(ctx, fx, fy, -Math.sin(a) >= 0 ? 1 : -1, j ? SUNNY : ORANGE, S.t + j, 'happy', 0.9);
-        }
-        if (w > 0.9) S.once('kelp', () => S.burst(line[line.length - 1][0], line[line.length - 1][1], 30));
-      } else {
-        fish(ctx, 160 + Math.sin(S.t * 1.3) * 14, 800, 1, ORANGE, S.t, S.mood, 0.9);
-        fish(ctx, 560 - Math.sin(S.t * 1.1) * 14, 860, -1, SUNNY, S.t + 1, w >= 0 ? 'happy' : 'wait', 0.9);
-      }
-      seaBubbles(ctx, S);
+      const w = S.won, walk = w >= 0 ? ease((w - 0.7) / 1.3) : 0, dx = walk * 150;
+      const pat = w > 1.9 ? Math.abs(Math.sin((w - 1.9) * 9)) * 22 : 0;
+      ownerHand(ctx, 562, 708 + (w < 0 ? Math.sin(S.t * 1.8) * 6 : pat));
+      if (S.stroke) { // the leash is the player's own line; its collar end follows Patch
+        const n = S.stroke.length - 1, leash = S.stroke.map((p, i) => [p[0] + dx * (1 - i / n), p[1] - (w >= 0 ? hop(w, 8, 6) * (1 - i / n) : 0)]);
+        sticker(() => stick(ctx, leash, 12, CORAL));
+      } else sticker(() => stick(ctx, [[214, 818], [226, 850]], 12, CORAL)); // the snapped end
+      const y = 900 - (w >= 0 && walk < 1 ? hop(walk, 14, 14) : 0);
+      patch(ctx, 170 + dx, y, S.t, moodOf(S), 1.1, 1, w >= 0 ? 1 : 0.05);
+      hearts(ctx, w, 1.6, 300 + dx * 0.5, 680);
+      if (w > 1.5) S.once('yay', () => S.burst(250 + dx, 760, 36));
     },
   },
-  // 27 -------- a bubble for the crab, who wants to see the top: one closed round shape
+  // 2 -------- nothing to play with: draw a frisbee (a closed round shape) and Patch leaps to catch it
   {
-    bg: SEA, closed: true, target: circle(360, 720, 118), notes: [523, 659, 784, 1047],
-    cues: [[0.5, 300, 1.6, 'sine', 700], [2.6, 1319, 0.25, 'triangle', 0]],
-    back(ctx) { reef(ctx); sticker(() => box(ctx, 250, 830, 220, 150, 40, ROCK)); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(330, 870, 40, 14, 0, 0, 7); ctx.fill(); },
+    bg: PARK_SKY, closed: true, target: circle(500, 600, 64), notes: [392, 523, 659, 880], slow: 1.15,
+    cues: [[0.5, 500, 0.6, 'sine', 700], [1.2, 1500, 0.06, 'triangle', 0], [1.9, 1319, 0.3, 'triangle', 0]],
+    back: (ctx) => rescue(ctx, [120, 380]),
     live(ctx, S) {
-      const w = S.won, line = S.lines[0], up = w >= 0 ? ease((w - 0.5) / 1.4) * 90 + Math.sin(w * 2) * 10 : 0, sx = w >= 0 ? Math.sin((w - 0.5) * 1.3) * 150 * Math.min(1, up / 60) : 0; // floats up off the rock and drifts, below the stars
-      ctx.save(); ctx.translate(sx, -up);
-      crab(ctx, 360, 830, S.t, w >= 0 ? 'happy' : S.mood, w >= 0 ? 1 : 0.3);
-      if (line) {
-        // the player's bubble: clear, with a white rim and a shine, so the crab shows through
-        const age = S.age(0), pop = age < 0.3 ? 1 + Math.sin(age / 0.3 * Math.PI) * 0.08 : 1 + Math.sin(S.t * 3) * 0.02, [cx, cy] = centroid(line), b = moved(line, cx, cy, pop);
-        ctx.beginPath(); ctx.moveTo(b[0][0], b[0][1]); for (const q of b) ctx.lineTo(q[0], q[1]); ctx.closePath();
-        ctx.fillStyle = 'rgba(200,240,255,0.28)'; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = age < 0.15 ? PEN : WHITE; ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx - 30, cy - 30, 60, Math.PI * 1.05, Math.PI * 1.4); ctx.stroke();
+      const w = S.won, fly = w >= 0 ? ease((w - 0.45) / 0.85) : 0, jump = w > 0.85 && w < 1.65 ? Math.sin((w - 0.85) / 0.8 * Math.PI) : 0;
+      const px = 220 + (w > 0.85 ? ease((w - 0.85) / 0.8) * 70 : 0), py = 900 - jump * 170;
+      patch(ctx, px, py, S.t, moodOf(S), 1.1, 1, w >= 0 ? 1 : 0.05);
+      if (S.stroke) {
+        const [cx, cy] = centroid(S.stroke), mouth = [px + 104, py - 116];
+        const tx = cx + (mouth[0] - cx) * fly, ty = cy + (mouth[1] - cy) * fly - Math.sin(fly * Math.PI) * 120, k = 1 - fly * 0.45;
+        ctx.save(); ctx.translate(tx, ty); ctx.rotate(fly * 7); ctx.scale(k, k * (w >= 0 && fly < 1 ? 0.75 : 1)); ctx.translate(-cx, -cy); const was = borderScale(1 / k);
+        sticker(() => S.part(ctx, 0, CORAL));
+        ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.62)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke();
+        borderScale(was); ctx.restore();
       }
-      ctx.restore();
-      if (w > 1.6) S.once('peek', () => S.burst(360 + sx, 620 - up, 30));
-      fish(ctx, w >= 0 ? 760 - ((w * 120) % 900) : 600, 470, -1, SUNNY, S.t, 'happy', 0.7);
-      seaBubbles(ctx, S);
+      hearts(ctx, w, 1.8, px + 60, py - 180);
+      if (w > 1.65) S.once('land', () => S.burst(px, 900, 30));
     },
   },
-  // 28 -------- a path for the sea turtle: one long S-curve
+  // 3 -------- the dog bowl is dry and the tap is far: draw a hose from the tap down into the bowl
   {
-    bg: SEA, target: curve([[120, 830], [240, 640], [480, 800], [610, 600]]), notes: [440, 587, 740, 880, 1175],
-    cues: [[0.3, 500, 1.4, 'sine', 300], [2.6, 1319, 0.12, 'triangle', 0], [2.75, 1568, 0.3, 'triangle', 0]],
-    back: (ctx) => reef(ctx),
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      if (line) {
-        sticker(() => S.part(ctx, 22, '#BDF0FF'));
-        ctx.save(); ctx.strokeStyle = 'rgba(62,197,255,0.9)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.setLineDash([14, 26]); ctx.lineDashOffset = -S.t * 60; // the current flows along the line
-        ctx.beginPath(); ctx.moveTo(line[0][0], line[0][1]); for (const q of line) ctx.lineTo(q[0], q[1]); ctx.stroke(); ctx.restore();
-      }
-      const at = (k) => { const p = pointAt(line, k), q = pointAt(line, Math.min(1, k + 0.03)); return [p[0], p[1], Math.atan2(q[1] - p[1], q[0] - p[0])]; };
-      if (w >= 0 && line) {
-        const k = ease((w - 0.3) / 2.4);
-        for (const [lag, sz] of [[0.8, 0.42], [0.4, 0.48]]) { const kk = ease((w - 0.3 - lag) / 2.4), [x, y, r] = at(kk); turtle(ctx, x, y - 10, kk < 1 ? r : 0, S.t + lag * 9, 'happy', sz); } // the little ones follow
-        const [x, y, r] = at(k); turtle(ctx, x, y - 10, k < 1 ? r : 0, S.t, 'happy', 0.85);
-        if (k >= 1) S.once('home', () => S.burst(x, y - 40, 34));
-      } else {
-        turtle(ctx, 96, 975 + Math.sin(S.t * 1.5) * 6, -0.2, S.t, S.mood, 0.8);
-        turtle(ctx, 410, 1005 + Math.sin(S.t * 1.2) * 6, 0, S.t, 'wait', 0.42); turtle(ctx, 200, 1045 + Math.sin(S.t * 1.4) * 6, 0, S.t + 1, 'wait', 0.42);
-      }
-      seaBubbles(ctx, S);
-    },
-  },
-  // 29 -------- the lantern fish in the deep: its stalk, then its light, and the dark sea lights up
-  {
-    bg: DEEP, dark: true, notes: [392, 523, 659, 784, 1047],
-    parts: [{ target: curve([[300, 672], [300, 590], [360, 525], [446, 524]]) }, { target: circle(452, 566, 42), closed: true }],
-    cues: [[0.3, 660, 1.4, 'sine', 600], [1.5, 1319, 0.2, 'triangle', 0], [1.8, 1760, 0.4, 'triangle', 0]],
-    back: (ctx) => reef(ctx, true),
-    live(ctx, S) {
-      const w = S.won, lit = w >= 0 ? ease(w / 1.4) : 0, lamp = S.lines[1] ? centroid(S.lines[1]) : [452, 566];
-      // the friends hiding in the dark; the light finds them
-      const cheer = w > 1.2 ? hop(w - 1.2, 6, 18) : 0;
-      jelly(ctx, 600, 480 - cheer, S.t, BLUSH); jelly(ctx, 130, 520 - (w > 1.4 ? hop(w - 1.4, 6, 18) : 0), S.t + 1, '#B49BFF');
-      starfish(ctx, 600, 1000, S.t); fish(ctx, 150, 980 - cheer, 1, SUNNY, S.t, 'happy', 0.7);
-      // the dark: a shade with a hole that grows from the lamp
-      const r = 40 + lit * 1100;
-      const dk = ctx.createRadialGradient(lamp[0], lamp[1], r * 0.35, lamp[0], lamp[1], r);
-      const shade = 0.62 * (1 - lit); S.shade = shade; // the game shades the screen past the scene to match
-      dk.addColorStop(0, 'rgba(31,42,107,0)'); dk.addColorStop(1, `rgba(31,42,107,${shade})`);
-      ctx.fillStyle = S.lines[1] ? dk : `rgba(31,42,107,${shade})`; ctx.fillRect(-20, -20, 760, 1320);
-      lanternFish(ctx, 250, 770, S.t, S.mood, S.look);
-      if (S.lines[0]) sticker(() => S.part(ctx, 12, '#5A2FE0', 0));
-      if (S.lines[1]) { lampGlow(ctx, lamp[0], lamp[1], 42, lit + Math.sin(S.t * 4) * 0.15); sticker(() => S.part(ctx, 0, SUNNY, 1)); }
-      if (w > 1.3) S.once('lit', () => S.burst(lamp[0], lamp[1], 40));
-      seaBubbles(ctx, S);
-    },
-  },
-  // 30 -------- the whale wakes: a smile, then its spout, and the whole reef cheers
-  {
-    bg: SEA, notes: [523, 659, 784, 1047, 1319],
-    parts: [{ target: curve([[314, 856], [350, 890], [412, 890], [450, 856]]) }, { target: [[380, 714], [380, 540]] }],
-    cues: [[0.2, 400, 1.2, 'sine', 900], [1.2, 1047, 0.15, 'triangle', 0], [1.4, 1319, 0.15, 'triangle', 0], [1.6, 1568, 0.3, 'triangle', 0], [2.4, 2093, 0.4, 'triangle', 0]],
-    back: (ctx) => reef(ctx),
-    live(ctx, S) {
-      const w = S.won, smile = S.lines[0], spout = S.lines[1], bob = w >= 0 ? Math.sin(w * 3) * 10 : Math.sin(S.t * 1.2) * 5;
-      whale(ctx, S, !!smile, bob);
-      if (!smile) snooze(ctx, 500, 700, S.t);
-      ctx.save(); ctx.translate(0, bob);
-      if (smile) sticker(() => S.part(ctx, 14, NAVY, 0));
-      if (spout) {
-        const top = spout.reduce((a, p) => (p[1] < a[1] ? p : a));
-        sticker(() => S.part(ctx, 30, SKY, 1));
-        if (w >= 0) sticker(() => { for (let i = 0; i < 14; i++) { const p = (w * 0.9 + i / 14) % 1, vx = ((i % 7) - 3) * 60; blob(ctx, top[0] + vx * p * 1.4, top[1] - 160 * p + 420 * p * p, 11 - p * 4, 14 - p * 5, SKY); } });
-      }
-      ctx.restore();
-      // friends gather and cheer once the fountain is up
-      const k = w >= 0 ? ease((w - 0.6) / 1.2) : 0, j = (d) => (w > 1.6 + d ? hop(w - 1.6 - d, 7, 26) : 0);
-      fish(ctx, -60 + k * 200, 600 - j(0), 1, ORANGE, S.t, 'happy', 0.75);
-      fish(ctx, 780 - k * 190, 640 - j(0.1), -1, SUNNY, S.t + 1, 'happy', 0.7);
-      crab(ctx, 610, 1050 - j(0.2), S.t, w >= 0 ? 'happy' : 'wait', w > 1.6 ? 1 : 0.2);
-      turtle(ctx, 90, 1030 - j(0.3), -0.1, S.t, w >= 0 ? 'happy' : 'wait', 0.5);
-      if (w > 0.5) S.once('spout1', () => S.burst(380, 540, 40));
-      if (w > 1.6) S.once('spout2', () => S.burst(380, 640, 50));
-      seaBubbles(ctx, S);
-    },
-  },
-  // ======== chapter 7: Starry Night ========
-  // 31 -------- a tent for the sleepy bunny: one pointed roof line
-  {
-    bg: NIGHT, dark: true, target: [[220, 880], [360, 640], [500, 880]], notes: [523, 659, 784, 1047],
-    cues: [[0.3, 700, 0.12, 'sine', 300], [0.7, 800, 0.12, 'sine', 300], [1.1, 900, 0.12, 'sine', 300], [1.8, 1568, 0.4, 'triangle', 0]],
-    back(ctx) { camp(ctx); campTree(ctx, 90, 900, 260); },
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      nightLife(ctx, S);
-      if (line) {
-        const [cx, cy] = centroid(line), base = Math.max(...line.map((q) => q[1]));
-        sticker(() => { shape(ctx, line, TENT); });
-        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(line[0][0], line[0][1]); for (const q of line) ctx.lineTo(q[0] + (cx - q[0]) * 0.55, q[1] + (base - q[1]) * 0.1); ctx.fill(); // a lighter middle panel
-        const open = w >= 0 ? ease(w / 0.5) : 0;
-        ctx.fillStyle = '#7A2E10'; ctx.beginPath(); ctx.moveTo(cx - 52 * open - 4, base); ctx.lineTo(cx, cy - 10); ctx.lineTo(cx + 52 * open + 4, base); ctx.fill(); // the door opens
-        if (w > 1.2) glow(ctx, cx, base - 50, 150, '255,214,120', 0.55 * ease((w - 1.2) / 0.6) + Math.sin(S.t * 5) * 0.04); // the lantern inside
-        sticker(() => S.part(ctx, 18, '#D9690A'));
-      }
-      // the sleepy bunny hops in and peeks out of the door, waving an ear
-      if (w >= 0 && line) {
-        const [cx] = centroid(line), base = Math.max(...line.map((q) => q[1])), k = ease(w / 1.2), x = 600 + (cx - 600) * k;
-        bunny(ctx, x, base + 8 - hop(w, 9, 30) * (1 - k), S.t, 'happy', 0.75 - 0.15 * k, -1, w > 1.4 ? Math.sin(w * 8) * 0.3 : 0);
-        if (w > 1.2) S.once('lamp', () => S.burst(cx, base - 120, 30));
-      } else { bunny(ctx, 600, 900, S.t, S.mood === 'sad' ? 'sad' : 'wait', 0.75, -1); snooze(ctx, 620, 780, S.t); }
-    },
-  },
-  // 32 -------- a flame for the campfire: one closed teardrop
-  {
-    bg: NIGHT, dark: true, closed: true, target: flameShape(360, 860, 170, 230), notes: [440, 554, 659, 880],
-    cues: [[0.2, 200, 1.4, 'sawtooth', 120], [1.4, 1175, 0.2, 'triangle', 0], [1.7, 1568, 0.3, 'triangle', 0]],
-    back(ctx) { camp(ctx); sticker(() => { stick(ctx, [[280, 900], [440, 860]], 28, BARK); stick(ctx, [[280, 860], [440, 900]], 28, '#B4744A'); }); },
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0], warm = w >= 0 ? ease(w / 1) : 0;
-      nightLife(ctx, S);
-      if (line) {
-        const [cx, cy] = centroid(line), base = Math.max(...line.map((q) => q[1])), fl = 1 + Math.sin(S.t * 13) * 0.04 + Math.sin(S.t * 7) * 0.03;
-        glow(ctx, cx, cy + 40, 250 + warm * 90, '255,170,80', 0.35 + warm * 0.35); // fades out before the scene's edges (tablets show past them)
-        ctx.save(); ctx.translate(cx, base); ctx.scale(2 - fl, fl); ctx.translate(-cx, -base);
-        sticker(() => S.part(ctx, 0, ORANGE)); sticker(() => shape(ctx, line, ORANGE));
-        shape(ctx, moved(line, cx, base, 0.6), SUNNY); shape(ctx, moved(line, cx, base, 0.3), '#FFF6D0');
-        ctx.restore();
-        if (w >= 0) for (let i = 0; i < 6; i++) { const p = (w * 0.7 + i / 6) % 1; glow(ctx, cx + Math.sin(i * 2.3 + w * 3) * 50 * p, base - 200 - p * 260, 10, '255,210,90', 0.9 * (1 - p)); } // sparks rise
-      }
-      // friends warm up by the fire; the bear toasts a marshmallow
-      const shiver = w >= 0 ? 0 : Math.sin(S.t * 40) * 2, mood = w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait';
-      bear(ctx, 150 + shiver, 910, S.t, mood, 0.9, 0.5);
-      const toast = w >= 0 ? ease((w - 0.4) / 1.6) : 0, mx = 262, my = 760;
-      sticker(() => { stick(ctx, [[196, 830], [mx, my]], 7, BARK); blob(ctx, mx + 10, my - 8, 20, 16, toast > 0.5 ? '#E9B07A' : WHITE); });
-      bunny(ctx, 570 - shiver, 910, S.t, mood, 0.8, -1);
-      if (w > 1.6) S.once('toast', () => S.burst(mx + 10, my - 20, 24));
-    },
-  },
-  // 33 -------- the moon wakes the owl: one closed round shape
-  {
-    bg: NIGHT, dark: true, closed: true, target: circle(480, 650, 82), notes: [392, 494, 587, 784],
-    cues: [[0.8, 440, 0.25, 'sine', -60], [1.2, 392, 0.35, 'sine', -60], [2.2, 1319, 0.3, 'triangle', 0]],
-    back(ctx) { camp(ctx); sticker(() => { box(ctx, 120, 560, 40, 346, 12, BARK); stick(ctx, [[150, 760], [330, 730]], 26, BARK); blob(ctx, 110, 618, 92, 70, '#1F9E6E'); blob(ctx, 60, 660, 52, 40, '#1F9E6E'); blob(ctx, 168, 652, 56, 42, '#27B07B'); }); }, // crown kept below the picture count
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0], lit = w >= 0 ? ease(w / 0.8) : 0;
-      nightLife(ctx, S, lit);
-      if (line) {
-        const [cx, cy] = centroid(line);
-        glow(ctx, cx, cy, 150 + lit * 80, '255,246,200', 0.2 + lit * 0.35); // fades out before the right edge
-        sticker(() => shape(ctx, line, '#FFF3B0')); sticker(() => S.part(ctx, 0, '#FFF3B0'));
-        ctx.fillStyle = 'rgba(232,201,120,0.6)'; for (const [a, b, c] of [[-26, -18, 16], [22, 24, 11], [30, -30, 8]]) { ctx.beginPath(); ctx.arc(cx + a, cy + b, c, 0, 7); ctx.fill(); }
-        if (w >= 0) face(ctx, cx, cy - 4, 46, 'happy', S.t, null);
-      }
-      // the owl wakes, hoots twice and flies a loop round the new moon, then lands again
-      const fly = w >= 0 ? clamp01((w - 1.2) / 1.6) : 0, a = fly * Math.PI * 2, home = [260, 742];
-      const ox = fly > 0 && fly < 1 ? 480 + Math.cos(a + Math.PI) * 150 * Math.sin(fly * Math.PI) + (home[0] - 330) * (1 - Math.sin(fly * Math.PI)) : home[0];
-      const oy = fly > 0 && fly < 1 ? home[1] + (720 - home[1]) * Math.sin(fly * Math.PI) + Math.sin(a) * 50 * Math.sin(fly * Math.PI) : home[1]; // stays below the stars and the picture count
-      owl(ctx, ox, oy, S.t, w >= 0.6, fly > 0 && fly < 1 ? Math.sin(S.t * 18) * 0.5 : w >= 0.6 && w < 1.2 ? Math.sin(w * 20) * 0.2 : 0);
-      if (w < 0.6) snooze(ctx, 300, 640, S.t);
-      bunny(ctx, 600, 980, S.t, w >= 0 ? 'happy' : 'wait', 0.6, -1, w > 1 ? Math.sin(w * 8) * 0.3 : 0);
-      if (w > 0.5) S.once('moon', () => S.burst(480, 650, 34));
-    },
-  },
-  // 34 -------- a hammock for the bear, then a shooting star to wish on
-  {
-    bg: NIGHT, dark: true, notes: [523, 659, 784, 988, 1175],
-    parts: [{ target: curve([[180, 720], [270, 830], [450, 830], [540, 720]]) }, { target: [[440, 560], [290, 630]] }],
-    cues: [[0.1, 1760, 0.9, 'sine', -900], [1.0, 1319, 0.2, 'triangle', 0], [1.3, 1568, 0.2, 'triangle', 0], [1.6, 2093, 0.4, 'triangle', 0]],
-    back(ctx) { camp(ctx); campTree(ctx, 140, 900, 260); campTree(ctx, 580, 900, 260); },
-    live(ctx, S) {
-      const w = S.won, net = S.lines[0], streak = S.lines[1];
-      nightLife(ctx, S, w >= 0 ? 0.5 : 0);
-      const sw = net ? Math.sin(S.t * 1.6) * 0.04 : 0;
-      if (net) {
-        const low = net.reduce((a, p) => (p[1] > a[1] ? p : a)), lie = ease(S.age(0) / 0.9);
-        ctx.save(); ctx.translate(360, 700); ctx.rotate(sw); ctx.translate(-360, -700);
-        bear(ctx, 660 + (low[0] - 660) * lie, 900 + (low[1] + 10 - 900) * lie - hop(S.age(0), 6, 60) * (1 - lie), S.t, 'happy', 0.8 - 0.1 * lie, streak && w >= 0 ? 1 : 0);
-        sticker(() => S.part(ctx, 22, CORAL, 0));
-        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 4; ctx.beginPath(); for (const q of offsetPath(net, -8)) ctx.lineTo(q[0], q[1]); ctx.stroke();
-        ctx.restore();
-      } else bear(ctx, 660, 900, S.t, S.mood === 'sad' ? 'sad' : 'wait', 0.8);
-      if (streak) {
-        sticker(() => S.part(ctx, 10, '#FFF3B0', 1));
-        const p = w >= 0 ? (w * 0.6) % 1 : 1, hd = pointAt(streak, p);
-        glow(ctx, hd[0], hd[1], 60, '255,246,200', 0.8);
-        sticker(() => star(ctx, hd[0], hd[1], 26, SUNNY, S.t * 3));
-        if (w > 0.8) sticker(() => heart(ctx, 600, 640 - (w - 0.8) * 40 % 120, 18, CORAL));
-      }
-      if (w > 0.3) S.once('wish', () => S.burst(streak ? streak[streak.length - 1][0] : 360, streak ? streak[streak.length - 1][1] : 650, 40));
-    },
-  },
-  // 35 -------- join the stars into a dog, then give it a tail: the sky dog runs and the camp cheers
-  {
-    bg: NIGHT, dark: true, ownGlow: true, notes: [523, 659, 784, 1047, 1319],
-    parts: [{ target: [[230, 720], [330, 690], [440, 700], [520, 630], [590, 660]] }, { target: curve([[230, 720], [180, 670], [190, 600]]) }],
-    cues: [[0.2, 880, 0.12, 'triangle', 0], [0.35, 1047, 0.12, 'triangle', 0], [0.5, 1319, 0.12, 'triangle', 0], [0.65, 1568, 0.12, 'triangle', 0], [1.4, 2093, 0.5, 'triangle', 0]],
-    back: (ctx) => camp(ctx),
-    live(ctx, S) {
-      const w = S.won, body = S.lines[0], tail = S.lines[1], run = w >= 0 ? ease(w / 0.6) : 0, bob = w >= 0 ? -hop(w, 7, 24) : 0;
-      nightLife(ctx, S, run);
-      ctx.save(); ctx.translate(0, bob);
-      if (body) {
-        glow(ctx, 410, 680, 220, '200,210,255', 0.25 + run * 0.3);
-        // legs, an ear and a nose appear once the dog wakes; the legs run in place
-        if (w >= 0) {
-          const leg = Math.sin(w * 14) * 18 * run;
-          ctx.strokeStyle = 'rgba(255,246,200,0.9)'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath();
-          for (const [k, d] of [[0.05, 1], [0.25, -1], [0.55, 1], [0.7, -1]]) { const p = pointAt(body, k); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + leg * d, p[1] + 80 * run); }
-          const hd = pointAt(body, 0.82); ctx.moveTo(hd[0], hd[1]); ctx.lineTo(hd[0] - 10, hd[1] - 60 * run); ctx.lineTo(hd[0] + 22, hd[1] - 20 * run); ctx.stroke();
-        }
-        sticker(() => S.part(ctx, 12, '#FFF3B0', 0));
-      }
-      if (tail) {
-        ctx.save(); swayAt(ctx, tail[0][0], tail[0][1], w >= 0 ? Math.sin(w * 16) * 0.5 : 0);
-        sticker(() => S.part(ctx, 12, '#FFF3B0', 1)); ctx.restore();
-      }
-      const pts = [[230, 720], [330, 690], [440, 700], [520, 630], [590, 660], [190, 600]]; // the stars to join, bright on the dark sky
-      // each star glows until they are joined; then the dog's own glow lights them all
-      for (const [i, [x, y]] of pts.entries()) { if (w < 0) glow(ctx, x, y, 44, '255,246,200', 0.6 + 0.2 * Math.sin(S.t * 3 + i)); sticker(() => star(ctx, x, y, 22, SUNNY, Math.sin(S.t + i) * 0.2)); }
-      if (w >= 0) face(ctx, 560, 645, 34, 'happy', S.t, null);
-      ctx.restore();
-      // the camp below cheers the sky dog
-      const j = (d) => (w > 0.6 + d ? hop(w - 0.6 - d, 7, 26) : 0), mood = w >= 0 ? 'happy' : 'wait';
-      bunny(ctx, 130, 960 - j(0), S.t, mood, 0.65, 1, w > 0.8 ? Math.sin(w * 8) * 0.3 : 0);
-      bear(ctx, 590, 960 - j(0.15), S.t, mood, 0.7, w >= 0 ? 1 : 0.3);
-      owl(ctx, 360, 1000 - j(0.3), S.t, true, w > 0.6 ? Math.sin(w * 18) * 0.3 : 0);
-      if (w > 0.6) S.once('dog', () => S.burst(410, 640, 50));
-    },
-  },
-  // 36 -------- a mud puddle for the pig: one closed flat shape on the ground
-  {
-    bg: FARM_SKY, closed: true, target: oval(330, 912, 140, 36), notes: [392, 494, 587, 784],
-    cues: [[0.6, 160, 0.3, 'sine', -60], [0.9, 120, 0.4, 'sine', -40], [1.6, 988, 0.15, 'triangle', 0], [1.8, 1319, 0.3, 'triangle', 0]],
-    back: (ctx) => farm(ctx),
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      farmLife(ctx, S);
-      if (line) { sticker(() => shape(ctx, line, MUD)); sticker(() => S.part(ctx, 0, MUD)); ctx.fillStyle = 'rgba(255,255,255,0.25)'; const [cx, cy] = centroid(line); ctx.beginPath(); ctx.ellipse(cx - 40, cy - 6, 40, 8, 0, 0, 7); ctx.fill(); }
-      // the pig trots over, jumps in, splashes and rolls happily
-      const go = w >= 0 ? ease(w / 0.7) : 0, jump = w >= 0.7 && w < 1.1 ? Math.sin((w - 0.7) / 0.4 * Math.PI) * 90 : 0, roll = w >= 1.1 ? Math.sin(w * 6) * 0.15 : 0;
-      const [px, py] = line ? centroid(line) : [330, 912], x = 610 + (px - 610) * go, y = (w >= 0 ? 912 + (py + 10 - 912) * go : 912) - jump - (w < 0 ? hop(S.t, 2, 6) : 0);
-      ctx.save(); ctx.translate(x, y); ctx.rotate(roll); ctx.translate(-x, -y);
-      pig(ctx, x, y, S.t, w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 0.9, -1, w >= 1.1 ? ease((w - 1.1) / 0.6) : 0);
-      ctx.restore();
-      if (w > 1.05) S.once('splash', () => { S.burst(px - 80, py - 20, 18); S.burst(px + 80, py - 20, 18); });
-      chick(ctx, 120, 900 - (w > 1.2 ? hop(w - 1.2, 8, 22) : 0), SUNNY, 1, w >= 0 ? 'happy' : 'wait', S.t + 0.7, null, w < 0 ? Math.sin(S.t * 1.7) * 0.04 : 0);
-    },
-  },
-  // 37 -------- a carrot for the hungry bunny: one closed pointed shape
-  {
-    bg: FARM_SKY, closed: true, target: carrotShape(330, 930), notes: [523, 659, 784, 1047],
-    cues: [[0.9, 1600, 0.05, 'square', 0], [1.15, 1500, 0.05, 'square', 0], [1.4, 1700, 0.05, 'square', 0], [2.0, 1319, 0.4, 'triangle', 0]],
-    back: (ctx) => farm(ctx, true, [110, 600], [470, 580]),
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      farmLife(ctx, S);
-      // bites come off the top of the carrot the player drew
-      const bites = w >= 0.8 ? Math.min(3, Math.floor((w - 0.8) / 0.25) + 1) : 0;
-      if (line) {
-        const top = Math.min(...line.map((q) => q[1])), [cx] = centroid(line);
-        ctx.save(); if (bites) { ctx.beginPath(); ctx.rect(0, top + bites * 34, 720, 1280); ctx.clip(); }
-        sticker(() => shape(ctx, line, CARROT)); sticker(() => S.part(ctx, 0, CARROT));
-        ctx.strokeStyle = '#D9690A'; ctx.lineWidth = 5; ctx.lineCap = 'round'; for (const d of [60, 100, 140]) { ctx.beginPath(); ctx.moveTo(cx - 22, top + d); ctx.lineTo(cx + 4, top + d + 6); ctx.stroke(); }
-        ctx.restore();
-        if (!bites) sticker(() => { for (const a of [-0.5, 0, 0.5]) stick(ctx, [[cx, top + 4], [cx + Math.sin(a) * 50, top - 60 + Math.abs(a) * 20]], 12, GRASS); });
-      }
-      const go = w >= 0 ? ease(w / 0.7) : 0, chew = bites ? Math.sin(w * 30) * 3 : 0;
-      bunny(ctx, 560 - 120 * go, 930 - (w < 0 ? hop(S.t, 2.4, 10) : 0) + chew, S.t, w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 0.85, -1, w > 1.8 ? Math.sin(w * 8) * 0.3 : 0);
-      pig(ctx, 140, 930, S.t, w >= 0 ? 'happy' : 'wait', 0.7, 1);
-      if (w > 1.7) S.once('crunch', () => S.burst(400, 760, 30));
-    },
-  },
-  // 38 -------- sails for the windmill: one line through the hub, and the wind wakes up
-  {
-    bg: FARM_SKY, target: [[250, 590], [470, 810]], notes: [587, 740, 880, 1175],
-    cues: [[0.3, 300, 1.6, 'sawtooth', 500], [1.6, 1175, 0.2, 'triangle', 0], [1.9, 1568, 0.3, 'triangle', 0]],
-    back(ctx) { farm(ctx, false, [620, 600], [70, 585]); windmill(ctx); },
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0], spin = w >= 0 ? (w * w * 0.8 + w * 2) : 0;
-      farmLife(ctx, S);
-      if (line) {
-        const [cx, cy] = centroid(line);
-        for (const extra of w >= 0 ? [0, Math.PI / 2] : [0]) {
-          ctx.save(); ctx.translate(cx, cy); ctx.rotate(spin + extra); ctx.translate(-cx, -cy);
-          sticker(() => S.part(ctx, 26, extra ? CORAL : ORANGE)); ctx.restore();
-        }
-        sticker(() => blob(ctx, cx, cy, 20, 20, SUNNY));
-      }
-      // the wind: streaks blow past and the chicks' feathers ruffle
-      if (w > 0.5) for (let i = 0; i < 3; i++) { const p = (w * 0.8 + i / 3) % 1; ctx.strokeStyle = `rgba(255,255,255,${0.6 * (1 - p)})`; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(40 + p * 640, 640 + i * 90); ctx.lineTo(120 + p * 640, 640 + i * 90); ctx.stroke(); }
-      const j = (d) => (w > 1 + d ? hop(w - 1 - d, 8, 24) : 0), mood = w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait';
-      chick(ctx, 140, 940 - j(0), SUNNY, 1, mood, S.t, S.look, w > 0.5 && w < 1 ? -0.15 : 0);
-      chick(ctx, 590, 940 - j(0.2), VIOLET, -1, mood, S.t + 1.1, S.look, w > 0.5 && w < 1 ? 0.15 : 0);
-      if (w > 1) S.once('wind', () => S.burst(360, 700, 30));
-    },
-  },
-  // 39 -------- a nest, then an egg: the egg wobbles, cracks and a baby chick says hello
-  {
-    bg: FARM_SKY, notes: [523, 659, 784, 988, 1175],
-    parts: [{ target: curve([[240, 860], [290, 940], [430, 940], [480, 860]]) }, { target: oval(360, 850, 46, 58), closed: true }],
-    cues: [[0.4, 900, 0.05, 'square', 0], [0.7, 950, 0.05, 'square', 0], [1.0, 1000, 0.05, 'square', 0], [1.3, 1400, 0.12, 'triangle', 600], [1.6, 1600, 0.12, 'triangle', 600]],
-    back: (ctx) => farm(ctx),
-    live(ctx, S) {
-      const w = S.won, nest = S.lines[0], egg = S.lines[1], hatch = w >= 1.2 ? ease((w - 1.2) / 0.6) : 0;
-      farmLife(ctx, S);
-      const mood = w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait';
-      bunny(ctx, 120, 960, S.t, mood, 0.7, 1, w > 1.6 ? Math.sin(w * 8) * 0.3 : 0);
-      pig(ctx, 600, 960, S.t, mood, 0.65, -1);
-      if (egg) {
-        const [cx, cy] = centroid(egg), bot = Math.max(...egg.map((q) => q[1])), wob = w >= 0 && w < 1.2 ? Math.sin(w * 26) * 0.12 * Math.min(1, w * 2) : 0;
-        if (hatch > 0) chick(ctx, cx, bot - 4 - hatch * 50, SUNNY, 1, 'happy', S.t, null, 0); // the chick rises out of the shell
-        for (const half of hatch > 0 ? [-1, 1] : [0]) {
-          ctx.save(); ctx.translate(cx, bot); ctx.rotate(wob); ctx.translate(-cx, -bot);
-          if (half) { ctx.beginPath(); if (half < 0) ctx.rect(0, cy, 720, 600); else ctx.rect(0, 0, 720, cy); ctx.clip(); }
-          if (half > 0) { ctx.translate(cx, cy); ctx.rotate(-hatch * 0.9); ctx.translate(-cx - hatch * 60, -cy - hatch * 120); }
-          sticker(() => shape(ctx, egg, '#FFF6E0')); sticker(() => S.part(ctx, 0, '#FFF6E0', 1));
-          if (w >= 0.9 && !half) { ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx - 30, cy); ctx.lineTo(cx - 12, cy - 12); ctx.lineTo(cx + 4, cy + 4); ctx.lineTo(cx + 20, cy - 10); ctx.stroke(); }
-          ctx.restore();
-        }
-      }
-      if (nest) { sticker(() => S.part(ctx, 22, '#C9873F', 0)); ctx.strokeStyle = '#FFCF5C'; ctx.lineWidth = 4; ctx.beginPath(); for (const q of offsetPath(nest, -6)) ctx.lineTo(q[0], q[1]); ctx.stroke(); }
-      if (w > 1.3) S.once('hatch', () => S.burst(360, 780, 40));
-    },
-  },
-  // 40 -------- a rope for a swing, then its seat: the pig swings high and the whole farm cheers
-  {
-    bg: FARM_SKY, notes: [523, 659, 784, 1047, 1319],
-    parts: [{ target: [[470, 636], [470, 850]] }, { target: [[410, 860], [530, 860]] }],
-    cues: [[0.3, 600, 0.3, 'sine', 300], [1.1, 600, 0.3, 'sine', 300], [1.9, 2093, 0.5, 'triangle', 0]],
-    back(ctx) { farm(ctx, false, [630, 590], null); swingTree(ctx); },
-    live(ctx, S) {
-      const w = S.won, rope = S.lines[0], seat = S.lines[1], sw = w >= 0 ? Math.sin(w * 3.2) * 0.45 * Math.min(1, w) : 0;
-      farmLife(ctx, S);
-      const top = rope ? rope[0][1] < rope[rope.length - 1][1] ? rope[0] : rope[rope.length - 1] : [470, 636];
-      ctx.save(); ctx.translate(top[0], top[1]); ctx.rotate(sw); ctx.translate(-top[0], -top[1]);
-      if (rope) sticker(() => S.part(ctx, 10, '#C9873F', 0));
-      if (seat && rope) {
-        // a second rope from the same knot to the far end of the board, so the seat hangs in a V
-        const bot = rope[0][1] < rope[rope.length - 1][1] ? rope[rope.length - 1] : rope[0];
-        const far = Math.abs(seat[0][0] - bot[0]) > Math.abs(seat[seat.length - 1][0] - bot[0]) ? seat[0] : seat[seat.length - 1];
-        sticker(() => stick(ctx, [top, far], 10, '#C9873F'));
-      }
-      if (seat) {
-        const [sx, sy] = centroid(seat), on = w >= 0 ? ease(w / 0.5) : 0;
-        pig(ctx, 640 + (sx - 640) * on, 930 + (sy + 14 - 930) * on - (on < 1 ? hop(on, 3, 80) : 0), S.t, 'happy', 0.6, -1); // feet just over the board's edge: it sits on it
-        sticker(() => S.part(ctx, 20, ORANGE, 1));
-      }
-      ctx.restore();
-      if (!seat) pig(ctx, 640, 930, S.t, S.mood === 'sad' ? 'sad' : 'wait', 0.6, -1);
-      const j = (d) => (w > 0.8 + d ? hop(w - 0.8 - d, 7, 26) : 0), mood = w >= 0 ? 'happy' : 'wait';
-      chick(ctx, 260, 960 - j(0), SUNNY, 1, mood, S.t, null, 0);
-      bunny(ctx, 120, 990 - j(0.15), S.t, mood, 0.6, 1, w > 0.8 ? Math.sin(w * 8) * 0.3 : 0);
-      if (w > 1.2) for (let i = 0; i < 3; i++) { const a = (w - 1.2 - i * 0.3); if (a > 0 && a < 1.4) { ctx.save(); ctx.globalAlpha = 1 - a / 1.4; sticker(() => heart(ctx, 600 + Math.sin(a * 5 + i) * 16, 780 - a * 140, 14 + i * 3, CORAL)); ctx.restore(); } }
-      if (w > 0.6) S.once('swing', () => S.burst(470, 760, 50));
-    },
-  },
-  // ======== chapter 9: Rescue Friends ========
-  // 41 -------- a ladder for the kitten stuck on a branch: one sloping line, and she climbs down to her friend
-  {
-    bg: RESCUE_SKY, target: [[300, 890], [410, 660]], notes: [523, 659, 784, 1047],
-    cues: [[0.4, 1200, 0.05, 'triangle', 0], [0.7, 1100, 0.05, 'triangle', 0], [1.0, 1000, 0.05, 'triangle', 0], [1.3, 900, 0.05, 'triangle', 0], [2.0, 1319, 0.4, 'triangle', 0]],
-    back(ctx) { rescue(ctx, [110, 640]); rescueTree(ctx); },
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      if (line) {
-        const down = line[0][1] < line[line.length - 1][1] ? line : line.slice().reverse();
-        sticker(() => { stick(ctx, offsetPath(down, 16), 9, '#C9873F'); stick(ctx, offsetPath(down, -16), 9, '#C9873F'); });
-        ctx.strokeStyle = '#C9873F'; ctx.lineWidth = 8; ctx.lineCap = 'round';
-        const pts = resample(down, 38);
-        for (let i = 1; i < pts.length - 1; i++) { const a = pts[i - 1], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, q = pts[i]; ctx.beginPath(); ctx.moveTo(q[0] + dy / L * 16, q[1] - dx / L * 16); ctx.lineTo(q[0] - dy / L * 16, q[1] + dx / L * 16); ctx.stroke(); }
-      }
-      // the kitten shivers on the branch, then climbs down the player's ladder and runs to the puppy
-      let x = 450, y = 630, mood = S.mood === 'sad' ? 'sad' : 'wait';
-      if (w < 0) x += Math.sin(S.t * 28) * 1.5;
-      else {
-        const down = line[0][1] < line[line.length - 1][1] ? line : line.slice().reverse(), road = [[450, 630], ...down, [230, 896]], k = ease((w - 0.3) / 1.6), p = pointAt(road, k);
-        x = p[0]; y = p[1] - (k > 0.9 ? hop(w, 8, 16) : 0); mood = k < 1 ? 'draw' : 'happy';
-      }
-      kitten(ctx, x, y, S.t, mood, 0.72, -1, w > 1.9 ? 1 : 0);
-      puppy(ctx, 110, 896 - (w > 1.9 ? hop(w - 1.9, 8, 24) : 0), S.t + 0.6, w > 1.9 ? 'happy' : 'wait', 0.78, 1, 0, w > 1.9 ? 1 : 0.2);
-      hearts(ctx, w, 2.0, 180, 770);
-      if (w > 1.95) S.once('safe', () => S.burst(200, 800, 40));
-    },
-  },
-  // 42 -------- a bowl for the hungry kitten: one cupped line, milk fills it and she laps it up
-  {
-    bg: RESCUE_SKY, target: curve([[270, 830], [292, 912], [428, 912], [450, 830]]), notes: [392, 523, 659, 880],
-    cues: [[0.3, 700, 0.6, 'sine', 300], [1.3, 1500, 0.04, 'sine', 0], [1.55, 1500, 0.04, 'sine', 0], [1.8, 1500, 0.04, 'sine', 0], [2.3, 1319, 0.3, 'triangle', 0]],
-    back: (ctx) => rescue(ctx),
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      const go = w >= 0 ? ease((w - 0.9) / 0.5) : 0, lap = w >= 1.3 ? Math.max(0, Math.sin((w - 1.3) * 12)) : 0;
-      kitten(ctx, 620 - 120 * go, 900 - (w < 0 ? hop(S.t, 2, 4) : 0), S.t, w >= 0 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 0.82, -1, w > 1.3 ? 1 : 0, lap * (w < 2.3 ? 1 : 0));
-      if (line) {
-        sticker(() => shape(ctx, line, '#BFE9FF'));
-        const top = Math.min(...line.map((q) => q[1])), bot = Math.max(...line.map((q) => q[1])), fillK = w >= 0 ? ease((w - 0.3) / 0.6) * (1 - 0.3 * clamp01((w - 1.3) / 1.2)) : 0;
-        if (fillK > 0) { ctx.save(); trace2(ctx, line); ctx.clip(); ctx.fillStyle = MILK; ctx.fillRect(0, bot - (bot - top) * fillK * 0.85, 720, 400); ctx.restore(); }
-        sticker(() => S.part(ctx, 22, SKY));
-      }
-      if (w >= 0.3 && w < 0.9) { const a = clamp01((w - 0.3) / 0.6); ctx.save(); ctx.globalAlpha = 1 - a; ctx.fillStyle = MILK; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(360 + Math.sin(i * 2) * 10, 720 + ((w * 400 + i * 40) % 140), 8, 0, 7); ctx.fill(); } ctx.restore(); }
-      puppy(ctx, 120, 900 - (w > 2.2 ? hop(w - 2.2, 8, 20) : 0), S.t + 0.4, w > 2.2 ? 'happy' : 'wait', 0.75, 1, 0, w > 2.2 ? 1 : 0.3);
-      hearts(ctx, w, 2.3, 500, 770);
-      if (w > 2.25) S.once('full', () => S.burst(480, 790, 36));
-    },
-  },
-  // 43 -------- a path of lily pads across the stream: the lost duckling hops home to its mother
-  {
-    bg: RESCUE_SKY, target: curve([[200, 884], [280, 910], [360, 876], [440, 910], [520, 884]]), notes: [587, 740, 880, 1175],
-    cues: [[0.5, 1300, 0.05, 'sine', 400], [0.75, 1400, 0.05, 'sine', 400], [1.0, 1500, 0.05, 'sine', 400], [1.25, 1600, 0.05, 'sine', 400], [1.9, 1568, 0.4, 'triangle', 0]],
-    back: (ctx) => rescue(ctx, [620, 640], true),
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0];
-      if (line) {
-        const pads = resample(line, 58), bob = (i) => Math.sin(S.t * 2 + i) * 3;
-        sticker(() => pads.forEach((q, i) => blob(ctx, q[0], q[1] + bob(i), 28, 13, LILY)));
-        ctx.strokeStyle = '#1F9E6E'; ctx.lineWidth = 4; pads.forEach((q, i) => { ctx.beginPath(); ctx.moveTo(q[0], q[1] + bob(i)); ctx.lineTo(q[0] + 20, q[1] - 5 + bob(i)); ctx.stroke(); }); // a vein on each pad
-        if (w >= 0.3) sticker(() => pads.forEach((q, i) => { if (i % 2) bloom(ctx, q[0] - 8, q[1] - 6 + bob(i), 8, BLUSH); }));
-      }
-      let x = 140, y = 896, mood = S.mood === 'sad' ? 'sad' : 'wait', lean = 0;
-      if (w >= 0) {
-        const path = line[0][0] < line[line.length - 1][0] ? line : line.slice().reverse(), road = [[140, 896], ...path, [516, 896]], k = ease((w - 0.4) / 1.4), p = pointAt(road, k);
-        x = p[0]; y = p[1] - (k < 1 ? hop(k, 14, 34) : hop(w, 8, 14)); mood = 'happy'; lean = k < 1 ? 0.1 : 0;
-      } else y -= hop(S.t, 2.4, 6);
-      duck(ctx, 616, 896 - (w > 1.8 ? hop(w - 1.8, 6, 12) : 0), S.t, w > 1.8 ? 'happy' : 'wait', 1.5, -1);
-      chick(ctx, x, y, SUNNY, 1, mood, S.t, w < 0 ? [616, 780] : null, lean);
-      hearts(ctx, w, 1.9, 580, 740);
-      if (w > 1.85) S.once('home', () => S.burst(570, 790, 40));
-    },
-  },
-  // 44 -------- a tub, then a soap bubble: the muddy puppy jumps in and comes out clean
-  {
-    bg: RESCUE_SKY, notes: [523, 659, 784, 988, 1175],
-    parts: [{ target: curve([[240, 770], [262, 904], [458, 904], [480, 770]]) }, { target: circle(570, 640, 48), closed: true }],
-    cues: [[0.4, 500, 0.3, 'sine', -200], [0.9, 180, 0.4, 'sine', -80], [1.4, 1800, 0.05, 'sine', 600], [1.6, 2000, 0.05, 'sine', 600], [1.8, 2200, 0.05, 'sine', 600], [2.4, 1568, 0.4, 'triangle', 0]],
-    back: (ctx) => rescue(ctx, [110, 640]),
-    live(ctx, S) {
-      const w = S.won, tub = S.lines[0], bub = S.lines[1];
-      // the puppy jumps in at 0.6-0.9 s, the mud washes off, it pops out clean at 2.0 s and shakes dry
-      const jump = w >= 0.5 ? ease((w - 0.5) / 0.4) : 0, out = w >= 2.0 ? ease((w - 2.0) / 0.4) : 0, clean = w >= 0 ? 1 - clamp01((w - 1.0) / 0.9) : 1;
-      let px = 110 + 250 * jump - 140 * out, py = 900 - Math.sin(jump * Math.PI) * 160 - (jump >= 1 && out === 0 ? 70 : 0) - Math.sin(out * Math.PI) * 120;
-      if (w < 0) py -= hop(S.t, 2, 4);
-      const wash = jump >= 1 && out === 0 ? Math.sin(w * 10) * 0.08 : 0;
-      ctx.save(); ctx.translate(px, py); ctx.rotate(wash); ctx.translate(-px, -py);
-      puppy(ctx, px, py, S.t, w >= 0 ? (w > 2.0 ? 'happy' : 'draw') : S.mood === 'sad' ? 'sad' : 'wait', 0.8, 1, clean, w > 2.0 ? 1 : 0.1);
-      ctx.restore();
-      if (tub) {
-        const top = Math.min(...tub.map((q) => q[1])), bot = Math.max(...tub.map((q) => q[1]));
-        if (w >= 0) { ctx.save(); trace2(ctx, tub); ctx.clip(); ctx.fillStyle = 'rgba(79,192,245,0.85)'; ctx.fillRect(0, bot - (bot - top) * 0.7 * ease(w / 0.4), 720, 400); ctx.restore(); }
-        sticker(() => S.part(ctx, 24, '#FF9EC4', 0));
-        if (w >= 0.9) sticker(() => { const [cx] = centroid(tub); for (let i = 0; i < 5; i++) blob(ctx, cx - 100 + i * 50, top + (bot - top) * 0.3 + Math.sin(S.t * 3 + i) * 4, 26, 18, WHITE); });
-      }
-      if (bub) {
-        const [bx, by] = centroid(bub);
-        if (w < 0.3) { ctx.save(); ctx.globalAlpha = 0.9; sticker(() => S.part(ctx, 10, '#C9F0FF', 1)); ctx.restore(); }
-        // copies of the player's bubble rise from the tub and pop before they reach the stars
-        if (w >= 0.3) for (let i = 0; i < 5; i++) {
-          const a = (w - 0.3 - i * 0.35); if (a < 0 || a > 1.6) continue;
-          const k = 0.35 + (i % 3) * 0.12, cx = 300 + i * 40 + Math.sin(a * 4 + i) * 14, cy = 820 - a * 170;
-          ctx.save(); ctx.globalAlpha = Math.min(1, (1.6 - a) * 2) * 0.85; ctx.strokeStyle = '#7FD3FF'; ctx.lineWidth = 6; ctx.beginPath();
-          for (const q of moved(bub, bx, by, k, cx - bx, cy - by)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(cx - 10 * k * 2, cy - 12 * k * 2, 6, 0, 7); ctx.fill(); ctx.restore();
-        }
-      }
-      kitten(ctx, 640, 900 - (w > 2.3 ? hop(w - 2.3, 8, 20) : 0), S.t + 0.5, w > 2.3 ? 'happy' : 'wait', 0.7, -1, w > 2.3 ? 1 : 0);
-      if (w > 2.1) S.once('shake', () => { S.burst(px, py - 80, 24); });
-      hearts(ctx, w, 2.4, 240, 760);
-    },
-  },
-  // 45 -------- a roof, then a door: the rescue home is finished and every friend moves in
-  {
-    bg: RESCUE_SKY, notes: [523, 659, 784, 1047, 1319],
-    parts: [{ target: [[190, 730], [360, 592], [530, 730]] }, { target: doorShape(360, 898, 84, 124), closed: true }],
-    cues: [[0.3, 784, 0.2, 'triangle', 0], [0.9, 1047, 0.1, 'sine', 0], [1.2, 1175, 0.1, 'sine', 0], [1.5, 1319, 0.1, 'sine', 0], [2.0, 2093, 0.5, 'triangle', 0]],
-    back: (ctx) => rescue(ctx, [630, 640]),
-    live(ctx, S) {
-      const w = S.won, roof = S.lines[0], door = S.lines[1], lit = w >= 0 ? ease((w - 0.2) / 0.5) : 0;
-      home(ctx, lit);
-      if (roof) { sticker(() => shape(ctx, roof, ROOF)); sticker(() => S.part(ctx, 20, ROOF, 0)); sticker(() => box(ctx, 440, 640, 30, 50, 6, '#B8323A')); }
-      if (door) { sticker(() => shape(ctx, door, '#C9873F')); sticker(() => S.part(ctx, 0, '#C9873F', 1)); ctx.fillStyle = SUNNY; const [dx, dy] = centroid(door); ctx.beginPath(); ctx.arc(dx + 22, dy + 10, 7, 0, 7); ctx.fill(); }
-      // friends in the windows once they are inside
-      if (w >= 1.2) { ctx.save(); ctx.beginPath(); ctx.rect(244, 748, 56, 56); ctx.clip(); kitten(ctx, 262, 836, S.t, 'happy', 0.5, 1, 0); ctx.restore(); }
-      if (w >= 1.5) { ctx.save(); ctx.beginPath(); ctx.rect(420, 748, 56, 56); ctx.clip(); puppy(ctx, 430, 840, S.t, 'happy', 0.5, 1); ctx.restore(); }
-      // each friend walks to the door and goes in
-      const walk = (at, x0) => { const k = w >= 0 ? clamp01((w - at) / 0.6) : 0; return { k, x: x0 + (360 - x0) * ease(k) }; };
-      const mood = w >= 0 ? 'happy' : 'wait', kt = walk(0.5, 110), pu = walk(0.8, 610), ch = walk(1.1, 160);
-      if (kt.k < 1) kitten(ctx, kt.x, 900 - (w < 0 ? 0 : hop(w, 9, 12)), S.t, mood, 0.62, 1);
-      if (pu.k < 1) puppy(ctx, pu.x, 900 - (w < 0 ? 0 : hop(w, 9, 12)), S.t + 0.3, mood, 0.62, -1, 0, w >= 0 ? 1 : 0.3);
-      if (ch.k < 1) chick(ctx, ch.x, 920 - (w < 0 ? hop(S.t, 2.2, 6) : hop(w, 9, 12)), SUNNY, 1, mood, S.t + 0.8, w < 0 ? [360, 700] : null);
-      for (let i = 0; i < 3; i++) { const a = w - 1.8 - i * 0.3; if (a > 0 && a < 1.2) { ctx.save(); ctx.globalAlpha = 1 - a / 1.2; sticker(() => heart(ctx, 455 + Math.sin(a * 5 + i) * 12, 620 - a * 70, 12 + i * 3, CORAL)); ctx.restore(); } }
-      if (w > 1.8) S.once('home', () => S.burst(360, 760, 60));
-    },
-  },
-  // ======== chapter 10: Fix It Up ========
-  // 46 -------- a patch for the torn teddy: one closed round shape, and the old toy shop shines again
-  {
-    bg: TOWN_SKY, target: circle(360, 862, 44), closed: true, notes: [523, 659, 784, 1047],
-    cues: [[0.05, 600, 0.6, 'sine', 900], [0.5, 1200, 0.05, 'triangle', 0], [0.7, 1350, 0.05, 'triangle', 0], [0.9, 1500, 0.05, 'triangle', 0], [1.6, 1319, 0.4, 'triangle', 0]],
-    back: (ctx) => town(ctx),
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0], happy = w >= 0.5;
-      const bob = happy ? hop(w, 6, 18) : 0, arm = happy ? 0.5 + Math.sin(w * 8) * 0.5 : 0;
-      bear(ctx, 360, 944 - bob, S.t, happy ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 1.5, arm);
-      tear(ctx, 360, 862 - bob, line ? 0 : 1);
-      if (line) {
-        ctx.save(); ctx.translate(0, -bob);
-        sticker(() => shape(ctx, line, BLUSH)); sticker(() => S.part(ctx, 16, BLUSH));
-        ctx.setLineDash([10, 12]); ctx.strokeStyle = WHITE; ctx.lineWidth = 5; ctx.beginPath(); const [cx, cy] = centroid(line);
-        for (const q of moved(line, cx, cy, 0.8)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
-        ctx.restore();
-      }
-      kitten(ctx, 140, 900 - (w > 1.2 ? hop(w - 1.2, 8, 20) : 0), S.t + 0.3, w > 1.2 ? 'happy' : 'wait', 0.7, 1, w > 1.2 ? 1 : 0);
-      hearts(ctx, w, 1.5, 470, 720);
-      if (w > 1.5) S.once('hug', () => S.burst(360, 760, 44));
-      restoreVeil(ctx, S, 360, 862);
-    },
-  },
-  // 47 -------- water for the dry fountain: a curve from the spout down into the basin
-  {
-    bg: TOWN_SKY, target: curve([[410, 632], [500, 590], [560, 700], [566, 856]]), notes: [587, 740, 880, 1175],
-    cues: [[0.05, 600, 0.6, 'sine', 900], [0.4, 900, 0.5, 'sine', -300], [1.0, 1500, 0.04, 'sine', 0], [1.2, 1700, 0.04, 'sine', 0], [1.4, 1500, 0.04, 'sine', 0], [1.9, 1568, 0.4, 'triangle', 0]],
-    back: (ctx) => town(ctx),
-    live(ctx, S) {
-      const w = S.won, line = S.lines[0], fill = w >= 0 ? ease((w - 0.3) / 0.8) : 0;
-      fountain(ctx, fill);
-      if (line) {
-        const down = line[0][1] < line[line.length - 1][1] ? line : line.slice().reverse(), twin = down.map((q) => [720 - q[0], q[1]]);
-        sticker(() => S.part(ctx, 20, SKY));
-        if (w >= 0) {
-          ctx.save(); ctx.lineCap = 'round'; ctx.setLineDash([14, 22]); ctx.lineDashOffset = -w * 160; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 7;
-          for (const p of [down, twin]) { if (p === twin) { ctx.globalAlpha = clamp01((w - 0.4) / 0.4); sticker(() => stick(ctx, p, 20, SKY)); } ctx.beginPath(); p.forEach((q) => ctx.lineTo(q[0], q[1])); ctx.stroke(); }
-          ctx.setLineDash([]); ctx.restore();
-          ctx.fillStyle = 'rgba(255,255,255,0.8)';
-          for (const p of [down, twin]) { const e = p[p.length - 1]; for (let i = 0; i < 4; i++) { const a = (w * 2 + i / 4) % 1; ctx.beginPath(); ctx.arc(e[0] + (i - 1.5) * 16 * a * 2, e[1] - Math.sin(a * Math.PI) * 40, 6 * (1 - a) + 2, 0, 7); ctx.fill(); } }
-        }
-      }
-      // two chicks wait on the rim, then splash in the full basin
-      const splash = w > 1.4;
-      chick(ctx, 290, 912 - (splash ? hop(w, 7, 26) : hop(S.t, 2, 3)), SUNNY, 1, splash ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', S.t, w < 0 ? [404, 634] : null);
-      chick(ctx, 430, 916 - (splash ? hop(w + 0.3, 7, 22) : 0), '#FFF0B3', -1, splash ? 'happy' : 'wait', S.t + 0.4, null);
-      hearts(ctx, w, 1.6, 360, 780);
-      if (w > 1.4) S.once('splash', () => S.burst(360, 850, 36));
-      restoreVeil(ctx, S, 404, 634);
-    },
-  },
-  // 48 -------- a window for the old house: one closed box, the lights come on and the kitten looks out
-  {
-    bg: TOWN_SKY, target: windowShape, closed: true, notes: [523, 659, 784, 988],
-    cues: [[0.05, 600, 0.6, 'sine', 900], [0.5, 1047, 0.1, 'triangle', 0], [0.9, 784, 0.3, 'sine', 200], [1.6, 1319, 0.4, 'triangle', 0]],
+    bg: PARK_SKY, target: curve([[150, 612], [300, 570], [470, 660], [540, 846]]), notes: [587, 740, 880, 1175], slow: 1.1,
+    cues: [[0.2, 1900, 0.05, 'sine', -500], [0.45, 2100, 0.05, 'sine', -500], [0.7, 1800, 0.05, 'sine', -500], [1.3, 600, 0.12, 'sine', 200], [1.5, 600, 0.12, 'sine', 200], [2.0, 1319, 0.4, 'triangle', 0]],
     back(ctx) {
-      town(ctx);
-      sticker(() => { box(ctx, 160, 570, 400, 330, 10, '#FFE0B8'); shape(ctx, [[130, 582], [360, 440], [590, 582]], ROOF); box(ctx, 440, 760, 84, 140, 30, '#C9873F'); });
-      ctx.fillStyle = SUNNY; ctx.beginPath(); ctx.arc(506, 836, 7, 0, 7); ctx.fill();
+      rescue(ctx, [380, 360]);
+      sticker(() => { box(ctx, 40, 520, 90, 380, 12, BRICK); stick(ctx, [[120, 600], [152, 600], [152, 616]], 20, TOY_GREY); blob(ctx, 120, 576, 18, 10, CORAL); });
+      sticker(() => { shape(ctx, [[460, 860], [620, 860], [600, 900], [480, 900]], SKY); });
     },
     live(ctx, S) {
-      const w = S.won, line = S.lines[0], lit = w >= 0 ? ease((w - 0.3) / 0.5) : 0, open = w >= 0 ? ease((w - 0.6) / 0.6) : 0;
-      if (line) {
-        const ys = line.map((q) => q[1]), xs = line.map((q) => q[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-        ctx.save(); trace2(ctx, line); ctx.clip();
-        ctx.fillStyle = lit > 0 ? `rgb(255,${Math.round(233 - 10 * lit)},${Math.round(191 - 80 * lit)})` : GLASS; ctx.fillRect(x0 - 20, y0 - 20, x1 - x0 + 40, y1 - y0 + 40);
-        if (open > 0.3) kitten(ctx, (x0 + x1) / 2 + 10, y1 + 70 - 70 * ease((open - 0.3) / 0.7), S.t, 'happy', 0.8, 1, 1);
-        const cw = (x1 - x0) / 2 * (1 - open * 0.75); ctx.fillStyle = CORAL_PINK; ctx.fillRect(x0 - 4, y0 - 4, cw, y1 - y0 + 8); ctx.fillRect(x1 + 4 - cw, y0 - 4, cw, y1 - y0 + 8);
-        ctx.restore();
-        sticker(() => stick(ctx, [...line, line[0]], 16, '#8C5A3C'));
-        ctx.strokeStyle = '#8C5A3C'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo((x0 + x1) / 2, y0 + 6); ctx.lineTo((x0 + x1) / 2, y1 - 6); ctx.moveTo(x0 + 6, (y0 + y1) / 2); ctx.lineTo(x1 - 6, (y0 + y1) / 2); ctx.stroke();
-        sticker(() => { box(ctx, x0 - 14, y1 + 10, x1 - x0 + 28, 26, 8, CORAL); if (w > 1.1) for (let i = 0; i < 3; i++) bloom(ctx, x0 + 20 + i * (x1 - x0 - 40) / 2, y1 + 4 - 10 * ease((w - 1.1 - i * 0.15) / 0.3), 13, [SUNNY, BLUSH, VIOLET][i]); });
-        if (lit > 0) glow(ctx, (x0 + x1) / 2, (y0 + y1) / 2, 170, '255,226,122', 0.35 * lit);
+      const w = S.won, fill = w >= 0 ? ease((w - 0.4) / 0.9) : 0;
+      ctx.fillStyle = fill > 0 ? `rgba(79,192,245,${0.4 + 0.6 * fill})` : '#C9B08A'; ctx.beginPath(); ctx.ellipse(540, 862, 74 * (0.6 + 0.4 * fill), 10, 0, 0, 7); ctx.fill();
+      if (S.stroke) {
+        sticker(() => S.part(ctx, 20, GRASS));
+        if (w >= 0 && w < 2.4) { const len = pathLen(S.stroke); sticker(() => { for (let i = 0; i < 4; i++) { const p = pointAt(S.stroke, (w * 260 / Math.max(80, len) + i / 4) % 1); blob(ctx, p[0], p[1], 7, 7, WHITE); } }); }
       }
-      bunny(ctx, 600, 920 - (w > 1.3 ? hop(w - 1.3, 8, 20) : 0), S.t, w > 1.3 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 0.62, -1, w > 1.3 ? Math.sin(w * 10) * 0.3 : 0);
-      hearts(ctx, w, 1.4, 360, 600);
-      if (w > 1.3) S.once('home', () => S.burst(310, 700, 40));
-      restoreVeil(ctx, S, 310, 690);
+      const lap = w > 1.2 ? Math.abs(Math.sin((w - 1.2) * 7)) * 10 : 0, pant = w < 0 ? Math.sin(S.t * 9) * 2 : 0;
+      patch(ctx, 660, 904 + lap + pant, S.t, moodOf(S, 1.1), 0.95, -1, w > 1.2 ? 1 : 0.05);
+      if (w > 0.9) S.once('splash', () => S.burst(540, 850, 30));
+      hearts(ctx, w, 1.9, 640, 720);
     },
   },
-  // 49 -------- at dusk: a lamp post, then its lamp: the street lights up and the friends dance in the light
+  // 4 -------- a sleepy puppy shivers on the hard ground: draw a pillow and it flops onto it
   {
-    bg: DUSK, dark: true, notes: [523, 659, 784, 1047, 1319],
-    parts: [{ target: [[210, 896], [210, 640]] }, { target: circle(210, 590, 42), closed: true }],
-    cues: [[0.05, 600, 0.6, 'sine', 900], [0.3, 1568, 0.3, 'sine', 300], [1.0, 1175, 0.08, 'triangle', 0], [1.3, 1319, 0.08, 'triangle', 0], [1.6, 1568, 0.08, 'triangle', 0], [2.0, 2093, 0.4, 'triangle', 0]],
-    back: (ctx) => town(ctx, true),
+    bg: PARK_SKY, closed: true, target: oval(470, 846, 132, 48), notes: [392, 494, 587, 784], slow: 1.2,
+    cues: [[0.6, 400, 0.4, 'sine', 600], [1.3, 220, 0.25, 'sine', -60], [2.0, 988, 0.35, 'triangle', 0]],
+    back: (ctx) => rescue(ctx, [610, 400]),
     live(ctx, S) {
-      const w = S.won, post = S.lines[0], lamp = S.lines[1], on = w >= 0 ? ease((w - 0.2) / 0.5) * (0.92 + Math.sin(S.t * 9) * 0.04) : 0;
-      if (on > 0 && lamp) { const [lx, ly] = centroid(lamp); ctx.save(); ctx.globalAlpha = 0.28 * on; ctx.fillStyle = '#FFE27A'; ctx.beginPath(); ctx.moveTo(lx - 30, ly + 20); ctx.lineTo(lx - 150, 920); ctx.lineTo(lx + 330, 920); ctx.lineTo(lx + 30, ly + 20); ctx.fill(); ctx.restore(); }
-      const drawPost = () => { const b = post[0][1] > post[post.length - 1][1] ? post[0] : post[post.length - 1]; sticker(() => { S.part(ctx, 18, LAMP, 0); box(ctx, b[0] - 26, b[1] - 20, 52, 24, 8, LAMP); }); };
-      if (post) drawPost();
-      if (lamp) {
-        const [lx, ly] = centroid(lamp);
-        sticker(() => { shape(ctx, lamp, on > 0 ? '#FFF3B0' : GLASS); stick(ctx, [...lamp, lamp[0]], 12, LAMP); });
-        if (on > 0) glow(ctx, lx, ly, 130, '255,226,122', 0.7 * on);
-        if (on > 0) { ctx.fillStyle = '#FFF3B0'; for (let i = 0; i < 6; i++) { const a = S.t * (1 + i * 0.2) + i; ctx.beginPath(); ctx.arc(lx + Math.cos(a) * (60 + i * 8), ly + Math.sin(a * 1.3) * 40, 4, 0, 7); ctx.fill(); } }
-      }
-      const dance = w > 1.0, sway = dance ? Math.sin(w * 7) * 0.12 : 0;
-      ctx.save(); ctx.translate(380, 900); ctx.rotate(sway); ctx.translate(-380, -900);
-      puppy(ctx, 380, 900 - (dance ? hop(w, 7, 22) : 0), S.t, dance ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 0.7, 1, 0, dance ? 1 : 0.1);
-      ctx.restore();
-      bunny(ctx, 540, 916 - (dance ? hop(w + 0.25, 7, 22) : 0), S.t + 0.5, dance ? 'happy' : 'wait', 0.6, -1, dance ? Math.sin(w * 10) * 0.3 : 0);
-      hearts(ctx, w, 2.0, 460, 720);
-      if (w > 1.9) S.once('lit', () => S.burst(450, 780, 44));
-      restoreVeil(ctx, S, 210, 590, drawPost);
-    },
-  },
-  // 50 -------- the clock tower: a clock face, then the pendulum: it swings, the bell rings and the whole town cheers
-  {
-    bg: TOWN_SKY, notes: [523, 659, 784, 1047, 1319],
-    parts: [{ target: circle(360, 580, 66), closed: true }, { target: [[360, 690], [360, 850]] }],
-    cues: [[0.05, 600, 0.6, 'sine', 900], [0.6, 392, 0.7, 'triangle', -20], [1.3, 392, 0.7, 'triangle', -20], [2.0, 523, 0.8, 'triangle', -20], [2.4, 2093, 0.5, 'triangle', 0]],
-    back(ctx) { town(ctx); tower(ctx); },
-    live(ctx, S) {
-      const w = S.won, face0 = S.lines[0], pend = S.lines[1];
-      if (pend) {
-        const top = pend[0][1] < pend[pend.length - 1][1] ? pend[0] : pend[pend.length - 1], bot = top === pend[0] ? pend[pend.length - 1] : pend[0], swing = w >= 0 ? Math.sin(w * 4.2) * 0.32 * Math.min(1, w / 0.4) : 0;
-        ctx.save(); ctx.translate(top[0], top[1]); ctx.rotate(swing); ctx.translate(-top[0], -top[1]);
-        sticker(() => { S.part(ctx, 12, SUNNY, 1); blob(ctx, bot[0], bot[1], 26, 26, SUNNY); });
+      const w = S.won, hopK = w >= 0 ? ease((w - 0.55) / 0.75) : 0, landed = w >= 1.3;
+      const squash = landed && w < 1.7 ? 1 - Math.sin((w - 1.3) / 0.4 * Math.PI) * 0.22 : 1;
+      if (S.stroke) {
+        ctx.save(); ctx.translate(0, 894); ctx.scale(1, squash); ctx.translate(0, -894);
+        sticker(() => S.part(ctx, 0, BLUSH));
+        const [cx, cy] = centroid(S.stroke); ctx.strokeStyle = WHITE; ctx.lineWidth = 5; ctx.setLineDash([12, 12]); ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.75)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
         ctx.restore();
       }
-      const clock = () => {
-        const [cx, cy] = centroid(face0), spin = w >= 0 ? ease(w / 1.2) : 0;
-        sticker(() => { shape(ctx, face0, '#FFF6E0'); stick(ctx, [...face0, face0[0]], 14, '#8C5A3C'); });
-        ctx.fillStyle = NAVY; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46, i % 3 ? 3 : 6, 0, 7); ctx.fill(); }
-        ctx.strokeStyle = NAVY; ctx.lineCap = 'round';
-        const hand = (a, L, lw) => { ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(a) * L, cy - Math.cos(a) * L); ctx.stroke(); };
-        hand(2.4 + spin * (Math.PI * 4 - 2.4), 40, 7); hand(4 + spin * (Math.PI * 2 - 4), 28, 9);
-        ctx.fillStyle = CORAL; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 7); ctx.fill();
-      };
-      if (face0) clock();
-      // every friend from the chapters waits in the square, then jumps for joy on each bell
-      const joy = w > 0.6, j = (o) => (joy ? hop(w + o, 6, 24) : 0), mood = joy ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait';
-      kitten(ctx, 80, 920 - j(0), S.t, mood, 0.6, 1, joy ? 1 : 0);
-      chick(ctx, 196, 940 - j(0.2), SUNNY, 1, mood, S.t + 0.3, w < 0 ? [360, 580] : null);
-      puppy(ctx, 548, 920 - j(0.4), S.t + 0.6, mood, 0.6, -1, 0, joy ? 1 : 0.1);
-      bunny(ctx, 664, 930 - j(0.1), S.t + 0.9, mood, 0.5, -1);
-      for (let i = 0; i < 3; i++) { const a = w - 0.6 - i * 0.7; if (a > 0 && a < 0.8) { ctx.save(); ctx.globalAlpha = 1 - a / 0.8; ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(360, 580, 80 + a * 160, 0, 7); ctx.stroke(); ctx.restore(); } } // each bell rings out
-      hearts(ctx, w, 2.2, 360, 470);
-      if (w > 2.0) S.once('town', () => { S.burst(200, 760, 50); S.burst(520, 760, 50); });
-      restoreVeil(ctx, S, 360, 580, clock);
+      const x = 190 + hopK * 280, y = 900 - Math.sin(hopK * Math.PI) * 190 - (landed ? 56 * squash : hopK * 56), shiver = w < 0 ? Math.sin(S.t * 40) * 3 : 0;
+      puppy(ctx, x + shiver, y, S.t, landed ? 'happy' : before(S), 0.9, 1, 0, landed ? 0.1 : 0.05);
+      if (landed) snore(ctx, w, x + 70, y - 120);
+      if (w > 1.3) S.once('flop', () => S.burst(470, 840, 24));
+    },
+  },
+  // 5 -------- the agility course is broken: draw a tunnel, then a flag; the puppies race through
+  {
+    bg: PARK_SKY, notes: [523, 659, 784, 1047, 1319], slow: 1.0,
+    parts: [{ target: curve([[190, 896], [196, 740], [310, 666], [424, 740], [430, 896]]) }, { target: [[600, 896], [600, 640]] }],
+    cues: [[0.5, 900, 0.06, 'square', 200], [0.8, 900, 0.06, 'square', 200], [1.1, 900, 0.06, 'square', 200], [2.2, 1568, 0.4, 'triangle', 0]],
+    back: (ctx) => rescue(ctx, [120, 380]),
+    live(ctx, S) {
+      const w = S.won, run = (lag) => (w >= 0 ? ease((w - 0.3 - lag) / 1.7) : 0);
+      const pup = (lag, k, t0) => { const r = run(lag), x = 80 + r * 470, y = 900 - (r > 0 && r < 1 ? hop(r, 22, 18) : 0); puppy(ctx, x, y, S.t + t0, w >= 0 ? 'happy' : before(S), k, 1, 0, w >= 0 ? 1 : 0.05); return [x, y]; };
+      const a = pup(0.3, 0.75, 1.1), b = pup(0, 0.85, 0);
+      if (S.lines[0]) { sticker(() => S.part(ctx, 56, ORANGE, 0)); ctx.save(); ctx.setLineDash([22, 26]); ctx.strokeStyle = SUNNY; ctx.lineWidth = 30; ctx.lineCap = 'butt'; ctx.beginPath(); S.lines[0].forEach((q) => ctx.lineTo(q[0], q[1])); ctx.stroke(); ctx.restore(); }
+      if (S.lines[1]) {
+        sticker(() => S.part(ctx, 12, NAVY, 1));
+        const top = S.lines[1].reduce((m, q) => (q[1] < m[1] ? q : m)), flap = Math.sin(S.t * 6) * (w >= 0 ? 14 : 5);
+        sticker(() => shape(ctx, [[top[0], top[1]], [top[0] + 96, top[1] + 30 + flap], [top[0], top[1] + 64]], MINT));
+      }
+      if (w > 2.1) { const m = ease((w - 2.1) / 0.4); sticker(() => { stick(ctx, [[b[0] + 40, b[1] - 120], [b[0] + 40, b[1] - 170 * m]], 6, CORAL); star(ctx, b[0] + 40, b[1] - 190 * m, 30 * m, SUNNY); }); S.once('medal', () => S.burst(b[0] + 40, b[1] - 190, 40)); }
+      hearts(ctx, w, 2.0, a[0] + 40, a[1] - 160);
+    },
+  },
+  // ======== chapter 2: Broken Toys (fix) ========
+  // 6 -------- the wind-up mouse has no key: draw the key's loop and it zooms around the room
+  {
+    bg: ROOM, closed: true, target: circle(232, 742, 46), notes: [659, 784, 988, 1319], slow: 1.5,
+    cues: [[0.2, 1200, 0.04, 'square', 0], [0.35, 1000, 0.04, 'square', 0], [0.5, 1200, 0.04, 'square', 0], [0.7, 300, 1.6, 'sawtooth', 500], [2.6, 1319, 0.3, 'triangle', 0]],
+    back: playroom,
+    live(ctx, S) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.7) / 2.0) : 0, road = [[300, 900], [600, 900], [130, 900], [300, 900]];
+      const p = pointAt(road, k), q = pointAt(road, Math.min(1, k + 0.02)), dir = k > 0 && k < 1 ? Math.sign(q[0] - p[0]) || 1 : 1, dx = p[0] - 300;
+      windupMouse(ctx, p[0], 900 - (k > 0 && k < 1 ? hop(k, 30, 6) : 0), S.t, moodOf(S, 0.7), dir, k * 60);
+      sticker(() => stick(ctx, [[232 + dx * 1, 820], [232 + dx, 790]], 12, SUNNY));
+      if (S.stroke) {
+        const [cx, cy] = centroid(S.stroke), turn = w >= 0 ? Math.cos(w * 9) : 1;
+        ctx.save(); ctx.translate(cx + dx, cy); ctx.scale(Math.abs(turn) < 0.08 ? 0.08 : turn, 1); ctx.translate(-cx, -cy);
+        sticker(() => S.part(ctx, 0, SUNNY));
+        ctx.fillStyle = ROOM; ctx.beginPath(); ctx.ellipse(cx, cy, 16, 16, 0, 0, 7); ctx.fill();
+        ctx.restore();
+      }
+      if (w > 2.7) S.once('stop', () => S.burst(300, 840, 30));
+      hearts(ctx, w, 2.7, 360, 720);
+    },
+  },
+  // 7 -------- the teddy has lost an ear: draw a round ear; it boings into place and wiggles
+  {
+    bg: ROOM, closed: true, target: circle(424, 733, 34), notes: [523, 659, 784, 1047], slow: 0.8,
+    cues: [[0.3, 300, 0.3, 'sine', 700], [0.9, 1500, 0.05, 'triangle', 0], [1.1, 1700, 0.05, 'triangle', 0], [1.8, 1319, 0.35, 'triangle', 0]],
+    back: playroom,
+    live(ctx, S) {
+      const w = S.won, happy = w >= 0.5, bob = happy ? hop(w, 6, 14) : 0;
+      bear(ctx, 360, 944 - bob, S.t, happy ? 'happy' : before(S), 1.6, happy ? 0.5 + Math.sin(w * 8) * 0.5 : 0, 0);
+      if (S.stroke) {
+        const [cx, cy] = centroid(S.stroke), pop = w >= 0 && w < 0.6 ? 1 + Math.sin(w / 0.6 * Math.PI) * 0.35 : 1, wig = happy ? Math.sin(w * 10) * 0.25 * Math.max(0, 1 - (w - 0.5) / 1.5) : 0;
+        ctx.save(); ctx.translate(cx, cy + 20 - bob); ctx.rotate(wig); ctx.scale(pop, pop); ctx.translate(-cx, -cy - 20);
+        sticker(() => S.part(ctx, 0, BEAR));
+        ctx.fillStyle = MUZZLE; ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.5)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      hearts(ctx, w, 1.4, 470, 640);
+      if (w > 1.4) S.once('hug', () => S.burst(360, 760, 40));
+    },
+  },
+  // 8 -------- the robot has one arm and can't wave: draw an arm; it tests it and waves hello
+  {
+    bg: ROOM, target: [[414, 690], [560, 600]], notes: [784, 988, 1175, 1568], slow: 1.0,
+    cues: [[0.4, 880, 0.08, 'square', 0], [0.55, 1320, 0.08, 'square', 0], [0.7, 1760, 0.12, 'square', 0], [1.6, 1047, 0.08, 'square', 0], [1.75, 1319, 0.08, 'square', 0], [2.2, 1568, 0.3, 'triangle', 0]],
+    back: playroom,
+    live(ctx, S) {
+      const w = S.won, on = w >= 0 ? 1 : 0;
+      robot(ctx, 330, 900, S.t, moodOf(S, 0.3), on);
+      if (S.stroke) {
+        const sh = S.stroke[0], wave = w > 0.8 ? Math.sin((w - 0.8) * 9) * 0.4 : 0;
+        ctx.save(); ctx.translate(sh[0], sh[1]); ctx.rotate(wave); ctx.translate(-sh[0], -sh[1]);
+        sticker(() => S.part(ctx, 26, TOY_GREY));
+        const e = S.stroke[S.stroke.length - 1], d = Math.atan2(e[1] - S.stroke[S.stroke.length - 3][1], e[0] - S.stroke[S.stroke.length - 3][0]);
+        sticker(() => { for (const s of [-0.6, 0.6]) stick(ctx, [[e[0], e[1]], [e[0] + Math.cos(d + s) * 34, e[1] + Math.sin(d + s) * 34]], 12, TOY_DARK); });
+        ctx.restore();
+      }
+      if (w > 0.3) S.once('on', () => S.burst(330, 500, 24));
+      hearts(ctx, w, 1.8, 250, 460);
+    },
+  },
+  // 9 -------- the music box is silent: draw its crank (a zigzag); it turns and the dancer spins
+  {
+    bg: ROOM, target: [[500, 820], [560, 820], [560, 760], [612, 760]], notes: [659, 784, 880, 1047, 1319], slow: 1.2,
+    cues: [[0.5, 1047, 0.2, 'triangle', 0], [0.8, 1319, 0.2, 'triangle', 0], [1.1, 1568, 0.2, 'triangle', 0], [1.4, 1319, 0.2, 'triangle', 0], [1.7, 1175, 0.2, 'triangle', 0], [2.0, 1047, 0.4, 'triangle', 0]],
+    back: playroom,
+    live(ctx, S) {
+      const w = S.won, spin = w >= 0 ? w * 5 : 0;
+      musicBox(ctx, S.t, spin, moodOf(S, 0.4));
+      if (S.stroke) {
+        const pin = S.stroke[0];
+        ctx.save(); ctx.translate(pin[0], pin[1]); ctx.rotate(w >= 0 ? w * 4 : 0); ctx.translate(-pin[0], -pin[1]);
+        sticker(() => S.part(ctx, 16, SUNNY)); ctx.restore();
+      }
+      if (w >= 0.3) for (let i = 0; i < 4; i++) { const a = (w * 0.5 + i / 4) % 1; ctx.save(); ctx.globalAlpha = Math.sin(a * Math.PI); note(ctx, 300 + i * 50 + Math.sin(a * 6 + i) * 30, 600 - a * 260, 24, [VIOLET, CORAL, SKY, MINT][i]); ctx.restore(); }
+      hearts(ctx, w, 2.0, 360, 560);
+    },
+  },
+  // 10 -------- the toy train's track is broken: draw the track, then its smoke; it runs your track puffing your smoke
+  {
+    bg: ROOM, notes: [523, 659, 784, 1047, 1319], slow: 1.4,
+    parts: [{ target: curve([[70, 880], [230, 830], [430, 900], [650, 850]]) }, { target: curve([[162, 690], [210, 610], [170, 540], [236, 460]]) }],
+    cues: [[0.5, 300, 0.1, 'square', 0], [0.8, 300, 0.1, 'square', 0], [1.1, 300, 0.1, 'square', 0], [1.5, 880, 0.3, 'square', -200], [2.4, 1319, 0.4, 'triangle', 0]],
+    back(ctx) {
+      playroom(ctx);
+      ctx.save(); ctx.globalAlpha = 0.6; sticker(() => { for (const [x, y, r] of [[300, 930, 0.4], [470, 960, -0.3], [560, 925, 0.8]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); box(ctx, -40, -8, 80, 16, 6, RAIL); ctx.restore(); } }); ctx.restore();
+    },
+    live(ctx, S) {
+      const w = S.won, track = S.lines[0];
+      if (track) { planks(ctx, track); sticker(() => S.part(ctx, 12, RAIL, 0)); }
+      let x = 120, y = 870, rot = 0;
+      if (track && w >= 0) { const k = 0.02 + ease((w - 0.4) / 2.0) * 0.7, p = pointAt(track, k), q = pointAt(track, Math.min(1, k + 0.02)); x = p[0]; y = p[1] - 14; rot = Math.atan2(q[1] - p[1], q[0] - p[0]) * 0.6; }
+      else if (track) { const p = pointAt(track, 0.02); x = p[0] + 40; y = p[1] - 14; }
+      const smoke = S.lines[1], ch = chimneyOf(x, y, rot);
+      if (smoke) {
+        const o = [ch[0] - smoke[0][0], ch[1] - smoke[0][1]], path = smoke.map((q) => [q[0] + o[0], q[1] + o[1]]);
+        if (w < 0) sticker(() => S.part(ctx, 18, WHITE, 1));
+        else sticker(() => { for (let i = 0; i < 5; i++) { const a = (w * 0.9 + i / 5) % 1, p = pointAt(path, a); blob(ctx, p[0], p[1], 16 + a * 26, 14 + a * 22, WHITE); } });
+      }
+      toyTrain(ctx, x, y, rot, S.t, moodOf(S, 0.3));
+      if (w > 2.3) S.once('arrive', () => S.burst(x, y - 100, 40));
+      hearts(ctx, w, 2.4, x - 40, y - 220);
     },
   },
 ];
+
+// ---------- My Town: who each picture brings to Brightbrook ----------
+/** The friend each picture of chapters 1-2 sends to My Town, in level order. */
+export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse', 'teddy', 'robot', 'musicbox', 'train'];
+/** The rare friends of the picture of the day (the pool grows with the chapters). */
+export const RARES = ['goldPuppy', 'rainbowKitten', 'starryBunny', 'pearlTurtle', 'moonOwl', 'cometFish', 'honeyBear'];
+/** The colour a rare friend is washed with, and the colour of its halo. */
+export const RARE_TINT = { goldPuppy: '#FFC23D', rainbowKitten: 'rainbow', starryBunny: '#9B8CFF', pearlTurtle: '#F3EEFF', moonOwl: '#7F93FF', cometFish: '#7FE8FF', honeyBear: '#FFB347' };
+
+/**
+ * Draws a town friend standing with its feet on (0, 0), facing right, about 180 px tall.
+ * act (0-1) is its reaction to a tap or an arrival: a bigger wag, a wave, a spin.
+ */
+export function resident(ctx, kind, t, mood, act = 0) {
+  const k = 0.95;
+  switch (kind) {
+    case 'patch': case 'goldPuppy': patch(ctx, 0, 0, t, mood, k * 1.05, 1, 0.3 + act); break;
+    case 'zip': puppy(ctx, 0, 0, t, mood, k, 1, 0, 0.6 + act); sticker(() => blob(ctx, -96, -8, 34, 11, CORAL)); ctx.fillStyle = WHITE; ctx.beginPath(); ctx.ellipse(-96, -10, 16, 4, 0, 0, 7); ctx.fill(); break;
+    case 'splash': sticker(() => { box(ctx, 54, -34, 76, 34, 12, SKY); }); ctx.fillStyle = '#BFEFFF'; ctx.beginPath(); ctx.ellipse(92, -32, 30, 6, 0, 0, 7); ctx.fill(); puppy(ctx, -20, 0, t, mood, k * 0.92, 1, 0, 0.4 + act); break;
+    case 'snooze': sticker(() => blob(ctx, 0, -8, 96, 24, '#FF9EC4')); puppy(ctx, 0, -6, t * (act ? 1 : 0.3), act ? 'happy' : 'wait', k * 0.9, 1, 0, act); if (!act) snore(ctx, t, 60, -150); break;
+    case 'dash': sticker(() => stick(ctx, [[-130, 0], [-130, -110], [-60, -150], [0, -110], [0, 0]], 26, ORANGE)); puppy(ctx, 40, 0, t, mood, k * 0.85, 1, 0, 0.5 + act); break;
+    case 'mouse': ctx.save(); ctx.scale(0.75, 0.75); windupMouse(ctx, 0, 0, t, mood, 1, t * (2 + act * 10)); ctx.restore(); break;
+    case 'teddy': case 'honeyBear': bear(ctx, 0, 0, t, mood, k, act, 1); break;
+    case 'robot': ctx.save(); ctx.scale(0.46, 0.46); robot(ctx, 0, 0, t, mood, 1); ctx.restore(); break;
+    case 'musicbox': ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(-360, -902); musicBox(ctx, t, t * (0.8 + act * 6), mood); ctx.restore(); break;
+    case 'train': ctx.save(); ctx.scale(0.8, 0.8); toyTrain(ctx, 0, -10, Math.sin(t * 9) * act * 0.08, t, mood); ctx.restore(); break;
+    case 'rainbowKitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
+    case 'starryBunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
+    case 'pearlTurtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;
+    case 'moonOwl': owl(ctx, 0, -10, t, true, act * 0.6); break;
+    case 'cometFish': fish(ctx, 0, -90 + Math.sin(t * 2) * 8, 1, SKY, t, mood, 1.2); break;
+    default: puppy(ctx, 0, 0, t, mood, k);
+  }
+}

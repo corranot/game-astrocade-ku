@@ -467,3 +467,19 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     egg 4 (77 s) and hatched it at 179 s with no errors. Review also caught a LUCKY chip showing "0:00" for a
     permanent boost; a timer shows only while one runs. *Rule:* capture phone evidence with touch input only, and
     prove a new drop with a bot run of the real flow, not a crafted save that skips to the result.
+
+110. **A sequel in its parent's feed family must not carry the parent's name where players see it** (Draw It Alive 2
+    M2, 1 Dec 2026). Feed dedup makes near-copies compete with the parent (remix study, PR 438), and the M1 build still
+    had the old name in the share text of all 8 languages, the settings panel and the page title. *Rule:* keep the
+    working name in as few player-visible places as possible and grep for the parent's name before every draft save.
+    Also: `begin_upload` ids last 15 minutes, so stage files only after the last code change, and stage small files
+    the same way instead of pasting them inline. A branch restarted from main needs a fresh `git fetch` first: a
+    stale main dropped the just-merged M1 files from the restart.
+
+111. **A shot run can hide a frame-time cliff that only shows in one view** (Draw It Alive 2 M3, 1 Dec 2026). The
+    town looked fine but ran 50-66 ms p95 at 4x CPU against 33 ms for a picture: seven rare friends re-tinted and
+    re-haloed every frame, plus bordered sparkles. Caching each rare friend as a tinted sprite with the halo baked in,
+    and the sky once per day/night, brought the town to 33 ms, equal to a picture. Also: the M2 funny-miss check
+    failed once under 4x CPU throttling (mouse steps dropped) and passed twice unthrottled on both the old and new
+    build. *Rule:* measure every new view against an existing view on the same machine, and re-run a gesture test
+    unthrottled before blaming the code.
