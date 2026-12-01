@@ -171,7 +171,18 @@
       "R_umbrella": "Umbrella!",
       "R_swing": "Swing!",
       "R_bridge": "Bridge!",
-      "R_slide": "Slide!"
+      "R_slide": "Slide!",
+      "L11": "Draw a cushion!",
+      "L12": "Draw a yarn ball!",
+      "L13": "Draw a box!",
+      "L14": "Draw a pipe!",
+      "L15": "Draw a post!",
+      "L15b": "Now a bed!",
+      "r10": "Pumpkin",
+      "r11": "Smoky",
+      "r12": "Biscuit",
+      "r13": "Lavender",
+      "r14": "Snowball"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -296,7 +307,18 @@
       "R_umbrella": "مظلة!",
       "R_swing": "أرجوحة!",
       "R_bridge": "جسر!",
-      "R_slide": "زحليقة!"
+      "R_slide": "زحليقة!",
+      "L11": "ارسم وسادة!",
+      "L12": "ارسم كرة صوف!",
+      "L13": "ارسم صندوقًا!",
+      "L14": "ارسم أنبوبًا!",
+      "L15": "ارسم عمودًا!",
+      "L15b": "والآن سريرًا!",
+      "r10": "يقطينة",
+      "r11": "دخان",
+      "r12": "بسكويت",
+      "r13": "خزامى",
+      "r14": "كرة الثلج"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -421,7 +443,18 @@
       "R_umbrella": "¡Paraguas!",
       "R_swing": "¡Columpio!",
       "R_bridge": "¡Puente!",
-      "R_slide": "¡Tobogán!"
+      "R_slide": "¡Tobogán!",
+      "L11": "¡Dibuja un cojín!",
+      "L12": "¡Dibuja un ovillo!",
+      "L13": "¡Dibuja una caja!",
+      "L14": "¡Dibuja un tubo!",
+      "L15": "¡Dibuja un poste!",
+      "L15b": "¡Ahora una cama!",
+      "r10": "Calabaza",
+      "r11": "Humito",
+      "r12": "Galleta",
+      "r13": "Lavanda",
+      "r14": "Copito"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -546,7 +579,18 @@
       "R_umbrella": "Ô!",
       "R_swing": "Xích đu!",
       "R_bridge": "Cầu!",
-      "R_slide": "Cầu trượt!"
+      "R_slide": "Cầu trượt!",
+      "L11": "Vẽ cái gối!",
+      "L12": "Vẽ cuộn len!",
+      "L13": "Vẽ cái hộp!",
+      "L14": "Vẽ ống nước!",
+      "L15": "Vẽ cây cột!",
+      "L15b": "Giờ vẽ giường!",
+      "r10": "Bí Ngô",
+      "r11": "Khói",
+      "r12": "Bánh Quy",
+      "r13": "Oải Hương",
+      "r14": "Bông Tuyết"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -671,7 +715,18 @@
       "R_umbrella": "छाता!",
       "R_swing": "झूला!",
       "R_bridge": "पुल!",
-      "R_slide": "फिसलपट्टी!"
+      "R_slide": "फिसलपट्टी!",
+      "L11": "तकिया बनाओ!",
+      "L12": "ऊन का गोला बनाओ!",
+      "L13": "डिब्बा बनाओ!",
+      "L14": "पाइप बनाओ!",
+      "L15": "खंभा बनाओ!",
+      "L15b": "अब बिस्तर!",
+      "r10": "कद्दू",
+      "r11": "धुआँ",
+      "r12": "बिस्कुट",
+      "r13": "लैवेंडर",
+      "r14": "बर्फ़ी"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -796,7 +851,18 @@
       "R_umbrella": "ছাতা!",
       "R_swing": "দোলনা!",
       "R_bridge": "সেতু!",
-      "R_slide": "স্লাইড!"
+      "R_slide": "স্লাইড!",
+      "L11": "কুশন আঁকো!",
+      "L12": "উলের বল আঁকো!",
+      "L13": "বাক্স আঁকো!",
+      "L14": "পাইপ আঁকো!",
+      "L15": "খুঁটি আঁকো!",
+      "L15b": "এবার বিছানা!",
+      "r10": "কুমড়ো",
+      "r11": "ধোঁয়া",
+      "r12": "বিস্কুট",
+      "r13": "ল্যাভেন্ডার",
+      "r14": "তুষার"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -921,7 +987,18 @@
       "R_umbrella": "Payung!",
       "R_swing": "Ayunan!",
       "R_bridge": "Jembatan!",
-      "R_slide": "Perosotan!"
+      "R_slide": "Perosotan!",
+      "L11": "Gambar bantal!",
+      "L12": "Gambar bola benang!",
+      "L13": "Gambar kotak!",
+      "L14": "Gambar pipa!",
+      "L15": "Gambar tiang!",
+      "L15b": "Sekarang kasurnya!",
+      "r10": "Labu",
+      "r11": "Asap",
+      "r12": "Biskuit",
+      "r13": "Lavender",
+      "r14": "Salju"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1046,7 +1123,18 @@
       "R_umbrella": "Parapluie !",
       "R_swing": "Balançoire !",
       "R_bridge": "Pont !",
-      "R_slide": "Toboggan !"
+      "R_slide": "Toboggan !",
+      "L11": "Dessine un coussin !",
+      "L12": "Dessine une pelote !",
+      "L13": "Dessine une boîte !",
+      "L14": "Dessine un tuyau !",
+      "L15": "Dessine un poteau !",
+      "L15b": "Maintenant un lit !",
+      "r10": "Citrouille",
+      "r11": "Fumée",
+      "r12": "Biscuit",
+      "r13": "Lavande",
+      "r14": "Flocon"
     }
   },
   "rtl": [

@@ -12,8 +12,8 @@ test('each fixed picture adds its friend around its chapter building, on the law
   assert.equal(items[0].built, false); // an unfinished chapter shows its building as a goal
   assert.equal(items[0].x, GATE + PLOT / 2);
   assert.deepEqual(items.slice(1).map((it) => [it.x - GATE, it.row]), SLOTS.slice(0, 3));
-  // the two lawn friends stand in front of their building, so the first screen already shows a crowd
-  for (const it of items.slice(1, 3)) assert.ok(it.x > GATE && it.x < GATE + PLOT && it.row === 2);
+  // friends stand on the lots beside their building, clear of its walls (half width 120) by a body's width
+  for (const it of items.slice(1)) assert.ok(it.x - items[0].x >= 120 + 60, `friend at ${it.x} clears the building at ${items[0].x}`);
 });
 
 test('a finished chapter builds its building and the next chapter starts after it', () => {

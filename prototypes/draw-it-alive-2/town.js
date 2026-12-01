@@ -17,7 +17,7 @@ export const W = 720, H = 1280;
 export const LOT = 150, PLOT = 320, GATE = 200, CHAPTER = 5, BLOCK = PLOT + 2 * LOT, RARE_STEP = 130;
 /** Where a chapter's five friends live, from the block's left edge: [x, row]; row 1 is the street, row 2 the front
  *  lawn. Two lawn friends flank the building's door, so every screen shows a crowd at two depths. */
-export const SLOTS = [[60, 2], [270, 2], [400, 1], [570, 1], [485, 2]];
+export const SLOTS = [[410, 2], [350, 1], [530, 2], [465, 1], [580, 1]]; // all on the lots beside the building, clear of its walls
 
 /**
  * Where everything stands. drawn[n] is true once picture n is fixed; chapters is how many chapters the player has
