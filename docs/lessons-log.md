@@ -702,3 +702,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     kept it. Also, again: a `//` comment pasted into the middle of a one-line handler commented out the rest of the
     line. *Rule:* when one input bug is found, scan every game on the account for the same pattern the same day;
     and a code comment always goes on its own line, never inside a line of code.
+
+133. **The isPrimary-only fix was not enough on the three live touch games** (Wonder Sprout, Mow Mow Meadow, Snowy
+    Snapshot, 1 Dec 2026). Their first fix (lesson 129, published 17:31 UTC) let only a new *primary* pointer replace a
+    stuck one. Under a browser-held finger (`STUCK=1`: CDP touchStart with no touchEnd) every new touch is non-primary,
+    so the audits failed again: Sprout flings, Mow stick and sound/Shop/album, Snowy walk, shutter, book, treat and sound.
+    Fix: a non-primary touch takes over a pointer that has been quiet for 0.4 s (on its down, or on its first move if it
+    landed sooner), and a once-per-page capture shim turns a still non-primary tap on a button (`closest('button')`,
+    so an icon canvas inside a button counts) into a synchronous click, dropping a late trusted click for it. All six
+    audits (normal and held) pass. *Rule:* every touch audit runs twice, normal and `STUCK=1`, before a draft is called
+    ready; an icon `<canvas>` inside a `<button>` is a button target, not the game canvas.
+

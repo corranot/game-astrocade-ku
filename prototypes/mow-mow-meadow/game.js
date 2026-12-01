@@ -788,16 +788,31 @@ export function run(mode = 'play') {
   // ---- input: a floating one-thumb stick anywhere on the screen, or the arrow keys / WASD
   const K = cfg.kart, HOLD_SHOTS = ['stars3', 'reveal']; // the reveal must not be cut short: its before picture is drawn from its exact camera
   if (play) {
+    // A tap by a non-primary touch fires no click (the browser still counts a finger whose lift was lost as down), so
+    // buttons would go dead: such a still tap clicks its target itself (and a late browser click for it is dropped).
+    function tapWithoutClick() {
+      if (window.__tapNoClick) return; window.__tapNoClick = true; // once per page, also when the game is rebuilt
+      let el = null, x = 0, y = 0, made = null;
+      addEventListener('click', (e) => { if (e.isTrusted && made && performance.now() - made.at < 400 && made.t.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); made = null; } }, true);
+      addEventListener('pointerdown', (e) => { const g = e.target; el = e.pointerType === 'touch' && !e.isPrimary && g.closest ? g.closest('button') || (g instanceof HTMLCanvasElement ? null : g) : null; x = e.clientX; y = e.clientY; }, true);
+      addEventListener('pointerup', (e) => {
+        const t = el; el = null; if (!t || e.isPrimary || Math.hypot(e.clientX - x, e.clientY - y) > 24) return;
+        made = { t, at: performance.now() }; t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+      }, true);
+    }
+    tapWithoutClick();
     const pt = (e) => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    on(canvas, 'pointerdown', (e) => { audio.unlock(); if (director.active() && !HOLD_SHOTS.includes(director.id()) && S.frames > 30) director.cancel(); if (S.stick.on && (e.pointerId === S.stick.id || !e.isPrimary)) return; const [x, y] = pt(e), st = S.stick; st.on = true; st.id = e.pointerId; st.ox = st.sx = x; st.oy = st.sy = y; st.mag = 0; st.moved = 0; st.t0 = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ } });
+    const stickDown = (e) => { audio.unlock(); if (director.active() && !HOLD_SHOTS.includes(director.id()) && S.frames > 30) director.cancel(); if (S.stick.on && (e.pointerId === S.stick.id || (!e.isPrimary && performance.now() - S.stick.at < 400))) { S.stick.wait = e.pointerId; return; } const [x, y] = pt(e), st = S.stick; st.wait = null; st.at = performance.now(); st.on = true; st.id = e.pointerId; st.ox = st.sx = x; st.oy = st.sy = y; st.mag = 0; st.moved = 0; st.t0 = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ } };
+    on(canvas, 'pointerdown', stickDown);
     on(canvas, 'pointermove', (e) => {
-      const st = S.stick; if (!st.on || e.pointerId !== st.id) return;
+      if (e.pointerId === S.stick.wait && performance.now() - S.stick.at >= 400) stickDown(e); // a touch held back by a quiet stuck finger takes over as it moves
+      const st = S.stick; if (!st.on || e.pointerId !== st.id) return; st.at = performance.now();
       const u = ui.unit(), [x, y] = pt(e), dx = x - st.ox, dy = y - st.oy; // the ring stays where the thumb came down
       st.moved = Math.max(st.moved, Math.hypot(x - st.sx, y - st.sy)); S.dragSince = (S.dragSince || 0) + Math.hypot(x - (st.lx ?? x), y - (st.ly ?? y)); st.lx = x; st.ly = y;
       const l2 = Math.hypot(dx, dy); st.mag = l2 < K.stickDeadPx * u * 2 ? 0 : clamp(l2 / (K.stickFullPx * u * 2), 0, 1); st.dx = l2 ? dx / l2 : 0; st.dz = l2 ? dy / l2 : 0;
       if (S.dragSince > cfg.cine.cancelDragPx * u * 2 && director.active() && !HOLD_SHOTS.includes(director.id()) && !director.onHero()) director.cancel();
     });
-    const up = (e) => { const st = S.stick; if (e.pointerId !== st.id || !st.on) return; st.on = false; st.mag = 0; st.lx = st.ly = undefined; if (e.type === 'pointerup' && st.moved < 10 && performance.now() - st.t0 < 350) tapAt(st.sx, st.sy); };
+    const up = (e) => { const st = S.stick; if (e.pointerId === st.wait) st.wait = null; if (e.pointerId !== st.id || !st.on) return; st.on = false; st.mag = 0; st.lx = st.ly = undefined; if (e.type === 'pointerup' && st.moved < 10 && performance.now() - st.t0 < 350) tapAt(st.sx, st.sy); };
     on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up); on(canvas, 'lostpointercapture', up); // a new first finger above replaces one whose lift the app swallowed
     on(window, 'keydown', (e) => { if (e.repeat) return; audio.unlock(); S.keys[e.code] = true; if (e.code === 'Space') honk(); if (e.code === 'KeyM') ui.E.mute.click(); if (e.code === 'Tab') { e.preventDefault(); if (ui.sheetOpen()) ui.closeSheet(); else if (!ui.E.album.hidden) ui.E.album.click(); } if (e.code === 'Escape') ui.closeSheet(); });
     for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click']) on(window, ev, () => audio.unlock(), true); // any first touch starts the sound, also on a button
