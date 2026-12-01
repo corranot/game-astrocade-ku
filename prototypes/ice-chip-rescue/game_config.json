@@ -380,7 +380,15 @@
    "kClover": "bunny",
    "kPuddles": "duckling",
    "kMama": "penguins",
-   "wThaw": "Warm again!"
+   "wThaw": "Warm again!",
+   "lWarming": "Warming!",
+   "lCosy": "Cosy!",
+   "lRescued": "Rescued!",
+   "vTitle": "Snow Village",
+   "vCount": "{n} / {m} friends",
+   "vSee": "See your village!",
+   "vTapFr": "Tap a friend!",
+   "rDone": "Snowy Yard saved!"
   },
   "ar": {
    "carve": "اكسر الجليد!",
@@ -478,7 +486,15 @@
    "kClover": "أرنب",
    "kPuddles": "بطة صغيرة",
    "kMama": "بطاريق",
-   "wThaw": "دافئ من جديد!"
+   "wThaw": "دافئ من جديد!",
+   "lWarming": "يدفأ!",
+   "lCosy": "دافئ!",
+   "lRescued": "تم الإنقاذ!",
+   "vTitle": "قرية الثلج",
+   "vCount": "{n} / {m} أصدقاء",
+   "vSee": "شاهد قريتك!",
+   "vTapFr": "المس صديقًا!",
+   "rDone": "تم إنقاذ ساحة الثلج!"
   },
   "es": {
    "carve": "¡Pica el hielo!",
@@ -576,54 +592,62 @@
    "kClover": "conejito",
    "kPuddles": "patito",
    "kMama": "pingüinos",
-   "wThaw": "¡Calentito!"
+   "wThaw": "¡Calentito!",
+   "lWarming": "¡Tibio!",
+   "lCosy": "¡Cálido!",
+   "lRescued": "¡Salvado!",
+   "vTitle": "Pueblo Nevado",
+   "vCount": "{n} / {m} amigos",
+   "vSee": "¡Mira tu pueblo!",
+   "vTapFr": "¡Toca a un amigo!",
+   "rDone": "¡Patio Nevado a salvo!"
   },
   "fr": {
-   "carve": "Casse la glace !",
-   "smooth": "Frotte pour chauffer !",
-   "sparkle": "Mets des paillettes !",
-   "bath": "L’heure du chocolat !",
-   "oops": "Brr ! Doucement !",
-   "p3": "WAOUH ! Sauvetage parfait !",
-   "p2": "Tout chaud !",
-   "p1": "Sauvé !",
-   "love": "Je t’adore !",
-   "thanks": "Merci !",
-   "please": "Aide-moi !",
-   "charm": "Un trésor !",
-   "golden": "Ami scintillant !",
+   "carve": "Casse la glace !",
+   "smooth": "Frotte pour chauffer !",
+   "sparkle": "Mets des paillettes !",
+   "bath": "L’heure du chocolat !",
+   "oops": "Brr ! Doucement !",
+   "p3": "WAOUH ! Sauvetage parfait !",
+   "p2": "Tout chaud !",
+   "p1": "Sauvé !",
+   "love": "Je t’adore !",
+   "thanks": "Merci !",
+   "please": "Aide-moi !",
+   "charm": "Un trésor !",
+   "golden": "Ami scintillant !",
    "shelf": "Village",
    "free": "Casse libre",
    "shape": "Doux",
    "smoothBar": "Chaud",
    "sparkleBar": "Douillet",
-   "new": "NOUVEAU !",
+   "new": "NOUVEAU !",
    "share": "Partager",
    "before": "Avant",
    "after": "Après",
    "shareCard": "Mon ami sauvé",
-   "shareDesc": "Je sauve des amis gelés dans Ice Chip Rescue ! Tu m’aides ?",
+   "shareDesc": "Je sauve des amis gelés dans Ice Chip Rescue ! Tu m’aides ?",
    "snowman": "Bonhomme de neige",
    "penguin": "Pingouin",
    "mitten": "Moufle",
    "snowflake": "Flocon",
    "lang": "Français",
-   "gem": "Touche ton ami !",
-   "carveFree": "Casse comme tu veux !",
-   "chop": "Touche pour couper !",
-   "color": "Ajoute des couleurs !",
-   "stir": "Tourne en rond !",
-   "scent": "Choisis un parfum !",
-   "pour": "Maintiens pour verser !",
-   "cool": "Frotte pour refroidir !",
-   "pop": "Glisse vers le bas !",
-   "stamp": "Habille-le !",
-   "perfect": "Versé parfait !",
-   "gift": "Touche le cadeau !",
-   "great": "Très bien !",
-   "almost": "Presque fini !",
-   "stop": "STOP !",
-   "tomorrow": "Reviens demain pour un cadeau !",
+   "gem": "Touche ton ami !",
+   "carveFree": "Casse comme tu veux !",
+   "chop": "Touche pour couper !",
+   "color": "Ajoute des couleurs !",
+   "stir": "Tourne en rond !",
+   "scent": "Choisis un parfum !",
+   "pour": "Maintiens pour verser !",
+   "cool": "Frotte pour refroidir !",
+   "pop": "Glisse vers le bas !",
+   "stamp": "Habille-le !",
+   "perfect": "Versé parfait !",
+   "gift": "Touche le cadeau !",
+   "great": "Très bien !",
+   "almost": "Presque fini !",
+   "stop": "STOP !",
+   "tomorrow": "Reviens demain pour un cadeau !",
    "lSoaps": "Amis",
    "lSound": "Son",
    "lGift": "Cadeau",
@@ -649,7 +673,7 @@
    "sPour": "Verser",
    "sCool": "Refroidir",
    "sPop": "Démouler",
-   "lWants": "Gelé !",
+   "lWants": "Gelé !",
    "lPay": "Gain",
    "lCharms": "Breloques",
    "lColors": "Couleurs",
@@ -674,7 +698,15 @@
    "kClover": "lapin",
    "kPuddles": "caneton",
    "kMama": "manchots",
-   "wThaw": "Au chaud !"
+   "wThaw": "Au chaud !",
+   "lWarming": "Dégel !",
+   "lCosy": "Au chaud !",
+   "lRescued": "Sauvé !",
+   "vTitle": "Village des neiges",
+   "vCount": "{n} / {m} amis",
+   "vSee": "Vois ton village !",
+   "vTapFr": "Touche un ami !",
+   "rDone": "Cour enneigée sauvée !"
   },
   "vi": {
    "carve": "Đục lớp băng!",
@@ -772,7 +804,15 @@
    "kClover": "thỏ con",
    "kPuddles": "vịt con",
    "kMama": "cánh cụt",
-   "wThaw": "Ấm lại rồi!"
+   "wThaw": "Ấm lại rồi!",
+   "lWarming": "Ấm dần!",
+   "lCosy": "Ấm áp!",
+   "lRescued": "Đã cứu!",
+   "vTitle": "Làng Tuyết",
+   "vCount": "{n} / {m} bạn",
+   "vSee": "Xem làng của bạn!",
+   "vTapFr": "Chạm vào một bạn!",
+   "rDone": "Đã cứu Sân Tuyết!"
   },
   "hi": {
    "carve": "बर्फ़ तोड़ो!",
@@ -870,7 +910,15 @@
    "kClover": "खरगोश",
    "kPuddles": "बत्तख का बच्चा",
    "kMama": "पेंगुइन",
-   "wThaw": "फिर से गर्म!"
+   "wThaw": "फिर से गर्म!",
+   "lWarming": "गरम हो रहा!",
+   "lCosy": "आरामदायक!",
+   "lRescued": "बच गया!",
+   "vTitle": "बर्फ़ गाँव",
+   "vCount": "{n} / {m} दोस्त",
+   "vSee": "अपना गाँव देखो!",
+   "vTapFr": "किसी दोस्त को छुओ!",
+   "rDone": "बर्फ़ीला आँगन बच गया!"
   },
   "bn": {
    "carve": "বরফ ভাঙো!",
@@ -968,7 +1016,15 @@
    "kClover": "খরগোশ",
    "kPuddles": "হাঁসের ছানা",
    "kMama": "পেঙ্গুইন",
-   "wThaw": "আবার উষ্ণ!"
+   "wThaw": "আবার উষ্ণ!",
+   "lWarming": "গরম হচ্ছে!",
+   "lCosy": "আরামে!",
+   "lRescued": "উদ্ধার!",
+   "vTitle": "তুষার গ্রাম",
+   "vCount": "{n} / {m} বন্ধু",
+   "vSee": "তোমার গ্রাম দেখো!",
+   "vTapFr": "একজন বন্ধুকে ছোঁও!",
+   "rDone": "তুষার উঠোন রক্ষা!"
   },
   "id": {
    "carve": "Pecahkan esnya!",
@@ -1066,7 +1122,15 @@
    "kClover": "kelinci",
    "kPuddles": "anak bebek",
    "kMama": "penguin",
-   "wThaw": "Hangat lagi!"
+   "wThaw": "Hangat lagi!",
+   "lWarming": "Mencair!",
+   "lCosy": "Hangat!",
+   "lRescued": "Selamat!",
+   "vTitle": "Desa Salju",
+   "vCount": "{n} / {m} teman",
+   "vSee": "Lihat desamu!",
+   "vTapFr": "Sentuh teman!",
+   "rDone": "Halaman Salju selamat!"
   }
  },
  "persistent_storage_config": {
@@ -1485,6 +1549,66 @@
      175
     ]
    ]
+  },
+  "friend_pip_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     395,
+     480
+    ]
+   ]
+  },
+  "friend_biscuit_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     440,
+     480
+    ]
+   ]
+  },
+  "friend_mochi_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     344,
+     480
+    ]
+   ]
+  },
+  "friend_clover_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     366,
+     480
+    ]
+   ]
+  },
+  "friend_puddles_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     312,
+     480
+    ]
+   ]
+  },
+  "friend_mama_pebble_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     285,
+     520
+    ]
+   ]
   }
  },
  "chopCubes": 5,
@@ -1558,7 +1682,7 @@
   },
   "music_studio": {
    "skip": 0,
-   "gain": 0.5
+   "gain": 0.55
   },
   "sfx_ice_chip": {
    "skip": 0.0,
@@ -1629,6 +1753,23 @@
    "slow": 0,
    "prio": 2,
    "sting": true
+  },
+  "region": {
+   "zoom": 0.94,
+   "dur": 1.9,
+   "ease": 0.4,
+   "slow": 0,
+   "prio": 4,
+   "sting": true,
+   "always": true
+  },
+  "thaw": {
+   "zoom": 1.12,
+   "dur": 1.2,
+   "ease": 0.3,
+   "slow": 0.12,
+   "prio": 3,
+   "sting": true
   }
  },
  "maxHeight": 1600,
@@ -1691,7 +1832,7 @@
    "sprite": "friend_pip",
    "name": "fPip",
    "kind": "kPip",
-   "margin": 18,
+   "margin": 26,
    "fav": "hat",
    "at": {
     "head": [
@@ -1716,18 +1857,18 @@
    "sprite": "friend_biscuit",
    "name": "fBiscuit",
    "kind": "kBiscuit",
-   "margin": 18,
+   "margin": 26,
    "fav": "scarf",
    "at": {
     "head": [
-     0.73,
-     0.42,
-     0.4
+     0.72,
+     0.22,
+     0.36
     ],
     "neck": [
-     0.5,
      0.52,
-     0.42
+     0.6,
+     0.36
     ],
     "feet": [
      0.22,
@@ -1741,7 +1882,7 @@
    "sprite": "friend_mochi",
    "name": "fMochi",
    "kind": "kMochi",
-   "margin": 18,
+   "margin": 26,
    "fav": "bow",
    "at": {
     "head": [
@@ -1766,7 +1907,7 @@
    "sprite": "friend_clover",
    "name": "fClover",
    "kind": "kClover",
-   "margin": 18,
+   "margin": 26,
    "fav": "earmuffs",
    "at": {
     "head": [
@@ -1791,7 +1932,7 @@
    "sprite": "friend_puddles",
    "name": "fPuddles",
    "kind": "kPuddles",
-   "margin": 18,
+   "margin": 26,
    "fav": "boots",
    "at": {
     "head": [
@@ -1816,13 +1957,13 @@
    "sprite": "friend_mama_pebble",
    "name": "fMama",
    "kind": "kMama",
-   "margin": 18,
+   "margin": 26,
    "fav": "scarf",
    "at": {
     "head": [
-     0.45,
-     0.05,
-     0.5
+     0.47,
+     -0.01,
+     0.4
     ],
     "neck": [
      0.48,
@@ -1866,8 +2007,8 @@
    "id": "earmuffs",
    "cell": 3,
    "slot": "head",
-   "k": 1.0,
-   "dy": 0.08
+   "k": 1.2,
+   "dy": -0.14
   },
   {
    "id": "boots",
@@ -1882,5 +2023,6 @@
  "mittenR": 50,
  "warmDone": 0.08,
  "warmCheck": 0.35,
- "warmCheckSecs": 8
+ "warmCheckSecs": 8,
+ "iceFog": 0.3
 }

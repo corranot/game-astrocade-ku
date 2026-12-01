@@ -551,3 +551,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     animals without a reference. The cocoa tub first covered the result rows; a full-size shot at 360x780 caught it.
     *Rule:* for any wearable or attachable item, render every item on every character before review.
 
+119. **A character's mood is art, not a tint: generate the happy variant and refit the outfits to it** (Ice Chip Rescue
+    M3, 1 Dec 2026). Review caught the friend still wearing its worried frozen face in the cocoa under "I love you!".
+    What worked: one generated smiling sprite per friend with the frozen one as reference ("same pose, same framing"),
+    fitted onto the old canvas size so every anchor fraction still applied; the frozen picture stays for Chip and the
+    smile shows from Warm on. What broke: one model answer changed the pose (the beagle lifted its head), so the hat,
+    bow and earmuffs landed on its face; the all-friends-all-items render caught it before review. Also: a playtest
+    shot timed near a camera flash looked like a white-out bug; check the reveal timeline before chasing one.
+    *Rule:* every new character variant reruns the every-item render, and evidence shots avoid flash frames.
+

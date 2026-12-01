@@ -222,17 +222,17 @@
     "animation": null
   },
   "music_studio": {
-    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M7WX4QGF4SZE9HS22C8XZHA4_1605c741-81ce-4a0e-8246-5b007c02cf9e_3eca6679-8c9a-44ba-b4e7-9d93fa56f536.mp3",
-    "type": "audio",
-    "prompt": "cozy cute crafting background music for a kids soap making game, soft ukulele, marimba and gentle glockenspiel, warm lofi groove, relaxed happy, light and not distracting",
-    "description": "cozy cute crafting background music for a kids soap making game, soft ukulele, marimba and gentle glockenspiel, warm lofi groove, relaxed happy, light and not distracting",
-    "subtype": "music",
+    "animation": null,
     "aspect_ratio": null,
     "compression_suggestion": "original",
-    "duration_secs": 47.995645833333334,
+    "description": "Cosy winter village loop for a gentle kids rescue game: glockenspiel melody, plucked strings, soft sleigh bells, warm felt piano, soft brushed drums, 92 BPM, happy and calm, snowy morning by a cocoa hut, no vocals.",
+    "duration_secs": 44.35010416666667,
     "loop": true,
-    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M7WX4QGF4SZE9HS22C8XZHA4_1605c741-81ce-4a0e-8246-5b007c02cf9e_3eca6679-8c9a-44ba-b4e7-9d93fa56f536.ogg",
-    "animation": null
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M8RSVG2ZSH8MVAF6DAJEPZFM_e329c5e8-3412-4add-9f2e-6b3b06c637fc_12b978f2-aad6-45d8-a288-eba425c847e2.ogg",
+    "subtype": "music",
+    "type": "audio",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M8RSVG2ZSH8MVAF6DAJEPZFM_e329c5e8-3412-4add-9f2e-6b3b06c637fc_12b978f2-aad6-45d8-a288-eba425c847e2.mp3",
+    "prompt": "Cosy winter village loop for a gentle kids rescue game: glockenspiel melody, plucked strings, soft sleigh bells, warm felt piano, soft brushed drums, 92 BPM, happy and calm, snowy morning by a cocoa hut, no vocals."
   },
   "soap_cube": {
     "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/direct_asset_generation_01M7WXY0R2ZHRZFDKY7J4ZWTAF_3601665c-c376-433c-9672-353d8036f39c_33270ce2-dcad-4a42-a597-010db7796810.webp",
@@ -376,6 +376,30 @@
   },
   "dress_sheet": {
     "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796127550056_01M8RRPTK8B2YDKTTC54RKE47B.webp",
+    "type": "image"
+  },
+  "friend_pip_happy": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796128007407_01M8RS4S7FBH27GJYTCDJR3T00.webp",
+    "type": "image"
+  },
+  "friend_biscuit_happy": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796128008460_01M8RS4T8CMX4G6QGG7AJ7887T.webp",
+    "type": "image"
+  },
+  "friend_mochi_happy": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796128009267_01M8RS4V1K34P8ES9KCHFQDWW5.webp",
+    "type": "image"
+  },
+  "friend_clover_happy": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796128010108_01M8RS4VVW6RWR8Z34TRP50MJR.webp",
+    "type": "image"
+  },
+  "friend_puddles_happy": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796128010932_01M8RS4WNMESVJPJ9P90NEVP23.webp",
+    "type": "image"
+  },
+  "friend_mama_pebble_happy": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1796128011721_01M8RS4XE9SWYTYFZNG9MRPNR9.webp",
     "type": "image"
   }
 }

@@ -48,6 +48,11 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComp
   log.dressSecs = (Date.now() - t2) / 1000; await p.waitForTimeout(900); await shot('7-cocoa-drop');
   for (let i = 0; i < 60 && (await st()).rt < 3.7; i++) await p.waitForTimeout(100);
   await shot('8-result'); log.revealAt = (Date.now() - t0) / 1000; log.state = await st();
+  if (n % 6 === 5) { // the sixth friend: the region ribbon, then the village spotlight on the Friends button
+    await p.waitForFunction(() => window.__game.S.reveal && window.__game.S.reveal.t > 3.3, null, { timeout: 10000 }); await shot('8b-region');
+    await p.waitForFunction(() => window.__game.S.reveal && window.__game.S.reveal.t > 6.5, null, { timeout: 10000 }); await shot('8c-village-hint');
+    await p.evaluate(() => { window.__game.S.reveal.hold = true; });
+  }
   await tap(360, 1028); await p.waitForTimeout(1500); await shot('9-next-friend');
   log.loopSecs = (Date.now() - t0) / 1000; log.next = (await st());
   console.log(JSON.stringify({ errs, off, ...log }));

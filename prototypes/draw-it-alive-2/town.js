@@ -175,26 +175,28 @@ function glow() {
   return glowDot;
 }
 
-/** A friend painted once per kind, mood and pose (feet at 130, 236 of a 260 x 250 canvas): a crowd of sixty costs
+/** A friend painted once per kind, mood and pose (feet at SPR_X, SPR_Y of an SPR_W x SPR_H canvas): a crowd of sixty costs
  *  sixty copies, not sixty paintings. A rare friend is washed in its colour and has its halo baked in. */
+/** The canvas a friend is painted into once, with its feet at (SPR_X, SPR_Y): room for a roof, a flag or a firework. */
+export const SPR_W = 340, SPR_H = 320, SPR_X = 170, SPR_Y = 300;
 function sprite(kind, mood, act) {
   const key = kind + mood + (act > 0 ? 1 : 0); let c = sprites.get(key);
   if (c) return c;
-  c = document.createElement('canvas'); c.width = 260; c.height = 250;
-  const b = c.getContext('2d'); b.translate(130, 236); resident(b, kind, 0.3, mood, act > 0 ? 0.6 : 0); b.setTransform(1, 0, 0, 1, 0, 0);
+  c = document.createElement('canvas'); c.width = SPR_W; c.height = SPR_H;
+  const b = c.getContext('2d'); b.translate(SPR_X, SPR_Y); resident(b, kind, 0.3, mood, act > 0 ? 0.6 : 0); b.setTransform(1, 0, 0, 1, 0, 0);
   const rare = RARE_TINT[kind];
   if (rare) {
     b.globalCompositeOperation = 'source-atop'; b.globalAlpha = 0.42;
-    if (rare === 'rainbow') { const gr = b.createLinearGradient(0, 40, 0, 240); [CORAL, ORANGE, SUNNY, MINT, SKY, VIOLET].forEach((col, i) => gr.addColorStop(i / 5, col)); b.fillStyle = gr; } else b.fillStyle = rare;
-    b.fillRect(0, 0, 260, 250);
-    b.globalCompositeOperation = 'destination-over'; b.globalAlpha = 0.6; b.drawImage(glow(), 10, 20, 240, 240); // the halo, behind the friend
+    if (rare === 'rainbow') { const gr = b.createLinearGradient(0, SPR_Y - 196, 0, SPR_Y + 4); [CORAL, ORANGE, SUNNY, MINT, SKY, VIOLET].forEach((col, i) => gr.addColorStop(i / 5, col)); b.fillStyle = gr; } else b.fillStyle = rare;
+    b.fillRect(0, 0, SPR_W, SPR_H);
+    b.globalCompositeOperation = 'destination-over'; b.globalAlpha = 0.6; b.drawImage(glow(), SPR_X - 120, SPR_Y - 216, 240, 240); // the halo, behind the friend
   }
   // cut to the painted pixels: a crowd of mostly empty squares was most of the town's cost on a slow phone
-  const d = b.getImageData(0, 0, 260, 250).data; let x0 = 260, y0 = 250, x1 = 0, y1 = 0;
-  for (let y = 0; y < 250; y++) for (let x = 0; x < 260; x++) if (d[(y * 260 + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const d = b.getImageData(0, 0, SPR_W, SPR_H).data; let x0 = SPR_W, y0 = SPR_H, x1 = 0, y1 = 0;
+  for (let y = 0; y < SPR_H; y++) for (let x = 0; x < SPR_W; x++) if (d[(y * SPR_W + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < x0) { x0 = y0 = 0; x1 = y1 = 1; }
   const tr = document.createElement('canvas'); tr.width = x1 - x0 + 1; tr.height = y1 - y0 + 1; tr.getContext('2d').drawImage(c, -x0, -y0);
-  tr.ox = x0 - 130; tr.oy = y0 - 236; sprites.set(key, tr);
+  tr.ox = x0 - SPR_X; tr.oy = y0 - SPR_Y; sprites.set(key, tr);
   return tr;
 }
 
@@ -370,7 +372,7 @@ export function draw(ctx, hud) {
   // HUD: the title and friend count at the top, the way to the pictures, today's picture, the way back at the bottom
   ui.banner(ui.T('town'), W / 2, R.top + 112, 52, 420, VIOLET, 1);
   const shown = st.items.filter((it, i) => it.type === 'res' && t >= landAt(i)).length;
-  ui.tag(ui.T('friends').replace('{n}', shown), { x: W / 2, y: R.top + 192 }, NAVY, WHITE, 30, 320);
+  ui.tag((shown === 1 ? ui.T('friend1') : ui.T('friends').replace('{n}', shown)), { x: W / 2, y: R.top + 192 }, NAVY, WHITE, 30, 320);
   if (st.wallOpen) { ui.disc(TB.wall); hud.pictureIcon(TB.wall); ui.tag(ui.T('pictures'), TB.wall, NAVY, WHITE, 26, 176); }
   if (st.daily) {
     const b = TB.daily, open = st.daily === 'open', cx = b.x + b.s / 2, cy = b.y + b.s / 2, pulse = open ? 1 + Math.abs(Math.sin(t * 3)) * 0.06 : 1;

@@ -33,7 +33,7 @@ let failed = 0; const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ')
   }
   // the residents these pictures send to My Town, all together on the street
   await page.evaluate(([a, b]) => { const g = window.__game, kinds = g.TOWN_KINDS.slice(a, b + 1), items = [];
-    kinds.forEach((kind, j) => items.push({ type: 'res', kind, n: a + j, rare: -1, x: 120 + j * 120, row: 1 + (j % 2) }));
+    kinds.forEach((kind, j) => items.push({ type: 'res', kind, n: a + j, rare: -1, x: 260 + j * 110, row: 1 + (j % 2) }));
     g.townTest({ items, width: 1200, fresh: items.map(() => false), raise: -1, daily: 'done', wallOpen: true, hour: 12 }); }, [+from, +to]);
   await page.waitForTimeout(900); await shot(`town-${from}-${to}`);
   ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
