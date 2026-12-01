@@ -1657,7 +1657,7 @@ export const LEVELS = [
       if (w > 1.3) S.once('dry', () => S.burst(360, 600, 30));
     },
   },
-  // 19 -------- a duckling is soaked and sneezing: draw a raincoat round it; it quacks and stomps in the puddles
+  // 19 -------- a duckling is drenched and sneezing: draw a raincoat round it; it quacks and stomps in the puddles
   {
     bg: RAINY, closed: true, target: loop([[312, 780], [408, 780], [448, 900], [272, 900]]), notes: [523, 659, 784, 1047], slow: 1.2,
     cues: [[0.5, 900, 0.12, 'square', -300], [0.9, 900, 0.12, 'square', -300], [1.4, 220, 0.2, 'sine', -60], [2.0, 1319, 0.3, 'triangle', 0]],
