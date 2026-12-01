@@ -370,7 +370,7 @@ export function draw(ctx, hud) {
   // HUD: the title and friend count at the top, the way to the pictures, today's picture, the way back at the bottom
   ui.banner(ui.T('town'), W / 2, R.top + 112, 52, 420, VIOLET, 1);
   const shown = st.items.filter((it, i) => it.type === 'res' && t >= landAt(i)).length;
-  ui.tag(ui.T('friends').replace('{n}', shown), { x: W / 2, y: R.top + 192 }, NAVY, WHITE, 30, 320);
+  ui.tag((shown === 1 ? ui.T('friend1') : ui.T('friends').replace('{n}', shown)), { x: W / 2, y: R.top + 192 }, NAVY, WHITE, 30, 320);
   if (st.wallOpen) { ui.disc(TB.wall); hud.pictureIcon(TB.wall); ui.tag(ui.T('pictures'), TB.wall, NAVY, WHITE, 26, 176); }
   if (st.daily) {
     const b = TB.daily, open = st.daily === 'open', cx = b.x + b.s / 2, cy = b.y + b.s / 2, pulse = open ? 1 + Math.abs(Math.sin(t * 3)) * 0.06 : 1;

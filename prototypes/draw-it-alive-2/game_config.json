@@ -193,7 +193,19 @@
       "r16": "Hopper",
       "r17": "Flappy",
       "r18": "Puddles",
-      "r19": "Sailor"
+      "r19": "Sailor",
+      "L21": "Draw a wave!",
+      "L22": "Draw a sandcastle!",
+      "L23": "Draw a bin!",
+      "L24": "Draw a pool!",
+      "L25": "Draw a lifebuoy!",
+      "L25b": "Now the pier!",
+      "r20": "Shelly",
+      "r21": "Pinch",
+      "r22": "Skipper",
+      "r23": "Twinkle",
+      "r24": "Bobber",
+      "friend1": "1 friend"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -340,7 +352,19 @@
       "r16": "قفّاز",
       "r17": "رفرف",
       "r18": "برك",
-      "r19": "بحّار"
+      "r19": "بحّار",
+      "L21": "ارسم موجة!",
+      "L22": "ارسم قلعة رمل!",
+      "L23": "ارسم سلة مهملات!",
+      "L24": "ارسم بركة ماء!",
+      "L25": "ارسم طوق نجاة!",
+      "L25b": "والآن الرصيف!",
+      "r20": "صدفة",
+      "r21": "قرصة",
+      "r22": "القبطان",
+      "r23": "لمعة",
+      "r24": "عوّامة",
+      "friend1": "صديق واحد"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -487,7 +511,19 @@
       "r16": "Saltarín",
       "r17": "Aleteo",
       "r18": "Charquitos",
-      "r19": "Marinero"
+      "r19": "Marinero",
+      "L21": "¡Dibuja una ola!",
+      "L22": "¡Dibuja un castillo de arena!",
+      "L23": "¡Dibuja una papelera!",
+      "L24": "¡Dibuja una charca!",
+      "L25": "¡Dibuja un salvavidas!",
+      "L25b": "¡Ahora el muelle!",
+      "r20": "Conchita",
+      "r21": "Pinza",
+      "r22": "Capitán",
+      "r23": "Brillito",
+      "r24": "Flotín",
+      "friend1": "1 amigo"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -634,7 +670,19 @@
       "r16": "Nhảy Nhót",
       "r17": "Phấp Phới",
       "r18": "Vũng Nước",
-      "r19": "Thủy Thủ"
+      "r19": "Thủy Thủ",
+      "L21": "Vẽ con sóng!",
+      "L22": "Vẽ lâu đài cát!",
+      "L23": "Vẽ thùng rác!",
+      "L24": "Vẽ vũng nước!",
+      "L25": "Vẽ phao cứu sinh!",
+      "L25b": "Giờ vẽ cầu tàu!",
+      "r20": "Mai Rùa",
+      "r21": "Kẹp Kẹp",
+      "r22": "Thuyền Trưởng",
+      "r23": "Lấp Lánh",
+      "r24": "Phao Phao",
+      "friend1": "1 người bạn"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -781,7 +829,19 @@
       "r16": "फुदकू",
       "r17": "फड़फड़",
       "r18": "छपाक",
-      "r19": "नाविक"
+      "r19": "नाविक",
+      "L21": "लहर बनाओ!",
+      "L22": "रेत का किला बनाओ!",
+      "L23": "कूड़ेदान बनाओ!",
+      "L24": "पानी का गड्ढा बनाओ!",
+      "L25": "लाइफ़बॉय बनाओ!",
+      "L25b": "अब घाट!",
+      "r20": "शेली",
+      "r21": "चिमटी",
+      "r22": "कप्तान",
+      "r23": "टिमटिम",
+      "r24": "तैरू",
+      "friend1": "1 दोस्त"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -928,7 +988,19 @@
       "r16": "লাফু",
       "r17": "ফড়ফড়",
       "r18": "ছপছপ",
-      "r19": "মাঝি"
+      "r19": "মাঝি",
+      "L21": "ঢেউ আঁকো!",
+      "L22": "বালির দুর্গ আঁকো!",
+      "L23": "ময়লার ঝুড়ি আঁকো!",
+      "L24": "ছোট পুকুর আঁকো!",
+      "L25": "লাইফবয় আঁকো!",
+      "L25b": "এবার জেটি!",
+      "r20": "খোলস",
+      "r21": "চিমটি",
+      "r22": "কাপ্তান",
+      "r23": "ঝিকমিক",
+      "r24": "ভাসু",
+      "friend1": "1 বন্ধু"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -1075,7 +1147,19 @@
       "r16": "Lompat",
       "r17": "Kibar",
       "r18": "Kecipak",
-      "r19": "Pelaut"
+      "r19": "Pelaut",
+      "L21": "Gambar ombak!",
+      "L22": "Gambar istana pasir!",
+      "L23": "Gambar tempat sampah!",
+      "L24": "Gambar kolam!",
+      "L25": "Gambar pelampung!",
+      "L25b": "Sekarang dermaganya!",
+      "r20": "Cangkang",
+      "r21": "Capit",
+      "r22": "Kapten",
+      "r23": "Kelip",
+      "r24": "Pelampung",
+      "friend1": "1 teman"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1222,7 +1306,19 @@
       "r16": "Sautille",
       "r17": "Flotte",
       "r18": "Flaque",
-      "r19": "Matelot"
+      "r19": "Matelot",
+      "L21": "Dessine une vague !",
+      "L22": "Dessine un château de sable !",
+      "L23": "Dessine une poubelle !",
+      "L24": "Dessine un bassin !",
+      "L25": "Dessine une bouée !",
+      "L25b": "Maintenant la jetée !",
+      "r20": "Carapace",
+      "r21": "Pince",
+      "r22": "Capitaine",
+      "r23": "Scintille",
+      "r24": "Bouée",
+      "friend1": "1 ami"
     }
   },
   "rtl": [
