@@ -655,7 +655,7 @@ function stepReveal(dt) {
   if (at(3.4)) { const n = Math.min(12, Math.ceil(rv.coins / 5)); for (let i = 0; i < n; i++) coinsFlying.push({ x: 360 + (R() - 0.5) * 80, y: RES_Y()[2], t: -i * 0.06, v: rv.coins / n }); rv.paid = true; }
   if (at(3.9)) { rv.flash = 0; SFX.shutter(); buzz('tap'); } // a photo for the shelf
   if (rv.flash !== undefined) rv.flash += dt;
-  if (t > 3.4 + tuneOf('revealSeconds') && view === 'play' && !rv.noAuto) nextOrder(); // stars and coins take 3.4 s, then the soap is shown off
+  if (t > Math.max(3.4, rv.from || 0) + tuneOf('revealSeconds') && view === 'play' && !rv.hold) nextOrder(); // stars and coins take 3.4 s, then the soap is shown off; letting go of the handle starts the wait again
 }
 const DAILY_TEXT = 212; // room for the daily gift's words between its seven dots and its coin
 const starXY = (i) => [360 + (i - 1) * 110, RES_Y()[0]];
@@ -774,7 +774,7 @@ function down(p, touch) {
   if (inDisc(SHELFB(), p)) { view = view === 'shelf' ? 'play' : 'shelf'; pen = null; SFX.pick(); return; }
   if (view === 'shelf') return shelfTap(p);
   if (S.enter > 0 || S.trim) return;
-  if (S.k === 'bath') { if (S.reveal.t > 3.5 && inRect(SHAREB(), p)) { shareGame(); return; } if (wipeGrab(p)) { S.reveal.hold = S.reveal.noAuto = true; S.reveal.wk = wipeK(p); SFX.pick(); return; } if (S.reveal.t > 1.5) { SFX.pick(); nextOrder(); } return; }
+  if (S.k === 'bath') { if (S.reveal.t > 3.5 && inRect(SHAREB(), p)) { S.reveal.from = Infinity; shareGame(); return; } /* after Share the bath waits for Next */ if (wipeGrab(p)) { S.reveal.hold = S.reveal.noAuto = true; S.reveal.wk = wipeK(p); SFX.pick(); return; } if (S.reveal.t > 1.5) { SFX.pick(); nextOrder(); } return; }
   if (checkShown() && inDisc(CHECK(), p)) { SFX.pick(); if (S.k === 'carve') finishCarve(); else if (S.k === 'smooth') finishSmooth(); else if (S.k === 'stamp') nextStep(); else finishSparkle(); return; }
   if (isMake(S.k)) { // making: taps on the tray things, or a drag (stir, cool, swipe), or a hold (pour)
     S.used = true; S.stepUsed = true; S.lastAct = S.t;
@@ -799,7 +799,7 @@ function move(p, ts = performance.now()) {
   pen.px = pen.x; pen.py = pen.y; pen.x = tp[0]; pen.y = tp[1]; pen.fx = p[0]; pen.fy = p[1]; pen.t = now; S.idle = 0; S.lastAct = S.t;
   if (DEBUG) { const a = performance.now(); gesture(dt); const pr = window.__prof; if (pr) { pr.g = (pr.g || 0) + performance.now() - a; pr.ge = (pr.ge || 0) + 1; } } else gesture(dt);
 }
-function up() { if (S && S.reveal) S.reveal.hold = false; if (pen && S && S.k === 'carve') { if (S.dirtyIsl) dropIslands(); dropRibbon(); } if (S && isMake(S.k)) makeUp(S); pen = null; }
+function up() { if (S && S.reveal) { if (S.reveal.hold && S.reveal.from !== Infinity) S.reveal.from = S.reveal.t; S.reveal.hold = false; } if (pen && S && S.k === 'carve') { if (S.dirtyIsl) dropIslands(); dropRibbon(); } if (S && isMake(S.k)) makeUp(S); pen = null; }
 /** The shaving on the blade breaks off and falls to the pile. */
 function dropRibbon() {
   const rb = S && S.ribbon; S.ribbon = null; if (!rb || rb.len < 18 || !pen) return;
@@ -1352,7 +1352,7 @@ function drawBath() {
 }
 // ---------- before/after handle on the finished soap ----------
 // The block as it was covers the reading-start side of the soap in the bowl up to a handle. The handle sweeps in once by
-// itself, rests near the edge and follows a finger; holding it stops the timed move to the next soap. rv.wk is the covered share.
+// itself, rests near the edge and follows a finger; holding it pauses the timed move to the next soap, and letting go starts the wait again. rv.wk is the covered share.
 let beforeCv = null; // one canvas for every soap's "before" copy
 const wipeOn = () => !!(view === 'play' && S && S.before && S.reveal && save.ftue && S.reveal.t > cfg.wipe.at);
 const wipeBox = () => { const sm = S.reveal.small; return { x: BOWL.x - sm.width / 2, y: BOWL.y - sm.height / 2, w: sm.width, h: sm.height }; };
@@ -1441,7 +1441,7 @@ function drawResult() {
     g.restore();
   }
   if (t > 1.5) { const p = 1 + Math.sin(t * 5) * 0.06; g.save(); g.translate(NEXT.x, NEXT.y); g.scale(p, p); glossDisc(g, 0, 0, NEXT.r, GREEN); g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(-10, -30); g.lineTo(18, -12); g.lineTo(-10, 6); g.closePath(); g.fill(); words(T('lNext'), 0, 30, 22, NEXT.r * 2 - 36, '#FFFFFF'); g.restore();
-    const left = rv.noAuto ? 0 : 1 - (t - 3.4) / tuneOf('revealSeconds'); if (t > 3.4 && left > 0) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
+    const left = rv.hold ? 0 : 1 - (t - Math.max(3.4, rv.from || 0)) / tuneOf('revealSeconds'); if (t > 3.4 && left > 0 && left <= 1) { g.lineCap = 'round'; for (const [c, lw] of [['rgba(31,156,75,0.9)', 12], ['#FFFFFF', 7]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(NEXT.x, NEXT.y, NEXT.r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * left); g.stroke(); } } } // the ring runs down, then the next soap starts by itself
   if (t > 3.5) drawShareButton();
 }
 function drawShareButton() {
@@ -1643,7 +1643,7 @@ if (DEBUG) {
   window.__game = {
     get S() { return S; }, get save() { return save; }, set save(v) { save = v; }, get view() { return view; }, set view(v) { view = v; }, get cfg() { return cfg; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; },
     get quality() { return quality; }, set quality(q) { quality = q; }, get fx() { return fx; }, get pen() { return pen; }, get coinShown() { return coinShown; }, set coinShown(v) { coinShown = v; },
-    booting, T, detectLang, applySave, nextStep, fillShare, potSide, giftDots, landAt, fillCentre, sounds: () => Object.keys(REC), get musicOn() { return !!musicNode; }, today, drawKnife, drawShaker, MOUTH_UP, isMake, makeProgress: () => makeProgress(S), stepPos, GIFTB, get gift() { return gift; }, newOrder, makeOrder, finishCarve, finishSmooth, finishSparkle, nextOrder, checkShown, handShown, handAt, trayItems, price, carvedShare: () => carvedShare(S.soap),
+    booting, T, detectLang, applySave, nextStep, fillShare, potSide, giftDots, landAt, fillCentre, sounds: () => Object.keys(REC), get musicOn() { return !!musicNode; }, today, drawKnife, drawShaker, MOUTH_UP, isMake, makeProgress: () => makeProgress(S), stepPos, GIFTB, get gift() { return gift; }, newOrder, makeOrder, finishCarve, finishSmooth, finishSparkle, nextOrder, checkShown, handShown, wipeX, wipeBox, wipeOn, handAt, trayItems, price, carvedShare: () => carvedShare(S.soap),
     get OFF() { return OFF; }, trayRects, STEP_Y, STEP_R, STEP_KEY, RES_Y, DAILY_TEXT, GIFT_NEXT, CHARM_XY, SHELF_END, get gift() { return gift; }, TASKB, TASK_COL, TASK_KEY, tasksShown, get claim() { return claim; }, measure: (str, px) => { g.font = `800 ${px}px ${FONT}`; return g.measureText(str).width; }, spotRect, spotOn, SKIPB, SHAREB, stepsOf, get cineOn() { return !!cine; },
     MUTE, SHELFB, CHECK, NEXT, ORDER, slotXY, SHELF_CELL, SHOP_XY, LANGB, FREEB, BOWL, freeOpen, set freeNext(v) { freeNext = v; },
   };
