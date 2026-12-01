@@ -26,3 +26,4 @@ Our own daily / weekly / monthly play leaderboard for Astrocade, built from publ
 3. Upload each file with `Artifact publish` (`url` = dashboard, `asset: true`, one call per file).
 4. `ArtifactData batch` update each dataset: `source: {kind: "file", url: <new /_blob/id>, name, format: "json"}`, `updated: {at: <info.updated>, by: "Snapshot data publik Astrocade (tamu)"}`, pinned with `if_version`.
 5. Delete the old blobs (`Artifact delete`, `path` = old id).
+6. `visibility` (web vs app rows, `board/visibility.json`) is written once a day by the same workflow. Refresh that dataset the same way, only when the newest row's `at` is newer than the dataset's `updated.at`, and use that `at` as `updated.at`. The page itself is the `files/index.html` document (`text` = `tools/traffic/dashboard-page.html`); after a page change, update it with `if_version`.
