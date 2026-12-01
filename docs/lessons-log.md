@@ -756,3 +756,25 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    fireworks, which made 6.5 s hands-off. The card's countdown now subtracts the hold (minimum 1.3 s), giving 4.4 s.
    A bot that rubs all 72 levels hands-off found it; a 2-minute run would not have reached level 60. *Rule:* measure
    the hands-off gap on every level, finales and world ends included, not on a sample.
+139. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
+    2026). Type 1: a finger whose lift never arrived kept the stage's `d.down` set, so every later stir was ignored
+    (live build burnt the onions at 0/100). Type 2: with one finger held, every later touch is `isPrimary:false` and
+    the browser fires no click, so title buttons, panel close, Cook again and Next dish all went dead on live. Fixes:
+    a new pointerdown releases a stuck pointer, `lostpointercapture` releases it too, and a capture-phase shim clicks
+    a button for a non-primary touch tap. Two test traps: a scripted stuck pointer must use an id Chrome will not
+    reuse (Chrome numbers real touches 2, 3, ... so id 7 collided; 999 did not), and while a CDP finger is held,
+    CSS transitions in headless Chrome can lag past a second, so read a panel's state by its class and tap a
+    button only once its box is stable.
+    *Rule:* every touch audit runs plain, script-stuck and held-finger modes and taps every DOM button by real touch.
+140. **Measure input gaps and low-end fps with the right probe** (Martabak Master, 1 Dec 2026). A touch bot that logs
+    every pointer event's time found one passive stretch per order: from dropping the box until "Tap to continue"
+    took 5.0 to 5.2 s, because the customer's reaction ran 1.4 s and the continue hint waited until 3.2 s into the
+    result card. Fixed by shortening the reaction to 1.0 s, letting a tap skip it, and showing the hint at 2.6 s, when
+    the button is ready. The gap is now 4.0 to 4.1 s and no gap passes 5 s. At 4x CPU throttle the profile was about
+    65% native "(program)" time and under 20% game JS, and a lower DPR barely changed it. The real lever was the
+    adaptive-quality watchdog: it ignored the title screen (28 fps there) and stepped down one 0.5 at a time (two
+    cache-rebuild hitches). Running it on the title too (after 3 s) and dropping straight to 1x when far too slow
+    gave a title mean of 54 fps and a play fpsMin of 51 instead of 28. Bot polling costs fps, so measure fps with a
+    no-poll probe, not only the touch bot.
+    *Rule:* every hadInput audit lists all gaps over 3 s with their step, and every fps check reports both the
+    full-flow run and a no-poll idle probe.

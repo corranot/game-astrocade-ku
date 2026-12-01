@@ -257,6 +257,24 @@ body{display:flex;align-items:center;justify-content:center}
 <div id="app"></div>
 <div id="load" aria-hidden="true"><div class="sw"></div><div class="lbar"><i></i></div></div>
 <script>
+// A touch that is not the primary one (an earlier finger's lift was lost) gets no click from the browser: give buttons their tap.
+(function () {
+  var downs = {};
+  addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'touch' || e.isPrimary) return;
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (b) downs[e.pointerId] = { b: b, x: e.clientX, y: e.clientY };
+  }, true);
+  addEventListener('pointerup', function (e) {
+    var d = downs[e.pointerId]; delete downs[e.pointerId];
+    if (!d || d.b.disabled || Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 24) return;
+    var t = document.elementFromPoint(e.clientX, e.clientY);
+    if (t && d.b.contains(t)) d.b.click();
+  }, true);
+  addEventListener('pointercancel', function (e) { delete downs[e.pointerId]; }, true);
+})();
+</script>
+<script>
 // the loading screen follows the real steps (three.js, the game, its first frame) and creeps between them
 (function () {
   var el = document.getElementById('load'), bar = el.querySelector('.lbar i'), shown = 0, target = 8, cap = 30, finished = false;
