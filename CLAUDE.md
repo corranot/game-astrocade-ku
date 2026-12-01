@@ -268,7 +268,7 @@ full plan unless they add a new game mode or rework the game.
   workflow, repo, rules, agents, tools, skills or process there.
 - **Home rows are per device language (lesson 68, corrected 30 Nov 2026).** Each device language gets its own
   row pool (Farm: 27 of 98 games differ between id and en devices, mostly English-described games), so check a
-  game's row placement for both en and id devices with `tools/row-language-check.js` after a publish. Measure rows on the app as well as the web (`x-app-platform: android`; the app runs its own recommender) and over at least 5 random seeds before saying a game entered or left a row (lesson 101). Write every
+  game's row placement for both en and id devices with `tools/row-language-check.js` after a publish. Measure rows on the app as well as the web (`x-app-platform: android`; the app runs its own recommender) and over at least 5 random seeds before saying a game entered or left a row (lesson 102). Write every
   title and description in English (the game itself stays localized); this is clarity, not a proven ranking
   lever. On a published game a new description shows only after a publish.
 - **Goal: unlimited, massive plays.** The main goal of every game on her account

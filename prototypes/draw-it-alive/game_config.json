@@ -143,7 +143,15 @@
       "L45": "Draw a roof!",
       "L45b": "Now the door!",
       "rescueOpen": "Rescue Friends is open!",
-      "showFriend": "Show a friend!"
+      "showFriend": "Show a friend!",
+      "L46": "Draw a patch!",
+      "L47": "Draw the water!",
+      "L48": "Draw a window!",
+      "L49": "Draw the lamp post!",
+      "L49b": "Now the lamp!",
+      "L50": "Draw the clock!",
+      "L50b": "Now the pendulum!",
+      "fixOpen": "Fix It Up is open!"
     },
     "ar": {
       "L1": "ارسم الجسر!",
@@ -248,7 +256,15 @@
       "L45": "ارسم سقفًا!",
       "L45b": "والآن الباب!",
       "rescueOpen": "إنقاذ الأصدقاء مفتوح!",
-      "showFriend": "أرِه لصديق!"
+      "showFriend": "أرِه لصديق!",
+      "L46": "ارسم رُقعة!",
+      "L47": "ارسم الماء!",
+      "L48": "ارسم نافذة!",
+      "L49": "ارسم عمود المصباح!",
+      "L49b": "والآن المصباح!",
+      "L50": "ارسم الساعة!",
+      "L50b": "والآن البندول!",
+      "fixOpen": "لنُصلحها مفتوح!"
     },
     "es": {
       "L1": "¡Dibuja el puente!",
@@ -353,7 +369,15 @@
       "L45": "¡Dibuja un techo!",
       "L45b": "¡Ahora la puerta!",
       "rescueOpen": "¡Rescate de amigos abierto!",
-      "showFriend": "¡Enséñaselo a un amigo!"
+      "showFriend": "¡Enséñaselo a un amigo!",
+      "L46": "¡Dibuja un parche!",
+      "L47": "¡Dibuja el agua!",
+      "L48": "¡Dibuja una ventana!",
+      "L49": "¡Dibuja la farola!",
+      "L49b": "¡Ahora la lámpara!",
+      "L50": "¡Dibuja el reloj!",
+      "L50b": "¡Ahora el péndulo!",
+      "fixOpen": "¡A arreglar abierto!"
     },
     "vi": {
       "L1": "Vẽ cây cầu!",
@@ -458,7 +482,15 @@
       "L45": "Vẽ mái nhà!",
       "L45b": "Giờ vẽ cánh cửa!",
       "rescueOpen": "Giải cứu bạn bè đã mở!",
-      "showFriend": "Khoe với bạn bè!"
+      "showFriend": "Khoe với bạn bè!",
+      "L46": "Vẽ miếng vá!",
+      "L47": "Vẽ dòng nước!",
+      "L48": "Vẽ cửa sổ!",
+      "L49": "Vẽ cột đèn!",
+      "L49b": "Giờ vẽ ngọn đèn!",
+      "L50": "Vẽ đồng hồ!",
+      "L50b": "Giờ vẽ quả lắc!",
+      "fixOpen": "Sửa sang đã mở!"
     },
     "hi": {
       "L1": "पुल बनाओ!",
@@ -563,7 +595,15 @@
       "L45": "छत बनाओ!",
       "L45b": "अब दरवाज़ा!",
       "rescueOpen": "दोस्तों का बचाव खुल गया!",
-      "showFriend": "दोस्त को दिखाओ!"
+      "showFriend": "दोस्त को दिखाओ!",
+      "L46": "पैबंद बनाओ!",
+      "L47": "पानी बनाओ!",
+      "L48": "खिड़की बनाओ!",
+      "L49": "लैंप का खंभा बनाओ!",
+      "L49b": "अब लैंप!",
+      "L50": "घड़ी बनाओ!",
+      "L50b": "अब पेंडुलम!",
+      "fixOpen": "चलो ठीक करें खुल गया!"
     },
     "bn": {
       "L1": "সেতু আঁকো!",
@@ -668,7 +708,15 @@
       "L45": "ছাদ আঁকো!",
       "L45b": "এবার দরজা!",
       "rescueOpen": "বন্ধু উদ্ধার খুলে গেছে!",
-      "showFriend": "বন্ধুকে দেখাও!"
+      "showFriend": "বন্ধুকে দেখাও!",
+      "L46": "তালি আঁকো!",
+      "L47": "পানি আঁকো!",
+      "L48": "জানালা আঁকো!",
+      "L49": "বাতির খুঁটি আঁকো!",
+      "L49b": "এবার বাতি!",
+      "L50": "ঘড়ি আঁকো!",
+      "L50b": "এবার দোলক!",
+      "fixOpen": "চলো সারাই খুলে গেছে!"
     },
     "id": {
       "L1": "Gambar jembatan!",
@@ -773,7 +821,15 @@
       "L45": "Gambar atapnya!",
       "L45b": "Sekarang pintunya!",
       "rescueOpen": "Selamatkan Teman terbuka!",
-      "showFriend": "Tunjukkan ke teman!"
+      "showFriend": "Tunjukkan ke teman!",
+      "L46": "Gambar tambalan!",
+      "L47": "Gambar airnya!",
+      "L48": "Gambar jendela!",
+      "L49": "Gambar tiang lampu!",
+      "L49b": "Sekarang lampunya!",
+      "L50": "Gambar jamnya!",
+      "L50b": "Sekarang bandulnya!",
+      "fixOpen": "Perbaiki Kota terbuka!"
     },
     "fr": {
       "L1": "Dessine le pont !",
@@ -878,7 +934,15 @@
       "L45": "Dessine un toit !",
       "L45b": "Et la porte !",
       "rescueOpen": "Amis à sauver ouvert !",
-      "showFriend": "Montre à un ami !"
+      "showFriend": "Montre à un ami !",
+      "L46": "Dessine une pièce !",
+      "L47": "Dessine l'eau !",
+      "L48": "Dessine une fenêtre !",
+      "L49": "Dessine le lampadaire !",
+      "L49b": "Et la lampe !",
+      "L50": "Dessine l'horloge !",
+      "L50b": "Et le balancier !",
+      "fixOpen": "On répare ouvert !"
     }
   },
   "rtl": [
