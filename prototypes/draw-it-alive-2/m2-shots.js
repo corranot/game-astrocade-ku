@@ -17,8 +17,8 @@ const ok = (c, w) => { console.log((c ? '  ok  ' : '  FAIL ') + w); if (!c) fail
   const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(base); await page.waitForFunction(() => window.__game && window.__game.S && window.__frames > 3);
-  const rect = await page.evaluate(() => { const r = document.getElementById('game').getBoundingClientRect(); return { x: r.left, y: r.top, k: r.width / 720 }; });
-  const to = (p) => [rect.x + p[0] * rect.k, rect.y + p[1] * rect.k];
+  const rect = await page.evaluate(() => { const r = document.getElementById('game').getBoundingClientRect(); return { x: r.left, y: r.top, k: r.width / 720, oy: window.__game.OY || 0 }; });
+  const to = (p) => [rect.x + p[0] * rect.k, rect.y + (p[1] + rect.oy) * rect.k]; // stage px to the page
   const drag = async (pts) => { const a = to(pts[0]); await page.mouse.move(a[0], a[1]); await page.mouse.down(); for (const p of pts.slice(1)) { const b = to(p); await page.mouse.move(b[0], b[1], { steps: 2 }); } await page.mouse.up(); await page.waitForTimeout(800); };
   const wobble = (pts) => pts.map((p, i) => [p[0] + Math.sin(i * 1.3) * 10, p[1] + Math.cos(i * 0.9) * 10]);
   const target = () => page.evaluate(() => window.__game.target.filter((_, i) => i % 3 === 0).concat([window.__game.target[window.__game.target.length - 1]]));

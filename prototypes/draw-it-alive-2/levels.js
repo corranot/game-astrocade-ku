@@ -1059,9 +1059,24 @@ export const LEVELS = [
 /** The friend each picture of chapters 1-2 sends to My Town, in level order. */
 export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse', 'teddy', 'robot', 'musicbox', 'train'];
 /** The rare friends of the picture of the day (the pool grows with the chapters). */
-export const RARES = ['goldPuppy', 'rainbowKitten', 'starryBunny', 'pearlTurtle', 'moonOwl', 'cometFish', 'honeyBear'];
+export const RARES = ['goldPuppy', 'rainbowKitten', 'starryBunny', 'pearlTurtle', 'moonOwl', 'cometFish', 'honeyBear',
+  'auroraPenguin', 'crystalSnail', 'candyPiglet', 'blossomDuck', 'rubyCrab', 'cloudSheep', 'sunnyChick'];
 /** The colour a rare friend is washed with, and the colour of its halo. */
-export const RARE_TINT = { goldPuppy: '#FFC23D', rainbowKitten: 'rainbow', starryBunny: '#9B8CFF', pearlTurtle: '#F3EEFF', moonOwl: '#7F93FF', cometFish: '#7FE8FF', honeyBear: '#FFB347' };
+export const RARE_TINT = { goldPuppy: '#FFC23D', rainbowKitten: 'rainbow', starryBunny: '#9B8CFF', pearlTurtle: '#F3EEFF', moonOwl: '#7F93FF', cometFish: '#7FE8FF', honeyBear: '#FFB347',
+  auroraPenguin: '#5EF0C8', crystalSnail: '#9FE8FF', candyPiglet: '#FF8FCB', blossomDuck: '#FFB0D9', rubyCrab: '#FF3D6E', cloudSheep: '#E3F1FF', sunnyChick: '#FFE45C' };
+
+/** A woolly sheep with its feet on (0, 0), facing right. */
+function sheep(ctx, t, mood, act) {
+  shadow(ctx, 0, 4, 64);
+  const hy = -Math.abs(Math.sin(t * 3)) * act * 8;
+  sticker(() => {
+    for (const lx of [-34, -12, 14, 36]) box(ctx, lx - 7, -44, 14, 46, 6, '#5A4A6E');
+    for (const [x, y, r] of [[-46, -74, 30], [-16, -98, 34], [20, -94, 32], [46, -70, 28], [0, -62, 42], [-30, -52, 26], [30, -50, 26]]) blob(ctx, x, y, r, r * 0.9, WHITE);
+    blob(ctx, 60, -104 + hy, 30, 34, '#FFE1D2'); blob(ctx, 34, -118 + hy, 14, 9, '#FFE1D2', -0.5); blob(ctx, 86, -118 + hy, 14, 9, '#FFE1D2', 0.5);
+    blob(ctx, 60, -134 + hy, 22, 14, WHITE);
+  });
+  face(ctx, 62, -100 + hy, 26, mood, t, null);
+}
 
 /**
  * Draws a town friend standing with its feet on (0, 0), facing right, about 180 px tall.
@@ -1085,6 +1100,131 @@ export function resident(ctx, kind, t, mood, act = 0) {
     case 'pearlTurtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;
     case 'moonOwl': owl(ctx, 0, -10, t, true, act * 0.6); break;
     case 'cometFish': fish(ctx, 0, -90 + Math.sin(t * 2) * 8, 1, SKY, t, mood, 1.2); break;
+    case 'auroraPenguin': ctx.save(); ctx.scale(1.1, 1.1); penguin(ctx, 0, 0, Math.sin(t * 2) * 0.05 * act, mood !== 'sad'); ctx.restore(); break;
+    case 'crystalSnail': ctx.save(); ctx.scale(0.5, 0.5); sticker(() => blob(ctx, -30, -150, 104, 98, VIOLET)); swirl(ctx, spiral(-30, -150, 58)); snail(ctx, mood, t, null, act * Math.sin(t * 8) * 6, 0); ctx.restore(); break;
+    case 'candyPiglet': pig(ctx, 0, 0, t, mood, k * 0.9, 1, 0); break;
+    case 'blossomDuck': duck(ctx, 0, 0, t, mood, k * 0.95, 1); break;
+    case 'rubyCrab': crab(ctx, 0, 0, t, mood, act); break;
+    case 'cloudSheep': sheep(ctx, t, mood, act); break;
+    case 'sunnyChick': chick(ctx, 0, 0, SUNNY, 1, mood, t, null, Math.sin(t * 3) * 0.06 * act); break;
     default: puppy(ctx, 0, 0, t, mood, k);
   }
 }
+
+// ---------- the picture of the day: 14 pictures, each with a rare friend in trouble ----------
+/** Settings from the past chapters, each with the line its friends stand on (g). */
+const DSET = {
+  park: { bg: PARK_SKY, g: 896, back: (c) => rescue(c, [600, 380]) },
+  stream: { bg: PARK_SKY, g: 896, back: (c) => rescue(c, [130, 360], true) },
+  room: { bg: ROOM, g: 880, back: (c) => playroom(c) },
+  farm: { bg: LIGHT_SKY, g: 900, back: (c) => farm(c, true, [110, 430], [400, 390]) },
+  camp: { bg: '#2E3290', g: 900, back: (c) => camp(c), dark: true, decor: 'night' },
+  meadow: { bg: LIGHT_SKY, g: 850, back: (c) => meadow(c) },
+  snow: { bg: LIGHT_SKY, g: 930, back: (c) => { winterScenery(c, false); pineTree(c, 640, 930, 0.95); }, decor: 'snow' },
+};
+/** A paper kite with a bow tail, its middle on (x, y). */
+function kite(ctx, x, y, rot, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  sticker(() => { shape(ctx, [[0, -70], [48, 0], [0, 80], [-48, 0]], CORAL); shape(ctx, [[0, -70], [48, 0], [0, 0]], SUNNY); shape(ctx, [[0, 80], [-48, 0], [0, 0]], SUNNY); });
+  const tail = [[0, 80]]; for (let i = 1; i <= 4; i++) tail.push([Math.sin(t * 4 + i) * 16, 80 + i * 34]);
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.beginPath(); tail.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke();
+  for (let i = 1; i <= 4; i++) sticker(() => blob(ctx, tail[i][0], tail[i][1], 10, 7, [VIOLET, MINT, SKY, ORANGE][i - 1]));
+  ctx.restore();
+}
+/** The player's line, turned so it starts where the friend starts (first(line) is true when it already does). */
+const ordered = (S, first) => S.stroke && (S.ord || (S.ord = first(S.stroke) ? S.stroke : S.stroke.slice().reverse()));
+const leftFirst = (l) => l[0][0] <= l[l.length - 1][0], topFirst = (l) => l[0][1] <= l[l.length - 1][1];
+/** What each kind of daily trouble needs drawn, and how the scene comes alive with it. f is the friend's kind. */
+const PROPS = {
+  kite: { target: (G) => curve([[262, G - 100], [300, G - 290], [430, 560], [520, 470]]),
+    back() {},
+    live(ctx, S, G, f) {
+      const w = S.won, up = w >= 0 ? ease(w / 1.2) : 0, kx = 520 + up * (40 + Math.sin(w * 1.4) * 50), ky = 470 - up * 170 + (w >= 0 ? Math.cos(w * 2.1) * 24 : Math.sin(S.t * 2) * 12);
+      const line = ordered(S, leftFirst);
+      if (line) { const n = line.length - 1, d = [kx - 520, ky - 470]; sticker(() => stick(ctx, line.map((p, i) => [p[0] + d[0] * i / n, p[1] + d[1] * i / n]), 7, NAVY)); }
+      kite(ctx, kx, ky, w >= 0 ? Math.sin(w * 2) * 0.25 : 0.9 + Math.sin(S.t * 2) * 0.1, S.t);
+      S.friend(ctx, f, 210, G - (w >= 0 ? hop(w, 7, 18) : 0), S.t, moodOf(S), w >= 0 ? 0.6 : 0, 0.9); S.at = [210, G];
+      hearts(ctx, w, 1.4, 260, G - 230);
+      if (w > 0.6) S.once('fly', () => S.burst(kx, ky, 28));
+    } },
+  ball: { closed: true, target: (G) => circle(480, G - 110, 62),
+    back() {},
+    live(ctx, S, G, f) {
+      const w = S.won, b = w >= 0 ? Math.abs(Math.sin(w * 3.2)) : 0, fy = w >= 0 ? hop(w + 0.25, 3.2, 40) : 0;
+      if (S.stroke) {
+        const [cx, cy] = centroid(S.stroke), dx = w >= 0 ? -ease(w / 0.8) * 90 : 0, dy = -b * 260 * Math.min(1, Math.max(0, w) * 2);
+        ctx.save(); ctx.translate(cx + dx, cy + dy); ctx.rotate(w * 4); ctx.translate(-cx, -cy); sticker(() => S.part(ctx, 0, VIOLET)); ctx.strokeStyle = WHITE; ctx.lineWidth = 6; ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.6)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke(); ctx.restore();
+      }
+      S.friend(ctx, f, 230, G - fy, S.t, moodOf(S), w >= 0 ? 0.6 : 0, 0.9); S.at = [230, G];
+      hearts(ctx, w, 1.6, 300, G - 240);
+      if (w > 0.4) S.once('bounce', () => S.burst(400, G - 20, 24));
+    } },
+  bed: { closed: true, target: (G) => oval(470, G - 34, 130, 46),
+    back() {},
+    live(ctx, S, G, f) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.5) / 0.7) : 0, landed = w >= 1.2, sq = landed && w < 1.6 ? 1 - Math.sin((w - 1.2) / 0.4 * Math.PI) * 0.2 : 1;
+      if (S.stroke) { ctx.save(); ctx.translate(0, G); ctx.scale(1, sq); ctx.translate(0, -G); sticker(() => S.part(ctx, 0, BLUSH)); const [cx, cy] = centroid(S.stroke); ctx.strokeStyle = WHITE; ctx.lineWidth = 5; ctx.setLineDash([12, 12]); ctx.beginPath(); for (const q of moved(S.stroke, cx, cy, 0.74)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
+      const x = 200 + k * 270, y = G - Math.sin(k * Math.PI) * 180 - k * 50, shiver = w < 0 ? Math.sin(S.t * 40) * 3 : 0;
+      S.friend(ctx, f, x + shiver, y, S.t, landed ? 'happy' : before(S), landed ? 0.6 : 0, 0.85); S.at = [x, G];
+      if (landed) snore(ctx, w, x + 60, y - 170);
+      if (w > 1.2) S.once('flop', () => S.burst(470, G - 50, 24));
+    } },
+  umbrella: { target: (G) => curve([[320, G - 250], [370, G - 330], [490, G - 330], [540, G - 250]]),
+    back() {},
+    live(ctx, S, G, f) {
+      const w = S.won, clear = w >= 0 ? ease((w - 0.9) / 0.8) : 0, line = S.stroke;
+      const roof = line ? (x) => { if (x < line[0][0] - 10 || x > line[line.length - 1][0] + 10) return null; let y = 1e9; for (const p of line) if (Math.abs(p[0] - x) < 30) y = Math.min(y, p[1]); return y < 1e9 ? y : null; } : null;
+      if (w > 1.2) { ctx.save(); ctx.globalAlpha = Math.min(1, (w - 1.2) / 0.5); rainbow(ctx, curve([[120, 560], [300, 330], [600, 380], [700, 560]])); ctx.restore(); }
+      rainCloud(ctx, S, 430 + clear * 260, clear, w >= 0, roof);
+      if (line) { const top = line.reduce((a, p) => (p[1] < a[1] ? p : a), line[0]); sticker(() => stick(ctx, [[top[0], top[1] + 10], [top[0], G - 110], [top[0] - 20, G - 96]], 10, NAVY)); sticker(() => S.part(ctx, 22, CORAL)); }
+      S.friend(ctx, f, 430, G - (w > 1.2 ? hop(w, 6, 14) : 0), S.t, moodOf(S, 0.3), w > 1.2 ? 0.6 : 0, 0.9); S.at = [430, G];
+      hearts(ctx, w, 1.6, 470, G - 230);
+    } },
+  swing: { target: () => [[380, 410], [380, 600], [380, 760]],
+    back(c, G) { sticker(() => { box(c, 596, 340, 52, G - 340, 14, '#B97A42'); stick(c, [[260, 400], [630, 380]], 34, '#B97A42'); blob(c, 640, 320, 110, 90, GRASS); blob(c, 520, 340, 80, 60, GRASS); }); },
+    live(ctx, S, G, f) {
+      const w = S.won, a = w >= 0 ? Math.sin(w * 2.6) * 0.5 * Math.min(1, w / 0.8) : 0;
+      if (S.stroke) {
+        ctx.save(); ctx.translate(380, 410); ctx.rotate(a); ctx.translate(-380, -410);
+        sticker(() => S.part(ctx, 10, '#B97A42')); const l = ordered(S, topFirst), end = l[l.length - 1];
+        sticker(() => box(ctx, end[0] - 70, end[1] - 6, 140, 24, 10, CORAL));
+        if (w >= 0) S.friend(ctx, f, end[0], end[1], S.t, 'happy', 0.6, 0.75);
+        ctx.restore();
+      }
+      if (w < 0) S.friend(ctx, f, 380, G, S.t, before(S), 0, 0.9);
+      S.at = [380, G];
+      hearts(ctx, w, 1.4, 470, G - 300);
+      if (w > 0.4) S.once('whee', () => S.burst(380, G - 220, 26));
+    } },
+  bridge: { target: (G) => curve([[196, G - 8], [360, G - 56], [528, G - 8]]),
+    back() {},
+    live(ctx, S, G, f) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.3) / 1.5) : 0; let x = 150, y = G;
+      if (S.stroke) { sticker(() => S.part(ctx, 26, '#F5A04A')); planks(ctx, S.stroke); }
+      const line = ordered(S, leftFirst);
+      if (line && k > 0) { const L = 1.25; if (k * L < 1) { const p = pointAt(line, k * L); x = p[0]; y = p[1]; } else { const e = line[line.length - 1]; x = e[0] + (k * L - 1) / (L - 1) * 90; y = G; } x = k * L < 0.02 ? 150 + k * L * 2300 : x; }
+      S.friend(ctx, f, x, y - (w >= 0 ? hop(w, 9, 12) : 0), S.t, moodOf(S), w >= 0 ? 0.6 : 0, 0.85); S.at = [x, G];
+      hearts(ctx, w, 1.9, 600, G - 220);
+      if (w > 1.8) S.once('over', () => S.burst(620, G - 40, 30));
+    } },
+  slide: { target: (G) => curve([[214, G - 330], [330, G - 250], [440, G - 80], [590, G - 8]]),
+    back(c, G) { sticker(() => { box(c, 60, G - 330, 150, 330, 16, SUNNY); box(c, 50, G - 352, 170, 34, 12, CORAL); }); c.fillStyle = 'rgba(31,42,107,0.25)'; for (let y = G - 300; y < G; y += 50) c.fillRect(84, y, 102, 8); },
+    live(ctx, S, G, f) {
+      const w = S.won, k = w >= 0 ? ease((w - 0.3) / 1.0) : 0; let x = 135, y = G - 352, rot = 0;
+      if (S.stroke) { sticker(() => S.part(ctx, 32, SKY)); if (k > 0) { const l = ordered(S, topFirst), p = pointAt(l, Math.min(1, k)), q = pointAt(l, Math.min(1, k + 0.05)); x = p[0]; y = p[1] - 14; rot = Math.atan2(q[1] - p[1], q[0] - p[0]) * 0.6; } }
+      if (w > 1.3) { y = G - hop(w - 1.3, 6, 30); x = 600; }
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); S.friend(ctx, f, 0, 0, S.t, moodOf(S), w >= 0 ? 0.6 : 0, 0.8); ctx.restore(); S.at = [Math.max(150, Math.min(570, x)), Math.max(G - 330, y)];
+      hearts(ctx, w, 1.4, 560, G - 220);
+      if (w > 1.3) S.once('land', () => S.burst(600, G - 20, 30));
+    } },
+};
+/** One picture of the day: a setting, a trouble and its rare friend (RARES[n]). */
+function daily(n, prop, set) {
+  const D = DSET[set], P = PROPS[prop], G = D.g, kind = RARES[n];
+  return { bg: D.bg, dark: D.dark, decor: D.decor, prop, closed: !!P.closed, target: P.target(G), notes: [523, 659, 784, 1047, 1319], slow: 1.1,
+    back(c) { D.back(c); P.back(c, G); },
+    live(ctx, S) { if (D.dark) nightLife(ctx, S); P.live(ctx, S, G, kind); } };
+}
+/** Fourteen pictures of the day, one per rare friend, in RARES order. */
+export const DAILY = [['kite', 'park'], ['ball', 'room'], ['bed', 'camp'], ['umbrella', 'meadow'], ['swing', 'camp'], ['kite', 'meadow'], ['bridge', 'stream'],
+  ['slide', 'snow'], ['umbrella', 'park'], ['bed', 'farm'], ['bridge', 'stream'], ['slide', 'room'], ['ball', 'farm'], ['swing', 'park']].map(([p, s], n) => daily(n, p, s));

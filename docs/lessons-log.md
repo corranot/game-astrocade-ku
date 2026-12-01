@@ -483,3 +483,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     failed once under 4x CPU throttling (mouse steps dropped) and passed twice unthrottled on both the old and new
     build. *Rule:* measure every new view against an existing view on the same machine, and re-run a gesture test
     unthrottled before blaming the code.
+
+112. **Fill a tall phone by growing the canvas, not by stretching the stage** (Draw It Alive 2 M4, 1 Dec 2026). The
+    720x1280 stage left a ~140 px dead band at 360x780 (coordinator review of M3). Fix: canvas height
+    `TH = clamp(720*h/w, 1280, 1640)` with a fixed offset `OY = (TH-1280)/2` folded into every `setTransform`, so all
+    game logic and hit tests stay in stage coordinates; the top HUD row moves up by OY, the bottom row down by OY,
+    and the extra sky/ground is painted from the scene itself (sky mirrored, ground continued by a per-column most
+    common colour over the bottom 300 rows; 90 rows streaked flowers). Also: labels near screen edges get a clamp
+    option, and a "N friends" counter must match what is visible (show the crowd). Frame time under 4x CPU in
+    swiftshader is raster-bound and noisy (p95 33-67 ms with ~1.5 ms of JS); judge by JS draw time and cut raster
+    cost with trimmed sprite caches and cached ground tiles, not by one p95 number.
