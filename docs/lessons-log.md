@@ -637,7 +637,17 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     input from the real start flow, and attach a shot of each step reached by touch (`CLAUDE.md`, QA skill step 7,
     complaints checklist).
 
-126. **A touch harness needs its own viewport meta, and the input path is only proven on the shipped files** (Fix It
+126. **One lost finger lift must never lock a touch game** (Ice Chip Rescue, 1 Dec 2026). Larisha found the draft
+    dead to taps in the Android app while web and every local test worked. Root cause: input kept one `penId` and
+    ignored every new `pointerdown` until that pointer's `pointerup`/`pointercancel` arrived; when the app's own
+    gesture handling swallows the lift, the game ignores all later touches. Reproduced by dispatching one
+    `pointerdown` with no lift, then real touch events: chipping 0%, Friends button dead. Fix: a new primary
+    pointer replaces a stale one, and `lostpointercapture` and window `blur` also end the touch. Soap Carving has
+    the same code and the same latent bug. `playtest.js` now has `TOUCH=1` (CDP touch events plus one swallowed
+    lift up front). *Rule:* every touch game is played start to finish with real touch events and one injected
+    lost lift before review; mouse-only playtests do not count as an app test.
+
+127. **A touch harness needs its own viewport meta, and the input path is only proven on the shipped files** (Fix It
     Doodle: Pet Rescue touch audit, 1 Dec 2026). The first real-touch run (`isMobile: true`) passed, but the shots
     showed the game at 37% width: the outer test page had no viewport meta, so the phone emulation laid it out at
     980 px and scaled it down. Touches still landed, so the pass was real, but the shots were not the phone shape.

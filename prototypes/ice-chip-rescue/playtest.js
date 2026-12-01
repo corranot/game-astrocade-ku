@@ -7,7 +7,8 @@ const T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applicatio
 const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d); } }); });
 (async () => {
   await new Promise((r) => srv.listen(0, r)); const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2 });
+  const TOUCH = !!process.env.TOUCH; // TOUCH=1: real touch events (as in the Android app), with one lost finger-lift injected first
+  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, hasTouch: TOUCH, isMobile: TOUCH });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const extra = JSON.parse(process.argv[6] || '{}'); // more save fields, e.g. '{"firstDay":20200101}' for a friend of the day
   await p.addInitScript(([n, lang, extra]) => { window.__saved = { game: 'ice', progressVersion: 1, n, ftue: n > 0, lang, ...extra }; window.__noBox = true; }, [n, lang, extra]);
@@ -19,8 +20,10 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComp
   const B = await p.evaluate(() => window.__game.cfg.bar), off = await p.evaluate(() => window.__game.OFF || 0);
   const X = (x) => box.x + x / 720 * box.w, Y = (y) => box.y + (y + off) / (1280 + 2 * off) * box.h;
   const st = () => p.evaluate(() => { const S = window.__game.S; return { k: S.k, n: S.n, mean: S.warm ? S.warm.mean : null, worn: S.stamps.length, rt: S.reveal ? S.reveal.t : 0, stars: S.score.stars, sc: S.score }; });
-  const drag = async (pts, ms = 16) => { await p.mouse.move(X(pts[0][0]), Y(pts[0][1])); await p.mouse.down(); for (const [x, y] of pts.slice(1)) { await p.mouse.move(X(x), Y(y)); await p.waitForTimeout(ms); } await p.mouse.up(); };
-  const tap = async (x, y) => { await p.mouse.move(X(x), Y(y)); await p.mouse.down(); await p.waitForTimeout(40); await p.mouse.up(); };
+  const cdp = TOUCH ? await ctx.newCDPSession(p) : null, tch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  if (TOUCH) await p.evaluate(() => { const c = document.querySelector('canvas'), r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, pointerType: 'touch', clientX: r.left + 5, clientY: r.top + r.height / 2, bubbles: true })); }); // a lift the app swallowed
+  const drag = TOUCH ? async (pts, ms = 16) => { await tch('touchStart', X(pts[0][0]), Y(pts[0][1])); for (const [x, y] of pts.slice(1)) { await tch('touchMove', X(x), Y(y)); await p.waitForTimeout(ms); } await tch('touchEnd'); } : async (pts, ms = 16) => { await p.mouse.move(X(pts[0][0]), Y(pts[0][1])); await p.mouse.down(); for (const [x, y] of pts.slice(1)) { await p.mouse.move(X(x), Y(y)); await p.waitForTimeout(ms); } await p.mouse.up(); };
+  const tap = TOUCH ? async (x, y) => { await tch('touchStart', X(x), Y(y)); await p.waitForTimeout(40); await tch('touchEnd'); } : async (x, y) => { await p.mouse.move(X(x), Y(y)); await p.mouse.down(); await p.waitForTimeout(40); await p.mouse.up(); };
   await shot('1-start'); const t0 = Date.now(); const log = {};
   // chip: slow sweeps across every row (slow enough that the pick never slips inside the line)
   let pass = 0;
