@@ -484,7 +484,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     build. *Rule:* measure every new view against an existing view on the same machine, and re-run a gesture test
     unthrottled before blaming the code.
 
-112. **Fill a tall phone by growing the canvas, not by stretching the stage** (Draw It Alive 2 M4, 1 Dec 2026). The
+112. **Two systems that each declutter their own labels still overlap each other** (Reel & Hatch, 1 Dec 2026).
+    Review found a farm egg label over a creature label. Own-farm tags had a declutter pass; neighbour-farm egg
+    tags and runner name tags did not take part, and a first-shown tag was clamped to the screen edge only after
+    the pass (its width was unknown), so it could slide onto a neighbour for a frame. Fix: one pass for every world
+    tag of the farms, clamped with the measured width inside the pass, a blocked tag stacks up to two rows higher
+    before it hides, and 8 CSS px between kept tags; runner tags compare real widths with a 10 px gap. A touch bot
+    logged every visible tag pair each step: 0 overlaps in two 240 s runs and a 70-step crowded-farm probe. The same
+    review pass found the rare-catch card over the move controls with a glyph-only close button. *Rule:* when a game
+    has more than one source of world labels, check overlaps across all of them with a bot that measures every
+    visible pair while walking, not one screenshot.
+
+113. **Fill a tall phone by growing the canvas, not by stretching the stage** (Draw It Alive 2 M4, 1 Dec 2026). The
     720x1280 stage left a ~140 px dead band at 360x780 (coordinator review of M3). Fix: canvas height
     `TH = clamp(720*h/w, 1280, 1640)` with a fixed offset `OY = (TH-1280)/2` folded into every `setTransform`, so all
     game logic and hit tests stay in stage coordinates; the top HUD row moves up by OY, the bottom row down by OY,
