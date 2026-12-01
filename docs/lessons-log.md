@@ -450,3 +450,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     package and no repo commit, and the drafts sat for 14 hours. *Rule:* app-shape shots use a 720 px wide, phone-tall
     iframe (`tools/app-shape-shots.js`); a full-screen change is checked at the bottom edge after the camera pulls
     back; a thread that saves drafts commits their sources the same round.
+
+108. **A scheduled task whose session hits a usage limit stops firing, silently** (GitHub health check, 1 Dec 2026).
+    The hourly account watch hit its 5-hour limit at 20:19 UTC on 30 Nov; neither it nor the dashboard refresh task
+    fired again for about 14 hours, so the 1 Dec 00:30 refresh, the 30 Nov account-snapshot PR and the watch reports
+    were all missing, and the GitHub cron had also skipped its 00:02 traffic slot. On GitHub itself nothing was
+    broken: the failed Checks runs were each followed by a green run and a merge (one "Head branch was modified"
+    auto-merge race, one CI failure fixed by the next push). *Rule:* a repo or monitoring health check reads each
+    scheduled task's `last_fired_at`, not only `enabled`, and treats a gap longer than two intervals as an outage.
