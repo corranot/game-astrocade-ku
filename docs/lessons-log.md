@@ -646,3 +646,22 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     the same code and the same latent bug. `playtest.js` now has `TOUCH=1` (CDP touch events plus one swallowed
     lift up front). *Rule:* every touch game is played start to finish with real touch events and one injected
     lost lift before review; mouse-only playtests do not count as an app test.
+
+127. **A touch harness needs its own viewport meta, and the input path is only proven on the shipped files** (Fix It
+    Doodle: Pet Rescue touch audit, 1 Dec 2026). The first real-touch run (`isMobile: true`) passed, but the shots
+    showed the game at 37% width: the outer test page had no viewport meta, so the phone emulation laid it out at
+    980 px and scaled it down. Touches still landed, so the pass was real, but the shots were not the phone shape.
+    The audit ran on the pulled draft (the shipped, dev-stripped files) inside the host's sandboxed iframe, both
+    app-sized (360x780) and feed-sized (720x1280 scaled), with CDP touch events only: 28/28 steps, 0 errors.
+    *Rule:* a touch harness page carries `<meta name="viewport" content="width=device-width,initial-scale=1">`, and
+    the audit plays the pulled draft, not the repo folder (`prototypes/draw-it-alive-2/touch-check.js`).
+
+128. **A stuck browser finger makes every later touch non-primary** (Fix It Doodle: Pet Rescue, 1 Dec 2026). After
+    lesson 126 the touch audit added a second kind of lost lift: the browser itself keeps one finger down (CDP
+    touchStart with no touchEnd), so every new touch arrives with `isPrimary: false`. The saved draft, which only
+    followed primary pointers, ignored all of them: no picture drawn and no button worked. A JS-dispatched stuck
+    `pointerdown` alone did not show it, because it does not change the browser's own primary state. Fix: the game
+    follows one `pointerId`; a non-primary touch takes over once the followed finger has been quiet for
+    `staleFinger` (0.4 s), and `lostpointercapture` and window `blur` end the touch. Old draft 0/28 under `STUCK=1`,
+    new draft 28/28 (`touch-check.js`). *Rule:* a touch audit injects both kinds of lost lift: a script
+    `pointerdown` and a browser-held touch (`STUCK=1`).
