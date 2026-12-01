@@ -1178,6 +1178,52 @@ function lighthouse(ctx, on) {
   ctx.fillStyle = CORAL; ctx.fillRect(88, 620, 84, 26); ctx.fillRect(84, 680, 92, 24);
 }
 
+// ---------- chapter 10: bakery repair (warm interior, cream and strawberry) ----------
+const CREAM = '#FFF1DC', COUNTER = '#E8B98A', COUNTER_DARK = '#C98F5E', BERRY = '#FF5C7A', MOUSE = '#C9C2D6', DOUGH = '#FFE3B0', CRUST = '#E8A24A', CHOC = '#6B3E2E';
+/** The bakery inside: a cream wall with strawberry stripes, a shelf of bread, a counter from y = 900. */
+function bakery(ctx, oven = false) {
+  ctx.fillStyle = 'rgba(255,92,122,0.10)'; for (let x = 20; x < 720; x += 90) ctx.fillRect(x, 200, 44, 700);
+  dots(ctx);
+  sticker(() => { box(ctx, 60, 560, 250, 18, 6, COUNTER_DARK); blob(ctx, 110, 536, 40, 24, CRUST); blob(ctx, 200, 534, 46, 26, '#F2C27A'); blob(ctx, 270, 540, 30, 20, CRUST); });
+  if (oven) sticker(() => { box(ctx, 520, 560, 180, 340, 22, '#B8C2D6'); box(ctx, 544, 680, 132, 120, 16, '#3B3552'); box(ctx, 560, 600, 100, 20, 8, '#7D89A6'); });
+  sticker(() => { box(ctx, -40, 900, 800, 60, 10, COUNTER); box(ctx, -40, 950, 800, 400, 0, COUNTER_DARK); });
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 40; x < 720; x += 160) ctx.fillRect(x, 980, 100, 180);
+  front(ctx, '#F2C27A', BERRY);
+}
+/** A grey baker mouse with its feet on (x, y), wearing a chef's hat; dir 1 faces right; lift (0-1) raises its paws. */
+function bakerMouse(ctx, x, y, t, mood, k = 1, dir = 1, lift = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 50);
+  ctx.strokeStyle = '#E8A0B4'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-40, -30); ctx.quadraticCurveTo(-90, -40 + Math.sin(t * 3) * 10, -80, -90); ctx.stroke();
+  sticker(() => {
+    blob(ctx, -20, -6, 18, 10, MOUSE); blob(ctx, 20, -6, 18, 10, MOUSE);
+    blob(ctx, 0, -60, 46, 56, MOUSE); box(ctx, -30, -90, 60, 70, 16, WHITE);
+    stick(ctx, [[30, -80], [44 + lift * 10, -60 - lift * 50]], 14, MOUSE);
+    blob(ctx, -34, -170, 26, 26, MOUSE); blob(ctx, 34, -170, 26, 26, MOUSE);
+    blob(ctx, 0, -134, 44, 40, MOUSE);
+    blob(ctx, 0, -186, 34, 18, WHITE); blob(ctx, -16, -200, 18, 16, WHITE); blob(ctx, 14, -204, 20, 18, WHITE);
+  });
+  ctx.fillStyle = '#FFC2D1'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 34, -170, 14, 0, 7); ctx.fill(); }
+  ctx.fillStyle = BERRY; ctx.beginPath(); ctx.arc(40, -126, 7, 0, 7); ctx.fill();
+  ctx.scale(dir, 1); face(ctx, 6 * dir, -132, 34, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A cupcake with its base on (x, y). */
+function cupcake(ctx, x, y, k = 1) {
+  sticker(() => { shape(ctx, [[x - 60 * k, y - 80 * k], [x + 60 * k, y - 80 * k], [x + 44 * k, y], [x - 44 * k, y]], BERRY); blob(ctx, x, y - 96 * k, 72 * k, 34 * k, '#FFE7F0'); blob(ctx, x, y - 124 * k, 50 * k, 26 * k, '#FFE7F0'); blob(ctx, x, y - 146 * k, 26 * k, 16 * k, '#FFE7F0'); });
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 4 * k; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + i * 20 * k, y - 76 * k); ctx.lineTo(x + i * 15 * k, y - 4 * k); ctx.stroke(); }
+}
+/** A shop front from the street: cream wall, a striped awning, a window and a door with a bell; lit lights the window. */
+function shopFront(ctx, lit) {
+  dots(ctx);
+  sticker(() => { box(ctx, 40, 360, 640, 560, 16, CREAM); box(ctx, 470, 700, 140, 210, 20, COUNTER_DARK); box(ctx, 90, 680, 300, 170, 16, lit ? '#FFE27A' : '#BFE9FF'); });
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? WHITE : BERRY; ctx.beginPath(); ctx.moveTo(40 + i * 80, 610); ctx.lineTo(120 + i * 80, 610); ctx.lineTo(110 + i * 80, 660); ctx.arc(80 + i * 80, 660, 30, 0, Math.PI); ctx.closePath(); ctx.fill(); }
+  sticker(() => { blob(ctx, 170, 820, 40, 22, CRUST); blob(ctx, 290, 818, 44, 24, '#F2C27A'); box(ctx, 214, 760, 46, 40, 10, BERRY); });
+  sticker(() => { box(ctx, -40, 900, 800, 500, 0, '#E2D2F5'); box(ctx, 340, 380, 40, 20, 6, CHOC); });
+  ctx.fillStyle = 'rgba(255,255,255,0.3)'; for (let x = 0; x < 720; x += 120) ctx.fillRect(x, 960, 4, 300);
+  front(ctx, MINT, BERRY);
+}
+
 export const LEVELS = [
   // ======== chapter 1: Puppy Park (rescue) ========
   // 1 -------- Patch's leash snapped: draw a leash from his collar to the owner's hand (one easy line)
@@ -2028,6 +2074,98 @@ export const LEVELS = [
       hearts(ctx, w, 1.6, 600, 700);
     },
   },
+  // ======== chapter 10: Bakery Repair (fix, warm interior, cream and strawberry) ========
+  // 46 -------- a mug has lost its handle and the baker mouse can't lift it: draw a handle; it lifts, sips and blushes
+  {
+    bg: CREAM, target: curve([[460, 780], [520, 784], [534, 834], [462, 862]]), notes: [523, 659, 784, 1047], slow: 1.1,
+    cues: [[0.4, 600, 0.2, 'triangle', 300], [1.0, 300, 0.3, 'sine', -60], [1.3, 300, 0.3, 'sine', -60], [1.9, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { bakery(ctx); },
+    live(ctx, S) {
+      const w = S.won, h = S.stroke, lift = w >= 0 ? ease((w - 0.3) / 0.6) : 0, sip = w >= 0.9 && w < 2.0, blush = w >= 0 ? clamp01((w - 1.3) / 0.4) : 0;
+      const mx = 220, mug = [400 - lift * 100, 900 - lift * 110], tilt = sip ? -0.35 : 0;
+      bakerMouse(ctx, mx, 900, S.t, moodOf(S, 0.6), 1.05, 1, lift);
+      ctx.save(); ctx.translate(mug[0], mug[1]); ctx.rotate(tilt); ctx.translate(-400, -900);
+      sticker(() => { box(ctx, 340, 760, 120, 140, 22, '#7FC8FF'); }); ctx.fillStyle = WHITE; ctx.fillRect(352, 800, 96, 10);
+      ctx.fillStyle = CHOC; ctx.beginPath(); ctx.ellipse(400, 768, 52, 8, 0, 0, 7); ctx.fill();
+      if (h) sticker(() => S.part(ctx, 20, '#7FC8FF'));
+      if (w < 0 || lift < 1) for (let i = 0; i < 2; i++) { const a = (S.t * 0.6 + i / 2) % 1; ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - a)})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(390 + i * 20, 750 - a * 80); ctx.quadraticCurveTo(410 + i * 20, 730 - a * 80, 390 + i * 20, 710 - a * 80); ctx.stroke(); }
+      ctx.restore();
+      if (blush > 0) { ctx.fillStyle = `rgba(255,92,122,${0.5 * blush})`; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(mx + 6 + s * 30, 900 - 1.05 * 120, 14, 8, 0, 0, 7); ctx.fill(); } }
+      hearts(ctx, w, 1.4, mx + 20, 620);
+      if (lift >= 1) S.once('lift', () => S.burst(mug[0], mug[1] - 140, 24));
+    },
+  },
+  // 47 -------- a cupcake looks plain: draw a cherry; it plops on top and sprinkles rain
+  {
+    bg: CREAM, closed: true, target: circle(380, 620, 40), notes: [659, 784, 988, 1319], slow: 1.0,
+    cues: [[0.3, 900, 0.15, 'sine', -500], [0.7, 1500, 0.05, 'triangle', 0], [0.9, 1700, 0.05, 'triangle', 0], [1.1, 1900, 0.05, 'triangle', 0], [1.7, 1568, 0.3, 'triangle', 0]],
+    back(ctx) { bakery(ctx); sticker(() => box(ctx, 250, 880, 220, 24, 10, WHITE)); },
+    live(ctx, S) {
+      const w = S.won, c = S.stroke, drop = w >= 0 ? ease(w / 0.5) : 0, rain = w >= 0 ? clamp01((w - 0.5) / 1.0) : 0;
+      ctx.save(); ctx.translate(360, 880); ctx.scale(1 + Math.sin(S.t * 2) * 0.01, 1); ctx.translate(-360, -880); cupcake(ctx, 360, 880, 1.6); ctx.restore();
+      const cols = [BERRY, MINT, SKY, SUNNY, VIOLET];
+      for (let i = 0; i < 22; i++) { const sx = 280 + (i * 37) % 160, land = 880 - 1.6 * (96 + (i % 3) * 18) + (i % 4) * 6, fall = clamp01(rain * 1.6 - (i % 7) / 10), y = 420 + (land - 420) * fall; if (fall <= 0) continue; ctx.save(); ctx.translate(sx, y); ctx.rotate(i); ctx.fillStyle = cols[i % 5]; ctx.fillRect(-8, -3, 16, 6); ctx.restore(); }
+      if (c) { const [cx, cy] = centroid(c), tx = 360, ty = 880 - 1.6 * 146 - 40, x = cx + (tx - cx) * drop, y = cy + (ty - cy) * drop; ctx.save(); ctx.translate(x - cx, y - cy); sticker(() => { S.part(ctx, 0, BERRY); stick(ctx, [[cx, cy - 30], [cx + 16, cy - 70]], 6, GRASS); }); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(cx - 12, cy - 10, 8, 0, 7); ctx.fill(); ctx.restore(); }
+      face(ctx, 360, 880 - 1.6 * 40, 44, moodOf(S, 0.5), S.t, null);
+      if (drop >= 1) S.once('plop', () => S.burst(360, 560, 24));
+      hearts(ctx, w, 1.5, 500, 560);
+    },
+  },
+  // 48 -------- the cookie jar is empty and a child is sad: draw a cookie; chips appear and the child munches it
+  {
+    bg: CREAM, closed: true, target: circle(300, 640, 74), notes: [523, 659, 784, 1047], slow: 1.1,
+    cues: [[0.4, 1200, 0.05, 'square', 0], [0.6, 1300, 0.05, 'square', 0], [1.1, 300, 0.08, 'square', -100], [1.4, 300, 0.08, 'square', -100], [1.7, 300, 0.08, 'square', -100], [2.2, 1319, 0.3, 'triangle', 0]],
+    back(ctx) { bakery(ctx); sticker(() => { box(ctx, 470, 720, 150, 180, 40, 'rgba(200,240,255,0.7)'); box(ctx, 490, 696, 110, 34, 12, BERRY); }); },
+    live(ctx, S) {
+      const w = S.won, c = S.stroke, chips = w >= 0 ? ease(w / 0.6) : 0, eat = w >= 0 ? clamp01((w - 0.8) / 1.2) : 0, toKid = w >= 0 ? ease((w - 0.5) / 0.4) : 0;
+      const kx = 210, ky = 1000;
+      ctx.save(); ctx.translate(kx, ky); ctx.scale(0.95, 0.95); kid(ctx, S.t, moodOf(S, 0.8), 0, BERRY); ctx.restore();
+      if (c) { const [cx, cy] = centroid(c), tx = kx + 70, ty = ky - 170, x = cx + (tx - cx) * toKid, y = cy + (ty - cy) * toKid, s = 1 - toKid * 0.45;
+        ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(-cx, -cy);
+        ctx.save(); if (eat > 0) { ctx.beginPath(); ctx.rect(0, 0, 720, 1400); for (let b = 0; b < Math.floor(eat * 3); b++) ctx.arc(cx - 70 + b * 22, cy - 40 + b * 30, 34, 0, 7, true); ctx.clip('evenodd'); }
+        sticker(() => S.part(ctx, 0, '#E8B464')); ctx.fillStyle = CHOC; for (let i = 0; i < 7; i++) { if (i / 7 > chips) break; const a = i * 2.4, r = 20 + (i * 13) % 40; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 9, 0, 7); ctx.fill(); }
+        ctx.restore(); ctx.restore();
+        if (eat > 0 && eat < 1) for (let i = 0; i < 5; i++) { const a = (w * 1.5 + i / 5) % 1; ctx.fillStyle = '#E8B464'; ctx.globalAlpha = 1 - a; ctx.beginPath(); ctx.arc(tx - 20 + i * 12, ty + a * 120, 6, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+      if (eat >= 1) S.once('yum', () => S.burst(kx, ky - 200, 26));
+      hearts(ctx, w, 2.0, kx, 720);
+    },
+  },
+  // 49 -------- the bakery sign has fallen: draw a sign; it swings up, the lights come on and the door bell rings
+  {
+    bg: '#FFD9B8', closed: true, target: oval(360, 520, 150, 56), notes: [784, 988, 1175, 1568], slow: 1.0,
+    cues: [[0.3, 500, 0.4, 'triangle', 300], [0.9, 2093, 0.2, 'triangle', 0], [1.0, 2637, 0.3, 'triangle', 0], [1.6, 1568, 0.3, 'triangle', 0]],
+    back(ctx) { shopFront(ctx, false); },
+    live(ctx, S) {
+      const w = S.won, sg = S.stroke, up = w >= 0 ? ease(w / 0.6) : 0, lit = w >= 0 ? clamp01((w - 0.7) / 0.3) : 0, ring = w >= 0.9 && w < 1.8 ? Math.sin(w * 30) * 0.4 : 0;
+      if (lit > 0) { ctx.save(); ctx.globalAlpha = lit; ctx.fillStyle = '#FFE27A'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(90, 680, 300, 170, 16) : ctx.rect(90, 680, 300, 170); ctx.fill(); ctx.restore(); sticker(() => { blob(ctx, 170, 820, 40, 22, CRUST); blob(ctx, 290, 818, 44, 24, '#F2C27A'); box(ctx, 214, 760, 46, 40, 10, BERRY); }); ctx.save(); ctx.globalAlpha = 0.35 * lit; ctx.fillStyle = '#FFE27A'; ctx.beginPath(); ctx.ellipse(240, 940, 200, 30, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      if (!sg) { ctx.save(); ctx.translate(330, 950); ctx.rotate(0.25); sticker(() => blob(ctx, 0, 0, 110, 34, '#C9B0B8')); ctx.restore(); } // the old sign lies on the pavement
+      if (sg) { const [cx, cy] = centroid(sg), swing = Math.sin(S.t * 2) * 0.05 * up; ctx.save(); ctx.translate(cx, 400); ctx.rotate((1 - up) * 1.3 + swing); ctx.translate(-cx, -400); ctx.translate(0, (1 - up) * 300);
+        ctx.strokeStyle = CHOC; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx - 80, 400); ctx.lineTo(cx - 80, cy - 40); ctx.moveTo(cx + 80, 400); ctx.lineTo(cx + 80, cy - 40); ctx.stroke();
+        sticker(() => S.part(ctx, 0, BERRY)); ctx.save(); ctx.translate(cx, cy + 34); ctx.scale(0.42, 0.42); cupcake(ctx, 0, 0, 1); ctx.restore(); ctx.restore(); }
+      ctx.save(); ctx.translate(540, 712); ctx.rotate(ring); sticker(() => { blob(ctx, 0, 14, 18, 16, SUNNY); stick(ctx, [[0, -4], [0, -16]], 4, CHOC); }); ctx.restore();
+      if (ring) for (let i = 0; i < 2; i++) { ctx.strokeStyle = SUNNY; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(540, 726, 30 + i * 14, -0.8, 0.8); ctx.stroke(); }
+      bakerMouse(ctx, 620, 960, S.t, moodOf(S, 0.7), 0.8, -1, w > 1.0 ? Math.abs(Math.sin(S.t * 6)) : 0);
+      if (up >= 1) S.once('up', () => S.burst(360, 520, 26));
+      hearts(ctx, w, 1.4, 620, 760);
+    },
+  },
+  // 50 -------- the oven is cold and there's no pie for the party: draw a rolling pin, then a pie; it bakes golden
+  {
+    bg: CREAM, notes: [523, 659, 784, 1047, 1319], slow: 1.5,
+    parts: [{ target: [[160, 770], [420, 770]] }, { target: oval(300, 870, 130, 34), closed: true }],
+    cues: [[0.3, 200, 0.4, 'sawtooth', 0], [0.8, 200, 0.4, 'sawtooth', 0], [1.4, 600, 0.6, 'sine', 300], [2.2, 1568, 0.4, 'triangle', 0]],
+    back(ctx) { bakery(ctx, true); },
+    live(ctx, S) {
+      const w = S.won, pin = S.lines[0], pie = S.lines[1], a0 = pin ? S.age(0) : -1, roll = a0 >= 0 && !pie ? Math.sin(a0 * 3) * 60 : 0, bake = w >= 0 ? ease((w - 0.3) / 1.2) : 0, heat = w >= 0 ? clamp01(w / 0.5) : 0;
+      if (heat > 0) { ctx.save(); ctx.globalAlpha = heat; ctx.fillStyle = '#FF8A3D'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(544, 680, 132, 120, 16) : ctx.rect(544, 680, 132, 120); ctx.fill(); ctx.fillStyle = '#FFD23D'; ctx.beginPath(); ctx.ellipse(610, 780, 40 + Math.sin(S.t * 8) * 4, 14, 0, 0, 7); ctx.fill(); ctx.restore(); }
+      if (!pie) { sticker(() => blob(ctx, 300, 880, 130 + (a0 >= 0 ? 20 : 0), 26 - (a0 >= 0 ? 6 : 0), DOUGH)); }
+      if (pie) { const [px, py] = centroid(pie); sticker(() => S.part(ctx, 0, '#FFE9C7', 1)); ctx.save(); trace2(ctx, pie); ctx.clip(); ctx.fillStyle = CRUST; ctx.globalAlpha = bake; ctx.fillRect(0, 0, 720, 1400); ctx.globalAlpha = 1; ctx.strokeStyle = bake > 0.5 ? '#C97A2A' : '#F2D2A0'; ctx.lineWidth = 8; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(px + i * 34 - 40, py - 40); ctx.lineTo(px + i * 34 + 40, py + 40); ctx.stroke(); } ctx.restore();
+        if (bake >= 1) { S.once('baked', () => S.burst(px, py - 30, 34)); for (let i = 0; i < 3; i++) { const a = ((w - 1.5) * 0.5 + i / 3) % 1; ctx.save(); ctx.globalAlpha = 1 - a; heart(ctx, px - 60 + i * 60, py - 60 - a * 220, 18, WHITE); ctx.restore(); } } }
+      if (pin) { ctx.save(); ctx.translate(roll, pie ? -40 : 0); sticker(() => { S.part(ctx, 26, '#F2C27A', 0); const l = pin[0][0] < pin[pin.length - 1][0] ? pin[0] : pin[pin.length - 1], r = l === pin[0] ? pin[pin.length - 1] : pin[0]; stick(ctx, [[l[0] - 30, l[1]], [l[0], l[1]]], 14, COUNTER_DARK); stick(ctx, [[r[0], r[1]], [r[0] + 30, r[1]]], 14, COUNTER_DARK); }); ctx.restore(); }
+      bakerMouse(ctx, 470, 900, S.t, moodOf(S, 1.4), 0.8, -1, a0 >= 0 && !pie ? 0.6 : (w > 1.5 ? Math.abs(Math.sin(S.t * 5)) : 0));
+      hearts(ctx, w, 2.0, 470, 640);
+    },
+  },
 ];
 
 // ---------- My Town: who each picture brings to Brightbrook ----------
@@ -2039,7 +2177,8 @@ export const RESIDENT_OF = ['patch', 'zip', 'splash', 'snooze', 'dash', 'mouse',
   'plankBunny', 'sunflower', 'birdHouse', 'gardenPond', 'roseArch',
   'sheepGate', 'chickBasket', 'cow', 'pony', 'waterPump',
   'snowman', 'railPenguin', 'hatBird', 'sled', 'igloo',
-  'bottleFish', 'anchorBoat', 'dolphin', 'lighthouse', 'octopus'];
+  'bottleFish', 'anchorBoat', 'dolphin', 'lighthouse', 'octopus',
+  'bakerMouse', 'cupcake', 'cookieJar', 'bakerySign', 'pie'];
 /** Every plain friend the town can show (for later chapters' pictures and for checks of a full town). */
 export const TOWN_KINDS = [...RESIDENT_OF, 'kitten', 'bunny', 'turtle', 'owl', 'fish', 'penguin', 'snail', 'piglet', 'duck', 'crab', 'sheep', 'chick'];
 /** The rare friends of the picture of the day (the pool grows with the chapters). */
@@ -2114,6 +2253,11 @@ export function resident(ctx, kind, t, mood, act = 0) {
     case 'dolphin': ctx.fillStyle = 'rgba(79,200,240,0.6)'; ctx.beginPath(); ctx.ellipse(0, -6, 120, 16, 0, 0, 7); ctx.fill(); dolphin(ctx, 0, -90 - act * 40 + Math.sin(t * 2) * 10, -0.35 + Math.sin(t * 2) * 0.1, t, mood, 0.85); break;
     case 'lighthouse': ctx.save(); ctx.scale(0.62, 0.62); ctx.translate(-130, -800); lighthouse(ctx, Math.sin(t * 2) > -0.5 || act); ctx.restore(); boat(ctx, 90, -10, t, mood, Math.sin(t * 1.5) * 0.05, act, 0.45); break;
     case 'octopus': octopus(ctx, 0, 0, t, mood, 0.7, 0.4 + act * 0.6); sticker(() => { blob(ctx, 0, -50, 46, 24, SUB); blob(ctx, 0, -50, 9, 9, '#BFE9FF'); }); break;
+    case 'bakerMouse': bakerMouse(ctx, -20, 0, t, mood, 0.85, 1, 0.6 + act * 0.4); sticker(() => box(ctx, 26, -150, 50, 56, 12, '#7FC8FF')); sticker(() => stick(ctx, curve([[76, -140], [100, -136], [104, -112], [76, -100]]), 10, '#7FC8FF')); break;
+    case 'cupcake': ctx.save(); ctx.rotate(Math.sin(t * 3) * 0.05 * (1 + act * 3)); cupcake(ctx, 0, 0, 1.05); sticker(() => { blob(ctx, 0, -176, 18, 18, BERRY); stick(ctx, [[0, -192], [10, -218]], 5, GRASS); }); face(ctx, 0, -40, 32, mood, t, null); ctx.restore(); break;
+    case 'cookieJar': sticker(() => { box(ctx, -60, -140, 120, 140, 34, 'rgba(200,240,255,0.8)'); box(ctx, -46, -160, 92, 28, 10, BERRY); }); for (const [x, y] of [[-24, -40], [20, -70], [-10, -100]]) { sticker(() => blob(ctx, x, y, 26, 26, '#E8B464')); ctx.fillStyle = CHOC; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x - 8 + i * 8, y - 6 + (i % 2) * 10, 4, 0, 7); ctx.fill(); } } face(ctx, 0, -60, 30, mood, t, null); break;
+    case 'bakerySign': sticker(() => { box(ctx, -8, -230, 16, 230, 6, CHOC); stick(ctx, [[0, -220], [80, -220]], 10, CHOC); }); ctx.save(); ctx.translate(80, -214); ctx.rotate(Math.sin(t * 2) * 0.1 + act * Math.sin(t * 9) * 0.2); sticker(() => blob(ctx, 0, 60, 70, 34, BERRY)); ctx.save(); ctx.translate(0, 84); ctx.scale(0.3, 0.3); cupcake(ctx, 0, 0, 1); ctx.restore(); ctx.restore(); break;
+    case 'pie': sticker(() => { box(ctx, -12, -60, 24, 60, 6, WHITE); blob(ctx, 0, -64, 90, 16, WHITE); blob(ctx, 0, -84, 80, 26, CRUST); }); ctx.strokeStyle = '#C97A2A'; ctx.lineWidth = 6; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 28 - 16, -104); ctx.lineTo(i * 28 + 16, -66); ctx.stroke(); } for (let i = 0; i < 2; i++) { const a = (t * 0.4 + i / 2) % 1; ctx.save(); ctx.globalAlpha = 1 - a; heart(ctx, -20 + i * 40, -130 - a * 80, 14, BERRY); ctx.restore(); } face(ctx, 0, -84, 26, mood, t, null); break;
     case 'rainbowKitten': case 'kitten': kitten(ctx, 0, 0, t, mood, k * 1.1, 1, act); break;
     case 'starryBunny': case 'bunny': bunny(ctx, 0, 0, t, mood, k, 1, act * 0.4); break;
     case 'pearlTurtle': case 'turtle': turtle(ctx, 0, -40, 0, t, mood, k * 0.9); break;

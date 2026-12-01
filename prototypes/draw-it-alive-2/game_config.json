@@ -249,7 +249,18 @@
       "r41": "Tug",
       "r42": "Splash",
       "r43": "Beacon",
-      "r44": "Hugs"
+      "r44": "Hugs",
+      "L46": "Draw a handle!",
+      "L47": "Draw a cherry!",
+      "L48": "Draw a cookie!",
+      "L49": "Draw a sign!",
+      "L50": "Draw a rolling pin!",
+      "L50b": "Now a pie!",
+      "r45": "Nibbles",
+      "r46": "Sprinkles",
+      "r47": "Crumbs",
+      "r48": "Ding Dong",
+      "r49": "Sweetie"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -452,7 +463,18 @@
       "r41": "قبطان",
       "r42": "شقلبة",
       "r43": "منارة",
-      "r44": "حضون"
+      "r44": "حضون",
+      "L46": "ارسم مقبضًا!",
+      "L47": "ارسم كرزة!",
+      "L48": "ارسم كعكة!",
+      "L49": "ارسم لافتة!",
+      "L50": "ارسم شوبكًا!",
+      "L50b": "والآن فطيرة!",
+      "r45": "قضّوم",
+      "r46": "حلوى",
+      "r47": "فتات",
+      "r48": "دينغ دونغ",
+      "r49": "حلوة"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -655,7 +677,18 @@
       "r41": "Capi",
       "r42": "Salto",
       "r43": "Faro",
-      "r44": "Abrazos"
+      "r44": "Abrazos",
+      "L46": "¡Dibuja un asa!",
+      "L47": "¡Dibuja una cereza!",
+      "L48": "¡Dibuja una galleta!",
+      "L49": "¡Dibuja un letrero!",
+      "L50": "¡Dibuja un rodillo!",
+      "L50b": "¡Ahora un pastel!",
+      "r45": "Mordisquitos",
+      "r46": "Chispitas",
+      "r47": "Migas",
+      "r48": "Din Don",
+      "r49": "Dulzura"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -858,7 +891,18 @@
       "r41": "Thuyền Nhỏ",
       "r42": "Nhảy Nhót",
       "r43": "Ngọn Đèn",
-      "r44": "Ôm Ôm"
+      "r44": "Ôm Ôm",
+      "L46": "Vẽ quai cốc!",
+      "L47": "Vẽ quả anh đào!",
+      "L48": "Vẽ bánh quy!",
+      "L49": "Vẽ biển hiệu!",
+      "L50": "Vẽ cây cán bột!",
+      "L50b": "Giờ vẽ bánh nướng!",
+      "r45": "Gặm Gặm",
+      "r46": "Rắc Rắc",
+      "r47": "Vụn Bánh",
+      "r48": "Kính Coong",
+      "r49": "Ngọt Ngào"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -1061,7 +1105,18 @@
       "r41": "नैया",
       "r42": "उछलू",
       "r43": "दीपक",
-      "r44": "झप्पी"
+      "r44": "झप्पी",
+      "L46": "हैंडल बनाओ!",
+      "L47": "चेरी बनाओ!",
+      "L48": "कुकी बनाओ!",
+      "L49": "बोर्ड बनाओ!",
+      "L50": "बेलन बनाओ!",
+      "L50b": "अब एक पाई!",
+      "r45": "कुतरू",
+      "r46": "छिड़कू",
+      "r47": "चूरा",
+      "r48": "टन टन",
+      "r49": "मिठू"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -1264,7 +1319,18 @@
       "r41": "নৌকো",
       "r42": "লাফু",
       "r43": "দীপ",
-      "r44": "জড়াজড়ি"
+      "r44": "জড়াজড়ি",
+      "L46": "হাতল আঁকো!",
+      "L47": "চেরি আঁকো!",
+      "L48": "কুকি আঁকো!",
+      "L49": "সাইনবোর্ড আঁকো!",
+      "L50": "বেলুন আঁকো!",
+      "L50b": "এবার একটা পাই!",
+      "r45": "কুটুস",
+      "r46": "রঙিন",
+      "r47": "গুঁড়ো",
+      "r48": "টুং টাং",
+      "r49": "মিষ্টি"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -1467,7 +1533,18 @@
       "r41": "Kapal Kecil",
       "r42": "Lompat",
       "r43": "Mercu",
-      "r44": "Peluk"
+      "r44": "Peluk",
+      "L46": "Gambar pegangan cangkir!",
+      "L47": "Gambar ceri!",
+      "L48": "Gambar kue kering!",
+      "L49": "Gambar papan nama!",
+      "L50": "Gambar penggiling adonan!",
+      "L50b": "Sekarang pai!",
+      "r45": "Gigit",
+      "r46": "Meses",
+      "r47": "Remah",
+      "r48": "Ting Tong",
+      "r49": "Manis"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -1670,7 +1747,18 @@
       "r41": "Moussaillon",
       "r42": "Saut",
       "r43": "Phare",
-      "r44": "Câlin"
+      "r44": "Câlin",
+      "L46": "Dessine une anse !",
+      "L47": "Dessine une cerise !",
+      "L48": "Dessine un cookie !",
+      "L49": "Dessine une enseigne !",
+      "L50": "Dessine un rouleau !",
+      "L50b": "Maintenant une tarte !",
+      "r45": "Grignote",
+      "r46": "Paillettes",
+      "r47": "Miettes",
+      "r48": "Ding Dong",
+      "r49": "Sucré"
     }
   },
   "rtl": [
