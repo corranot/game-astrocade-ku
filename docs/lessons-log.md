@@ -787,3 +787,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     audit after the change: en/id/ar 12 levels each, longest gap 4.2 s, levels 58-70 longest 4.4 s, 0 errors.
     *Rule:* every 2D game review shot at 360x780 is checked for empty bands above the top bar and below the
     bottom row before anything else; a fixed-aspect canvas is not done until it fills tall screens.
+142. **A board's score decides who can climb it** (2 Dec 2026, Soap Carving). The host's leaderboard opens on its
+   weekly tab, but Soap sent lifetime total stars, so a new player could never pass a veteran there. The score is now
+   stars earned this week (reset Monday, kept in the save), and the rank the call returns is shown in the game. Pair
+   the score change with `keep_leaderboard: false` at the next publish, or the old lifetime totals sit on top. Also:
+   a retention moment must wait until its widget is on screen (the set cheer is held while a making step hides the
+   strip), and touch-audit steps that reboot the page must reset earlier init flags (`__fullRecipe`) and press the
+   lost finger again, or a later part plays the wrong recipe or sends stale held touches.

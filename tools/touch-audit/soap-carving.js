@@ -52,4 +52,36 @@ module.exports = async (A) => {
   A.check(seen.length === 12, 'every recipe step reached by its own touch gesture: ' + seen.join(' > '));
   const n2 = await G(() => window.__game.S.n); const nx2 = await G(() => window.__game.NEXT); await tap(nx2.x, nx2.y); await A.wait(1500);
   A.check(await G(() => window.__game.S.n) === n2 + 1, 'NEXT by touch after the full recipe'); await A.shot('next');
+  // part 3: the fifth soap of a set by touch: today's soap joins the week album, this week's stars count, Next taken early,
+  // and the game never holds the player out of input for 5 s or more (time with no input does not count as play)
+  await boot(() => { window.__noBox = true; window.__fullRecipe = false; window.__saved = { n: 9, coins: 50, stars: 9, ftue: true, set: { n: 4 }, wk: { id: 0, days: 0, stars: 0 } }; });
+  await G(() => { window.__lock = { max: 0, from: null }; setInterval(() => { const g = window.__game, S = g.S, L = window.__lock, now = performance.now() / 1000;
+    const locked = g.view === 'play' && S && (S.enter > 0 || S.trim || (S.k === 'bath' && S.reveal && S.reveal.t < 1.5));
+    if (locked) { if (L.from === null) L.from = now; L.max = Math.max(L.max, now - L.from); } else L.from = null; }, 50); });
+  await A.lostLift(180, 600); await A.shot('set-4of5');
+  const pads = await G(() => { const g = window.__game, out = []; for (const l of ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id']) { g.setLang(l); const four = g.measure('5/5', 22), cnt = Math.min(116, g.measure('999  #9999', 22)), wk = Math.min(190, g.measure(g.T('lWeek'), 22)); out.push(Math.min(302 - (268 + four / 2), 704 - (572 + cnt), 572 - 561, 535 - (430 + wk / 2))); } g.setLang('en'); return Math.min(...out); });
+  A.check(pads >= 8, `set strip: count, stars and week label keep at least 8 px clear inside the pill in 8 languages (${pads.toFixed(1)} px)`);
+  const stripY = await G(() => window.__game.SETB().y); A.check(stripY >= 1096 && stripY + 80 <= 1280 - 16, 'set strip sits inside the 1280 game, clear of its bottom edge');
+  await carveAll(); await A.until(() => window.__game.S.k === 'smooth' && !window.__game.S.trim); await smoothAll(); if (await k() === 'smooth') await check();
+  await A.until(() => ['sparkle', 'stamp'].includes(window.__game.S.k)); if (await k() === 'stamp') { await tap(330, 600); await check(); await A.until(() => window.__game.S.k === 'sparkle'); }
+  await sparkle(); await check(); await A.until(() => window.__game.S.k === 'bath');
+  await A.until(() => window.__game.S.reveal && window.__game.S.reveal.t > 2.3, null, 20000); await A.shot('set-done-celebration');
+  const st3 = await G(() => ({ set: window.__game.save.set.n, wk: window.__game.save.wk, fx: !!window.__game.setFx, done: window.__game.S.reveal.set }));
+  A.check(st3.set === 0 && st3.done && st3.done.first && st3.wk.days > 0 && st3.wk.stars > 0 && st3.fx, `fifth soap completes the set: today's soap in the album, ${st3.wk.stars} stars this week`);
+  await A.until(() => window.__game.S.reveal.t > 3.8, null, 10000); await A.shot('set-result');
+  const n3 = await G(() => window.__game.S.n); const nx3 = await G(() => window.__game.NEXT); await tap(nx3.x, nx3.y); await A.wait(1200);
+  A.check(await G(() => window.__game.S.n) === n3 + 1, 'NEXT by touch after a finished set'); await A.shot('set-next-soap');
+  // a sixth soap, Next tapped as soon as the bath allows it: the bath never holds input for long
+  await boot(() => { window.__noBox = true; window.__fullRecipe = false; window.__saved = { n: 10, coins: 50, stars: 9, ftue: true, set: { n: 4 }, wk: { id: 0, days: 0, stars: 0 } }; });
+  await G(() => { window.__lock = { max: 0, from: null }; setInterval(() => { const g = window.__game, S = g.S, L = window.__lock, now = performance.now() / 1000;
+    const locked = g.view === 'play' && S && (S.enter > 0 || S.trim || (S.k === 'bath' && S.reveal && S.reveal.t < 1.5));
+    if (locked) { if (L.from === null) L.from = now; L.max = Math.max(L.max, now - L.from); } else L.from = null; }, 50); });
+  await A.lostLift(180, 600); await carveAll(); await A.until(() => window.__game.S.k === 'smooth' && !window.__game.S.trim); await smoothAll(); if (await k() === 'smooth') await check();
+  await A.until(() => ['sparkle', 'stamp'].includes(window.__game.S.k)); if (await k() === 'stamp') { await tap(330, 600); await check(); await A.until(() => window.__game.S.k === 'sparkle'); }
+  await sparkle(); await check(); await A.until(() => window.__game.S.k === 'bath');
+  const n4 = await G(() => window.__game.S.n); for (let i = 0; i < 40 && await G(() => window.__game.S.k === 'bath'); i++) { const q = await G(() => window.__game.NEXT); await tap(q.x, q.y); await A.wait(150); }
+  A.check(await G(() => window.__game.S.n) === n4 + 1, 'early Next by touch leaves the bath');
+  await A.until(() => window.__game.S.enter <= 0); await A.wait(700); await A.shot('early-next-set-shown');
+  A.check(await G(() => window.__game.save.set.n === 0 && !!window.__game.setFx), 'the early Next still finished the set, and its moment plays on the strip');
+  const lock = await G(() => window.__lock.max); A.check(lock < 5, `longest time the game held input away: ${lock.toFixed(2)} s (under 5 s)`);
 };
