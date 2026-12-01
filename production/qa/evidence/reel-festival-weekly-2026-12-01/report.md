@@ -106,3 +106,21 @@ Scorecard after round 2: VFX 7 -> 8 (hatch swarm), UI 8 -> 9 (no stray 0:00, no 
 unchanged.
 
 Checks: 20 unit test files pass, bundle test no errors and no fails, ci-checks pass.
+
+## Round 3 (coordinator review fixes) and publish
+
+- Farm labels never overlap: neighbour-farm egg tags and own-farm tags now share one declutter pass, clamped with
+  the measured width, stacked up to two rows before hiding, at least 8 CSS px apart (`js/60_farm.js`,
+  `js/62_neighbors.js`, `js/00_core.js`). Runner name tags use real sizes plus 10 px (`js/70_play.js`). Touch bot
+  measuring every visible tag pair: 0 overlaps in two 240 s runs and a 70-step crowded-farm probe.
+  Regression test `tests/tag_declutter.test.mjs` (fails on the old code).
+- Lantern creatures hatch on a warm gold dim and rays (`#ffb547`) so the lanterns read (`js/78_cut.js`).
+- Cash chip and top buttons missing in r2-13: by design, the context HUD fades them while the hero walks and
+  brings them back after 1.2 s standing still (`js/81_hudctx.js`). r3-13 is taken standing still.
+- Found in the same pass: the rare-catch card covered the move controls and its close button was a bare glyph.
+  It now sits above the controls (62 px clear of the hotbar) and the button says Close (`js/88_event_ui.js`).
+
+Shots: `r3-12-lantern-hatch-gold`, `r3-13-farm-tags`, `r3-14-rare-share-card`, each with 2x crops.
+
+Draft `01M8RM58N6GAAEZTBBMNDW7YD4` pulled back and matched; published 1 Dec 11:00 UTC (approved), publish
+version `01M8RM77DQ1NGMWRCEFNJ82MY3`, player saves and leaderboard kept.

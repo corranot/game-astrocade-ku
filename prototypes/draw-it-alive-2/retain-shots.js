@@ -26,7 +26,7 @@ const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
     return page;
   };
   // canvas point -> page point, and a drag along the part to draw
-  const at = (page, p) => page.evaluate((p) => { const r = document.getElementById('game').getBoundingClientRect(); return [r.left + p[0] / 720 * r.width, r.top + p[1] / 1280 * r.height]; }, p);
+  const at = (page, p) => page.evaluate((p) => { const r = document.getElementById('game').getBoundingClientRect(); const g = window.__game; return [r.left + p[0] / 720 * r.width, r.top + (p[1] + g.OY) / g.TH * r.height]; }, p);
   const draw = async (page) => {
     const pts = await page.evaluate(() => window.__game.target.filter((_, i) => i % 3 === 0).concat([window.__game.target[window.__game.target.length - 1]]));
     const a = await at(page, pts[0]); await page.mouse.move(a[0], a[1]); await page.mouse.down();

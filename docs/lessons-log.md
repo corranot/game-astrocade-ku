@@ -467,3 +467,55 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     egg 4 (77 s) and hatched it at 179 s with no errors. Review also caught a LUCKY chip showing "0:00" for a
     permanent boost; a timer shows only while one runs. *Rule:* capture phone evidence with touch input only, and
     prove a new drop with a bot run of the real flow, not a crafted save that skips to the result.
+
+110. **A sequel in its parent's feed family must not carry the parent's name where players see it** (Draw It Alive 2
+    M2, 1 Dec 2026). Feed dedup makes near-copies compete with the parent (remix study, PR 438), and the M1 build still
+    had the old name in the share text of all 8 languages, the settings panel and the page title. *Rule:* keep the
+    working name in as few player-visible places as possible and grep for the parent's name before every draft save.
+    Also: `begin_upload` ids last 15 minutes, so stage files only after the last code change, and stage small files
+    the same way instead of pasting them inline. A branch restarted from main needs a fresh `git fetch` first: a
+    stale main dropped the just-merged M1 files from the restart.
+
+111. **A shot run can hide a frame-time cliff that only shows in one view** (Draw It Alive 2 M3, 1 Dec 2026). The
+    town looked fine but ran 50-66 ms p95 at 4x CPU against 33 ms for a picture: seven rare friends re-tinted and
+    re-haloed every frame, plus bordered sparkles. Caching each rare friend as a tinted sprite with the halo baked in,
+    and the sky once per day/night, brought the town to 33 ms, equal to a picture. Also: the M2 funny-miss check
+    failed once under 4x CPU throttling (mouse steps dropped) and passed twice unthrottled on both the old and new
+    build. *Rule:* measure every new view against an existing view on the same machine, and re-run a gesture test
+    unthrottled before blaming the code.
+
+112. **Two systems that each declutter their own labels still overlap each other** (Reel & Hatch, 1 Dec 2026).
+    Review found a farm egg label over a creature label. Own-farm tags had a declutter pass; neighbour-farm egg
+    tags and runner name tags did not take part, and a first-shown tag was clamped to the screen edge only after
+    the pass (its width was unknown), so it could slide onto a neighbour for a frame. Fix: one pass for every world
+    tag of the farms, clamped with the measured width inside the pass, a blocked tag stacks up to two rows higher
+    before it hides, and 8 CSS px between kept tags; runner tags compare real widths with a 10 px gap. A touch bot
+    logged every visible tag pair each step: 0 overlaps in two 240 s runs and a 70-step crowded-farm probe. The same
+    review pass found the rare-catch card over the move controls with a glyph-only close button. *Rule:* when a game
+    has more than one source of world labels, check overlaps across all of them with a bot that measures every
+    visible pair while walking, not one screenshot.
+
+113. **Fill a tall phone by growing the canvas, not by stretching the stage** (Draw It Alive 2 M4, 1 Dec 2026). The
+    720x1280 stage left a ~140 px dead band at 360x780 (coordinator review of M3). Fix: canvas height
+    `TH = clamp(720*h/w, 1280, 1640)` with a fixed offset `OY = (TH-1280)/2` folded into every `setTransform`, so all
+    game logic and hit tests stay in stage coordinates; the top HUD row moves up by OY, the bottom row down by OY,
+    and the extra sky/ground is painted from the scene itself (sky mirrored, ground continued by a per-column most
+    common colour over the bottom 300 rows; 90 rows streaked flowers). Also: labels near screen edges get a clamp
+    option, and a "N friends" counter must match what is visible (show the crowd). Frame time under 4x CPU in
+    swiftshader is raster-bound and noisy (p95 33-67 ms with ~1.5 ms of JS); judge by JS draw time and cut raster
+    cost with trimmed sprite caches and cached ground tiles, not by one p95 number.
+
+114. **A sequel plan starts from an empty search slot, not from the base's theme** (Soap Carving 2 plan, 1 Dec 2026).
+    Guest `/v3/search` for 24 queries showed the carve genre is large (Woodturner Workshop 517K, Wood Sculpt 3D 215K)
+    while "ice carving", "carve ice" and "ice sculpture" hold only shaved-ice food games under 8.3K plays, and animal
+    rescue is the fastest riser. The plan keeps Soap Carving's verb and code and moves the fantasy to freeing frozen
+    animals, with a title that shares no word with the base or with our other sequel ("Pet Rescue"). Search hides
+    games under 500 plays, so a title check can only rule out bigger namesakes. *Rule:* before naming a sequel, search
+    the genre words and each candidate title, save the raw results, and avoid the base's key words, our other titles'
+    bigrams and IP words (e.g. "Frozen").
+
+115. **A new language does not move a game into rows by itself** (French wave 1, 1 Dec 2026). 24 h after 19 games got
+    French, French rows held the same 3 games at the same depth as en/id, all there before. What broke: wave 1 was
+    justified by an inferred payoff. What worked: a gate ("wave 2 only once wave 1 shows") stopped 30 more publishes.
+    Rule: a localization wave needs a measured row or play gain from the previous wave first; the daily visibility run
+    (`tools/traffic/visibility.js`) is the measure. Also: on the app, 15 of 18 low-play young row entries are remixes.

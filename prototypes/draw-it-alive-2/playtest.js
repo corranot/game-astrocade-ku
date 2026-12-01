@@ -371,10 +371,10 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await page.mouse.move(off + 290, 700); await page.mouse.down(); await page.mouse.move(off + 360, 700, { steps: 4 }); await page.mouse.move(1150, 700, { steps: 4 }); await page.mouse.up();
   await page.waitForTimeout(1200);
   s = await state(page); ok(!s.pen && s.mood !== 'draw', 'a line released outside the game is judged, not stuck' + (s.pen ? ' ' + JSON.stringify(s) : ''));
-  // a narrow screen shows the scene letterboxed, not squashed
+  // a tall narrow screen gets a taller canvas that fills it, never a squashed scene
   page = await openAt(360, 800);
-  const ar = await page.evaluate(() => { const r = document.getElementById('game').getBoundingClientRect(); return r.width / r.height; });
-  ok(Math.abs(ar - 9 / 16) < 0.01, `the scene keeps its shape on a narrow screen (${ar.toFixed(3)})`);
+  const ar = await page.evaluate(() => { const r = document.getElementById('game').getBoundingClientRect(), c = document.getElementById('game'); return [r.width / r.height, c.width / c.height, r.height]; });
+  ok(Math.abs(ar[0] - ar[1]) < 0.01 && ar[2] > 790, `a tall screen is filled and the scene keeps its shape (${ar.map((v) => v.toFixed(3)).join(' ')})`);
   // a save read that fails first: nothing is written blind, and the win is written once the read succeeds
   page = await openAt(720, 1280, () => { // the host's first read fails, the second works
     window.__writes = []; let n = 0, l;

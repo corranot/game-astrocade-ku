@@ -161,9 +161,9 @@ export function bloom(ctx, x, y, r, color) {
 }
 
 /** Sparse soft dots over a flat background; call outside sticker(). */
-export function dots(ctx) {
+export function dots(ctx, y0 = 0, h = 1280) {
   ctx.fillStyle = 'rgba(255,255,255,0.26)';
-  for (let i = 0; i < 24; i++) { ctx.beginPath(); ctx.arc((i * 197 + 60) % 720, (i * 331 + 90) % 1280, 5 + (i % 3) * 3, 0, TAU); ctx.fill(); }
+  for (let i = 0, n = Math.round(24 * h / 1280); i < n; i++) { ctx.beginPath(); ctx.arc((i * 197 + 60) % 720, y0 + (i * 331 + 90) % h, 5 + (i % 3) * 3, 0, TAU); ctx.fill(); }
 }
 
 /** Path p moved sideways by d (positive to the left of travel), for bands along a line. */

@@ -19,7 +19,7 @@ concurrency:
 jobs:
   snapshot:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,3 +50,16 @@ jobs:
           git add -A
           git commit -q -m "data: traffic snapshot $(date -u +%Y-%m-%dT%H)"
           for i in 1 2 3; do git push origin traffic-data && break; sleep $((i * 10)); done
+      # Once a day (skipped while the last run is < 20 h old): where the owner's games show up on the web and in
+      # the Android/iOS app (own recommender), 5 fresh guests x en/id/fr per platform. Runs after the snapshot push
+      # so the dashboard's 6-hourly refresh never waits on it; a failure here never loses the snapshot.
+      - name: Visibility (daily, web + app)
+        continue-on-error: true
+        run: node src/tools/traffic/visibility.js data Larisha
+      - name: Push visibility
+        working-directory: data
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "data: visibility $(date -u +%Y-%m-%dT%H)"
+          for i in 1 2 3; do git pull -q --rebase origin traffic-data; git push origin traffic-data && break; sleep $((i * 10)); done
