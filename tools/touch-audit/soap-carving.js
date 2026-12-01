@@ -59,6 +59,8 @@ module.exports = async (A) => {
     const locked = g.view === 'play' && S && (S.enter > 0 || S.trim || (S.k === 'bath' && S.reveal && S.reveal.t < 1.5));
     if (locked) { if (L.from === null) L.from = now; L.max = Math.max(L.max, now - L.from); } else L.from = null; }, 50); });
   await A.lostLift(180, 600); await A.shot('set-4of5');
+  const pads = await G(() => { const g = window.__game, out = []; for (const l of ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id']) { g.setLang(l); const four = g.measure('5/5', 22), cnt = Math.min(116, g.measure('999  #9999', 22)), wk = Math.min(190, g.measure(g.T('lWeek'), 22)); out.push(Math.min(302 - (268 + four / 2), 704 - (572 + cnt), 572 - 561, 535 - (430 + wk / 2))); } g.setLang('en'); return Math.min(...out); });
+  A.check(pads >= 8, `set strip: count, stars and week label keep at least 8 px clear inside the pill in 8 languages (${pads.toFixed(1)} px)`);
   const stripY = await G(() => window.__game.SETB().y); A.check(stripY >= 1096 && stripY + 80 <= 1280 - 16, 'set strip sits inside the 1280 game, clear of its bottom edge');
   await carveAll(); await A.until(() => window.__game.S.k === 'smooth' && !window.__game.S.trim); await smoothAll(); if (await k() === 'smooth') await check();
   await A.until(() => ['sparkle', 'stamp'].includes(window.__game.S.k)); if (await k() === 'stamp') { await tap(330, 600); await check(); await A.until(() => window.__game.S.k === 'sparkle'); }

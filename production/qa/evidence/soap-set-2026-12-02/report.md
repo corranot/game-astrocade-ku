@@ -18,11 +18,12 @@ Live was pulled first (v 01M8SGD7RGA465YKT38XH5NKA8, the tap-lock fix): identica
 ## Checks
 - `node retain.test.mjs`, `soap.test.mjs`, `tests/winter-marble.mjs`: pass.
 - `node playtest.js`: 239/239 pass (layout, saves, 8 languages, speed).
-- Touch audit 360x780, real touch (CDP touch events), modes plain / stuck / held: 10/10 each, final code.
+- Touch audit 360x780, real touch (CDP touch events), modes plain / stuck / held: 11/11 each, final code.
+  New check: inside the strip, the count, week label and stars keep at least 8 px clear in all 8 languages (11 px worst).
   New part 3: fifth soap by touch completes the set (album, stars), Next by touch, early Next still completes the set,
   longest time input was held away 1.3-2.2 s (bath before 1.5 s, new soap slide-in, first-soap sweep).
 - Shots: 360x780 en/ar/hi/vi/id, 360x640, 768x1024.
 
 ## Publish note (for the coordinator)
-Draft saved 1 Dec 20:19 UTC, version 01M8SM65SFTDRJC1E1SVRMK352, pulled back equal to the upload. Not published.
+Draft saved 1 Dec 20:19 UTC (01M8SM65SFTDRJC1E1SVRMK352), then round 2 after coordinator review at 20:31 UTC, version 01M8SMXY04R3GSYJNJ4GHC4B1N (star count moved after the star, 8 px+ padding), pulled back equal to the upload. Not published. Coordinator: candidate approved, HOLD until 2 Dec 19:13 UTC.
 Recommend publishing with `keep_leaderboard: false` (old entries are lifetime totals) and `keep_player_saves: true`.

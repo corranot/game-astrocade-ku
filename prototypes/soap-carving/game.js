@@ -806,9 +806,10 @@ function drawSet() {
   g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 22px ${FONT}`; g.fillStyle = PLUM; g.fillText(`${shown}/${len}`, at(268), b.y + 57);
   g.fillStyle = 'rgba(74,35,102,0.14)'; g.fillRect(at(rtl() ? 306 : 302), b.y + 14, 4, b.h - 28); // the divider
   // this week: stars (and the board rank once known) over seven days; a collected day shows its soap
-  words(T('lWeek'), at(448), b.y + 24, 22, 220, PLUM);
-  starPath(at(588), b.y + 24, 13); g.fillStyle = '#FFD23F'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#E59A00'; g.stroke();
-  words(rank ? `${wk.stars} #${rank}` : String(wk.stars), at(632), b.y + 25, 22, 76, PLUM); // this week's stars: the board's score
+  words(T('lWeek'), at(430), b.y + 24, 22, 190, PLUM); // ends 10 px before the star
+  starPath(at(548), b.y + 24, 13); g.fillStyle = '#FFD23F'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#E59A00'; g.stroke();
+  { const str = rank ? `${wk.stars}  #${rank}` : String(wk.stars); g.font = `800 22px ${FONT}`; const tw = Math.min(116, g.measureText(str).width); // this week's stars (the board's score) and rank: 11 px after the star, 16 px clear of the pill's end
+    words(str, at(572 + tw / 2), b.y + 25, 22, 116, PLUM); }
   const td = dayOfWeek(ymd);
   for (let i = 0; i < 7; i++) {
     const x = at(338 + i * 52), y = b.y + 57, got = wk.days & (1 << i), fly = f && f.first && i === f.day ? ease((f.t - 1.5) / 0.6) : 1; // lands once the word has gone
