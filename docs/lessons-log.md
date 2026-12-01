@@ -432,3 +432,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     the handle restarts the countdown.
     *Rule:* after every publish, read the day-bucket shift against two other games on the same day; a touch on an
     optional control pauses an auto-advance, never cancels it for good.
+106. **A same-creator near-copy cannibalizes its parent; the remix flag itself is not penalized** (remix study, 1 Dec 2026).
+    What we found: no ranking field reads `isRemix` (only the beta row gives x0.9), but feed and gallery dedup remix
+    families, keep one creator's games 3 slots apart and drop title-bigram and description near-duplicates. Splash
+    Master #2, published as a fresh game on 18 Aug, took 67% of Splash Master #1's plays the next day, then fell under
+    300 a day. What worked: owner analytics accepts `startDate`/`endDate`, so a launch months ago can be read day by day.
+    *Rule:* a sequel is a remix with a new theme, new content, new title words and a new description, launched when the
+    parent's daily plays have settled; measure parent and sequel together for 48 hours on web and app.
+
