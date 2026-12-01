@@ -519,3 +519,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     justified by an inferred payoff. What worked: a gate ("wave 2 only once wave 1 shows") stopped 30 more publishes.
     Rule: a localization wave needs a measured row or play gain from the previous wave first; the daily visibility run
     (`tools/traffic/visibility.js`) is the measure. Also: on the app, 15 of 18 low-play young row entries are remixes.
+
+116. **A remix keeps the base engine and gets its fantasy through art, particles and sound first** (Ice Chip Rescue
+    M0-M1, 1 Dec 2026). What worked: remixing Soap Carving on Astrocade and swapping the carve's material (a translucent
+    ice top alpha with the frozen friend drawn under it), the outline (a template dilated from the friend sprite's own
+    alpha, so the dashed line hugs the animal), the tool (a procedural pick) and the debris (bouncing shards instead of
+    soap curls) gave a new-looking game in one round while every Soap rule test still passed. What broke: the remix's
+    test harness wrote saves without the new `game: 'ice'` id, so the save gate ignored them and the playtest timed out;
+    a new save id means every test fixture that writes a save changes in the same round. Generated images go through
+    `begin_upload` (asset) + `upload_asset` after local trimming; the raw CDN url in `asset_map.json` is only a
+    placeholder until then. Open in M2: step row still shows Soap's Stamp/Sparkle, the Friends icon is the soap shelf,
+    and the shard spray is a little heavy.
