@@ -32,8 +32,8 @@ let failed = 0; const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ')
     await page.waitForFunction(() => window.__game.S.won > 2.2, null, { timeout: 5000 }).catch(() => {}); await shot(`L${n}-c-alive`);
   }
   // the residents these pictures send to My Town, all together on the street
-  await page.evaluate(([a, b]) => { const g = window.__game, kinds = g.TOWN_KINDS.slice(a, b + 1), items = [];
-    kinds.forEach((kind, j) => items.push({ type: 'res', kind, n: a + j, rare: -1, x: 260 + j * 110, row: 1 + (j % 2) }));
+  await page.evaluate(async ([a, b]) => { const g = window.__game, kinds = g.TOWN_KINDS.slice(a, b + 1), items = [], { SLOTS } = await import('./town.js');
+    kinds.forEach((kind, j) => items.push({ type: 'res', kind, n: a + j, rare: -1, x: SLOTS[j % SLOTS.length][0] - 420, row: SLOTS[j % SLOTS.length][1] })); // their real lots, scrolled into view
     g.townTest({ items, width: 1200, fresh: items.map(() => false), raise: -1, daily: 'done', wallOpen: true, hour: 12 }); }, [+from, +to]);
   await page.waitForTimeout(900); await shot(`town-${from}-${to}`);
   ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));

@@ -560,3 +560,19 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     shot timed near a camera flash looked like a white-out bug; check the reveal timeline before chasing one.
     *Rule:* every new character variant reruns the every-item render, and evidence shots avoid flash frames.
 
+
+120. **Content at scale needs fit tests and fixtures that grow with it** (Draw It Alive 2 chapters 3-12, 1 Dec 2026).
+    Adding 50 pictures and 50 town friends broke three things no single-picture check showed: tall friends (bird
+    house, carousel, festival stage, igloo) were cut off by a fixed 260x250 town sprite; ring parts (hoop, lifebuoy)
+    drew as filled discs because a closed part is always filled; and a level comment with "soaked" failed CI because
+    the upload-set word check matches inside words. A playtest fixture that marked every picture drawn but kept
+    `blds = 2` also stopped matching the game once 12 chapters existed (the wall correctly went to the town to raise
+    the missing buildings). Fixes: a 340x320 sprite plus `resident-fit.js`, which renders every friend and fails on
+    any that spills out (watched failing on 9 friends first); rings drawn as stroked loops; the fixture derives the
+    building count from the level count. *Rule:* when content multiplies, add a check that walks every item
+    (fit, render, words), run the upload-set check before each push, and derive test fixtures from the data, never
+    from the count at the time the test was written.
+    Review then showed the town crowded: friends on a 620 px block overlapped the house corners and each other. Each
+    friend now gets its own lot (block 1260 px), checked by measuring every friend at its real size and stroll
+    against buildings and same-row neighbours (78 hits before, 0 after), and name bubbles sit above the friend's own
+    top. *Rule:* place props and characters by measured extents, never by guessed slot numbers.
