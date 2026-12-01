@@ -18,9 +18,13 @@ puzzle, fix and rescue, creative, casual, relaxing. Ages: young children and up,
 
 ## What is inside
 
-- 10 pictures in two chapters so far: Puppy Park (a leash, a frisbee, a hose, a pillow, a tunnel and a flag) and
+- 10 pictures in two chapters so far, plus 14 pictures of the day: Puppy Park (a leash, a frisbee, a hose, a pillow, a tunnel and a flag) and
   Broken Toys (a wind-up key, a teddy's ear, a robot's arm, a music box crank, a train track and its smoke).
 - A wall of your own pictures at the end of each chapter; tap a picture to see it big.
+- **My Town**: every friend you rescue moves into the town of Brightbrook. Friends stroll on the street, play on the
+  lawn and wave from balloons; each finished chapter raises a new building. Tap a friend to hear its name.
+- **Picture of the day**: from chapter 2, one extra picture each day with a rare friend in trouble (14 rare friends:
+  golden puppy, rainbow kitten, sheep in the clouds and more). Fix it and the rare friend joins your town.
 - Every star is a paint drop for the jar; a full jar opens a surprise box with a sticker for the sticker book.
 - A seven-day gift strip and two little tasks that pay paint drops.
 - A short word on every button. Words in English, Arabic, Spanish, French, Vietnamese, Hindi, Bengali and
@@ -32,7 +36,8 @@ puzzle, fix and rescue, creative, casual, relaxing. Ages: young children and up,
 - `game.js`: input, judging the drawn line, the before/after reveal, the funny misses, stars, sharing, the picture
   wall, paint jar, surprise box, sticker book, daily gift, languages, sound, save and load through `lib`.
   `window.run(mode)` is the entry point (`play` and `edit`).
-- `levels.js`: the pictures; each has its hidden part path, a background drawn once and a live layer that animates
+- `town.js`: My Town (street layout, friends, buildings, day and night) and the pick of the picture of the day.
+- `levels.js`: the pictures and the 14 pictures of the day; each has its hidden part path, a background drawn once and a live layer that animates
   the scene with the player's line.
 - `art.js`: the sticker-style drawing kit, the stickers and path maths.
 - `progress.js`: save helpers (this game's own save) and sticker-set selection.

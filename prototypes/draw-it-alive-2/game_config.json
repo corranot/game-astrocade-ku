@@ -149,7 +149,22 @@
       "rare3": "Pearl Turtle",
       "rare4": "Moon Owl",
       "rare5": "Comet Fish",
-      "rare6": "Honey Bear"
+      "rare6": "Honey Bear",
+      "rare7": "Aurora Penguin",
+      "rare8": "Crystal Snail",
+      "rare9": "Candy Piglet",
+      "rare10": "Blossom Duck",
+      "rare11": "Ruby Crab",
+      "rare12": "Cloud Sheep",
+      "rare13": "Sunny Chick",
+      "D_kite": "Give the kite a string!",
+      "D_ball": "Draw a ball!",
+      "D_bed": "Draw a cosy bed!",
+      "D_umbrella": "Draw an umbrella!",
+      "D_swing": "Draw a swing rope!",
+      "D_bridge": "Draw a bridge!",
+      "D_slide": "Draw a slide!",
+      "hintBox": "Tap the box to open it!"
     },
     "ar": {
       "L1": "ارسم مِقودًا!",
@@ -252,7 +267,22 @@
       "rare3": "سلحفاة اللؤلؤ",
       "rare4": "بومة القمر",
       "rare5": "سمكة المذنّب",
-      "rare6": "دب العسل"
+      "rare6": "دب العسل",
+      "rare7": "بطريق الشفق",
+      "rare8": "حلزون الكريستال",
+      "rare9": "خنزير الحلوى",
+      "rare10": "بطة الزهر",
+      "rare11": "سلطعون الياقوت",
+      "rare12": "خروف الغيمة",
+      "rare13": "كتكوت الشمس",
+      "D_kite": "أعطِ الطائرة الورقية خيطًا!",
+      "D_ball": "ارسم كرة!",
+      "D_bed": "ارسم سريرًا مريحًا!",
+      "D_umbrella": "ارسم مظلة!",
+      "D_swing": "ارسم حبل الأرجوحة!",
+      "D_bridge": "ارسم جسرًا!",
+      "D_slide": "ارسم زلاقة!",
+      "hintBox": "اضغط الصندوق لفتحه!"
     },
     "es": {
       "L1": "¡Dibuja una correa!",
@@ -355,7 +385,22 @@
       "rare3": "Tortuga perla",
       "rare4": "Búho lunar",
       "rare5": "Pez cometa",
-      "rare6": "Osito miel"
+      "rare6": "Osito miel",
+      "rare7": "Pingüino aurora",
+      "rare8": "Caracol cristal",
+      "rare9": "Cerdito dulce",
+      "rare10": "Pato flor",
+      "rare11": "Cangrejo rubí",
+      "rare12": "Oveja nube",
+      "rare13": "Pollito sol",
+      "D_kite": "¡Ponle hilo a la cometa!",
+      "D_ball": "¡Dibuja una pelota!",
+      "D_bed": "¡Dibuja una camita!",
+      "D_umbrella": "¡Dibuja un paraguas!",
+      "D_swing": "¡Dibuja la cuerda!",
+      "D_bridge": "¡Dibuja un puente!",
+      "D_slide": "¡Dibuja un tobogán!",
+      "hintBox": "¡Toca la caja para abrirla!"
     },
     "vi": {
       "L1": "Vẽ dây dắt!",
@@ -458,7 +503,22 @@
       "rare3": "Rùa ngọc trai",
       "rare4": "Cú mặt trăng",
       "rare5": "Cá sao chổi",
-      "rare6": "Gấu mật ong"
+      "rare6": "Gấu mật ong",
+      "rare7": "Cánh cụt cực quang",
+      "rare8": "Ốc pha lê",
+      "rare9": "Heo kẹo",
+      "rare10": "Vịt hoa",
+      "rare11": "Cua hồng ngọc",
+      "rare12": "Cừu mây",
+      "rare13": "Gà con nắng",
+      "D_kite": "Vẽ dây cho diều!",
+      "D_ball": "Vẽ quả bóng!",
+      "D_bed": "Vẽ chiếc giường!",
+      "D_umbrella": "Vẽ cái ô!",
+      "D_swing": "Vẽ dây xích đu!",
+      "D_bridge": "Vẽ cây cầu!",
+      "D_slide": "Vẽ cầu trượt!",
+      "hintBox": "Chạm hộp để mở!"
     },
     "hi": {
       "L1": "पट्टा बनाओ!",
@@ -561,7 +621,22 @@
       "rare3": "मोती कछुआ",
       "rare4": "चाँद उल्लू",
       "rare5": "धूमकेतु मछली",
-      "rare6": "शहद भालू"
+      "rare6": "शहद भालू",
+      "rare7": "ऑरोरा पेंगुइन",
+      "rare8": "क्रिस्टल घोंघा",
+      "rare9": "कैंडी सूअर",
+      "rare10": "फूल बत्तख",
+      "rare11": "रूबी केकड़ा",
+      "rare12": "बादल भेड़",
+      "rare13": "धूप चूज़ा",
+      "D_kite": "पतंग को डोर दो!",
+      "D_ball": "गेंद बनाओ!",
+      "D_bed": "प्यारा बिस्तर बनाओ!",
+      "D_umbrella": "छाता बनाओ!",
+      "D_swing": "झूले की रस्सी बनाओ!",
+      "D_bridge": "पुल बनाओ!",
+      "D_slide": "फिसलपट्टी बनाओ!",
+      "hintBox": "खोलने के लिए डिब्बा छुओ!"
     },
     "bn": {
       "L1": "দড়ি আঁকো!",
@@ -664,7 +739,22 @@
       "rare3": "মুক্তা কচ্ছপ",
       "rare4": "চাঁদ পেঁচা",
       "rare5": "ধূমকেতু মাছ",
-      "rare6": "মধু ভালুক"
+      "rare6": "মধু ভালুক",
+      "rare7": "অরোরা পেঙ্গুইন",
+      "rare8": "স্ফটিক শামুক",
+      "rare9": "ক্যান্ডি শূকরছানা",
+      "rare10": "ফুল হাঁস",
+      "rare11": "রুবি কাঁকড়া",
+      "rare12": "মেঘ ভেড়া",
+      "rare13": "রোদ ছানা",
+      "D_kite": "ঘুড়িতে সুতো দাও!",
+      "D_ball": "একটা বল আঁকো!",
+      "D_bed": "নরম বিছানা আঁকো!",
+      "D_umbrella": "একটা ছাতা আঁকো!",
+      "D_swing": "দোলনার দড়ি আঁকো!",
+      "D_bridge": "একটা সেতু আঁকো!",
+      "D_slide": "একটা স্লাইড আঁকো!",
+      "hintBox": "খুলতে বাক্সটা ছোঁও!"
     },
     "id": {
       "L1": "Gambar tali!",
@@ -767,7 +857,22 @@
       "rare3": "Kura-kura Mutiara",
       "rare4": "Burung Hantu Bulan",
       "rare5": "Ikan Komet",
-      "rare6": "Beruang Madu"
+      "rare6": "Beruang Madu",
+      "rare7": "Penguin Aurora",
+      "rare8": "Siput Kristal",
+      "rare9": "Babi Permen",
+      "rare10": "Bebek Bunga",
+      "rare11": "Kepiting Rubi",
+      "rare12": "Domba Awan",
+      "rare13": "Anak Ayam Cerah",
+      "D_kite": "Beri tali layangan!",
+      "D_ball": "Gambar bola!",
+      "D_bed": "Gambar kasur empuk!",
+      "D_umbrella": "Gambar payung!",
+      "D_swing": "Gambar tali ayunan!",
+      "D_bridge": "Gambar jembatan!",
+      "D_slide": "Gambar perosotan!",
+      "hintBox": "Ketuk kotak untuk membuka!"
     },
     "fr": {
       "L1": "Dessine une laisse !",
@@ -870,7 +975,22 @@
       "rare3": "Tortue perle",
       "rare4": "Hibou lune",
       "rare5": "Poisson comète",
-      "rare6": "Ourson miel"
+      "rare6": "Ourson miel",
+      "rare7": "Pingouin aurore",
+      "rare8": "Escargot cristal",
+      "rare9": "Porcelet bonbon",
+      "rare10": "Canard fleuri",
+      "rare11": "Crabe rubis",
+      "rare12": "Mouton nuage",
+      "rare13": "Poussin soleil",
+      "D_kite": "Donne un fil au cerf-volant !",
+      "D_ball": "Dessine un ballon !",
+      "D_bed": "Dessine un petit lit !",
+      "D_umbrella": "Dessine un parapluie !",
+      "D_swing": "Dessine la corde !",
+      "D_bridge": "Dessine un pont !",
+      "D_slide": "Dessine un toboggan !",
+      "hintBox": "Touche la boîte pour l’ouvrir !"
     }
   },
   "rtl": [
@@ -923,40 +1043,7 @@
   },
   "dailyPicDrops": 2,
   "dailyFromChapter": 1,
-  "dailyPool": [
-    [
-      0,
-      0
-    ],
-    [
-      1,
-      1
-    ],
-    [
-      3,
-      2
-    ],
-    [
-      2,
-      3
-    ],
-    [
-      8,
-      4
-    ],
-    [
-      9,
-      5
-    ],
-    [
-      6,
-      6
-    ]
-  ],
-  "dailyFriendAt": [
-    600,
-    1070
-  ],
   "plusOneAt": 1.2,
+  "tallMax": 1640,
   "townHintFrom": 2
 }

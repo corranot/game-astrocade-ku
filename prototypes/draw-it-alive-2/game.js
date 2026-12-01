@@ -26,7 +26,7 @@
  * cached cards and animates one at a time. Tunable numbers live in game_config.json.
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, face, centroid, moved, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
-import { LEVELS, pineTree, seaweed, coral, RARES } from './levels.js';
+import { LEVELS, DAILY, pineTree, seaweed, coral, RARES } from './levels.js';
 import * as town from './town.js';
 import { SAVE_ID, isOwnSave, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
@@ -46,10 +46,42 @@ const SKIPB = { x: 312, y: 1064, s: 96 }; // skips the tutorial spotlights; only
 const LANGB = { x: 140, y: 64, w: 440, h: 96 }; // the language button at the top of the sticker book
 const CARD = { k: 0.4, w: 288, h: 320, top: 280, border: 1.6, pad: 30 }; // a wall card shows the scene at 0.4, cropped from y = 280
 const SKIN = '#FFD8B5';
-const WORDS_Y = 240, STARS_Y = 360, ALBUM_Y = 472; // the command or praise, the stars and the picture count, stacked under the labelled top row
+let WORDS_Y = 240, STARS_Y = 360, ALBUM_Y = 472; // the command or praise, the stars and the picture count, stacked under the labelled top row
 const CHIP = { x: 40, y: 1096, w: 316, h: 64, gap: 8 }; // two little-task chips on the bottom row, bottom edge in line with the wall button
 const STRIP = { x: 40, y: 928, w: 640, h: 152 }; // the seven-day gift strip, above the chips
 const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+// A tall phone (9:19.5) gets a taller canvas, not bands: the 720 x 1280 stage sits in its middle (OY below the top),
+// the scene carries on above and below it, and the top and bottom HUD rows move out to the canvas's own edges.
+let OY = 0, TH = H, tall = null;
+const TOPS = [MUTE, WALLB, JAR, SHAREB, LANGB], BOTS = [BACK, SKIPB, CHIP, STRIP], Y0 = new Map([...TOPS, ...BOTS].map((b) => [b, b.y]));
+/** Size the canvas to the screen's shape and move the HUD rows with it. */
+function fitTall() {
+  const th = Math.max(H, Math.min(cfg.tallMax, Math.round(W * innerHeight / Math.max(1, innerWidth) / 2) * 2));
+  if (th === TH && cv.height === th) return;
+  TH = th; OY = (TH - H) / 2;
+  for (const b of TOPS) b.y = Y0.get(b) - OY; for (const b of BOTS) b.y = Y0.get(b) + OY;
+  WORDS_Y = 240 - OY; STARS_Y = 360 - OY; ALBUM_Y = 472 - OY; PILL.y = 212 - OY;
+  cv.height = TH; cv.style.width = `min(100vw, ${(W / TH * 100).toFixed(3)}vh)`; cv.style.height = `min(100vh, ${(TH / W * 100).toFixed(3)}vw)`;
+  g.setTransform(1, 0, 0, 1, 0, 0); tall = null; bgFor = '';
+}
+/** The scene as tall as the canvas: its sky mirrored upwards, its ground carried on below with a few fresh tufts and
+ *  flowers (never the scene's own objects, which would show upside down). Painted once per picture and screen shape. */
+function tallBack() {
+  if (!OY) return back;
+  if (tall && tall.v === backVer && tall.h === TH) return tall.c;
+  const c = (tall && tall.c) || document.createElement('canvas'); c.width = W; c.height = TH; tall = { c, v: backVer, h: TH };
+  const b = c.getContext('2d');
+  b.save(); b.translate(0, OY); b.scale(1, -1); b.drawImage(back, 0, 0, W, OY, 0, 0, W, OY); b.restore(); // the sky, mirrored up
+  b.drawImage(back, 0, OY);
+  b.drawImage(columnStrip(back, H - 300, 300), 0, 0, W, 1, 0, OY + H, W, OY); // the ground, carried on column by column (a stream runs on)
+  const was = g; g = b; b.translate(0, OY + H); const d = S.lv.decor;
+  for (let i = 0; i < 5; i++) {
+    const x = 70 + i * 145 + (i % 2) * 20, y = 30 + (i % 2) * 50;
+    if (d === 'sea') sticker(() => seaweed(b, x, y + 50, 0.6));
+    else if (d !== 'snow') sticker(() => { tuft(b, x, y + 20, GRASS); bloom(b, x + 50, y + 40, 12, i % 2 ? SUNNY : CORAL); });
+  }
+  g = was; return c;
+}
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0;
 let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, game: SAVE_ID, progressVersion: 1, ftue: {}, gold: -1, rt: null, town: null }, saveRead = false, muteTouched = false;
@@ -94,7 +126,7 @@ function banner(str, x, y, size, maxW, color = NAVY, pop = 1) {
  *  Each word is painted once and then copied: outlined text every frame is slow on phones. */
 const tags = new Map();
 function tag(str, b, fill = NAVY, edge = WHITE, size = 26, maxW = 104) {
-  const cx = b.s ? b.x + b.s / 2 : b.x, y = b.s ? b.y + b.s + 18 : b.y, key = str + fill + edge + size + maxW;
+  let cx = b.s ? b.x + b.s / 2 : b.x; const y = b.s ? b.y + b.s + 18 : b.y, key = str + fill + edge + size + maxW;
   let c = tags.get(key);
   if (!c) {
     if (tags.size > 80) tags.clear(); // languages changed many times
@@ -103,7 +135,9 @@ function tag(str, b, fill = NAVY, edge = WHITE, size = 26, maxW = 104) {
     let px = size; t.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`;
     while (px > 18 && t.measureText(str).width > maxW) { px -= 2; t.font = `bold ${px}px system-ui, 'Noto Sans', sans-serif`; }
     t.lineWidth = 7; t.strokeStyle = edge; t.strokeText(str, c.width / 2, c.height / 2); t.fillStyle = fill; t.fillText(str, c.width / 2, c.height / 2);
+    c.half = Math.min(maxW, t.measureText(str).width) / 2 + 4; // half the drawn word with its outline
   }
+  if (b.clamp) cx = Math.max(c.half + 24, Math.min(W - c.half - 24, cx)); // a label near the screen's edge slides in, never cut (24 px margin)
   g.drawImage(c, Math.round(cx - c.width / 2), Math.round(y - c.height / 2));
 }
 const popIn = (age) => (age < 0.35 ? 0.6 + 0.4 * ease(age / 0.35) + Math.sin(Math.min(1, age / 0.35) * Math.PI) * 0.12 : 1);
@@ -114,7 +148,7 @@ function drawWords() {
   const pl = pill >= 0 && view === 'play' ? layoutPill().x - 8 : 0, bx = pl ? (24 + pl) / 2 : W / 2, bw = (m) => (pl ? Math.min(m, pl - 24 - 64) : m);
   const hud = tour(); if (hud === 'jar' || hud === 'town') return; // the spotlight's own line says what to do now; the hand would cover the command
   if (S.won < 0) {
-    const key = S.gag ? 'miss_' + S.gag.kind : S.mood === 'sad' && S.sadFor > 0 ? 'miss' : 'L' + (S.i % LEVELS.length + 1) + (S.k ? 'b' : '');
+    const key = S.gag ? 'miss_' + S.gag.kind : S.mood === 'sad' && S.sadFor > 0 ? 'miss' : S.dailyPic ? 'D_' + S.lv.prop : 'L' + (S.i % LEVELS.length + 1) + (S.k ? 'b' : '');
     if (said.key !== key) said = { key, t: S.t };
     banner(T(key), bx, WORDS_Y, 46, bw(560), key.startsWith('miss') ? CORAL : NAVY, popIn(S.t - said.t));
   } else if (S.daily && S.won > 1.5) banner(T('daily'), bx, WORDS_Y, 52, bw(560), CORAL, popIn(S.won - 1.5));
@@ -195,10 +229,11 @@ function setPart(k) {
 }
 
 /** Start level i: build its hidden path and its back layer. */
+let backVer = 0;
 function newLevel(i, daily = null) {
-  const lv = LEVELS[i % LEVELS.length];
+  const lv = daily ? DAILY[daily.pic] : LEVELS[i % LEVELS.length]; backVer++;
   hush(); view = 'play'; wall = null; gift = null; book = null; press = null; pointerDown = false; nudge = -1;
-  S = scene(lv, i); S.flip = (Math.floor(i / LEVELS.length) % 2 === 1) !== !!daily; S.dailyPic = daily; setPart(0); // the picture of the day is a past picture seen the other way round
+  S = scene(lv, i); S.flip = !daily && Math.floor(i / LEVELS.length) % 2 === 1; S.dailyPic = daily; S.friend = town.friend; setPart(0); // the picture of the day is its own picture; S.friend draws its rare friend // ay round
   bits = [];
   back = back || document.createElement('canvas'); back.width = W; back.height = H;
   const b = back.getContext('2d'); b.fillStyle = lv.bg; b.fillRect(0, 0, W, H); if (S.flip) { b.translate(W, 0); b.scale(-1, 1); } lv.back(b);
@@ -317,7 +352,7 @@ function drawBig() {
   if (quality >= 2) { // slow phone: the finished picture, drawn large once, then only copied
     if (!bigImg) { bigImg = document.createElement('canvas'); bigImg.width = Math.ceil((CARD.w + 2 * CARD.pad) * 2.1); bigImg.height = Math.ceil((CARD.h + 2 * CARD.pad) * 2.1); }
     if (bigFor !== wall.big) { const b = bigImg.getContext('2d'); b.setTransform(2.1, 0, 0, 2.1, 0, 0); b.clearRect(0, 0, bigImg.width, bigImg.height); b.drawImage(c.img, 0, 0); bigFor = wall.big; }
-    g.globalAlpha = 0.75; g.fillStyle = VIOLET; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    g.globalAlpha = 0.75; g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); g.globalAlpha = 1;
     g.drawImage(bigImg, Math.round(W / 2 - bigImg.width / 2), Math.round(590 - bigImg.height / 2));
     for (let j = 0; j < 3; j++) sticker(() => star(g, W / 2 + (j - 1) * 110, 1010, 44, j < (save.stars[c.s.i] || 0) ? ORANGE : '#D9CCFF', (j - 1) * 0.18));
     drawShareButton();
@@ -326,16 +361,16 @@ function drawBig() {
   bigFor = -1;
   const grow = ease(a / 0.3);
   const k = 1 + grow * 1.1, cx = from.x + CARD.w / 2 + (W / 2 - from.x - CARD.w / 2) * grow, cy = from.y + CARD.h / 2 + (590 - from.y - CARD.h / 2) * grow;
-  g.globalAlpha = 0.75 * grow; g.fillStyle = VIOLET; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+  g.globalAlpha = 0.75 * grow; g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); g.globalAlpha = 1;
   g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-CARD.w / 2, -CARD.h / 2); frameCard(g, c, a); g.restore();
   for (let j = 0; j < 3; j++) sticker(() => star(g, W / 2 + (j - 1) * 110, 1010 + (1 - grow) * 200, 44, j < (save.stars[c.s.i] || 0) ? ORANGE : '#D9CCFF', (j - 1) * 0.18));
-  if (a < 0.3) { g.globalAlpha = 0.85 * (1 - a / 0.3); g.fillStyle = WHITE; g.fillRect(0, 0, W, H); g.globalAlpha = 1; } // the flash
+  if (a < 0.3) { g.globalAlpha = 0.85 * (1 - a / 0.3); g.fillStyle = WHITE; g.fillRect(0, -OY, W, TH); g.globalAlpha = 1; } // the flash
   drawShareButton();
 }
 
 function drawWall() {
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.drawImage(wallBack, 0, 0);
+  if (OY) { g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); dots(g, -OY, TH); } else g.drawImage(wallBack, 0, 0);
   wall.cards.forEach((c, n) => {
     const { x, y } = cardAt(n), live = wall.t - c.t0 < cfg.cardRestSeconds && wall.big !== n; // the big copy plays instead
     if (live) { // the card that is playing lifts up straight and a little larger
@@ -483,7 +518,7 @@ function win(pen, from) {
 }
 
 // ---------- input ----------
-function point(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+function point(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * TH - OY]; }
 const onButton = (b, p) => Math.hypot(p[0] - b.x - b.s / 2, p[1] - b.y - b.s / 2) <= b.s / 2 + 8;
 
 /** What a press at p would trigger, or null for drawing. */
@@ -535,7 +570,7 @@ function bindInput() {
   cv.addEventListener('pointermove', (e) => {
     if (press && press.what === 'town' && e.isPrimary) return town.move(point(e));
     if (!pointerDown || !S.pen || !e.isPrimary) return;
-    const p = point(e); p[0] = Math.max(0, Math.min(W, p[0])); p[1] = Math.max(0, Math.min(H, p[1]));
+    const p = point(e); p[0] = Math.max(0, Math.min(W, p[0])); p[1] = Math.max(-OY, Math.min(H + OY, p[1]));
     S.look = p;
     if (S.pen.length < 600 && dist(p, S.pen[S.pen.length - 1]) >= 4) {
       S.pen.push(p);
@@ -607,19 +642,17 @@ function leaveWall() {
   if (built > tw().blds) return openTown(() => newLevel(next));
   newLevel(next);
 }
-/** Today's picture of the day: a past picture the other way round, with a rare friend waiting in it. */
+/** Today's picture of the day: one of fourteen pictures, the same for everyone today, with its rare friend in trouble. */
 function playDaily() {
-  const pool = cfg.dailyPool, e = pool[town.dailyPick(today(), pool.length)];
-  newLevel(e[0], { rare: e[1] });
+  const d = town.dailyPick(today(), DAILY.length);
+  newLevel(save.level, { rare: d, pic: d });
 }
-/** The rare friend waits at the edge of the picture of the day, sad until the picture comes alive; a gold frame says
- *  this picture is special. Drawn in the screen's frame. */
+/** A gold frame round the whole screen says this picture is special; "Rare friend!" floats over the friend until the
+ *  picture comes alive, kept inside the screen. Drawn in the stage's frame. */
 function drawDailyPic() {
-  const d = S.dailyPic, w = S.won, happy = w >= 0, x = cfg.dailyFriendAt[0], y = cfg.dailyFriendAt[1] - (happy ? Math.abs(Math.sin(w * 6)) * 30 * Math.max(0, 1 - w / 2) : 0);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-  town.friend(g, RARES[d.rare], x, y, S.t, happy ? 'happy' : 'sad', happy ? 0.6 : 0, 0.75);
-  tag(T('rareFriend'), { x, y: y - 190 }, ORANGE, WHITE, 28, 220);
-  g.lineWidth = 14; g.strokeStyle = SUNNY; g.strokeRect(7, 7, W - 14, H - 14); g.lineWidth = 4; g.strokeStyle = WHITE; g.strokeRect(18, 18, W - 36, H - 36);
+  if (S.won < 0 && S.at) tag(T('rareFriend'), { x: S.at[0], y: S.at[1] - 232, clamp: true }, ORANGE, WHITE, 28, 220);
+  g.lineWidth = 14; g.strokeStyle = SUNNY; g.strokeRect(7, 7 - OY, W - 14, TH - 14); g.lineWidth = 4; g.strokeStyle = WHITE; g.strokeRect(18, 18 - OY, W - 36, TH - 36);
   g.restore();
 }
 
@@ -685,12 +718,13 @@ function updateBox(dt) {
 function popBox() {
   if (gift.open >= 0) return;
   gift.open = gift.t; confetti(W / 2, 700, cfg.confetti); buzz('success');
+  if (!(save.ftue || {}).box) { (save.ftue || (save.ftue = {})).box = true; persist(); } // the box step of the tutorial is done
   tune(gift.full ? [523, 659, 784, 1047, 1319, 1568] : [659, 784, 1047, 1319], 90, 0.25, 0.1);
 }
 
 function drawBox() {
   const a = gift.open < 0 ? 0 : gift.t - gift.open, cx = W / 2, cy = 760;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = VIOLET; g.fillRect(0, 0, W, H); dots(g); // a full panel, bright and not see-through
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); dots(g, -OY, TH); // a full panel, bright and not see-through
   // rays behind the box, then the box: it wobbles, its lid flies off, the sticker rises out
   g.save(); g.translate(cx, cy - 120); g.rotate(gift.t * 0.6); g.fillStyle = 'rgba(255,255,255,0.18)';
   for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(-60, -560); g.lineTo(60, -560); g.fill(); }
@@ -715,8 +749,9 @@ function drawBox() {
       g.fillStyle = STICKER_BG; g.beginPath(); g.arc(x, yy, 46, 0, 7); g.fill();
       if (has) STICKERS[id](g, x, yy, id === gift.id ? 34 + Math.sin(a * 10) * 3 : 34); else { g.fillStyle = WHITE; g.beginPath(); g.arc(x, yy, 26, 0, 7); g.fill(); }
     }
-  } else { // the hand shows where to tap
-    banner(T('tap'), W / 2, 420, 56, 400, CORAL, 1 + Math.abs(Math.sin(gift.t * 4)) * 0.06);
+  } else { // the first box: a spotlight on it, one line saying what to do and a hand that taps it; later boxes keep the line and the hand
+    if (!(save.ftue || {}).box) spot(cx, cy + 40, 230, cfg.spotDim * Math.min(1, gift.t / 0.4));
+    banner(T('hintBox'), W / 2, 420, 46, 560, CORAL, popIn(gift.t));
     hand(cx + 40, cy - 20 + Math.abs(Math.sin(gift.t * 4)) * 20);
   }
   for (const b of bits) { g.globalAlpha = Math.min(1, b.life * 3); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.s, 0, 7); g.fill(); }
@@ -731,7 +766,7 @@ function openBook() { hush(); S.pen = null; S.liftAt = 0; view = 'book'; press =
 
 function drawBook() {
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.fillStyle = SKY; g.fillRect(0, 0, W, H); dots(g);
+  g.fillStyle = SKY; g.fillRect(0, -OY, W, TH); dots(g, -OY, TH);
   for (let s0 = 0; s0 < STICKERS.length; s0 += SET) {
     const P = panelAt(s0 / SET), top = P.y, gold = setDone(s0);
     box(g, P.x, top + 10, P.w, P.h, 36, 'rgba(31,42,107,0.22)');
@@ -838,10 +873,11 @@ function drawGuide() {
 
 /** Progress pips at the top: one per level, the current one larger. */
 function drawPips() {
+  if (S.dailyPic) return tag(T('potd'), { x: W / 2, y: JAR.y + JAR.s / 2 }, ORANGE, WHITE, 34, 260); // the picture of the day is not part of a chapter
   const n = CHAPTER, gap = 36, x0 = W / 2 - (n - 1) * gap / 2;
   for (let i = 0; i < n; i++) {
     const cur = i === S.i % n, done = i < S.i % n || (cur && S.won >= 0);
-    g.beginPath(); g.arc(rtl() ? W - x0 - i * gap : x0 + i * gap, 112, cur ? 15 : 10, 0, 7);
+    g.beginPath(); g.arc(rtl() ? W - x0 - i * gap : x0 + i * gap, JAR.y + JAR.s / 2, cur ? 15 : 10, 0, 7);
     const dark = S.lv.dark; // a dark scene (the deep sea) gets light dots and ring, so they never sink into the navy
     g.fillStyle = done ? WHITE : dark ? 'rgba(255,255,255,0.4)' : 'rgba(31,42,107,0.22)'; g.fill(); // levels still to come: a soft navy that shows on every light sky
     if (cur) { g.lineWidth = 5; g.strokeStyle = dark ? WHITE : NAVY; g.stroke(); }
@@ -992,7 +1028,7 @@ function draw() {
   const punch = S.won >= 0 && S.won < 0.3 ? 1 + Math.sin(S.won / 0.3 * Math.PI) * 0.035 : 1, b = beat(), z = punch * (1 + cfg.beatZoom * b);
   const [fx, fy] = b > 0 ? focus() : [W / 2, H / 2];
   g.setTransform(z, 0, 0, z, fx * (1 - z), fy * (1 - z));
-  g.drawImage(back, 0, 0);
+  g.drawImage(tallBack(), 0, -OY);
   if (S.flip) { // the scene and its guide in the level's frame
     g.save(); g.translate(W, 0); g.scale(-1, 1); const look = S.look; if (look) S.look = [W - look[0], look[1]];
     S.lv.live(g, S); drawVeil(); drawShine(); drawSpot(); drawGuide(); S.look = look; g.restore();
@@ -1013,7 +1049,7 @@ function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (b > 0) { // a soft vignette frames the moment
     const v = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72);
-    v.addColorStop(0, 'rgba(31,42,107,0)'); v.addColorStop(1, `rgba(31,42,107,${cfg.beatVignette * b})`); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    v.addColorStop(0, 'rgba(31,42,107,0)'); v.addColorStop(1, `rgba(31,42,107,${cfg.beatVignette * b})`); g.fillStyle = v; g.fillRect(0, -OY, W, TH);
   }
   drawStars(); drawAlbumOnWin(); drawPips(); drawMute(); drawTownButton(); drawChips(); drawJar(); drawGiftBadge(); drawWords(); drawDailyStrip(); if (pill >= 0 && view === 'play') drawSharePill();
   drawPlusOne(); drawShareButton(); drawHudSpot();
@@ -1043,7 +1079,7 @@ function drawVeil() {
   const w = S.won, R = 1500, r = w >= 0 ? R * ease(w / cfg.veilSeconds) : 0;
   if (r >= R) return;
   const [cx, cy] = lineCentre();
-  g.save(); g.beginPath(); g.rect(-80, -80, W + 160, H + 160); if (r > 0) g.arc(cx, cy, r, 0, Math.PI * 2, true);
+  g.save(); g.beginPath(); g.rect(-80, -80 - OY, W + 160, TH + 160); if (r > 0) g.arc(cx, cy, r, 0, Math.PI * 2, true);
   g.globalAlpha = cfg.veilAlpha; g.fillStyle = '#B9AE9E'; g.fill('evenodd'); g.restore();
   if (w < 0) { // dust drifts in the old air
     g.fillStyle = 'rgba(255,255,255,0.45)'; for (let i = 0; i < 8; i++) { const x = (i * 97 + S.t * (12 + i * 3)) % W, y = 420 + ((i * 131 + S.t * 9) % 480); g.beginPath(); g.arc(x, y, 3 + (i % 3), 0, 7); g.fill(); }
@@ -1126,7 +1162,7 @@ const spotLevels = { jar: { last: -1, n: 0 }, town: { last: -1, n: 0 } };
 let dim = 0, dimWas = 0; // the spotlight's shade this frame, carried past the picture's edges on tall and wide screens
 function spot(x, y, r, a) {
   dim = Math.round(a * 50) / 50;
-  g.save(); g.fillStyle = `rgba(31,42,107,${a})`; g.beginPath(); g.rect(0, 0, W, H); g.arc(x, y, r, 0, Math.PI * 2, true); g.fill('evenodd');
+  g.save(); g.fillStyle = `rgba(31,42,107,${a})`; g.beginPath(); g.rect(0, -OY, W, TH); g.arc(x, y, r, 0, Math.PI * 2, true); g.fill('evenodd');
   g.globalAlpha = a; g.lineWidth = 6; g.strokeStyle = WHITE; g.beginPath(); g.arc(x, y, r + 3 + Math.sin(S.t * 5) * 3, 0, 7); g.stroke(); g.restore();
 }
 /** The first level's spotlight sits in the level's frame, around the part to draw. */
@@ -1145,7 +1181,7 @@ function drawHudSpot() {
   const k = (S.t % 1.2) / 1.2, press = k < 0.3 ? Math.sin(k / 0.3 * Math.PI) * 14 : 0;
   hand(cx + 18 + press * 0.5, cy + 22 + press);
   tag(T(step === 'jar' ? 'stickers' : 'town'), b); // the button's word stays readable over the hand
-  banner(T(step === 'jar' ? 'hintJar' : 'hintTown'), W / 2, 336, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
+  banner(T(step === 'jar' ? 'hintJar' : 'hintTown'), W / 2, 336 - OY, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
   disc(SKIPB); tag(T('skip'), SKIPB); g.strokeStyle = NAVY; g.lineWidth = 8; g.lineCap = 'round';
   const sx = SKIPB.x + SKIPB.s / 2, sy = SKIPB.y + SKIPB.s / 2; g.beginPath(); g.moveTo(sx - 16, sy - 16); g.lineTo(sx + 16, sy + 16); g.moveTo(sx + 16, sy - 16); g.lineTo(sx - 16, sy + 16); g.stroke();
 }
@@ -1277,6 +1313,16 @@ function edgeStrip(src, sx, sy, sw, sh, n) {
   }
   const t = document.createElement('canvas'); t.width = n; t.height = 1; t.getContext('2d').putImageData(out, 0, 0); return t;
 }
+/** The most common colour of each column over h rows from y: the ground under the scene's front tufts and flowers. */
+function columnStrip(src, y, h) {
+  const d = src.getContext('2d').getImageData(0, y, W, h).data, out = new ImageData(W, 1);
+  for (let x = 0; x < W; x++) {
+    const count = new Map(); let best = 0, top = 0;
+    for (let r = 0; r < h; r++) { const k = (r * W + x) * 4, c = (d[k] << 16) | (d[k + 1] << 8) | d[k + 2], v = (count.get(c) || 0) + 1; count.set(c, v); if (v > top) { top = v; best = k; } }
+    out.data.set([d[best], d[best + 1], d[best + 2], 255], x * 4);
+  }
+  const t = document.createElement('canvas'); t.width = W; t.height = 1; t.getContext('2d').putImageData(out, 0, 0); return t;
+}
 /** Background colour of each row at one edge of the scene: the edge pixel when that colour fills a good share of
  *  its row and reaches the other edge too (sky, hills, ground), else the colour of the row above, so an object cut by the edge is never carried on. */
 function edgeProfile(src, x) {
@@ -1326,7 +1372,7 @@ function paintBackdrop() {
   const scene = view === 'play' ? back : view === 'wall' ? wallBack : null, src = scene || cv, w = innerWidth, h = innerHeight;
   const key = view + '|' + (view === 'play' ? S.i : view === 'town' ? town.state().night : wall ? wall.c : '') + '|' + w + 'x' + h;
   if (key === bgFor) return; bgFor = key;
-  bg.width = w; bg.height = h; const c = bg.getContext('2d'), r = cv.getBoundingClientRect(), k = r.width / W;
+  bg.width = w; bg.height = h; const c = bg.getContext('2d'), cr = cv.getBoundingClientRect(), k = cr.width / W, r = { left: cr.left, top: cr.top + OY * k, width: cr.width, height: H * k }; // the stage's rectangle
   if (view === 'town') { const n = town.state().night; c.fillStyle = n ? '#2A2F7A' : '#7FD8FF'; c.fillRect(0, 0, w, h / 2); c.fillStyle = n ? '#3E9A6A' : '#5DD39A'; c.fillRect(0, h / 2, w, h - h / 2); return; } // the town's sky above, its grass below
   if (!scene) { c.drawImage(edgeStrip(src, 0, 0, 24, H, 1), 0, 0, 1, 1, 0, 0, w, h); return; } // book and box: their panel colour
   c.drawImage(edgeStrip(src, 0, H - 120, W, 120, 1), 0, 0, 1, 1, 0, 0, w, h); // ground everywhere first
@@ -1361,7 +1407,7 @@ function applySave(st) {
   if (!dropsMerged && Number.isInteger(st.drops) && st.drops >= 0) { dropsMerged = true; save.drops = Math.max(0, Math.min(99, st.drops + dropsSince)); jarShown = Math.min(cfg.jarDrops, Math.max(0, save.drops - flyers.length)); } // drops still flying land on top
   if (Number.isInteger(st.day) && st.day > save.day && st.day < 30000000) save.day = st.day;
   mergeTown(st.town);
-  if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'town', 'skip']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
+  if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'town', 'skip', 'box']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
   if (!(save.gold >= 0) && Number.isInteger(st.gold) && st.gold >= 0 && st.gold < LEVELS.length) save.gold = st.gold;
   if (Number.isInteger(st.level)) {
     const incoming = Math.max(0, st.level);
@@ -1384,9 +1430,11 @@ function run(m) {
   mode = m; cfg = window.gameConfig;
   cv = document.getElementById('game') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'game' }));
   cv.width = W; cv.height = H; cv.style.touchAction = 'none'; cv.style.position = 'relative'; cv.style.zIndex = '1';
-  if (!bg) { bg = document.getElementById('backdrop') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'backdrop' })); bg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none'; addEventListener('resize', () => { bgFor = ''; }); }
+  if (!bg) { bg = document.getElementById('backdrop') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'backdrop' })); bg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none'; addEventListener('resize', () => { bgFor = ''; fitTall(); }); }
   bgFor = '';
   g = cv.getContext('2d', { alpha: false });
+  if (!g.tallBase) { const raw = g.setTransform.bind(g); g.setTransform = (a, b, c, d, e, f) => raw(a, b, c, d, e, f + OY); g.tallBase = true; } // stage coordinates everywhere
+  fitTall();
   const slider = (key, min, max, step) => ({ key, type: 'slider', min, max, step });
   try {
     lib.showGameParameters({
@@ -1400,7 +1448,7 @@ function run(m) {
       },
     });
   } catch (e) { /* settings panel not offered here */ }
-  town.init({ T, banner, tag, disc, words, beep, tune, buzz, back: () => { const f = townThen; townThen = null; (f || (() => newLevel(save.level)))(); }, toWall: () => openWall(wallChapter(), save.level, false), playDaily });
+  town.init({ T, banner, tag, disc, words, beep, tune, buzz, oy: () => OY, quality: () => quality, back: () => { const f = townThen; townThen = null; (f || (() => newLevel(save.level)))(); }, toWall: () => openWall(wallChapter(), save.level, false), playDaily });
   cancelAnimationFrame(raf); hush(); pointerDown = false; touched = false; press = null; flyers = []; chipFx = []; rt(); jarShown = Math.min(cfg.jarDrops, save.drops);
   lang = save.lang || detectLang();
   if (mode !== 'play' || !((view === 'box' && gift) || (view === 'wall' && wall))) newLevel(mode === 'play' ? save.level : 0); // a second start resumes where the player is (an open box or wall stays: it leads on by itself); edit mode shows level 1
@@ -1422,7 +1470,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, openTown, playDaily, dailyState, tw, town, RARES, townTest(v) { hush(); view = 'town'; press = null; town.open(v); }, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, openTown, playDaily, dailyState, tw, town, RARES, townTest(v) { hush(); view = 'town'; press = null; town.open(v); }, get OY() { return OY; }, get TH() { return TH; }, DAILY, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }
