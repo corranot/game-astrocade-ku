@@ -403,3 +403,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     eval limit kills an awaited loop).
     *Rule:* row placement is measured on android and web, over at least 5 random seeds, before any claim that a game
     entered or left a row.
+
+103. **A sequel plan starts from the parent's live numbers and the account list, not from memory** (Draw It Alive 2 plan,
+    1 Dec 2026). What worked: ranking the next sequels from `list_my_games` lifetime plays plus the owner-analytics daily
+    plays showed that two "big" parents (Splash Master, Paint Peekaboo) are dormant (65-186 plays a day), so their
+    sequels have weaker neighbour pull than the young hits (Soap, Rub). The same read showed Mega Dozer and Mutant Lab
+    already approved, while the morning dig still listed them as pending. *Rule:* rank remix or sequel candidates by
+    current daily plays and session profile, not lifetime plays; read `list_my_games` in the same round before writing
+    any status line.
