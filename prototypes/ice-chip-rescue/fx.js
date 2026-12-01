@@ -51,10 +51,10 @@ export function createFx(pile) {
       P.push({ k: 'curl', x, y, z: 10 + r() * 14, vx, vy, vz: 160 + r() * 140, rot: shape ? 0 : r() * TAU, vr: (r() - 0.5) * (shape ? 4 : 9), c, c2, wide: shape ? shape.wide : (5 + r() * 4) * size, pts: shape ? shape.pts : curlShape(r, (16 + r() * 16) * size, 1.2 + r() * 1.1), land: null });
     },
     /** An ice chip: a small bright shard thrown from (x, y) that tumbles, bounces once and rests on the deck. */
-    shard(x, y, vx, vy, c, r, size = 1) {
+    shard(x, y, vx, vy, c, r, size = 1, keep = true) {
       if (P.length > 500) return;
       const s = (6 + r() * 9) * size;
-      P.push({ k: 'shard', x, y, z: 8 + r() * 14, vx, vy, vz: 180 + r() * 160, rot: r() * TAU, vr: (r() - 0.5) * 14, c, s, a: 0.55 + r() * 0.4, sh: [r(), r(), r()] });
+      P.push({ k: 'shard', x, y, z: 8 + r() * 14, vx, vy, vz: 180 + r() * 160, rot: r() * TAU, vr: (r() - 0.5) * 14, c, s, a: 0.55 + r() * 0.4, sh: [r(), r(), r()], keep }); // keep: rests on the deck; else it melts away on landing
     },
     /** A chunk of soap (a canvas) falling from (x, y), its top-left corner, thrown up at vz. */
     chunk(canvas, x, y, vx, vy, r, vz = 150) {
@@ -93,7 +93,7 @@ export function createFx(pile) {
     /** Paint a resting curl or chunk into the pile for good. */
     bake(p) {
       if (p.k === 'curl') { pg.save(); pg.globalAlpha = 0.25; pg.fillStyle = '#5C3446'; pg.beginPath(); pg.ellipse(p.x + 3, p.y + 4, 12 * (p.wide / 7), 8, 0, 0, TAU); pg.fill(); pg.restore(); strokeCurl(pg, p, p.x, p.y, 1); }
-      else if (p.k === 'shard') { pg.save(); pg.globalAlpha = 0.85; drawShard(pg, p, p.x, p.y); pg.restore(); }
+      else if (p.k === 'shard') { if (!p.keep) return; pg.save(); pg.globalAlpha = 0.6; drawShard(pg, p, p.x, p.y); pg.restore(); }
       else if (p.k === 'chunk') { pg.save(); pg.translate(p.x, p.y); pg.rotate(p.rot); pg.drawImage(p.canvas, -p.canvas.width / 2, -p.canvas.height / 2); pg.restore(); }
     },
     /** Everything in the air or on show, drawn above the soap. */
