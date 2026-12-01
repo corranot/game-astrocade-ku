@@ -609,3 +609,27 @@ Source: `production/market/2026-11-30T1000-deep-dig/report.md` (guest, read only
 - **Week's fastest risers** (SEEN, 981 young games): open-world destructible sandbox (VERITY CITY, 80K/day, in
   Players' Choice at 2.8 days), draw/connect 2D puzzles, restoration sims, glow-up stories, kid role-play, rescue and
   care, "+1" growth, local-place simulators. Our last seven launches stopped under 200 plays.
+
+## 15. Update, 1 Dec: the app runs its own recommender; sequels lead the risers
+
+Source: `production/market/2026-12-01T0820-deep-dig/report.md` (guest web + android + ios, owner analytics, read only).
+
+- **Web and app are different worlds** (SEEN): web rows are one cell (`beam-web / stream`, no real-time
+  re-ranking). Android and iOS guests are split over at least five recsys experiments (`rebeam` holdout,
+  `new-beam-app-v1`, `beam-ranker-v2`, `recsys_reranker_recipes_v2` with `semantic-code` and `skipped-neighbors`
+  arms), all with `realtime_gameplay_trigger: true`. Same seed: web and app share 0 of 30 Trending games.
+- **App rows are short and old** (SEEN): 10-13 games per page in Discover More, For You and Players' Choice; theme
+  rows 40-80; median 44.5 days and 26K plays. Our games: 6 appearances in 480 app row reads (Dum Biryani only), 0 of
+  594 app feed cards. Larisha tests in the Android app: measure rows there (`x-app-platform: android`, 5+ guests).
+- **One seed is not a row measurement** (SEEN): the same seed kept only 34-54% of a theme row's catalogue from 30
+  Nov to 1 Dec. Read 5 random seeds before calling a game in or out of a row.
+- **Self-remix sequels are the week's biggest pattern** (SEEN): 47 of the top 100 young games are remixes, 29 of them
+  a remix of the creator's own hit (Dress up Showdown 358K spawned two sequels at 16-22K/day). INFERRED: a sequel
+  restarts the cold start and boosts and lands in the parent's neighbour cluster. Our candidates: Draw It Alive,
+  Soap Carving, Rub It Away, Splash Master, Paint Peekaboo (each a new game: plan approval first).
+- **Our account fell 43% in 3 days** (76.0K on 27 Nov to 43.1K on 30 Nov, SEEN); feed waves decay unless p50 and
+  the >5 min share hold up against 100K+ proven games. Reel & Hatch has our best sessions (p50 111 s, 20.5% > 5 min)
+  and is 6.9K plays from the Players' Choice floor.
+- **"Party" row** (was "Multiple Players"): 20/20 standardcombo games, 44-123K plays each in ~10 days, built
+  server-side, empty from the feed API on every platform.
+- Ranking configs byte-identical to 30 Nov (77 keys). Static-vs-GIF cover effect not measurable after one day.
