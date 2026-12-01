@@ -454,20 +454,27 @@ export function drawResult(g, lv, time, go, info) {
   const pull = s > 1.6 + (info && info.pullAfter || 2.4) && !lv.reducedMotion ? 0.055 : 0.025;
   const nextN = lv.daily ? info && info.playN : lv.n < LEVEL_COUNT ? lv.n + 1 : 0;
   const deco = nextN ? (gg, w, h) => thumb(gg, nextN, (rtl ? w / 2 - 18 - 72 : -w / 2 + 18), -36, 72, 72, 16, { edge: '#fff', lw: 5 }) : null;
-  if ((lv.worldEnd || lv.stars >= 3) && !lv.daily && !lv.ftue) {
-    // finished world or a three-star picture: NEXT and SHARE share the bottom row (24 px card margins, 16 px gap, one 100 px height); NEXT stays on the reading-start side.
+  let nb;   // NEXT's centre and width, for its countdown bar
+  if (lv.worldEnd && !lv.daily && !lv.ftue) {
+    // finished world: NEXT and SHARE share the bottom row (24 px card margins, 16 px gap, one 100 px height); NEXT stays on the reading-start side.
     // One label size for the pair; the row's width is shared out by what each word needs, so a long SHARE word (es, vi...) takes room from NEXT and both keep their word.
     const lead = deco ? 80 : 0, nt = t('next'), sh = t('share');
     let fs = 50, wn = 0, ws = 0;
     do { fs -= 2; g.font = '900 ' + fs + 'px ' + FONT; wn = g.measureText(nt).width + 72 + lead; ws = g.measureText(sh).width + 72 + 64; } while (wn + ws > 576 && fs > 24);
     const k = 576 / (wn + ws); if (k < 1) { wn *= k; ws *= k; } else { const spare = (576 - wn - ws) / 2; wn += spare; ws += spare; }
-    button(g, rtl ? 656 - wn / 2 : 64 + wn / 2, by, wn, 100, nt, go.next, time, fs, pull, 'green', deco, lead);
+    nb = [rtl ? 656 - wn / 2 : 64 + wn / 2, wn, lead]; button(g, nb[0], by, wn, 100, nt, go.next, time, fs, pull, 'green', deco, lead);
     button(g, rtl ? 64 + ws / 2 : 656 - ws / 2, by, ws, 100, sh, go.share, time, fs, 0, 'blue', shareDeco, 64);
-  } else if (lv.stars >= 3) button(g, 360, by, 560, 100, t('next'), go.next, time, 54, pull, 'green', deco, deco ? 80 : 0);
+  } else if (lv.stars >= 3) { nb = [360, 560, deco ? 80 : 0]; button(g, 360, by, 560, 100, t('next'), go.next, time, 54, pull, 'green', deco, deco ? 80 : 0); }
   else {
     // 1-2 stars: REPLAY beside NEXT in one row (NEXT is the big green primary on the forward side, mirrored in ar and ur)
-    button(g, rtl ? 240 : 480, by, 320, 100, t('next'), go.next, time, 54, pull);
+    nb = [rtl ? 240 : 480, 320, 0]; button(g, nb[0], by, 320, 100, t('next'), go.next, time, 54, pull);
     button(g, rtl ? 540 : 180, by, 240, 100, t('replay'), go.replay, time, 44, 0, 'blue');
+  }
+  // NEXT's countdown: a white bar along its foot runs down to the reading-end side, then the next picture opens by itself
+  const k = nb && !lv.autoOff && !lv.ftue && lv.n < LEVEL_COUNT ? 1 - clamp((lv.autoS || 0) / autoSec(lv)) : 0;
+  if (k > 0) {   // the bar keeps clear of the peek picture: it spans the word's side of the button, 32 px in from its edges
+    const full = nb[1] - 64 - nb[2], bw = full * k, a = nb[0] - nb[1] / 2 + 32 + (rtl ? 0 : nb[2]), x0 = rtl ? a + full - bw : a;
+    g.save(); g.globalAlpha = Math.min(1, u); rr(g, x0, by + 30, bw, 12, 6); g.fillStyle = 'rgba(255,255,255,0.92)'; g.fill(); g.restore();
   }
   if (lv.gift) drawGift(g, lv, y0, time, go);
 }
@@ -524,6 +531,9 @@ function drawGift(g, lv, y0, time, go) {
   g.restore();
 }
 
+/** Seconds an untouched result card waits before NEXT opens the next picture by itself. */
+export const autoSec = (lv) => (lv.worldEnd ? TUNE.autoNextWorld : TUNE.autoNext);
+
 // ---- before/after handle on the finished picture ----
 // The picture as it was found (boot.js copies it once) covers the start side of the finished scene up to a handle.
 // The handle sweeps in by itself once, rests near the edge, and follows a finger. lv.wipeK is the covered share (0..1).
@@ -560,15 +570,6 @@ export function drawWipe(g, lv, dt, held) {
   g.fillStyle = COL.blue;
   for (const d of [-1, 1]) { g.beginPath(); g.moveTo(d * 30, 0); g.lineTo(d * 10, -16); g.lineTo(d * 10, 16); g.closePath(); g.fill(); }
   g.restore();
-}
-
-// share one finished picture: its own happy title, so the host card shows the game's live thumbnail
-export function sharePicture(lv, rec) {
-  const api = window.lib && window.lib.share;
-  if (typeof api !== 'function') return Promise.resolve();
-  const title = t('title1') + ' ' + t('title2'), text = t(lv.def.win) + (rec && rec.fast ? ' ' + t('rec_fast', { s: rec.fast.toFixed(1) }) : '');
-  try { return Promise.resolve(api({ title, description: text, text })); }
-  catch (e) { return Promise.reject(e); }
 }
 
 // share the finished world: title and text only, so the host card shows the game's live thumbnail
