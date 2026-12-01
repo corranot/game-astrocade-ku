@@ -2,7 +2,6 @@
 // emulated host, holds finger 0, taps the first N visible DOM buttons with finger 1 (non-primary touches) and reports
 // whether each one got its click. Usage: [N=3] [SHOT=x.jpg] node tools/live-held.js <srcdoc.html> <msgs.json>
 // LOCALE=<bcp47> sets the device language (navigator.language), e.g. fr-FR to check a translation.
-// Usage: node tools/live-load.js <srcdoc.html> <msgs.json> [runs] [shot-prefix]   -> one JSON line per run
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), zlib = require('zlib');
 const [sdPath, msgPath, runsArg, shot] = process.argv.slice(2); const runs = +runsArg || 1;
 const sd = zlib.gzipSync(fs.readFileSync(sdPath), { level: 9 });
