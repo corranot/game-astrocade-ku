@@ -60,6 +60,28 @@ export function makeOrder(cfg, owned, n, rng, options = {}) {
   return order;
 }
 
+/** The recipe book saved list with only known recipe ids, no repeats; legacy saves start empty. */
+export function cleanBook(cfg, value) {
+  const ids = new Set((cfg.recipes || []).map((r) => r.id));
+  return Array.isArray(value) ? [...new Set(value.filter((id) => ids.has(id)))] : [];
+}
+
+/**
+ * The recipe order for cup n, or null: from cup recipe.from, every recipe.every cups, the first recipe of the book
+ * not learned yet whose base, fruits and toppings are all unlocked. A full book serves no more recipe orders.
+ */
+export function recipeOrder(cfg, owned, book, n) {
+  const rc = cfg.recipe || {}, from = rc.from || 5, every = rc.every || 4;
+  if (n < from || (n - from) % every !== 0) return null;
+  const has = (kind, ids) => { const ok = unlockedIds(cfg, kind, owned); return ids.every((id) => ok.includes(id)); };
+  const r = (cfg.recipes || []).find((x) => !(book || []).includes(x.id) && has('bases', [x.base]) && has('fruits', x.fruits) && has('toppings', x.toppings));
+  if (!r) return null;
+  return { base: r.base, fruits: r.fruits.slice(), toppings: r.toppings.slice(), art: r.art || null, customer: cfg.customers[n % cfg.customers.length], special: 'recipe', recipe: r.id };
+}
+
+/** Whether a served recipe cup is learned: enough stars (recipe.learnStars, 2 by default). */
+export const recipeLearned = (cfg, stars) => stars >= ((cfg.recipe || {}).learnStars || 2);
+
 /** Today's special order: the same for every player on calendar day `day` (YYYYMMDD), from the free items only. */
 export function dailyOrder(cfg, day) {
   const o = makeOrder(cfg, [], 5, mulberry32(day), { winter: false });
@@ -104,11 +126,11 @@ export function scoreCup(cfg, order, made) {
   return { quality, stars: quality >= s[0] ? 3 : quality >= s[1] ? 2 : 1, parts, fruitEach };
 }
 
-/** Coins paid for a cup with the given stars; a drawing earns the art tip, a VIP pays double, today's special a bonus. */
+/** Coins paid for a cup with the given stars; a drawing earns the art tip, a VIP pays double, today's special and a recipe a bonus. */
 export function coinsFor(cfg, stars, drew, special = null) {
   const c = cfg.coins;
   const pay = c.base + c.perStar * stars + (drew ? c.artTip : 0);
-  return special === 'vip' ? pay * (c.vipMult || 2) : special === 'today' ? pay + (c.todayBonus || 0) : pay;
+  return special === 'vip' ? pay * (c.vipMult || 2) : special === 'today' ? pay + (c.todayBonus || 0) : special === 'recipe' ? pay + (c.recipeBonus || 0) : pay;
 }
 
 /** The cheapest thing still locked (any list, cup styles included), or null when everything is owned. */

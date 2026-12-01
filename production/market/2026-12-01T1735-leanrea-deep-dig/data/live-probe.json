@@ -1,0 +1,91 @@
+{
+  "captured_at_utc": "2026-12-01T17:35:00Z",
+  "build_deployment": "PROD-46363770332-1",
+  "statsig_diff_vs_0818Z": {
+    "gates": 65,
+    "dynamic_configs": 77,
+    "layers": 2,
+    "added": 0,
+    "changed": 1,
+    "changed_keys": {
+      "4154952081": {
+        "old": {
+          "show_game_feed_20250815": false
+        },
+        "new": {
+          "show_game_feed_20250815": true
+        }
+      }
+    }
+  },
+  "top_creators_check_cfg_2471504554": {
+    "list_size": 133,
+    "larisha_owner_id": "Google_110121609879044057577",
+    "larisha_in_list": false,
+    "standardcombo_owner_id": "Google_100893438673828299187",
+    "standardcombo_in_list": false
+  },
+  "android_arms_20_guests": {
+    "D0_10_guests": {
+      "recsys-long-time-holdout-backtest/rebeam": 6,
+      "new-beam-app-v1/new_beam": 1,
+      "beam-ranker-v2/G1F1-ranking-v2-short": 1,
+      "beam-ranker-v2/control": 1,
+      "recsys_reranker_recipes_v2/G1F1-ranking-skipped-neighbors": 1,
+      "recsys_cold_games_v2/*": 0
+    },
+    "D7_10_guests": {
+      "recsys_reranker_recipes_v2/G1F1-ranking-semantic-code-skipped": 3,
+      "recsys_reranker_recipes_v2/G1F1-ranking-skipped-neighbors": 1,
+      "recsys_cold_games_v2/control": 2,
+      "recsys_cold_games_v2/cold-insert-playtest": 2,
+      "recsys-long-time-holdout-backtest/rebeam": 1,
+      "beam-ranker-v2/G1F1-ranking-v2-gallery": 1
+    },
+    "larisha_hits_in_20_android_feed_plus_gallery": 0
+  },
+  "android_d7_theme_rows_24_reads": {
+    "rows_tested": [
+      "cooking",
+      "farm",
+      "puzzle",
+      "simulation",
+      "incremental",
+      "arcade",
+      "toys",
+      "creative"
+    ],
+    "reads_per_row": 3,
+    "larisha_hits": 0
+  },
+  "beta_row_community_playtests": {
+    "dayN_0": "empty (gated by beta_min_day_n: 1 in CFG 3478718458)",
+    "dayN_7_web_sizes": [
+      0,
+      25,
+      22
+    ],
+    "dayN_7_android_sizes": [
+      3,
+      4,
+      3
+    ],
+    "distinct_games_across_6_reads": 56,
+    "larisha_hits": 0
+  },
+  "account_live_summary": {
+    "live_at_utc": "2026-12-01T17:15:05.712Z",
+    "total_games": 68,
+    "public_games": 65,
+    "private_games": 3,
+    "total_lifetime_plays": 1774385,
+    "live_24h_norm_plays": 38703,
+    "vs_nov30_pct": -10.3,
+    "same_hour_12_17Z_nov30_per_hr": 2557,
+    "same_hour_12_17Z_dec01_per_hr": 2285,
+    "same_hour_pct": -11,
+    "top1_draw_it_alive_share_24h_pct": 61,
+    "top3_share_24h_pct": 82.9,
+    "top5_share_24h_pct": 88.5
+  }
+}

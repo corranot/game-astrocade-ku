@@ -519,3 +519,219 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     justified by an inferred payoff. What worked: a gate ("wave 2 only once wave 1 shows") stopped 30 more publishes.
     Rule: a localization wave needs a measured row or play gain from the previous wave first; the daily visibility run
     (`tools/traffic/visibility.js`) is the measure. Also: on the app, 15 of 18 low-play young row entries are remixes.
+
+116. **A remix keeps the base engine and gets its fantasy through art, particles and sound first** (Ice Chip Rescue
+    M0-M1, 1 Dec 2026). What worked: remixing Soap Carving on Astrocade and swapping the carve's material (a translucent
+    ice top alpha with the frozen friend drawn under it), the outline (a template dilated from the friend sprite's own
+    alpha, so the dashed line hugs the animal), the tool (a procedural pick) and the debris (bouncing shards instead of
+    soap curls) gave a new-looking game in one round while every Soap rule test still passed. What broke: the remix's
+    test harness wrote saves without the new `game: 'ice'` id, so the save gate ignored them and the playtest timed out;
+    a new save id means every test fixture that writes a save changes in the same round. Generated images go through
+    `begin_upload` (asset) + `upload_asset` after local trimming; the raw CDN url in `asset_map.json` is only a
+    placeholder until then. Open in M2: step row still shows Soap's Stamp/Sparkle, the Friends icon is the soap shelf,
+    and the shard spray is a little heavy.
+
+117. **A part 1 playtest fails in a sequel for reasons that are not bugs, and one that is** (Draw It Alive 2 M5,
+    1 Dec 2026). playtest.js still expected part 1: 20 levels, sad misses, its own save without a game id, part 1
+    coordinates, the wall button. Each check was moved to part 2's real flow (10 levels, funny misses, the dia2 save,
+    the town's Pictures button, targets read from the level) and one real crash surfaced: a wall card with a stored
+    line under three points threw in the robot level. Frame checks now assert the game's own work per frame (its
+    requestAnimationFrame callback, p95 4.7-10.9 ms at 4x CPU) and print the headless interval, which is 33 ms even
+    for the part 1 build. Review also found the town full of puppy clones (half of chapter 1's residents were puppy
+    variants): every picture now sends its own kind of friend. *Rule:* when a sequel reuses a test suite, port every
+    check to the new flow before calling a failure pre-existing, and judge frame cost by measured game work.
+
+118. **A remix's new verbs reuse the base's steps, and the art must be placed per item, not per slot** (Ice Chip
+    Rescue M2, 1 Dec 2026). What worked: Warm, Dress and Cocoa reuse Soap's smooth, stamp and bath step keys, so FTUE,
+    scoring, saves and tests kept working while the play changed; Warm is a coarse frost grid (12 px cells) over the
+    friend that a mitten rub thaws, drawn with one masked canvas. What broke: one anchor per slot put the scarf on
+    the belly, boots off the feet and mittens nowhere useful, so each item got its own scale and offset (k, dy) and
+    a render of every friend wearing every item (`dress-all-friends.jpg`) became the check; mittens were dropped
+    from Dress. An image model given a penguin as reference drew the duckling as a penguin: generate distinct
+    animals without a reference. The cocoa tub first covered the result rows; a full-size shot at 360x780 caught it.
+    *Rule:* for any wearable or attachable item, render every item on every character before review.
+
+119. **A character's mood is art, not a tint: generate the happy variant and refit the outfits to it** (Ice Chip Rescue
+    M3, 1 Dec 2026). Review caught the friend still wearing its worried frozen face in the cocoa under "I love you!".
+    What worked: one generated smiling sprite per friend with the frozen one as reference ("same pose, same framing"),
+    fitted onto the old canvas size so every anchor fraction still applied; the frozen picture stays for Chip and the
+    smile shows from Warm on. What broke: one model answer changed the pose (the beagle lifted its head), so the hat,
+    bow and earmuffs landed on its face; the all-friends-all-items render caught it before review. Also: a playtest
+    shot timed near a camera flash looked like a white-out bug; check the reveal timeline before chasing one.
+    *Rule:* every new character variant reruns the every-item render, and evidence shots avoid flash frames.
+
+
+120. **Content at scale needs fit tests and fixtures that grow with it** (Draw It Alive 2 chapters 3-12, 1 Dec 2026).
+    Adding 50 pictures and 50 town friends broke three things no single-picture check showed: tall friends (bird
+    house, carousel, festival stage, igloo) were cut off by a fixed 260x250 town sprite; ring parts (hoop, lifebuoy)
+    drew as filled discs because a closed part is always filled; and a level comment with "soaked" failed CI because
+    the upload-set word check matches inside words. A playtest fixture that marked every picture drawn but kept
+    `blds = 2` also stopped matching the game once 12 chapters existed (the wall correctly went to the town to raise
+    the missing buildings). Fixes: a 340x320 sprite plus `resident-fit.js`, which renders every friend and fails on
+    any that spills out (watched failing on 9 friends first); rings drawn as stroked loops; the fixture derives the
+    building count from the level count. *Rule:* when content multiplies, add a check that walks every item
+    (fit, render, words), run the upload-set check before each push, and derive test fixtures from the data, never
+    from the count at the time the test was written.
+    Review then showed the town crowded: friends on a 620 px block overlapped the house corners and each other. Each
+    friend now gets its own lot (block 1260 px), checked by measuring every friend at its real size and stroll
+    against buildings and same-row neighbours (78 hits before, 0 after), and name bubbles sit above the friend's own
+    top. *Rule:* place props and characters by measured extents, never by guessed slot numbers.
+
+121. **Test fixtures leak into review shots, and spacing alone trades away density** (Draw It Alive 2 publish
+    candidate review, 1 Dec 2026). The shot script set every task's target to 999 to stop task pop-ups, and the
+    review read "Pictures 1/999" as a game bug; fixtures that change what the player sees must keep real values (the
+    script now resets counts instead). Spreading friends to a 1260 px block cured overlaps but left 2-3 friends per
+    screen; using three depths (back lane behind the lawn, street between) kept zero same-row and building
+    collisions at a 980 px block with 8-10 residents per screen. *Rule:* a fixture may speed a test up but never
+    change on-screen numbers or text, and a layout fix is checked for density as well as collisions.
+
+122. **A grid built from one formula breaks at the row where the formula changes; render the full set before review**
+    (Ice Chip Rescue M4, 1 Dec 2026). The rare-friends page used `row = floor(i / 4)` for every slot, but rows 3 and 4
+    hold three slots each, so two friends landed on the same spot and the page showed 13 of 14; only a shot with the
+    page nearly full caught it. Review also found the finale parade drawn straight over the result card's bars (fixed
+    with a frosted plate behind it), the rare order still showing the golden "Sparkle" banner and the sled naming the
+    wrong next friend while a rare was pending, the page background left over from the base game (orange letterbox
+    on a tablet), and a duplicate getter key that only the bundle build warned about. What worked: lazy-loading the
+    50 friend sprites and five region scenes kept the feed start at 1.1 s with 60 fps, and a save-field argument on
+    the playtest (`firstDay`) made the once-a-day rare testable at once.
+    *Rule:* any layout with mixed row sizes is checked with every slot filled, and a remix's page background and
+    preview are replaced with the new game's in its first milestone.
+
+123. **A cover panel that is not opaque is not a cover, and an item list needs a fits-this-character rule**
+    (Ice Chip Rescue publish candidate, 1 Dec 2026). Review found the finale panel at 95% opacity letting the result
+    screen's bubble and bars ghost through, the hero friend half under it, a disabled page arrow at 40% alpha that read
+    as broken, a sledding friend clipped at the screen edge, and boots offered to a goldfish. What worked: hiding the
+    UI under the panel instead of tinting over it, wrapping pages so no arrow is ever disabled, keeping moving actors
+    inside the screen with a fade, and a per-character `skip` list that filters the tray and the drawing. Pulling the
+    saved draft back and diffing it against the upload set proved the real build matched.
+    *Rule:* a panel shown over another screen hides that screen's UI; every wearable list is filtered per character;
+    an arrow or button is never shown half-transparent as "off".
+
+124. **On the app cooking row, the update boost decides which game's update matters most, and review rounds are where
+    the polish lands** (Ice Cream Roll Art, Martabak Master, Dum Biryani recipe updates, 1 Dec 2026). The app Cooking
+    row was old and proven (median 48 days, 14K plays), and its #1 slots used "<Dish>: Cooking Simulator" and
+    "<Dish> Master" titles, which our titles already matched, so nothing was renamed. Only Ice Cream (8 days old) gets
+    the update boost (games up to 30 days); Dum (54 d) and Martabak (70 d) were updated for longer sessions and a
+    reason to return (a recipe book with stamps and a full-book reward). What broke:
+    - Upload ids expired after 15 minutes, before a late fix; `edit_game_file` + `save_edits` did the fix instead.
+    - A PR auto-merged before its fix commit, so the fix needed a follow-up PR after merging main.
+    - Evidence files over 250 KB failed CI.
+    - A recipe order never appeared for a returning player because a "save loaded" flag was set after the first cup.
+    Coordinator visual review caught, over three rounds:
+    - navy bands on tall phones;
+    - unlabelled topping, trophy and settings icons;
+    - a flat pan;
+    - a banner over the stall sign;
+    - dead space under the tray;
+    - a floating Share pill;
+    - an unlock line touching its chips.
+    *Rule:* before review, render every screen at 360x640, 360x780 and 390x844 and check three things: is there any
+    empty band, does any icon lack words, and does any overlay sit on a sign or title. Shrink evidence before
+    committing it, and pull the draft back to confirm it is the tested build.
+
+125. **An approval without a real-touch playtest is not an approval** (Ice Chip Rescue, 1 Dec 2026). The sequel passed
+    review and screenshots, yet did not respond to taps in the Astrocade Android app. Checks had clicked with the mouse
+    or driven state directly, so a layer that swallowed touch went unseen. Larisha made the full playtest audit
+    ("cek audit uji main") very mandatory (2 Dec 00:00 WIB).
+    *Rule:* before any draft is called ready, approved or published, play it start to finish at 360x780 with real touch
+    input from the real start flow, and attach a shot of each step reached by touch (`CLAUDE.md`, QA skill step 7,
+    complaints checklist).
+
+126. **One lost finger lift must never lock a touch game** (Ice Chip Rescue, 1 Dec 2026). Larisha found the draft
+    dead to taps in the Android app while web and every local test worked. Root cause: input kept one `penId` and
+    ignored every new `pointerdown` until that pointer's `pointerup`/`pointercancel` arrived; when the app's own
+    gesture handling swallows the lift, the game ignores all later touches. Reproduced by dispatching one
+    `pointerdown` with no lift, then real touch events: chipping 0%, Friends button dead. Fix: a new primary
+    pointer replaces a stale one, and `lostpointercapture` and window `blur` also end the touch. Soap Carving has
+    the same code and the same latent bug. `playtest.js` now has `TOUCH=1` (CDP touch events plus one swallowed
+    lift up front). *Rule:* every touch game is played start to finish with real touch events and one injected
+    lost lift before review; mouse-only playtests do not count as an app test.
+
+127. **A touch harness needs its own viewport meta, and the input path is only proven on the shipped files** (Fix It
+    Doodle: Pet Rescue touch audit, 1 Dec 2026). The first real-touch run (`isMobile: true`) passed, but the shots
+    showed the game at 37% width: the outer test page had no viewport meta, so the phone emulation laid it out at
+    980 px and scaled it down. Touches still landed, so the pass was real, but the shots were not the phone shape.
+    The audit ran on the pulled draft (the shipped, dev-stripped files) inside the host's sandboxed iframe, both
+    app-sized (360x780) and feed-sized (720x1280 scaled), with CDP touch events only: 28/28 steps, 0 errors.
+    *Rule:* a touch harness page carries `<meta name="viewport" content="width=device-width,initial-scale=1">`, and
+    the audit plays the pulled draft, not the repo folder (`prototypes/draw-it-alive-2/touch-check.js`).
+
+128. **A stuck browser finger makes every later touch non-primary** (Fix It Doodle: Pet Rescue, 1 Dec 2026). After
+    lesson 126 the touch audit added a second kind of lost lift: the browser itself keeps one finger down (CDP
+    touchStart with no touchEnd), so every new touch arrives with `isPrimary: false`. The saved draft, which only
+    followed primary pointers, ignored all of them: no picture drawn and no button worked. A JS-dispatched stuck
+    `pointerdown` alone did not show it, because it does not change the browser's own primary state. Fix: the game
+    follows one `pointerId`; a non-primary touch takes over once the followed finger has been quiet for
+    `staleFinger` (0.4 s), and `lostpointercapture` and window `blur` end the touch. Old draft 0/28 under `STUCK=1`,
+    new draft 28/28 (`touch-check.js`). *Rule:* a touch audit injects both kinds of lost lift: a script
+    `pointerdown` and a browser-held touch (`STUCK=1`).
+
+129. **The lost-lift lock was in every touch game, in three shapes** (Wonder Sprout, Mow Mow Meadow, Snowy Snapshot,
+    1 Dec 2026). After Ice Chip Rescue, the same lock turned up in three more live games: Sprout ignored every
+    `pointerdown` while a fling pointer was held (all canvas buttons dead too), Mow ignored new touches while
+    `S.stick.on`, and Snowy kept a walk finger and a look finger and gave a new walk-zone touch to neither. Each
+    `touch-audit.js` (CDP touch at 360x780, one swallowed lift first) failed on the old code and passed on the fix.
+    Snowy's repo folder was behind live, so the fix went onto the pulled live set (`photo-safari/live-upload/`).
+    *Rule:* any game that keeps a pointer id lets a new primary pointer replace a stale one and ends the touch on
+    `lostpointercapture` and window `blur`; grep new games for `pointerId` before review.
+
+130. **Client `exp-vardata` + runtime telemetry reveal `i2i_ratio: 0.5`, `recsys_cold_games_v2`, `beta` at `dayN >= 1`, and the 5-second `hadInput` trap** (Leanrea backend deep-dig, 1 Dec 2026 17:35 UTC). What we missed before: earlier digs only captured Statsig (`/v1/initialize`) and probed `/v4/feed` with `user-day-n: 0`, missing the 160-flag `/api/exp-vardata/sdk/v2/vardata` payload and returning-user surfaces. Live capture showed `beam-web` feed uses `i2i_ratio: 0.5` (`modelEntity-2-seq20260916_02`), `recsys_cold_games_v2` splits `graduated` vs `cold_list` on `dayN >= 1` (4/10 Android D7 guests vs 0/10 D0), and `beta` ("Community Playtests") is active at `dayN >= 1` (`beta_min_day_n: 1`) with `beta_same_creator_penalty: 0.25`. Runtime chunks (`0t6dhg1_dyy1h.js`, `19nyn3kf0j8yr.js`, `0omp5f-yu1d5f.js`) showed active play only accrues on 5-second heartbeats with `hadInput: true`, `FEED_GAME_FPS` sends `fpsStd/fpsMin/fpsP99`, ad conversion values `D1-7` 5-15 min returns at `$5-$15` (50-150x a 40s session), and `CFG 2545188187` scores `polish_level` (`high` explicitly rewards leaderboard support & juicy feedback). Neither Larisha nor `standardcombo` is in `top_creators` (`CFG 2471504554`). Larisha also set the standing rule: "semua apapun wajib simpan ke repo".
+    *Rule:* design for touch every <=3-4 s (no >5 s passive waits), ship Weekly Leaderboard + `lib.saveUserGameState` + `lib.share`, space new launches >=3-5 days apart, test `/v4/feed` at both `dayN=0` and `dayN>=1`, and save every research/analytics/deep-dig artifact to the repo (`production/market/`, `data/account-snapshots/`, playbook, `ASTROCADE.md`).
+
+
+131. **DOM buttons on `pointerup` survive a held finger; `click` buttons do not** (Draw It Alive, 50 Ways to Kill an
+    Immortal Mosquito, 1 Dec 2026). With a browser-held finger every new touch is non-primary and fires no `click`.
+    Draw It Alive and Fix It Doodle draw every button on the canvas, and Mosquito's DOM buttons listen to
+    `pointerup`, so pause, resume and the card buttons all worked under `STUCK=1`; only the canvas `isPrimary` filter
+    was dead (live Mosquito: the first-kill tutorial tap did nothing, 0 kills; fixed: kills and buttons work in both
+    modes). A wish-made game is pulled live, fixed on that pull only and audited from its real start flow
+    (intro, title, night list, tutorial) with its own small harness (`production/qa/evidence/mosquito-touch-fix/`).
+    *Rule:* in the held-finger audit, check what each button listens to: `click` needs the capture-phase shim,
+    `pointerup` and canvas hit tests need only the stale-finger takeover.
+
+132. **The tap lock was in most of the account, not one game** (1 Dec 2026). After Ice Chip Rescue, a scan of every
+    game on the account found the same latch (one finger id kept, every other touch ignored until it lifts) in 5
+    repo games we own here (Soap Carving, Toy City Stomp, Meteor Gems, Block Smash Crew, Ice Chip Rescue), 5 more in
+    other threads, and 27 of the 56 games outside the repo (11 on the main control, 16 on a joystick or camera only);
+    full list in `production/qa/evidence/tap-lock-2026-12-01/account-scan.md`. The touch audit reproduced it on the
+    live Soap, Toy City and Meteor builds before the fix. Fix used: any new finger with another id takes over at
+    once (its old action is released), and `blur` / `lostpointercapture` end the touch. It needs no `isPrimary`, so
+    it also passes the browser-held touch of lesson 128. A shared harness now does this for any game:
+    `tools/touch-audit/audit.js` with a per-game step file (real CDP touch at 360x780, script lost lift by default,
+    browser-held touch with `STUCK=1`). Toy City's live build had an intro the repo lacked; pulling first (lesson 65)
+    kept it. Also, again: a `//` comment pasted into the middle of a one-line handler commented out the rest of the
+    line. *Rule:* when one input bug is found, scan every game on the account for the same pattern the same day;
+    and a code comment always goes on its own line, never inside a line of code.
+
+133. **The isPrimary-only fix was not enough on the three live touch games** (Wonder Sprout, Mow Mow Meadow, Snowy
+    Snapshot, 1 Dec 2026). Their first fix (lesson 129, published 17:31 UTC) let only a new *primary* pointer replace a
+    stuck one. Under a browser-held finger (`STUCK=1`: CDP touchStart with no touchEnd) every new touch is non-primary,
+    so the audits failed again: Sprout flings, Mow stick and sound/Shop/album, Snowy walk, shutter, book, treat and sound.
+    Fix: a non-primary touch takes over a pointer that has been quiet for 0.4 s (on its down, or on its first move if it
+    landed sooner), and a once-per-page capture shim turns a still non-primary tap on a button (`closest('button')`,
+    so an icon canvas inside a button counts) into a synchronous click, dropping a late trusted click for it. All six
+    audits (normal and held) pass. *Rule:* every touch audit runs twice, normal and `STUCK=1`, before a draft is called
+    ready; an icon `<canvas>` inside a `<button>` is a button target, not the game canvas.
+
+
+134. **A rule in prose is not a default** (2 Dec 2026). The "caveman and ponytail always ultra" rule lived in
+    CLAUDE.md and the SessionStart echo, but both plugins still fell back to their own defaults (`caveman`, `full`)
+    on any host that loads them, and the synced skill files say "full (default)". Both plugins read an env default,
+    so `.claude/settings.json` now sets `CAVEMAN_DEFAULT_MODE=ultracave` and `PONYTAIL_DEFAULT_MODE=ultra`. *Rule:*
+    when a standing rule maps to a tool's own config switch, set the switch too; never patch synced upstream skill
+    files (the daily auto-sync wipes them).
+
+135. **A click shim must not stack on a game's own second-finger handling** (Voxel Wonderland, NEKO ZOOMIES, Paws &
+   Chaos, DIY Squishy Studio, Tiny Town Mayhem, 1 Dec 2026). The five account games outside the repo each latched one
+   pointer id (stick, camera or press) and went dead after a lost lift; a new finger now takes over the slot, and blur
+   or lostpointercapture release it. With a browser-held finger, Squishy and Tiny Town buttons (click handlers) also
+   died, so they got the capture-phase click replay. Voxel did not: its button helper already fires on a non-primary
+   pointerup, and the replay toggled build mode twice (caught by the held-finger audit). NEKO and Paws buttons are
+   pointerdown, so they need nothing. Rule: before adding the replay shim, grep the game for `isPrimary` and `'click'`;
+   add it only where buttons rely on click and nothing handles non-primary taps. Audit every fix in all three modes
+   (plain, stuck pointerdown, browser-held finger) with `tools/touch-audit/served.js` (`LOST=2`, on a live capture) or `audit.js` (`MODE=held`, on a game folder), live and fix side by
+   side, so the before shows the bug and the after shows the cure. In the held mode, CDP touchEnd lists only the
+   released fingers, and each new gesture needs fresh finger ids or the browser reads it as a move.
+   The host also dropped an inline `<script>` from Tiny Town's `index.html` head when it built the served page (the
+   shim never reached players; Squishy's survived). Put such shims in `game.js`, and verify the fix on a fresh
+   `tools/live-capture.js` capture after publish, not only on the draft.

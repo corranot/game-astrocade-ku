@@ -1,0 +1,4912 @@
+{
+ "knifeR": 18,
+ "knifeStep": 6,
+ "insideSpeed": 2200,
+ "protect": 0,
+ "core": 8,
+ "tol": 10,
+ "simpleTol": 16,
+ "shaveEvery": 240,
+ "carveDone": 0.92,
+ "carveCheck": 0.75,
+ "spongeR": 46,
+ "spongeRate": 2.2,
+ "smoothDone": 0.08,
+ "smoothCheck": 0.35,
+ "glitterTarget": 18,
+ "sparkleAuto": 5,
+ "revealSeconds": 4.5,
+ "wipe": {
+  "at": 4.4,
+  "secs": 1.4,
+  "peek": 0.55,
+  "rest": 0.25
+ },
+ "coinPerStar": 10,
+ "priceBase": 50,
+ "priceStep": 10,
+ "idleHand": 4,
+ "bevel": 9,
+ "depth": 40,
+ "margin": 20,
+ "shadowX": 10,
+ "shadowY": 8,
+ "freeAfter": 6,
+ "scratchEvery": 100000,
+ "quickMake": [
+  [
+   "color",
+   "pour",
+   "pop"
+  ],
+  [
+   "chop",
+   "scent",
+   "pour",
+   "pop"
+  ],
+  [
+   "color",
+   "stir",
+   "pour",
+   "cool",
+   "pop"
+  ]
+ ],
+ "confetti": 120,
+ "slowFrameMs": 30,
+ "bar": {
+  "x": 150,
+  "y": 410,
+  "w": 408,
+  "h": 520,
+  "r": 48
+ },
+ "shapes": [
+  {
+   "id": "heart",
+   "d": "M50 92 C20 70 2 52 2 30 C2 14 14 4 28 4 C38 4 46 10 50 18 C54 10 62 4 72 4 C86 4 98 14 98 30 C98 52 80 70 50 92 Z"
+  },
+  {
+   "id": "star",
+   "star": [
+    5,
+    0.5
+   ]
+  },
+  {
+   "id": "duck",
+   "d": "M30 92 C10 92 2 78 6 64 C10 52 22 48 34 50 C28 42 26 32 28 24 C32 10 44 4 56 6 C70 8 78 18 78 30 L95 33 C99 35 98 41 94 43 L76 48 C74 52 72 56 70 58 C84 58 96 64 98 74 C100 86 90 92 78 92 Z"
+  },
+  {
+   "id": "flower",
+   "flower": [
+    6,
+    0.55
+   ]
+  },
+  {
+   "id": "fish",
+   "d": "M4 50 C16 24 44 14 64 30 L94 10 C88 30 88 70 94 90 L64 70 C44 86 16 76 4 50 Z"
+  },
+  {
+   "id": "cat",
+   "d": "M14 94 C4 82 4 62 10 48 L8 6 L36 28 C44 26 56 26 64 28 L92 6 L90 48 C96 62 96 82 86 94 Z"
+  },
+  {
+   "id": "crown",
+   "d": "M6 90 L8 26 L30 52 L50 10 L70 52 L92 26 L94 90 Z"
+  },
+  {
+   "id": "cloud",
+   "d": "M22 80 C6 80 0 66 6 56 C0 42 12 30 26 34 C28 18 44 12 56 20 C64 8 86 10 90 28 C100 32 102 50 94 58 C100 70 92 82 78 80 Z"
+  },
+  {
+   "id": "snowman",
+   "winter": true,
+   "d": "M50 5 C36 5 26 16 26 29 C26 40 32 49 42 53 C22 57 12 73 15 87 C18 98 32 100 50 100 C68 100 82 98 85 87 C88 73 78 57 58 53 C68 49 74 40 74 29 C74 16 64 5 50 5 Z"
+  },
+  {
+   "id": "penguin",
+   "winter": true,
+   "d": "M50 5 C32 5 22 18 22 36 C14 40 10 48 11 58 C12 69 18 77 23 81 L20 90 C18 97 28 100 36 94 C44 99 56 99 64 94 C72 100 82 97 80 90 L77 81 C82 77 88 69 89 58 C90 48 86 40 78 36 C78 18 68 5 50 5 Z"
+  },
+  {
+   "id": "mitten",
+   "winter": true,
+   "d": "M32 30 C25 27 18 31 17 38 C16 44 20 49 25 52 L24 73 C23 81 27 87 34 89 L34 96 C34 100 66 100 66 96 L66 89 C73 87 77 81 76 73 L75 39 C75 31 64 28 58 34 L55 37 L55 17 C55 8 43 8 43 17 L43 32 L42 17 C42 9 31 9 31 18 Z"
+  },
+  {
+   "id": "snowflake",
+   "winter": true,
+   "snowflake": true
+  }
+ ],
+ "marbles": [
+  {
+   "id": "ice",
+   "base": "#BDEBFA",
+   "vein": "#FFFFFF",
+   "swirl": "#86D3F2",
+   "inner": "#EAFBFF",
+   "kind": "ice"
+  },
+  {
+   "id": "pink",
+   "base": "#FF9EC4",
+   "vein": "#FFFFFF",
+   "swirl": "#E2589A",
+   "inner": "#FFE1EE",
+   "kind": "marble"
+  },
+  {
+   "id": "lavender",
+   "base": "#C3A8FF",
+   "vein": "#FFFFFF",
+   "swirl": "#8E6CF0",
+   "inner": "#EFE6FF",
+   "kind": "marble"
+  },
+  {
+   "id": "mint",
+   "base": "#8FE8C8",
+   "vein": "#FFFFFF",
+   "swirl": "#3FC79A",
+   "inner": "#E3FFF4",
+   "kind": "speckle"
+  },
+  {
+   "id": "honey",
+   "base": "#FFD27A",
+   "vein": "#FFF6D8",
+   "swirl": "#F5A623",
+   "inner": "#FFF2CC",
+   "kind": "marble"
+  },
+  {
+   "id": "gold",
+   "base": "#FFD54A",
+   "vein": "#FFFBE0",
+   "swirl": "#E8A317",
+   "inner": "#FFF0B0",
+   "kind": "speckle",
+   "shop": true
+  },
+  {
+   "id": "rainbow",
+   "base": "#FFFFFF",
+   "vein": "#FFFFFF",
+   "swirl": "#FFFFFF",
+   "inner": "#FFF4FB",
+   "kind": "layers",
+   "shop": true
+  },
+  {
+   "id": "galaxy",
+   "base": "#A99BFF",
+   "vein": "#FFFFFF",
+   "swirl": "#6FD0FF",
+   "inner": "#ECE8FF",
+   "kind": "galaxy",
+   "shop": true
+  },
+  {
+   "id": "ocean",
+   "base": "#7FD6FF",
+   "vein": "#FFFFFF",
+   "swirl": "#3BA7F0",
+   "inner": "#E2F7FF",
+   "kind": "marble",
+   "shop": true
+  },
+  {
+   "id": "frost",
+   "base": "#B8E5F5",
+   "vein": "#FFFFFF",
+   "swirl": "#F3FCFF",
+   "inner": "#E8FAFF",
+   "kind": "frost"
+  },
+  {
+   "id": "candy_cane",
+   "base": "#FFF8F3",
+   "vein": "#FFFFFF",
+   "swirl": "#EF5367",
+   "inner": "#FFF0F2",
+   "kind": "candyCane"
+  }
+ ],
+ "glitters": [
+  {
+   "id": "silver",
+   "c": "#E4ECFA"
+  },
+  {
+   "id": "gold",
+   "c": "#FFD23F"
+  },
+  {
+   "id": "pink",
+   "c": "#FF5FA2"
+  },
+  {
+   "id": "sky",
+   "c": "#3EC5FF",
+   "shop": true
+  },
+  {
+   "id": "lime",
+   "c": "#7CF25A",
+   "shop": true
+  },
+  {
+   "id": "violet",
+   "c": "#B57BFF",
+   "shop": true
+  }
+ ],
+ "gems": [
+  {
+   "id": "ruby",
+   "cell": 0
+  },
+  {
+   "id": "heart",
+   "cell": 1
+  },
+  {
+   "id": "star",
+   "cell": 2
+  },
+  {
+   "id": "emerald",
+   "cell": 3,
+   "shop": true
+  },
+  {
+   "id": "sapphire",
+   "cell": 4,
+   "shop": true
+  },
+  {
+   "id": "pearl",
+   "cell": 7,
+   "shop": true
+  }
+ ],
+ "customers": [
+  "mia",
+  "omar",
+  "lin",
+  "grandpa"
+ ],
+ "rtl": [
+  "ar"
+ ],
+ "strings": {
+  "en": {
+   "carve": "Chip the ice!",
+   "smooth": "Rub to warm!",
+   "sparkle": "Add sparkles!",
+   "bath": "Cocoa time!",
+   "oops": "Brr! Gently!",
+   "p3": "WOW! Perfect rescue!",
+   "p2": "So cosy!",
+   "p1": "Saved!",
+   "love": "I love you!",
+   "thanks": "Thank you!",
+   "please": "Help me!",
+   "charm": "Treasure found!",
+   "golden": "Sparkle friend!",
+   "shelf": "Village",
+   "free": "Free chip",
+   "shape": "Gentle",
+   "smoothBar": "Warm",
+   "sparkleBar": "Cosy",
+   "new": "NEW!",
+   "share": "Share",
+   "before": "Before",
+   "after": "After",
+   "shareCard": "My rescued friend",
+   "shareDesc": "I'm saving frozen friends in Ice Chip Rescue! Can you help?",
+   "snowman": "Snowman",
+   "penguin": "Penguin",
+   "mitten": "Mitten",
+   "snowflake": "Snowflake",
+   "lang": "English",
+   "gem": "Tap your friend!",
+   "carveFree": "Chip any way!",
+   "chop": "Tap to chop!",
+   "color": "Add colors!",
+   "stir": "Stir in circles!",
+   "scent": "Pick a scent!",
+   "pour": "Hold to pour!",
+   "cool": "Rub to cool!",
+   "pop": "Swipe down!",
+   "stamp": "Dress up!",
+   "perfect": "Perfect pour!",
+   "gift": "Tap the gift!",
+   "great": "Great job!",
+   "almost": "Almost there!",
+   "stop": "STOP!",
+   "tomorrow": "Come back tomorrow for a gift!",
+   "lSoaps": "Friends",
+   "lSound": "Sound",
+   "lGift": "Gift",
+   "lSkip": "Skip",
+   "lDone": "Done",
+   "lNext": "Next",
+   "tSoap": "Free friends",
+   "tStar": "Earn stars",
+   "tGem": "Add gems",
+   "tThree": "3-star rescues",
+   "day": "Day",
+   "tmr": "Tomorrow",
+   "lClose": "Close",
+   "sCarve": "Chip",
+   "sSmooth": "Warm",
+   "sStamp": "Dress",
+   "sSparkle": "Sparkle",
+   "sBath": "Cocoa",
+   "sChop": "Chop",
+   "sColor": "Color",
+   "sStir": "Stir",
+   "sScent": "Scent",
+   "sPour": "Pour",
+   "sCool": "Cool",
+   "sPop": "Pop out",
+   "lWants": "Frozen!",
+   "lPay": "Reward",
+   "lCharms": "Charms",
+   "lColors": "Colors",
+   "lLang": "Language",
+   "kStamps": "Stamp",
+   "kGlitters": "Glitter",
+   "kGems": "Gem",
+   "kMarbles": "Ice color",
+   "kCoins": "Coins",
+   "fPip": "Pip",
+   "fBiscuit": "Biscuit",
+   "fMochi": "Mochi",
+   "kPip": "penguin",
+   "kBiscuit": "puppy",
+   "kMochi": "kitten",
+   "lNextFr": "Next friend",
+   "rYard": "Snowy Yard",
+   "kDress": "Wear",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "bunny",
+   "kPuddles": "duckling",
+   "kMama": "penguins",
+   "wThaw": "Warm again!",
+   "lWarming": "Warming!",
+   "lCosy": "Cosy!",
+   "lRescued": "Rescued!",
+   "vTitle": "Snow Village",
+   "vCount": "{n} / {m} friends",
+   "vSee": "See your village!",
+   "vTapFr": "Tap a friend!",
+   "rDone": "{r} saved!",
+   "rPond": "Frozen Pond",
+   "rCave": "Ice Cave",
+   "rPine": "Pine Hill",
+   "rLights": "Northern Lights",
+   "rGlacier": "Glacier",
+   "rRare": "Rare friends",
+   "fotd": "Friend of the day!",
+   "rareX2": "Rare! x2 coins",
+   "finale": "Snowbell Valley is warm!",
+   "finale2": "All 36 friends are home!",
+   "vPage": "Swipe or tap arrows",
+   "lChisel": "Chisel: bigger chips!",
+   "fSplash": "Splash",
+   "fOtis": "Otis",
+   "fGoldie": "Goldie",
+   "fLily": "Lily",
+   "fChompers": "Chompers",
+   "fQuackers": "Quackers",
+   "fBumble": "Bumble",
+   "fEcho": "Echo",
+   "fPrickles": "Prickles",
+   "fDigby": "Digby",
+   "fHoot": "Hoot",
+   "fHoney": "Honey",
+   "fRusty": "Rusty",
+   "fDewdrop": "Dewdrop",
+   "fNutmeg": "Nutmeg",
+   "fBandit": "Bandit",
+   "fMaple": "Maple",
+   "fFlick": "Flick",
+   "fFrost": "Frost",
+   "fLuna": "Luna",
+   "fComet": "Comet",
+   "fWoolly": "Woolly",
+   "fSky": "Sky",
+   "fMisty": "Misty",
+   "fWhiskers": "Whiskers",
+   "fNanook": "Nanook",
+   "fPuff": "Puff",
+   "fTwirl": "Twirl",
+   "fBo": "Bo",
+   "fAurora": "Aurora",
+   "fSnowball": "Snowball",
+   "fBubblegum": "Bubbles",
+   "fSunny": "Sunny",
+   "fPixel": "Pixel",
+   "fVelvet": "Velvet",
+   "fMarsh": "Marsh",
+   "fZiggy": "Ziggy",
+   "fTeacup": "Teacup",
+   "fStardust": "Stardust",
+   "fBao": "Bao",
+   "fCoral": "Coral",
+   "fFrostbite": "Frostbite",
+   "fGlimmer": "Glimmer",
+   "fCaptain": "Captain",
+   "kSplash": "seal pup",
+   "kOtis": "otter",
+   "kGoldie": "goldfish",
+   "kLily": "tree frog",
+   "kChompers": "beaver",
+   "kQuackers": "ducks",
+   "kBumble": "bear cub",
+   "kEcho": "fruit bat",
+   "kPrickles": "hedgehog",
+   "kDigby": "mole",
+   "kHoot": "little owl",
+   "kHoney": "bears",
+   "kRusty": "fox kit",
+   "kDewdrop": "fawn",
+   "kNutmeg": "squirrel",
+   "kBandit": "raccoon",
+   "kMaple": "red panda",
+   "kFlick": "foxes",
+   "kFrost": "arctic fox",
+   "kLuna": "snowy owl",
+   "kComet": "reindeer",
+   "kWoolly": "musk ox",
+   "kSky": "lynx kitten",
+   "kMisty": "snow leopards",
+   "kWhiskers": "walrus pup",
+   "kNanook": "polar bear",
+   "kPuff": "puffin",
+   "kTwirl": "narwhal",
+   "kBo": "yak calf",
+   "kAurora": "polar bears",
+   "kSnowball": "tiger cub",
+   "kBubblegum": "pink penguin",
+   "kSunny": "hamster",
+   "kPixel": "axolotl",
+   "kVelvet": "kitten",
+   "kMarsh": "capybara",
+   "kZiggy": "chameleon",
+   "kTeacup": "mini pig",
+   "kStardust": "unicorn foal",
+   "kBao": "panda cub",
+   "kCoral": "sea turtle",
+   "kFrostbite": "baby dragon",
+   "kGlimmer": "firefly",
+   "kCaptain": "corgi",
+   "lBack": "Back"
+  },
+  "ar": {
+   "carve": "اكسر الجليد!",
+   "smooth": "افرك للتدفئة!",
+   "sparkle": "أضف اللمعان!",
+   "bath": "وقت الكاكاو!",
+   "oops": "برر! بلطف!",
+   "p3": "واو! إنقاذ مثالي!",
+   "p2": "دافئ جدًا!",
+   "p1": "نجا!",
+   "love": "أحبك!",
+   "thanks": "شكرًا لك!",
+   "please": "ساعدني!",
+   "charm": "وجدت كنزًا!",
+   "golden": "صديق لامع!",
+   "shelf": "القرية",
+   "free": "كسر حر",
+   "shape": "لطيف",
+   "smoothBar": "دافئ",
+   "sparkleBar": "مريح",
+   "new": "جديد!",
+   "share": "مشاركة",
+   "before": "قبل",
+   "after": "بعد",
+   "shareCard": "صديقي الذي أنقذته",
+   "shareDesc": "أنا أنقذ أصدقاء متجمدين في Ice Chip Rescue! هل تساعدني؟",
+   "snowman": "رجل الثلج",
+   "penguin": "بطريق",
+   "mitten": "قفاز",
+   "snowflake": "ندفة ثلج",
+   "lang": "العربية",
+   "gem": "المس صديقك!",
+   "carveFree": "اكسر كما تشاء!",
+   "chop": "اضغط للتقطيع!",
+   "color": "أضف الألوان!",
+   "stir": "حرّك في دوائر!",
+   "scent": "اختر عطرًا!",
+   "pour": "اضغط مطولًا للصب!",
+   "cool": "افرك للتبريد!",
+   "pop": "اسحب للأسفل!",
+   "stamp": "ألبسه!",
+   "perfect": "صبّ مثالي!",
+   "gift": "المس الهدية!",
+   "great": "عمل رائع!",
+   "almost": "اقتربت!",
+   "stop": "توقف!",
+   "tomorrow": "عد غدًا لتحصل على هدية!",
+   "lSoaps": "أصدقاء",
+   "lSound": "صوت",
+   "lGift": "هدية",
+   "lSkip": "تخطٍّ",
+   "lDone": "تم",
+   "lNext": "التالي",
+   "tSoap": "حرّر أصدقاء",
+   "tStar": "اجمع نجومًا",
+   "tGem": "أضف جواهر",
+   "tThree": "إنقاذ بثلاث نجوم",
+   "day": "يوم",
+   "tmr": "غدًا",
+   "lClose": "إغلاق",
+   "sCarve": "كسر",
+   "sSmooth": "دفء",
+   "sStamp": "لبس",
+   "sSparkle": "لمعان",
+   "sBath": "كاكاو",
+   "sChop": "تقطيع",
+   "sColor": "لون",
+   "sStir": "تحريك",
+   "sScent": "عطر",
+   "sPour": "صبّ",
+   "sCool": "تبريد",
+   "sPop": "إخراج",
+   "lWants": "متجمد!",
+   "lPay": "مكافأة",
+   "lCharms": "تمائم",
+   "lColors": "ألوان",
+   "lLang": "اللغة",
+   "kStamps": "ختم",
+   "kGlitters": "بريق",
+   "kGems": "جوهرة",
+   "kMarbles": "لون الجليد",
+   "kCoins": "عملات",
+   "fPip": "بيب",
+   "fBiscuit": "بسكويت",
+   "fMochi": "موتشي",
+   "kPip": "بطريق",
+   "kBiscuit": "جرو",
+   "kMochi": "قطة صغيرة",
+   "lNextFr": "الصديق التالي",
+   "rYard": "الفناء الثلجي",
+   "kDress": "ملابس",
+   "fClover": "كلوفر",
+   "fPuddles": "بادلز",
+   "fMama": "وادل",
+   "kClover": "أرنب",
+   "kPuddles": "بطة صغيرة",
+   "kMama": "بطاريق",
+   "wThaw": "دافئ من جديد!",
+   "lWarming": "يدفأ!",
+   "lCosy": "دافئ!",
+   "lRescued": "تم الإنقاذ!",
+   "vTitle": "قرية الثلج",
+   "vCount": "{n} / {m} أصدقاء",
+   "vSee": "شاهد قريتك!",
+   "vTapFr": "المس صديقًا!",
+   "rDone": "تم إنقاذ {r}!",
+   "rPond": "البركة المتجمدة",
+   "rCave": "كهف الجليد",
+   "rPine": "تلة الصنوبر",
+   "rLights": "الشفق القطبي",
+   "rGlacier": "النهر الجليدي",
+   "rRare": "أصدقاء نادرون",
+   "fotd": "صديق اليوم!",
+   "rareX2": "نادر! عملات ×2",
+   "finale": "وادي جرس الثلج دافئ من جديد!",
+   "finale2": "كل الأصدقاء الـ36 في البيت!",
+   "vPage": "اسحب أو المس الأسهم",
+   "lChisel": "الإزميل: قطع أكبر!",
+   "fSplash": "سبلاش",
+   "fOtis": "أوتيس",
+   "fGoldie": "غولدي",
+   "fLily": "ليلي",
+   "fChompers": "تشومبرز",
+   "fQuackers": "كواكرز",
+   "fBumble": "بمبل",
+   "fEcho": "إيكو",
+   "fPrickles": "بريكلز",
+   "fDigby": "ديغبي",
+   "fHoot": "هوت",
+   "fHoney": "هَني",
+   "fRusty": "رستي",
+   "fDewdrop": "ديودروب",
+   "fNutmeg": "نَتمِغ",
+   "fBandit": "بانديت",
+   "fMaple": "مايبل",
+   "fFlick": "فليك",
+   "fFrost": "فروست",
+   "fLuna": "لونا",
+   "fComet": "كوميت",
+   "fWoolly": "وولي",
+   "fSky": "سكاي",
+   "fMisty": "ميستي",
+   "fWhiskers": "ويسكرز",
+   "fNanook": "نانوك",
+   "fPuff": "باف",
+   "fTwirl": "توِرل",
+   "fBo": "بو",
+   "fAurora": "أورورا",
+   "fSnowball": "سنوبول",
+   "fBubblegum": "بابلغَم",
+   "fSunny": "صني",
+   "fPixel": "بيكسل",
+   "fVelvet": "فيلفت",
+   "fMarsh": "مارش",
+   "fZiggy": "زيغي",
+   "fTeacup": "تيكاب",
+   "fStardust": "ستاردست",
+   "fBao": "باو",
+   "fCoral": "كورال",
+   "fFrostbite": "فروستبايت",
+   "fGlimmer": "غليمر",
+   "fCaptain": "كابتن",
+   "kSplash": "فقمة صغيرة",
+   "kOtis": "قضاعة",
+   "kGoldie": "سمكة ذهبية",
+   "kLily": "ضفدع شجر",
+   "kChompers": "قندس",
+   "kQuackers": "بطّ",
+   "kBumble": "دبدوب",
+   "kEcho": "خفاش",
+   "kPrickles": "قنفذ",
+   "kDigby": "خلد",
+   "kHoot": "بومة صغيرة",
+   "kHoney": "دببة",
+   "kRusty": "ثعلب صغير",
+   "kDewdrop": "غزال صغير",
+   "kNutmeg": "سنجاب",
+   "kBandit": "راكون",
+   "kMaple": "باندا حمراء",
+   "kFlick": "ثعالب",
+   "kFrost": "ثعلب قطبي",
+   "kLuna": "بومة ثلجية",
+   "kComet": "رنّة",
+   "kWoolly": "ثور المسك",
+   "kSky": "وشق صغير",
+   "kMisty": "نمور ثلجية",
+   "kWhiskers": "فظ صغير",
+   "kNanook": "دب قطبي",
+   "kPuff": "بفن",
+   "kTwirl": "حوت أحادي القرن",
+   "kBo": "عجل الياك",
+   "kAurora": "دببة قطبية",
+   "kSnowball": "نمر صغير",
+   "kBubblegum": "بطريق وردي",
+   "kSunny": "هامستر",
+   "kPixel": "أكسولوتل",
+   "kVelvet": "قطيطة",
+   "kMarsh": "كابيبارا",
+   "kZiggy": "حرباء",
+   "kTeacup": "خنزير صغير",
+   "kStardust": "مهر وحيد القرن",
+   "kBao": "باندا صغير",
+   "kCoral": "سلحفاة بحرية",
+   "kFrostbite": "تنين صغير",
+   "kGlimmer": "يراعة",
+   "kCaptain": "كورجي",
+   "lBack": "رجوع"
+  },
+  "es": {
+   "carve": "¡Pica el hielo!",
+   "smooth": "¡Frota para calentar!",
+   "sparkle": "¡Pon brillitos!",
+   "bath": "¡Hora del cacao!",
+   "oops": "¡Brr! ¡Despacio!",
+   "p3": "¡GUAU! ¡Rescate perfecto!",
+   "p2": "¡Qué calentito!",
+   "p1": "¡A salvo!",
+   "love": "¡Te quiero!",
+   "thanks": "¡Gracias!",
+   "please": "¡Ayúdame!",
+   "charm": "¡Un tesoro!",
+   "golden": "¡Amigo brillante!",
+   "shelf": "Pueblo",
+   "free": "Picar libre",
+   "shape": "Suave",
+   "smoothBar": "Calor",
+   "sparkleBar": "Cómodo",
+   "new": "¡NUEVO!",
+   "share": "Compartir",
+   "before": "Antes",
+   "after": "Después",
+   "shareCard": "Mi amigo rescatado",
+   "shareDesc": "¡Estoy rescatando amigos congelados en Ice Chip Rescue! ¿Me ayudas?",
+   "snowman": "Muñeco de nieve",
+   "penguin": "Pingüino",
+   "mitten": "Manopla",
+   "snowflake": "Copo de nieve",
+   "lang": "Español",
+   "gem": "¡Toca a tu amigo!",
+   "carveFree": "¡Pica como quieras!",
+   "chop": "¡Toca para cortar!",
+   "color": "¡Pon colores!",
+   "stir": "¡Remueve en círculos!",
+   "scent": "¡Elige un aroma!",
+   "pour": "¡Mantén para verter!",
+   "cool": "¡Frota para enfriar!",
+   "pop": "¡Desliza hacia abajo!",
+   "stamp": "¡A vestirse!",
+   "perfect": "¡Vertido perfecto!",
+   "gift": "¡Toca el regalo!",
+   "great": "¡Muy bien!",
+   "almost": "¡Casi listo!",
+   "stop": "¡ALTO!",
+   "tomorrow": "¡Vuelve mañana por un regalo!",
+   "lSoaps": "Amigos",
+   "lSound": "Sonido",
+   "lGift": "Regalo",
+   "lSkip": "Saltar",
+   "lDone": "Listo",
+   "lNext": "Sigue",
+   "tSoap": "Libera amigos",
+   "tStar": "Gana estrellas",
+   "tGem": "Pon gemas",
+   "tThree": "3 estrellas",
+   "day": "Día",
+   "tmr": "Mañana",
+   "lClose": "Cerrar",
+   "sCarve": "Picar",
+   "sSmooth": "Calentar",
+   "sStamp": "Vestir",
+   "sSparkle": "Brillo",
+   "sBath": "Cacao",
+   "sChop": "Cortar",
+   "sColor": "Color",
+   "sStir": "Mezclar",
+   "sScent": "Aroma",
+   "sPour": "Verter",
+   "sCool": "Enfriar",
+   "sPop": "Sacar",
+   "lWants": "¡Helado!",
+   "lPay": "Premio",
+   "lCharms": "Amuletos",
+   "lColors": "Colores",
+   "lLang": "Idioma",
+   "kStamps": "Sello",
+   "kGlitters": "Brillo",
+   "kGems": "Gema",
+   "kMarbles": "Color del hielo",
+   "kCoins": "Monedas",
+   "fPip": "Pip",
+   "fBiscuit": "Galleta",
+   "fMochi": "Mochi",
+   "kPip": "pingüino",
+   "kBiscuit": "cachorro",
+   "kMochi": "gatito",
+   "lNextFr": "Siguiente",
+   "rYard": "Patio Nevado",
+   "kDress": "Ropa",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "conejito",
+   "kPuddles": "patito",
+   "kMama": "pingüinos",
+   "wThaw": "¡Calentito!",
+   "lWarming": "¡Tibio!",
+   "lCosy": "¡Cálido!",
+   "lRescued": "¡Salvado!",
+   "vTitle": "Pueblo Nevado",
+   "vCount": "{n} / {m} amigos",
+   "vSee": "¡Mira tu pueblo!",
+   "vTapFr": "¡Toca a un amigo!",
+   "rDone": "¡{r} a salvo!",
+   "rPond": "Estanque Helado",
+   "rCave": "Cueva de Hielo",
+   "rPine": "Colina de Pinos",
+   "rLights": "Auroras",
+   "rGlacier": "Glaciar",
+   "rRare": "Amigos raros",
+   "fotd": "¡Amigo del día!",
+   "rareX2": "¡Raro! x2 monedas",
+   "finale": "¡El valle está cálido!",
+   "finale2": "¡Los 36 amigos están en casa!",
+   "vPage": "Desliza o toca las flechas",
+   "lChisel": "¡Cincel: trozos grandes!",
+   "fSplash": "Chapuzón",
+   "fOtis": "Otis",
+   "fGoldie": "Dorada",
+   "fLily": "Lila",
+   "fChompers": "Mordisco",
+   "fQuackers": "Cuac",
+   "fBumble": "Bombón",
+   "fEcho": "Eco",
+   "fPrickles": "Púas",
+   "fDigby": "Digby",
+   "fHoot": "Huu",
+   "fHoney": "Miel",
+   "fRusty": "Rusti",
+   "fDewdrop": "Rocío",
+   "fNutmeg": "Nuez",
+   "fBandit": "Bandido",
+   "fMaple": "Arce",
+   "fFlick": "Chispa",
+   "fFrost": "Escarcha",
+   "fLuna": "Luna",
+   "fComet": "Cometa",
+   "fWoolly": "Lanudo",
+   "fSky": "Cielo",
+   "fMisty": "Neblina",
+   "fWhiskers": "Bigotes",
+   "fNanook": "Nanook",
+   "fPuff": "Puf",
+   "fTwirl": "Remolino",
+   "fBo": "Bo",
+   "fAurora": "Aurora",
+   "fSnowball": "Bolita",
+   "fBubblegum": "Chicle",
+   "fSunny": "Sol",
+   "fPixel": "Píxel",
+   "fVelvet": "Terciopelo",
+   "fMarsh": "Marisma",
+   "fZiggy": "Ziggy",
+   "fTeacup": "Tacita",
+   "fStardust": "Estela",
+   "fBao": "Bao",
+   "fCoral": "Coral",
+   "fFrostbite": "Escarchito",
+   "fGlimmer": "Destello",
+   "fCaptain": "Capitán",
+   "kSplash": "foquita",
+   "kOtis": "nutria",
+   "kGoldie": "pez dorado",
+   "kLily": "rana",
+   "kChompers": "castor",
+   "kQuackers": "patos",
+   "kBumble": "osezno",
+   "kEcho": "murciélago",
+   "kPrickles": "erizo",
+   "kDigby": "topo",
+   "kHoot": "búho",
+   "kHoney": "osos",
+   "kRusty": "zorrito",
+   "kDewdrop": "cervatillo",
+   "kNutmeg": "ardilla",
+   "kBandit": "mapache",
+   "kMaple": "panda rojo",
+   "kFlick": "zorros",
+   "kFrost": "zorro ártico",
+   "kLuna": "búho nival",
+   "kComet": "reno",
+   "kWoolly": "buey almizclero",
+   "kSky": "lince",
+   "kMisty": "leopardos",
+   "kWhiskers": "morsa",
+   "kNanook": "oso polar",
+   "kPuff": "frailecillo",
+   "kTwirl": "narval",
+   "kBo": "yak",
+   "kAurora": "osos polares",
+   "kSnowball": "tigrito",
+   "kBubblegum": "pingüino rosa",
+   "kSunny": "hámster",
+   "kPixel": "ajolote",
+   "kVelvet": "gatito",
+   "kMarsh": "capibara",
+   "kZiggy": "camaleón",
+   "kTeacup": "cerdito",
+   "kStardust": "unicornio",
+   "kBao": "pandita",
+   "kCoral": "tortuga",
+   "kFrostbite": "dragoncito",
+   "kGlimmer": "luciérnaga",
+   "kCaptain": "corgi",
+   "lBack": "Atrás"
+  },
+  "fr": {
+   "carve": "Casse la glace !",
+   "smooth": "Frotte pour chauffer !",
+   "sparkle": "Mets des paillettes !",
+   "bath": "L’heure du chocolat !",
+   "oops": "Brr ! Doucement !",
+   "p3": "WAOUH ! Sauvetage parfait !",
+   "p2": "Tout chaud !",
+   "p1": "Sauvé !",
+   "love": "Je t’adore !",
+   "thanks": "Merci !",
+   "please": "Aide-moi !",
+   "charm": "Un trésor !",
+   "golden": "Ami scintillant !",
+   "shelf": "Village",
+   "free": "Casse libre",
+   "shape": "Doux",
+   "smoothBar": "Chaud",
+   "sparkleBar": "Douillet",
+   "new": "NOUVEAU !",
+   "share": "Partager",
+   "before": "Avant",
+   "after": "Après",
+   "shareCard": "Mon ami sauvé",
+   "shareDesc": "Je sauve des amis gelés dans Ice Chip Rescue ! Tu m’aides ?",
+   "snowman": "Bonhomme de neige",
+   "penguin": "Pingouin",
+   "mitten": "Moufle",
+   "snowflake": "Flocon",
+   "lang": "Français",
+   "gem": "Touche ton ami !",
+   "carveFree": "Casse comme tu veux !",
+   "chop": "Touche pour couper !",
+   "color": "Ajoute des couleurs !",
+   "stir": "Tourne en rond !",
+   "scent": "Choisis un parfum !",
+   "pour": "Maintiens pour verser !",
+   "cool": "Frotte pour refroidir !",
+   "pop": "Glisse vers le bas !",
+   "stamp": "Habille-le !",
+   "perfect": "Versé parfait !",
+   "gift": "Touche le cadeau !",
+   "great": "Très bien !",
+   "almost": "Presque fini !",
+   "stop": "STOP !",
+   "tomorrow": "Reviens demain pour un cadeau !",
+   "lSoaps": "Amis",
+   "lSound": "Son",
+   "lGift": "Cadeau",
+   "lSkip": "Passer",
+   "lDone": "Fini",
+   "lNext": "Suite",
+   "tSoap": "Libère des amis",
+   "tStar": "Étoiles",
+   "tGem": "Gemmes",
+   "tThree": "3 étoiles",
+   "day": "Jour",
+   "tmr": "Demain",
+   "lClose": "Fermer",
+   "sCarve": "Casser",
+   "sSmooth": "Chauffer",
+   "sStamp": "Habiller",
+   "sSparkle": "Éclat",
+   "sBath": "Chocolat",
+   "sChop": "Couper",
+   "sColor": "Couleur",
+   "sStir": "Mélanger",
+   "sScent": "Parfum",
+   "sPour": "Verser",
+   "sCool": "Refroidir",
+   "sPop": "Démouler",
+   "lWants": "Gelé !",
+   "lPay": "Gain",
+   "lCharms": "Breloques",
+   "lColors": "Couleurs",
+   "lLang": "Langue",
+   "kStamps": "Tampon",
+   "kGlitters": "Paillette",
+   "kGems": "Gemme",
+   "kMarbles": "Couleur de glace",
+   "kCoins": "Pièces",
+   "fPip": "Pip",
+   "fBiscuit": "Biscuit",
+   "fMochi": "Mochi",
+   "kPip": "manchot",
+   "kBiscuit": "chiot",
+   "kMochi": "chaton",
+   "lNextFr": "Ami suivant",
+   "rYard": "Cour enneigée",
+   "kDress": "Habits",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "lapin",
+   "kPuddles": "caneton",
+   "kMama": "manchots",
+   "wThaw": "Au chaud !",
+   "lWarming": "Dégel !",
+   "lCosy": "Au chaud !",
+   "lRescued": "Sauvé !",
+   "vTitle": "Village des neiges",
+   "vCount": "{n} / {m} amis",
+   "vSee": "Vois ton village !",
+   "vTapFr": "Touche un ami !",
+   "rDone": "{r} : gagné !",
+   "rPond": "Étang gelé",
+   "rCave": "Grotte de glace",
+   "rPine": "Colline des pins",
+   "rLights": "Aurores boréales",
+   "rGlacier": "Glacier",
+   "rRare": "Amis rares",
+   "fotd": "Ami du jour !",
+   "rareX2": "Rare ! Pièces x2",
+   "finale": "La vallée est au chaud !",
+   "finale2": "Les 36 amis sont à la maison !",
+   "vPage": "Glisse ou touche les flèches",
+   "lChisel": "Ciseau : gros éclats !",
+   "fSplash": "Plouf",
+   "fOtis": "Otis",
+   "fGoldie": "Dorée",
+   "fLily": "Lili",
+   "fChompers": "Croquette",
+   "fQuackers": "Coincoin",
+   "fBumble": "Bourdon",
+   "fEcho": "Écho",
+   "fPrickles": "Piquant",
+   "fDigby": "Digby",
+   "fHoot": "Hou",
+   "fHoney": "Miel",
+   "fRusty": "Roux",
+   "fDewdrop": "Rosée",
+   "fNutmeg": "Muscade",
+   "fBandit": "Bandit",
+   "fMaple": "Érable",
+   "fFlick": "Flic",
+   "fFrost": "Givre",
+   "fLuna": "Luna",
+   "fComet": "Comète",
+   "fWoolly": "Laineux",
+   "fSky": "Ciel",
+   "fMisty": "Brume",
+   "fWhiskers": "Babou",
+   "fNanook": "Nanook",
+   "fPuff": "Pouf",
+   "fTwirl": "Tourbillon",
+   "fBo": "Bo",
+   "fAurora": "Aurore",
+   "fSnowball": "Flocon",
+   "fBubblegum": "Bonbon",
+   "fSunny": "Soleil",
+   "fPixel": "Pixel",
+   "fVelvet": "Velours",
+   "fMarsh": "Marais",
+   "fZiggy": "Ziggy",
+   "fTeacup": "Tasse",
+   "fStardust": "Étoile",
+   "fBao": "Bao",
+   "fCoral": "Corail",
+   "fFrostbite": "Givrou",
+   "fGlimmer": "Lueur",
+   "fCaptain": "Capitaine",
+   "kSplash": "bébé phoque",
+   "kOtis": "loutre",
+   "kGoldie": "poisson rouge",
+   "kLily": "rainette",
+   "kChompers": "castor",
+   "kQuackers": "canards",
+   "kBumble": "ourson",
+   "kEcho": "chauve-souris",
+   "kPrickles": "hérisson",
+   "kDigby": "taupe",
+   "kHoot": "chouette",
+   "kHoney": "ours",
+   "kRusty": "renardeau",
+   "kDewdrop": "faon",
+   "kNutmeg": "écureuil",
+   "kBandit": "raton laveur",
+   "kMaple": "panda roux",
+   "kFlick": "renards",
+   "kFrost": "renard polaire",
+   "kLuna": "harfang",
+   "kComet": "renne",
+   "kWoolly": "bœuf musqué",
+   "kSky": "lynx",
+   "kMisty": "panthères",
+   "kWhiskers": "morse",
+   "kNanook": "ours polaire",
+   "kPuff": "macareux",
+   "kTwirl": "narval",
+   "kBo": "yack",
+   "kAurora": "ours polaires",
+   "kSnowball": "tigreau",
+   "kBubblegum": "manchot rose",
+   "kSunny": "hamster",
+   "kPixel": "axolotl",
+   "kVelvet": "chaton",
+   "kMarsh": "capybara",
+   "kZiggy": "caméléon",
+   "kTeacup": "cochon nain",
+   "kStardust": "licorneau",
+   "kBao": "bébé panda",
+   "kCoral": "tortue",
+   "kFrostbite": "bébé dragon",
+   "kGlimmer": "luciole",
+   "kCaptain": "corgi",
+   "lBack": "Retour"
+  },
+  "vi": {
+   "carve": "Đục lớp băng!",
+   "smooth": "Xoa cho ấm!",
+   "sparkle": "Thêm kim tuyến!",
+   "bath": "Giờ ca cao!",
+   "oops": "Brr! Nhẹ thôi!",
+   "p3": "WOW! Cứu hoàn hảo!",
+   "p2": "Ấm quá!",
+   "p1": "Được cứu rồi!",
+   "love": "Thương bạn!",
+   "thanks": "Cảm ơn bạn!",
+   "please": "Cứu mình!",
+   "charm": "Tìm thấy kho báu!",
+   "golden": "Bạn lấp lánh!",
+   "shelf": "Làng",
+   "free": "Đục tự do",
+   "shape": "Nhẹ tay",
+   "smoothBar": "Ấm",
+   "sparkleBar": "Ấm áp",
+   "new": "MỚI!",
+   "share": "Chia sẻ",
+   "before": "Trước",
+   "after": "Sau",
+   "shareCard": "Bạn mình đã cứu",
+   "shareDesc": "Mình đang giải cứu những người bạn bị đóng băng trong Ice Chip Rescue! Bạn giúp nhé?",
+   "snowman": "Người tuyết",
+   "penguin": "Chim cánh cụt",
+   "mitten": "Găng tay len",
+   "snowflake": "Bông tuyết",
+   "lang": "Tiếng Việt",
+   "gem": "Chạm vào bạn!",
+   "carveFree": "Đục tùy thích!",
+   "chop": "Chạm để cắt!",
+   "color": "Thêm màu!",
+   "stir": "Khuấy vòng tròn!",
+   "scent": "Chọn mùi hương!",
+   "pour": "Giữ để rót!",
+   "cool": "Xoa cho nguội!",
+   "pop": "Vuốt xuống!",
+   "stamp": "Mặc đồ nào!",
+   "perfect": "Rót hoàn hảo!",
+   "gift": "Chạm hộp quà!",
+   "great": "Giỏi lắm!",
+   "almost": "Sắp xong rồi!",
+   "stop": "DỪNG!",
+   "tomorrow": "Mai quay lại nhận quà nhé!",
+   "lSoaps": "Bạn bè",
+   "lSound": "Tiếng",
+   "lGift": "Quà",
+   "lSkip": "Bỏ qua",
+   "lDone": "Xong",
+   "lNext": "Tiếp",
+   "tSoap": "Cứu bạn",
+   "tStar": "Nhận sao",
+   "tGem": "Gắn đá quý",
+   "tThree": "Cứu 3 sao",
+   "day": "Ngày",
+   "tmr": "Ngày mai",
+   "lClose": "Đóng",
+   "sCarve": "Đục",
+   "sSmooth": "Sưởi",
+   "sStamp": "Mặc đồ",
+   "sSparkle": "Lấp lánh",
+   "sBath": "Ca cao",
+   "sChop": "Cắt",
+   "sColor": "Màu",
+   "sStir": "Khuấy",
+   "sScent": "Hương",
+   "sPour": "Rót",
+   "sCool": "Làm mát",
+   "sPop": "Lấy ra",
+   "lWants": "Lạnh cóng!",
+   "lPay": "Thưởng",
+   "lCharms": "Bùa",
+   "lColors": "Màu",
+   "lLang": "Ngôn ngữ",
+   "kStamps": "Con dấu",
+   "kGlitters": "Nhũ",
+   "kGems": "Đá quý",
+   "kMarbles": "Màu băng",
+   "kCoins": "Xu",
+   "fPip": "Pip",
+   "fBiscuit": "Bánh Quy",
+   "fMochi": "Mochi",
+   "kPip": "chim cánh cụt",
+   "kBiscuit": "cún con",
+   "kMochi": "mèo con",
+   "lNextFr": "Bạn tiếp theo",
+   "rYard": "Sân Tuyết",
+   "kDress": "Mặc",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "thỏ con",
+   "kPuddles": "vịt con",
+   "kMama": "cánh cụt",
+   "wThaw": "Ấm lại rồi!",
+   "lWarming": "Ấm dần!",
+   "lCosy": "Ấm áp!",
+   "lRescued": "Đã cứu!",
+   "vTitle": "Làng Tuyết",
+   "vCount": "{n} / {m} bạn",
+   "vSee": "Xem làng của bạn!",
+   "vTapFr": "Chạm vào một bạn!",
+   "rDone": "Đã cứu {r}!",
+   "rPond": "Ao Băng",
+   "rCave": "Hang Băng",
+   "rPine": "Đồi Thông",
+   "rLights": "Cực Quang",
+   "rGlacier": "Sông Băng",
+   "rRare": "Bạn hiếm",
+   "fotd": "Bạn của ngày!",
+   "rareX2": "Hiếm! x2 xu",
+   "finale": "Thung lũng đã ấm áp!",
+   "finale2": "Cả 36 bạn đã về nhà!",
+   "vPage": "Vuốt hoặc chạm mũi tên",
+   "lChisel": "Đục: mảnh to hơn!",
+   "fSplash": "Bì Bõm",
+   "fOtis": "Otis",
+   "fGoldie": "Vàng Óng",
+   "fLily": "Lily",
+   "fChompers": "Gặm Gặm",
+   "fQuackers": "Cạp Cạp",
+   "fBumble": "Ù Ù",
+   "fEcho": "Vang",
+   "fPrickles": "Gai Gai",
+   "fDigby": "Digby",
+   "fHoot": "Hú Hú",
+   "fHoney": "Mật Ong",
+   "fRusty": "Gỉ Sét",
+   "fDewdrop": "Mai",
+   "fNutmeg": "Hạt Dẻ",
+   "fBandit": "Tên Trộm",
+   "fMaple": "Lá Phong",
+   "fFlick": "Vẫy",
+   "fFrost": "Sương Giá",
+   "fLuna": "Luna",
+   "fComet": "Sao Chổi",
+   "fWoolly": "Lông Xù",
+   "fSky": "Bầu Trời",
+   "fMisty": "Sương Mù",
+   "fWhiskers": "Râu Ria",
+   "fNanook": "Nanook",
+   "fPuff": "Phồng",
+   "fTwirl": "Xoay Xoay",
+   "fBo": "Bo",
+   "fAurora": "Aurora",
+   "fSnowball": "Cầu Tuyết",
+   "fBubblegum": "Kẹo Gum",
+   "fSunny": "Nắng",
+   "fPixel": "Pixel",
+   "fVelvet": "Nhung",
+   "fMarsh": "Đầm Lầy",
+   "fZiggy": "Ziggy",
+   "fTeacup": "Tách Trà",
+   "fStardust": "Bụi Sao",
+   "fBao": "Bao",
+   "fCoral": "San Hô",
+   "fFrostbite": "Băng Giá",
+   "fGlimmer": "Lấp Lánh",
+   "fCaptain": "Đại Úy",
+   "kSplash": "hải cẩu con",
+   "kOtis": "rái cá",
+   "kGoldie": "cá vàng",
+   "kLily": "ếch cây",
+   "kChompers": "hải ly",
+   "kQuackers": "vịt",
+   "kBumble": "gấu con",
+   "kEcho": "dơi",
+   "kPrickles": "nhím",
+   "kDigby": "chuột chũi",
+   "kHoot": "cú nhỏ",
+   "kHoney": "gấu",
+   "kRusty": "cáo con",
+   "kDewdrop": "nai con",
+   "kNutmeg": "sóc",
+   "kBandit": "gấu mèo",
+   "kMaple": "gấu trúc đỏ",
+   "kFlick": "cáo",
+   "kFrost": "cáo tuyết",
+   "kLuna": "cú tuyết",
+   "kComet": "tuần lộc",
+   "kWoolly": "bò xạ",
+   "kSky": "mèo rừng",
+   "kMisty": "báo tuyết",
+   "kWhiskers": "hải mã con",
+   "kNanook": "gấu Bắc Cực",
+   "kPuff": "hải âu cổ rụt",
+   "kTwirl": "kỳ lân biển",
+   "kBo": "bò Tây Tạng",
+   "kAurora": "gấu Bắc Cực",
+   "kSnowball": "hổ con",
+   "kBubblegum": "cánh cụt hồng",
+   "kSunny": "chuột hamster",
+   "kPixel": "kỳ giông",
+   "kVelvet": "mèo con",
+   "kMarsh": "chuột lang nước",
+   "kZiggy": "tắc kè hoa",
+   "kTeacup": "heo mini",
+   "kStardust": "kỳ lân con",
+   "kBao": "gấu trúc con",
+   "kCoral": "rùa biển",
+   "kFrostbite": "rồng con",
+   "kGlimmer": "đom đóm",
+   "kCaptain": "chó corgi",
+   "lBack": "Lùi"
+  },
+  "hi": {
+   "carve": "बर्फ़ तोड़ो!",
+   "smooth": "रगड़कर गरम करो!",
+   "sparkle": "चमक लगाओ!",
+   "bath": "कोको का समय!",
+   "oops": "ब्र्र! धीरे से!",
+   "p3": "वाह! बढ़िया बचाव!",
+   "p2": "कितना आरामदायक!",
+   "p1": "बच गया!",
+   "love": "तुम प्यारे हो!",
+   "thanks": "धन्यवाद!",
+   "please": "मेरी मदद करो!",
+   "charm": "ख़ज़ाना मिला!",
+   "golden": "चमकीला दोस्त!",
+   "shelf": "गाँव",
+   "free": "खुला तोड़ो",
+   "shape": "नरमी",
+   "smoothBar": "गरम",
+   "sparkleBar": "आराम",
+   "new": "नया!",
+   "share": "साझा करें",
+   "before": "पहले",
+   "after": "बाद",
+   "shareCard": "मेरा बचाया दोस्त",
+   "shareDesc": "मैं Ice Chip Rescue में जमे हुए दोस्तों को बचा रहा हूँ! मदद करोगे?",
+   "snowman": "हिममानव",
+   "penguin": "पेंगुइन",
+   "mitten": "दस्ताना",
+   "snowflake": "हिमकण",
+   "lang": "हिन्दी",
+   "gem": "दोस्त को छुओ!",
+   "carveFree": "जैसे चाहो तोड़ो!",
+   "chop": "काटने को छुओ!",
+   "color": "रंग डालो!",
+   "stir": "गोल-गोल घुमाओ!",
+   "scent": "खुशबू चुनो!",
+   "pour": "डालने को दबाए रखो!",
+   "cool": "ठंडा करने को रगड़ो!",
+   "pop": "नीचे स्वाइप करो!",
+   "stamp": "कपड़े पहनाओ!",
+   "perfect": "एकदम सही डाला!",
+   "gift": "तोहफ़ा छुओ!",
+   "great": "बहुत बढ़िया!",
+   "almost": "बस थोड़ा और!",
+   "stop": "रुको!",
+   "tomorrow": "कल फिर आओ, तोहफ़ा मिलेगा!",
+   "lSoaps": "दोस्त",
+   "lSound": "आवाज़",
+   "lGift": "उपहार",
+   "lSkip": "छोड़ें",
+   "lDone": "हो गया",
+   "lNext": "आगे",
+   "tSoap": "दोस्त बचाओ",
+   "tStar": "तारे कमाओ",
+   "tGem": "रत्न लगाओ",
+   "tThree": "3-स्टार बचाव",
+   "day": "दिन",
+   "tmr": "कल",
+   "lClose": "बंद",
+   "sCarve": "तोड़ो",
+   "sSmooth": "गरम",
+   "sStamp": "कपड़े",
+   "sSparkle": "चमक",
+   "sBath": "कोको",
+   "sChop": "काटो",
+   "sColor": "रंग",
+   "sStir": "घोलो",
+   "sScent": "खुशबू",
+   "sPour": "डालो",
+   "sCool": "ठंडा",
+   "sPop": "निकालो",
+   "lWants": "जम गया!",
+   "lPay": "इनाम",
+   "lCharms": "ताबीज़",
+   "lColors": "रंग",
+   "lLang": "भाषा",
+   "kStamps": "मोहर",
+   "kGlitters": "चमकी",
+   "kGems": "रत्न",
+   "kMarbles": "बर्फ़ का रंग",
+   "kCoins": "सिक्के",
+   "fPip": "पिप",
+   "fBiscuit": "बिस्कुट",
+   "fMochi": "मोची",
+   "kPip": "पेंगुइन",
+   "kBiscuit": "पिल्ला",
+   "kMochi": "बिल्ली का बच्चा",
+   "lNextFr": "अगला दोस्त",
+   "rYard": "बर्फीला आँगन",
+   "kDress": "पहनो",
+   "fClover": "क्लोवर",
+   "fPuddles": "पडल्स",
+   "fMama": "वैडल",
+   "kClover": "खरगोश",
+   "kPuddles": "बत्तख का बच्चा",
+   "kMama": "पेंगुइन",
+   "wThaw": "फिर से गर्म!",
+   "lWarming": "गरम हो रहा!",
+   "lCosy": "आरामदायक!",
+   "lRescued": "बच गया!",
+   "vTitle": "बर्फ़ गाँव",
+   "vCount": "{n} / {m} दोस्त",
+   "vSee": "अपना गाँव देखो!",
+   "vTapFr": "किसी दोस्त को छुओ!",
+   "rDone": "{r} बच गया!",
+   "rPond": "जमा तालाब",
+   "rCave": "बर्फ़ की गुफा",
+   "rPine": "चीड़ पहाड़ी",
+   "rLights": "उत्तरी रोशनी",
+   "rGlacier": "हिमनद",
+   "rRare": "दुर्लभ दोस्त",
+   "fotd": "आज का दोस्त!",
+   "rareX2": "दुर्लभ! x2 सिक्के",
+   "finale": "स्नोबेल घाटी फिर से गर्म है!",
+   "finale2": "सभी 36 दोस्त घर पर हैं!",
+   "vPage": "स्वाइप करो या तीर छुओ",
+   "lChisel": "छेनी: बड़े टुकड़े!",
+   "fSplash": "स्प्लैश",
+   "fOtis": "ओटिस",
+   "fGoldie": "गोल्डी",
+   "fLily": "लिली",
+   "fChompers": "चॉम्पर्स",
+   "fQuackers": "क्वैकर्स",
+   "fBumble": "बम्बल",
+   "fEcho": "इको",
+   "fPrickles": "प्रिकल्स",
+   "fDigby": "डिग्बी",
+   "fHoot": "हूट",
+   "fHoney": "हनी",
+   "fRusty": "रस्टी",
+   "fDewdrop": "ड्यूड्रॉप",
+   "fNutmeg": "नटमेग",
+   "fBandit": "बैंडिट",
+   "fMaple": "मेपल",
+   "fFlick": "फ़्लिक",
+   "fFrost": "फ़्रॉस्ट",
+   "fLuna": "लूना",
+   "fComet": "कॉमेट",
+   "fWoolly": "वूली",
+   "fSky": "स्काई",
+   "fMisty": "मिस्टी",
+   "fWhiskers": "व्हिस्कर्स",
+   "fNanook": "नानूक",
+   "fPuff": "पफ़",
+   "fTwirl": "ट्वर्ल",
+   "fBo": "बो",
+   "fAurora": "ऑरोरा",
+   "fSnowball": "स्नोबॉल",
+   "fBubblegum": "बबलगम",
+   "fSunny": "सनी",
+   "fPixel": "पिक्सेल",
+   "fVelvet": "वेलवेट",
+   "fMarsh": "मार्श",
+   "fZiggy": "ज़िग्गी",
+   "fTeacup": "टीकप",
+   "fStardust": "स्टारडस्ट",
+   "fBao": "बाओ",
+   "fCoral": "कोरल",
+   "fFrostbite": "फ़्रॉस्टबाइट",
+   "fGlimmer": "ग्लिमर",
+   "fCaptain": "कैप्टन",
+   "kSplash": "सील का बच्चा",
+   "kOtis": "ऊदबिलाव",
+   "kGoldie": "सुनहरी मछली",
+   "kLily": "पेड़ मेंढक",
+   "kChompers": "बीवर",
+   "kQuackers": "बत्तखें",
+   "kBumble": "भालू शावक",
+   "kEcho": "चमगादड़",
+   "kPrickles": "साही",
+   "kDigby": "छछूंदर",
+   "kHoot": "छोटा उल्लू",
+   "kHoney": "भालू",
+   "kRusty": "लोमड़ी शावक",
+   "kDewdrop": "हिरण शावक",
+   "kNutmeg": "गिलहरी",
+   "kBandit": "रैकून",
+   "kMaple": "लाल पांडा",
+   "kFlick": "लोमड़ियाँ",
+   "kFrost": "आर्कटिक लोमड़ी",
+   "kLuna": "बर्फ़ीला उल्लू",
+   "kComet": "रेनडियर",
+   "kWoolly": "कस्तूरी बैल",
+   "kSky": "बनबिलाव",
+   "kMisty": "हिम तेंदुए",
+   "kWhiskers": "वालरस शावक",
+   "kNanook": "ध्रुवीय भालू",
+   "kPuff": "पफ़िन",
+   "kTwirl": "नरव्हेल",
+   "kBo": "याक बछड़ा",
+   "kAurora": "ध्रुवीय भालू",
+   "kSnowball": "बाघ शावक",
+   "kBubblegum": "गुलाबी पेंगुइन",
+   "kSunny": "हैम्स्टर",
+   "kPixel": "एक्सोलोटल",
+   "kVelvet": "बिल्ली का बच्चा",
+   "kMarsh": "कैपीबारा",
+   "kZiggy": "गिरगिट",
+   "kTeacup": "छोटा सूअर",
+   "kStardust": "यूनिकॉर्न",
+   "kBao": "पांडा शावक",
+   "kCoral": "समुद्री कछुआ",
+   "kFrostbite": "नन्हा ड्रैगन",
+   "kGlimmer": "जुगनू",
+   "kCaptain": "कॉर्गी",
+   "lBack": "पीछे"
+  },
+  "bn": {
+   "carve": "বরফ ভাঙো!",
+   "smooth": "ঘষে গরম করো!",
+   "sparkle": "ঝিকিমিকি দাও!",
+   "bath": "কোকোর সময়!",
+   "oops": "ব্রর! আস্তে!",
+   "p3": "ওয়াও! দারুণ উদ্ধার!",
+   "p2": "কী আরাম!",
+   "p1": "বেঁচে গেল!",
+   "love": "তোমায় ভালোবাসি!",
+   "thanks": "ধন্যবাদ!",
+   "please": "আমাকে বাঁচাও!",
+   "charm": "গুপ্তধন পেলাম!",
+   "golden": "ঝলমলে বন্ধু!",
+   "shelf": "গ্রাম",
+   "free": "মুক্ত ভাঙা",
+   "shape": "আলতো",
+   "smoothBar": "উষ্ণ",
+   "sparkleBar": "আরাম",
+   "new": "নতুন!",
+   "share": "শেয়ার",
+   "before": "আগে",
+   "after": "পরে",
+   "shareCard": "আমার বাঁচানো বন্ধু",
+   "shareDesc": "আমি Ice Chip Rescue-এ জমে যাওয়া বন্ধুদের বাঁচাচ্ছি! তুমি সাহায্য করবে?",
+   "snowman": "তুষারমানব",
+   "penguin": "পেঙ্গুইন",
+   "mitten": "দস্তানা",
+   "snowflake": "তুষারফুল",
+   "lang": "বাংলা",
+   "gem": "বন্ধুকে ছোঁও!",
+   "carveFree": "যেমন খুশি ভাঙো!",
+   "chop": "কাটতে ছোঁও!",
+   "color": "রং দাও!",
+   "stir": "গোল করে নাড়ো!",
+   "scent": "সুগন্ধ বাছো!",
+   "pour": "ঢালতে চেপে ধরো!",
+   "cool": "ঠান্ডা করতে ঘষো!",
+   "pop": "নিচে টানো!",
+   "stamp": "জামা পরাও!",
+   "perfect": "দারুণ ঢালা!",
+   "gift": "উপহার ছোঁও!",
+   "great": "দারুণ হয়েছে!",
+   "almost": "প্রায় হয়ে গেছে!",
+   "stop": "থামো!",
+   "tomorrow": "কাল আবার এসো, উপহার পাবে!",
+   "lSoaps": "বন্ধু",
+   "lSound": "শব্দ",
+   "lGift": "উপহার",
+   "lSkip": "বাদ দাও",
+   "lDone": "হয়েছে",
+   "lNext": "পরের",
+   "tSoap": "বন্ধু বাঁচাও",
+   "tStar": "তারা জেতো",
+   "tGem": "রত্ন বসাও",
+   "tThree": "৩-তারা উদ্ধার",
+   "day": "দিন",
+   "tmr": "কাল",
+   "lClose": "বন্ধ",
+   "sCarve": "ভাঙো",
+   "sSmooth": "গরম",
+   "sStamp": "সাজাও",
+   "sSparkle": "ঝিলিক",
+   "sBath": "কোকো",
+   "sChop": "কাটো",
+   "sColor": "রং",
+   "sStir": "নাড়ো",
+   "sScent": "সুবাস",
+   "sPour": "ঢালো",
+   "sCool": "ঠান্ডা",
+   "sPop": "বের করো",
+   "lWants": "জমে গেছে!",
+   "lPay": "পুরস্কার",
+   "lCharms": "তাবিজ",
+   "lColors": "রং",
+   "lLang": "ভাষা",
+   "kStamps": "ছাপ",
+   "kGlitters": "চুমকি",
+   "kGems": "রত্ন",
+   "kMarbles": "বরফের রং",
+   "kCoins": "কয়েন",
+   "fPip": "পিপ",
+   "fBiscuit": "বিস্কুট",
+   "fMochi": "মোচি",
+   "kPip": "পেঙ্গুইন",
+   "kBiscuit": "কুকুরছানা",
+   "kMochi": "বিড়ালছানা",
+   "lNextFr": "পরের বন্ধু",
+   "rYard": "বরফের উঠোন",
+   "kDress": "পরাও",
+   "fClover": "ক্লোভার",
+   "fPuddles": "পাডলস",
+   "fMama": "ওয়াডল",
+   "kClover": "খরগোশ",
+   "kPuddles": "হাঁসের ছানা",
+   "kMama": "পেঙ্গুইন",
+   "wThaw": "আবার উষ্ণ!",
+   "lWarming": "গরম হচ্ছে!",
+   "lCosy": "আরামে!",
+   "lRescued": "উদ্ধার!",
+   "vTitle": "তুষার গ্রাম",
+   "vCount": "{n} / {m} বন্ধু",
+   "vSee": "তোমার গ্রাম দেখো!",
+   "vTapFr": "একজন বন্ধুকে ছোঁও!",
+   "rDone": "{r} রক্ষা!",
+   "rPond": "জমাট পুকুর",
+   "rCave": "বরফের গুহা",
+   "rPine": "পাইন পাহাড়",
+   "rLights": "মেরুজ্যোতি",
+   "rGlacier": "হিমবাহ",
+   "rRare": "বিরল বন্ধু",
+   "fotd": "আজকের বন্ধু!",
+   "rareX2": "বিরল! x2 কয়েন",
+   "finale": "স্নোবেল উপত্যকা আবার উষ্ণ!",
+   "finale2": "৩৬ বন্ধুই বাড়িতে!",
+   "vPage": "সোয়াইপ করো বা তীর ছোঁও",
+   "lChisel": "বাটালি: বড় টুকরো!",
+   "fSplash": "স্প্ল্যাশ",
+   "fOtis": "ওটিস",
+   "fGoldie": "গোল্ডি",
+   "fLily": "লিলি",
+   "fChompers": "চম্পার্স",
+   "fQuackers": "কোয়াকার্স",
+   "fBumble": "বাম্বল",
+   "fEcho": "ইকো",
+   "fPrickles": "প্রিকলস",
+   "fDigby": "ডিগবি",
+   "fHoot": "হুট",
+   "fHoney": "হানি",
+   "fRusty": "রাস্টি",
+   "fDewdrop": "শিশির",
+   "fNutmeg": "নাটমেগ",
+   "fBandit": "ব্যান্ডিট",
+   "fMaple": "মেপল",
+   "fFlick": "ফ্লিক",
+   "fFrost": "ফ্রস্ট",
+   "fLuna": "লুনা",
+   "fComet": "কমেট",
+   "fWoolly": "উলি",
+   "fSky": "স্কাই",
+   "fMisty": "মিস্টি",
+   "fWhiskers": "হুইস্কার্স",
+   "fNanook": "নানুক",
+   "fPuff": "পাফ",
+   "fTwirl": "টুইর্ল",
+   "fBo": "বো",
+   "fAurora": "অরোরা",
+   "fSnowball": "স্নোবল",
+   "fBubblegum": "বাবলগাম",
+   "fSunny": "সানি",
+   "fPixel": "পিক্সেল",
+   "fVelvet": "ভেলভেট",
+   "fMarsh": "মার্শ",
+   "fZiggy": "জিগি",
+   "fTeacup": "টিকাপ",
+   "fStardust": "স্টারডাস্ট",
+   "fBao": "বাও",
+   "fCoral": "কোরাল",
+   "fFrostbite": "ফ্রস্টবাইট",
+   "fGlimmer": "গ্লিমার",
+   "fCaptain": "ক্যাপ্টেন",
+   "kSplash": "সীলছানা",
+   "kOtis": "ভোঁদড়",
+   "kGoldie": "সোনালি মাছ",
+   "kLily": "গেছো ব্যাঙ",
+   "kChompers": "বিভার",
+   "kQuackers": "হাঁস",
+   "kBumble": "ভালুকছানা",
+   "kEcho": "বাদুড়",
+   "kPrickles": "সজারু",
+   "kDigby": "ছুঁচো",
+   "kHoot": "ছোট পেঁচা",
+   "kHoney": "ভালুক",
+   "kRusty": "শিয়ালছানা",
+   "kDewdrop": "হরিণছানা",
+   "kNutmeg": "কাঠবিড়ালি",
+   "kBandit": "র‍্যাকুন",
+   "kMaple": "লাল পান্ডা",
+   "kFlick": "শিয়াল",
+   "kFrost": "মেরু শিয়াল",
+   "kLuna": "তুষার পেঁচা",
+   "kComet": "বলগা হরিণ",
+   "kWoolly": "কস্তুরী ষাঁড়",
+   "kSky": "বনবিড়াল",
+   "kMisty": "তুষারচিতা",
+   "kWhiskers": "সিন্ধুঘোটক",
+   "kNanook": "মেরু ভালুক",
+   "kPuff": "পাফিন",
+   "kTwirl": "নারহোয়াল",
+   "kBo": "চমরী বাছুর",
+   "kAurora": "মেরু ভালুক",
+   "kSnowball": "বাঘছানা",
+   "kBubblegum": "গোলাপি পেঙ্গুইন",
+   "kSunny": "হ্যামস্টার",
+   "kPixel": "অ্যাক্সোলোটল",
+   "kVelvet": "বিড়ালছানা",
+   "kMarsh": "ক্যাপিবারা",
+   "kZiggy": "গিরগিটি",
+   "kTeacup": "ছোট শূকর",
+   "kStardust": "ইউনিকর্ন",
+   "kBao": "পান্ডাছানা",
+   "kCoral": "সামুদ্রিক কচ্ছপ",
+   "kFrostbite": "ছোট ড্রাগন",
+   "kGlimmer": "জোনাকি",
+   "kCaptain": "কর্গি",
+   "lBack": "পিছনে"
+  },
+  "id": {
+   "carve": "Pecahkan esnya!",
+   "smooth": "Gosok biar hangat!",
+   "sparkle": "Tambah gliter!",
+   "bath": "Waktunya cokelat!",
+   "oops": "Brr! Pelan-pelan!",
+   "p3": "WOW! Penyelamatan sempurna!",
+   "p2": "Hangat sekali!",
+   "p1": "Selamat!",
+   "love": "Sayang kamu!",
+   "thanks": "Terima kasih!",
+   "please": "Tolong aku!",
+   "charm": "Ada harta!",
+   "golden": "Teman berkilau!",
+   "shelf": "Desa",
+   "free": "Pecah bebas",
+   "shape": "Lembut",
+   "smoothBar": "Hangat",
+   "sparkleBar": "Nyaman",
+   "new": "BARU!",
+   "share": "Bagikan",
+   "before": "Sebelum",
+   "after": "Sesudah",
+   "shareCard": "Teman yang kuselamatkan",
+   "shareDesc": "Aku lagi menyelamatkan teman-teman yang membeku di Ice Chip Rescue! Bantu aku, yuk!",
+   "snowman": "Manusia salju",
+   "penguin": "Penguin",
+   "mitten": "Sarung tangan",
+   "snowflake": "Kepingan salju",
+   "lang": "Indonesia",
+   "gem": "Ketuk temanmu!",
+   "carveFree": "Pecahkan sesukamu!",
+   "chop": "Ketuk untuk potong!",
+   "color": "Tambah warna!",
+   "stir": "Aduk memutar!",
+   "scent": "Pilih aroma!",
+   "pour": "Tahan untuk tuang!",
+   "cool": "Gosok biar dingin!",
+   "pop": "Usap ke bawah!",
+   "stamp": "Pakaikan baju!",
+   "perfect": "Tuangan sempurna!",
+   "gift": "Ketuk hadiahnya!",
+   "great": "Hebat!",
+   "almost": "Sedikit lagi!",
+   "stop": "STOP!",
+   "tomorrow": "Kembali besok, ada hadiah!",
+   "lSoaps": "Teman",
+   "lSound": "Suara",
+   "lGift": "Hadiah",
+   "lSkip": "Lewati",
+   "lDone": "Selesai",
+   "lNext": "Lanjut",
+   "tSoap": "Bebaskan",
+   "tStar": "Raih bintang",
+   "tGem": "Pasang permata",
+   "tThree": "Bintang 3",
+   "day": "Hari",
+   "tmr": "Besok",
+   "lClose": "Tutup",
+   "sCarve": "Pecah",
+   "sSmooth": "Hangat",
+   "sStamp": "Pakaian",
+   "sSparkle": "Kilau",
+   "sBath": "Cokelat",
+   "sChop": "Potong",
+   "sColor": "Warna",
+   "sStir": "Aduk",
+   "sScent": "Wangi",
+   "sPour": "Tuang",
+   "sCool": "Dingin",
+   "sPop": "Lepas",
+   "lWants": "Beku!",
+   "lPay": "Hadiah",
+   "lCharms": "Jimat",
+   "lColors": "Warna",
+   "lLang": "Bahasa",
+   "kStamps": "Cap",
+   "kGlitters": "Glitter",
+   "kGems": "Permata",
+   "kMarbles": "Warna es",
+   "kCoins": "Koin",
+   "fPip": "Pip",
+   "fBiscuit": "Biskuit",
+   "fMochi": "Mochi",
+   "kPip": "penguin",
+   "kBiscuit": "anak anjing",
+   "kMochi": "anak kucing",
+   "lNextFr": "Teman berikut",
+   "rYard": "Halaman Salju",
+   "kDress": "Pakai",
+   "fClover": "Clover",
+   "fPuddles": "Puddles",
+   "fMama": "Waddle",
+   "kClover": "kelinci",
+   "kPuddles": "anak bebek",
+   "kMama": "penguin",
+   "wThaw": "Hangat lagi!",
+   "lWarming": "Mencair!",
+   "lCosy": "Hangat!",
+   "lRescued": "Selamat!",
+   "vTitle": "Desa Salju",
+   "vCount": "{n} / {m} teman",
+   "vSee": "Lihat desamu!",
+   "vTapFr": "Sentuh teman!",
+   "rDone": "{r} selamat!",
+   "rPond": "Kolam Beku",
+   "rCave": "Gua Es",
+   "rPine": "Bukit Pinus",
+   "rLights": "Cahaya Utara",
+   "rGlacier": "Gletser",
+   "rRare": "Teman langka",
+   "fotd": "Teman hari ini!",
+   "rareX2": "Langka! x2 koin",
+   "finale": "Lembah sudah hangat!",
+   "finale2": "36 teman sudah pulang!",
+   "vPage": "Geser atau sentuh panah",
+   "lChisel": "Pahat: serpihan besar!",
+   "fSplash": "Ciprat",
+   "fOtis": "Otis",
+   "fGoldie": "Emasi",
+   "fLily": "Lili",
+   "fChompers": "Gigit",
+   "fQuackers": "Kwek",
+   "fBumble": "Bumbel",
+   "fEcho": "Gema",
+   "fPrickles": "Duri",
+   "fDigby": "Digby",
+   "fHoot": "Huhu",
+   "fHoney": "Madu",
+   "fRusty": "Rusti",
+   "fDewdrop": "Embun",
+   "fNutmeg": "Pala",
+   "fBandit": "Bandit",
+   "fMaple": "Mapel",
+   "fFlick": "Kibas",
+   "fFrost": "Kristal",
+   "fLuna": "Luna",
+   "fComet": "Komet",
+   "fWoolly": "Gondrong",
+   "fSky": "Langit",
+   "fMisty": "Kabut",
+   "fWhiskers": "Kumis",
+   "fNanook": "Nanook",
+   "fPuff": "Puf",
+   "fTwirl": "Putar",
+   "fBo": "Bo",
+   "fAurora": "Aurora",
+   "fSnowball": "Bola Salju",
+   "fBubblegum": "Permen",
+   "fSunny": "Cerah",
+   "fPixel": "Piksel",
+   "fVelvet": "Beludru",
+   "fMarsh": "Rawa",
+   "fZiggy": "Ziggy",
+   "fTeacup": "Cangkir",
+   "fStardust": "Bintang",
+   "fBao": "Bao",
+   "fCoral": "Koral",
+   "fFrostbite": "Beku",
+   "fGlimmer": "Kelip",
+   "fCaptain": "Kapten",
+   "kSplash": "anak anjing laut",
+   "kOtis": "berang-berang",
+   "kGoldie": "ikan mas koki",
+   "kLily": "katak pohon",
+   "kChompers": "berang",
+   "kQuackers": "bebek",
+   "kBumble": "anak beruang",
+   "kEcho": "kelelawar",
+   "kPrickles": "landak",
+   "kDigby": "tikus tanah",
+   "kHoot": "burung hantu",
+   "kHoney": "beruang",
+   "kRusty": "anak rubah",
+   "kDewdrop": "anak rusa",
+   "kNutmeg": "tupai",
+   "kBandit": "rakun",
+   "kMaple": "panda merah",
+   "kFlick": "rubah",
+   "kFrost": "rubah kutub",
+   "kLuna": "burung hantu",
+   "kComet": "rusa kutub",
+   "kWoolly": "sapi kesturi",
+   "kSky": "anak lynx",
+   "kMisty": "macan salju",
+   "kWhiskers": "anak walrus",
+   "kNanook": "beruang kutub",
+   "kPuff": "puffin",
+   "kTwirl": "narwhal",
+   "kBo": "anak yak",
+   "kAurora": "beruang kutub",
+   "kSnowball": "anak harimau",
+   "kBubblegum": "penguin pink",
+   "kSunny": "hamster",
+   "kPixel": "aksolotl",
+   "kVelvet": "anak kucing",
+   "kMarsh": "kapibara",
+   "kZiggy": "bunglon",
+   "kTeacup": "babi mini",
+   "kStardust": "anak unikorn",
+   "kBao": "anak panda",
+   "kCoral": "penyu",
+   "kFrostbite": "naga kecil",
+   "kGlimmer": "kunang-kunang",
+   "kCaptain": "corgi",
+   "lBack": "Kembali"
+  }
+ },
+ "persistent_storage_config": {
+  "leaderboard": {
+   "sort_ascending": false
+  }
+ },
+ "sprites": {
+  "customer_mia": {
+   "cells": [
+    [
+     0,
+     1,
+     489,
+     636
+    ],
+    [
+     490,
+     0,
+     498,
+     636
+    ],
+    [
+     4,
+     663,
+     479,
+     637
+    ],
+    [
+     494,
+     663,
+     483,
+     637
+    ]
+   ]
+  },
+  "customer_omar": {
+   "cells": [
+    [
+     0,
+     0,
+     408,
+     602
+    ],
+    [
+     480,
+     0,
+     394,
+     607
+    ],
+    [
+     0,
+     637,
+     397,
+     597
+    ],
+    [
+     475,
+     635,
+     391,
+     599
+    ]
+   ]
+  },
+  "customer_lin": {
+   "cells": [
+    [
+     0,
+     0,
+     470,
+     648
+    ],
+    [
+     475,
+     0,
+     484,
+     648
+    ],
+    [
+     0,
+     696,
+     469,
+     638
+    ],
+    [
+     473,
+     695,
+     479,
+     639
+    ]
+   ]
+  },
+  "customer_grandpa": {
+   "cells": [
+    [
+     0,
+     0,
+     458,
+     689
+    ],
+    [
+     484,
+     8,
+     462,
+     684
+    ],
+    [
+     0,
+     740,
+     450,
+     682
+    ],
+    [
+     485,
+     737,
+     461,
+     685
+    ]
+   ]
+  },
+  "tools_sheet": {
+   "cells": [
+    [
+     11,
+     7,
+     391,
+     393
+    ],
+    [
+     483,
+     0,
+     401,
+     398
+    ],
+    [
+     1015,
+     0,
+     258,
+     387
+    ],
+    [
+     0,
+     490,
+     404,
+     410
+    ],
+    [
+     578,
+     478,
+     246,
+     422
+    ],
+    [
+     952,
+     494,
+     365,
+     399
+    ]
+   ]
+  },
+  "gems_sheet": {
+   "cells": [
+    [
+     0,
+     20,
+     287,
+     301
+    ],
+    [
+     356,
+     24,
+     336,
+     309
+    ],
+    [
+     755,
+     0,
+     335,
+     331
+    ],
+    [
+     1164,
+     24,
+     291,
+     304
+    ],
+    [
+     20,
+     445,
+     248,
+     346
+    ],
+    [
+     399,
+     452,
+     249,
+     339
+    ],
+    [
+     764,
+     462,
+     310,
+     318
+    ],
+    [
+     1161,
+     462,
+     294,
+     310
+    ]
+   ]
+  },
+  "charms_sheet": {
+   "cells": [
+    [
+     23,
+     0,
+     324,
+     329
+    ],
+    [
+     370,
+     0,
+     314,
+     301
+    ],
+    [
+     730,
+     23,
+     309,
+     272
+    ],
+    [
+     1081,
+     0,
+     306,
+     333
+    ],
+    [
+     0,
+     470,
+     356,
+     285
+    ],
+    [
+     392,
+     441,
+     286,
+     338
+    ],
+    [
+     741,
+     452,
+     304,
+     291
+    ],
+    [
+     1077,
+     451,
+     310,
+     290
+    ]
+   ]
+  },
+  "soap_cube": {
+   "cells": [
+    [
+     0,
+     0,
+     845,
+     866
+    ]
+   ]
+  },
+  "gift_box": {
+   "cells": [
+    [
+     0,
+     0,
+     835,
+     880
+    ]
+   ]
+  },
+  "pot_flat": {
+   "cells": [
+    [
+     0,
+     0,
+     1005,
+     801
+    ]
+   ],
+   "centre": [
+    0.5,
+    0.4994
+   ],
+   "opening": 0.3557
+  },
+  "friend_pip": {
+   "cells": [
+    [
+     0,
+     0,
+     395,
+     480
+    ]
+   ]
+  },
+  "friend_biscuit": {
+   "cells": [
+    [
+     0,
+     0,
+     440,
+     480
+    ]
+   ]
+  },
+  "friend_mochi": {
+   "cells": [
+    [
+     0,
+     0,
+     344,
+     480
+    ]
+   ]
+  },
+  "tug_husky": {
+   "cells": [
+    [
+     0,
+     0,
+     313,
+     480
+    ]
+   ]
+  },
+  "friend_clover": {
+   "cells": [
+    [
+     0,
+     0,
+     366,
+     480
+    ]
+   ]
+  },
+  "friend_mama_pebble": {
+   "cells": [
+    [
+     0,
+     0,
+     541,
+     952
+    ]
+   ]
+  },
+  "friend_puddles": {
+   "cells": [
+    [
+     0,
+     0,
+     312,
+     480
+    ]
+   ]
+  },
+  "cocoa_tub": {
+   "cells": [
+    [
+     0,
+     0,
+     560,
+     583
+    ]
+   ]
+  },
+  "dress_sheet": {
+   "cells": [
+    [
+     10,
+     0,
+     206,
+     223
+    ],
+    [
+     257,
+     0,
+     222,
+     235
+    ],
+    [
+     515,
+     33,
+     215,
+     187
+    ],
+    [
+     0,
+     252,
+     235,
+     202
+    ],
+    [
+     258,
+     275,
+     220,
+     179
+    ],
+    [
+     500,
+     279,
+     242,
+     175
+    ]
+   ]
+  },
+  "friend_pip_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     395,
+     480
+    ]
+   ]
+  },
+  "friend_biscuit_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     440,
+     480
+    ]
+   ]
+  },
+  "friend_mochi_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     344,
+     480
+    ]
+   ]
+  },
+  "friend_clover_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     366,
+     480
+    ]
+   ]
+  },
+  "friend_puddles_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     312,
+     480
+    ]
+   ]
+  },
+  "friend_mama_pebble_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     715,
+     1259
+    ]
+   ]
+  },
+  "friend_splash": {
+   "cells": [
+    [
+     0,
+     0,
+     726,
+     978
+    ]
+   ]
+  },
+  "friend_splash_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     841,
+     1132
+    ]
+   ]
+  },
+  "friend_otis": {
+   "cells": [
+    [
+     0,
+     0,
+     600,
+     1050
+    ]
+   ]
+  },
+  "friend_otis_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     717,
+     1263
+    ]
+   ]
+  },
+  "friend_goldie": {
+   "cells": [
+    [
+     0,
+     0,
+     595,
+     1094
+    ]
+   ]
+  },
+  "friend_goldie_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     687,
+     1262
+    ]
+   ]
+  },
+  "friend_lily": {
+   "cells": [
+    [
+     0,
+     0,
+     576,
+     856
+    ]
+   ]
+  },
+  "friend_lily_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     840,
+     1248
+    ]
+   ]
+  },
+  "friend_chompers": {
+   "cells": [
+    [
+     0,
+     0,
+     645,
+     971
+    ]
+   ]
+  },
+  "friend_chompers_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     835,
+     1262
+    ]
+   ]
+  },
+  "friend_quackers": {
+   "cells": [
+    [
+     0,
+     0,
+     739,
+     658
+    ]
+   ]
+  },
+  "friend_quackers_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     1023,
+     909
+    ]
+   ]
+  },
+  "friend_bumble": {
+   "cells": [
+    [
+     0,
+     0,
+     676,
+     1018
+    ]
+   ]
+  },
+  "friend_bumble_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     834,
+     1258
+    ]
+   ]
+  },
+  "friend_echo": {
+   "cells": [
+    [
+     0,
+     0,
+     741,
+     1015
+    ]
+   ]
+  },
+  "friend_echo_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     840,
+     1150
+    ]
+   ]
+  },
+  "friend_prickles": {
+   "cells": [
+    [
+     0,
+     0,
+     728,
+     951
+    ]
+   ]
+  },
+  "friend_prickles_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     840,
+     1095
+    ]
+   ]
+  },
+  "friend_digby": {
+   "cells": [
+    [
+     0,
+     0,
+     598,
+     914
+    ]
+   ]
+  },
+  "friend_digby_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     824,
+     1263
+    ]
+   ]
+  },
+  "friend_hoot": {
+   "cells": [
+    [
+     0,
+     0,
+     573,
+     960
+    ]
+   ]
+  },
+  "friend_hoot_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     744,
+     1261
+    ]
+   ]
+  },
+  "friend_honey": {
+   "cells": [
+    [
+     0,
+     0,
+     674,
+     907
+    ]
+   ]
+  },
+  "friend_honey_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     843,
+     1130
+    ]
+   ]
+  },
+  "friend_rusty": {
+   "cells": [
+    [
+     0,
+     0,
+     741,
+     969
+    ]
+   ]
+  },
+  "friend_rusty_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     839,
+     1098
+    ]
+   ]
+  },
+  "friend_dewdrop": {
+   "cells": [
+    [
+     0,
+     0,
+     748,
+     1084
+    ]
+   ]
+  },
+  "friend_dewdrop_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     839,
+     1217
+    ]
+   ]
+  },
+  "friend_nutmeg": {
+   "cells": [
+    [
+     0,
+     0,
+     659,
+     961
+    ]
+   ]
+  },
+  "friend_nutmeg_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     843,
+     1216
+    ]
+   ]
+  },
+  "friend_bandit": {
+   "cells": [
+    [
+     0,
+     0,
+     728,
+     956
+    ]
+   ]
+  },
+  "friend_bandit_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     842,
+     1105
+    ]
+   ]
+  },
+  "friend_maple": {
+   "cells": [
+    [
+     0,
+     0,
+     684,
+     922
+    ]
+   ]
+  },
+  "friend_maple_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     841,
+     1133
+    ]
+   ]
+  },
+  "friend_flick": {
+   "cells": [
+    [
+     0,
+     0,
+     664,
+     926
+    ]
+   ]
+  },
+  "friend_flick_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     837,
+     1168
+    ]
+   ]
+  },
+  "friend_frost": {
+   "cells": [
+    [
+     0,
+     0,
+     699,
+     1016
+    ]
+   ]
+  },
+  "friend_frost_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     840,
+     1224
+    ]
+   ]
+  },
+  "friend_luna": {
+   "cells": [
+    [
+     0,
+     0,
+     607,
+     970
+    ]
+   ]
+  },
+  "friend_luna_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     790,
+     1264
+    ]
+   ]
+  },
+  "friend_comet": {
+   "cells": [
+    [
+     0,
+     0,
+     761,
+     1042
+    ]
+   ]
+  },
+  "friend_comet_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     840,
+     1152
+    ]
+   ]
+  },
+  "friend_woolly": {
+   "cells": [
+    [
+     0,
+     0,
+     702,
+     796
+    ]
+   ]
+  },
+  "friend_woolly_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     898,
+     1022
+    ]
+   ]
+  },
+  "friend_sky": {
+   "cells": [
+    [
+     0,
+     0,
+     623,
+     1033
+    ]
+   ]
+  },
+  "friend_sky_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     752,
+     1262
+    ]
+   ]
+  },
+  "friend_misty": {
+   "cells": [
+    [
+     0,
+     0,
+     757,
+     939
+    ]
+   ]
+  },
+  "friend_misty_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     841,
+     1043
+    ]
+   ]
+  },
+  "friend_whiskers": {
+   "cells": [
+    [
+     0,
+     0,
+     677,
+     976
+    ]
+   ]
+  },
+  "friend_whiskers_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     841,
+     1212
+    ]
+   ]
+  },
+  "friend_nanook": {
+   "cells": [
+    [
+     0,
+     0,
+     636,
+     974
+    ]
+   ]
+  },
+  "friend_nanook_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     821,
+     1264
+    ]
+   ]
+  },
+  "friend_puff": {
+   "cells": [
+    [
+     0,
+     0,
+     648,
+     1041
+    ]
+   ]
+  },
+  "friend_puff_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     786,
+     1263
+    ]
+   ]
+  },
+  "friend_twirl": {
+   "cells": [
+    [
+     0,
+     0,
+     627,
+     1067
+    ]
+   ]
+  },
+  "friend_twirl_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     740,
+     1262
+    ]
+   ]
+  },
+  "friend_bo": {
+   "cells": [
+    [
+     0,
+     0,
+     732,
+     982
+    ]
+   ]
+  },
+  "friend_bo_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     838,
+     1128
+    ]
+   ]
+  },
+  "friend_aurora": {
+   "cells": [
+    [
+     0,
+     0,
+     668,
+     992
+    ]
+   ]
+  },
+  "friend_aurora_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     842,
+     1251
+    ]
+   ]
+  },
+  "friend_snowball": {
+   "cells": [
+    [
+     0,
+     0,
+     663,
+     1016
+    ]
+   ]
+  },
+  "friend_bubblegum": {
+   "cells": [
+    [
+     0,
+     0,
+     526,
+     1035
+    ]
+   ]
+  },
+  "friend_sunny": {
+   "cells": [
+    [
+     0,
+     0,
+     644,
+     961
+    ]
+   ]
+  },
+  "friend_pixel": {
+   "cells": [
+    [
+     0,
+     0,
+     773,
+     939
+    ]
+   ]
+  },
+  "friend_velvet": {
+   "cells": [
+    [
+     0,
+     0,
+     625,
+     980
+    ]
+   ]
+  },
+  "friend_marsh": {
+   "cells": [
+    [
+     0,
+     0,
+     587,
+     996
+    ]
+   ]
+  },
+  "friend_ziggy": {
+   "cells": [
+    [
+     0,
+     0,
+     634,
+     971
+    ]
+   ]
+  },
+  "friend_teacup": {
+   "cells": [
+    [
+     0,
+     0,
+     649,
+     868
+    ]
+   ]
+  },
+  "friend_stardust": {
+   "cells": [
+    [
+     0,
+     0,
+     646,
+     976
+    ]
+   ]
+  },
+  "friend_bao": {
+   "cells": [
+    [
+     0,
+     0,
+     706,
+     1000
+    ]
+   ]
+  },
+  "friend_coral": {
+   "cells": [
+    [
+     0,
+     0,
+     562,
+     1000
+    ]
+   ]
+  },
+  "friend_frostbite": {
+   "cells": [
+    [
+     0,
+     0,
+     591,
+     960
+    ]
+   ]
+  },
+  "friend_glimmer": {
+   "cells": [
+    [
+     0,
+     0,
+     595,
+     991
+    ]
+   ]
+  },
+  "friend_captain": {
+   "cells": [
+    [
+     0,
+     0,
+     644,
+     1020
+    ]
+   ]
+  },
+  "friend_snowball_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     823,
+     1262
+    ]
+   ]
+  },
+  "friend_bubblegum_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     639,
+     1262
+    ]
+   ]
+  },
+  "friend_sunny_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     842,
+     1254
+    ]
+   ]
+  },
+  "friend_pixel_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     842,
+     1022
+    ]
+   ]
+  },
+  "friend_velvet_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     803,
+     1264
+    ]
+   ]
+  },
+  "friend_marsh_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     742,
+     1263
+    ]
+   ]
+  },
+  "friend_ziggy_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     824,
+     1261
+    ]
+   ]
+  },
+  "friend_teacup_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     838,
+     1126
+    ]
+   ]
+  },
+  "friend_stardust_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     835,
+     1264
+    ]
+   ]
+  },
+  "friend_bao_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     809,
+     1193
+    ]
+   ]
+  },
+  "friend_coral_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     710,
+     1261
+    ]
+   ]
+  },
+  "friend_frostbite_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     775,
+     1263
+    ]
+   ]
+  },
+  "friend_glimmer_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     758,
+     1263
+    ]
+   ]
+  },
+  "friend_captain_happy": {
+   "cells": [
+    [
+     0,
+     0,
+     794,
+     1260
+    ]
+   ]
+  }
+ },
+ "chopCubes": 5,
+ "colorDrops": 3,
+ "stirTurns": 5,
+ "pourRate": 0.42,
+ "pourMin": 0.6,
+ "pourLo": 0.86,
+ "pourHi": 0.98,
+ "perfectCoins": 5,
+ "coolDist": 5000,
+ "stepCoins": 1,
+ "giftEvery": 3,
+ "giftCoins": 50,
+ "stampSize": 104,
+ "stampMax": 3,
+ "stamps": [
+  {
+   "id": "heart",
+   "shape": "heart"
+  },
+  {
+   "id": "star",
+   "shape": "star"
+  },
+  {
+   "id": "flower",
+   "shape": "flower"
+  },
+  {
+   "id": "cat",
+   "shape": "cat",
+   "shop": true
+  },
+  {
+   "id": "crown",
+   "shape": "crown",
+   "shop": true
+  },
+  {
+   "id": "duck",
+   "shape": "duck",
+   "shop": true
+  }
+ ],
+ "coolDone": 0.9,
+ "sounds": {
+  "sfx_squeak": {
+   "skip": 0.035,
+   "gain": 0.53
+  },
+  "sfx_plop": {
+   "skip": 0.507,
+   "gain": 0.5
+  },
+  "sfx_chop": {
+   "skip": 0.523,
+   "gain": 0.5
+  },
+  "sfx_pour": {
+   "skip": 0,
+   "gain": 2.5
+  },
+  "sfx_glitter": {
+   "skip": 0.104,
+   "gain": 0.69
+  },
+  "sfx_win": {
+   "skip": 0.0,
+   "gain": 0.5
+  },
+  "music_studio": {
+   "skip": 0,
+   "gain": 0.55
+  },
+  "sfx_ice_chip": {
+   "skip": 0.0,
+   "gain": 0.65
+  },
+  "sfx_ice_crack": {
+   "skip": 0.0,
+   "gain": 0.55
+  }
+ },
+ "smoothCheckSecs": 8,
+ "firstSoap": {
+  "carveDone": 0.62,
+  "carveSecs": 16,
+  "carveMin": 0.3,
+  "smoothDone": 0.15,
+  "sparkleAuto": 2.5,
+  "revealSeconds": 9,
+  "warmDone": 0.15
+ },
+ "ribbonMax": 150,
+ "ribbonCells": 60,
+ "bgPreview": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAgABIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDU0/UYJSPtKfLI7bWXnHIwP51c1G/07To0dS7yt9wImfxPsO9ZqEiQqPmPQthRke/UH602+iWYhnurpMgqdoUgA/lV1a1vhkOnQv8AEjSS+s3RWaa2ZmGSfMxn8O1FYi6fchQI7qz2AYXJbOKKr21XsvvYexpd39xZDqkx27gO24YpZpQy4JHFVoWW9hAth/pSMQ6MwBJ64UZPAp9vbSyTMLmGRERSScY6e9cksPPnOqNaHJctow2LzL07XAorGGv3KjaNVtQBxjyP/saK6lFdzn5vI//Z",
+ "firstSprites": [
+  "bg_snowy_yard",
+  "friend_pip",
+  "tug_husky"
+ ],
+ "cineCooldown": 6,
+ "cineSlowRate": 0.25,
+ "cine": {
+  "first": {
+   "zoom": 1.16,
+   "dur": 1.8,
+   "ease": 0.35,
+   "slow": 0.18,
+   "prio": 4,
+   "sting": true,
+   "always": true
+  },
+  "newShape": {
+   "zoom": 1.14,
+   "dur": 1.6,
+   "ease": 0.35,
+   "slow": 0.15,
+   "prio": 3,
+   "sting": true
+  },
+  "perfect": {
+   "zoom": 1.12,
+   "dur": 1.4,
+   "ease": 0.3,
+   "slow": 0.12,
+   "prio": 2,
+   "sting": true
+  },
+  "charm": {
+   "zoom": 1.0,
+   "dur": 1.0,
+   "ease": 0.25,
+   "slow": 0.12,
+   "prio": 3
+  },
+  "gift": {
+   "zoom": 1.08,
+   "dur": 1.2,
+   "ease": 0.3,
+   "slow": 0,
+   "prio": 2,
+   "sting": true
+  },
+  "region": {
+   "zoom": 0.94,
+   "dur": 1.9,
+   "ease": 0.4,
+   "slow": 0,
+   "prio": 4,
+   "sting": true,
+   "always": true
+  },
+  "thaw": {
+   "zoom": 1.12,
+   "dur": 1.2,
+   "ease": 0.3,
+   "slow": 0.12,
+   "prio": 3,
+   "sting": true
+  },
+  "finale": {
+   "zoom": 0.88,
+   "dur": 3,
+   "ease": 0.5,
+   "slow": 0,
+   "prio": 5,
+   "sting": true,
+   "always": true
+  }
+ },
+ "maxHeight": 1600,
+ "retain": {
+  "boxFirstS": 45,
+  "boxEveryS": 75,
+  "boxCoins": 40,
+  "tasks": [
+   {
+    "k": "soap",
+    "of": [
+     1,
+     3,
+     5
+    ]
+   },
+   {
+    "k": "star",
+    "of": [
+     3,
+     6,
+     9
+    ]
+   },
+   {
+    "k": "gem",
+    "of": [
+     3,
+     6,
+     9
+    ]
+   },
+   {
+    "k": "three",
+    "of": [
+     1,
+     2,
+     3
+    ]
+   }
+  ],
+  "taskCoins": [
+   15,
+   25,
+   40
+  ],
+  "dailyCoins": [
+   30,
+   40,
+   50,
+   60,
+   80,
+   100,
+   200
+  ]
+ },
+ "friends": [
+  {
+   "id": "pip",
+   "sprite": "friend_pip",
+   "name": "fPip",
+   "kind": "kPip",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.5,
+     0.1,
+     0.5
+    ],
+    "neck": [
+     0.5,
+     0.5,
+     0.6
+    ],
+    "feet": [
+     0.5,
+     0.94,
+     0.72
+    ]
+   }
+  },
+  {
+   "id": "biscuit",
+   "sprite": "friend_biscuit",
+   "name": "fBiscuit",
+   "kind": "kBiscuit",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.72,
+     0.22,
+     0.36
+    ],
+    "neck": [
+     0.52,
+     0.6,
+     0.36
+    ],
+    "feet": [
+     0.22,
+     0.9,
+     0.6
+    ]
+   }
+  },
+  {
+   "id": "mochi",
+   "sprite": "friend_mochi",
+   "name": "fMochi",
+   "kind": "kMochi",
+   "margin": 26,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.36,
+     0.1,
+     0.42
+    ],
+    "neck": [
+     0.42,
+     0.45,
+     0.45
+    ],
+    "feet": [
+     0.52,
+     0.95,
+     0.6
+    ]
+   }
+  },
+  {
+   "id": "clover",
+   "sprite": "friend_clover",
+   "name": "fClover",
+   "kind": "kClover",
+   "margin": 26,
+   "fav": "earmuffs",
+   "at": {
+    "head": [
+     0.5,
+     0.1,
+     0.56
+    ],
+    "neck": [
+     0.52,
+     0.6,
+     0.5
+    ],
+    "feet": [
+     0.5,
+     0.93,
+     0.7
+    ]
+   }
+  },
+  {
+   "id": "puddles",
+   "sprite": "friend_puddles",
+   "name": "fPuddles",
+   "kind": "kPuddles",
+   "margin": 26,
+   "fav": "boots",
+   "at": {
+    "head": [
+     0.45,
+     0.07,
+     0.46
+    ],
+    "neck": [
+     0.5,
+     0.55,
+     0.55
+    ],
+    "feet": [
+     0.52,
+     0.93,
+     0.85
+    ]
+   }
+  },
+  {
+   "id": "mama",
+   "sprite": "friend_mama_pebble",
+   "name": "fMama",
+   "kind": "kMama",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.505,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.502,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.508,
+     0.959,
+     0.725
+    ]
+   }
+  },
+  {
+   "id": "splash",
+   "sprite": "friend_splash",
+   "name": "fSplash",
+   "kind": "kSplash",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.511,
+     0.101,
+     0.62
+    ],
+    "neck": [
+     0.526,
+     0.57,
+     0.581
+    ],
+    "feet": [
+     0.473,
+     0.959,
+     0.799
+    ]
+   },
+   "skip": [
+    "boots"
+   ]
+  },
+  {
+   "id": "otis",
+   "sprite": "friend_otis",
+   "name": "fOtis",
+   "kind": "kOtis",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.507,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.521,
+     0.569,
+     0.613
+    ],
+    "feet": [
+     0.515,
+     0.959,
+     0.587
+    ]
+   }
+  },
+  {
+   "id": "goldie",
+   "sprite": "friend_goldie",
+   "name": "fGoldie",
+   "kind": "kGoldie",
+   "margin": 26,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.497,
+     0.102,
+     0.62
+    ],
+    "neck": [
+     0.482,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.436,
+     0.959,
+     0.686
+    ]
+   },
+   "skip": [
+    "boots",
+    "earmuffs"
+   ]
+  },
+  {
+   "id": "lily",
+   "sprite": "friend_lily",
+   "name": "fLily",
+   "kind": "kLily",
+   "margin": 26,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.51,
+     0.101,
+     0.62
+    ],
+    "neck": [
+     0.493,
+     0.569,
+     0.621
+    ],
+    "feet": [
+     0.496,
+     0.959,
+     0.747
+    ]
+   }
+  },
+  {
+   "id": "chompers",
+   "sprite": "friend_chompers",
+   "name": "fChompers",
+   "kind": "kChompers",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.559,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.585,
+     0.568,
+     0.585
+    ],
+    "feet": [
+     0.471,
+     0.959,
+     0.737
+    ]
+   }
+  },
+  {
+   "id": "quackers",
+   "sprite": "friend_quackers",
+   "name": "fQuackers",
+   "kind": "kQuackers",
+   "margin": 26,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.3,
+     0.103,
+     0.335
+    ],
+    "neck": [
+     0.3,
+     0.57,
+     0.3
+    ],
+    "feet": [
+     0.3,
+     0.95,
+     0.3
+    ]
+   }
+  },
+  {
+   "id": "bumble",
+   "sprite": "friend_bumble",
+   "name": "fBumble",
+   "kind": "kBumble",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.521,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.565,
+     0.569,
+     0.511
+    ],
+    "feet": [
+     0.55,
+     0.959,
+     0.632
+    ]
+   }
+  },
+  {
+   "id": "echo",
+   "sprite": "friend_echo",
+   "name": "fEcho",
+   "kind": "kEcho",
+   "margin": 26,
+   "fav": "earmuffs",
+   "at": {
+    "head": [
+     0.513,
+     0.101,
+     0.62
+    ],
+    "neck": [
+     0.533,
+     0.569,
+     0.461
+    ],
+    "feet": [
+     0.525,
+     0.959,
+     0.409
+    ]
+   },
+   "skip": [
+    "boots"
+   ]
+  },
+  {
+   "id": "prickles",
+   "sprite": "friend_prickles",
+   "name": "fPrickles",
+   "kind": "kPrickles",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.497,
+     0.102,
+     0.62
+    ],
+    "neck": [
+     0.501,
+     0.57,
+     0.7
+    ],
+    "feet": [
+     0.494,
+     0.959,
+     0.679
+    ]
+   }
+  },
+  {
+   "id": "digby",
+   "sprite": "friend_digby",
+   "name": "fDigby",
+   "kind": "kDigby",
+   "margin": 26,
+   "fav": "earmuffs",
+   "at": {
+    "head": [
+     0.484,
+     0.1,
+     0.613
+    ],
+    "neck": [
+     0.499,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.495,
+     0.959,
+     0.621
+    ]
+   }
+  },
+  {
+   "id": "hoot",
+   "sprite": "friend_hoot",
+   "name": "fHoot",
+   "kind": "kHoot",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.497,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.52,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.503,
+     0.959,
+     0.61
+    ]
+   }
+  },
+  {
+   "id": "honey",
+   "sprite": "friend_honey",
+   "name": "fHoney",
+   "kind": "kHoney",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.418,
+     0.104,
+     0.536
+    ],
+    "neck": [
+     0.491,
+     0.571,
+     0.658
+    ],
+    "feet": [
+     0.499,
+     0.959,
+     0.478
+    ]
+   }
+  },
+  {
+   "id": "rusty",
+   "sprite": "friend_rusty",
+   "name": "fRusty",
+   "kind": "kRusty",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.512,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.541,
+     0.569,
+     0.401
+    ],
+    "feet": [
+     0.424,
+     0.959,
+     0.694
+    ]
+   }
+  },
+  {
+   "id": "dewdrop",
+   "sprite": "friend_dewdrop",
+   "name": "fDewdrop",
+   "kind": "kDewdrop",
+   "margin": 26,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.502,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.561,
+     0.569,
+     0.349
+    ],
+    "feet": [
+     0.559,
+     0.959,
+     0.367
+    ]
+   }
+  },
+  {
+   "id": "nutmeg",
+   "sprite": "friend_nutmeg",
+   "name": "fNutmeg",
+   "kind": "kNutmeg",
+   "margin": 26,
+   "fav": "boots",
+   "at": {
+    "head": [
+     0.57,
+     0.11,
+     0.455
+    ],
+    "neck": [
+     0.52,
+     0.573,
+     0.615
+    ],
+    "feet": [
+     0.602,
+     0.959,
+     0.649
+    ]
+   }
+  },
+  {
+   "id": "bandit",
+   "sprite": "friend_bandit",
+   "name": "fBandit",
+   "kind": "kBandit",
+   "margin": 26,
+   "fav": "earmuffs",
+   "at": {
+    "head": [
+     0.559,
+     0.101,
+     0.581
+    ],
+    "neck": [
+     0.578,
+     0.569,
+     0.474
+    ],
+    "feet": [
+     0.521,
+     0.959,
+     0.712
+    ]
+   }
+  },
+  {
+   "id": "maple",
+   "sprite": "friend_maple",
+   "name": "fMaple",
+   "kind": "kMaple",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.566,
+     0.101,
+     0.62
+    ],
+    "neck": [
+     0.472,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.538,
+     0.959,
+     0.589
+    ]
+   }
+  },
+  {
+   "id": "flick",
+   "sprite": "friend_flick",
+   "name": "fFlick",
+   "kind": "kFlick",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.496,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.437,
+     0.569,
+     0.54
+    ],
+    "feet": [
+     0.498,
+     0.959,
+     0.771
+    ]
+   }
+  },
+  {
+   "id": "frost",
+   "sprite": "friend_frost",
+   "name": "fFrost",
+   "kind": "kFrost",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.512,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.521,
+     0.569,
+     0.426
+    ],
+    "feet": [
+     0.518,
+     0.959,
+     0.786
+    ]
+   }
+  },
+  {
+   "id": "luna",
+   "sprite": "friend_luna",
+   "name": "fLuna",
+   "kind": "kLuna",
+   "margin": 26,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.504,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.515,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.538,
+     0.959,
+     0.571
+    ]
+   }
+  },
+  {
+   "id": "comet",
+   "sprite": "friend_comet",
+   "name": "fComet",
+   "kind": "kComet",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.507,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.516,
+     0.569,
+     0.361
+    ],
+    "feet": [
+     0.496,
+     0.959,
+     0.301
+    ]
+   }
+  },
+  {
+   "id": "woolly",
+   "sprite": "friend_woolly",
+   "name": "fWoolly",
+   "kind": "kWoolly",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.477,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.498,
+     0.74,
+     0.7
+    ],
+    "feet": [
+     0.512,
+     0.959,
+     0.548
+    ]
+   }
+  },
+  {
+   "id": "sky",
+   "sprite": "friend_sky",
+   "name": "fSky",
+   "kind": "kSky",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.497,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.505,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.449,
+     0.959,
+     0.677
+    ]
+   }
+  },
+  {
+   "id": "misty",
+   "sprite": "friend_misty",
+   "name": "fMisty",
+   "kind": "kMisty",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.481,
+     0.101,
+     0.554
+    ],
+    "neck": [
+     0.471,
+     0.57,
+     0.646
+    ],
+    "feet": [
+     0.5,
+     0.959,
+     0.796
+    ]
+   }
+  },
+  {
+   "id": "whiskers",
+   "sprite": "friend_whiskers",
+   "name": "fWhiskers",
+   "kind": "kWhiskers",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.506,
+     0.101,
+     0.62
+    ],
+    "neck": [
+     0.502,
+     0.66,
+     0.7
+    ],
+    "feet": [
+     0.51,
+     0.959,
+     0.783
+    ]
+   },
+   "skip": [
+    "boots"
+   ]
+  },
+  {
+   "id": "nanook",
+   "sprite": "friend_nanook",
+   "name": "fNanook",
+   "kind": "kNanook",
+   "margin": 26,
+   "fav": "scarf",
+   "at": {
+    "head": [
+     0.492,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.499,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.509,
+     0.959,
+     0.562
+    ]
+   }
+  },
+  {
+   "id": "puff",
+   "sprite": "friend_puff",
+   "name": "fPuff",
+   "kind": "kPuff",
+   "margin": 26,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.473,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.466,
+     0.569,
+     0.615
+    ],
+    "feet": [
+     0.476,
+     0.959,
+     0.538
+    ]
+   }
+  },
+  {
+   "id": "twirl",
+   "sprite": "friend_twirl",
+   "name": "fTwirl",
+   "kind": "kTwirl",
+   "margin": 26,
+   "fav": "bow",
+   "at": {
+    "head": [
+     0.558,
+     0.1,
+     0.579
+    ],
+    "neck": [
+     0.532,
+     0.569,
+     0.628
+    ],
+    "feet": [
+     0.406,
+     0.959,
+     0.672
+    ]
+   },
+   "skip": [
+    "boots",
+    "earmuffs"
+   ]
+  },
+  {
+   "id": "bo",
+   "sprite": "friend_bo",
+   "name": "fBo",
+   "kind": "kBo",
+   "margin": 26,
+   "fav": "boots",
+   "at": {
+    "head": [
+     0.51,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.52,
+     0.569,
+     0.437
+    ],
+    "feet": [
+     0.525,
+     0.959,
+     0.364
+    ]
+   }
+  },
+  {
+   "id": "aurora",
+   "sprite": "friend_aurora",
+   "name": "fAurora",
+   "kind": "kAurora",
+   "margin": 26,
+   "fav": "hat",
+   "at": {
+    "head": [
+     0.51,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.53,
+     0.569,
+     0.672
+    ],
+    "feet": [
+     0.522,
+     0.959,
+     0.768
+    ]
+   }
+  },
+  {
+   "id": "snowball",
+   "sprite": "friend_snowball",
+   "name": "fSnowball",
+   "kind": "kSnowball",
+   "margin": 26,
+   "fav": "earmuffs",
+   "rare": true,
+   "at": {
+    "head": [
+     0.521,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.553,
+     0.569,
+     0.513
+    ],
+    "feet": [
+     0.492,
+     0.959,
+     0.629
+    ]
+   }
+  },
+  {
+   "id": "bubblegum",
+   "sprite": "friend_bubblegum",
+   "name": "fBubblegum",
+   "kind": "kBubblegum",
+   "margin": 26,
+   "fav": "bow",
+   "rare": true,
+   "at": {
+    "head": [
+     0.487,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.505,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.505,
+     0.959,
+     0.701
+    ]
+   }
+  },
+  {
+   "id": "sunny",
+   "sprite": "friend_sunny",
+   "name": "fSunny",
+   "kind": "kSunny",
+   "margin": 26,
+   "fav": "scarf",
+   "rare": true,
+   "at": {
+    "head": [
+     0.468,
+     0.102,
+     0.606
+    ],
+    "neck": [
+     0.485,
+     0.57,
+     0.68
+    ],
+    "feet": [
+     0.458,
+     0.959,
+     0.727
+    ]
+   }
+  },
+  {
+   "id": "pixel",
+   "sprite": "friend_pixel",
+   "name": "fPixel",
+   "kind": "kPixel",
+   "margin": 26,
+   "fav": "bow",
+   "rare": true,
+   "at": {
+    "head": [
+     0.506,
+     0.101,
+     0.62
+    ],
+    "neck": [
+     0.497,
+     0.57,
+     0.302
+    ],
+    "feet": [
+     0.484,
+     0.959,
+     0.186
+    ]
+   }
+  },
+  {
+   "id": "velvet",
+   "sprite": "friend_velvet",
+   "name": "fVelvet",
+   "kind": "kVelvet",
+   "margin": 26,
+   "fav": "bow",
+   "rare": true,
+   "at": {
+    "head": [
+     0.454,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.472,
+     0.569,
+     0.466
+    ],
+    "feet": [
+     0.571,
+     0.959,
+     0.71
+    ]
+   }
+  },
+  {
+   "id": "marsh",
+   "sprite": "friend_marsh",
+   "name": "fMarsh",
+   "kind": "kMarsh",
+   "margin": 26,
+   "fav": "hat",
+   "rare": true,
+   "at": {
+    "head": [
+     0.487,
+     0.1,
+     0.573
+    ],
+    "neck": [
+     0.502,
+     0.569,
+     0.615
+    ],
+    "feet": [
+     0.504,
+     0.959,
+     0.796
+    ]
+   }
+  },
+  {
+   "id": "ziggy",
+   "sprite": "friend_ziggy",
+   "name": "fZiggy",
+   "kind": "kZiggy",
+   "margin": 26,
+   "fav": "scarf",
+   "rare": true,
+   "at": {
+    "head": [
+     0.575,
+     0.101,
+     0.62
+    ],
+    "neck": [
+     0.572,
+     0.57,
+     0.408
+    ],
+    "feet": [
+     0.467,
+     0.959,
+     0.66
+    ]
+   }
+  },
+  {
+   "id": "teacup",
+   "sprite": "friend_teacup",
+   "name": "fTeacup",
+   "kind": "kTeacup",
+   "margin": 26,
+   "fav": "boots",
+   "rare": true,
+   "at": {
+    "head": [
+     0.495,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.569,
+     0.569,
+     0.633
+    ],
+    "feet": [
+     0.571,
+     0.959,
+     0.475
+    ]
+   }
+  },
+  {
+   "id": "stardust",
+   "sprite": "friend_stardust",
+   "name": "fStardust",
+   "kind": "kStardust",
+   "margin": 26,
+   "fav": "bow",
+   "rare": true,
+   "at": {
+    "head": [
+     0.454,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.461,
+     0.569,
+     0.512
+    ],
+    "feet": [
+     0.556,
+     0.959,
+     0.578
+    ]
+   }
+  },
+  {
+   "id": "bao",
+   "sprite": "friend_bao",
+   "name": "fBao",
+   "kind": "kBao",
+   "margin": 26,
+   "fav": "hat",
+   "rare": true,
+   "at": {
+    "head": [
+     0.514,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.549,
+     0.569,
+     0.634
+    ],
+    "feet": [
+     0.546,
+     0.959,
+     0.692
+    ]
+   }
+  },
+  {
+   "id": "coral",
+   "sprite": "friend_coral",
+   "name": "fCoral",
+   "kind": "kCoral",
+   "margin": 26,
+   "fav": "scarf",
+   "rare": true,
+   "at": {
+    "head": [
+     0.385,
+     0.102,
+     0.62
+    ],
+    "neck": [
+     0.515,
+     0.57,
+     0.7
+    ],
+    "feet": [
+     0.523,
+     0.959,
+     0.561
+    ]
+   },
+   "skip": [
+    "boots"
+   ]
+  },
+  {
+   "id": "frostbite",
+   "sprite": "friend_frostbite",
+   "name": "fFrostbite",
+   "kind": "kFrostbite",
+   "margin": 26,
+   "fav": "scarf",
+   "rare": true,
+   "at": {
+    "head": [
+     0.47,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.491,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.513,
+     0.959,
+     0.631
+    ]
+   }
+  },
+  {
+   "id": "glimmer",
+   "sprite": "friend_glimmer",
+   "name": "fGlimmer",
+   "kind": "kGlimmer",
+   "margin": 26,
+   "fav": "bow",
+   "rare": true,
+   "at": {
+    "head": [
+     0.571,
+     0.1,
+     0.427
+    ],
+    "neck": [
+     0.472,
+     0.569,
+     0.7
+    ],
+    "feet": [
+     0.512,
+     0.959,
+     0.52
+    ]
+   },
+   "skip": [
+    "boots",
+    "earmuffs"
+   ]
+  },
+  {
+   "id": "captain",
+   "sprite": "friend_captain",
+   "name": "fCaptain",
+   "kind": "kCaptain",
+   "margin": 26,
+   "fav": "hat",
+   "rare": true,
+   "at": {
+    "head": [
+     0.504,
+     0.1,
+     0.62
+    ],
+    "neck": [
+     0.526,
+     0.569,
+     0.56
+    ],
+    "feet": [
+     0.515,
+     0.959,
+     0.48
+    ]
+   }
+  }
+ ],
+ "iceAlpha": 0.6,
+ "shardEvery": 300,
+ "shardKeep": 0.2,
+ "dress": [
+  {
+   "id": "hat",
+   "cell": 0,
+   "slot": "head",
+   "k": 1,
+   "dy": -0.22
+  },
+  {
+   "id": "scarf",
+   "cell": 1,
+   "slot": "neck",
+   "k": 0.85,
+   "dy": 0.2
+  },
+  {
+   "id": "bow",
+   "cell": 2,
+   "slot": "head",
+   "k": 0.62,
+   "dy": -0.05
+  },
+  {
+   "id": "earmuffs",
+   "cell": 3,
+   "slot": "head",
+   "k": 1.2,
+   "dy": -0.14
+  },
+  {
+   "id": "boots",
+   "cell": 4,
+   "slot": "feet",
+   "k": 0.55,
+   "dy": -0.32
+  }
+ ],
+ "dressMax": 2,
+ "warmRate": 0.009,
+ "mittenR": 50,
+ "warmDone": 0.08,
+ "warmCheck": 0.35,
+ "warmCheckSecs": 8,
+ "iceFog": 0.3,
+ "regions": [
+  {
+   "id": "yard",
+   "name": "rYard",
+   "bg": "bg_snowy_yard",
+   "smoke": [
+    640,
+    110
+   ]
+  },
+  {
+   "id": "pond",
+   "name": "rPond",
+   "bg": "bg_frozen_pond"
+  },
+  {
+   "id": "cave",
+   "name": "rCave",
+   "bg": "bg_ice_cave",
+   "smoke": [
+    490,
+    70
+   ]
+  },
+  {
+   "id": "pine",
+   "name": "rPine",
+   "bg": "bg_pine_hill",
+   "smoke": [
+    544,
+    40
+   ]
+  },
+  {
+   "id": "lights",
+   "name": "rLights",
+   "bg": "bg_northern_lights"
+  },
+  {
+   "id": "glacier",
+   "name": "rGlacier",
+   "bg": "bg_glacier",
+   "smoke": [
+    648,
+    300
+   ]
+  }
+ ],
+ "chiselK": 1.35
+}

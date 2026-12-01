@@ -56,7 +56,7 @@ let view = 'play', wall = null, gift = null, book = null; // 'play' a level, 'wa
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
 let S = null, target = [], targetLen = 0, closed = false, back = null, bits = [];
-let pointerDown = false, touched = false, bound = false, press = null;
+let pointerDown = false, touched = false, bound = false, press = null, finger = null, fingerAt = 0; // finger: the one pointer the game follows
 let ac = null, lastTick = 0, timers = [];
 let quality = 0, frameTimes = [], slow = 0, fast = 0; // 0 full, 1 fewer particles, 2 also a still wall
 const cardBacks = [], cardImgs = [];
@@ -498,7 +498,11 @@ function release(p) {
 function bindInput() {
   if (bound) return; bound = true;
   cv.addEventListener('pointerdown', (e) => {
-    if (mode !== 'play' || !e.isPrimary) return;
+    if (mode !== 'play') return;
+    // A second finger is ignored while the first one moves. A finger whose lift never arrived (the app can swallow it,
+    // and the browser then calls every new touch non-primary) goes quiet, and the next touch takes over from it.
+    if (finger !== null && finger !== e.pointerId && !e.isPrimary && performance.now() - fingerAt < cfg.staleFinger * 1000) return;
+    finger = e.pointerId; fingerAt = performance.now(); press = null;
     e.preventDefault(); startAudio(); touched = true;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
     const p = point(e), what = pressTarget(p);
@@ -509,7 +513,9 @@ function bindInput() {
     else { S.pen = [p]; S.faded = null; S.liftAt = 0; }
   });
   cv.addEventListener('pointermove', (e) => {
-    if (!pointerDown || !S.pen || !e.isPrimary) return;
+    if (e.pointerId !== finger) return;
+    fingerAt = performance.now();
+    if (!pointerDown || !S.pen) return;
     const p = point(e); p[0] = Math.max(0, Math.min(W, p[0])); p[1] = Math.max(0, Math.min(H, p[1]));
     S.look = p;
     if (S.pen.length < 600 && dist(p, S.pen[S.pen.length - 1]) >= 4) {
@@ -519,7 +525,8 @@ function bindInput() {
     }
   });
   const up = (e) => {
-    if (!e.isPrimary || mode !== 'play') return;
+    if (e.pointerId !== finger || mode !== 'play') return;
+    finger = null;
     if (e.type === 'pointerup') startAudio(); // phones count the lift, not the press, as the gesture that may start sound
     if (press) return release(point(e));
     if (!pointerDown) return;
@@ -529,7 +536,9 @@ function bindInput() {
     const pen = toLevel(resample(S.pen, STEP));
     if (e.type === 'pointerup' && longEnough(pen) && passes(pen)) judge(); else S.liftAt = performance.now();
   };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { press = null; up(e); });
+  const cancel = (e) => { if (e.pointerId !== finger) return; press = null; up(e); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', cancel); cv.addEventListener('lostpointercapture', cancel);
+  addEventListener('blur', () => { if (finger === null) return; press = null; finger = null; if (pointerDown) { pointerDown = false; if (S.pen) S.liftAt = performance.now(); } });
   document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
 }
 

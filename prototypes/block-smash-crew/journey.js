@@ -13,14 +13,22 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL
   const server = serve(), browser = await chromium.launch({ args: GPU });
   // a host that can share (Astrocade has lib.share): the result card shows its ✈️ button
   // the host's vibration and leaderboard are counted (celebrations use both)
-  const { page, errors } = await open(browser, '', { port: server.address().port, locale: lang, dpr: 2, touch: true, init: 'window.__share = true; window.__buzz = []; window.__board = [];' });
+  const { page, errors } = await open(browser, '', { port: server.address().port, locale: lang, dpr: 2, touch: true, h: +(process.env.H || (process.env.TOUCH ? 780 : 640)), init: 'window.__share = true; window.__buzz = []; window.__board = [];' });
   await page.waitForFunction(() => window.lib && window.__game, null, { timeout: 20000 });
   await page.evaluate(() => { lib.haptics.play = (k) => window.__buzz.push(k); const a = lib.addPlayerScoreToLeaderboard; lib.addPlayerScoreToLeaderboard = (n) => { window.__board.push(n); return a(n); }; });
   const g = (fn, a) => page.evaluate(fn, a), shot = (n) => page.screenshot({ path: path.join(out, `${lang}-j${n}.jpg`), type: 'jpeg', quality: 82 });
   // the coach's label (and the level card) must sit inside the frame, clear of the stick / HIT row (top 934)
-  const coach = () => g(() => { const c = document.getElementById('coach'); if (c.hidden) return null; const a = document.getElementById('app').getBoundingClientRect(), r = c.querySelector('.clabel').getBoundingClientRect(), k = 720 / a.width; return { cls: c.className, text: c.querySelector('.clabel').textContent, inside: r.left >= a.left - 1 && r.right <= a.right + 1 && (r.bottom - a.top) * k <= 934 }; });
+  const coach = () => g(() => { const c = document.getElementById('coach'); if (c.hidden) return null; const a = document.getElementById('app').getBoundingClientRect(), r = c.querySelector('.clabel').getBoundingClientRect(), k = 720 / a.width; return { cls: c.className, text: c.querySelector('.clabel').textContent, inside: r.left >= a.left - 1 && r.right <= a.right + 1 && (r.bottom - a.top) * k <= 934 + (a.height * k - 1280) }; }); // the stick / HIT row is bottom-anchored: on a taller phone it sits lower by the extra height
   const until = (fn, ms = 6000) => page.waitForFunction(fn, null, { timeout: ms, polling: 50 }).then(() => true, () => false);
-  const touch = (id, type, x, y) => g(([id, type, x, y]) => { const c = __game.client(x, y); (type === 'pointerdown' ? document.getElementById('app') : window).dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: c[0], clientY: c[1], bubbles: true })); }, [id, type, x, y]);
+  const synth = (id, type, x, y) => g(([id, type, x, y]) => { const c = __game.client(x, y); (type === 'pointerdown' ? document.getElementById('app') : window).dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: c[0], clientY: c[1], bubbles: true })); }, [id, type, x, y]);
+  // TOUCH=1: real touch through CDP (the page sees touchstart and pointerType "touch"), one finger at a time, after a
+  // finger whose lift never arrives (as when the host app takes a gesture)
+  const cdp = process.env.TOUCH ? await page.context().newCDPSession(page) : null;
+  const touch = cdp ? async (id, type, x, y) => { const c = await g(([x, y]) => __game.client(x, y), [x, y]); await cdp.send('Input.dispatchTouchEvent', { type: { pointerdown: 'touchStart', pointermove: 'touchMove', pointerup: 'touchEnd' }[type], touchPoints: type === 'pointerup' ? [{ x: c[0], y: c[1], id: 1 }] : [...stuck, { x: c[0], y: c[1], id: 1 }] }); } : synth; // touchEnd lists only the finger that lifts
+  let stuck = []; // STUCK=1: a touch the browser keeps holding, so every later touch is a second, non-primary one
+  const MODE = process.env.MODE || (process.env.STUCK ? 'held' : 'stuck');
+  const lostLift = async () => { if (MODE === 'plain') return; if (cdp && MODE === 'held') { const c = await g(() => __game.client(600, 300)); stuck = [{ x: c[0], y: c[1], id: 0 }]; return cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: stuck }); } return scriptLift(); };
+  const scriptLift = () => cdp && g(() => { const c = __game.client(600, 300); document.getElementById('app').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, pointerType: 'touch', clientX: c[0], clientY: c[1], bubbles: true })); });
   // the feed preview (before any touch): the first rocket sends the front-yard robot flying within 2.5 s
   const preview = await until(() => __game.demo && __game.W.t < 2.5 && __game.W.bots[0] && __game.W.bots[0].state === 'down', 4000);
   check(preview, 'feed preview: a robot flies in the first 2.5 s, before any touch');
@@ -30,6 +38,7 @@ const fails = []; const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL
   await page.waitForTimeout(450);
   const card = await g(() => { const e = document.getElementById('lvcard'), a = document.getElementById('app').getBoundingClientRect(); return !e.hidden && [...e.children].every((x) => { const r = x.getBoundingClientRect(); return r.left >= a.left - 1 && r.right <= a.right + 1; }) && e.textContent; });
   await shot('02-first-tap');
+  await lostLift(); // from here every touch comes after a lift the app swallowed
   check(!!card, `first level: the level card shows (${card})`);
   // a new player's intro: the first tap wobbles the toy tower (ONE MORE!), the second topples it and frees a star
   const intro0 = await g(() => !!__game.W.tutorial && __game.W.tutorial.hits === 1);

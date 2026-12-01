@@ -403,7 +403,11 @@ export function run(mode = 'play') {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   function onDown(e) {
     if (!play || bot || e.target.closest('button') || bookOpen) return;
-    gesture(); if (input.id !== null) return;
+    gesture();
+    if (input.id !== null) { // a finger whose lift never arrived (the app took the gesture) must not lock out every later touch
+      if (e.pointerId === input.id || !e.isPrimary) return;
+      input.id = null; input.drag = false; input.look = false; input.dx = input.dy = 0; $('stick').hidden = true;
+    }
     try { root.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer */ }
     input.id = e.pointerId; input.x0 = input.lx = e.clientX; input.y0 = input.ly = e.clientY; input.t0 = performance.now(); input.dx = input.dy = 0; input.drag = false;
     const r = rootRect(); input.look = e.clientX - r.left > r.width * (1 - cfg.camera.look.zone);
@@ -431,7 +435,7 @@ export function run(mode = 'play') {
     }
     input.id = null; input.drag = false; input.look = false; input.dx = input.dy = 0; $('stick').hidden = true;
   }
-  root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp);
+  root.addEventListener('pointerdown', onDown); root.addEventListener('pointermove', onMove); root.addEventListener('pointerup', onUp); root.addEventListener('pointercancel', onUp); root.addEventListener('lostpointercapture', onUp);
   const onKey = (e) => {
     if (!play || bot) return;
     const k = e.key.toLowerCase();
@@ -444,7 +448,7 @@ export function run(mode = 'play') {
     } else input.keys.delete(k);
   };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey);
-  const onBlur = () => { input.keys.clear(); }; addEventListener('blur', onBlur); // a key released in another window never sends keyup
+  const onBlur = () => { input.keys.clear(); if (input.id !== null) { input.id = null; input.drag = false; input.look = false; input.dx = input.dy = 0; $('stick').hidden = true; } }; addEventListener('blur', onBlur); // a key released in another window never sends keyup
   $('shutter').addEventListener('click', () => { gesture(); snap(); });
   $('treat').addEventListener('click', () => { gesture(); toss(); });
   // "wait for night": once every day animal is done, the clock runs fast to nightfall instead of making the player wait
@@ -936,7 +940,7 @@ export function run(mode = 'play') {
     destroy() {
       alive = false; saveNow(); cancelAnimationFrame(raf); ro.disconnect();
       document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', onBlur);
-      root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointercancel', onUp);
+      root.removeEventListener('pointerdown', onDown); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerup', onUp); root.removeEventListener('pointercancel', onUp); root.removeEventListener('lostpointercapture', onUp);
       fx.dispose(); W.dispose(); root.innerHTML = ''; if (window.__ss === api) window.__ss = null;
     },
   };

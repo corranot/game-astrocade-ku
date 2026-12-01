@@ -15,6 +15,16 @@
 import * as L from './logic.js';
 import { createScene, drawIcon } from './scene.js';
 
+// When the browser still holds a finger whose lift the app swallowed, every new touch is a second (non-primary) one
+// and gets no click: a touch that starts and ends on the same button, without sliding off, clicks it here.
+if (!window.__tapShim) {
+  window.__tapShim = new Map();
+  const skip = (b) => b.matches('[data-down]'); // buttons that already act on pointerdown
+  addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch' || e.isPrimary) return; const b = e.target.closest && e.target.closest('button'); if (b && !skip(b)) window.__tapShim.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); }, true);
+  addEventListener('pointerup', (e) => { const q = window.__tapShim.get(e.pointerId); if (!q) return; window.__tapShim.delete(e.pointerId); if (q.b.isConnected && !q.b.disabled && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 24) q.b.click(); }, true);
+  addEventListener('pointercancel', (e) => window.__tapShim.delete(e.pointerId), true);
+}
+
 const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
 
@@ -193,7 +203,8 @@ export function run(mode = 'play') {
     Sound.unlock();
     if (phase === 'intro') { scene.skipIntro(); phase = 'play'; } // any touch skips the cold open and the same drag walks
     if (phase !== 'play') return;
-    if (stick.on) return; Object.assign(stick, { on: true, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, t0: performance.now() });
+    if (stick.on && e.pointerId === stick.id) return; // a new finger takes over: an earlier lift the app swallowed must not lock the game
+    Object.assign(stick, { on: true, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, t0: performance.now() });
     try { root.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ }
   };
   const onMove = (e) => { if (!stick.on || e.pointerId !== stick.id) return; stick.x = e.clientX; stick.y = e.clientY; if (Math.hypot(stick.x - stick.x0, stick.y - stick.y0) > 10) stick.moved = true; showStick(); };
@@ -540,6 +551,7 @@ export function run(mode = 'play') {
   }
   const onHide = () => { if (document.visibilityState === 'hidden') saveNow(); else { last = performance.now(); perfT = 0; perfN = 0; perfMs = 0; } }; // time in the background is not a slow frame
   document.addEventListener('visibilitychange', onHide);
+  addEventListener('blur', () => { if (stick.on) { stick.on = false; showStick(); } }); // the page lost focus mid-touch: the lift will never come
 
   // ---- loop
   let sessT = 0, teased = false, raf = 0, last = performance.now(), acc = 0, perfT = 0, perfN = 0, perfMs = 0, paused = false, glintAuto = 0;
