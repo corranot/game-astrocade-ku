@@ -421,7 +421,45 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     anchor on ASCII text next to it instead. *Rule:* every live event reaches the first sea and has no end date
     without a follow-up; check event end dates in every game update.
 
-105. **A capture that presses keys turns a phone into a desktop, and a test save is not a play flow** (Reel & Hatch,
+105. **A shortening that hits one game only is a regression, not the audience** (Rub It Away and Soap Carving, 1 Dec
+    2026). What broke: Rub's 10-30 s sessions jumped from 12-14% to 22% on the first full day after its 30 Nov 17:03
+    publish (SHARE on every three-star card, before/after handle), while Draw It Alive, Reel & Hatch and Soap stayed
+    flat on the same partial day; and Soap's handle set a flag that stopped the next soap for good once touched. What
+    worked: day buckets from `/v3/analytics` by differencing `numDays=n` and `n-1` (the page header capture via a
+    wrapped `fetch`, then clicking a game and a range to see the real query keys `gameId,numDays,filter`), compared
+    across games on the same partial day; plays divided by CTR to show the fall is impressions. Fix: result cards
+    flow on by themselves (any touch restarts the wait, share holds the card), share only at a world's end, releasing
+    the handle restarts the countdown.
+    *Rule:* after every publish, read the day-bucket shift against two other games on the same day; a touch on an
+    optional control pauses an auto-advance, never cancels it for good.
+106. **A same-creator near-copy cannibalizes its parent; the remix flag itself is not penalized** (remix study, 1 Dec 2026).
+    What we found: no ranking field reads `isRemix` (only the beta row gives x0.9), but feed and gallery dedup remix
+    families, keep one creator's games 3 slots apart and drop title-bigram and description near-duplicates. Splash
+    Master #2, published as a fresh game on 18 Aug, took 67% of Splash Master #1's plays the next day, then fell under
+    300 a day. What worked: owner analytics accepts `startDate`/`endDate`, so a launch months ago can be read day by day.
+    *Rule:* a sequel is a remix with a new theme, new content, new title words and a new description, launched when the
+    parent's daily plays have settled; measure parent and sequel together for 48 hours on web and app.
+
+
+107. **A 360-px-wide iframe is the wrong phone for games laid out in 720 px, and a full-screen view can show past the
+    world's edge** (pending drafts check, 1 Dec 2026). What broke: shooting Get Off My Grass! with a 360 CSS px iframe
+    clipped its HUD (Mower label cut, timer and pause off-screen); the host gives games a 720 px wide frame, and in a
+    720-wide frame the HUD fits. +1 Mega Hammer's new full-screen view added the extra tall-phone height below the
+    9:16 view, so the bottom showed the island's edge and the empty cloud sea; a view offset that adds the height on
+    top fixed it. Also: a whole young-games round (4 games) stopped on a usage limit with drafts saved but no review
+    package and no repo commit, and the drafts sat for 14 hours. *Rule:* app-shape shots use a 720 px wide, phone-tall
+    iframe (`tools/app-shape-shots.js`); a full-screen change is checked at the bottom edge after the camera pulls
+    back; a thread that saves drafts commits their sources the same round.
+
+108. **A scheduled task whose session hits a usage limit stops firing, silently** (GitHub health check, 1 Dec 2026).
+    The hourly account watch hit its 5-hour limit at 20:19 UTC on 30 Nov; neither it nor the dashboard refresh task
+    fired again for about 14 hours, so the 1 Dec 00:30 refresh, the 30 Nov account-snapshot PR and the watch reports
+    were all missing, and the GitHub cron had also skipped its 00:02 traffic slot. On GitHub itself nothing was
+    broken: the failed Checks runs were each followed by a green run and a merge (one "Head branch was modified"
+    auto-merge race, one CI failure fixed by the next push). *Rule:* a repo or monitoring health check reads each
+    scheduled task's `last_fired_at`, not only `enabled`, and treats a gap longer than two intervals as an outage.
+
+109. **A capture that presses keys turns a phone into a desktop, and a test save is not a play flow** (Reel & Hatch,
     1 Dec 2026). Review found keyboard help and a SPACE tag in the shots: the capture script pressed keys, and the game
     switched to desktop mode on any keydown, even on hosts that declare touch. Fix: keydown switches to desktop only
     when `lib.shouldUseTouchControls()` is false, and evidence comes from a touch-emulated bot (CDP touch, isMobile)

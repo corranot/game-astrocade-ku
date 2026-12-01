@@ -674,3 +674,14 @@ Source: `production/market/2026-12-01T0820-deep-dig/report.md` §1-2. SEEN = mea
 - Feed: `filter=feed` with the app platform, 10+ guests x 3 pages (`feed2.js`, `PLAT=android|ios`).
 - Report app and web side by side: appearances per 100 reads, best position, and which arm showed the game.
 - Not exposed: the app vs web split of our plays. Owner analytics has no platform filter; watch for one.
+
+## 17. Remixes and duplicates (1 Dec)
+
+Source: `production/market/2026-12-01T0950-remix-effect/report.md`.
+- No score penalty for a remix (SEEN config); remixes are 43% of row games and median 1,026 plays/day among young
+  row games vs 179 for fresh ones (SEEN). The only remix penalty is x0.9 in the beta row (<75 plays).
+- A remix or a duplicate competes with its parent: remix-family dedup in feed and gallery, a 3-slot gap between one
+  creator's games, title-bigram, concept-tag and description dedups (SEEN config). Splash Master #2 (a fresh game,
+  not a remix) took 67% of Splash Master #1's plays the day it launched and then faded (SEEN analytics).
+- Rule of thumb (INFERRED): a sequel must be a different game to players and to the dedups (new theme, new content,
+  new title words, new description) and should launch when the parent has settled, not at its peak.

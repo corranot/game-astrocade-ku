@@ -1,0 +1,50 @@
+[
+ {
+  "remix": "Animal Pin Rescue 7",
+  "ru": "darkvenom",
+  "base": "Animal pin Rescue 3",
+  "bu": "gmtytrf007",
+  "self": false,
+  "basePlays": 6111,
+  "remixPlays": 123,
+  "pub": "11-30T12:18",
+  "baseBefore": 40,
+  "baseAfter": 12,
+  "ratio": 0.3,
+  "ctrlRatio": 0.56,
+  "ctrlN": 2573,
+  "rel": 0.52
+ },
+ {
+  "remix": "Tractor Master",
+  "ru": "gameover07",
+  "base": "Plough the Field",
+  "bu": "gameover07",
+  "self": true,
+  "basePlays": 36373,
+  "remixPlays": 410,
+  "pub": "11-30T11:20",
+  "baseBefore": 518,
+  "baseAfter": 295,
+  "ratio": 0.57,
+  "ctrlRatio": 0.92,
+  "ctrlN": 3054,
+  "rel": 0.62
+ },
+ {
+  "remix": "DON'T GET CAUGHT OR DIE",
+  "ru": "shahan111",
+  "base": "DON'T GET CAUGHT EXAM ESCAPE",
+  "bu": "bot.Gon",
+  "self": false,
+  "basePlays": 4427,
+  "remixPlays": 314,
+  "pub": "11-30T13:18",
+  "baseBefore": 1113,
+  "baseAfter": 552,
+  "ratio": 0.5,
+  "ctrlRatio": 0.55,
+  "ctrlN": 2419,
+  "rel": 0.9
+ }
+]
