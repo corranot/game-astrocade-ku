@@ -505,7 +505,33 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     swiftshader is raster-bound and noisy (p95 33-67 ms with ~1.5 ms of JS); judge by JS draw time and cut raster
     cost with trimmed sprite caches and cached ground tiles, not by one p95 number.
 
-114. **A part 1 playtest fails in a sequel for reasons that are not bugs, and one that is** (Draw It Alive 2 M5,
+114. **A sequel plan starts from an empty search slot, not from the base's theme** (Soap Carving 2 plan, 1 Dec 2026).
+    Guest `/v3/search` for 24 queries showed the carve genre is large (Woodturner Workshop 517K, Wood Sculpt 3D 215K)
+    while "ice carving", "carve ice" and "ice sculpture" hold only shaved-ice food games under 8.3K plays, and animal
+    rescue is the fastest riser. The plan keeps Soap Carving's verb and code and moves the fantasy to freeing frozen
+    animals, with a title that shares no word with the base or with our other sequel ("Pet Rescue"). Search hides
+    games under 500 plays, so a title check can only rule out bigger namesakes. *Rule:* before naming a sequel, search
+    the genre words and each candidate title, save the raw results, and avoid the base's key words, our other titles'
+    bigrams and IP words (e.g. "Frozen").
+
+115. **A new language does not move a game into rows by itself** (French wave 1, 1 Dec 2026). 24 h after 19 games got
+    French, French rows held the same 3 games at the same depth as en/id, all there before. What broke: wave 1 was
+    justified by an inferred payoff. What worked: a gate ("wave 2 only once wave 1 shows") stopped 30 more publishes.
+    Rule: a localization wave needs a measured row or play gain from the previous wave first; the daily visibility run
+    (`tools/traffic/visibility.js`) is the measure. Also: on the app, 15 of 18 low-play young row entries are remixes.
+
+116. **A remix keeps the base engine and gets its fantasy through art, particles and sound first** (Ice Chip Rescue
+    M0-M1, 1 Dec 2026). What worked: remixing Soap Carving on Astrocade and swapping the carve's material (a translucent
+    ice top alpha with the frozen friend drawn under it), the outline (a template dilated from the friend sprite's own
+    alpha, so the dashed line hugs the animal), the tool (a procedural pick) and the debris (bouncing shards instead of
+    soap curls) gave a new-looking game in one round while every Soap rule test still passed. What broke: the remix's
+    test harness wrote saves without the new `game: 'ice'` id, so the save gate ignored them and the playtest timed out;
+    a new save id means every test fixture that writes a save changes in the same round. Generated images go through
+    `begin_upload` (asset) + `upload_asset` after local trimming; the raw CDN url in `asset_map.json` is only a
+    placeholder until then. Open in M2: step row still shows Soap's Stamp/Sparkle, the Friends icon is the soap shelf,
+    and the shard spray is a little heavy.
+
+117. **A part 1 playtest fails in a sequel for reasons that are not bugs, and one that is** (Draw It Alive 2 M5,
     1 Dec 2026). playtest.js still expected part 1: 20 levels, sad misses, its own save without a game id, part 1
     coordinates, the wall button. Each check was moved to part 2's real flow (10 levels, funny misses, the dia2 save,
     the town's Pictures button, targets read from the level) and one real crash surfaced: a wall card with a stored
