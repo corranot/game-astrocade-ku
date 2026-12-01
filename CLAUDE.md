@@ -180,7 +180,7 @@ full plan unless they add a new game mode or rework the game.
 - **Threads report everything to the coordinator at once (Larisha, 30 Nov 2026).** Her words: "semua thread wajib
   lapor kamu kalo ada apa2 biar fast response" (03:36 WIB). Every thread tells the coordinator right away whenever
   anything happens: a blocker, an error, a CI failure, a delay, a usage limit, a decision needed, or a publish (and
-  its live result), so the coordinator can respond fast. A one-line report is enough; don't hold it for the next result.
+  its live result), so the coordinator can respond fast. A one-line report is enough; don't hold it for the next result. Reconfirmed 2 Dec 2026, 02:52 WIB: "semua thread wajib lapor ke kamu biar bisa kamu awasin langsung" (every thread reports to the coordinator so it can watch them directly); scheduled-task runs bound to a thread report their events and any failure or usage-limit gap the same way.
 - **The team runs GitHub itself (Larisha, 30 Nov 2026).** Her words: "pokoknya github juga kalian para top pakar
   super jenius yang atur kalo ada masalah" (03:42 WIB). CI failures, merge conflicts, stuck or draft PRs and
   auto-merge are fixed by the thread or the coordinator without asking her, and reported to the coordinator. The
