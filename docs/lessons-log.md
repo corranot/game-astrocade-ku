@@ -420,3 +420,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     Also: `edit_game_file` decodes `\uXXXX` in old_string, so an old_string copied from game.js escapes never matches;
     anchor on ASCII text next to it instead. *Rule:* every live event reaches the first sea and has no end date
     without a follow-up; check event end dates in every game update.
+
+105. **A capture that presses keys turns a phone into a desktop, and a test save is not a play flow** (Reel & Hatch,
+    1 Dec 2026). Review found keyboard help and a SPACE tag in the shots: the capture script pressed keys, and the game
+    switched to desktop mode on any keydown, even on hosts that declare touch. Fix: keydown switches to desktop only
+    when `lib.shouldUseTouchControls()` is false, and evidence comes from a touch-emulated bot (CDP touch, isMobile)
+    that plays the real flow: cast, catch, place the egg, wait, hatch. The bot caught the guaranteed Lantern Egg on
+    egg 4 (77 s) and hatched it at 179 s with no errors. Review also caught a LUCKY chip showing "0:00" for a
+    permanent boost; a timer shows only while one runs. *Rule:* capture phone evidence with touch input only, and
+    prove a new drop with a bot run of the real flow, not a crafted save that skips to the result.
