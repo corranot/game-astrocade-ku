@@ -326,7 +326,7 @@ function updateWall(dt) {
   if (wall.big >= 0) { if (wall.t - wall.bigAt < cfg.cardRestSeconds + cfg.bigExtra) { wall.rest = 0; return; } wall.big = -1; }
   // at a chapter's end the way on opens within seconds and the game goes on by itself, so no one waits long with nothing to do
   if (wall.opens && wall.t >= cfg.wallPrompt) unlock();
-  if (wall.opens && wall.t >= cfg.wallSeconds) return leaveWall();
+  if (wall.opens && cfg.wallSeconds && wall.t >= cfg.wallSeconds) return leaveWall();
   // one card at a time plays its scene, each once, in turn; the others show their finished picture
   const playing = wall.cards.some((c) => wall.t - c.t0 < cfg.cardRestSeconds);
   if (playing) { wall.rest = 0; return; }
@@ -339,8 +339,9 @@ function updateWall(dt) {
   // every picture has played: the next chapter opens, and the game carries on after a short pause
   // (longer when the wall is kept still on a slow phone)
   unlock();
+  if (wall.opens && !cfg.wallSeconds) return; // the open way on waits for the player's tap on Next
   wall.rest += dt;
-  if (wall.rest > (quality < 2 ? cfg.wallEndPause : cfg.wallSeconds)) leaveWall();
+  if (wall.rest > (quality < 2 ? cfg.wallEndPause : cfg.cardRestSeconds * 2)) leaveWall(); // a wall kept still on a slow phone stays a little longer
 }
 
 /** 0..1: how far the wall is through playing its pictures; 1 once the way on is open. */
@@ -408,6 +409,7 @@ function drawWall() {
   // a ring fills while the pictures play, so it is clear the game goes on by itself; the word says a tap goes on now
   g.lineWidth = 10; g.lineCap = 'round'; g.strokeStyle = SUNNY; g.beginPath(); g.arc(cx, cy, 134, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wallProgress()); g.stroke();
   tag(T('next'), { x: cx, y: cy + 172 }, WHITE, NAVY, 36, 240);
+  if (wall.opens && !locked && !cfg.wallSeconds) hand(cx + 56, cy + 30 + Math.abs(Math.sin(wall.t * 4)) * 18); // the way on waits for a tap: a hand taps it
   for (const b of bits) { g.globalAlpha = Math.min(1, b.life * 3); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.s, 0, 7); g.fill(); }
   g.globalAlpha = 1;
   if (wall.big >= 0) drawBig();
@@ -731,8 +733,9 @@ function openBox(then) {
 
 function updateBox(dt) {
   gift.t += dt; moveBits(dt);
-  if (gift.open < 0 && gift.t > cfg.boxAutoOpen) popBox();
-  if (gift.open >= 0 && gift.t - gift.open > cfg.boxShowSeconds) gift.then();
+  // 0 for either wait means the box waits for the player's tap: no stretch of watching with nothing to do
+  if (cfg.boxAutoOpen && gift.open < 0 && gift.t > cfg.boxAutoOpen) popBox();
+  if (cfg.boxShowSeconds && gift.open >= 0 && gift.t - gift.open > cfg.boxShowSeconds) gift.then();
 }
 function popBox() {
   if (gift.open >= 0) return;
@@ -767,6 +770,10 @@ function drawBox() {
       if (gift.full) { g.fillStyle = SUNNY; g.beginPath(); g.arc(x, yy, 54, 0, 7); g.fill(); } // a finished set gets gold rings
       g.fillStyle = STICKER_BG; g.beginPath(); g.arc(x, yy, 46, 0, 7); g.fill();
       if (has) STICKERS[id](g, x, yy, id === gift.id ? 34 + Math.sin(a * 10) * 3 : 34); else { g.fillStyle = WHITE; g.beginPath(); g.arc(x, yy, 26, 0, 7); g.fill(); }
+    }
+    if (a > cfg.skipAfter * 0.5) { // once a tap goes on: a pulsing word and a hand say so
+      banner(T('tap'), W / 2, 1196, 46, 320, CORAL, popIn(a - cfg.skipAfter * 0.5) * (1 + Math.sin(a * 6) * 0.06));
+      hand(W / 2 + 150, 1170 + Math.abs(Math.sin(a * 4)) * 16);
     }
   } else { // the first box: a spotlight on it, one line saying what to do and a hand that taps it; later boxes keep the line and the hand
     if (!(save.ftue || {}).box) spot(cx, cy + 40, 230, cfg.spotDim * Math.min(1, gift.t / 0.4));
