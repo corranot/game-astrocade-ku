@@ -8,5 +8,5 @@ const threeP=window.__THREE__?Promise.resolve(window.__THREE__):import(THREE_URL
 let bootRun=null;window.__runQ=[];
 async function run(mode){if(bootRun)return bootRun(mode);return new Promise(resolve=>window.__runQ.push([mode,resolve]))}
 window.run=run;
-const ready=(async()=>{holder.set(await threeP);await import("../js/addons.js");await langP;await import("../js/90_boot.js");bootRun=window.run();})();
+const ready=(async()=>{holder.set(await threeP);await import("../js/addons.js");await langP;await import("../js/90_boot.js");bootRun=window.run;})();
 ready.catch(e=>{console.error(e);if(window.lib?.log)window.lib.log("error",String(e));});

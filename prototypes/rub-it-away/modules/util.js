@@ -3,6 +3,8 @@ import { fontsOk } from './font.js';
 import { isRtl, isJoined } from './strings.js';
 export const W = 720, H = 1280;
 export const STAGE = { x: 30, y: 150, w: 660, h: 990, r: 46 };
+/** Tall phones: the canvas grows to th (1280..1640) and the 1280 layout sits oy lower; the top HUD rises by oy, the bottom HUD and card sink by oy and the picture frame grows to fill. */
+export const VIEW = { oy: 0, th: H };
 export const INK = '#3a2f45';
 export const FONT = '"RubFont", sans-serif';
 export const COL = { paper: '#f7e9c8', bg: '#ecd9b0', orange: '#e8743b', gold: '#ebb439', green: '#2dbe45', greenDk: '#249942', blue: '#3d8fd2', red: '#d9534f', plum: '#76259f', rain: '#3d91d2' };

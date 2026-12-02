@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { LEVELS } from '../modules/levels.js';
-import { effectiveLevelDefinition, extendProgressArray, normalizePrefs, starsForSolvedLevel, validateLevels, dailyLevel, dayKey, nextDayKey, giftMeter, dayGift, qualityStep, goldenLevel, TUNE } from '../modules/rules.js';
+import { effectiveLevelDefinition, extendProgressArray, normalizePrefs, starsForSolvedLevel, validateLevels, dailyLevel, dayKey, weekKey, nextDayKey, giftMeter, dayGift, qualityStep, goldenLevel, TUNE } from '../modules/rules.js';
 import { LEVEL_ASSETS } from '../modules/levels.js';
 import { readFileSync } from 'node:fs';
 import { TABLES, setLang, t } from '../modules/strings.js';
@@ -73,4 +73,18 @@ for (const [code, tb] of Object.entries(TABLES)) assert.ok(tb.before && tb.after
 assert.ok(TUNE.wipeRest > 0.04 && TUNE.wipeRest < TUNE.wipePeek && TUNE.wipePeek <= 0.96 && TUNE.wipeSec > 0 && TUNE.wipeAt > 1.6, 'the handle rests inside the picture, after the card has settled');
 // result card flows on: NEXT opens by itself only after the before/after handle has finished its sweep
 assert.ok(1.1 + TUNE.autoNext > TUNE.wipeAt + TUNE.wipeSec && TUNE.autoNextWorld >= TUNE.autoNext, 'auto NEXT waits for the handle');
+// weekly board: the week is keyed by its UTC Monday; no passive wait between pictures reaches 5 s
+assert.equal(weekKey(new Date(Date.UTC(2026, 11, 1, 12))), '2026-11-30');
+assert.equal(weekKey(new Date(Date.UTC(2026, 10, 30, 0, 0))), '2026-11-30');
+assert.equal(weekKey(new Date(Date.UTC(2026, 11, 6, 23, 59))), '2026-11-30');
+assert.equal(weekKey(new Date(Date.UTC(2026, 11, 7, 0, 0))), '2026-12-07');
+assert.ok(1.1 + TUNE.autoNext < 5 && 1.1 + TUNE.autoNextWorld < 5, 'last rub to the next picture stays under 5 s');
+for (const [code, tb] of Object.entries(TABLES)) assert.ok(tb.week_n.includes('{n}') && tb.week_share.includes('{n}') && tb.week_share.length <= 140, code + ' has the weekly lines');
+{
+  const saved = { reached: 5, week: { k: '2026-11-30', n: 7 } };
+  globalThis.window = { lib: { getUserGameState: async () => ({ state: saved }), saveUserGameState: async () => ({}), log() {} } };
+  const SV = await import('../modules/save.js');
+  SV.S.week = { k: '2026-11-30', n: 9 }; await SV.startRead();
+  assert.deepEqual(SV.S.week, { k: '2026-11-30', n: 9 }, 'same week keeps the larger count');
+}
 console.log('Core rules, all 72 levels/assets, save migration defaults, and eight-language labels passed.');

@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { VAULT, vaultFill, vaultHours, vaultLeft, vaultMerge, vaultPick, vaultReady, vaultSanitize } from '../js/vault_rules.js';
+
+const H = 3_600_000, T0 = 1_800_000_000_000;
+assert.equal(vaultHours(0), VAULT.FIRST_H, 'the first vault is the short one');
+assert.equal(vaultHours(1), VAULT.FILL_H, 'later vaults take most of a day');
+assert.equal(vaultFill({ at: 0, n: 0 }, T0), 0, 'a vault that has not started is empty');
+assert.equal(vaultFill({ at: T0, n: 0 }, T0 + H), 0.5, 'first vault is half full after one hour');
+assert.equal(vaultReady({ at: T0, n: 0 }, T0 + 2 * H), true, 'first vault is full after two hours');
+assert.equal(vaultReady({ at: T0, n: 3 }, T0 + 19 * H), false, 'a later vault is not full after 19 hours');
+assert.equal(vaultReady({ at: T0, n: 3 }, T0 + 20 * H), true, 'a later vault is full after 20 hours');
+assert.equal(vaultFill({ at: T0, n: 1 }, T0 + 99 * H), 1, 'fill never passes full');
+assert.equal(vaultLeft({ at: T0, n: 1 }, T0 + 19 * H), 3600, 'one hour left shows as 3600 s');
+assert.deepEqual(vaultSanitize({ at: T0 + 5 * H, n: 2 }, T0), { at: T0, n: 2 }, 'a start in the future restarts now');
+assert.deepEqual(vaultSanitize({ at: 'x', n: -4 }, T0), { at: 0, n: 0 }, 'junk becomes an unstarted first vault');
+assert.deepEqual(vaultSanitize(undefined, T0), { at: 0, n: 0 }, 'old saves have no vault');
+assert.deepEqual(vaultMerge({ at: T0, n: 2 }, { at: T0 + H, n: 1 }), { at: T0, n: 2 }, 'the vault opened more often wins');
+assert.deepEqual(vaultMerge({ at: T0, n: 2 }, { at: T0 + H, n: 2 }), { at: T0 + H, n: 2 }, 'a tie keeps the later start');
+assert.equal(vaultPick(0), 'epic', 'low rolls give epic');
+assert.equal(vaultPick(0.7), 'legendary', 'the legendary band starts at 70%');
+assert.equal(vaultPick(0.96), 'mythic', 'the top 5% is mythic');
+assert.equal(vaultPick(NaN), 'epic', 'a bad roll falls back to the lowest prize');
+const n = { epic: 0, legendary: 0, mythic: 0 };
+for (let i = 0; i < 1000; i++) n[vaultPick(i / 1000)]++;
+assert.deepEqual(n, { epic: 700, legendary: 250, mythic: 50 }, 'odds are 70 / 25 / 5');
+console.log('tide vault rules ok');

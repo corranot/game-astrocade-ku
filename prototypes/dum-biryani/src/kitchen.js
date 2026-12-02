@@ -4263,6 +4263,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
         let _ = () => e.actUp && e.actUp();
         (o.addEventListener('pointerup', _),
           o.addEventListener('pointercancel', _),
+          o.addEventListener('lostpointercapture', _),
           P('dial').addEventListener('pointerdown', () => e.dial && e.dial()),
           P('bRanks').addEventListener('click', () => e.panel('ranks')),
           P('tRanks').addEventListener('click', () => e.panel('ranks')),
@@ -4583,7 +4584,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
                   `<div class="pr">${te(J.icon)}<span class="lb2">${ie(D(J.key))}</span><span class="bar"><i data-w="${Math.round((100 * J.v) / J.max)}"></i></span><span class="pv num">${J.v.toFixed(1)}</span></div>`
               )
               .join('');
-            ((ee.innerHTML = `<div id="rHead"><div id="rDish">${ie(d.dish)}</div></div><div id="rStars">${[0, 1, 2].map((J) => te(J < d.stars ? 'star' : 'starOff')).join('')}</div><div id="rScore" class="num"><span id="rScoreV">0</span><small>/100</small></div><div id="rRows">${H}</div><div id="rInfo"><span>${te('coin')} <span class="num">+${bt(d.coins)}</span></span>${d.rank ? `<span>${te('crown')} ${ie(d.rank)}</span>` : ''}</div><div id="rChips">${(d.chips || []).map((J) => `<b>${ie(J)}</b>`).join('')}</div><div id="rNote">${ie(d.note || '')}</div><div id="rFact">${ie(d.fact || '')}</div><div id="rBtn"><button class="pbtn sec" id="rRetry">${te('refresh')}${ie(D('r_retry'))}</button>${d.retryOnly ? '' : `<button class="pbtn" id="rNext">${ie(D('r_next'))}${te('next')}</button>`}</div>`),
+            ((ee.innerHTML = `<div id="rHead"><div id="rDish">${ie(d.dish)}</div></div><div id="rStars">${[0, 1, 2].map((J) => te(J < d.stars ? 'star' : 'starOff')).join('')}</div><div id="rScore" class="num"><span id="rScoreV">0</span><small>/100</small></div><div id="rRows">${H}</div><div id="rInfo"><span>${te('coin')} <span class="num">+${bt(d.coins)}</span></span>${d.rank ? `<button id="rRank" class="rRank">${te('crown')} ${ie(d.rank)}</button>` : ''}</div><div id="rChips">${(d.chips || []).map((J) => `<b>${ie(J)}</b>`).join('')}</div><div id="rNote">${ie(d.note || '')}</div><div id="rFact">${ie(d.fact || '')}</div><div id="rBtn"><button class="pbtn sec" id="rRetry">${te('refresh')}${ie(D('r_retry'))}</button>${d.retryOnly ? '' : `<button class="pbtn" id="rNext">${ie(D('r_next'))}${te('next')}</button>`}</div>`),
               // Share pill docks into the card header (top end corner), so it reads as part of the card.
               P('rHead').appendChild(shareBtn),
               (shareBtn.innerHTML = `${te('share')}<span>${ie(D('share'))}</span>`),
@@ -4605,6 +4606,8 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
                   Ke < 1 && requestAnimationFrame(X));
               };
             (requestAnimationFrame(X), (P('rRetry').onclick = () => e.retry()));
+            // The rank pill opens the leaderboard, so it is one tap from every result.
+            P('rRank') && (P('rRank').onclick = () => e.panel && e.panel('ranks'));
             let re = P('rNext');
             re && (re.onclick = () => e.next());
           }),
@@ -5134,7 +5137,8 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
             );
             return;
           }
-          if (t.mode !== 'play' || t.paused || d.down) return;
+          if (t.mode !== 'play' || t.paused) return;
+          if (d.down) Wt(); // a new finger replaces a stuck one (lost pointerup)
           try {
             u.setPointerCapture(n.pointerId);
           } catch {}
@@ -5173,6 +5177,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
         (u.addEventListener('pointermove', Xt),
           u.addEventListener('pointerup', it),
           u.addEventListener('pointercancel', it),
+          u.addEventListener('lostpointercapture', it),
           window.addEventListener('pointerup', it),
           window.addEventListener('pointercancel', it));
         let Wt = () => {
@@ -5273,7 +5278,10 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
                   900 * Math.pow(0.78, U) + 60 * (11 - U) + o.earned * (0.2 + U * 0.05)
                 ),
                 me: !1,
-              })));
+              }))
+                // The offline board grows with the player's coins, so keep it in score order.
+                .sort((N, U) => U.score - N.score)
+                .map((N, U) => ((N.rank = U + 1), N)));
           let b = o.earned,
             B = !1;
           if ((p && g[p - 1] && ((g[p - 1].me = !0), (B = !0)), !B)) {
@@ -5931,7 +5939,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
                 if (((t.x.t += n), t.ph === 'open'))
                   d.down && d.sy - d.y > (ue() > 0.01 ? 70 : 110) && this.open();
                 else if (t.ph === 'reveal') {
-                  let p = (t.x.rt += n),
+                  let p = (t.x.rt += n * (t.x.fast ? 2.5 : 1)),
                     g = Pe(p / 2.2);
                   t.ts = p < 1.3 ? 0.45 : cs(0.45, 1, Pe((p - 1.3) / 0.4));
                   let b = da(g);
@@ -5941,12 +5949,13 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
                     (t.glow = Math.max(0, 1 - Math.abs(p - 0.45) / 0.9) * 0.7),
                     p > 2.3 &&
                       ((t.ph = 'taste'),
+                      (t.x.fast = 0),
                       (t.ts = 1),
                       f.setAct({ icon: 'taste', label: D('a_taste'), glow: !0 }),
                       Te('taste', 'taste', 't_taste', 'act', 5),
                       i.camTo('taste', 2.4)));
                 } else if (t.ph === 'tasting') {
-                  let p = (t.x.tt += n),
+                  let p = (t.x.tt += n * (t.x.fast ? 2.5 : 1)),
                     g = da(p / 0.9);
                   if (
                     ((i.spoonful.visible = !0),
@@ -5987,6 +5996,12 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
                       f.tipOff(),
                       f.setAct({ icon: 'taste', label: D('a_taste'), glow: !1, off: !0 }),
                       V('swoosh', { vol: 0.5 })));
+              },
+              // A tap during the lid reveal or the tasting plays it faster, so no moment waits on the player.
+              pDown() {
+                (t.ph === 'reveal' || t.ph === 'tasting') &&
+                  !t.x.fast &&
+                  ((t.x.fast = 1), V('swoosh', { vol: 0.35, rate: 1.3 }), (i.st.firePulse = 1));
               },
               open() {
                 if (t.ph !== 'open') return;

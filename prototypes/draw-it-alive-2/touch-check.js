@@ -28,7 +28,7 @@ window.__calls = { save: 0, share: 0, board: [] }; window.__saved = null; window
 window.gameConfig = ${config};
 const none = async () => ({}), off = { supported: false, async start() { return 'unavailable'; }, stop() {} };
 window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, deleteUserGameState: none,
-  async saveUserGameState(s) { __calls.save++; __saved = JSON.parse(JSON.stringify(s)); return {}; }, async share() { __calls.share++; }, async addPlayerScoreToLeaderboard(n) { __calls.board.push(n); return {}; }, shouldUseTouchControls: () => true,
+  async saveUserGameState(s) { __calls.save++; __saved = JSON.parse(JSON.stringify(s)); return {}; }, async share() { __calls.share++; }, async addPlayerScoreToLeaderboard(n) { __calls.board.push(n); return { entries: [] }; }, shouldUseTouchControls: () => true,
   getAsset: () => undefined, haptics: { supported: false, play() {}, start() {}, stop() {} } };
 addEventListener('load', () => window.run && window.run('play'));
 </script>`;
@@ -107,6 +107,7 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   const throughBoxes = async () => { for (let k = 0; k < 40; k++) { const v = await view(); if (v !== 'box') return v; await tap([360, 760]); await top.waitForTimeout(300); } return view(); };
 
   // a finger lift the app swallowed: one pointerdown that never ends (lesson 126), before any real touch
+  // PLAIN=1 leaves it out (an ordinary phone)
   if (!process.env.PLAIN) await G(() => { const c = document.getElementById('game'), r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, pointerType: 'touch', clientX: r.left + 5, clientY: r.top + r.height / 2, bubbles: true })); });
   if (STUCK) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: held }); await top.waitForTimeout(600); }
   // 1. first frame
@@ -122,7 +123,11 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   // 3. picture 2
   await throughBoxes();
   await playLevel(2, true);
-  await until(() => window.__game.S.won > 3, null, 8000); await tap([360, 700]);
+  // no forced wait: a tap 3 s into the celebration (2.8 s with the daily gift) already moves on (the platform counts play only while input comes)
+  await until(() => window.__game.S.won > 3, null, 8000); const i2 = await G(() => window.__game.S.i); await tap([360, 700]);
+  ok(await until((i) => window.__game.view !== 'play' || window.__game.S.i !== i || window.__game.S.won > 50, i2, 1500), 'a tap 3 s into the celebration moves on');
+  const board = await G(() => window.__calls.board);
+  if (/"leaderboard"/.test(config)) ok(board.length > 0 && board[board.length - 1] > 0 && board.every((v, k) => !k || v >= board[k - 1]), 'wins post a growing star total to the leaderboard ' + JSON.stringify(board));
   await throughBoxes();
   ok(await until(() => { const g = window.__game; return g.view === 'play' && g.S.won < 0; }), 'picture 3 up');
   await top.waitForTimeout(900); await shot('L3-buttons');
