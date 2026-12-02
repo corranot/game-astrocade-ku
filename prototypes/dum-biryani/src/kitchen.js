@@ -3397,7 +3397,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
         }
         let ba = 0;
         function It() {
-          (c.shadowMap.enabled && (ba++ & 1) === 0 && (c.shadowMap.needsUpdate = !0),
+          (c.shadowMap.enabled && (ba++ & (It.lean ? 3 : 1)) === 0 && (c.shadowMap.needsUpdate = !0),
             c.render(r, w));
         }
         return {
@@ -3447,6 +3447,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
           potToWorld: ya,
           setSize: _a,
           setShadows: va,
+          leanShadows: (h) => (It.lean = h),
           ROPE_IDX: Aa * Ha * 6,
           brassM: Ye,
           tmpV: ha,
@@ -4565,6 +4566,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
           }));
         let ee = P('resS'),
           shareBtn = P('rShare'),
+          shareAt = 0,
           F = P('resV'),
           oe = !1;
         return (
@@ -4586,10 +4588,11 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
               .join('');
             ((ee.innerHTML = `<div id="rHead"><div id="rDish">${ie(d.dish)}</div></div><div id="rStars">${[0, 1, 2].map((J) => te(J < d.stars ? 'star' : 'starOff')).join('')}</div><div id="rScore" class="num"><span id="rScoreV">0</span><small>/100</small></div><div id="rRows">${H}</div><div id="rInfo"><span>${te('coin')} <span class="num">+${bt(d.coins)}</span></span>${d.rank ? `<button id="rRank" class="rRank">${te('crown')} ${ie(d.rank)}</button>` : ''}</div><div id="rChips">${(d.chips || []).map((J) => `<b>${ie(J)}</b>`).join('')}</div><div id="rNote">${ie(d.note || '')}</div><div id="rFact">${ie(d.fact || '')}</div><div id="rBtn"><button class="pbtn sec" id="rRetry">${te('refresh')}${ie(D('r_retry'))}</button>${d.retryOnly ? '' : `<button class="pbtn" id="rNext">${ie(D('r_next'))}${te('next')}</button>`}</div>`),
               // Share pill docks into the card header (top end corner), so it reads as part of the card.
+              (shareAt = performance.now()),
               P('rHead').appendChild(shareBtn),
               (shareBtn.innerHTML = `${te('share')}<span>${ie(D('share'))}</span>`),
               shareBtn.setAttribute('aria-label', D('share')),
-              (shareBtn.onclick = () => e.share && e.share({ dish: d.dish, stars: d.stars, score: d.score })),
+              (shareBtn.onclick = () => performance.now() - shareAt > 450 && e.share && e.share({ dish: d.dish, stars: d.stars, score: d.score })),
               shareBtn.classList.add('on'),
               F.classList.add('on'),
               ee.classList.add('on'),
@@ -4605,11 +4608,14 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
                 ((C.textContent = Math.round(d.score * (1 - Math.pow(1 - Ke, 3)))),
                   Ke < 1 && requestAnimationFrame(X));
               };
-            (requestAnimationFrame(X), (P('rRetry').onclick = () => e.retry()));
+            // A tap that sped up the reveal can land on the card as it appears: its buttons wait 450 ms.
+            let shown = performance.now(),
+              live = (fn) => () => performance.now() - shown > 450 && fn();
+            (requestAnimationFrame(X), (P('rRetry').onclick = live(() => e.retry())));
             // The rank pill opens the leaderboard, so it is one tap from every result.
-            P('rRank') && (P('rRank').onclick = () => e.panel && e.panel('ranks'));
+            P('rRank') && (P('rRank').onclick = live(() => e.panel && e.panel('ranks')));
             let re = P('rNext');
-            re && (re.onclick = () => e.next());
+            re && (re.onclick = live(() => e.next()));
           }),
           (a.loader = (d) => {
             ((P('ldF').style.width = Math.round(d * 100) + '%'),
@@ -4798,7 +4804,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
               ? n <= 4 || p <= 3
                 ? 2
                 : n >= 8 && p >= 8
-                  ? 0
+                  ? 1 // a phone starts at 648p at best and climbs to 720p on the title only when it holds its frame rate
                   : 1
               : n >= 6
                 ? 0
@@ -6473,7 +6479,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
         function R() {
           if (i.R.shadowMap.enabled) {
             if (t.mode === 'play') {
-              t.pendShadow = !0;
+              ((t.pendShadow = !0), i.leanShadows(!0));
               return;
             }
             ((t.pendShadow = !1), i.setShadows(!1));
@@ -6511,7 +6517,9 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
               ((h.slow = 0),
               (h.fast = 0),
               (h.cool = p + 3e4),
-              o.lite || (h.particleTier < 3
+              o.lite || (E < 2
+                ? A(E + 1) // resolution first: fill rate is what slows a phone
+                : h.particleTier < 3
                 ? ((h.particleTier = nextParticleTier(h.particleTier)), (i.fx.quality = particleQuality(E, h.particleTier)))
                 : E < 3 ? A(E + 1) : h.hz >= 105 && h.pace === 1 && (h.pace = 2)))),
             t.mode === 'title' &&

@@ -1036,3 +1036,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     wrappers in mind (`hostLib?.share?.(`, `window.lib?.share?.(`, a local `share(` alias): a narrow regex reported
     four false misses. A title saved through `save_draft` goes live at once, so a title fix is a live change for the
     coordinator to approve, not a draft.
+
+166. **`three.module.min.js` pulls the unminified core, and slow phones cut the wrong thing first** (Dum Biryani,
+    2026-12-02). The owner analytics page showed Dum as the only cooking game missing two platform benchmarks
+    (TTFI 5.7 s against under 5 s, FPS Moderate). Root causes: Dum imported cdnjs `three.module.min.js`, which
+    imports `three.core.js` (205 kB gzip unminified), because it lacked the import-map remap the newer games
+    carry; and its adaptive quality spent three 1.2 s slow windows lowering particles before it touched
+    resolution, though fill rate is what slows a phone GPU. Fix: the import map plus modulepreload, resolution
+    first, phones start at 648p and climb on the title, lean shadows while a switch-off waits. Measured on the
+    4x-throttled profile: 122 kB less, loader 0.9 s sooner to 50%. *Rule:* every Three game that imports the
+    cdnjs module build carries the `three.core.js` → `three.core.min.js` import map (grep the served srcdoc's
+    request waterfall, `WF=1 node tools/live-load.js`, for `three.core.js`); an adaptive-quality ladder drops
+    resolution before effects. The touch audit also found that the reveal speed-up tap could land on the
+    result card's Rank pill as the card appears and open the leaderboard; result-card buttons now ignore taps for
+    450 ms after the card shows. Audit runs in parallel on 4 cores starved the 2-second masala prompts and
+    stalled every mode on both old and new builds: run SwiftShader touch audits one at a time.
