@@ -951,8 +951,22 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     early showed "album not opened" on the old build as well, so it was a test-sequence artefact, not a regression.
     *Rule:* the zero-defect check crops every chip strip and caption row at 2x in at least en, id and ar, and a
     failure in one audit mode is re-run on the previous build before it is called a regression.
+158. **An optional hint that waits for its tap must not dim the screen** (Ice Chip Rescue, 2 Dec 2026). The zero-defect
+    audit of all 50 friends at 360x780 found that the "See your village!" hint, which stays up until the player opens
+    Friends, laid a 30% dark film over every frozen friend and every result from the sixth friend on: the same grey-film
+    fault as Fix It Doodle, from a different cause. It is now a pulsing ring with a soft glow and no dim; only the short
+    in-village step that one tap ends keeps the dim. The same audit found seven smaller faults shared across friends or screens:
+    the friend was cut by a straight line through the cocoa's marshmallows (now cut on the cocoa's near curve, behind the
+    front marshmallows), Soap Carving's water rings and bubbles floated over the mug's face, the favourite item
+    carried a pink dot that read as a notification badge (now a small heart), an empty step ring drew as a lone green
+    dot (now a light track with the green arc on top), a dress tray of three or four items left an empty band (now
+    sized to its items), the village snowfall crossed the page title and the arrows' words, and the chisel note sat
+    over the ice block. One leftover was not visual at all: the "Add gems" task came from Soap Carving and could never
+    be finished, because the ice game has no gems; it is gone, and an old save's gem task is replaced by the next one.
+    *Rule:* any overlay that stays up until the player acts (a hint, a badge, a spotlight) is checked in the screenshots
+    of the later screens it stays over; if it dims, it may only last one tap.
 
-158. **A help that hides after the first levels reads as a missing guide** (Draw It Alive and Fix It Doodle, 2 Dec
+159. **A help that hides after the first levels reads as a missing guide** (Draw It Alive and Fix It Doodle, 2 Dec
     2026). Both games drew the dashed outline only on the easy levels, after a miss, or on a chapter's first picture,
     so most pictures showed just a start dot and the owner asked for "a guideline on every picture". The same review
     found the chapter wall locked its Next button until each picture had played one by one, which she read as a wait.

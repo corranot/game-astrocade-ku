@@ -119,6 +119,11 @@ function drawSpot() {
   g.lineWidth = 6; g.strokeStyle = `rgba(255,255,255,${0.85 * a})`; roundRect(g, x, y, w, h, q); g.stroke();
   g.restore();
 }
+/** The favourite mark: a small pink heart with a white edge (a plain dot reads as a notification badge). */
+function favHeart(x, y, s) {
+  g.save(); g.translate(x, y); g.beginPath(); g.moveTo(0, s * 0.95); g.bezierCurveTo(-s * 1.25, s * 0.1, -s * 0.95, -s * 0.95, 0, -s * 0.35); g.bezierCurveTo(s * 0.95, -s * 0.95, s * 1.25, s * 0.1, 0, s * 0.95); g.closePath();
+  g.lineJoin = 'round'; g.lineWidth = Math.max(3, s * 0.35); g.strokeStyle = '#FFFFFF'; g.stroke(); g.fillStyle = PINK; g.fill(); g.restore();
+}
 /** The ring that points at the big next button on the first result, and the skip button while the lesson runs. */
 function drawSpotTop() {
   if (!spotOn()) return;
@@ -833,9 +838,10 @@ function stepReveal(dt) {
     if (rv.finale) { rv.hold = true; for (let i = 0; i < 3; i++) setTimeout(() => { if (S && S.reveal === rv) { burst(160 + i * 200, 300 + (i % 2) * 120, cfg.confetti, true); SFX.wow(); } }, 700 + i * 650); }
   }
   if (at(1.0) && S.order.rare) { burst(360, 420, cfg.confetti, true); SFX.wow(); } // a friend of the day: gold confetti
-  if (at(0.55)) { SFX.plop(); buzz('thud'); fx.ring(BOWL.x, BOWL.y, 120, 1.2); fx.ring(BOWL.x, BOWL.y, 80, 0.9); for (let i = 0; i < 18; i++) fx.bubble(BOWL.x + (R() - 0.5) * 300, BOWL.y + 60 + R() * 120, 6 + R() * 12, -40 - R() * 80, 1.4 + R()); }
-  if (t > 0.6 && t < 3.5 && every('bub', 90)) { fx.bubble(BOWL.x + (R() - 0.5) * 340, BOWL.y + 100 + R() * 80, 5 + R() * 12, -50 - R() * 70, 1.5 + R()); if (R() < 0.4) SFX.pop(); }
-  if (t > 0.8 && every('ring', 900)) fx.ring(BOWL.x, BOWL.y, 150 + R() * 30, 1.4);
+  // the cocoa gets no soap bubbles or water rings: over the mug or the friend's face they read as a film
+  if (at(0.55)) { SFX.plop(); buzz('thud'); if (rv.cocoa) { for (let i = 0; i < 10; i++) fx.twinkle(BOWL.x - 40 + (R() - 0.5) * 360, BOWL.y - 60 + (R() - 0.5) * 40, 14 + R() * 8, 0.7, i % 2 ? '#FFE27A' : '#FFFFFF'); } else { fx.ring(BOWL.x, BOWL.y, 120, 1.2); fx.ring(BOWL.x, BOWL.y, 80, 0.9); for (let i = 0; i < 18; i++) fx.bubble(BOWL.x + (R() - 0.5) * 300, BOWL.y + 60 + R() * 120, 6 + R() * 12, -40 - R() * 80, 1.4 + R()); } }
+  if (t > 0.6 && t < 3.5 && !rv.cocoa && every('bub', 90)) { fx.bubble(BOWL.x + (R() - 0.5) * 340, BOWL.y + 100 + R() * 80, 5 + R() * 12, -50 - R() * 70, 1.5 + R()); if (R() < 0.4) SFX.pop(); }
+  if (t > 0.8 && !rv.cocoa && every('ring', 900)) fx.ring(BOWL.x, BOWL.y, 150 + R() * 30, 1.4);
   if (S.order.free) { if (at(1.0)) { setMood('wow', 9); SFX.wow(); burst(360, 520, cfg.confetti, true); } }
   else {
     if (at(1.0)) setMood(S.score.stars >= 2 ? 'happy' : 'calm', 9);
@@ -894,10 +900,16 @@ const TRAY_R = { stamps: 40, glitters: 34, gems: 35, dress: 40 };
 const oneRow = (it) => it.k === 'stamps' || it.k === 'dress'; // a single tray row, centred
 /** Where one tray item is drawn, as rectangles [x0, y0, x1, y1]: its 98x78 cell, its picture, and for a locked one its padlock and price (picture above, price below, all inside the cell). */
 function trayCell(row, it) {
-  const [x0, y0] = slotXY(row, it.j), x = it.k === 'dress' ? mx(388 + (it.j - (dressFor(S.friend).length - 1) / 2) * 118) : x0, y = it.k === 'stamps' || it.k === 'dress' ? 998 + TRAY_DY : y0, r = it.locked ? 22 : TRAY_R[it.k], cy = it.locked ? y - 13 : y;
+  const [x0, y0] = slotXY(row, it.j), x = it.k === 'dress' ? mx(dressPanel().cx + (it.j - (dressFor(S.friend).length - 1) / 2) * 118) : x0, y = it.k === 'stamps' || it.k === 'dress' ? 998 + TRAY_DY : y0, r = it.locked ? 22 : TRAY_R[it.k], cy = it.locked ? y - 13 : y;
   const c = { x, y, cy, sc: r / TRAY_R[it.k], cell: [x - 49, y - (oneRow(it) ? 43 : 39), x + 49, y + (oneRow(it) ? 43 : 39)], icon: [x - r, cy - r, x + r, cy + r] };
   if (it.locked) { c.lock = [x + 12, cy - 22, x + 32, cy]; c.tag = [x - 40, y + 9, x + 40, y + 39]; }
   return c;
+}
+/** The tray panel for a dress row: a full row of five fills the tray; fewer items get a panel sized to them, centred,
+ * so a short row never leaves an empty band between the word and the items. */
+function dressPanel() {
+  const n = S && S.friend ? dressFor(S.friend).length : 5; if (n >= 5) return { x: 14, w: 692, cx: 388 };
+  const w = 128 + n * 118, x = 360 - w / 2; return { x, w, cx: x + 104 + n * 59 };
 }
 /** Every item of the tray on show with its rectangles (for the layout checks). */
 const trayRects = () => trayItems().flatMap((list, row) => list.map((it) => ({ id: it.k + ':' + it.id, ...trayCell(row, it) })));
@@ -1274,7 +1286,10 @@ function vilHint() {
 function drawVilHint() {
   const h = vilHint(); if (!h) return;
   const k = 1 + Math.sin(S.t * 4) * 0.03, r = h.r * k;
-  g.save(); g.fillStyle = 'rgba(16,28,44,0.3)'; g.beginPath(); g.rect(0, -OFF, W, HV); g.moveTo(h.x + r, h.y); g.arc(h.x, h.y, r, 0, TAU, true); g.fill('evenodd');
+  // the Friends-button hint stays up while the player keeps playing, so it never dims the screen (a film over every
+  // frozen friend and the result): it is a pulsing ring with a soft glow; the village step, a few seconds long, keeps the dim
+  g.save(); if (h.key === 'vSee') { g.lineWidth = 16; g.strokeStyle = `rgba(255,156,200,${0.35 + Math.sin(S.t * 4) * 0.15})`; g.beginPath(); g.arc(h.x, h.y, r + 6, 0, TAU); g.stroke(); }
+  else { g.fillStyle = 'rgba(16,28,44,0.3)'; g.beginPath(); g.rect(0, -OFF, W, HV); g.moveTo(h.x + r, h.y); g.arc(h.x, h.y, r, 0, TAU, true); g.fill('evenodd'); }
   g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(h.x, h.y, r, 0, TAU); g.stroke(); g.restore();
   if (h.key === 'vSee' && S && S.k === 'bath') { // on the result screen: a narrow two-line bubble under the button, clear of the stars
     const sx = starXY(2)[0] + 42 + 8, x0 = rtl() ? 16 : Math.max(sx, W - 16 - 200), x1 = rtl() ? Math.min(W - sx, 216) : W - 16, bw = x1 - x0, top = h.y + r + 12;
@@ -1320,7 +1335,8 @@ function drawTug(oy) {
 /** "Perfect pour!" and the carving praise, at eye level. */
 function drawPerfect() {
   const a = perfectAge(S); if (a >= 0 && a < 1.3 && isMake(S.k)) banner(T('perfect'), 360, 470, 44, 560, '#1E9E5A', popIn(a));
-  const nt = S.note; if (nt && nt.t < 2.8 && S.k === 'carve' && !(S.praise && S.praise.t < 1.1)) { g.globalAlpha = Math.min(1, (2.8 - nt.t) * 4); banner(T(nt.key), 360, 470, 40, 600, nt.gold ? PLUM : '#2B78B8', popIn(nt.t), nt.gold ? '#FFE27A' : '#FFFFFF'); g.globalAlpha = 1; }
+  // a short note (the chisel's first block) sits in the prompt's second row, clear of the ice block
+  const nt = S.note; if (nt && nt.t < 2.8 && S.k === 'carve' && !(S.praise && S.praise.t < 1.1)) { g.globalAlpha = Math.min(1, (2.8 - nt.t) * 4); { const sk = !!spotRect(), cx = sk ? mx(300) : mx(244), bw = sk ? 268 : 380, y = S.order.golden ? 408 : 344; banner(T(nt.key), cx, y, 28, bw - 60, nt.gold ? PLUM : '#2B78B8', popIn(nt.t), nt.gold ? '#FFE27A' : '#FFFFFF', bw); } g.globalAlpha = 1; }
   const p = S.praise; if (p && p.t < 1.1 && (S.k === 'carve' || S.thaw != null)) { g.globalAlpha = Math.min(1, (1.1 - p.t) * 4); banner(T(p.key), 360, 470, 44, 560, '#1E9E5A', popIn(p.t)); g.globalAlpha = 1; }
 }
 /** A rubber stamp: a wooden knob, a pink base and the picture it presses. */
@@ -1498,7 +1514,9 @@ function drawRing() {
   if (S.trim || S.enter > 0) return;
   const [x, y] = stepPos(S.k), r = STEP_R(phaseList().length, true);
   const k = isMake(S.k) ? makeProgress(S) : S.k === 'carve' ? carvedShare(S.soap) / tuneOf('carveDone') : S.k === 'smooth' ? (S.warm ? (1 - S.warm.mean) / (1 - tuneOf('warmDone')) : (1 - S.rough) / (1 - tuneOf('smoothDone'))) : S.k === 'stamp' ? S.stamps.length / (S.friend ? cfg.dressMax : cfg.stampMax) : Math.min(1, S.glitCount / 400 + S.gems.length / 3);
-  g.strokeStyle = GREEN; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0.02, Math.min(1, k)) * (rtl() ? -1 : 1), rtl()); g.stroke();
+  // a light full track first, so an empty ring never shows as a lone green dot (it read as a notification badge)
+  g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, r + 5, 0, TAU); g.stroke();
+  if (k > 0.04) { g.strokeStyle = GREEN; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, k) * (rtl() ? -1 : 1), rtl()); g.stroke(); }
 }
 function drawSteps() {
   const list = phaseList(), cur = list.indexOf(S.trim ? 'carve' : S.k), sp = Math.abs(stepPos(list[1] || list[0])[0] - stepPos(list[0])[0]) || 96;
@@ -1597,7 +1615,7 @@ function drawOrder() {
   if (fr) { words(T(fr.name), sx, o.y + 62, 24, 88, PLUM); words(T(fr.kind), sx, o.y + 92, 16, 88, '#7A5A8C'); }
   // reward and wishes
   // bottom row, one centred group: the word Pay, the coin, the amount
-  if (fr && fr.fav) { const d = dressOf(fr.fav), hx = px + (rtl() ? -36 : 36), hy = o.y + 106; glossDisc(g, hx, hy, 20, '#FFFFFF', '#FF9CC8'); drawCell(g, 'dress_sheet', d.cell, hx, hy, 30); g.fillStyle = PINK; g.beginPath(); g.arc(hx + 14, hy - 14, 6, 0, TAU); g.fill(); } // what it loves, on its picture
+  if (fr && fr.fav) { const d = dressOf(fr.fav), hx = px + (rtl() ? -36 : 36), hy = o.y + 106; glossDisc(g, hx, hy, 20, '#FFFFFF', '#FF9CC8'); drawCell(g, 'dress_sheet', d.cell, hx, hy, 30); favHeart(hx + 15, hy - 15, 9); } // what it loves, on its picture
   const ry = o.y + o.h - 26, pay = '+' + String(S.order.free ? cfg.coinPerStar : cfg.coinPerStar * 3 * (S.order.golden ? 2 : 1)), dir = rtl() ? -1 : 1;
   g.font = `800 28px ${FONT}`; const nw = g.measureText(pay).width; g.font = `800 20px ${FONT}`; const lw = Math.min(84, g.measureText(T('lPay')).width), gw = lw + 8 + 32 + 6 + nw, gx = o.x + o.w / 2 - dir * gw / 2;
   words(T('lPay'), gx + dir * lw / 2, ry + 2, 20, 84, PLUM); coinIcon(gx + dir * (lw + 8 + 16), ry, 16);
@@ -1613,17 +1631,18 @@ function drawOrder() {
 }
 function drawCheck() { const b = CHECK(), r = b.s / 2, p = 1 + Math.sin(S.t * 6) * 0.05; g.save(); g.translate(b.x + r, b.y + r); g.scale(p, p); glossDisc(g, 0, 0, r, GREEN); g.strokeStyle = '#FFFFFF'; g.lineWidth = 11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-r * 0.32, -14); g.lineTo(-r * 0.08, -14 + r * 0.24); g.lineTo(r * 0.34, -14 - r * 0.26); g.stroke(); words(T('lDone'), 0, 30, 22, b.s - 36, '#FFFFFF'); g.restore(); }
 function drawTray() {
-  panel(g, 14, 908 + TRAY_DY, 692, 180, 34);
+  const rows0 = makeTray(S.k) ? null : trayItems(), dp = rows0 && rows0[0].length && rows0[0][0].k === 'dress' && !rows0[1].length ? dressPanel() : { x: 14, w: 692 };
+  panel(g, dp.x, 908 + TRAY_DY, dp.w, 180, 34);
   if (makeTray(S.k)) return drawMakeTray(g, S);
-  const rows = trayItems();
-  for (let row = 0; row < 2; row++) if (rows[row].length) { const k = rows[row][0].k; words(T('k' + k[0].toUpperCase() + k.slice(1)), mx(58), trayCell(row, rows[row][0]).y, 18, 76, PLUM); } // each row says what it holds, on the row's centre line
+  const rows = rows0;
+  for (let row = 0; row < 2; row++) if (rows[row].length) { const k = rows[row][0].k; words(T('k' + k[0].toUpperCase() + k.slice(1)), mx(dp.x + 44), trayCell(row, rows[row][0]).y, 18, 76, PLUM); } // each row says what it holds, on the row's centre line
   for (let row = 0; row < 2; row++) for (const it of rows[row]) {
     const shakeIt = wiggle && (wiggle.k === it.k + it.id || (wiggle.k === 'stampsfull' && it.k === 'stamps'));
     const c = trayCell(row, it), x = c.x, y = c.y, wig = shakeIt ? Math.sin(wiggle.t * 40) * 6 : 0; // one row of stamps sits in the middle
     const sel = it.k === 'dress' ? S.stamps.some((q) => q.id === it.id) : oneRow(it) ? S.stampSel === it.j : row === 0 ? S.gemSel < 0 && S.glitSel === it.j : S.gemSel === it.j;
     if (sel) { g.fillStyle = 'rgba(255,95,162,0.25)'; g.beginPath(); g.arc(x, y, oneRow(it) ? 48 : 40, 0, TAU); g.fill(); g.strokeStyle = PINK; g.lineWidth = 5; g.stroke(); }
     g.save(); g.translate(x + wig, c.cy); g.scale(c.sc, c.sc); // a locked one is drawn smaller, in the upper part of its cell, over its price
-    if (it.k === 'dress') { glossDisc(g, 0, 0, 40, S.friend && S.friend.fav === it.id ? '#FFE3EF' : '#EAF7FF'); drawCell(g, 'dress_sheet', dressOf(it.id).cell, 0, 0, 64); if (S.friend && S.friend.fav === it.id) { g.fillStyle = PINK; g.beginPath(); g.arc(28, -28, 9, 0, TAU); g.fill(); } }
+    if (it.k === 'dress') { glossDisc(g, 0, 0, 40, S.friend && S.friend.fav === it.id ? '#FFE3EF' : '#EAF7FF'); drawCell(g, 'dress_sheet', dressOf(it.id).cell, 0, 0, 64); if (S.friend && S.friend.fav === it.id) favHeart(29, -29, 13); }
     else if (it.k === 'stamps') { glossDisc(g, 0, 0, 40, '#FFE3EF'); g.save(); g.translate(-26, -26); g.scale(0.52, 0.52); g.fillStyle = '#FF5FA2'; g.fill(pathOf(cfg.stamps[it.j].shape)); g.restore(); }
     else if (row === 0) { glossDisc(g, 0, 0, 34, cfg.glitters[it.j].c, '#FFFFFF'); for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(-14 + ((k * 37) % 28), -10 + ((k * 23) % 22), 3, 3); } }
     else if (!drawCell(g, 'gems_sheet', cfg.gems[it.j].cell, 0, 0, 70)) glossDisc(g, 0, 0, 30, '#FF4D6D');
@@ -1684,14 +1703,16 @@ function drawCocoa() {
   g.fillStyle = 'rgba(70,40,30,0.22)'; g.beginPath(); g.ellipse(BOWL.x, by + 222, 216, 28, 0, 0, TAU); g.fill();
   const th = tub ? tub.height : 520, top = by - th / 2, surf = top + th * 0.3;
   if (tub) g.drawImage(tub, Math.round(BOWL.x - tub.width / 2), Math.round(top)); else { glossDisc(g, BOWL.x, by, 250, '#FFF4E6'); glossDisc(g, BOWL.x, by - 60, 200, '#7A4A2E'); }
-  if (t > 0.6 && every('steam', 110)) fx.bubble(BOWL.x + (R() - 0.5) * 300, surf - 10, 8 + R() * 12, -60 - R() * 50, 1.2 + R() * 0.8);
   const sm = rv.small, drop = ease((t - 0.1) / 0.45), bob = t > 0.55 ? Math.sin(t * 2.4) * 4 : 0, sc = t < 0.55 ? 1.2 - 0.2 * drop : 1 + Math.sin(Math.min(1, (t - 0.55) * 4) * Math.PI) * 0.05;
   if (t <= 0.1) return;
   const jt = (t - 1.05) / 0.6, jump = jt > 0 && jt < 1 ? Math.sin(jt * Math.PI) * 70 : 0, wig = t > 0.6 ? Math.sin(t * 5.2) * 0.035 : 0; // the big happy jump out of the cocoa, then a cosy wiggle
-  if (jt >= 1 && !rv.splashed) { rv.splashed = true; for (let i = 0; i < 10; i++) fx.bubble(BOWL.x + (R() - 0.5) * 240, surf, 6 + R() * 10, -90 - R() * 80, 0.8 + R() * 0.5); SFX.plop(); }
+  if (jt >= 1 && !rv.splashed) { rv.splashed = true; for (let i = 0; i < 8; i++) fx.twinkle(BOWL.x + (R() - 0.5) * 300, surf + 10 + (R() - 0.5) * 30, 12 + R() * 8, 0.6, i % 2 ? '#FFE27A' : '#FFFFFF'); SFX.plop(); }
   const w = sm.width * sc, h = sm.height * sc, x = BOWL.x - w / 2, y = surf - h * 0.62 - (1 - drop) * 520 + bob - jump;
-  g.save(); g.beginPath(); g.rect(0, -OFF, W, surf + th * 0.07 + OFF); g.clip(); g.translate(BOWL.x, y + h); g.rotate(wig); g.drawImage(sm, -w / 2, -h, w, h); g.restore(); // below the cocoa line it is under the cocoa
-  if (t > 0.5 && tub) { g.save(); g.beginPath(); g.rect(0, surf + th * 0.07, W, th); g.clip(); g.drawImage(tub, Math.round(BOWL.x - tub.width / 2), Math.round(top)); g.restore(); }
+  // the friend sits in the cocoa behind the front row of marshmallows: it is cut along the near curve of the cocoa
+  // (an ellipse on the mug's opening, in the tub image's own pixels), not along a straight line through the marshmallows
+  const tk = th / 583, tl = Math.round(BOWL.x - (tub ? tub.width : th * 0.96) / 2), ox = tl + 232 * tk, oy = Math.round(top) + 186 * tk, orx = 190 * tk, ory = 26 * tk;
+  g.save(); g.beginPath(); g.moveTo(-10, -OFF); g.lineTo(W + 10, -OFF); g.lineTo(W + 10, oy); g.lineTo(ox + orx, oy); g.ellipse(ox, oy, orx, ory, 0, 0, Math.PI, false); g.lineTo(-10, oy); g.closePath(); g.clip();
+  g.translate(BOWL.x, y + h); g.rotate(wig); g.drawImage(sm, -w / 2, -h, w, h); g.restore();
   if (S.before && t > 1.6) { // before: the frozen block, pinned like a photo beside the cosy friend
     const p = popIn((t - 1.6) * 1.6), cw = 150, chh = 186, bx = mx(22, cw), byy = top + 20, bf = S.before, k = Math.min((cw - 20) / bf.width, (chh - 56) / bf.height);
     g.save(); g.translate(bx + cw / 2, byy + chh / 2); g.rotate((rtl() ? 1 : -1) * 0.1); g.scale(p, p);
@@ -1880,12 +1901,15 @@ function drawVillage() {
   if (rg && rg.smoke && bg) for (let i = 0; i < 5; i++) { const k = Math.max(W / bg.naturalWidth, h / bg.naturalHeight), u = ((t * 0.35 + i / 5) % 1), [sx, sy] = rg.smoke, x = (W - bg.naturalWidth * k) / 2 + sx * bg.naturalWidth / 720 * k + Math.sin(u * 5 + i) * 14 + u * 30, y = top + sy * bg.naturalHeight / 1280 * k - u * 140; g.fillStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; g.beginPath(); g.arc(x, y, 12 + u * 26, 0, TAU); g.fill(); } // chimney smoke
   const sn = g.createLinearGradient(0, VY(520), 0, 1280 + OFF); sn.addColorStop(0, 'rgba(255,255,255,0)'); sn.addColorStop(0.3, 'rgba(248,252,255,0.45)'); sn.addColorStop(1, 'rgba(242,250,255,0.85)');
   g.fillStyle = sn; g.fillRect(0, VY(520), W, 1280 + OFF - VY(520)); // a snowy village green the friends stand on
-  // title: the village, then the page with arrows either side, then this page's count
+  // title: the village, then the page with arrows either side, then this page's count; drawn after the snowfall, so no flake crosses a word
   const pn = rg ? T(rg.name) : T('rRare'); g.font = `800 40px ${FONT}`; const tw = Math.min(440, g.measureText(pn).width + 72);
-  glossPill(g, 360 - tw / 2, VY(150) - 4, tw, 72, rg ? '#FFFFFF' : '#FFE27A', '#9FDCF5'); words(pn, 360, VY(150) + 34, 40, tw - 48, PLUM);
-  for (const d of [-1, 1]) { const pb = PAGEB(d), cx = pb.x + 48, cy = pb.y + 48; glossDisc(g, cx, cy, 48, '#FFFFFF', '#5DB8E8'); const dir = (rtl() ? -d : d); g.fillStyle = '#2B78B8'; g.beginPath(); g.moveTo(cx + dir * 16, cy); g.lineTo(cx - dir * 12, cy - 20); g.lineTo(cx - dir * 12, cy + 20); g.closePath(); g.fill(); const lb = T(d < 0 ? 'lBack' : 'lNext'); g.font = `800 24px ${FONT}`; const lw = Math.min(128, Math.max(96, g.measureText(lb).width + 32)); glossPill(g, cx - lw / 2, cy + 56, lw, 40, '#FFFFFF', '#5DB8E8'); words(lb, cx, cy + 77, 24, lw - 20, '#2B78B8'); } // both arrows always work: the pages wrap around
   const fs = villageFriends(), m = fs.length, cnt = T('vCount').replace('{n}', fs.filter((f) => f.wn).length).replace('{m}', m); g.font = `800 24px ${FONT}`; const cw = Math.min(400, g.measureText(cnt).width + 56);
-  glossPill(g, 360 - cw / 2, VY(244), cw, 48, '#E3F6FF', '#FFFFFF'); words(cnt, 360, VY(244) + 25, 24, cw - 32, '#2B78B8');
+  const drawTitle = () => {
+    glossPill(g, 360 - tw / 2, VY(150) - 4, tw, 72, rg ? '#FFFFFF' : '#FFE27A', '#9FDCF5'); words(pn, 360, VY(150) + 34, 40, tw - 48, PLUM);
+    for (const d of [-1, 1]) { const pb = PAGEB(d), cx = pb.x + 48, cy = pb.y + 48; glossDisc(g, cx, cy, 48, '#FFFFFF', '#5DB8E8'); const dir = (rtl() ? -d : d); g.fillStyle = '#2B78B8'; g.beginPath(); g.moveTo(cx + dir * 16, cy); g.lineTo(cx - dir * 12, cy - 20); g.lineTo(cx - dir * 12, cy + 20); g.closePath(); g.fill(); const lb = T(d < 0 ? 'lBack' : 'lNext'); g.font = `800 24px ${FONT}`; const lw = Math.min(128, Math.max(96, g.measureText(lb).width + 32)); glossPill(g, cx - lw / 2, cy + 56, lw, 40, '#FFFFFF', '#5DB8E8'); words(lb, cx, cy + 77, 24, lw - 20, '#2B78B8'); } // both arrows always work: the pages wrap around
+    glossPill(g, 360 - cw / 2, VY(244), cw, 48, '#E3F6FF', '#FFFFFF'); words(cnt, 360, VY(244) + 25, 24, cw - 32, '#2B78B8');
+  };
+  snowfall(top, 1280 + OFF, t); drawTitle(); // snow behind the words and the friends' name tags
   const sp = villageSpots(), newest = save.shelf[0] && save.shelf[0].fr, order = [...sp.keys()].sort((a, b) => sp[a][1] - sp[b][1]); // back row first
   for (const i of order) {
     const f = fs[i], [x, fy, k] = sp[i], hh = 240 * k;
@@ -1909,7 +1933,6 @@ function drawVillage() {
   const home = fs.filter((f) => f.wn); // one of this page's friends sleds across the snow now and then
   if (home.length) { const u = (t % 9) / 4.5; if (u < 1) { const f = home[Math.floor(t / 9) % home.length], c = dressedFriend(f.fr, f.wn, 110), y = VY(1098), x = rtl() ? W - 90 - u * (W - 180) : 90 + u * (W - 180), bob = Math.sin(u * 30) * 3, fade = Math.min(1, u * 6, (1 - u) * 6);
     if (c) { g.save(); g.globalAlpha = fade; g.translate(x, y + bob); g.rotate(-0.05); g.fillStyle = '#D9483B'; roundRect(g, -70, -6, 140, 22, 10); g.fill(); g.strokeStyle = '#8A3A1C'; g.lineWidth = 5; g.beginPath(); g.moveTo(-74, 22); g.lineTo(70, 22); g.quadraticCurveTo(92, 22, 86, 4); g.stroke(); g.drawImage(c, -c.width * 0.5, -c.height + 8, c.width, c.height); g.restore(); if (every('sledSnow', 60)) fx.speck(x - (rtl() ? -60 : 60), y + 16, rtl() ? 60 : -60, -30, 140, '#FFFFFF', 5); } } }
-  snowfall(top, 1280 + OFF, t);
   for (let i = 0; i <= cfg.regions.length; i++) { // the pages as chips: a face and the count, the one on show raised
     const b = CHIP(i), on = i === vilPage, n = savedIn(i), all = i < cfg.regions.length ? 6 : RARES().length, lift = on ? 10 : 0, done = n === all;
     glossPill(g, b.x, b.y - lift, b.w, b.h, on ? '#FFFFFF' : done ? '#E8FFF0' : '#EAF6FF', on ? '#FF9CC8' : i < cfg.regions.length ? '#9FDCF5' : '#FFD23F');
