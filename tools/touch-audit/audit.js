@@ -32,6 +32,8 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComp
     /** A finger pressed at (x, y) and kept down until lift(). */
     press: async (x, y) => { at = [x, y]; await send('touchStart'); },
     lift: () => send('touchEnd'),
+    /** Moves the finger kept down by press() to (x, y). */
+    moveTo: async (x, y) => { at = [x, y]; await send('touchMove'); },
     /** Taps the centre of the element matched by sel (by touch, not click). */
     tapEl: async (sel) => { const r = await p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, sel); if (!r) throw new Error('no element ' + sel); await A.tap(r[0], r[1]); },
     /** The lost lift: a finger goes down on whatever is at (x, y) and never comes up. */

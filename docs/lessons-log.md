@@ -852,3 +852,38 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     held the slot). `tools/live-play.js` plays a patched capture by touch in plain, stuck and held modes and counts
     clicks per button tap (0 = dead, 2+ = double fire).
     *Rule:* a touch audit checks every visible DOM button under a held finger on the served page; fix by listener type.
+
+149. **A host `run()` that never resolves, and a tutorial that ends on a 2-minute idle belt** (Reel & Hatch Wave 1,
+    2 Dec 2026). The war-room audit's ten findings were all real in the live build. The worst two were invisible in
+    play: the entry called `window.run()` itself after boot, which overwrote the host's pending resolver (so the host's
+    own `run("play")` promise never settled), and `hap()` called `lib.haptics.play` bare (`lib is not defined` showed up
+    in the first local touch audit). The retention killer was data: the tutorial ended at speed 20 and the next sea
+    needed 250 on a 1-per-step belt, so a new player stood still on the treadmill for about 2 minutes with no input.
+    Fix: resolvers are an array and the entry stores `run` instead of calling it; eggs brought home add 8 belt steps of
+    speed, a tap on the belt is an extra step (one per 0.4 s), and seas 2 and 3 need 150 and 600. The touch audit for a
+    3D walk-around game had to steer by the game's own nav route (`NAV.route`), not straight at the goal, or the bot
+    walks into the back of a stall; the treadmill is mounted from a shop row (`Run!`), not the action button.
+    *Rule:* in a game with a host entry, grep for the entry calling its own exported `run()`; in a progression game,
+    compute the seconds from the end of the tutorial to the next gate at the starting rate before shipping.
+
+150. **A pill that pulses past the screen edge, and a second CSS rule nobody grepped** (Reel & Hatch Wave 1 review,
+    2 Dec 2026). The coordinator's 2x review found five HUD faults the overlap test passed: the live Golden Spot chip
+    used the daily tile's glow keyframe, which also scales to 1.06, so a 218 px chip grew 6 px past its 8 px margin;
+    the luck boost badge sat at `top:-8px` across the Lucky pill's border; the treadmill sign was text on a
+    transparent canvas, grey on sand at an angle; and the treadmill plate stayed one cramped row after its text got a
+    `<br>`, because a second, later `#plate` rule (multi-line, so a one-line grep missed it) made it `display:flex`
+    row. Fix: a separate glow keyframe with no scale, the badge seated inside the pill, a navy backing on the sign,
+    the plate text wrapped in one `<span>`, and Golden Spot plus the festival badge sharing one row (a live spot owns
+    it, else they take turns every 5 s), which cut the left stack to 185 of 780 px. The audit now asserts one left
+    edge, the badge inside its pill and never both chips at once, and logs every control's rect for the 2x crops.
+    *Rule:* before reasoning about an element's layout, read its computed style in the browser (all matching rules),
+    not a grep of one rule; and never put a `scale` in a keyframe shared by an edge-aligned HUD item.
+
+151. **Fixed 405x720 stages letterbox on tall phones; widen the stage, not the HUD** (full-height pass, 2 Dec 2026).
+    Blueprint, Megalodon and Splash #1 scaled a fixed 405x720 DOM stage by min(w/405, h/720), leaving ~70 px bands
+    top and bottom at 360x780; Cozy and Ambulance already filled. Fix in one pattern: stage height
+    `clamp(405*h/w, 720, 900)`, backbuffer height follows, wrap `camera.updateProjectionMatrix` so the design fov
+    is kept and the real vertical fov grows (same width framing), projection uses the stage height, full-screen
+    layers `height:100%`, mid-screen layers `margin-top: var(--dy)`, hard-coded hit rects shift by dy. A test bot's
+    held finger parked on a corner can land on a control once bottom rows move to the edge: park it off controls.
+    *Rule:* the dead-band scan (flat rows at the top and bottom of a 720x1560 shot) runs on every game review.

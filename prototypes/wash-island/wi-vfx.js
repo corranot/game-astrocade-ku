@@ -12,7 +12,7 @@ export class VFXSystem {
     this.tmpColor = new THREE.Color();
 
     // Shared pooled InstancedMesh for all impact, splash, mud, bubble, heart, and confetti particles.
-    const pGeo = new THREE.IcosahedronGeometry(0.16, 1);
+    const pGeo = new THREE.IcosahedronGeometry(0.16, 0);
     const pMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       roughness: 0.35,

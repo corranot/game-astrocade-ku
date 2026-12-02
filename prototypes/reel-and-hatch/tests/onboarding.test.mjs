@@ -22,8 +22,8 @@ import {
 
 const D = await loadData();
 assert.equal(FIRST_RUN_TOUR_DURATIONS.length, 5, 'the first-run tour keeps its five story beats');
-assert.ok(Math.abs(firstRunTourSeconds() - 5.9) < 1e-9, 'the first-run tour completes in about 5.9 seconds');
-assert.ok(firstRunTourSeconds() < 6.1, 'new players reach play sooner than the old 8.2-second tour');
+assert.ok(Math.abs(firstRunTourSeconds() - 3) < 1e-9, 'the first-run tour completes in 3 seconds, inside the first 5-second input window');
+assert.ok(firstRunTourSeconds() < 5, 'a player who never taps still reaches play before the first 5-second input window ends');
 assert.equal(REPEAT_TOUR_DURATION, 1.1, 'returning players keep a brief landing beat');
 assert.equal(FIRST_EGG_HATCH_SECONDS, 3, 'the first successful hatch stays delightfully quick');
 assert.equal(FIRST_SAFE_EGG_REWARD, D.RODS.find((rod) => rod.id === 2).price, 'the first safe-egg reward covers the next rod, preventing an early currency dead-end');
