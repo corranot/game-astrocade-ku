@@ -1,0 +1,144 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// The 10 sculpted carnival decorations (umbrella, bench, cypress, palm, flower arch, lamp, balloon cluster, candy
+// cart, golden fountain, firework mortar). Placed decor is merged per material into one batch (rebuilt only when the
+// list changes); balloons sway in the vertex shader; a translucent green/red ghost shows placement in decorate mode.
+
+import { Builder, M, sweep, roundBox, lathe, mergeGeos } from './staticMerge.js';
+import { DECOR_BY_ID } from './economy.js';
+
+function build(b, t, c) {
+  const T = THREE, tint = c ? new T.Color(c).getHex() : null;
+  switch (t) {
+    case 'umbrella': {
+      b.add('metal', lathe([[0.32, 0], [0.3, 0.08], [0.12, 0.14], [0.05, 0.2]], 14), null, 0x3a3238);
+      b.add('metal', new T.CylinderGeometry(0.035, 0.035, 2.3, 8), M(0, 1.15, 0), 0xe8e2d4);
+      const cone = new T.ConeGeometry(1.05, 0.55, 16, 1, true); b.add('stripe', cone, M(0, 2.35, 0), tint ?? 0xff8a8a);
+      for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * Math.PI * 2; b.add('stripe', new T.CircleGeometry(0.2, 8, Math.PI, Math.PI), M(Math.sin(a) * 1.02, 2.08, Math.cos(a) * 1.02, 0, a, 0), tint ?? 0xff8a8a); }
+      b.add('metal', lathe([[0, 0], [0.07, 0.04], [0.03, 0.14], [0, 0.18]], 8), M(0, 2.6, 0), 0xd8b25a);
+      break;
+    }
+    case 'bench': {
+      for (let i = 0; i < 4; i++) b.add('wood', roundBox(1.5, 0.05, 0.11, 0.02, 1), M(0, 0.45, -0.18 + i * 0.12), 0xffffff);
+      for (let i = 0; i < 3; i++) b.add('wood', roundBox(1.5, 0.11, 0.05, 0.02, 1), M(0, 0.62 + i * 0.14, 0.27, -0.15, 0, 0), 0xffffff);
+      for (const x of [-0.62, 0.62]) b.add('metal', sweep([[x, 0, -0.22], [x, 0.43, -0.2], [x, 0.44, 0.24], [x, 0.95, 0.32], [x, 1.0, 0.25]], 0.035, 5), null, 0x2e2a30);
+      for (const x of [-0.62, 0.62]) b.add('metal', sweep([[x, 0, 0.22], [x, 0.43, 0.2]], 0.035, 5), null, 0x2e2a30);
+      break;
+    }
+    case 'cypress':
+      b.add('wood', lathe([[0.42, 0], [0.4, 0.3], [0.3, 0.35]], 12), null, 0xb07a4a);
+      b.add('leaf', lathe([[0.0, 0.3], [0.38, 0.7], [0.42, 1.4], [0.32, 2.3], [0.16, 3.0], [0.0, 3.4]], 10), null, 0x3f7a3a);
+      break;
+    case 'palm': {
+      const tp = []; for (let i = 0; i <= 7; i++) tp.push([0.13 - i * 0.008, i * 0.45]);
+      b.add('wood', lathe(tp, 7), M(0, 0, 0, 0, 0, 0.06), 0x8a6a48);
+      for (let f = 0; f < 7; f++) { const a = f / 7 * Math.PI * 2; b.add('leaf', new T.ConeGeometry(0.3, 2.0, 4, 1), M(Math.cos(a) * 0.85 + 0.2, 3.15, Math.sin(a) * 0.85, Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25, [1, 1, 0.25]), 0x4f9a42); }
+      break;
+    }
+    case 'flower_arch': {
+      const arc = []; for (let i = 0; i <= 16; i++) { const u = i / 16; arc.push([-0.95 + u * 1.9, 1.9 + Math.sin(u * Math.PI) * 0.55, 0]); }
+      for (const x of [-0.95, 0.95]) b.add('wood', sweep([[x, 0, 0], [x, 1.9, 0]], 0.06, 6), null, 0xf1e4c8);
+      b.add('wood', sweep(arc, 0.06, 6), null, 0xf1e4c8);
+      for (let i = 0; i < 26; i++) { const p = i < 16 ? arc[i % 17] : [i % 2 ? -0.95 : 0.95, 0.3 + (i - 16) * 0.17, 0]; b.add('gloss', new T.IcosahedronGeometry(0.1 + (i % 3) * 0.02, 0), M(p[0], p[1], p[2] + 0.05, i, i, 0), [0xff5a8a, 0xffd23a, 0xffffff, 0xff7a3a][i % 4]); }
+      for (let i = 0; i < 20; i++) { const p = arc[(i * 3) % 17]; b.add('leaf', new T.IcosahedronGeometry(0.09, 0), M(p[0] + 0.05, p[1] - 0.05, -0.06), 0x4f9a42); }
+      break;
+    }
+    case 'lantern_lamp':
+      b.add('metal', lathe([[0.16, 0], [0.12, 0.15], [0.05, 0.3], [0.045, 2.3], [0.08, 2.38], [0.04, 2.45]], 10), null, 0x2e2a30);
+      b.add('metal', lathe([[0.0, 0], [0.18, 0.05], [0.2, 0.1], [0.14, 0.4], [0.22, 0.46], [0.03, 0.62]], 6), M(0, 2.42, 0), 0x2e2a30);
+      b.add('glow', new T.SphereGeometry(0.12, 10, 8), M(0, 2.66, 0), 0xffe8b0);
+      break;
+    case 'balloon_cluster': {
+      b.add('metal', lathe([[0.2, 0], [0.18, 0.12], [0.06, 0.2]], 12), null, 0xd8b25a);
+      const cols = [0xff5a5f, 0x18c2b4, 0xffb400, 0x8b5cf6, 0xff7ac6];
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.26, x = Math.cos(a) * 0.3, z = Math.sin(a) * 0.3, y = 1.9 + (i % 3) * 0.28;
+        b.add('balloon', new T.SphereGeometry(0.24, 14, 10), M(x, y, z, 0, 0, 0, [1, 1.18, 1]), cols[i]);
+        b.add('balloon', new T.ConeGeometry(0.05, 0.08, 6), M(x, y - 0.3, z, Math.PI, 0, 0), cols[i]);
+        b.add('matte', sweep([[0, 0.2, 0], [x * 0.5, y * 0.5, z * 0.5], [x, y - 0.32, z]], 0.006, 3), null, 0xeeeeee);
+      }
+      break;
+    }
+    case 'cotton_cart': {
+      b.add('gloss', roundBox(1.3, 0.75, 0.75, 0.08), M(0, 0.68, 0), tint ?? 0xff7ac6);
+      b.add('wood', roundBox(1.4, 0.08, 0.85, 0.03), M(0, 1.08, 0), 0xffffff);
+      for (const x of [-0.45, 0.45]) b.add('metal', new T.TorusGeometry(0.24, 0.04, 6, 16), M(x, 0.25, 0.4), 0x3a3238);
+      for (const x of [-0.45, 0.45]) b.add('metal', new T.TorusGeometry(0.24, 0.04, 6, 16), M(x, 0.25, -0.4), 0x3a3238);
+      for (const x of [-0.6, 0.6]) b.add('metal', new T.CylinderGeometry(0.025, 0.025, 1.0, 6), M(x, 1.6, 0), 0xd8b25a);
+      b.add('stripe', new T.ConeGeometry(0.95, 0.4, 12, 1, true), M(0, 2.25, 0), 0xffffff);
+      b.add('metal', lathe([[0, 0], [0.32, 0.05], [0.36, 0.22], [0.3, 0.26]], 14), M(0, 1.12, 0), 0xe0e0e0);
+      for (let i = 0; i < 5; i++) b.add('gloss', new T.IcosahedronGeometry(0.16, 1), M(Math.cos(i * 1.3) * 0.12, 1.45 + i * 0.05, Math.sin(i * 1.3) * 0.12), 0xffb3d9);
+      break;
+    }
+    case 'golden_fountain':
+      b.add('metal', lathe([[1.2, 0], [1.25, 0.12], [1.18, 0.45], [1.05, 0.5], [0.95, 0.15], [0.3, 0.15], [0.25, 1.0], [0.6, 1.05], [0.62, 1.2], [0.5, 1.22], [0.15, 1.1], [0.12, 1.7], [0.25, 1.75], [0.05, 1.95]], 24), null, 0xffc84a);
+      b.add('water', new T.CircleGeometry(1.0, 24), M(0, 0.4, 0, -Math.PI / 2, 0, 0), 0xffffff);
+      b.add('water', new T.CircleGeometry(0.5, 16), M(0, 1.15, 0, -Math.PI / 2, 0, 0), 0xffffff);
+      break;
+    case 'firework_mortar':
+      b.add('wood', roundBox(0.9, 0.35, 0.9, 0.05), M(0, 0.18, 0), 0xffffff);
+      for (const [x, z, rx, rz, col] of [[-0.2, -0.15, 0.15, 0.1, 0xff5a5f], [0.2, -0.1, 0.1, -0.15, 0x18c2b4], [0, 0.2, -0.15, 0, 0xffb400]]) {
+        b.add('gloss', new T.CylinderGeometry(0.13, 0.14, 0.8, 12), M(x, 0.7, z, rx, 0, rz), col);
+        b.add('metal', new T.TorusGeometry(0.14, 0.025, 6, 14), M(x + rz * -0.3, 1.08, z + rx * 0.3, Math.PI / 2 + rx, 0, rz), 0xd8b25a);
+      }
+      b.add('glow', new T.SphereGeometry(0.05, 8, 6), M(0.38, 0.42, 0.38), 0xffa040);
+      break;
+    default: break;
+  }
+}
+
+export class Decorations {
+  constructor(scene, mats, tex) {
+    const T = THREE; this.scene = scene; this.mats = mats; this.t = { value: 0 };
+    this.balloonMat = mats.gloss.clone();
+    this.balloonMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = this.t;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
+{ vec4 wp = modelMatrix * vec4(position, 1.0); float h = max(0.0, position.y - 0.4);
+  transformed.x += sin(uT * 1.6 + wp.x * 1.3 + wp.z) * 0.06 * h; transformed.y += sin(uT * 2.1 + wp.z * 1.7) * 0.05 * h * 0.5; transformed.z += cos(uT * 1.3 + wp.x) * 0.05 * h; }`);
+    };
+    this.balloonMat.customProgramCacheKey = () => 'balloon';
+    this.waterMat = new T.MeshStandardMaterial({ color: 0x9fe0ff, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.75, envMap: tex.env, envMapIntensity: 1.3 });
+    this.lampMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: 0x777777 });
+    this.leafMat = mats.matte;
+    this.matMap = { matte: mats.matte, metal: mats.metal, gloss: mats.gloss, wood: mats.wood, stripe: mats.stripe, glow: this.lampMat, leaf: mats.matte, balloon: this.balloonMat, water: this.waterMat };
+    this.group = null; this.list = [];
+    this.ghostMat = new T.MeshBasicMaterial({ color: 0x5aff8a, transparent: true, opacity: 0.45, depthWrite: false });
+    this.ghost = new T.Mesh(new T.BufferGeometry(), this.ghostMat); this.ghost.visible = false; this.ghost.renderOrder = 4; scene.add(this.ghost);
+    const rg = new T.RingGeometry(0.9, 1.0, 40); rg.rotateX(-Math.PI / 2);
+    this.ghostRing = new T.Mesh(rg, new T.MeshBasicMaterial({ color: 0x5aff8a, transparent: true, opacity: 0.8, depthWrite: false })); this.ghostRing.visible = false; scene.add(this.ghostRing);
+    this.ghostType = null;
+  }
+
+  /** Rebuilds the merged decor batch from the save list [{t, x, z, r, c}]. */
+  rebuild(list) {
+    this.list = list;
+    if (this.group) { this.scene.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.group = null; }
+    if (!list.length) return;
+    const b = new Builder();
+    for (const d of list) {
+      const sub = new Builder(); build(sub, d.t, d.c);
+      const m = M(d.x, 0, d.z, 0, d.r || 0, 0);
+      for (const [key, geos] of sub.parts) { if (!b.parts.has(key)) b.parts.set(key, []); for (const g of geos) { g.applyMatrix4(m); b.parts.get(key).push(g); } }
+    }
+    this.group = b.finish(this.matMap, { noCast: ['glow', 'water'] });
+    this.scene.add(this.group);
+  }
+
+  /** Shows the placement ghost of type t (null hides it). */
+  showGhost(t) {
+    this.ghost.visible = this.ghostRing.visible = !!t;
+    if (!t || t === this.ghostType) return;
+    this.ghostType = t; const b = new Builder(); build(b, t, null);
+    const geos = []; for (const [, list] of b.parts) geos.push(...list);
+    this.ghost.geometry.dispose(); this.ghost.geometry = mergeGeos(geos);
+    const r = DECOR_BY_ID[t].r; this.ghostRing.scale.setScalar(r);
+  }
+  setGhost(x, z, rot, ok) {
+    this.ghost.position.set(x, 0.02, z); this.ghost.rotation.y = rot; this.ghostRing.position.set(x, 0.06, z);
+    const c = ok ? 0x5aff8a : 0xff5a5a; this.ghostMat.color.setHex(c); this.ghostRing.material.color.setHex(c);
+  }
+  /** Placed items of a type (for mortars, fountains and carts). */
+  of(t) { return this.list.filter((d) => d.t === t); }
+  setPower(level) { this.lampMat.color.setScalar(0.35 + 0.9 * level); }
+  update(dt, t) { this.t.value = t; this.ghostMat.opacity = 0.35 + 0.15 * Math.sin(t * 6); }
+}

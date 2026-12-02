@@ -1,0 +1,100 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Pure tycoon economy: decor catalogue, 3x3 upgrades, park rating, guest fees and capacity, purchase rules, and a
+// Liang-Barsky segment-vs-box test that visitors use to route around landmarks.
+
+export const START_CASH = 400;
+export const MAX_DECOR = 45;
+export const DECOR = [
+  { id: 'umbrella', price: 45, r: 0.9 }, { id: 'bench', price: 35, r: 0.8 }, { id: 'cypress', price: 60, r: 0.7 },
+  { id: 'palm', price: 90, r: 0.9 }, { id: 'flower_arch', price: 75, r: 1.1 }, { id: 'lantern_lamp', price: 40, r: 0.4 },
+  { id: 'balloon_cluster', price: 30, r: 0.5 }, { id: 'cotton_cart', price: 110, r: 1.0 }, { id: 'golden_fountain', price: 140, r: 1.3 },
+  { id: 'firework_mortar', price: 120, r: 0.7 },
+];
+export const DECOR_BY_ID = Object.fromEntries(DECOR.map((d) => [d.id, d]));
+export const UPGRADES = {
+  coaster: [200, 450, 800],
+  stalls: [150, 350, 700],
+  vip: [100, 300, 600],
+};
+export const UPGRADE_IDS = ['coaster', 'stalls', 'vip'];
+
+export function newEconomy() { return { cash: START_CASH, earned: 0, up: { coaster: 0, stalls: 0, vip: 0 } }; }
+
+/** Next price of an upgrade, or null when maxed. */
+export function upgradeCost(eco, id) { const lv = eco.up[id] | 0; return lv < 3 ? UPGRADES[id][lv] : null; }
+export const TOTAL_UPGRADE_COST = Object.values(UPGRADES).flat().reduce((a, b) => a + b, 0);
+
+/** Buys the next level; returns {ok, reason}. */
+export function buyUpgrade(eco, id) {
+  const c = upgradeCost(eco, id);
+  if (c === null) return { ok: false, reason: 'max' };
+  if (eco.cash < c) return { ok: false, reason: 'cash', need: c };
+  eco.cash -= c; eco.up[id]++;
+  return { ok: true, level: eco.up[id], cost: c };
+}
+
+/** Pays for one decor item; placement is checked by the caller. */
+export function buyDecor(eco, decorList, id) {
+  const d = DECOR_BY_ID[id]; if (!d) return { ok: false, reason: 'unknown' };
+  if (decorList.length >= MAX_DECOR) return { ok: false, reason: 'full' };
+  if (eco.cash < d.price) return { ok: false, reason: 'cash', need: d.price };
+  eco.cash -= d.price; return { ok: true, cost: d.price };
+}
+
+/** 1..5 stars from decor count, variety and upgrades. */
+export function rating(decorList, eco) {
+  const unique = new Set(decorList.map((d) => d.t)).size;
+  const lv = UPGRADE_IDS.reduce((a, k) => a + (eco.up[k] | 0), 0);
+  const r = 1 + decorList.length * 0.2 + unique * 0.35 + lv * 0.18;
+  return Math.round(Math.max(1, Math.min(5, r)) * 10) / 10;
+}
+
+/** Entry fee 12 -> 27 with VIP level. */
+export function ticketFee(eco) { return [12, 17, 22, 27][eco.up.vip | 0]; }
+/** Active guest cap 6 -> 20. */
+export function guestCap(eco, ratingStars = 1) { return Math.min(20, [6, 10, 15, 20][eco.up.vip | 0] + Math.floor((ratingStars - 1) * 0.5)); }
+/** Extra tip per coaster rider. */
+export function rideTip(eco) { return 4 + 8 * (eco.up.coaster | 0); }
+/** Coaster speed multiplier. */
+export function coasterSpeed(eco) { return 1 + 0.06 * (eco.up.coaster | 0); }
+/** Snack spend per stall visit. */
+export function snackSpend(eco) { return (eco.up.stalls | 0) ? 3 + 4 * eco.up.stalls : 0; }
+
+/** Adds guest income (2x during a Golden Rush). Returns the amount added. */
+export function earn(eco, amount, rush) {
+  const a = Math.round(amount * (rush ? 2 : 1));
+  eco.cash += a; eco.earned += a; return a;
+}
+
+/**
+ * Liang-Barsky clip of segment (x0,z0)-(x1,z1) against an axis-aligned box. Returns [t0, t1] of the inside part,
+ * or null when the segment misses the box.
+ */
+export function liangBarsky(x0, z0, x1, z1, box) {
+  let t0 = 0, t1 = 1; const dx = x1 - x0, dz = z1 - z0;
+  const p = [-dx, dx, -dz, dz], q = [x0 - box.x0, box.x1 - x0, z0 - box.z0, box.z1 - z0];
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) { if (q[i] < 0) return null; continue; }
+    const r = q[i] / p[i];
+    if (p[i] < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+  }
+  return [t0, t1];
+}
+
+/** First box a straight walk from a to b would cross (with the boxes inflated by pad), or null. */
+export function firstBlock(ax, az, bx, bz, boxes, pad = 0.4) {
+  let best = null, bt = 2;
+  for (const b of boxes) {
+    const hit = liangBarsky(ax, az, bx, bz, { x0: b.x0 - pad, z0: b.z0 - pad, x1: b.x1 + pad, z1: b.z1 + pad });
+    if (hit && hit[0] < bt && hit[1] > 0) { bt = hit[0]; best = b; }
+  }
+  return best;
+}
+
+/** A detour corner around box b for a walk from a to target (picks the corner on the shorter side). */
+export function detour(ax, az, tx, tz, b, pad = 0.9) {
+  const cs = [[b.x0 - pad, b.z0 - pad], [b.x1 + pad, b.z0 - pad], [b.x0 - pad, b.z1 + pad], [b.x1 + pad, b.z1 + pad]];
+  let best = cs[0], bd = Infinity;
+  for (const c of cs) { const d = Math.hypot(c[0] - ax, c[1] - az) + Math.hypot(tx - c[0], tz - c[1]); if (d < bd) { bd = d; best = c; } }
+  return { x: best[0], z: best[1] };
+}

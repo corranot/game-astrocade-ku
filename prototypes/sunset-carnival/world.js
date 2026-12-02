@@ -1,0 +1,376 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// The park shell: shared materials, light rig with derelict -> sunset -> night ambience, r=180 sky dome with clouds
+// and sun shafts, grass and distant hills, the wooden deck, the four washable stone surfaces (DirtSurface), the Grand
+// Ticket Arch (lathe pillars, truss header, lit sign, silk ribbon), the Master Power Tower (gauge, lever, insulator
+// arcs), iron fence and lamps. Landmarks never touch THREE at import time.
+
+import { Builder, M, sweep, roundBox, lathe } from './staticMerge.js';
+import { DirtGrid } from './dirtGrid.js';
+import { DirtSurface } from './dirtSurface.js';
+import { textCanvas } from './proceduralPBR.js';
+import { LANDMARKS, DECK } from './parks.js';
+
+export const PAL = {
+  derelict: { top: '#6c7885', hor: '#9aa09a', bot: '#55574f', sun: '#d8d4c8', sunI: 1.25, hs: '#b8c4cc', hg: '#4b4a3d', hI: 0.85, fog: '#9da6a4', fn: 26, ff: 95, exp: 0.78, tint: '#8f8a80', grass: '#6d6a48' },
+  revived: { top: '#2e7ec9', hor: '#ffbc75', bot: '#7a5a48', sun: '#ffd39c', sunI: 2.1, hs: '#a8d8ff', hg: '#7a4d3a', hI: 1.05, fog: '#f5cda0', fn: 42, ff: 145, exp: 1.0, tint: '#ffffff', grass: '#7cc45a' },
+  night: { top: '#080e28', hor: '#2c2a66', bot: '#0d0a1c', sun: '#8fb0ff', sunI: 0.75, hs: '#4c5ca8', hg: '#1b1430', hI: 0.8, fog: '#121838', fn: 38, ff: 140, exp: 1.12, tint: '#c8c4e8', grass: '#3a5a3c' },
+};
+export const SUN_DIR = [-0.82, 0.17, -0.55];
+
+/** Shared material kit. Vertex colours carry part colours so whole landmarks merge into one draw per material. */
+export function createMaterials(tex) {
+  const T = THREE, env = tex.env;
+  const m = {
+    matte: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }),
+    metal: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.75, envMap: env, envMapIntensity: 0.9 }),
+    gloss: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.05, envMap: env, envMapIntensity: 0.7 }),
+    wood: new T.MeshStandardMaterial({ map: tex.wood, bumpMap: tex.woodBump, bumpScale: 1.4, roughness: 0.82, vertexColors: true }),
+    stripe: new T.MeshStandardMaterial({ map: tex.stripe, roughness: 0.86, side: T.DoubleSide, vertexColors: true }),
+    stone: new T.MeshStandardMaterial({ map: tex.cobble, bumpMap: tex.cobbleBump, bumpScale: 1.0, roughness: 0.86, vertexColors: true }),
+    glow: new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
+    glass: new T.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.38, envMap: env, envMapIntensity: 1.2, depthWrite: false }),
+    grass: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: tex.grime }),
+  };
+  m.tinted = [m.matte, m.metal, m.gloss, m.wood, m.stripe, m.stone];
+  return m;
+}
+
+function skyMaterial() {
+  const T = THREE;
+  return new T.ShaderMaterial({
+    side: T.BackSide, depthWrite: false, fog: false,
+    uniforms: { uTop: { value: new T.Color() }, uHor: { value: new T.Color() }, uBot: { value: new T.Color() }, uSun: { value: new T.Vector3(...SUN_DIR).normalize() }, uSunCol: { value: new T.Color('#ffd9a0') }, uNight: { value: 0 }, uTime: { value: 0 }, uCloud: { value: new T.Color('#ffe2c4') }, uRevive: { value: 0 } },
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w * 0.99999; }',
+    fragmentShader: `uniform vec3 uTop,uHor,uBot,uSun,uSunCol,uCloud; uniform float uNight,uTime,uRevive; varying vec3 vDir;
+float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+void main(){
+  vec3 d = normalize(vDir); float h = d.y;
+  vec3 c = mix(uHor, uTop, smoothstep(0.0, 0.6, h));
+  c = mix(c, uBot, smoothstep(0.02, -0.2, h));
+  float sd = max(dot(d, uSun), 0.0);
+  c += uSunCol * (pow(sd, 900.0) * 3.0 + pow(sd, 24.0) * 0.45 + pow(sd, 4.0) * 0.12) * (1.0 - uNight);
+  if (h > 0.0) {
+    vec2 q = d.xz / (h + 0.18) * 1.6 + vec2(uTime * 0.004, 0.0);
+    float n = vn(q) * 0.55 + vn(q * 2.3) * 0.3 + vn(q * 5.1) * 0.15;
+    float cl = smoothstep(0.52, 0.8, n) * smoothstep(0.0, 0.08, h) * (1.0 - smoothstep(0.45, 0.9, h));
+    vec3 cc = mix(uCloud, uSunCol * 1.1, pow(sd, 3.0) * 0.8);
+    c = mix(c, cc * mix(1.0, 0.25, uNight), cl * mix(0.75, 0.45, uNight));
+  }
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+}
+
+/** One vertical gradient texture for sun shafts. */
+function shaftTexture() {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,220,160,0)'); gr.addColorStop(0.4, 'rgba(255,214,150,0.55)'); gr.addColorStop(1, 'rgba(255,200,130,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 128);
+  const gx = g.createLinearGradient(0, 0, 32, 0); gx.addColorStop(0, 'rgba(0,0,0,1)'); gx.addColorStop(0.5, 'rgba(0,0,0,0)'); gx.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = gx; g.fillRect(0, 0, 32, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** The washable surfaces: plaza, carousel stage top, boarding plaza and Ferris promenade (6 cells per metre). */
+export const WASH_DEFS = [
+  { id: 'plaza', x0: -5, z0: 2.5, sx: 10, sz: 12.5, y: 0.06 },
+  { id: 'stage', x0: 1 - 4.6, z0: -2.5 - 4.6, sx: 9.2, sz: 9.2, y: 0.42, round: true },
+  { id: 'board', x0: 8.6, z0: 2, sx: 3.6, sz: 7, y: 0.06 },
+  { id: 'prom', x0: -16, z0: -3.4, sx: 9.5, sz: 3.6, y: 0.06 },
+];
+
+export class World {
+  constructor(scene, mats, tex, cfg) {
+    const T = THREE; this.scene = scene; this.mats = mats; this.tex = tex; this.cfg = cfg;
+    this.group = new T.Group(); scene.add(this.group);
+    this.time = 0; this.revive = 0; this.night = 0;
+    this._lights(); this._sky(); this._ground(); this._deck(); this._wash(); this._arch(); this._tower(); this._fence();
+    this.colliders = LANDMARKS.map((L) => ({ kind: 'box', x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1, id: L.id }));
+    for (const l of this.lampPos) this.colliders.push({ kind: 'circle', x: l[0], z: l[1], r: 0.25 });
+    this.bounds = { x0: DECK.x0 + 0.2, z0: DECK.z0 + 0.2, x1: DECK.x1 - 0.2, z1: DECK.z1 - 0.2 };
+    this.setAmbience(0, 0);
+  }
+
+  _lights() {
+    const T = THREE;
+    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(18, 22, 14); this.sun.target.position.set(0, 0, -2);
+    const sc = this.sun.shadow.camera; sc.left = -21; sc.right = 21; sc.top = 21; sc.bottom = -21; sc.near = 4; sc.far = 70;
+    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 3;
+    this.hemi = new T.HemisphereLight(0xffffff, 0x444444, 1);
+    this.scene.add(this.sun, this.sun.target, this.hemi);
+    this.scene.fog = new T.Fog(0x9da6a4, 26, 95);
+  }
+
+  _sky() {
+    const T = THREE;
+    this.skyMat = skyMaterial();
+    this.sky = new T.Mesh(new T.SphereGeometry(180, 32, 16), this.skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = -10;
+    this.scene.add(this.sky);
+    // three soft angled sun shafts behind the Ferris wheel, one merged mesh
+    const st = shaftTexture(), b = new Builder(), sd = new T.Vector3(...SUN_DIR).normalize();
+    const base = new T.Vector3(-11.5, 6, -6).addScaledVector(sd, 26);
+    const yaw = Math.atan2(sd.x, sd.z);
+    for (let i = 0; i < 3; i++) b.add('s', new T.PlaneGeometry(4 + i * 2.5, 46), M(base.x + (i - 1) * 5, 14, base.z + (i - 1) * 3, 0, yaw, 0.42 - i * 0.2));
+    this.shaftMat = new T.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.0, side: T.DoubleSide, fog: false, vertexColors: true, toneMapped: false });
+    this.shafts = b.finish({ s: this.shaftMat }, { cast: false, receive: false });
+    this.scene.add(this.shafts);
+  }
+
+  _ground() {
+    const T = THREE, mats = this.mats, b = new Builder();
+    // grass disc with colour variation, then the hills ring (fog makes them atmospheric)
+    const g = new T.CircleGeometry(150, 48); g.rotateX(-Math.PI / 2);
+    const pos = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 9, pos.getZ(i) / 9);
+    b.add('grass', g, null, 0xffffff);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + 0.2, r = 118 + (i % 3) * 12, h = 14 + ((i * 7) % 5) * 5;
+      const hill = new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+      b.add('hill', hill, M(Math.cos(a) * r, -1, Math.sin(a) * r, 0, a, 0, [26 + (i % 4) * 6, h, 18]), i % 2 ? 0x6f8f68 : 0x7d9a6a);
+    }
+    this.groundMat = mats.grass;
+    this.hillMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+    const grp = b.finish({ grass: mats.grass, hill: this.hillMat }, { cast: false });
+    grp.children.find((x) => x.name === 'grass').receiveShadow = true;
+    this.group.add(grp);
+  }
+
+  _deck() {
+    const T = THREE, mats = this.mats, b = new Builder();
+    const W = DECK.x1 - DECK.x0, D = DECK.z1 - DECK.z0, cx = (DECK.x0 + DECK.x1) / 2, cz = (DECK.z0 + DECK.z1) / 2;
+    // boardwalk slab with a thick bevelled edge
+    const slab = roundBox(W, 0.3, D, 0.08, 1);
+    const sp = slab.attributes.position, su = new Float32Array(sp.count * 2);
+    for (let i = 0; i < sp.count; i++) { su[i * 2] = sp.getX(i) / 2.2; su[i * 2 + 1] = sp.getZ(i) / 2.2; }
+    slab.setAttribute('uv', new T.BufferAttribute(su, 2));
+    b.add('wood', slab, M(cx, -0.13, cz), 0xffffff);
+    // cream stone curbs around each washable surface (restore to crisp cream on the finish)
+    for (const w of WASH_DEFS) {
+      if (w.round) continue;
+      const add = (x, z, sx, sz) => b.add('trim', roundBox(sx, 0.16, sz, 0.04, 1), M(x, 0.02, z), 0xf1e4c8);
+      add(w.x0 + w.sx / 2, w.z0 - 0.12, w.sx + 0.48, 0.24); add(w.x0 + w.sx / 2, w.z0 + w.sz + 0.12, w.sx + 0.48, 0.24);
+      add(w.x0 - 0.12, w.z0 + w.sz / 2, 0.24, w.sz); add(w.x0 + w.sx + 0.12, w.z0 + w.sz / 2, 0.24, w.sz);
+    }
+    this.trimMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, map: this.tex.cobble });
+    const grp = b.finish({ wood: mats.wood, trim: this.trimMat }, { cast: false, merge: true });
+    this.group.add(grp);
+  }
+
+  _wash() {
+    const T = THREE, tex = this.tex, cpm = 6; this.surfaces = [];
+    for (const w of WASH_DEFS) {
+      const inside = w.round ? (u, v) => Math.hypot(u - 0.5, v - 0.5) < 0.5 : null;
+      const grid = new DirtGrid({ w: Math.round(w.sx * cpm), h: Math.round(w.sz * cpm), x0: w.x0, z0: w.z0, sx: w.sx, sz: w.sz, inside });
+      const tile = w.round ? 2.3 : 1.8; // metres per cobble tile
+      const ds = new DirtSurface(grid, { mode: 'wash', map: w.round ? tex.starTile : tex.cobble, bump: w.round ? null : tex.cobbleBump, grime: tex.grime, grimeRepeat: w.sx / 3.5, rough: 0.62, env: tex.env, envI: 0.75, uvScaleX: w.round ? 1 : w.sx / tile, uvScaleY: w.round ? 1 : w.sz / tile });
+      let geo;
+      if (w.round) { geo = new T.CircleGeometry(w.sx / 2 - 0.02, 48); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w.sx / 2) / w.sx, (p.getZ(i) + w.sz / 2) / w.sz); }
+      else { geo = new T.PlaneGeometry(w.sx, w.sz, 1, 1); geo.rotateX(-Math.PI / 2); const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + w.sx / 2) / tile, (p.getZ(i) + w.sz / 2) / tile); }
+      const mesh = new T.Mesh(geo); mesh.position.set(w.x0 + w.sx / 2, w.y, w.z0 + w.sz / 2); mesh.receiveShadow = true; mesh.name = 'wash-' + w.id;
+      ds.attach(mesh); this.group.add(mesh);
+      this.surfaces.push({ def: w, grid, ds, mesh });
+    }
+  }
+
+  _arch() {
+    const T = THREE, mats = this.mats, b = new Builder(), z = 13.5, X = 4.6;
+    const pillar = lathe([[0.82, 0], [0.82, 0.45], [0.66, 0.55], [0.6, 0.7], [0.5, 0.78], [0.46, 1.2], [0.42, 4.6], [0.5, 4.8], [0.62, 5.0], [0.58, 5.25], [0.4, 5.4], [0.42, 6.2], [0.55, 6.35], [0.3, 6.5]], 14);
+    for (const s of [-1, 1]) {
+      b.add('paintable', pillar, M(s * X, 0, z), 0xffffff);
+      b.add('metal', lathe([[0.86, 0], [0.9, 0.12], [0.86, 0.2]], 18), M(s * X, 0.02, z), 0xc9a24a);
+      for (let k = 0; k < 3; k++) b.add('metal', new T.TorusGeometry(0.47, 0.05, 6, 20), M(s * X, 1.6 + k * 1.35, z, Math.PI / 2, 0, 0), 0xd8b25a);
+      b.add('glow', new T.SphereGeometry(0.34, 16, 10), M(s * X, 6.85, z), 0xfff2c8);
+      b.add('metal', lathe([[0.36, 0], [0.18, 0.12], [0.05, 0.16]], 12), M(s * X, 6.48, z), 0xd8b25a);
+    }
+    // curved truss header: two arcs with zig-zag lattice and scalloped trim
+    const arc = (y0, rise, zz) => { const p = []; for (let i = 0; i <= 24; i++) { const u = i / 24, x = -X + u * 2 * X; p.push([x, y0 + Math.sin(u * Math.PI) * rise, zz]); } return p; };
+    for (const dz of [-0.3, 0.3]) {
+      const lo = arc(5.6, 0.9, z + dz), hi = arc(6.3, 1.2, z + dz);
+      b.add('metal', sweep(lo, 0.07, 6), null, 0xd0a64e); b.add('metal', sweep(hi, 0.07, 6), null, 0xd0a64e);
+      for (let i = 0; i < 24; i++) { const a = (i % 2 ? lo : hi)[i], c = (i % 2 ? hi : lo)[i + 1]; b.add('metal', sweep([a, c], 0.035, 4), null, 0xb88a3a); }
+    }
+    for (let i = 1; i < 24; i++) { const u = i / 24, x = -X + u * 2 * X, y = 5.6 + Math.sin(u * Math.PI) * 0.9; b.add('metal', new T.CylinderGeometry(0.06, 0.06, 0.6, 6), M(x, y, z, Math.PI / 2, 0, 0), 0xb88a3a); }
+    for (let i = 0; i < 18; i++) { const u = (i + 0.5) / 18, x = -X + u * 2 * X, y = 5.55 + Math.sin(u * Math.PI) * 0.9; b.add('gold', new T.CircleGeometry(0.22, 10, 0, Math.PI), M(x, y, z + 0.34, Math.PI, 0, 0), 0xffc84a); }
+    // sign board (rounded) with the lit marquee canvas on its face
+    b.add('gloss', roundBox(6.4, 1.7, 0.36, 0.12), M(0, 7.6, z), 0x7a1f3a);
+    b.add('metal', roundBox(6.7, 0.18, 0.44, 0.06), M(0, 6.72, z), 0xd8b25a);
+    b.add('metal', roundBox(6.7, 0.18, 0.44, 0.06), M(0, 8.48, z), 0xd8b25a);
+    const { tex: signTex } = textCanvas(1024, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5c1430'); gr.addColorStop(1, '#2a0a1c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.font = '900 118px "Baloo 2", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 14; g.strokeStyle = '#3a0818'; g.strokeText('SUNSET CARNIVAL', w / 2, h / 2 + 8);
+      const tg = g.createLinearGradient(0, 40, 0, 200); tg.addColorStop(0, '#fff1a8'); tg.addColorStop(0.5, '#ffc23a'); tg.addColorStop(1, '#ff7a3a');
+      g.fillStyle = tg; g.fillText('SUNSET CARNIVAL', w / 2, h / 2 + 8);
+      g.fillStyle = '#ffe9a0'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(24 + i * 37.9, 16, 6, 0, 7); g.fill(); g.beginPath(); g.arc(24 + i * 37.9, h - 16, 6, 0, 7); g.fill(); }
+    });
+    this.signMat = new T.MeshBasicMaterial({ map: signTex, toneMapped: false, color: 0x777777 });
+    const sign = new T.Mesh(new T.PlaneGeometry(6.0, 1.5), this.signMat); sign.position.set(0, 7.6, z + 0.19); this.group.add(sign);
+    const sign2 = sign.clone(); sign2.rotation.y = Math.PI; sign2.position.z = z - 0.19; this.group.add(sign2);
+    this.goldMat = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.25, envMap: this.tex.env, side: T.DoubleSide });
+    this.paintMat = mats.metal; // replaced by the paint DirtSurface in createPaintTargets
+    this.archGroup = b;
+    // bulbs along the lower arc (lit by the bulb system)
+    this.archBulbs = [];
+    for (let i = 0; i < 28; i++) { const u = (i + 0.5) / 28, x = -X + u * 2 * X; this.archBulbs.push([x, 5.42 + Math.sin(u * Math.PI) * 0.9, z + 0.36]); }
+    // silk ribbon with a golden bow between the pillars (cut in the Grand Opening)
+    this.ribbon = new T.Group(); this.ribbon.position.set(0, 1.35, z);
+    const ribMat = new T.MeshStandardMaterial({ color: 0xd81b3c, roughness: 0.4, metalness: 0.1, side: T.DoubleSide, envMap: this.tex.env, envMapIntensity: 0.4 });
+    this.ribbonHalves = [];
+    for (const s of [-1, 1]) {
+      const g = new T.PlaneGeometry(X - 0.45, 0.32, 16, 1); g.translate(s * (X - 0.45) / 2, 0, 0);
+      const half = new T.Mesh(g, ribMat); half.castShadow = true; this.ribbon.add(half); this.ribbonHalves.push(half);
+      half.userData.base = g.attributes.position.array.slice();
+    }
+    const bow = new Builder();
+    bow.add('b', new T.TorusGeometry(0.22, 0.07, 8, 16), M(-0.2, 0.05, 0.05, 0, 0, 0.5, [1, 0.6, 1]), 0xffc23a);
+    bow.add('b', new T.TorusGeometry(0.22, 0.07, 8, 16), M(0.2, 0.05, 0.05, 0, 0, -0.5, [1, 0.6, 1]), 0xffc23a);
+    bow.add('b', new T.SphereGeometry(0.12, 10, 8), M(0, 0, 0.08), 0xffd86a);
+    this.bow = bow.finish({ b: this.goldMat }); this.ribbon.add(this.bow);
+    this.group.add(this.ribbon);
+    this.ribbonCut = 0; // 0 = intact, > 0 = seconds since cut
+  }
+
+  /** Finishes the arch once the paint material exists (pillars are paintable). */
+  finishArch(paintMat) {
+    const g = this.archGroup.finish({ paintable: paintMat, metal: this.mats.metal, glow: this.mats.glow, gloss: this.mats.gloss, gold: this.goldMat }, { merge: true });
+    this.archPillars = g.children.find((x) => x.name === 'paintable');
+    this.group.add(g);
+  }
+
+  _tower() {
+    const T = THREE, mats = this.mats, b = new Builder(), x = -6.5, z = 5.2;
+    b.add('metal', lathe([[0.95, 0], [0.95, 0.2], [0.75, 0.3], [0.6, 0.45], [0.55, 1.0], [0.62, 1.1]], 16), M(x, 0, z), 0x3a3238);
+    b.add('gloss', roundBox(1.5, 1.6, 0.9, 0.12), M(x, 1.85, z), 0x8a1c2a);
+    b.add('metal', roundBox(1.62, 0.16, 1.0, 0.05), M(x, 2.7, z), 0xc9a24a);
+    b.add('metal', roundBox(1.62, 0.16, 1.0, 0.05), M(x, 1.05, z), 0xc9a24a);
+    for (const sx of [-0.62, 0.62]) for (const sy of [1.25, 2.45]) b.add('metal', new T.SphereGeometry(0.05, 8, 6), M(x + sx, sy, z + 0.46), 0xd8b25a);
+    // insulator coils on top
+    for (const sx of [-0.45, 0.45]) {
+      b.add('metal', new T.CylinderGeometry(0.05, 0.05, 1.1, 8), M(x + sx, 3.3, z), 0x6a5a50);
+      for (let k = 0; k < 5; k++) b.add('gloss', lathe([[0.05, 0], [0.2, 0.04], [0.2, 0.08], [0.05, 0.12]], 12), M(x + sx, 2.9 + k * 0.2, z), 0xe8f0f4);
+      b.add('glow', new T.SphereGeometry(0.11, 10, 8), M(x + sx, 3.9, z), 0x9fd8ff);
+    }
+    const grp = b.finish({ metal: mats.metal, gloss: mats.gloss, glow: mats.glow }, { merge: true });
+    this.group.add(grp);
+    // gauge face (canvas) + needle
+    const { tex: gt } = textCanvas(128, 128, (g) => {
+      g.fillStyle = '#f6ecd4'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#8a6a2a'; g.stroke();
+      for (let i = 0; i <= 10; i++) { const a = Math.PI * (0.8 + i * 0.14); g.strokeStyle = i > 7 ? '#d81b3c' : '#3a2a1a'; g.lineWidth = 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); g.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54); g.stroke(); }
+      g.fillStyle = '#3a2a1a'; g.font = '900 22px system-ui'; g.textAlign = 'center'; g.fillText('VOLT', 64, 96);
+    });
+    const face = new T.Mesh(new T.CircleGeometry(0.42, 28), new T.MeshStandardMaterial({ map: gt, roughness: 0.4 })); face.position.set(x, 2.08, z + 0.47); this.group.add(face);
+    this.needle = new T.Mesh(new T.BoxGeometry(0.04, 0.34, 0.02), new T.MeshBasicMaterial({ color: 0xd81b3c })); this.needle.geometry.translate(0, 0.15, 0);
+    this.needle.position.set(x, 2.08, z + 0.5); this.needle.rotation.z = 2.2; this.group.add(this.needle);
+    // the giant double-throw lever on a pivot
+    this.lever = new T.Group(); this.lever.position.set(x + 0.62, 1.55, z + 0.5);
+    const lb = new Builder();
+    lb.add('metal', new T.CylinderGeometry(0.05, 0.05, 0.95, 10), M(0, 0.48, 0.18), 0xc9c9c9);
+    lb.add('gloss', new T.SphereGeometry(0.15, 14, 10), M(0, 0.98, 0.18), 0xe0283c);
+    lb.add('metal', new T.CylinderGeometry(0.12, 0.12, 0.2, 14), M(0, 0, 0.1, Math.PI / 2, 0, 0), 0x6a5a50);
+    this.lever.add(lb.finish({ metal: mats.metal, gloss: mats.gloss }, { dynamic: true }));
+    this.lever.rotation.x = -0.75; this.group.add(this.lever);
+    this.towerPos = new T.Vector3(x, 1.8, z + 0.5);
+    // electric arc between the coils
+    const ag = new T.BufferGeometry(); ag.setAttribute('position', new T.BufferAttribute(new Float32Array(12 * 3), 3));
+    this.arc = new T.Line(ag, new T.LineBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0, toneMapped: false })); this.arc.frustumCulled = false; this.group.add(this.arc);
+    this.arcEnds = [[x - 0.45, 3.9, z], [x + 0.45, 3.9, z]];
+    this.powerT = -1; // seconds since the lever was pulled (-1 = never)
+  }
+
+  _fence() {
+    const T = THREE, mats = this.mats, b = new Builder(); this.lampPos = [];
+    const posts = [];
+    const edge = (x0, z0, x1, z1, skip) => { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 2); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; if (!skip || !skip(x, z)) posts.push([x, z]); } };
+    const gate = (x, z) => Math.abs(x) < 4.2 && z > 15;
+    edge(DECK.x0, DECK.z1, DECK.x1, DECK.z1, gate); edge(DECK.x0, DECK.z0, DECK.x1, DECK.z0); edge(DECK.x0, DECK.z0, DECK.x0, DECK.z1); edge(DECK.x1, DECK.z0, DECK.x1, DECK.z1);
+    const post = lathe([[0.07, 0], [0.07, 0.9], [0.1, 0.95], [0.04, 1.05], [0.08, 1.15], [0.0, 1.25]], 8);
+    for (const [x, z] of posts) b.add('metal', post, M(x, 0, z), 0x2e2a30);
+    const rails = (x0, z0, x1, z1) => { for (const y of [0.45, 0.85]) b.add('metal', sweep([[x0, y, z0], [x1, y, z1]], 0.025, 4), null, 0x2e2a30); };
+    rails(DECK.x0, DECK.z1, -4.2, DECK.z1); rails(4.2, DECK.z1, DECK.x1, DECK.z1); rails(DECK.x0, DECK.z0, DECK.x1, DECK.z0); rails(DECK.x0, DECK.z0, DECK.x0, DECK.z1); rails(DECK.x1, DECK.z0, DECK.x1, DECK.z1);
+    // wrought-iron lamps around the plaza
+    const lamp = lathe([[0.16, 0], [0.12, 0.15], [0.06, 0.3], [0.05, 4.0], [0.09, 4.1], [0.05, 4.2]], 10);
+    for (const [x, z] of [[-6, 4], [6, 4], [-6, 10], [6, 10], [-6, 15], [6, 15], [-4, -9.5], [7, -6], [-15, 1.5], [10.5, 11.5]]) {
+      b.add('metal', lamp, M(x, 0, z), 0x2e2a30);
+      b.add('metal', lathe([[0.0, 0], [0.22, 0.05], [0.24, 0.12], [0.18, 0.46], [0.26, 0.52], [0.04, 0.7]], 6), M(x, 3.1, z), 0x2e2a30);
+      b.add('lamp', new T.SphereGeometry(0.17, 10, 8), M(x, 4.42, z), 0xfff0c0);
+      this.lampPos.push([x, z]);
+    }
+    this.lampMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: 0x555555 });
+    this.group.add(b.finish({ metal: mats.metal, lamp: this.lampMat }, { noCast: ['lamp'], merge: true }));
+    // halo sprites over the lamps (lit with power)
+    const hp = new Float32Array(this.lampPos.length * 3); this.lampPos.forEach(([x, z], i) => hp.set([x, 4.42, z], i * 3));
+    const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.BufferAttribute(hp, 3));
+    this.lampHalo = new T.Points(hg, new T.PointsMaterial({ map: this.tex.glow, color: 0xffd27a, size: 2.2, sizeAttenuation: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    this.lampHalo.visible = false; this.group.add(this.lampHalo);
+  }
+
+  /** Ambience blend: revive 0..1 (derelict -> sunset), night 0..1. */
+  setAmbience(revive, night) {
+    const T = THREE; this.revive = revive; this.night = night;
+    const A = PAL.derelict, B = PAL.revived, N = PAL.night;
+    const c = (k) => new T.Color(A[k]).lerp(new T.Color(B[k]), revive).lerp(new T.Color(N[k]), night);
+    const n = (k) => (A[k] + (B[k] - A[k]) * revive) * (1 - night) + N[k] * night;
+    const u = this.skyMat.uniforms; u.uTop.value.copy(c('top')); u.uHor.value.copy(c('hor')); u.uBot.value.copy(c('bot')); u.uNight.value = night; u.uRevive.value = revive;
+    u.uSunCol.value.set('#c8c4b8').lerp(new T.Color('#ffcf8a'), revive);
+    u.uCloud.value.set('#9aa0a0').lerp(new T.Color('#ffe2c4'), revive);
+    this.sun.color.copy(c('sun')); this.sun.intensity = n('sunI');
+    this.hemi.color.copy(c('hs')); this.hemi.groundColor.copy(c('hg')); this.hemi.intensity = n('hI');
+    this.scene.fog.color.copy(c('fog')); this.scene.fog.near = n('fn'); this.scene.fog.far = n('ff');
+    this.exposure = n('exp');
+    const tint = c('tint'); for (const m of this.mats.tinted) m.color.copy(tint);
+    this.trimMat && this.trimMat.color.copy(tint);
+    this.mats.grass.color.copy(c('grass'));
+    this.hillMat.color.set('#7a7a70').lerp(new T.Color('#ffffff'), revive).lerp(new T.Color('#3a4060'), night);
+    this.shaftMat.opacity = revive * (1 - night) * 0.55;
+    for (const s of this.surfaces || []) s.ds.uniforms.uDirtTint.value.copy(tint);
+  }
+
+  /** Lights the arch sign, lamps and halos (power) with a 0..1 level. */
+  setPower(level) {
+    this.signMat.color.setScalar(0.45 + 0.75 * level);
+    this.lampMat.color.setScalar(0.33 + 0.9 * level);
+    this.lampHalo.visible = level > 0.5;
+  }
+
+  /** Pulls the lever (starts the 3.0 s cascade timer used by the app). */
+  pullLever() { this.powerT = 0; }
+
+  cutRibbon() { this.ribbonCut = 0.0001; }
+  restoreRibbon() { this.ribbonCut = 0; this.ribbon.visible = true; for (const h of this.ribbonHalves) { h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); h.material.opacity = 1; } this.bow.visible = true; this.bow.position.set(0, 0, 0); }
+
+  update(dt, t) {
+    this.time = t; this.skyMat.uniforms.uTime.value = t;
+    // ribbon: gentle flutter while intact, halves fly apart after the cut
+    for (const [i, h] of this.ribbonHalves.entries()) {
+      const p = h.geometry.attributes.position, base = h.userData.base;
+      for (let k = 0; k < p.count; k++) { const x = base[k * 3]; p.array[k * 3 + 2] = base[k * 3 + 2] + Math.sin(t * 3 + x * 2.2 + i) * 0.05 * (0.3 + Math.abs(x) / 4); }
+      p.needsUpdate = true;
+    }
+    if (this.ribbonCut > 0) {
+      this.ribbonCut += dt; const k = this.ribbonCut;
+      this.ribbonHalves[0].position.set(-k * 1.6, -k * k * 1.4, k * 0.6); this.ribbonHalves[0].rotation.set(k * 2, 0, k * 1.5);
+      this.ribbonHalves[1].position.set(k * 1.6, -k * k * 1.4, k * 0.6); this.ribbonHalves[1].rotation.set(-k * 2, 0, -k * 1.5);
+      this.bow.position.y = -k * k * 2;
+      if (k > 1.4) this.ribbon.visible = false;
+    }
+    // lever + gauge + arcs
+    if (this.powerT >= 0) {
+      this.powerT += dt; const k = Math.min(1, this.powerT / 0.18);
+      this.lever.rotation.x = -0.75 + k * 1.5 + (k >= 1 ? Math.sin(this.powerT * 30) * Math.exp(-this.powerT * 8) * 0.12 : 0);
+      this.needle.rotation.z = 2.2 - Math.min(1, this.powerT / 1.6) * 4.0;
+    }
+    const arcOn = this.powerT >= 0 ? Math.max(0.15, 1 - this.powerT * 0.3) : 0;
+    this.arc.material.opacity = arcOn * (0.5 + 0.5 * Math.sin(t * 40));
+    if (arcOn > 0) {
+      const a = this.arc.geometry.attributes.position.array, [p0, p1] = this.arcEnds;
+      for (let i = 0; i < 12; i++) { const u = i / 11, j = i === 0 || i === 11 ? 0 : 0.12; a[i * 3] = p0[0] + (p1[0] - p0[0]) * u; a[i * 3 + 1] = p0[1] + Math.sin(u * Math.PI) * 0.25 + (Math.random() - 0.5) * j; a[i * 3 + 2] = p0[2] + (Math.random() - 0.5) * j; }
+      this.arc.geometry.attributes.position.needsUpdate = true;
+    }
+    for (const s of this.surfaces) s.ds.update(dt);
+  }
+
+  /** Ground height under (x, z) for walkers (deck top or the carousel stage edge). */
+  groundY() { return 0.02; }
+}
