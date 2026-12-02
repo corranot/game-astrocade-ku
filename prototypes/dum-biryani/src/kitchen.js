@@ -4489,7 +4489,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
           ((t.innerHTML = d), t.classList.add('on'), T.classList.add('on'));
         }
         let j = (d) =>
-          `<button class="x" id="pX" aria-label="${ie(D('close'))}">${te('close')}</button><div class="sh">${ie(D(d))}</div>`;
+          `<button class="x" id="pX" aria-label="${ie(D('close'))}">${te('close')}<span class="xl">${ie(D('close'))}</span></button><div class="sh">${ie(D(d))}</div>`;
         ((a.ranks = function (d) {
           G = 'ranks';
           let H = d.rows
