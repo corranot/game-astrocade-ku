@@ -126,6 +126,28 @@ Show the plan to the owner and wait for an explicit yes. A skipped or
 unanswered plan is not approval. Changes to an existing game don't need a new
 full plan unless they add a new game mode or rework the game.
 
+### Slash Commands: `/grill-me`, `/plan`, and `/goal`
+
+All three workflow commands are installed in this repository for Claude Code
+Projects, cloud threads, and local sessions (none are touched by daily
+auto-sync):
+
+- **`/grill-me`** (`.claude/skills/grill-me/SKILL.md`): explore the repo first,
+  then interview the owner one branch at a time with a `#1` recommendation until
+  every decision is locked (`READY`/`BLOCKED`). Read-only.
+- **`/plan`** (`.claude/skills/plan/SKILL.md`): research thoroughly, present a
+  detailed implementation plan (`[NEW]`/`[MODIFY]`/`[DELETE]` + verification
+  plan), and wait for explicit approval before editing code; after approval,
+  verify and deliver a Walkthrough.
+- **`/goal`** (`.claude/skills/goal/SKILL.md`): lock measurable `DONE-WHEN`
+  criteria in `production/session-state/active.md`, execute autonomously without
+  stopping early, self-audit every criterion with real proof, and stop only on
+  `COMPLETE` (`<!-- GOAL_COMPLETE -->`), verified `BLOCKED`, or `CANCELLED`.
+- Full combined protocol lives in `.claude/rules/project-commands.md` (loaded
+  automatically by cloud threads even if repo skills are skipped). When combined
+  in one message (for example `/plan /grill-me /goal`), always execute in order:
+  `/grill-me`, then `/plan` (wait for explicit approval), then `/goal`.
+
 ## Owner Preferences
 
 - **Language**: the owner (Larisha) writes in Indonesian. Reply to the owner in
