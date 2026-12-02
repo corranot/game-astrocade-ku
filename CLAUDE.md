@@ -405,6 +405,11 @@ full plan unless they add a new game mode or rework the game.
   (overlays, `pointer-events`, a stuck loading screen, a canvas under a hidden layer). The report attaches a screenshot
   of each step reached by touch. No exceptions: sequels, remixes and small updates included. A review or a 10/10
   score without this audit is not approval.
+- **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).
+  The visual audit that runs with the touch playtest audit must find ZERO defects before a draft is called ready or
+  published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping
+  HUD elements, no dead bands on tall phones. Check full-size shots at 360x780 plus 2x crops of every control on every
+  screen; any defect found blocks "ready" until fixed and re-checked.
 - **Effective and efficient (Larisha, 29 Nov, mandatory for all work).** Fast AND thorough.
   Root cause first; fix everything known in one batch; run independent work in parallel;
   quick targeted checks each round; produce only proof that will be inspected. Verify at
