@@ -85,3 +85,34 @@ These are correlations in a small sample, not platform gates: the recommender's 
 Recommendation (#1): keep the 3 Dec 06:00 UTC re-read as the measurement and change no cooking game for
 plays before it. Runner-up, after the re-read: a natural like moment on the result card (the satisfying
 finish), never a prompt that blocks play.
+
+## Read, 2 Dec 2026 12:05 UTC, and the next lever
+
+Same tool and sample (android, ios, web × en, id × 5 fresh guests). Data: `data/2026-12-02T1200/rows.json`.
+
+| Surface | Reads | Dum | Ice Cream | Martabak |
+|---|---|---|---|---|
+| App | 20 | 1 (#35 android id) | 0 | 0 |
+| Web | 10 | 3 (#84, #85, #98) | 6 (#61 to #76) | 1 (#83 web id) |
+
+No change from the 02:00 read: the app row still holds our games only in its tail. The owner analytics page
+(astrocade.com/create/analytics, read 2 Dec ~12:10 UTC, SEEN) scores each game against the platform's own
+benchmarks (TTFI under 5 s; FPS 40+ Optimal, 20-40 Moderate, under 20 Poor):
+
+| Game | TTFI | FPS | Median session |
+|---|---|---|---|
+| Dum Biryani | 5.7 s (misses) | Moderate (misses) | not the weak point |
+| Ice Cream Roll Art | passes | Optimal | 1:44 |
+| Martabak Master | passes | Optimal | 1:17 |
+
+**#1 recommendation:** fix Dum's load and frame rate first, since they are the only two benchmarks any of
+the three games misses, and the platform logs both (`FEED_GAME_FPS` with fpsMin and fpsStd, a heartbeat
+with hadInput). Whether the ranker weighs them is UNKNOWN. Runner-up: longer sessions for Martabak and Ice
+Cream (the home diversity groups split at 120 s and 300 s, SEEN in the playbook).
+
+Dum round (2 Dec): three.js core now loads minified through an import map (122 kB less on the wire,
+loader reaches 6% and 50% about 0.9 s sooner on a 4x-throttled phone profile); slow frames now cut
+resolution before particles; a phone starts at 648p and climbs to 720p on the title only when it holds its
+frame rate; shadows waiting to switch off mid-cook redraw every 4th frame instead of every 2nd. The rest of
+the load is GPU shader and texture work, which software GL here cannot time; the next analytics read is the
+measurement.
