@@ -302,25 +302,33 @@ export function drawMap(g, time, info, go) {
 }
 
 export function drawSettings(g, time, prefs, go) {
-  g.fillStyle = COL.bg; g.fillRect(0, -VIEW.oy, W, VIEW.th);
+  // the garden art behind (as on the menu), the four rows grouped on one panel centred on the screen, 16 px between rows
+  cover(g, background('bg_garden', 'garden'), Math.sin(time * 0.3) * 8);
+  g.fillStyle = 'rgba(58,47,69,0.28)'; g.fillRect(0, -VIEW.oy, W, VIEW.th);
   const rtl = isRtl();
   boxes.length = 0;
   shifted(g, -VIEW.oy, () => {
     cell(g, rtl ? cellX(3) : 24, TOPY, CW, t('back'), backIcon, go.back);
-    label(g, t('settings'), 360, 76, fitSize(g, t('settings'), 62, 316), COL.orange, { lw: 11 });
+    label(g, t('settings'), 360, 76, fitSize(g, t('settings'), 62, 316), COL.orange, { lw: 11 });   // centred on the screen (x 360)
   });
   const rows = [['music', 'music'], ['effects', 'effects'], ['haptics', 'haptics'], ['reduce_motion', 'reduceMotion']];
+  const RH = 116, GAP = 16, PAD = 24, top = H / 2 - (rows.length * RH + (rows.length - 1) * GAP) / 2;
+  const ph = rows.length * RH + (rows.length - 1) * GAP + 2 * PAD;
+  rr(g, 24, top - PAD + 10, 672, ph, 44); fillStroke(g, INK, 0);
+  rr(g, 24, top - PAD, 672, ph, 44); fillStroke(g, COL.bg, 7);
+  // toggle 176 x 84: the knob (r 30) sits at one end, the ON/OFF word fits the other end with at least 8 px to the knob and to the edge
+  const TW = 176, KX = 42, WORD = 72;
   rows.forEach(([key, pref], i) => {
-    const cy = 640 + VIEW.oy * 0.3 + (i - 1.5) * (180 + VIEW.oy * 0.7), on = !!prefs[pref];   // rows spread over a tall phone's extra height
-    rr(g, 48, cy - 58, 624, 116, 30); fillStroke(g, '#fbefd0', 7);
-    const switchX = rtl ? 78 : 498, onKnob = rtl ? switchX + 42 : switchX + 102, offKnob = rtl ? switchX + 102 : switchX + 42;
-    label(g, t(key), rtl ? 448 : 272, cy, fitSize(g, t(key), 38, 380), INK, { stroke: 0 });
-    rr(g, switchX, cy - 42, 144, 84, 42); fillStroke(g, on ? COL.greenDk : '#8f8496', 5);
-    g.beginPath(); g.arc(on ? onKnob : offKnob, cy, 30, 0, 7); fillStroke(g, '#fff', 4);
-    const stateX = on ? (rtl ? switchX + 100 : switchX + 42) : (rtl ? switchX + 42 : switchX + 100);
+    const cy = top + RH / 2 + i * (RH + GAP), on = !!prefs[pref];
+    rr(g, 48, cy - RH / 2, 624, RH, 30); fillStroke(g, '#fbefd0', 7);
+    const switchX = rtl ? 78 : 642 - TW, knobAtEnd = on !== rtl, knobX = knobAtEnd ? switchX + TW - KX : switchX + KX;
+    label(g, t(key), rtl ? 448 : 272 - 16, cy, fitSize(g, t(key), 38, 352), INK, { stroke: 0 });
+    rr(g, switchX, cy - 42, TW, 84, 42); fillStroke(g, on ? COL.greenDk : '#8f8496', 5);
+    g.beginPath(); g.arc(knobX, cy, 30, 0, 7); fillStroke(g, '#fff', 4);
+    const stateX = knobAtEnd ? switchX + 16 + WORD / 2 : switchX + TW - 16 - WORD / 2;
     const st = on ? t('on') : t('off');
-    label(g, st, stateX, cy, fitSize(g, st, 24, 58), '#fff', { stroke: INK, lw: 5 });
-    tap(48, cy - 58, 624, 116, () => go.toggle(pref));
+    label(g, st, stateX, cy, fitSize(g, st, 24, WORD - 6), '#fff', { stroke: INK, lw: 5 });
+    tap(48, cy - RH / 2, 624, RH, () => go.toggle(pref));
   });
 }
 
