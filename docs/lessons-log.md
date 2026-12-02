@@ -1052,3 +1052,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     result card's Rank pill as the card appears and open the leaderboard; result-card buttons now ignore taps for
     450 ms after the card shows. Audit runs in parallel on 4 cores starved the 2-second masala prompts and
     stalled every mode on both old and new builds: run SwiftShader touch audits one at a time.
+
+167. **A rename checks the cover the same round; word-for-word means spaces and symbols too (2 Dec 2026).** Mega
+    Dozer ("Crush & Mine" to "Crush & Dig") and Candy Cave Vacuum ("Candy Mine" to "Candy Cave") were renamed and
+    published with covers still showing the old words; the owner caught it ("judul di thumbnail juga harus sama").
+    Fix: an edit-only `generate_thumbnail` that keeps the art and swaps the words, reviewed full size and at card
+    size, `set_thumbnail`, then a publish. Review then rejected "CandyCave" (no space) and "Splash Master 2" (no
+    "#"): spell out spacing and symbols in the instruction and check them letter by letter. Rule in `CLAUDE.md`
+    ("The title on a cover matches the game's title"). Report:
+    `production/market/2026-12-02T1545-cover-title-check/report.md`.

@@ -167,6 +167,11 @@ full plan unless they add a new game mode or rework the game.
   herself. Don't generate, render, propose or set a thumbnail (no
   `generate_thumbnail`, no `set_thumbnail`, no thumbnail candidate images), even
   when a plan or prompt in the repo lists one.
+- **The title on a cover matches the game's title (Larisha, 2 Dec 2026).** Her words: "judul di thumbnail juga
+  harus sama" (22:38 WIB). Any title text written on a game's thumbnail uses the game's current title word for word
+  (a cover may show just the part before the colon, but never a different or older word). When a game is renamed,
+  its cover is checked the same round and, if it shows the old words, gets a new still cover with the exact title
+  (Astrocade `generate_thumbnail` + `set_thumbnail`, reviewed full size and at card size) before that publish.
 - **Always watch the threads.** The coordinator must actively monitor every
   project thread at all times: check the thread list on every wake, unblock or
   restart stalled threads, and never let a thread sit unnoticed.
