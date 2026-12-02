@@ -181,21 +181,8 @@ export function extractLiveGates(snap) {
   const tax = findConfig(cfgs, (v) => v.themes && v.themes.toys);
   if (tax) rows.push({ gate: 'Toys theme ban rule', val: tax.val.themes.toys.description, src: `Statsig CFG ${tax.id}` });
 
-  const expKeys = [
-    'beam-web',
-    'recsys_cold_games_v2',
-    'weekly-leaderboard-2',
-    'leaderboard-share-experiment',
-    'share-on-replay',
-    'push_new_player_v2',
-    'top-picks-realtime-v2',
-    'theme-affinity-ordering',
-    'play-without-reload-mobile',
-    'play-without-reload-web',
-    'show-thumbnail-in-feed-experiment'
-  ];
   const expPicked = {};
-  for (const k of expKeys) {
+  for (const k of SHIPPED_EXP_KEYS) {
     if (k in vd) expPicked[k] = vd[k];
   }
   if (Object.keys(expPicked).length) {
@@ -203,6 +190,26 @@ export function extractLiveGates(snap) {
   }
 
   return rows;
+}
+
+// Shipped 100%-global exp-vardata levers (per-guest randomized A/B tests like push_new_player_v2 / recsys_cold_games_v2
+// are excluded here so fresh guest device_ids never cause noisy daily PR churn).
+const SHIPPED_EXP_KEYS = [
+  'beam-web',
+  'weekly-leaderboard-2',
+  'leaderboard-share-experiment',
+  'share-on-replay',
+  'top-picks-realtime-v2',
+  'theme-affinity-ordering',
+  'play-without-reload-mobile',
+  'play-without-reload-web',
+  'show-thumbnail-in-feed-experiment'
+];
+const SHIPPED_EXP_SET = new Set(SHIPPED_EXP_KEYS);
+
+/** True for deterministic global backend changes (all Statsig dynamic_configs + shipped 100% exp-vardata flags). */
+export function isDeterministicChange(c) {
+  return c.section === 'statsig.dynamic_configs' || (c.section === 'exp-vardata' && SHIPPED_EXP_SET.has(c.key));
 }
 
 /** Computes deterministic diffs between two flat key->value maps. */
@@ -256,11 +263,12 @@ export function renderLiveMarkdown(snap, changes = []) {
   for (const r of rows) {
     lines.push(`| ${esc(r.gate)} | \`${esc(r.val)}\` | ${esc(r.src)} |`);
   }
+  const detChanges = changes.filter(isDeterministicChange);
   lines.push('', '## Latest Live Drift Log', '');
-  if (!changes.length) {
-    lines.push('- Baseline synced cleanly (0 changes vs previous snapshot, or initial sync).');
+  if (!detChanges.length) {
+    lines.push('- Baseline synced cleanly (0 deterministic global backend changes vs previous snapshot).');
   } else {
-    for (const c of changes.slice(0, 40)) {
+    for (const c of detChanges.slice(0, 40)) {
       const tag = c.priority ? '[HIGH]' : '[INFO]';
       const b = JSON.stringify(c.before)?.slice(0, 220) ?? 'undefined';
       const a = JSON.stringify(c.after)?.slice(0, 220) ?? 'undefined';
@@ -279,19 +287,20 @@ export function stableGatesTable(md) {
   return (j >= 0 ? s.slice(i, j) : s.slice(i)).trim();
 }
 
-/** True only when live SEEN gate rows changed, a high-priority backend key drifted, or no file exists yet. */
+/** True only when live SEEN gate rows changed, a deterministic global Statsig dynamic_config drifted, or no file exists yet. */
 export function shouldUpdateLiveMd(oldMd, nextMd, changes = []) {
   if (!oldMd) return true;
   if (stableGatesTable(oldMd) !== stableGatesTable(nextMd)) return true;
-  return changes.some((c) => c.priority);
+  return changes.some((c) => c.section === 'statsig.dynamic_configs' && c.priority);
 }
 
 export function formatDriftMarkdown(changes, meta) {
-  const high = changes.filter((c) => c.priority);
+  const det = changes.filter(isDeterministicChange);
+  const high = det.filter((c) => c.priority);
   const lines = [
     `## Astrocade Backend Drift Auto-Synced (${meta.date})`,
     '',
-    `Captured live read-only guest snapshot at \`${meta.capturedAt}\`: **${changes.length}** change(s) detected (**${high.length}** high-priority ranking/gate/perf/social).`,
+    `Captured live read-only guest snapshot at \`${meta.capturedAt}\`: **${det.length}** deterministic backend change(s) (**${high.length}** high-priority), plus ${changes.length - det.length} per-guest A/B bucket variance(s) ignored.`,
     '',
     '- `exp-vardata` flags captured: `' + meta.counts.vardata + '`',
     '- `Statsig` dynamic configs captured: `' + meta.counts.statsigConfigs + '`',
@@ -300,7 +309,7 @@ export function formatDriftMarkdown(changes, meta) {
     '### Verbatim `SEEN` Diff',
     ''
   ];
-  for (const c of changes.slice(0, 60)) {
+  for (const c of det.slice(0, 60)) {
     const tag = c.priority ? '[HIGH]' : '[INFO]';
     const b = JSON.stringify(c.before)?.slice(0, 260) ?? 'undefined';
     const a = JSON.stringify(c.after)?.slice(0, 260) ?? 'undefined';
@@ -308,7 +317,7 @@ export function formatDriftMarkdown(changes, meta) {
     lines.push(`  - before: \`${b}\``);
     lines.push(`  - after:  \`${a}\``);
   }
-  if (changes.length > 60) lines.push(`\n_...and ${changes.length - 60} more changes in \`traffic-data:backend-snapshot.json\`._`);
+  if (det.length > 60) lines.push(`\n_...and ${det.length - 60} more changes in \`traffic-data:backend-snapshot.json\`._`);
   return lines.join('\n') + '\n';
 }
 
@@ -324,8 +333,8 @@ function updatePlaybookDate(playbookPath, isoDate) {
 }
 
 function runSelfTest() {
-  const v1 = normalizeVardata({ b: { value: 'on', payload: { z: 1, a: 2 } }, 'push_new_player_v2': { value: 'beat_score' } });
-  const v2 = normalizeVardata({ 'push_new_player_v2': { value: 'beat_score' }, b: { value: 'on', payload: { a: 2, z: 1 } } });
+  const v1 = normalizeVardata({ b: { value: 'on', payload: { z: 1, a: 2 } }, 'weekly-leaderboard-2': { value: 'tabs-default-weekly' } });
+  const v2 = normalizeVardata({ 'weekly-leaderboard-2': { value: 'tabs-default-weekly' }, b: { value: 'on', payload: { a: 2, z: 1 } } });
   assert.deepEqual(v1, v2, 'key order must not cause false drift');
 
   const s1 = normalizeStatsig({
@@ -346,7 +355,7 @@ function runSelfTest() {
   assert.equal(d.length, 2, 'must detect both dynamic_config and feature_gate value changes');
   assert.equal(d[0].priority, true, 'plays_threshold/p50 drift must be flagged high priority');
 
-  // Day 1 -> Day 2 (drift) -> Day 3 (unchanged): Day 2 updates, Day 3 must NOT churn or erase Day 2's drift log.
+  // Day 1 -> Day 2 (drift) -> Day 3 (unchanged or random per-guest A/B bucket flip): Day 3 must NOT churn main.
   const snapDay1 = { capturedAt: '2026-12-02T01:00:00Z', counts: { vardata: 2, statsigConfigs: 1, statsigGates: 1 }, vardata: v1, statsig: s1 };
   const snapDay2 = { capturedAt: '2026-12-03T01:00:00Z', counts: { vardata: 2, statsigConfigs: 1, statsigGates: 1 }, vardata: v2, statsig: s3 };
   const snapDay3 = { capturedAt: '2026-12-04T01:00:00Z', counts: { vardata: 2, statsigConfigs: 1, statsigGates: 1 }, vardata: v2, statsig: s3 };
@@ -356,8 +365,11 @@ function runSelfTest() {
   assert.equal(shouldUpdateLiveMd('', mdDay1, []), true, 'initial creation must write');
   assert.equal(shouldUpdateLiveMd(mdDay1, mdDay2, d), true, 'Day 2 gate drift must update');
   assert.equal(shouldUpdateLiveMd(mdDay2, mdDay3, []), false, 'Day 3 unchanged must NOT rewrite or wipe Day 2 drift log');
-  assert.equal(shouldUpdateLiveMd(mdDay2, mdDay3, [{ section: 'exp-vardata', key: 'unrelated_ui', priority: false }]), false, 'low-priority unrelated flag outside table must NOT churn main');
-  assert.ok(mdDay1.includes('Dead-game / cold-start gate') && mdDay1.includes('beat_score') && !/\b(?:INFERRED|UNKNOWN)\b/.test(mdDay1));
+  assert.equal(shouldUpdateLiveMd(mdDay2, mdDay3, [
+    { section: 'exp-vardata', key: 'push_new_player_v2', priority: true },
+    { section: 'statsig.feature_gates', key: '4008484849', priority: false }
+  ]), false, 'per-guest randomized A/B bucket flip must NOT churn main');
+  assert.ok(mdDay1.includes('Dead-game / cold-start gate') && mdDay1.includes('tabs-default-weekly') && !/\b(?:INFERRED|UNKNOWN)\b/.test(mdDay1));
   console.log('ok: backend-watch self-test passed');
 }
 
@@ -443,7 +455,8 @@ if (args.includes('--self-test')) {
     try { prev = JSON.parse(fs.readFileSync(prevPath, 'utf8')); } catch { prev = null; }
   }
   const changes = diffSnapshots(prev, snap);
-  if (driftPath && changes.length > 0) {
+  const detChanges = changes.filter(isDeterministicChange);
+  if (driftPath && detChanges.length > 0) {
     const md = formatDriftMarkdown(changes, {
       date: snap.capturedAt.slice(0, 10),
       capturedAt: snap.capturedAt,
@@ -468,7 +481,8 @@ if (args.includes('--self-test')) {
     capturedAt: snap.capturedAt,
     counts: snap.counts,
     changedCount: changes.length,
-    highPriorityCount: changes.filter((c) => c.priority).length,
+    deterministicChangedCount: detChanges.length,
+    highPriorityCount: detChanges.filter((c) => c.priority).length,
     liveUpdated
   }));
 }

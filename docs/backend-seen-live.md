@@ -22,23 +22,8 @@
 | Review verdict enforcement | `{"enable_verdict_enforcement":true,"enforce_from_event_date":"2026-09-09"}` | Statsig CFG 3509267210 |
 | LLM taxonomy polish_level rubric | `{"high":"Noticeable extra craft - well thought out 'juicy' feedback for interactions, optimized loading times, leaderboard support, etc. Somewhat rare.","exceptional":"A high level of polish akin to a professionally released mobile game — multiple layered polish systems working together. The code is clearly very thoght out to make sure each aspect of gameplay shines. Very rare."}` | Statsig CFG 2545188187 |
 | Toys theme ban rule | `A simple interactive experience with no purpose other than pure fun: no winning or losing, no fail state, no levels, no currency or upgrade shops, no leaderboards. Just a single, mindlessly entertaining mechanic that is inherently enjoyable without any overall goal. Physics play (spinning, dragging and dropping, pushing and pulling, popping, smashing, ragdolls, destruction) and creative play (doodling, drawing, coloring, tracing, decorating) both count. A passive tally of actions is fine, but if the game presents a score to beat, a leaderboard, levels to clear, or any way to fail or win, it is NOT toys.` | Statsig CFG 1130303889 |
-| Active exp-vardata levers | `{"beam-web":{"payload":{"feed":{"client_settings":{"hide_play_count":true},"history_enabled":true,"i2i_ratio":0.5,"mode":"serve","num_games_to_rank":2000,"num_games_to_rerank":100,"rerank":{"timeout_ms":300},"served_model":"modelEntity-2-seq20260916_02","timeout_ms":800},"gallery":{"client_settings":{"hide_play_count":true},"head_rows":"recommended_trending","history_enabled":true,"mode":"serve","num_games_to_rank":5000,"num_games_to_rerank":100,"rerank":{"timeout_ms":300},"served_model":"modelEntity-1-seq20260916_02","timeout_ms":1000}},"value":"stream"},"weekly-leaderboard-2":"tabs-default-weekly","leaderboard-share-experiment":"share-to-compete-dynamic-thumbnail","share-on-replay":"copylink","push_new_player_v2":"creator","top-picks-realtime-v2":"treatment","theme-affinity-ordering":"treatment","play-without-reload-mobile":"on","play-without-reload-web":"on","show-thumbnail-in-feed-experiment":"treatment"}` | /api/exp-vardata/sdk/v2/vardata |
+| Active exp-vardata levers | `{"beam-web":{"payload":{"feed":{"client_settings":{"hide_play_count":true},"history_enabled":true,"i2i_ratio":0.5,"mode":"serve","num_games_to_rank":2000,"num_games_to_rerank":100,"rerank":{"timeout_ms":300},"served_model":"modelEntity-2-seq20260916_02","timeout_ms":800},"gallery":{"client_settings":{"hide_play_count":true},"head_rows":"recommended_trending","history_enabled":true,"mode":"serve","num_games_to_rank":5000,"num_games_to_rerank":100,"rerank":{"timeout_ms":300},"served_model":"modelEntity-1-seq20260916_02","timeout_ms":1000}},"value":"stream"},"weekly-leaderboard-2":"tabs-default-weekly","leaderboard-share-experiment":"share-to-compete-dynamic-thumbnail","share-on-replay":"copylink","top-picks-realtime-v2":"treatment","theme-affinity-ordering":"treatment","play-without-reload-mobile":"on","play-without-reload-web":"on","show-thumbnail-in-feed-experiment":"treatment"}` | /api/exp-vardata/sdk/v2/vardata |
 
 ## Latest Live Drift Log
 
-- [HIGH] `exp-vardata` `leaderboard-share-prompt-app`: `"hidden"` to `"control"`
-- [HIGH] `exp-vardata` `leaderboard-share-prompt-web`: `"control"` to `undefined`
-- [HIGH] `exp-vardata` `push_new_player_v2`: `"beat_score"` to `"creator"`
-- [HIGH] `exp-vardata` `recsys_cold_games_v2`: `{"payload":{"feed":{"cold_insert":{"fraction":0.05,"min_separation":0,"protected_head":3},"cold_insert_source":"cold_list","exclude_unmeasured":true,"warm_pool":"graduated"},"gallery":{"exclude_unmeasured":true,"playtest` to `undefined`
-- [HIGH] `exp-vardata` `w2a-gallery-card`: `undefined` to `"control"`
-- [HIGH] `exp-vardata` `w2a-gallery-pill`: `"banner"` to `undefined`
-- [INFO] `exp-vardata` `appsflyer`: `undefined` to `"on"`
-- [INFO] `exp-vardata` `cache-game-assets`: `"treatment"` to `"control"`
-- [INFO] `exp-vardata` `debug_experiment_1`: `"control"` to `"treatment"`
-- [INFO] `exp-vardata` `feels-v3-app`: `"selector-v3"` to `undefined`
-- [INFO] `exp-vardata` `feels-v3-d7-app`: `"mixed-v3"` to `undefined`
-- [INFO] `exp-vardata` `gesture-logging-v2`: `"on"` to `"control"`
-- [INFO] `exp-vardata` `push_global_holdout`: `"holdout"` to `"on"`
-- [INFO] `exp-vardata` `social-button-variants-experiment-v2`: `undefined` to `"three-icons"`
-- [INFO] `exp-vardata` `webview-seam-recycle`: `"on"` to `"control"`
-- [INFO] `statsig.feature_gates` `4008484849`: `false` to `true`
+- Baseline synced cleanly (0 deterministic global backend changes vs previous snapshot).
