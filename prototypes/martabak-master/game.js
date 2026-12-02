@@ -10068,6 +10068,13 @@ import {
         }
         // dev:start
         window.__mmDev = {
+          lb: function (n, st) {
+            lbState = st || 'ok';
+            lbRank = n ? Math.min(n, 4) : null;
+            lbData = [];
+            for (var i = 0; i < n; i++)
+              lbData.push({ name: i === 3 ? 'Chef Larkspur' : 'Chef ' + (i + 1), score: 9000 - i * 700, me: i === 3 });
+          },
           g: function () {
             return guideSpec();
           },
@@ -10209,13 +10216,22 @@ import {
         }
 
         // ----- NIGHT END -----
+        var nightLbH = 0;
         function drawNight() {
           ctx.fillStyle = 'rgba(20,8,2,0.45)';
           ctx.fillRect(0, -OY, W, H + 2 * OY);
-          var x = 40,
-            y = 170,
+          // the leaderboard panel fits its rows (10 rows ~ 440 tall; empty or loading shows the
+          // player's own row plus a hint), and the card and buttons stay centred around it
+          var lbRows = lbState === 'ok' && lbData && lbData.length ? lbData.length : 0,
+            lbT = lbRows ? 64 + lbRows * 38 : 140;
+          nightLbH = nightLbH ? nightLbH + (lbT - nightLbH) * 0.25 : lbT;
+          if (Math.abs(nightLbH - lbT) < 1) nightLbH = lbT;
+          var lbH = Math.round(nightLbH),
+            x = 40,
+            y = 170 + Math.round((452 - lbH) / 2),
             w = 640,
-            h = 900;
+            h = 900 - 452 + lbH,
+            by = y + h + 40;
           ctx.fillStyle = 'rgba(0,0,0,0.3)';
           rr(ctx, x + 6, y + 12, w, h, 40);
           ctx.fill();
@@ -10284,8 +10300,11 @@ import {
           ctx.fill();
           // leaderboard
           ctx.fillStyle = '#f3e7d2';
-          rr(ctx, x + 30, y + 342, w - 60, 452, 24);
+          rr(ctx, x + 30, y + 342, w - 60, lbH, 24);
           ctx.fill();
+          ctx.save();
+          rr(ctx, x + 30, y + 342, w - 60, lbH, 24);
+          ctx.clip();
           txt('🏆 ' + T('lb'), x + 56, y + 370, 28, COL.ink, {
             align: 'left',
             max: 330,
@@ -10296,11 +10315,27 @@ import {
             max: 220,
             la: x + 56,
           });
-          if (lbState === 'loading' || lbState === 'idle')
-            txt(T('lbload'), 360, y + 540, 26, '#9a7a5a');
-          else if (lbState !== 'ok' || !lbData || !lbData.length)
-            txt(T('lbnone'), 360, y + 540, 26, '#9a7a5a', { max: w - 100 });
-          else
+          if (!lbRows) {
+            // own row (rank when known, lifetime score) + the state hint under it
+            var my = y + 410;
+            ctx.fillStyle = '#ffe9a8';
+            rr(ctx, x + 42, my - 17, w - 84, 34, 12);
+            ctx.fill();
+            txt(lbRank ? lbRank + '' : '–', RTL() ? x + w - 70 : x + 70, my, 22, '#c98a14');
+            txt(T('you'), x + 100, my, 22, COL.ink, { align: 'left', max: 330, w: 700, ra: x + w - 100 });
+            txt(S.total.toLocaleString('en-US'), x + w - 60, my, 22, COL.ink, {
+              align: 'right',
+              la: x + 60,
+            });
+            txt(
+              T(lbState === 'loading' || lbState === 'idle' ? 'lbload' : 'lbnone'),
+              360,
+              y + 452,
+              22,
+              '#9a7a5a',
+              { max: w - 100 }
+            );
+          } else
             lbData.forEach(function (e, i) {
               var ry = y + 410 + i * 38,
                 rtl = RTL();
@@ -10321,15 +10356,17 @@ import {
                 la: x + 60,
               });
             });
+          ctx.restore();
           var qr2 = questsReady(),
-            di2 = dailyInfo();
-          iconTile(70, y + 808, 180, 80, '🎁', T('daily'), di2.can, function () {
+            di2 = dailyInfo(),
+            ty = y + 342 + lbH + 14;
+          iconTile(70, ty, 180, 80, '🎁', T('daily'), di2.can, function () {
             overlay = 'daily';
           });
-          iconTile(270, y + 808, 180, 80, '📜', T('missions'), qr2 > 0 ? qr2 : false, function () {
+          iconTile(270, ty, 180, 80, '📜', T('missions'), qr2 > 0 ? qr2 : false, function () {
             overlay = 'quests';
           });
-          iconTile(470, y + 808, 180, 80, '📖', T('album'), recNew(), function () {
+          iconTile(470, ty, 180, 80, '📖', T('album'), recNew(), function () {
             overlay = 'album';
             albumTab = recNew() ? 1 : 0;
             if (albumTab) {
@@ -10337,10 +10374,10 @@ import {
               save();
             }
           });
-          ui(btn(70, 1110, 270, 96, T('shop'), '#ff9f1c', { size: 34 }), function () {
+          ui(btn(70, by, 270, 96, T('shop'), '#ff9f1c', { size: 34 }), function () {
             openShop();
           });
-          ui(btn(380, 1110, 270, 96, T('next'), '#1e9a57', { size: 30 }), function () {
+          ui(btn(380, by, 270, 96, T('next'), '#1e9a57', { size: 30 }), function () {
             nextNight();
           });
           // timer bar under Next: it empties as the next night is about to open
@@ -10348,11 +10385,11 @@ import {
           if (nightAuto > 0 && !overlay) {
             var nl = clamp(1 - nightIdle / nightAuto, 0, 1);
             ctx.fillStyle = 'rgba(0,0,0,0.35)';
-            rr(ctx, 435, 1230, 160, 8, 4);
+            rr(ctx, 435, by + 120, 160, 8, 4);
             ctx.fill();
             if (nl > 0) {
               ctx.fillStyle = '#ffd24a';
-              rr(ctx, 435, 1230, Math.max(8, 160 * nl), 8, 4);
+              rr(ctx, 435, by + 120, Math.max(8, 160 * nl), 8, 4);
               ctx.fill();
             }
           }
@@ -11506,11 +11543,17 @@ import {
               { max: 228 }
             );
           }
+          // short screens (OY < 22): the stall sign starts at y 92, so the gear and its label
+          // tuck up to keep the label bottom at 84 (8 px clear of the sign); the gear top stays
+          // on the pills' top line (20) and the label sits as a tab over the gear's lower rim
+          var gC = OY < 22,
+            gy = gC ? 46 : 50;
           ctx.fillStyle = 'rgba(20,10,40,0.7)';
-          circle(ctx, 674, 50, 30);
+          circle(ctx, 674, gy, gC ? 26 : 30);
           ctx.fill();
           ctx.save();
-          ctx.translate(674, 50);
+          ctx.translate(674, gy);
+          if (gC) ctx.scale(0.8, 0.8);
           ctx.rotate(TM * 0.2);
           ctx.fillStyle = '#fff';
           for (var i = 0; i < 8; i++) {
@@ -11525,10 +11568,17 @@ import {
           ctx.restore();
           // text label under the gear (every icon has words)
           ctx.fillStyle = 'rgba(20,10,40,0.7)';
-          rr(ctx, 628, 84, 92, 22, 11);
-          ctx.fill();
-          txt(T('settings'), 674, 96, 14, '#fff', { max: 84 });
-          ui({ x: 628, y: 14, w: 92, h: 92 }, function () {
+          if (gC) {
+            ctx.fillStyle = 'rgba(20,10,40,0.85)';
+            rr(ctx, 628, 64, 92, 20, 10);
+            ctx.fill();
+            txt(T('settings'), 674, 74, 13, '#fff', { max: 84 });
+          } else {
+            rr(ctx, 628, 84, 92, 22, 11);
+            ctx.fill();
+            txt(T('settings'), 674, 96, 14, '#fff', { max: 84 });
+          }
+          ui({ x: 628, y: 14, w: 92, h: gC ? 70 : 92 }, function () {
             overlay = overlay ? null : 'settings';
           });
         }
