@@ -256,7 +256,7 @@ const ID = {
 };
 
 export const STRINGS = { en: EN, ar: AR, es: ES, vi: VI, hi: HI, bn: BN, id: ID };
-export const LANG_LABEL = { en: 'EN', ar: 'عربي', es: 'ES', vi: 'VI', hi: 'हिं', bn: 'বাং', id: 'ID' };
+export const LANG_LABEL = { en: 'EN', ar: 'العربية', es: 'ES', vi: 'VI', hi: 'हिं', bn: 'বাং', id: 'ID' };
 let lang = 'en';
 
 export const isRTL = (l = lang) => l === 'ar';

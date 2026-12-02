@@ -63,7 +63,16 @@ function rampMesh(ms, s) {
     ms.quad(at(t0, hw, 0), at(t1, hw, 0), at(t1, hw, h1), at(t0, hw, h0), side);
     ms.quad(at(t1, -hw, 0), at(t0, -hw, 0), at(t0, -hw, h0), at(t1, -hw, h1), side);
   }
-  const back = (t, h, flip) => { if (h < 0.05) return; const a = at(t, -hw, 0), b = at(t, hw, 0), c = at(t, hw, h), d = at(t, -hw, h); if (flip) ms.quad(b, a, d, c, side); else ms.quad(a, b, c, d, side); };
+  const dark = side.clone().multiplyScalar(0.82);
+  // back wall in plank bands so tall ramps don't read as one flat slab
+  const back = (t, h, flip) => {
+    if (h < 0.05) return;
+    const n = Math.max(1, Math.round(h / 0.7));
+    for (let k = 0; k < n; k++) {
+      const y0 = h * k / n, y1 = h * (k + 1) / n, a = at(t, -hw, y0), b = at(t, hw, y0), c = at(t, hw, y1), d = at(t, -hw, y1), col = k % 2 ? dark : side;
+      if (flip) ms.quad(b, a, d, c, col); else ms.quad(a, b, c, d, col);
+    }
+  };
   back(1, hs[steps], false); back(0, hs[0], true);
   // coping pipe along the high edge
   const T = window.THREE, hi = hs[steps] >= hs[0] ? 1 : 0, hh = Math.max(hs[0], hs[steps]);
@@ -187,7 +196,7 @@ export class SnowPark {
   constructor(scene, W, quality) {
     this.scene = scene; this.W = W; this.t = 0; this.zoneObjs = { 1: [], 2: [], 3: [] }; this.disposables = [];
     const T = window.THREE;
-    this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02 });
+    this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.DoubleSide }); // procedural quads mix windings
     this.glow = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: new T.Color('#ffb52e'), emissiveIntensity: 0.55 });
     this.disposables.push(this.mat, this.glow);
     this.buildSky(); this.buildGround(); this.buildZones(); this.buildPines(quality);

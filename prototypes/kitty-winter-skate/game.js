@@ -36,13 +36,32 @@ const ICON = {
   up: '<path d="M12 3l8 9h-5v9H9v-9H4z" fill="#fff"/>',
   rail: '<path d="M3 15h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7 15v5M17 15v5" stroke="#fff" stroke-width="2"/><rect x="6" y="8" width="12" height="3" rx="1.5" fill="#ffe066"/>'
 };
+/**
+ * Menu-button tap that works in every finger mode: fires on a matching pointerup inside the button (held fingers get no
+ * click), or on click (mouse, keyboard, and the lost-lift shim when no lift ever comes); the second of the pair is dropped.
+ * Returns an unbind function.
+ */
+let lastTap = -1e9; // shared: a click that a layout change retargets onto another button is still the same tap
+function onTap(el, fn) {
+  let down = null;
+  const fire = (e) => { const t = performance.now(); if (t - lastTap < 450) return; lastTap = t; fn(e); };
+  const pd = (e) => { down = e.pointerId; };
+  const pu = (e) => {
+    if (down === null || e.pointerId !== down) return; down = null;
+    const r = el.getBoundingClientRect();
+    if (e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12) fire(e);
+  };
+  const pc = () => { down = null; };
+  el.addEventListener('pointerdown', pd); el.addEventListener('pointerup', pu); el.addEventListener('pointercancel', pc); el.addEventListener('click', fire);
+  return () => { el.removeEventListener('pointerdown', pd); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pc); el.removeEventListener('click', fire); };
+}
 const svg = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 
 /** Where each quest's guide points, and what the goal line says. */
 function questTarget(q, app) {
   const s = app.s, rail = (id) => { const r = RAILS.find((x) => x.id === id); return { x: r.pts[0][0], y: r.pts[0][1], z: r.pts[0][2] }; };
   switch (q.id) {
-    case 'q1_meow': { const L = app.nearest(LETTERS.filter((l) => !s.letters.includes(l.l))); return L && { ...L, text: T('gLetter', { l: L.l }), tag: T('tLetter', { l: L.l }) }; }
+    case 'q1_meow': { const L = LETTERS.find((l) => !s.letters.includes(l.l)); /* spelling order */ return L && { ...L, text: T('gLetter', { l: L.l }), tag: T('tLetter', { l: L.l }) }; }
     case 'q2_combo3': return { ...rail('r1'), text: T('q2_combo3_h'), tag: T('tRail') };
     case 'q3_bags': { const i = app.nearestIdx(BAGS, (b, k) => !s.bags.includes(k) && !app.W.locked[zoneAt(b.x, b.z)]); return i >= 0 && { ...BAGS[i], text: T('gBag', { n: s.bags.length + 1 }), tag: T('tBag') }; }
     case 'q4_plaza_score': return { x: 0, y: 0, z: -6, text: T('q4_plaza_score_h'), tag: T('tRamp') };
@@ -207,7 +226,7 @@ class KittySkateApp {
   updateHud(now) {
     const s = this.s, e = this.el, sk = this.sk;
     this.setT(e.coins.querySelector('.val'), fmt(s.coins));
-    this.setT(e.rank.querySelector('.val'), this.rank ? '#' + this.rank : '—');
+    this.setT(e.rank.querySelector('.val'), this.rank ? '#' + this.rank : T('go'));
     const vs = vaultStatus(s, this.cfg, now);
     e.vault.hidden = vs === 'off';
     if (vs !== 'off') {
@@ -239,6 +258,7 @@ class KittySkateApp {
     e.combo.hidden = !show;
     if (show) { this.setT(e.combo.querySelector('.tn'), this.lastTrick); this.setT(e.combo.querySelector('.tc'), live > 0 ? `x${Math.max(1, sk.combo.uniq)}  ${fmt(live)}` : this.bankText || ''); }
     // toast
+    if (!this.modalKind && this.toastT <= 0 && e.toast.hidden && this.toastQ.length) this.showToast(...this.toastQ.shift());
     if (this.toastT > 0) { this.toastT -= this.dtFrame; if (this.toastT <= 0) { e.toast.hidden = true; if (this.toastQ.length) this.showToast(...this.toastQ.shift()); } }
   }
 
@@ -251,7 +271,7 @@ class KittySkateApp {
   /** Eye-level message; share = true adds a Share button. Queued while one is showing. */
   showToast(text, cool = false, share = false, dur = 2.2) {
     const e = this.el;
-    if (this.toastT > 0.6 && this.toastQ.length < 3) { this.toastQ.push([text, cool, share, dur]); return; }
+    if ((this.modalKind || this.toastT > 0.6) && this.toastQ.length < 3) { this.toastQ.push([text, cool, share, dur]); return; }
     this.setT(e.toast.querySelector('.tt'), text);
     e.toast.classList.toggle('cool', cool); e.shareT.hidden = !share || this.edit; e.toast.hidden = false;
     this.toastT = share ? Math.max(dur, 3.6) : dur;
@@ -302,7 +322,7 @@ class KittySkateApp {
     act(e.jump, () => { this.press.jump = true; });
     act(e.grind, (ev) => { this.press.grind = true; this.grindHold = { id: ev.pointerId, until: this.time + this.cfg.skate.manualMaxTime }; });
     act(e.boost, () => { this.press.boost = true; });
-    const click = (el, fn) => this.on(el, 'click', () => { unlock(); this.audio.play('ui'); fn(); });
+    const click = (el, fn) => this.offs.push(onTap(el, () => { unlock(); this.audio.play('ui'); fn(); }));
     click(e.quests, () => this.openModal('quests')); click(e.gear, () => this.openModal('gear')); click(e.rank, () => this.openModal('rank'));
     click(e.vault, () => this.openModal('vault'));
     click(e.snd, () => this.toggleMute()); click(e.lang, () => this.cycleLang());
@@ -646,7 +666,6 @@ class KittySkateApp {
   }
 
   // ---------------------------------------------------------------- goal + guidance
-  nearest(list) { let best = null, bd = 1e9; for (const p of list) { const d = Math.hypot(p.x - this.sk.x, p.z - this.sk.z); if (d < bd) { bd = d; best = p; } } return best; }
   nearestIdx(list, ok) { let bi = -1, bd = 1e9; list.forEach((p, i) => { if (!ok(p, i)) return; const d = Math.hypot(p.x - this.sk.x, p.z - this.sk.z); if (d < bd) { bd = d; bi = i; } }); return bi; }
 
   /** Picks what the player should do now (one goal line, a world tag and the hero-to-goal chevrons). */
@@ -715,7 +734,7 @@ class KittySkateApp {
     let fx, fy;
     if (st === 0) { this.v3.set(this.sk.x, this.sk.y + 1, this.sk.z).project(this.camera); fx = (this.v3.x * 0.5 + 0.5) * rc.width; fy = (-this.v3.y * 0.5 + 0.5) * rc.height; }
     else { const b = (st === 1 ? e.jump : e.grind).getBoundingClientRect(); fx = b.left + b.width / 2 - rc.left; fy = b.top + b.height / 2 - rc.top; }
-    e.ftue.style.setProperty('--fx', fx.toFixed(0) + 'px'); e.ftue.style.setProperty('--fy', fy.toFixed(0) + 'px');
+    e.ftue.style.setProperty('--fs', ['calc(var(--u)*120)', 'calc(var(--u)*92)', 'calc(var(--u)*74)'][st]); e.ftue.style.setProperty('--fx', fx.toFixed(0) + 'px'); e.ftue.style.setProperty('--fy', fy.toFixed(0) + 'px');
     this.setT(e.ftue.querySelector('.st'), T('step', { n: st + 1 }));
     this.setT(e.ftue.querySelector('.tx'), T(['ftueDrag', 'ftueJump', 'ftueGrind'][st]));
   }
@@ -731,12 +750,17 @@ class KittySkateApp {
   openModal(kind, refresh = false) {
     if (this.edit) return;
     if (this.modalKind && !refresh && this.modalKind === kind) return;
-    this.modalKind = kind; this.endStick(); this.grindHold = null;
+    this.modalKind = kind; this.endStick(); this.grindHold = null; this.el.toast.hidden = true; this.toastT = 0;
     const m = this.el.modal, title = { quests: T('quests'), gear: T('gear'), rank: T('weeklyTitle'), vault: T('vaultTitle') }[kind];
     m.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog"><div class="modal-head"><span class="modal-title"></span><button class="close-btn" id="m-close"></button></div><div class="m-body" style="display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0"></div></div></div>`;
     m.querySelector('.modal-title').textContent = title; m.querySelector('#m-close').textContent = T('close');
     const bg = m.querySelector('.modal-bg');
-    bg.addEventListener('click', (ev) => { if (ev.target === bg || ev.target.id === 'm-close') { this.audio.play('ui'); this.closeModal(); } });
+    const shut = () => { this.audio.play('ui'); this.closeModal(); };
+    onTap(m.querySelector('#m-close'), shut);
+    // a tap on the dimmed backdrop closes too (pointer pair only: Chrome can retarget the opening tap's click here)
+    let bgDown = false;
+    bg.addEventListener('pointerdown', (ev) => { bgDown = ev.target === bg; });
+    bg.addEventListener('pointerup', (ev) => { if (bgDown && ev.target === bg) shut(); bgDown = false; });
     const body = m.querySelector('.m-body');
     if (kind === 'quests') this.questsBody(body);
     if (kind === 'gear') this.gearBody(body);
@@ -756,7 +780,7 @@ class KittySkateApp {
 
   rb(text, cls, fn) {
     const b = document.createElement('button'); b.className = 'rb ' + (cls || ''); b.textContent = text;
-    if (fn) b.addEventListener('click', () => fn(b));
+    if (fn) onTap(b, () => fn(b));
     return b;
   }
 
@@ -776,7 +800,7 @@ class KittySkateApp {
     for (const cat of ['hats', 'jackets', 'decks']) {
       const t = document.createElement('button'); t.className = 'tab' + (cat === this.gearTab ? ' on' : ''); t.id = 'tab-' + cat;
       t.textContent = T({ hats: 'tabHats', jackets: 'tabJackets', decks: 'tabDecks' }[cat]);
-      t.addEventListener('click', () => { this.gearTab = cat; this.audio.play('ui'); this.openModal('gear', true); });
+      onTap(t, () => { this.gearTab = cat; this.audio.play('ui'); this.openModal('gear', true); });
       tabs.appendChild(t);
     }
     body.appendChild(tabs);
@@ -802,7 +826,7 @@ class KittySkateApp {
     const rk = stat(T('yourRank'), this.rank ? '#' + this.rank : '—'); body.appendChild(rk);
     const list = document.createElement('div'); list.className = 'list'; body.appendChild(list);
     const sh = document.createElement('button'); sh.className = 'big-btn'; sh.id = 'm-share'; sh.innerHTML = svg('up') + '<span></span>'; sh.lastChild.textContent = T('share');
-    sh.addEventListener('click', () => { this.audio.play('ui'); this.share(); }); body.appendChild(sh);
+    onTap(sh, () => { this.audio.play('ui'); this.share(); }); body.appendChild(sh);
     if (s.weeklyScore <= 0) list.appendChild(this.row(T('noRank'), '', null));
     this.bridge.submitScore(s.weeklyScore, (r) => { this.rank = r; }, true);
     this.bridge.getLeaderboard(5, (r) => { this.rank = r; }).then((rows) => {
@@ -821,7 +845,7 @@ class KittySkateApp {
     info.children[0].textContent = vs === 'ready' ? T('vaultReady') : vs === 'wait' ? T('vaultWait') : T('vaultOff');
     info.children[1].textContent = s.vault.streak ? T('streak', { n: s.vault.streak }) : ''; body.appendChild(info);
     const b = document.createElement('button'); b.className = 'big-btn' + (vs === 'ready' ? '' : ' off'); b.id = 'm-claim'; b.innerHTML = svg('gem') + '<span></span>'; b.lastChild.textContent = T('vaultClaim');
-    b.addEventListener('click', () => {
+    onTap(b, () => {
       const r = claimVault(s, this.cfg, Date.now());
       if (!r) { this.audio.play('bump'); return; }
       this.audio.play('unlock'); this.mods = playerMods(s, true); this.pulse(this.el.coins);
