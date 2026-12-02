@@ -1,11 +1,11 @@
 // Reel & Hatch welcome-back touch steps (STEPS=reel-and-hatch-welcome.js through reel-and-hatch.sh): a player back
-// after 3 h with a full Tide Vault gets the WELCOME BACK card with the vault line and the Tide Frenzy line, the
+// after 20 h with a full Tide Vault gets the WELCOME BACK card with the vault line and the Tide Frenzy line, the
 // x2 Luck and x2 Speed chips run on the HUD, and the chest meter reads its count.
 module.exports = async (A) => {
   const G = (f, a) => A.probe(f, a);
   await A.until(() => typeof window.__rh === 'function' && document.getElementById('tap') && document.getElementById('tap').offsetWidth > 0, null, 90000);
   await G(() => window.__rh());
-  await G(() => { const { core: { S }, play: { TUT } } = window.__RH; S.tut = TUT.DONE; S.unl = 0xffff; S.seenAt = Date.now() - 3 * 3600e3; S.vault = { n: 1, at: Date.now() - 21 * 3600e3 }; S.mis.n = 5; S.chest = 0; S.boosts = {}; });
+  await G(() => { const { core: { S }, play: { TUT } } = window.__RH; S.tut = TUT.DONE; S.unl = 0xffff; S.seenAt = Date.now() - 20 * 3600e3; S.vault = { n: 1, at: Date.now() - 21 * 3600e3 }; S.mis.n = 5; S.chest = 0; S.boosts = {}; });
   await A.tapEl('#tap'); await A.wait(400);
   await A.until(() => !window.__RH.intro.TOUR.on, null, 8000).catch(() => {});
   let card = null;
