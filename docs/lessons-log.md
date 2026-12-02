@@ -897,3 +897,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     retry the tap once instead of failing on timing.
     *Rule:* every element that opens a panel on `pointerup` also guards that panel's backdrop click; run new
     panel-opening controls in all three touch modes (plain, stuck, held) before calling them done.
+153. **Find no-input windows from the phase timeline, and stack every sheet above the result card** (Dum Biryani,
+    2 Dec 2026). A bot that taps all the time measures no gaps, so the windows with nothing to do were read from the
+    logged phase timeline instead. Dum Biryani had no gap over 5 s; the longest waits were the tasting plus the result
+    transition (about 3.8 s) and the lid reveal (about 2.9 s). A tap during the reveal or the tasting now plays it
+    2.5x faster (with a swoosh and a fire pulse), so no moment makes the player wait and nothing new is mandatory.
+    The rank pill on the result card became a button that opens the leaderboard, but the leaderboard sheet first
+    opened behind the card: `#panel` sat before `#result` in the DOM and neither had a z-index. The touch audit's
+    "panel closes" step caught it from the screenshot. Fixed with `#veil,#panel{z-index:1}` and the wipe and loader
+    raised to 2.
+    *Rule:* a panel that can open from any screen has an explicit z-index above every screen layer, and the touch
+    audit opens and closes it from each of those screens.
