@@ -1,0 +1,35 @@
+{
+  "player": {
+    "baseSpeed": 6.4,
+    "sprayRange": 5.6,
+    "baseWidth": 1.45,
+    "basePower": 1.35,
+    "baseMagnet": 4.2
+  },
+  "surge": {
+    "chargePerPatch": 12,
+    "maxCharge": 100,
+    "duration": 3.2,
+    "widthMul": 2.2,
+    "powerMul": 2.6
+  },
+  "rewards": {
+    "patchCoins": 6,
+    "petCoins": 65,
+    "zoneCoins": 180,
+    "dailyBaseCoins": 80,
+    "dailyStreakStep": 25
+  },
+  "quality": {
+    "exposure": 0.92,
+    "maxDprHigh": 1.6,
+    "maxDprMed": 1.25,
+    "maxDprLow": 1.0,
+    "shadowRefreshFrames": 2
+  },
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}
