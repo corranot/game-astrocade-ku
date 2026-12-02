@@ -808,3 +808,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    recommendation. She set a permanent rule: "kamu wajib selalu kasih aku rekomendasi terbaik selama kita ngobrol."
    *Rule:* in every discussion, brainstorm, or decision point, lead with one clear #1 recommendation backed by `SEEN`
    data and concrete reasons, then briefly list alternatives and tradeoffs.
+
+145. **Idle prompts and spotlights must be checked in the real frame and on input idle** (2 Dec 2026, hadInput round 2).
+   Get Off My Grass!'s FTUE hole was right at 720x1280 and wrong on a tall 720x1560 frame because targets stayed in
+   design space while the overlay used CSS px. Tiny Town's idle hand never appeared because reward events reset the
+   timer and another tick cleared it. Two threads edited Mega Dozer and Mutant Lab the same evening.
+   *Rule:* audit spotlights in a phone-tall frame at the game's own layout width (`VW=720 VH=1560`); idle prompts reset
+   on touch, not reward; run `list_versions` before editing a shared game and build on the newest draft.

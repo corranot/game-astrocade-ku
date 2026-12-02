@@ -7,6 +7,7 @@
 // whose lift never arrives (a pointerdown with no pointerup/pointercancel, as when the app swallows a gesture),
 // which is how a tap-lock bug is reproduced before the real flow starts.
 // Usage: node tools/touch-audit/served.js <srcdoc.html> <msgs.json> <out dir> <flow.js>   (flows: served-flows/)
+// VW=720 VH=1560: the host's 720 CSS px wide frame on the same phone (games laid out in 720 px; lesson 107).
 // For a game folder in the repo, use audit.js; this one runs the exact page the host serves (tools/live-capture.js).
 //   flow.js: module.exports = async (A) => { await A.tap(x, y); await A.shot('2-play'); ... }
 // Prints one JSON line: steps, page errors, and what the flow logged with A.log(). Shots are JPG, 2x.
@@ -26,7 +27,7 @@ fetch('/sd').then(r => r.text()).then(t => { const f = document.createElement('i
 const srv = http.createServer((q, r) => { if (q.url === '/sd') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(sd); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(parent); });
 srv.listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const ctx = await b.newContext({ viewport: { width: +process.env.VW || 360, height: +process.env.VH || 780 }, deviceScaleFactor: +process.env.VW > 360 ? 1 : 2, isMobile: true, hasTouch: true });
   const p = await ctx.newPage(), errs = [], steps = [], logs = {};
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
   await p.goto('http://127.0.0.1:' + srv.address().port + '/');
