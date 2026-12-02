@@ -1086,3 +1086,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     the other pills. *Rule:* anything meant to sit in the top bar is placed relative to the screen top
     (`-OY`), never at a fixed game-space y; and every between-rounds card in a short-session game advances on
     its own.
+    Review then caught the pan lid of the "Lid on... cooking!" beat flying in from above the screen and across
+    the Night pill for a moment; a momentary overlap counts as a defect too. The lid now drops in and lifts out
+    between 114 + its radius and the pan, fading at the top of its path, so it stays below the top bar on every
+    screen. *Rule:* check animation paths against the HUD, not only resting positions.

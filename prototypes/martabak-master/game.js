@@ -9183,12 +9183,25 @@ import {
           ctx.setLineDash([]);
         }
         function drawLid() {
+          // the lid drops in and lifts out below the top bar (bottom 106 on every screen, plus 8 px), fading at the
+          // top of its path, so it never crosses the HUD pills
           var t = stepT,
+            top = 114 + RIM + 10,
+            a = 1,
             y;
-          if (t < 0.35) y = lerp(PY - 700, PY - 10, eIn(t / 0.35));
-          else if (t < 1.3) y = PY - 10 + Math.sin(t * 40) * (t < 0.6 ? 4 : 1);
-          else y = lerp(PY - 10, PY - 800, eIn((t - 1.3) / 0.45));
+          if (t < 0.35) {
+            y = lerp(top, PY - 10, eIn(t / 0.35));
+            a = clamp(t / 0.12, 0, 1);
+          } else if (t < 1.3) y = PY - 10 + Math.sin(t * 40) * (t < 0.6 ? 4 : 1);
+          else {
+            var k = clamp((t - 1.3) / 0.45, 0, 1);
+            y = lerp(PY - 10, top, eIn(k));
+            a = clamp((1 - k) / 0.35, 0, 1);
+          }
+          if (a <= 0) return;
+          ctx.globalAlpha = a;
           drawCached(lidCvs, PX, y);
+          ctx.globalAlpha = 1;
         }
         function drawGauge(v, zones, label) {
           var rad = RIM + 22,
