@@ -26,7 +26,7 @@
  * cached cards and animates one at a time. Tunable numbers live in game_config.json.
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
-import { LEVELS, pineTree, seaweed, coral } from './levels.js';
+import { LEVELS, FILM, pineTree, seaweed, coral } from './levels.js';
 import { migrateLegacyLevel, migrateV2Level, migrateV3Level, migrateV4Level, migrateV5Level, migrateV6Level, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
@@ -171,8 +171,8 @@ function scene(lv, i) {
     part(ctx, width, color, k = 0) {
       const line = s.lines[k]; if (!line) return;
       const age = s.done[k] != null ? s.t - s.done[k] : s.won, pop = age < 0.3 ? 1 + Math.sin(age / 0.3 * Math.PI) * 0.25 : 1, c = age < 0.15 ? PEN : color;
-      const glow = s.won >= 0 && colourPass() && !lv.ownGlow; // a level that lights its own lines skips the costly blur
-      if (glow) { ctx.save(); ctx.shadowColor = 'rgba(255,46,147,0.42)'; ctx.shadowBlur = 14; }
+      const shine = s.won >= 0 ? 1 - s.won / cfg.lineGlowSeconds : 0; const glow = shine > 0 && colourPass() && !lv.ownGlow; // a short pink flash on the win, then the line sits clean in the picture (no halo); a level that lights its own lines skips the blur
+      if (glow) { ctx.save(); ctx.shadowColor = `rgba(255,46,147,${(0.42 * shine).toFixed(3)})`; ctx.shadowBlur = 14; }
       if (partsOf(lv)[k].closed) shape(ctx, line, c); else stick(ctx, line, width * pop, c);
       if (glow) ctx.restore();
       if (colourPass() && quality < 2 && !lv.ownGlow && !partsOf(lv)[k].closed) { ctx.save(); ctx.globalAlpha = 0.4; ctx.translate(0, -width * 0.18); stick(ctx, line, width * 0.25, WHITE); ctx.restore(); }
@@ -263,6 +263,7 @@ function openWall(c = 0, next = 0, opens = false) {
     wall.cards.push(card);
   }
   tune([659, 784, 988, 1319], 110, 0.25, 0.09);
+  unlock(); // the way on is never locked: Next works at once
 }
 
 /** Play card n's scene from the start. */
@@ -275,7 +276,6 @@ function wallTap(p) {
   if (wall.big >= 0) { wall.big = -1; beep(660, 0.06, 'triangle'); return; } // any tap puts the big picture back
   const nx = cardAt(CHAPTER);
   if (Math.hypot(p[0] - nx.x - CARD.w / 2, p[1] - nx.y - CARD.h / 2) < 130) {
-    if (wall.opens && wall.unlocked < 0) { for (const c of wall.cards) c.t0 = -99; wall.cards.forEach((_, n) => wall.started.add(n)); unlock(); return; } // a tap springs the lock open; the pictures stop playing
     beep(880, 0.1, 'triangle'); buzz('tap'); return newLevel(wall.next); }
   wall.cards.forEach((c, n) => {
     const { x, y } = cardAt(n);
@@ -288,20 +288,11 @@ function updateWall(dt) {
   wall.t += dt; moveBits(dt);
   for (const c of wall.cards) c.pop = Math.max(0, c.pop - dt * 3);
   if (wall.big >= 0) { if (wall.t - wall.bigAt < cfg.cardRestSeconds + cfg.bigExtra) { wall.rest = 0; return; } wall.big = -1; }
-  // one card at a time plays its scene, each once, in turn; the others show their finished picture
-  const playing = wall.cards.some((c) => wall.t - c.t0 < cfg.cardRestSeconds);
-  if (playing) { wall.rest = 0; return; }
-  if (quality < 2) {
-    for (let k = 1; k <= wall.cards.length; k++) {
-      const n = (wall.turn + k) % wall.cards.length;
-      if (wall.cards[n].s.lines.length && !wall.started.has(n)) { playCard(n); wall.cards[n].pop = 0; return; }
-    }
-  }
-  // every picture has played: the next chapter opens, and the game carries on after a short pause
-  // (longer when the wall is kept still on a slow phone)
-  unlock();
+  // every finished picture plays its scene at the same time, and again while the wall stays open (a slow phone keeps them still)
+  if (quality < 2 && !wall.cards.some((c) => wall.t - c.t0 < cfg.cardRestSeconds)) wall.cards.forEach((c, n) => { if (c.s.lines.length) { c.t0 = wall.t; c.pop = 1; wall.started.add(n); } });
+  // the game carries on by itself once the pictures have played twice (a slow phone's still wall waits a set time)
   wall.rest += dt;
-  if (wall.rest > (quality < 2 ? cfg.wallEndPause : cfg.wallSeconds)) newLevel(wall.next);
+  if (wall.rest > (quality < 2 ? cfg.cardRestSeconds * 2 + cfg.wallEndPause : cfg.wallSeconds)) newLevel(wall.next);
 }
 
 /** 0..1: how far the wall is through playing its pictures; 1 once the way on is open. */
@@ -312,7 +303,7 @@ function wallProgress() {
 }
 
 /** The card the player tapped, large in the middle with its stars: a picture to show someone. */
-let bigImg = null, bigFor = -1, handAt = null;
+let bigImg = null, bigFor = -1, handAt = null, liveImgs = [], liveTurn = 0; // liveImgs: each playing wall card's latest painting
 function drawBig() {
   const c = wall.cards[wall.big], a = wall.t - wall.bigAt, from = cardAt(wall.big);
   if (quality >= 2) { // slow phone: the finished picture, drawn large once, then only copied
@@ -337,34 +328,35 @@ function drawBig() {
 function drawWall() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(wallBack, 0, 0);
+  // all the playing cards move together; to keep slow phones smooth only cfg.wallRepaints of them (on average; half on a slower phone) are
+  // repainted each frame, in turn, and the others show their last painting (a card starting a play is always painted at once)
+  const isLive = (c, n) => wall.t - c.t0 < cfg.cardRestSeconds && wall.big !== n; // the big copy plays instead
+  wall.credit = (wall.credit || 0) + cfg.wallRepaints / (quality ? 2 : 1); let left = Math.floor(wall.credit), last = -1; wall.credit -= left; // a fraction carries over: 1.5 is three repaints every two frames
+  for (let k = 0; k < wall.cards.length; k++) {
+    const n = (liveTurn + k) % wall.cards.length, c = wall.cards[n];
+    if (!isLive(c, n) || (left <= 0 && c.paintedFor === c.t0)) continue;
+    if (!liveImgs[n]) { liveImgs[n] = document.createElement('canvas'); liveImgs[n].width = CARD.w + 2 * CARD.pad; liveImgs[n].height = CARD.h + 2 * CARD.pad; } // sized once: resizing a canvas every frame reallocates it
+    const b = liveImgs[n].getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, liveImgs[n].width, liveImgs[n].height); b.translate(CARD.pad, CARD.pad); frameCard(b, c, wall.t - c.t0); c.paintedFor = c.t0; left--; last = n;
+  }
+  if (last >= 0) liveTurn = last + 1;
   wall.cards.forEach((c, n) => {
-    const { x, y } = cardAt(n), live = wall.t - c.t0 < cfg.cardRestSeconds && wall.big !== n; // the big copy plays instead
-    if (live) { // the card that is playing lifts up straight and a little larger
-      const pop = 1.04 + c.pop * 0.06;
-      g.save(); g.translate(x + CARD.w / 2, y + CARD.h / 2 - 8); g.scale(pop, pop); g.translate(-CARD.w / 2, -CARD.h / 2);
-      frameCard(g, c, wall.t - c.t0); g.restore();
-    } else g.drawImage(c.img, x - CARD.pad, y - CARD.pad);
+    const { x, y } = cardAt(n), live = isLive(c, n);
+    if (live) g.drawImage(liveImgs[n], x - CARD.pad, Math.round(y - CARD.pad - 8 - c.pop * 10)); // a playing card stands up straight and lifts (a plain copy: scaling five cards a frame is slow on phones)
+    else g.drawImage(c.img, x - CARD.pad, y - CARD.pad);
     if (c.s.lines.length) { // stars on a white tab along the bottom of the card
       box(g, x + CARD.w / 2 - 78, y + CARD.h - 52, 156, 44, 22, WHITE);
       for (let j = 0; j < 3; j++) star(g, x + CARD.w / 2 + (j - 1) * 46, y + CARD.h - 30, 16, j < (save.stars[c.s.i] || 0) ? ORANGE : '#D9CCFF');
     }
   });
-  // the way on: a round window onto the next level with a big arrow; into a new chapter it is locked until every picture has played
+  // the way on: a round window onto the next level with a big arrow, open from the start
   const nx = cardAt(CHAPTER), cx = nx.x + CARD.w / 2, cy = nx.y + CARD.h / 2, r = 104 + Math.sin(wall.t * 5) * 7, peek = cardBacks[wall.next % LEVELS.length];
   g.fillStyle = 'rgba(31,42,107,0.25)'; g.beginPath(); g.arc(cx, cy + 8, r + 10, 0, 7); g.fill();
   g.fillStyle = WHITE; g.beginPath(); g.arc(cx, cy, r + 10, 0, 7); g.fill();
   g.save(); g.beginPath(); g.arc(cx, cy, r - 4, 0, 7); g.clip(); if (Math.floor(wall.next / LEVELS.length) % 2) { g.translate(2 * cx, 0); g.scale(-1, 1); } g.drawImage(peek, cx - peek.width / 2, cy - peek.height * 0.55); g.restore(); // a mirrored round peeks mirrored
-  const locked = wall.unlocked < 0, open = locked ? 0 : ease((wall.t - wall.unlocked) / 0.5);
+  const locked = wall.unlocked < 0;
   if (!locked || !wall.opens) {
     g.fillStyle = WHITE; g.beginPath(); g.arc(cx, cy, 62, 0, 7); g.fill();
     g.fillStyle = MINT; g.beginPath(); g.moveTo(cx - 24, cy - 38); g.lineTo(cx + 40, cy); g.lineTo(cx - 24, cy + 38); g.closePath(); g.fill();
-  }
-  if (wall.opens && open < 1) { // the padlock: its loop lifts and the lock drops away
-    const drop = open * 160, shake = locked ? Math.sin(wall.t * 18) * (wall.t % 2 < 0.3 ? 4 : 0) : 0;
-    g.save(); g.globalAlpha = 1 - open; g.translate(cx + shake, cy + drop);
-    g.lineWidth = 16; g.strokeStyle = NAVY; g.beginPath(); g.arc(0, -24 - open * 30, 30, Math.PI, 0); g.stroke();
-    sticker(() => box(g, -48, -24, 96, 76, 18, SUNNY)); g.fillStyle = NAVY; g.beginPath(); g.arc(0, 10, 10, 0, 7); g.fill();
-    g.restore();
   }
   // a ring fills while the pictures play, so it is clear the game goes on by itself; the word says a tap goes on now
   g.lineWidth = 10; g.lineCap = 'round'; g.strokeStyle = SUNNY; g.beginPath(); g.arc(cx, cy, 134, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wallProgress()); g.stroke();
@@ -715,7 +707,6 @@ function hand(x, y) {
 /** Dashed outline of the missing part, the start dot, and the ghost hand that shows the gesture. */
 function drawGuide() {
   if (S.won >= 0) return;
-  const shown = easy() || S.partMisses > 0 || S.i % CHAPTER === 0; // a chapter's first level shows each outline
   const ghost = !S.pen && ((S.i === 0 && !touched) || S.idle > (easy() ? cfg.ghostIdleEasy : cfg.ghostIdle));
   let line = null, tip = null;
   if (ghost) {
@@ -723,10 +714,10 @@ function drawGuide() {
     line = upTo(target, Math.min(1, k * 1.25)); tip = line[line.length - 1];
     g.save(); g.globalAlpha = 0.55; stick(g, line, 16, PEN); g.restore();
   }
-  if (shown || ghost) {
+  { // every picture always shows its dashed path, so the player always knows what to draw and where
     g.save(); g.setLineDash([16, 20]); g.lineCap = 'round';
     g.beginPath(); g.moveTo(target[0][0], target[0][1]); for (const p of target) g.lineTo(p[0], p[1]);
-    g.globalAlpha = 0.28; g.strokeStyle = NAVY; g.lineWidth = 18; g.stroke();
+    g.globalAlpha = cfg.guideShadeAlpha; g.strokeStyle = NAVY; g.lineWidth = 18; g.stroke(); // the dark under-stroke keeps the white dashes visible on light skies
     g.globalAlpha = 0.9 + Math.sin(S.t * 5.2) * 0.1; g.strokeStyle = WHITE; g.lineWidth = 10; g.stroke();
     g.restore();
     const end = target[target.length - 1];
@@ -1168,7 +1159,8 @@ function paintSides(c, src, r, k, decor) {
 function paintBackdrop() {
   if (!bg) return;
   const scene = view === 'play' ? back : view === 'wall' ? wallBack : null, src = scene || cv, w = innerWidth, h = innerHeight;
-  const key = view + '|' + (view === 'play' ? S.i : wall ? wall.c : '') + '|' + w + 'x' + h;
+  const film = view === 'play' && chapterOf(S.i) === 9 && S.won < 0.45; // the faded town: its film reaches the tall-screen bands too, until the colour wave passes them
+  const key = view + '|' + (view === 'play' ? S.i : wall ? wall.c : '') + '|' + w + 'x' + h + '|' + film;
   if (key === bgFor) return; bgFor = key;
   bg.width = w; bg.height = h; const c = bg.getContext('2d'), r = cv.getBoundingClientRect(), k = r.width / W;
   if (!scene) { c.drawImage(edgeStrip(src, 0, 0, 24, H, 1), 0, 0, 1, 1, 0, 0, w, h); return; } // book and box: their panel colour
@@ -1178,6 +1170,7 @@ function paintBackdrop() {
   if (r.top > 0.5) { // tall screen: the sky mirrored upwards; the ground below stays the flat colour painted above
     c.save(); c.translate(r.left, r.top); c.scale(k, -k); c.drawImage(src, 0, 0, W, sh, 0, 0, W, sh); c.restore();
   }
+  if (film) { c.globalAlpha = FILM.alpha; c.fillStyle = FILM.colour; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
 }
 
 function frame(now) {
