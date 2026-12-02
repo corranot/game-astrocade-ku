@@ -4,7 +4,7 @@
 import { LANGS } from './dsf-config.js';
 
 const EN = {
-  title: 'Dish Stack Frenzy', coins: 'Coins', trips: 'Trips', kitchen: 'Kitchen {n}', fever: 'Fever', feverReady: 'FEVER!',
+  title: 'Dish Stack Frenzy', coins: 'Coins', trips: 'Trips', tripsLeft: 'Trips left', kitchen: 'Kitchen {n}', fever: 'Fever', feverReady: 'FEVER!',
   feverActive: 'Fever {s}s', shelfIt: 'SHELF IT!', drop: 'Drop', upperTray: 'Upper Tray', kitchens: 'Kitchens', upgrades: 'Upgrades',
   sets: 'Sets', rank: 'Rank', vault: 'Vault', sound: 'Sound', muted: 'Muted', close: 'Close', skip: 'Skip', share: 'Share',
   buy: 'Buy', equip: 'Use', equipped: 'In use', locked: 'Locked', max: 'Max', open: 'Open', active: 'Here', go: 'Go', lv: 'Lv.{n}',
@@ -39,7 +39,7 @@ const EN = {
 };
 
 const AR = {
-  title: 'جنون رصّ الأطباق', coins: 'عملات', trips: 'رحلات', kitchen: 'مطبخ {n}', fever: 'حماس', feverReady: 'حماس!',
+  title: 'جنون رصّ الأطباق', coins: 'عملات', trips: 'رحلات', tripsLeft: 'الرحلات المتبقية', kitchen: 'مطبخ {n}', fever: 'حماس', feverReady: 'حماس!',
   feverActive: 'حماس {s}ث', shelfIt: 'إلى الرف!', drop: 'إرجاع', upperTray: 'الرف العلوي', kitchens: 'المطابخ', upgrades: 'ترقيات',
   sets: 'أطقم', rank: 'الترتيب', vault: 'الخزنة', sound: 'الصوت', muted: 'صامت', close: 'إغلاق', skip: 'تخطٍّ', share: 'مشاركة',
   buy: 'شراء', equip: 'استخدام', equipped: 'مستخدم', locked: 'مقفل', max: 'الأقصى', open: 'افتح', active: 'هنا', go: 'اذهب', lv: 'مستوى {n}',
@@ -74,7 +74,7 @@ const AR = {
 };
 
 const ES = {
-  title: 'Dish Stack Frenzy', coins: 'Monedas', trips: 'Viajes', kitchen: 'Cocina {n}', fever: 'Fiebre', feverReady: '¡FIEBRE!',
+  title: 'Dish Stack Frenzy', coins: 'Monedas', trips: 'Viajes', tripsLeft: 'Te quedan', kitchen: 'Cocina {n}', fever: 'Fiebre', feverReady: '¡FIEBRE!',
   feverActive: 'Fiebre {s}s', shelfIt: '¡AL ESTANTE!', drop: 'Soltar', upperTray: 'Bandeja alta', kitchens: 'Cocinas', upgrades: 'Mejoras',
   sets: 'Vajillas', rank: 'Ranking', vault: 'Cofre', sound: 'Sonido', muted: 'Silencio', close: 'Cerrar', skip: 'Saltar', share: 'Compartir',
   buy: 'Comprar', equip: 'Usar', equipped: 'En uso', locked: 'Bloqueado', max: 'Máx', open: 'Abrir', active: 'Aquí', go: 'Ir', lv: 'Nv.{n}',
@@ -109,7 +109,7 @@ const ES = {
 };
 
 const VI = {
-  title: 'Dish Stack Frenzy', coins: 'Xu', trips: 'Lượt', kitchen: 'Bếp {n}', fever: 'Sốt', feverReady: 'SỐT!',
+  title: 'Dish Stack Frenzy', coins: 'Xu', trips: 'Lượt', tripsLeft: 'Lượt còn lại', kitchen: 'Bếp {n}', fever: 'Sốt', feverReady: 'SỐT!',
   feverActive: 'Sốt {s}s', shelfIt: 'CẤT LÊN!', drop: 'Bỏ lại', upperTray: 'Khay trên', kitchens: 'Nhà bếp', upgrades: 'Nâng cấp',
   sets: 'Bộ đĩa', rank: 'Hạng', vault: 'Rương', sound: 'Âm thanh', muted: 'Tắt tiếng', close: 'Đóng', skip: 'Bỏ qua', share: 'Chia sẻ',
   buy: 'Mua', equip: 'Dùng', equipped: 'Đang dùng', locked: 'Khóa', max: 'Tối đa', open: 'Mở', active: 'Đang ở', go: 'Đi', lv: 'Cấp {n}',
@@ -144,7 +144,7 @@ const VI = {
 };
 
 const HI = {
-  title: 'डिश स्टैक फ्रेंज़ी', coins: 'सिक्के', trips: 'फेरे', kitchen: 'रसोई {n}', fever: 'फीवर', feverReady: 'फीवर!',
+  title: 'डिश स्टैक फ्रेंज़ी', coins: 'सिक्के', trips: 'फेरे', tripsLeft: 'बचे फेरे', kitchen: 'रसोई {n}', fever: 'फीवर', feverReady: 'फीवर!',
   feverActive: 'फीवर {s}s', shelfIt: 'शेल्फ में!', drop: 'वापस', upperTray: 'ऊपरी ट्रे', kitchens: 'रसोइयाँ', upgrades: 'अपग्रेड',
   sets: 'सेट', rank: 'रैंक', vault: 'तिजोरी', sound: 'आवाज़', muted: 'म्यूट', close: 'बंद', skip: 'छोड़ें', share: 'शेयर',
   buy: 'खरीदें', equip: 'लगाएँ', equipped: 'लगा है', locked: 'लॉक', max: 'अधिकतम', open: 'खोलें', active: 'यहाँ', go: 'चलें', lv: 'स्तर {n}',
@@ -179,7 +179,7 @@ const HI = {
 };
 
 const BN = {
-  title: 'ডিশ স্ট্যাক ফ্রেঞ্জি', coins: 'কয়েন', trips: 'ট্রিপ', kitchen: 'রান্নাঘর {n}', fever: 'ফিভার', feverReady: 'ফিভার!',
+  title: 'ডিশ স্ট্যাক ফ্রেঞ্জি', coins: 'কয়েন', trips: 'ট্রিপ', tripsLeft: 'বাকি ট্রিপ', kitchen: 'রান্নাঘর {n}', fever: 'ফিভার', feverReady: 'ফিভার!',
   feverActive: 'ফিভার {s}s', shelfIt: 'তাকে রাখো!', drop: 'ফেরত', upperTray: 'উপরের ট্রে', kitchens: 'রান্নাঘর', upgrades: 'আপগ্রেড',
   sets: 'সেট', rank: 'র‍্যাঙ্ক', vault: 'সিন্দুক', sound: 'শব্দ', muted: 'নীরব', close: 'বন্ধ', skip: 'বাদ দাও', share: 'শেয়ার',
   buy: 'কেনো', equip: 'ব্যবহার', equipped: 'চালু', locked: 'তালা', max: 'সর্বোচ্চ', open: 'খোলো', active: 'এখানে', go: 'চলো', lv: 'স্তর {n}',
@@ -214,7 +214,7 @@ const BN = {
 };
 
 const ID = {
-  title: 'Dish Stack Frenzy', coins: 'Koin', trips: 'Trip', kitchen: 'Dapur {n}', fever: 'Demam', feverReady: 'DEMAM!',
+  title: 'Dish Stack Frenzy', coins: 'Koin', trips: 'Trip', tripsLeft: 'Sisa trip', kitchen: 'Dapur {n}', fever: 'Demam', feverReady: 'DEMAM!',
   feverActive: 'Demam {s}d', shelfIt: 'KE RAK!', drop: 'Taruh', upperTray: 'Rak Atas', kitchens: 'Dapur', upgrades: 'Upgrade',
   sets: 'Set', rank: 'Peringkat', vault: 'Brankas', sound: 'Suara', muted: 'Senyap', close: 'Tutup', skip: 'Lewati', share: 'Bagikan',
   buy: 'Beli', equip: 'Pakai', equipped: 'Dipakai', locked: 'Terkunci', max: 'Maks', open: 'Buka', active: 'Di sini', go: 'Pergi', lv: 'Lv.{n}',
