@@ -1,0 +1,138 @@
+diff -ru -x game.js -x bbx.js -x daily.js -x decor.js -x mega.js -x orders.js -x town.js -x tuning.js orig/index.html fix/index.html
+--- orig/index.html	2026-12-02 05:15:13.530192877 +0000
++++ fix/index.html	2026-12-02 05:56:21.817669579 +0000
+@@ -4,6 +4,37 @@
+     <title>Splash Master #1: Waterpark Dive</title>
+     <meta charset="UTF-8" />
+     <script>
++      // Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++      // button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++      // or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++      // one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++      (function () {
++        if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++        const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++        let wait = null, block = null, firing = false, timer = 0;
++        const fire = () => {
++          clearTimeout(timer); const w = wait; wait = null;
++          if (!w || !w.el.isConnected || w.el.disabled) return;
++          firing = true; try { w.el.click(); } finally { firing = false; }
++          block = { el: w.el, until: performance.now() + 10000 };
++        };
++        addEventListener('pointerdown', (e) => {
++          if (wait) fire();
++          block = null;
++          if (e.pointerType !== 'touch') return;
++          const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++          wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++        }, true);
++        const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++        addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++        addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++        addEventListener('click', (e) => {
++          if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++          e.stopImmediatePropagation(); e.preventDefault();
++        }, true);
++      })();
++    </script>
++    <script>
+       // A finger whose lift never arrived stays down for the browser: every later touch is then non-primary and
+       // the browser fires no click for it. Tap the element ourselves when such a touch starts and ends on it.
+       (() => {
+@@ -6528,7 +6559,8 @@
+         taskDone('frame');
+         loadDone = true;
+         showParams();
+-        $('loader').addEventListener('pointerup', (e) => {
++        // starts on the press: a lift can be lost on some phones
++        $('loader').addEventListener('pointerdown', (e) => {
+           if (!$('loader').classList.contains('ready')) return;
+           if (e.target.closest('.lg')) return;
+           if ((window.mode || mode) === 'edit') return; // the Editor is a live showcase: no run starts
+@@ -9481,7 +9513,7 @@
+         }
+         if (state === 'walk') {
+           // a finger whose lift never arrived (the host took the gesture) must not lock out later touches
+-          if (joy.id !== null && joy.id !== e.pointerId && performance.now() - joy.t > 400) endJoy();
++          if (joy.id !== null) endJoy();
+           if (joy.id === null) {
+             joy.id = e.pointerId;
+             joy.t = performance.now();
+@@ -9500,7 +9532,6 @@
+           return;
+         }
+         if (ptr) {
+-          if (ptr.id === e.pointerId || performance.now() - ptr.lt < 400) return;
+           endPtr(null, true); // stale finger: drop it (releases a stuck charge) and let this touch take over
+         }
+         try {
+@@ -9649,25 +9680,42 @@
+       });
+       function onTap(el, fn) {
+         let down = null;
++        // a press whose lift never arrives still taps once: after 450 ms, or when the next press starts anywhere
++        const drop = () => {
++          if (down) clearTimeout(down.tm);
++          removeEventListener('pointerdown', lost, true);
++          down = null;
++        };
++        const lost = (e) => {
++          if (!down) return;
++          drop();
++          el.classList.remove('press');
++          fn(e);
++        };
+         el.addEventListener('pointerdown', (e) => {
+           e.stopPropagation();
+-          down = { x: e.clientX, y: e.clientY };
++          drop();
++          down = { x: e.clientX, y: e.clientY, tm: setTimeout(() => lost(e), 450) };
++          addEventListener('pointerdown', lost, true);
+           el.classList.add('press');
+           audioUnlock();
+         });
++        el.addEventListener('pointermove', (e) => {
++          if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) >= 16) drop();
++        });
+         el.addEventListener('pointerup', (e) => {
+           e.stopPropagation();
+           el.classList.remove('press');
+           if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 16) {
+-            down = null;
++            drop();
+             fn(e);
+           }
+-          down = null;
++          drop();
+         });
+         el.addEventListener('pointerleave', () => el.classList.remove('press'));
+         el.addEventListener('pointercancel', () => {
+           el.classList.remove('press');
+-          down = null;
++          drop();
+         });
+       }
+       $('jump').addEventListener('pointerdown', (e) => {
+@@ -10736,7 +10784,8 @@
+         SFX.click();
+         closePanel();
+       });
+-      $('panel').addEventListener('pointerup', (e) => {
++      // the backdrop closes on the press: a lift can be lost on some phones
++      $('panel').addEventListener('pointerdown', (e) => {
+         if (e.target === $('panel')) {
+           SFX.click();
+           closePanel();
+@@ -11143,9 +11192,10 @@
+         setTimeout(nextPopup, 300);
+       }
+       onTap($('hOk'), closeHatch);
+-      $('hatch').addEventListener('pointerdown', (e) => e.stopPropagation());
+-      $('hatch').addEventListener('pointerup', (e) => {
++      // a press anywhere closes the hatch card (a lift can be lost on some phones)
++      $('hatch').addEventListener('pointerdown', (e) => {
+         e.stopPropagation();
++        if (e.target.closest('#hOk')) return;
+         closeHatch();
+       });
+       function renderPetsPanel(body) {

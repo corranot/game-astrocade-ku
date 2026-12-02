@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Voxel Wonderland: Sky Realms — 3D voxel sandbox adventure for kids 6–12. Explore four floating sky islands, mine
+// Voxel Wonderland: Sky Island Builder — 3D voxel sandbox adventure for kids 6–12. Explore four floating sky islands, mine
 // blocks with a pickaxe that evolves (wood → crystal → golden star → cosmic rainbow), build bridges between islands,
 // fill glowing Wonder Blueprint pads that self-assemble a treehouse, fountain, rainbow bridge and dragon castle, and
 // hatch golden eggs into voxel pets that follow you and mine ores. No fail state. Every texture, mesh and sound is
@@ -1137,7 +1137,7 @@ class BlueprintSystem {
     b.building = true; b.card.visible = false; b.beam.visible = false;
     if (!this.g.S.built.includes(b.id)) this.g.S.built.push(b.id);
     const W = this.g.world;
-    b.cells.forEach((c, k) => this.queue.push({ b, c, at: k * this.g.cfg.build.stagger, last: k === b.cells.length - 1 }));
+    b.cells.forEach((c, k) => this.queue.push({ b, c, at: k * Math.min(this.g.cfg.build.stagger, 2 / b.cells.length), last: k === b.cells.length - 1 }));
     // clear anything standing in the way (trees grown on the spot, a block the player placed)
     for (const [x, y, z] of b.cells) { const cur = W.get(x, y, z); if (!cur || cur === B.PAD) continue; if (W.base[W.idx(x, y, z)] !== cur && cur !== B.WATER) this.g.addInv(cur, 1); W.set(x, y, z, B.AIR); }
     this.g.sound.whoosh(); this.g.hudDirty = true;
@@ -1572,6 +1572,8 @@ class GameApp {
   texts() {
     const e = this.el, rtl = this.lang === 'ar';
     this.hud.dir = rtl ? 'rtl' : 'ltr';
+    // a hint already on screen follows a language switch
+    if (this.hintK) e.htext.textContent = this.T(this.hintK);
     e.l1.textContent = this.T('title'); e.l2.textContent = this.T('sub'); e.play.firstChild.textContent = this.T('play'); e.bt.textContent = this.T('build');
     e.sound.innerHTML = this.S.muted ? SVG.mute : SVG.sound; e.music.innerHTML = this.S.music ? SVG.music : SVG.nomusic;
     e.modeB.innerHTML = this.placeMode ? SVG.brick : SVG.pick; e.modeB.classList.toggle('on', this.placeMode);
@@ -1700,14 +1702,32 @@ class GameApp {
     });
     // touch / drag-look: stick on the lower left, drag elsewhere to look, hold on a block to mine, tap to act
     this.ptrs = new Map();
+    // a quick tap acts on its lift, or, when the app loses the lift for good, after 450 ms still or at the next press
+    // (placing only: a still finger already mines by holding, so mining keeps the 0.3 s tap rule); once, a late lift is ignored
+    const tq = { p: null, t: 0 };
+    const tapAct = (p) => {
+      if (this.now > (this.ignoreTapUntil || 0) && !(this.show && this.show.cam)) {
+        const ndc = this.ndc(p.x, p.y);
+        if (this.placeMode) this.placeOrBuild(ndc); else { this.tapMine = 0.45; this.tapNdc = ndc; this.player.swingOnce = 1; }
+      }
+    };
+    const tapDrop = () => { tq.p = null; clearTimeout(tq.t); };
+    const tapFire = (still) => { const p = tq.p; if (!p) return; tapDrop(); if (!p.drag && (still || this.now - p.t0 < 0.3)) tapAct(p); };
+    this.on(window, 'pointerdown', () => tapFire(this.placeMode), true);
     this.on(cv, 'pointerdown', (e) => {
       if (!this.started || (!this.touch && !this.dragLook)) return;
       if (this.show && this.show.cam) return;
       const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      if (this.touch && !this.stick && x < r.width * 0.45 && y > r.height * 0.5) { this.stick = { id: e.pointerId, x0: x, y0: y, x, y }; this.placeStick(); return; }
+      // a finger whose lift never arrived (the same id can come back) must not lock out later touches: a first finger
+      // clears every tracked one, and any press drops a tracked finger with its own id, then starts fresh
+      if (e.isPrimary) { this.stick = null; this.ptrs.clear(); this.placeStick(); }
+      this.ptrs.delete(e.pointerId);
+      if (this.stick && this.stick.id === e.pointerId) { this.stick = null; this.placeStick(); }
+      if (this.touch && x < r.width * 0.45 && y > r.height * 0.5 && (!this.stick || this.stick.id !== e.pointerId)) { this.stick = { id: e.pointerId, x0: x, y0: y, x, y }; this.placeStick(); return; }
       if (e.pointerType === 'mouse' && e.button === 2) { this.placeOrBuild(this.ndc(x, y)); return; }
-      if ([...this.ptrs.values()].some((p) => p.look)) return;
-      this.ptrs.set(e.pointerId, { look: true, x0: x, y0: y, x, y, t0: this.now, drag: false });
+      for (const [id, p] of this.ptrs) if (p.look) this.ptrs.delete(id);
+      const np = { look: true, x0: x, y0: y, x, y, t0: this.now, drag: false };
+      this.ptrs.set(e.pointerId, np); tq.p = np; tq.t = setTimeout(() => { if (this.placeMode) tapFire(true); }, 450);
       try { cv.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
     });
     this.on(cv, 'pointermove', (e) => {
@@ -1723,13 +1743,14 @@ class GameApp {
       if (this.stick && this.stick.id === e.pointerId) { this.stick = null; this.placeStick(); return; }
       const p = this.ptrs.get(e.pointerId); if (!p) return;
       this.ptrs.delete(e.pointerId);
-      if (e.type === 'pointercancel' || p.drag) return;
-      if (this.now - p.t0 < 0.3 && this.now > (this.ignoreTapUntil || 0) && !(this.show && this.show.cam)) {
-        const ndc = this.ndc(p.x, p.y);
-        if (this.placeMode) this.placeOrBuild(ndc); else { this.tapMine = 0.45; this.tapNdc = ndc; this.player.swingOnce = 1; }
-      }
+      if (tq.p !== p) return;
+      tapDrop();
+      if (e.type === 'pointercancel' || p.drag || this.now - p.t0 >= 0.3) return;
+      tapAct(p);
     };
     this.on(cv, 'pointerup', up); this.on(cv, 'pointercancel', up);
+    this.on(cv, 'lostpointercapture', (e) => { if (this.ptrs.has(e.pointerId)) this.ptrs.delete(e.pointerId); });
+    this.on(window, 'blur', () => { this.ptrs.clear(); if (this.stick) { this.stick = null; this.placeStick(); } });
   }
   lock() { try { const p = this.cv.requestPointerLock(); if (p && p.catch) p.catch(() => { this.dragLook = true; this.refreshHud(); }); } catch (e) { this.dragLook = true; this.refreshHud(); } }
   look(dx, dy) { const P = this.player; P.yaw -= dx; P.pitch = clamp(P.pitch - dy, -1.5, 1.5); }
@@ -1760,7 +1781,7 @@ class GameApp {
     this.sound.unlock(); this.sound.setMuted(this.S.muted); this.sound.setMusic(this.S.music);
     if (!this.touch && e && e.pointerType === 'mouse') this.lock();
     this.refreshHud();
-    this.hint(this.T('mine'));
+    this.hint('mine');
   }
   frame(dt) {
     this.now += dt;
@@ -1780,6 +1801,10 @@ class GameApp {
       if (!showing) this.act(dt); else { this.mining = false; this.hl.visible = false; this.ghost.visible = false; this.crack.visible = false; }
       this.blueprints.update(dt, this.now);
       this.padCheck();
+      // after 4 s without a touch, the pointing hand comes back with "Hold to mine!"
+      const busy = this.input.fwd || this.input.side || this.ptrs.size || this.keys.size || this.mining || showing;
+      this.idleT = busy ? 0 : (this.idleT || 0) + dt;
+      if (this.idleT > 4 && this.started && (this.S.learned & 1)) { this.idleT = -6; this.hint('mine', 2.5); }
       this.saveT -= dt; if (this.saveT <= 0) { this.saveT = this.cfg.save.every; this.flushSave(); }
     }
     this.trauma = Math.max(0, this.trauma - dt * 2.2);
@@ -1879,7 +1904,7 @@ class GameApp {
     if (!o.splash) this.trauma = Math.max(this.trauma, Math.min(0.3, this.trauma + 0.1));
     if (isOre(t)) { this.vfx.sparkles(x + 0.5, y + 0.5, z + 0.5, t === B.CRYORE ? 0x6ff3ff : 0xffe066, 18, 3); if (!o.byPet && !placed) this.eggRoll(x, y, z); }
     if (!o.byPet && !o.splash) {
-      if (!(this.S.learned & 1)) { this.S.learned |= 1; this.hint(null); setTimeout(() => { if (this.alive && !this.blueprints.list[0].done) this.hint(this.T('find'), 5); }, 6000); }
+      if (!(this.S.learned & 1)) { this.S.learned |= 1; this.hint(null); setTimeout(() => { if (this.alive && !this.blueprints.list[0].done) this.hint('find', 5); }, 6000); }
       const tool = this.cfg.tools[this.tier()];
       if (tool.splash && o.face) {
         const { nx, ny, nz } = o.face, ax = nx ? 0 : ny ? 1 : 2, [t0, t1] = [0, 1, 2].filter((k) => k !== ax);
@@ -2006,7 +2031,7 @@ class GameApp {
   updateShow(dt, cam) {
     const s = this.show, P = this.player, c = s.b.center;
     s.t += dt;
-    if (s.end < 0 && s.b.done) s.end = s.t + 2.2;
+    if (s.end < 0 && s.b.done) s.end = s.t + 1.6;
     const finished = s.end >= 0 && s.t >= s.end;
     if (!s.cam) {
       // reduced motion: turn the first-person view toward the wonder, nothing more
@@ -2085,7 +2110,7 @@ class GameApp {
     if (this.wcardUntil) { (this.toastQ || (this.toastQ = [])).push(s); return; }
     const t = this.el.toast; t.textContent = s; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); this.toastUntil = this.now + 1.9;
   }
-  hint(s, secs) { clearTimeout(this.hintTo); const h = this.el.hint; if (!s) { h.classList.remove('show'); return; } this.el.htext.textContent = s; h.classList.add('show'); if (secs) this.hintTo = setTimeout(() => h.classList.remove('show'), secs * 1000); }
+  hint(k, secs) { clearTimeout(this.hintTo); const h = this.el.hint; this.hintK = k; if (!k) { h.classList.remove('show'); return; } this.el.htext.textContent = this.T(k); h.classList.add('show'); if (secs) this.hintTo = setTimeout(() => h.classList.remove('show'), secs * 1000); }
   drawToolIcon() {
     const x = this.el.ticon.getContext('2d'), t = this.tier(), L = TOOL_LOOK[t];
     x.clearRect(0, 0, 64, 64);
