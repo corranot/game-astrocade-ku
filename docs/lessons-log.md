@@ -940,3 +940,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     false hits until it ignored elements that are not topmost at their own centre (things under an open sheet).
     *Rule:* every screen of a touch audit also runs the clip and overlap lint on topmost elements only, and every
     sheet is checked with its close button against the first row at 2x.
+
+157. **A full-flow audit that passes can still hide defects only a 2x crop shows (2 Dec 2026, Martabak and Ice Cream).**
+    Both games had passed their real-touch audits and were live. 2x crops of every control then found three small
+    defects: Martabak's lock icon touched the "Pani Puri" name on the locked dish chip, Martabak's language chips put
+    "Indonesia" about 2 px from its border and 5 px from the screen edges, and Ice Cream's "Language" caption nearly
+    touched "My cups" (and had shrunk below its neighbours). Fixed with the lock on the dish icon's corner, two rows
+    of roomy language chips on tall phones (one row of chips sized to their names on short ones), and one shared
+    caption size with side room for any caption wider than its button. A held-finger tour that started the game
+    early showed "album not opened" on the old build as well, so it was a test-sequence artefact, not a regression.
+    *Rule:* the zero-defect check crops every chip strip and caption row at 2x in at least en, id and ar, and a
+    failure in one audit mode is re-run on the previous build before it is called a regression.

@@ -55,3 +55,33 @@ Same tool and sample as the baseline: android, ios and web × en, id × 5 fresh 
 
 The samples are too small to call a change; Dum published again at 01:56 UTC, so this read is before its
 newest build. The planned re-read on 3 Dec 06:00 UTC stays the measurement.
+
+## What the games at the top of the row have in common (2 Dec 2026 02:00 UTC read, all INFERRED)
+
+Read-only comparison of the games the Cooking row ranks highest against the rest of the pool, from the
+same 30 reads (`data/2026-12-02T0200/rows.json` plus the feed fields plays, created, likes, shares).
+These are correlations in a small sample, not platform gates: the recommender's inputs are not exposed
+(UNKNOWN), so none of this is a rule to design around.
+
+| Group | Median plays | Median age (days) | Likes per 1k plays | Shares per 1k plays |
+|---|---|---|---|---|
+| App, top 10 positions | 46,074 | 36 | 18.4 | 3.6 |
+| App, whole pool (153 games) | n/a | n/a | 17.7 | 4.2 |
+| Web, top 10 positions | 22,402 | 9 | 17.2 | 3.1 |
+| Web, whole pool (301 games) | n/a | n/a | 15.0 | 4.8 |
+| Dum Biryani | 52,637 | 55 | 13.1 | 26.1 |
+| Ice Cream Roll Art | 6,589 | 9 | 11.2 | 41.9 |
+| Martabak Master | not in any read | | | |
+
+- The app pool is narrower and steadier than web: 30 of 153 app games appear in at least half the app
+  reads; web has 84 of 301. The app's top 10 are older and larger (median 36 days, 46K plays) than the
+  web's (9 days, 22K plays). INFERRED: the app favours proven games and the web gives new games a turn.
+- Our three games share far more than the pool (26 and 42 shares per 1k plays against about 4) but like
+  less (11 to 13 likes per 1k against 15 to 18). INFERRED: likes per play is the one ratio where we trail
+  the games above us; it is the runner-up lever after the 3 Dec re-read, not a change to make now.
+- Top creators on app reads: QuietLoop 6 games, txz570 5, CrazyHaribo 5. Row placement is spread over
+  many creators; no single creator holds the app row.
+
+Recommendation (#1): keep the 3 Dec 06:00 UTC re-read as the measurement and change no cooking game for
+plays before it. Runner-up, after the re-read: a natural like moment on the result card (the satisfying
+finish), never a prompt that blocks play.
