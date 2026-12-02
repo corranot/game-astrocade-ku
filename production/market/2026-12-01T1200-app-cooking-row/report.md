@@ -95,9 +95,10 @@ Same tool and sample (android, ios, web × en, id × 5 fresh guests). Data: `dat
 | App | 20 | 1 (#35 android id) | 0 | 0 |
 | Web | 10 | 3 (#84, #85, #98) | 6 (#61 to #76) | 1 (#83 web id) |
 
-No change from the 02:00 read: the app row still holds our games only in its tail. The owner analytics page
-(astrocade.com/create/analytics, read 2 Dec ~12:10 UTC, SEEN) scores each game against the platform's own
-benchmarks (TTFI under 5 s; FPS 40+ Optimal, 20-40 Moderate, under 20 Poor):
+`[SEEN: live /v4/feed reads above]` No change from the 02:00 read: the app row still holds our games only in its
+tail. `[SEEN: owner analytics page astrocade.com/create/analytics, read 2 Dec ~12:10 UTC; benchmarks in playbook
+§0.1, production JS 37svu44lwn72f.js]` Each game is scored against the platform's own benchmarks (TTFI under
+5 s; FPS 40+ Optimal, 20-40 Moderate, under 20 Poor):
 
 | Game | TTFI | FPS | Median session |
 |---|---|---|---|
@@ -105,12 +106,12 @@ benchmarks (TTFI under 5 s; FPS 40+ Optimal, 20-40 Moderate, under 20 Poor):
 | Ice Cream Roll Art | passes | Optimal | 1:44 |
 | Martabak Master | passes | Optimal | 1:17 |
 
-**#1 recommendation:** fix Dum's load and frame rate first, since they are the only two benchmarks any of
-the three games misses, and the platform logs both (`FEED_GAME_FPS` with fpsMin and fpsStd, a heartbeat
-with hadInput). Whether the ranker weighs them is UNKNOWN. Runner-up: longer sessions for Martabak and Ice
-Cream (the home diversity groups split at 120 s and 300 s, SEEN in the playbook).
+**#1 recommendation `[DESIGN CHOICE]`:** fix Dum's load and frame rate first, since they are the only two
+benchmarks any of the three games misses, and the platform logs both `[SEEN: FEED_GAME_FPS with fpsMin and
+fpsStd, playbook §0.1]`. Whether the ranker weighs them is `[UNKNOWN]`. Runner-up `[INFERRED]`: longer
+sessions for Martabak and Ice Cream (the modal session bucket is 2-5 min `[SEEN: playbook §0.1]`).
 
-Dum round (2 Dec): three.js core now loads minified through an import map (122 kB less on the wire,
+Dum round (2 Dec) `[DESIGN CHOICE]`, measured locally (SwiftShader, so relative only): three.js core now loads minified through an import map (122 kB less on the wire,
 loader reaches 6% and 50% about 0.9 s sooner on a 4x-throttled phone profile); slow frames now cut
 resolution before particles; a phone starts at 648p and climbs to 720p on the title only when it holds its
 frame rate; shadows waiting to switch off mid-cook redraw every 4th frame instead of every 2nd. The rest of
