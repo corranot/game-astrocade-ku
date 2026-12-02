@@ -815,3 +815,17 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    timer and another tick cleared it. Two threads edited Mega Dozer and Mutant Lab the same evening.
    *Rule:* audit spotlights in a phone-tall frame at the game's own layout width (`VW=720 VH=1560`); idle prompts reset
    on touch, not reward; run `list_versions` before editing a shared game and build on the newest draft.
+
+146. **A joystick or camera latch dies the same way, and pixels alone can lie** (16-game joystick sweep, 1-2 Dec
+   2026). Mega Dozer, Toybox Town, Tiptoe & Hatch and 13 more kept one pointer id per stick or camera and returned
+   early while it was set (`if (IN.id !== null) return;`), so one swallowed lift left the control dead. Fix: a new
+   finger on the same control takes it over (guard removed, never an `isPrimary` check), plus `blur` and
+   `lostpointercapture` release. The held-finger audit then showed click-only buttons dead in 13 of the 16 games
+   (shop buy, daily Claim, Pets, Skip, result Free play, a div-as-button chest gift that trapped the Turbo Splash
+   player); each got a capture-phase click shim in the game's own main code, skipping buttons that already act on
+   pointerdown. Pixel-change scores missed dead sticks wherever the original routed the finger to the camera, the
+   hero hit a wall, or the scene scrolls; a mid-drag state readout or knob position decided those. One harness run
+   tapped during loading and measured the title screen. *Rule:* `tools/touch-audit/joystick-audit.js` per control
+   (plain, stuck, held) plus a held-finger flow over every reachable button with the click log; check every sheet
+   reached play; use a state readout where pixels are ambiguous; a test-only hook in a test copy may end a round,
+   never in saved code.

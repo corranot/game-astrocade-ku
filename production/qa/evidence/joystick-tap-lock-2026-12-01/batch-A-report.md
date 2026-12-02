@@ -1,0 +1,11 @@
+# Batch A (joystick/camera tap-lock): 5 drafts saved, none published
+Numbers: fresh / afterLostLift / withHeldFinger (idle). In Tiptoe, Grass, Dragon the original routes a finger on a dead stick to the camera, so stick pixels can't show death; knob position in shots is the evidence there. No isPrimary checks on stick/camera; isPrimary only inside click shims.
+
+1. Tiptoe & Hatch - 01M8SJF2EDTH4E7GKT5TK29B0Z. src/main.js ~7618/7627 guards removed. Camera orig .742/.035/.036 dead, patched .707/.640/.677. Stick: orig knob centred (dead), patched deflected (see joy-knob-orig-vs-patched.jpg). Held: DASH, Shop+close, Quests+close, Settings OK (Settings close tap missed in both runs). No errors.
+2. Splash Master #2 - 01M8SJG26PC8PCFXGHGN4KH4NS. index.html ~8099 JOY.on guard removed. Stick orig .604/.205/.034 (idle .199) dead, patched .614/.720/.429. Held: Shop open/close, Jump OK. load:timeout log in both orig and patched (pre-existing).
+3. Mega Dozer - 01M8SMS15D8JCNW4X7AHGS9BYE. src/input.js:29 stick.active guard removed; lostpointercapture + blur release added. Stick orig .587/.030/.011 dead, patched .601/.368/.351. Held: Boost, Settings, Done, Trophy, Home OK.
+4. Get Off My Grass! (wish-made) - 01M8SNNRJ53HDFH8H58F5J2JS0. src/InputManager.js stick+look guards removed, lostpointercapture, blur releases both. Click shim (buttons only) at module top: Board/Get off (#actBtn) was dead with held finger, now toggles. Camera orig .58/.268/.468 (idle .298), patched .607/.638/.762.
+5. Tame a Dragon - 01M8SNPCPXHHA1YSCYKNNRNKWZ. index.html ~22212/22221 guards removed. Click shim in main inline module (~22198): settings pill #card was dead with held finger, now OK. Camera orig lost-lift dead, patched .252/.218/.296. Stick knob deflected in all patched steps.
+
+Batch C follow-up: Winter Toy-Box Skins and Pets open+close PASS with held finger (proof/). Backdrop-tap close dead with held finger (X works) - not fixed.
+Turbo Splash: real bug found, reward-chest gift is a div, shim missed it -> player stuck. Shim selector now 'button, #ts-chest'. NEW draft 01M8SNN99EXTYAG9BTG8JRKV39 (replaces 01M8SHYQ71X3JAYETA0XZM66A7). Held: result, chest, gift, AWESOME, MENU, PLAY, NEXT SLIDE PASS; SHARE not provable (stubbed). Result card cropped at 360 wide in both orig and patched (pre-existing; proof run at 720x1560).
