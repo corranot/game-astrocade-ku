@@ -1161,7 +1161,24 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     elements or a visible separator); cache viewport size on resize and write HUD text only on change; every Three
     game calls `__load.done()` after its first drawn frame; load only the active language's font, non-blocking.
 
-176. **A fresh-eyes code read finds state bugs a passing touch audit never reaches (Dish Stack Frenzy M3, 2 Dec 2026).**
+176. **Make load measurable before optimising it (Kitty Winter Skate P0 round, 2 Dec 2026).** *Broke:* the game never
+    called `__load.done()`, so `tools/load-time.js` timed out and the only number was an emulator 4.1 s with no breakdown.
+    *Worked:* a stub `window.__load` in index.html plus `done()` after the first `render()`; then the timeline split
+    cleanly: three-ready 0.38 s on 4G, first picture 2.39 s (4x CPU, SwiftShader), of which world build is ~0.3 s JS
+    and the rest is compiling 34 shader programs in software GL. Plain `THREE.Points` draw square flakes; give them a
+    round texture. *Rule:* every game calls `__load.done()` after its first drawn frame; report load as three-ready /
+    first picture with the CPU and GL profile named; count `renderer.info.programs` when the first frame is slow.
+177. **Fire messages in a burst and look at the screen mid-beat (Kitty Winter Skate notification red team, 2 Dec
+    2026).** *Broke:* a 3-slot toast queue let the 4th message overwrite the biggest one (Quest clear and its Share
+    never showed), the rest arrived 9.5–14 s late, and the cinematic letterbox sat above the HUD and cut Jump/Grind in
+    half. A 49-check touch audit passed through all of it because it fires one event at a time and never shoots
+    during a beat. The fix's own re-test then found a centred toast only 180 px wide (`left:50%` + `translateX(-50%)`
+    shrinks to half the parent), which turned a merged message into a 9-line block. *Worked:* priority + merge (one
+    line per part, each part on its own timer) instead of a queue; HUD above the letterbox; `width:max-content` on
+    centred overlays. *Rule:* every game's QA fires a scripted burst (quest + bounty + record + pickup in one frame)
+    and screenshots it mid-beat at 360x780 and 360x640 in an RTL and a tall-script language; a centred absolute
+    overlay gets `width:max-content` + `max-width`.
+178. **A fresh-eyes code read finds state bugs a passing touch audit never reaches (Dish Stack Frenzy M3, 2 Dec 2026).**
     *Found:* the first load was built before the save was read, so returning players got the tutorial rack and level-1
     trips; a timed 2x bonus kept paying after its timer ended because the cached modifiers were only rebuilt on
     purchases; Fever music and tint stayed on when a new load replaced a fevered one; the vault unlock counted clears per
