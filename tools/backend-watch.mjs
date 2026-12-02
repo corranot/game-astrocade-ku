@@ -166,6 +166,44 @@ export function extractLiveGates(snap) {
   const verdict = findConfig(cfgs, (v) => 'enable_verdict_enforcement' in v);
   if (verdict) rows.push({ gate: 'Review verdict enforcement', val: JSON.stringify(verdict.val), src: `Statsig CFG ${verdict.id}` });
 
+  const revTrig = findConfig(cfgs, (v) => 'review_on_demand_enabled' in v && 'trigger_min_plays' in v);
+  if (revTrig) rows.push({ gate: 'On-demand review trigger', val: JSON.stringify(revTrig.val), src: `Statsig CFG ${revTrig.id}` });
+
+  const quotas = findConfig(cfgs, (v) => v.dimensions && v.dimensions['user:publishes:day']);
+  if (quotas) {
+    const d = quotas.val.dimensions;
+    rows.push({
+      gate: 'Server publish & upload quotas (free)',
+      val: JSON.stringify({
+        publishes_day: d['user:publishes:day']?.tiers?.free,
+        republishes_day: d['user:republishes:day']?.tiers?.free,
+        cover_uploads_day: d['user:cover_photo_uploads:day']?.tiers?.free,
+        push_newgame_day: d['user:push:newgame:day']?.tiers?.free
+      }),
+      src: `Statsig CFG ${quotas.id}`
+    });
+  }
+
+  const wallet = findConfig(cfgs, (v) => 'min_significant_plays' in v && 'rate_micro_usd_per_1000_plays' in v);
+  if (wallet) rows.push({ gate: 'Creator AI Wallet payout', val: JSON.stringify(wallet.val), src: `Statsig CFG ${wallet.id}` });
+
+  const mod = findConfig(cfgs, (v) => 'openai_moderation_model' in v && 'rekognition_min_confidence' in v);
+  if (mod) {
+    rows.push({
+      gate: 'Cover & profile moderation',
+      val: JSON.stringify({
+        openai_model: mod.val.openai_moderation_model,
+        openai_blocked: mod.val.openai_blocked_categories,
+        rekognition_min_confidence: mod.val.rekognition_min_confidence,
+        rekognition_blocked: mod.val.rekognition_blocked_labels
+      }),
+      src: `Statsig CFG ${mod.id}`
+    });
+  }
+
+  const hb = findConfig(cfgs, (v) => 'max_heartbeat_age_in_secs' in v);
+  if (hb) rows.push({ gate: 'Server heartbeat expiry', val: JSON.stringify(hb.val), src: `Statsig CFG ${hb.id}` });
+
   const polish = findConfig(cfgs, (v) => v.polish_level && v.polish_level.valid_values);
   if (polish) {
     rows.push({
