@@ -951,3 +951,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     early showed "album not opened" on the old build as well, so it was a test-sequence artefact, not a regression.
     *Rule:* the zero-defect check crops every chip strip and caption row at 2x in at least en, id and ar, and a
     failure in one audit mode is re-run on the previous build before it is called a regression.
+
+158. **A help that hides after the first levels reads as a missing guide** (Draw It Alive and Fix It Doodle, 2 Dec
+    2026). Both games drew the dashed outline only on the easy levels, after a miss, or on a chapter's first picture,
+    so most pictures showed just a start dot and the owner asked for "a guideline on every picture". The same review
+    found the chapter wall locked its Next button until each picture had played one by one, which she read as a wait.
+    *What worked:* render every picture's waiting frame on contact sheets (all 110) before judging the guide; show
+    the outline always with a dark under-stroke; play every wall card at once but repaint only 1.25-1.5 cards per
+    frame (round robin) and draw them unscaled, which kept the wall's work under 8 ms at 4x CPU slowdown.
+    *Rule:* any player help (outline, hint, arrow) is on by default on every level; a gate the player cannot skip
+    (lock, forced wait, one-by-one replay) needs the owner's explicit wish, otherwise it is removed.
