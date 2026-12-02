@@ -19,7 +19,8 @@ import { Skater } from './kws-chibi.js';
 import { VFX } from './kws-vfx.js';
 
 const DT = 1 / 60;
-const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const NF = new Intl.NumberFormat('en-US'); // one formatter: toLocaleString builds a new one per call
+const fmt = (n) => NF.format(Math.round(n));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const BIG = { backflip: 1, dbackflip: 1, aurora: 1, impossible: 1 };
@@ -102,21 +103,21 @@ class KittySkateApp {
     const coarse = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
     this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.canvas = root.querySelector('#cv');
-    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: this.quality !== 'low', powerPreference: 'high-performance' });
+    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     this.dprCap = { high: cfg.quality.maxDprHigh, med: cfg.quality.maxDprMed, low: cfg.quality.maxDprLow }[this.quality];
-    this.scene = new T3.Scene(); this.scene.fog = new T3.Fog('#d4ecff', 70, 175);
+    this.scene = new T3.Scene(); const L = cfg.look; this.scene.fog = new T3.Fog(L.fogColor, L.fogNear, L.fogFar);
     this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 400);
-    this.scene.add(new T3.HemisphereLight('#e4f4ff', '#8fb0d6', 1.15));
-    const sun = this.sun = new T3.DirectionalLight('#fff1dc', 2.3); sun.castShadow = true;
+    this.scene.add(new T3.HemisphereLight(L.hemiSky, L.hemiGround, L.hemiIntensity));
+    const sun = this.sun = new T3.DirectionalLight(L.sunColor, L.sunIntensity); sun.castShadow = true;
     const sz = this.quality === 'low' ? 512 : 1024; sun.shadow.mapSize.set(sz, sz);
     Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     this.scene.add(sun, sun.target);
 
     // world
     this.W = makeWorld();
-    this.park = new SnowPark(this.scene, this.W, this.quality);
+    this.park = new SnowPark(this.scene, this.W, this.quality, L.haloOpacity);
     this.ghosts = new GhostSkaters(this.scene, this.W);
     this.sk = createSkater(SPAWN);
     this.skater = new Skater(this.scene, this.s.equipped);
@@ -130,6 +131,8 @@ class KittySkateApp {
     this.applyState(false);
     this.resize();
     this.on(window, 'resize', () => this.resize());
+    // fonts arrive after the first picture: re-fit the pill labels once they swap in
+    if (document.fonts) this.on(document.fonts, 'loadingdone', () => { const lbl = (b) => b.querySelector('.lbl'), e = this.el; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.snd, e.lang]) this.fit(lbl(b)); });
     this.on(document, 'visibilitychange', () => this.onVisibility());
     if (!this.edit) {
       this.bindInput();
@@ -257,7 +260,7 @@ class KittySkateApp {
     const live = comboPreview(sk, this.cfg.scoring.comboMultCap, this.mods.frenzy);
     const show = live > 0 || this.comboShowT > 0;
     e.combo.hidden = !show;
-    if (show) { this.setT(e.combo.querySelector('.tn'), this.lastTrick); this.setT(e.combo.querySelector('.tc'), live > 0 ? `x${Math.max(1, sk.combo.uniq)}  ${fmt(live)}` : this.bankText || ''); }
+    if (show) { this.setT(e.combo.querySelector('.tn'), this.lastTrick); this.setT(e.combo.querySelector('.tc'), live > 0 ? `×${Math.max(1, sk.combo.uniq)} · ${fmt(live)}` : this.bankText || ''); }
     // toast
     if (!this.modalKind && this.toastT <= 0 && e.toast.hidden && this.toastQ.length) this.showToast(...this.toastQ.shift());
     if (this.toastT > 0) { this.toastT -= this.dtFrame; if (this.toastT <= 0) { e.toast.hidden = true; if (this.toastQ.length) this.showToast(...this.toastQ.shift()); } }
@@ -363,6 +366,8 @@ class KittySkateApp {
     inp.jump = this.press.jump; inp.grind = this.press.grind; inp.boost = this.press.boost;
     if (this.grindHold && this.time > this.grindHold.until) this.grindHold = null;
     inp.grindHeld = !!this.grindHold || !!(k.e || k.shift);
+    // tutorial step 3: rolling onto a rail grinds by itself, so a missed GRIND press never stalls the tutorial
+    if (!this.s.ftueDone && this.s.ftueStep === 2 && this.sk.mode === 'GROUND' && this.nearRail()) inp.grindHeld = true;
     this.press.jump = this.press.grind = this.press.boost = false;
     return inp;
   }
@@ -427,6 +432,7 @@ class KittySkateApp {
     if (!this.edit) { this.updateGoal(); this.updateHud(now); }
     if (this.frame < 3 || this.frame % this.cfg.quality.shadowRefreshFrames === 0) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
+    if (this.frame === 1 && window.__load && window.__load.done) window.__load.done(); // first picture is on screen
   }
 
   respawn() {
@@ -442,7 +448,7 @@ class KittySkateApp {
   }
 
   resize() {
-    const w = this.root.clientWidth || 360, h = this.root.clientHeight || 780;
+    const w = this.vw = this.root.clientWidth || 360, h = this.vh = this.root.clientHeight || 780;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprCap));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
@@ -559,7 +565,7 @@ class KittySkateApp {
   onBanked(total, info) {
     const s = this.s, prevBest = s.bestCombo, d0 = s.daily.done.length, armed = s.vault.armed;
     const r = onBank(s, this.cfg, total, info, this.mods, zoneAt(this.sk.x, this.sk.z));
-    this.audio.play('bank'); this.bankText = `+${fmt(total)}  ·  +${r.coins} ${T('coins')}`; this.comboShowT = 1.6;
+    this.audio.play('bank'); this.bankText = `+${fmt(total)} · +${r.coins} ${T('coins')}`; this.comboShowT = 1.6;
     this.vfx.burst(this.sk.x, this.sk.y + 1.4, this.sk.z, 10, '#ffd23f', 4, this.vfx.sparks, 1.2, 0);
     this.pulse(this.el.coins);
     for (const q of r.quests) this.questDone(q);
@@ -696,7 +702,7 @@ class KittySkateApp {
     const tags = [g];
     for (const L of LETTERS) if (!this.s.letters.includes(L.l) && L.l !== g.l && Math.hypot(L.x - sk.x, L.z - sk.z) < 22) { tags.push({ ...L, tag: T('tLetter', { l: L.l }) }); break; }
     if (vaultStatus(this.s, this.cfg, Date.now()) !== 'off' && g.tag !== T('tVault') && Math.hypot(VAULT_POS.x - sk.x, VAULT_POS.z - sk.z) < 22) tags.push({ ...VAULT_POS, y: 4.5, tag: T('tVault') });
-    const w = this.root.clientWidth, h = this.root.clientHeight;
+    const w = this.vw, h = this.vh; // cached on resize: reading clientWidth here forced a layout every frame
     let goalOff = false, gsx = 0, gsy = 0;
     e.tags.forEach((el, i) => {
       const t = tags[i];
@@ -741,7 +747,12 @@ class KittySkateApp {
     let fx, fy;
     if (st === 0) { this.v3.set(this.sk.x, this.sk.y + 1, this.sk.z).project(this.camera); fx = (this.v3.x * 0.5 + 0.5) * rc.width; fy = (-this.v3.y * 0.5 + 0.5) * rc.height; }
     else { const b = (st === 1 ? e.jump : e.grind).getBoundingClientRect(); fx = b.left + b.width / 2 - rc.left; fy = b.top + b.height / 2 - rc.top; }
-    e.ftue.style.setProperty('--fs', ['calc(var(--u)*120)', 'calc(var(--u)*92)', 'calc(var(--u)*74)'][st]); e.ftue.style.setProperty('--fx', fx.toFixed(0) + 'px'); e.ftue.style.setProperty('--fy', fy.toFixed(0) + 'px');
+    let fs = ['calc(var(--u)*120)', 'calc(var(--u)*92)', 'calc(var(--u)*74)'][st];
+    if (st === 0) { // short phones: shrink the hero ring so it ends 8 px above the hint card instead of under it
+      const u = Math.min(2, Math.max(1, rc.width * 0.0027)), top = e.ftue.querySelector('.ftue-card').getBoundingClientRect().top - rc.top;
+      if (top > fy) fs = Math.max(56, Math.min(120 * u, 2 * (top - 8 - fy))).toFixed(0) + 'px';
+    }
+    e.ftue.style.setProperty('--fs', fs); e.ftue.style.setProperty('--fx', fx.toFixed(0) + 'px'); e.ftue.style.setProperty('--fy', fy.toFixed(0) + 'px');
     this.setT(e.ftue.querySelector('.st'), T('step', { n: st + 1 }));
     this.setT(e.ftue.querySelector('.tx'), T(['ftueDrag', 'ftueJump', 'ftueGrind'][st]));
   }

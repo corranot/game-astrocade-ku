@@ -193,7 +193,8 @@ function soccerMesh(ms) {
 
 /** The whole park. */
 export class SnowPark {
-  constructor(scene, W, quality) {
+  constructor(scene, W, quality, haloOpacity = 0.55) {
+    this.haloOpacity = haloOpacity;
     this.scene = scene; this.W = W; this.t = 0; this.zoneObjs = { 1: [], 2: [], 3: [] }; this.disposables = [];
     const T = window.THREE;
     this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.DoubleSide }); // procedural quads mix windings
@@ -206,12 +207,36 @@ export class SnowPark {
   add(obj, zone) { this.scene.add(obj); if (zone) this.zoneObjs[zone].push(obj); return obj; }
   keep(...xs) { this.disposables.push(...xs); return xs[0]; }
 
+  /** Round soft dot for snowflakes (plain points draw as squares). */
+  dotTex() {
+    if (this.dot) return this.dot;
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    return (this.dot = this.keep(new window.THREE.CanvasTexture(c)));
+  }
+
+  /** Additive glow sprite (one shared radial texture, one material per colour): cheap stand-in for bloom. */
+  halo(color, size) {
+    const T = window.THREE;
+    if (!this.haloTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      this.haloTex = this.keep(new T.CanvasTexture(c)); this.haloMats = {};
+    }
+    const m = this.haloMats[color] || (this.haloMats[color] = this.keep(new T.SpriteMaterial({ map: this.haloTex, color, transparent: true, opacity: this.haloOpacity, blending: T.AdditiveBlending, depthWrite: false, fog: false })));
+    const sp = new T.Sprite(m); sp.scale.set(size, size, 1); sp.renderOrder = 2; return sp;
+  }
+
   buildSky() {
     const T = window.THREE;
     const g = this.keep(new T.SphereGeometry(400, 24, 12));
     const m = this.keep(new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new T.Color('#3f9fe8') }, mid: { value: new T.Color('#9fd8ff') }, hor: { value: new T.Color('#e8f7ff') }, sun: { value: new T.Vector3(0.45, 0.55, -0.7).normalize() } },
+      uniforms: { top: { value: new T.Color('#2b88dc') }, mid: { value: new T.Color('#8ccaff') }, hor: { value: new T.Color('#e8f7ff') }, sun: { value: new T.Vector3(0.45, 0.55, -0.7).normalize() } },
       vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
       fragmentShader: 'uniform vec3 top, mid, hor, sun; varying vec3 vp; void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(hor, mid, smoothstep(0.0,0.18,h)); c = mix(c, top, smoothstep(0.18,0.75,h)); float s = max(dot(vp, sun),0.0); c += vec3(1.0,0.86,0.55) * (pow(s,180.0)*0.9 + pow(s,8.0)*0.12); gl_FragColor = vec4(c,1.0); }'
     }));
@@ -362,6 +387,7 @@ export class SnowPark {
       if (L.l === 'W') { bar(-0.62, 0.05, 0.28, 1.6, -0.22); bar(0.62, 0.05, 0.28, 1.6, 0.22); bar(-0.2, -0.1, 0.26, 1.2, 0.35); bar(0.2, -0.1, 0.26, 1.2, -0.35); }
       ms.geo(new T.TorusGeometry(1.05, 0.05, 6, 32), M(0, 0, 0), C('#fff3b0'));
       const mesh = new T.Mesh(this.keep(ms.build()), lm); mesh.position.set(L.x, L.y, L.z); this.add(mesh);
+      mesh.add(this.halo('#ffd65a', 3.6)); // soft gold glow so letters pop against the snow and sky
       return { ...L, mesh, taken: false };
     });
   }
@@ -374,7 +400,7 @@ export class SnowPark {
     const sn = 160, sp = new Float32Array(sn * 3); this.globeSnow = [];
     for (let i = 0; i < sn; i++) this.globeSnow.push([hash(i, 1) * Math.PI * 2, 0.5 + hash(i, 2) * 2.8, hash(i, 3) * 3.2, 0.4 + hash(i, 4)]);
     const sg = this.keep(new T.BufferGeometry()); sg.setAttribute('position', new T.BufferAttribute(sp, 3));
-    this.globePts = this.add(new T.Points(sg, this.keep(new T.PointsMaterial({ color: '#ffffff', size: 0.16, transparent: true, opacity: 0.95, depthWrite: false }))));
+    this.globePts = this.add(new T.Points(sg, this.keep(new T.PointsMaterial({ color: '#ffffff', size: 0.2, map: this.dotTex(), alphaTest: 0.05, transparent: true, opacity: 0.95, depthWrite: false }))));
     // vault crystal on the kiosk
     const vm = new Mesher();
     vm.geo(new T.CylinderGeometry(1.2, 1.4, 2.2, 12), M(0, 1.1, 0), (x, y, z, nx, ny) => (ny > 0.5 ? C(PAL.white) : C(PAL.navy)));
