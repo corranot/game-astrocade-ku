@@ -1138,3 +1138,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     them made held real again. *Rule:* every touch audit ends with a reload pass (coins, gear, streak, tutorial,
     rank pill, one tap after reload); a held-mode failure where the page logs no pointer events is the harness, not
     the game, and is proved by logging events before changing game code.
+
+174. **Review at 360 wide even when the app frame is 720, and the shim double-fires on redrawn buttons (tap-reuse
+    sweep wave 2, 2 Dec 2026).** Ten click-only games got the lost-lift shim and passed the four-mode audit, yet the
+    coordinator rejected all five "clean" ones on the 360-wide frames: titles cut, pills over scores, button rows
+    overflowing. The real host frame is a 720x1280 iframe scaled down (bedah.md §1), but the 360 check is the owner's
+    rule; a `--fit720 = innerWidth/720` zoom on the UI layers fixed them all with no change at 720. Two more root
+    causes: tooltip and ring positioning added up element offsets but missed the CSS translate used to push the HUD
+    to tall-phone edges (Snow tip over Retry), and a press held over 450 ms on a button whose click redraws it gives
+    the shim's click plus a late real click on the new element (Turbo shop; fixed with a game-side `oncePerPress`).
+    A label class we added (`.fs-lbl`) collided with the game's own class name. *Rule:* check every sheet at 360x780
+    before sending it; when HUD elements move by transform, position overlays from `getBoundingClientRect`, not
+    offset sums; guard buy-and-redraw buttons with one action per press; prefix any class we add to a game.
