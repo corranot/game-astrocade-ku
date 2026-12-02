@@ -1,0 +1,137 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Pooled instanced effects (no allocation per frame): snow spray, rail sparks, trick stars and confetti, frost
+// shockwave rings, falling snow and the hero-to-goal ground chevrons.
+
+const RAINBOW = ['#ff5f8f', '#ffca28', '#2fe0a0', '#4fb8ff', '#a77bff'];
+
+class Pool {
+  constructor(scene, geo, mat, n, opts = {}) {
+    const T = window.THREE;
+    this.n = n; this.mesh = new T.InstancedMesh(geo, mat, n); this.mesh.frustumCulled = false; this.mesh.count = n;
+    this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n);
+    this.size = new Float32Array(n); this.grav = new Float32Array(n); this.rot = new Float32Array(n); this.col = []; this.next = 0;
+    this.fade = opts.fade || 'scale'; this.stretch = opts.stretch || 0;
+    const c = new T.Color(1, 1, 1); for (let i = 0; i < n; i++) { this.mesh.setColorAt(i, c); this.col.push(new T.Color()); }
+    this.m = new T.Matrix4(); this.q = new T.Quaternion(); this.e = new T.Euler(); this.vp = new T.Vector3(); this.vs = new T.Vector3(); this.tc = new T.Color(); this.up = new T.Vector3(0, 1, 0); this.dir = new T.Vector3();
+    const zero = new T.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) this.mesh.setMatrixAt(i, zero);
+    scene.add(this.mesh);
+  }
+  spawn(x, y, z, vx, vy, vz, life, size, color, grav = -9) {
+    const i = this.next; this.next = (this.next + 1) % this.n;
+    this.p[i * 3] = x; this.p[i * 3 + 1] = y; this.p[i * 3 + 2] = z; this.v[i * 3] = vx; this.v[i * 3 + 1] = vy; this.v[i * 3 + 2] = vz;
+    this.life[i] = life; this.max[i] = life; this.size[i] = size; this.grav[i] = grav; this.rot[i] = Math.random() * 6; this.col[i].set(color);
+  }
+  update(dt) {
+    for (let i = 0; i < this.n; i++) {
+      if (this.life[i] <= 0) { if (this.max[i] > 0) { this.max[i] = 0; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(i, this.m); } continue; }
+      this.life[i] -= dt; const k = Math.max(0, this.life[i] / this.max[i]), j = i * 3;
+      this.v[j + 1] += this.grav[i] * dt; const d = Math.pow(0.35, dt); this.v[j] *= d; this.v[j + 2] *= d;
+      this.p[j] += this.v[j] * dt; this.p[j + 1] += this.v[j + 1] * dt; this.p[j + 2] += this.v[j + 2] * dt;
+      this.rot[i] += dt * 6;
+      const s = this.size[i] * (this.fade === 'scale' ? Math.min(1, k * 2.5) : 1);
+      this.vp.set(this.p[j], this.p[j + 1], this.p[j + 2]);
+      if (this.stretch) { this.dir.set(this.v[j], this.v[j + 1], this.v[j + 2]); const sp = this.dir.length() || 1; this.dir.multiplyScalar(1 / sp); this.q.setFromUnitVectors(this.up, this.dir); this.vs.set(s, s * (1 + sp * this.stretch), s); }
+      else { this.e.set(this.rot[i], this.rot[i] * 0.7, 0); this.q.setFromEuler(this.e); this.vs.set(s, s, s); }
+      this.m.compose(this.vp, this.q, this.vs); this.mesh.setMatrixAt(i, this.m);
+      if (this.fade === 'color') { this.tc.copy(this.col[i]).multiplyScalar(k); this.mesh.setColorAt(i, this.tc); } else this.mesh.setColorAt(i, this.col[i]);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+  dispose() { this.mesh.parent && this.mesh.parent.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose && this.mesh.dispose(); }
+}
+
+export class VFX {
+  constructor(scene, quality) {
+    const T = window.THREE, low = quality === 'low';
+    this.scene = scene; this.scale = low ? 0.6 : 1;
+    this.snow = new Pool(scene, new T.IcosahedronGeometry(0.12, 0), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#bfe9ff', emissiveIntensity: 0.25 }), low ? 100 : 170);
+    this.sparks = new Pool(scene, new T.BoxGeometry(0.05, 0.05, 0.05), new T.MeshBasicMaterial({ color: '#ffffff', blending: T.AdditiveBlending, transparent: true, depthWrite: false }), low ? 80 : 130, { fade: 'color', stretch: 0.25 });
+    this.confetti = new Pool(scene, new T.BoxGeometry(0.16, 0.02, 0.1), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, side: T.DoubleSide }), low ? 80 : 140);
+    // shockwave rings (additive, fade by colour)
+    const rg = new T.RingGeometry(0.85, 1, 40); rg.rotateX(-Math.PI / 2);
+    this.rings = { mesh: new T.InstancedMesh(rg, new T.MeshBasicMaterial({ color: '#ffffff', blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide }), 8), list: [] };
+    this.rings.mesh.frustumCulled = false;
+    for (let i = 0; i < 8; i++) { this.rings.list.push({ life: 0, max: 1, x: 0, y: 0, z: 0, r: 1, col: new T.Color() }); this.rings.mesh.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); this.rings.mesh.setColorAt(i, new T.Color(0, 0, 0)); }
+    scene.add(this.rings.mesh); this.ringNext = 0;
+    // falling snow around the camera
+    const fn = low ? 54 : 90;
+    this.flakes = new T.InstancedMesh(new T.CircleGeometry(0.055, 6), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide }), fn);
+    this.flakes.frustumCulled = false; this.flakeData = [];
+    for (let i = 0; i < fn; i++) this.flakeData.push([Math.random() * 40 - 20, Math.random() * 18, Math.random() * 40 - 20, 0.6 + Math.random() * 0.8, Math.random() * 6]);
+    scene.add(this.flakes);
+    // ground chevrons from the hero toward the goal
+    const sh = new T.Shape(); sh.moveTo(-0.55, -0.2); sh.lineTo(0, 0.35); sh.lineTo(0.55, -0.2); sh.lineTo(0.55, -0.5); sh.lineTo(0, -0.05); sh.lineTo(-0.55, -0.5); sh.closePath();
+    const cg = new T.ShapeGeometry(sh); cg.rotateX(-Math.PI / 2); cg.rotateY(Math.PI);
+    this.chev = new T.InstancedMesh(cg, new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.92, depthWrite: false }), 8);
+    this.chev.frustumCulled = false; this.chev.renderOrder = 2; scene.add(this.chev);
+    this.m = new T.Matrix4(); this.q = new T.Quaternion(); this.e = new T.Euler(); this.v = new T.Vector3(); this.s = new T.Vector3(); this.c = new T.Color();
+  }
+
+  ring(x, y, z, radius, color, life = 0.55) { const r = this.rings.list[this.ringNext]; this.ringNext = (this.ringNext + 1) % 8; Object.assign(r, { life, max: life, x, y, z, r: radius }); r.col.set(color); }
+
+  /** Snow kicked up behind the wheels while carving (k = 0..1 by speed). */
+  spray(x, y, z, yaw, k, rainbow) {
+    if (Math.random() > k * this.scale) return;
+    const bx = -Math.sin(yaw), bz = -Math.cos(yaw), sx = Math.cos(yaw), sz = -Math.sin(yaw);
+    for (const side of [-1, 1]) {
+      const v = 2 + Math.random() * 3 * k;
+      this.snow.spawn(x + bx * 0.6 + sx * side * 0.2, y + 0.1, z + bz * 0.6 + sz * side * 0.2, bx * v + sx * side * 1.2, 1.5 + Math.random() * 2.5 * k, bz * v + sz * side * 1.2, 0.5, 0.6 + Math.random() * 0.6, '#ffffff', -7);
+      if (rainbow) this.sparks.spawn(x + bx * 0.5, y + 0.25, z + bz * 0.5, bx * 2, 0.5, bz * 2, 0.6, 1.4, RAINBOW[(Math.random() * 5) | 0], 0);
+    }
+  }
+  grind(x, y, z, yaw) {
+    for (let i = 0; i < 2 * this.scale + 0.5; i++) {
+      const a = yaw + Math.PI + (Math.random() - 0.5) * 1.4, v = 3 + Math.random() * 4;
+      this.sparks.spawn(x, y + 0.05, z, Math.sin(a) * v, 1 + Math.random() * 3, Math.cos(a) * v, 0.35 + Math.random() * 0.25, 1, Math.random() < 0.6 ? '#7ff0ff' : '#ffd23f', -14);
+    }
+  }
+  pop(x, y, z) { this.ring(x, y + 0.05, z, 2.2, '#bfefff', 0.45); this.burst(x, y + 0.2, z, 10, '#ffffff', 3, this.snow, 0.5); }
+  trick(x, y, z, big) {
+    this.burst(x, y + 0.9, z, big ? 22 : 12, '#ffd23f', big ? 7 : 5, this.sparks, 1.6, 0);
+    this.ring(x, y + 0.9, z, big ? 3.2 : 2, big ? '#ff9ff0' : '#ffe680', 0.5);
+  }
+  land(x, y, z, k) { this.burst(x, y + 0.1, z, Math.round(8 + 8 * k), '#ffffff', 3 + 3 * k, this.snow, 0.7); this.ring(x, y + 0.05, z, 1.6 + k * 1.6, '#cfefff', 0.4); }
+  bail(x, y, z) { this.burst(x, y + 0.5, z, 26, '#ffffff', 5, this.snow, 1.0); this.ring(x, y + 0.1, z, 2.6, '#ffffff', 0.5); }
+  coin(x, y, z) { this.burst(x, y, z, 8, '#ffd23f', 4, this.sparks, 1.2, 0); }
+  confettiBurst(x, y, z, n = 40) { for (let i = 0; i < n * this.scale; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 6; this.confetti.spawn(x, y, z, Math.cos(a) * v, 5 + Math.random() * 7, Math.sin(a) * v, 1.6 + Math.random(), 1, RAINBOW[i % 5], -9); } this.ring(x, y, z, 4, '#ffe680', 0.7); }
+  burst(x, y, z, n, color, speed, pool, size, grav = -9) {
+    for (let i = 0; i < n * this.scale; i++) { const a = Math.random() * 6.28, u = Math.random() * 2 - 1, r = Math.sqrt(1 - u * u), v = speed * (0.5 + Math.random() * 0.6); pool.spawn(x, y, z, Math.cos(a) * r * v, Math.abs(u) * v + 1, Math.sin(a) * r * v, 0.5 + Math.random() * 0.4, size * (0.6 + Math.random() * 0.6), color, grav); }
+  }
+
+  /** Points the chevrons from the hero toward the goal along the ground (hidden when no goal). */
+  guide(hx, hy, hz, gx, gz, t, on) {
+    const dx = gx - hx, dz = gz - hz, d = Math.hypot(dx, dz), ux = dx / (d || 1), uz = dz / (d || 1), yaw = Math.atan2(ux, uz);
+    const n = on && d > 3 ? Math.min(8, Math.floor((d - 1.5) / 1.6)) : 0;
+    for (let i = 0; i < 8; i++) {
+      if (i >= n) { this.m.makeScale(0, 0, 0); this.chev.setMatrixAt(i, this.m); continue; }
+      const f = ((i + (t * 2.2) % 1) * 1.6) + 1.6, pulse = 0.75 + 0.25 * Math.sin(t * 6 - i);
+      this.e.set(0, yaw, 0); this.q.setFromEuler(this.e); this.v.set(hx + ux * f, hy + 0.08, hz + uz * f); this.s.set(pulse, 1, pulse);
+      this.m.compose(this.v, this.q, this.s); this.chev.setMatrixAt(i, this.m);
+    }
+    this.chev.instanceMatrix.needsUpdate = true;
+  }
+
+  update(dt, t, cam) {
+    this.snow.update(dt); this.sparks.update(dt); this.confetti.update(dt);
+    for (let i = 0; i < 8; i++) {
+      const r = this.rings.list[i];
+      if (r.life <= 0) { if (r.max > 0) { r.max = 0; this.m.makeScale(0, 0, 0); this.rings.mesh.setMatrixAt(i, this.m); } continue; }
+      r.life -= dt; const k = Math.max(0, r.life / r.max), s = r.r * (1.2 - k);
+      this.v.set(r.x, r.y, r.z); this.q.identity(); this.s.set(s, 1, s); this.m.compose(this.v, this.q, this.s); this.rings.mesh.setMatrixAt(i, this.m);
+      this.c.copy(r.col).multiplyScalar(k * 0.9); this.rings.mesh.setColorAt(i, this.c);
+    }
+    this.rings.mesh.instanceMatrix.needsUpdate = true; this.rings.mesh.instanceColor.needsUpdate = true;
+    for (let i = 0; i < this.flakeData.length; i++) {
+      const f = this.flakeData[i]; f[1] -= f[3] * dt; if (f[1] < -2) f[1] += 20;
+      const x = cam.position.x + ((f[0] + Math.sin(t * 0.7 + f[4]) * 0.8 - cam.position.x * 0) % 40), z = cam.position.z + f[2];
+      const y = cam.position.y - 6 + f[1], near = (x - cam.position.x) ** 2 + (y - cam.position.y) ** 2 + (z - cam.position.z) ** 2 < 16; this.e.set(t + f[4], t * 0.6 + f[4], 0); this.q.setFromEuler(this.e); this.v.set(x, y, z); this.s.setScalar(near ? 0 : 1); // flakes right at the lens read as big squares
+      this.m.compose(this.v, this.q, this.s); this.flakes.setMatrixAt(i, this.m);
+    }
+    this.flakes.instanceMatrix.needsUpdate = true;
+  }
+
+  dispose() {
+    for (const p of [this.snow, this.sparks, this.confetti]) p.dispose();
+    for (const im of [this.rings.mesh, this.flakes, this.chev]) { this.scene.remove(im); im.geometry.dispose(); im.material.dispose(); }
+  }
+}
