@@ -1,0 +1,58 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-    <meta charset="UTF-8" />
++    <meta charset="UTF-8" />
++    <script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++    </script>
+--- a/modules/70_ui.js
++++ b/modules/70_ui.js
+@@ edit (exact replacement) @@
+-$("bBlock").addEventListener("pointerdown",e=>{if(e===UI.skipEv)return;UI.blockPid=e.pointerId;setBlock(true,"btn")});
++$("bBlock").addEventListener("pointerdown",e=>{if(e===UI.skipEv)return;UI.blockPid=e.pointerId;setBlock(true,"btn")});
++// A held block also ends when the next finger comes down anywhere but BLOCK, so a lift the device lost cannot leave it stuck
++addEventListener("pointerdown",e=>{if(UI.blockDown&&e.pointerType!=="mouse"&&!(e.target.closest&&e.target.closest("#bBlock"))){UI.blockPid=null;setBlock(false,"release")}},true);
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-<button class="fb" id="bPause" aria-label="Pause"><span class="pIc"></span></button>
++<button class="fb" id="bPause" aria-label="Pause"><span class="pIc"></span><span class="pLb ink"></span></button>
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-#bPause{z-index:30}
++#bPause{z-index:30}#bPause .pLb{position:absolute;left:-12px;top:64px;width:120px;text-align:center;font-size:16px;line-height:20px;white-space:nowrap;pointer-events:none}
+--- a/modules/70_ui.js
++++ b/modules/70_ui.js
+@@ edit (exact replacement) @@
+-$("bPause").setAttribute("aria-label",T("pause"));
++$("bPause").setAttribute("aria-label",T("pause"));$("bPause").querySelector(".pLb").textContent=T("pause");fitText($("bPause").querySelector(".pLb"),116);
