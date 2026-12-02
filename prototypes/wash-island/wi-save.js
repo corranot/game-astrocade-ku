@@ -1,7 +1,24 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Direct Astrocade host persistence, weekly leaderboard, and share integration (never writes before initial read).
+// Direct Astrocade host persistence, weekly leaderboard, and share integration.
+// Never writes before a successful initial read (prevents wiping returning players on failed reads).
 
 import { mergeLateSave } from './wi-logic.js';
+
+function extractRank(res, entries) {
+  if (res && typeof res === 'object') {
+    const direct = res.userRank ?? res.rank ?? res.playerRank ?? res.position
+      ?? (res.data && (res.data.userRank ?? res.data.rank ?? res.data.playerRank));
+    if (Number.isFinite(Number(direct)) && Number(direct) > 0) return Math.floor(Number(direct));
+  }
+  if (Array.isArray(entries)) {
+    const idx = entries.findIndex((e) => e && e.isOwn);
+    if (idx >= 0) {
+      const er = entries[idx].rank || (idx + 1);
+      if (Number.isFinite(Number(er)) && Number(er) > 0) return Math.floor(Number(er));
+    }
+  }
+  return null;
+}
 
 export class SaveBridge {
   constructor() {
@@ -10,11 +27,12 @@ export class SaveBridge {
     this.saveTimer = null;
     this.writeChain = Promise.resolve();
     this.lastSubmittedShine = -1;
+    this.lastSubmitAt = -Infinity;
     this.rank = null;
     this.destroyed = false;
   }
 
-  /** Reads host state with one automatic retry, merging cleanly into live session progress. */
+  /** Reads host state with one automatic retry; only enables writes once a read succeeds cleanly. */
   async loadInto(getLiveState, onMerged) {
     let raw = null;
     let ok = false;
@@ -22,14 +40,14 @@ export class SaveBridge {
       try {
         if (typeof lib !== 'undefined' && lib.getUserGameState) {
           const res = await lib.getUserGameState();
-          raw = res && (res.state !== undefined ? res.state : res);
+          raw = res && (res.state !== undefined ? res.state : (res.data && res.data.state !== undefined ? res.data.state : res));
         }
         ok = true;
       } catch (e) {
         if (attempt === 0) await new Promise((r) => setTimeout(r, 600));
       }
     }
-    if (this.destroyed) return;
+    if (this.destroyed || !ok) return;
     this.readDone = true;
     if (raw && typeof raw === 'object') {
       const merged = mergeLateSave(getLiveState(), raw);
@@ -67,16 +85,20 @@ export class SaveBridge {
     });
   }
 
-  /** Submits the current ISO-week Shine score to the weekly leaderboard (silently catches guest rejections). */
-  submitScore(weeklyShine, onRank) {
+  /** Submits current ISO-week Shine score (gated on readDone + 3s throttle unless force=true; reads userRank/isOwn). */
+  submitScore(weeklyShine, onRank, force = false) {
     const score = Math.max(0, Math.floor(Number(weeklyShine) || 0));
-    if (score <= 0 || score === this.lastSubmittedShine) return;
+    if (!this.readDone || score <= 0 || score === this.lastSubmittedShine) return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (!force && (now - this.lastSubmitAt) < 3000) return;
     this.lastSubmittedShine = score;
+    this.lastSubmitAt = now;
     try {
       if (typeof lib !== 'undefined' && lib.addPlayerScoreToLeaderboard) {
         Promise.resolve(lib.addPlayerScoreToLeaderboard(score)).then((res) => {
           if (this.destroyed || !res) return;
-          const r = res.rank || res.playerRank || res.position || null;
+          const entries = Array.isArray(res) ? res : (res.entries || (res.data && res.data.entries) || null);
+          const r = extractRank(res, entries);
           if (r) {
             this.rank = r;
             if (onRank) onRank(r);
@@ -86,12 +108,19 @@ export class SaveBridge {
     } catch (e) { /* guest session */ }
   }
 
-  /** Reads top weekly leaderboard entries from the host (gracefully returns [] for guests or offline). */
-  async getLeaderboard(limit = 5) {
+  /** Reads top weekly leaderboard entries from the host and refreshes own rank if present. */
+  async getLeaderboard(limit = 5, onRank = null) {
     try {
       if (typeof lib !== 'undefined' && lib.getTopNEntriesFromLeaderboard) {
         const res = await lib.getTopNEntriesFromLeaderboard(limit);
-        const list = Array.isArray(res) ? res : (res && Array.isArray(res.entries) ? res.entries : []);
+        const list = Array.isArray(res) ? res
+          : (res && Array.isArray(res.entries) ? res.entries
+            : (res && res.data && Array.isArray(res.data.entries) ? res.data.entries : []));
+        const r = extractRank(res, list);
+        if (r && !this.destroyed) {
+          this.rank = r;
+          if (onRank) onRank(r);
+        }
         return list.slice(0, limit);
       }
     } catch (e) { /* leaderboard unavailable */ }
