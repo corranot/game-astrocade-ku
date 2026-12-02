@@ -35,6 +35,10 @@ How do you think this should work? Include details like:
 
 Any other approaches you've thought about.
 
+## Astrocade Backend Evidence (`SEEN` Only — No Assumptions)
+
+If this request touches game design, distribution, or platform behavior, cite only `[SEEN]` backend gates from `docs/astrocade-distribution-playbook.md` §0.1 (or a saved live capture) and label any `[STUDIO RULE]`, `[DESIGN CHOICE]`, `[INFERRED]`, or `[UNKNOWN]` items explicitly per `.claude/rules/astrocade-backend-evidence.md`.
+
 ## Additional Context
 
 Examples, references, or screenshots that help explain the request.
