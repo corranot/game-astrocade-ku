@@ -245,6 +245,9 @@ full plan unless they add a new game mode or rework the game.
   publish; this replaces the 24-hour tempo rule above for public games. Private games (never published or not
   yet public) keep the earlier rules. Every other safeguard stays: full QA (the touch playtest audit included) and
   coordinator review first, verify through the MCP, never re-publish while a review is pending, thumbnails are hers.
+  Restated 2 Dec 2026, 20:29 WIB: "kalo update game yang bukan private mah langsung publish aja gak usah nunggu aku
+  dulu kelamaan". The coordinator publishes an update to a public game itself, right after its own review of the
+  sheets, without asking or waiting for her; threads keep sending draft ids and sheets to the coordinator.
 - **No publishing of private games on 2 Dec 2026 (Larisha, 2 Dec 2026).** Her words: "hari ini gak usah publish game
   yang masih private" (09:07 WIB). On 2 Dec 2026 (WIB) no game that is still private gets `publish_game`, whatever
   its score or QA state; its drafts keep being fixed, audited and saved. Public games keep the rule above. From
