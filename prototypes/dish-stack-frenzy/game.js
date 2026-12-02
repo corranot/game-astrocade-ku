@@ -1,0 +1,1149 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Dish Stack Frenzy: Cozy Kitchen. App shell: renderer, fixed-step loop, HUD-aware camera framing, touch/mouse/keyboard
+// input (tap to stack, swipe up or tap the cabinet / SHELF IT! to deliver), dish animation, cinematic beats, HUD,
+// spotlight tutorial, modals (Kitchens, Upgrades, Sets, Rank, Vault), save, weekly leaderboard and share.
+
+import { DEFAULT_CFG, DISHES, KITCHENS, LANGS, SETS, UPGRADES, BOUNTIES, mergeCfg } from './dsf-config.js';
+import {
+  LOWER, SLOTS, createShift, deliver, dishesLeft, dropStack, makeRng, rackLeft, stackHeight, stackValue, startFever, stepShift,
+  tapSlot, wobbleLevel
+} from './dsf-logic.js';
+import {
+  buyOrEquipSet, buyUpgrade, bumpDaily, claimVault, createState, ensureDaily, nextKitchen, playerMods, rollWeek, setKitchen,
+  tickFrenzy, unlockKitchen, unlockVault, upgradeCost, vaultReward, vaultStatus
+} from './dsf-progress.js';
+import { LANG_LABEL, T, detectLang, getLang, isRTL, setLang } from './dsf-strings.js';
+import { SaveBridge } from './dsf-save.js';
+import { SoundEngine } from './dsf-audio.js';
+import { DishField, Kitchen, LAYOUT, STACK_DY, slotPos } from './dsf-world.js';
+import { VFX } from './dsf-vfx.js';
+
+const DT = 1 / 60;
+const NF = new Intl.NumberFormat('en-US'), fmt = (n) => NF.format(Math.round(n));
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const ease = (k) => 1 - (1 - k) ** 3;
+const ICON = {
+  coin: '<circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#fff0b0" stroke-width="2"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h4.5" stroke="#8a5a00" stroke-width="1.8" fill="none"/>',
+  plate: '<circle cx="12" cy="12" r="9" fill="#fff4e3" stroke="#e86352" stroke-width="2.4"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#e8c9a8" stroke-width="1.5"/>',
+  home: '<path d="M3 11l9-7 9 7v9H3z" fill="#f2a33a"/><rect x="9" y="13" width="6" height="7" fill="#fff4e3"/>',
+  trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#ffc83d"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" stroke="#ffc83d" stroke-width="2" fill="none"/><path d="M10 14h4l1 4H9z" fill="#ffe08a"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#ffc83d"/>',
+  spark: '<path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z" fill="#ffd04a"/>',
+  up: '<path d="M12 3l8 9h-5v9H9v-9H4z" fill="#7fe0c4"/>',
+  vault: '<rect x="3" y="5" width="18" height="15" rx="3" fill="#c9d3da"/><circle cx="12" cy="12.5" r="4" fill="none" stroke="#5d666e" stroke-width="2"/><path d="M12 9v2" stroke="#5d666e" stroke-width="2"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s.5-2 2-2H18a3 3 0 0 0 3-3c0-6-4-11-9-11z" fill="#f6dcbc"/><circle cx="8" cy="10" r="1.6" fill="#e86352"/><circle cx="12" cy="7" r="1.6" fill="#3ab09e"/><circle cx="16" cy="10" r="1.6" fill="#3d8ce0"/>',
+  sound: '<path d="M4 9h4l5-4v14l-5-4H4z" fill="#f6dcbc"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="#f6dcbc" stroke-width="2" fill="none"/>',
+  mute: '<path d="M4 9h4l5-4v14l-5-4H4z" fill="#b9a48c"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ff6b57" stroke-width="2.2"/>',
+  globe: '<circle cx="12" cy="12" r="9" fill="none" stroke="#f6dcbc" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" stroke="#f6dcbc" stroke-width="1.6" fill="none"/>',
+  shelf: '<path d="M12 3l7 7h-4v6H9v-6H5z" fill="#fff"/><rect x="5" y="18" width="14" height="3" rx="1" fill="#fff"/>',
+  back: '<path d="M10 5L3 12l7 7v-4h5a4 4 0 0 0 0-8h-5z" fill="#fff"/>',
+  tray: '<rect x="3" y="8" width="18" height="8" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 12h8" stroke="#fff" stroke-width="2"/>',
+  share: '<circle cx="6" cy="12" r="3" fill="#fff"/><circle cx="18" cy="6" r="3" fill="#fff"/><circle cx="18" cy="18" r="3" fill="#fff"/><path d="M8.5 10.5l7-3.5M8.5 13.5l7 3.5" stroke="#fff" stroke-width="2"/>'
+};
+const svg = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/**
+ * Menu-button tap that works in every finger mode: fires on a matching pointerup inside the button (held fingers get no
+ * click), or on click (mouse, keyboard, and the lost-lift shim when no lift ever comes); the second of the pair is
+ * dropped. Returns an unbind function.
+ */
+let lastTap = -1e9;
+function onTap(el, fn) {
+  let down = null;
+  const fire = (e) => { down = null; const t = performance.now(); if (t - lastTap < 450) return; lastTap = t; fn(e); };
+  const pd = (e) => { down = e.pointerId; };
+  const pu = (e) => {
+    if (down === null || e.pointerId !== down) return; down = null;
+    const r = el.getBoundingClientRect();
+    if (e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12) fire(e);
+  };
+  const pc = () => { down = null; };
+  el.addEventListener('pointerdown', pd); el.addEventListener('pointerup', pu); el.addEventListener('pointercancel', pc); el.addEventListener('click', fire);
+  return () => { el.removeEventListener('pointerdown', pd); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pc); el.removeEventListener('click', fire); };
+}
+
+class DishStackApp {
+  constructor(root, cfg, mode) {
+    const T3 = window.THREE;
+    this.root = root; this.cfg = cfg; this.edit = mode === 'edit'; this.destroyed = false;
+    this.offs = []; this.time = 0; this.acc = 0; this.frame = 0; this.hitStop = 0; this.slow = 1;
+    this.views = new Array(SLOTS).fill(null); this.stackViews = []; this.fly = []; this.piles = [];
+    this.gesture = null; this.modal = null; this.wrapOpen = false; this.toastQ = []; this.toastT = 0; this.bannerT = 0; this.comboT = 0;
+    this.beatQ = []; this.beat = null; this.beatCool = 0; this.shiftNo = 0; this.sessionClears = 0; this.transT = 0; this.wrapT = 0;
+    this.ev = {}; this.txt = new Map(); this.rank = null; this.lb = null; this.ftue = 0; this.ftueHint = false; this.pulseCab = -1; this.pulseT = 0;
+    this.demoT = 0; this.demoStep = 0; this.weekT = 0; this.fpsT = 0; this.fpsN = 0; this.lowT = 0; this.qStep = 0; this.saveT = 0;
+    this.rnd = makeRng((Date.now() ^ 0x5bd1e995) >>> 0);
+
+    this.s = createState(); this.bridge = new SaveBridge();
+    setLang(detectLang());
+    ensureDaily(this.s, Date.now()); rollWeek(this.s, Date.now());
+    this.mods = playerMods(this.s, cfg);
+
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+    this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
+    this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow];
+    this.qStep = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0;
+    this.canvas = root.querySelector('#cv');
+    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: this.quality !== 'low', powerPreference: 'high-performance' });
+    r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
+    r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+    this.shadowEvery = cfg.quality.shadowEvery;
+    this.scene = new T3.Scene(); this.scene.background = new T3.Color('#C4B295');
+    this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 60);
+    this.hemi = new T3.HemisphereLight('#FFF5E4', '#B8A898', 0.95 * 2.2);
+    const sun = this.sun = new T3.DirectionalLight('#FFF3DC', 1.15 * 2.4); sun.position.set(-5, 11, 6); sun.castShadow = true;
+    sun.shadow.mapSize.set(512, 512); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 2, far: 30 });
+    sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
+    this.fill = new T3.DirectionalLight('#C9E4F5', 0.35 * 2.4); this.fill.position.set(6, 5, 8);
+    this.scene.add(this.hemi, sun, sun.target, this.fill);
+    this.hemiBase = new T3.Color('#FFF5E4'); this.hemiFever = new T3.Color('#FFE2A6');
+
+    this.kitchen = new Kitchen(this.scene, this.s.activeKitchen, this.quality);
+    this.dishes = new DishField(this.scene, this.s.equippedSet);
+    this.vfx = new VFX(this.scene); this.vfx.lite = this.quality === 'low';
+    this.audio = new SoundEngine();
+    this.v3 = new T3.Vector3(); this.p3 = { x: 0, y: 0, z: 0 };
+    this.camBase = new T3.Vector3(); this.camLook = new T3.Vector3(...cfg.camera.look); this.camOff = new T3.Vector3(); this.dir = new T3.Vector3();
+
+    this.buildHud();
+    this.resize();
+    this.newShift(true);
+    this.on(window, 'resize', () => this.resize());
+    this.on(document, 'visibilitychange', () => { if (document.hidden && !this.edit) this.bridge.flush(this.s); });
+    if (!this.edit) {
+      this.bindInput();
+      this.bridge.loadInto(() => this.s, (m) => this.adoptSave(m));
+    } else this.hud.classList.add('edit');
+    window.__started = true;
+    this.last = performance.now();
+    this.renderer.render(this.scene, this.camera);
+    try { if (window.__load && window.__load.done) window.__load.done(); } catch (e) { /* load probe */ }
+    this.raf = requestAnimationFrame((t) => this.loop(t));
+  }
+
+  on(t, ev, fn, opt) { t.addEventListener(ev, fn, opt); this.offs.push(() => t.removeEventListener(ev, fn, opt)); }
+
+  // ---------- save ----------
+  adoptSave(m) {
+    const prevK = this.s.activeKitchen, prevSet = this.s.equippedSet;
+    this.s = m; ensureDaily(this.s, Date.now()); rollWeek(this.s, Date.now());
+    if (m.lang) setLang(m.lang);
+    this.audio.setMuted(m.muted);
+    this.mods = playerMods(this.s, this.cfg);
+    if (this.s.equippedSet !== prevSet) this.dishes.setSet(this.s.equippedSet);
+    if (this.s.ftueDone) this.endFtue(false);
+    if (this.s.activeKitchen !== prevK) this.switchKitchen(this.s.activeKitchen, false);
+    else if (this.shift && this.shift.delivered === 0 && !this.shift.stack.length) { this.shiftNo = 0; this.newShift(true); }
+    this.applyLang();
+    if (m.weeklyScore > 0) this.bridge.getLeaderboard(1, (r) => { this.rank = r; }).catch(() => {});
+  }
+  save() { if (!this.edit) this.bridge.scheduleSave(this.s); }
+
+  // ---------- shifts and dish views ----------
+  newShift(first) {
+    this.shiftNo++;
+    const firstEver = first && !this.s.ftueDone && this.s.activeKitchen === 1;
+    const charge = this.shift ? (this.shift.fever.on ? 0 : this.shift.fever.charge) : 0;
+    if (this.shift && this.shift.fever.on) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); }
+    this.shift = createShift({ kitchen: this.s.activeKitchen, no: this.shiftNo, first: firstEver, mods: this.mods, rnd: this.rnd, cfg: this.cfg, feverCharge: charge });
+    for (const v of this.views) if (v) this.dishes.release(v);
+    for (const v of this.stackViews) this.dishes.release(v);
+    this.views.fill(null); this.stackViews.length = 0;
+    this.kitchen.trayTarget = 0;
+    this.shift.slots.forEach((d, i) => { if (d) this.spawnSlot(i, d, 0.04 * i); });
+    if (this.shift.rush) this.toast(T('masterRush'), 'warm');
+    else if (this.shift.slots.some((d) => d && d.golden)) this.toast(T('goldenDish'));
+    this.wrapOpen = false; this.renderWrap();
+    if (this.ftue === 0 && !this.s.ftueDone && !this.edit && firstEver) this.setFtue(1);
+  }
+  spawnSlot(i, d, delay) {
+    const v = this.dishes.add(d.type, d.golden);
+    v.slot = i; v.s = 0; v.pop = -delay; v.anim = null;
+    this.views[i] = v; this.placeSlot(v, i, true);
+  }
+  placeSlot(v, i, snap) {
+    slotPos(i, this.kitchen.trayK, this.p3);
+    const tilt = this.dishes.rackTilt(v.type);
+    v.tx = this.p3.x; v.ty = this.p3.y; v.tz = this.p3.z; v.trx = tilt; v.trz = 0;
+    if (snap) { v.x = v.tx; v.y = v.ty; v.z = v.tz; v.rx = v.trx; v.rz = 0; }
+  }
+  stackBase() { const L = LAYOUT; return { x: L.stack.x, y: L.islandTop + 0.21, z: L.stack.z }; }
+  /** Height of stack dish k (sum of the dishes below it). */
+  stackH(k) { let h = 0; for (let i = 0; i < k; i++) h += STACK_DY[this.stackViews[i].type] * (this.stackViews[i].type === 'espresso' && i % 2 ? 0.6 : 1); return h; }
+
+  arc(v, to, dur, h, onLand) { v.anim = { fx: v.x, fy: v.y, fz: v.z, frx: v.rx, to, t: 0, dur, h, onLand }; }
+
+  // ---------- actions ----------
+  tapDish(i) {
+    const sh = this.shift, before = sh.stack.length;
+    const r = tapSlot(sh, i, this.mods, this.rnd, this.cfg);
+    if (r.kind === 'tray') { this.setTray(true); return r; }
+    if (r.kind === 'mismatch') { this.hintCab(sh.stackType, T('need', { t: T(sh.stackType) })); this.audio.mismatch(); return r; }
+    if (r.kind === 'full') { this.toast(T('full')); this.audio.mismatch(); return r; }
+    if (r.kind !== 'add') return r;
+    this.audio.unlock();
+    r.moved.forEach((si, k) => {
+      const v = this.views[si]; this.views[si] = null;
+      if (!v) return;
+      const n = before + k + 1;
+      this.stackViews.push(v);
+      v.squash = 0;
+      this.vfx.ringAt(v.x, v.y + 0.02, v.z, 0.9, '#fff1c4', 0.35);
+      v.sy = 0.86;
+      setTimeout(() => { if (!this.destroyed) this.audio.clink(n); }, k * 60);
+      this.arc(v, 'stack', 0.18 + k * 0.05, 0.9, () => {
+        const b = this.stackBase(), y = b.y + this.stackH(this.stackViews.indexOf(v));
+        this.vfx.bubbles(b.x, y + 0.1, b.z, 6, 0.6);
+        this.vfx.glintAt(b.x + 0.3, y + 0.1, b.z + 0.3, 0.5);
+        v.land = 0.18;
+      });
+    });
+    this.audio.pop(); this.haptic('tap');
+    if (r.spill) this.onSpill(r.spill);
+    if (this.ftue === 1 && sh.stack.length >= 2) this.setFtue(2);
+    this.save();
+    return r;
+  }
+
+  shelfIt(fromCab = -1) {
+    const sh = this.shift;
+    if (sh.phase !== 'play') return false;
+    if (!sh.stack.length) { if (fromCab >= 0) this.toast(T('tapDish')); return false; }
+    const ci = sh.types.indexOf(sh.stackType);
+    if (fromCab >= 0 && fromCab !== ci) { this.hintCab(sh.stackType, T('need', { t: T(sh.stackType) })); this.audio.mismatch(); return false; }
+    const n = sh.stack.length, wasFever = sh.fever.on;
+    const res = deliver(sh, this.mods, this.rnd, this.cfg);
+    if (!res) return false;
+    this.audio.unlock(); this.audio.whoosh(); this.audio.latch(n); this.haptic('success');
+    const cab = this.kitchen.cabinetRect(ci), views = this.stackViews.splice(0);
+    this.kitchen.setDoor(ci, 1);
+    const pile = this.piles[ci] || (this.piles[ci] = []);
+    views.forEach((v, k) => {
+      const slot = pile.length; pile.push(v);
+      const target = this.pilePos(ci, slot, v.type);
+      v.anim = null;
+      setTimeout(() => {
+        if (this.destroyed) return;
+        this.arc(v, target, 0.34 + k * 0.03, 1.6, () => {
+          if (k === views.length - 1) {
+            this.kitchen.setDoor(ci, 0.06);
+            this.vfx.confetti(cab.cx, 3.1, cab.z + 0.3, n >= 6 ? 22 : 14, ['#ffd04a', '#ffffff', DISHES[res.type].col, '#ff9fb3']);
+            this.vfx.glintAt(cab.cx, 3.2, cab.z + 0.3, 1.6, '#ffe7a8', 0.5);
+            this.vfx.ringAt(cab.cx, cab.y0 + 0.05, cab.z + 0.25, 1.6, '#ffd04a', 0.5);
+            this.trimPile(ci);
+          }
+        });
+      }, k * 30);
+      if (k % 2 === 0) this.vfx.puffAt(v.x, v.y, v.z, { col: '#fff6e0', a: 0.35, life: 0.5, s0: 0.2, s1: 0.6, vy: 0.2 });
+    });
+    // score, coins, weekly, stats
+    this.s.coins += res.coins; this.s.weeklyScore += res.points; this.s.bestCombo = Math.max(this.s.bestCombo, res.points);
+    const newBest = res.n > this.s.bestStack; if (newBest) this.s.bestStack = res.n;
+    this.flyCoins(Math.min(8, 2 + Math.floor(res.coins / 25)));
+    this.combo(res, wasFever);
+    const got = [...bumpDaily(this.s, 'points', res.points), ...bumpDaily(this.s, 'dishes', res.n)];
+    if (res.mega) got.push(...bumpDaily(this.s, 'mega', 1));
+    for (const b of got) this.toast(T('bountyDone', { c: b.coins }), 'cool');
+    if (res.mega) this.queueBeat({ kind: 'mega', pri: 3, dur: 1.1, target: { x: cab.cx, y: 3.1, z: cab.z }, stop: 0.08, box: true });
+    if (newBest && res.n >= 5) this.toast(T('newBest'), 'cool');
+    if (res.refill) { this.toast(T('rushWave', { n: this.cfg.shift.rushWaveTrips }), 'warm'); sh.slots.forEach((d, i) => { if (d && !this.views[i]) this.spawnSlot(i, d, 0.03 * i); }); }
+    if (this.ftue === 2) this.setFtue(3);
+    else if (this.ftue === 3) this.endFtue(true);
+    this.afterEnd(res.end);
+    this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; });
+    this.save();
+    return true;
+  }
+
+  pilePos(ci, k, type) {
+    const c = this.kitchen.cabinetRect(ci), L = LAYOUT, tall = type === 'mug' || type === 'crystal';
+    const kk = k % 6;
+    if (tall) {
+      const shelf = kk < 3 ? 0 : 1, col = kk % 3;
+      return { x: c.cx + (col - 1) * 0.48, y: (shelf ? 3.16 : L.cabBottom + 0.02), z: L.wallZ + 0.42, rx: 0 };
+    }
+    return { x: c.cx, y: L.cabBottom + 0.03 + kk * STACK_DY[type] * 0.9, z: L.wallZ + 0.42, rx: 0 };
+  }
+  trimPile(ci) {
+    const pile = this.piles[ci];
+    while (pile && pile.length > 6) { const v = pile.shift(); this.vfx.glintAt(v.x, v.y, v.z, 0.4); this.dishes.release(v); }
+    if (pile) pile.forEach((v, k) => { const p = this.pilePos(ci, k, v.type); if (!v.anim) { v.x = p.x; v.y = p.y; v.z = p.z; } v.tx = p.x; v.ty = p.y; v.tz = p.z; v.trx = 0; v.trz = 0; });
+  }
+
+  onSpill(sp) {
+    const b = this.stackBase();
+    this.audio.spill(); this.haptic('tap');
+    this.vfx.puffAt(b.x, b.y + 0.8, b.z, { col: '#d8c3a5', a: 0.45, life: 0.7, s0: 0.4, s1: 1.4, vy: 0.3 });
+    sp.dropped.forEach((d) => {
+      const v = this.stackViews.pop();
+      if (!v) return;
+      this.views[d.to] = v; v.slot = d.to;
+      slotPos(d.to, this.kitchen.trayK, this.p3);
+      this.arc(v, { x: this.p3.x, y: this.p3.y, z: this.p3.z, rx: this.dishes.rackTilt(v.type) }, 0.42, 1.4, () => { this.vfx.ringAt(v.x, v.y + 0.02, v.z, 1, '#ff9f7a', 0.45); this.vfx.puffAt(v.x, v.y, v.z, { col: '#e0cdb0', a: 0.35, life: 0.5, s0: 0.2, s1: 0.7, vy: 0.2 }); v.land = 0.2; });
+    });
+    if (this.shift.trayOpen && !this.kitchen.trayTarget) this.setTray(true);
+    this.toast(T('softSpill'), 'warm');
+  }
+
+  dropAll() {
+    const sh = this.shift;
+    if (sh.phase !== 'play' || !sh.stack.length) return;
+    const to = dropStack(sh);
+    to.forEach((si) => {
+      const v = this.stackViews.pop(); if (!v) return;
+      this.views[si] = v; v.slot = si;
+      slotPos(si, this.kitchen.trayK, this.p3);
+      this.arc(v, { x: this.p3.x, y: this.p3.y, z: this.p3.z, rx: this.dishes.rackTilt(v.type) }, 0.3, 1.0, () => { v.land = 0.15; });
+    });
+    this.audio.tray();
+    this.save();
+  }
+
+  setTray(open) {
+    if (!this.kitchen.tray) return;
+    this.shift.trayOpen = open; this.kitchen.trayTarget = open ? 1 : 0; this.audio.tray();
+  }
+
+  fever() {
+    if (startFever(this.shift, this.mods)) this.onFeverStart();
+  }
+  onFeverStart() {
+    this.audio.setFever(true); this.audio.fanfare(); this.root.classList.add('dsf-fever');
+    const b = this.stackBase();
+    this.vfx.bubbles(b.x, b.y + 0.6, b.z, 24, 3.5);
+    this.queueBeat({ kind: 'fever', pri: 2, dur: 0.9, target: { x: b.x, y: b.y + 0.6, z: b.z }, fov: -3 });
+    bumpDaily(this.s, 'fever', 1).forEach((bt) => this.toast(T('bountyDone', { c: bt.coins }), 'cool'));
+  }
+
+  afterEnd(end) {
+    if (end === 'clear') {
+      const sh = this.shift, bonus = sh.clearCoins;
+      this.s.coins += bonus; this.s.shiftsCleared++; this.sessionClears++;
+      bumpDaily(this.s, 'loads', 1).forEach((bt) => this.toast(T('bountyDone', { c: bt.coins }), 'cool'));
+      this.banner(T('shiftClear', { n: this.shiftNo }), T('shiftClearSub', { c: bonus }));
+      this.audio.arpeggio(); this.audio.coins(8); this.flyCoins(6);
+      const r = LAYOUT.rack;
+      for (let i = 0; i < 6; i++) this.vfx.puffAt((i - 2.5) * 0.8, r.y + 0.3, r.z0 + 0.8, { vy: 1.1, life: 1.3, s0: 0.4, s1: 1.6, a: 0.35 });
+      this.queueBeat({ kind: 'clear', pri: 2, dur: 1.0, target: { x: 0, y: 0.8, z: r.z0 + 0.8 }, box: true });
+      if (this.s.shiftsCleared >= 2 && unlockVault(this.s, Date.now())) this.toast(T('vaultPreview', { c: vaultReward(this.s.vault.streak + 1, this.cfg) }), 'cool');
+      this.transT = this.cfg.shift.transitionSec;
+      this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
+    } else if (end === 'wrap') {
+      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.renderWrap();
+      this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
+    }
+  }
+
+  nextLoad() {
+    if (!this.wrapOpen) return;
+    this.wrapOpen = false; this.renderWrap(); this.audio.ui(); this.newShift(false);
+  }
+
+  switchKitchen(id, fx = true) {
+    if (!setKitchen(this.s, id)) return;
+    for (const p of this.piles) if (p) for (const v of p) this.dishes.release(v);
+    this.piles = [];
+    for (const v of this.fly) this.dishes.release(v);
+    this.fly.length = 0;
+    if (this.shift && this.shift.fever.on) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); }
+    this.kitchen.dispose();
+    this.kitchen = new Kitchen(this.scene, id, this.quality);
+    this.shift = null; this.shiftNo = 0;
+    this.newShift(false);
+    this.buildLabels(); this.resize();
+    if (fx) {
+      const sw = this.el.sweep; sw.classList.remove('go'); void sw.offsetWidth; sw.classList.add('go');
+      this.audio.arpeggio();
+      this.queueBeat({ kind: 'kitchen', pri: 4, dur: 1.2, target: { x: 0, y: 2.6, z: -1.6 }, fov: 2, box: true });
+    }
+    this.save();
+  }
+
+  // ---------- frame loop ----------
+  loop(t) {
+    if (this.destroyed) return;
+    this.raf = requestAnimationFrame((x) => this.loop(x));
+    let dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
+    this.perf(dt);
+    if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.05; }
+    const gdt = dt * this.slow;
+    this.time += gdt;
+    if (!this.edit && !this.modal) {
+      this.acc += gdt;
+      let n = 0;
+      while (this.acc >= DT && n++ < 4) { this.acc -= DT; this.tick(); }
+      if (this.acc > DT) this.acc = 0;
+      const fz = this.s.vault.frenzyLeft > 0;
+      tickFrenzy(this.s, gdt);
+      if (fz && this.s.vault.frenzyLeft <= 0) { this.mods = playerMods(this.s, this.cfg); this.save(); }
+    } else if (this.edit) this.demo(gdt);
+    this.timers(dt);
+    this.animate(gdt);
+    this.kitchen.update(gdt);
+    this.vfx.ambient(gdt, true, () => this.gleamPos());
+    this.camUpdate(dt);
+    this.vfx.update(gdt, this.camera);
+    this.dishes.sync();
+    this.audio.update(dt);
+    if (++this.frame % this.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;
+    this.renderer.render(this.scene, this.camera);
+    if (!this.edit) this.refreshHud();
+  }
+
+  tick() {
+    const sh = this.shift, ev = stepShift(sh, DT, this.mods, this.ev, this.cfg);
+    if (ev.spill) this.onSpill(ev.spill);
+    if (ev.feverStart) this.onFeverStart();
+    if (ev.feverEnd) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); this.afterEnd(ev.end); }
+    if (sh.stack.length && Math.abs(sh.a) > 16) this.audio.rattle();
+  }
+
+  timers(dt) {
+    if (this.transT > 0) { this.transT -= dt; if (this.transT <= 0) this.newShift(false); }
+    if (this.wrapOpen && !this.modal) { this.wrapT -= dt; if (this.wrapT <= 0) this.nextLoad(); }
+    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.el.toast.hidden = true; this.showToast(); } }
+    else if (this.toastQ.length) this.showToast();
+    if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.el.banner.hidden = true; }
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.el.combo.hidden = true; }
+    if (this.pulseT > 0) { this.pulseT -= dt; if (this.pulseT <= 0) this.pulseCab = -1; }
+    this.weekT -= dt;
+    if (this.weekT <= 0) { this.weekT = 30; rollWeek(this.s, Date.now()); if (ensureDaily(this.s, Date.now())) this.save(); }
+    this.saveT -= dt;
+    if (this.saveT <= 0 && this.s.vault.frenzyLeft > 0) { this.saveT = 10; this.save(); }
+  }
+
+  /** Moves every dish view: arcs, rack slots (tray slide), stack with wobble, pop-in and landing squash. */
+  animate(dt) {
+    const sh = this.shift, b = this.stackBase(), a = (sh.a * Math.PI) / 180;
+    for (const v of this.dishes.views) {
+      if (v.pop !== undefined && v.pop < 1) { v.pop += dt * 3.2; v.s = v.pop <= 0 ? 0 : ease(Math.min(1, v.pop)) * (1 + 0.15 * Math.sin(Math.min(1, v.pop) * Math.PI)); if (v.pop >= 1) v.s = 1; }
+      if (v.land > 0) { v.land -= dt; const k = v.land / 0.2; v.sy = 1 - 0.14 * Math.sin(k * Math.PI); } else if (!v.anim) v.sy += (1 - v.sy) * Math.min(1, dt * 12);
+      if (v.anim) {
+        const an = v.anim; an.t += dt;
+        const k = Math.min(1, an.t / an.dur), e = ease(k);
+        let tx, ty, tz, trx = 0;
+        if (an.to === 'stack') { const idx = this.stackViews.indexOf(v), h = this.stackH(Math.max(0, idx)); tx = b.x; ty = b.y + h; tz = b.z; }
+        else { tx = an.to.x; ty = an.to.y; tz = an.to.z; trx = an.to.rx || 0; }
+        v.x = an.fx + (tx - an.fx) * e; v.z = an.fz + (tz - an.fz) * e;
+        v.y = an.fy + (ty - an.fy) * k + Math.sin(k * Math.PI) * an.h;
+        v.rx = an.frx + (trx - an.frx) * e; v.rz = Math.sin(k * Math.PI) * 0.4;
+        if (k >= 1) { v.anim = null; v.rz = 0; if (an.to !== 'stack') { v.tx = tx; v.ty = ty; v.tz = tz; v.trx = trx; } if (an.onLand) an.onLand(); }
+        continue;
+      }
+      const si = this.stackViews.indexOf(v);
+      if (si >= 0) {
+        const h = this.stackH(si);
+        v.x = b.x - Math.sin(a) * h; v.y = b.y + Math.cos(a) * h; v.z = b.z + Math.sin(a * 0.25) * h * 0.2;
+        v.rz = a; v.rx = a * 0.25;
+        continue;
+      }
+      if (v.slot !== undefined && this.views[v.slot] === v) {
+        this.placeSlot(v, v.slot, false);
+        const wob = this.shift.fever.on ? 0.02 * Math.sin(this.time * 7 + v.slot) : 0;
+        v.x += (v.tx - v.x) * Math.min(1, dt * 14); v.y += (v.ty - v.y) * Math.min(1, dt * 14) + wob * dt; v.z += (v.tz - v.z) * Math.min(1, dt * 14);
+        v.rx += (v.trx - v.rx) * Math.min(1, dt * 10); v.rz *= 0.8;
+      }
+    }
+    // cabinet glow and doors follow the held stack type
+    const ci = sh.stack.length ? sh.types.indexOf(sh.stackType) : -1;
+    for (let i = 0; i < sh.types.length; i++) {
+      const hot = i === ci || i === this.pulseCab;
+      this.kitchen.setGlow(i, hot ? 1 : 0);
+      const d = this.kitchen.doors[i];
+      if (d && d.target !== 1) this.kitchen.setDoor(i, i === ci ? 0.55 : 0.06);
+    }
+    if (ci >= 0) {
+      const c = this.kitchen.cabinetRect(ci), top = this.stackH(this.stackViews.length);
+      this.vfx.guide({ x: b.x - Math.sin(a) * top, y: b.y + top + 0.25, z: b.z }, { x: c.cx, y: c.y0 + 0.4, z: c.z + 0.3 });
+    } else this.vfx.guide(null);
+    if (sh.fever.on && Math.random() < dt * 6) { const r = Math.random; this.vfx.bubbles((r() - 0.5) * 7, 0.5 + r() * 2, 1 + r() * 2, 1, 0.4); }
+  }
+
+  gleamPos() {
+    const vs = this.views.filter(Boolean);
+    if (!vs.length) return null;
+    const v = vs[Math.floor(Math.random() * vs.length)];
+    return { x: v.x + 0.25, y: v.y + 0.12, z: v.z };
+  }
+
+  /** Muted preview (run('edit')): 3 plates hop into a stack, then into their cabinet, every 2.4 s. */
+  demo(dt) {
+    this.demoT -= dt;
+    if (this.demoT > 0) return;
+    const sh = this.shift;
+    if (sh.phase !== 'play') { this.newShift(false); this.demoT = 0.6; return; }
+    if (this.demoStep < 3) {
+      const t = sh.stack.length ? sh.stackType : (sh.types.find((ty) => sh.slots.filter((d) => d && d.type === ty).length >= 3) || sh.types[0]);
+      const i = sh.slots.findIndex((d, k) => d && d.type === t && k < LOWER);
+      if (i >= 0) this.tapDish(i);
+      this.demoStep++; this.demoT = 0.3;
+    } else {
+      this.shelfIt(); this.demoStep = 0; this.demoT = 1.5;
+      if (rackLeft(sh) < 4 || sh.trips < 1) { this.transT = 0.9; }
+    }
+  }
+
+  // ---------- camera ----------
+  resize() {
+    const w = Math.max(1, this.root.clientWidth), h = Math.max(1, this.root.clientHeight);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
+    this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false);
+    this.W = w; this.H = h;
+    this.fitCamera();
+    this.layoutWorldUi();
+  }
+
+  /** Frames cabinets, stack and rack between the HUD and the bottom edge at any aspect. */
+  fitCamera() {
+    const T3 = window.THREE, cam = this.camera, cfg = this.cfg.camera, w = this.W, h = this.H;
+    cam.aspect = w / h; cam.fov = cam.aspect < 0.62 ? cfg.fovMax : cfg.fov;
+    const pos0 = new T3.Vector3(...cfg.pos), look = this.camLook;
+    this.dir.subVectors(look, pos0).normalize();
+    const hudBottom = this.edit ? 0 : this.hudBottom();
+    const u = this.uiScale(), topPx = hudBottom + 6, botPx = h - (this.kitchen.k.upper && !this.edit ? 60 * u : Math.max(8, h * 0.012));
+    const yTop = 1 - (2 * topPx) / h, yBot = 1 - (2 * botPx) / h, span = yTop - yBot;
+    const { xs, w: cw } = this.kitchen.cab, L = LAYOUT;
+    const pts = [];
+    for (const x of [xs[0] - cw / 2, xs[xs.length - 1] + cw / 2]) for (const y of [L.cabBottom - 0.55, L.cabTop + 0.1]) pts.push([x, y, L.cabFront]);
+    for (const x of [-2.65, 2.65]) for (const z of [L.door.z0, L.door.z1 + 0.1]) pts.push([x, 0.25, z]);
+    pts.push([0, L.islandTop + 2.3, L.stack.z]);
+    const v = this.v3;
+    const measure = (d) => {
+      cam.position.copy(look).addScaledVector(this.dir, -d); cam.lookAt(look); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const p of pts) { v.set(p[0], p[1], p[2]).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      return { x0, x1, y0, y1 };
+    };
+    let lo = 4, hi = 40;
+    for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2, m = measure(mid); if (m.x0 >= -0.97 && m.x1 <= 0.97 && m.y1 - m.y0 <= span) hi = mid; else lo = mid; }
+    const m = measure(hi);
+    this.camBase.copy(cam.position);
+    const off = ((m.y0 + m.y1) / 2 - (yTop + yBot) / 2) * h / 2;
+    this.viewOff = -off;
+    cam.setViewOffset(w, h, 0, this.viewOff, w, h); cam.updateProjectionMatrix();
+    this.baseFov = cam.fov;
+  }
+
+  camUpdate(dt) {
+    const cam = this.camera;
+    let k = 0, fov = 0, tgt = null;
+    if (this.beat) {
+      const bt = this.beat; bt.t += dt;
+      const u = bt.t / bt.dur; k = u < 0.3 ? ease(u / 0.3) : u > 0.7 ? ease((1 - u) / 0.3) : 1;
+      tgt = bt.target; fov = (bt.fov || -2) * k;
+      if (u >= 1) { this.beat = null; this.setBox(false); this.beatCool = 1.6; }
+    } else if (this.beatCool > 0) this.beatCool -= dt;
+    else if (this.beatQ.length) this.startBeat(this.beatQ.shift());
+    this.camOff.set(0, 0, 0);
+    if (tgt) { this.camOff.set(tgt.x - this.camLook.x, tgt.y - this.camLook.y, tgt.z - this.camLook.z).multiplyScalar(0.12 * k); }
+    cam.position.copy(this.camBase).add(this.camOff);
+    const sway = Math.sin(this.time * 0.35) * 0.04;
+    cam.position.x += sway;
+    cam.lookAt(this.camLook.x + this.camOff.x, this.camLook.y + this.camOff.y, this.camLook.z + this.camOff.z);
+    const f = this.baseFov + fov;
+    if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
+  }
+
+  queueBeat(b) {
+    if (this.edit) return;
+    if (this.beat && this.beat.pri >= b.pri) { if (this.beatQ.length < 1) this.beatQ.push(b); return; }
+    this.startBeat(b);
+  }
+  startBeat(b) {
+    this.beat = Object.assign({ t: 0 }, b);
+    if (b.stop) this.hitStop = b.stop;
+    if (b.box) this.setBox(true);
+  }
+  setBox(on) { for (const id of ['#lbox-t', '#lbox-b']) this.root.querySelector(id).classList.toggle('on', on); }
+
+  perf(dt) {
+    this.fpsT += dt; this.fpsN++;
+    if (this.fpsT < 0.5) return;
+    const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
+    if (fps < this.cfg.quality.lowFps) this.lowT += 0.5; else this.lowT = 0;
+    if (this.lowT >= this.cfg.quality.lowFpsSec && this.qStep < 2) {
+      this.lowT = 0; this.qStep++; this.vfx.lite = true; this.shadowEvery = this.cfg.quality.shadowEveryLow;
+      const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
+      this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.W, this.H, false);
+    }
+  }
+
+  haptic(kind) { this.bridge.haptic(kind); }
+
+  // ---------- input ----------
+  bindInput() {
+    const root = this.root;
+    this.on(root, 'pointerdown', (e) => this.onDown(e));
+    this.on(root, 'pointermove', (e) => this.onMove(e));
+    const up = (e) => { if (this.gesture && e.pointerId === this.gesture.id) this.gesture = null; };
+    this.on(root, 'pointerup', up); this.on(root, 'pointercancel', up);
+    this.on(window, 'blur', () => { this.gesture = null; });
+    this.on(window, 'keydown', (e) => this.onKey(e));
+  }
+
+  /** Every press starts a new gesture: a lost lift or a reused pointer id never blocks the next touch. */
+  onDown(e) {
+    this.gesture = null;
+    this.audio.unlock();
+    if (this.modal || this.wrapOpen) return;
+    if (e.target && e.target.closest && e.target.closest('button,.modal,.modal-bg')) return;
+    const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    this.gesture = { id: e.pointerId, x, y, done: false };
+    if (this.shift.phase !== 'play') return;
+    const cab = this.hitCabinet(x, y);
+    if (cab >= 0) { this.gesture.done = true; this.shelfIt(cab); return; }
+    const i = this.hitSlot(x, y);
+    if (i >= 0) this.tapDish(i);
+  }
+  onMove(e) {
+    const g = this.gesture;
+    if (!g || g.done || e.pointerId !== g.id) return;
+    const r = this.root.getBoundingClientRect(), y = e.clientY - r.top;
+    if (y - g.y <= -this.cfg.input.swipeDy) { g.done = true; if (this.shift.stack.length) this.shelfIt(); }
+  }
+  onKey(e) {
+    if (this.edit) return;
+    const k = e.key.toLowerCase();
+    if (this.modal) { if (k === 'escape') this.closeModal(); return; }
+    if (this.wrapOpen) { if (k === 'enter' || k === ' ') { e.preventDefault(); this.nextLoad(); } return; }
+    const sh = this.shift;
+    if (k >= '1' && k <= '4') {
+      const t = sh.types[Number(k) - 1];
+      if (!t) return;
+      let i = sh.slots.findIndex((d, j) => d && (d.type === t || (d.type === 'gold' && t === 'plate')) && (j < LOWER || sh.trayOpen));
+      if (i < 0) i = sh.slots.findIndex((d, j) => d && d.type === t && j >= LOWER);
+      if (i >= 0) this.tapDish(i);
+    } else if (k === ' ' || k === 'enter') { e.preventDefault(); this.shelfIt(); }
+    else if (k === 'tab') { e.preventDefault(); this.setTray(!sh.trayOpen); }
+    else if (k === 'f') this.fever();
+    else if (k === 'r') this.dropAll();
+    else if (k === 'k') this.openModal('kitchens');
+    else if (k === 'u') this.openModal('upgrades');
+    else if (k === 'd') this.openModal('sets');
+    else if (k === 'l') this.openModal('rank');
+    else if (k === 'v') this.openModal('vault');
+    else if (k === 'm') this.toggleMute();
+  }
+
+  project(x, y, z) {
+    this.v3.set(x, y, z).project(this.camera);
+    return { x: (this.v3.x + 1) / 2 * this.W, y: (1 - this.v3.y) / 2 * this.H };
+  }
+  hitCabinet(x, y) {
+    const n = this.kitchen.cab.n;
+    for (let i = 0; i < n; i++) {
+      const c = this.kitchen.cabinetRect(i), a = this.project(c.x0, c.y1, c.z), b = this.project(c.x1, c.y0 - 0.1, c.z);
+      if (x >= Math.min(a.x, b.x) && x <= Math.max(a.x, b.x) && y >= Math.min(a.y, b.y) && y <= Math.max(a.y, b.y)) return i;
+    }
+    return -1;
+  }
+  /** Nearest dish under the finger; a matching dish within the forgiveness distance wins over a closer mismatch. */
+  hitSlot(x, y) {
+    const sh = this.shift, R = (this.cfg.input.hitRadius + this.cfg.input.forgiveness) * this.uiScale();
+    let best = -1, bd = 1e9, bestM = -1, bdM = 1e9;
+    for (let i = 0; i < SLOTS; i++) {
+      const v = this.views[i];
+      if (!v || !sh.slots[i]) continue;
+      const p = this.project(v.x, v.y + 0.08, v.z), d = Math.hypot(p.x - x, p.y - y) - (i >= LOWER && sh.trayOpen ? 8 : 0);
+      if (d > R) continue;
+      if (d < bd) { bd = d; best = i; }
+      const d0 = sh.slots[i];
+      const m = !sh.stack.length || d0.type === 'gold' || d0.type === sh.stackType;
+      if (m && d < bdM) { bdM = d; bestM = i; }
+    }
+    if (best >= 0 && bestM >= 0 && bestM !== best && bdM <= bd + this.cfg.input.forgiveness * this.uiScale()) return bestM;
+    return best;
+  }
+  uiScale() { return clamp(Math.min(this.W / 360, this.H / 780), 1, 2); }
+
+  // ---------- HUD ----------
+  buildHud() {
+    const hud = this.hud = this.root.querySelector('#hud');
+    hud.innerHTML = `
+<div class="top">
+  <div class="cell" id="c-coins">${svg('coin')}<div class="two"><span class="lbl" data-k="coins"></span><span class="val" id="v-coins">0</span></div></div>
+  <div class="cell" id="c-trips">${svg('plate')}<div class="two"><span class="lbl" data-k="trips"></span><span class="val" id="v-trips">5/5</span></div></div>
+  <button class="cell" id="b-kitchen">${svg('home')}<span class="one" id="t-kitchen"></span></button>
+  <button class="cell" id="b-rank">${svg('trophy')}<div class="two"><span class="lbl" data-k="rank"></span><span class="val" id="t-rank">—</span></div></button>
+  <button class="cell" id="c-fever"><span class="fill" id="f-fever"></span>${svg('spark')}<span class="one" id="t-fever"></span></button>
+  <button class="cell" id="b-up">${svg('up')}<span class="one" data-k="upgrades"></span></button>
+  <button class="cell" id="b-vault">${svg('vault')}<span class="one" id="t-vault"></span></button>
+  <button class="cell" id="b-sets">${svg('palette')}<span class="one" data-k="sets"></span></button>
+  <button class="cell" id="b-snd"><span id="i-snd">${svg('sound')}</span><span class="one" id="t-snd"></span></button>
+</div>
+<div class="row4"><div class="goal"><span class="goal-dot"></span><span class="goal-t" id="goal"></span></div><button class="cell" id="b-lang">${svg('globe')}<span id="t-lang">EN</span></button></div>
+<div id="labels"></div>
+<button class="act" id="b-drop" hidden>${svg('back')}<span data-k="drop"></span></button>
+<button class="act" id="b-shelf" hidden>${svg('shelf')}<span data-k="shelfIt"></span></button>
+<button class="act" id="b-tray" hidden>${svg('tray')}<span data-k="upperTray"></span></button>
+<div class="chip" id="chip-n" hidden></div>
+<div class="chip" id="chip-w" hidden></div>
+<div class="combo" id="combo" hidden><div class="tn" id="combo-n"></div><div class="tc" id="combo-c"></div><div class="tb" id="combo-b" hidden></div></div>
+<div class="banner" id="banner" hidden><div class="bt" id="banner-t"></div><div class="bs" id="banner-s"></div></div>
+<div class="toast" id="toast" hidden></div>
+<div class="ftue-layer" id="ftue" hidden><div class="ftue-ring"></div><div class="ftue-card" id="ftue-card"><span class="st" id="ftue-st"></span><span class="tx" id="ftue-tx"></span><button class="ftue-skip" id="ftue-skip"></button></div></div>
+<div id="wrap"></div>
+<div id="modal"></div>
+<div class="sweep" id="sweep"></div>`;
+    const q = (s) => hud.querySelector(s);
+    this.el = {
+      coins: q('#v-coins'), trips: q('#v-trips'), kitchen: q('#t-kitchen'), rank: q('#t-rank'), fever: q('#c-fever'), feverT: q('#t-fever'), feverF: q('#f-fever'),
+      up: q('#b-up'), vault: q('#t-vault'), vaultB: q('#b-vault'), snd: q('#t-snd'), sndI: q('#i-snd'), lang: q('#t-lang'), goal: q('#goal'),
+      labels: q('#labels'), drop: q('#b-drop'), shelf: q('#b-shelf'), tray: q('#b-tray'), chipN: q('#chip-n'), chipW: q('#chip-w'),
+      combo: q('#combo'), comboN: q('#combo-n'), comboC: q('#combo-c'), comboB: q('#combo-b'), banner: q('#banner'), bannerT: q('#banner-t'), bannerS: q('#banner-s'),
+      toast: q('#toast'), ftue: q('#ftue'), ftueSt: q('#ftue-st'), ftueTx: q('#ftue-tx'), ftueSkip: q('#ftue-skip'), ftueCard: q('#ftue-card'),
+      wrap: q('#wrap'), modal: q('#modal'), sweep: q('#sweep'), top: q('.top'), row4: q('.row4')
+    };
+    if (this.edit) return;
+    this.offs.push(onTap(q('#b-kitchen'), () => this.openModal('kitchens')));
+    this.offs.push(onTap(q('#b-rank'), () => this.openModal('rank')));
+    this.offs.push(onTap(this.el.up, () => this.openModal('upgrades')));
+    this.offs.push(onTap(this.el.vaultB, () => this.openModal('vault')));
+    this.offs.push(onTap(q('#b-sets'), () => this.openModal('sets')));
+    this.offs.push(onTap(q('#b-snd'), () => this.toggleMute()));
+    this.offs.push(onTap(q('#b-lang'), () => this.cycleLang()));
+    this.offs.push(onTap(this.el.ftueSkip, () => this.endFtue(true)));
+    // action buttons act on the press itself (no lift needed, so a lost lift or reused pointer id still works)
+    const press = (el, fn) => this.on(el, 'pointerdown', (e) => { this.gesture = null; if (e.button > 0) return; this.audio.unlock(); fn(); });
+    press(this.el.shelf, () => this.shelfIt());
+    press(this.el.drop, () => this.dropAll());
+    press(this.el.tray, () => this.setTray(!this.shift.trayOpen));
+    press(this.el.fever, () => { if (this.shift.fever.charge >= 1) this.fever(); else this.toast(T('gStack')); });
+    this.buildLabels();
+    this.applyLang();
+  }
+
+  buildLabels() {
+    if (this.edit || !this.el) return;
+    const n = this.kitchen.cab.n;
+    this.el.labels.innerHTML = this.kitchen.k.types.map((t, i) => `<div class="wl" id="wl-${i}" style="--c:${DISHES[t].col}" data-k="${t}">${esc(T(t))}</div>`).join('');
+    this.cabLabels = []; for (let i = 0; i < n; i++) this.cabLabels.push(this.el.labels.querySelector('#wl-' + i));
+    this.el.tray.hidden = !this.kitchen.k.upper;
+    this.layoutWorldUi();
+  }
+
+  /** Places world-anchored HUD (cabinet labels, stack buttons, tray handle, combo) after a resize or kitchen change. */
+  layoutWorldUi() {
+    if (this.edit || !this.el || !this.cabLabels) return;
+    const L = LAYOUT, u = this.uiScale();
+    this.camera.updateMatrixWorld();
+    this.cabLabels.forEach((el, i) => { const c = this.kitchen.cabinetRect(i), p = this.project(c.cx, c.y0 - 0.02, c.z + 0.05); el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; });
+    const sb = this.project(L.stack.x, L.islandTop + 0.5, L.stack.z), edge = this.project(-0.95, L.islandTop + 0.5, L.stack.z), edgeR = this.project(0.95, L.islandTop + 0.5, L.stack.z);
+    const m = 8 * u, rtl = isRTL();
+    const left = rtl ? this.el.shelf : this.el.drop, right = rtl ? this.el.drop : this.el.shelf;
+    const bw = 150 * u, lx = Math.max(m, edge.x - 6 - bw), rx = Math.max(m, this.W - edgeR.x - 6 - bw);
+    left.style.left = lx + 'px'; left.style.right = 'auto'; left.style.top = sb.y + 'px';
+    right.style.right = rx + 'px'; right.style.left = 'auto'; right.style.top = sb.y + 'px';
+    left.style.maxWidth = Math.max(60, edge.x - lx - 6) + 'px'; right.style.maxWidth = Math.max(60, this.W - edgeR.x - rx - 6) + 'px';
+    const lc = (lx + edge.x - 6) / 2, rc = (edgeR.x + 6 + this.W - rx) / 2;
+    this.el.chipN.style.left = (rtl ? lc : rc) + 'px'; this.el.chipN.style.top = (sb.y + 30 * u) + 'px';
+    this.el.chipW.style.left = (rtl ? rc : lc) + 'px'; this.el.chipW.style.top = (sb.y + 30 * u) + 'px';
+    const tp = this.project(0, 0.25, L.door.z1 + 0.1);
+    this.el.tray.style.left = '50%'; this.el.tray.style.right = 'auto'; this.el.tray.style.transform = 'translate(-50%,-50%)';
+    this.el.tray.style.top = Math.min(this.H - 30 * u, tp.y + 30 * u) + 'px';
+    const cb = this.project(0, L.cabBottom - 0.5, L.cabFront);
+    this.el.combo.style.top = cb.y + 'px';
+    this.el.banner.style.top = (cb.y - 10 * u) + 'px';
+    this.el.toast.style.top = (this.hudBottom() + 8 * u) + 'px';
+    this.labelY = cb.y;
+  }
+
+  hudBottom() {
+    if (!this.el) return 0;
+    const r = this.el.row4.getBoundingClientRect(), r0 = this.root.getBoundingClientRect();
+    return r.bottom - r0.top;
+  }
+
+  setText(el, s) { if (this.txt.get(el) !== s) { this.txt.set(el, s); el.textContent = s; this.fit(el); } }
+  setHtml(el, s) { if (this.txt.get(el) !== s) { this.txt.set(el, s); el.innerHTML = s; } }
+  setCls(el, c, on) { const k = c + '#'; const key = el; const m = this.cls || (this.cls = new Map()); const id = (m.get(key) || {}); if (id[k] === on) return; id[k] = on; m.set(key, id); el.classList.toggle(c, on); }
+  setHidden(el, h) { if (el.hidden !== h) el.hidden = h; }
+  /** Shrinks the font of a text node that overflows its box (only when its text changes). */
+  fit(el) {
+    if (el.style.fontSize) el.style.fontSize = '';
+    if (el.scrollWidth <= el.clientWidth + 1 || !el.clientWidth) return;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = Math.max(8, fs * el.clientWidth / el.scrollWidth * 0.97) + 'px';
+  }
+
+  refreshHud() {
+    const sh = this.shift, e = this.el, s = this.s;
+    this.setText(e.coins, fmt(s.coins));
+    this.setText(e.trips, `${Math.max(0, sh.trips)}/${sh.tripsMax}`);
+    this.setText(e.kitchen, T('kitchen', { n: s.activeKitchen }));
+    this.setText(e.rank, this.rank ? `#${fmt(this.rank)}` : '—');
+    const f = sh.fever;
+    const ready = !f.on && f.charge >= 1;
+    this.setCls(e.fever, 'ready', ready); this.setCls(e.fever, 'on', f.on);
+    this.setText(e.feverT, f.on ? T('feverActive', { s: Math.ceil(f.t) }) : ready ? T('feverReady') : `${T('fever')} ${Math.floor(f.charge * 100)}%`);
+    const fk = f.on ? f.t / f.dur : f.charge;
+    const fq = Math.round(fk * 50) / 50;
+    if (this.txt.get(e.feverF) !== fq) { this.txt.set(e.feverF, fq); e.feverF.style.transform = `scaleX(${fq})`; }
+    const vs = vaultStatus(s, Date.now(), this.cfg);
+    const rinse = s.vault.frenzyLeft > 0;
+    this.setText(e.vault, rinse ? `2x ${Math.floor(s.vault.frenzyLeft / 60)}:${String(Math.floor(s.vault.frenzyLeft % 60)).padStart(2, '0')}` : T('vault'));
+    this.setCls(e.vaultB, 'hi', vs === 'ready');
+    this.setCls(this.root, 'dsf-rinse', rinse);
+    const canUp = UPGRADES.some((u) => { const c = upgradeCost(s, u.id); return c !== null && s.coins >= c; });
+    this.setCls(e.up, 'hi', canUp && s.shiftsCleared >= 1);
+    this.setText(e.snd, s.muted ? T('muted') : T('sound'));
+    this.setHtml(e.sndI, svg(s.muted ? 'mute' : 'sound'));
+    this.setText(e.lang, LANG_LABEL[getLang()]);
+    this.setText(e.goal, this.goalText(canUp, ready));
+    // stack controls
+    const has = sh.stack.length > 0 && sh.phase === 'play';
+    this.setHidden(e.drop, !has); this.setHidden(e.shelf, !has); this.setHidden(e.chipN, !has); this.setHidden(e.chipW, !has);
+    if (has) {
+      const v = stackValue(sh, this.mods, this.cfg);
+      this.setText(e.chipN, `×${v.m} · ${T('pcs', { n: v.n })}`);
+      const wl = sh.fever.on ? 0 : stackHeight(sh) > this.mods.safeHeight ? Math.max(1, wobbleLevel(sh, this.cfg)) : wobbleLevel(sh, this.cfg);
+      this.setText(e.chipW, wl ? T('wobbleWarn') : T('safe'));
+      this.setCls(e.chipW, 'w1', wl === 1); this.setCls(e.chipW, 'w2', wl === 2);
+      this.setCls(e.shelf, 'go', this.ftue === 2 || wl > 0 || sh.fever.on);
+    }
+    if (this.kitchen.k.upper) {
+      const up = sh.slots.slice(LOWER).some(Boolean);
+      this.setHidden(e.tray, !up && !sh.trayOpen);
+      this.setCls(e.tray, 'on', sh.trayOpen);
+    }
+    if (this.cabLabels) {
+      const ci = sh.stack.length ? sh.types.indexOf(sh.stackType) : -1;
+      this.cabLabels.forEach((el, i) => this.setCls(el, 'hot', i === ci || i === this.pulseCab));
+    }
+    if (this.ftue) this.placeFtue();
+  }
+
+  goalText(canUp, ready) {
+    const sh = this.shift, s = this.s;
+    if (this.wrapOpen) return T('gWrap');
+    if (sh.fever.on) return T('gFeverOn');
+    if (ready) return T('gFever');
+    if (sh.stack.length) return T('gShelf', { t: T(sh.stackType) });
+    if (this.kitchen.k.upper && !sh.trayOpen && sh.slots.slice(LOWER).some(Boolean) && !sh.slots.slice(0, LOWER).some(Boolean)) return T('gTray');
+    if (canUp && s.shiftsCleared >= 1) return T('gUpgrade');
+    const nk = nextKitchen(s);
+    if (nk && s.shiftsCleared >= 1) return T('gKitchen', { k: T('k' + nk.id), c: fmt(Math.min(s.coins, nk.cost)), n: fmt(nk.cost) });
+    return s.shiftsCleared ? T('gFree') : T('gStack');
+  }
+
+  applyLang() {
+    if (this.edit || !this.el) return;
+    this.root.dir = isRTL() ? 'rtl' : 'ltr';
+    document.documentElement.lang = getLang();
+    for (const n of this.hud.querySelectorAll('[data-k]')) { const s = T(n.dataset.k); if (n.textContent !== s) { n.textContent = s; } }
+    this.el.ftueSkip.textContent = T('skip');
+    this.txt.clear(); this.cls && this.cls.clear();
+    for (const n of this.hud.querySelectorAll('.one,.lbl')) this.fit(n);
+    if (this.ftue) this.setFtue(this.ftue);
+    if (this.modal) this.renderModal();
+    this.renderWrap();
+    this.fitCamera(); this.layoutWorldUi();
+  }
+  cycleLang() {
+    const cur = getLang(), next = LANGS[(LANGS.indexOf(cur) + 1) % LANGS.length];
+    this.s.lang = next; setLang(next); this.audio.ui(); this.applyLang(); this.save();
+  }
+  toggleMute() { this.s.muted = !this.s.muted; this.audio.unlock(); this.audio.setMuted(this.s.muted); this.save(); }
+
+  toast(msg, kind = '') { if (this.edit) return; if (this.toastQ.length < 3 && !this.toastQ.some((x) => x.msg === msg)) this.toastQ.push({ msg, kind }); }
+  showToast() {
+    const t = this.toastQ.shift(); if (!t) return;
+    const el = this.el.toast; el.textContent = t.msg; el.className = 'toast' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.5;
+  }
+  banner(title, sub) {
+    if (this.edit) return;
+    const e = this.el; e.bannerT.textContent = title; e.bannerS.textContent = sub; e.banner.hidden = false;
+    e.banner.classList.remove('in'); void e.banner.offsetWidth; e.banner.classList.add('in'); this.bannerT = 1.4;
+  }
+  combo(res, fever) {
+    if (this.edit) return;
+    const e = this.el;
+    e.comboN.textContent = `${T(res.label)} ×${res.m}`;
+    e.comboC.textContent = `+${fmt(res.points)} · +${fmt(res.coins)} ${T('coins')}`;
+    const extra = res.bonusTrip ? T('bonusTrip') : fever ? T('freeTrip') : '';
+    e.comboB.textContent = extra; e.comboB.hidden = !extra;
+    e.combo.hidden = false; e.combo.classList.remove('pop'); void e.combo.offsetWidth; e.combo.classList.add('pop');
+    this.comboT = 1.2;
+    if (this.el.banner.hidden === false) this.el.combo.style.top = (this.labelY + 64 * this.uiScale()) + 'px'; else this.el.combo.style.top = this.labelY + 'px';
+  }
+  hintCab(type, msg) {
+    const ci = this.shift.types.indexOf(type);
+    this.pulseCab = ci; this.pulseT = 0.9;
+    const el = this.cabLabels && this.cabLabels[ci];
+    if (el) { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); }
+    this.toast(msg);
+  }
+  flyCoins(n) {
+    if (this.edit || !this.el) return;
+    const to = this.root.querySelector('#c-coins').getBoundingClientRect(), r0 = this.root.getBoundingClientRect();
+    const from = this.project(LAYOUT.stack.x, LAYOUT.islandTop + 1, LAYOUT.stack.z);
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div'); c.className = 'coinfly'; c.innerHTML = svg('coin');
+      this.hud.appendChild(c);
+      const dx = (Math.random() - 0.5) * 80;
+      const a = c.animate([
+        { transform: `translate(${from.x}px,${from.y}px) scale(.6)`, opacity: 0 },
+        { transform: `translate(${from.x + dx}px,${from.y - 60}px) scale(1.1)`, opacity: 1, offset: 0.3 },
+        { transform: `translate(${to.left - r0.left + 10}px,${to.top - r0.top + 10}px) scale(.8)`, opacity: 0.9 }
+      ], { duration: 650 + i * 60, easing: 'cubic-bezier(.5,0,.6,1)' });
+      a.onfinish = () => c.remove();
+    }
+    setTimeout(() => { if (!this.destroyed) this.audio.coins(Math.min(6, n)); }, 600);
+  }
+
+  // ---------- tutorial ----------
+  setFtue(step) {
+    this.ftue = step;
+    const e = this.el;
+    e.ftue.hidden = false;
+    e.ftueSt.textContent = `${step}/3`;
+    e.ftueTx.textContent = step === 1 ? T('ftue1') : step === 2 ? T('ftue2', { t: T(this.shift.stackType || 'plate') }) : T('ftue3');
+    this.placeFtue(true);
+  }
+  placeFtue(force) {
+    const e = this.el, u = this.uiScale();
+    let x = this.W / 2, y = this.H / 2, rad = 80 * u, cardTop = this.labelY;
+    if (this.ftue === 1) {
+      const ids = this.shift.slots.map((d, i) => (d && d.type === (this.shift.stackType || 'plate') && i < LOWER ? i : -1)).filter((i) => i >= 0).slice(0, 3);
+      if (ids.some((i) => this.views[i])) {
+        let sx = 0, sy = 0, mx = 0;
+        const ps = ids.map((i) => { const v = this.views[i]; return v ? this.project(v.x, v.y, v.z) : null; }).filter(Boolean);
+        for (const p of ps) { sx += p.x; sy += p.y; }
+        x = sx / ps.length; y = sy / ps.length;
+        for (const p of ps) mx = Math.max(mx, Math.hypot(p.x - x, p.y - y));
+        rad = mx + 44 * u;
+      }
+      cardTop = this.labelY + 8 * u;
+    } else if (this.ftue === 2) {
+      const ci = Math.max(0, this.shift.types.indexOf(this.shift.stackType));
+      const c = this.kitchen.cabinetRect(ci), p = this.project(c.cx, (c.y0 + c.y1) / 2, c.z);
+      x = p.x; y = p.y; rad = 70 * u;
+      cardTop = this.project(0, LAYOUT.rack.y, LAYOUT.rack.z0).y;
+    } else {
+      e.ftue.style.background = 'none';
+      cardTop = this.project(0, LAYOUT.rack.y, LAYOUT.rack.z0 + LAYOUT.rack.dz).y;
+    }
+    const key = `${this.ftue}|${Math.round(x)}|${Math.round(y)}|${Math.round(rad)}|${Math.round(cardTop)}`;
+    if (!force && this.txt.get(e.ftue) === key) return;
+    this.txt.set(e.ftue, key);
+    if (this.ftue !== 3) e.ftue.style.background = '';
+    e.ftue.querySelector('.ftue-ring').hidden = this.ftue === 3;
+    e.ftue.style.setProperty('--fx', x + 'px'); e.ftue.style.setProperty('--fy', y + 'px'); e.ftue.style.setProperty('--fr', rad + 'px');
+    const bot = this.ftue >= 2;
+    e.ftueCard.classList.toggle('bot', bot);
+    e.ftueCard.style.top = bot ? '' : cardTop + 'px';
+  }
+  endFtue(save) {
+    this.ftue = 0; this.el.ftue.hidden = true;
+    if (save) { this.s.ftueDone = true; this.save(); }
+  }
+
+  // ---------- wrap card ----------
+  renderWrap() {
+    if (this.edit || !this.el) return;
+    if (!this.wrapOpen) { this.el.wrap.innerHTML = ''; return; }
+    const sh = this.shift, pct = Math.round((1 - dishesLeft(sh) / Math.max(1, sh.total)) * 100);
+    const tripC = upgradeCost(this.s, 'trips');
+    this.el.wrap.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog">
+      <div class="modal-title">${esc(T('shiftWrap', { p: pct }))}</div>
+      <div class="stat"><span>${esc(T('coins'))}</span><b class="num">+${fmt(sh.coins)}</b></div>
+      <div class="stat"><span>${esc(T('weekScore'))}</span><b class="num">${fmt(this.s.weeklyScore)}</b></div>
+      <button class="big-btn" id="w-next">${esc(T('nextLoad'))}</button>
+      <div class="btns">${tripC !== null && this.s.coins >= tripC ? `<button class="big-btn alt" id="w-up">${svg('up')}${esc(T('up_trips'))}</button>` : ''}<button class="big-btn alt" id="w-share">${svg('share')}${esc(T('share'))}</button></div>
+    </div></div>`;
+    onTap(this.el.wrap.querySelector('#w-next'), () => this.nextLoad());
+    const up = this.el.wrap.querySelector('#w-up');
+    if (up) onTap(up, () => { if (buyUpgrade(this.s, 'trips')) { this.mods = playerMods(this.s, this.cfg); this.audio.arpeggio(); this.toast(T('upgraded', { u: T('up_trips'), n: this.s.upgrades.trips }), 'cool'); this.save(); } this.renderWrap(); });
+    onTap(this.el.wrap.querySelector('#w-share'), () => this.share());
+  }
+
+  share() {
+    this.bridge.shareMoment(T('shareTitle'), T('shareText', { n: Math.max(1, this.s.bestStack), s: fmt(this.s.weeklyScore) }));
+    this.audio.ui();
+  }
+
+  // ---------- modals ----------
+  openModal(kind) {
+    if (this.wrapOpen) return;
+    this.modal = kind; this.audio.ui(); this.gesture = null;
+    if (kind === 'rank') { this.lb = null; this.bridge.getLeaderboard(10, (r) => { this.rank = r; }).then((list) => { this.lb = list; if (this.modal === 'rank') this.renderModal(); }); }
+    this.renderModal();
+  }
+  closeModal() { this.modal = null; this.el.modal.innerHTML = ''; this.audio.ui(); }
+
+  renderModal() {
+    const s = this.s, kind = this.modal;
+    if (!kind) return;
+    let title = '', body = '';
+    const row = (sw, name, sub, btn, on, extra = '') => `<div class="row${on ? ' on' : ''}">${sw}<div class="row-info"><div class="row-name">${esc(name)}</div><div class="row-sub">${sub}</div>${extra}</div>${btn}</div>`;
+    if (kind === 'kitchens') {
+      title = T('kitchens');
+      const nk = nextKitchen(s);
+      body = `<div class="list">${KITCHENS.map((k) => {
+        const own = s.kitchensUnlocked.includes(k.id), here = s.activeKitchen === k.id;
+        let btn;
+        if (here) btn = `<button class="rb done" disabled>${esc(T('active'))}</button>`;
+        else if (own) btn = `<button class="rb eq" data-a="k-go" data-v="${k.id}">${esc(T('go'))}</button>`;
+        else if (nk && nk.id === k.id) btn = `<button class="rb${s.coins >= k.cost ? '' : ' off'}" data-a="k-buy" data-v="${k.id}">${svg('coin')}<span class="num">${fmt(k.cost)}</span></button>`;
+        else btn = `<button class="rb off" disabled>${esc(T('locked'))}</button>`;
+        return row(`<span class="sw" style="--f:${k.pal.cab};--b:${k.pal.trim}"></span>`, T('k' + k.id), esc(T('k' + k.id + 't')), btn, here);
+      }).join('')}</div>`;
+    } else if (kind === 'upgrades') {
+      title = T('upgrades');
+      body = `<div class="list">${UPGRADES.map((u) => {
+        const lv = s.upgrades[u.id], c = upgradeCost(s, u.id);
+        const btn = c === null ? `<button class="rb done" disabled>${esc(T('max'))}</button>` : `<button class="rb${s.coins >= c ? '' : ' off'}" data-a="up" data-v="${u.id}">${svg('coin')}<span class="num">${fmt(c)}</span></button>`;
+        return row(`<span class="sw" style="--f:#fff4e3;--b:#f2a33a"></span>`, `${T('up_' + u.id)} · ${T('lv', { n: lv })}`, esc(T('up_' + u.id + '_d')), btn, false, `<div class="bar"><b style="width:${lv * 20}%"></b></div>`);
+      }).join('')}</div>`;
+    } else if (kind === 'sets') {
+      title = T('sets');
+      body = `<div class="list fade" style="max-height:58vh">${SETS.map((st) => {
+        const own = s.ownedSets.includes(st.id), on = s.equippedSet === st.id;
+        const btn = on ? `<button class="rb done" disabled>${esc(T('equipped'))}</button>` : own ? `<button class="rb eq" data-a="set" data-v="${st.id}">${esc(T('equip'))}</button>`
+          : `<button class="rb${s.coins >= st.cost ? '' : ' off'}" data-a="set" data-v="${st.id}">${svg('coin')}<span class="num">${fmt(st.cost)}</span></button>`;
+        const perk = st.perk[0] === 'none' ? T('perk_none') : T('perk_' + st.perk[0], { n: st.perk[1] });
+        return row(`<span class="sw" style="--f:${st.body};--b:${st.band}"></span>`, T('set_' + st.id), esc(perk), btn, on);
+      }).join('')}</div>`;
+    } else if (kind === 'rank') {
+      title = T('weeklyTitle');
+      const lines = (this.lb || []).slice(0, 10).map((en, i) => {
+        const nm = (en && (en.username || en.name || en.displayName)) || '—', sc = en && (en.score ?? en.value ?? 0);
+        return `<div class="stat"><span>#${(en && en.rank) || i + 1} ${esc(String(nm).slice(0, 16))}</span><b class="num">${fmt(Number(sc) || 0)}</b></div>`;
+      }).join('');
+      body = `<div class="stat"><span>${esc(T('yourRank'))}</span><b class="num">${this.rank ? '#' + this.rank : '—'}</b></div>
+        <div class="stat"><span>${esc(T('weekScore'))}</span><b class="num">${fmt(s.weeklyScore)}</b></div>
+        <div class="stat"><span>${esc(T('best'))}</span><b class="num">${T('pcs', { n: s.bestStack })}</b></div>
+        ${lines ? `<div class="list" style="max-height:30vh">${lines}</div>` : `<div class="sec">${esc(T('noRank'))}</div>`}
+        <button class="big-btn alt" data-a="share">${svg('share')}${esc(T('share'))}</button>`;
+    } else if (kind === 'vault') {
+      title = T('vaultTitle');
+      const vs = vaultStatus(s, Date.now(), this.cfg), st = s.vault.streak;
+      const dots = Array.from({ length: 7 }, (_, i) => `<i class="${i < Math.min(7, st) ? 'on' : ''}">${i + 1}</i>`).join('');
+      const status = vs === 'locked' ? T('vaultLocked') : vs === 'ready' ? T('vaultReady') : T('vaultWait');
+      const bounties = s.daily.ids.map((id) => {
+        const b = BOUNTIES.find((x) => x.id === id), p = Math.min(b.target, s.daily.progress[b.stat] || 0), done = s.daily.done.includes(id);
+        return row('', T('b_' + id, { n: fmt(b.target) }), `<span class="num">${fmt(p)}/${fmt(b.target)}</span> · +${b.coins}`, `<button class="rb ${done ? 'done' : 'off'}" disabled>${done ? '✓' : `+${b.coins}`}</button>`, done, `<div class="bar"><b style="width:${(p / b.target) * 100}%"></b></div>`);
+      }).join('');
+      body = `<div class="dots">${dots}</div>
+        <div class="stat"><span>${esc(status)}</span><b class="num">${st ? esc(T('streak', { n: st })) : ''}</b></div>
+        <div class="sec">${esc(T('vaultPreview', { c: vaultReward(st + 1, this.cfg) }))}</div>
+        ${vs === 'ready' ? `<button class="big-btn" data-a="claim">${svg('vault')}${esc(T('vaultClaim'))}</button>` : ''}
+        <div class="sec">${esc(T('dailyTitle'))}</div><div class="list">${bounties}</div>`;
+    }
+    this.el.modal.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog"><div class="modal-head"><div class="modal-title">${esc(title)}</div><button class="close-btn" data-a="close">${esc(T('close'))}</button></div>${body}</div></div>`;
+    for (const b of this.el.modal.querySelectorAll('[data-a]')) onTap(b, () => this.modalAct(b.dataset.a, b.dataset.v));
+  }
+
+  modalAct(a, v) {
+    const s = this.s;
+    if (a === 'close') return this.closeModal();
+    if (a === 'k-go') { this.closeModal(); this.switchKitchen(Number(v)); return; }
+    if (a === 'k-buy') {
+      const id = Number(v), k = KITCHENS.find((x) => x.id === id);
+      if (unlockKitchen(s, id)) { this.closeModal(); s.activeKitchen = 1; this.switchKitchen(id); this.toast(T('kitchenUnlocked', { k: T('k' + id) }), 'cool'); }
+      else this.toast(T('needCoins', { n: fmt(k.cost - s.coins) }));
+      return;
+    }
+    if (a === 'up') {
+      const lv = buyUpgrade(s, v);
+      if (lv) { this.mods = playerMods(s, this.cfg); this.audio.arpeggio(); this.toast(T('upgraded', { u: T('up_' + v), n: lv }), 'cool'); this.queueBeat({ kind: 'up', pri: 1, dur: 0.6, target: this.stackBase(), fov: -1 }); this.save(); }
+      else { const c = upgradeCost(s, v); if (c !== null) this.toast(T('needCoins', { n: fmt(c - s.coins) })); }
+      this.renderModal(); return;
+    }
+    if (a === 'set') {
+      const r = buyOrEquipSet(s, v);
+      if (r) { this.dishes.setSet(s.equippedSet); this.mods = playerMods(s, this.cfg); this.audio.arpeggio(); this.toast(T('setOn', { s: T('set_' + v) }), 'cool'); this.save(); for (const vv of this.views) if (vv) this.vfx.glintAt(vv.x, vv.y + 0.1, vv.z, 0.4); }
+      else { const st = SETS.find((x) => x.id === v); this.toast(T('needCoins', { n: fmt(st.cost - s.coins) })); }
+      this.renderModal(); return;
+    }
+    if (a === 'claim') {
+      const pay = claimVault(s, Date.now(), this.cfg);
+      if (pay) { this.mods = playerMods(s, this.cfg); this.audio.fanfare(); this.audio.coins(8); this.toast(T('vaultGot', { c: pay }), 'cool'); this.flyCoins(8); this.save(); }
+      this.renderModal(); return;
+    }
+    if (a === 'share') this.share();
+  }
+
+  destroy() {
+    if (this.destroyed) return;
+    if (!this.edit) this.bridge.flush(this.s);
+    this.destroyed = true; cancelAnimationFrame(this.raf);
+    for (const off of this.offs) off();
+    this.bridge.dispose(); this.audio.dispose();
+    this.dishes.dispose(); this.vfx.dispose(); this.kitchen.dispose();
+    this.hud.innerHTML = ''; this.hud.classList.remove('edit');
+    this.root.classList.remove('dsf-fever', 'dsf-rinse');
+    for (const id of ['#lbox-t', '#lbox-b']) this.root.querySelector(id).classList.remove('on');
+    this.renderer.dispose();
+    try { this.renderer.forceContextLoss(); } catch (e) { /* headless context */ }
+  }
+}
+
+let activeGame = null;
+let pendingGo = null;
+
+/** Host entry point: run('play') or run('edit'); safe when called more than once. */
+function run(mode) {
+  if (activeGame) { activeGame.destroy(); activeGame = null; }
+  window.__runCalled = true;
+  const isEdit = mode === 'edit';
+  if (isEdit && typeof lib !== 'undefined' && lib.showGameParameters) {
+    try {
+      lib.showGameParameters({
+        name: 'Dish Stack Frenzy',
+        params: {
+          'Safe Stack Height': { key: 'stack.baseSafeHeight', type: 'slider', min: 3, max: 7, step: 1 },
+          'Trips per Load': { key: 'shift.baseTrips', type: 'slider', min: 3, max: 9, step: 1 },
+          'Fever Seconds': { key: 'fever.durationSec', type: 'slider', min: 4, max: 14, step: 0.5 }
+        }
+      });
+    } catch (e) { /* optional */ }
+  }
+  const go = () => {
+    if (activeGame) { activeGame.destroy(); activeGame = null; }
+    const root = document.getElementById('app');
+    try {
+      const old = root.querySelector('#cv'), cv = document.createElement('canvas'); cv.id = 'cv'; old.replaceWith(cv);
+      activeGame = new DishStackApp(root, mergeCfg(DEFAULT_CFG, window.gameConfig), isEdit ? 'edit' : 'play');
+    } catch (e) {
+      const at = String((e && e.stack) || '').split('\n').find((l) => /:\d+:\d+/.test(l)) || '';
+      const why = 'E3 ' + ((e && e.message) || String(e)) + (at ? ' @' + at.trim().split('/').pop().replace(/\)$/, '') : '');
+      console.warn('start failed', e);
+      activeGame = null;
+      if (window.__bootFail) window.__bootFail(why);
+    }
+    // dev:start
+    window.__game = activeGame;
+    // dev:end
+  };
+  if (window.THREE) go();
+  else {
+    window.removeEventListener('three-ready', pendingGo);
+    pendingGo = go;
+    window.addEventListener('three-ready', go, { once: true });
+  }
+}
+
+window.run = run;
+window.destroy = () => {
+  if (pendingGo) { window.removeEventListener('three-ready', pendingGo); pendingGo = null; }
+  if (activeGame) { activeGame.destroy(); activeGame = null; }
+};
+
+// dev:start
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
+  const store = { state: window.__preset || window.__saved || null };
+  window.lib = {
+    showGameParameters() {},
+    log() {},
+    getUserGameState: async () => ({ state: store.state }),
+    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
+    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: Math.max(1, 80 - Math.floor(score / 900)) }),
+    getTopNEntriesFromLeaderboard: async () => ({ userRank: 12, entries: [{ username: 'MugMaster', score: 48200 }, { username: 'PlateQueen', score: 39150 }, { username: 'BowlBoss', score: 30100 }] }),
+    share: async (o) => { (window.__shares = window.__shares || []).push(o); },
+    haptics: { supported: false, play() {} }
+  };
+  const go = () => { if (!window.__runCalled) run(new URLSearchParams(location.search).get('mode') || 'play'); };
+  fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; go(); }).catch(go);
+}
+// dev:end
