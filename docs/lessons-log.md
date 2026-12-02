@@ -1197,3 +1197,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     award paths; a vignette instead of bars; room above clipped labels. *Rule:* test scripts never type player-facing
     text and never call a display helper in place of the real game path; every clipped label is checked in hi and bn,
     whose vowel signs rise above the em box.
+
+180. **A width-bound camera leaves dead bands; an inline span hides overflow from probes (Dish Stack Frenzy review
+    round 2, 2 Dec 2026).** *Broke:* the coordinator saw a 15 % empty floor band on a tall phone, jagged edges (MSAA
+    off below "high" quality, DPR capped at 1.2) and a HUD of 9 pills; my overflow probe had passed a clipped Spanish
+    label because an inline span reports 0 width, and Hindi/Bengali vowel signs were cut by `line-height:1`.
+    *Worked:* fit the camera's width to what the player uses (dishes, doors), not the outermost frame, then tilt until
+    the height fills; a stat row plus one row of labelled tiles; per-control 2x crops per language, read at 2x.
+    *Rule:* labels the probe or `fit()` must measure are block elements; every clipped-text check zooms the hi and bn
+    crops; antialias stays on for every quality level.
+
