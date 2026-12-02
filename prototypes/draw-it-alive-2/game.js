@@ -113,10 +113,17 @@ function words(str, x, y, size, maxW, color) {
   return Math.min(maxW, g.measureText(str).width);
 }
 /** A white pill with words in it, centred at (x, y); pop scales it for a bounce. */
+/** Layout check hook: when window.__rects is an array, each label, pill and round button drawn this frame is listed in canvas pixels. */
+function rec(kind, str, x0, y0, x1, y1) {
+  if (!window.__rects) return;
+  const m = g.getTransform(), a = m.transformPoint({ x: x0, y: y0 }), b = m.transformPoint({ x: x1, y: y1 });
+  window.__rects.push({ kind, str, x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y), alpha: g.globalAlpha });
+}
 function banner(str, x, y, size, maxW, color = NAVY, pop = 1) {
   g.save(); g.translate(x, y); g.scale(pop, pop);
   g.font = `bold ${size}px system-ui, 'Noto Sans', sans-serif`;
   const w = Math.min(maxW, g.measureText(str).width) + 64, h = size + 34;
+  rec('pill', str, -w / 2, -h / 2, w / 2, h / 2);
   box(g, -w / 2, -h / 2 + 6, w, h, h / 2, 'rgba(31,42,107,0.22)');
   box(g, -w / 2, -h / 2, w, h, h / 2, WHITE);
   words(str, 0, 2, size, maxW, color);
@@ -139,6 +146,7 @@ function tag(str, b, fill = NAVY, edge = WHITE, size = 26, maxW = 104) {
   }
   if (b.clamp) cx = Math.max(c.half + 24, Math.min(W - c.half - 24, cx)); // a label near the screen's edge slides in, never cut (24 px margin)
   g.drawImage(c, Math.round(cx - c.width / 2), Math.round(y - c.height / 2));
+  rec('label', str, cx - c.half, y - size / 2 - 4, cx + c.half, y + size / 2 + 4);
 }
 const popIn = (age) => (age < 0.35 ? 0.6 + 0.4 * ease(age / 0.35) + Math.sin(Math.min(1, age / 0.35) * Math.PI) * 0.12 : 1);
 
@@ -160,6 +168,8 @@ function drawWords() {
 const buzz = (kind) => { try { if (lib.haptics && lib.haptics.play) lib.haptics.play(kind); } catch (e) { /* no vibration here */ } };
 /** Write the save, but only after the player's own save has been read, so it can never overwrite it. */
 const persist = () => { if (mode === 'play' && saveRead) Promise.resolve().then(() => lib.saveUserGameState(save)).catch(() => {}); };
+/** The weekly board ranks players by every star they have earned; posted after each win and on each start, so a new week counts too. */
+const postScore = () => { const n = Object.values(save.stars).reduce((a, b) => a + b, 0); if (mode === 'play' && saveRead && n > 0) Promise.resolve().then(() => lib.addPlayerScoreToLeaderboard(n)).catch(() => {}); };
 
 // ---------- sound (synthesized; starts on the first touch) ----------
 function beep(freq, len, type = 'sine', vol = 0.1, slide = 0) {
@@ -204,8 +214,9 @@ function scene(lv, i) {
     part(ctx, width, color, k = 0) {
       const line = s.lines[k]; if (!line) return;
       const age = s.done[k] != null ? s.t - s.done[k] : s.won, pop = age < 0.3 ? 1 + Math.sin(age / 0.3 * Math.PI) * 0.25 : 1, c = age < 0.15 ? PEN : color;
-      const glow = s.won >= 0 && colourPass() && !lv.ownGlow; // a level that lights its own lines skips the costly blur
-      if (glow) { ctx.save(); ctx.shadowColor = 'rgba(255,46,147,0.42)'; ctx.shadowBlur = 14; }
+      const shine = s.won >= 0 ? 1 - s.won / cfg.lineGlowSeconds : 0; // the win lights the lines for a moment, then they settle into the picture with no halo
+      const glow = shine > 0 && colourPass() && !lv.ownGlow; // a level that lights its own lines skips the costly blur
+      if (glow) { ctx.save(); ctx.shadowColor = `rgba(255,46,147,${(0.42 * shine).toFixed(3)})`; ctx.shadowBlur = 14; }
       if (partsOf(lv)[k].closed) shape(ctx, line, c); else stick(ctx, line, width * pop, c);
       if (glow) ctx.restore();
       if (colourPass() && quality < 2 && !lv.ownGlow && !partsOf(lv)[k].closed) { ctx.save(); ctx.globalAlpha = 0.4; ctx.translate(0, -width * 0.18); stick(ctx, line, width * 0.25, WHITE); ctx.restore(); }
@@ -322,6 +333,9 @@ function updateWall(dt) {
   wall.t += dt; moveBits(dt);
   for (const c of wall.cards) c.pop = Math.max(0, c.pop - dt * 3);
   if (wall.big >= 0) { if (wall.t - wall.bigAt < cfg.cardRestSeconds + cfg.bigExtra) { wall.rest = 0; return; } wall.big = -1; }
+  // at a chapter's end the way on opens within seconds and the game goes on by itself, so no one waits long with nothing to do
+  if (wall.opens && wall.t >= cfg.wallPrompt) unlock();
+  if (wall.opens && cfg.wallSeconds && wall.t >= cfg.wallSeconds) return leaveWall();
   // one card at a time plays its scene, each once, in turn; the others show their finished picture
   const playing = wall.cards.some((c) => wall.t - c.t0 < cfg.cardRestSeconds);
   if (playing) { wall.rest = 0; return; }
@@ -334,8 +348,9 @@ function updateWall(dt) {
   // every picture has played: the next chapter opens, and the game carries on after a short pause
   // (longer when the wall is kept still on a slow phone)
   unlock();
+  if (wall.opens && !cfg.wallSeconds) return; // the open way on waits for the player's tap on Next
   wall.rest += dt;
-  if (wall.rest > (quality < 2 ? cfg.wallEndPause : cfg.wallSeconds)) leaveWall();
+  if (wall.rest > (quality < 2 ? cfg.wallEndPause : cfg.cardRestSeconds * 2)) leaveWall(); // a wall kept still on a slow phone stays a little longer
 }
 
 /** 0..1: how far the wall is through playing its pictures; 1 once the way on is open. */
@@ -352,7 +367,7 @@ function drawBig() {
   if (quality >= 2) { // slow phone: the finished picture, drawn large once, then only copied
     if (!bigImg) { bigImg = document.createElement('canvas'); bigImg.width = Math.ceil((CARD.w + 2 * CARD.pad) * 2.1); bigImg.height = Math.ceil((CARD.h + 2 * CARD.pad) * 2.1); }
     if (bigFor !== wall.big) { const b = bigImg.getContext('2d'); b.setTransform(2.1, 0, 0, 2.1, 0, 0); b.clearRect(0, 0, bigImg.width, bigImg.height); b.drawImage(c.img, 0, 0); bigFor = wall.big; }
-    g.globalAlpha = 0.75; g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); g.globalAlpha = 1;
+    g.globalAlpha = cfg.bigDim; g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); g.globalAlpha = 1;
     g.drawImage(bigImg, Math.round(W / 2 - bigImg.width / 2), Math.round(590 - bigImg.height / 2));
     for (let j = 0; j < 3; j++) sticker(() => star(g, W / 2 + (j - 1) * 110, 1010, 44, j < (save.stars[c.s.i] || 0) ? ORANGE : '#D9CCFF', (j - 1) * 0.18));
     drawShareButton();
@@ -361,7 +376,7 @@ function drawBig() {
   bigFor = -1;
   const grow = ease(a / 0.3);
   const k = 1 + grow * 1.1, cx = from.x + CARD.w / 2 + (W / 2 - from.x - CARD.w / 2) * grow, cy = from.y + CARD.h / 2 + (590 - from.y - CARD.h / 2) * grow;
-  g.globalAlpha = 0.75 * grow; g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); g.globalAlpha = 1;
+  g.globalAlpha = cfg.bigDim * grow; g.fillStyle = VIOLET; g.fillRect(0, -OY, W, TH); g.globalAlpha = 1;
   g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-CARD.w / 2, -CARD.h / 2); frameCard(g, c, a); g.restore();
   for (let j = 0; j < 3; j++) sticker(() => star(g, W / 2 + (j - 1) * 110, 1010 + (1 - grow) * 200, 44, j < (save.stars[c.s.i] || 0) ? ORANGE : '#D9CCFF', (j - 1) * 0.18));
   if (a < 0.3) { g.globalAlpha = 0.85 * (1 - a / 0.3); g.fillStyle = WHITE; g.fillRect(0, -OY, W, TH); g.globalAlpha = 1; } // the flash
@@ -403,13 +418,15 @@ function drawWall() {
   // a ring fills while the pictures play, so it is clear the game goes on by itself; the word says a tap goes on now
   g.lineWidth = 10; g.lineCap = 'round'; g.strokeStyle = SUNNY; g.beginPath(); g.arc(cx, cy, 134, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wallProgress()); g.stroke();
   tag(T('next'), { x: cx, y: cy + 172 }, WHITE, NAVY, 36, 240);
+  if (wall.opens && !locked && !cfg.wallSeconds) hand(cx + 56, cy + 30 + Math.abs(Math.sin(wall.t * 4)) * 18); // the way on waits for a tap: a hand taps it
   for (const b of bits) { g.globalAlpha = Math.min(1, b.life * 3); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.s, 0, 7); g.fill(); }
   g.globalAlpha = 1;
   if (wall.big >= 0) drawBig();
+  if (wall.big >= 0) return; // the big picture and its Share button own the top; the chapter line comes back when it closes
   if (wall.opens && wall.unlocked >= 0 && wall.next % LEVELS.length > 0) {
     const text = T('open').replace('{n}', chapterOf(wall.next) + 1);
     banner(text, W / 2, 84, 46, 600, VIOLET, popIn(wall.t - wall.unlocked));
-  } else if (wall.big < 0) drawAlbum(W / 2, 84); // the long goal: pictures alive so far
+  } else drawAlbum(W / 2, 84); // the long goal: pictures alive so far
 }
 
 // ---------- judging ----------
@@ -514,7 +531,7 @@ function win(pen, from) {
   }
   // little tasks count the picture, its stars and a perfect one; a finished task pays by itself
   countTask('pic', 1); countTask('star', S.stars); if (S.stars === 3) countTask('perfect', 1);
-  persist();
+  persist(); if (!daily) postScore();
 }
 
 // ---------- input ----------
@@ -726,8 +743,9 @@ function openBox(then) {
 
 function updateBox(dt) {
   gift.t += dt; moveBits(dt);
-  if (gift.open < 0 && gift.t > cfg.boxAutoOpen) popBox();
-  if (gift.open >= 0 && gift.t - gift.open > cfg.boxShowSeconds) gift.then();
+  // 0 for either wait means the box waits for the player's tap: no stretch of watching with nothing to do
+  if (cfg.boxAutoOpen && gift.open < 0 && gift.t > cfg.boxAutoOpen) popBox();
+  if (cfg.boxShowSeconds && gift.open >= 0 && gift.t - gift.open > cfg.boxShowSeconds) gift.then();
 }
 function popBox() {
   if (gift.open >= 0) return;
@@ -762,6 +780,10 @@ function drawBox() {
       if (gift.full) { g.fillStyle = SUNNY; g.beginPath(); g.arc(x, yy, 54, 0, 7); g.fill(); } // a finished set gets gold rings
       g.fillStyle = STICKER_BG; g.beginPath(); g.arc(x, yy, 46, 0, 7); g.fill();
       if (has) STICKERS[id](g, x, yy, id === gift.id ? 34 + Math.sin(a * 10) * 3 : 34); else { g.fillStyle = WHITE; g.beginPath(); g.arc(x, yy, 26, 0, 7); g.fill(); }
+    }
+    if (a > cfg.skipAfter * 0.5) { // once a tap goes on: a pulsing word and a hand say so
+      banner(T('tap'), W / 2, 1196, 46, 320, CORAL, popIn(a - cfg.skipAfter * 0.5) * (1 + Math.sin(a * 6) * 0.06));
+      hand(W / 2 + 150, 1170 + Math.abs(Math.sin(a * 4)) * 16);
     }
   } else { // the first box: a spotlight on it, one line saying what to do and a hand that taps it; later boxes keep the line and the hand
     if (!(save.ftue || {}).box) spot(cx, cy + 40, 230, cfg.spotDim * Math.min(1, gift.t / 0.4));
@@ -1003,6 +1025,7 @@ function drawStars() {
 
 /** A round white button with its shadow. */
 function disc(b) {
+  rec('button', '', b.x, b.y, b.x + b.s, b.y + b.s);
   g.fillStyle = 'rgba(31,42,107,0.22)'; g.beginPath(); g.arc(b.x + b.s / 2, b.y + b.s / 2 + 5, b.s / 2, 0, 7); g.fill();
   g.fillStyle = WHITE; g.beginPath(); g.arc(b.x + b.s / 2, b.y + b.s / 2, b.s / 2, 0, 7); g.fill();
 }
@@ -1089,6 +1112,7 @@ function shareGame() {
 
 let bgVeiled = false;
 function draw() {
+  if (window.__rects) window.__rects.length = 0;
   // the screen's side margins (a blurred copy of the scene) fade with the picture until it comes alive
   const veiled = view === 'play' && S.won < 0;
   if (bg && veiled !== bgVeiled) { bgVeiled = veiled; bg.style.transition = `filter ${cfg.veilSeconds}s`; bg.style.filter = veiled ? cfg.veilMargin : ''; }
@@ -1152,7 +1176,7 @@ function drawVeil() {
   if (r >= R) return;
   const [cx, cy] = lineCentre();
   g.save(); g.beginPath(); g.rect(-80, -80 - OY, W + 160, TH + 160); if (r > 0) g.arc(cx, cy, r, 0, Math.PI * 2, true);
-  g.globalAlpha = cfg.veilAlpha; g.fillStyle = '#B9AE9E'; g.fill('evenodd'); g.restore();
+  g.globalAlpha = cfg.veilAlpha; g.fillStyle = cfg.veilColour; g.fill('evenodd'); g.restore(); // a light morning haze: every friend keeps its colours and crisp white outline before it wakes
   if (w < 0) { // dust drifts in the old air
     g.fillStyle = 'rgba(255,255,255,0.45)'; for (let i = 0; i < 8; i++) { const x = (i * 97 + S.t * (12 + i * 3)) % W, y = 420 + ((i * 131 + S.t * 9) % 480); g.beginPath(); g.arc(x, y, 3 + (i % 3), 0, 7); g.fill(); }
     return;
@@ -1531,6 +1555,7 @@ function run(m) {
       saveRead = true; // from now on the save may be written
       applySave(r && r.state);
       persist(); // progress made before the read arrived is written now, merged with the stored one
+      postScore();
     }).catch(() => { if (me === runs) setTimeout(() => read(tries + 1), Math.min(30000, 4000 * tries)); }); // never give up: writing blind could erase the player's real save
     read(1);
   }

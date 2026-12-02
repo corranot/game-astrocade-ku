@@ -13,7 +13,7 @@ import { vaultFill, vaultLeft, vaultPick, vaultReady } from "./vault_rules.js";
 import { THREE } from "./holder.js";
 
 /** Placement and look; tuning values. */
-const VCFG = { X: FARM.cx + FARM.hw + 4.2, Z: FARM.cz + 6.5, R: 2.6, DOME: 1.05, WATER_H: 0.85, TAG_Y: 4.3 };
+const VCFG = { X: FARM.cx + FARM.hw + 4.2, Z: FARM.cz + 6.5, R: 3, DOME: 1.05, WATER_H: 0.85, TAG_Y: 4.3 };
 const VAULT_UI = { g: null, water: null, egg: null, beam: null, tag: null, last: "", fill: -1 };
 
 function eggOf(key) {
@@ -23,8 +23,8 @@ function eggOf(key) {
   return eggs[0];
 }
 
-const started = () => S.vault && S.vault.at > 0;
-const ready = (now = Date.now()) => started() && vaultReady(S.vault, now);
+const vaultOn = () => S.vault && S.vault.at > 0;
+const vaultFull = (now = Date.now()) => vaultOn() && vaultReady(S.vault, now);
 
 /** Builds the vault by the farm gate and registers its spot and guide hook. */
 export function vaultInit(scene) {
@@ -54,7 +54,7 @@ export function vaultInit(scene) {
   g.position.set(VCFG.X, y0, VCFG.Z); scene.add(g);
   W.walls.push({ x0: VCFG.X - 1.5, x1: VCFG.X + 1.5, z0: VCFG.Z - 1.5, z1: VCFG.Z + 1.5 });
   W.spots.push({ id: "vault", x: VCFG.X, z: VCFG.Z, r: VCFG.R, sub: TX("TIDE VAULT"), lab: vaultLabel, use: vaultUse });
-  W.vault = { to: [VCFG.X, VCFG.Z + 2.2], ready: () => ready() && hasHandSpace(S.hand.length, HAND_MAX) };
+  W.vault = { to: [VCFG.X, VCFG.Z - 2], ready: () => vaultFull() && hasHandSpace(S.hand.length, HAND_MAX) };
   const tag = document.createElement("div");
   tag.className = "tag tx vaultTag"; tag.style.display = "none"; $("tags").appendChild(tag);
   Object.assign(VAULT_UI, { g, water, egg, beam, tag });
@@ -62,16 +62,16 @@ export function vaultInit(scene) {
 
 /** The action button label at the vault; null hides the button (tutorial still running). */
 function vaultLabel() {
-  if (!started()) return null;
+  if (!vaultOn()) return null;
   const now = Date.now();
-  return ready(now) ? TX("Open") : TX("Ready in {t}", { t: fmtT(vaultLeft(S.vault, now)) });
+  return vaultFull(now) ? TX("Open") : TX("Ready in {t}", { t: fmtT(vaultLeft(S.vault, now)) });
 }
 
 /** Opens a full vault: a spin reveal of an Epic-or-better egg, then the next vault starts filling. */
 function vaultUse() {
   const now = Date.now();
-  if (!started()) return;
-  if (!ready(now)) { toast(TX("Ready in {t}", { t: fmtT(vaultLeft(S.vault, now)) }), "aqua"); sfx("deny", 0.5); return; }
+  if (!vaultOn()) return;
+  if (!vaultFull(now)) { toast(TX("Ready in {t}", { t: fmtT(vaultLeft(S.vault, now)) }), "aqua"); sfx("deny", 0.5); return; }
   const token = hasHandSpace(S.hand.length, HAND_MAX) && reserveHandSlot(S.hand.length, HAND_MAX);
   if (!token) { toast(TX("Hands full! Store an egg or move/sell a pet first."), "bad"); return; }
   const e = eggOf(vaultPick(R()));
@@ -97,11 +97,11 @@ export function vaultUpdate(dt, t) {
   const U = VAULT_UI;
   if (!U.g) return;
   const now = Date.now();
-  if (!started() && S.tut >= TUT.DONE && GAME.phase === "play") {
+  if (!vaultOn() && S.tut >= TUT.DONE && GAME.phase === "play") {
     S.vault = { n: S.vault ? S.vault.n : 0, at: now }; saveSoon(true);
     toast(TX("Tide Vault is filling: a free egg soon!"), "aqua");
   }
-  const on = started(), f = on ? vaultFill(S.vault, now) : 0, full = f >= 1;
+  const on = vaultOn(), f = on ? vaultFill(S.vault, now) : 0, full = f >= 1;
   if (Math.abs(f - U.fill) > 1e-4) {
     U.fill = f; U.water.scale.y = Math.max(0.02, f) * VCFG.WATER_H; U.water.position.y = 0.95 + U.water.scale.y / 2;
   }

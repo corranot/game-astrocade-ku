@@ -20,12 +20,13 @@
   "ghostIdleEasy": 2.5,
   "ghostIdle": 6,
   "morphSeconds": 0.4,
-  "wallSeconds": 10,
+  "wallSeconds": 0,
+  "wallPrompt": 2.5, "bigDim": 0.9, "lineGlowSeconds": 0.8,
   "cardRestSeconds": 4.5,
   "wallEndPause": 1.2,
   "jarDrops": 6,
-  "boxAutoOpen": 3,
-  "boxShowSeconds": 2.6,
+  "boxAutoOpen": 0,
+  "boxShowSeconds": 0,
   "shareNudgeSeconds": 2.4,
   "shareNudgeFromLevel": 2,
   "shareNudgeAt": 0.8,
@@ -46,8 +47,8 @@
   "wormMin": 50,
   "closeLenient": 1.1,
   "veilSeconds": 0.9,
-  "veilAlpha": 0.55,
-  "veilMargin": "saturate(0.35) brightness(0.9)",
+  "veilAlpha": 0.24, "veilColour": "#EEF0FA",
+  "veilMargin": "saturate(0.75)",
   "strings": {
     "en": {
       "L1": "Draw a leash!",
@@ -2015,7 +2016,7 @@
       5,
       8
     ],
-    "dailySeconds": 2.2,
+    "dailySeconds": 1.8,
     "chipSeconds": 1.2
   },
   "dailyPicDrops": 2,
@@ -2024,5 +2025,10 @@
   "tallMax": 1640,
   "townHintFrom": 2,
   "heroIntro": 2.6,
-  "heroHold": 6
+  "heroHold": 2,
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
 }

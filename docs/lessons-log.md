@@ -908,3 +908,37 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     raised to 2.
     *Rule:* a panel that can open from any screen has an explicit z-index above every screen layer, and the touch
     audit opens and closes it from each of those screens.
+<<<<<<< HEAD
+=======
+
+154. **Measure passive time with a player who taps nothing** (Fix It Doodle: Pet Rescue, 2 Dec 2026). An input-pacing
+    check that takes every tap offered looks fine (3.3 s at most between inputs, a tap always offered within 2.4 s),
+    but a player who only draws sat through 33.9 s at a chapter's end: win, gift box, and a wall that played its five
+    pictures one at a time before going on. Final (strict) fix: the gift box and its sticker wait for a tap (pulsing
+    "Tap!" label and a pointing hand, no auto-advance), the wall unlocks Next after 2.5 s and waits for it, and the
+    daily gift banner is 1.8 s. Longest stretch with nothing to do is now 4.7 s (was 33.9 s); a tap is always offered
+    within 2.5 s. `input-gaps.js` prints both views.
+    *Rule:* report input pacing for both a tapping and a non-tapping player; any screen that plays on by itself for
+    more than 5 s either offers a tap that moves on at once or is cut.
+
+155. **A permanent effect on every drawn line reads as a defect on every animal** (Fix It Doodle: Pet Rescue, 2 Dec
+    2026). The owner tested the remix on her phone and called every animal defective. The 2x audit of all 60 pictures
+    found two root causes shared by every picture, not 60 separate art bugs: each drawn part kept a pink blur halo
+    after the win, and while drawing (most of play time) a 55% beige film greyed every animal and turned its white
+    outline muddy. The halo now fades out 0.8 s after the win and the film is a light 24% haze, so friends keep their
+    colours and crisp outlines. Eight pictures also had layering faults (puppy under the flagpole, chicks stacked into
+    one chain, a sub over the octopus's face, see-through carousel horses, a festival pile, ghost rails, a cat floating
+    off its post, a grey beam) and were fixed one by one. Separately, touch-check now fails on any HUD label touching
+    another drawn control (it caught nothing new), and its tap marker is a hollow ring, because the old red dot was
+    read in review as a notification dot clipping "My Town".
+    *Rule:* in an art audit, look first at the state the player sees longest (the drawing state, not the win frame)
+    and for effects that every picture shares; fix those once before touching single pictures.
+>>>>>>> origin/main
+156. **A sheet's close button must clear the first row, and an automatic overlap check must skip what is covered** (Dum Biryani,
+    2 Dec 2026). The zero-defect review found the 54 px close button on every sheet reaching 5 px into the first row
+    (the Settings language button, the Kitchen coin bar), long sheets cutting their last row in half at the scroll
+    edge, and the player's own leaderboard row reading "You · You". Fixed with a 48 px button, a 20 px header gap and
+    title padding, a sticky fade at the sheet's bottom edge, and "You" shown once. A DOM overlap lint flagged dozens of
+    false hits until it ignored elements that are not topmost at their own centre (things under an open sheet).
+    *Rule:* every screen of a touch audit also runs the clip and overlap lint on topmost elements only, and every
+    sheet is checked with its close button against the first row at 2x.

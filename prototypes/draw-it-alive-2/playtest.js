@@ -261,6 +261,8 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await shot(page, 'wall-locked');
   await page.waitForFunction(() => window.__game.wall && window.__game.wall.unlocked >= 0, null, { timeout: 8000 });
   await page.waitForTimeout(250); await shot(page, 'wall-unlocking');
+  await page.waitForTimeout(1500); ok(await page.evaluate(() => window.__game.view === 'wall'), 'the open way on waits for the player\'s tap on Next');
+  { const nx = await page.evaluate(() => { const g = window.__game, p = g.cardAt(5); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; }); await page.mouse.click(nx[0], nx[1]); }
   await page.waitForFunction(() => window.__game.view === 'play', null, { timeout: 8000 });
   s = await state(page); ok(s.i === 10, 'then the game goes on into round 2 (level ' + (s.i + 1) + ')');
   ok(page.errors.length === 0, 'no page errors: ' + page.errors.join(' | '));
@@ -439,7 +441,7 @@ const ok = (cond, what) => { console.log((cond ? '  ok  ' : '  FAIL ') + what); 
   await page.evaluate(() => { const g = window.__game; g.openBox(() => g.openWall(0, 5, true)); window.run('play'); });
   await page.waitForTimeout(200);
   const v1 = await page.evaluate(() => window.__game.view);
-  await page.waitForFunction(() => window.__game.view !== 'box', null, { timeout: 9000 }).catch(() => {});
+  for (let k = 0; k < 6 && await page.evaluate(() => window.__game.view === 'box'); k++) { await page.mouse.click(360, 760); await page.waitForTimeout(1000); } // the box waits for taps: open, then go on
   const v2 = await page.evaluate(() => window.__game.view);
   ok(v1 === 'box' && v2 === 'wall', `a second start keeps the open box, which still leads to the chapter wall (${v1} then ${v2})`);
   // a wall card with two parts replays the first part too
