@@ -1101,3 +1101,30 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     with a timer bar under Next Night; any touch restarts the wait, so the shop, gifts, missions and album stay
     reachable. *Rule:* find the bucket that is out of line with the benchmark and the screen where the game
     waits at that time, then change only that screen.
+
+171. **A panel sized for live data must also fit its empty state (Martabak Master, 2 Dec 2026).** The night
+    summary's Top Chefs panel was a fixed 452 px box built for 10 leaderboard rows; with no rows yet (loading,
+    or a new player) it showed one line in a big empty band, and the coordinator's review flagged it. Fix: the
+    panel sizes to its rows, the empty or loading state shows the player's own row (rank when known, lifetime
+    points) plus the hint, and the card and buttons stay centred around it. On 360x640 the Settings label under
+    the gear touched the stall sign (label bottom 106, sign top 92); short screens now tuck the gear and label
+    up so the label ends at 84, 8 px clear. *Rule:* every list or panel is shot in its empty, loading and full
+    states at 360x780 and 360x640 before review, and every HUD label is checked against the world art below it
+    on the shortest screen.
+172. **Parallel headless audits fail on timing, and a new game must check `list_my_games` before `create_game`
+    (Kitty Winter Skate, 2 Dec 2026).** *Broke:* seven touch audits started at once on one container failed on
+    timing (a GRIND hold, a sound tap read late, a language tap counted twice); the same code passed all seven run
+    one after another. A Fresh-Eyes Bug Hunter found 8 real bugs that a full 4-mode audit had passed: GRIND's own
+    press cleared its hold, the final save was dropped on destroy, the Frost Vault paid twice a day, a clock set
+    back farmed bounties, timers ran under open menus, a long press fired twice, a stale stick ghosted, and a late
+    cloud save lost the session's coins. The new game again imported cdnjs `three.module.min.js` without the
+    `three.core.js` -> `three.core.min.js` remap (lesson 166): 574 kB transfer became 290 kB, three-ready on slow
+    4G 3.1 s -> 1.6 s. A boot-time `setGear` rebuilt the whole rig for unchanged gear (~0.5 s throttled). A scroll
+    list showed a sliver of a cut card at its bottom edge. Before uploading, `list_my_games` showed a private game
+    of the same name made by wish the same hour; the build went to a new game instead of over it. *Worked:*
+    regression tests watched failing on the old code first (4 fail -> 24/24); the RTL audit caught the stick zone
+    moving to the right side. *Rule:* run headless touch audits one at a time (or one per core) and treat a
+    failure that only appears in parallel as timing, re-run it alone before fixing code; start every new Three game
+    from an index.html that already has the core remap; skip rebuilding a rig when the gear did not change; a
+    scroll list gets a bottom fade so a partly visible row reads as "more"; call `list_my_games` before
+    `create_game` and never save over a wish-made game without the owner.
