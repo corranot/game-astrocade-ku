@@ -206,6 +206,10 @@ full plan unless they add a new game mode or rework the game.
   filled only by standardcombo. The traffic snapshot records that row's creator mix every 6 h and the dashboard shows
   it (`tools/traffic/README.md`); once other creators hold a real share (standardcombo at most 70%), the coordinator
   reviews Jelly Bump Party for publish under the usual safeguards. The dashboard view refreshes at 07:30, 13:30, 19:30 and 01:30 WIB (Larisha, 30 Nov), after each snapshot. The row lives at astrocade.com/category/local_multiplayer; on 30 Nov it held 20 games, all by standardcombo (100%).
+- **Her games are only what `list_my_games` returns (Larisha, 2 Dec 2026).** Her words: "semua gameku cuma yang ada di
+  list my games mcp astrocade doang" (10:38 WIB). A sweep, fix, audit or report over "all games" covers exactly the
+  games the Astrocade MCP `list_my_games` returns. A repo folder with no live game in that list is not her game: no
+  edits, no drafts, no audits for it.
 - **Every game on the account is monitored, wish-made ones too (Larisha, 30 Nov 2026).** Her words: "yang bukan
   buatan kita itu aku bikin pake wish, harus tetep kita pantau juga, pokoknya semua game di akun aku wajib selalu di
   pantau" (18:13 WIB). Games she made herself with Astrocade's wish (Get Off My Grass! `01M8K9Y40R21NJ7WY2M6GE9SR7`,
@@ -241,6 +245,9 @@ full plan unless they add a new game mode or rework the game.
   publish; this replaces the 24-hour tempo rule above for public games. Private games (never published or not
   yet public) keep the earlier rules. Every other safeguard stays: full QA (the touch playtest audit included) and
   coordinator review first, verify through the MCP, never re-publish while a review is pending, thumbnails are hers.
+  Restated 2 Dec 2026, 20:29 WIB: "kalo update game yang bukan private mah langsung publish aja gak usah nunggu aku
+  dulu kelamaan". The coordinator publishes an update to a public game itself, right after its own review of the
+  sheets, without asking or waiting for her; threads keep sending draft ids and sheets to the coordinator.
 - **No publishing of private games on 2 Dec 2026 (Larisha, 2 Dec 2026).** Her words: "hari ini gak usah publish game
   yang masih private" (09:07 WIB). On 2 Dec 2026 (WIB) no game that is still private gets `publish_game`, whatever
   its score or QA state; its drafts keep being fixed, audited and saved. Public games keep the rule above. From
@@ -307,14 +314,32 @@ full plan unless they add a new game mode or rework the game.
   "acuan syarat wajib yang kita pake itu harus bener2 udah terbukti dari backend astrocade langsung, jangan pake asumsi"
   (05:41 WIB) and "paksa claude wajib pake acuan syarat backend yang bener2 terbukti, gak boleh asumsi" (18:54 WIB).
   Every mandatory platform gate, viral criterion, strategy claim, or ship verdict MUST cite directly verified Astrocade
-  backend configs, production runtime JS, or live API responses (`[SEEN]` + source, canonical table in
-  `docs/astrocade-distribution-playbook.md` §0.1). Every claim MUST be tagged `[SEEN]` (with source), `[STUDIO RULE]`,
+  backend configs, production runtime JS, or live API responses (`[SEEN]` + source, canonical tables in auto-synced
+  `docs/backend-seen-live.md` and `docs/astrocade-distribution-playbook.md` §0.1). Every claim MUST be tagged `[SEEN]` (with source), `[STUDIO RULE]`,
   `[DESIGN CHOICE]`, `[INFERRED]` (never enforced as a backend gate), or `[UNKNOWN]`. Never promote assumptions,
   small-sample correlations, or studio heuristics into Astrocade backend requirements.
 - **Always give the single best recommendation in every conversation (Larisha, 2 Dec 2026).** Her words: "kamu wajib
   selalu kasih aku rekomendasi terbaik selama kita ngobrol" (06:21 WIB). Never dump neutral options and leave Larisha
   guessing: whenever discussing strategy, concepts, tradeoffs, or next steps, always lead with one clear #1
   recommendation backed by `SEEN` data and concrete reasons, then briefly note the runner-up or tradeoff.
+- **SEEN-only gates applied to every game, plan, audit and recommendation (Larisha, 2 Dec 2026, 20:50 WIB).** Read
+  `.claude/rules/astrocade-backend-evidence.md`, `docs/backend-seen-live.md`, playbook §0.1 and
+  `production/market/2026-12-02T1315-full-backend-deep-dig/report.md` before such work. Every answer opens with one #1
+  recommendation backed by a `[SEEN]` source. Checks per game, labelled:
+  - `capabilities.needs` only `"optional"` or `{}`; never `"recommended"`/`"required"` on haptics, motion, camera or
+    mic `[SEEN: 163l_g10al3p5.js mod 819997/532269, blocks playContextCdnUrl on Web]`.
+  - No `craft` or `mine` in a 3D/voxel title `[SEEN: CFG 1130303889 minecraft rubric; minecraft in hidden_theme_rows]`.
+  - Still cover (WebP) set before `publish_game` `[SEEN: set_thumbnail updates the draft only, 2026-12-02T1145-gif-thumbnails]`.
+  - `lib.saveUserGameState`, weekly leaderboard and `lib.share` `[DESIGN CHOICE]` (`[SEEN]`: 8/10 app top_picks
+    champions save + leaderboard; `weekly-leaderboard-2: tabs-default-weekly`). Not for a Toys-theme game: a
+    leaderboard removes it from Toys `[SEEN: CFG 1130303889]`.
+  - Aim for web AND app (android, ios) and `top_picks`: an Original 3D Three.js open-ended progression (sessions over
+    5 min, a reason to return D1-D7 and D8-D30) is the preferred new-game shape `[DESIGN CHOICE]`, from `[SEEN]`
+    `deep_spr_threshold_sec:300`, `retention_weight:15`, `min_plays:50000` (CFG 3478718458) and 10/10 app champions Original.
+  - New-game launch timing follows plays, not days: the previous new game first passes `>=150` plays (leaves
+    `beta`/`new`, `max_plays_for_new:150`) and ideally `>=200` (`dead_game_config plays_threshold:200`)
+    `[SEEN: CFG 3478718458, CFG 288433364]`. Day counts are `[INFERRED]`. Current hold: no new game until Mutant Lab
+    (`01M8N7Q8A4R3CYCQ0BQRCDSYZP`) passes 150-200 plays.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game
@@ -411,6 +436,13 @@ full plan unless they add a new game mode or rework the game.
   (overlays, `pointer-events`, a stuck loading screen, a canvas under a hidden layer). The report attaches a screenshot
   of each step reached by touch. No exceptions: sequels, remixes and small updates included. A review or a 10/10
   score without this audit is not approval.
+  The audit runs four finger modes (`tools/live-play.js`, `MODE=`): `plain`, `stuck` (a pointerdown that never lifts),
+  `held` (the browser holds a lost finger, so later touches are non-primary) and `reuse` (no lift reaches the game, no pointerup,
+  touchend or click, and every finger carries the same pointer id, what the Android app does after a lost lift;
+  lesson 160). Every pointerdown must end any tracked pointer and start a new press: never return early because a
+  pointer, stick or drag is still tracked or because the id matches the held one. A game with DOM buttons carries the
+  shared lost-lift tap shim (`tools/shims/lost-lift-tap.js`, first script) so a button whose lift never comes still
+  fires once; canvas buttons act on the press, not the lift.
 - **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).
   The visual audit that runs with the touch playtest audit must find ZERO defects before a draft is called ready or
   published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping

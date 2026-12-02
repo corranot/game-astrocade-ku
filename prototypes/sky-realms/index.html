@@ -3,8 +3,39 @@
 <html>
 <head>
 <meta charset="utf-8">
+<script>
+// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
+// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
+// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
+// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
+(function () {
+  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
+  let wait = null, block = null, firing = false, timer = 0;
+  const fire = () => {
+    clearTimeout(timer); const w = wait; wait = null;
+    if (!w || !w.el.isConnected || w.el.disabled) return;
+    firing = true; try { w.el.click(); } finally { firing = false; }
+    block = { el: w.el, until: performance.now() + 10000 };
+  };
+  addEventListener('pointerdown', (e) => {
+    if (wait) fire();
+    block = null;
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
+  }, true);
+  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('click', (e) => {
+    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Voxel Wonderland: Sky Realms</title>
+<title>Voxel Wonderland: Sky Island Builder</title>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js">
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js">
@@ -33,12 +64,17 @@ button{font-family:inherit;font-weight:800}
 @keyframes rb{50%{filter:hue-rotate(180deg) brightness(1.2)}}
 .petbox{display:flex;align-items:center;gap:calc(var(--u)*6px);padding:0 calc(var(--u)*16px) 0 calc(var(--u)*8px);height:calc(var(--u)*64px);box-sizing:border-box;align-self:flex-start;font-size:calc(var(--u)*34px);line-height:1}
 .petbox svg{width:calc(var(--u)*48px);height:calc(var(--u)*48px)}
-.tr{position:absolute;top:var(--m);right:var(--m);display:grid;grid-template-columns:repeat(2,var(--h));gap:var(--g)}
-.hb{width:var(--h);height:var(--h);padding:calc(var(--u)*18px);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
-.hb svg{width:100%;height:100%}
-.goal{position:absolute;top:calc(var(--m) + var(--u)*8px);left:50%;translate:-50% 0;width:calc(var(--u)*84px);height:calc(var(--u)*84px);border-radius:50%;background:rgba(58,33,96,.34);border:calc(var(--u)*3px) solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s}
+.tr{position:absolute;top:var(--m);right:var(--m);display:grid;grid-template-columns:repeat(2,calc(var(--u)*136px));gap:var(--g)}
+/* each HUD button shows its icon over a short name, one label size for every button */
+.hb{width:calc(var(--u)*136px);height:var(--h);padding:calc(var(--u)*16px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2px)}
+.hb svg{flex:none;width:calc(var(--u)*40px);height:calc(var(--u)*40px)}
+.hb .lb,.tb .lb,.goal .lb{--o:calc(var(--u)*2.5px);font-size:calc(var(--u)*22px);line-height:1;white-space:nowrap}
+/* the press always lands on the button itself, so rebuilding its icon never drops a held finger */
+.hb *,.tb *{pointer-events:none}
+/* the arrow to the next glowing pad, named, centred one gap under the top button grid */
+.goal{position:absolute;top:calc(var(--m) + var(--h)*2 + var(--g)*2);left:50%;translate:-50% 0;min-width:calc(var(--u)*136px);height:var(--h);padding:calc(var(--u)*12px) calc(var(--u)*16px);box-sizing:border-box;border-radius:calc(var(--u)*24px);background:rgba(58,33,96,.34);border:calc(var(--u)*3px) solid rgba(255,255,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2px);opacity:0;transition:opacity .3s}
 .goal.show{opacity:1}
-.garrow{width:calc(var(--u)*56px);height:calc(var(--u)*56px);filter:drop-shadow(0 0 calc(var(--u)*6px) #ff9be0)}
+.garrow{flex:none;width:calc(var(--u)*40px);height:calc(var(--u)*40px);filter:drop-shadow(0 0 calc(var(--u)*6px) #ff9be0)}
 .garrow svg{width:100%;height:100%}
 .cross{position:absolute;left:50%;top:50%;width:calc(var(--u)*30px);height:calc(var(--u)*30px);translate:-50% -50%}
 .cross::before,.cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 calc(var(--u)*2px) rgba(58,33,96,.6);border-radius:calc(var(--u)*3px)}
@@ -56,6 +92,8 @@ button{font-family:inherit;font-weight:800}
 .wi{width:calc(var(--u)*52px);height:calc(var(--u)*52px)}
 .hint{position:absolute;left:50%;bottom:calc(var(--u)*230px);translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4px);opacity:0;transition:opacity .3s;width:max-content;max-width:calc(100% - var(--m)*2)}
 .hint.show{opacity:1}
+/* with the touch stick on the lower left, the hint sits between the stick and the jump button so it never overlaps the ring */
+.touchui .hint{left:calc(var(--u)*402px);max-width:calc(var(--u)*270px)}
 .hhand{width:calc(var(--u)*80px);height:calc(var(--u)*80px);animation:pokey 1s ease-in-out infinite}
 .hhand svg{width:100%;height:100%}
 @keyframes pokey{50%{translate:0 calc(var(--u)*-14px);scale:1.08}}
@@ -80,10 +118,10 @@ button{font-family:inherit;font-weight:800}
 .touch .stick{position:absolute;left:calc(var(--u)*40px);bottom:calc(var(--u)*130px);width:calc(var(--u)*220px);height:calc(var(--u)*220px);border-radius:50%;background:rgba(58,33,96,.25);border:calc(var(--u)*4px) solid rgba(255,255,255,.6);box-sizing:border-box}
 .touch .stick.on{background:rgba(58,33,96,.38)}
 .touch .knob{position:absolute;left:50%;top:50%;width:calc(var(--u)*92px);height:calc(var(--u)*92px);margin:calc(var(--u)*-46px) 0 0 calc(var(--u)*-46px);border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 calc(var(--u)*4px) calc(var(--u)*10px) rgba(40,10,80,.35)}
-.tb{position:absolute;right:calc(var(--u)*36px);border-radius:50%;padding:calc(var(--u)*22px);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
-.tb svg{width:100%;height:100%}
+.tb{position:absolute;right:calc(var(--u)*36px);border-radius:50%;padding:calc(var(--u)*22px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2px)}
+.tb svg{flex:none;width:calc(var(--u)*60px);height:calc(var(--u)*60px)}
 .b-jump{bottom:calc(var(--u)*130px);width:calc(var(--u)*140px);height:calc(var(--u)*140px)}
-.b-mode{bottom:calc(var(--u)*290px);width:calc(var(--u)*112px);height:calc(var(--u)*112px)}
+.b-mode{bottom:calc(var(--u)*290px);width:calc(var(--u)*140px);height:calc(var(--u)*140px)}
 .b-mode.on{background:rgba(255,143,200,.5)}
 .title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*60px);background:radial-gradient(ellipse at 50% 60%,rgba(255,255,255,0) 40%,rgba(58,33,96,.28));transition:opacity .4s}
 .title.gone{opacity:0;pointer-events:none}
@@ -135,7 +173,7 @@ button{font-family:inherit;font-weight:800}
   setTimeout(function () { if (!window.__runCalled) show('E4 no run'); }, 30000);
 })();
 </script>
-<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" } }</script><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js" crossorigin><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" crossorigin>
 <script type="module" data-lib>import * as THREE from 'three'; window.THREE = THREE; window.dispatchEvent(new Event('three-ready'));</script>
 <script type="module" src="./game.js"></script>
 </body>

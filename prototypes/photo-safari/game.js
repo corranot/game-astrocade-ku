@@ -496,9 +496,10 @@ export function run(mode = 'play') {
     if (e.isPrimary && (input.id !== null || look.id !== null)) releaseFingers(); // the first finger down again: any finger still held lost its lift to the app
     else if (!e.isPrimary) { // the browser may still count a lost finger as down: a quiet one gives its role to this touch
       const walk = inWalkZone(e.clientX, e.clientY), f = walk ? input : look;
-      if (f.id !== null && f.id !== e.pointerId) { if (performance.now() - f.at < 400) { pending = e.pointerId; return; } if (walk) { input.id = null; input.drag = false; input.dx = input.dy = 0; } else { look.id = null; look.drag = false; } }
+      // this touch always takes its role, and a finger that had its id (lifts can be lost and ids reused) lets go too
+      if (walk || input.id === e.pointerId) { input.id = null; input.drag = false; input.dx = input.dy = 0; placeStick(0, 0, false); }
+      if (!walk || look.id === e.pointerId) { look.id = null; look.drag = false; }
     }
-    pending = null;
     if (input.id === null && inWalkZone(e.clientX, e.clientY)) {
       try { root.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic pointer */ }
       Object.assign(input, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, drag: true, target: null, at: performance.now() });
@@ -508,9 +509,7 @@ export function run(mode = 'play') {
       Object.assign(look, { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, drag: false, at: performance.now() });
     }
   }
-  let pending = null; // a touch held back by a stuck finger that was not yet quiet
   function onMove(e) {
-    if (e.pointerId === pending) onDown(e);
     if (e.pointerId === look.id) {
       look.at = performance.now();
       if (!look.drag && Math.hypot(e.clientX - look.x0, e.clientY - look.y0) >= cfg.hero.tapMaxPx * unit()) { look.drag = true; look.lx = e.clientX; look.ly = e.clientY; }
@@ -521,7 +520,6 @@ export function run(mode = 'play') {
     }
   }
   function onUp(e) {
-    if (e.pointerId === pending) pending = null;
     if (e.pointerId === look.id) { look.id = null; look.drag = false; }
     else if (e.pointerId === input.id) { input.id = null; input.drag = false; input.dx = input.dy = 0; placeStick(0, 0, false); }
   }

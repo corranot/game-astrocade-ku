@@ -1,0 +1,145 @@
+diff -ru -x game.js -x bbx.js -x daily.js -x decor.js -x mega.js -x orders.js -x town.js -x tuning.js orig/index.html fix/index.html
+--- orig/index.html	2026-12-02 05:15:14.067827318 +0000
++++ fix/index.html	2026-12-02 05:56:21.810281094 +0000
+@@ -3,6 +3,37 @@
+   <head>
+     <meta charset="utf-8" />
+     <script>
++      // Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++      // button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++      // or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++      // one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++      (function () {
++        if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++        const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++        let wait = null, block = null, firing = false, timer = 0;
++        const fire = () => {
++          clearTimeout(timer); const w = wait; wait = null;
++          if (!w || !w.el.isConnected || w.el.disabled) return;
++          firing = true; try { w.el.click(); } finally { firing = false; }
++          block = { el: w.el, until: performance.now() + 10000 };
++        };
++        addEventListener('pointerdown', (e) => {
++          if (wait) fire();
++          block = null;
++          if (e.pointerType !== 'touch') return;
++          const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++          wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++        }, true);
++        const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++        addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++        addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++        addEventListener('click', (e) => {
++          if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++          e.stopImmediatePropagation(); e.preventDefault();
++        }, true);
++      })();
++    </script>
++    <script>
+       // A finger whose lift never arrived stays down for the browser: every later touch is then non-primary and
+       // the browser fires no click for it. Tap the element ourselves when such a touch starts and ends on it.
+       (() => {
+diff -ru -x game.js -x bbx.js -x daily.js -x decor.js -x mega.js -x orders.js -x town.js -x tuning.js orig/src/main.js fix/src/main.js
+--- orig/src/main.js	2026-12-02 05:15:14.067932862 +0000
++++ fix/src/main.js	2026-12-02 05:32:47.621311092 +0000
+@@ -120,9 +120,33 @@
+      // ---------- tap helper (pointer based; UI sits above the canvas, so no stopPropagation is needed) ----------
+      function tap(el, fn) {
+        if (!el) return;
+-       let id = null;
++       let id = null,
++         tm = 0;
++       const go = (e) => {
++         audioUnlock();
++         try {
++           fn(e);
++         } catch (err) {
++           reportErr('tap', err);
++         }
++       };
++       const clear = () => {
++         id = null;
++         clearTimeout(tm);
++         removeEventListener('pointerdown', lost, true);
++         el.classList.remove('down');
++       };
++       // a press whose lift never arrives still taps once: after 450 ms, or when the next press starts anywhere
++       const lost = (e) => {
++         if (id === null) return;
++         clear();
++         go(e);
++       };
+        el.addEventListener('pointerdown', (e) => {
++         clear();
+          id = e.pointerId;
++         tm = setTimeout(() => lost(e), 450);
++         addEventListener('pointerdown', lost, true);
+          el.classList.add('down');
+          try {
+            el.setPointerCapture(e.pointerId);
+@@ -130,8 +154,7 @@
+        });
+        const up = (e) => {
+          if (id !== e.pointerId) return;
+-         id = null;
+-         el.classList.remove('down');
++         clear();
+          const r = el.getBoundingClientRect();
+          if (
+            e.type === 'pointerup' &&
+@@ -150,10 +173,7 @@
+        };
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+-       el.addEventListener('lostpointercapture', () => {
+-         id = null;
+-         el.classList.remove('down');
+-       });
++       el.addEventListener('lostpointercapture', lost);
+      }
+      // ============================================================
+      // I18N — 7 languages, Arabic RTL
+@@ -4044,9 +4064,8 @@
+        G.idle = 0;
+        if (handPair && !(G.lv && G.lv.idx === 0 && !G.firstSnapDone)) hideHand();
+        if (ptr.id !== null) {
+-         // a finger whose lift never arrived (the host took the gesture) must not lock out later touches
+-         if (e.pointerId === ptr.id || performance.now() - ptr.t < 400) return;
+-         forceUp();
++         // a finger whose lift never arrived: end it like a lift where it last was (drops a held piece), then take over
++         endPtr({ pointerId: ptr.id, type: 'pointerup' });
+        }
+        const s = toStage(e);
+        ptr = { id: e.pointerId, x: s.x, y: s.y, sx: s.x, sy: s.y, mode: null, moved: 0, t: performance.now() };
+
+# Round 4: a still title tap whose lift is lost starts play after 450 ms
+--- 01M8TPJA53DT4M1GRHCDJQK5R6/src/main.js
++++ 01M8VBK0T1QP2035XX5JQZYBFV/src/main.js
+@@ -4081,6 +4081,21 @@
+          }
+        }
+        ptr.mode = 'orbit';
++       // a still tap on the title whose lift never arrives still starts play after 450 ms; a late lift is then ignored
++       if (G.state === 'title' && !openP) {
++         const p0 = ptr;
++         setTimeout(() => {
++           if (
++             ptr === p0 &&
++             ptr.mode === 'orbit' &&
++             ptr.moved < 12 &&
++             Math.hypot(ptr.x - ptr.sx, ptr.y - ptr.sy) < 24 &&
++             G.state === 'title' &&
++             !openP
++           )
++             endPtr({ pointerId: ptr.id, type: 'pointerup' });
++         }, 450);
++       }
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== ptr.id) return;
+
+# Round 4b (draft 01M8VC4RANADRGY4NES6SJD2Q7): unearned result stars settle full size and opaque
+--- index.html
++++ index.html
+-      .star.miss{opacity:.6;transform:scale(.85)}
++      .star.miss{opacity:1;transform:scale(1)}

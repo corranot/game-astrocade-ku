@@ -4,7 +4,8 @@
 // records how many click events it got (1 is right; 0 = dead tap, 2+ = double fire). A screenshot per step.
 // MODE=plain: one finger, every touch lifted. MODE=held: finger 0 stays down at the screen edge the whole run (a lift
 // the browser lost), so every other touch is non-primary. MODE=stuck: a synthetic pointerdown that never lifts is
-// sent into the game first (the game thinks a finger is down).
+// sent into the game first (the game thinks a finger is down). MODE=reuse: no lift reaches the game (no pointerup,
+// touchend or click) and every finger carries the same pointer id (the Android app after a lost lift).
 // Usage: MODE=held OUT=dir node tools/live-play.js <srcdoc.html> <msgs.json>   -> one JSON line, shots in OUT
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), zlib = require('zlib');
 const [sdPath, msgPath] = process.argv.slice(2); const MODE = process.env.MODE || 'plain', OUT = process.env.OUT || 'play';
@@ -19,9 +20,11 @@ window.__msgs = {}; fetch('/sd').then(r => r.text()).then(t => { const f = docum
   else if (R[d.type] && d.messageId) f.contentWindow.postMessage({ type: R[d.type], messageId: d.messageId, response: d.type === 'USER_GAME_STATE_GET' ? { data: { success: true, state: null } } : {} }, '*');
   else if (d.type === 'GAME_ERROR') (window.__errs = window.__errs || []).push(String(d.error && d.error.message).slice(0, 160)); }); });
 </script>`;
-const srv = http.createServer((q, r) => { if (q.url === '/sd') { r.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' }); return r.end(sd); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(parent); }).listen(0, async () => {
+const srv = http.createServer((q, r) => { if (q.url === '/sd') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-encoding': 'gzip' }); return r.end(sd); } r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(parent); }).listen(0, async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  // MODE=reuse: installed in every frame at document start, so the game's listeners see only the re-sent events
+  if (MODE === 'reuse') await ctx.addInitScript(() => { for (const ty of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(ty, (e) => { if (!e.isTrusted) return; e.stopImmediatePropagation(); if (ty === 'pointerup' || ty === 'pointercancel') return; e.target.dispatchEvent(new PointerEvent(ty, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true })); }, true); for (const ty of ['click', 'touchend']) addEventListener(ty, (e) => { if (e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); });
   const p = await ctx.newPage(); const c = await ctx.newCDPSession(p); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 160)));
   await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForTimeout(12000);
   const fr = p.frames().find(f => f !== p.mainFrame()); let n = 0; const shots = [];

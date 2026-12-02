@@ -1,0 +1,93 @@
+--- index.html	2026-12-02 03:53:13.849303560 +0000
++++ index.html	2026-12-02 11:43:39.504206416 +0000
+@@ -2,6 +2,37 @@
+ <html lang="en">
+   <head>
+     <meta charset="UTF-8" />
++<script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++</script>
+     <meta
+       name="viewport"
+       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+@@ -1877,9 +1908,10 @@
+       #title.on #tapTx{animation:tapPulse .6s ease-in-out infinite alternate}
+       @keyframes tapPulse{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.13) rotate(2deg)}}
+       /* panels */
+-      #veil{position:absolute;inset:0;background:rgba(74,35,80,.45);opacity:0;pointer-events:none;transition:opacity .25s}
++      /* panels and their veil sit above every HUD row (the HUD's own z-indexed rows: sticker tools, daily order, share offer) */
++      #veil{position:absolute;inset:0;z-index:20;background:rgba(74,35,80,.45);opacity:0;pointer-events:none;transition:opacity .25s}
+       #veil.on{opacity:1;pointer-events:auto}
+-      .panel{position:absolute;left:24px;right:24px;top:110px;padding:18px 16px 18px;border-radius:26px;background:var(--cream);border:4px solid var(--ink);box-shadow:0 8px 0 rgba(74,35,80,.4);transform:scale(.6);opacity:0;transition:all .25s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
++      .panel{position:absolute;z-index:21;left:24px;right:24px;top:110px;padding:18px 16px 18px;border-radius:26px;background:var(--cream);border:4px solid var(--ink);box-shadow:0 8px 0 rgba(74,35,80,.4);transform:scale(.6);opacity:0;transition:all .25s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
+       .panel.on{transform:none;opacity:1;pointer-events:auto}
+       .panel h2{display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--d)!important;font-size:30px;margin-bottom:12px}
+       .panel h2 .ic{width:36px;height:36px}
+@@ -1907,7 +1939,7 @@
+       .row .nm{flex:1;font-weight:800;font-size:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+       .row .sc{font-family:var(--d)!important;font-size:19px}
+       #fps{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:12px;font-weight:800;background:rgba(255,255,255,.7);padding:0 6px;border-radius:6px;pointer-events:none}
+-      #err{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;border-radius:20px;background:var(--cream);border:4px solid var(--ink);font-family:var(--d)!important;font-size:22px;cursor:pointer}
++      #err{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 22px;border-radius:20px;background:var(--cream);border:4px solid var(--ink);font-family:var(--d)!important;font-size:22px;cursor:pointer}
+       /* VFX DOM: coins flying to the purse, sunburst rays behind a celebration */
+       .flycoin{position:absolute;left:-15px;top:-15px;width:30px;height:30px;opacity:0;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(74,35,80,.35))}
+       #rays{position:absolute;left:50%;top:262px;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:repeating-conic-gradient(rgba(255,240,150,.55) 0 10deg,rgba(255,240,150,0) 10deg 22deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 70%);mask:radial-gradient(circle,#000 25%,transparent 70%);opacity:0;transform:scale(.4);transition:opacity .3s,transform .45s cubic-bezier(.3,1.5,.5,1);pointer-events:none;animation:rays 7s linear infinite}
+@@ -2007,7 +2039,7 @@
+       .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+       .reduce-motion #toast,.reduce-motion #cele,.reduce-motion #veil{transition:none!important}
+       /* loader: a squishy that squashes while it fills */
+-      #load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#fff4fa,#ffc9e1);transition:opacity .6s}
++      #load{position:absolute;z-index:31;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#fff4fa,#ffc9e1);transition:opacity .6s}
+       #load.out{opacity:0;pointer-events:none}   /* a fading loader never swallows the first tap */
+       #load.fin{pointer-events:none}   /* ... nor does it while it shows 100 % over the playable title */
+       #loadTx{margin-top:34px;font-family:var(--d)!important;font-size:34px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 rgba(74,35,80,.3);white-space:nowrap}
+@@ -6509,8 +6541,9 @@
+             startPlay();
+             return;
+           }
+-          if (GAME.phase !== 'play' || PANEL.open || FLOW.ptr === e.pointerId) return;
+-          if (FLOW.ptr !== null) inputRelease(); // a finger whose lift never arrived (the app took the gesture) is replaced by the new one
++          if (GAME.phase !== 'play' || PANEL.open) return;
++          // a finger whose lift never arrived (the app took the gesture, or the same id came back) is replaced by the new one
++          if (FLOW.ptr !== null) inputRelease();
+           FLOW.ptr = e.pointerId;
+           pressStart(e.clientX, e.clientY);
+         });
+@@ -6853,7 +6886,8 @@
+         on('bAlbum', () => {
+           if (GAME.phase === 'play') openPanel('pnAlbum');
+         });
+-        on('veil', () => {
++        // tap outside a panel closes it on the press: a lift (and so a click) can be lost on some phones
++        $('veil').addEventListener('pointerdown', () => {
+           if (performance.now() - (PANEL.at || 0) > 450) closePanels();
+         });
+         for (const b of document.querySelectorAll('[data-close]'))

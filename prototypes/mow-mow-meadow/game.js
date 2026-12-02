@@ -802,18 +802,25 @@ export function run(mode = 'play') {
     }
     tapWithoutClick();
     const pt = (e) => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    const stickDown = (e) => { audio.unlock(); if (director.active() && !HOLD_SHOTS.includes(director.id()) && S.frames > 30) director.cancel(); if (S.stick.on && (e.pointerId === S.stick.id || (!e.isPrimary && performance.now() - S.stick.at < 400))) { S.stick.wait = e.pointerId; return; } const [x, y] = pt(e), st = S.stick; st.wait = null; st.at = performance.now(); st.on = true; st.id = e.pointerId; st.ox = st.sx = x; st.oy = st.sy = y; st.mag = 0; st.moved = 0; st.t0 = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ } };
+    // a still tap acts on its lift, or after 450 ms still with no lift, or when the next press comes first (the app can
+    // lose a lift for good); it acts once, so a late lift after that is ignored
+    const tapQ = { on: false, x: 0, y: 0, t: 0 };
+    const tapDrop = () => { tapQ.on = false; clearTimeout(tapQ.t); };
+    const tapFire = () => { if (!tapQ.on) return; tapDrop(); tapAt(tapQ.x, tapQ.y); };
+    const stickDown = (e) => { tapFire(); audio.unlock(); if (director.active() && !HOLD_SHOTS.includes(director.id()) && S.frames > 30) director.cancel(); const [x, y] = pt(e), st = S.stick; st.wait = null; st.at = performance.now(); st.on = true; st.id = e.pointerId; st.ox = st.sx = x; st.oy = st.sy = y; st.mag = 0; st.moved = 0; st.t0 = performance.now(); Object.assign(tapQ, { on: true, x, y, t: setTimeout(tapFire, 450) }); try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ } };
     on(canvas, 'pointerdown', stickDown);
     on(canvas, 'pointermove', (e) => {
       if (e.pointerId === S.stick.wait && performance.now() - S.stick.at >= 400) stickDown(e); // a touch held back by a quiet stuck finger takes over as it moves
       const st = S.stick; if (!st.on || e.pointerId !== st.id) return; st.at = performance.now();
       const u = ui.unit(), [x, y] = pt(e), dx = x - st.ox, dy = y - st.oy; // the ring stays where the thumb came down
-      st.moved = Math.max(st.moved, Math.hypot(x - st.sx, y - st.sy)); S.dragSince = (S.dragSince || 0) + Math.hypot(x - (st.lx ?? x), y - (st.ly ?? y)); st.lx = x; st.ly = y;
+      st.moved = Math.max(st.moved, Math.hypot(x - st.sx, y - st.sy)); if (st.moved >= 10) tapDrop(); S.dragSince = (S.dragSince || 0) + Math.hypot(x - (st.lx ?? x), y - (st.ly ?? y)); st.lx = x; st.ly = y;
       const l2 = Math.hypot(dx, dy); st.mag = l2 < K.stickDeadPx * u * 2 ? 0 : clamp(l2 / (K.stickFullPx * u * 2), 0, 1); st.dx = l2 ? dx / l2 : 0; st.dz = l2 ? dy / l2 : 0;
       if (S.dragSince > cfg.cine.cancelDragPx * u * 2 && director.active() && !HOLD_SHOTS.includes(director.id()) && !director.onHero()) director.cancel();
     });
-    const up = (e) => { const st = S.stick; if (e.pointerId === st.wait) st.wait = null; if (e.pointerId !== st.id || !st.on) return; st.on = false; st.mag = 0; st.lx = st.ly = undefined; if (e.type === 'pointerup' && st.moved < 10 && performance.now() - st.t0 < 350) tapAt(st.sx, st.sy); };
+    const up = (e) => { const st = S.stick; if (e.pointerId === st.wait) st.wait = null; if (e.pointerId !== st.id || !st.on) return; st.on = false; st.mag = 0; st.lx = st.ly = undefined; if (e.type === 'pointerup' && st.moved < 10 && performance.now() - st.t0 < 350) tapFire(); else if (e.type !== 'lostpointercapture') tapDrop(); };
     on(canvas, 'pointerup', up); on(canvas, 'pointercancel', up); on(canvas, 'lostpointercapture', up); // a new first finger above replaces one whose lift the app swallowed
+    // a press off the lawn with the stick's own id means its lift was lost: stop the kart (a press on the lawn restarts it)
+    on(window, 'pointerdown', (e) => { tapFire(); if (e.target !== canvas) up(e); }, true);
     on(window, 'keydown', (e) => { if (e.repeat) return; audio.unlock(); S.keys[e.code] = true; if (e.code === 'Space') honk(); if (e.code === 'KeyM') ui.E.mute.click(); if (e.code === 'Tab') { e.preventDefault(); if (ui.sheetOpen()) ui.closeSheet(); else if (!ui.E.album.hidden) ui.E.album.click(); } if (e.code === 'Escape') ui.closeSheet(); });
     for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click']) on(window, ev, () => audio.unlock(), true); // any first touch starts the sound, also on a button
     on(window, 'keyup', (e) => { S.keys[e.code] = false; }); on(window, 'blur', () => { S.keys = {}; S.stick.on = false; S.stick.mag = 0; });

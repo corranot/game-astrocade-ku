@@ -234,6 +234,8 @@ function startGame(mode) {
     $('settings').hidden = true; Sound.unlock(); touched = true;
     const [x, y] = toFrame(e), s = seatFor(x, y, e);
     if (s.join && !join(s.seat)) return;
+    // a new finger on a seat ends that seat's old finger whose lift was lost, so the seat never stays counted or dead
+    for (const [id, st] of ptr) if (st === s.seat) onUp({ pointerId: id });
     ptr.set(e.pointerId, s.seat);
     if (seatDown[s.seat]++ === 0) { L.setHold(M, s.seat, true); $('seat' + s.seat).querySelector('.pad').classList.add('down'); }
     e.preventDefault();
@@ -245,6 +247,13 @@ function startGame(mode) {
   }
   const noMenu = (e) => e.preventDefault();
   root.addEventListener('pointerdown', onDown); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
+  const onBlur = () => { for (const id of [...ptr.keys()]) onUp({ pointerId: id }); };
+  window.addEventListener('blur', onBlur);
+  // while the browser still counts another finger as down (other players hold seats), a tap gets no click: turn it into one on its button
+  const tap = { btn: null, id: -1, x: 0, y: 0 };
+  const onTapDown = (e) => { tap.btn = e.pointerType === 'touch' && !e.isPrimary && e.target.closest ? e.target.closest('button') : null; tap.id = e.pointerId; tap.x = e.clientX; tap.y = e.clientY; };
+  const onTapUp = (e) => { const b = tap.btn; tap.btn = null; if (b && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 24 && b.contains(document.elementFromPoint(e.clientX, e.clientY))) b.click(); };
+  window.addEventListener('pointerdown', onTapDown, true); window.addEventListener('pointerup', onTapUp, true);
   root.addEventListener('contextmenu', noMenu);
   const keys = { ' ': 0, Enter: 0, a: 3, l: 0, q: 1, p: 2 }; // keyboard: space/enter/L red, A yellow, Q blue, P green
   const kdown = [false, false, false, false];
@@ -409,7 +418,7 @@ function startGame(mode) {
   return {
     destroy() {
       alive = false; cancelAnimationFrame(raf); Sound.stop(); stopRumble();
-      root.removeEventListener('pointerdown', onDown); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
+      root.removeEventListener('pointerdown', onDown); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp); window.removeEventListener('blur', onBlur); window.removeEventListener('pointerdown', onTapDown, true); window.removeEventListener('pointerup', onTapUp, true);
       root.removeEventListener('contextmenu', noMenu); window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey);
       window.removeEventListener('resize', onResize); document.removeEventListener('visibilitychange', onVis);
       scene.dispose(); root.innerHTML = '';

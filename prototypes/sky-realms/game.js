@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Voxel Wonderland: Sky Realms — 3D voxel sandbox adventure for kids 6–12. Explore four floating sky islands, mine
+// Voxel Wonderland: Sky Island Builder — 3D voxel sandbox adventure for kids 6–12. Explore four floating sky islands, mine
 // blocks with a pickaxe that evolves (wood → crystal → golden star → cosmic rainbow), build bridges between islands,
 // fill glowing Wonder Blueprint pads that self-assemble a treehouse, fountain, rainbow bridge and dragon castle, and
 // hatch golden eggs into voxel pets that follow you and mine ores. No fail state. Every texture, mesh and sound is
@@ -1137,7 +1137,7 @@ class BlueprintSystem {
     b.building = true; b.card.visible = false; b.beam.visible = false;
     if (!this.g.S.built.includes(b.id)) this.g.S.built.push(b.id);
     const W = this.g.world;
-    b.cells.forEach((c, k) => this.queue.push({ b, c, at: k * this.g.cfg.build.stagger, last: k === b.cells.length - 1 }));
+    b.cells.forEach((c, k) => this.queue.push({ b, c, at: k * Math.min(this.g.cfg.build.stagger, 2 / b.cells.length), last: k === b.cells.length - 1 }));
     // clear anything standing in the way (trees grown on the spot, a block the player placed)
     for (const [x, y, z] of b.cells) { const cur = W.get(x, y, z); if (!cur || cur === B.PAD) continue; if (W.base[W.idx(x, y, z)] !== cur && cur !== B.WATER) this.g.addInv(cur, 1); W.set(x, y, z, B.AIR); }
     this.g.sound.whoosh(); this.g.hudDirty = true;
@@ -1548,15 +1548,15 @@ class GameApp {
 <div class="hud">
   <div class="tl"><div class="toolbox glass"><canvas class="ticon" width="64" height="64"></canvas><div class="gauge"><div class="fill"></div></div></div>
     <div class="petbox glass">${SVG.paw}<span class="pn">0/3</span></div></div>
-  <div class="tr"><button class="hb b-sound glass" aria-label="sound"></button><button class="hb b-music glass" aria-label="music"></button><button class="hb b-home glass" aria-label="home">${SVG.home}</button><button class="hb b-lang glass" aria-label="language">${SVG.globe}</button></div>
-  <div class="goal"><div class="garrow"><svg viewBox="0 0 64 64"><path d="M32 6L56 50 32 40 8 50z" fill="#ffe066" stroke="#3a2160" stroke-width="5" stroke-linejoin="round"/></svg></div></div>
+  <div class="tr"><button class="hb b-sound glass" aria-label="sound"></button><button class="hb b-music glass" aria-label="music"></button><button class="hb b-home glass" aria-label="home"></button><button class="hb b-lang glass" aria-label="language"></button></div>
+  <div class="goal"><div class="garrow"><svg viewBox="0 0 64 64"><path d="M32 6L56 50 32 40 8 50z" fill="#ffe066" stroke="#3a2160" stroke-width="5" stroke-linejoin="round"/></svg></div><b class="lb out"></b></div>
   <div class="cross"></div>
   <div class="toast out"></div>
   <div class="wcard" hidden><div class="wstar">${SVG.star}</div><div class="wname out"></div><div class="wgain"><span class="wi">${SVG.egg}</span><span class="wi">${SVG.pick}</span><b>+20</b></div></div>
   <div class="hint"><div class="hhand">${SVG.hand}</div><div class="htext out"></div></div>
   <button class="bbuild" hidden><span class="bt"></span><span class="bcost"></span></button>
   <div class="hotbar glass"></div>
-  <div class="touch" hidden><div class="stick"><div class="knob"></div></div><button class="tb b-jump glass" aria-label="jump">${SVG.jump}</button><button class="tb b-mode glass" aria-label="mode"></button></div>
+  <div class="touch" hidden><div class="stick"><div class="knob"></div></div><button class="tb b-jump glass" aria-label="jump"></button><button class="tb b-mode glass" aria-label="mode"></button></div>
   <div class="title"><div class="logo out"><div class="l1"></div><div class="l2"></div></div><button class="play"><span></span></button></div>
   <div class="fade"></div>
 </div>`;
@@ -1572,9 +1572,15 @@ class GameApp {
   texts() {
     const e = this.el, rtl = this.lang === 'ar';
     this.hud.dir = rtl ? 'rtl' : 'ltr';
+    // a hint already on screen follows a language switch
+    if (this.hintK) e.htext.textContent = this.T(this.hintK);
     e.l1.textContent = this.T('title'); e.l2.textContent = this.T('sub'); e.play.firstChild.textContent = this.T('play'); e.bt.textContent = this.T('build');
-    e.sound.innerHTML = this.S.muted ? SVG.mute : SVG.sound; e.music.innerHTML = this.S.music ? SVG.music : SVG.nomusic;
-    e.modeB.innerHTML = this.placeMode ? SVG.brick : SVG.pick; e.modeB.classList.toggle('on', this.placeMode);
+    // every button: its icon over a short localized name
+    const lab = (b, svg, k) => { b.innerHTML = svg + '<b class="lb out"></b>'; b.lastChild.textContent = this.T(k); };
+    lab(e.sound, this.S.muted ? SVG.mute : SVG.sound, 'bSound'); lab(e.music, this.S.music ? SVG.music : SVG.nomusic, 'bMusic');
+    e.goal.lastChild.textContent = this.T('bPad');
+    lab(e.home, SVG.home, 'bHome'); lab(e.langB, SVG.globe, 'bLang'); lab(e.jumpB, SVG.jump, 'bJump');
+    lab(e.modeB, this.placeMode ? SVG.brick : SVG.pick, this.placeMode ? 'bPlace' : 'bDig'); e.modeB.classList.toggle('on', this.placeMode);
   }
   // ---------------- chunks
   buildChunk(cx, cy, cz) {
@@ -1700,14 +1706,32 @@ class GameApp {
     });
     // touch / drag-look: stick on the lower left, drag elsewhere to look, hold on a block to mine, tap to act
     this.ptrs = new Map();
+    // a quick tap acts on its lift, or, when the app loses the lift for good, after 450 ms still or at the next press
+    // (placing only: a still finger already mines by holding, so mining keeps the 0.3 s tap rule); once, a late lift is ignored
+    const tq = { p: null, t: 0 };
+    const tapAct = (p) => {
+      if (this.now > (this.ignoreTapUntil || 0) && !(this.show && this.show.cam)) {
+        const ndc = this.ndc(p.x, p.y);
+        if (this.placeMode) this.placeOrBuild(ndc); else { this.tapMine = 0.45; this.tapNdc = ndc; this.player.swingOnce = 1; }
+      }
+    };
+    const tapDrop = () => { tq.p = null; clearTimeout(tq.t); };
+    const tapFire = (still) => { const p = tq.p; if (!p) return; tapDrop(); if (!p.drag && (still || this.now - p.t0 < 0.3)) tapAct(p); };
+    this.on(window, 'pointerdown', () => tapFire(this.placeMode), true);
     this.on(cv, 'pointerdown', (e) => {
       if (!this.started || (!this.touch && !this.dragLook)) return;
       if (this.show && this.show.cam) return;
       const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      if (this.touch && !this.stick && x < r.width * 0.45 && y > r.height * 0.5) { this.stick = { id: e.pointerId, x0: x, y0: y, x, y }; this.placeStick(); return; }
+      // a finger whose lift never arrived (the same id can come back) must not lock out later touches: a first finger
+      // clears every tracked one, and any press drops a tracked finger with its own id, then starts fresh
+      if (e.isPrimary) { this.stick = null; this.ptrs.clear(); this.placeStick(); }
+      this.ptrs.delete(e.pointerId);
+      if (this.stick && this.stick.id === e.pointerId) { this.stick = null; this.placeStick(); }
+      if (this.touch && x < r.width * 0.45 && y > r.height * 0.5 && (!this.stick || this.stick.id !== e.pointerId)) { this.stick = { id: e.pointerId, x0: x, y0: y, x, y }; this.placeStick(); return; }
       if (e.pointerType === 'mouse' && e.button === 2) { this.placeOrBuild(this.ndc(x, y)); return; }
-      if ([...this.ptrs.values()].some((p) => p.look)) return;
-      this.ptrs.set(e.pointerId, { look: true, x0: x, y0: y, x, y, t0: this.now, drag: false });
+      for (const [id, p] of this.ptrs) if (p.look) this.ptrs.delete(id);
+      const np = { look: true, x0: x, y0: y, x, y, t0: this.now, drag: false };
+      this.ptrs.set(e.pointerId, np); tq.p = np; tq.t = setTimeout(() => { if (this.placeMode) tapFire(true); }, 450);
       try { cv.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
     });
     this.on(cv, 'pointermove', (e) => {
@@ -1723,13 +1747,14 @@ class GameApp {
       if (this.stick && this.stick.id === e.pointerId) { this.stick = null; this.placeStick(); return; }
       const p = this.ptrs.get(e.pointerId); if (!p) return;
       this.ptrs.delete(e.pointerId);
-      if (e.type === 'pointercancel' || p.drag) return;
-      if (this.now - p.t0 < 0.3 && this.now > (this.ignoreTapUntil || 0) && !(this.show && this.show.cam)) {
-        const ndc = this.ndc(p.x, p.y);
-        if (this.placeMode) this.placeOrBuild(ndc); else { this.tapMine = 0.45; this.tapNdc = ndc; this.player.swingOnce = 1; }
-      }
+      if (tq.p !== p) return;
+      tapDrop();
+      if (e.type === 'pointercancel' || p.drag || this.now - p.t0 >= 0.3) return;
+      tapAct(p);
     };
     this.on(cv, 'pointerup', up); this.on(cv, 'pointercancel', up);
+    this.on(cv, 'lostpointercapture', (e) => { if (this.ptrs.has(e.pointerId)) this.ptrs.delete(e.pointerId); });
+    this.on(window, 'blur', () => { this.ptrs.clear(); if (this.stick) { this.stick = null; this.placeStick(); } });
   }
   lock() { try { const p = this.cv.requestPointerLock(); if (p && p.catch) p.catch(() => { this.dragLook = true; this.refreshHud(); }); } catch (e) { this.dragLook = true; this.refreshHud(); } }
   look(dx, dy) { const P = this.player; P.yaw -= dx; P.pitch = clamp(P.pitch - dy, -1.5, 1.5); }
@@ -1760,7 +1785,7 @@ class GameApp {
     this.sound.unlock(); this.sound.setMuted(this.S.muted); this.sound.setMusic(this.S.music);
     if (!this.touch && e && e.pointerType === 'mouse') this.lock();
     this.refreshHud();
-    this.hint(this.T('mine'));
+    this.hint('mine');
   }
   frame(dt) {
     this.now += dt;
@@ -1780,6 +1805,10 @@ class GameApp {
       if (!showing) this.act(dt); else { this.mining = false; this.hl.visible = false; this.ghost.visible = false; this.crack.visible = false; }
       this.blueprints.update(dt, this.now);
       this.padCheck();
+      // after 4 s without a touch, the pointing hand comes back with "Hold to mine!"
+      const busy = this.input.fwd || this.input.side || this.ptrs.size || this.keys.size || this.mining || showing;
+      this.idleT = busy ? 0 : (this.idleT || 0) + dt;
+      if (this.idleT > 4 && this.started && (this.S.learned & 1)) { this.idleT = -6; this.hint('mine', 2.5); }
       this.saveT -= dt; if (this.saveT <= 0) { this.saveT = this.cfg.save.every; this.flushSave(); }
     }
     this.trauma = Math.max(0, this.trauma - dt * 2.2);
@@ -1879,7 +1908,7 @@ class GameApp {
     if (!o.splash) this.trauma = Math.max(this.trauma, Math.min(0.3, this.trauma + 0.1));
     if (isOre(t)) { this.vfx.sparkles(x + 0.5, y + 0.5, z + 0.5, t === B.CRYORE ? 0x6ff3ff : 0xffe066, 18, 3); if (!o.byPet && !placed) this.eggRoll(x, y, z); }
     if (!o.byPet && !o.splash) {
-      if (!(this.S.learned & 1)) { this.S.learned |= 1; this.hint(null); setTimeout(() => { if (this.alive && !this.blueprints.list[0].done) this.hint(this.T('find'), 5); }, 6000); }
+      if (!(this.S.learned & 1)) { this.S.learned |= 1; this.hint(null); setTimeout(() => { if (this.alive && !this.blueprints.list[0].done) this.hint('find', 5); }, 6000); }
       const tool = this.cfg.tools[this.tier()];
       if (tool.splash && o.face) {
         const { nx, ny, nz } = o.face, ax = nx ? 0 : ny ? 1 : 2, [t0, t1] = [0, 1, 2].filter((k) => k !== ax);
@@ -2006,7 +2035,7 @@ class GameApp {
   updateShow(dt, cam) {
     const s = this.show, P = this.player, c = s.b.center;
     s.t += dt;
-    if (s.end < 0 && s.b.done) s.end = s.t + 2.2;
+    if (s.end < 0 && s.b.done) s.end = s.t + 1.6;
     const finished = s.end >= 0 && s.t >= s.end;
     if (!s.cam) {
       // reduced motion: turn the first-person view toward the wonder, nothing more
@@ -2085,7 +2114,7 @@ class GameApp {
     if (this.wcardUntil) { (this.toastQ || (this.toastQ = [])).push(s); return; }
     const t = this.el.toast; t.textContent = s; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); this.toastUntil = this.now + 1.9;
   }
-  hint(s, secs) { clearTimeout(this.hintTo); const h = this.el.hint; if (!s) { h.classList.remove('show'); return; } this.el.htext.textContent = s; h.classList.add('show'); if (secs) this.hintTo = setTimeout(() => h.classList.remove('show'), secs * 1000); }
+  hint(k, secs) { clearTimeout(this.hintTo); const h = this.el.hint; this.hintK = k; if (!k) { h.classList.remove('show'); return; } this.el.htext.textContent = this.T(k); h.classList.add('show'); if (secs) this.hintTo = setTimeout(() => h.classList.remove('show'), secs * 1000); }
   drawToolIcon() {
     const x = this.el.ticon.getContext('2d'), t = this.tier(), L = TOOL_LOOK[t];
     x.clearRect(0, 0, 64, 64);
@@ -2240,7 +2269,7 @@ class GameApp {
 // ---------------------------------------------------------------- default config
 // The same values as game_config.json (a test keeps them equal), so the game still starts when the host sends a
 // missing, partial, reformatted or stringified config; whatever the host does send wins.
-const DEFAULT_CFG = {"world":{"w":128,"h":64,"d":128,"seed":20261124,"voidY":-6,"spawn":[62.5,0,74.5]},"islands":[{"id":"meadow","x":64,"y":30,"z":70,"r":15,"amp":2.5,"pad":[64,64],"beam":"#7dff9a"},{"id":"crystal","x":96,"y":30,"z":70,"r":12,"amp":2.0,"pad":[97,68],"beam":"#6ff3ff"},{"id":"candy","x":66,"y":35,"z":32,"r":12,"amp":2.0,"pad":[70,31],"beam":"#ff9be0"},{"id":"volcano","x":26,"y":30,"z":52,"r":14,"amp":2.0,"pad":[28,54],"beam":"#ffb347"}],"player":{"speed":4.6,"accel":14,"airAccel":5,"gravity":26,"jump":8.6,"coyote":0.12,"jumpBuffer":0.14,"reach":6.5,"eye":1.55,"cloudBounce":13.5,"lookSpeed":0.0026,"touchLook":0.0055},"mining":{"hard":{"1":0.45,"2":0.4,"3":0.85,"4":0.7,"5":0.6,"6":0.22,"7":0.9,"8":1.0,"9":0.6,"10":1.1,"12":0.3,"13":0.7,"14":0.3,"15":0.9,"16":0.22,"17":0.8,"18":0.3},"yield":{"7":3,"8":2,"17":2},"gaugePts":{"7":3,"8":4,"17":2,"10":2},"comboReset":2.0,"hitEvery":0.24},"tools":[{"id":"wood","speed":1,"at":0},{"id":"crystal","speed":2,"at":25},{"id":"gold","speed":3,"at":95,"splash":true},{"id":"cosmic","speed":40,"at":230,"splash":true,"shock":true}],"eggs":{"chance":0.2,"pity":6,"hatchTime":2.2,"max":3},"pets":{"species":["fox","bunny","turtle","dragon"],"follow":7,"damping":4.2,"seekRadius":9,"seekEvery":7,"mineTime":1.6,"maxActive":3},"blueprints":[{"id":"tree","island":"meadow","cost":{"4":10,"3":8,"16":6}},{"id":"fountain","island":"crystal","cost":{"7":12,"3":10,"12":4}},{"id":"bridge","island":"candy","cost":{"9":12,"14":8,"8":6}},{"id":"castle","island":"volcano","cost":{"15":20,"10":8,"8":6,"7":6}}],"build":{"stagger":0.022,"fly":0.42,"gaugeBonus":20,"maxFlying":70},"day":{"length":360,"start":0.08},"save":{"every":15},"langNames":{"en":"English","ar":"العربية","es":"Español","vi":"Tiếng Việt","hi":"हिन्दी","bn":"বাংলা","id":"Indonesia"},"strings":{"en":{"title":"Voxel Wonderland","sub":"Sky Island Builder","play":"PLAY!","build":"BUILD!","need":"Need more!","mine":"Hold to mine!","find":"Find the glowing pad!","egg":"Golden egg!","home":"Back home!","petUp":"Pets power up!","saved":"Saved!","night":"Starry night!","t_crystal":"Crystal Pickaxe!","t_gold":"Golden Star Pickaxe!","t_cosmic":"Cosmic Rainbow Pickaxe!","p_fox":"Fire Fox!","p_bunny":"Cloud Bunny!","p_turtle":"Emerald Turtle!","p_dragon":"Starlight Dragon!","b_tree":"Cozy Treehouse!","b_fountain":"Crystal Fountain!","b_bridge":"Rainbow Bridge!","b_castle":"Dragon Castle!"},"ar":{"title":"عالم المكعبات","sub":"باني جزر السماء","play":"!العب","build":"!ابنِ","need":"!تحتاج المزيد","mine":"!اضغط للحفر","find":"!جد المنصة المضيئة","egg":"!بيضة ذهبية","home":"!عدنا للبيت","petUp":"!الحيوانات أقوى","saved":"!تم الحفظ","night":"!ليلة النجوم","t_crystal":"!فأس الكريستال","t_gold":"!فأس النجمة الذهبية","t_cosmic":"!فأس قوس قزح","p_fox":"!ثعلب النار","p_bunny":"!أرنب الغيم","p_turtle":"!سلحفاة الزمرد","p_dragon":"!تنين النجوم","b_tree":"!بيت الشجرة","b_fountain":"!نافورة الكريستال","b_bridge":"!جسر قوس قزح","b_castle":"!قلعة التنين"},"es":{"title":"Mundo Bloque","sub":"Constructor de Islas","play":"¡JUGAR!","build":"¡CONSTRUIR!","need":"¡Falta más!","mine":"¡Mantén para picar!","find":"¡Busca la base brillante!","egg":"¡Huevo dorado!","home":"¡De vuelta!","petUp":"¡Mascotas más fuertes!","saved":"¡Guardado!","night":"¡Noche de estrellas!","t_crystal":"¡Pico de cristal!","t_gold":"¡Pico estrella dorada!","t_cosmic":"¡Pico arcoíris!","p_fox":"¡Zorro de fuego!","p_bunny":"¡Conejo nube!","p_turtle":"¡Tortuga esmeralda!","p_dragon":"¡Dragón estelar!","b_tree":"¡Casa del árbol!","b_fountain":"¡Fuente de cristal!","b_bridge":"¡Puente arcoíris!","b_castle":"¡Castillo dragón!"},"vi":{"title":"Thế Giới Khối","sub":"Xây Đảo Trên Trời","play":"CHƠI!","build":"XÂY!","need":"Cần thêm!","mine":"Giữ để đào!","find":"Tìm bệ phát sáng!","egg":"Trứng vàng!","home":"Về nhà!","petUp":"Thú cưng mạnh hơn!","saved":"Đã lưu!","night":"Đêm đầy sao!","t_crystal":"Cuốc pha lê!","t_gold":"Cuốc sao vàng!","t_cosmic":"Cuốc cầu vồng!","p_fox":"Cáo lửa!","p_bunny":"Thỏ mây!","p_turtle":"Rùa ngọc lục!","p_dragon":"Rồng sao!","b_tree":"Nhà trên cây!","b_fountain":"Đài phun pha lê!","b_bridge":"Cầu cầu vồng!","b_castle":"Lâu đài rồng!"},"hi":{"title":"ब्लॉक वंडरलैंड","sub":"आसमानी द्वीप बिल्डर","play":"खेलो!","build":"बनाओ!","need":"और चाहिए!","mine":"खोदने को दबाओ!","find":"चमकता पैड ढूँढो!","egg":"सुनहरा अंडा!","home":"घर वापस!","petUp":"पालतू और ताकतवर!","saved":"सेव हुआ!","night":"तारों की रात!","t_crystal":"क्रिस्टल कुदाल!","t_gold":"सुनहरी तारा कुदाल!","t_cosmic":"इंद्रधनुष कुदाल!","p_fox":"आग लोमड़ी!","p_bunny":"बादल खरगोश!","p_turtle":"पन्ना कछुआ!","p_dragon":"तारा ड्रैगन!","b_tree":"पेड़ का घर!","b_fountain":"क्रिस्टल फव्वारा!","b_bridge":"इंद्रधनुष पुल!","b_castle":"ड्रैगन महल!"},"bn":{"title":"ব্লক ওয়ান্ডারল্যান্ড","sub":"আকাশ দ্বীপ নির্মাতা","play":"খেলো!","build":"বানাও!","need":"আরও লাগবে!","mine":"খুঁড়তে চেপে ধরো!","find":"উজ্জ্বল প্যাড খোঁজো!","egg":"সোনার ডিম!","home":"বাড়ি ফিরলাম!","petUp":"পোষা আরও শক্তিশালী!","saved":"সেভ হলো!","night":"তারার রাত!","t_crystal":"ক্রিস্টাল গাঁইতি!","t_gold":"সোনালি তারা গাঁইতি!","t_cosmic":"রংধনু গাঁইতি!","p_fox":"আগুন শিয়াল!","p_bunny":"মেঘ খরগোশ!","p_turtle":"পান্না কচ্ছপ!","p_dragon":"তারা ড্রাগন!","b_tree":"গাছবাড়ি!","b_fountain":"ক্রিস্টাল ফোয়ারা!","b_bridge":"রংধনু সেতু!","b_castle":"ড্রাগন দুর্গ!"},"id":{"title":"Dunia Balok","sub":"Pembangun Pulau Langit","play":"MAIN!","build":"BANGUN!","need":"Kurang banyak!","mine":"Tahan untuk gali!","find":"Cari alas bersinar!","egg":"Telur emas!","home":"Pulang lagi!","petUp":"Peliharaan makin kuat!","saved":"Tersimpan!","night":"Malam berbintang!","t_crystal":"Beliung kristal!","t_gold":"Beliung bintang emas!","t_cosmic":"Beliung pelangi!","p_fox":"Rubah api!","p_bunny":"Kelinci awan!","p_turtle":"Kura-kura zamrud!","p_dragon":"Naga bintang!","b_tree":"Rumah pohon!","b_fountain":"Air mancur kristal!","b_bridge":"Jembatan pelangi!","b_castle":"Kastel naga!"}}};
+const DEFAULT_CFG = {"world":{"w":128,"h":64,"d":128,"seed":20261124,"voidY":-6,"spawn":[62.5,0,74.5]},"islands":[{"id":"meadow","x":64,"y":30,"z":70,"r":15,"amp":2.5,"pad":[64,64],"beam":"#7dff9a"},{"id":"crystal","x":96,"y":30,"z":70,"r":12,"amp":2.0,"pad":[97,68],"beam":"#6ff3ff"},{"id":"candy","x":66,"y":35,"z":32,"r":12,"amp":2.0,"pad":[70,31],"beam":"#ff9be0"},{"id":"volcano","x":26,"y":30,"z":52,"r":14,"amp":2.0,"pad":[28,54],"beam":"#ffb347"}],"player":{"speed":4.6,"accel":14,"airAccel":5,"gravity":26,"jump":8.6,"coyote":0.12,"jumpBuffer":0.14,"reach":6.5,"eye":1.55,"cloudBounce":13.5,"lookSpeed":0.0026,"touchLook":0.0055},"mining":{"hard":{"1":0.45,"2":0.4,"3":0.85,"4":0.7,"5":0.6,"6":0.22,"7":0.9,"8":1.0,"9":0.6,"10":1.1,"12":0.3,"13":0.7,"14":0.3,"15":0.9,"16":0.22,"17":0.8,"18":0.3},"yield":{"7":3,"8":2,"17":2},"gaugePts":{"7":3,"8":4,"17":2,"10":2},"comboReset":2.0,"hitEvery":0.24},"tools":[{"id":"wood","speed":1,"at":0},{"id":"crystal","speed":2,"at":25},{"id":"gold","speed":3,"at":95,"splash":true},{"id":"cosmic","speed":40,"at":230,"splash":true,"shock":true}],"eggs":{"chance":0.2,"pity":6,"hatchTime":2.2,"max":3},"pets":{"species":["fox","bunny","turtle","dragon"],"follow":7,"damping":4.2,"seekRadius":9,"seekEvery":7,"mineTime":1.6,"maxActive":3},"blueprints":[{"id":"tree","island":"meadow","cost":{"4":10,"3":8,"16":6}},{"id":"fountain","island":"crystal","cost":{"7":12,"3":10,"12":4}},{"id":"bridge","island":"candy","cost":{"9":12,"14":8,"8":6}},{"id":"castle","island":"volcano","cost":{"15":20,"10":8,"8":6,"7":6}}],"build":{"stagger":0.022,"fly":0.42,"gaugeBonus":20,"maxFlying":70},"day":{"length":360,"start":0.08},"save":{"every":15},"langNames":{"en":"English","ar":"العربية","es":"Español","vi":"Tiếng Việt","hi":"हिन्दी","bn":"বাংলা","id":"Indonesia"},"strings":{"en":{"bPad":"Pad","bSound":"Sound","bMusic":"Music","bHome":"Home","bLang":"Language","bJump":"Jump","bDig":"Dig","bPlace":"Place","title":"Voxel Wonderland","sub":"Sky Island Builder","play":"PLAY!","build":"BUILD!","need":"Need more!","mine":"Hold to mine!","find":"Find the glowing pad!","egg":"Golden egg!","home":"Back home!","petUp":"Pets power up!","saved":"Saved!","night":"Starry night!","t_crystal":"Crystal Pickaxe!","t_gold":"Golden Star Pickaxe!","t_cosmic":"Cosmic Rainbow Pickaxe!","p_fox":"Fire Fox!","p_bunny":"Cloud Bunny!","p_turtle":"Emerald Turtle!","p_dragon":"Starlight Dragon!","b_tree":"Cozy Treehouse!","b_fountain":"Crystal Fountain!","b_bridge":"Rainbow Bridge!","b_castle":"Dragon Castle!"},"ar":{"bPad":"المنصة","bSound":"الصوت","bMusic":"الموسيقى","bHome":"البيت","bLang":"اللغة","bJump":"اقفز","bDig":"احفر","bPlace":"ضع","title":"عالم المكعبات","sub":"باني جزر السماء","play":"العب!","build":"ابنِ!","need":"تحتاج المزيد!","mine":"اضغط للحفر!","find":"جد المنصة المضيئة!","egg":"بيضة ذهبية!","home":"عدنا للبيت!","petUp":"الحيوانات أقوى!","saved":"تم الحفظ!","night":"ليلة النجوم!","t_crystal":"فأس الكريستال!","t_gold":"فأس النجمة الذهبية!","t_cosmic":"فأس قوس قزح!","p_fox":"ثعلب النار!","p_bunny":"أرنب الغيم!","p_turtle":"سلحفاة الزمرد!","p_dragon":"تنين النجوم!","b_tree":"بيت الشجرة!","b_fountain":"نافورة الكريستال!","b_bridge":"جسر قوس قزح!","b_castle":"قلعة التنين!"},"es":{"bPad":"Base","bSound":"Sonido","bMusic":"Música","bHome":"Inicio","bLang":"Idioma","bJump":"Saltar","bDig":"Picar","bPlace":"Poner","title":"Mundo Bloque","sub":"Constructor de Islas","play":"¡JUGAR!","build":"¡CONSTRUIR!","need":"¡Falta más!","mine":"¡Mantén para picar!","find":"¡Busca la base brillante!","egg":"¡Huevo dorado!","home":"¡De vuelta!","petUp":"¡Mascotas más fuertes!","saved":"¡Guardado!","night":"¡Noche de estrellas!","t_crystal":"¡Pico de cristal!","t_gold":"¡Pico estrella dorada!","t_cosmic":"¡Pico arcoíris!","p_fox":"¡Zorro de fuego!","p_bunny":"¡Conejo nube!","p_turtle":"¡Tortuga esmeralda!","p_dragon":"¡Dragón estelar!","b_tree":"¡Casa del árbol!","b_fountain":"¡Fuente de cristal!","b_bridge":"¡Puente arcoíris!","b_castle":"¡Castillo dragón!"},"vi":{"bPad":"Bệ","bSound":"Loa","bMusic":"Nhạc","bHome":"Nhà","bLang":"Ngôn ngữ","bJump":"Nhảy","bDig":"Đào","bPlace":"Đặt","title":"Thế Giới Khối","sub":"Xây Đảo Trên Trời","play":"CHƠI!","build":"XÂY!","need":"Cần thêm!","mine":"Giữ để đào!","find":"Tìm bệ phát sáng!","egg":"Trứng vàng!","home":"Về nhà!","petUp":"Thú cưng mạnh hơn!","saved":"Đã lưu!","night":"Đêm đầy sao!","t_crystal":"Cuốc pha lê!","t_gold":"Cuốc sao vàng!","t_cosmic":"Cuốc cầu vồng!","p_fox":"Cáo lửa!","p_bunny":"Thỏ mây!","p_turtle":"Rùa ngọc lục!","p_dragon":"Rồng sao!","b_tree":"Nhà trên cây!","b_fountain":"Đài phun pha lê!","b_bridge":"Cầu cầu vồng!","b_castle":"Lâu đài rồng!"},"hi":{"bPad":"पैड","bSound":"आवाज़","bMusic":"संगीत","bHome":"घर","bLang":"भाषा","bJump":"कूदो","bDig":"खोदो","bPlace":"रखो","title":"ब्लॉक वंडरलैंड","sub":"आसमानी द्वीप बिल्डर","play":"खेलो!","build":"बनाओ!","need":"और चाहिए!","mine":"खोदने को दबाओ!","find":"चमकता पैड ढूँढो!","egg":"सुनहरा अंडा!","home":"घर वापस!","petUp":"पालतू और ताकतवर!","saved":"सेव हुआ!","night":"तारों की रात!","t_crystal":"क्रिस्टल कुदाल!","t_gold":"सुनहरी तारा कुदाल!","t_cosmic":"इंद्रधनुष कुदाल!","p_fox":"आग लोमड़ी!","p_bunny":"बादल खरगोश!","p_turtle":"पन्ना कछुआ!","p_dragon":"तारा ड्रैगन!","b_tree":"पेड़ का घर!","b_fountain":"क्रिस्टल फव्वारा!","b_bridge":"इंद्रधनुष पुल!","b_castle":"ड्रैगन महल!"},"bn":{"bPad":"প্যাড","bSound":"শব্দ","bMusic":"গান","bHome":"বাড়ি","bLang":"ভাষা","bJump":"লাফাও","bDig":"খোঁড়ো","bPlace":"বসাও","title":"ব্লক ওয়ান্ডারল্যান্ড","sub":"আকাশ দ্বীপ নির্মাতা","play":"খেলো!","build":"বানাও!","need":"আরও লাগবে!","mine":"খুঁড়তে চেপে ধরো!","find":"উজ্জ্বল প্যাড খোঁজো!","egg":"সোনার ডিম!","home":"বাড়ি ফিরলাম!","petUp":"পোষা আরও শক্তিশালী!","saved":"সেভ হলো!","night":"তারার রাত!","t_crystal":"ক্রিস্টাল গাঁইতি!","t_gold":"সোনালি তারা গাঁইতি!","t_cosmic":"রংধনু গাঁইতি!","p_fox":"আগুন শিয়াল!","p_bunny":"মেঘ খরগোশ!","p_turtle":"পান্না কচ্ছপ!","p_dragon":"তারা ড্রাগন!","b_tree":"গাছবাড়ি!","b_fountain":"ক্রিস্টাল ফোয়ারা!","b_bridge":"রংধনু সেতু!","b_castle":"ড্রাগন দুর্গ!"},"id":{"bPad":"Alas","bSound":"Suara","bMusic":"Musik","bHome":"Beranda","bLang":"Bahasa","bJump":"Lompat","bDig":"Gali","bPlace":"Pasang","title":"Dunia Balok","sub":"Pembangun Pulau Langit","play":"MAIN!","build":"BANGUN!","need":"Kurang banyak!","mine":"Tahan untuk gali!","find":"Cari alas bersinar!","egg":"Telur emas!","home":"Pulang lagi!","petUp":"Peliharaan makin kuat!","saved":"Tersimpan!","night":"Malam berbintang!","t_crystal":"Beliung kristal!","t_gold":"Beliung bintang emas!","t_cosmic":"Beliung pelangi!","p_fox":"Rubah api!","p_bunny":"Kelinci awan!","p_turtle":"Kura-kura zamrud!","p_dragon":"Naga bintang!","b_tree":"Rumah pohon!","b_fountain":"Air mancur kristal!","b_bridge":"Jembatan pelangi!","b_castle":"Kastel naga!"}}};
 /** Deep-merges a host config over the defaults; values of a different type than the default are ignored. */
 function mergeCfg(def, over) {
   if (typeof over === 'string') { try { over = JSON.parse(over); } catch (e) { over = null; } }

@@ -3,6 +3,37 @@
 <html>
 <head>
 <meta charset="utf-8">
+<script>
+// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
+// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
+// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
+// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
+(function () {
+  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
+  let wait = null, block = null, firing = false, timer = 0;
+  const fire = () => {
+    clearTimeout(timer); const w = wait; wait = null;
+    if (!w || !w.el.isConnected || w.el.disabled) return;
+    firing = true; try { w.el.click(); } finally { firing = false; }
+    block = { el: w.el, until: performance.now() + 10000 };
+  };
+  addEventListener('pointerdown', (e) => {
+    if (wait) fire();
+    block = null;
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
+  }, true);
+  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('click', (e) => {
+    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Paws &amp; Chaos: Sunbeam Kingdom</title>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -140,7 +171,7 @@ body{display:flex;align-items:center;justify-content:center}
 .btn svg{width:50%;height:50%}
 .btn .lb{font-size:calc(var(--u)*22px);line-height:calc(var(--u)*24px);color:var(--ink);max-width:88%;overflow:hidden;text-overflow:ellipsis}
 .jump .lb{font-size:calc(var(--u)*26px)}
-.stick .stl{position:absolute;left:50%;top:calc(100% + var(--u)*8px);transform:translateX(-50%);padding:0 calc(var(--u)*12px);border-radius:calc(var(--u)*16px);background:rgba(255,253,246,.7);font-size:calc(var(--u)*22px);line-height:calc(var(--u)*32px);color:var(--ink)}
+.stick .stl{position:absolute;left:50%;top:calc(100% + max(14px, var(--u)*28px));transform:translateX(-50%);padding:0 calc(var(--u)*12px);border-radius:calc(var(--u)*16px);background:rgba(255,253,246,.7);font-size:calc(var(--u)*22px);line-height:calc(var(--u)*32px);color:var(--ink)}
 .btn.down{transform:scale(.9)}
 .jump{right:calc(var(--u)*36px);bottom:calc(var(--u)*120px);width:calc(var(--u)*170px);height:calc(var(--u)*170px)}
 .meow{right:calc(var(--u)*226px);bottom:calc(var(--u)*90px);width:calc(var(--u)*124px);height:calc(var(--u)*124px)}
@@ -169,6 +200,7 @@ body{display:flex;align-items:center;justify-content:center}
 /* opening card over the live room */
 .title{position:absolute;left:0;right:0;top:calc(var(--u)*256px);display:flex;flex-direction:column;align-items:center;z-index:8;transition:opacity .35s,transform .35s}
 .title.gone{opacity:0;transform:scale(1.2);pointer-events:none}
+.title.gone .play{pointer-events:none}
 .title .t1{font-size:calc(var(--u)*92px);line-height:1;animation:bob 2.4s ease-in-out infinite;text-align:center}
 .title .t2{font-size:calc(var(--u)*52px);line-height:1.1;color:#ffe27a;animation:bob 2.4s .3s ease-in-out infinite;text-align:center}
 @keyframes bob{50%{transform:translateY(calc(var(--u)*-12px)) rotate(-1.5deg)}}

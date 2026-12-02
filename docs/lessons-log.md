@@ -1015,8 +1015,29 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     to wait); Reel & Hatch input has no same-pointer-id early return, so lesson 160's reuse bug does not apply there.
     *Rule:* every new player string is screenshotted in its longest language (es or fr) and checked for a number or
     unit left alone on a line, not only for clipping.
+164. **When lifts are lost for good, anything that acts on the lift dies: buttons, world taps and held controls**
+    (lost-lift sweep over every list_my_games game, 2 Dec 2026). Fixing the press path was not enough: DOM buttons acting
+    on click, pointerup-only tap helpers, world taps (pounce, honk, throw, place) and hold buttons that let go only on
+    their own pointerup all stayed dead or stuck. Fixes: the shared shim `tools/shims/lost-lift-tap.js` as the first
+    script (fires el.click() after 450 ms without a lift or at the next press, then drops the late real click for 10 s;
+    1.5 s was too short and a resting finger fired twice); world taps fire once on the lift, after 450 ms still, or at
+    the next press; holds also release on the next press. Audit notes: `live-play.js` MODE=reuse must install its
+    interceptor at document start (installed after load, the shim saw two downs per touch), must serve
+    `charset=utf-8` (else every non-Latin label looks garbled), and its click counter reads press-acting buttons as
+    dead, so judge those from the shots. Run SwiftShader audits at most 2 at a time; under load a lift can arrive
+    seconds late and fake double fires. Zero-defect review of the sheets also caught old defects in the same drafts
+    (dead bands, icon-only buttons, a camera inside the cat, a hint stuck in the old language, Arabic "!" at the wrong
+    end under RTL); fix them in the same publish.
 
-164. **`three.module.min.js` pulls the unminified core, and slow phones cut the wrong thing first** (Dum Biryani,
+165. **Audit the whole account from the public profile, not game by game** (SEEN compliance audit, 2 Dec 2026).
+    `GET /v3/games?view=profile&username=Larisha` carries `capabilities`, `thumbnailUrl`, `animatedThumbnailUrl`,
+    `hasLeaderboard` and `playContextCdnUrl`; one fetch per game of that gzip gives the live code to grep. 65 games
+    audited in about a minute (`production/market/2026-12-02T1400-seen-compliance-audit/`). Grep `share` with
+    wrappers in mind (`hostLib?.share?.(`, `window.lib?.share?.(`, a local `share(` alias): a narrow regex reported
+    four false misses. A title saved through `save_draft` goes live at once, so a title fix is a live change for the
+    coordinator to approve, not a draft.
+
+166. **`three.module.min.js` pulls the unminified core, and slow phones cut the wrong thing first** (Dum Biryani,
     2026-12-02). The owner analytics page showed Dum as the only cooking game missing two platform benchmarks
     (TTFI 5.7 s against under 5 s, FPS Moderate). Root causes: Dum imported cdnjs `three.module.min.js`, which
     imports `three.core.js` (205 kB gzip unminified), because it lacked the import-map remap the newer games

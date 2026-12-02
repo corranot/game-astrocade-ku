@@ -852,7 +852,9 @@
       "bonk": "BONK!",
       "share": "SHARE",
       "shareScore": "SCORE",
-      "shareStage": "STAGE"
+      "shareStage": "STAGE",
+      "settings": "Settings",
+      "sound": "Sound"
     },
     "id": {
       "golden": "GEDUNG EMAS!",
@@ -923,7 +925,9 @@
       "bonk": "BONK!",
       "share": "BAGIKAN",
       "shareScore": "SKOR",
-      "shareStage": "TAHAP"
+      "shareStage": "TAHAP",
+      "settings": "Setelan",
+      "sound": "Suara"
     },
     "ar": {
       "golden": "مبنى ذهبي!",
@@ -994,7 +998,9 @@
       "bonk": "بونك!",
       "share": "مشاركة",
       "shareScore": "النقاط",
-      "shareStage": "المرحلة"
+      "shareStage": "المرحلة",
+      "settings": "الإعدادات",
+      "sound": "الصوت"
     },
     "es": {
       "golden": "¡EDIFICIO DORADO!",
@@ -1065,7 +1071,9 @@
       "bonk": "¡BONK!",
       "share": "COMPARTIR",
       "shareScore": "PUNTOS",
-      "shareStage": "ETAPA"
+      "shareStage": "ETAPA",
+      "settings": "Ajustes",
+      "sound": "Sonido"
     },
     "vi": {
       "golden": "TÒA NHÀ VÀNG!",
@@ -1136,7 +1144,9 @@
       "bonk": "BỐP!",
       "share": "CHIA SẺ",
       "shareScore": "ĐIỂM",
-      "shareStage": "MÀN"
+      "shareStage": "MÀN",
+      "settings": "Cài đặt",
+      "sound": "Âm thanh"
     },
     "hi": {
       "golden": "सोने की इमारत!",
@@ -1207,7 +1217,9 @@
       "bonk": "धड़ाम!",
       "share": "साझा करें",
       "shareScore": "स्कोर",
-      "shareStage": "स्तर"
+      "shareStage": "स्तर",
+      "settings": "सेटिंग्स",
+      "sound": "आवाज़"
     },
     "bn": {
       "golden": "সোনার বাড়ি!",
@@ -1278,7 +1290,9 @@
       "bonk": "ধপাস!",
       "share": "শেয়ার",
       "shareScore": "স্কোর",
-      "shareStage": "ধাপ"
+      "shareStage": "ধাপ",
+      "settings": "সেটিংস",
+      "sound": "শব্দ"
     }
   },
   "persistent_storage_config": {

@@ -114,16 +114,16 @@ const HTML = `
   <div id="bubble" class="bubble" hidden><canvas width="96" height="96" aria-hidden="true"></canvas><em>&#9829;</em></div>
   <div id="edge" class="edge" hidden><i aria-hidden="true"></i></div>
   <div id="tap" class="tap" hidden><i aria-hidden="true"></i><b class="out"></b></div>
-  <button id="mute" class="mute" aria-label="sound"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="spk" d="M9 19h7l10-8v26l-10-8H9z"/><path class="wav" d="M31 17c3 2 4 4.5 4 7s-1 5-4 7M35 12c5 3.5 7 7.5 7 12s-2 8.5-7 12"/><path class="x" d="M31 18l11 12M42 18L31 30"/></svg></button>
+  <button id="mute" class="mute" aria-label="sound"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="spk" d="M9 19h7l10-8v26l-10-8H9z"/><path class="wav" d="M31 17c3 2 4 4.5 4 7s-1 5-4 7M35 12c5 3.5 7 7.5 7 12s-2 8.5-7 12"/><path class="x" d="M31 18l11 12M42 18L31 30"/></svg><b class="lb out"></b></button>
   <div id="carry" class="carry out" hidden></div>
   <div id="pops"></div>
   <div id="banner" class="banner" hidden><b class="bt out"></b><span class="bs out"></span></div>
-  <div id="coach" class="coach" hidden><canvas width="64" height="64" aria-hidden="true"></canvas><b class="out"></b><button id="ftSkip" class="skip" aria-label="skip"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 14l20 20M34 14L14 34"/></svg></button></div>
+  <div id="coach" class="coach" hidden><canvas width="64" height="64" aria-hidden="true"></canvas><b class="out"></b><button id="ftSkip" class="skip" aria-label="skip"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 14l20 20M34 14L14 34"/></svg><span class="lb"></span></button></div>
   <div id="hint" class="hint"><i class="hand" aria-hidden="true"></i><b class="out"></b></div>
   <div id="stick" class="stick" hidden><i></i></div>
   <div id="goal" class="goal" hidden><b class="gt out"></b><span class="gh"><i></i><i></i><i></i></span></div>
-  <button id="albumB" class="albumB" aria-label="album"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h24a4 4 0 0 1 4 4v28H14a4 4 0 0 1-4-4z"/><path class="pg" d="M14 40a4 4 0 0 1 0-8h24"/><path class="st" d="M24 13l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><em class="out"></em></button>
-  <button id="toy" class="toy" aria-label="cheer"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30c4-3 9-4 16-4s12 1 16 4c-2 3-8 5-16 5s-14-2-16-5z"/><path d="M15 27c0-8 3-14 9-14s9 6 9 14"/><path class="sp" d="M24 4v4M36 8l-3 3M12 8l3 3M42 18h-4M6 18h4"/></svg></button>
+  <button id="albumB" class="albumB" aria-label="album"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h24a4 4 0 0 1 4 4v28H14a4 4 0 0 1-4-4z"/><path class="pg" d="M14 40a4 4 0 0 1 0-8h24"/><path class="st" d="M24 13l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><b class="lb out"></b><em class="out"></em></button>
+  <button id="toy" class="toy" aria-label="cheer"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30c4-3 9-4 16-4s12 1 16 4c-2 3-8 5-16 5s-14-2-16-5z"/><path d="M15 27c0-8 3-14 9-14s9 6 9 14"/><path class="sp" d="M24 4v4M36 8l-3 3M12 8l3 3M42 18h-4M6 18h4"/></svg><b class="lb out"></b></button>
   <button id="share" class="share out" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 30V8M15 16l9-9 9 9"/><path d="M12 24v14h24V24"/></svg><b></b></button>
   <div id="album" class="album" hidden><div class="card"><h2 class="out"></h2><div class="sec crit"></div><div class="sec hats"></div><div class="sec stars"></div><div class="sec chap"></div><button class="close out" aria-label="close">&#10005;</button></div></div>
   <div id="ride" class="ride" hidden><canvas width="160" height="120" aria-hidden="true"></canvas><b class="out"></b><span class="out"></span></div>
@@ -198,19 +198,28 @@ export function run(mode = 'play') {
   let tapGlint = false, touched = false;
   const R = () => 70 * (root.getBoundingClientRect().height / 1280) + 20;
   const showStick = () => { const el = $('stick'), r = root.getBoundingClientRect(); el.hidden = !stick.on || !stick.moved; el.style.left = (stick.x0 - r.left) + 'px'; el.style.top = (stick.y0 - r.top) + 'px'; const dx = stick.x - stick.x0, dy = stick.y - stick.y0, l = Math.hypot(dx, dy), m = Math.min(l, R()); el.firstChild.style.transform = `translate(${l ? (dx / l) * m : 0}px, ${l ? (dy / l) * m : 0}px)`; };
+  // a still tap acts on its lift, or after 450 ms still with no lift, or when the next press comes first (the app can
+  // lose a lift for good); it acts once, so a late lift after that is ignored
+  const tapQ = { on: false, x: 0, y: 0, t: 0 };
+  const tapDrop = () => { tapQ.on = false; clearTimeout(tapQ.t); };
+  const tapFire = () => { if (!tapQ.on) return; tapDrop(); if (mode === 'play' && phase === 'play') tryGlint(tapQ.x, tapQ.y); };
   const onDown = (e) => {
+    tapFire();
+    // a press with the stick's own id means its lift was lost: stop walking, even when this press is on a button
+    if (stick.on && e.pointerId === stick.id) { stick.on = false; showStick(); }
     if (mode !== 'play' || e.target.closest('button')) return;
     Sound.unlock();
     if (phase === 'intro') { scene.skipIntro(); phase = 'play'; } // any touch skips the cold open and the same drag walks
     if (phase !== 'play') return;
-    if (stick.on && e.pointerId === stick.id) return; // a new finger takes over: an earlier lift the app swallowed must not lock the game
+    // a new finger takes over: an earlier lift the app swallowed must not lock the game
     Object.assign(stick, { on: true, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, t0: performance.now() });
+    Object.assign(tapQ, { on: true, x: e.clientX, y: e.clientY, t: setTimeout(tapFire, 450) });
     try { root.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ }
   };
-  const onMove = (e) => { if (!stick.on || e.pointerId !== stick.id) return; stick.x = e.clientX; stick.y = e.clientY; if (Math.hypot(stick.x - stick.x0, stick.y - stick.y0) > 10) stick.moved = true; showStick(); };
+  const onMove = (e) => { if (!stick.on || e.pointerId !== stick.id) return; stick.x = e.clientX; stick.y = e.clientY; if (Math.hypot(stick.x - stick.x0, stick.y - stick.y0) > 10) { stick.moved = true; tapDrop(); } showStick(); };
   const onUp = (e) => {
     if (!stick.on || e.pointerId !== stick.id) return;
-    if (!stick.moved && performance.now() - stick.t0 < 400) tryGlint(e.clientX, e.clientY);
+    if (!stick.moved && performance.now() - stick.t0 < 400) tapFire(); else tapDrop();
     stick.on = false; showStick();
   };
   function tryGlint(cx, cy) {
@@ -448,7 +457,7 @@ export function run(mode = 'play') {
     const hats = card.querySelector('.hats'); hats.innerHTML = ''; hats.classList.toggle('nine', cfg.hats.filter(here).length > 6);
     for (const hd of cfg.hats.filter((x, i) => i === 0 || here(x))) {
       const have = S.hats.includes(hd.id);
-      hats.appendChild(tile((have ? '' : 'off ') + (S.hat === hd.id ? 'on' : ''), (g) => drawHat(g, hd.id, have), have ? '' : hatNeed(hd), have ? () => { S.hat = hd.id; Sound.pop(); saveNow(); openAlbum.refresh(); } : null));
+      hats.appendChild(tile((have ? '' : 'off ') + (S.hat === hd.id ? 'on' : ''), (g) => drawHat(g, hd.id, have), have ? T0('hat_' + hd.id) : hatNeed(hd), have ? () => { S.hat = hd.id; Sound.pop(); saveNow(); openAlbum.refresh(); } : null));
     }
     const st = card.querySelector('.stars'); st.innerHTML = '';
     for (const [id, need] of [['orders', '♥' + cfg.stars.orders], ['critters', '✿' + cfg.stars.critters], ['town', '⌂']]) {
@@ -623,7 +632,12 @@ export function run(mode = 'play') {
     } else { bu.hidden = true; bubbleKind = null; }
     // first glint: a tapping finger over the sparkle until the first Perfect Strike
     const tp = $('tap'), gl = scene.glint;
-    if (gl && !glintsHit && !bot && phase === 'play' && touched) { const [x, y] = proj(gl.x, gl.y, gl.z); tp.hidden = false; tp.style.left = x + '%'; tp.style.top = y + '%'; }
+    // the finger stays on the sparkle; its words slide inward so they never run off a screen edge
+    if (gl && !glintsHit && !bot && phase === 'play' && touched) {
+      const [x, y] = proj(gl.x, gl.y, gl.z); tp.hidden = false; tp.style.left = x + '%'; tp.style.top = y + '%';
+      const tb = tp.lastChild, rw = root.clientWidth || 1, cx = x / 100 * rw, hw = tb.offsetWidth / 2, m = 8;
+      tb.style.translate = (Math.max(0, m + hw - cx) - Math.max(0, cx + hw - (rw - m))) + 'px 0';
+    }
     else tp.hidden = true;
     if (h.n > 0) placeCarry(c, h);
   }
@@ -715,6 +729,9 @@ export function run(mode = 'play') {
     el.hidden = false; el.style.left = (ox + dx * k) * 100 + '%'; el.style.top = (oy + dy * k) * 100 + '%'; el.style.setProperty('--a', Math.atan2(dy * 16, dx * 9) + 'rad');
   }
   $('tap').querySelector('b').textContent = T('tapGlint');
+  for (const [id, k] of [['mute', 'bSound'], ['albumB', 'bAlbum'], ['toy', 'bCheer']]) $(id).querySelector('.lb').textContent = T0(k);
+  $('ftSkip').querySelector('.lb').textContent = T0('bSkip');
+  $('album').querySelector('.close').textContent = '✕ ' + T0('bClose');
   { const g = $('ride').querySelector('canvas').getContext('2d'); g.translate(80, 64); g.scale(1.2, 1.2); drawIcon(g, 'cable', '#ffe6a8', '#3a5a9a'); }
   scene.snap(S);
   // the first frame waits for the shaders (at most a short while), so the picture appears whole instead of hitching

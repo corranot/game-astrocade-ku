@@ -158,6 +158,9 @@ function spotOf(it, i, t, cam, R) {
 }
 
 /** A tap: a button, or the friend under the finger reacts and shows its name. Returns what was hit. */
+/** True when p is on one of the town's bottom buttons (back, wall, daily), which act on the press. */
+export const onHud = (p) => onB(TB.back, p) || (st.wallOpen && onB(TB.wall, p)) || (st.daily && onB(TB.daily, p));
+
 export function tap(p) {
   if (onB(TB.back, p)) { ui.beep(700, 0.08); ui.back(); return 'back'; }
   if (st.wallOpen && onB(TB.wall, p)) { ui.beep(880, 0.1, 'triangle'); ui.toWall(); return 'wall'; }

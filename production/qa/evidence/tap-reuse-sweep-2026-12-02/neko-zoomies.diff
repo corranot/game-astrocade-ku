@@ -1,0 +1,79 @@
+diff -ru '--exclude=tests' neko.orig/game.js neko/game.js
+--- neko.orig/game.js	2026-12-02 03:53:13.840353933 +0000
++++ neko/game.js	2026-12-02 03:54:35.977376829 +0000
+@@ -1813,7 +1813,8 @@
+     restBase(); this.restBase = restBase;
+     on(stick, 'pointerdown', (e) => {
+       this.gesture(); e.preventDefault();
+-      if (inp.stick && inp.stick.id === e.pointerId) return; // a stick finger whose lift never arrived is replaced by the new one
++      // a press with the camera finger's id means that finger's lift was lost: end the drag first
++      if (inp.cam && inp.cam.id === e.pointerId) inp.cam = null;
+       const r = stick.getBoundingClientRect(), k = u();
+       const cx = clamp(e.clientX - r.left, 100 * k, r.width - 60 * k), cy = clamp(e.clientY - r.top, 100 * k, r.height - 100 * k);
+       inp.stick = { id: e.pointerId, cx, cy, r };
+@@ -1833,10 +1834,15 @@
+     // the rest of the frame: drag = turn the camera, tap = pounce, double tap = paw swipe
+     on(root, 'pointerdown', (e) => {
+       this.gesture();
++      // a press with a tracked finger's id means that finger's lift was lost: release the stick, end the drag (a quick
++      // still touch still counts as its tap)
++      if (inp.stick && inp.stick.id === e.pointerId && !e.target.closest('#stick')) stickUp(e);
++      if (inp.cam && inp.cam.id === e.pointerId) { const c = inp.cam; camUp({ pointerId: c.id, clientX: c.x, clientY: c.y }, false); inp.cam = null; }
+       if (e.target.closest('button') || e.target.closest('#stick')) return;
+-      if (inp.cam && inp.cam.id === e.pointerId) return; // a drag finger whose lift never arrived is replaced by the new one
+-      inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, btn: e.button };
++      const c0 = inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, btn: e.button };
+       try { root.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
++      // a tap whose lift never arrives still pounces: a finger still in place after 450 ms counts as a tap once
++      setTimeout(() => { if (inp.cam === c0 && c0.moved <= 10 * u() && c0.btn === 0) { c0.btn = -1; tapAction(c0.x, c0.y); } }, 450);
+     });
+     on(root, 'pointermove', (e) => {
+       const c = inp.cam; if (!c || c.id !== e.pointerId) return;
+@@ -1847,8 +1853,11 @@
+       const c = inp.cam; if (!c || c.id !== e.pointerId) return;
+       inp.cam = null;
+       if (cancel || c.moved > 10 * u() || performance.now() - c.t >= 450 || c.btn !== 0) return;
++      tapAction(e.clientX, e.clientY);
++    };
++    const tapAction = (x, y) => {
+       const t = performance.now();
+-      if (t - this.lastTap < 320) { this.lastTap = -9; this.swipe(); } else { this.lastTap = t; this.tapAt(e.clientX, e.clientY); }
++      if (t - this.lastTap < 320) { this.lastTap = -9; this.swipe(); } else { this.lastTap = t; this.tapAt(x, y); }
+     };
+     on(root, 'pointerup', (e) => camUp(e, false)); on(root, 'pointercancel', (e) => camUp(e, true)); on(root, 'lostpointercapture', (e) => camUp(e, true));
+     on(root, 'contextmenu', (e) => e.preventDefault());
+--- neko.orig/index.html
++++ neko/index.html
+@@ -4,1 +4,32 @@
+ <meta charset="utf-8">
++<script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++</script>
