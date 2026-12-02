@@ -1,0 +1,71 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-    <title>Turbo Splash</title>
++    <title>Turbo Splash</title>
++    <script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++    </script>
+--- a/src/hud.js
++++ b/src/hud.js
+@@ edit (exact replacement) @@
+-<div class="ts-chest" id="ts-chest">
++<div class="ts-chest" id="ts-chest" role="button">
+--- a/game.js
++++ b/game.js
+@@ edit (exact replacement) @@
+-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) offs.push(on(el, ev, (e) => { held.delete(e.pointerId); sync(); }));
+-    offs.push(on(el, 'contextmenu', (e) => e.preventDefault()));
++    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) offs.push(on(el, ev, (e) => { held.delete(e.pointerId); sync(); }));
++    // a held steer button whose lift was lost lets go when the next finger comes down somewhere else
++    offs.push(on(window, 'pointerdown', (e) => { if (held.size && !el.contains(e.target)) { held.clear(); sync(); } }, true));
++    offs.push(on(el, 'contextmenu', (e) => e.preventDefault()));
+--- a/game.js
++++ b/game.js
+@@ edit (exact replacement) @@
+-  offs.push(on(hud.$('ts-upg-list'), 'click', (e) => {
+-    const b = e.target.closest('[data-upg]');
+-    if (!b) return;
++  // one shop or upgrade action per press: a late click after a long press lands on the redrawn list and must not buy again
++  let pressN = 0, usedN = -1;
++  offs.push(on(window, 'pointerdown', () => { pressN++; }, true));
++  offs.push(on(window, 'keydown', () => { pressN++; }, true));
++  const oncePerPress = () => { if (usedN === pressN) return false; usedN = pressN; return true; };
++  offs.push(on(hud.$('ts-upg-list'), 'click', (e) => {
++    const b = e.target.closest('[data-upg]');
++    if (!b || !oncePerPress()) return;
+--- a/game.js
++++ b/game.js
+@@ edit (exact replacement) @@
+-    const b = e.target.closest('[data-skin]');
+-    if (!b) return;
++    const b = e.target.closest('[data-skin]');
++    if (!b || !oncePerPress()) return;

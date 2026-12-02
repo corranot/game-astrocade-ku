@@ -1,0 +1,19 @@
+--- a/src/ui.js
++++ b/src/ui.js
+@@ -1 +1,10 @@
+-.fs-tap{position:absolute;bottom:270px;left:0;right:0;text-align:center;font-size:40px;font-weight:900;letter-spacing:4px;animation:fsPulse 1.4s ease-in-out infinite}+.fs-tap{position:absolute;bottom:270px;left:0;right:0;text-align:center;font-size:40px;font-weight:900;letter-spacing:4px;animation:fsPulse 1.4s ease-in-out infinite}
++/* Tap prompt sits on its own pill so the island crystals stay behind it */
++.fs-tap{width:fit-content;max-width:calc(100% - 64px);margin:0 auto;padding:12px 36px;border-radius:44px;line-height:1.15;background:rgba(16,10,40,.84);box-shadow:inset 0 0 0 2px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.3);animation:fsTapPulse 1.4s ease-in-out infinite}
++@keyframes fsTapPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
++.fs-mdesc{width:fit-content;max-width:min(680px,calc(100% - 64px));padding:4px 16px;border-radius:18px;background:rgba(16,10,40,.72);opacity:1}
++.fs-mdesc:empty{display:none}
++/* Icon buttons with a short text label under the icon */
++.fs-row .fs-btn.fs-ib{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px;letter-spacing:0}
++.fs-ib .fs-ii{font-size:30px;line-height:1}
++.fs-ib .fs-it{font-size:14px;line-height:1.1;text-align:center;white-space:normal;word-break:keep-all}--- a/src/ui.js
++++ b/src/ui.js
+@@ -1 +1 @@
+-row.appendChild(this.btn('', '🏠', () => this.h.onHome()));+row.appendChild(this.btn('fs-ib', '<span class="fs-ii">🏠</span><span class="fs-it">' + esc(t('home')) + '</span>', () => this.h.onHome()));--- a/src/ui.js
++++ b/src/ui.js
+@@ -1 +1 @@
+-row.appendChild(this.btn('', '🎨', () => this.h.onThemes()));+row.appendChild(this.btn('fs-ib', '<span class="fs-ii">🎨</span><span class="fs-it">' + esc(t('themes')) + '</span>', () => this.h.onThemes()));

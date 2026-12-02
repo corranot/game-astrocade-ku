@@ -1,0 +1,40 @@
+--- a/src/localization.js
++++ b/src/localization.js
+@@ -1,2 +1,3 @@
+     coachRamp: '🚀 Aim high for the SHORTCUT ramp!', coachTurbo: '⚡ TURBO is charged — tap it!',
++    pause: 'PAUSE', left: 'LEFT', right: 'RIGHT',
+   },--- a/src/localization.js
++++ b/src/localization.js
+@@ -1,2 +1,3 @@
+     coachRamp: '🚀 Arahkan ke ramp SHORTCUT!', coachTurbo: '⚡ TURBO siap — ketuk!',
++    pause: 'JEDA', left: 'KIRI', right: 'KANAN',
+   },--- a/src/localization.js
++++ b/src/localization.js
+@@ -1,2 +1,3 @@
+     coachRamp: '🚀 وجّه المتسابق نحو منحدر SHORTCUT!', coachTurbo: '⚡ التيربو جاهز — اضغطه!',
++    pause: 'إيقاف', left: 'يسار', right: 'يمين',
+   },--- a/src/hud.js
++++ b/src/hud.js
+@@ -1 +1 @@
+-    <button class="ts-pause" id="ts-pause" aria-label="Pause">II</button>+    <button class="ts-pause" id="ts-pause" aria-label="Pause">II<span class="ts-cap" id="ts-pause-cap">PAUSE</span></button>--- a/src/hud.js
++++ b/src/hud.js
+@@ -1,2 +1,2 @@
+-    <button class="ts-sbtn" id="ts-steer-left" style="left:30px" aria-label="Steer left">◀</button>
+-    <button class="ts-sbtn" id="ts-steer-right" style="left:200px" aria-label="Steer right">▶</button>+    <button class="ts-sbtn" id="ts-steer-left" style="left:30px" aria-label="Steer left"><span class="ts-arr">◀</span><span class="ts-cap2" id="ts-left-cap">LEFT</span></button>
++    <button class="ts-sbtn" id="ts-steer-right" style="left:200px" aria-label="Steer right"><span class="ts-arr">▶</span><span class="ts-cap2" id="ts-right-cap">RIGHT</span></button>--- a/src/hud.js
++++ b/src/hud.js
+@@ -1 +1,9 @@
+ .ts-badge{position:relative}
++/* short text captions on the pause and steer buttons */
++.ts-pause{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:32px;line-height:1}
++.ts-cap{font-size:20px;font-weight:900;line-height:1;white-space:nowrap;pointer-events:none}
++.ts-sbtn{flex-direction:column;gap:2px}
++.ts-arr{line-height:1}
++.ts-cap2{font-size:24px;font-weight:900;line-height:1;white-space:nowrap;pointer-events:none}
++/* mixed-language result lines keep their own reading order */
++#ts-res-top *{unicode-bidi:plaintext}
+--- a/src/hud.js
++++ b/src/hud.js
+@@ -1 +1,2 @@
+       $('ts-res-share-preview').setAttribute('aria-label', copy.shareAlt);
++      $('ts-pause-cap').textContent = copy.pause; $('ts-left-cap').textContent = copy.left; $('ts-right-cap').textContent = copy.right;

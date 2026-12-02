@@ -1,0 +1,180 @@
+diff -ru -x '*.json' -x '*.orig' mutant.orig/game.js mutant/game.js
+--- mutant.orig/game.js	2026-12-02 13:53:23.980206539 +0000
++++ mutant/game.js	2026-12-02 15:16:02.816717753 +0000
+@@ -104,7 +104,7 @@
+   let drag = null;
+   s.canvas.addEventListener('pointerdown', (e) => {
+     const [x, y] = s.toGame(e.clientX, e.clientY);
+-    if (arena.hitCrystal(x, y)) { drag = { dx: arena.cx - x, dy: arena.cy - y }; s.canvas.setPointerCapture?.(e.pointerId); }
++    if (arena.hitCrystal(x, y)) { drag = { dx: arena.cx - x, dy: arena.cy - y }; try { s.canvas.setPointerCapture(e.pointerId); } catch (err) {} }
+   });
+   s.canvas.addEventListener('pointermove', (e) => {
+     if (!drag) return;
+@@ -445,6 +445,8 @@
+   // ---------- arena input ----------
+   const canvas = s.canvas;
+   canvas.addEventListener('pointerdown', (e) => {
++    // Every press ends a vortex drag whose lift never arrived
++    if (vortexId !== null) { vortexId = null; arena.vortex.active = false; }
+     sound.unlock(); sound.startMusic();
+     const [x, y] = s.toGame(e.clientX, e.clientY);
+     if (intro) { intro.skip(); return; }
+@@ -460,7 +462,7 @@
+       if (taps.length >= 5) { taps = []; arena.shockwave(); arena.punch(0.045); arena.text(arena.cx, arena.cy - 140, 'SMASH COMBO!', '#facc15', 44); hapt('thud'); sound.thump(); }
+       return;
+     }
+-    vortexId = e.pointerId; vortexUsed = true; markActive(); canvas.setPointerCapture?.(e.pointerId);
++    vortexId = e.pointerId; vortexUsed = true; markActive(); try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+     arena.vortex.active = true; arena.vortex.x = x; arena.vortex.y = y;
+   });
+   canvas.addEventListener('pointermove', (e) => {
+diff -ru -x '*.json' -x '*.orig' mutant.orig/index.html mutant/index.html
+--- mutant.orig/index.html	2026-12-02 13:53:23.979964246 +0000
++++ mutant/index.html	2026-12-02 13:54:10.934368879 +0000
+@@ -1,6 +1,37 @@
+ <!DOCTYPE html>
+ <html>
+ <head>
++    <script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++    </script>
+     <title>Mutant Lab Escape</title>
+     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+     <style>html, body { margin: 0; height: 100%; background: #05070f; overflow: hidden; touch-action: none; }</style>
+diff -ru -x '*.json' -x '*.orig' mutant.orig/src/ui.js mutant/src/ui.js
+--- mutant.orig/src/ui.js	2026-12-02 13:53:23.980062907 +0000
++++ mutant/src/ui.js	2026-12-02 15:35:02.997913310 +0000
+@@ -17,12 +17,13 @@
+ .fx-hbtn{top:10px;width:100px;height:90px;font-size:30px;line-height:1}
+ .fx-hbtn small{font-size:20px;margin-top:4px;color:#cbd5e1}
+ #hud .fx-hbtn b,.fx-hbtn b{font-size:14px;letter-spacing:.5px;margin-top:2px}
+-#fx-dice small,#fx-dexq small{font-size:15px;margin-top:4px;color:#e2e8f0;letter-spacing:.5px}
++#fx-dice small,#fx-dexq small{font-size:19px;margin-top:4px;color:#e2e8f0;letter-spacing:.5px}
+ #fx-ticker{left:0;top:116px;width:720px;height:44px;overflow:hidden;pointer-events:none}
+ #fx-ticker div{position:absolute;white-space:nowrap;font-size:24px;font-weight:800;color:#fde68a;background:rgba(9,13,22,.75);padding:6px 18px;border-radius:20px;border:2px solid rgba(250,204,21,.4);left:720px;animation:fxTick 7s linear forwards}
+ @keyframes fxTick{to{transform:translateX(calc(-720px - 100%))}}
+ .fx-slot{top:calc(738px + var(--e,0px));width:150px;height:112px;border-radius:26px;background:linear-gradient(#1f2a44,#141c30);box-shadow:0 6px 0 #070b14,0 0 0 3px #2dd4bf inset,0 0 0 3px #090D16;font-size:64px}
+-.fx-slot img{height:92px;pointer-events:none}
++.fx-slot img{height:66px;pointer-events:none}
++.fx-slot small{font-size:18px;line-height:1;margin-top:2px;color:#e2e8f0;white-space:nowrap}
+ .fx-slot.lock{box-shadow:0 6px 0 #070b14,0 0 0 3px #475569 inset,0 0 0 3px #090D16;font-size:46px;color:#64748b}
+ .fx-plus{top:calc(772px + var(--e,0px));font-size:44px;font-weight:900;color:#2dd4bf;pointer-events:none;width:40px;text-align:center}
+ #fx-meter{left:170px;top:calc(868px + var(--e,0px));width:380px;height:22px;border-radius:11px;background:#0b1220;border:3px solid #090D16;overflow:hidden;box-shadow:0 0 0 2px #334155}
+@@ -49,17 +50,19 @@
+ .fx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%}
+ .fx-grid.six{grid-template-columns:repeat(6,1fr);gap:10px}
+ .fx-grid.six .fx-cell{height:112px;font-size:46px}
+-.fx-grid.six .fx-cell img{height:72px}
+-.fx-grid.six .fx-cell small{font-size:13px;text-align:center;line-height:1}
++.fx-grid.six .fx-cell img{height:60px}
++.fx-grid.six .fx-cell small{font-size:17px;text-align:center;line-height:1}
+ .fx-cell{height:130px;border-radius:22px;background:#1e293b;box-shadow:0 0 0 3px #090D16;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:58px;position:relative;cursor:pointer}
+ .fx-cell img{height:96px}
+-.fx-cell small{font-size:15px;color:#94a3b8;font-weight:800;margin-top:2px}
++.fx-cell small{font-size:19px;color:#94a3b8;font-weight:800;margin-top:2px}
+ .fx-cell.sel{box-shadow:0 0 0 4px #22C55E}
+ .locked{filter:brightness(0) opacity(.55)}
+ .fx-sec{width:100%;font-size:26px;font-weight:900;color:#94a3b8;display:flex;justify-content:space-between}
+ .fx-row{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+ .fx-big{min-width:300px;height:104px;font-size:36px}
+-.fx-ic{width:104px;height:104px;font-size:44px}
++.fx-ic{width:104px;height:104px;font-size:38px}
++.fx-ic small{font-size:18px;margin-top:2px;color:#e2e8f0;letter-spacing:.5px}
++.fx-ic.lime small{color:#052e16}
+ .fx-stat{font-size:30px;font-weight:800;text-align:center}
+ .fx-stat b{color:#facc15}
+ .fx-lb{width:100%;display:flex;flex-direction:column;gap:8px;font-size:28px}
+@@ -156,9 +159,11 @@
+   });
+ 
+   // fuse hold events
+-  fuse.addEventListener('pointerdown', (e) => { e.preventDefault(); fuse.setPointerCapture?.(e.pointerId); fuse.classList.add('down'); fire('fuseDown'); });
++  fuse.addEventListener('pointerdown', (e) => { e.preventDefault(); try { fuse.setPointerCapture(e.pointerId); } catch (err) {} fuse.classList.add('down'); fire('fuseDown'); });
+   const up = (e) => { fuse.classList.remove('down'); fire('fuseUp', e.type === 'pointercancel'); };
+   fuse.addEventListener('pointerup', up); fuse.addEventListener('pointercancel', up);
++  // A new press anywhere first releases a fuse hold whose lift never arrived
++  addEventListener('pointerdown', () => { if (fuse.classList.contains('down')) up({ type: 'pointerup' }); }, true);
+   fuse.addEventListener('contextmenu', (e) => e.preventDefault());
+ 
+   const dim = add(h('div')); dim.id = 'fx-dim'; dim.style.opacity = '0';
+@@ -176,7 +181,7 @@
+     modal.innerHTML = ''; modal.style.display = 'flex'; ui.modalOpen = true;
+     const c = h('div', 'fx-card'); nodes.forEach((n) => n && c.appendChild(n)); modal.appendChild(c); return c;
+   };
+-  const closeBtn = () => btn('fx-ic', '✕', 'close');
++  const closeBtn = () => btn('fx-ic', '✕<small>CLOSE</small>', 'close');
+   ui.handlers.close = () => ui.closeModal();
+ 
+   // ----- updates -----
+@@ -197,7 +202,7 @@
+         b.style.left = xs[i] + 'px';
+         if (i >= n) { b.style.display = 'none'; return; }
+         b.className = 'fx-btn fx-slot fx-abs'; b.style.display = '';
+-        b.innerHTML = s.slots[i] ? ingHTML(s.slots[i], url) : '<span style="color:#475569">＋</span>';
++        b.innerHTML = s.slots[i] ? ingHTML(s.slots[i], url) + '<small>' + esc(ING[s.slots[i]].label) + '</small>' : '<span style="color:#475569">＋</span><small>ADD</small>';
+         if (lastSlots[i] !== s.slots[i]) { b.classList.remove('popin'); void b.offsetWidth; b.classList.add('popin'); }
+         lastSlots[i] = s.slots[i];
+       });
+@@ -250,13 +255,15 @@
+       const ok = unlocked.includes(id);
+       const c = h('div', 'fx-cell' + (current === id ? ' sel' : ''), `${ok ? ingHTML(id, url) : (ing.creature ? ingHTML(id, url) : '<span>❔</span>')}<small>${ok ? esc(ing.label) : 'T' + (ing.tier + 1)}</small>`);
+       if (!ok) { c.firstElementChild?.classList?.add('locked'); }
++      // Unlocked cells act as buttons, so a tap whose lift is lost still picks them
++      if (ok) c.setAttribute('role', 'button');
+       if (ok) c.addEventListener('click', () => { fire('click'); fire('pick', slotIndex, id); ui.closeModal(); });
+       grid.appendChild(c);
+     }
+     const next = TIER_UNLOCK[tier + 1];
+-    card([h('div', 'fx-h', '🧪'), grid,
++    card([h('div', 'fx-h', '🧪 PICK ONE'), grid,
+       next ? h('div', 'fx-stat', `🔒 ${TIER_NAMES[tier + 1]} · 💎 ${formatNum(next)}`) : null,
+-      (() => { const r = h('div', 'fx-row'); if (current) r.appendChild(btn('fx-ic', '🗑', 'clearSlot', slotIndex)); r.appendChild(closeBtn()); return r; })()]);
++      (() => { const r = h('div', 'fx-row'); if (current) r.appendChild(btn('fx-ic', '🗑<small>CLEAR</small>', 'clearSlot', slotIndex)); r.appendChild(closeBtn()); return r; })()]);
+   };
+ 
+   ui.showDex = (dex) => {
+@@ -302,13 +309,13 @@
+       : `🌌 💎 ${formatNum(m.ascendAt)}  ·  <b>x${m.mult}</b>`);
+     const ab = btn('fx-big ' + (m.canAscend ? 'gold' : 'off'), '🌌 ASCEND', 'ascendAsk');
+     const row = h('div', 'fx-row');
+-    row.appendChild(btn('fx-ic lime', '📸', 'flex'));
+-    row.appendChild(btn('fx-ic', m.muted ? '🔇' : '🔊', 'sound'));
++    row.appendChild(btn('fx-ic lime', '📸<small>SHARE</small>', 'flex'));
++    row.appendChild(btn('fx-ic', (m.muted ? '🔇' : '🔊') + '<small>SOUND</small>', 'sound'));
+     row.appendChild(closeBtn());
+     card([h('div', 'fx-h', '⚙️ LAB'), h('div', 'fx-stat', `${TIER_NAMES[m.tier]}`), asc, ab, row]);
+   };
+   ui.showAscendConfirm = (gain, mult) => {
+-    const row = h('div', 'fx-row'); row.appendChild(btn('fx-ic', '✕', 'close')); row.appendChild(btn('fx-big gold', '🌌 YES', 'ascend'));
++    const row = h('div', 'fx-row'); row.appendChild(btn('fx-ic', '✕<small>NO</small>', 'close')); row.appendChild(btn('fx-big gold', '🌌 YES', 'ascend'));
+     card([h('div', 'fx-h', '🌌 ASCEND?'), h('div', 'fx-stat', `+<b>${gain}</b> Dark Matter → <b>x${mult}</b> forever<br><span style="color:#f87171">Crystals, upgrades &amp; arena reset</span>`), row]);
+   };
+   ui.showOffline = (amount) => {

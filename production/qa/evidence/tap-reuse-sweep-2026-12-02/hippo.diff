@@ -1,0 +1,79 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-    <meta charset="UTF-8" />
++    <meta charset="UTF-8" />
++    <script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++    </script>
++    <script>
++// A touch the browser marks non-primary (another finger is still down, or one whose lift was lost) fires no click:
++// a short tap on a button with such a touch clicks it on lift.
++(function () {
++  if (window.__tapShim) return; window.__tapShim = new Map();
++  addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch' || e.isPrimary) return; const b = e.target.closest && e.target.closest('button'); if (b) window.__tapShim.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); }, true);
++  addEventListener('pointerup', (e) => { const q = window.__tapShim.get(e.pointerId); if (!q) return; window.__tapShim.delete(e.pointerId); if (q.b.isConnected && !q.b.disabled && Math.hypot(e.clientX - q.x, e.clientY - q.y) < 24) q.b.click(); }, true);
++  addEventListener('pointercancel', (e) => window.__tapShim.delete(e.pointerId), true);
++})();
++    </script>
+--- a/modules/86_end.js
++++ b/modules/86_end.js
+@@ edit (exact replacement) @@
+-e.addEventListener("pointerup",ev=>{const sh=ev.target.closest&&ev.target.closest(".shareEnd");if(sh)return;const w=ev.target.closest&&ev.target.closest(".ward button");if(w){endWardTap(w);return}if(END.on&&END.wait<=0)endReplay()})}
++
++// A tap here also counts when the device loses its lift: it fires on the lift, after 450 ms held still, or when the next finger comes down first, and never twice
++const liftTap=(el,fn)=>{let p=null,tm=0;const go=()=>{clearTimeout(tm);const q=p;p=null;if(q)fn(q.e)};el.addEventListener("pointerdown",e=>{if(p)go();p={e,x:e.clientX,y:e.clientY,id:e.pointerId};tm=setTimeout(go,450)});el.addEventListener("pointermove",e=>{if(p&&e.pointerId===p.id&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>24){clearTimeout(tm);p=null}});el.addEventListener("pointerup",e=>{if(p&&e.pointerId===p.id){p.e=e;go()}})};liftTap(e,ev=>{const sh=ev.target.closest&&ev.target.closest(".shareEnd");if(sh)return;const w=ev.target.closest&&ev.target.closest(".ward button");if(w){endWardTap(w);return}if(END.on&&END.wait<=0)endReplay()})}
+--- a/modules/90_boot.js
++++ b/modules/90_boot.js
+@@ edit (exact replacement) @@
+-$("stage").addEventListener("pointerup",()=>{if(GAME.phase==="title")startPlay()});
++
++// A tap here also counts when the device loses its lift: it fires on the lift, after 450 ms held still, or when the next finger comes down first, and never twice
++const liftTap=(el,fn)=>{let p=null,tm=0;const go=()=>{clearTimeout(tm);const q=p;p=null;if(q)fn(q.e)};el.addEventListener("pointerdown",e=>{if(p)go();p={e,x:e.clientX,y:e.clientY,id:e.pointerId};tm=setTimeout(go,450)});el.addEventListener("pointermove",e=>{if(p&&e.pointerId===p.id&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>24){clearTimeout(tm);p=null}});el.addEventListener("pointerup",e=>{if(p&&e.pointerId===p.id){p.e=e;go()}})};liftTap($("stage"),()=>{if(GAME.phase==="title")startPlay()});
+--- a/modules/70_play.js
++++ b/modules/70_play.js
+@@ edit (exact replacement) @@
+-jb.addEventListener("lostpointercapture",ju);
++jb.addEventListener("lostpointercapture",ju);
++// a held jump whose lift was lost lets go when the next finger comes down somewhere else
++addEventListener("pointerdown",e=>{if(INPUT.jumpHeld&&!jb.contains(e.target))ju()},true);
+--- a/modules/87_share.js
++++ b/modules/87_share.js
+@@ edit (exact replacement) @@
+-b.className = "shareEnd"; b.textContent = "↗";
++b.className = "shareEnd"; b.textContent = "↗ " + shareLabel(LG);
+--- a/modules/87_share.js
++++ b/modules/87_share.js
+@@ edit (exact replacement) @@
+-"#end .shareEnd{position:absolute!important;right:16px;top:66px;width:54px;height:54px;min-width:54px!important;min-height:54px!important;" +
+-    "margin:0!important;padding:0!important;border-radius:17px!important;background:#1dbb65!important;font:900 28px/1 sans-serif!important;" +
++"#end .shareEnd{position:absolute!important;right:16px;top:66px;width:auto;height:54px;min-width:54px!important;min-height:54px!important;white-space:nowrap;" +
++    "margin:0!important;padding:0 12px!important;border-radius:17px!important;background:#1dbb65!important;font:900 18px/1 sans-serif!important;" +

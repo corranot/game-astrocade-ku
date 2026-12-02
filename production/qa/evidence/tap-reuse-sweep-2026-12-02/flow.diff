@@ -1,0 +1,148 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-    <meta charset="utf-8">
++    <meta charset="utf-8">
++    <script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++    </script>
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-        const c = el('div', 'fs-theme' + (save.theme === th.id ? ' sel' : '') + (locked ? ' lock' : ''));
++        const c = el('div', 'fs-theme' + (save.theme === th.id ? ' sel' : '') + (locked ? ' lock' : ''));
++        c.setAttribute('role', 'button');
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-      const img = el('img', 'fs-chestimg');
++      const img = el('img', 'fs-chestimg');
++      img.setAttribute('role', 'button');
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "SETTINGS",
++settings: "SETTINGS", audioLbl: "Sound",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "PENGATURAN",
++settings: "PENGATURAN", audioLbl: "Suara",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "AJUSTES",
++settings: "AJUSTES", audioLbl: "Sonido",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "CONFIGURAÇÕES",
++settings: "CONFIGURAÇÕES", audioLbl: "Som",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "RÉGLAGES",
++settings: "RÉGLAGES", audioLbl: "Son",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "EINSTELLUNGEN",
++settings: "EINSTELLUNGEN", audioLbl: "Ton",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "IMPOSTAZIONI",
++settings: "IMPOSTAZIONI", audioLbl: "Audio",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "НАСТРОЙКИ",
++settings: "НАСТРОЙКИ", audioLbl: "Звук",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "AYARLAR",
++settings: "AYARLAR", audioLbl: "Ses",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "設定",
++settings: "設定", audioLbl: "サウンド",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "설정",
++settings: "설정", audioLbl: "사운드",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "设置",
++settings: "设置", audioLbl: "声音",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "CÀI ĐẶT",
++settings: "CÀI ĐẶT", audioLbl: "Âm thanh",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "ตั้งค่า",
++settings: "ตั้งค่า", audioLbl: "เสียง",
+--- a/src/i18n.js
++++ b/src/i18n.js
+@@ edit (exact replacement) @@
+-settings: "सेटिंग्स",
++settings: "सेटिंग्स", audioLbl: "आवाज़",
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-.fs-mute{position:absolute;top:28px;right:28px;width:96px;height:96px;border-radius:50%;font-size:40px;padding:0;z-index:5}
++.fs-mute{position:absolute;top:28px;right:28px;width:96px;height:96px;border-radius:50%;font-size:40px;padding:0;z-index:5}
++.fs-lbl{position:absolute;top:104px;white-space:nowrap;text-transform:uppercase;font-size:18px;font-weight:800;letter-spacing:.5px;line-height:1;padding:8px 12px;border-radius:14px;background:rgba(0,0,0,.38);pointer-events:none}
++.fs-gear .fs-lbl{left:0}.fs-mute .fs-lbl{right:0}
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-    this.mute = el('button', 'fs-btn fs-mute', '🔊');
++    this.mute = el('button', 'fs-btn fs-mute', '🔊');
++    // Icon plus a short text label under it.
++    this.mute.innerHTML = '<span class="fs-ic">🔊</span><span class="fs-lbl">' + esc(t('audioLbl')) + '</span>';
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-    this.gear = el('button', 'fs-btn fs-gear', '⚙️');
++    this.gear = el('button', 'fs-btn fs-gear', '⚙️');
++    this.gear.innerHTML = '<span class="fs-ic">⚙️</span><span class="fs-lbl">' + esc(t('settings')) + '</span>';
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-  setMuted(m) { this.mute.textContent = m ? '🔇' : '🔊'; }
++  setMuted(m) { this.mute.querySelector('.fs-ic').textContent = m ? '🔇' : '🔊'; }
