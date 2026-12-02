@@ -3,9 +3,12 @@
 Owner standing rule (Larisha, 2 Dec 2026): **every mandatory Astrocade platform/algorithm requirement, viral gate, strategy recommendation, or ship verdict MUST rely strictly on directly proven backend/runtime evidence (`SEEN`) — zero assumptions.**
 
 ## 1. Single Source of Truth
-- Canonical verified `SEEN` gate table: `docs/astrocade-distribution-playbook.md` §0.1.
+- Canonical verified `SEEN` gate tables:
+  1. `docs/backend-seen-live.md` — auto-synced daily by GitHub Actions (`.github/workflows/backend-watch.yml`) directly from live read-only Astrocade `Statsig /v1/initialize` + `/api/exp-vardata` payloads (zero human clicks, auto-merged to `main`).
+  2. `docs/astrocade-distribution-playbook.md` §0.1 — paired runtime JS chunks, live API telemetry, cover publish rules, and top-5 stack checks.
+  - Whenever a live verbatim key in `docs/backend-seen-live.md` is newer than an older row in §0.1, `docs/backend-seen-live.md` wins.
 - A claim counts as `SEEN` **only** if directly observed verbatim in Astrocade backend configs (`Statsig`, `exp-vardata`), production runtime JS chunks, live API responses (`/v4/feed`, `v3/games`, `contextCdnUrl`), or `theme-taxonomy.json` — with exact key/value and file/endpoint citation.
-- Anything not directly observed in §0.1 or a saved live capture under `production/market/` is **NOT** a backend requirement.
+- Anything not directly observed in `docs/backend-seen-live.md`, §0.1, or a saved live capture under `production/market/` is **NOT** a backend requirement.
 
 ## 2. Mandatory Label Contract (Every Plan, Recommendation, Audit, and Ship Report)
 Never mix proven backend gates with studio preferences or guesses in one unmarked list. Every platform rule, numeric threshold, or algorithm claim MUST carry one explicit label:

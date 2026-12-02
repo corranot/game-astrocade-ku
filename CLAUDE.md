@@ -307,8 +307,8 @@ full plan unless they add a new game mode or rework the game.
   "acuan syarat wajib yang kita pake itu harus bener2 udah terbukti dari backend astrocade langsung, jangan pake asumsi"
   (05:41 WIB) and "paksa claude wajib pake acuan syarat backend yang bener2 terbukti, gak boleh asumsi" (18:54 WIB).
   Every mandatory platform gate, viral criterion, strategy claim, or ship verdict MUST cite directly verified Astrocade
-  backend configs, production runtime JS, or live API responses (`[SEEN]` + source, canonical table in
-  `docs/astrocade-distribution-playbook.md` §0.1). Every claim MUST be tagged `[SEEN]` (with source), `[STUDIO RULE]`,
+  backend configs, production runtime JS, or live API responses (`[SEEN]` + source, canonical tables in auto-synced
+  `docs/backend-seen-live.md` and `docs/astrocade-distribution-playbook.md` §0.1). Every claim MUST be tagged `[SEEN]` (with source), `[STUDIO RULE]`,
   `[DESIGN CHOICE]`, `[INFERRED]` (never enforced as a backend gate), or `[UNKNOWN]`. Never promote assumptions,
   small-sample correlations, or studio heuristics into Astrocade backend requirements.
 - **Always give the single best recommendation in every conversation (Larisha, 2 Dec 2026).** Her words: "kamu wajib
