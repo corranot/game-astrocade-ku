@@ -908,8 +908,6 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     raised to 2.
     *Rule:* a panel that can open from any screen has an explicit z-index above every screen layer, and the touch
     audit opens and closes it from each of those screens.
-<<<<<<< HEAD
-=======
 
 154. **Measure passive time with a player who taps nothing** (Fix It Doodle: Pet Rescue, 2 Dec 2026). An input-pacing
     check that takes every tap offered looks fine (3.3 s at most between inputs, a tap always offered within 2.4 s),
@@ -933,7 +931,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     read in review as a notification dot clipping "My Town".
     *Rule:* in an art audit, look first at the state the player sees longest (the drawing state, not the win frame)
     and for effects that every picture shares; fix those once before touching single pictures.
->>>>>>> origin/main
+
 156. **A sheet's close button must clear the first row, and an automatic overlap check must skip what is covered** (Dum Biryani,
     2 Dec 2026). The zero-defect review found the 54 px close button on every sheet reaching 5 px into the first row
     (the Settings language button, the Kitchen coin bar), long sheets cutting their last row in half at the scroll
