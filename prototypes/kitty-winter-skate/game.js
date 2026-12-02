@@ -133,7 +133,7 @@ class KittySkateApp {
     this.on(document, 'visibilitychange', () => this.onVisibility());
     if (!this.edit) {
       this.bindInput();
-      this.bridge.loadInto(() => this.s, (m) => { this.s = m; this.applyState(true); });
+      this.bridge.loadInto(() => this.s, (m) => { this.s = m; this.applyState(true); if (m.weeklyScore > 0) this.bridge.getLeaderboard(1, (r) => { this.rank = r; }).catch(() => {}); }); // the Rank pill shows the saved week's rank, not Go
     } else this.hud.classList.add('edit');
     window.__started = true;
     this.last = performance.now();
@@ -955,7 +955,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
     log() {},
     getUserGameState: async () => ({ state: store.state }),
     saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
-    addPlayerScoreToLeaderboard: async (score) => ({ userRank: Math.max(1, 80 - Math.floor(score / 400)) }),
+    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: Math.max(1, 80 - Math.floor(score / 400)) }),
     getTopNEntriesFromLeaderboard: async () => ({
       userRank: 12,
       entries: [{ rank: 1, username: 'FrostPaws', score: 48500 }, { rank: 2, username: 'MittenFlip', score: 34200 }, { rank: 3, username: 'SnowWhisker', score: 21900 }]

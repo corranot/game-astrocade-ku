@@ -146,6 +146,62 @@ module.exports = async function steps(A) {
   // in reuse mode every finger shares one id, so the JUMP press legitimately takes the stick over
   A.check(stickKept || process.env.MODE === 'reuse', 'two fingers: the stick survives the JUMP tap');
   await A.wait(800);
+
+  // the raw two-finger touches above replaced the harness's held finger: press it again so held/stuck stay real
+  await A.lostLift(180, 420); await A.wait(300);
+
+  // 14. every open quest's Go pins that quest and closes (rows scrolled into view first)
+  const nq = await g(() => { window.__game.openModal('quests'); const n = document.querySelectorAll('.list .row').length; window.__game.closeModal(); return n; });
+  await A.wait(W);
+  const pins = new Set();
+  for (let i = 1; i <= nq; i++) {
+    await A.tapEl('#btn-quests'); await A.wait(W);
+    const st = await g((i) => { const b = document.querySelector(`.list .row:nth-child(${i}) .rb`); if (!b) return 'none'; b.scrollIntoView({ block: 'center' }); return b.className; }, i);
+    await A.wait(250);
+    if (/\b(ok|off)\b/.test(st) || st === 'none') { await A.tapEl('#m-close'); await A.wait(W); continue; }
+    await A.tapEl(`.list .row:nth-child(${i}) .rb`); await A.wait(W);
+    const pin = await g(() => window.__game.modalKind === null ? window.__game.pinned : null);
+    A.check(!!pin && !pins.has(pin), 'quest row ' + i + ' Go pins ' + pin);
+    pins.add(pin);
+  }
+  A.check(await g(() => window.__game.modalKind === null), 'quests closed after the Go loop');
+
+  // 15. Gear: buy and equip a hat and a jacket (a jacket change rebuilds the skater)
+  for (const tab of ['hats', 'jackets']) {
+    await g(() => { window.__game.s.coins = 5000; });
+    await A.tapEl('#btn-gear'); await A.wait(W);
+    await A.tapEl('#tab-' + tab); await A.wait(W);
+    const key = tab === 'hats' ? 'hat' : 'jacket';
+    const before = await g((k) => window.__game.s.equipped[k], key);
+    await A.tapEl('.list .row:nth-child(2) .rb'); await A.wait(W);
+    A.check(await g(([k, b]) => window.__game.s.equipped[k] !== b && window.__game.s.owned[k + 's'].includes(window.__game.s.equipped[k]) && window.__game.skater.gear[k] === window.__game.s.equipped[k], [key, before]), 'Gear ' + tab + ': buy equips and the skater wears it');
+    await A.tapEl('#m-close'); await A.wait(W);
+  }
+  await A.shot('gear-worn');
+
+  // 16. weekly leaderboard: a banked trick score reaches lib.addPlayerScoreToLeaderboard
+  const sc = await g(() => (window.__scores || []).slice());
+  A.check(sc.length > 0 && sc.every((v) => Number.isInteger(v) && v > 0), 'weekly score submitted to the leaderboard (' + sc.join(',') + ')');
+  A.check(await g(() => /#\d+/.test(document.querySelector('#btn-rank').textContent)), 'Rank pill shows a rank number');
+
+  // 17. save then reload: progress comes back, the tutorial does not repeat
+  await A.wait(1500);
+  const saved = await g(() => { const w = window.__writes || []; return w.length ? JSON.stringify(w[w.length - 1]) : null; });
+  A.check(!!saved, 'game saved through lib.saveUserGameState');
+  const want = await g(() => { const s = window.__game.s; return { coins: s.coins, owned: JSON.stringify(s.owned), eq: JSON.stringify(s.equipped), streak: s.vault.streak, ftue: s.ftueDone }; });
+  await A.page.addInitScript((j) => { window.__saved = JSON.parse(j); }, saved);
+  await A.page.reload();
+  await A.until(() => window.__game && window.__started, null, 30000);
+  await A.lostLift(180, 420); // a fresh page: the held finger is pressed again on it
+  await A.wait(2500);
+  const got = await g(() => { const s = window.__game.s; return { coins: s.coins, owned: JSON.stringify(s.owned), eq: JSON.stringify(s.equipped), streak: s.vault.streak, ftue: s.ftueDone }; });
+  A.check(got.coins === want.coins && got.owned === want.owned && got.eq === want.eq && got.streak === want.streak, 'reload restores coins, gear and vault streak (' + got.coins + '/' + want.coins + ')');
+  A.check(got.ftue && await g(() => document.querySelector('#ftue').hidden), 'reload: finished tutorial stays hidden');
+  A.check(await g(() => /#\d+/.test(document.querySelector('#btn-rank').textContent)), 'reload: Rank pill shows the saved week\'s rank');
+  await A.shot('reloaded');
+  await A.tapEl('#btn-quests'); await A.wait(W);
+  A.check(await g(() => window.__game.modalKind === 'quests'), 'after reload: Quests still opens by touch');
+  await A.tapEl('#m-close'); await A.wait(W);
   await A.shot('end');
   A.check(await g(() => window.__game.modalKind === null && !document.querySelector('.modal-bg')), 'no overlay left blocking taps');
 };

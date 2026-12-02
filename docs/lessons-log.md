@@ -1128,3 +1128,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     from an index.html that already has the core remap; skip rebuilding a rig when the gear did not change; a
     scroll list gets a bottom fade so a partly visible row reads as "more"; call `list_my_games` before
     `create_game` and never save over a wish-made game without the owner.
+173. **A reload check finds what a single-session audit cannot, and raw CDP touches break the held harness
+    (Kitty Winter Skate full playtest, 2 Dec 2026).** Asked whether the full playtest audit had been run, the touch
+    steps grew from 30 to 49 checks: every quest's Go, buying a hat and a jacket, the weekly score reaching
+    `lib.addPlayerScoreToLeaderboard`, and a save -> reload -> restore pass. The reload found a real defect: the
+    Rank pill showed "Go" instead of the week's rank until a new combo banked; it now reads the rank on load. In held
+    mode, the step's own two-finger `Input.dispatchTouchEvent` calls (and the reload) dropped the harness's held
+    finger, after which no touch event reached the page at all; pressing the held finger again (`A.lostLift`) after
+    them made held real again. *Rule:* every touch audit ends with a reload pass (coins, gear, streak, tutorial,
+    rank pill, one tap after reload); a held-mode failure where the page logs no pointer events is the harness, not
+    the game, and is proved by logging events before changing game code.
