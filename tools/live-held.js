@@ -30,14 +30,17 @@ const srv = http.createServer((q, r) => { if (q.url === '/sd') { r.writeHead(200
   await T('touchStart', [{ x: 180, y: 300, id: 0 }]); await T('touchEnd', [{ x: 180, y: 300, id: 0 }]); await p.waitForTimeout(2500);
   await fr.evaluate(() => { window.__clk = []; addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) window.__clk.push(b.id || b.className || b.textContent.trim().slice(0, 12)); }, true); });
   const btns = await fr.evaluate(() => [...document.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b); if (!(r.width > 20 && r.height > 20 && s.visibility !== 'hidden' && s.display !== 'none' && r.top >= 0 && r.bottom <= innerHeight)) return false; const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t && b.contains(t); }).map((b) => { const r = b.getBoundingClientRect(); return { n: b.id || b.className || b.textContent.trim().slice(0, 12), x: r.x + r.width / 2, y: r.y + r.height / 2, down: b.matches('[data-down]') }; }));
-  const hold = { x: 180, y: 420, id: 0 }; await T('touchStart', [hold]);
+  // HOLD=0: the control run, no finger held
+  const H = process.env.HOLD !== '0', hold = { x: 180, y: 420, id: 0 }; if (H) await T('touchStart', [hold]);
   const out = [];
   for (const bt of btns.slice(0, Number(process.env.N || 1))) {
     const pt = { x: bt.x, y: bt.y, id: 1 }; await fr.evaluate(() => { window.__clk = []; });
-    await T('touchStart', [hold, pt]); await p.waitForTimeout(60); await T('touchEnd', [pt]); await p.waitForTimeout(500);
+    await T('touchStart', H ? [hold, pt] : [pt]); await p.waitForTimeout(60); await T('touchEnd', [pt]); await p.waitForTimeout(500);
     out.push({ btn: bt.n, dataDown: bt.down, clicked: (await fr.evaluate(() => window.__clk)).length > 0 });
   }
-  await T('touchEnd', [hold]); await p.screenshot({ path: process.env.SHOT || 'held.jpg', quality: 60, type: 'jpeg' });
+  // DRAG=1: then drag finger 1 across the canvas and report the frame's window.__ptr log if a test copy keeps one
+  if (process.env.DRAG) { await fr.evaluate(() => { window.__ptr = []; }); const q = (x, y) => ({ x, y, id: 1 }); await T('touchStart', H ? [hold, q(180, 600)] : [q(180, 600)]); for (let k = 1; k <= 10; k++) await T('touchMove', H ? [hold, q(180, 600 - k * 15)] : [q(180, 600 - k * 15)]); await p.waitForTimeout(300); await T('touchEnd', [q(180, 450)]); out.push({ ptr: await fr.evaluate(() => JSON.stringify(window.__ptr || null).slice(0, 300)) }); }
+  if (H) await T('touchEnd', [hold]); await p.screenshot({ path: process.env.SHOT || 'held.jpg', quality: 60, type: 'jpeg' });
   console.log(JSON.stringify({ visibleButtons: btns.map((x) => x.n), held: out, errs: errs.slice(0, 3) }));
   await b.close(); srv.close();
 });
