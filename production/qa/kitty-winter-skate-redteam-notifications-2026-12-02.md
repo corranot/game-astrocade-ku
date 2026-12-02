@@ -102,3 +102,12 @@ All P0 and P1 items above are fixed in `prototypes/kitty-winter-skate/` `[DESIGN
 
 Still open (P2): `aria-live` on the toast, haptics on zone/vault/new best. Real-phone timing is not assessed.
 Evidence: `production/qa/evidence/kitty-winter-skate/notif/`.
+
+## Coordinator review round (2 Dec 2026, ~21:45 UTC)
+
+| Finding | Cause | Fix |
+|---|---|---|
+| English lines ("Frost Vault: Ready tomorrow", "New best!") in the bn burst shot | The burst script passed English literals; the game's own strings were already in all 7 languages | The script now calls the game's `T()` and the real quest path; all 7 languages re-shot. Also found: the welcome toast named the vault differently from the Vault pill in es, vi, hi, bn, id; now the same name |
+| Manual/Jump cut by the bottom letterbox bar | Hard 7 % bars at top and bottom | Bars replaced by a soft edge vignette under the HUD (`[STUDIO RULE]` allows "letterbox bars or a vignette"); nothing crosses a control. The dark strip low in some shots is the rink wall and water in the 3D scene |
+| Coins pill stayed 0 while the toast said +150 | The old script called the toast directly without awarding coins | Real path (`quest()`): pill reads 150 in the same frame as the toast, all 7 languages |
+| Found in this round: Hindi/Bengali pill labels showed the i-vowel sign (ि) as a dot (मिशन, गियर, তিজোরী) | `overflow:hidden` + `line-height:1` clipped the vowel sign that rises above the em box | `.lbl` gets 0.3 em room above (padding with matching negative margin), layout unchanged |

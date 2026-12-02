@@ -111,7 +111,7 @@ const ES = {
   b_kick5: 'Haz 5 kickflips', b_grind60: 'Grind de 60 m', b_score5k: 'Haz 5.000 puntos', b_manual10: 'Manual 10 s', b_coins30: 'Toma 30 monedas', b_air10: 'Haz 10 trucos aéreos',
   lockedZone: '¡Cerrado! Busca la placa dorada', hopOut: '¡Toca SALTAR en el borde para salir!', trialGo: '¡Contrarreloj! 45 s', trialFail: '¡Lento! Otra vez',
   cocoaFail: '¡Se cayó el cacao!', goalScored: '¡GOL!', bounty: '¡Reto hecho! +{n}', coinsPlus: '+{n} monedas', step: 'Paso {n}/3',
-  frenzyEnd: 'Fin del Frenesí 2x', rankUp: '¡Subiste! #{n} esta semana', welcomeVault: '¡Hola de nuevo! Tu Bóveda de Escarcha está lista', bountyNamed: 'Reto: {b} +{n} monedas', shareQuest: '¡Completé "{q}" en Kitty Winter Skate! ¿Puedes tú?', shareZone: '¡Abrí {z} en Kitty Winter Skate! ¡Ven a patinar!', shareRank: '¡Soy el #{n} esta semana en Kitty Winter Skate! ¿Me superas?'
+  frenzyEnd: 'Fin del Frenesí 2x', rankUp: '¡Subiste! #{n} esta semana', welcomeVault: '¡Hola de nuevo! Tu Cofre de Escarcha está listo', bountyNamed: 'Reto: {b} +{n} monedas', shareQuest: '¡Completé "{q}" en Kitty Winter Skate! ¿Puedes tú?', shareZone: '¡Abrí {z} en Kitty Winter Skate! ¡Ven a patinar!', shareRank: '¡Soy el #{n} esta semana en Kitty Winter Skate! ¿Me superas?'
 };
 
 const VI = {
@@ -148,7 +148,7 @@ const VI = {
   b_kick5: 'Làm 5 kickflip', b_grind60: 'Trượt 60 m', b_score5k: 'Ghi 5.000 điểm', b_manual10: 'Bốc đầu 10 s', b_coins30: 'Lấy 30 xu tuyết', b_air10: 'Làm 10 kỹ năng bay',
   lockedZone: 'Đang khóa! Tìm ô vàng', hopOut: 'Chạm NHẢY ở mép để ra!', trialGo: 'Đua giờ! 45 s', trialFail: 'Chậm quá! Thử lại',
   cocoaFail: 'Đổ ca cao rồi!', goalScored: 'VÀO!', bounty: 'Xong thử thách! +{n}', coinsPlus: '+{n} xu', step: 'Bước {n}/3',
-  frenzyEnd: 'Hết Cuồng nhiệt 2x', rankUp: 'Lên hạng! #{n} tuần này', welcomeVault: 'Chào mừng trở lại! Kho Băng đã sẵn sàng', bountyNamed: 'Thưởng: {b} +{n} xu', shareQuest: 'Mình đã xong "{q}" trong Kitty Winter Skate! Bạn làm được không?', shareZone: 'Mình đã mở {z} trong Kitty Winter Skate! Vào trượt cùng nhé!', shareRank: 'Mình hạng #{n} tuần này trong Kitty Winter Skate! Vượt mình nhé?'
+  frenzyEnd: 'Hết Cuồng nhiệt 2x', rankUp: 'Lên hạng! #{n} tuần này', welcomeVault: 'Chào mừng trở lại! Rương Băng đã sẵn sàng', bountyNamed: 'Thưởng: {b} +{n} xu', shareQuest: 'Mình đã xong "{q}" trong Kitty Winter Skate! Bạn làm được không?', shareZone: 'Mình đã mở {z} trong Kitty Winter Skate! Vào trượt cùng nhé!', shareRank: 'Mình hạng #{n} tuần này trong Kitty Winter Skate! Vượt mình nhé?'
 };
 
 const HI = {
@@ -185,7 +185,7 @@ const HI = {
   b_kick5: '5 किकफ़्लिप करो', b_grind60: '60 m ग्राइंड', b_score5k: '5,000 पॉइंट बनाओ', b_manual10: '10 s मैनुअल', b_coins30: '30 सिक्के उठाओ', b_air10: '10 हवाई ट्रिक',
   lockedZone: 'बंद! सुनहरा पैड ढूँढो', hopOut: 'किनारे पर कूदो दबाकर बाहर निकलो!', trialGo: 'टाइम ट्रायल! 45 s', trialFail: 'धीमे! फिर कोशिश करो',
   cocoaFail: 'कोको गिर गया!', goalScored: 'गोल!', bounty: 'इनाम पूरा! +{n}', coinsPlus: '+{n} सिक्के', step: 'चरण {n}/3',
-  frenzyEnd: '2x फ्रेंज़ी खत्म', rankUp: 'रैंक ऊपर! इस हफ्ते #{n}', welcomeVault: 'फिर से स्वागत है! फ्रॉस्ट तिजोरी तैयार है', bountyNamed: 'इनाम: {b} +{n} सिक्के', shareQuest: 'मैंने Kitty Winter Skate में "{q}" पूरा किया! क्या तुम कर सकते हो?', shareZone: 'मैंने Kitty Winter Skate में {z} खोला! मेरे साथ स्केट करो!', shareRank: 'Kitty Winter Skate में इस हफ्ते मैं #{n} हूँ! मुझे हराओ?'
+  frenzyEnd: '2x फ्रेंज़ी खत्म', rankUp: 'रैंक ऊपर! इस हफ्ते #{n}', welcomeVault: 'फिर से स्वागत है! बर्फ़ तिजोरी तैयार है', bountyNamed: 'इनाम: {b} +{n} सिक्के', shareQuest: 'मैंने Kitty Winter Skate में "{q}" पूरा किया! क्या तुम कर सकते हो?', shareZone: 'मैंने Kitty Winter Skate में {z} खोला! मेरे साथ स्केट करो!', shareRank: 'Kitty Winter Skate में इस हफ्ते मैं #{n} हूँ! मुझे हराओ?'
 };
 
 const BN = {
@@ -222,7 +222,7 @@ const BN = {
   b_kick5: '৫টি কিকফ্লিপ করো', b_grind60: '60 m গ্রাইন্ড', b_score5k: '5,000 পয়েন্ট করো', b_manual10: '10 s ম্যানুয়াল', b_coins30: '৩০টি কয়েন তোলো', b_air10: '১০টি বাতাসি কৌশল',
   lockedZone: 'বন্ধ! সোনালি প্যাড খোঁজো', hopOut: 'কিনারায় লাফ চেপে বেরোও!', trialGo: 'টাইম ট্রায়াল! 45 s', trialFail: 'ধীর! আবার চেষ্টা করো',
   cocoaFail: 'কোকো পড়ে গেছে!', goalScored: 'গোল!', bounty: 'পুরস্কার শেষ! +{n}', coinsPlus: '+{n} কয়েন', step: 'ধাপ {n}/3',
-  frenzyEnd: '2x ফ্রেঞ্জি শেষ', rankUp: 'র‍্যাংক বাড়ল! এই সপ্তাহে #{n}', welcomeVault: 'আবার স্বাগতম! ফ্রস্ট ভল্ট তৈরি', bountyNamed: 'বাউন্টি: {b} +{n} কয়েন', shareQuest: 'আমি Kitty Winter Skate-এ "{q}" শেষ করেছি! তুমি পারবে?', shareZone: 'আমি Kitty Winter Skate-এ {z} খুলেছি! আমার সাথে স্কেট করো!', shareRank: 'Kitty Winter Skate-এ এই সপ্তাহে আমি #{n}! আমাকে হারাতে পারবে?'
+  frenzyEnd: '2x ফ্রেঞ্জি শেষ', rankUp: 'র‍্যাংক বাড়ল! এই সপ্তাহে #{n}', welcomeVault: 'আবার স্বাগতম! বরফ সিন্দুক তৈরি', bountyNamed: 'বাউন্টি: {b} +{n} কয়েন', shareQuest: 'আমি Kitty Winter Skate-এ "{q}" শেষ করেছি! তুমি পারবে?', shareZone: 'আমি Kitty Winter Skate-এ {z} খুলেছি! আমার সাথে স্কেট করো!', shareRank: 'Kitty Winter Skate-এ এই সপ্তাহে আমি #{n}! আমাকে হারাতে পারবে?'
 };
 
 const ID = {
@@ -259,7 +259,7 @@ const ID = {
   b_kick5: 'Lakukan 5 kickflip', b_grind60: 'Grind 60 m', b_score5k: 'Dapat 5.000 poin', b_manual10: 'Manual 10 d', b_coins30: 'Ambil 30 koin salju', b_air10: 'Lakukan 10 trik udara',
   lockedZone: 'Terkunci! Cari pad emas', hopOut: 'Tekan LOMPAT di tepi untuk keluar!', trialGo: 'Balap waktu! 45 d', trialFail: 'Terlambat! Coba lagi',
   cocoaFail: 'Kakao tumpah!', goalScored: 'GOL!', bounty: 'Tantangan selesai! +{n}', coinsPlus: '+{n} koin', step: 'Langkah {n}/3',
-  frenzyEnd: 'Frenzy 2x selesai', rankUp: 'Peringkat naik! #{n} minggu ini', welcomeVault: 'Selamat datang lagi! Brankas Es siap dibuka', bountyNamed: 'Bounty: {b} +{n} koin', shareQuest: 'Aku menyelesaikan "{q}" di Kitty Winter Skate! Kamu bisa?', shareZone: 'Aku membuka {z} di Kitty Winter Skate! Ayo main skate bareng!', shareRank: 'Aku #{n} minggu ini di Kitty Winter Skate! Bisa kalahkan aku?'
+  frenzyEnd: 'Frenzy 2x selesai', rankUp: 'Peringkat naik! #{n} minggu ini', welcomeVault: 'Selamat datang lagi! Peti Salju siap dibuka', bountyNamed: 'Bounty: {b} +{n} koin', shareQuest: 'Aku menyelesaikan "{q}" di Kitty Winter Skate! Kamu bisa?', shareZone: 'Aku membuka {z} di Kitty Winter Skate! Ayo main skate bareng!', shareRank: 'Aku #{n} minggu ini di Kitty Winter Skate! Bisa kalahkan aku?'
 };
 
 export const STRINGS = { en: EN, ar: AR, es: ES, vi: VI, hi: HI, bn: BN, id: ID };
