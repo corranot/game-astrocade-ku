@@ -931,3 +931,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     read in review as a notification dot clipping "My Town".
     *Rule:* in an art audit, look first at the state the player sees longest (the drawing state, not the win frame)
     and for effects that every picture shares; fix those once before touching single pictures.
+
+156. **A sheet's close button must clear the first row, and an automatic overlap check must skip what is covered** (Dum Biryani,
+    2 Dec 2026). The zero-defect review found the 54 px close button on every sheet reaching 5 px into the first row
+    (the Settings language button, the Kitchen coin bar), long sheets cutting their last row in half at the scroll
+    edge, and the player's own leaderboard row reading "You · You". Fixed with a 48 px button, a 20 px header gap and
+    title padding, a sticky fade at the sheet's bottom edge, and "You" shown once. A DOM overlap lint flagged dozens of
+    false hits until it ignored elements that are not topmost at their own centre (things under an open sheet).
+    *Rule:* every screen of a touch audit also runs the clip and overlap lint on topmost elements only, and every
+    sheet is checked with its close button against the first row at 2x.

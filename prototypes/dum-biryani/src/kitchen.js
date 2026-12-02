@@ -4494,7 +4494,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
           let H = d.rows
             .map(
               (k) =>
-                `<div class="row${k.me ? ' me' : ''}"><span class="rk num">${k.rank == null ? '-' : k.rank}</span><span class="av" style="background:${ls(k.name)}">${ie((k.name[0] || '?').toUpperCase())}</span><span class="rn">${k.me ? ie(D('you')) + ' \xB7 ' : ''}${ie(k.name)}</span><span class="rs num">${te('coin')}${bt(k.score)}</span></div>`
+                `<div class="row${k.me ? ' me' : ''}"><span class="rk num">${k.rank == null ? '-' : k.rank}</span><span class="av" style="background:${ls(k.name)}">${ie((k.name[0] || '?').toUpperCase())}</span><span class="rn">${k.me && k.name !== D('you') ? ie(D('you')) + ' \xB7 ' : ''}${ie(k.name)}</span><span class="rs num">${te('coin')}${bt(k.score)}</span></div>`
             )
             .join('');
           (O(j('ranks') + H), (P('pX').onclick = () => e.panel(null)));
