@@ -126,6 +126,13 @@ Show the plan to the owner and wait for an explicit yes. A skipped or
 unanswered plan is not approval. Changes to an existing game don't need a new
 full plan unless they add a new game mode or rework the game.
 
+### Slash Commands: `/grill-me`, `/plan`, and `/goal`
+
+- **`/grill-me`** is a project skill in `.claude/skills/grill-me/SKILL.md` (not overwritten by daily auto-sync). Invoke it before planning or building to stress-test decisions one question at a time with a `#1` recommendation and codebase research first.
+- **`/plan` and `/goal` are native built-in Claude Code commands.** Do **not** add custom skills named `plan` or `goal` — they would shadow Claude Code's native Plan Mode (`/plan`) and session-scoped Stop-hook evaluator (`/goal <verifiable condition>`).
+- In interactive Claude Code, run them sequentially at the start of separate messages (`/grill-me <topic>`, then `/plan <task>`, then `/goal <verifiable completion condition>`).
+- If the owner mentions `/grill-me`, `/plan`, and/or `/goal` together in one message — or in a Claude Code Project coordinator thread that skips repo skills — honor every requested mode in order: (1) grill one branch at a time with a `#1` recommendation after checking the repo, (2) write the full plan and wait for explicit approval before editing code, and (3) keep working and verifying every exit criterion until fully proven done.
+
 ## Owner Preferences
 
 - **Language**: the owner (Larisha) writes in Indonesian. Reply to the owner in
