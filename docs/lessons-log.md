@@ -1189,3 +1189,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* rebuild a load that nothing has touched when a late save arrives; recompute cached modifiers when any
     timed effect ends; end every effect of a state (audio, CSS class) wherever that state object is replaced; gameplay
     buttons in the HUD act on pointerdown, like the action buttons.
+179. **A test script's own strings and shortcuts look like game bugs (Kitty Winter Skate review, 2 Dec 2026).**
+    *Broke:* the coordinator flagged English toasts in a Bengali shot and a Coins pill stuck at 0, both made by the
+    burst script (English literals, a toast call that skipped the coin award). Real defects found in the same round:
+    hard letterbox bars still crossed the corner buttons, and `overflow:hidden` + `line-height:1` cut the Indic
+    i-vowel sign (ि) on every HUD label in hi and bn. *Worked:* drive tests through the game's own `T()` and real
+    award paths; a vignette instead of bars; room above clipped labels. *Rule:* test scripts never type player-facing
+    text and never call a display helper in place of the real game path; every clipped label is checked in hi and bn,
+    whose vowel signs rise above the em box.
