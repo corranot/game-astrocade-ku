@@ -42,7 +42,7 @@ Every rule in this document is explicitly tagged per `.claude/rules/astrocade-ba
   `Drop into a sunny 3D winter skatepark as a cat-ear chibi skater! Grind candy-cane rails, nail flips, beat 16 quests, unlock gear & top weekly ranks!`
 - **Core Fantasy (`[DESIGN CHOICE]`):** Effortless, ultra-juicy open-world 3D winter skateboarding inspired by the joyful "super simple on purpose" sandbox feel of `bfcm.shopify.com/skate` — rebuilt 100% natively for Astrocade mobile portrait (`360×780` to `720×1280`), tablet, and desktop in lightweight procedural Three.js WebGL.
 - **Target Audience (`[STUDIO RULE]`):** Gen Alpha kids & casual players (6–14+), instant pick-up-and-play in 7 languages (`en`, `ar` RTL, `es`, `vi`, `hi`, `bn`, `id` — covering all 5 curated backend `by_language` lists `ar/en/es/fr/id` except `fr` plus `vi/hi/bn`).
-- **Thumbnail (`[STUDIO RULE]`):** Owner-made still WebP by Larisha. Claude Code NEVER generates or sets a thumbnail (`generate_thumbnail`/`set_thumbnail` forbidden).
+- **Thumbnail (`[STUDIO RULE]`):** Owner-made still WebP by Larisha. Claude Code NEVER generates or sets a thumbnail (`generate_thumbnail`/`set_thumbnail` forbidden). Any title text written on the cover must match the game's current title word for word (`Kitty Winter Skate: 3D Snow Park` or the part before the colon `Kitty Winter Skate`, never an older or different word — `CLAUDE.md` 2 Dec 22:38 WIB).
 
 ---
 
@@ -250,7 +250,7 @@ Instead of slow per-frame triangle raycasting, `kws-world.js` registers all terr
 
 ---
 
-## 7. Controls & Host Touch-Safety Contract (`360×780` + `STUCK=1`)
+## 7. Controls & Host Touch-Safety Contract (`360×780`, 4-Mode Audit: `plain` / `stuck` / `held` / `reuse`)
 
 | Control | Mobile Touch (`360×780` to `720×1280`) | Desktop Keyboard |
 |---|---|---|
@@ -260,11 +260,11 @@ Instead of slow per-frame triangle raycasting, `kws-world.js` registers all terr
 | Speed Boost | **`BOOST`** pill button above `GRIND` (fills smoothly from tricks/time; tap for `2.2 s` turbo speed + rainbow trail) | `F` or `Shift` double-tap |
 | HUD Modals | Tap top-right **`Quests`**, **`Gear`**, **`Rank`**, **`Sound`**, **`Lang`** pills | Mouse click (`Q`, `G`, `L`, `M` shortcuts) |
 
-**Mandatory Touch & Telemetry Rules (`CLAUDE.md`, lessons 132, 133, 135):**
+**Mandatory Touch & Telemetry Rules (`CLAUDE.md`, lessons 132, 133, 135, 160):**
 1. **Multi-touch safe:** Left thumb holds joystick (`joyPointerId`) while right thumb taps `JUMP` / `GRIND` / `BOOST` simultaneously — zero cross-cancellation!
-2. **`STUCK=1` held-finger resilience:** If a prior `joyPointerId` has no `pointermove` for `> 0.4 s`, ANY new touch on the left zone seamlessly takes over steering; `blur`, `pointercancel`, and `lostpointercapture` always release the stick.
+2. **4-mode resilience (`plain`, `stuck`, `held`, `reuse` — `tools/live-play.js`):** Every `pointerdown` on the joystick zone MUST end any currently tracked joystick pointer and immediately start the new press — **NEVER return early** because a pointer/stick is already tracked or because `e.pointerId === joyPointerId` (in Android `reuse` mode after a lost lift, no `pointerup`/`touchend`/`click` arrives and every subsequent finger reuses the exact same `pointerId`!). `blur`, `pointercancel`, and `lostpointercapture` also release the stick cleanly.
 3. **Never `stopPropagation()` on `touch*` events:** Every gesture MUST bubble to `document` so Astrocade's `ActiveGameSessionTracker` & `GAME_PLAY_30S` receive `hadInput: true`.
-4. **Never call `setPointerCapture` on buttons:** All HUD & action buttons check `!e.target.closest('button')` before joystick capture, and action buttons fire on `pointerdown` (for zero-latency Ollie/Grind!) while modal/menu buttons fire cleanly via `tap()` helper (surviving held fingers without double-firing).
+4. **Shared lost-lift tap shim + zero `setPointerCapture` on buttons:** Load `tools/shims/lost-lift-tap.js` as the **first script** in `index.html` (bundled into the upload set!) so every DOM button whose lift never arrives still fires once in `reuse` mode; all canvas controls and `JUMP`/`GRIND`/`BOOST` action buttons fire immediately on `pointerdown` (never waiting for lift!), and joystick listeners ignore `!e.target.closest('button')`.
 
 ---
 
@@ -347,8 +347,8 @@ Mirrors the battle-tested `prototypes/wash-island/` layout (`gcm2` multi-file, z
 
 | File | Responsibility | Target Size |
 |---|---|---:|
-| `index.html` | Viewport, 8 px HUD CSS tokens, Baloo/Noto font preloads, Three.js r187 `modulepreload` + `<script type="module" data-lib>` setting `window.THREE` + `three-ready`, E1–E4 fail screen | ~13 KB |
-| `game.js` | Main loop, `window.run(mode)` & `destroy()`, multi-touch joystick + buttons (`STUCK=1` safe), camera controller, HUD DOM diffing, spotlight FTUE, adaptive quality | ~45 KB |
+| `index.html` | Viewport, 8 px HUD CSS tokens, `lost-lift-tap.js` (first script, copied from `tools/shims/lost-lift-tap.js`), Baloo/Noto font preloads, Three.js r187 `modulepreload` + `<script type="module" data-lib>` setting `window.THREE` + `three-ready`, E1–E4 fail screen | ~14 KB |
+| `game.js` | Main loop, `window.run(mode)` & `destroy()`, multi-touch joystick + buttons (`plain`/`stuck`/`held`/`reuse` 4-mode safe), camera controller, HUD DOM diffing, spotlight FTUE, adaptive quality | ~45 KB |
 | `kws-config.js` | Immutable `DEFAULT_CFG` + `mergeCfg(DEFAULT_CFG, window.gameConfig)` (never mutates frozen host config — passes `lint-game.mjs`!) | ~8 KB |
 | `kws-world.js` | Procedural 3D Snow Skate Park (3 zones, ramps, 2 bowls, 8 rail splines, Snow-Globe, Ice Crane, Waterfall, Mega-Ramp, Soccer Ball, 4 AI Ghost Skaters, `sampleGround()` math) | ~55 KB |
 | `kws-physics.js` | Fixed-step `1/60 s` skate state machine (`GROUND/AIR/GRIND/MANUAL/BAIL`), magnetic rail lock, trick catalog, combo & bail math (pure logic — unit-testable in Node!) | ~18 KB |
@@ -413,17 +413,17 @@ Claude Code executes these 3 milestones sequentially, passing EVERY gate before 
 ### Milestone 3 (M3) — AAA Polish, Full Audits, Bug Hunter & Draft Upload
 - **Mandatory QA Suite (`CLAUDE.md`, `ASTROCADE.md` §5, `docs/owner-complaints-checklist.md`):**
   1. **Fresh-Eyes Bug Hunter Subagent:** Independent subagent reads every file from scratch; every confirmed bug gets a mutant-verified regression test before fixing.
-  2. **Mandatory `360×780` Real-Touch Audit (Normal + `STUCK=1` held-finger + multi-touch joystick + right-thumb trick taps):** Using `tools/touch-audit/` covering start -> FTUE -> Ollie/Kickflip -> Rail Grind -> Manual -> Quest Clear -> Gear Buy/Equip -> Zone 2 & 3 Unlock -> Leaderboard -> Share -> Frost Vault -> Language switch; retain screenshot proof of every step in `production/qa/evidence/kitty-winter-skate/` (shrunk `<= 250 KB` via `tools/evidence-shrink.py`).
+  2. **Mandatory 4-Mode `360×780` Real-Touch Audit (`tools/live-play.js`, `MODE=plain`, `stuck`, `held`, AND `reuse`):** Including `reuse` mode (no `pointerup`/`touchend`/`click` reaches the game and every finger carries the same `pointerId`, matching the Android app after a lost lift; wire `tools/shims/lost-lift-tap.js` if needed!) + multi-touch joystick + right-thumb trick taps covering start -> FTUE -> Ollie/Kickflip -> Rail Grind -> Manual -> Quest Clear -> Gear Buy/Equip -> Zone 2 & 3 Unlock -> Leaderboard -> Share -> Frost Vault -> Language switch; retain screenshot proof of every step in `production/qa/evidence/kitty-winter-skate/` (shrunk `<= 250 KB` via `tools/evidence-shrink.py`).
   3. **`hadInput` Gap & FPS Audit:** Verify longest non-input gap `< 3.5 s` (well below `5 s` heartbeat) and measure `fpsMin >= 40`, tight `fpsStd`.
   4. **7-Language Visual & 2× Crop Audit:** Full-size `360×780` screenshots + 2× text/button crops across ALL 7 languages (`en`, `ar` RTL, `es`, `vi`, `hi`, `bn`, `id`) verifying zero clipped text, zero missing glyphs, `ΔE >= 22`, and glare limits (`near-white <= 1.5%`, `bright <= 12%`, `mean <= 165`).
-  5. **Clean Upload Set & Astrocade MCP Draft:** Run `bash tools/astrocade-upload-set.sh prototypes/kitty-winter-skate <scratch>/up`, upload via Astrocade MCP `save_draft` (following `.claude/skills/astrocade-ship/SKILL.md`), verify `list_versions` + live pull, and open PR to `main` (never publish and never set thumbnail — wait for Larisha's WebP cover and publish greenlight once `Mutant Lab >= 150–200 plays`!).
+  5. **Clean Upload Set & Astrocade MCP Draft:** Run `bash tools/astrocade-upload-set.sh prototypes/kitty-winter-skate <scratch>/up`, upload via Astrocade MCP `save_draft` (following `.claude/skills/astrocade-ship/SKILL.md`), verify `list_versions` + live pull, and open PR to `main` (never publish and never set thumbnail — wait for Larisha's WebP cover matching `Kitty Winter Skate` word-for-word and publish greenlight once `Mutant Lab >= 150–200 plays`!).
 
 ---
 
 ## 13. Owner Complaints Pre-Flight Checklist (Zero Regressions)
 
 Claude Code MUST explicitly verify every single item from `docs/owner-complaints-checklist.md` at `360×780` before reporting M3 complete:
-- [ ] Full touch playtest audit (normal + `STUCK=1` + multi-touch joystick+buttons) with retained step screenshots.
+- [ ] Full 4-mode touch playtest audit (`plain`, `stuck`, `held`, `reuse` + multi-touch joystick+buttons) with retained step screenshots.
 - [ ] Text label on EVERY icon, button, goal, pickup, pad, and FTUE step.
 - [ ] Strict 8 px HUD grid, equal margins/gaps, aligned columns, centered padded button text.
 - [ ] All modals (`Quests`, `Gear`, `Rank`, `Vault`) shrink-fit strictly to content.
