@@ -1,0 +1,1332 @@
+{
+ "now": "2026-12-01T20:01:00.283Z",
+ "rows": [
+  {
+   "id": "01M8RPV3DXRN8ZWH8F0W73G6SE",
+   "t": "Ice Chip Rescue",
+   "vis": "private",
+   "st": "not_ready",
+   "p": 3,
+   "first": 0,
+   "firstTs": "2026-12-01T17:15:05.712Z"
+  },
+  {
+   "id": "01M8RFB452KEYRZKG8FV9AAENM",
+   "t": "Fix It Doodle: Pet Rescue",
+   "vis": "private",
+   "st": "not_ready",
+   "p": 0,
+   "first": 0,
+   "firstTs": "2026-12-01T17:15:05.712Z"
+  },
+  {
+   "id": "01M8N8WM2WVX03GCG1KWVW2WA5",
+   "t": "Mega Dozer: Crush & Mine Tycoon",
+   "vis": "public",
+   "st": "approved",
+   "p": 132,
+   "first": 0,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 0,
+   "p75": 0,
+   "d7": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "01M8N7Q8A4R3CYCQ0BQRCDSYZP",
+   "t": "Mutant Lab: Fuse & Flex Arena",
+   "vis": "public",
+   "st": "approved",
+   "p": 77,
+   "first": 0,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 0,
+   "p75": 0,
+   "d7": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "01M8KHY5BVEKYH4P2V0BYFQVYV",
+   "t": "50 Ways to Kill an Immortal Mosquito",
+   "vis": "public",
+   "st": "approved",
+   "p": 330,
+   "first": 197,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 61,
+   "p75": 97,
+   "d7": [
+    0,
+    0,
+    0,
+    0,
+    74,
+    203,
+    35
+   ]
+  },
+  {
+   "id": "01M8KHW0MMP8W9VT0D6JRA6K9A",
+   "t": "50 Ways to Squash",
+   "vis": "public",
+   "st": "approved",
+   "p": 158,
+   "first": 88,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 49,
+   "p75": 75,
+   "d7": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    98,
+    16
+   ]
+  },
+  {
+   "id": "01M8K9Y40R21NJ7WY2M6GE9SR7",
+   "t": "Get Off My Grass!",
+   "vis": "public",
+   "st": "approved",
+   "p": 275,
+   "first": 135,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 61,
+   "p75": 124,
+   "d7": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    169,
+    8
+   ]
+  },
+  {
+   "id": "01M8GVJ830TW5T0VFCA38YYH9C",
+   "t": "Mow Mow Meadow",
+   "vis": "public",
+   "st": "approved",
+   "p": 159,
+   "first": 107,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 57,
+   "p75": 128,
+   "d7": [
+    0,
+    0,
+    0,
+    0,
+    63,
+    69,
+    13
+   ]
+  },
+  {
+   "id": "01M8ETG84FAKHGSM83GCGSZP7Y",
+   "t": "Snowy Snapshot",
+   "vis": "public",
+   "st": "approved",
+   "p": 81,
+   "first": 77,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 36,
+   "p75": 59,
+   "d7": [
+    0,
+    0,
+    0,
+    30,
+    34,
+    4,
+    0
+   ]
+  },
+  {
+   "id": "01M8EJ7X7EKNY9RKG55KC79MTF",
+   "t": "Wonder Sprout",
+   "vis": "public",
+   "st": "approved",
+   "p": 84,
+   "first": 84,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 31,
+   "p75": 57,
+   "d7": [
+    0,
+    0,
+    1,
+    37,
+    35,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "01M8A23YRDQ60NVF82G02NWX1H",
+   "t": "Meteor Gems",
+   "vis": "public",
+   "st": "approved",
+   "p": 157,
+   "first": 157,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 47,
+   "p75": 89,
+   "d7": [
+    0,
+    2,
+    49,
+    68,
+    23,
+    1,
+    0
+   ]
+  },
+  {
+   "id": "01M898474E6SGEW5JE2RVWW3TG",
+   "t": "Mega Hammer Royale: Sky Forge",
+   "vis": "public",
+   "st": "approved",
+   "p": 178,
+   "first": 159,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 60,
+   "p75": 118,
+   "d7": [
+    0,
+    0,
+    36,
+    53,
+    35,
+    8,
+    4
+   ]
+  },
+  {
+   "id": "01M88DAAFTWX92H6DF0Q73H0MM",
+   "t": "+1 Mega Hammer: Smash and Grow",
+   "vis": "public",
+   "st": "approved",
+   "p": 95,
+   "first": 94,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 30,
+   "p75": 56,
+   "d7": [
+    0,
+    31,
+    27,
+    19,
+    6,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "01M87H6GDS3KK07Q3Z38MZNGXE",
+   "t": "Voxel Wonderland: Sky Island Builder",
+   "vis": "public",
+   "st": "approved",
+   "p": 180,
+   "first": 136,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 72,
+   "p75": 148,
+   "d7": [
+    0,
+    19,
+    25,
+    30,
+    27,
+    16,
+    6
+   ]
+  },
+  {
+   "id": "01M86VN0RJ9J9C6KQVMJZNN68S",
+   "t": "Snip It: Cut to Fix",
+   "vis": "public",
+   "st": "approved",
+   "p": 333,
+   "first": 326,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 43,
+   "p75": 74,
+   "d7": [
+    66,
+    66,
+    52,
+    96,
+    32,
+    5,
+    0
+   ]
+  },
+  {
+   "id": "01M86DW148VER9R37N1CN95PEH",
+   "t": "NEKO ZOOMIES: The Great Toyroom Caper",
+   "vis": "public",
+   "st": "approved",
+   "p": 3354,
+   "first": 2650,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 67,
+   "p75": 133,
+   "d7": [
+    62,
+    430,
+    598,
+    654,
+    634,
+    574,
+    133
+   ]
+  },
+  {
+   "id": "01M864715VW2G1XCCDYA262YEZ",
+   "t": "Paws & Chaos: Sunbeam Kingdom",
+   "vis": "public",
+   "st": "approved",
+   "p": 7745,
+   "first": 6216,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 60,
+   "p75": 113,
+   "d7": [
+    37,
+    815,
+    1239,
+    1623,
+    1725,
+    1485,
+    205
+   ]
+  },
+  {
+   "id": "01M7YWVX1JHRJH2KJ0P7HRXCY9",
+   "t": "Block Smash Crew: Smash & Destroy Buildings",
+   "vis": "public",
+   "st": "approved",
+   "p": 1186,
+   "first": 910,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 101,
+   "p75": 204,
+   "d7": [
+    28,
+    47,
+    80,
+    166,
+    317,
+    297,
+    10
+   ]
+  },
+  {
+   "id": "01M7YNER3F86YMCHGKYP3EZXYR",
+   "t": "Jelly Bump Party: 1-4 Player Sumo",
+   "vis": "private",
+   "st": "not_ready",
+   "p": 1,
+   "first": 1,
+   "firstTs": "2026-11-30T11:19:20.111Z"
+  },
+  {
+   "id": "01M7Y5W8MM2NWA5KPRQN4GNRC8",
+   "t": "Ice Cream Roll Art: DIY ASMR Maker",
+   "vis": "public",
+   "st": "approved",
+   "p": 6550,
+   "first": 5623,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 107,
+   "p75": 220,
+   "d7": [
+    232,
+    515,
+    1763,
+    1222,
+    1165,
+    872,
+    207
+   ]
+  },
+  {
+   "id": "01M7XNBZ4G6HXCWJ8QW902Q4ES",
+   "t": "Soap Carving: Satisfying ASMR",
+   "vis": "public",
+   "st": "approved",
+   "p": 76383,
+   "first": 67353,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 70,
+   "p75": 140,
+   "d7": [
+    289,
+    15223,
+    24597,
+    14466,
+    8689,
+    8479,
+    1570
+   ]
+  },
+  {
+   "id": "01M7T76RT3XB9F68N8FGRWHRWG",
+   "t": "Toy City Stomp: Giant Monster Smash",
+   "vis": "public",
+   "st": "approved",
+   "p": 192,
+   "first": 190,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 50,
+   "p75": 95,
+   "d7": [
+    20,
+    9,
+    12,
+    8,
+    0,
+    5,
+    0
+   ]
+  },
+  {
+   "id": "01M7S3R108GQ3T2VKX5P9412MT",
+   "t": "Draw It Alive: Draw the Missing Part",
+   "vis": "public",
+   "st": "approved",
+   "p": 160611,
+   "first": 126242,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 87,
+   "p75": 185,
+   "d7": [
+    1818,
+    18368,
+    29825,
+    32973,
+    28407,
+    23920,
+    6841
+   ]
+  },
+  {
+   "id": "01M7QHXBYRP167NRSCKP8M33V7",
+   "t": "Pinata Maker: Smash Party",
+   "vis": "public",
+   "st": "approved",
+   "p": 226,
+   "first": 224,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 96,
+   "p75": 188,
+   "d7": [
+    4,
+    7,
+    11,
+    1,
+    7,
+    1,
+    0
+   ]
+  },
+  {
+   "id": "01M7PTJ29PVDBSQ2H2Z9FF7SD1",
+   "t": "Fizzy Bath Bomb Maker: DIY ASMR",
+   "vis": "public",
+   "st": "approved",
+   "p": 559,
+   "first": 548,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 39,
+   "p75": 74,
+   "d7": [
+    13,
+    23,
+    59,
+    66,
+    49,
+    17,
+    4
+   ]
+  },
+  {
+   "id": "01M7KYFYEV5SHEP0X8YKQCG2NP",
+   "t": "Pin & Bloom: Water Puzzle",
+   "vis": "public",
+   "st": "approved",
+   "p": 5231,
+   "first": 4838,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 73,
+   "p75": 141,
+   "d7": [
+    690,
+    242,
+    493,
+    870,
+    549,
+    311,
+    95
+   ]
+  },
+  {
+   "id": "01M7C5BWPZGS45D5RKJ1JWNDV7",
+   "t": "Rub It Away",
+   "vis": "public",
+   "st": "approved",
+   "p": 112107,
+   "first": 107778,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 84,
+   "p75": 171,
+   "d7": [
+    8415,
+    11371,
+    12430,
+    9996,
+    6770,
+    3508,
+    973
+   ]
+  },
+  {
+   "id": "01M7BAHWKWGAQ1FQ8NMDZRVJKN",
+   "t": "Pet Smile Clinic: Cozy ASMR",
+   "vis": "public",
+   "st": "approved",
+   "p": 282,
+   "first": 276,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 26,
+   "p75": 59,
+   "d7": [
+    2,
+    6,
+    13,
+    5,
+    6,
+    6,
+    0
+   ]
+  },
+  {
+   "id": "01M7ACXJ0KBPKPRNKHJDM29W6R",
+   "t": "Winter Toy-Box: Snowball Arena",
+   "vis": "public",
+   "st": "approved",
+   "p": 235,
+   "first": 229,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 28,
+   "p75": 56,
+   "d7": [
+    1,
+    1,
+    2,
+    2,
+    1,
+    0,
+    2
+   ]
+  },
+  {
+   "id": "01M7A4D2P3GTM28T5AK1D2AFX1",
+   "t": "Aurora Heist: Egg Snatcher",
+   "vis": "public",
+   "st": "approved",
+   "p": 490,
+   "first": 481,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 55,
+   "p75": 102,
+   "d7": [
+    2,
+    2,
+    2,
+    1,
+    3,
+    4,
+    2
+   ]
+  },
+  {
+   "id": "01M7A427YW89MNWHDZK8X8V3GR",
+   "t": "Frosty Heist",
+   "vis": "public",
+   "st": "approved",
+   "p": 240,
+   "first": 227,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 78,
+   "p75": 92,
+   "d7": [
+    1,
+    1,
+    5,
+    2,
+    1,
+    7,
+    0
+   ]
+  },
+  {
+   "id": "01M72XW17AEJDHE66A70X89MFR",
+   "t": "Punch Tower",
+   "vis": "public",
+   "st": "approved",
+   "p": 450,
+   "first": 445,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 60,
+   "p75": 74,
+   "d7": [
+    5,
+    5,
+    4,
+    4,
+    7,
+    7,
+    1
+   ]
+  },
+  {
+   "id": "01M70NSXY1A0T8XMZJMM0TS67Q",
+   "t": "Pixel Blast",
+   "vis": "public",
+   "st": "approved",
+   "p": 230,
+   "first": 229,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 48,
+   "p75": 139,
+   "d7": [
+    2,
+    3,
+    4,
+    1,
+    2,
+    1,
+    0
+   ]
+  },
+  {
+   "id": "01M6Z0N143E9KCC04EW25N81NZ",
+   "t": "Asteroid Wars",
+   "vis": "public",
+   "st": "approved",
+   "p": 190,
+   "first": 190,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 63,
+   "p75": 164,
+   "d7": [
+    2,
+    1,
+    3,
+    3,
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "01M6YR6N6PSQ184GK4JXWA6K22",
+   "t": "FLOW STATE",
+   "vis": "public",
+   "st": "approved",
+   "p": 207,
+   "first": 202,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 29,
+   "p75": 56,
+   "d7": [
+    1,
+    4,
+    15,
+    13,
+    6,
+    4,
+    0
+   ]
+  },
+  {
+   "id": "01M6YPVCKVZH0A51BVQPDR5TK6",
+   "t": "Turbo Splash: Water Slide Racer",
+   "vis": "public",
+   "st": "approved",
+   "p": 339,
+   "first": 337,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 64,
+   "p75": 99,
+   "d7": [
+    1,
+    4,
+    35,
+    16,
+    6,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "01M6W92A4DWQXMB30MDG3KWV3P",
+   "t": "Kebab Street Tycoon: Spit Roast Street",
+   "vis": "public",
+   "st": "approved",
+   "p": 308,
+   "first": 303,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 34,
+   "p75": 92,
+   "d7": [
+    1,
+    3,
+    12,
+    10,
+    5,
+    4,
+    2
+   ]
+  },
+  {
+   "id": "01M6M019TGZY9M9A561W4FFKY7",
+   "t": "Escape the Hippo Warden: Sneak & Chase",
+   "vis": "public",
+   "st": "approved",
+   "p": 345,
+   "first": 339,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 83,
+   "p75": 150,
+   "d7": [
+    1,
+    1,
+    11,
+    8,
+    18,
+    2,
+    1
+   ]
+  },
+  {
+   "id": "01M6KGGVV2BT4KYPTXHA73B569",
+   "t": "Titan Gates: Army Merge Run",
+   "vis": "public",
+   "st": "approved",
+   "p": 319,
+   "first": 317,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 47,
+   "p75": 299,
+   "d7": [
+    1,
+    1,
+    2,
+    0,
+    1,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "01M6H8H0CNN2WGAA3VE9GEAFF9",
+   "t": "Reel & Hatch",
+   "vis": "public",
+   "st": "approved",
+   "p": 43775,
+   "first": 41947,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 111,
+   "p75": 262,
+   "d7": [
+    1131,
+    589,
+    831,
+    1847,
+    1853,
+    901,
+    326
+   ]
+  },
+  {
+   "id": "01M6FH7M1V415Q031Q3ZJG9RBN",
+   "t": "Giant Snowball Smash",
+   "vis": "public",
+   "st": "approved",
+   "p": 321,
+   "first": 317,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 58,
+   "p75": 74,
+   "d7": [
+    0,
+    3,
+    4,
+    9,
+    6,
+    6,
+    1
+   ]
+  },
+  {
+   "id": "01M6ENMAWWN2K2F7VZSYPWNG5V",
+   "t": "Juice Face Slice: Fruit Frenzy",
+   "vis": "public",
+   "st": "approved",
+   "p": 376,
+   "first": 361,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 62,
+   "p75": 80,
+   "d7": [
+    0,
+    10,
+    8,
+    12,
+    12,
+    9,
+    5
+   ]
+  },
+  {
+   "id": "01M5P88BV7Y5BGK91533QJMFMV",
+   "t": "DIY Squishy Studio",
+   "vis": "public",
+   "st": "approved",
+   "p": 1195,
+   "first": 1195,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 50,
+   "p75": 99,
+   "d7": [
+    4,
+    19,
+    30,
+    25,
+    27,
+    30,
+    3
+   ]
+  },
+  {
+   "id": "01M5P4XVCSEW5HG1Y6SPZ2EFJV",
+   "t": "Paint Peekaboo: Hide & Seek",
+   "vis": "public",
+   "st": "approved",
+   "p": 100636,
+   "first": 100529,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 72,
+   "p75": 172,
+   "d7": [
+    56,
+    93,
+    172,
+    115,
+    87,
+    65,
+    14
+   ]
+  },
+  {
+   "id": "01M5KVG20QW86AQWDCWKFQVZJH",
+   "t": "Mega Aura: Kubo’s Schoolyard Adventure",
+   "vis": "public",
+   "st": "approved",
+   "p": 407,
+   "first": 405,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 75,
+   "p75": 111,
+   "d7": [
+    0,
+    2,
+    0,
+    3,
+    2,
+    6,
+    0
+   ]
+  },
+  {
+   "id": "01M5HDVA3PBW60BKV28WYS4KWT",
+   "t": "Candy Mine Vacuum: Candy Collector",
+   "vis": "public",
+   "st": "approved",
+   "p": 2427,
+   "first": 2216,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 68,
+   "p75": 100,
+   "d7": [
+    13,
+    3,
+    12,
+    14,
+    15,
+    27,
+    8
+   ]
+  },
+  {
+   "id": "01M5E0WJN48YN5H2H0979RMT4P",
+   "t": "Grab and Park: Car Tycoon",
+   "vis": "public",
+   "st": "approved",
+   "p": 28637,
+   "first": 27471,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 64,
+   "p75": 132,
+   "d7": [
+    460,
+    480,
+    597,
+    601,
+    515,
+    654,
+    194
+   ]
+  },
+  {
+   "id": "01M595QGNCARTXYT93FYR71JXN",
+   "t": "Tiny Town Mayhem: Toybox Sandbox",
+   "vis": "public",
+   "st": "approved",
+   "p": 10026,
+   "first": 10022,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 88,
+   "p75": 182,
+   "d7": [
+    15,
+    16,
+    13,
+    11,
+    5,
+    5,
+    2
+   ]
+  },
+  {
+   "id": "01M4RAG8B50E91E68TGC657XF3",
+   "t": "3D Date Stylist: Fashion & Romance",
+   "vis": "public",
+   "st": "approved",
+   "p": 70775,
+   "first": 70630,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 81,
+   "p75": 136,
+   "d7": [
+    39,
+    119,
+    162,
+    155,
+    156,
+    128,
+    29
+   ]
+  },
+  {
+   "id": "01M4PYCE06RE08NQTB1STY8ZH3",
+   "t": "Prop Heist: 3D Prop Hunt",
+   "vis": "public",
+   "st": "approved",
+   "p": 1819,
+   "first": 1815,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 65,
+   "p75": 165,
+   "d7": [
+    3,
+    5,
+    8,
+    7,
+    8,
+    4,
+    1
+   ]
+  },
+  {
+   "id": "01M4G7RFBHSTXHGB5NWW9EDBMG",
+   "t": "Megalodon.io: Eat & Evolve",
+   "vis": "public",
+   "st": "approved",
+   "p": 21812,
+   "first": 21752,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 67,
+   "p75": 178,
+   "d7": [
+    13,
+    22,
+    28,
+    29,
+    22,
+    31,
+    7
+   ]
+  },
+  {
+   "id": "01M4E7SKMRNT12Z4DXXSCQ4WHZ",
+   "t": "Miawdoku: Cat Logic Puzzle",
+   "vis": "public",
+   "st": "approved",
+   "p": 930,
+   "first": 919,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 34,
+   "p75": 59,
+   "d7": [
+    1,
+    5,
+    15,
+    6,
+    8,
+    11,
+    1
+   ]
+  },
+  {
+   "id": "01M4B3C16EP0FEHXZXR0ANT07A",
+   "t": "Dum Biryani: Cooking Simulator",
+   "vis": "public",
+   "st": "approved",
+   "p": 52625,
+   "first": 52551,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 83,
+   "p75": 121,
+   "d7": [
+    28,
+    72,
+    134,
+    274,
+    191,
+    81,
+    13
+   ]
+  },
+  {
+   "id": "01M49RBJM0T3XWR29RPNDY2CT7",
+   "t": "Hero Bridge Royale: Build & Race",
+   "vis": "public",
+   "st": "approved",
+   "p": 97754,
+   "first": 97686,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 87,
+   "p75": 157,
+   "d7": [
+    11,
+    189,
+    54,
+    51,
+    42,
+    47,
+    5
+   ]
+  },
+  {
+   "id": "01M49NYWF6S2F0AD8FSGGQFWMT",
+   "t": "Toybox Town: Block Tower Mayhem",
+   "vis": "public",
+   "st": "approved",
+   "p": 27461,
+   "first": 27105,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 83,
+   "p75": 188,
+   "d7": [
+    124,
+    38,
+    162,
+    112,
+    76,
+    87,
+    54
+   ]
+  },
+  {
+   "id": "01M4376DX6B79P5T3QBM14YBF9",
+   "t": "Tame a Dragon: Sky Riders",
+   "vis": "public",
+   "st": "approved",
+   "p": 3529,
+   "first": 3425,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 63,
+   "p75": 134,
+   "d7": [
+    38,
+    36,
+    145,
+    102,
+    93,
+    84,
+    17
+   ]
+  },
+  {
+   "id": "01M431FK2M75DNRYNPS9XXQ320",
+   "t": "Spooky Squad 3v3",
+   "vis": "public",
+   "st": "approved",
+   "p": 8411,
+   "first": 8406,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 65,
+   "p75": 167,
+   "d7": [
+    37,
+    9,
+    12,
+    13,
+    11,
+    4,
+    1
+   ]
+  },
+  {
+   "id": "01M3MERZT2D8D0W7914322WGEX",
+   "t": "Tiptoe & Hatch: Dino Egg Escape",
+   "vis": "public",
+   "st": "approved",
+   "p": 87268,
+   "first": 87056,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 101,
+   "p75": 206,
+   "d7": [
+    89,
+    77,
+    126,
+    146,
+    148,
+    122,
+    35
+   ]
+  },
+  {
+   "id": "01M3DQF68CG2FXDE3FNBQJ39M7",
+   "t": "Sprint Past the Tsunami",
+   "vis": "public",
+   "st": "approved",
+   "p": 5227,
+   "first": 5224,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 56,
+   "p75": 104,
+   "d7": [
+    3,
+    7,
+    11,
+    10,
+    11,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "01M3AQTGPPWQNMGM04V7MMH46E",
+   "t": "Bus Telolet",
+   "vis": "public",
+   "st": "approved",
+   "p": 73139,
+   "first": 73081,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 63,
+   "p75": 129,
+   "d7": [
+    21,
+    48,
+    56,
+    59,
+    27,
+    41,
+    12
+   ]
+  },
+  {
+   "id": "01M33MSKFT36P0DA6D6Q4B57WT",
+   "t": "Martabak Master: Street Food Chef",
+   "vis": "public",
+   "st": "approved",
+   "p": 45267,
+   "first": 45194,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 79,
+   "p75": 146,
+   "d7": [
+    40,
+    72,
+    128,
+    114,
+    114,
+    65,
+    16
+   ]
+  },
+  {
+   "id": "01M2RGTJT86J3JEW95HMVYYX4A",
+   "t": "Ambulance Rush: City Rescue",
+   "vis": "public",
+   "st": "approved",
+   "p": 32631,
+   "first": 32596,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 49,
+   "p75": 103,
+   "d7": [
+    13,
+    20,
+    29,
+    29,
+    16,
+    32,
+    3
+   ]
+  },
+  {
+   "id": "01M1SCRT4KPGXM6TFVYAN6CKNX",
+   "t": "Cozy Room Designer: Heart Home",
+   "vis": "public",
+   "st": "approved",
+   "p": 35125,
+   "first": 35025,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 65,
+   "p75": 129,
+   "d7": [
+    313,
+    439,
+    627,
+    468,
+    348,
+    88,
+    14
+   ]
+  },
+  {
+   "id": "01KZYC4AF96QEJVYP7GYNRN5QJ",
+   "t": "Splash Master #2",
+   "vis": "public",
+   "st": "approved",
+   "p": 153845,
+   "first": 153699,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 70,
+   "p75": 127,
+   "d7": [
+    80,
+    161,
+    248,
+    205,
+    149,
+    101,
+    33
+   ]
+  },
+  {
+   "id": "01KZP4G80SRT1BPK5D91XD3VKR",
+   "t": "RUN! Pet Thief 3D",
+   "vis": "public",
+   "st": "approved",
+   "p": 113419,
+   "first": 113360,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 67,
+   "p75": 136,
+   "d7": [
+    20,
+    38,
+    60,
+    71,
+    57,
+    51,
+    7
+   ]
+  },
+  {
+   "id": "01KZKHJZ4JD9K79DZW8V8CGZ4B",
+   "t": "Splash Master #1: Waterpark Dive",
+   "vis": "public",
+   "st": "approved",
+   "p": 220001,
+   "first": 219742,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 65,
+   "p75": 118,
+   "d7": [
+    282,
+    407,
+    649,
+    773,
+    323,
+    186,
+    51
+   ]
+  },
+  {
+   "id": "01KZFXPKRZM322JPN7PTFTAJ89",
+   "t": "Bicep Clash: Arm Wrestling Clicker",
+   "vis": "public",
+   "st": "approved",
+   "p": 36513,
+   "first": 36485,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 61,
+   "p75": 110,
+   "d7": [
+    53,
+    43,
+    107,
+    88,
+    56,
+    18,
+    6
+   ]
+  },
+  {
+   "id": "01KYWAC2F1ZG47ESZSFDRE2JZG",
+   "t": "Blueprint Builder: Cozy House Puzzle",
+   "vis": "public",
+   "st": "approved",
+   "p": 123184,
+   "first": 122833,
+   "firstTs": "2026-11-30T11:19:20.111Z",
+   "p50": 81,
+   "p75": 173,
+   "d7": [
+    41,
+    143,
+    182,
+    171,
+    134,
+    166,
+    65
+   ]
+  }
+ ]
+}
