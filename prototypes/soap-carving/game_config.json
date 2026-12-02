@@ -351,7 +351,11 @@
    "kGlitters": "Glitter",
    "kGems": "Gem",
    "kMarbles": "Soap color",
-   "kCoins": "Coins"
+   "kCoins": "Coins",
+   "lToday": "Today's soap",
+   "lWeek": "This week",
+   "setDone": "Today's soap collected!",
+   "setGift": "Set done! Gift!"
   },
   "ar": {
    "carve": "انحت ما حول الشكل!",
@@ -433,7 +437,11 @@
    "kGlitters": "بريق",
    "kGems": "جوهرة",
    "kMarbles": "لون صابون",
-   "kCoins": "عملات"
+   "kCoins": "عملات",
+   "lToday": "صابونة اليوم",
+   "lWeek": "هذا الأسبوع",
+   "setDone": "حصلت على صابونة اليوم!",
+   "setGift": "اكتملت المجموعة! هدية!"
   },
   "es": {
    "carve": "¡Talla todo lo de fuera!",
@@ -515,7 +523,11 @@
    "kGlitters": "Brillo",
    "kGems": "Gema",
    "kMarbles": "Color de jabón",
-   "kCoins": "Monedas"
+   "kCoins": "Monedas",
+   "lToday": "Jabón del día",
+   "lWeek": "Esta semana",
+   "setDone": "¡Jabón del día conseguido!",
+   "setGift": "¡Serie lista! ¡Regalo!"
   },
   "fr": {
     "carve": "Taille tout le dehors !",
@@ -597,7 +609,11 @@
     "kGlitters": "Paillette",
     "kGems": "Gemme",
     "kMarbles": "Couleur de savon",
-    "kCoins": "Pièces"
+    "kCoins": "Pièces",
+    "lToday": "Savon du jour",
+    "lWeek": "Cette semaine",
+    "setDone": "Savon du jour gagné !",
+    "setGift": "Série finie ! Cadeau !"
   },
   "vi": {
    "carve": "Gọt bỏ phần bên ngoài!",
@@ -679,7 +695,11 @@
    "kGlitters": "Nhũ",
    "kGems": "Đá quý",
    "kMarbles": "Màu xà phòng",
-   "kCoins": "Xu"
+   "kCoins": "Xu",
+   "lToday": "Xà phòng hôm nay",
+   "lWeek": "Tuần này",
+   "setDone": "Đã có xà phòng hôm nay!",
+   "setGift": "Xong bộ! Có quà!"
   },
   "hi": {
    "carve": "बाहर का हिस्सा काट दो!",
@@ -761,7 +781,11 @@
    "kGlitters": "चमकी",
    "kGems": "रत्न",
    "kMarbles": "साबुन का रंग",
-   "kCoins": "सिक्के"
+   "kCoins": "सिक्के",
+   "lToday": "आज का साबुन",
+   "lWeek": "इस हफ़्ते",
+   "setDone": "आज का साबुन मिला!",
+   "setGift": "सेट पूरा! तोहफ़ा!"
   },
   "bn": {
    "carve": "বাইরের অংশ কেটে ফেলো!",
@@ -843,7 +867,11 @@
    "kGlitters": "চুমকি",
    "kGems": "রত্ন",
    "kMarbles": "সাবানের রং",
-   "kCoins": "কয়েন"
+   "kCoins": "কয়েন",
+   "lToday": "আজকের সাবান",
+   "lWeek": "এই সপ্তাহ",
+   "setDone": "আজকের সাবান পেলে!",
+   "setGift": "সেট শেষ! উপহার!"
   },
   "id": {
    "carve": "Kikis bagian luarnya!",
@@ -925,7 +953,11 @@
    "kGlitters": "Glitter",
    "kGems": "Permata",
    "kMarbles": "Warna sabun",
-   "kCoins": "Koin"
+   "kCoins": "Koin",
+   "lToday": "Sabun hari ini",
+   "lWeek": "Minggu ini",
+   "setDone": "Sabun hari ini didapat!",
+   "setGift": "Set selesai! Hadiah!"
   }
  },
  "persistent_storage_config": {
@@ -1315,6 +1347,7 @@
  "cineCooldown": 6,
  "cineSlowRate": 0.25,
  "cine": {
+  "set": {"zoom": 1.06, "dur": 1.4, "ease": 0.3, "slow": 0, "prio": 3, "sting": true},
   "first": {
    "zoom": 1.16,
    "dur": 1.8,
@@ -1361,6 +1394,9 @@
   "boxFirstS": 45,
   "boxEveryS": 75,
   "boxCoins": 40,
+  "setLen": 5,
+  "setCoins": 100,
+  "setMoreCoins": 60,
   "tasks": [
    {
     "k": "soap",

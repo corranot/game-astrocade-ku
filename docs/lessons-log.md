@@ -735,3 +735,76 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    The host also dropped an inline `<script>` from Tiny Town's `index.html` head when it built the served page (the
    shim never reached players; Squishy's survived). Put such shims in `game.js`, and verify the fix on a fresh
    `tools/live-capture.js` capture after publish, not only on the draft.
+136. **Idle prompts must come from no input, not from no reward** (1 Dec 2026, Voxel, NEKO, Paws, Tiny Town). Three
+   of five live games showed nothing to a player who stopped touching (Voxel after its tutorial, NEKO only a purr,
+   Paws only 10 s after the last fish), and Tiny Town's opening scene ran about 8 s hands-off. Each idle timer must
+   reset on touch and fire a worded prompt by 3-4 s; story scenes stay under 5 s or advance on tap. Test an idle
+   prompt by watching the element's class changes (a MutationObserver), not with shots 2 s apart: a 1.9 s banner
+   falls between them. Container WebGL is software rendered, so its FPS numbers are not phone numbers.
+137. **A publish is not live until the served page says so; the host keeps an inline head script** (tap-lock live check,
+   2026-12-01). Asked whether the host strips the click shim from `index.html`, the served `srcdoc` of all five fixed
+   games was captured (`tools/live-capture.js`) and a held-finger tap was fired on the real astrocade.com page: the shim
+   was served and a non-primary tap clicked the button in Blueprint, Cozy, Megalodon, Ambulance and Splash #1. At first
+   Splash and Ambulance still served the 29-30 Nov build about 15 minutes after their publish (the published copy was
+   still `is_published: false`); 45 minutes later both served the fix. The host collapses whitespace in what it serves
+   (`endPtr(null,true)`), so a marker check must ignore whitespace and comments. *Rule:* confirm a fix live by grepping
+   the served page and running one held-finger tap there, not by `unpublished_edits`; a game with no DOM `<button>` is
+   tested on its tap text. In a local sandboxed-iframe harness, a classic script's `import()` resolves against
+   `about:blank` (opaque origin), so module games need `allow-same-origin` there.
+138. **A finale's show counts toward the passive gap** (Rub It Away weekly round, 2026-12-01). Cutting auto NEXT to 2.6 s
+   (3.4 s after a world) kept every fix-to-next gap near 3-4 s, but the level 60 finale holds the card 2.5 s for its
+   fireworks, which made 6.5 s hands-off. The card's countdown now subtracts the hold (minimum 1.3 s), giving 4.4 s.
+   A bot that rubs all 72 levels hands-off found it; a 2-minute run would not have reached level 60. *Rule:* measure
+   the hands-off gap on every level, finales and world ends included, not on a sample.
+139. **A touch audit needs both lost-lift types, and headless timing is not the game's timing** (Dum Biryani, 1 Dec
+    2026). Type 1: a finger whose lift never arrived kept the stage's `d.down` set, so every later stir was ignored
+    (live build burnt the onions at 0/100). Type 2: with one finger held, every later touch is `isPrimary:false` and
+    the browser fires no click, so title buttons, panel close, Cook again and Next dish all went dead on live. Fixes:
+    a new pointerdown releases a stuck pointer, `lostpointercapture` releases it too, and a capture-phase shim clicks
+    a button for a non-primary touch tap. Two test traps: a scripted stuck pointer must use an id Chrome will not
+    reuse (Chrome numbers real touches 2, 3, ... so id 7 collided; 999 did not), and while a CDP finger is held,
+    CSS transitions in headless Chrome can lag past a second, so read a panel's state by its class and tap a
+    button only once its box is stable.
+    *Rule:* every touch audit runs plain, script-stuck and held-finger modes and taps every DOM button by real touch.
+140. **Measure input gaps and low-end fps with the right probe** (Martabak Master, 1 Dec 2026). A touch bot that logs
+    every pointer event's time found one passive stretch per order: from dropping the box until "Tap to continue"
+    took 5.0 to 5.2 s, because the customer's reaction ran 1.4 s and the continue hint waited until 3.2 s into the
+    result card. Fixed by shortening the reaction to 1.0 s, letting a tap skip it, and showing the hint at 2.6 s, when
+    the button is ready. The gap is now 4.0 to 4.1 s and no gap passes 5 s. At 4x CPU throttle the profile was about
+    65% native "(program)" time and under 20% game JS, and a lower DPR barely changed it. The real lever was the
+    adaptive-quality watchdog: it ignored the title screen (28 fps there) and stepped down one 0.5 at a time (two
+    cache-rebuild hitches). Running it on the title too (after 3 s) and dropping straight to 1x when far too slow
+    gave a title mean of 54 fps and a play fpsMin of 51 instead of 28. Bot polling costs fps, so measure fps with a
+    no-poll probe, not only the touch bot.
+    *Rule:* every hadInput audit lists all gaps over 3 s with their step, and every fps check reports both the
+    full-flow run and a no-poll idle probe.
+
+141. **Fill the tall phone, not only the HUD** (Rub It Away tall-phone round, 2026-12-01). The pill fix passed, but
+    review found ~150 px and ~170 px dead bands at 360x780 because the canvas stayed 720x1280 letterboxed. Fix:
+    the canvas height follows the screen (`VIEW.th = clamp(720*h/w, 1280, 1640)`), the top HUD shifts up by `oy`,
+    the bottom HUD and result card shift down by `oy`, the picture frame grows by `oy` each way with the
+    background's own edges mirrored into the gap, and hit boxes and pointer mapping carry the same offset. Held
+    audit after the change: en/id/ar 12 levels each, longest gap 4.2 s, levels 58-70 longest 4.4 s, 0 errors.
+    *Rule:* every 2D game review shot at 360x780 is checked for empty bands above the top bar and below the
+    bottom row before anything else; a fixed-aspect canvas is not done until it fills tall screens.
+142. **A board's score decides who can climb it** (2 Dec 2026, Soap Carving). The host's leaderboard opens on its
+   weekly tab, but Soap sent lifetime total stars, so a new player could never pass a veteran there. The score is now
+   stars earned this week (reset Monday, kept in the save), and the rank the call returns is shown in the game. Pair
+   the score change with `keep_leaderboard: false` at the next publish, or the old lifetime totals sit on top. Also:
+   a retention moment must wait until its widget is on screen (the set cheer is held while a making step hides the
+   strip), and touch-audit steps that reboot the page must reset earlier init flags (`__fullRecipe`) and press the
+   lost finger again, or a later part plays the wrong recipe or sends stale held touches.
+143. **Never present `INFERRED` heuristics as mandatory Astrocade backend gates** (2 Dec 2026, 05:41 WIB). When asked
+   what a new game must pass to go viral, we mixed directly verified backend configs (`SEEN`) with inferred design
+   heuristics (such as "space new launches 3–5 days", "stage 1 in 12–18 s", "significant play >= 80%", and "14-char
+   title"). Checking `bedah.md` §5 confirmed that `80% significant play` was an old analytics observation, not a server
+   threshold — the real `SEEN` gate is `{"plays_threshold":200,"min_p50_secs":40}`, and the real `beta` overlap rule is
+   `max_plays_for_beta:75` + `beta_same_creator_penalty:0.25`. Larisha set a permanent rule: mandatory Astrocade
+   requirements must come exclusively from directly verified backend/runtime evidence (`SEEN`), never assumptions.
+   *Rule:* cite only `docs/astrocade-distribution-playbook.md` §0.1 for mandatory Astrocade platform gates, keep owner
+   studio rules explicitly distinct from platform gates, and label every assumption `INFERRED` or `UNKNOWN`.
+144. **Never present neutral options without naming one #1 recommendation** (2 Dec 2026, 06:21 WIB). When presenting
+   3 new-game brainstorm options, we listed pros/cons and asked Larisha to pick without naming our single best
+   recommendation. She set a permanent rule: "kamu wajib selalu kasih aku rekomendasi terbaik selama kita ngobrol."
+   *Rule:* in every discussion, brainstorm, or decision point, lead with one clear #1 recommendation backed by `SEEN`
+   data and concrete reasons, then briefly list alternatives and tradeoffs.
