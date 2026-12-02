@@ -1,4 +1,4 @@
-# Voxel Wonderland: Sky Realms
+# Voxel Wonderland: Sky Island Builder
 
 Genre: 3D voxel sandbox adventure / building game. Ages 6–12. Explore four floating sky islands, mine colourful
 blocks, build bridges across the sky, fill glowing Wonder Blueprint pads that build a treehouse, a crystal fountain,

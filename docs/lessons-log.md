@@ -985,3 +985,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     touch-tour.js): no lift ever reaches the game and every finger has the same id; the old code stalls in Warm, the new
     passes the whole loop and all 13 button steps. Rule: the touch audit runs plain, stuck, held AND reuse. Soap Carving
     has the same early return; Crazy Hair Salon ignores every touch while one is held.
+161. **When lifts are lost for good, anything that acts on the lift dies: buttons, world taps and held controls**
+    (lost-lift sweep over every list_my_games game, 2 Dec 2026). Fixing the press path was not enough: DOM buttons acting
+    on click, pointerup-only tap helpers, world taps (pounce, honk, throw, place) and hold buttons that let go only on
+    their own pointerup all stayed dead or stuck. Fixes: the shared shim `tools/shims/lost-lift-tap.js` as the first
+    script (fires el.click() after 450 ms without a lift or at the next press, then drops the late real click for 10 s;
+    1.5 s was too short and a resting finger fired twice); world taps fire once on the lift, after 450 ms still, or at
+    the next press; holds also release on the next press. Audit notes: `live-play.js` MODE=reuse must install its
+    interceptor at document start (installed after load, the shim saw two downs per touch), must serve
+    `charset=utf-8` (else every non-Latin label looks garbled), and its click counter reads press-acting buttons as
+    dead, so judge those from the shots. Run SwiftShader audits at most 2 at a time; under load a lift can arrive
+    seconds late and fake double fires. Zero-defect review of the sheets also caught old defects in the same drafts
+    (dead bands, icon-only buttons, a camera inside the cat, a hint stuck in the old language, Arabic "!" at the wrong
+    end under RTL); fix them in the same publish.

@@ -568,15 +568,17 @@ function bindInput() {
   if (bound) return; bound = true;
   cv.addEventListener('pointerdown', (e) => {
     if (mode !== 'play') return;
-    // A second finger is ignored while the first one moves. A finger whose lift never arrived (the app can swallow it,
-    // and the browser then calls every new touch non-primary) goes quiet, and the next touch takes over from it.
-    if (finger !== null && finger !== e.pointerId && !e.isPrimary && performance.now() - fingerAt < cfg.staleFinger * 1000) return;
+    // Every new touch takes over: a finger whose lift never arrived (the app can swallow it) is lifted first,
+    // so its line is judged, or waits to be carried on, as after a real lift.
+    if (finger !== null) up({ pointerId: finger, type: 'pointerup' });
     if (press && press.what === 'town') town.up();
     finger = e.pointerId; fingerAt = performance.now(); press = null;
     e.preventDefault(); startAudio(); touched = true;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
     const p = point(e), what = pressTarget(p);
-    if (what) { press = { what, p }; if (what === 'town') town.down(p); return; }
+    // buttons act on the press, so a tap whose lift is lost still works; the town itself still pans and taps on the lift
+    if (what === 'town' && town.onHud(p)) { town.tap(p); return; }
+    if (what) { press = { what, p }; if (what === 'town') town.down(p); else release(p); return; }
     pointerDown = true; S.look = p; S.mood = 'draw'; S.sadFor = 0; S.idle = 0;
     // a finger that lifts and comes back near the end of the line carries on with it
     if (S.pen && S.liftAt && dist(p, S.pen[S.pen.length - 1]) <= cfg.liftReach) S.liftAt = 0;

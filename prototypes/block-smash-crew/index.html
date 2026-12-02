@@ -3,6 +3,37 @@
 <html>
 <head>
 <meta charset="utf-8">
+<script>
+// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
+// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
+// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
+// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
+(function () {
+  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
+  let wait = null, block = null, firing = false, timer = 0;
+  const fire = () => {
+    clearTimeout(timer); const w = wait; wait = null;
+    if (!w || !w.el.isConnected || w.el.disabled) return;
+    firing = true; try { w.el.click(); } finally { firing = false; }
+    block = { el: w.el, until: performance.now() + 10000 };
+  };
+  addEventListener('pointerdown', (e) => {
+    if (wait) fire();
+    block = null;
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
+  }, true);
+  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('click', (e) => {
+    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Block Smash Crew: Smash &amp; Destroy Buildings</title>
 <!-- Three.js starts loading with the page: the importmap's URL and three.core.js, which that file imports (otherwise found only after it arrived), each fetched once; the title's font file too -->
@@ -181,7 +212,11 @@ body{display:flex;align-items:center;justify-content:center}
 .hitbtn .hic{display:block;line-height:0}
 .hitbtn .hic .ico{width:var(--i5);height:var(--i5)}
 .tool .ic{display:block;line-height:0;filter:drop-shadow(0 var(--lip) 0 rgba(0,0,0,.25))}
-.tool .ic .ico{width:var(--i5);height:var(--i5)}
+.tool .ic .ico{width:var(--i3);height:var(--i3)}
+/* the tool's name under its icon, clear of the FREE tag above and the price tag below */
+.tool{grid-template-rows:auto auto;align-content:center;row-gap:calc(var(--u)*3px)}
+.tool .ic,.tool .tn{position:relative;top:calc(var(--u)*-6px)}
+.tool .tn{display:block;max-width:calc(var(--u)*64px);font-size:var(--f0);line-height:1;white-space:nowrap;color:var(--ink);text-align:center}
 .nextpill{display:flex;align-items:center;justify-content:center}
 .nextpill .ico{width:var(--i2);height:var(--i2)}
 .lvic .ico{width:var(--i6);height:var(--i6)}
@@ -203,6 +238,11 @@ body{display:flex;align-items:center;justify-content:center}
 .btn.sec.on,.btn.tab.on{background:linear-gradient(#fffbe0,#ffe57a 50%,#ffd23c 52%,#ffc400);box-shadow:0 var(--drop) 0 #c98b00}
 .btn.ibtn{width:var(--tap);height:var(--tap);border-radius:50%;flex:none}
 .btn.ibtn .ico{width:var(--i3);height:var(--i3)}
+/* the gear carries its word just under it, held to the outer edge so a long word never leaves the screen */
+#gear{position:relative;overflow:visible}
+.glab{position:absolute;top:calc(100% + var(--drop) + var(--g2));inset-inline-end:0;font-size:var(--f1);line-height:1;white-space:nowrap;pointer-events:none;--o:calc(var(--u)*2.5px)}
+/* in the attract show the name fills the band under the gear, so the word sits beside the gear instead */
+.hud.attract .glab{top:50%;transform:translateY(-50%);inset-inline-end:calc(100% + var(--g))}
 .btn.tab{flex-direction:column;min-height:var(--tap);min-width:var(--tap);padding:var(--g2) var(--m);font-size:var(--f2);border-radius:var(--rt);white-space:nowrap;flex:none}
 /* the panel: a scrim over the whole frame, one card in its middle; the same way in and out for all */
 .panel{position:absolute;inset:0;background:rgba(24,70,140,.6);display:grid;place-items:center;pointer-events:auto;z-index:var(--z-panel);animation:scrim var(--t-in) ease-out both}

@@ -175,6 +175,8 @@ export function start(mode = 'play') {
   };
 
   const onDown = (e) => {
+    // a new press ends any old one whose lift was lost (a handle drag included)
+    if (down || wiping) release();
     AU.unlock(); down = true; consumed = false; if (lv) lv.autoS = 0;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer capture is optional */ }
     if (busy || scr === 'loading') { consumed = true; return; }

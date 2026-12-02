@@ -239,7 +239,9 @@ function startGame(mode) {
     const buf = renderer.getDrawingBufferSize(edgeSize), pw = Math.max(1, buf.x), ph = Math.max(1, buf.y);
     edgeRT.setSize(pw, ph); edgeMat.uniforms.uTexel.value.set(1 / pw, 1 / ph);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    root.style.setProperty('--u', (w / W).toString());
+    // the view fills any screen: the HUD scales by the tighter side, and a phone taller than 9:16 keeps the 9:16 side view
+    root.style.setProperty('--u', Math.min(w / W, h / H).toString());
+    camera.fov = w / h < W / H ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) * (W / H) / (w / h))) : 50; camera.updateProjectionMatrix();
     if (city) city.setDustScale(h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))));
   }
 
@@ -259,7 +261,7 @@ function startGame(mode) {
       <div class="leftcol"><div class="coins gloss"><span class="coin-ico"></span><b id="coins">0</b></div>
       <div class="mission gloss" id="mission" hidden><span class="mi-ico" id="miIco"></span><b id="miCount"></b><span class="mi-rw"><span class="coin-ico"></span><i id="miRw"></i></span></div></div>
       <div class="mid"><div class="spirit gloss" id="spiritBox"><span class="heart">❤</span><div class="sbar"><i id="spirit"></i></div></div><div class="wanted out" id="wanted"></div></div>
-      <div class="btns"><button class="icon gloss" id="gear" aria-label="Settings">⚙️</button></div>
+      <div class="btns"><button class="icon gloss" id="gear" aria-label="Settings">⚙️<b class="glab out" id="gearL"></b></button></div>
     </div>
     <div class="bossbar" id="bossbar" hidden><b class="out" id="bossName"></b><div class="bar gloss"><i id="bossHp"></i></div></div>
     <div class="combo out" id="combo"></div>
@@ -267,7 +269,7 @@ function startGame(mode) {
     <div class="pops" id="pops"></div>
     <div class="stick" id="stick" hidden><div class="knob" id="knob"></div></div>
     <div class="hint" id="hint"><div class="hand">👆</div><div class="hint-t gloss" id="hintT"></div></div>
-    <button class="skill" id="skill" data-down hidden><span class="ring" id="ring"></span><span class="sk-ico" id="skIco">🌀</span></button>
+    <button class="skill" id="skill" data-down hidden><span class="ring" id="ring"></span><span class="sk-ico" id="skIco">🌀</span><b class="sklab out" id="skL"></b></button>
     <div class="result" id="result" hidden></div>
     <div class="shop" id="shop" hidden></div>
     <div class="album" id="album" hidden></div>
@@ -399,6 +401,7 @@ function startGame(mode) {
   function setText(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } }
   function updateHud() {
     setText('coins', String(save.coins + (S.finished ? 0 : S.coins)));
+    setText('gearL', T('settings')); setText('skL', T('m_' + save.equipped));
     setText('stage', String(S.stage));
     const need = S.stage >= G.stages ? 1 : xpFor(S.stage, G);
     const w = (S.stage >= G.stages ? 100 : Math.min(100, S.xp / need * 100)).toFixed(1) + '%';
@@ -577,12 +580,22 @@ function startGame(mode) {
     S.touched = true; S.idle = 0; $('hint').hidden = true;
     if (S.intro) { save.introPlayed = true; persist(); }
   }
+  // a world tap fires once: on its lift, or when the finger rests still for TAP_WAIT ms with no lift, or when the
+  // next press lands first (a lift the app swallowed); a late lift after that is ignored
+  const TAP_WAIT = 450, TAP_SLOP = 24;
+  let tapP = null;
+  const tapDrop = () => { if (tapP) { clearTimeout(tapP.tm); tapP = null; } };
+  const tapFire = () => { const p = tapP; if (!p) return; tapDrop(); tapAt(p.x, p.y); };
   const onDown = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.isPrimary) tapFire(); // a first finger while a tap waits for its lift: that lift was lost
+    // a press with the stick's own id means its lift was lost: stop walking, even when this press is on a button
+    if (input.id !== null && e.pointerId === input.id) { input.id = null; input.dx = input.dy = 0; $('stick').hidden = true; }
     if (e.target.closest && e.target.closest('button, .result, .langs, .shop, .album, #gift')) return;
     $('langs').hidden = true; // a tap in the game closes the settings
-    if (input.id !== null && e.pointerId === input.id) return; // a new finger takes over: an earlier lift the app swallowed must not lock the game
+    // a new finger takes over: an earlier lift the app swallowed must not lock the game
     input.id = e.pointerId; input.sx = e.clientX; input.sy = e.clientY; input.dx = input.dy = 0; input.t0 = performance.now(); input.ox = e.clientX; input.oy = e.clientY;
+    const p = { x: e.clientX, y: e.clientY, tm: 0 }; p.tm = setTimeout(() => { if (tapP === p) tapFire(); }, TAP_WAIT); tapP = p;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture not available */ }
     wake();
     const r = root.getBoundingClientRect(), st = $('stick');
@@ -590,6 +603,7 @@ function startGame(mode) {
   };
   const onMove = (e) => {
     if (e.pointerId !== input.id) return;
+    if (tapP && Math.hypot(e.clientX - tapP.x, e.clientY - tapP.y) >= TAP_SLOP) tapDrop(); // a drag, not a tap
     input.dx = e.clientX - input.sx; input.dy = e.clientY - input.sy;
     const l = Math.hypot(input.dx, input.dy);
     if (l > STICK) { input.sx += input.dx * (1 - STICK / l); input.sy += input.dy * (1 - STICK / l); input.dx *= STICK / l; input.dy *= STICK / l; const r = root.getBoundingClientRect(); $('stick').style.left = (input.sx - r.left) + 'px'; $('stick').style.top = (input.sy - r.top) + 'px'; }
@@ -598,7 +612,8 @@ function startGame(mode) {
   const onUp = (e) => {
     if (e.pointerId !== input.id) return;
     input.id = null; input.dx = input.dy = 0; $('stick').hidden = true;
-    if (performance.now() - input.t0 < 260 && Math.hypot(e.clientX - input.ox, e.clientY - input.oy) < 14) tapAt(e.clientX, e.clientY); // a quick tap, not a swipe
+    if (!tapP) return; // no tap pending: a drag, or the tap already fired
+    if (e.type === 'pointerup' && performance.now() - input.t0 < 260 && Math.hypot(e.clientX - input.ox, e.clientY - input.oy) < 14) { tapP.x = e.clientX; tapP.y = e.clientY; tapFire(); } else tapDrop(); // a quick tap, not a swipe
   };
   const tapRay = new THREE.Raycaster(), tapNdc = new THREE.Vector2(), tapPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.8), tapHit = new THREE.Vector3();
   /** A tap on a car near Bonbon: Bonbon picks it up and throws it at the nearest building it can break. */
@@ -632,7 +647,7 @@ function startGame(mode) {
     const k = e.key.toLowerCase();
     if (e.type === 'keydown') { if (k === ' ') { e.preventDefault(); useSkill(); } input.keys.add(k); wake(); } else input.keys.delete(k);
   };
-  const onBlur = () => { input.keys.clear(); input.id = null; input.dx = input.dy = 0; $('stick').hidden = true; };
+  const onBlur = () => { tapDrop(); input.keys.clear(); input.id = null; input.dx = input.dy = 0; $('stick').hidden = true; };
   canvas.addEventListener('pointerdown', onDown); hud.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
   window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey); window.addEventListener('blur', onBlur);
@@ -642,9 +657,10 @@ function startGame(mode) {
     e.currentTarget.blur(); Sound.unlock();
     const box = $('langs'); box.hidden = !box.hidden;
     if (box.hidden) return;
-    box.innerHTML = `<button id="snd" class="snd">${Sound.muted ? '🔇' : '🔊'}</button>` +
+    const sndHtml = () => `${Sound.muted ? '🔇' : '🔊'}<span class="slab">${T('sound')}</span>`;
+    box.innerHTML = `<button id="snd" class="snd">${sndHtml()}</button>` +
       LANGS.map((l) => `<button data-l="${l}" class="${l === lang ? 'on' : ''}" lang="${l}">${LANG_NAMES[l]}</button>`).join('');
-    box.querySelector('#snd').onclick = (ev) => { Sound.setMuted(!Sound.muted); save.muted = Sound.muted; persist(); ev.currentTarget.textContent = Sound.muted ? '🔇' : '🔊'; };
+    box.querySelector('#snd').onclick = (ev) => { Sound.setMuted(!Sound.muted); save.muted = Sound.muted; persist(); ev.currentTarget.innerHTML = sndHtml(); };
     box.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = save.lang = b.dataset.l; setDir(); $('bossName').textContent = bossName(); hudCache.combo = null; updateHud(); box.hidden = true; persist(); });
   };
   // the move button answers the moment a finger lands on it, even while another finger is steering

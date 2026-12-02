@@ -198,19 +198,28 @@ export function run(mode = 'play') {
   let tapGlint = false, touched = false;
   const R = () => 70 * (root.getBoundingClientRect().height / 1280) + 20;
   const showStick = () => { const el = $('stick'), r = root.getBoundingClientRect(); el.hidden = !stick.on || !stick.moved; el.style.left = (stick.x0 - r.left) + 'px'; el.style.top = (stick.y0 - r.top) + 'px'; const dx = stick.x - stick.x0, dy = stick.y - stick.y0, l = Math.hypot(dx, dy), m = Math.min(l, R()); el.firstChild.style.transform = `translate(${l ? (dx / l) * m : 0}px, ${l ? (dy / l) * m : 0}px)`; };
+  // a still tap acts on its lift, or after 450 ms still with no lift, or when the next press comes first (the app can
+  // lose a lift for good); it acts once, so a late lift after that is ignored
+  const tapQ = { on: false, x: 0, y: 0, t: 0 };
+  const tapDrop = () => { tapQ.on = false; clearTimeout(tapQ.t); };
+  const tapFire = () => { if (!tapQ.on) return; tapDrop(); if (mode === 'play' && phase === 'play') tryGlint(tapQ.x, tapQ.y); };
   const onDown = (e) => {
+    tapFire();
+    // a press with the stick's own id means its lift was lost: stop walking, even when this press is on a button
+    if (stick.on && e.pointerId === stick.id) { stick.on = false; showStick(); }
     if (mode !== 'play' || e.target.closest('button')) return;
     Sound.unlock();
     if (phase === 'intro') { scene.skipIntro(); phase = 'play'; } // any touch skips the cold open and the same drag walks
     if (phase !== 'play') return;
-    if (stick.on && e.pointerId === stick.id) return; // a new finger takes over: an earlier lift the app swallowed must not lock the game
+    // a new finger takes over: an earlier lift the app swallowed must not lock the game
     Object.assign(stick, { on: true, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, t0: performance.now() });
+    Object.assign(tapQ, { on: true, x: e.clientX, y: e.clientY, t: setTimeout(tapFire, 450) });
     try { root.setPointerCapture(e.pointerId); } catch (er) { /* synthetic pointer */ }
   };
-  const onMove = (e) => { if (!stick.on || e.pointerId !== stick.id) return; stick.x = e.clientX; stick.y = e.clientY; if (Math.hypot(stick.x - stick.x0, stick.y - stick.y0) > 10) stick.moved = true; showStick(); };
+  const onMove = (e) => { if (!stick.on || e.pointerId !== stick.id) return; stick.x = e.clientX; stick.y = e.clientY; if (Math.hypot(stick.x - stick.x0, stick.y - stick.y0) > 10) { stick.moved = true; tapDrop(); } showStick(); };
   const onUp = (e) => {
     if (!stick.on || e.pointerId !== stick.id) return;
-    if (!stick.moved && performance.now() - stick.t0 < 400) tryGlint(e.clientX, e.clientY);
+    if (!stick.moved && performance.now() - stick.t0 < 400) tapFire(); else tapDrop();
     stick.on = false; showStick();
   };
   function tryGlint(cx, cy) {
@@ -623,7 +632,12 @@ export function run(mode = 'play') {
     } else { bu.hidden = true; bubbleKind = null; }
     // first glint: a tapping finger over the sparkle until the first Perfect Strike
     const tp = $('tap'), gl = scene.glint;
-    if (gl && !glintsHit && !bot && phase === 'play' && touched) { const [x, y] = proj(gl.x, gl.y, gl.z); tp.hidden = false; tp.style.left = x + '%'; tp.style.top = y + '%'; }
+    // the finger stays on the sparkle; its words slide inward so they never run off a screen edge
+    if (gl && !glintsHit && !bot && phase === 'play' && touched) {
+      const [x, y] = proj(gl.x, gl.y, gl.z); tp.hidden = false; tp.style.left = x + '%'; tp.style.top = y + '%';
+      const tb = tp.lastChild, rw = root.clientWidth || 1, cx = x / 100 * rw, hw = tb.offsetWidth / 2, m = 8;
+      tb.style.translate = (Math.max(0, m + hw - cx) - Math.max(0, cx + hw - (rw - m))) + 'px 0';
+    }
     else tp.hidden = true;
     if (h.n > 0) placeCarry(c, h);
   }

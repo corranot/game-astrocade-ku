@@ -206,6 +206,10 @@ full plan unless they add a new game mode or rework the game.
   filled only by standardcombo. The traffic snapshot records that row's creator mix every 6 h and the dashboard shows
   it (`tools/traffic/README.md`); once other creators hold a real share (standardcombo at most 70%), the coordinator
   reviews Jelly Bump Party for publish under the usual safeguards. The dashboard view refreshes at 07:30, 13:30, 19:30 and 01:30 WIB (Larisha, 30 Nov), after each snapshot. The row lives at astrocade.com/category/local_multiplayer; on 30 Nov it held 20 games, all by standardcombo (100%).
+- **Her games are only what `list_my_games` returns (Larisha, 2 Dec 2026).** Her words: "semua gameku cuma yang ada di
+  list my games mcp astrocade doang" (10:38 WIB). A sweep, fix, audit or report over "all games" covers exactly the
+  games the Astrocade MCP `list_my_games` returns. A repo folder with no live game in that list is not her game: no
+  edits, no drafts, no audits for it.
 - **Every game on the account is monitored, wish-made ones too (Larisha, 30 Nov 2026).** Her words: "yang bukan
   buatan kita itu aku bikin pake wish, harus tetep kita pantau juga, pokoknya semua game di akun aku wajib selalu di
   pantau" (18:13 WIB). Games she made herself with Astrocade's wish (Get Off My Grass! `01M8K9Y40R21NJ7WY2M6GE9SR7`,
@@ -409,6 +413,13 @@ full plan unless they add a new game mode or rework the game.
   (overlays, `pointer-events`, a stuck loading screen, a canvas under a hidden layer). The report attaches a screenshot
   of each step reached by touch. No exceptions: sequels, remixes and small updates included. A review or a 10/10
   score without this audit is not approval.
+  The audit runs four finger modes (`tools/live-play.js`, `MODE=`): `plain`, `stuck` (a pointerdown that never lifts),
+  `held` (the browser holds a lost finger, so later touches are non-primary) and `reuse` (no lift reaches the game, no pointerup,
+  touchend or click, and every finger carries the same pointer id, what the Android app does after a lost lift;
+  lesson 160). Every pointerdown must end any tracked pointer and start a new press: never return early because a
+  pointer, stick or drag is still tracked or because the id matches the held one. A game with DOM buttons carries the
+  shared lost-lift tap shim (`tools/shims/lost-lift-tap.js`, first script) so a button whose lift never comes still
+  fires once; canvas buttons act on the press, not the lift.
 - **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).
   The visual audit that runs with the touch playtest audit must find ZERO defects before a draft is called ready or
   published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping
