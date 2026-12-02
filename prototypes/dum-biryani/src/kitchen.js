@@ -4263,6 +4263,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
         let _ = () => e.actUp && e.actUp();
         (o.addEventListener('pointerup', _),
           o.addEventListener('pointercancel', _),
+          o.addEventListener('lostpointercapture', _),
           P('dial').addEventListener('pointerdown', () => e.dial && e.dial()),
           P('bRanks').addEventListener('click', () => e.panel('ranks')),
           P('tRanks').addEventListener('click', () => e.panel('ranks')),
@@ -5134,7 +5135,8 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
             );
             return;
           }
-          if (t.mode !== 'play' || t.paused || d.down) return;
+          if (t.mode !== 'play' || t.paused) return;
+          if (d.down) Wt(); // a new finger replaces a stuck one (lost pointerup)
           try {
             u.setPointerCapture(n.pointerId);
           } catch {}
@@ -5173,6 +5175,7 @@ roughnessFactor = mix(0.5, 0.32, vS.x);`
         (u.addEventListener('pointermove', Xt),
           u.addEventListener('pointerup', it),
           u.addEventListener('pointercancel', it),
+          u.addEventListener('lostpointercapture', it),
           window.addEventListener('pointerup', it),
           window.addEventListener('pointercancel', it));
         let Wt = () => {

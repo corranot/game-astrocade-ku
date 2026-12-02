@@ -295,6 +295,21 @@
         addEventListener('resize', f);
       })();
     </script>
-    <script src="game.js"></script>
+    <script>(function () {
+  var downs = {};
+  addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'touch' || e.isPrimary) return;
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (b) downs[e.pointerId] = { b: b, x: e.clientX, y: e.clientY };
+  }, true);
+  addEventListener('pointerup', function (e) {
+    var d = downs[e.pointerId]; delete downs[e.pointerId];
+    if (!d || d.b.disabled || Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 24) return;
+    var t = document.elementFromPoint(e.clientX, e.clientY);
+    if (t && d.b.contains(t)) d.b.click();
+  }, true);
+  addEventListener('pointercancel', function (e) { delete downs[e.pointerId]; }, true);
+})();</script>
+<script src="game.js"></script>
   </body>
 </html>
