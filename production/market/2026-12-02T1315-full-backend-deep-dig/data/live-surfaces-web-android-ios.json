@@ -1,0 +1,2177 @@
+{
+  "capturedAt": "2026-12-02T13:18:54.483Z",
+  "feed": {
+    "web_d0": {
+      "arms": {
+        "beam-web/stream": 5
+      },
+      "algos": {
+        "feed-v0-d0-f1": 5
+      },
+      "featSrc": {
+        "databricks": 5
+      },
+      "coldCount": {
+        "lt200": 8,
+        "lt1k": 8,
+        "total": 99
+      },
+      "remixCnt": {
+        "remix": 47,
+        "orig": 52
+      },
+      "medianPlays": 138256,
+      "medianAgeDays": 15,
+      "uniqueGames": 78,
+      "ourHits": [],
+      "topGames": [
+        {
+          "id": "01M4Z7D42ZXYGN3CHBJ19QHMNB",
+          "title": "Minecraft Sanbox TNT",
+          "by": "h4lw4",
+          "plays": 1152961,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M6SABMVDBDRP0MYSD9CDQKZJ",
+          "title": "40 Ways to Kill the Ragdoll",
+          "by": "Killerdrone",
+          "plays": 311670,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M7NMPEGGM29Z394BN08EHE0V",
+          "title": "DINOSAUR HIDE & SEEK",
+          "by": "Shadow_N",
+          "plays": 87591,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M5355XJMD0FRQ2N1ZD3FY40D",
+          "title": "41 Ragdoll Executions",
+          "by": "psgame_studio",
+          "plays": 2004105,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M5J3DE4E3SHVBNG992TAW5CY",
+          "title": "Stretchy.PoliceMan",
+          "by": "x.noor.07",
+          "plays": 544886,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M5Z51HQ4K3D8K0H8ZF3DZBDD",
+          "title": "Voxels",
+          "by": "Voxels",
+          "plays": 513440,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M7Q0CFM6BKXYJCX0MPK8H5RH",
+          "title": "Pillar Wars!",
+          "by": "Voxels",
+          "plays": 361577,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6C7BY7GAMHQKR3Y2GE3YA7P",
+          "title": "Minecraft Tnt City",
+          "by": "Tusk",
+          "plays": 289665,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M6SJNMDDF9RZN05NVPXXG4B7",
+          "title": "Voxels Bed Wars",
+          "by": "Voxels",
+          "plays": 228395,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M57D6HNCCRK878DJCZ3J51Z2",
+          "title": "Minecraft Omega",
+          "by": "Shadab",
+          "plays": 198922,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M7GQ2FDQ2KEAH5A8TG3MX397",
+          "title": "Beat Mixer Mania",
+          "by": "Gamers_belike",
+          "plays": 172419,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M7MMQWX3GXQ6Z7B4N52FS4XC",
+          "title": "Mind Flip",
+          "by": "dark_xoryn",
+          "plays": 170217,
+          "count": 2,
+          "remix": false
+        }
+      ]
+    },
+    "web_d7": {
+      "arms": {
+        "recsys_cold_games_v2/cold-insert-playtest": 1,
+        "beam-web/stream": 4
+      },
+      "algos": {
+        "feed-v0-d0-f1": 5
+      },
+      "featSrc": {
+        "databricks": 5
+      },
+      "coldCount": {
+        "lt200": 2,
+        "lt1k": 4,
+        "total": 97
+      },
+      "remixCnt": {
+        "remix": 50,
+        "orig": 47
+      },
+      "medianPlays": 93705,
+      "medianAgeDays": 14.6,
+      "uniqueGames": 88,
+      "ourHits": [],
+      "topGames": [
+        {
+          "id": "01M3Y6Z3PSVFA1YSJMF39G7Z1G",
+          "title": "AstroCraft Verity",
+          "by": "gamepture",
+          "plays": 1111004,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M4Z7D42ZXYGN3CHBJ19QHMNB",
+          "title": "Minecraft Sanbox TNT",
+          "by": "h4lw4",
+          "plays": 1152961,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7MVACVWSC16KCFEE9Y5FG72",
+          "title": "Minecraft Guns",
+          "by": "sigeonpexs",
+          "plays": 600710,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M34VJAMHY0053MSQTX9D41WV",
+          "title": "Minecraft Ultimate",
+          "by": "Spyro",
+          "plays": 130676,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7WE0NHZC3X9Y0M7W1BCV9PD",
+          "title": "SHARK VS DOLPHIN",
+          "by": "irxdgamer",
+          "plays": 28430,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M77CYF5AVDPVYFCHM4GNMFJ0",
+          "title": "Water Sort",
+          "by": "FOOGY",
+          "plays": 24695,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M8KGA2ADN5C42MDN9KQJJP8S",
+          "title": "51 Ragdoll Executions chaos",
+          "by": "MrDoomm",
+          "plays": 8675,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8NJR0YZQ3H5XM8935D7J28N",
+          "title": "Cake Frosting Mania",
+          "by": "Vior",
+          "plays": 1882,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M3DTATH5WBZN6S04SHAFA65T",
+          "title": "Ben 10 Squid Game Survival",
+          "by": "GenGames",
+          "plays": 1371676,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M6NTAWWSANVNP00MVKX6MZYC",
+          "title": "Smash Everything!",
+          "by": "Si1ver",
+          "plays": 1238607,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M4XPCPDDM6T34KSD1E82S81P",
+          "title": "Kick the Dummy",
+          "by": "Voxels",
+          "plays": 591819,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M6X9JJ1SZMPTQ64392H231WX",
+          "title": "Crash Bot Lab",
+          "by": "luffy_og",
+          "plays": 590378,
+          "count": 1,
+          "remix": false
+        }
+      ]
+    },
+    "android_d0": {
+      "arms": {
+        "recsys-long-time-holdout-backtest/rebeam": 4,
+        "none": 1
+      },
+      "algos": {
+        "feed-v0-d0-f1": 4,
+        "feed-v0": 1
+      },
+      "featSrc": {
+        "databricks": 5
+      },
+      "coldCount": {
+        "lt200": 1,
+        "lt1k": 4,
+        "total": 41
+      },
+      "remixCnt": {
+        "remix": 19,
+        "orig": 22
+      },
+      "medianPlays": 118731,
+      "medianAgeDays": 35.1,
+      "uniqueGames": 23,
+      "ourHits": [],
+      "topGames": [
+        {
+          "id": "01M5355XJMD0FRQ2N1ZD3FY40D",
+          "title": "41 Ragdoll Executions",
+          "by": "psgame_studio",
+          "plays": 2004105,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M48YNPXW16CV80FHVP4RWVDS",
+          "title": "Robo-Crash",
+          "by": "Dhrupesh09",
+          "plays": 1779177,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M73SN5HYCXNR2GPWA1CDW4YG",
+          "title": "HOLE.3",
+          "by": "Cannyyyyyy",
+          "plays": 121141,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M7WETZEN4J8SX8F0M6ZEBJQF",
+          "title": "Zombie Salon",
+          "by": "JJStudio",
+          "plays": 118731,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M7Q7E00ESP4SA8BMG2TX3X2Q",
+          "title": "HOLE.IO 3",
+          "by": "Iven911",
+          "plays": 52215,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M5J3DE4E3SHVBNG992TAW5CY",
+          "title": "Stretchy.PoliceMan",
+          "by": "x.noor.07",
+          "plays": 544886,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M2M11QCC6ZC0S37GQD56XB4C",
+          "title": "Pastel Patisserie",
+          "by": "txz570",
+          "plays": 113168,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M8S8YWYQBW6ZA9KP65N52ZBP",
+          "title": "GTA 5",
+          "by": "Jum",
+          "plays": 4429,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M4Z7D42ZXYGN3CHBJ19QHMNB",
+          "title": "Minecraft Sanbox TNT",
+          "by": "h4lw4",
+          "plays": 1152961,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M4XPCPDDM6T34KSD1E82S81P",
+          "title": "Kick the Dummy",
+          "by": "Voxels",
+          "plays": 591819,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5RWCJGPZAEAZ88RNXCYM6N0",
+          "title": "Voxel Architect",
+          "by": "black_entity_",
+          "plays": 509542,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M7T7JP8G12JFVPQWHZ8R8P7Z",
+          "title": "Floor is Lava!",
+          "by": "Leevai",
+          "plays": 215419,
+          "count": 1,
+          "remix": false
+        }
+      ]
+    },
+    "android_d7": {
+      "arms": {
+        "recsys_cold_games_v2/cold-insert": 1,
+        "recsys_cold_games_v2/control": 1,
+        "new-beam-app-v1/new_beam": 1,
+        "recsys_cold_games_v2/cold-insert-playtest": 1,
+        "recsys_reranker_recipes_v2/G1F1-ranking-control": 1
+      },
+      "algos": {
+        "feed-v0-d0-f1": 4,
+        "feed-beam": 1
+      },
+      "featSrc": {
+        "databricks": 5
+      },
+      "coldCount": {
+        "lt200": 0,
+        "lt1k": 5,
+        "total": 45
+      },
+      "remixCnt": {
+        "remix": 28,
+        "orig": 17
+      },
+      "medianPlays": 76794,
+      "medianAgeDays": 32.6,
+      "uniqueGames": 25,
+      "ourHits": [],
+      "topGames": [
+        {
+          "id": "01M73SN5HYCXNR2GPWA1CDW4YG",
+          "title": "HOLE.3",
+          "by": "Cannyyyyyy",
+          "plays": 121141,
+          "count": 5,
+          "remix": true
+        },
+        {
+          "id": "01M7Q7E00ESP4SA8BMG2TX3X2Q",
+          "title": "HOLE.IO 3",
+          "by": "Iven911",
+          "plays": 52215,
+          "count": 5,
+          "remix": true
+        },
+        {
+          "id": "01M4XPCPDDM6T34KSD1E82S81P",
+          "title": "Kick the Dummy",
+          "by": "Voxels",
+          "plays": 591819,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M7WETZEN4J8SX8F0M6ZEBJQF",
+          "title": "Zombie Salon",
+          "by": "JJStudio",
+          "plays": 118731,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M7YFYMJ9PVXQC4Z9RMTWAVPH",
+          "title": "15 Ways to Kill",
+          "by": "Abdul_Buildz",
+          "plays": 32081,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M5NHN5BW1HTFZMZVP64WFJRA",
+          "title": "Draw to Save Pikachu",
+          "by": "eightfeet",
+          "plays": 383637,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M84R3B80FV8R0ZFYKNX94K8N",
+          "title": "Smooth Ex",
+          "by": "mrbeast944",
+          "plays": 98745,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M44WXA7FAM5Q443MWJ9TSDGH",
+          "title": "HOLE.IO Destroyer",
+          "by": "nickesmail",
+          "plays": 41256,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01KJE269WAQQH2G8WY5P7PX8BZ",
+          "title": " Future Chess",
+          "by": "BeCool",
+          "plays": 10769,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M67FPXSZGRNZN9XVFZMNSWSH",
+          "title": "Pikachu Pin Rescue 2",
+          "by": "eightfeet",
+          "plays": 335030,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M1BQCW3PRQG21364HQ17MXX5",
+          "title": "Doll Hair Salon & Makeup Makeover",
+          "by": "mominafatima786",
+          "plays": 188488,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M6E8AZDZ4Z9AQC0856F9EBBX",
+          "title": "Zen Creamery: Cozy Ice Cream Shop Game",
+          "by": "Neyvillz",
+          "plays": 177278,
+          "count": 1,
+          "remix": false
+        }
+      ]
+    },
+    "ios_d0": {
+      "arms": {
+        "recsys-long-time-holdout-backtest/rebeam": 2,
+        "recsys_reranker_recipes_v2/G1F1-ranking-semantic-code": 1,
+        "beam-ranker-v2/G1F1-ranking-v2-short": 1,
+        "none": 1
+      },
+      "algos": {
+        "feed-v0-d0-f1": 4,
+        "feed-v0": 1
+      },
+      "featSrc": {
+        "databricks": 5
+      },
+      "coldCount": {
+        "lt200": 0,
+        "lt1k": 1,
+        "total": 40
+      },
+      "remixCnt": {
+        "remix": 18,
+        "orig": 22
+      },
+      "medianPlays": 118731,
+      "medianAgeDays": 21.6,
+      "uniqueGames": 25,
+      "ourHits": [],
+      "topGames": [
+        {
+          "id": "01M73SN5HYCXNR2GPWA1CDW4YG",
+          "title": "HOLE.3",
+          "by": "Cannyyyyyy",
+          "plays": 121141,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M48YNPXW16CV80FHVP4RWVDS",
+          "title": "Robo-Crash",
+          "by": "Dhrupesh09",
+          "plays": 1779177,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M7WETZEN4J8SX8F0M6ZEBJQF",
+          "title": "Zombie Salon",
+          "by": "JJStudio",
+          "plays": 118731,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M7Q7E00ESP4SA8BMG2TX3X2Q",
+          "title": "HOLE.IO 3",
+          "by": "Iven911",
+          "plays": 52215,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M7YFYMJ9PVXQC4Z9RMTWAVPH",
+          "title": "15 Ways to Kill",
+          "by": "Abdul_Buildz",
+          "plays": 32081,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M8PVFGP65S4ZQWY6Q1X12EP4",
+          "title": "Don't Run Out of Oxygen!",
+          "by": "Voxels",
+          "plays": 2300,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M5355XJMD0FRQ2N1ZD3FY40D",
+          "title": "41 Ragdoll Executions",
+          "by": "psgame_studio",
+          "plays": 2004105,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M5J3DE4E3SHVBNG992TAW5CY",
+          "title": "Stretchy.PoliceMan",
+          "by": "x.noor.07",
+          "plays": 544886,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M52QCBX1JZMPCSPGVRTJP9E9",
+          "title": "Natural Disaster Survival",
+          "by": "Voxels",
+          "plays": 1168436,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5RWCJGPZAEAZ88RNXCYM6N0",
+          "title": "Voxel Architect",
+          "by": "black_entity_",
+          "plays": 509542,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M47PM0C9Q9DBAGZXEDG4VS85",
+          "title": "Prison Life 4v4",
+          "by": "AbduGames",
+          "plays": 476351,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M4QD8D20NV2Q07S0TQB5PYTB",
+          "title": "Prison Break: Stick Story",
+          "by": "astro3006",
+          "plays": 227882,
+          "count": 1,
+          "remix": false
+        }
+      ]
+    },
+    "ios_d7": {
+      "arms": {
+        "beam-ranker-v2/G1F1-ranking-v2-w2": 1,
+        "recsys_reranker_recipes_v2/G1F1-ranking-semantic-code": 1,
+        "recsys_cold_games_v2/cold-insert": 1,
+        "new-beam-app-v1/new_beam": 1,
+        "beam-ranker-v2/control": 1
+      },
+      "algos": {
+        "feed-v0-d0-f1": 4,
+        "feed-beam": 1
+      },
+      "featSrc": {
+        "databricks": 5
+      },
+      "coldCount": {
+        "lt200": 0,
+        "lt1k": 3,
+        "total": 37
+      },
+      "remixCnt": {
+        "remix": 24,
+        "orig": 13
+      },
+      "medianPlays": 98745,
+      "medianAgeDays": 21.6,
+      "uniqueGames": 23,
+      "ourHits": [],
+      "topGames": [
+        {
+          "id": "01M73SN5HYCXNR2GPWA1CDW4YG",
+          "title": "HOLE.3",
+          "by": "Cannyyyyyy",
+          "plays": 121141,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M7WETZEN4J8SX8F0M6ZEBJQF",
+          "title": "Zombie Salon",
+          "by": "JJStudio",
+          "plays": 118731,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M7Q7E00ESP4SA8BMG2TX3X2Q",
+          "title": "HOLE.IO 3",
+          "by": "Iven911",
+          "plays": 52215,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M7YFYMJ9PVXQC4Z9RMTWAVPH",
+          "title": "15 Ways to Kill",
+          "by": "Abdul_Buildz",
+          "plays": 32081,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M4XPCPDDM6T34KSD1E82S81P",
+          "title": "Kick the Dummy",
+          "by": "Voxels",
+          "plays": 591819,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M84R3B80FV8R0ZFYKNX94K8N",
+          "title": "Smooth Ex",
+          "by": "mrbeast944",
+          "plays": 98745,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M4TDPH5T4VA3HWH1PB9HFC08",
+          "title": "Steal an Egg",
+          "by": "Voxels",
+          "plays": 1073033,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5J3DE4E3SHVBNG992TAW5CY",
+          "title": "Stretchy.PoliceMan",
+          "by": "x.noor.07",
+          "plays": 544886,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M5RWCJGPZAEAZ88RNXCYM6N0",
+          "title": "Voxel Architect",
+          "by": "black_entity_",
+          "plays": 509542,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5F699J4M2KXZEA2SM06FZ5T",
+          "title": "Save the Stickman",
+          "by": "john_7",
+          "plays": 186248,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5AE86Z36KMCHHXY37XX2FG3",
+          "title": "Giant Fish Feast",
+          "by": "CrazyHaribo",
+          "plays": 183618,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5FXNR3B30954ECKYJ8S2ZH2",
+          "title": "Beach Life Emergency ",
+          "by": "mushahid",
+          "plays": 108418,
+          "count": 1,
+          "remix": true
+        }
+      ]
+    }
+  },
+  "gallery": {
+    "web": {
+      "arms": {
+        "recsys_cold_games_v2/cold-insert-playtest": 1,
+        "beam-web/stream": 3,
+        "recsys_cold_games_v2/cold-beam": 1
+      },
+      "rowOrderSeen": {
+        "recommended_for_you": 5,
+        "trending": 5,
+        "top_picks": 5,
+        "beta": 4,
+        "educational": 5,
+        "simulation": 5,
+        "meme": 5,
+        "platformer": 5,
+        "arcade": 5,
+        "farm": 5,
+        "tactics": 5,
+        "sports": 5,
+        "rhythm": 5,
+        "creative": 5,
+        "incremental": 5,
+        "toys": 5,
+        "cooking": 5,
+        "puzzle": 5,
+        "cat_mania": 5,
+        "horror": 5,
+        "adventure": 5,
+        "chat": 5,
+        "merge": 5,
+        "survival": 5,
+        "local_multiplayer": 5,
+        "zen": 5,
+        "winter_2026": 5,
+        "action": 5
+      },
+      "topPicksCount": 52,
+      "topPicks": [
+        {
+          "id": "01M3XXVCGKNC1BR7PR90TTQPET",
+          "title": "Demolition Derpy",
+          "by": "gamepture",
+          "plays": 1833909,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M8DT5DPJ20KS2QPN5K6NZCP8",
+          "title": "VERITY CITY",
+          "by": "h4lw4",
+          "plays": 510063,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M5EY26AA87ZSY9XFD4EWWDP7",
+          "title": "Ben 10: Omnitrix City",
+          "by": "ShadowZ",
+          "plays": 448665,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M7KQ9RRX4PV5JRDHG93QYT10",
+          "title": "Throw Food for Animals",
+          "by": "FuStudio",
+          "plays": 268425,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M7FZ1Q461M3CWX0DJ6DMR2W4",
+          "title": "Pranking City: Prank Simulator",
+          "by": "sxm",
+          "plays": 161063,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M7YJ09NQ7R4VRAFH0032JN53",
+          "title": "Zoo Zen",
+          "by": "JackloneStudio",
+          "plays": 158356,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M778X10HPA0GP6PGZ3ZG8TR9",
+          "title": "Tame a Dragon",
+          "by": "Laxci",
+          "plays": 139222,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M4K7QKZZ149RT4W64EG9RXJT",
+          "title": "Slap and steal a car",
+          "by": "JustJonny",
+          "plays": 2429942,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M4013XDHF10RVPJJ0MR4TZ1E",
+          "title": "Forge Beyond",
+          "by": "VibeCreAI",
+          "plays": 690937,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M7J6SJ4VP6WCXH96F43PYQ3P",
+          "title": "Titan Transformer",
+          "by": "drivingver",
+          "plays": 289989,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M86KX2MPQV2NF8JBHC5MCV6W",
+          "title": "Meat converter pizza ",
+          "by": "Ayangamer1",
+          "plays": 153431,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M7SAPJM8QEQ3V51HE44ZEMSE",
+          "title": "FISHMART MASTER",
+          "by": "aminraza99",
+          "plays": 125152,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M8D1YPQX4ED53WVN9HQRP4SR",
+          "title": "+1 Ride and Slide",
+          "by": "Abdul_Buildz",
+          "plays": 94023,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01KTPEAC926G5Q2A3HMXAFW7WN",
+          "title": "Papercut.io",
+          "by": "blackwidowink",
+          "plays": 12973187,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M52SSBDP80PCCG3T14G0HDBN",
+          "title": "Speed Halloween Keyboard Escape",
+          "by": "KingJack",
+          "plays": 646633,
+          "count": 3,
+          "remix": false
+        }
+      ],
+      "trendingCount": 124,
+      "trending": [
+        {
+          "id": "01M6DEA6FG5CCSK8CC8QVM8TQE",
+          "title": "Voxel Horizon",
+          "by": "arvidube",
+          "plays": 251109,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M8MA2N4E7SKQS3K2JWKAEF6X",
+          "title": "Creeper Chaos Craft",
+          "by": "XYR",
+          "plays": 96386,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M7S7AV2Y0FJ1SKG0TTRJR3XX",
+          "title": "Minecraft Herobrine Mod",
+          "by": "Shadab",
+          "plays": 42335,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M7YCM5A0G3SAQ1XYGV62D7ES",
+          "title": "Aqua rush 3.0",
+          "by": "paraboy",
+          "plays": 6541,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M6GN0D7EBENAF39KEJYHYP74",
+          "title": "Cheat Sheet: 3D Exam Stealth",
+          "by": "lilynette",
+          "plays": 564176,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6ERYEPYB7FF464FV6CNSCAS",
+          "title": "Minecraft Tnt",
+          "by": "Tusk",
+          "plays": 346080,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M842CCQPPATADWEG1734G9H5",
+          "title": "Hyper Realistic Ragdoll",
+          "by": "SirPotato",
+          "plays": 158320,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M72SCN2KR8FZ2TSSKV0YJ5WR",
+          "title": "Voxels 2",
+          "by": "Voxels",
+          "plays": 153811,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M7E7FSXFRA9H72JSH3Z3DQ72",
+          "title": "TERRAFORM",
+          "by": "Artie",
+          "plays": 113982,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M8KRVTTVPZQZ8K552VH0NYJ6",
+          "title": "Web Swing: Skyline Hero",
+          "by": "Anyagirl",
+          "plays": 83538,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M85MAN35V0R3K6GKDWP8MXS9",
+          "title": "GYM KING TYCOON",
+          "by": "PLAYGAME1773",
+          "plays": 76913,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7WT3PPSZQ34NFJK0G3SNGHP",
+          "title": "+1 Speed(The Flash Edition)",
+          "by": "Jdevs",
+          "plays": 58728,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8MS34WSQJJ8W9GWWME6FGKD",
+          "title": "Minecraft Gernade",
+          "by": "Spyro",
+          "plays": 45189,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8N5FCPF496DN90FEFT4A6NK",
+          "title": "Sneaky Sam: The Great Escape",
+          "by": "arabiigr",
+          "plays": 43344,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M8GB6MGC818AJHQRX107WCA5",
+          "title": "Mom's Lockdown",
+          "by": "NAJEExDARINDA",
+          "plays": 20308,
+          "count": 2,
+          "remix": false
+        }
+      ],
+      "featuredCount": 123,
+      "featured": [
+        {
+          "id": "01M70XJXFWN2R4W7JFDVWMYRSQ",
+          "title": "Minecraft Guns",
+          "by": "Tusk",
+          "plays": 399510,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M8HB4H2KM1WBSRRZKV0XE4AS",
+          "title": "Steal Animal child ",
+          "by": "NAJEExDARINDA",
+          "plays": 5264,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M6GN0D7EBENAF39KEJYHYP74",
+          "title": "Cheat Sheet: 3D Exam Stealth",
+          "by": "lilynette",
+          "plays": 564176,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6ERYEPYB7FF464FV6CNSCAS",
+          "title": "Minecraft Tnt",
+          "by": "Tusk",
+          "plays": 346080,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M71H568NRZXVK3X5BWPEKKH9",
+          "title": "Ragdoll Smash - Buddy Breaking",
+          "by": "Yuki_chan",
+          "plays": 293636,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M780J76PPPMBNCCRWGK0AR1B",
+          "title": "Minecraft Tnt",
+          "by": "sigeonpexs",
+          "plays": 201256,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M71V34P42QW3V2NYX0CK573X",
+          "title": "Minecraft bows",
+          "by": "Blaze0",
+          "plays": 137999,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M73SN5HYCXNR2GPWA1CDW4YG",
+          "title": "HOLE.3",
+          "by": "Cannyyyyyy",
+          "plays": 121141,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M81VXS6VS0GCC2NZD5AQMRHV",
+          "title": "Brain Test: tic-tac-toe, Memory Match, Math Quiz",
+          "by": "asgaralam8",
+          "plays": 91468,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M80XPJD2K4VET2T846JPT36K",
+          "title": "MINECRAFT: MAN OF TOMORROW",
+          "by": "BigSalvRman",
+          "plays": 81095,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8B2J125SP44BQQXDSZ9ERJJ",
+          "title": "Hulk Rampage",
+          "by": "BuyDuo1525",
+          "plays": 72416,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M77MDCGDVG6Q752V8FKVF70D",
+          "title": "Dino Blox Hunt",
+          "by": "Karas10",
+          "plays": 71371,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7YFYMJ9PVXQC4Z9RMTWAVPH",
+          "title": "15 Ways to Kill",
+          "by": "Abdul_Buildz",
+          "plays": 32081,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7PT5EY7EEVVAM58ZEEKCDFZ",
+          "title": "WORLD FOOTBALL LEAGUE",
+          "by": "sxm",
+          "plays": 21434,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8PDRG5YJY3F9M4QCR8EXBJ6",
+          "title": "Astrocade's Mod 2D",
+          "by": "Arun__s__2",
+          "plays": 16336,
+          "count": 2,
+          "remix": true
+        }
+      ],
+      "betaCount": 94,
+      "betaSample": [
+        {
+          "id": "01M8GP8BVH6819KR17DCRZC9NX",
+          "title": "Pattern Match",
+          "by": "ministudio",
+          "plays": 116,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M8KXKM26EYBGVDXWTRGYDYA8",
+          "title": "COBRA CLASH",
+          "by": "TRSBLAZE",
+          "plays": 159,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M8HTMXZQ7SPMTSC2H5X349CM",
+          "title": "Snowy Craftopia",
+          "by": "Sharique",
+          "plays": 159,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M8ESGKQT3W94F14CQGR1JBS0",
+          "title": "Zebra Coach Driver",
+          "by": "whyalx",
+          "plays": 156,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M8QQRCR4C3KEZXPMB183PT1N",
+          "title": "Sub-Zero Dash",
+          "by": "blake.dilk",
+          "plays": 152,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M8QSJ1YHPVH3H70D3XWGF0CE",
+          "title": "MOM CHASE 3D",
+          "by": "Apex_Games",
+          "plays": 150,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M1K27JNHRKPMG8EE040PKDFE",
+          "title": "Life Cycle",
+          "by": "ElffreeLabs",
+          "plays": 150,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M7M6W13C91T3VZBBJQQEY335",
+          "title": "Stickman Archer",
+          "by": "me_",
+          "plays": 148,
+          "count": 1,
+          "remix": false
+        }
+      ]
+    },
+    "android": {
+      "arms": {
+        "beam-ranker-v2/G1F1-ranking-v2-gallery": 2,
+        "recsys_reranker_recipes_v2/G1F1-ranking-semantic-code": 1,
+        "recsys_cold_games_v2/control": 1,
+        "recsys-long-time-holdout-backtest/rebeam": 1
+      },
+      "rowOrderSeen": {
+        "recommended_for_you": 5,
+        "trending": 5,
+        "top_picks": 5,
+        "chat": 5,
+        "horror": 5,
+        "survival": 5,
+        "incremental": 5,
+        "action": 5,
+        "toys": 5,
+        "winter_2026": 5,
+        "rhythm": 5,
+        "sports": 5,
+        "cat_mania": 5,
+        "adventure": 5,
+        "arcade": 5,
+        "tactics": 5,
+        "meme": 5,
+        "cooking": 5,
+        "simulation": 5,
+        "platformer": 5,
+        "zen": 5,
+        "creative": 5,
+        "merge": 5,
+        "puzzle": 5,
+        "farm": 5,
+        "educational": 5,
+        "beta": 4
+      },
+      "topPicksCount": 33,
+      "topPicks": [
+        {
+          "id": "01M4013XDHF10RVPJJ0MR4TZ1E",
+          "title": "Forge Beyond",
+          "by": "VibeCreAI",
+          "plays": 690937,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M7J6SJ4VP6WCXH96F43PYQ3P",
+          "title": "Titan Transformer",
+          "by": "drivingver",
+          "plays": 289989,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M7KQ9RRX4PV5JRDHG93QYT10",
+          "title": "Throw Food for Animals",
+          "by": "FuStudio",
+          "plays": 268425,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M4K7QKZZ149RT4W64EG9RXJT",
+          "title": "Slap and steal a car",
+          "by": "JustJonny",
+          "plays": 2429942,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M5EY26AA87ZSY9XFD4EWWDP7",
+          "title": "Ben 10: Omnitrix City",
+          "by": "ShadowZ",
+          "plays": 448665,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M6TFFBQ2MPBHZWT2KH2ZN01M",
+          "title": "Steal an Egg",
+          "by": "featherr",
+          "plays": 428246,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M7Q3AZKXBA2GVDMBE6VZXV2V",
+          "title": "Protein Smash: Meathead vs Everything",
+          "by": "Leevai",
+          "plays": 238194,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M52QCBX1JZMPCSPGVRTJP9E9",
+          "title": "Natural Disaster Survival",
+          "by": "Voxels",
+          "plays": 1168436,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6922TY8CAM4BKTB68FQJJ3J",
+          "title": "Ben 10: Ultimate Aliens",
+          "by": "ShadowZ",
+          "plays": 704386,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6RGPE8ANFGQ002A14XH6M7W",
+          "title": "Frost Harbor: Ice Fishing Tycoon",
+          "by": "caranjitha",
+          "plays": 255510,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6QDNDVYSZWAXMCG2EDQZK7A",
+          "title": "Frost Lumber Camp",
+          "by": "CrazyHaribo",
+          "plays": 235772,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M7HJZPCEKT2KFSVGP4A8QRKZ",
+          "title": "Mecha Clash",
+          "by": "Si1ver",
+          "plays": 146676,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01KTPEAC926G5Q2A3HMXAFW7WN",
+          "title": "Papercut.io",
+          "by": "blackwidowink",
+          "plays": 12973187,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01KT85076C36HE15R1AH6EVJFF",
+          "title": "Era.io",
+          "by": "archeologist",
+          "plays": 3396816,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01KZ24HH34EBD237V8HXKRD705",
+          "title": "Fake or Break",
+          "by": "Djam",
+          "plays": 2538182,
+          "count": 1,
+          "remix": false
+        }
+      ],
+      "trendingCount": 29,
+      "trending": [
+        {
+          "id": "01M5355XJMD0FRQ2N1ZD3FY40D",
+          "title": "41 Ragdoll Executions",
+          "by": "psgame_studio",
+          "plays": 2004105,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M4Z7D42ZXYGN3CHBJ19QHMNB",
+          "title": "Minecraft Sanbox TNT",
+          "by": "h4lw4",
+          "plays": 1152961,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M7Q7E00ESP4SA8BMG2TX3X2Q",
+          "title": "HOLE.IO 3",
+          "by": "Iven911",
+          "plays": 52215,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M5RWCJGPZAEAZ88RNXCYM6N0",
+          "title": "Voxel Architect",
+          "by": "black_entity_",
+          "plays": 509542,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M5NHN5BW1HTFZMZVP64WFJRA",
+          "title": "Draw to Save Pikachu",
+          "by": "eightfeet",
+          "plays": 383637,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M688R167ABHSSA1RVNAQ5K9J",
+          "title": "Flight Simulator",
+          "by": "FunGameArena",
+          "plays": 155796,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M73SN5HYCXNR2GPWA1CDW4YG",
+          "title": "HOLE.3",
+          "by": "Cannyyyyyy",
+          "plays": 121141,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M4BJ7M2XHPZZR11BYSH31HA1",
+          "title": "Minecraft Variety 😀",
+          "by": ".ASTRA_GAMES.",
+          "plays": 91404,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M45YNS290Y3TZKEA6WJ45C4M",
+          "title": "Factory Escape",
+          "by": "Sonic_theHEDGEHOGgamer",
+          "plays": 54448,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M8H0XKP9VN7H5VMZGBAD1A7F",
+          "title": "Ragdoll Rally Mayhem",
+          "by": "Uniqueplays",
+          "plays": 33543,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7WC9P3NGSF5EKAHWTQQFFVS",
+          "title": "Spider-Man vs Black Spider-Man",
+          "by": "spideyyy",
+          "plays": 32916,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7YFYMJ9PVXQC4Z9RMTWAVPH",
+          "title": "15 Ways to Kill",
+          "by": "Abdul_Buildz",
+          "plays": 32081,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8S8YWYQBW6ZA9KP65N52ZBP",
+          "title": "GTA 5",
+          "by": "Jum",
+          "plays": 4429,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01KN6Y14MCRCQR9M11GM1BETNF",
+          "title": "Smash the Dummy",
+          "by": "zhenhua.qi",
+          "plays": 12318716,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M3DTATH5WBZN6S04SHAFA65T",
+          "title": "Ben 10 Squid Game Survival",
+          "by": "GenGames",
+          "plays": 1371676,
+          "count": 1,
+          "remix": true
+        }
+      ],
+      "featuredCount": 33,
+      "featured": [
+        {
+          "id": "01M5355XJMD0FRQ2N1ZD3FY40D",
+          "title": "41 Ragdoll Executions",
+          "by": "psgame_studio",
+          "plays": 2004105,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M8H0XKP9VN7H5VMZGBAD1A7F",
+          "title": "Ragdoll Rally Mayhem",
+          "by": "Uniqueplays",
+          "plays": 33543,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M6QP59T6PW3CRB81FGFAS3Q8",
+          "title": "Green light vs red light",
+          "by": "itachi_",
+          "plays": 105967,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01KN6Y14MCRCQR9M11GM1BETNF",
+          "title": "Smash the Dummy",
+          "by": "zhenhua.qi",
+          "plays": 12318716,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M4Z7D42ZXYGN3CHBJ19QHMNB",
+          "title": "Minecraft Sanbox TNT",
+          "by": "h4lw4",
+          "plays": 1152961,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01KQHZX8TTWPTAYFWNZK7NCBNT",
+          "title": "Mineblock Minecraft  ",
+          "by": "JANNAT_IZ_KID1A5",
+          "plays": 813706,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M5J3DE4E3SHVBNG992TAW5CY",
+          "title": "Stretchy.PoliceMan",
+          "by": "x.noor.07",
+          "plays": 544886,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M5RWCJGPZAEAZ88RNXCYM6N0",
+          "title": "Voxel Architect",
+          "by": "black_entity_",
+          "plays": 509542,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M5M8ZAMCCAHX4C5MPG7M3W1Q",
+          "title": "Mecha chameleon",
+          "by": "FOOGY",
+          "plays": 397292,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M5NHN5BW1HTFZMZVP64WFJRA",
+          "title": "Draw to Save Pikachu",
+          "by": "eightfeet",
+          "plays": 383637,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M7T85N5FENN979JPT80RMN95",
+          "title": "Sneaky Students Exam Snapshot",
+          "by": "Leevai",
+          "plays": 268883,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M8KRVTTVPZQZ8K552VH0NYJ6",
+          "title": "Web Swing: Skyline Hero",
+          "by": "Anyagirl",
+          "plays": 83538,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8A023419Z0CJ803NH3ANMXG",
+          "title": "Warrier Downtown",
+          "by": "sadiksarkar0.1",
+          "plays": 67479,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M4MYTKPHX0ANAWH553ECHKS1",
+          "title": "HeRocraft lite Tom and Jerry",
+          "by": "HeRoStudios",
+          "plays": 58187,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7YFYMJ9PVXQC4Z9RMTWAVPH",
+          "title": "15 Ways to Kill",
+          "by": "Abdul_Buildz",
+          "plays": 32081,
+          "count": 2,
+          "remix": true
+        }
+      ],
+      "betaCount": 18,
+      "betaSample": [
+        {
+          "id": "01M87AGP7RRSE6V9TST58R7TQT",
+          "title": "Qatar Airport Rush",
+          "by": "Vip_Gamer_Maker_786",
+          "plays": 156,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7PDQZEVW0E31BMWNGE2EZKB",
+          "title": "Seoul Starlight Couture",
+          "by": "Jhonjays2307",
+          "plays": 121,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M5WP3M5EDSWQRCR2QK1HAAWX",
+          "title": "Neon Bubble Blast",
+          "by": "naitiksing6935",
+          "plays": 119,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M8QX0WW3CQTPE6D7B9XFFNZ1",
+          "title": "Hair Salon Glam",
+          "by": "Sehzee",
+          "plays": 113,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M60GWED6TWMS657YWRRYM3Y0",
+          "title": "Pet Paradise: Animal Island",
+          "by": "SpiritualRealm",
+          "plays": 106,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M3MJRPNDPEJCMZGRM2VJ6BR7",
+          "title": "99 Nights: 3D Forest Horror",
+          "by": "MATV",
+          "plays": 102,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M8NXGXZCJZZQTDAGTVK5GG7F",
+          "title": "Sahara Hooves: Desert Grand Prix",
+          "by": "Ayazgaming",
+          "plays": 82,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M8SK9RVQ7B1KSV7HTBDF2PVT",
+          "title": "Bharat Petroleum Transport",
+          "by": "kavya123",
+          "plays": 74,
+          "count": 1,
+          "remix": true
+        }
+      ]
+    },
+    "ios": {
+      "arms": {
+        "beam-ranker-v2/G1F1-ranking-v2-w2": 1,
+        "recsys-long-time-holdout-backtest/rebeam": 1,
+        "new-beam-app-v1/new_beam": 1,
+        "beam-ranker-v2/control": 1,
+        "recsys_cold_games_v2/cold-beam": 1
+      },
+      "rowOrderSeen": {
+        "recommended_for_you": 5,
+        "trending": 5,
+        "top_picks": 5,
+        "beta": 4,
+        "meme": 5,
+        "zen": 5,
+        "cooking": 5,
+        "adventure": 5,
+        "merge": 5,
+        "winter_2026": 5,
+        "incremental": 5,
+        "platformer": 5,
+        "tactics": 5,
+        "cat_mania": 5,
+        "farm": 5,
+        "toys": 5,
+        "chat": 5,
+        "horror": 5,
+        "action": 5,
+        "sports": 5,
+        "rhythm": 5,
+        "educational": 5,
+        "arcade": 5,
+        "survival": 5,
+        "puzzle": 5,
+        "creative": 5,
+        "simulation": 5
+      },
+      "topPicksCount": 30,
+      "topPicks": [
+        {
+          "id": "01KTPEAC926G5Q2A3HMXAFW7WN",
+          "title": "Papercut.io",
+          "by": "blackwidowink",
+          "plays": 12973187,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M7J6SJ4VP6WCXH96F43PYQ3P",
+          "title": "Titan Transformer",
+          "by": "drivingver",
+          "plays": 289989,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M7KQ9RRX4PV5JRDHG93QYT10",
+          "title": "Throw Food for Animals",
+          "by": "FuStudio",
+          "plays": 268425,
+          "count": 5,
+          "remix": false
+        },
+        {
+          "id": "01M7RBCBV7DF6DDJBDEYY6PB6D",
+          "title": "Fly & Steal a Dragon Egg",
+          "by": "ProbablyWorks",
+          "plays": 173220,
+          "count": 5,
+          "remix": true
+        },
+        {
+          "id": "01M4K7QKZZ149RT4W64EG9RXJT",
+          "title": "Slap and steal a car",
+          "by": "JustJonny",
+          "plays": 2429942,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M4013XDHF10RVPJJ0MR4TZ1E",
+          "title": "Forge Beyond",
+          "by": "VibeCreAI",
+          "plays": 690937,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M6TFFBQ2MPBHZWT2KH2ZN01M",
+          "title": "Steal an Egg",
+          "by": "featherr",
+          "plays": 428246,
+          "count": 4,
+          "remix": false
+        },
+        {
+          "id": "01M6RGPE8ANFGQ002A14XH6M7W",
+          "title": "Frost Harbor: Ice Fishing Tycoon",
+          "by": "caranjitha",
+          "plays": 255510,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M7HJZPCEKT2KFSVGP4A8QRKZ",
+          "title": "Mecha Clash",
+          "by": "Si1ver",
+          "plays": 146676,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01KZ24HH34EBD237V8HXKRD705",
+          "title": "Fake or Break",
+          "by": "Djam",
+          "plays": 2538182,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M24K6GH1Y52MMJMWWMK7SW71",
+          "title": "Blade Evolve",
+          "by": "Dark_GG",
+          "plays": 819811,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6QDNDVYSZWAXMCG2EDQZK7A",
+          "title": "Frost Lumber Camp",
+          "by": "CrazyHaribo",
+          "plays": 235772,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6JNF4AP6WB19MJ9EFJTHYJA",
+          "title": "Snowfield Taco Stand",
+          "by": "CrazyHaribo",
+          "plays": 224451,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M782SHTAM6QQCXSE0SBAB7W6",
+          "title": "Mega City Life",
+          "by": "lil.moonX",
+          "plays": 97038,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M86B8JBAXF41PWEYXR8012MX",
+          "title": "Doggo Delivery",
+          "by": "Si1ver",
+          "plays": 56448,
+          "count": 2,
+          "remix": false
+        }
+      ],
+      "trendingCount": 34,
+      "trending": [
+        {
+          "id": "01M5355XJMD0FRQ2N1ZD3FY40D",
+          "title": "41 Ragdoll Executions",
+          "by": "psgame_studio",
+          "plays": 2004105,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M5RWCJGPZAEAZ88RNXCYM6N0",
+          "title": "Voxel Architect",
+          "by": "black_entity_",
+          "plays": 509542,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M7WETZEN4J8SX8F0M6ZEBJQF",
+          "title": "Zombie Salon",
+          "by": "JJStudio",
+          "plays": 118731,
+          "count": 3,
+          "remix": false
+        },
+        {
+          "id": "01M84R3B80FV8R0ZFYKNX94K8N",
+          "title": "Smooth Ex",
+          "by": "mrbeast944",
+          "plays": 98745,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M48YNPXW16CV80FHVP4RWVDS",
+          "title": "Robo-Crash",
+          "by": "Dhrupesh09",
+          "plays": 1779177,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M4GTN6GMH5DWPBRE0K5BV9QT",
+          "title": "Lucky Block World",
+          "by": "Voxels",
+          "plays": 354107,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7T85N5FENN979JPT80RMN95",
+          "title": "Sneaky Students Exam Snapshot",
+          "by": "Leevai",
+          "plays": 268883,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M5BCZ7Y6XERT87RKMCJPFSAS",
+          "title": "Arabian Bullet Train",
+          "by": "CoolHunk",
+          "plays": 131451,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M73SN5HYCXNR2GPWA1CDW4YG",
+          "title": "HOLE.3",
+          "by": "Cannyyyyyy",
+          "plays": 121141,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M6QP59T6PW3CRB81FGFAS3Q8",
+          "title": "Green light vs red light",
+          "by": "itachi_",
+          "plays": 105967,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8KRVTTVPZQZ8K552VH0NYJ6",
+          "title": "Web Swing: Skyline Hero",
+          "by": "Anyagirl",
+          "plays": 83538,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M8H0XKP9VN7H5VMZGBAD1A7F",
+          "title": "Ragdoll Rally Mayhem",
+          "by": "Uniqueplays",
+          "plays": 33543,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01KSG4XBY7X9EBX3NYTH4RG274",
+          "title": "Obliterate Earth",
+          "by": "maximtsai",
+          "plays": 4288318,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M4K7QKZZ149RT4W64EG9RXJT",
+          "title": "Slap and steal a car",
+          "by": "JustJonny",
+          "plays": 2429942,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5YEZPY6D5YMYG4BVXKTCWFZ",
+          "title": "Web Weaver spider 3d",
+          "by": "Jum",
+          "plays": 1210560,
+          "count": 1,
+          "remix": true
+        }
+      ],
+      "featuredCount": 36,
+      "featured": [
+        {
+          "id": "01M73SN5HYCXNR2GPWA1CDW4YG",
+          "title": "HOLE.3",
+          "by": "Cannyyyyyy",
+          "plays": 121141,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M8KRVTTVPZQZ8K552VH0NYJ6",
+          "title": "Web Swing: Skyline Hero",
+          "by": "Anyagirl",
+          "plays": 83538,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M7Q7E00ESP4SA8BMG2TX3X2Q",
+          "title": "HOLE.IO 3",
+          "by": "Iven911",
+          "plays": 52215,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M7YFYMJ9PVXQC4Z9RMTWAVPH",
+          "title": "15 Ways to Kill",
+          "by": "Abdul_Buildz",
+          "plays": 32081,
+          "count": 4,
+          "remix": true
+        },
+        {
+          "id": "01M4GTN6GMH5DWPBRE0K5BV9QT",
+          "title": "Lucky Block World",
+          "by": "Voxels",
+          "plays": 354107,
+          "count": 3,
+          "remix": true
+        },
+        {
+          "id": "01M5355XJMD0FRQ2N1ZD3FY40D",
+          "title": "41 Ragdoll Executions",
+          "by": "psgame_studio",
+          "plays": 2004105,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M688R167ABHSSA1RVNAQ5K9J",
+          "title": "Flight Simulator",
+          "by": "FunGameArena",
+          "plays": 155796,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M7WETZEN4J8SX8F0M6ZEBJQF",
+          "title": "Zombie Salon",
+          "by": "JJStudio",
+          "plays": 118731,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M6QP59T6PW3CRB81FGFAS3Q8",
+          "title": "Green light vs red light",
+          "by": "itachi_",
+          "plays": 105967,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M45YNS290Y3TZKEA6WJ45C4M",
+          "title": "Factory Escape",
+          "by": "Sonic_theHEDGEHOGgamer",
+          "plays": 54448,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M4TP372K9T2DF4WPCT8CABBT",
+          "title": "Mr Draw",
+          "by": "Deleted User",
+          "plays": 10656,
+          "count": 2,
+          "remix": true
+        },
+        {
+          "id": "01M40GPAAJ4X2DKHDY65GCS4P5",
+          "title": "GOING BALL",
+          "by": "FOOGY",
+          "plays": 1352033,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5YEZPY6D5YMYG4BVXKTCWFZ",
+          "title": "Web Weaver spider 3d",
+          "by": "Jum",
+          "plays": 1210560,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M5RWCJGPZAEAZ88RNXCYM6N0",
+          "title": "Voxel Architect",
+          "by": "black_entity_",
+          "plays": 509542,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M115Y9TSJV7JT4HFNQXBWJRX",
+          "title": "How To Fish？？？",
+          "by": "BIGJIG",
+          "plays": 473220,
+          "count": 1,
+          "remix": false
+        }
+      ],
+      "betaCount": 15,
+      "betaSample": [
+        {
+          "id": "01M8QH1KDQ8WZZBPR2AT67ZBH6",
+          "title": "Phantom Chess",
+          "by": "GroundEffect",
+          "plays": 62,
+          "count": 2,
+          "remix": false
+        },
+        {
+          "id": "01M8B94987ZJZ1T55DJJRF7E54",
+          "title": "Ultimate Fusion Evolution",
+          "by": "Jhayjay1206",
+          "plays": 132,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M67RS4FTGYCS1F9A1NDEDV6D",
+          "title": "Gossip Grid",
+          "by": "Talhaking1st",
+          "plays": 123,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M5J9QG4B691YGGYZ2JV2BK4Q",
+          "title": "Color Arena: Territory Wars",
+          "by": "elzy.eraa",
+          "plays": 122,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M8QN46YYTCF1XV16X6PK38NX",
+          "title": "BECOME A SCHOOL IT GIRL 🎀",
+          "by": "ZedsLair3891",
+          "plays": 122,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M7PDQZEVW0E31BMWNGE2EZKB",
+          "title": "Seoul Starlight Couture",
+          "by": "Jhonjays2307",
+          "plays": 121,
+          "count": 1,
+          "remix": true
+        },
+        {
+          "id": "01M8KRP255E6AVRP7R9YRDC4PP",
+          "title": "Carnival Nordic: Pinewood Fair",
+          "by": "MAMA_GAMING",
+          "plays": 101,
+          "count": 1,
+          "remix": false
+        },
+        {
+          "id": "01M83XD9CXS15SJS9KYGX4N2HG",
+          "title": "LAST LIGHT: ARENA",
+          "by": "iqra_839",
+          "plays": 93,
+          "count": 1,
+          "remix": true
+        }
+      ]
+    }
+  },
+  "rows": {}
+}
