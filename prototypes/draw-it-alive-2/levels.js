@@ -2372,8 +2372,8 @@ export const LEVELS = [
       sticker(() => { shape(ctx, [[60, 580], [360, 440], [660, 580]], CORAL); box(ctx, 60, 570, 600, 30, 10, GOLD); }); for (let i = 0; i < 8; i++) { const x = 80 + i * 80 + ((spin * 60) % 80); if (x > 650) continue; ctx.fillStyle = Math.sin(S.t * 4 + i) > 0 ? WHITE : GOLD; ctx.beginPath(); ctx.arc(x, 590, 7, 0, 7); ctx.fill(); }
       for (let i = 0; i < 2; i++) { const ph = spin * 1.2 + i * Math.PI, x = 360 + Math.sin(ph) * 220, depth = Math.cos(ph); if (spin <= 0 || Math.abs(x - 360) < 60) continue; ctx.save(); sticker(() => stick(ctx, [[x, 600], [x, 880]], 8, GOLD)); pony(ctx, x, 800 + Math.sin(S.t * 3 + i) * 20, S.t, 'happy', depth > 0 ? 0.55 : 0.45, Math.cos(ph) > 0 ? 1 : -1); ctx.restore(); } // the far side is smaller, never see-through
       if (p) sticker(() => S.part(ctx, 10, GOLD));
-      const hy = 880 - rise * 90 + (rise >= 1 ? Math.sin(S.t * 3) * 20 : 0);
-      ctx.save(); ctx.translate(360, hy); ctx.rotate((1 - rise) * 1.4); pony(ctx, 0, 0, S.t, moodOf(S, 0.6), 0.7, 1, rise >= 1 ? 0.3 : 0); ctx.restore();
+      const hy = 867 - rise * 77 + (rise >= 1 ? Math.sin(S.t * 3) * 20 : 0), hx = 488 - rise * 128; // off its pole it waits standing on the floor beside the gap, upright (a tipped horse read as broken art)
+      pony(ctx, hx, hy, S.t, moodOf(S, 0.6), 0.7, rise < 0.5 ? -1 : 1, rise >= 1 ? 0.3 : 0);
       if (rise >= 1) S.once('up', () => S.burst(360, 700, 28));
       hearts(ctx, w, 1.8, 520, 680);
     },

@@ -926,7 +926,7 @@ function startGame(mode) {
     const rc = ['shelfBtn', 'langBtn', 'mute'].map((id) => $(id).querySelector('.cap')), fmin = Math.min(...rc.map((c) => parseFloat(getComputedStyle(c).fontSize)));
     for (const c of rc) c.style.fontSize = fmin + 'px'; // one caption size across the round buttons
     // a caption wider than its round button gets matching side room, so neighbouring captions never touch
-    for (const id of ['shelfBtn', 'langBtn', 'mute']) { const b = $(id), c = b.querySelector('.cap'); b.style.marginInline = ''; const over = (c.scrollWidth - b.clientWidth) / 2; if (over > 0) b.style.marginInline = over + 4 * unit() + 'px'; }
+    for (const id of ['shelfBtn', 'langBtn', 'mute']) { const b = $(id), c = b.querySelector('.cap'); b.style.marginInline = ''; const over = Math.max(0, (c.scrollWidth - b.clientWidth) / 2); b.style.marginInline = over + 4 + 'px'; } // >= 8 px between captions
     renderUnlock(); barWord(); goalsKey = ''; boxShown = -1; renderGoals();
     if (S && S.order && $('bubble').innerHTML) renderOrder(); // the order's item names follow the language too
   }

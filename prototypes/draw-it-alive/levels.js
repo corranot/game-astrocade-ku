@@ -705,12 +705,14 @@ function town(ctx, dusk = false) {
  * its colour; on the win, colour washes back in a ring that grows from (cx, cy), trailing sparkles.
  * Call it at the end of live(), after everything in the scene; keep() redraws a finished first part in colour.
  */
+/** The faded-town film: the game paints the same film on the tall-screen bands outside the scene, so they match. */
+export const FILM = { colour: '#EDE8F2', alpha: 0.4 };
 function restoreVeil(ctx, S, cx, cy, keep) {
   const w = S.won, R = 1500, r = w >= 0 ? R * ease(w / 0.9) : 0;
   if (r >= R) return;
   ctx.save();
   ctx.beginPath(); ctx.rect(-80, -80, 880, 1440); if (r > 0) ctx.arc(cx, cy, r, 0, Math.PI * 2, true);
-  ctx.globalAlpha = 0.55; ctx.fillStyle = '#B9AE9E'; ctx.fill('evenodd'); // a dusty film; a 'saturation' blend looked greyer but doubled the slow-phone frame time
+  ctx.globalAlpha = FILM.alpha; ctx.fillStyle = FILM.colour; ctx.fill('evenodd'); // a pale, faded film (not a muddy grey one, so faces stay clear); a 'saturation' blend doubled the slow-phone frame time
   ctx.globalAlpha = 1; ctx.restore();
   if (w < 0) { // dust drifting in the old air, and the player's own lines stay bright
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; for (let i = 0; i < 8; i++) { const x = (i * 97 + S.t * (12 + i * 3)) % 720, y = 480 + ((i * 131 + S.t * 9) % 420); ctx.beginPath(); ctx.arc(x, y, 3 + (i % 3), 0, 7); ctx.fill(); }
@@ -1860,8 +1862,8 @@ export const LEVELS = [
       }
       // two chicks wait on the rim, then splash in the full basin
       const splash = w > 1.4;
-      chick(ctx, 290, 912 - (splash ? hop(w, 7, 26) : hop(S.t, 2, 3)), SUNNY, 1, splash ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', S.t, w < 0 ? [404, 634] : null);
-      chick(ctx, 430, 916 - (splash ? hop(w + 0.3, 7, 22) : 0), '#FFF0B3', -1, splash ? 'happy' : 'wait', S.t + 0.4, null);
+      chick(ctx, 252, 912 - (splash ? hop(w, 7, 26) : hop(S.t, 2, 3)), SUNNY, 1, splash ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', S.t, w < 0 ? [404, 634] : null);
+      chick(ctx, 468, 916 - (splash ? hop(w + 0.3, 7, 22) : 0), '#FFF0B3', -1, splash ? 'happy' : 'wait', S.t + 0.4, null);
       hearts(ctx, w, 1.6, 360, 780);
       if (w > 1.4) S.once('splash', () => S.burst(360, 850, 36));
       restoreVeil(ctx, S, 404, 634);

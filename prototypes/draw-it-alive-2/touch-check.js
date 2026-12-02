@@ -162,7 +162,10 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   // 5. pictures 3-5, then the wall
   for (let n = 3; n <= 5; n++) { await playLevel(n, n === 5); await until(() => window.__game.S.won > 3, null, 8000); await tap([360, 700]); await throughBoxes(); }
   ok(await until(() => window.__game.view === 'wall', null, 20000), 'chapter 1 ends on the wall');
-  await top.waitForTimeout(2500); await shot('wall');
+  await top.waitForTimeout(400); await shot('wall-open-at-once');
+  ok(await G(() => window.__game.wall.unlocked >= 0), 'Next is open the moment the wall shows (no lock)');
+  await top.waitForTimeout(2100); await shot('wall');
+  ok(await G(() => { const w = window.__game.wall, drawn = w.cards.filter((c) => c.s.lines.length); return drawn.length > 1 && drawn.every((c) => w.t - c.t0 < window.__game.cfg.cardRestSeconds) && drawn.every((c) => c.t0 === drawn[0].t0); }), 'every picture on the wall moves at the same time');
   const c2 = await G(() => { const g = window.__game, p = g.cardAt(2); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
   await tap(c2, 'tap-wall-card');
   ok(await G(() => window.__game.wall.big === 2), 'a card tap shows it large');
@@ -170,8 +173,7 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   await tap([360, 640]);
   const nx = await G(() => { const g = window.__game, p = g.cardAt(5); return [p.x + g.CARD.w / 2, p.y + g.CARD.h / 2]; });
   await tap(nx, 'tap-wall-next');
-  if (await G(() => window.__game.wall && window.__game.wall.opens)) { await top.waitForTimeout(900); await tap(nx); }
-  ok(await until(() => window.__game.view !== 'wall', null, 5000), 'wall next leads on');
+  ok(await until(() => window.__game.view !== 'wall', null, 1500), 'one tap on Next leads on');
   await top.waitForTimeout(2500); await shot('after-wall-' + await view());
   if (await view() === 'town') { const TB2 = await G(() => window.__game.town.TB); await top.waitForTimeout(3000); await shot('town-after-wall'); await tap(btn(TB2.back), 'tap-town-back-2'); }
   await throughBoxes();

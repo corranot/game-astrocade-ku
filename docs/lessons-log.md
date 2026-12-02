@@ -965,3 +965,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     be finished, because the ice game has no gems; it is gone, and an old save's gem task is replaced by the next one.
     *Rule:* any overlay that stays up until the player acts (a hint, a badge, a spotlight) is checked in the screenshots
     of the later screens it stays over; if it dims, it may only last one tap.
+
+159. **A help that hides after the first levels reads as a missing guide** (Draw It Alive and Fix It Doodle, 2 Dec
+    2026). Both games drew the dashed outline only on the easy levels, after a miss, or on a chapter's first picture,
+    so most pictures showed just a start dot and the owner asked for "a guideline on every picture". The same review
+    found the chapter wall locked its Next button until each picture had played one by one, which she read as a wait.
+    *What worked:* render every picture's waiting frame on contact sheets (all 110) before judging the guide; show
+    the outline always with a dark under-stroke; play every wall card at once but repaint only 1.25-1.5 cards per
+    frame (round robin) and draw them unscaled, which kept the wall's work under 8 ms at 4x CPU slowdown.
+    *Rule:* any player help (outline, hint, arrow) is on by default on every level; a gate the player cannot skip
+    (lock, forced wait, one-by-one replay) needs the owner's explicit wish, otherwise it is removed.
