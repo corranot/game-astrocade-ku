@@ -1,0 +1,22 @@
+@@ edit 1  src/ui.js
+- #aw-toast{top:300px;
++ #aw-toast{top:640px;
+@@ edit 2  src/ui.js
+- #aw-sub{top:360px;
++ #aw-sub{top:740px;
+@@ edit 3  src/ui.js
+- #aw-feed{top:430px;right:14px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
++ #aw-feed{top:580px;left:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:45;max-width:calc(100% - 28px)}
++ #aw-feed .aw-feed{font-size:20px}
+@@ edit 4  src/ui.js
+-   feed(html) {
+-     const f = el('div', { class: 'aw-feed', html }, this.hud.feed);
++   feed(html) {
++     // a message that arrives while a panel or dialog is open waits until it closes, so it never sits under or over a panel
++     const open = () => [...this.root.querySelectorAll('.aw-panel,.aw-modal')].some((p) => getComputedStyle(p).display !== 'none');
++     if (open()) {
++       (this._feedQ || (this._feedQ = [])).push(html);
++       if (!this._feedT) this._feedT = setInterval(() => { if (open()) return; clearInterval(this._feedT); this._feedT = 0; for (const h of this._feedQ.splice(0).slice(-2)) this.feed(h); }, 500);
++       return;
++     }
++     const f = el('div', { class: 'aw-feed', html }, this.hud.feed);
