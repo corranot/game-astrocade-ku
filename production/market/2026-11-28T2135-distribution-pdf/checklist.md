@@ -1,5 +1,8 @@
 # Distribution checklist from the owner's PDF (28 Nov 2026)
 
+> [!IMPORTANT]
+> **Evidence boundary (owner rule, 2 Dec 2026 — `.claude/rules/astrocade-backend-evidence.md`):** Mandatory Astrocade backend gates live **only** in [`docs/astrocade-distribution-playbook.md`](../../../docs/astrocade-distribution-playbook.md) §0.1 (`[SEEN]`). Any threshold or stage-timing target in this PDF checklist that is not directly `[SEEN]` in §0.1 is `[DESIGN CHOICE]` or `[INFERRED]` — never cite or enforce it as a proven Astrocade backend requirement.
+
 Source: [`bedah-algoritma-strategi-distribusi-astrocade.pdf`](bedah-algoritma-strategi-distribusi-astrocade.pdf)
 (9 pages, Indonesian), uploaded by Larisha on 28 Nov 2026 with the words "you must always understand
 this". It is a standing rule (CLAUDE.md, Owner Preferences): read and apply this checklist in every

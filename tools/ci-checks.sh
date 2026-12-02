@@ -35,6 +35,9 @@ done
 # game lint: mistakes that already happened twice (field shadows a method, dead button call, live host config)
 node tools/skill-scan.mjs --self-test >/dev/null || note "FAIL skill-scan self-test (node tools/skill-scan.mjs --self-test)"
 node tools/lint-game.mjs --self-test >/dev/null || note "FAIL lint self-test (node tools/lint-game.mjs --self-test)"
+node tools/check-seen-gates.mjs --self-test >/dev/null || note "FAIL seen-gates self-test (node tools/check-seen-gates.mjs --self-test)"
+out=$(node tools/check-seen-gates.mjs $GAMES) || note "FAIL seen-gates (node tools/check-seen-gates.mjs)"
+[ -n "$out" ] && echo "$out" | grep "^FAIL"
 for d in $GAMES; do
   [ -d "$d" ] || continue
   out=$(node tools/lint-game.mjs "$d") || note "FAIL lint $d"
