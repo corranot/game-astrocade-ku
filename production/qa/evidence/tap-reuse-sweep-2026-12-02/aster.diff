@@ -1,0 +1,102 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-    <title>Asteroid Wars</title>
++    <title>Asteroid Wars</title>
++    <script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++    </script>
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-    window.addEventListener('blur', () => { ids.clear(); this.input[key] = false; b.classList.remove('held'); });
+-    return b;
+-  }
+-
+-  _tapButton
++    window.addEventListener('blur', () => { ids.clear(); this.input[key] = false; b.classList.remove('held'); });
++    // a held button whose lift was lost lets go when the next finger comes down somewhere else
++    window.addEventListener('pointerdown', (e) => { if (ids.size && !b.contains(e.target)) { ids.clear(); this.input[key] = false; b.classList.remove('held'); } }, true);
++    return b;
++  }
++
++  _tapButton
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); b.classList.add('held'); this.onAnyInput && this.onAnyInput(); });
+-    b.addEventListener('pointerup', (e) => { e.stopPropagation(); if (b.classList.contains('held')) fn(); b.classList.remove('held'); });
+-    b.addEventListener('pointerleave', () => b.classList.remove('held'));
++    // acts on the press, so a lift the device lost cannot swallow the tap
++    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); b.classList.add('held'); this.onAnyInput && this.onAnyInput(); fn(); });
++    b.addEventListener('pointerup', (e) => { e.stopPropagation(); b.classList.remove('held'); });
++    b.addEventListener('pointerleave', () => b.classList.remove('held'));
++    window.addEventListener('pointerdown', (e) => { if (!b.contains(e.target)) b.classList.remove('held'); }, true);
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-      if (isJoy) for (const [id, q] of this.pointers) if (q.kind === 'joy') this.pointers.delete(id);
+-      const isMouseJoy = false;
+-      const kind = isJoy || isMouseJoy ? 'joy' : 'look';
++      const isMouseJoy = false;
++      const kind = isJoy || isMouseJoy ? 'joy' : 'look';
++      // a new finger ends a finger with the same id or on the same control: a lost lift must not leave a stick pushed or dead
++      for (const [id, q] of [...this.pointers]) if (id === e.pointerId || (q.kind === kind && e.pointerType !== 'mouse')) end({ pointerId: id });
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-    b.addEventListener('pointerdown', (e) => {
+-      e.preventDefault(); e.stopPropagation(); b.classList.add('held'); cycled = false;
+-      timer = setTimeout(() => { cycled = true; this.handlers.cycleGadget(); }, 450);
+-    });
+-    b.addEventListener('pointerup', (e) => { e.stopPropagation(); clearTimeout(timer); if (b.classList.contains('held') && !cycled) this.input.pulseTap = true; b.classList.remove('held'); });
++    // the gadget is used on the press, so a lift the device lost cannot swallow it; holding on still cycles to the next gadget
++    b.addEventListener('pointerdown', (e) => {
++      e.preventDefault(); e.stopPropagation(); b.classList.add('held'); cycled = false; this.input.pulseTap = true;
++      clearTimeout(timer); timer = setTimeout(() => { if (b.classList.contains('held')) { cycled = true; this.handlers.cycleGadget(); } }, 450);
++    });
++    b.addEventListener('pointerup', (e) => { e.stopPropagation(); clearTimeout(timer); b.classList.remove('held'); });
++    window.addEventListener('pointerdown', (e) => { if (!b.contains(e.target)) { clearTimeout(timer); b.classList.remove('held'); } }, true);
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-const chip = el('div', { class: 'aw-chip2' }, top);
++const chip = el('div', { class: 'aw-chip2', role: 'button' }, top);
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-const d = el('div', { class: 'aw-daily' + (o.dailyDone ? ' done' : '') }, bot);
++const d = el('div', { class: 'aw-daily' + (o.dailyDone ? ' done' : ''), role: 'button' }, bot);
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-const row = el('div', { class: 'aw-item' + (ok ? '' : ' no') }, c);
++const row = el('div', { class: 'aw-item' + (ok ? '' : ' no'), role: 'button' }, c);
