@@ -1,0 +1,38 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-  }, true);
+-})();
+-    </script>
++  }, true);
++})();
++    </script>
++<script>
++// The UI is laid out for a 720 px wide frame. On a narrower frame its layers are scaled by the same factor, so
++// nothing is cut off or overlaps; at 720 px and wider nothing changes.
++(function () {
++  const fit = () => { const w = innerWidth; document.documentElement.style.setProperty('--fit720', w > 0 && w < 720 ? String(w / 720) : '1'); };
++  fit(); addEventListener('resize', fit);
++})();
++</script>
++<style>#fs-root > .fs-layer, #fs-root > .fs-toast, #fs-root > .fs-btn, #fs-root > .fs-modal{zoom:var(--fit720,1)}</style>
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-.fs-lbl{position:absolute;top:104px;
++.fs-blbl{position:absolute;top:104px;
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-.fs-gear .fs-lbl{left:0}.fs-mute .fs-lbl{right:0}
++.fs-gear .fs-blbl{left:0}.fs-mute .fs-blbl{right:0}
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-<span class="fs-lbl">' + esc(t('audioLbl'))
++<span class="fs-blbl">' + esc(t('audioLbl'))
+--- a/src/ui.js
++++ b/src/ui.js
+@@ edit (exact replacement) @@
+-<span class="fs-lbl">' + esc(t('settings'))
++<span class="fs-blbl">' + esc(t('settings'))

@@ -1,0 +1,21 @@
+@@ edit 1  game.js
+- function f(){var k=Math.min(innerWidth/405,innerHeight/720);s.style.transform="translate("+(innerWidth-405*k)/2+"px,"+(innerHeight-720*k)/2+"px) scale("+k+")";window.__stageK=k;window.__stageX=(innerWidth-405*k)/2;window.__stageY=(innerHeight-720*k)/2}
++ function f(){/* a tall phone gets a taller stage (405 x up to 900) so the world fills the screen; --dy is half the extra height */var w=innerWidth||405,h=innerHeight||720,H=Math.max(720,Math.min(900,Math.round(405*h/w)));if(H!==window.__SH){window.__SH=H;window.__DY=(H-720)/2;s.style.height=H+"px";s.style.setProperty("--dy",window.__DY+"px");window.__stageResize&&window.__stageResize()}var k=Math.min(w/405,h/H);s.style.transform="translate("+(w-405*k)/2+"px,"+(h-H*k)/2+"px) scale("+k+")";window.__stageK=k;window.__stageX=(w-405*k)/2;window.__stageY=(h-H*k)/2+window.__DY*k}
+@@ edit 2  game.js
+- REND.r.setSize(Math.round(720*s),Math.round(1280*s),!1)
++ REND.r.setSize(Math.round(720*s),Math.round(1280*s*(window.__SH||720)/720),!1)
+@@ edit 3  game.js
+- REND.cam=new THREE.PerspectiveCamera(50,405/720,.3,300)
++ REND.cam=new THREE.PerspectiveCamera(50,405/720,.3,300),tallCam(REND.cam)
+@@ edit 4  game.js
+- function toStage(x,y,z,out){return _v.set(x,y,z).project(REND.cam),out[0]=(_v.x*.5+.5)*405,out[1]=(-_v.y*.5+.5)*720,_v.z<1}
++ function tallCam(c){/* camera.fov stays the design value for the 405x720 frame; on a taller stage the real vertical fov grows so the width framing holds */var upm=c.updateProjectionMatrix.bind(c);c.updateProjectionMatrix=function(){var f=this.fov,H=window.__SH||720;this.fov=2*Math.atan(Math.tan(f*Math.PI/360)*H/720)*180/Math.PI;this.aspect=405/H;upm();this.fov=f};c.updateProjectionMatrix();window.__stageResize=function(){REND.r&&setTier(QUAL.tier);c.updateProjectionMatrix()}}function toStage(x,y,z,out){return _v.set(x,y,z).project(REND.cam),out[0]=(_v.x*.5+.5)*405,out[1]=(-_v.y*.5+.5)*(window.__SH||720)-(window.__DY||0),_v.z<1}
+@@ edit 5  index.html
+- #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
++ #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
++ /* tall phones: the 720-high UI layers sit in the middle band (--dy); the top bar rides up to the top edge, bottom controls and the shop sheet down to the bottom edge, and dimmers cover the full height */
++ #stage>.scr,#banner,#word,#err{margin-top:var(--dy,0px)}
++ .back{top:calc(-1*var(--dy,0px));bottom:calc(-1*var(--dy,0px))}
++ #pLevel,#pFlakes,#barWrap,#logo{translate:0 calc(-1*var(--dy,0px))}
++ #bSound,#call,#howto,#keys i,#shopBox{translate:0 var(--dy,0px)}
++ 

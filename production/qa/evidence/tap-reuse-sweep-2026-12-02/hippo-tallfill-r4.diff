@@ -1,0 +1,51 @@
+@@ edit 1  game.js
+- function f(){var k=Math.min(innerWidth/405,innerHeight/720);s.style.transform="translate("+(innerWidth-405*k)/2+"px,"+(innerHeight-720*k)/2+"px) scale("+k+")";window.__stageK=k}
++ function f(){/* a tall phone gets a taller stage (405 x up to 900) so the world fills the screen */var w=innerWidth||405,h=innerHeight||720,H=Math.max(720,Math.min(900,Math.round(405*h/w)));if(H!==window.__SH){window.__SH=H;s.style.height=H+"px";window.__stageResize&&window.__stageResize()}var k=Math.min(w/405,h/H);s.style.transform="translate("+(w-405*k)/2+"px,"+(h-H*k)/2+"px) scale("+k+")";window.__stageK=k}
+@@ edit 2  index.html
+- #cv{position:absolute;inset:0;width:405px;height:720px;display:block}
++ #cv{position:absolute;inset:0;width:405px;height:100%;display:block}
+@@ edit 3  modules/90_boot.js
+- RENDER.setSize(405,720,false)
++ RENDER.setSize(405,(window.__SH||720),false)
+@@ edit 4  modules/90_boot.js
+- CAM.cam=new THREE.PerspectiveCamera(CAM.fov,405/720,.1,200);
++ CAM.cam=new THREE.PerspectiveCamera(CAM.fov,405/720,.1,200);{/* camera.fov stays the design value for the 405x720 frame; on a taller stage the real vertical fov grows so the width framing holds */const c=CAM.cam,upm=c.updateProjectionMatrix.bind(c);c.updateProjectionMatrix=function(){const f=this.fov,H=window.__SH||720;this.fov=2*Math.atan(Math.tan(f*Math.PI/360)*H/720)*180/Math.PI;this.aspect=405/H;upm();this.fov=f};c.updateProjectionMatrix();window.__stageResize=()=>{setTier(GFX.tier);if(window.__hullRes)window.__hullRes.value.y=window.__SH||720;c.updateProjectionMatrix()}}
+@@ edit 5  modules/30_kid.js
+- MAT.hullRes={value:new THREE.Vector2(405,720)};
++ MAT.hullRes={value:new THREE.Vector2(405,(window.__SH||720))};window.__hullRes=MAT.hullRes;
+@@ edit 6  modules/82_ftue.js
+- bubAt((_ftV.x*.5+.5)*405,(-_ftV.y*.5+.5)*720)
++ bubAt((_ftV.x*.5+.5)*405,(-_ftV.y*.5+.5)*(window.__SH||720))
+@@ edit 7  modules/82_ftue.js
+- sy=(-_bubV.y*.5+.5)*720
++ sy=(-_bubV.y*.5+.5)*(window.__SH||720)
+@@ edit 8  modules/76_boss.js
+- B0=.77*720+4
++ B0=.77*(window.__SH||720)+4
+@@ edit 9  modules/76_boss.js
+- bot(dn)<=712?dn:up
++ bot(dn)<=(window.__SH||720)-8?dn:up
+@@ edit 10  modules/76_boss.js
+- const px=Math.round(720-b)
++ const px=Math.round((window.__SH||720)-b)
+@@ edit 11  modules/89_barks.js
+- Math.max(140, Math.min(560, ((1 - v.y) / 2) * 720 - h - 12))
++ Math.max(140, Math.min((window.__SH||720) - 160, ((1 - v.y) / 2) * (window.__SH||720) - h - 12))
+@@ edit 12  modules/70_play.js
+- bx=s?s.ox:92,by=s?s.oy:600
++ bx=s?s.ox:92,by=s?s.oy:(window.__SH||720)-120
+@@ edit 13  modules/70_play.js
+- p.x<=202.5&&p.y>=480
++ p.x<=202.5&&p.y>=(window.__SH||720)-240
+@@ edit 14  modules/82_ftue.js
+- return FTUE.rc[id]=[92,600]
++ return FTUE.rc[id]=[92,(window.__SH||720)-120]
+@@ edit 15  modules/82_ftue.js
+- clamp((y||260)-30,60,600)
++ clamp((y||260)-30,60,(window.__SH||720)-120)
+@@ edit 16  modules/82_ftue.js
+- bubAt(FTUE.hudQ[0],FTUE.hudQ[1],600)
++ bubAt(FTUE.hudQ[0],FTUE.hudQ[1],(window.__SH||720)-120)
+@@ edit 17  modules/82_ftue.js
+- _bubQ[3]=yMax||470
++ _bubQ[3]=yMax||(window.__SH||720)-250
