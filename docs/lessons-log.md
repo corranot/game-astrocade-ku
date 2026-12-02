@@ -1034,8 +1034,9 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `hasLeaderboard` and `playContextCdnUrl`; one fetch per game of that gzip gives the live code to grep. 65 games
     audited in about a minute (`production/market/2026-12-02T1400-seen-compliance-audit/`). Grep `share` with
     wrappers in mind (`hostLib?.share?.(`, `window.lib?.share?.(`, a local `share(` alias): a narrow regex reported
-    four false misses. A title saved through `save_draft` goes live at once, so a title fix is a live change for the
-    coordinator to approve, not a draft.
+    four false misses. A title saved through `save_draft` on a published game does NOT go live at once, whatever the
+    tool text says: `list_my_games` and the profile kept the old title (`unpublished_edits: true`) until the
+    coordinator published; live 2 Dec 14:26 UTC. A rename is a normal draft plus publish.
 
 166. **`three.module.min.js` pulls the unminified core, and slow phones cut the wrong thing first** (Dum Biryani,
     2026-12-02). The owner analytics page showed Dum as the only cooking game missing two platform benchmarks
