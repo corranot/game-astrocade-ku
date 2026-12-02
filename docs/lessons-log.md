@@ -909,7 +909,30 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* a panel that can open from any screen has an explicit z-index above every screen layer, and the touch
     audit opens and closes it from each of those screens.
 
-154. **A disabled button still reads as a button; live 3D icons crop at 44 px; `<br>` does nothing in a flex box**
+154. **Measure passive time with a player who taps nothing** (Fix It Doodle: Pet Rescue, 2 Dec 2026). An input-pacing
+    check that takes every tap offered looks fine (3.3 s at most between inputs, a tap always offered within 2.4 s),
+    but a player who only draws sat through 33.9 s at a chapter's end: win, gift box, and a wall that played its five
+    pictures one at a time before going on. Final (strict) fix: the gift box and its sticker wait for a tap (pulsing
+    "Tap!" label and a pointing hand, no auto-advance), the wall unlocks Next after 2.5 s and waits for it, and the
+    daily gift banner is 1.8 s. Longest stretch with nothing to do is now 4.7 s (was 33.9 s); a tap is always offered
+    within 2.5 s. `input-gaps.js` prints both views.
+    *Rule:* report input pacing for both a tapping and a non-tapping player; any screen that plays on by itself for
+    more than 5 s either offers a tap that moves on at once or is cut.
+
+155. **A permanent effect on every drawn line reads as a defect on every animal** (Fix It Doodle: Pet Rescue, 2 Dec
+    2026). The owner tested the remix on her phone and called every animal defective. The 2x audit of all 60 pictures
+    found two root causes shared by every picture, not 60 separate art bugs: each drawn part kept a pink blur halo
+    after the win, and while drawing (most of play time) a 55% beige film greyed every animal and turned its white
+    outline muddy. The halo now fades out 0.8 s after the win and the film is a light 24% haze, so friends keep their
+    colours and crisp outlines. Eight pictures also had layering faults (puppy under the flagpole, chicks stacked into
+    one chain, a sub over the octopus's face, see-through carousel horses, a festival pile, ghost rails, a cat floating
+    off its post, a grey beam) and were fixed one by one. Separately, touch-check now fails on any HUD label touching
+    another drawn control (it caught nothing new), and its tap marker is a hollow ring, because the old red dot was
+    read in review as a notification dot clipping "My Town".
+    *Rule:* in an art audit, look first at the state the player sees longest (the drawing state, not the win frame)
+    and for effects that every picture shares; fix those once before touching single pictures.
+
+156. **A disabled button still reads as a button; live 3D icons crop at 44 px; `<br>` does nothing in a flex box**
     (Reel & Hatch Wave 2, 2 Dec 2026). Review found three defects the touch audit passed: unfinished festival goals
     showed a grey CLAIM that did nothing, the "Hatch a Lantern creature" goal used a live creature render that came
     out as a cropped smear with a stray lantern bulb, and the held-item plate ran "Aurora Glass Egg - Big" across two

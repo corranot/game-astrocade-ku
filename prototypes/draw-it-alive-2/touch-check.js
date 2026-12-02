@@ -2,7 +2,8 @@
 // Plays the saved upload set with real touch only (CDP touch events, no mouse), the way a phone does: the host's
 // bundle in a sandboxed srcdoc iframe, sized like the app's game area (360x780) or like the web feed (720x1280
 // scaled). The game's state is read for timing only; every action is a touch at the spot the button is drawn.
-// Usage: [FEED=1] node touch-check.js <upload set folder> <shots folder>
+// PLAIN=1 skips the swallowed lift; STUCK=1 also keeps a browser-held finger down for the whole run.
+// Usage: [FEED=1] [PLAIN=1] [STUCK=1] node touch-check.js <upload set folder> <shots folder>
 const { execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -23,7 +24,7 @@ const config = fs.readFileSync(path.join(dir, 'game_config.json'), 'utf8');
 const host = `<script>
 window.__errs = []; addEventListener('error', (e) => __errs.push(String(e.message))); addEventListener('unhandledrejection', (e) => __errs.push('rejection: ' + (e.reason && e.reason.message || e.reason)));
 window.__g = { touchstart: 0, touchend: 0, pointerdown: 0 }; for (const t of ['touchstart', 'touchend', 'pointerdown']) document.addEventListener(t, () => __g[t]++);
-window.__calls = { save: 0, share: 0, board: [] }; window.__saved = null;
+window.__calls = { save: 0, share: 0, board: [] }; window.__saved = null; window.__rects = [];
 window.gameConfig = ${config};
 const none = async () => ({}), off = { supported: false, async start() { return 'unavailable'; }, stop() {} };
 window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, deleteUserGameState: none,
@@ -35,7 +36,7 @@ let page0 = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 page0 = page0.replace(/<script(?: type="module")? src="\.\/game\.js"><\/script>/, () => `<script>${bundle.replace(/<\/script/gi, '<\\/script')}</script>`).replace(/<head>/i, (m) => m + host);
 const VW = 360, VH = 780;
 const frame = FEED ? `width:720px;height:1280px;transform:scale(${VW / 720});transform-origin:0 0` : `width:${VW}px;height:${VH}px`;
-const outer = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"></head><body style="margin:0;overflow:hidden;background:#000"><iframe id="g" sandbox="allow-scripts allow-pointer-lock" allow="autoplay *" style="border:0;${frame}" srcdoc="${page0.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe><div id="dot" style="position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;background:rgba(255,0,60,.75);border:2px solid #fff;pointer-events:none;display:none;z-index:9"></div></body></html>`;
+const outer = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"></head><body style="margin:0;overflow:hidden;background:#000"><iframe id="g" sandbox="allow-scripts allow-pointer-lock" allow="autoplay *" style="border:0;${frame}" srcdoc="${page0.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe><div id="dot" style="position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;border:3px solid rgba(255,0,60,.9);box-shadow:0 0 0 1px #fff;pointer-events:none;display:none;z-index:9"></div></body></html>`;
 
 const issues = [];
 let step = 0;
@@ -71,7 +72,19 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
     if (holdShot) await shot(holdShot);
     await touch('touchEnd', ss[ss.length - 1]);
   };
-  const shot = (name) => top.screenshot({ path: path.join(out, `${String(++step).padStart(2, '0')}-${name}.jpg`), quality: 85 });
+  // every shot also checks the frame's labels, pills and round buttons: no label may touch another drawn control
+  const overlaps = [];
+  const shot = async (name) => {
+    await top.screenshot({ path: path.join(out, `${String(++step).padStart(2, '0')}-${name}.jpg`), quality: 85 });
+    const rs = (await G(() => (window.__rects || []).slice())).filter((r) => r.alpha > 0.5)
+      .filter((r, i, all) => all.findIndex((q) => q.kind === r.kind && q.str === r.str && Math.abs(q.x0 - r.x0) < 3 && Math.abs(q.y0 - r.y0) < 3) === i); // a word drawn again on top of itself (over the spotlight) is one label
+    for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+      const a = rs[i], b = rs[j]; if (a.kind === 'button' && b.kind === 'button') continue;
+      if (a.kind !== 'label' && b.kind !== 'label' && !(a.kind === 'pill' || b.kind === 'pill')) continue;
+      const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      if (w > 1 && h > 1) overlaps.push(`${step}-${name}: ${a.kind} "${a.str}" x ${b.kind} "${b.str}" (${Math.round(w)}x${Math.round(h)})`);
+    }
+  };
   const view = () => G(() => window.__game.view);
   const until = async (fn, a, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await G(fn, a)) return true; await top.waitForTimeout(150); } return false; };
   const wobble = (pts) => pts.map((p, i) => [p[0] + Math.sin(i * 1.3) * 12, p[1] + Math.cos(i * 0.9) * 12]);
@@ -176,8 +189,9 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   await playLevel(6, true);
   const errs = await G(() => window.__errs);
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
+  ok(!overlaps.length, 'no label overlaps ' + JSON.stringify(overlaps));
   ok(await G(() => window.__calls.save > 0), 'progress saved');
-  console.log(JSON.stringify({ mode: FEED ? 'feed 720x1280 scaled' : 'app 360x780', issues, touches: await G(() => window.__g), shots: step }));
+  console.log(JSON.stringify({ mode: FEED ? 'feed 720x1280 scaled' : 'app 360x780', issues, touches: await G(() => window.__g), board: await G(() => window.__calls.board), shots: step }));
   await browser.close();
   process.exit(issues.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
