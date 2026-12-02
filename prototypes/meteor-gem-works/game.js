@@ -114,16 +114,16 @@ const HTML = `
   <div id="bubble" class="bubble" hidden><canvas width="96" height="96" aria-hidden="true"></canvas><em>&#9829;</em></div>
   <div id="edge" class="edge" hidden><i aria-hidden="true"></i></div>
   <div id="tap" class="tap" hidden><i aria-hidden="true"></i><b class="out"></b></div>
-  <button id="mute" class="mute" aria-label="sound"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="spk" d="M9 19h7l10-8v26l-10-8H9z"/><path class="wav" d="M31 17c3 2 4 4.5 4 7s-1 5-4 7M35 12c5 3.5 7 7.5 7 12s-2 8.5-7 12"/><path class="x" d="M31 18l11 12M42 18L31 30"/></svg></button>
+  <button id="mute" class="mute" aria-label="sound"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="spk" d="M9 19h7l10-8v26l-10-8H9z"/><path class="wav" d="M31 17c3 2 4 4.5 4 7s-1 5-4 7M35 12c5 3.5 7 7.5 7 12s-2 8.5-7 12"/><path class="x" d="M31 18l11 12M42 18L31 30"/></svg><b class="lb out"></b></button>
   <div id="carry" class="carry out" hidden></div>
   <div id="pops"></div>
   <div id="banner" class="banner" hidden><b class="bt out"></b><span class="bs out"></span></div>
-  <div id="coach" class="coach" hidden><canvas width="64" height="64" aria-hidden="true"></canvas><b class="out"></b><button id="ftSkip" class="skip" aria-label="skip"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 14l20 20M34 14L14 34"/></svg></button></div>
+  <div id="coach" class="coach" hidden><canvas width="64" height="64" aria-hidden="true"></canvas><b class="out"></b><button id="ftSkip" class="skip" aria-label="skip"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 14l20 20M34 14L14 34"/></svg><span class="lb"></span></button></div>
   <div id="hint" class="hint"><i class="hand" aria-hidden="true"></i><b class="out"></b></div>
   <div id="stick" class="stick" hidden><i></i></div>
   <div id="goal" class="goal" hidden><b class="gt out"></b><span class="gh"><i></i><i></i><i></i></span></div>
-  <button id="albumB" class="albumB" aria-label="album"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h24a4 4 0 0 1 4 4v28H14a4 4 0 0 1-4-4z"/><path class="pg" d="M14 40a4 4 0 0 1 0-8h24"/><path class="st" d="M24 13l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><em class="out"></em></button>
-  <button id="toy" class="toy" aria-label="cheer"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30c4-3 9-4 16-4s12 1 16 4c-2 3-8 5-16 5s-14-2-16-5z"/><path d="M15 27c0-8 3-14 9-14s9 6 9 14"/><path class="sp" d="M24 4v4M36 8l-3 3M12 8l3 3M42 18h-4M6 18h4"/></svg></button>
+  <button id="albumB" class="albumB" aria-label="album"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h24a4 4 0 0 1 4 4v28H14a4 4 0 0 1-4-4z"/><path class="pg" d="M14 40a4 4 0 0 1 0-8h24"/><path class="st" d="M24 13l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><b class="lb out"></b><em class="out"></em></button>
+  <button id="toy" class="toy" aria-label="cheer"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30c4-3 9-4 16-4s12 1 16 4c-2 3-8 5-16 5s-14-2-16-5z"/><path d="M15 27c0-8 3-14 9-14s9 6 9 14"/><path class="sp" d="M24 4v4M36 8l-3 3M12 8l3 3M42 18h-4M6 18h4"/></svg><b class="lb out"></b></button>
   <button id="share" class="share out" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 30V8M15 16l9-9 9 9"/><path d="M12 24v14h24V24"/></svg><b></b></button>
   <div id="album" class="album" hidden><div class="card"><h2 class="out"></h2><div class="sec crit"></div><div class="sec hats"></div><div class="sec stars"></div><div class="sec chap"></div><button class="close out" aria-label="close">&#10005;</button></div></div>
   <div id="ride" class="ride" hidden><canvas width="160" height="120" aria-hidden="true"></canvas><b class="out"></b><span class="out"></span></div>
@@ -457,7 +457,7 @@ export function run(mode = 'play') {
     const hats = card.querySelector('.hats'); hats.innerHTML = ''; hats.classList.toggle('nine', cfg.hats.filter(here).length > 6);
     for (const hd of cfg.hats.filter((x, i) => i === 0 || here(x))) {
       const have = S.hats.includes(hd.id);
-      hats.appendChild(tile((have ? '' : 'off ') + (S.hat === hd.id ? 'on' : ''), (g) => drawHat(g, hd.id, have), have ? '' : hatNeed(hd), have ? () => { S.hat = hd.id; Sound.pop(); saveNow(); openAlbum.refresh(); } : null));
+      hats.appendChild(tile((have ? '' : 'off ') + (S.hat === hd.id ? 'on' : ''), (g) => drawHat(g, hd.id, have), have ? T0('hat_' + hd.id) : hatNeed(hd), have ? () => { S.hat = hd.id; Sound.pop(); saveNow(); openAlbum.refresh(); } : null));
     }
     const st = card.querySelector('.stars'); st.innerHTML = '';
     for (const [id, need] of [['orders', '♥' + cfg.stars.orders], ['critters', '✿' + cfg.stars.critters], ['town', '⌂']]) {
@@ -729,6 +729,9 @@ export function run(mode = 'play') {
     el.hidden = false; el.style.left = (ox + dx * k) * 100 + '%'; el.style.top = (oy + dy * k) * 100 + '%'; el.style.setProperty('--a', Math.atan2(dy * 16, dx * 9) + 'rad');
   }
   $('tap').querySelector('b').textContent = T('tapGlint');
+  for (const [id, k] of [['mute', 'bSound'], ['albumB', 'bAlbum'], ['toy', 'bCheer']]) $(id).querySelector('.lb').textContent = T0(k);
+  $('ftSkip').querySelector('.lb').textContent = T0('bSkip');
+  $('album').querySelector('.close').textContent = '✕ ' + T0('bClose');
   { const g = $('ride').querySelector('canvas').getContext('2d'); g.translate(80, 64); g.scale(1.2, 1.2); drawIcon(g, 'cable', '#ffe6a8', '#3a5a9a'); }
   scene.snap(S);
   // the first frame waits for the shaders (at most a short while), so the picture appears whole instead of hitching
