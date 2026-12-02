@@ -62,6 +62,8 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .hud-btn.hi{background:linear-gradient(180deg,#9b7bff,#6a4ae0);border-color:#e6dcff}
 .stack{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*3);min-width:0;flex:1}
 .stack .lbl{font-size:calc(var(--u)*10.5);color:#cfefff;line-height:1}
+/* Indic vowel signs (ি, ি) rise above the em box: room above the label so overflow clipping never cuts them */
+.lbl{padding-top:.3em;margin-top:-.3em;padding-bottom:.15em;margin-bottom:-.15em}
 .stack .val{font-size:calc(var(--u)*14);color:#ffe066;line-height:1}
 .val,.num{direction:ltr;unicode-bidi:isolate}
 .hud-btn .lbl{font-size:calc(var(--u)*12);color:#eef9ff;flex:1;text-align:start;overflow:hidden}
@@ -138,9 +140,11 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .dots i.on{background:#9b7bff;color:#fff}
 .bar{height:calc(var(--u)*6);border-radius:calc(var(--u)*3);background:rgba(255,255,255,.14);overflow:hidden}
 .bar>b{display:block;height:100%;background:linear-gradient(90deg,#29d3f2,#ffe066)}
-.lbox{position:absolute;left:0;right:0;height:0;background:#0b1c2e;transition:height .3s;pointer-events:none;z-index:3}
-.lbox.t{top:0}.lbox.b{bottom:0}
-.lbox.on{height:7%}
+/* cinematic frame: a soft edge vignette under the HUD (no hard bars that cut buttons or pills) */
+.lbox{position:absolute;inset:0;opacity:0;transition:opacity .3s;pointer-events:none;z-index:3}
+.lbox.t{background:radial-gradient(ellipse 85% 70% at 50% 46%,rgba(11,28,46,0) 55%,rgba(11,28,46,.55) 100%)}
+.lbox.b{display:none}
+.lbox.on{opacity:1}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 62%,rgba(10,40,80,1) 100%);opacity:.1;z-index:2}
 #fail{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#133554;color:#fff;z-index:99}
 #fail button{width:64px;height:64px;border-radius:50%;font-size:32px;background:#ff7043;border:3px solid #fff}
