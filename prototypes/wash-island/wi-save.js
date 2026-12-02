@@ -86,6 +86,18 @@ export class SaveBridge {
     } catch (e) { /* guest session */ }
   }
 
+  /** Reads top weekly leaderboard entries from the host (gracefully returns [] for guests or offline). */
+  async getLeaderboard(limit = 5) {
+    try {
+      if (typeof lib !== 'undefined' && lib.getTopNEntriesFromLeaderboard) {
+        const res = await lib.getTopNEntriesFromLeaderboard(limit);
+        const list = Array.isArray(res) ? res : (res && Array.isArray(res.entries) ? res.entries : []);
+        return list.slice(0, limit);
+      }
+    } catch (e) { /* leaderboard unavailable */ }
+    return [];
+  }
+
   /** Opens host share sheet using the game's live thumbnail (intentionally passes no image parameter). */
   shareMoment(title, text) {
     try {
