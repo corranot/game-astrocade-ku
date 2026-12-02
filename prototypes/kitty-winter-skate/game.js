@@ -136,7 +136,7 @@ class KittySkateApp {
     this.on(document, 'visibilitychange', () => this.onVisibility());
     if (!this.edit) {
       this.bindInput();
-      this.bridge.loadInto(() => this.s, (m) => { this.s = m; this.applyState(true); if (m.weeklyScore > 0) this.bridge.getLeaderboard(1, (r) => { this.rank = r; }).catch(() => {}); }); // the Rank pill shows the saved week's rank, not Go
+      this.bridge.loadInto(() => this.s, (m) => { this.s = m; this.applyState(true); this.welcomeBack(); if (m.weeklyScore > 0) this.bridge.getLeaderboard(1, (r) => this.setRank(r, true)).catch(() => {}); }); // the Rank pill shows the saved week's rank, not Go
     } else this.hud.classList.add('edit');
     window.__started = true;
     this.last = performance.now();
@@ -156,6 +156,12 @@ class KittySkateApp {
     this.audio.setMuted(s.muted);
     ensureDaily(s, Date.now());
     this.refreshTexts();
+  }
+
+  /** Returning player: say the Frost Vault is ready and point at it. */
+  welcomeBack() {
+    if (this.edit || this.welcomed || vaultStatus(this.s, this.cfg, Date.now()) !== 'ready') return;
+    this.welcomed = true; this.showToast(T('welcomeVault'), false, false, 3.6, 3); this.audio.play('unlock');
   }
 
   save() { if (!this.edit) this.bridge.scheduleSave(this.s); }
@@ -262,8 +268,16 @@ class KittySkateApp {
     e.combo.hidden = !show;
     if (show) { this.setT(e.combo.querySelector('.tn'), this.lastTrick); this.setT(e.combo.querySelector('.tc'), live > 0 ? `×${Math.max(1, sk.combo.uniq)} · ${fmt(live)}` : this.bankText || ''); }
     // toast
-    if (!this.modalKind && this.toastT <= 0 && e.toast.hidden && this.toastQ.length) this.showToast(...this.toastQ.shift());
-    if (this.toastT > 0) { this.toastT -= this.dtFrame; if (this.toastT <= 0) { e.toast.hidden = true; if (this.toastQ.length) this.showToast(...this.toastQ.shift()); } }
+    if (!this.modalKind && this.toastQ.length) { const q = this.toastQ; this.toastQ = []; for (const m of q) this.showToast(m.text, m.cool, m.share, m.dur, m.pri); }
+    if (this.toastT > 0) {
+      this.toastT -= this.dtFrame;
+      const live = this.toastParts ? this.toastParts.filter((p) => p.until > this.time) : [];
+      if (this.toastT <= 0 || !live.length) { e.toast.hidden = true; this.toastParts = null; this.toastT = 0; }
+      else if (live.length < this.toastParts.length) { this.toastParts = live; this.renderToast(); }
+    }
+    // 2x Frenzy just ended
+    if (this.wasFrenzy && !fr) this.showToast(T('frenzyEnd'), true, false, 2);
+    this.wasFrenzy = fr;
   }
 
   nearRail() {
@@ -272,13 +286,34 @@ class KittySkateApp {
     return this._rn.rail >= 0;
   }
 
-  /** Eye-level message; share = true adds a Share button. Queued while one is showing. */
-  showToast(text, cool = false, share = false, dur = 2.2) {
-    const e = this.el;
-    if ((this.modalKind || this.toastT > 0.6) && this.toastQ.length < 3) { this.toastQ.push([text, cool, share, dur]); return; }
-    this.setT(e.toast.querySelector('.tt'), text);
-    e.toast.classList.toggle('cool', cool); e.shareT.hidden = !share || this.edit; e.toast.hidden = false;
-    this.toastT = share ? Math.max(dur, 3.6) : dur;
+  /**
+   * Eye-level message. pri: 3 big reward (quest, zone, vault), 2 record or rank, 1 small news. share: false or a
+   * share context ({ kind, ... }) that adds a Share button for that moment. Messages that arrive while one is showing
+   * join it at once (biggest first, at most 3 parts), so nothing waits in a line and nothing big is overwritten.
+   * While a menu is open they wait and show when it closes.
+   */
+  showToast(text, cool = false, share = false, dur = 2.2, pri = 1) {
+    const m = { text, cool, share, pri, dur: share ? Math.max(dur, 3.6) : dur };
+    if (this.modalKind) { this.toastQ.push(m); this.toastQ.sort((a, b) => b.pri - a.pri); this.toastQ.length = Math.min(this.toastQ.length, 3); return; }
+    m.until = this.time + m.dur;
+    const parts = this.toastT > 0 && this.toastParts ? this.toastParts : [];
+    parts.unshift(m); parts.sort((a, b) => b.pri - a.pri); if (parts.length > 3) parts.length = 3; // newest first among equals
+    this.toastParts = parts; this.renderToast();
+  }
+
+  /** Draws the visible parts, one line each; each part leaves on its own time. */
+  renderToast() {
+    const e = this.el, parts = this.toastParts, sh = parts.find((p) => p.share), tt = e.toast.querySelector('.tt');
+    const key = parts.map((p) => p.text).join('\n');
+    if (tt.dataset.k !== key) {
+      tt.dataset.k = key; tt.textContent = '';
+      for (const p of parts) { const d = document.createElement('span'); d.className = 'tp'; d.textContent = p.text; tt.appendChild(d); }
+    }
+    e.toast.classList.toggle('cool', parts.every((p) => p.cool)); e.toast.classList.toggle('multi', parts.length > 1);
+    this.toastShare = sh ? sh.share : null; e.shareT.hidden = !sh || this.edit; e.toast.hidden = false;
+    this.toastT = Math.max(...parts.map((p) => p.until)) - this.time;
+    const r = e.toast.getBoundingClientRect(), rr = this.root.getBoundingClientRect(); // once per change: world tags keep out of this band
+    this.toastBand = [r.top - rr.top, r.bottom - rr.top, r.left - rr.left, r.right - rr.left];
   }
 
   /** A short message at most once per cooldown window. */
@@ -332,7 +367,7 @@ class KittySkateApp {
     click(e.vault, () => this.openModal('vault'));
     click(e.snd, () => this.toggleMute()); click(e.lang, () => this.cycleLang());
     click(e.skip, () => this.finishFtue(true));
-    click(e.shareT, () => this.share());
+    click(e.shareT, () => this.share(this.toastShare));
     this.on(window, 'keydown', (ev) => {
       unlock();
       const k = ev.key.toLowerCase();
@@ -569,14 +604,27 @@ class KittySkateApp {
     this.vfx.burst(this.sk.x, this.sk.y + 1.4, this.sk.z, 10, '#ffd23f', 4, this.vfx.sparks, 1.2, 0);
     this.pulse(this.el.coins);
     for (const q of r.quests) this.questDone(q);
-    for (const id of s.daily.done.slice(d0)) this.showToast(T('bounty', { n: this.cfg.economy.bountyCoins }), true);
-    if (prevBest > 0 && total > prevBest && total >= 1000) { this.showToast(`${T('newBest')} ${fmt(total)}`, false, true); this.beat(this.sk.x, this.sk.y + 1, this.sk.z, 0.8, 1); }
-    if (!armed && s.vault.armed) { this.showToast(`${T('vaultTitle')}: ${T('vaultWait')}`, true); this.beat(VAULT_POS.x, 3, VAULT_POS.z, 1.2, 2); }
-    this.bridge.submitScore(s.weeklyScore, (rk) => { this.rank = rk; });
+    for (const id of s.daily.done.slice(d0)) this.bountyDone(id);
+    // a record is news once per session, then only when it beats the last announced one by 25 %
+    if (prevBest > 0 && total > prevBest && total >= 1000 && total >= (this.bestToldAt || 0) * 1.25) {
+      this.bestToldAt = total; this.showToast(`${T('newBest')} ${fmt(total)}`, false, { kind: 'best', n: total }, 3.6, 2); this.beat(this.sk.x, this.sk.y + 1, this.sk.z, 0.8, 1);
+    }
+    if (!armed && s.vault.armed) { this.showToast(`${T('vaultTitle')}: ${T('vaultWait')}`, true, false, 2.6, 2); this.beat(VAULT_POS.x, 3, VAULT_POS.z, 1.2, 2); }
+    this.bridge.submitScore(s.weeklyScore, (rk) => this.setRank(rk));
     this.save();
   }
 
-  bumpB(stat, n) { for (const id of bump(this.s, stat, n, this.cfg)) { this.showToast(T('bounty', { n: this.cfg.economy.bountyCoins }), true); this.audio.play('quest'); void id; } }
+  bumpB(stat, n) { for (const id of bump(this.s, stat, n, this.cfg)) this.bountyDone(id); }
+
+  bountyDone(id) { this.audio.play('quest'); this.showToast(T('bountyNamed', { b: T(id), n: this.cfg.economy.bountyCoins }), true, false, 2.4, 1); }
+
+  /** Weekly rank from the leaderboard; a better rank than the last one told gets a Rank up toast (45 s apart). */
+  setRank(r, quiet = false) {
+    const prev = this.rank; this.rank = r;
+    if (quiet || !r || !prev || r >= prev || (this.rankToldT || -1e9) + 45 > this.time) return;
+    this.rankToldT = this.time; this.audio.play('gate', 2);
+    this.showToast(T('rankUp', { n: r }), false, { kind: 'rank', n: r }, 3.6, 2);
+  }
 
   pulse(el) { el.classList.add('hi'); clearTimeout(el._p); el._p = setTimeout(() => el.classList.remove('hi'), 420); }
 
@@ -586,10 +634,10 @@ class KittySkateApp {
     if (!q || !q.coins) return;
     this.audio.play('quest'); this.skater.cheer(); this.bridge.haptic('success');
     this.vfx.confettiBurst(this.sk.x, this.sk.y + 2, this.sk.z, 40);
-    this.showToast(`${T('questClear')} ${T(q.id)}  +${q.coins}`, false, true);
+    this.showToast(`${T('questClear')} ${T(q.id)} ${T('coinsPlus', { n: q.coins })}`, false, { kind: 'quest', id: q.id }, 3.6, 3);
     this.beat(this.sk.x, this.sk.y + 1, this.sk.z, 1.0, 1);
     if (this.pinned === q.id) this.pinned = null;
-    this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
+    this.bridge.submitScore(this.s.weeklyScore, (rk) => this.setRank(rk), true);
     this.save();
   }
 
@@ -671,7 +719,7 @@ class KittySkateApp {
     this.audio.play('unlock'); this.bridge.haptic('success');
     const c = zone === 2 ? { x: 44, y: 3, z: 0 } : { x: 0, y: 4, z: 44 };
     this.vfx.confettiBurst(c.x, c.y + 2, c.z, 70); this.beat(c.x, c.y, c.z, 1.6, 3, false);
-    this.showToast(T('zoneOpen', { z: T('zone' + zone) }), false, true, 3);
+    this.showToast(T('zoneOpen', { z: T('zone' + zone) }), false, { kind: 'zone', zone }, 3.6, 3);
     if (res.quest) this.questDone(res.quest);
     this.save();
   }
@@ -709,7 +757,8 @@ class KittySkateApp {
       if (!t || g.free && i === 0) { el.hidden = true; return; }
       this.v3.set(t.x, (t.y || 0) + 2.4, t.z).project(this.camera);
       const behind = this.v3.z > 1, x = (this.v3.x * 0.5 + 0.5) * w, y = (-this.v3.y * 0.5 + 0.5) * h;
-      const off = behind || x < 24 || x > w - 24 || y < h * 0.18 || y > h - 24;
+      const tb = !e.toast.hidden && this.toastBand; // a tag never sits under the toast
+      const off = behind || x < 24 || x > w - 24 || y < h * 0.18 || y > h - 24 || (tb && y > tb[0] && y - 34 < tb[1] && x > tb[2] - 60 && x < tb[3] + 60);
       if (i === 0) { goalOff = off; gsx = behind ? -this.v3.x : this.v3.x; gsy = behind ? this.v3.y : -this.v3.y; }
       el.hidden = off; if (off) return;
       el.classList.toggle('pad', !!t.pad); this.setT(el, t.tag);
@@ -846,8 +895,8 @@ class KittySkateApp {
     const sh = document.createElement('button'); sh.className = 'big-btn'; sh.id = 'm-share'; sh.innerHTML = svg('up') + '<span></span>'; sh.lastChild.textContent = T('share');
     onTap(sh, () => { this.audio.play('ui'); this.share(); }); body.appendChild(sh);
     if (s.weeklyScore <= 0) list.appendChild(this.row(T('noRank'), '', null));
-    this.bridge.submitScore(s.weeklyScore, (r) => { this.rank = r; }, true);
-    this.bridge.getLeaderboard(5, (r) => { this.rank = r; }).then((rows) => {
+    this.bridge.submitScore(s.weeklyScore, (r) => this.setRank(r, true), true);
+    this.bridge.getLeaderboard(5, (r) => this.setRank(r, true)).then((rows) => {
       if (this.modalKind !== 'rank' || !list.isConnected) return;
       rk.children[1].textContent = this.rank ? '#' + this.rank : '—';
       rows.forEach((en, i) => { const nm = String(en.username || en.name || en.displayName || '—').slice(0, 18); const sc = document.createElement('span'); sc.className = 'rb ok num'; sc.textContent = fmt(en.score || 0); list.appendChild(this.row(`#${en.rank || i + 1}  ${nm}`, '', sc)); });
@@ -867,7 +916,7 @@ class KittySkateApp {
       const r = claimVault(s, this.cfg, Date.now());
       if (!r) { this.audio.play('bump'); return; }
       this.audio.play('unlock'); this.mods = playerMods(s, true); this.pulse(this.el.coins);
-      this.showToast(T('vaultGot', { n: r.coins }), false, true, 3); this.save(); this.openModal('vault', true);
+      this.showToast(T('vaultGot', { n: r.coins }), false, { kind: 'best' , n: Math.max(s.weeklyBest, s.bestCombo) }, 3, 3); this.save(); this.openModal('vault', true);
       this.vfx.confettiBurst(VAULT_POS.x, 4, VAULT_POS.z, 60);
     });
     body.appendChild(b);
@@ -883,9 +932,12 @@ class KittySkateApp {
     body.appendChild(list);
   }
 
-  share() {
-    const n = Math.max(this.s.weeklyBest, this.s.bestCombo);
-    this.bridge.shareMoment(T('shareTitle'), T('shareText', { n: fmt(n) }));
+  /** Shares the moment the Share button belongs to (quest, zone, rank, record); falls back to the best combo. */
+  share(ctx) {
+    const n = Math.max(this.s.weeklyBest, this.s.bestCombo), k = ctx && ctx.kind;
+    const text = k === 'quest' ? T('shareQuest', { q: T(ctx.id) }) : k === 'zone' ? T('shareZone', { z: T('zone' + ctx.zone) })
+      : k === 'rank' ? T('shareRank', { n: ctx.n }) : T('shareText', { n: fmt(k === 'best' ? ctx.n : n) });
+    this.bridge.shareMoment(T('shareTitle'), text);
   }
 
   toggleMute() { this.s.muted = !this.s.muted; this.audio.setMuted(this.s.muted); this.refreshTexts(); this.save(); }
