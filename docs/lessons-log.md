@@ -985,3 +985,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     touch-tour.js): no lift ever reaches the game and every finger has the same id; the old code stalls in Warm, the new
     passes the whole loop and all 13 button steps. Rule: the touch audit runs plain, stuck, held AND reuse. Soap Carving
     has the same early return; Crazy Hair Salon ignores every touch while one is held.
+
+161. **A new cover reaches players only through a publish, and only if it is set before that publish** (GIF covers,
+    2 Dec 2026). Ten games still had the owner's animated GIF covers; Astrocade made still covers for all ten. The
+    public `thumbnailUrl` stayed the old GIF 10+ minutes after `set_thumbnail`, despite the tool text, so four games
+    with clean drafts got a thumbnail-only publish. Ice Cream Roll Art's cover was set 31 s after the coordinator
+    published its reviewed draft, so it missed that publish. *Rule:* before publishing a game whose cover is being
+    changed, check `list_versions` that the "Thumbnail" version sits under the version being published; never
+    thumbnail-only publish a draft that also carries another thread's unreviewed code.
+    Report: `production/market/2026-12-02T1145-gif-thumbnails/`.
