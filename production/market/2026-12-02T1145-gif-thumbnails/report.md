@@ -38,7 +38,7 @@ means uploading it on astrocade.com, the MCP only sets stills).
 | 50 Ways to Kill an Immortal Mosquito | public | A | coordinator's publish of the reviewed draft, 11:43 UTC |
 | Soap Carving | public | A | coordinator's publish of the reviewed draft, 11:41 UTC |
 | NEKO ZOOMIES | public | A | coordinator's publish of the reviewed draft, 11:43 UTC |
-| Ice Cream Roll Art | public | A | cover set 11:42:12, after the coordinator's 11:41:41 publish: needs one more publish |
+| Ice Cream Roll Art | public | A | cover set 11:42:12, after the coordinator's 11:41:41 publish; coordinator thumbnail-only publish 11:45 UTC |
 | Paws & Chaos | public | B | draft only; goes live with its next reviewed publish |
 | Jelly Bump Party | private | B | draft only (private, no publishing on 2 Dec) |
 
