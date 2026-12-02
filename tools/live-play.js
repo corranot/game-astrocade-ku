@@ -37,20 +37,22 @@ const srv = http.createServer((q, r) => { if (q.url === '/sd') { r.writeHead(200
   await tap(180, 450); await p.waitForTimeout(2500); await shot('first-tap');
   // deterministic play: taps and swipes over the lower play area
   let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const play = async (ms, tag) => { const t0 = Date.now(); let k = 0; while (Date.now() - t0 < ms) { const x = 40 + rnd() * 280, y = 320 + rnd() * 360;
+  const play = async (ms, tag) => { const t0 = Date.now(); let k = 0, ls = t0; while (Date.now() - t0 < ms) { const x = 40 + rnd() * 280, y = 320 + rnd() * 360;
       if (k++ % 3 === 2) await swipe(x, y, 360 - x, y - 60 + rnd() * 120); else await tap(x, y); await p.waitForTimeout(500 + rnd() * 600);
-      if (k % 10 === 0) await shot(tag + k); } };
+      if (Date.now() - ls > 9000) { ls = Date.now(); await shot(tag + '-' + Math.round((ls - t0) / 1000) + 's'); } } };
   await play(25000, 'play-a');
   // button tour
   const vis = () => fr.evaluate(() => [...document.querySelectorAll('button,[role=button]')].filter((b) => { const r = b.getBoundingClientRect(), cs = getComputedStyle(b); if (!(r.width > 16 && r.height > 16 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.1 && r.top >= 0 && r.bottom <= innerHeight)) return false; const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t && b.contains(t); }).map((b) => { const r = b.getBoundingClientRect(); return { n: (b.id || b.className || '').toString().slice(0, 30) || b.textContent.trim().slice(0, 12), t: (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 16), x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
-  const done = new Set(), tour = []; const closeRe = /close|back|resume|ok|done|cancel|x$|^x|✕|×|continue|later|got/i;
+  const done = new Set(), tour = []; const runTour = async (pre) => { const closeRe = /close|back|resume|ok|done|cancel|x$|^x|✕|×|continue|later|got/i;
   for (let i = 0; i < 14; i++) {
     const list = await vis(); const bt = list.find((x) => !done.has(x.n + x.t) && !/share/i.test(x.n + x.t)); if (!bt) break; done.add(bt.n + bt.t);
     await fr.evaluate(() => { window.__clk = []; }); await tap(bt.x, bt.y); await p.waitForTimeout(800);
-    const clk = (await fr.evaluate(() => window.__clk)).length; tour.push({ btn: bt.n, label: bt.t, clicks: clk }); await shot('btn-' + bt.n.replace(/[^a-z0-9]+/gi, '_').slice(0, 18));
+    const clk = (await fr.evaluate(() => window.__clk)).length; tour.push({ btn: bt.n, label: bt.t, clicks: clk }); await shot(pre + 'btn-' + bt.n.replace(/[^a-z0-9]+/gi, '_').slice(0, 18));
     const after = await vis(); const cl = after.find((x) => closeRe.test(x.n) || closeRe.test(x.t)); if (cl && !list.some((x) => x.n === cl.n && x.t === cl.t)) { await fr.evaluate(() => { window.__clk = []; }); await tap(cl.x, cl.y); await p.waitForTimeout(700); tour.push({ btn: cl.n, label: cl.t, clicks: (await fr.evaluate(() => window.__clk)).length, close: true }); }
-  }
-  await play(25000, 'play-b'); await shot('end');
+  } };
+  await runTour('');
+  // long play to reach a round's end or result, then tap through what is on screen (next, again) and play on
+  await play(70000, 'play-b'); done.clear(); await runTour('2-'); await play(15000, 'play-c'); await shot('end');
   if (H) await T('touchEnd', [hold]);
   const host = await p.evaluate(() => ({ msgs: window.__msgs, errs: window.__errs || [] }));
   const gameErrs = await fr.evaluate(() => (window.__errs || []).map(String).slice(0, 4)).catch(() => []);
