@@ -40,3 +40,18 @@ each (30 reads). Raw cards in `data/rows.json`. First-publish dates from the pub
 
 Each goes through coordinator review first, then one publish per game. Measure with the daily visibility run:
 app appearances per 100 reads in Cooking, before and after, per game.
+
+## Interim read, 2 Dec 2026 02:00 UTC (after the 1-2 Dec tap-lock and polish publishes)
+
+Same tool and sample as the baseline: android, ios and web × en, id × 5 fresh guests, 2 pages. Data:
+`data/2026-12-02T0200/rows.json` (game ids in row order per read).
+
+| Surface | Reads | Dum | Ice Cream | Martabak |
+|---|---|---|---|---|
+| App, baseline (1 Dec) | 20 | 1 | 0 | 0 |
+| App, now | 20 | 2 (#33 android en, #31 ios id) | 0 | 0 |
+| Web, baseline (1 Dec) | 10 | 1 | 6 | 1 |
+| Web, now | 10 | 1 (#88) | 9 (#59 to #71) | 0 |
+
+The samples are too small to call a change; Dum published again at 01:56 UTC, so this read is before its
+newest build. The planned re-read on 3 Dec 06:00 UTC stays the measurement.
