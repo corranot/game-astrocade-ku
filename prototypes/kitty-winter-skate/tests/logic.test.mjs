@@ -10,6 +10,7 @@ import {
   playerMods, rollWeek, sanitize, unlockZone, vaultStatus, weekKey, zoneOffer, armVault, itemCost, frenzyOn, bump
 } from '../kws-quests.js';
 import { STRINGS, T, detectLang, isRTL, setLang } from '../kws-strings.js';
+import { SaveBridge } from '../kws-save.js';
 
 const cfg = mergeCfg(DEFAULT_CFG, {});
 const inp = (o = {}) => ({ dx: 0, dz: 1, mag: 0, back: false, jump: false, grind: false, grindHeld: false, boost: false, ...o });
@@ -149,7 +150,7 @@ test('corrupt saves are cleaned and late saves merge without losing progress', (
   assert.deepEqual(sanitize(null, 0).zonesUnlocked, [1]);
   const live = createState(0); live.coins = 40; live.letters = ['M'];
   const m = mergeLateSave(live, { coins: 900, letters: ['E'], questsDone: ['q7_zone2'], zonesUnlocked: [2] }, 0);
-  assert.equal(m.coins, 900); assert.deepEqual(m.letters.sort(), ['E', 'M']); assert.deepEqual(m.zonesUnlocked, [1, 2]);
+  assert.equal(m.coins, 940, 'coins earned before the save read are kept'); assert.deepEqual(m.letters.sort(), ['E', 'M']); assert.deepEqual(m.zonesUnlocked, [1, 2]);
 });
 
 test('zone map: east is zone 2, north is zone 3', () => {
@@ -199,4 +200,27 @@ test('summit rails: grinding r7 then hopping across to r8 in one combo counts as
   const r = sim({ x: 16.3, y: 0, z: 33, yaw: 0.38, v: 11 }, (t, sk) => ({ dx: sk.mode === 'AIR' ? 1 : 0.38, dz: sk.mode === 'AIR' ? 0.4 : 0.92, grind: at(t, 0.05), grindHeld: t > 0.9, jump: at(t, 0.8) }), 3);
   const rails = r.ev.filter((e) => e.type === 'grindStart').map((e) => e.a);
   assert.ok(rails.includes('r7') && rails.includes('r8'), 'grinded ' + rails.join(','));
+});
+
+// ---- regressions from the bug hunt (each failed on the code before its fix)
+test('vault pays once per calendar day even after 16 h, and the streak survives', () => {
+  const s = createState(0); armVault(s, new Date(2026, 11, 2, 7, 0).getTime());
+  const r1 = claimVault(s, cfg, new Date(2026, 11, 3, 0, 5).getTime()); assert.equal(r1.streak, 1);
+  assert.equal(vaultStatus(s, cfg, new Date(2026, 11, 3, 16, 10).getTime()), 'wait');
+  assert.equal(claimVault(s, cfg, new Date(2026, 11, 3, 16, 10).getTime()), null);
+  assert.equal(claimVault(s, cfg, new Date(2026, 11, 4, 9, 0).getTime()).streak, 2);
+});
+
+test('moving the clock back does not re-roll daily bounties', () => {
+  const s = createState(0), d2 = new Date(2026, 11, 2, 12).getTime(), d1 = new Date(2026, 11, 1, 12).getTime();
+  ensureDaily(s, d2); s.daily.done.push(s.daily.ids[0]);
+  assert.equal(ensureDaily(s, d1), false); assert.equal(s.daily.date, dateKey(d2)); assert.equal(s.daily.done.length, 1);
+});
+
+test('the final flush on destroy still writes the save', async () => {
+  const writes = []; globalThis.lib = { saveUserGameState: async (x) => { writes.push(x); } };
+  const b = new SaveBridge(); b.readDone = true;
+  b.flush({ coins: 99 }); b.dispose(); await b.writeChain;
+  delete globalThis.lib;
+  assert.equal(writes.length, 1); assert.equal(writes[0].coins, 99);
 });

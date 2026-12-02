@@ -65,7 +65,7 @@ export function sanitize(raw, now = Date.now()) {
 /** A save read late (after play started) is merged: best of both, never losing what this session earned. */
 export function mergeLateSave(live, raw, now = Date.now()) {
   const saved = sanitize(raw, now), m = sanitize(live, now);
-  m.coins = Math.max(m.coins, saved.coins); m.bestCombo = Math.max(m.bestCombo, saved.bestCombo); m.banks = Math.max(m.banks, saved.banks);
+  m.coins = saved.coins + m.coins; // live play starts at 0 and cannot spend before the read m.bestCombo = Math.max(m.bestCombo, saved.bestCombo); m.banks = Math.max(m.banks, saved.banks);
   if (saved.weeklyKey === m.weeklyKey) m.weeklyScore = Math.max(m.weeklyScore, saved.weeklyScore);
   m.weeklyBest = Math.max(m.weeklyBest, saved.weeklyBest);
   m.lang = live.lang || saved.lang; m.muted = saved.muted || live.muted; m.ftueDone = m.ftueDone || saved.ftueDone;
@@ -178,7 +178,7 @@ export function vaultStatus(s, cfg, now) {
   const v = s.vault;
   if (!v.armed) return 'off';
   const today = dateKey(now);
-  if (today < v.armedDate || now < v.armedAt) return 'wait';
+  if (today < v.armedDate || now < v.armedAt || v.lastClaimDate === today) return 'wait';
   if (today > v.armedDate || now - v.armedAt >= cfg.economy.vaultHours * 36e5) return 'ready';
   return 'wait';
 }
@@ -202,6 +202,7 @@ export const frenzyOn = (s, now) => s.vault.frenzyUntil > now && s.vault.frenzyU
 // ---- daily bounties: 3 picked from the date
 export function ensureDaily(s, now, force = false) {
   const today = dateKey(now);
+  if (s.daily.date && today < s.daily.date) return false; // a clock moved back never re-rolls bounties
   if (s.daily.date === today && !force) return false;
   if (s.daily.date === today && force && s.daily.ids.length) return false;
   let seed = +today; const pool = BOUNTIES.map((b) => b.id), pick = [];

@@ -10,12 +10,13 @@ module.exports = async function steps(A) {
   await A.shot('start');
   A.check(await g(() => !document.querySelector('#ftue').hidden), 'tutorial spotlight shows on first start');
 
+  const sx = (await g(() => document.getElementById('app').dir === 'rtl')) ? 270 : 90; // the stick lives on the side away from the buttons
   await A.lostLift(180, 420);
   await A.wait(300);
 
   // 1. joystick: drag up on the left side
   const z0 = await g(() => window.__game.sk.z);
-  const pts = [[90, 620]]; for (let i = 1; i <= 8; i++) pts.push([90, 620 - i * 8]); for (let i = 0; i < 70; i++) pts.push([92, 556]);
+  const pts = [[sx, 620]]; for (let i = 1; i <= 8; i++) pts.push([sx, 620 - i * 8]); for (let i = 0; i < 70; i++) pts.push([sx + 2, 556]);
   await A.drag(pts, 30);
   await A.wait(300);
   const z1 = await g(() => window.__game.sk.z);
@@ -49,10 +50,14 @@ module.exports = async function steps(A) {
   // 4. GRIND on flat snow = manual
   await A.wait(1200);
   await g(() => { const k = window.__game.sk; Object.assign(k, { x: -20, y: 0, z: -26, yaw: 1.57, speed: 8, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); });
-  await A.tapEl('#btn-grind');
+  const gr = await g(() => { const r = document.querySelector('#btn-grind').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await A.press(gr[0], gr[1]);
   await A.wait(120);
-  A.check(await g(() => window.__game.sk.mode === 'MANUAL' || window.__game.sk.combo.ids.includes('manual')), 'GRIND on flat snow starts a manual');
-  await A.wait(2600);
+  A.check(await g(() => window.__game.sk.mode === 'MANUAL'), 'GRIND on flat snow starts a manual');
+  await A.until(() => window.__game.sk.manualT > 1.6 || window.__game.sk.mode !== 'MANUAL', null, 5000).catch(() => {});
+  A.check(await g(() => window.__game.sk.mode === 'MANUAL' && window.__game.sk.manualT > 1.6), 'holding GRIND keeps the manual going');
+  await A.lift();
+  await A.wait(1600);
 
   // 5. BOOST when full
   await g(() => { window.__game.sk.boost = 1; });
@@ -115,27 +120,28 @@ module.exports = async function steps(A) {
   A.check(await g((m) => window.__game.s.muted !== m, m0), 'Sound toggles once');
   await A.tapEl('#btn-snd'); await A.wait(W);
 
-  // 12. Language cycles to Arabic (RTL) and back
+  // 12. Language cycles (Arabic is RTL) and comes back to the starting language after 7 taps
+  const l0 = await g(() => window.__game.langNow());
   await A.tapEl('#btn-lang'); await A.wait(W);
-  A.check(await g(() => window.__game.s.lang === 'ar' && document.getElementById('app').dir === 'rtl'), 'Language button switches to Arabic RTL');
-  await A.shot('arabic');
+  A.check(await g((l) => { const n = window.__game.langNow(); return n !== l && document.getElementById('app').dir === (n === 'ar' ? 'rtl' : 'ltr'); }, l0), 'Language button switches language (RTL for Arabic)');
+  if (await g(() => window.__game.langNow() === 'ar')) await A.shot('arabic');
   for (let i = 0; i < 6; i++) { await A.tapEl('#btn-lang'); await A.wait(W); }
-  A.check(await g(() => window.__game.s.lang === 'en' && document.getElementById('app').dir === 'ltr'), 'Language cycles back to English');
+  A.check(await g((l) => window.__game.langNow() === l, l0), 'Language cycles back to ' + l0);
 
   // 13. two fingers: hold the stick on the left while tapping JUMP on the right
   const cdp = await A.page.context().newCDPSession(A.page);
   const jr = await g(() => { const r = document.querySelector('#btn-jump').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await g(() => { const k = window.__game.sk; Object.assign(k, { x: -10, y: 0, z: -24, yaw: 0, speed: 6, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); });
   const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
-  await T('touchStart', [{ x: 80, y: 620, id: 5 }]);
-  for (let i = 1; i <= 6; i++) { await T('touchMove', [{ x: 80, y: 620 - i * 10, id: 5 }]); await A.wait(30); }
-  await T('touchStart', [{ x: 80, y: 560, id: 5 }, { x: jr[0], y: jr[1], id: 6 }]);
+  await T('touchStart', [{ x: sx, y: 620, id: 5 }]);
+  for (let i = 1; i <= 6; i++) { await T('touchMove', [{ x: sx, y: 620 - i * 10, id: 5 }]); await A.wait(30); }
+  await T('touchStart', [{ x: sx, y: 560, id: 5 }, { x: jr[0], y: jr[1], id: 6 }]);
   await A.wait(120);
   const air = await g(() => window.__game.sk.mode === 'AIR');
   await T('touchEnd', [{ x: jr[0], y: jr[1], id: 6 }]);
   await A.wait(200);
   const stickKept = await g(() => !!window.__game.stick);
-  await T('touchEnd', [{ x: 80, y: 560, id: 5 }]);
+  await T('touchEnd', [{ x: sx, y: 560, id: 5 }]);
   A.check(air, 'two fingers: JUMP works while the stick is held');
   // in reuse mode every finger shares one id, so the JUMP press legitimately takes the stick over
   A.check(stickKept || process.env.MODE === 'reuse', 'two fingers: the stick survives the JUMP tap');

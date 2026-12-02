@@ -76,7 +76,7 @@ export class SaveBridge {
     if (this.destroyed || !this.readDone) return;
     const snap = JSON.parse(JSON.stringify(state));
     this.writeChain = this.writeChain.then(async () => {
-      if (this.destroyed) return;
+      // no destroyed check here: the final flush from destroy() must still land
       try {
         if (typeof lib !== 'undefined' && lib.saveUserGameState) {
           await lib.saveUserGameState(snap);
