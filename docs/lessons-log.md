@@ -1072,3 +1072,17 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     touchend and click (not only pointerup), matching what the Android app does; plain, stuck, held and strict
     reuse all passed 12/12. *Rule:* measure a new label after the panel's open animation ends (1.5 s), or the
     scale transform reports false overlaps and false tap misses.
+
+169. **A result card that waits for a tap is a stopping point; a Skip pill placed in game space drifts on tall
+    phones (Martabak Master, 2 Dec 2026).** Owner analytics put Martabak's median session at 77 s, under the
+    90 s significant-play threshold (`sig_threshold` 90 s, `[SEEN: backend-seen-live.md]`). A touch bot that
+    cooks perfectly needs about 40 s per customer, about 123 s for night 1's three, so the median player leaves
+    inside night 1, around the first result card `[INFERRED]` (the exact drop point is `[UNKNOWN]`: the funnel
+    logs go to `lib.log`, which we cannot read). The card waited for "Tap to continue" with no time limit. Fix
+    `[DESIGN CHOICE]`: after 6 s (`resultAutoNext` in the game's settings, 0 turns it off) the next customer steps
+    up on their own, and a timer bar under the prompt empties to show it; a tap still skips at once. The same
+    run found the first-order tutorial's Skip pill drawn at y 20 in game space, which on a 360x780 phone lands
+    140 px down, under the "Night 1 open for business" banner; it now sits at `20 - OY`, in the top bar like
+    the other pills. *Rule:* anything meant to sit in the top bar is placed relative to the screen top
+    (`-OY`), never at a fixed game-space y; and every between-rounds card in a short-session game advances on
+    its own.
