@@ -878,3 +878,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     edge, the badge inside its pill and never both chips at once, and logs every control's rect for the 2x crops.
     *Rule:* before reasoning about an element's layout, read its computed style in the browser (all matching rules),
     not a grep of one rule; and never put a `scale` in a keyframe shared by an edge-aligned HUD item.
+
+151. **Fixed 405x720 stages letterbox on tall phones; widen the stage, not the HUD** (full-height pass, 2 Dec 2026).
+    Blueprint, Megalodon and Splash #1 scaled a fixed 405x720 DOM stage by min(w/405, h/720), leaving ~70 px bands
+    top and bottom at 360x780; Cozy and Ambulance already filled. Fix in one pattern: stage height
+    `clamp(405*h/w, 720, 900)`, backbuffer height follows, wrap `camera.updateProjectionMatrix` so the design fov
+    is kept and the real vertical fov grows (same width framing), projection uses the stage height, full-screen
+    layers `height:100%`, mid-screen layers `margin-top: var(--dy)`, hard-coded hit rects shift by dy. A test bot's
+    held finger parked on a corner can land on a control once bottom rows move to the edge: park it off controls.
+    *Rule:* the dead-band scan (flat rows at the top and bottom of a 720x1560 shot) runs on every game review.
