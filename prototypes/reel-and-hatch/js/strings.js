@@ -19,6 +19,7 @@ const _extraUI=[
  ["TIDE VAULT FULL!","BRANKAS PASANG PENUH!","¡BÓVEDA DE MAREA LLENA!","COFRE DA MARÉ CHEIO!","خزنة المد ممتلئة!","COFFRE DES MARÉES PLEIN !"],
  ["OPEN THE TIDE VAULT","BUKA BRANKAS PASANG","ABRE LA BÓVEDA DE MAREA","ABRA O COFRE DA MARÉ","افتح خزنة المد","OUVRE LE COFFRE DES MARÉES"],
  ["Epic or better - every day!","Epik atau lebih - tiap hari!","Épico o mejor: ¡cada día!","Épico ou melhor - todo dia!","ملحمي أو أفضل - كل يوم!","Épique ou mieux : chaque jour !"],
+ ["TIDE FRENZY! x2 Luck + x2 Speed","PESTA PASANG! x2 Hoki + x2 Cepat","¡FRENESÍ DE MAREA! x2 Suerte + x2 Velocidad","FRENESI DA MARÉ! x2 Sorte + x2 Velocidade","هيجان المد! حظ x2 + سرعة x2","FRÉNÉSIE DES MARÉES ! x2 Chance + x2 Vitesse"],
  ["Next vault in {t}","Brankas berikutnya {t} lagi","Próxima bóveda en {t}","Próximo cofre em {t}","الخزنة التالية بعد {t}","Prochain coffre dans {t}"],
  ["Tide Vault is filling: a free egg soon!","Brankas Pasang mulai terisi: telur gratis segera!","La Bóveda de Marea se llena: ¡huevo gratis pronto!","O Cofre da Maré está enchendo: ovo grátis em breve!","خزنة المد تمتلئ: بيضة مجانية قريبًا!","Le Coffre des marées se remplit : œuf gratuit bientôt !"],
  ["Catch 3 Lantern Eggs","Tangkap 3 Telur Lentera","Atrapa 3 Huevos Farol","Pegue 3 Ovos-lanterna","اصطد 3 بيضات فانوس","Attrape 3 Œufs lanterne"],

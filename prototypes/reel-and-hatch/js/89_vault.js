@@ -2,7 +2,7 @@
    when full. The first one fills in 2 h, later ones in 20 h, so a returning player always finds a free egg waiting.
    Timing and odds live in vault_rules.js; this module builds the world piece, its tag, the prompt and the reveal. */
 import { $, R, S, TAU, TX, fmtT, saveSoon, tagAt, tagShow } from "./00_core.js";
-import { EGGS, HAND_MAX, PIER, eggQuality, luckOf, rar } from "./05_data.js";
+import { EGGS, HAND_MAX, PIER, addBoost, eggQuality, luckOf, rar } from "./05_data.js";
 import { sfx } from "./10_audio.js";
 import { FARM, W, mat4, toon, vcMesh } from "./20_world.js";
 import { GAME, SEL, TUT, _w2s, emit, shake, worldToStage } from "./70_play.js";
@@ -87,8 +87,10 @@ function vaultUse() {
       (S.pendingItems || (S.pendingItems = [])).push(item); releaseHandSlot(token); refreshHotbar();
       toast(TX("Reward saved: free a hand slot to collect it."), "gold");
     }
+    const now2 = Date.now();
+    addBoost("luck2", now2); addBoost("speed2", now2);
     SEL.idx = S.hand.length; refreshHotbar(); saveSoon(true); hudRefresh(true);
-    toast(TX("Next vault in {t}", { t: fmtT(vaultLeft(S.vault, Date.now())) }), "aqua");
+    toast(TX("TIDE FRENZY! x2 Luck + x2 Speed"), "gold"); sfx("perfect", 0.5, 1.3);
   }, { pick: () => eggOf(vaultPick(R())), card: spinEggCard });
 }
 

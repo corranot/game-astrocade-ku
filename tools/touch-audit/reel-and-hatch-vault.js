@@ -33,6 +33,8 @@ module.exports = async (A) => {
   A.check(s.hand === 1 && s.vault.n === 1, `the egg is in hand (${s.hand}) and vault 2 started (n ${s.vault.n})`);
   const egg = await G(() => { const { core: { S } } = window.__RH; return S.hand[0] && S.hand[0].id; });
   A.check(!!egg, `vault egg id ${egg}`);
+  const fz = await G(() => { const { core: { S } } = window.__RH; const n = Date.now(); return [(S.boosts.luck2 || 0) - n, (S.boosts.speed2 || 0) - n]; });
+  A.check(fz[0] > 280e3 && fz[1] > 280e3, `opening the vault starts the Tide Frenzy: x2 Luck ${Math.round(fz[0] / 1e3)} s, x2 Speed ${Math.round(fz[1] / 1e3)} s`);
   const pl = await G(() => { const e = document.getElementById('plate'); const sp = e.querySelector('span'), b = e.querySelector('b'); return { fit: e.scrollWidth <= e.clientWidth + 1, lines: sp && b && b.getBoundingClientRect().top > sp.getBoundingClientRect().top + 4 ? 2 : 1, fs: getComputedStyle(e).fontSize, tx: e.textContent }; });
   A.check(pl.fit && pl.lines === 2, `item plate fits: "${pl.tx}" in ${pl.lines} lines at ${pl.fs}`);
   A.check(s.label && /\d/.test(s.label) && s.guide !== 'OPEN THE TIDE VAULT', `then a countdown on the button ("${s.label}") and the guide moves on ("${s.guide}")`);
