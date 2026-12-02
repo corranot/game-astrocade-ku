@@ -1,0 +1,278 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Every player-facing string in 7 languages (en, ar RTL, es, vi, hi, bn, id). T(key, vars) fills {name} slots.
+
+import { LANGS } from './kws-config.js';
+
+const EN = {
+  coins: 'Coins', rank: 'Rank', quests: 'Quests', gear: 'Gear', sound: 'Sound', muted: 'Muted', vault: 'Vault', jump: 'Jump', trick: 'Trick',
+  grind: 'Grind', manual: 'Manual', boost: 'Boost', share: 'Share', skip: 'Skip', close: 'Close', equip: 'Equip', equipped: 'On', buy: 'Buy',
+  locked: 'Locked', openZone: 'Open {z}!', need: 'Need {n} coins', zoneOpen: '{z} open!', needZone2: 'Open Ice Crane first', free: 'Free',
+  vaultTitle: 'Frost Vault', vaultReady: 'Vault ready!', vaultWait: 'Ready tomorrow', vaultOff: 'Bank 3 combos to fill it', vaultClaim: 'Open vault',
+  vaultGot: '+{n} coins! 2x Frenzy!', streak: 'Day {n} streak', frenzy: '2x Frenzy', dailyTitle: 'Daily Bounties', weeklyTitle: 'Weekly Trick Rank',
+  yourRank: 'Your rank', noRank: 'Skate to get ranked!', weekly: 'This week', best: 'Best combo', questClear: 'Quest clear!', newBest: 'New best!',
+  shareTitle: 'Kitty Winter Skate', shareText: 'I scored {n} trick points in Kitty Winter Skate! Can you beat me?',
+  tabHats: 'Hats', tabJackets: 'Jackets', tabDecks: 'Decks', done: 'Done', go: 'Go',
+  perk_trick: '+{n}% Trick', perk_air: '+{n}% Air', perk_grind: '+{n}% Grind', perk_speed: '+{n}% Speed', perk_boost: '+{n}% Boost',
+  perk_balance: '+{n}% Balance', perk_coins: '+{n}% Coins', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% All', perk_none: 'Starter',
+  bail: 'Oops!', combo: 'Combo', ftueDrag: 'Drag to skate!', ftueJump: 'Tap JUMP, then tap again in the air!', ftueGrind: 'Tap GRIND near the rail!',
+  gLetter: 'Grab letter {l}', gRail: 'Grind the candy rail', gPad: 'Roll onto the gold pad', gBag: 'Find snow bag {n}/5', gGate: 'Skate through gate {n}/6',
+  gCocoa: 'Pick up the cocoa', gDeliver: 'Bring cocoa to the globe {n}s', gFree: 'Do tricks, bank combos!', gSoccer: 'Push the ball into the goal',
+  gRing: 'Fly through the ring', gVault: 'Open the Frost Vault', gCoins: 'Earn {n} coins',
+  tLetter: 'Letter {l}', tPad: 'Open zone', tBag: 'Snow bag', tGate: 'Gate {n}', tCocoa: 'Cocoa', tGlobe: 'Globe', tRail: 'Rail', tRamp: 'Ramp',
+  tRing: 'Ring', tBall: 'Ball', tGoal: 'Goal', tVault: 'Vault', tCrane: 'Crane', tFall: 'Waterfall', tBoost: 'Turbo',
+  ollie: 'Ollie', kickflip: 'Kickflip', shuvit: '360 Shuv-It', heelflip: 'Heelflip', catgrab: 'Cat Grab', backflip: 'Backflip',
+  dbackflip: 'Double Backflip', impossible: 'Impossible', grindT: 'Candy Grind', manualT: 'Nose Manual', aurora: 'Aurora Spin 720',
+  q1_meow: 'Spell M-E-O-W', q1_meow_h: 'Grab the 4 floating letters', q2_combo3: 'Triple Trick Combo', q2_combo3_h: 'Bank one combo with 3 tricks',
+  q3_bags: 'Find 5 Snow Bags', q3_bags_h: 'Hidden bags in every zone', q4_plaza_score: 'Plaza Trick Pro', q4_plaza_score_h: 'Score 2,500 in one plaza combo',
+  q5_timetrial: 'Snow Pier Time Trial', q5_timetrial_h: 'Pass 6 cyan gates in 45 s', q6_delivery: 'Hot Cocoa Delivery', q6_delivery_h: 'Cocoa to the globe in 25 s',
+  q7_zone2: 'Unlock Ice Crane', q7_zone2_h: 'Open zone 2 on the east pad', q8_zone3: 'Unlock Sky Mega-Ramp', q8_zone3_h: 'Open zone 3 on the south pad',
+  c1_crane: 'Grind the Ice Crane', c1_crane_h: 'Ride the crane rail to the tip', c2_waterfall: 'Waterfall Backflip', c2_waterfall_h: 'Backflip over the waterfall',
+  c3_spiral: 'Glacier Spiral Grind', c3_spiral_h: 'Grind 20 m on the spiral rail', c4_soccer: 'Snowball Goal!', c4_soccer_h: 'Push the giant ball into the net',
+  c5_aurora: 'Aurora Ring Flight', c5_aurora_h: 'Fly the ring with 2 air tricks', c6_transfer: 'Rail-to-Rail Transfer', c6_transfer_h: 'Grind both summit rails in one combo',
+  c7_manual: 'Manual Master', c7_manual_h: 'Manual 3 s between 2 tricks', c8_mega10k: '10K Legend Combo', c8_mega10k_h: 'Bank 10,000 in one combo',
+  i_cat: 'Cat-Ear Helmet', i_bear: 'Bear Hood', i_shark: 'Shark Helmet', i_beanie: 'Frost Beanie', i_mohawk: 'Punk Mohawk', i_crown: 'Ice Crown',
+  i_lilac: 'Lilac Puffer', i_berry: 'Berry Hoodie', i_mint: 'Mint Ski Coat', i_denim: 'Denim Fur Jacket', i_aurora: 'Aurora Parka', i_champ: 'Golden Champion',
+  i_frost: 'Frost Stripe', i_candy: 'Candy Swirl', i_paw: 'Paw Print', i_neon: 'Aurora Neon', i_glacier: 'Glacier Crystal', i_star: 'Starlight Cat',
+  zone1: 'Snow Plaza', zone2: 'Ice Crane', zone3: 'Sky Mega-Ramp',
+  b_kick5: 'Land 5 Kickflips', b_grind60: 'Grind 60 m', b_score5k: 'Score 5,000 points', b_manual10: 'Manual for 10 s', b_coins30: 'Grab 30 snow coins', b_air10: 'Land 10 air tricks',
+  lockedZone: 'Locked! Find the gold pad', hopOut: 'Tap JUMP at the rim to hop out!', trialGo: 'Time trial! 45 s', trialFail: 'Too slow! Try again',
+  cocoaFail: 'Cocoa spilled!', goalScored: 'GOAL!', bounty: 'Bounty done! +{n}', coinsPlus: '+{n} coins', step: 'Step {n}/3'
+};
+
+const AR = {
+  coins: 'عملات', rank: 'الترتيب', quests: 'المهام', gear: 'العُدّة', sound: 'الصوت', muted: 'صامت', vault: 'الخزنة', jump: 'قفز', trick: 'حركة',
+  grind: 'انزلاق', manual: 'توازن', boost: 'سرعة', share: 'شارك', skip: 'تخطَّ', close: 'إغلاق', equip: 'ارتدِ', equipped: 'مُرتدى', buy: 'شراء',
+  locked: 'مقفل', openZone: 'افتح {z}!', need: 'تحتاج {n} عملة', zoneOpen: '{z} مفتوح!', needZone2: 'افتح الرافعة أولاً', free: 'مجاني',
+  vaultTitle: 'خزنة الصقيع', vaultReady: 'الخزنة جاهزة!', vaultWait: 'جاهزة غداً', vaultOff: 'اجمع 3 كومبو لملئها', vaultClaim: 'افتح الخزنة',
+  vaultGot: '+{n} عملة! جنون ×2!', streak: 'سلسلة اليوم {n}', frenzy: 'جنون ×2', dailyTitle: 'مكافآت اليوم', weeklyTitle: 'ترتيب الأسبوع',
+  yourRank: 'ترتيبك', noRank: 'تزلّج لتدخل الترتيب!', weekly: 'هذا الأسبوع', best: 'أفضل كومبو', questClear: 'أنجزت المهمة!', newBest: 'رقم جديد!',
+  shareTitle: 'Kitty Winter Skate', shareText: 'سجّلت {n} نقطة حركات في Kitty Winter Skate! هل تتفوق علي؟',
+  tabHats: 'قبعات', tabJackets: 'سترات', tabDecks: 'ألواح', done: 'تم', go: 'انطلق',
+  perk_trick: '+{n}% حركات', perk_air: '+{n}% طيران', perk_grind: '+{n}% انزلاق', perk_speed: '+{n}% سرعة', perk_boost: '+{n}% دفعة',
+  perk_balance: '+{n}% توازن', perk_coins: '+{n}% عملات', perk_ollie: '+{n}% قفزة', perk_all: '+{n}% الكل', perk_none: 'البداية',
+  bail: 'أوبس!', combo: 'كومبو', ftueDrag: 'اسحب لتتزلج!', ftueJump: 'اضغط قفز، ثم اضغط مجدداً في الهواء!', ftueGrind: 'اضغط انزلاق قرب السكة!',
+  gLetter: 'التقط الحرف {l}', gRail: 'انزلق على سكة الحلوى', gPad: 'تزلّج فوق المنصة الذهبية', gBag: 'جد كيس الثلج {n}/5', gGate: 'مرّ عبر البوابة {n}/6',
+  gCocoa: 'التقط الكاكاو', gDeliver: 'أوصل الكاكاو للكرة {n}ث', gFree: 'اعمل حركات واجمع الكومبو!', gSoccer: 'ادفع الكرة إلى المرمى',
+  gRing: 'حلّق عبر الحلقة', gVault: 'افتح خزنة الصقيع', gCoins: 'اجمع {n} عملة',
+  tLetter: 'حرف {l}', tPad: 'افتح المنطقة', tBag: 'كيس ثلج', tGate: 'بوابة {n}', tCocoa: 'كاكاو', tGlobe: 'الكرة', tRail: 'سكة', tRamp: 'منحدر',
+  tRing: 'حلقة', tBall: 'كرة', tGoal: 'مرمى', tVault: 'خزنة', tCrane: 'رافعة', tFall: 'شلال', tBoost: 'تيربو',
+  ollie: 'أولي', kickflip: 'كيك فليب', shuvit: 'شوف-إت 360', heelflip: 'هيل فليب', catgrab: 'قبضة القطة', backflip: 'شقلبة خلفية',
+  dbackflip: 'شقلبة خلفية مزدوجة', impossible: 'المستحيلة', grindT: 'انزلاق الحلوى', manualT: 'توازن أمامي', aurora: 'دوران الشفق 720',
+  q1_meow: 'تهجّى M-E-O-W', q1_meow_h: 'التقط الحروف الأربعة الطائرة', q2_combo3: 'كومبو ثلاثي', q2_combo3_h: 'اجمع كومبو فيه 3 حركات',
+  q3_bags: 'جد 5 أكياس ثلج', q3_bags_h: 'أكياس مخفية في كل منطقة', q4_plaza_score: 'محترف الساحة', q4_plaza_score_h: 'سجّل 2,500 في كومبو بالساحة',
+  q5_timetrial: 'سباق الرصيف', q5_timetrial_h: 'مرّ بـ6 بوابات في 45 ث', q6_delivery: 'توصيل الكاكاو', q6_delivery_h: 'الكاكاو للكرة في 25 ث',
+  q7_zone2: 'افتح الرافعة الجليدية', q7_zone2_h: 'افتح المنطقة 2 من المنصة الشرقية', q8_zone3: 'افتح المنحدر العملاق', q8_zone3_h: 'افتح المنطقة 3 من المنصة الجنوبية',
+  c1_crane: 'انزلق على الرافعة', c1_crane_h: 'اركب سكة الرافعة حتى القمة', c2_waterfall: 'شقلبة الشلال', c2_waterfall_h: 'شقلبة خلفية فوق الشلال',
+  c3_spiral: 'انزلاق الحلزون', c3_spiral_h: 'انزلق 20 م على السكة الحلزونية', c4_soccer: 'هدف الكرة الثلجية!', c4_soccer_h: 'ادفع الكرة العملاقة إلى الشبكة',
+  c5_aurora: 'تحليق الشفق', c5_aurora_h: 'اعبر الحلقة بحركتين في الهواء', c6_transfer: 'نقلة بين السكتين', c6_transfer_h: 'انزلق على سكتي القمة في كومبو واحد',
+  c7_manual: 'سيد التوازن', c7_manual_h: 'توازن 3 ث بين حركتين', c8_mega10k: 'كومبو الأسطورة', c8_mega10k_h: 'اجمع 10,000 في كومبو واحد',
+  i_cat: 'خوذة أذن القطة', i_bear: 'قلنسوة الدب', i_shark: 'خوذة القرش', i_beanie: 'قبعة الصقيع', i_mohawk: 'موهوك بانك', i_crown: 'تاج الجليد',
+  i_lilac: 'سترة ليلكية', i_berry: 'هودي التوت', i_mint: 'معطف النعناع', i_denim: 'سترة جينز بفرو', i_aurora: 'باركا الشفق', i_champ: 'البطل الذهبي',
+  i_frost: 'خطوط الصقيع', i_candy: 'دوامة الحلوى', i_paw: 'آثار المخالب', i_neon: 'نيون الشفق', i_glacier: 'كريستال الجليد', i_star: 'قطة النجوم',
+  zone1: 'ساحة الثلج', zone2: 'الرافعة الجليدية', zone3: 'المنحدر العملاق',
+  b_kick5: 'نفّذ 5 كيك فليب', b_grind60: 'انزلق 60 م', b_score5k: 'سجّل 5,000 نقطة', b_manual10: 'توازن 10 ث', b_coins30: 'التقط 30 عملة ثلج', b_air10: 'نفّذ 10 حركات هوائية',
+  lockedZone: 'مقفل! جد المنصة الذهبية', hopOut: 'اضغط قفز عند الحافة للخروج!', trialGo: 'سباق! 45 ث', trialFail: 'بطيء! حاول مجدداً',
+  cocoaFail: 'انسكب الكاكاو!', goalScored: 'هدف!', bounty: 'مكافأة! +{n}', coinsPlus: '+{n} عملة', step: 'خطوة {n}/3'
+};
+
+const ES = {
+  coins: 'Monedas', rank: 'Rango', quests: 'Misiones', gear: 'Equipo', sound: 'Sonido', muted: 'Mudo', vault: 'Cofre', jump: 'Saltar', trick: 'Truco',
+  grind: 'Grind', manual: 'Manual', boost: 'Turbo', share: 'Compartir', skip: 'Saltar', close: 'Cerrar', equip: 'Usar', equipped: 'Puesto', buy: 'Comprar',
+  locked: 'Cerrado', openZone: '¡Abrir {z}!', need: 'Faltan {n} monedas', zoneOpen: '¡{z} abierto!', needZone2: 'Abre la Grúa primero', free: 'Gratis',
+  vaultTitle: 'Cofre de Escarcha', vaultReady: '¡Cofre listo!', vaultWait: 'Listo mañana', vaultOff: 'Cobra 3 combos para llenarlo', vaultClaim: 'Abrir cofre',
+  vaultGot: '¡+{n} monedas! ¡Frenesí x2!', streak: 'Racha día {n}', frenzy: 'Frenesí x2', dailyTitle: 'Retos diarios', weeklyTitle: 'Rango semanal',
+  yourRank: 'Tu rango', noRank: '¡Patina para entrar al rango!', weekly: 'Esta semana', best: 'Mejor combo', questClear: '¡Misión cumplida!', newBest: '¡Nuevo récord!',
+  shareTitle: 'Kitty Winter Skate', shareText: '¡Hice {n} puntos de trucos en Kitty Winter Skate! ¿Me superas?',
+  tabHats: 'Gorros', tabJackets: 'Chaquetas', tabDecks: 'Tablas', done: 'Hecho', go: 'Ir',
+  perk_trick: '+{n}% Trucos', perk_air: '+{n}% Aire', perk_grind: '+{n}% Grind', perk_speed: '+{n}% Velocidad', perk_boost: '+{n}% Turbo',
+  perk_balance: '+{n}% Equilibrio', perk_coins: '+{n}% Monedas', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% Todo', perk_none: 'Inicial',
+  bail: '¡Ups!', combo: 'Combo', ftueDrag: '¡Arrastra para patinar!', ftueJump: '¡Toca SALTAR y otra vez en el aire!', ftueGrind: '¡Toca GRIND cerca del riel!',
+  gLetter: 'Toma la letra {l}', gRail: 'Haz grind en el riel', gPad: 'Pasa por la placa dorada', gBag: 'Busca bolsa {n}/5', gGate: 'Cruza la puerta {n}/6',
+  gCocoa: 'Recoge el cacao', gDeliver: 'Lleva el cacao al globo {n}s', gFree: '¡Haz trucos y cobra combos!', gSoccer: 'Empuja la bola a la portería',
+  gRing: 'Vuela por el anillo', gVault: 'Abre el Cofre de Escarcha', gCoins: 'Gana {n} monedas',
+  tLetter: 'Letra {l}', tPad: 'Abrir zona', tBag: 'Bolsa', tGate: 'Puerta {n}', tCocoa: 'Cacao', tGlobe: 'Globo', tRail: 'Riel', tRamp: 'Rampa',
+  tRing: 'Anillo', tBall: 'Bola', tGoal: 'Portería', tVault: 'Cofre', tCrane: 'Grúa', tFall: 'Cascada', tBoost: 'Turbo',
+  ollie: 'Ollie', kickflip: 'Kickflip', shuvit: '360 Shuv-It', heelflip: 'Heelflip', catgrab: 'Agarre Gatuno', backflip: 'Mortal atrás',
+  dbackflip: 'Doble mortal', impossible: 'Impossible', grindT: 'Grind de dulce', manualT: 'Manual de punta', aurora: 'Giro Aurora 720',
+  q1_meow: 'Deletrea M-E-O-W', q1_meow_h: 'Toma las 4 letras flotantes', q2_combo3: 'Combo triple', q2_combo3_h: 'Cobra un combo con 3 trucos',
+  q3_bags: 'Halla 5 bolsas de nieve', q3_bags_h: 'Bolsas ocultas en cada zona', q4_plaza_score: 'Pro de la plaza', q4_plaza_score_h: 'Haz 2.500 en un combo en la plaza',
+  q5_timetrial: 'Contrarreloj del muelle', q5_timetrial_h: 'Cruza 6 puertas en 45 s', q6_delivery: 'Reparto de cacao', q6_delivery_h: 'Cacao al globo en 25 s',
+  q7_zone2: 'Abre la Grúa de Hielo', q7_zone2_h: 'Abre la zona 2 en la placa este', q8_zone3: 'Abre la Mega Rampa', q8_zone3_h: 'Abre la zona 3 en la placa sur',
+  c1_crane: 'Grind en la grúa', c1_crane_h: 'Sube el riel de la grúa hasta la punta', c2_waterfall: 'Mortal en la cascada', c2_waterfall_h: 'Mortal atrás sobre la cascada',
+  c3_spiral: 'Grind en espiral', c3_spiral_h: 'Haz grind 20 m en la espiral', c4_soccer: '¡Gol de nieve!', c4_soccer_h: 'Mete la bola gigante en la red',
+  c5_aurora: 'Vuelo Aurora', c5_aurora_h: 'Cruza el anillo con 2 trucos', c6_transfer: 'Salto entre rieles', c6_transfer_h: 'Grind en ambos rieles en un combo',
+  c7_manual: 'Rey del manual', c7_manual_h: 'Manual 3 s entre 2 trucos', c8_mega10k: 'Combo leyenda 10K', c8_mega10k_h: 'Cobra 10.000 en un combo',
+  i_cat: 'Casco de gato', i_bear: 'Capucha de oso', i_shark: 'Casco tiburón', i_beanie: 'Gorro escarcha', i_mohawk: 'Cresta punk', i_crown: 'Corona de hielo',
+  i_lilac: 'Plumas lila', i_berry: 'Sudadera mora', i_mint: 'Abrigo menta', i_denim: 'Vaquera con pelo', i_aurora: 'Parka aurora', i_champ: 'Campeón dorado',
+  i_frost: 'Raya escarcha', i_candy: 'Remolino dulce', i_paw: 'Huellitas', i_neon: 'Neón aurora', i_glacier: 'Cristal glaciar', i_star: 'Gato estelar',
+  zone1: 'Plaza Nevada', zone2: 'Grúa de Hielo', zone3: 'Mega Rampa',
+  b_kick5: 'Haz 5 kickflips', b_grind60: 'Grind de 60 m', b_score5k: 'Haz 5.000 puntos', b_manual10: 'Manual 10 s', b_coins30: 'Toma 30 monedas', b_air10: 'Haz 10 trucos aéreos',
+  lockedZone: '¡Cerrado! Busca la placa dorada', hopOut: '¡Toca SALTAR en el borde para salir!', trialGo: '¡Contrarreloj! 45 s', trialFail: '¡Lento! Otra vez',
+  cocoaFail: '¡Se cayó el cacao!', goalScored: '¡GOL!', bounty: '¡Reto hecho! +{n}', coinsPlus: '+{n} monedas', step: 'Paso {n}/3'
+};
+
+const VI = {
+  coins: 'Xu', rank: 'Hạng', quests: 'Nhiệm vụ', gear: 'Đồ', sound: 'Âm thanh', muted: 'Tắt tiếng', vault: 'Rương', jump: 'Nhảy', trick: 'Kỹ năng',
+  grind: 'Trượt', manual: 'Bốc đầu', boost: 'Tăng tốc', share: 'Chia sẻ', skip: 'Bỏ qua', close: 'Đóng', equip: 'Mặc', equipped: 'Đang mặc', buy: 'Mua',
+  locked: 'Khóa', openZone: 'Mở {z}!', need: 'Cần {n} xu', zoneOpen: '{z} đã mở!', needZone2: 'Mở Cần cẩu trước', free: 'Miễn phí',
+  vaultTitle: 'Rương Băng', vaultReady: 'Rương đã sẵn sàng!', vaultWait: 'Mai sẽ sẵn sàng', vaultOff: 'Ghi 3 combo để nạp rương', vaultClaim: 'Mở rương',
+  vaultGot: '+{n} xu! Cuồng nhiệt x2!', streak: 'Chuỗi ngày {n}', frenzy: 'Cuồng nhiệt x2', dailyTitle: 'Thử thách ngày', weeklyTitle: 'Hạng tuần',
+  yourRank: 'Hạng của bạn', noRank: 'Trượt để lên hạng!', weekly: 'Tuần này', best: 'Combo tốt nhất', questClear: 'Xong nhiệm vụ!', newBest: 'Kỷ lục mới!',
+  shareTitle: 'Kitty Winter Skate', shareText: 'Mình ghi {n} điểm kỹ năng trong Kitty Winter Skate! Bạn vượt được không?',
+  tabHats: 'Mũ', tabJackets: 'Áo khoác', tabDecks: 'Ván', done: 'Xong', go: 'Đi',
+  perk_trick: '+{n}% Kỹ năng', perk_air: '+{n}% Bay', perk_grind: '+{n}% Trượt', perk_speed: '+{n}% Tốc độ', perk_boost: '+{n}% Tăng tốc',
+  perk_balance: '+{n}% Thăng bằng', perk_coins: '+{n}% Xu', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% Tất cả', perk_none: 'Khởi đầu',
+  bail: 'Ối!', combo: 'Combo', ftueDrag: 'Kéo để trượt!', ftueJump: 'Chạm NHẢY, rồi chạm lần nữa trên không!', ftueGrind: 'Chạm TRƯỢT gần thanh ray!',
+  gLetter: 'Lấy chữ {l}', gRail: 'Trượt thanh kẹo', gPad: 'Lướt lên ô vàng', gBag: 'Tìm túi tuyết {n}/5', gGate: 'Qua cổng {n}/6',
+  gCocoa: 'Lấy ca cao', gDeliver: 'Mang ca cao tới quả cầu {n}s', gFree: 'Làm kỹ năng, ghi combo!', gSoccer: 'Đẩy bóng vào khung thành',
+  gRing: 'Bay qua vòng', gVault: 'Mở Rương Băng', gCoins: 'Kiếm {n} xu',
+  tLetter: 'Chữ {l}', tPad: 'Mở khu', tBag: 'Túi tuyết', tGate: 'Cổng {n}', tCocoa: 'Ca cao', tGlobe: 'Quả cầu', tRail: 'Ray', tRamp: 'Dốc',
+  tRing: 'Vòng', tBall: 'Bóng', tGoal: 'Khung thành', tVault: 'Rương', tCrane: 'Cần cẩu', tFall: 'Thác', tBoost: 'Turbo',
+  ollie: 'Ollie', kickflip: 'Kickflip', shuvit: '360 Shuv-It', heelflip: 'Heelflip', catgrab: 'Mèo Chộp', backflip: 'Lộn ngược',
+  dbackflip: 'Lộn ngược kép', impossible: 'Impossible', grindT: 'Trượt Kẹo', manualT: 'Bốc mũi', aurora: 'Xoay Cực Quang 720',
+  q1_meow: 'Đánh vần M-E-O-W', q1_meow_h: 'Lấy 4 chữ cái bay', q2_combo3: 'Combo ba kỹ năng', q2_combo3_h: 'Ghi một combo có 3 kỹ năng',
+  q3_bags: 'Tìm 5 túi tuyết', q3_bags_h: 'Túi giấu ở mọi khu', q4_plaza_score: 'Cao thủ quảng trường', q4_plaza_score_h: 'Ghi 2.500 một combo ở quảng trường',
+  q5_timetrial: 'Đua giờ bến tàu', q5_timetrial_h: 'Qua 6 cổng xanh trong 45 s', q6_delivery: 'Giao ca cao nóng', q6_delivery_h: 'Ca cao tới quả cầu trong 25 s',
+  q7_zone2: 'Mở Cần cẩu Băng', q7_zone2_h: 'Mở khu 2 ở ô phía đông', q8_zone3: 'Mở Dốc Khổng lồ', q8_zone3_h: 'Mở khu 3 ở ô phía nam',
+  c1_crane: 'Trượt Cần cẩu', c1_crane_h: 'Trượt ray cần cẩu tới đỉnh', c2_waterfall: 'Lộn qua thác', c2_waterfall_h: 'Lộn ngược bay qua thác',
+  c3_spiral: 'Trượt Xoắn ốc', c3_spiral_h: 'Trượt 20 m trên ray xoắn', c4_soccer: 'Bóng tuyết vào!', c4_soccer_h: 'Đẩy bóng khổng lồ vào lưới',
+  c5_aurora: 'Bay Cực Quang', c5_aurora_h: 'Qua vòng với 2 kỹ năng trên không', c6_transfer: 'Chuyển ray', c6_transfer_h: 'Trượt cả hai ray đỉnh trong một combo',
+  c7_manual: 'Vua bốc đầu', c7_manual_h: 'Bốc đầu 3 s giữa 2 kỹ năng', c8_mega10k: 'Combo huyền thoại', c8_mega10k_h: 'Ghi 10.000 trong một combo',
+  i_cat: 'Mũ tai mèo', i_bear: 'Mũ gấu', i_shark: 'Mũ cá mập', i_beanie: 'Mũ len băng', i_mohawk: 'Tóc mào punk', i_crown: 'Vương miện băng',
+  i_lilac: 'Áo phao tím', i_berry: 'Hoodie dâu', i_mint: 'Áo trượt bạc hà', i_denim: 'Áo jean lông', i_aurora: 'Parka cực quang', i_champ: 'Nhà vô địch vàng',
+  i_frost: 'Sọc băng', i_candy: 'Kẹo xoắn', i_paw: 'Dấu chân mèo', i_neon: 'Neon cực quang', i_glacier: 'Pha lê băng', i_star: 'Mèo ánh sao',
+  zone1: 'Quảng trường Tuyết', zone2: 'Cần cẩu Băng', zone3: 'Dốc Khổng lồ',
+  b_kick5: 'Làm 5 kickflip', b_grind60: 'Trượt 60 m', b_score5k: 'Ghi 5.000 điểm', b_manual10: 'Bốc đầu 10 s', b_coins30: 'Lấy 30 xu tuyết', b_air10: 'Làm 10 kỹ năng bay',
+  lockedZone: 'Đang khóa! Tìm ô vàng', hopOut: 'Chạm NHẢY ở mép để ra!', trialGo: 'Đua giờ! 45 s', trialFail: 'Chậm quá! Thử lại',
+  cocoaFail: 'Đổ ca cao rồi!', goalScored: 'VÀO!', bounty: 'Xong thử thách! +{n}', coinsPlus: '+{n} xu', step: 'Bước {n}/3'
+};
+
+const HI = {
+  coins: 'सिक्के', rank: 'रैंक', quests: 'मिशन', gear: 'गियर', sound: 'आवाज़', muted: 'म्यूट', vault: 'तिजोरी', jump: 'कूदो', trick: 'ट्रिक',
+  grind: 'ग्राइंड', manual: 'मैनुअल', boost: 'बूस्ट', share: 'शेयर', skip: 'छोड़ें', close: 'बंद', equip: 'पहनो', equipped: 'पहना', buy: 'खरीदो',
+  locked: 'बंद', openZone: '{z} खोलो!', need: '{n} सिक्के चाहिए', zoneOpen: '{z} खुला!', needZone2: 'पहले क्रेन खोलो', free: 'मुफ़्त',
+  vaultTitle: 'बर्फ़ तिजोरी', vaultReady: 'तिजोरी तैयार!', vaultWait: 'कल तैयार', vaultOff: 'भरने को 3 कॉम्बो जमा करो', vaultClaim: 'तिजोरी खोलो',
+  vaultGot: '+{n} सिक्के! 2x धमाल!', streak: 'दिन {n} लगातार', frenzy: '2x धमाल', dailyTitle: 'आज के इनाम', weeklyTitle: 'साप्ताहिक रैंक',
+  yourRank: 'तुम्हारी रैंक', noRank: 'रैंक पाने को स्केट करो!', weekly: 'इस हफ़्ते', best: 'बेस्ट कॉम्बो', questClear: 'मिशन पूरा!', newBest: 'नया रिकॉर्ड!',
+  shareTitle: 'Kitty Winter Skate', shareText: 'मैंने Kitty Winter Skate में {n} ट्रिक पॉइंट बनाए! क्या तुम हरा सकते हो?',
+  tabHats: 'टोपियाँ', tabJackets: 'जैकेट', tabDecks: 'बोर्ड', done: 'पूरा', go: 'चलो',
+  perk_trick: '+{n}% ट्रिक', perk_air: '+{n}% हवा', perk_grind: '+{n}% ग्राइंड', perk_speed: '+{n}% रफ़्तार', perk_boost: '+{n}% बूस्ट',
+  perk_balance: '+{n}% संतुलन', perk_coins: '+{n}% सिक्के', perk_ollie: '+{n}% ओली', perk_all: '+{n}% सब', perk_none: 'शुरुआती',
+  bail: 'उफ़!', combo: 'कॉम्बो', ftueDrag: 'स्केट के लिए खींचो!', ftueJump: 'कूदो दबाओ, फिर हवा में दोबारा दबाओ!', ftueGrind: 'रेल के पास ग्राइंड दबाओ!',
+  gLetter: 'अक्षर {l} पकड़ो', gRail: 'कैंडी रेल पर ग्राइंड करो', gPad: 'सुनहरे पैड पर जाओ', gBag: 'बर्फ़ थैला ढूँढो {n}/5', gGate: 'गेट {n}/6 से निकलो',
+  gCocoa: 'कोको उठाओ', gDeliver: 'कोको ग्लोब तक लाओ {n}s', gFree: 'ट्रिक करो, कॉम्बो जमा करो!', gSoccer: 'गेंद को गोल में धकेलो',
+  gRing: 'रिंग से उड़ो', gVault: 'बर्फ़ तिजोरी खोलो', gCoins: '{n} सिक्के कमाओ',
+  tLetter: 'अक्षर {l}', tPad: 'ज़ोन खोलो', tBag: 'बर्फ़ थैला', tGate: 'गेट {n}', tCocoa: 'कोको', tGlobe: 'ग्लोब', tRail: 'रेल', tRamp: 'रैंप',
+  tRing: 'रिंग', tBall: 'गेंद', tGoal: 'गोल', tVault: 'तिजोरी', tCrane: 'क्रेन', tFall: 'झरना', tBoost: 'टर्बो',
+  ollie: 'ओली', kickflip: 'किकफ़्लिप', shuvit: '360 शव-इट', heelflip: 'हीलफ़्लिप', catgrab: 'बिल्ली ग्रैब', backflip: 'बैकफ़्लिप',
+  dbackflip: 'डबल बैकफ़्लिप', impossible: 'इम्पॉसिबल', grindT: 'कैंडी ग्राइंड', manualT: 'नोज़ मैनुअल', aurora: 'ऑरोरा स्पिन 720',
+  q1_meow: 'M-E-O-W बनाओ', q1_meow_h: '4 तैरते अक्षर पकड़ो', q2_combo3: 'तिहरा कॉम्बो', q2_combo3_h: '3 ट्रिक वाला कॉम्बो जमा करो',
+  q3_bags: '5 बर्फ़ थैले ढूँढो', q3_bags_h: 'हर ज़ोन में छिपे थैले', q4_plaza_score: 'प्लाज़ा प्रो', q4_plaza_score_h: 'प्लाज़ा में एक कॉम्बो में 2,500',
+  q5_timetrial: 'पियर टाइम ट्रायल', q5_timetrial_h: '45 s में 6 नीले गेट', q6_delivery: 'गरम कोको डिलीवरी', q6_delivery_h: '25 s में कोको ग्लोब तक',
+  q7_zone2: 'बर्फ़ क्रेन खोलो', q7_zone2_h: 'पूर्वी पैड पर ज़ोन 2 खोलो', q8_zone3: 'मेगा रैंप खोलो', q8_zone3_h: 'दक्षिणी पैड पर ज़ोन 3 खोलो',
+  c1_crane: 'क्रेन पर ग्राइंड', c1_crane_h: 'क्रेन रेल पर ऊपर तक जाओ', c2_waterfall: 'झरना बैकफ़्लिप', c2_waterfall_h: 'झरने के ऊपर बैकफ़्लिप',
+  c3_spiral: 'घुमावदार ग्राइंड', c3_spiral_h: 'घुमावदार रेल पर 20 m ग्राइंड', c4_soccer: 'बर्फ़ गेंद गोल!', c4_soccer_h: 'बड़ी गेंद को जाल में धकेलो',
+  c5_aurora: 'ऑरोरा रिंग उड़ान', c5_aurora_h: '2 हवाई ट्रिक के साथ रिंग पार', c6_transfer: 'रेल से रेल', c6_transfer_h: 'एक कॉम्बो में दोनों रेल पर ग्राइंड',
+  c7_manual: 'मैनुअल मास्टर', c7_manual_h: '2 ट्रिक के बीच 3 s मैनुअल', c8_mega10k: '10K लीजेंड कॉम्बो', c8_mega10k_h: 'एक कॉम्बो में 10,000',
+  i_cat: 'बिल्ली-कान हेलमेट', i_bear: 'भालू हुड', i_shark: 'शार्क हेलमेट', i_beanie: 'बर्फ़ बीनी', i_mohawk: 'पंक मोहॉक', i_crown: 'बर्फ़ ताज',
+  i_lilac: 'बैंगनी पफ़र', i_berry: 'बेरी हुडी', i_mint: 'मिंट स्की कोट', i_denim: 'डेनिम फ़र जैकेट', i_aurora: 'ऑरोरा पार्का', i_champ: 'सुनहरा चैंपियन',
+  i_frost: 'फ़्रॉस्ट धारी', i_candy: 'कैंडी भँवर', i_paw: 'पंजा छाप', i_neon: 'ऑरोरा नियॉन', i_glacier: 'ग्लेशियर क्रिस्टल', i_star: 'तारा बिल्ली',
+  zone1: 'बर्फ़ प्लाज़ा', zone2: 'बर्फ़ क्रेन', zone3: 'मेगा रैंप',
+  b_kick5: '5 किकफ़्लिप करो', b_grind60: '60 m ग्राइंड', b_score5k: '5,000 पॉइंट बनाओ', b_manual10: '10 s मैनुअल', b_coins30: '30 सिक्के उठाओ', b_air10: '10 हवाई ट्रिक',
+  lockedZone: 'बंद! सुनहरा पैड ढूँढो', hopOut: 'किनारे पर कूदो दबाकर बाहर निकलो!', trialGo: 'टाइम ट्रायल! 45 s', trialFail: 'धीमे! फिर कोशिश करो',
+  cocoaFail: 'कोको गिर गया!', goalScored: 'गोल!', bounty: 'इनाम पूरा! +{n}', coinsPlus: '+{n} सिक्के', step: 'चरण {n}/3'
+};
+
+const BN = {
+  coins: 'কয়েন', rank: 'র‍্যাংক', quests: 'মিশন', gear: 'গিয়ার', sound: 'শব্দ', muted: 'নীরব', vault: 'সিন্দুক', jump: 'লাফ', trick: 'কৌশল',
+  grind: 'গ্রাইন্ড', manual: 'ম্যানুয়াল', boost: 'বুস্ট', share: 'শেয়ার', skip: 'বাদ দাও', close: 'বন্ধ', equip: 'পরো', equipped: 'পরা', buy: 'কেনো',
+  locked: 'বন্ধ', openZone: '{z} খোলো!', need: '{n} কয়েন লাগবে', zoneOpen: '{z} খুলেছে!', needZone2: 'আগে ক্রেন খোলো', free: 'ফ্রি',
+  vaultTitle: 'বরফ সিন্দুক', vaultReady: 'সিন্দুক তৈরি!', vaultWait: 'কাল তৈরি হবে', vaultOff: 'ভরতে ৩টি কম্বো জমাও', vaultClaim: 'সিন্দুক খোলো',
+  vaultGot: '+{n} কয়েন! 2x উন্মাদনা!', streak: 'দিন {n} টানা', frenzy: '2x উন্মাদনা', dailyTitle: 'আজকের পুরস্কার', weeklyTitle: 'সাপ্তাহিক র‍্যাংক',
+  yourRank: 'তোমার র‍্যাংক', noRank: 'র‍্যাংক পেতে স্কেট করো!', weekly: 'এই সপ্তাহ', best: 'সেরা কম্বো', questClear: 'মিশন শেষ!', newBest: 'নতুন রেকর্ড!',
+  shareTitle: 'Kitty Winter Skate', shareText: 'আমি Kitty Winter Skate-এ {n} কৌশল পয়েন্ট পেয়েছি! তুমি কি হারাতে পারবে?',
+  tabHats: 'টুপি', tabJackets: 'জ্যাকেট', tabDecks: 'বোর্ড', done: 'শেষ', go: 'চলো',
+  perk_trick: '+{n}% কৌশল', perk_air: '+{n}% বাতাস', perk_grind: '+{n}% গ্রাইন্ড', perk_speed: '+{n}% গতি', perk_boost: '+{n}% বুস্ট',
+  perk_balance: '+{n}% ভারসাম্য', perk_coins: '+{n}% কয়েন', perk_ollie: '+{n}% অলি', perk_all: '+{n}% সব', perk_none: 'শুরুর',
+  bail: 'উফ!', combo: 'কম্বো', ftueDrag: 'স্কেট করতে টানো!', ftueJump: 'লাফ চাপো, তারপর বাতাসে আবার চাপো!', ftueGrind: 'রেলের কাছে গ্রাইন্ড চাপো!',
+  gLetter: '{l} অক্ষর ধরো', gRail: 'ক্যান্ডি রেলে গ্রাইন্ড করো', gPad: 'সোনালি প্যাডে যাও', gBag: 'বরফ ব্যাগ খোঁজো {n}/5', gGate: 'গেট {n}/6 পার হও',
+  gCocoa: 'কোকো তোলো', gDeliver: 'কোকো গ্লোবে আনো {n}s', gFree: 'কৌশল করো, কম্বো জমাও!', gSoccer: 'বল গোলে ঠেলো',
+  gRing: 'রিংয়ের মধ্য দিয়ে ওড়ো', gVault: 'বরফ সিন্দুক খোলো', gCoins: '{n} কয়েন আয় করো',
+  tLetter: 'অক্ষর {l}', tPad: 'জোন খোলো', tBag: 'বরফ ব্যাগ', tGate: 'গেট {n}', tCocoa: 'কোকো', tGlobe: 'গ্লোব', tRail: 'রেল', tRamp: 'র‍্যাম্প',
+  tRing: 'রিং', tBall: 'বল', tGoal: 'গোল', tVault: 'সিন্দুক', tCrane: 'ক্রেন', tFall: 'ঝরনা', tBoost: 'টার্বো',
+  ollie: 'অলি', kickflip: 'কিকফ্লিপ', shuvit: '360 শাভ-ইট', heelflip: 'হিলফ্লিপ', catgrab: 'বিড়াল গ্র্যাব', backflip: 'ব্যাকফ্লিপ',
+  dbackflip: 'ডাবল ব্যাকফ্লিপ', impossible: 'ইম্পসিবল', grindT: 'ক্যান্ডি গ্রাইন্ড', manualT: 'নোজ ম্যানুয়াল', aurora: 'অরোরা স্পিন 720',
+  q1_meow: 'M-E-O-W বানাও', q1_meow_h: '৪টি ভাসমান অক্ষর ধরো', q2_combo3: 'ত্রিপল কম্বো', q2_combo3_h: '৩ কৌশলের কম্বো জমাও',
+  q3_bags: '৫টি বরফ ব্যাগ খোঁজো', q3_bags_h: 'প্রতি জোনে লুকানো ব্যাগ', q4_plaza_score: 'প্লাজা প্রো', q4_plaza_score_h: 'প্লাজায় এক কম্বোতে 2,500',
+  q5_timetrial: 'পিয়ার টাইম ট্রায়াল', q5_timetrial_h: '45 s-এ ৬টি নীল গেট', q6_delivery: 'গরম কোকো ডেলিভারি', q6_delivery_h: '25 s-এ কোকো গ্লোবে',
+  q7_zone2: 'বরফ ক্রেন খোলো', q7_zone2_h: 'পূর্ব প্যাডে জোন 2 খোলো', q8_zone3: 'মেগা র‍্যাম্প খোলো', q8_zone3_h: 'দক্ষিণ প্যাডে জোন 3 খোলো',
+  c1_crane: 'ক্রেনে গ্রাইন্ড', c1_crane_h: 'ক্রেন রেলে চূড়া পর্যন্ত যাও', c2_waterfall: 'ঝরনা ব্যাকফ্লিপ', c2_waterfall_h: 'ঝরনার ওপর ব্যাকফ্লিপ',
+  c3_spiral: 'প্যাঁচানো গ্রাইন্ড', c3_spiral_h: 'প্যাঁচানো রেলে 20 m গ্রাইন্ড', c4_soccer: 'বরফ বল গোল!', c4_soccer_h: 'বিশাল বল জালে ঠেলো',
+  c5_aurora: 'অরোরা রিং উড়ান', c5_aurora_h: '২টি বাতাসি কৌশলে রিং পার', c6_transfer: 'রেল থেকে রেল', c6_transfer_h: 'এক কম্বোতে দুই রেলে গ্রাইন্ড',
+  c7_manual: 'ম্যানুয়াল মাস্টার', c7_manual_h: '২ কৌশলের মাঝে 3 s ম্যানুয়াল', c8_mega10k: '10K কিংবদন্তি কম্বো', c8_mega10k_h: 'এক কম্বোতে 10,000',
+  i_cat: 'বিড়াল-কান হেলমেট', i_bear: 'ভালুক হুড', i_shark: 'হাঙর হেলমেট', i_beanie: 'বরফ বিনি', i_mohawk: 'পাঙ্ক মোহক', i_crown: 'বরফ মুকুট',
+  i_lilac: 'লাইল্যাক পাফার', i_berry: 'বেরি হুডি', i_mint: 'মিন্ট স্কি কোট', i_denim: 'ডেনিম ফার জ্যাকেট', i_aurora: 'অরোরা পার্কা', i_champ: 'সোনালি চ্যাম্পিয়ন',
+  i_frost: 'ফ্রস্ট ডোরা', i_candy: 'ক্যান্ডি ঘূর্ণি', i_paw: 'থাবার ছাপ', i_neon: 'অরোরা নিয়ন', i_glacier: 'হিমবাহ স্ফটিক', i_star: 'তারা বিড়াল',
+  zone1: 'বরফ প্লাজা', zone2: 'বরফ ক্রেন', zone3: 'মেগা র‍্যাম্প',
+  b_kick5: '৫টি কিকফ্লিপ করো', b_grind60: '60 m গ্রাইন্ড', b_score5k: '5,000 পয়েন্ট করো', b_manual10: '10 s ম্যানুয়াল', b_coins30: '৩০টি কয়েন তোলো', b_air10: '১০টি বাতাসি কৌশল',
+  lockedZone: 'বন্ধ! সোনালি প্যাড খোঁজো', hopOut: 'কিনারায় লাফ চেপে বেরোও!', trialGo: 'টাইম ট্রায়াল! 45 s', trialFail: 'ধীর! আবার চেষ্টা করো',
+  cocoaFail: 'কোকো পড়ে গেছে!', goalScored: 'গোল!', bounty: 'পুরস্কার শেষ! +{n}', coinsPlus: '+{n} কয়েন', step: 'ধাপ {n}/3'
+};
+
+const ID = {
+  coins: 'Koin', rank: 'Peringkat', quests: 'Misi', gear: 'Gaya', sound: 'Suara', muted: 'Senyap', vault: 'Peti', jump: 'Lompat', trick: 'Trik',
+  grind: 'Grind', manual: 'Manual', boost: 'Turbo', share: 'Bagikan', skip: 'Lewati', close: 'Tutup', equip: 'Pakai', equipped: 'Dipakai', buy: 'Beli',
+  locked: 'Terkunci', openZone: 'Buka {z}!', need: 'Perlu {n} koin', zoneOpen: '{z} terbuka!', needZone2: 'Buka Derek Es dulu', free: 'Gratis',
+  vaultTitle: 'Peti Salju', vaultReady: 'Peti siap!', vaultWait: 'Siap besok', vaultOff: 'Simpan 3 kombo untuk mengisi', vaultClaim: 'Buka peti',
+  vaultGot: '+{n} koin! Heboh 2x!', streak: 'Beruntun hari {n}', frenzy: 'Heboh 2x', dailyTitle: 'Tantangan Harian', weeklyTitle: 'Peringkat Mingguan',
+  yourRank: 'Peringkatmu', noRank: 'Main skate untuk masuk peringkat!', weekly: 'Minggu ini', best: 'Kombo terbaik', questClear: 'Misi selesai!', newBest: 'Rekor baru!',
+  shareTitle: 'Kitty Winter Skate', shareText: 'Aku dapat {n} poin trik di Kitty Winter Skate! Bisa kalahkan aku?',
+  tabHats: 'Topi', tabJackets: 'Jaket', tabDecks: 'Papan', done: 'Selesai', go: 'Ayo',
+  perk_trick: '+{n}% Trik', perk_air: '+{n}% Udara', perk_grind: '+{n}% Grind', perk_speed: '+{n}% Laju', perk_boost: '+{n}% Turbo',
+  perk_balance: '+{n}% Seimbang', perk_coins: '+{n}% Koin', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% Semua', perk_none: 'Awal',
+  bail: 'Ups!', combo: 'Kombo', ftueDrag: 'Geser untuk meluncur!', ftueJump: 'Tekan LOMPAT, lalu tekan lagi di udara!', ftueGrind: 'Tekan GRIND dekat rel!',
+  gLetter: 'Ambil huruf {l}', gRail: 'Grind di rel permen', gPad: 'Meluncur ke pad emas', gBag: 'Cari tas salju {n}/5', gGate: 'Lewati gerbang {n}/6',
+  gCocoa: 'Ambil kakao', gDeliver: 'Bawa kakao ke bola {n}d', gFree: 'Main trik, simpan kombo!', gSoccer: 'Dorong bola ke gawang',
+  gRing: 'Terbang lewat cincin', gVault: 'Buka Peti Salju', gCoins: 'Kumpulkan {n} koin',
+  tLetter: 'Huruf {l}', tPad: 'Buka zona', tBag: 'Tas salju', tGate: 'Gerbang {n}', tCocoa: 'Kakao', tGlobe: 'Bola salju', tRail: 'Rel', tRamp: 'Ramp',
+  tRing: 'Cincin', tBall: 'Bola', tGoal: 'Gawang', tVault: 'Peti', tCrane: 'Derek', tFall: 'Air terjun', tBoost: 'Turbo',
+  ollie: 'Ollie', kickflip: 'Kickflip', shuvit: '360 Shuv-It', heelflip: 'Heelflip', catgrab: 'Cengkeram Kucing', backflip: 'Salto Belakang',
+  dbackflip: 'Salto Ganda', impossible: 'Impossible', grindT: 'Grind Permen', manualT: 'Manual Depan', aurora: 'Putar Aurora 720',
+  q1_meow: 'Eja M-E-O-W', q1_meow_h: 'Ambil 4 huruf melayang', q2_combo3: 'Kombo Tiga Trik', q2_combo3_h: 'Simpan satu kombo 3 trik',
+  q3_bags: 'Cari 5 Tas Salju', q3_bags_h: 'Tas tersembunyi di tiap zona', q4_plaza_score: 'Jagoan Alun-alun', q4_plaza_score_h: 'Dapat 2.500 sekali kombo di alun-alun',
+  q5_timetrial: 'Balap Waktu Dermaga', q5_timetrial_h: 'Lewati 6 gerbang dalam 45 d', q6_delivery: 'Antar Kakao Hangat', q6_delivery_h: 'Kakao ke bola dalam 25 d',
+  q7_zone2: 'Buka Derek Es', q7_zone2_h: 'Buka zona 2 di pad timur', q8_zone3: 'Buka Mega Ramp', q8_zone3_h: 'Buka zona 3 di pad selatan',
+  c1_crane: 'Grind Derek Es', c1_crane_h: 'Naiki rel derek sampai ujung', c2_waterfall: 'Salto Air Terjun', c2_waterfall_h: 'Salto belakang di atas air terjun',
+  c3_spiral: 'Grind Spiral', c3_spiral_h: 'Grind 20 m di rel spiral', c4_soccer: 'Gol Bola Salju!', c4_soccer_h: 'Dorong bola raksasa ke jaring',
+  c5_aurora: 'Terbang Cincin Aurora', c5_aurora_h: 'Lewati cincin dengan 2 trik udara', c6_transfer: 'Pindah Rel', c6_transfer_h: 'Grind dua rel puncak dalam satu kombo',
+  c7_manual: 'Raja Manual', c7_manual_h: 'Manual 3 d di antara 2 trik', c8_mega10k: 'Kombo Legenda 10K', c8_mega10k_h: 'Simpan 10.000 dalam satu kombo',
+  i_cat: 'Helm Telinga Kucing', i_bear: 'Tudung Beruang', i_shark: 'Helm Hiu', i_beanie: 'Kupluk Salju', i_mohawk: 'Mohawk Punk', i_crown: 'Mahkota Es',
+  i_lilac: 'Puffer Ungu', i_berry: 'Hoodie Beri', i_mint: 'Mantel Mint', i_denim: 'Jaket Jin Bulu', i_aurora: 'Parka Aurora', i_champ: 'Juara Emas',
+  i_frost: 'Garis Es', i_candy: 'Pusaran Permen', i_paw: 'Jejak Kaki', i_neon: 'Neon Aurora', i_glacier: 'Kristal Gletser', i_star: 'Kucing Bintang',
+  zone1: 'Alun-alun Salju', zone2: 'Derek Es', zone3: 'Mega Ramp',
+  b_kick5: 'Lakukan 5 kickflip', b_grind60: 'Grind 60 m', b_score5k: 'Dapat 5.000 poin', b_manual10: 'Manual 10 d', b_coins30: 'Ambil 30 koin salju', b_air10: 'Lakukan 10 trik udara',
+  lockedZone: 'Terkunci! Cari pad emas', hopOut: 'Tekan LOMPAT di tepi untuk keluar!', trialGo: 'Balap waktu! 45 d', trialFail: 'Terlambat! Coba lagi',
+  cocoaFail: 'Kakao tumpah!', goalScored: 'GOL!', bounty: 'Tantangan selesai! +{n}', coinsPlus: '+{n} koin', step: 'Langkah {n}/3'
+};
+
+export const STRINGS = { en: EN, ar: AR, es: ES, vi: VI, hi: HI, bn: BN, id: ID };
+export const LANG_LABEL = { en: 'EN', ar: 'عربي', es: 'ES', vi: 'VI', hi: 'हिं', bn: 'বাং', id: 'ID' };
+let lang = 'en';
+
+export const isRTL = (l = lang) => l === 'ar';
+export const getLang = () => lang;
+export function setLang(l) { lang = LANGS.includes(l) ? l : 'en'; return lang; }
+
+/** First supported language from the device list (navigator.languages), else English. */
+export function detectLang(list) {
+  const langs = list || (typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []);
+  for (const l of langs) { const k = String(l || '').slice(0, 2).toLowerCase(); if (LANGS.includes(k)) return k; }
+  return 'en';
+}
+
+/** Localized string with {name} slots filled; falls back to English, then to the key. */
+export function T(key, vars) {
+  let s = (STRINGS[lang] && STRINGS[lang][key]) ?? EN[key] ?? key;
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(String(vars[k]));
+  return s;
+}
