@@ -1178,3 +1178,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     centred overlays. *Rule:* every game's QA fires a scripted burst (quest + bounty + record + pickup in one frame)
     and screenshots it mid-beat at 360x780 and 360x640 in an RTL and a tall-script language; a centred absolute
     overlay gets `width:max-content` + `max-width`.
+178. **A fresh-eyes code read finds state bugs a passing touch audit never reaches (Dish Stack Frenzy M3, 2 Dec 2026).**
+    *Found:* the first load was built before the save was read, so returning players got the tutorial rack and level-1
+    trips; a timed 2x bonus kept paying after its timer ended because the cached modifiers were only rebuilt on
+    purchases; Fever music and tint stayed on when a new load replaced a fevered one; the vault unlock counted clears per
+    session instead of lifetime; rush waves always fell back to one fixed split because the solvability check used
+    trips minus one; a second 16 h vault claim on the same day grew the streak; a reuse-mode audit caught the Fever
+    meter firing only on click. *Worked:* a bug-hunter subagent with a 20,000-load random simulation of the pure logic
+    found no stuck loads, then each bug got a regression check watched failing on an unfixed copy before the fix.
+    *Rule:* rebuild a load that nothing has touched when a late save arrives; recompute cached modifiers when any
+    timed effect ends; end every effect of a state (audio, CSS class) wherever that state object is replaced; gameplay
+    buttons in the HUD act on pointerdown, like the action buttons.
