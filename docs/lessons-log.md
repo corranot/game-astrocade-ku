@@ -1086,3 +1086,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     the other pills. *Rule:* anything meant to sit in the top bar is placed relative to the screen top
     (`-OY`), never at a fixed game-space y; and every between-rounds card in a short-session game advances on
     its own.
+    Review then caught the pan lid of the "Lid on... cooking!" beat flying in from above the screen and across
+    the Night pill for a moment; a momentary overlap counts as a defect too. A first fix kept it below the top
+    bar but it still crossed the order card's text, so the lid now slides in from the right and out to the left
+    at pan height, fading at both ends. *Rule:* check animation paths against the HUD and every text card, not
+    only resting positions; a sideways path at the object's own height is the simplest clear route.
+
+170. **Read the play-duration chart against its benchmark before changing session length (cooking games, 2 Dec
+    2026).** The owner analytics page draws each game's play-duration buckets with the platform benchmark as a
+    dotted curve `[SEEN]`. Ice Cream (median 1:43) follows the curve within 3 points in every bucket, and a touch
+    bot found no screen in its loop that waits for the player, so it got no change. Martabak (median 1:18) sits
+    8 points over the curve at 1-2 min and 10 under at 5-10 min; night 1 takes ~2 min and its summary waited for
+    a tap. Fix `[DESIGN CHOICE]`: the summary opens the next night after 10 s with no touch (`nightAutoNext`),
+    with a timer bar under Next Night; any touch restarts the wait, so the shop, gifts, missions and album stay
+    reachable. *Rule:* find the bucket that is out of line with the benchmark and the screen where the game
+    waits at that time, then change only that screen.

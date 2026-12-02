@@ -117,3 +117,31 @@ resolution before particles; a phone starts at 648p and climbs to 720p on the ti
 frame rate; shadows waiting to switch off mid-cook redraw every 4th frame instead of every 2nd. The rest of
 the load is GPU shader and texture work, which software GL here cannot time; the next analytics read is the
 measurement.
+
+## 16:30 UTC 2 Dec: play-duration distributions (Ice Cream, Martabak)
+
+`[SEEN: owner analytics page astrocade.com/create/analytics, past 7 days, "Show Benchmark" on, read 2 Dec ~16:30
+UTC; shots in analytics-2026-12-02T1630/]` Bar heights read off the chart (±1 point); the benchmark is the page's own
+dotted curve.
+
+| Bucket | Benchmark | Ice Cream | Martabak (before the 16:27 publish) |
+|---|---|---|---|
+| <10 s | ~5% | ~4% | ~9% |
+| 10-30 s | ~13% | ~15% | ~14% |
+| 30-60 s | ~17% | ~15% | ~13% |
+| 1-2 min | ~22% | ~22% | ~30% |
+| 2-5 min | ~25% | ~28% | ~26% |
+| 5-10 min | ~15% | ~12% | ~5% |
+| 10 min+ | ~4% | ~4% | ~3% |
+
+Ice Cream: median 1:43, P75 3:32, 6.3K plays (5.1K significant), TTFI 4.0 s, 0-interaction 9%. Martabak: median
+1:18, P75 2:33, 574 plays (443 significant), TTFI 3.1 s, 0-interaction 3%.
+
+- **Ice Cream follows the benchmark curve** within 3 points in every bucket. A touch bot playing its loop
+  (first cup 23 s, full cups ~50 s, 6 s rating card that moves on by itself, gift box that opens by itself) found
+  no point where play waits for the player. `[DESIGN CHOICE]` no change this round.
+- **Martabak is heavy at 1-2 min (+8) and light at 5-10 min (-10).** A perfect bot needs ~123 s for night 1's three
+  customers, after which the night summary waits for a tap ("Next night" or the shop). `[INFERRED]` the night-1
+  summary is where most sessions end. The 16:27 publish (result card moves on by itself) does not touch that
+  screen. Next round `[DESIGN CHOICE]`: the night summary leads straight into night 2 unless the player opens the
+  shop. Measure with the next 7-day read.
