@@ -8570,15 +8570,21 @@ import {
               rr(ctx, cx, 382, cw2, 44, 22);
               ctx.stroke();
               ctx.globalAlpha = lock ? 0.55 : 1;
-              txt(DISHES[d].icon, cx + 26, 405, 24, '#fff');
-              txt(T('ds_' + d), cx + 46, 405, 18, '#fff3d0', {
+              txt(DISHES[d].icon, cx + 24, 405, 24, '#fff');
+              txt(T('ds_' + d), cx + 48, 405, 18, '#fff3d0', {
                 align: 'left',
-                max: cw2 - 78,
-                ra: cx + cw2 - 30,
+                max: cw2 - 64,
+                ra: cx + cw2 - 16,
                 w: 700,
               });
               ctx.globalAlpha = 1;
-              if (lock) txt('🔒', cx + cw2 - 20, 405, 16, '#fff');
+              // the lock sits on the dish icon's corner, never beside the name
+              if (lock) {
+                ctx.fillStyle = 'rgba(20,10,40,0.9)';
+                circle(ctx, cx + 32, 415, 9);
+                ctx.fill();
+                txt('🔒', cx + 32, 415, 11, '#fff');
+              }
               ui({ x: cx, y: 382, w: cw2, h: 44 }, function () {
                 openShop();
                 shopTab = 3;
@@ -11530,21 +11536,48 @@ import {
         }
         function drawLangChips(y) {
           y += OY;
+          // tall screens: two rows with roomy chips; short screens: one row, each chip sized to its name
           var others = S.langOrder.slice(1),
-            gap = 7,
-            cw = Math.min(104, Math.floor((W - 20 - (others.length - 1) * gap) / others.length)),
-            x0 = (W - (others.length * cw + (others.length - 1) * gap)) / 2;
+            gap = 8,
+            two = OY >= 60 && others.length > 4,
+            perRow = two ? Math.ceil(others.length / 2) : others.length,
+            fs = 19;
+          ctx.font = '700 ' + fs + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+          var tw = others.map(function (l) {
+            return ctx.measureText(MM_LANG_SHORT[l]).width;
+          });
           others.forEach(function (l, i) {
-            var x = x0 + i * (cw + gap);
+            var row = two ? Math.floor(i / perRow) : 0,
+              rowItems = others.slice(row * perRow, row * perRow + perRow),
+              k = i - row * perRow,
+              cw,
+              x;
+            if (two) {
+              cw = 160;
+              x = (W - (rowItems.length * cw + (rowItems.length - 1) * gap)) / 2 + k * (cw + gap);
+            } else {
+              var pad = 12,
+                sum = 0;
+              rowItems.forEach(function (_, j) {
+                sum += tw[j] + 2 * pad;
+              });
+              var avail = W - 24 - (rowItems.length - 1) * gap,
+                sc = Math.min(1, avail / sum);
+              cw = (tw[k] + 2 * pad) * sc;
+              x = 12;
+              for (var j = 0; j < k; j++) x += (tw[j] + 2 * pad) * sc + gap;
+              x += (avail - Math.min(avail, sum)) / 2;
+            }
+            var cy = two ? y - 54 + row * 54 : y;
             ctx.fillStyle = 'rgba(20,10,40,0.72)';
-            rr(ctx, x, y - 22, cw, 44, 22);
+            rr(ctx, x, cy - 22, cw, 44, 22);
             ctx.fill();
             ctx.strokeStyle = 'rgba(255,224,122,0.5)';
             ctx.lineWidth = 2;
-            rr(ctx, x, y - 22, cw, 44, 22);
+            rr(ctx, x, cy - 22, cw, 44, 22);
             ctx.stroke();
-            txtLang(MM_LANG_SHORT[l], x + cw / 2, y + 1, 19, '#fff', l, cw - 8);
-            ui({ x: x, y: y - 26, w: cw, h: 52 }, function () {
+            txtLang(MM_LANG_SHORT[l], x + cw / 2, cy + 1, two ? fs : fs * Math.min(1, cw / (tw[k] + 24)), '#fff', l, cw - 24);
+            ui({ x: x, y: cy - 26, w: cw, h: 52 }, function () {
               setLang(l);
             });
           });
