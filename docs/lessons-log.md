@@ -1101,3 +1101,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     with a timer bar under Next Night; any touch restarts the wait, so the shop, gifts, missions and album stay
     reachable. *Rule:* find the bucket that is out of line with the benchmark and the screen where the game
     waits at that time, then change only that screen.
+
+171. **A panel sized for live data must also fit its empty state (Martabak Master, 2 Dec 2026).** The night
+    summary's Top Chefs panel was a fixed 452 px box built for 10 leaderboard rows; with no rows yet (loading,
+    or a new player) it showed one line in a big empty band, and the coordinator's review flagged it. Fix: the
+    panel sizes to its rows, the empty or loading state shows the player's own row (rank when known, lifetime
+    points) plus the hint, and the card and buttons stay centred around it. On 360x640 the Settings label under
+    the gear touched the stall sign (label bottom 106, sign top 92); short screens now tuck the gear and label
+    up so the label ends at 84, 8 px clear. *Rule:* every list or panel is shot in its empty, loading and full
+    states at 360x780 and 360x640 before review, and every HUD label is checked against the world art below it
+    on the shortest screen.
