@@ -235,6 +235,12 @@ full plan unless they add a new game mode or rework the game.
   A third exception (29 Nov 2026, "kalo udah polish banget mah gapapa langsung publish", 03:26 WIB 30 Nov): the 24 hours
   are the default, and an update that is fully polished (10/10 on every discipline) and approved by the coordinator
   may be published right away. Every other publish safeguard still applies.
+- **Public games publish right away; the 24 h wait is gone for them (Larisha, 2 Dec 2026).** Her words: "kalo game
+  yang bukan private langsung publish aja" (07:40 WIB). A draft of a game that is already public (not private) is
+  published as soon as it passes full QA and the coordinator's review, without waiting 24 hours since its last
+  publish; this replaces the 24-hour tempo rule above for public games. Private games (never published or not
+  yet public) keep the earlier rules. Every other safeguard stays: full QA (the touch playtest audit included) and
+  coordinator review first, verify through the MCP, never re-publish while a review is pending, thumbnails are hers.
 - **Publish updates once tidy (Larisha, 29 Nov 2026).** Asked for her go-ahead on a reviewed
   update, she answered "publish aja kalo udah rapi mah" (18:32 WIB). Asked whether that holds for
   all future game updates or only that one, she answered "semua" (18:34 WIB). So an update to a
