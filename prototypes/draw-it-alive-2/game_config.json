@@ -21,7 +21,7 @@
   "ghostIdle": 6,
   "morphSeconds": 0.4,
   "wallSeconds": 0,
-  "wallPrompt": 2.5,
+  "wallPrompt": 2.5, "bigDim": 0.9, "lineGlowSeconds": 0.8,
   "cardRestSeconds": 4.5,
   "wallEndPause": 1.2,
   "jarDrops": 6,
@@ -47,8 +47,8 @@
   "wormMin": 50,
   "closeLenient": 1.1,
   "veilSeconds": 0.9,
-  "veilAlpha": 0.55,
-  "veilMargin": "saturate(0.35) brightness(0.9)",
+  "veilAlpha": 0.24, "veilColour": "#EEF0FA",
+  "veilMargin": "saturate(0.75)",
   "strings": {
     "en": {
       "L1": "Draw a leash!",

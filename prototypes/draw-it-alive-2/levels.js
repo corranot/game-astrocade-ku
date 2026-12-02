@@ -1397,8 +1397,9 @@ export const LEVELS = [
     back: (ctx) => rescue(ctx, [120, 380]),
     live(ctx, S) {
       const w = S.won, run = (lag) => (w >= 0 ? ease((w - 0.3 - lag) / 1.7) : 0);
-      const pup = (lag, k, t0) => { const r = run(lag), x = 80 + r * 470, y = 900 - (r > 0 && r < 1 ? hop(r, 22, 18) : 0); puppy(ctx, x, y, S.t + t0, w >= 0 ? 'happy' : before(S), k, 1, 0, w >= 0 ? 1 : 0.05); return [x, y]; };
-      const a = pup(0.3, 0.75, 1.1), b = pup(0, 0.85, 0);
+      // the little one stops inside the arch, framed by it; Patch runs out and stops short of the flagpole, never under it
+      const pup = (lag, k, t0, far) => { const r = run(lag), x = 80 + r * far, y = 900 - (r > 0 && r < 1 ? hop(r, 22, 18) : 0); puppy(ctx, x, y, S.t + t0, w >= 0 ? 'happy' : before(S), k, 1, 0, w >= 0 ? 1 : 0.05); return [x, y]; };
+      const a = pup(0.3, 0.75, 1.1, 216), b = pup(0, 0.85, 0, 400);
       if (S.lines[0]) { sticker(() => S.part(ctx, 56, ORANGE, 0)); ctx.save(); ctx.setLineDash([22, 26]); ctx.strokeStyle = SUNNY; ctx.lineWidth = 30; ctx.lineCap = 'butt'; ctx.beginPath(); S.lines[0].forEach((q) => ctx.lineTo(q[0], q[1])); ctx.stroke(); ctx.restore(); }
       if (S.lines[1]) {
         sticker(() => S.part(ctx, 12, NAVY, 1));
@@ -1494,10 +1495,12 @@ export const LEVELS = [
     cues: [[0.5, 300, 0.1, 'square', 0], [0.8, 300, 0.1, 'square', 0], [1.1, 300, 0.1, 'square', 0], [1.5, 880, 0.3, 'square', -200], [2.4, 1319, 0.4, 'triangle', 0]],
     back(ctx) {
       playroom(ctx);
-      ctx.save(); ctx.globalAlpha = 0.6; sticker(() => { for (const [x, y, r] of [[300, 930, 0.4], [470, 960, -0.3], [560, 925, 0.8]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); box(ctx, -40, -8, 80, 16, 6, RAIL); ctx.restore(); } }); ctx.restore();
     },
     live(ctx, S) {
-      const w = S.won, track = S.lines[0];
+      const w = S.won, track = S.lines[0], tidy = track ? clamp01(w >= 0 ? w / 0.5 : 0) : 0;
+      if (tidy < 1) { // the broken rails lie solid on the floor and are swept up once the new track is in
+        ctx.save(); ctx.globalAlpha = 1 - tidy; sticker(() => { for (const [x, y, r] of [[300, 930, 0.4], [470, 960, -0.3], [560, 925, 0.8]]) { ctx.save(); ctx.translate(x, y + tidy * 20); ctx.rotate(r); box(ctx, -40, -8, 80, 16, 6, RAIL); ctx.restore(); } }); ctx.restore();
+      }
       if (track) { planks(ctx, track); sticker(() => S.part(ctx, 12, RAIL, 0)); }
       let x = 120, y = 870, rot = 0;
       if (track && w >= 0) { const k = 0.02 + ease((w - 0.4) / 2.0) * 0.7, p = pointAt(track, k), q = pointAt(track, Math.min(1, k + 0.02)); x = p[0]; y = p[1] - 14; rot = Math.atan2(q[1] - p[1], q[0] - p[0]) * 0.6; }
@@ -1610,7 +1613,7 @@ export const LEVELS = [
       // grey climbs halfway and clings to the post, cream trots to the foot of it and waves, white climbs into the bed
       const go = (i) => (w >= 0 ? clamp01((w - 0.3 - i * 0.3) / 0.9) : 0);
       const g0 = go(0), g1 = go(1), g2 = go(2);
-      let gx = 150 + (px - 34 - 150) * clamp01(g0 / 0.4), gy = 900, gr = 0; if (g0 > 0.4) { const up = (g0 - 0.4) / 0.6; gy = 900 - up * (900 - mid - 40); gr = -1.2 * clamp01(up * 3); }
+      let gx = 150 + (px - 22 - 150) * clamp01(g0 / 0.4), gy = 900, gr = 0; if (g0 > 0.4) { const up = (g0 - 0.4) / 0.6; gy = 900 - up * (900 - mid - 40); gr = -1.2 * clamp01(up * 3); }
       ctx.save(); ctx.translate(gx, gy); ctx.rotate(gr); kitten(ctx, 0, 0, S.t, moodOf(S), 0.72, 1, 0.5, 0, GREY_FUR, GREY_DARK); ctx.restore();
       const cx2 = 250 + (px + 70 - 250) * g1; kitten(ctx, cx2, 900 - (g1 > 0 && g1 < 1 ? hop(g1, 9, 14) : 0), S.t + 1, moodOf(S), 0.72, g1 >= 1 ? -1 : 1, g1 >= 1 ? 0.9 : 0.4, 0, CREAM_FUR, CREAM_DARK);
       let wx = 90 + (px - 90) * clamp01(g2 / 0.35), wy = 900, wr = 0; if (g2 > 0.35) { const up = (g2 - 0.35) / 0.65; wy = 900 - up * (900 - top + 8); wr = up < 1 ? -1.2 : 0; }
@@ -1923,9 +1926,10 @@ export const LEVELS = [
     live(ctx, S) {
       const w = S.won, b = S.stroke, rim = b ? b.reduce((a, q) => Math.min(a, q[1]), 1e9) : 820, [cx] = b ? centroid(b) : [380];
       if (b) sticker(() => { const x0 = b.reduce((a, q) => Math.min(a, q[0]), 1e9), x1 = b.reduce((a, q) => Math.max(a, q[0]), 0); stick(ctx, curve([[x0 + 10, rim], [cx, rim - 110], [x1 - 10, rim]]), 12, WOOD_DARK); });
-      const spots = [[110, 980], [230, 1040], [560, 1000], [650, 1060]];
-      spots.forEach(([x0, y0], i) => { const k = w >= 0 ? ease((w - 0.3 - i * 0.3) / 0.45) : 0, tx = cx - 60 + i * 40, ty = rim + 30, x = x0 + (tx - x0) * k, y = y0 + (ty - y0) * k - Math.sin(k * Math.PI) * 160 - (w < 0 ? hop(S.t + i, 5, 12) : 0);
-        chick(ctx, x, y, SUNNY, x0 < 380 && k < 1 ? 1 : -1, k > 0 ? 'happy' : before(S), S.t + i, null, k >= 1 ? Math.sin(S.t * 6 + i) * 0.1 : 0);
+      const spots = [[110, 980], [230, 1040], [560, 1000], [650, 1060]]; // they land two at the back and two in front, facing each other
+      spots.forEach(([x0, y0], i) => { const k = w >= 0 ? ease((w - 0.3 - i * 0.3) / 0.45) : 0, tx = cx + [-50, 50, -26, 26][i], ty = rim + [10, 10, 34, 34][i], x = x0 + (tx - x0) * k, y = y0 + (ty - y0) * k - Math.sin(k * Math.PI) * 160 - (w < 0 ? hop(S.t + i, 5, 12) : 0);
+        const sz = 1 - 0.28 * k; ctx.save(); ctx.translate(x, y); ctx.scale(sz, sz); // they shrink a little into the basket so all four heads show
+        chick(ctx, 0, 0, SUNNY, k < 1 ? (x0 < 380 ? 1 : -1) : tx < cx ? 1 : -1, k > 0 ? 'happy' : before(S), S.t + i, null, k >= 1 ? Math.sin(S.t * 6 + i) * 0.1 : 0); ctx.restore();
         if (k >= 1) S.once('in' + i, () => S.burst(tx, ty - 40, 8)); });
       if (b) { sticker(() => S.part(ctx, 0, '#E8B464')); ctx.save(); trace2(ctx, b); ctx.clip(); ctx.strokeStyle = '#C98F3E'; ctx.lineWidth = 5; for (let y = rim + 16; y < rim + 100; y += 18) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(720, y); ctx.stroke(); } for (let x = 0; x < 720; x += 26) { ctx.beginPath(); ctx.moveTo(x, rim); ctx.lineTo(x + 8, rim + 120); ctx.stroke(); } ctx.restore(); }
       hearts(ctx, w, 1.8, cx + 90, rim - 160);
@@ -2129,8 +2133,9 @@ export const LEVELS = [
       const w = S.won, b = S.stroke, on = w >= 0 ? ease(w / 0.4) : 0, come = w >= 0 ? ease((w - 0.4) / 1.4) : 0;
       lighthouse(ctx, on > 0);
       if (b && on > 0) { const end = b[0][0] > b[b.length - 1][0] ? b[0] : b[b.length - 1], dx = end[0] - 130, dy = end[1] - 524, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, spread = 70 * on;
-        ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#FFE27A'; ctx.beginPath(); ctx.moveTo(130, 524); ctx.lineTo(end[0] + nx * spread, end[1] + ny * spread); ctx.lineTo(end[0] - nx * spread, end[1] - ny * spread); ctx.closePath(); ctx.fill(); ctx.restore();
-        ctx.save(); ctx.globalAlpha = 0.9; S.part(ctx, 10, '#FFF3C4'); ctx.restore(); }
+        const fall = ctx.createLinearGradient(130, 524, end[0], end[1]); fall.addColorStop(0, 'rgba(255,200,60,0.85)'); fall.addColorStop(1, 'rgba(255,190,60,0.1)'); // added light that fades with distance, never a flat grey strip
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = fall; ctx.beginPath(); ctx.moveTo(130, 524); ctx.lineTo(end[0] + nx * spread, end[1] + ny * spread); ctx.lineTo(end[0] - nx * spread, end[1] - ny * spread); ctx.closePath(); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.globalAlpha = 0.35; S.part(ctx, 10, '#FFF3C4'); ctx.restore(); }
       sticker(() => { box(ctx, 200, 790, 150, 18, 6, WOOD); for (const x of [214, 334]) box(ctx, x - 6, 800, 12, 60, 4, WOOD_DARK); });
       const bx = 560 - come * 220, by = 790 + Math.sin(S.t * 2) * 5, lost = w < 0 ? Math.sin(S.t * 0.9) * 0.12 : 0;
       boat(ctx, bx + Math.sin(S.t * 0.5) * 20 * (1 - come), by, S.t, moodOf(S, 1.6), lost, come >= 1 ? 1 : 0, 0.8);
@@ -2147,12 +2152,13 @@ export const LEVELS = [
     live(ctx, S) {
       const w = S.won, sub = S.lines[0], per = S.lines[1], go = w >= 0 ? ease(w / 1.2) : 0, hug = w >= 0 ? ease((w - 1.2) / 0.5) : 0;
       seaBubbles(ctx, S);
-      const dx = go * 140, dy = go * 230 + Math.sin(S.t * 1.5) * 6;
-      octopus(ctx, 520, 960, S.t, moodOf(S, 1.2), 0.9, 0);
+      // the sub parks beside the octopus, nose to its cheek, so its face stays in view; two arms then wrap the sub's tail
+      const dx = go * 10, dy = go * 212 + Math.sin(S.t * 1.5) * 6;
+      octopus(ctx, 570, 960, S.t, moodOf(S, 1.2), 0.9, 0);
       if (sub) { ctx.save(); ctx.translate(dx, dy); sticker(() => S.part(ctx, 0, SUB, 0)); const [cx, cy] = centroid(sub); for (const x of [-60, 0, 60]) { sticker(() => blob(ctx, cx + x, cy, 18, 18, '#BFE9FF')); } sticker(() => shape(ctx, [[cx - 170, cy], [cx - 200, cy - 30], [cx - 200, cy + 30]], ORANGE)); if (per) sticker(() => { S.part(ctx, 12, TOY_GREY, 1); const t0 = per[0][1] < per[per.length - 1][1] ? per[0] : per[per.length - 1]; stick(ctx, [[t0[0], t0[1]], [t0[0] + 34, t0[1]]], 14, TOY_GREY); }); ctx.restore(); }
-      if (hug > 0) { ctx.save(); ctx.translate(520, 960); ctx.scale(0.9, 0.9); const was = borderScale(1 / 0.9); sticker(() => { for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1; stick(ctx, [[s * 40, -70], [s * (90 - i * 6), -120 - i * 20], [s * (60 - 20 * hug), -170 - i * 20]], 18, OCTO); } }); borderScale(was); ctx.restore(); }
+      if (hug > 0) { ctx.save(); ctx.translate(570, 960); ctx.scale(0.9, 0.9); const was = borderScale(1 / 0.9); sticker(() => { for (const [y0, y1] of [[-150, -200], [-90, -40]]) stick(ctx, [[-50, y0], [-90, y0 + (y1 - y0) * 0.6], [-90 - 60 * hug, y1]], 18, OCTO); }); borderScale(was); ctx.restore(); }
       if (hug >= 1) S.once('hug', () => S.burst(480, 820, 34));
-      hearts(ctx, w, 1.6, 600, 700);
+      hearts(ctx, w, 1.6, 640, 700);
     },
   },
   // ======== chapter 10: Bakery Repair (fix, warm interior, cream and strawberry) ========
@@ -2364,7 +2370,7 @@ export const LEVELS = [
     live(ctx, S) {
       const w = S.won, p = S.stroke, rise = w >= 0 ? ease(w / 0.8) : 0, spin = w >= 0 ? Math.max(0, w - 0.8) : 0;
       sticker(() => { shape(ctx, [[60, 580], [360, 440], [660, 580]], CORAL); box(ctx, 60, 570, 600, 30, 10, GOLD); }); for (let i = 0; i < 8; i++) { const x = 80 + i * 80 + ((spin * 60) % 80); if (x > 650) continue; ctx.fillStyle = Math.sin(S.t * 4 + i) > 0 ? WHITE : GOLD; ctx.beginPath(); ctx.arc(x, 590, 7, 0, 7); ctx.fill(); }
-      for (let i = 0; i < 2; i++) { const ph = spin * 1.2 + i * Math.PI, x = 360 + Math.sin(ph) * 220, depth = Math.cos(ph); if (spin <= 0 || Math.abs(x - 360) < 60) continue; ctx.save(); ctx.globalAlpha = depth > 0 ? 1 : 0.6; sticker(() => stick(ctx, [[x, 600], [x, 880]], 8, GOLD)); pony(ctx, x, 800 + Math.sin(S.t * 3 + i) * 20, S.t, 'happy', 0.55, Math.cos(ph) > 0 ? 1 : -1); ctx.restore(); }
+      for (let i = 0; i < 2; i++) { const ph = spin * 1.2 + i * Math.PI, x = 360 + Math.sin(ph) * 220, depth = Math.cos(ph); if (spin <= 0 || Math.abs(x - 360) < 60) continue; ctx.save(); sticker(() => stick(ctx, [[x, 600], [x, 880]], 8, GOLD)); pony(ctx, x, 800 + Math.sin(S.t * 3 + i) * 20, S.t, 'happy', depth > 0 ? 0.55 : 0.45, Math.cos(ph) > 0 ? 1 : -1); ctx.restore(); } // the far side is smaller, never see-through
       if (p) sticker(() => S.part(ctx, 10, GOLD));
       const hy = 880 - rise * 90 + (rise >= 1 ? Math.sin(S.t * 3) * 20 : 0);
       ctx.save(); ctx.translate(360, hy); ctx.rotate((1 - rise) * 1.4); pony(ctx, 0, 0, S.t, moodOf(S, 0.6), 0.7, 1, rise >= 1 ? 0.3 : 0); ctx.restore();
@@ -2402,9 +2408,11 @@ export const LEVELS = [
       partyLights(ctx, S, 400);
       const deck = st ? st.reduce((a, q) => a + q[1], 0) / st.length : 820;
       if (st) { sticker(() => { box(ctx, 140, deck + 6, 440, 900 - deck + 10, 10, CORAL); S.part(ctx, 22, WOOD, 0); }); ctx.fillStyle = GOLD; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(160 + i * 50, deck + 40, 7, 0, 7); ctx.fill(); } }
-      if (fw) { ctx.save(); ctx.globalAlpha = 0.5; S.part(ctx, 6, GOLD, 1); ctx.restore(); for (let i = 0; i < 5; i++) { const a = w >= 0 ? ((w - 0.6 - i * 0.25) * 0.8) % 1.4 : -1, p = pointAt(fw, (i + 0.5) / 5); firework(ctx, p[0], p[1], a, FLAGS[i]); if (a > 0.05 && a < 0.2) S.once('fw' + i + Math.floor((w - 0.6 - i * 0.25) * 0.8 / 1.4), () => S.burst(p[0], p[1], 12)); } }
-      const cast = [(x, y) => patch(ctx, x, y, S.t, 'happy', 0.6, 1, 1), (x, y) => kitten(ctx, x, y, S.t, 'happy', 0.6, 1, 1), (x, y) => bunny(ctx, x, y, S.t, 'happy', 0.6, 1, 0.2), (x, y) => duck(ctx, x, y, S.t, 'happy', 0.6, -1), (x, y) => bear(ctx, x, y, S.t, 'happy', 0.6, Math.abs(Math.sin(S.t * 5))), (x, y) => fox(ctx, x, y, S.t, 'happy', 0.55, -1, 0)];
-      cast.forEach((draw, i) => { const side = i < 3 ? -1 : 1, tx = 190 + i * 70, x0 = side < 0 ? -80 - i * 40 : 800 + (i - 3) * 40, q = clamp01(walk * 1.4 - i * 0.07), x = x0 + (tx - x0) * q, y = (q >= 1 ? deck - 4 : 960) - (q >= 1 ? hop(S.t + i * 0.4, 5, 18) : hop(S.t + i, 8, 8)); if (!st || w < 0) return; draw(x, y); });
+      // the fuse line burns away as the fireworks go up
+      if (fw) { ctx.save(); ctx.globalAlpha = w >= 0 ? Math.max(0, 0.5 - w * 0.4) : 0.5; S.part(ctx, 6, GOLD, 1); ctx.restore(); for (let i = 0; i < 5; i++) { const a = w >= 0 ? ((w - 0.6 - i * 0.25) * 0.8) % 1.4 : -1, p = pointAt(fw, (i + 0.5) / 5); firework(ctx, p[0], p[1], a, FLAGS[i]); if (a > 0.05 && a < 0.2) S.once('fw' + i + Math.floor((w - 0.6 - i * 0.25) * 0.8 / 1.4), () => S.burst(p[0], p[1], 12)); } }
+      // the cast lines up in two rows: back row first, the front row a step lower
+      const cast = [(x, y) => patch(ctx, x, y, S.t, 'happy', 0.5, 1, 1), (x, y) => kitten(ctx, x, y, S.t, 'happy', 0.5, 1, 1), (x, y) => bunny(ctx, x, y, S.t, 'happy', 0.5, 1, 0.2), (x, y) => duck(ctx, x, y, S.t, 'happy', 0.5, -1), (x, y) => bear(ctx, x, y, S.t, 'happy', 0.5, Math.abs(Math.sin(S.t * 5))), (x, y) => fox(ctx, x, y, S.t, 'happy', 0.46, -1, 0)];
+      [0, 2, 4, 1, 3, 5].forEach((i) => { const draw = cast[i], side = i < 3 ? -1 : 1, tx = 180 + i * 72, row = i % 2 ? 16 : 0, x0 = side < 0 ? -80 - i * 40 : 800 + (i - 3) * 40, q = clamp01(walk * 1.4 - i * 0.07), x = x0 + (tx - x0) * q, y = (q >= 1 ? deck - 4 + row : 960) - (q >= 1 ? hop(S.t + i * 0.4, 5, 18) : hop(S.t + i, 8, 8)); if (!st || w < 0) return; draw(x, y); });
       if (w < 0) { ctx.save(); ctx.translate(360, 980); ctx.scale(0.8, 0.8); kid(ctx, S.t, before(S), 0, GOLD); ctx.restore(); }
       hearts(ctx, w, 2.4, 360, 560);
     },
