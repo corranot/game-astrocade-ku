@@ -975,3 +975,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     frame (round robin) and draw them unscaled, which kept the wall's work under 8 ms at 4x CPU slowdown.
     *Rule:* any player help (outline, hint, arrow) is on by default on every level; a gate the player cannot skip
     (lock, forced wait, one-by-one replay) needs the owner's explicit wish, otherwise it is removed.
+
+160. **A lost lift can come back with the same pointer id, so a down with the held id is a new touch** (Ice Chip Rescue,
+    2 Dec 2026). Larisha could chip and rub but tap nothing in the Dress step on her Android phone. The take-over fix of
+    1 Dec still ignored a pointerdown whose id equalled the held finger's (`if (e.pointerId === penId) return`); after a
+    lost lift Android hands the next finger that same id, so every tap was dropped while drags kept working on the old
+    stroke. The audit missed it because the held and stuck modes always used a different id for later touches. Fix: any
+    pointerdown while a finger is held ends the old one and starts the new one. New audit mode `reuse` (playtest.js and
+    touch-tour.js): no lift ever reaches the game and every finger has the same id; the old code stalls in Warm, the new
+    passes the whole loop and all 13 button steps. Rule: the touch audit runs plain, stuck, held AND reuse. Soap Carving
+    has the same early return; Crazy Hair Salon ignores every touch while one is held.
