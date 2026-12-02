@@ -39,6 +39,32 @@ people get to those 40 seconds.
 
 ---
 
+## 0.1 Verified mandatory backend gates (`SEEN` only — no assumptions)
+
+Owner standing rule (2 Dec 2026): mandatory Astrocade platform requirements MUST use only directly verified
+backend configs, production runtime JS, or live API responses (`SEEN`). Never promote `INFERRED` assumptions,
+sample correlations, or internal heuristics into mandatory platform gates.
+
+| Gate / Mechanism | Verbatim `SEEN` value / rule | Source |
+|---|---|---|
+| Cold-start / dead-game gate | `{"plays_threshold":200,"min_p50_secs":40}` | Statsig (`bedah.md` §5) |
+| Gallery cold insert | `cold_game_lower_play_threshold:75`, `cold_game_min_p50:40`, `cold_game_insert_fraction:0.05`, `protected_head:3`, `theme_row_cold_game_insert_fraction:0.25` | Statsig (`bedah.md` §5) |
+| Row play & duration floors | `max_plays_for_beta:75`, `max_plays_for_new:150`, gallery `min_plays:150`, theme `min_p50:40` & `min_p75:75`, `featured_min_p50:50`, search `min_game_plays:500`, `min_games_for_language_filter:50` | Statsig (`bedah.md` §5) |
+| Gallery score & priors | `score_p50_weight:1`, `score_spr_weight:1`, `score_feed_ctr_weight:0.2`; curated `sig_threshold:90s`, priors `p_sig:0.266`, `p_2nd:0.526`, `p_ret:0.177`; home diversity `spr_groups:[120s,300s]` | Statsig (`bedah.md` §5, `CFG 3478718458`) |
+| Players' Choice (`top_picks`) | `min_plays:50000`, `retention_weight:15`, `deep_spr_weight:10` (`deep_spr_threshold_sec:300`), `p50_weight:0.033`, `p75_weight:0.01`, `knn_dedup:"dedup-description"` | Statsig (`bedah.md` §5) |
+| Launch & update boosts | `play_boost {peak_plays:5000, fall_end_plays:10000, max_multiplier:1.2, max_age_days:30}`; `update_recency_boost {alpha:0.12, half_life_days:3, max_age_days:30}` | Statsig (`bedah.md` §5) |
+| Creator, remix & theme penalties / dedups | `beta_min_day_n:1`, `beta_same_creator_penalty:0.25`, `beta_remix_penalty:0.9`, `creator_reduce_min_gap:3`, `remix_family_dedup`, `replay_reduce`, drops for `ip`/`bigram`/`concept_tag`/`language_locked`, `hidden_theme_rows:["minecraft","chess"]`, `premium_row_dedup_themes:["chess","merge","creative","minecraft"]`; `toys` forbids score, levels, fail state, shop, or leaderboard | Statsig (`bedah.md` §5, `theme-taxonomy.json`, `CFG 3478718458`) |
+| Play count & active-time telemetry | `POST /games/{id}/plays` on Play tap or `instantPlayTrigger` (0-interaction sessions dropped); `GAME_INTERACTION_HEARTBEAT` every `5000 ms` (`ActiveGameSessionTracker` counts `onActivePlay` only when `hadInput === true`); `GAME_PLAY_30S` at `active_ms >= 30000` with `gestures > 0`; `RECENTLY_PLAYED_MIN_PLAY_MS = 30000` | Production JS (`3zkxwfuahb-kq.js`, `0t6dhg1_dyy1h.js`, `19nyn3kf0j8yr.js`, `37svu44lwn72f.js`) |
+| FPS, error & device constraints | `FEED_GAME_FPS` logs `fps`, `fpsMin`, `fpsStd`, `fpsP50`, `fpsP90`, `fpsP99` (Analytics Optimal `40+`, Moderate `20-40`, Poor `0-20`); `console.error` emits `GAME_ERROR`; camera/mic/motion/haptics unsupported on web | Production JS (`0t6dhg1_dyy1h.js`, `37svu44lwn72f.js`) |
+| Retention windows & conversion ladder | Heartbeat triggers `D1 (24-48h)`, `D3 (72-96h)`, `D7 (168-192h)`, `D30 (720-744h)`; ad conversion values `Session40s`/`game_play_30s` `$0.10`, `Session5m` `$0.50`, `Session10m`/`SECOND_SESSION_WITH_PLAY`/`OWNED_RETURN_D1_7` `$1.00`, `OWNED_RETURN_D1_7_5_MINUTES` `$5.00`, `15m` `$15.00`, `30m` `$30.00` | Production JS (`2fwjyxecs69yt.js`, `0omp5f-yu1d5f.js`) |
+| Retrieval, surfaces & taxonomy | Web feed `i2i_ratio:0.5`, `recsys_cold_games_v2`, `hide_play_count:true`, `weekly-leaderboard-2: tabs-default-weekly`, `leaderboard-share-experiment: share-to-compete-dynamic-thumbnail`, `share-on-replay: copylink`, `push_new_player_v2: continue`; rows split per device language and per `x-app-platform` (Android/iOS app runs separate recommender with `realtime_gameplay_trigger:true`, `semantic-code`, `skipped-neighbors`); LLM taxonomy (`CFG 2545188187`) scores 14 fields including `polish_level` (`high` cites juicy feedback, optimized loading, leaderboard support) | `exp-vardata`, live `/v4/feed`, Statsig (`report.md` §2) |
+| Analytics published benchmarks (`37svu44lwn72f.js`) | Displayed by Astrocade UI: TTFI `< 5 s` (58%), FPS `40+` (80%), Feed CTR `> 40%`, modal session bucket `2–5 min` (25%) | Production JS (`bedah.md` §4) |
+
+Everything outside this table (for example day-count launch spacing, target stage duration, title length,
+or 80% significant-play targets) is `INFERRED` or an owner studio rule — never cite it as an Astrocade backend gate.
+
+---
+
 ## 1. How ranking, recommendation and the feed work (data science)
 
 ### 1.1 The surfaces

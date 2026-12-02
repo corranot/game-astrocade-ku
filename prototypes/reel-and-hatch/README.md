@@ -66,7 +66,7 @@ The source modules preserve their ES-module imports and exports; esbuild resolve
 - `js/77_fx.js`: atmosphere + event VFX
 - `js/78_cut.js`: cutscenes at every moment; rare creature reveals queue a non-blocking share card after the WOW reveal
 - `js/88_event_ui.js` + `js/event_rules.js`: fixed Festival of Lights window, its HUD badge, rarity-glow share card, and pure event timing/selection rules
-- `js/78a_intro.js`: the way into play; first-time camera tour is 5.9 seconds with a translated tap-to-skip hint. Pure duration and skip rules live in `js/intro_rules.js`; first-session rewards and targets live in `js/experience_rules.js`, with route/economy invariants tested in `tests/onboarding.test.mjs`.
+- `js/78a_intro.js`: the way into play; first-time camera tour is 3 seconds with a translated tap-to-skip hint. Pure duration and skip rules live in `js/intro_rules.js`; first-session rewards and targets live in `js/experience_rules.js`, with route/economy invariants tested in `tests/onboarding.test.mjs`.
 - `js/79_tier.js`: the tier ladder
 - `js/79b_hero.js`: title hero shot
 - `js/80_ui.js`: HUD and messages

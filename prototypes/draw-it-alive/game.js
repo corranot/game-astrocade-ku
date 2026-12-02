@@ -122,6 +122,10 @@ function drawWords() {
 // ---------- host calls that must never stop the game ----------
 const buzz = (kind) => { try { if (lib.haptics && lib.haptics.play) lib.haptics.play(kind); } catch (e) { /* no vibration here */ } };
 /** Write the save, but only after the player's own save has been read, so it can never overwrite it. */
+/** Leaderboard score: all stars collected over the 50 pictures (best per picture, at most 150), so it only grows. */
+const starTotal = () => Object.values(save.stars).reduce((a, v) => a + (Number(v) || 0), 0);
+/** Sends the star total once the save is read (an unread save would post a lower number); a new player with none posts nothing. */
+const postScore = () => { const n = starTotal(); if (n > 0 && mode === 'play' && saveRead && lib.addPlayerScoreToLeaderboard) Promise.resolve().then(() => lib.addPlayerScoreToLeaderboard(n)).catch(() => {}); };
 const persist = () => { if (mode === 'play' && saveRead) Promise.resolve().then(() => lib.saveUserGameState(save)).catch(() => {}); };
 
 // ---------- sound (synthesized; starts on the first touch) ----------
@@ -458,6 +462,7 @@ function win(pen, from) {
   // little tasks count the picture, its stars and a perfect one; a finished task pays by itself
   countTask('pic', 1); countTask('star', S.stars); if (S.stars === 3) countTask('perfect', 1);
   persist();
+  postScore();
 }
 
 // ---------- input ----------
@@ -1248,6 +1253,7 @@ function run(m) {
       saveRead = true; // from now on the save may be written
       applySave(r && r.state);
       persist(); // progress made before the read arrived is written now, merged with the stored one
+      postScore(); // a returning player shows on the board from the first visit after this update
     }).catch(() => { if (me === runs) setTimeout(() => read(tries + 1), Math.min(30000, 4000 * tries)); }); // never give up: writing blind could erase the player's real save
     read(1);
   }

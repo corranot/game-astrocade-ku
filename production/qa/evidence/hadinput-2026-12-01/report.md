@@ -40,3 +40,22 @@ FEED_GAME_FPS telemetry or a device run.
 | Tiny Town Mayhem | 01M8SK1SD70HFKGKV4GKHPS0YS |
 
 Shots: `neko-idle-banner.jpg`, `voxel-idle-hint.jpg`, `paws-idle-guide.jpg` in this folder.
+
+## Round 2 (1-2 Dec): Tiny Town idle hand, four newest games, Voxel held-finger buttons
+
+All drafts are HOLD for the 24 h window; the coordinator publishes.
+
+| Game | Finding | Draft |
+|---|---|---|
+| Mega Dozer | Live: with a held (lost) finger the drive stick is dead, cargo stays 0/15. Input fix saved by the sweep thread; on top of it a worded nudge "DRAG TO DRIVE" after 3.5 s without input (`dozer-idle-nudge.jpg`). Urgent-fix candidate. | 01M8SNJEHRC3PQ2FGPSZRXZ8SM |
+| Get Off My Grass! | FTUE spotlight places its hole in 720x1280 design space, but the overlay is laid out in real CSS px. On a tall phone (720x1560 frame) the hole sits on the hood (y~939) while the key is at y~1144 (`grass-live-key.jpg`). Fix scales targets to the screen; key, blades, drive and ring steps all land (`grass-fix-key.jpg`). | 01M8SN4YG0527FK20ESSZ2KCZ7 |
+| Tiny Town | Idle hand never showed: `ftueTick` cleared it each frame, rewards reset the idle timer, and the hand was projected off screen. Now input-idle (3.5 s) or reward-idle (6 s), clamped on screen (`tiny-idle-hand.jpg`). | 01M8SMENZ1VPTVG5QVHAVNP41T |
+| Mutant Lab | After three fusions the fuse hint waited 25 s of idle. Now 4 s. Built on the sweep thread's touch-fix draft. | 01M8T1EXV1MHK3YM1YVN67YVT7 |
+| 50 Ways to Squash | Hand and text prompts already present. No change. | none |
+
+Voxel held-finger buttons: the `tap()` helper acts on a non-primary `pointerup` as well as `click`. Sound, music,
+language, mode and slot all acted in live and draft, in plain and held (LOST=2) modes. No shim needed; one would
+double-fire.
+
+Harness: `tools/touch-audit/served.js` now takes `VW`/`VH`, so games laid out at 720 px are audited in a
+720x1560 frame (lesson 107).

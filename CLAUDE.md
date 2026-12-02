@@ -235,6 +235,12 @@ full plan unless they add a new game mode or rework the game.
   A third exception (29 Nov 2026, "kalo udah polish banget mah gapapa langsung publish", 03:26 WIB 30 Nov): the 24 hours
   are the default, and an update that is fully polished (10/10 on every discipline) and approved by the coordinator
   may be published right away. Every other publish safeguard still applies.
+- **Public games publish right away; the 24 h wait is gone for them (Larisha, 2 Dec 2026).** Her words: "kalo game
+  yang bukan private langsung publish aja" (07:40 WIB). A draft of a game that is already public (not private) is
+  published as soon as it passes full QA and the coordinator's review, without waiting 24 hours since its last
+  publish; this replaces the 24-hour tempo rule above for public games. Private games (never published or not
+  yet public) keep the earlier rules. Every other safeguard stays: full QA (the touch playtest audit included) and
+  coordinator review first, verify through the MCP, never re-publish while a review is pending, thumbnails are hers.
 - **Publish updates once tidy (Larisha, 29 Nov 2026).** Asked for her go-ahead on a reviewed
   update, she answered "publish aja kalo udah rapi mah" (18:32 WIB). Asked whether that holds for
   all future game updates or only that one, she answered "semua" (18:34 WIB). So an update to a
@@ -293,6 +299,18 @@ full plan unless they add a new game mode or rework the game.
   must be saved into the repository in its canonical place (`production/market/`, `data/account-snapshots/`,
   `docs/astrocade-distribution-playbook.md`, `docs/lessons-log.md`, `ASTROCADE.md`) and pushed cleanly via PR — never
   left only in chat or scratch files — while keeping the repo free of clutter, raw bloat >250 KB evidence, and secrets.
+- **Mandatory Astrocade gates must be `SEEN` backend evidence only — no assumptions (Larisha, 2 Dec 2026).** Her words:
+  "acuan syarat wajib yang kita pake itu harus bener2 udah terbukti dari backend astrocade langsung, jangan pake asumsi"
+  (05:41 WIB). Every mandatory platform gate or viral criterion we cite, design around, or enforce must come strictly
+  from directly verified Astrocade backend configs, production runtime JS, or live API responses (`SEEN`, canonical list
+  in `docs/astrocade-distribution-playbook.md` §0.1). Never promote `INFERRED` assumptions, sample correlations, or
+  internal heuristics (such as invented day-spacing numbers, title-length correlations, or unverified stage-duration
+  targets) into mandatory platform requirements; keep owner studio rules explicitly separate from Astrocade backend
+  gates, and label unexposed server internals `UNKNOWN`.
+- **Always give the single best recommendation in every conversation (Larisha, 2 Dec 2026).** Her words: "kamu wajib
+  selalu kasih aku rekomendasi terbaik selama kita ngobrol" (06:21 WIB). Never dump neutral options and leave Larisha
+  guessing: whenever discussing strategy, concepts, tradeoffs, or next steps, always lead with one clear #1
+  recommendation backed by `SEEN` data and concrete reasons, then briefly note the runner-up or tradeoff.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game
@@ -387,6 +405,11 @@ full plan unless they add a new game mode or rework the game.
   (overlays, `pointer-events`, a stuck loading screen, a canvas under a hidden layer). The report attaches a screenshot
   of each step reached by touch. No exceptions: sequels, remixes and small updates included. A review or a 10/10
   score without this audit is not approval.
+- **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).
+  The visual audit that runs with the touch playtest audit must find ZERO defects before a draft is called ready or
+  published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping
+  HUD elements, no dead bands on tall phones. Check full-size shots at 360x780 plus 2x crops of every control on every
+  screen; any defect found blocks "ready" until fixed and re-checked.
 - **Effective and efficient (Larisha, 29 Nov, mandatory for all work).** Fast AND thorough.
   Root cause first; fix everything known in one batch; run independent work in parallel;
   quick targeted checks each round; produce only proof that will be inspected. Verify at

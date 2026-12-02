@@ -778,7 +778,126 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     no-poll probe, not only the touch bot.
     *Rule:* every hadInput audit lists all gaps over 3 s with their step, and every fps check reports both the
     full-flow run and a no-poll idle probe.
-141. **Find no-input windows from the phase timeline, and stack every sheet above the result card** (Dum Biryani,
+
+141. **Fill the tall phone, not only the HUD** (Rub It Away tall-phone round, 2026-12-01). The pill fix passed, but
+    review found ~150 px and ~170 px dead bands at 360x780 because the canvas stayed 720x1280 letterboxed. Fix:
+    the canvas height follows the screen (`VIEW.th = clamp(720*h/w, 1280, 1640)`), the top HUD shifts up by `oy`,
+    the bottom HUD and result card shift down by `oy`, the picture frame grows by `oy` each way with the
+    background's own edges mirrored into the gap, and hit boxes and pointer mapping carry the same offset. Held
+    audit after the change: en/id/ar 12 levels each, longest gap 4.2 s, levels 58-70 longest 4.4 s, 0 errors.
+    *Rule:* every 2D game review shot at 360x780 is checked for empty bands above the top bar and below the
+    bottom row before anything else; a fixed-aspect canvas is not done until it fills tall screens.
+142. **A board's score decides who can climb it** (2 Dec 2026, Soap Carving). The host's leaderboard opens on its
+   weekly tab, but Soap sent lifetime total stars, so a new player could never pass a veteran there. The score is now
+   stars earned this week (reset Monday, kept in the save), and the rank the call returns is shown in the game. Pair
+   the score change with `keep_leaderboard: false` at the next publish, or the old lifetime totals sit on top. Also:
+   a retention moment must wait until its widget is on screen (the set cheer is held while a making step hides the
+   strip), and touch-audit steps that reboot the page must reset earlier init flags (`__fullRecipe`) and press the
+   lost finger again, or a later part plays the wrong recipe or sends stale held touches.
+143. **Never present `INFERRED` heuristics as mandatory Astrocade backend gates** (2 Dec 2026, 05:41 WIB). When asked
+   what a new game must pass to go viral, we mixed directly verified backend configs (`SEEN`) with inferred design
+   heuristics (such as "space new launches 3–5 days", "stage 1 in 12–18 s", "significant play >= 80%", and "14-char
+   title"). Checking `bedah.md` §5 confirmed that `80% significant play` was an old analytics observation, not a server
+   threshold — the real `SEEN` gate is `{"plays_threshold":200,"min_p50_secs":40}`, and the real `beta` overlap rule is
+   `max_plays_for_beta:75` + `beta_same_creator_penalty:0.25`. Larisha set a permanent rule: mandatory Astrocade
+   requirements must come exclusively from directly verified backend/runtime evidence (`SEEN`), never assumptions.
+   *Rule:* cite only `docs/astrocade-distribution-playbook.md` §0.1 for mandatory Astrocade platform gates, keep owner
+   studio rules explicitly distinct from platform gates, and label every assumption `INFERRED` or `UNKNOWN`.
+144. **Never present neutral options without naming one #1 recommendation** (2 Dec 2026, 06:21 WIB). When presenting
+   3 new-game brainstorm options, we listed pros/cons and asked Larisha to pick without naming our single best
+   recommendation. She set a permanent rule: "kamu wajib selalu kasih aku rekomendasi terbaik selama kita ngobrol."
+   *Rule:* in every discussion, brainstorm, or decision point, lead with one clear #1 recommendation backed by `SEEN`
+   data and concrete reasons, then briefly list alternatives and tradeoffs.
+
+145. **Idle prompts and spotlights must be checked in the real frame and on input idle** (2 Dec 2026, hadInput round 2).
+   Get Off My Grass!'s FTUE hole was right at 720x1280 and wrong on a tall 720x1560 frame because targets stayed in
+   design space while the overlay used CSS px. Tiny Town's idle hand never appeared because reward events reset the
+   timer and another tick cleared it. Two threads edited Mega Dozer and Mutant Lab the same evening.
+   *Rule:* audit spotlights in a phone-tall frame at the game's own layout width (`VW=720 VH=1560`); idle prompts reset
+   on touch, not reward; run `list_versions` before editing a shared game and build on the newest draft.
+
+146. **A joystick or camera latch dies the same way, and pixels alone can lie** (16-game joystick sweep, 1-2 Dec
+   2026). Mega Dozer, Toybox Town, Tiptoe & Hatch and 13 more kept one pointer id per stick or camera and returned
+   early while it was set (`if (IN.id !== null) return;`), so one swallowed lift left the control dead. Fix: a new
+   finger on the same control takes it over (guard removed, never an `isPrimary` check), plus `blur` and
+   `lostpointercapture` release. The held-finger audit then showed click-only buttons dead in 13 of the 16 games
+   (shop buy, daily Claim, Pets, Skip, result Free play, a div-as-button chest gift that trapped the Turbo Splash
+   player); each got a capture-phase click shim in the game's own main code, skipping buttons that already act on
+   pointerdown. Pixel-change scores missed dead sticks wherever the original routed the finger to the camera, the
+   hero hit a wall, or the scene scrolls; a mid-drag state readout or knob position decided those. One harness run
+   tapped during loading and measured the title screen. *Rule:* `tools/touch-audit/joystick-audit.js` per control
+   (plain, stuck, held) plus a held-finger flow over every reachable button with the click log; check every sheet
+   reached play; use a state readout where pixels are ambiguous; a test-only hook in a test copy may end a round,
+   never in saved code.
+147. **A requested feature already existed, and one ask conflicted with a standing rule** (Draw It Alive leaderboard,
+    1 Dec 2026). The round asked for a weekly leaderboard, a share button at the reveal with a before/after card, and
+    the picture count in the description. Checked first: the share button already nods at every reveal (and a pill
+    asks on each chapter finale); the description already said "50 pictures"; a game-side weekly reset is not
+    possible (one platform board, no reset API). Built only the missing part: a leaderboard of total stars (best per
+    picture, at most 150, only grows, posted after each win and once when a returning save loads, never 0). The image
+    card was left out because CLAUDE.md allows a custom share image only when the owner asks; reported instead of
+    built. Also: the coordinator worried that the host strips inline head scripts; the tap shims live in `game.js`,
+    and a held-finger probe on the captured served pages (Toy City, Meteor Gems, Block Smash) clicked buttons.
+    *Rule:* before building an asked feature, check whether the game already has it, and check each ask against
+    CLAUDE.md; build the gap, report the rest in one line.
+148. **Probe every DOM button under a held finger, by listener type, on the served page** (1-2 Dec 2026, account
+    sweep). The first tap-lock scan read game code for `isPrimary` gates and missed buttons that act only on `click`:
+    with a browser-held finger every new touch is non-primary and fires no click. A held-finger probe on the live served
+    pages of 60 public games found 31 with such buttons. Classifying each button's own listeners (click only, down
+    only, both) told them apart: down-only buttons are fine, click-only ones need the capture-phase click replay, and
+    "both" needs the code read first (Snip It already replays non-primary taps, so a shim would double-fire; Bicep
+    Clash routes every tap through a delegated document click, so its replay clicks whatever was touched).
+    `DOMDebugger.getEventListeners` returns nothing from an isolated world; call it with objects from the frame's
+    default context. Giant Snowball also hid the steering lock (`!e.isPrimary` ignored a new finger while a lost one
+    held the slot). `tools/live-play.js` plays a patched capture by touch in plain, stuck and held modes and counts
+    clicks per button tap (0 = dead, 2+ = double fire).
+    *Rule:* a touch audit checks every visible DOM button under a held finger on the served page; fix by listener type.
+
+149. **A host `run()` that never resolves, and a tutorial that ends on a 2-minute idle belt** (Reel & Hatch Wave 1,
+    2 Dec 2026). The war-room audit's ten findings were all real in the live build. The worst two were invisible in
+    play: the entry called `window.run()` itself after boot, which overwrote the host's pending resolver (so the host's
+    own `run("play")` promise never settled), and `hap()` called `lib.haptics.play` bare (`lib is not defined` showed up
+    in the first local touch audit). The retention killer was data: the tutorial ended at speed 20 and the next sea
+    needed 250 on a 1-per-step belt, so a new player stood still on the treadmill for about 2 minutes with no input.
+    Fix: resolvers are an array and the entry stores `run` instead of calling it; eggs brought home add 8 belt steps of
+    speed, a tap on the belt is an extra step (one per 0.4 s), and seas 2 and 3 need 150 and 600. The touch audit for a
+    3D walk-around game had to steer by the game's own nav route (`NAV.route`), not straight at the goal, or the bot
+    walks into the back of a stall; the treadmill is mounted from a shop row (`Run!`), not the action button.
+    *Rule:* in a game with a host entry, grep for the entry calling its own exported `run()`; in a progression game,
+    compute the seconds from the end of the tutorial to the next gate at the starting rate before shipping.
+
+150. **A pill that pulses past the screen edge, and a second CSS rule nobody grepped** (Reel & Hatch Wave 1 review,
+    2 Dec 2026). The coordinator's 2x review found five HUD faults the overlap test passed: the live Golden Spot chip
+    used the daily tile's glow keyframe, which also scales to 1.06, so a 218 px chip grew 6 px past its 8 px margin;
+    the luck boost badge sat at `top:-8px` across the Lucky pill's border; the treadmill sign was text on a
+    transparent canvas, grey on sand at an angle; and the treadmill plate stayed one cramped row after its text got a
+    `<br>`, because a second, later `#plate` rule (multi-line, so a one-line grep missed it) made it `display:flex`
+    row. Fix: a separate glow keyframe with no scale, the badge seated inside the pill, a navy backing on the sign,
+    the plate text wrapped in one `<span>`, and Golden Spot plus the festival badge sharing one row (a live spot owns
+    it, else they take turns every 5 s), which cut the left stack to 185 of 780 px. The audit now asserts one left
+    edge, the badge inside its pill and never both chips at once, and logs every control's rect for the 2x crops.
+    *Rule:* before reasoning about an element's layout, read its computed style in the browser (all matching rules),
+    not a grep of one rule; and never put a `scale` in a keyframe shared by an edge-aligned HUD item.
+
+151. **Fixed 405x720 stages letterbox on tall phones; widen the stage, not the HUD** (full-height pass, 2 Dec 2026).
+    Blueprint, Megalodon and Splash #1 scaled a fixed 405x720 DOM stage by min(w/405, h/720), leaving ~70 px bands
+    top and bottom at 360x780; Cozy and Ambulance already filled. Fix in one pattern: stage height
+    `clamp(405*h/w, 720, 900)`, backbuffer height follows, wrap `camera.updateProjectionMatrix` so the design fov
+    is kept and the real vertical fov grows (same width framing), projection uses the stage height, full-screen
+    layers `height:100%`, mid-screen layers `margin-top: var(--dy)`, hard-coded hit rects shift by dy. A test bot's
+    held finger parked on a corner can land on a control once bottom rows move to the edge: park it off controls.
+    *Rule:* the dead-band scan (flat rows at the top and bottom of a 720x1560 shot) runs on every game review.
+
+152. **A HUD button that opens a panel on pointerup gets its own click on the panel backdrop** (Reel & Hatch Wave 2,
+    2 Dec 2026). The festival badge opened its goals panel on `pointerup` (so a held second finger still works), then
+    the browser's synthetic click landed on the new panel's backdrop and closed it again: plain and held runs passed,
+    the stuck-pointer run failed. `pMis` already had the guard (a capture click listener on its panel that swallows a
+    backdrop click within 500 ms of the opening touch); the new badge needed the same. The Wave 2 audit also showed
+    that random Golden Run and aura cards can cover the controls at any moment, so audit steps wait for `#cut` and
+    retry the tap once instead of failing on timing.
+    *Rule:* every element that opens a panel on `pointerup` also guards that panel's backdrop click; run new
+    panel-opening controls in all three touch modes (plain, stuck, held) before calling them done.
+153. **Find no-input windows from the phase timeline, and stack every sheet above the result card** (Dum Biryani,
     2 Dec 2026). A bot that taps all the time measures no gaps, so the windows with nothing to do were read from the
     logged phase timeline instead. Dum Biryani had no gap over 5 s; the longest waits were the tasting plus the result
     transition (about 3.8 s) and the lid reveal (about 2.9 s). A tap during the reveal or the tasting now plays it
