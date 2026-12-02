@@ -19,7 +19,7 @@ Brief description of what this PR does.
 
 ## Checklist
 
-- [ ] **Astrocade Backend Evidence (`SEEN` only — no assumptions):** Every Astrocade platform/algorithm requirement, viral gate, or recommendation cited in this PR comes strictly from `docs/astrocade-distribution-playbook.md` §0.1 (`[SEEN]` + source) or a newly saved live capture under `production/market/`, and follows `.claude/rules/astrocade-backend-evidence.md` (separating `[SEEN]`, `[STUDIO RULE]`, `[DESIGN CHOICE]`, `[INFERRED]`, and `[UNKNOWN]`)
+- [ ] **Astrocade Backend Evidence (`SEEN` only — no assumptions):** Every Astrocade platform/algorithm requirement, viral gate, or recommendation cited in this PR comes strictly from `docs/backend-seen-live.md` + `docs/astrocade-distribution-playbook.md` §0.1 (`[SEEN]` + source) or a newly saved live capture under `production/market/`, and follows `.claude/rules/astrocade-backend-evidence.md` (separating `[SEEN]`, `[STUDIO RULE]`, `[DESIGN CHOICE]`, `[INFERRED]`, and `[UNKNOWN]`)
 - [ ] `bash tools/ci-checks.sh` passes cleanly (including `tools/check-seen-gates.mjs`)
 - [ ] I've tested this in a Claude Code session
 - [ ] New agents include the Collaboration Protocol section

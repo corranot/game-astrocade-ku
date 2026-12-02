@@ -88,6 +88,24 @@ export function checkSettingsHooks(settingsObj) {
   return fails;
 }
 
+export function checkLiveSnapshotFile(text) {
+  const fails = [];
+  if (!/Captured UTC:\*{0,2}\s*`\d{4}-\d{2}-\d{2}T[^`]+`/.test(text)) {
+    fails.push('docs/backend-seen-live.md is missing "- **Captured UTC:** `ISO-8601`" timestamp');
+  }
+  const rows = text.split('\n').filter((l) => l.trim().startsWith('|'));
+  const dataRows = rows.slice(2);
+  if (dataRows.length < 8) {
+    fails.push(`docs/backend-seen-live.md has too few live SEEN rows (${dataRows.length})`);
+  }
+  for (const row of dataRows) {
+    if (/\b(?:INFERRED|UNKNOWN)\b/.test(row)) {
+      fails.push(`docs/backend-seen-live.md must contain SEEN-only rows (found INFERRED/UNKNOWN): ${row.slice(0, 90)}`);
+    }
+  }
+  return fails;
+}
+
 function runSelfTest() {
   // 1. Playbook §0.1 rejects INFERRED rows and missing Last verified date.
   const badPlaybook = '## 0.1 Verified mandatory backend gates\n| G | V | S |\n|---|---|---|\n| Foo | bar INFERRED | src |\n';
@@ -120,6 +138,16 @@ function runSelfTest() {
       SubagentStart: ['SEEN ONLY']
     }
   }), []);
+
+  // 5. Auto-synced docs/backend-seen-live.md rejects missing UTC or INFERRED rows.
+  assert.ok(checkLiveSnapshotFile('| G | V | S |\n|---|---|---|\n| Foo | INFERRED | x |\n').length >= 2);
+  const goodLive = [
+    '- **Captured UTC:** `2026-12-02T12:39:12.164Z`',
+    '| G | V | S |',
+    '|---|---|---|',
+    ...Array.from({ length: 8 }, (_, i) => `| Gate ${i} | \`{"k":${i}}\` | Statsig CFG ${i} |`)
+  ].join('\n');
+  assert.deepEqual(checkLiveSnapshotFile(goodLive), []);
   console.log('ok: check-seen-gates self-test passed');
 }
 
@@ -158,9 +186,16 @@ function runRepoChecks(gameDirs) {
     fails.push('.github/workflows/checks.yml must run bash tools/ci-checks.sh');
   }
   const watchYml = read('.github/workflows/backend-watch.yml');
-  if (watchYml && !/tools\/backend-watch\.mjs/.test(watchYml)) {
-    fails.push('.github/workflows/backend-watch.yml must run tools/backend-watch.mjs');
+  if (watchYml) {
+    if (!/tools\/backend-watch\.mjs/.test(watchYml)) {
+      fails.push('.github/workflows/backend-watch.yml must run tools/backend-watch.mjs');
+    }
+    if (!/--live-md\s+docs\/backend-seen-live\.md/.test(watchYml) || !/auto-backend\/seen-live/.test(watchYml)) {
+      fails.push('.github/workflows/backend-watch.yml must auto-sync docs/backend-seen-live.md via PR branch auto-backend/seen-live');
+    }
   }
+  const liveMd = read('docs/backend-seen-live.md');
+  if (liveMd) fails.push(...checkLiveSnapshotFile(liveMd));
   const pdfChecklist = read('production/market/2026-11-28T2135-distribution-pdf/checklist.md');
   if (pdfChecklist && !/Evidence boundary.*astrocade-backend-evidence\.md/s.test(pdfChecklist)) {
     fails.push('28 Nov PDF checklist.md must retain its SEEN-only Evidence boundary banner');

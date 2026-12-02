@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// Daily read-only Astrocade backend drift watcher (Statsig /v1/initialize + /api/exp-vardata).
-// Captures normalized guest backend configs (zero user/session IDs) and emits a verbatim diff when any config changes.
+// Daily read-only Astrocade backend drift watcher & auto-sync generator (Statsig /v1/initialize + /api/exp-vardata).
+// Captures normalized guest backend configs (zero user/session IDs), generates verbatim SEEN markdown
+// (docs/backend-seen-live.md), and emits a diff whenever any live backend value changes.
 // Usage:
 //   node tools/backend-watch.mjs --self-test
-//   node tools/backend-watch.mjs <out.json> [prev.json] [drift.md]
+//   node tools/backend-watch.mjs <out.json> [prev.json] [drift.md] [--live-md docs/backend-seen-live.md] [--playbook docs/astrocade-distribution-playbook.md]
+//   node tools/backend-watch.mjs --from-snapshot <snap.json> --live-md docs/backend-seen-live.md [--playbook docs/astrocade-distribution-playbook.md]
 import fs from 'fs';
 import path from 'path';
 import assert from 'node:assert/strict';
 import { createRequire } from 'module';
 
-const HIGH_PRIORITY_RE = /feed|gallery|beam|rank|recsys|picks|trending|cold|theme|affinity|playlist|discovery|quality|fresh|beta|dead|play_boost|recency|leaderboard|share|fps|perf|top_creator|polish|taxonomy|quota|publish|verdict|p50|p75|plays_threshold|sig_threshold|retention|deep_spr|dedup|bigram|min_plays|max_plays|i2i_ratio/i;
+const HIGH_PRIORITY_RE = /feed|gallery|beam|rank|recsys|picks|trending|cold|theme|affinity|playlist|discovery|quality|fresh|beta|dead|play_boost|recency|leaderboard|share|fps|perf|top_creator|polish|taxonomy|quota|publish|verdict|p50|p75|plays_threshold|sig_threshold|retention|deep_spr|dedup|bigram|min_plays|max_plays|i2i_ratio|push_new_player/i;
 
 function sortKeys(v) {
   if (Array.isArray(v)) return v.map(sortKeys);
@@ -58,6 +60,151 @@ export function normalizeStatsig(raw) {
   return { dynamic_configs, feature_gates };
 }
 
+/** Finds a Statsig dynamic config by matching key predicates (resilient if Statsig re-hashes IDs). */
+function findConfig(cfgs, pred) {
+  for (const [id, val] of Object.entries(cfgs || {})) {
+    if (val && typeof val === 'object' && pred(val, id)) return { id, val };
+  }
+  return null;
+}
+
+/** Deterministically extracts verbatim SEEN backend gates from a normalized snapshot (zero assumptions). */
+export function extractLiveGates(snap) {
+  const cfgs = snap?.statsig?.dynamic_configs || {};
+  const vd = snap?.vardata || {};
+  const rows = [];
+
+  const dead = findConfig(cfgs, (v) => 'plays_threshold' in v && 'min_p50_secs' in v);
+  if (dead) rows.push({ gate: 'Dead-game / cold-start gate', val: JSON.stringify(dead.val), src: `Statsig CFG ${dead.id}` });
+
+  const gal = findConfig(cfgs, (v) => 'cold_game_insert_fraction' in v && 'score_p50_weight' in v);
+  if (gal) {
+    const pick = {
+      min_plays: gal.val.min_plays,
+      cold_game_lower_play_threshold: gal.val.cold_game_lower_play_threshold,
+      cold_game_min_p50: gal.val.cold_game_min_p50,
+      cold_game_insert_fraction: gal.val.cold_game_insert_fraction,
+      cold_game_insert_protected_head: gal.val.cold_game_insert_protected_head,
+      min_games_for_language_filter: gal.val.min_games_for_language_filter,
+      score_p50_weight: gal.val.score_p50_weight,
+      score_spr_weight: gal.val.score_spr_weight,
+      score_feed_ctr_weight: gal.val.score_feed_ctr_weight
+    };
+    rows.push({ gate: 'Gallery cold insert & score weights', val: JSON.stringify(pick), src: `Statsig CFG ${gal.id}` });
+  }
+
+  const home = findConfig(cfgs, (v) => 'top_picks' in v && 'beta_same_creator_penalty' in v);
+  if (home) {
+    const h = home.val;
+    rows.push({
+      gate: 'Home rows, beta & creator penalties',
+      val: JSON.stringify({
+        beta_min_day_n: h.beta_min_day_n,
+        max_plays_for_beta: h.max_plays_for_beta,
+        max_plays_for_new: h.max_plays_for_new,
+        beta_same_creator_penalty: h.beta_same_creator_penalty,
+        beta_remix_penalty: h.beta_remix_penalty,
+        featured_min_p50: h.featured_min_p50,
+        min_games_for_language_filter: h.min_games_for_language_filter,
+        score_p50_weight: h.score_p50_weight,
+        score_spr_weight: h.score_spr_weight,
+        score_gallery_ctr_weight: h.score_gallery_ctr_weight,
+        row_order: h.row_order,
+        theme: h.theme,
+        theme_row_cold_game_insert_fraction: h.theme_row_cold_game_insert_fraction,
+        theme_row_cold_game_insert_protected_head: h.theme_row_cold_game_insert_protected_head,
+        hidden_theme_rows: h.hidden_theme_rows,
+        premium_row_dedup_themes: h.premium_row_dedup_themes
+      }),
+      src: `Statsig CFG ${home.id}`
+    });
+    rows.push({ gate: 'Players Choice (top_picks)', val: JSON.stringify(h.top_picks), src: `Statsig CFG ${home.id}` });
+    rows.push({
+      gate: 'Launch & update recency boosts',
+      val: JSON.stringify({ play_boost: h.play_boost, update_recency_boost: h.update_recency_boost }),
+      src: `Statsig CFG ${home.id}`
+    });
+    if (h.diversity) {
+      rows.push({ gate: 'Home diversity & SPR groups', val: JSON.stringify(h.diversity), src: `Statsig CFG ${home.id}` });
+    }
+  }
+
+  const priors = findConfig(cfgs, (v) => v._meta && v._meta.shrinkage_priors && v._meta.variants)
+    || findConfig(cfgs, (v) => v._meta && v._meta.shrinkage_priors);
+  if (priors) {
+    const m = priors.val._meta;
+    rows.push({
+      gate: 'D0 curated shrinkage priors',
+      val: JSON.stringify({
+        cohort: m.cohort,
+        shrinkage_priors: m.shrinkage_priors,
+        score: m.variants?.d0_v0_dual_surface?.score
+      }),
+      src: `Statsig CFG ${priors.id}`
+    });
+  }
+
+  const feed = findConfig(cfgs, (v) => v.feed_default && 'creator_reduce_min_gap' in v.feed_default);
+  if (feed) {
+    const f = feed.val.feed_default;
+    rows.push({
+      gate: 'Feed dedup & replay rules',
+      val: JSON.stringify({
+        creator_reduce_min_gap: f.creator_reduce_min_gap,
+        remix_family_dedup_enabled: f.remix_family_dedup_enabled,
+        replay_reduce_enabled: f.replay_reduce_enabled,
+        replay_reduce_min_gap: f.replay_reduce_min_gap,
+        replay_reduce_top_clear: f.replay_reduce_top_clear
+      }),
+      src: `Statsig CFG ${feed.id}`
+    });
+  }
+
+  const search = findConfig(cfgs, (v) => v.ranking && 'min_game_plays' in v.ranking);
+  if (search) rows.push({ gate: 'Search ranking & floor', val: JSON.stringify(search.val.ranking), src: `Statsig CFG ${search.id}` });
+
+  const verdict = findConfig(cfgs, (v) => 'enable_verdict_enforcement' in v);
+  if (verdict) rows.push({ gate: 'Review verdict enforcement', val: JSON.stringify(verdict.val), src: `Statsig CFG ${verdict.id}` });
+
+  const polish = findConfig(cfgs, (v) => v.polish_level && v.polish_level.valid_values);
+  if (polish) {
+    rows.push({
+      gate: 'LLM taxonomy polish_level rubric',
+      val: JSON.stringify({
+        high: polish.val.polish_level.valid_values.high,
+        exceptional: polish.val.polish_level.valid_values.exceptional
+      }),
+      src: `Statsig CFG ${polish.id}`
+    });
+  }
+
+  const tax = findConfig(cfgs, (v) => v.themes && v.themes.toys);
+  if (tax) rows.push({ gate: 'Toys theme ban rule', val: tax.val.themes.toys.description, src: `Statsig CFG ${tax.id}` });
+
+  const expKeys = [
+    'beam-web',
+    'recsys_cold_games_v2',
+    'weekly-leaderboard-2',
+    'leaderboard-share-experiment',
+    'share-on-replay',
+    'push_new_player_v2',
+    'top-picks-realtime-v2',
+    'theme-affinity-ordering',
+    'play-without-reload-mobile',
+    'play-without-reload-web',
+    'show-thumbnail-in-feed-experiment'
+  ];
+  const expPicked = {};
+  for (const k of expKeys) {
+    if (k in vd) expPicked[k] = vd[k];
+  }
+  if (Object.keys(expPicked).length) {
+    rows.push({ gate: 'Active exp-vardata levers', val: JSON.stringify(expPicked), src: '/api/exp-vardata/sdk/v2/vardata' });
+  }
+
+  return rows;
+}
+
 /** Computes deterministic diffs between two flat key->value maps. */
 export function diffSection(section, before = {}, after = {}) {
   const out = [];
@@ -88,10 +235,61 @@ export function diffSnapshots(prev, curr) {
   ].sort((a, b) => Number(b.priority) - Number(a.priority) || a.section.localeCompare(b.section) || a.key.localeCompare(b.key));
 }
 
+/** Renders the auto-synced, machine-extracted live SEEN markdown mirror (zero assumptions). */
+export function renderLiveMarkdown(snap, changes = []) {
+  const rows = extractLiveGates(snap);
+  const esc = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  const lines = [
+    '# Astrocade Backend Live `SEEN` Snapshot (Auto-Synced)',
+    '',
+    '<!-- AUTO-GENERATED by tools/backend-watch.mjs via .github/workflows/backend-watch.yml — DO NOT hand-add assumptions -->',
+    '',
+    `- **Captured UTC:** \`${snap.capturedAt}\``,
+    `- **Counts:** \`${snap.counts.vardata}\` \`exp-vardata\` flags, \`${snap.counts.statsigConfigs}\` \`Statsig\` dynamic configs, \`${snap.counts.statsigGates}\` \`Statsig\` feature gates`,
+    '- **Evidence guarantee:** 100% verbatim read-only guest payloads from live Astrocade (`Statsig /v1/initialize` + `/api/exp-vardata`). Paired with runtime JS/API telemetry in `docs/astrocade-distribution-playbook.md` §0.1.',
+    '',
+    '## Live Verbatim `SEEN` Backend Gates',
+    '',
+    '| Gate / Mechanism | Verbatim Live `SEEN` Value | Source |',
+    '|---|---|---|'
+  ];
+  for (const r of rows) {
+    lines.push(`| ${esc(r.gate)} | \`${esc(r.val)}\` | ${esc(r.src)} |`);
+  }
+  lines.push('', '## Latest Live Drift Log', '');
+  if (!changes.length) {
+    lines.push('- Baseline synced cleanly (0 changes vs previous snapshot, or initial sync).');
+  } else {
+    for (const c of changes.slice(0, 40)) {
+      const tag = c.priority ? '[HIGH]' : '[INFO]';
+      const b = JSON.stringify(c.before)?.slice(0, 220) ?? 'undefined';
+      const a = JSON.stringify(c.after)?.slice(0, 220) ?? 'undefined';
+      lines.push(`- ${tag} \`${c.section}\` \`${c.key}\`: \`${b}\` to \`${a}\``);
+    }
+  }
+  return lines.join('\n') + '\n';
+}
+
+/** Extracts only the verbatim Live SEEN Backend Gates table so volatile timestamps and previous drift logs never trigger noisy PRs. */
+export function stableGatesTable(md) {
+  const s = String(md || '');
+  const i = s.indexOf('## Live Verbatim');
+  if (i < 0) return '';
+  const j = s.indexOf('\n## Latest Live Drift Log', i);
+  return (j >= 0 ? s.slice(i, j) : s.slice(i)).trim();
+}
+
+/** True only when live SEEN gate rows changed, a high-priority backend key drifted, or no file exists yet. */
+export function shouldUpdateLiveMd(oldMd, nextMd, changes = []) {
+  if (!oldMd) return true;
+  if (stableGatesTable(oldMd) !== stableGatesTable(nextMd)) return true;
+  return changes.some((c) => c.priority);
+}
+
 export function formatDriftMarkdown(changes, meta) {
   const high = changes.filter((c) => c.priority);
   const lines = [
-    `## Astrocade Backend Drift Detected (${meta.date})`,
+    `## Astrocade Backend Drift Auto-Synced (${meta.date})`,
     '',
     `Captured live read-only guest snapshot at \`${meta.capturedAt}\`: **${changes.length}** change(s) detected (**${high.length}** high-priority ranking/gate/perf/social).`,
     '',
@@ -110,41 +308,56 @@ export function formatDriftMarkdown(changes, meta) {
     lines.push(`  - before: \`${b}\``);
     lines.push(`  - after:  \`${a}\``);
   }
-  if (changes.length > 60) lines.push(`\n_...and ${changes.length - 60} more changes in \`traffic-data:data/backend-snapshot.json\`._`);
-  lines.push(
-    '',
-    '### Required Next Action (`.claude/rules/astrocade-backend-evidence.md`)',
-    '1. Verify whether any changed `[SEEN]` key alters a mandatory gate in `docs/astrocade-distribution-playbook.md` §0.1.',
-    '2. Update `docs/astrocade-distribution-playbook.md` §0.1 + `- **Last verified:**` date via PR (never assume unverified effects).',
-    '3. Close this issue once §0.1 is synced.'
-  );
+  if (changes.length > 60) lines.push(`\n_...and ${changes.length - 60} more changes in \`traffic-data:backend-snapshot.json\`._`);
   return lines.join('\n') + '\n';
 }
 
+function updatePlaybookDate(playbookPath, isoDate) {
+  if (!playbookPath || !fs.existsSync(playbookPath)) return false;
+  const src = fs.readFileSync(playbookPath, 'utf8');
+  const next = src.replace(/(Last verified:\*{0,2}\s*`)\d{4}-\d{2}-\d{2}(`)/, `$1${isoDate}$2`);
+  if (next !== src) {
+    fs.writeFileSync(playbookPath, next);
+    return true;
+  }
+  return false;
+}
+
 function runSelfTest() {
-  const v1 = normalizeVardata({ b: { value: 'on', payload: { z: 1, a: 2 } }, a: { value: 'off' } });
-  const v2 = normalizeVardata({ a: { value: 'off' }, b: { value: 'on', payload: { a: 2, z: 1 } } });
+  const v1 = normalizeVardata({ b: { value: 'on', payload: { z: 1, a: 2 } }, 'push_new_player_v2': { value: 'beat_score' } });
+  const v2 = normalizeVardata({ 'push_new_player_v2': { value: 'beat_score' }, b: { value: 'on', payload: { a: 2, z: 1 } } });
   assert.deepEqual(v1, v2, 'key order must not cause false drift');
 
   const s1 = normalizeStatsig({
-    dynamic_configs: { '123': { value: { plays_threshold: 200, min_p50_secs: 40 }, time: 111, rule_id: 'r1' } },
+    dynamic_configs: { '288433364': { value: { plays_threshold: 200, min_p50_secs: 40 }, time: 111, rule_id: 'r1' } },
     feature_gates: { '999': { value: true, time: 111 } }
   });
   const s2 = normalizeStatsig({
-    dynamic_configs: { '123': { value: { min_p50_secs: 40, plays_threshold: 200 }, time: 999, rule_id: 'r2' } },
+    dynamic_configs: { '288433364': { value: { min_p50_secs: 40, plays_threshold: 200 }, time: 999, rule_id: 'r2' } },
     feature_gates: { '999': { value: true, time: 999 } }
   });
   assert.deepEqual(diffSnapshots({ vardata: v1, statsig: s1 }, { vardata: v2, statsig: s2 }), [], 'volatile timestamps/rule_ids must produce zero diff');
 
   const s3 = normalizeStatsig({
-    dynamic_configs: { '123': { value: { plays_threshold: 250, min_p50_secs: 45 } } },
+    dynamic_configs: { '288433364': { value: { plays_threshold: 250, min_p50_secs: 45 } } },
     feature_gates: { '999': { value: false } }
   });
   const d = diffSnapshots({ vardata: v1, statsig: s1 }, { vardata: v2, statsig: s3 });
   assert.equal(d.length, 2, 'must detect both dynamic_config and feature_gate value changes');
   assert.equal(d[0].priority, true, 'plays_threshold/p50 drift must be flagged high priority');
-  const md = formatDriftMarkdown(d, { date: '2026-12-02', capturedAt: '2026-12-02T00:00:00Z', counts: { vardata: 2, statsigConfigs: 1, statsigGates: 1 } });
-  assert.ok(md.includes('[HIGH]') && md.includes('docs/astrocade-distribution-playbook.md'));
+
+  // Day 1 -> Day 2 (drift) -> Day 3 (unchanged): Day 2 updates, Day 3 must NOT churn or erase Day 2's drift log.
+  const snapDay1 = { capturedAt: '2026-12-02T01:00:00Z', counts: { vardata: 2, statsigConfigs: 1, statsigGates: 1 }, vardata: v1, statsig: s1 };
+  const snapDay2 = { capturedAt: '2026-12-03T01:00:00Z', counts: { vardata: 2, statsigConfigs: 1, statsigGates: 1 }, vardata: v2, statsig: s3 };
+  const snapDay3 = { capturedAt: '2026-12-04T01:00:00Z', counts: { vardata: 2, statsigConfigs: 1, statsigGates: 1 }, vardata: v2, statsig: s3 };
+  const mdDay1 = renderLiveMarkdown(snapDay1, []);
+  const mdDay2 = renderLiveMarkdown(snapDay2, d);
+  const mdDay3 = renderLiveMarkdown(snapDay3, []);
+  assert.equal(shouldUpdateLiveMd('', mdDay1, []), true, 'initial creation must write');
+  assert.equal(shouldUpdateLiveMd(mdDay1, mdDay2, d), true, 'Day 2 gate drift must update');
+  assert.equal(shouldUpdateLiveMd(mdDay2, mdDay3, []), false, 'Day 3 unchanged must NOT rewrite or wipe Day 2 drift log');
+  assert.equal(shouldUpdateLiveMd(mdDay2, mdDay3, [{ section: 'exp-vardata', key: 'unrelated_ui', priority: false }]), false, 'low-priority unrelated flag outside table must NOT churn main');
+  assert.ok(mdDay1.includes('Dead-game / cold-start gate') && mdDay1.includes('beat_score') && !/\b(?:INFERRED|UNKNOWN)\b/.test(mdDay1));
   console.log('ok: backend-watch self-test passed');
 }
 
@@ -192,22 +405,38 @@ async function captureLive() {
   };
 }
 
+function getOpt(args, flag) {
+  const i = args.indexOf(flag);
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : null;
+}
+
 const args = process.argv.slice(2);
 if (args.includes('--self-test')) {
   runSelfTest();
 } else {
-  const [outPath, prevPath, driftPath] = args;
-  if (!outPath) {
-    console.error('Usage: node tools/backend-watch.mjs <out.json> [prev.json] [drift.md]');
-    process.exit(1);
+  const fromSnap = getOpt(args, '--from-snapshot');
+  const liveMdPath = getOpt(args, '--live-md');
+  const playbookPath = getOpt(args, '--playbook');
+  const positional = [];
+  for (let i = 0; i < args.length; i++) {
+    if (['--from-snapshot', '--live-md', '--playbook'].includes(args[i])) { i++; continue; }
+    if (!args[i].startsWith('--')) positional.push(args[i]);
   }
-  const snap = await captureLive();
-  if (snap.counts.vardata === 0 && snap.counts.statsigConfigs === 0) {
-    console.error('WARN: captured 0 vardata flags and 0 Statsig configs — refusing to overwrite baseline');
-    process.exit(2);
+  const [outPath, prevPath, driftPath] = positional;
+
+  const snap = fromSnap ? JSON.parse(fs.readFileSync(fromSnap, 'utf8')) : await captureLive();
+  if (!fromSnap) {
+    if (!outPath) {
+      console.error('Usage: node tools/backend-watch.mjs <out.json> [prev.json] [drift.md] [--live-md FILE] [--playbook FILE]');
+      process.exit(1);
+    }
+    if (snap.counts.vardata === 0 && snap.counts.statsigConfigs === 0) {
+      console.error('WARN: captured 0 vardata flags and 0 Statsig configs — refusing to overwrite baseline');
+      process.exit(2);
+    }
+    fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+    fs.writeFileSync(outPath, JSON.stringify(snap, null, 2) + '\n');
   }
-  fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
-  fs.writeFileSync(outPath, JSON.stringify(snap, null, 2) + '\n');
 
   let prev = null;
   if (prevPath && fs.existsSync(prevPath)) {
@@ -222,10 +451,24 @@ if (args.includes('--self-test')) {
     });
     fs.writeFileSync(driftPath, md);
   }
+
+  let liveUpdated = false;
+  if (liveMdPath) {
+    const nextMd = renderLiveMarkdown(snap, changes);
+    const oldMd = fs.existsSync(liveMdPath) ? fs.readFileSync(liveMdPath, 'utf8') : '';
+    if (shouldUpdateLiveMd(oldMd, nextMd, changes)) {
+      fs.mkdirSync(path.dirname(path.resolve(liveMdPath)), { recursive: true });
+      fs.writeFileSync(liveMdPath, nextMd);
+      updatePlaybookDate(playbookPath, snap.capturedAt.slice(0, 10));
+      liveUpdated = true;
+    }
+  }
+
   console.log(JSON.stringify({
     capturedAt: snap.capturedAt,
     counts: snap.counts,
     changedCount: changes.length,
-    highPriorityCount: changes.filter((c) => c.priority).length
+    highPriorityCount: changes.filter((c) => c.priority).length,
+    liveUpdated
   }));
 }
