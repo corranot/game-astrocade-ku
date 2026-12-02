@@ -1061,3 +1061,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     "#"): spell out spacing and symbols in the instruction and check them letter by letter. Rule in `CLAUDE.md`
     ("The title on a cover matches the game's title"). Report:
     `production/market/2026-12-02T1545-cover-title-check/report.md`.
+
+168. **An icon-only close button and a game missing the lost-lift shim; strict reuse audit (Dum Biryani, 2 Dec
+    2026).** Review found the Kitchen panel's close button was an X with no text (the "text on every control"
+    rule). Fix: a localized "Close" label under the round button in all 8 languages, measured on every panel (the
+    widest, French, kept 8 px from the sheet edge only after the button moved from right 6 px to 10 px; the title
+    gap grew to 28 px so the label never touches the first row). Dum was also on the sweep's "click-only" list:
+    its DOM buttons fired on click, which never comes after a lost lift. It now carries the shared
+    `tools/shims/lost-lift-tap.js` as its first script. The audit bot's `REUSE=1` mode now also swallows trusted
+    touchend and click (not only pointerup), matching what the Android app does; plain, stuck, held and strict
+    reuse all passed 12/12. *Rule:* measure a new label after the panel's open animation ends (1.5 s), or the
+    scale transform reports false overlaps and false tap misses.
