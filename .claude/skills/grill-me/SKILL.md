@@ -58,8 +58,9 @@ When every branch of the decision tree is resolved with no remaining ambiguity:
 
 ## Next Steps
 
-- **Recommended next:** Run Claude Code's built-in **`/plan`** to write the
-  full implementation plan and wait for approval before editing code.
-- **For long autonomous execution after approval:** Run Claude Code's built-in
-  **`/goal <verifiable completion condition>`** so Claude keeps iterating and
-  verifying until every exit criterion holds.
+- **Recommended next:** Run **`/plan`** (`.claude/skills/plan/SKILL.md`) to
+  write the full implementation plan and wait for explicit approval before
+  editing code.
+- **For long autonomous execution after approval:** Run **`/goal <verifiable
+  completion condition>`** (`.claude/skills/goal/SKILL.md`) so Claude keeps
+  iterating and verifying until every exit criterion holds.

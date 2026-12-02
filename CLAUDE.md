@@ -128,10 +128,25 @@ full plan unless they add a new game mode or rework the game.
 
 ### Slash Commands: `/grill-me`, `/plan`, and `/goal`
 
-- **`/grill-me`** is a project skill in `.claude/skills/grill-me/SKILL.md` (not overwritten by daily auto-sync). Invoke it before planning or building to stress-test decisions one question at a time with a `#1` recommendation and codebase research first.
-- **`/plan` and `/goal` are native built-in Claude Code commands.** Do **not** add custom skills named `plan` or `goal` — they would shadow Claude Code's native Plan Mode (`/plan`) and session-scoped Stop-hook evaluator (`/goal <verifiable condition>`).
-- In interactive Claude Code, run them sequentially at the start of separate messages (`/grill-me <topic>`, then `/plan <task>`, then `/goal <verifiable completion condition>`).
-- If the owner mentions `/grill-me`, `/plan`, and/or `/goal` together in one message — or in a Claude Code Project coordinator thread that skips repo skills — honor every requested mode in order: (1) grill one branch at a time with a `#1` recommendation after checking the repo, (2) write the full plan and wait for explicit approval before editing code, and (3) keep working and verifying every exit criterion until fully proven done.
+All three workflow commands are installed in this repository for Claude Code
+Projects, cloud threads, and local sessions (none are touched by daily
+auto-sync):
+
+- **`/grill-me`** (`.claude/skills/grill-me/SKILL.md`): explore the repo first,
+  then interview the owner one branch at a time with a `#1` recommendation until
+  every decision is locked (`READY`/`BLOCKED`). Read-only.
+- **`/plan`** (`.claude/skills/plan/SKILL.md`): research thoroughly, present a
+  detailed implementation plan (`[NEW]`/`[MODIFY]`/`[DELETE]` + verification
+  plan), and wait for explicit approval before editing code; after approval,
+  verify and deliver a Walkthrough.
+- **`/goal`** (`.claude/skills/goal/SKILL.md`): lock measurable `DONE-WHEN`
+  criteria in `production/session-state/active.md`, execute autonomously without
+  stopping early, self-audit every criterion with real proof, and stop only on
+  `COMPLETE` (`<!-- GOAL_COMPLETE -->`), verified `BLOCKED`, or `CANCELLED`.
+- Full combined protocol lives in `.claude/rules/project-commands.md` (loaded
+  automatically by cloud threads even if repo skills are skipped). When combined
+  in one message (for example `/plan /grill-me /goal`), always execute in order:
+  `/grill-me`, then `/plan` (wait for explicit approval), then `/goal`.
 
 ## Owner Preferences
 
