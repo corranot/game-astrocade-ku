@@ -322,6 +322,24 @@ full plan unless they add a new game mode or rework the game.
   selalu kasih aku rekomendasi terbaik selama kita ngobrol" (06:21 WIB). Never dump neutral options and leave Larisha
   guessing: whenever discussing strategy, concepts, tradeoffs, or next steps, always lead with one clear #1
   recommendation backed by `SEEN` data and concrete reasons, then briefly note the runner-up or tradeoff.
+- **SEEN-only gates applied to every game, plan, audit and recommendation (Larisha, 2 Dec 2026, 20:50 WIB).** Read
+  `.claude/rules/astrocade-backend-evidence.md`, `docs/backend-seen-live.md`, playbook §0.1 and
+  `production/market/2026-12-02T1315-full-backend-deep-dig/report.md` before such work. Every answer opens with one #1
+  recommendation backed by a `[SEEN]` source. Checks per game, labelled:
+  - `capabilities.needs` only `"optional"` or `{}`; never `"recommended"`/`"required"` on haptics, motion, camera or
+    mic `[SEEN: 163l_g10al3p5.js mod 819997/532269, blocks playContextCdnUrl on Web]`.
+  - No `craft` or `mine` in a 3D/voxel title `[SEEN: CFG 1130303889 minecraft rubric; minecraft in hidden_theme_rows]`.
+  - Still cover (WebP) set before `publish_game` `[SEEN: set_thumbnail updates the draft only, 2026-12-02T1145-gif-thumbnails]`.
+  - `lib.saveUserGameState`, weekly leaderboard and `lib.share` `[DESIGN CHOICE]` (`[SEEN]`: 8/10 app top_picks
+    champions save + leaderboard; `weekly-leaderboard-2: tabs-default-weekly`). Not for a Toys-theme game: a
+    leaderboard removes it from Toys `[SEEN: CFG 1130303889]`.
+  - Aim for web AND app (android, ios) and `top_picks`: an Original 3D Three.js open-ended progression (sessions over
+    5 min, a reason to return D1-D7 and D8-D30) is the preferred new-game shape `[DESIGN CHOICE]`, from `[SEEN]`
+    `deep_spr_threshold_sec:300`, `retention_weight:15`, `min_plays:50000` (CFG 3478718458) and 10/10 app champions Original.
+  - New-game launch timing follows plays, not days: the previous new game first passes `>=150` plays (leaves
+    `beta`/`new`, `max_plays_for_new:150`) and ideally `>=200` (`dead_game_config plays_threshold:200`)
+    `[SEEN: CFG 3478718458, CFG 288433364]`. Day counts are `[INFERRED]`. Current hold: no new game until Mutant Lab
+    (`01M8N7Q8A4R3CYCQ0BQRCDSYZP`) passes 150-200 plays.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game
