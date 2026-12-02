@@ -58,8 +58,8 @@ export class VFXSystem {
       this.cMesh.setMatrixAt(i, this.dummy.matrix);
     }
 
-    // Pressurized 3D curved water jet stream + impact foam ring.
-    const jetGeo = new THREE.CylinderGeometry(0.08, 0.22, 1, 10, 1, true);
+    // Pressurized 3D curved water jet stream (narrow 0.07 at nozzle -> wide 0.24 splash at target).
+    const jetGeo = new THREE.CylinderGeometry(0.24, 0.07, 1, 10, 1, true);
     jetGeo.translate(0, 0.5, 0);
     jetGeo.rotateX(Math.PI / 2);
     const jetMat = new THREE.MeshBasicMaterial({
@@ -207,20 +207,26 @@ export class VFXSystem {
     this.swLife = life;
   }
 
-  spawnCoins(x, y, z, count, coinVal) {
-    let spawned = 0;
-    for (let i = 0; i < MAX_COINS && spawned < count; i++) {
-      const c = this.coins[i];
-      if (c.alive) continue;
+  spawnCoins(x, y, z, count, totalCoins) {
+    const slots = [];
+    for (let i = 0; i < MAX_COINS && slots.length < count; i++) {
+      if (!this.coins[i].alive) slots.push(this.coins[i]);
+    }
+    if (!slots.length) return 0;
+    const total = Math.max(0, Math.round(totalCoins || 0));
+    const base = Math.floor(total / slots.length);
+    let rem = total - base * slots.length;
+    for (const c of slots) {
       const a = Math.random() * Math.PI * 2;
       const sp = 1.6 + Math.random() * 2.2;
       c.alive = true;
       c.x = x; c.y = y + 0.45; c.z = z;
       c.vx = Math.cos(a) * sp; c.vy = 4.2 + Math.random() * 2.4; c.vz = Math.sin(a) * sp;
       c.age = 0;
-      c.value = coinVal;
-      spawned++;
+      c.value = base + (rem > 0 ? 1 : 0);
+      if (rem > 0) rem--;
     }
+    return total;
   }
 
   updateJet(active, fromX, fromY, fromZ, toX, toY, toZ, widthScale, surge) {

@@ -932,7 +932,70 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* in an art audit, look first at the state the player sees longest (the drawing state, not the win frame)
     and for effects that every picture shares; fix those once before touching single pictures.
 
-156. **A disabled button still reads as a button; live 3D icons crop at 44 px; `<br>` does nothing in a flex box**
+156. **A sheet's close button must clear the first row, and an automatic overlap check must skip what is covered** (Dum Biryani,
+    2 Dec 2026). The zero-defect review found the 54 px close button on every sheet reaching 5 px into the first row
+    (the Settings language button, the Kitchen coin bar), long sheets cutting their last row in half at the scroll
+    edge, and the player's own leaderboard row reading "You · You". Fixed with a 48 px button, a 20 px header gap and
+    title padding, a sticky fade at the sheet's bottom edge, and "You" shown once. A DOM overlap lint flagged dozens of
+    false hits until it ignored elements that are not topmost at their own centre (things under an open sheet).
+    *Rule:* every screen of a touch audit also runs the clip and overlap lint on topmost elements only, and every
+    sheet is checked with its close button against the first row at 2x.
+
+157. **A full-flow audit that passes can still hide defects only a 2x crop shows (2 Dec 2026, Martabak and Ice Cream).**
+    Both games had passed their real-touch audits and were live. 2x crops of every control then found three small
+    defects: Martabak's lock icon touched the "Pani Puri" name on the locked dish chip, Martabak's language chips put
+    "Indonesia" about 2 px from its border and 5 px from the screen edges, and Ice Cream's "Language" caption nearly
+    touched "My cups" (and had shrunk below its neighbours). Fixed with the lock on the dish icon's corner, two rows
+    of roomy language chips on tall phones (one row of chips sized to their names on short ones), and one shared
+    caption size with side room for any caption wider than its button. A held-finger tour that started the game
+    early showed "album not opened" on the old build as well, so it was a test-sequence artefact, not a regression.
+    *Rule:* the zero-defect check crops every chip strip and caption row at 2x in at least en, id and ar, and a
+    failure in one audit mode is re-run on the previous build before it is called a regression.
+158. **An optional hint that waits for its tap must not dim the screen** (Ice Chip Rescue, 2 Dec 2026). The zero-defect
+    audit of all 50 friends at 360x780 found that the "See your village!" hint, which stays up until the player opens
+    Friends, laid a 30% dark film over every frozen friend and every result from the sixth friend on: the same grey-film
+    fault as Fix It Doodle, from a different cause. It is now a pulsing ring with a soft glow and no dim; only the short
+    in-village step that one tap ends keeps the dim. The same audit found seven smaller faults shared across friends or screens:
+    the friend was cut by a straight line through the cocoa's marshmallows (now cut on the cocoa's near curve, behind the
+    front marshmallows), Soap Carving's water rings and bubbles floated over the mug's face, the favourite item
+    carried a pink dot that read as a notification badge (now a small heart), an empty step ring drew as a lone green
+    dot (now a light track with the green arc on top), a dress tray of three or four items left an empty band (now
+    sized to its items), the village snowfall crossed the page title and the arrows' words, and the chisel note sat
+    over the ice block. One leftover was not visual at all: the "Add gems" task came from Soap Carving and could never
+    be finished, because the ice game has no gems; it is gone, and an old save's gem task is replaced by the next one.
+    *Rule:* any overlay that stays up until the player acts (a hint, a badge, a spotlight) is checked in the screenshots
+    of the later screens it stays over; if it dims, it may only last one tap.
+
+159. **A help that hides after the first levels reads as a missing guide** (Draw It Alive and Fix It Doodle, 2 Dec
+    2026). Both games drew the dashed outline only on the easy levels, after a miss, or on a chapter's first picture,
+    so most pictures showed just a start dot and the owner asked for "a guideline on every picture". The same review
+    found the chapter wall locked its Next button until each picture had played one by one, which she read as a wait.
+    *What worked:* render every picture's waiting frame on contact sheets (all 110) before judging the guide; show
+    the outline always with a dark under-stroke; play every wall card at once but repaint only 1.25-1.5 cards per
+    frame (round robin) and draw them unscaled, which kept the wall's work under 8 ms at 4x CPU slowdown.
+    *Rule:* any player help (outline, hint, arrow) is on by default on every level; a gate the player cannot skip
+    (lock, forced wait, one-by-one replay) needs the owner's explicit wish, otherwise it is removed.
+
+160. **A lost lift can come back with the same pointer id, so a down with the held id is a new touch** (Ice Chip Rescue,
+    2 Dec 2026). Larisha could chip and rub but tap nothing in the Dress step on her Android phone. The take-over fix of
+    1 Dec still ignored a pointerdown whose id equalled the held finger's (`if (e.pointerId === penId) return`); after a
+    lost lift Android hands the next finger that same id, so every tap was dropped while drags kept working on the old
+    stroke. The audit missed it because the held and stuck modes always used a different id for later touches. Fix: any
+    pointerdown while a finger is held ends the old one and starts the new one. New audit mode `reuse` (playtest.js and
+    touch-tour.js): no lift ever reaches the game and every finger has the same id; the old code stalls in Warm, the new
+    passes the whole loop and all 13 button steps. Rule: the touch audit runs plain, stuck, held AND reuse. Soap Carving
+    has the same early return; Crazy Hair Salon ignores every touch while one is held.
+
+161. **A new cover reaches players only through a publish, and only if it is set before that publish** (GIF covers,
+    2 Dec 2026). Ten games still had the owner's animated GIF covers; Astrocade made still covers for all ten. The
+    public `thumbnailUrl` stayed the old GIF 10+ minutes after `set_thumbnail`, despite the tool text, so four games
+    with clean drafts got a thumbnail-only publish. Ice Cream Roll Art's cover was set 31 s after the coordinator
+    published its reviewed draft, so it missed that publish. *Rule:* before publishing a game whose cover is being
+    changed, check `list_versions` that the "Thumbnail" version sits under the version being published; never
+    thumbnail-only publish a draft that also carries another thread's unreviewed code.
+    Report: `production/market/2026-12-02T1145-gif-thumbnails/`.
+
+162. **A disabled button still reads as a button; live 3D icons crop at 44 px; `<br>` does nothing in a flex box**
     (Reel & Hatch Wave 2, 2 Dec 2026). Review found three defects the touch audit passed: unfinished festival goals
     showed a grey CLAIM that did nothing, the "Hatch a Lantern creature" goal used a live creature render that came
     out as a cropped smear with a stray lantern bulb, and the held-item plate ran "Aurora Glass Egg - Big" across two
@@ -943,3 +1006,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     font until it fits; the badge title is one nowrap line that shrinks to fit. The audit now checks each of these.
     *Rule:* only an action the player can take right now is drawn as a button; small icons are drawn, not cropped
     from 3D renders; every new label is checked in a long language (fr) and RTL (ar) as well as en.
+
+163. **A line that wraps in another language needs its break placed, not just room** (Reel & Hatch Wave 4, 2 Dec
+    2026). The Tide Frenzy line "x2 Luck + x2 Speed" fit on one line in English, but in Spanish and French the card
+    wrapped it as "... x2" / "Velocidad", leaving a number cut from its word; the fit check passed because nothing
+    was clipped. Fix: non-breaking spaces inside "x2 Suerte + x2 Velocidad" in every translation, so a long language
+    breaks once, after the title. Built from current data without waiting for the 3-4 Dec reads (the owner said not
+    to wait); Reel & Hatch input has no same-pointer-id early return, so lesson 160's reuse bug does not apply there.
+    *Rule:* every new player string is screenshotted in its longest language (es or fr) and checked for a number or
+    unit left alone on a line, not only for clipping.

@@ -241,6 +241,10 @@ full plan unless they add a new game mode or rework the game.
   publish; this replaces the 24-hour tempo rule above for public games. Private games (never published or not
   yet public) keep the earlier rules. Every other safeguard stays: full QA (the touch playtest audit included) and
   coordinator review first, verify through the MCP, never re-publish while a review is pending, thumbnails are hers.
+- **No publishing of private games on 2 Dec 2026 (Larisha, 2 Dec 2026).** Her words: "hari ini gak usah publish game
+  yang masih private" (09:07 WIB). On 2 Dec 2026 (WIB) no game that is still private gets `publish_game`, whatever
+  its score or QA state; its drafts keep being fixed, audited and saved. Public games keep the rule above. From
+  3 Dec the earlier rules for private games apply again unless she says otherwise.
 - **Publish updates once tidy (Larisha, 29 Nov 2026).** Asked for her go-ahead on a reviewed
   update, she answered "publish aja kalo udah rapi mah" (18:32 WIB). Asked whether that holds for
   all future game updates or only that one, she answered "semua" (18:34 WIB). So an update to a
@@ -299,14 +303,14 @@ full plan unless they add a new game mode or rework the game.
   must be saved into the repository in its canonical place (`production/market/`, `data/account-snapshots/`,
   `docs/astrocade-distribution-playbook.md`, `docs/lessons-log.md`, `ASTROCADE.md`) and pushed cleanly via PR — never
   left only in chat or scratch files — while keeping the repo free of clutter, raw bloat >250 KB evidence, and secrets.
-- **Mandatory Astrocade gates must be `SEEN` backend evidence only — no assumptions (Larisha, 2 Dec 2026).** Her words:
+- **Mandatory Astrocade gates must be `SEEN` backend evidence only — no assumptions (Larisha, 2 Dec 2026; enforced by `.claude/rules/astrocade-backend-evidence.md` and Claude Code hooks).** Her words:
   "acuan syarat wajib yang kita pake itu harus bener2 udah terbukti dari backend astrocade langsung, jangan pake asumsi"
-  (05:41 WIB). Every mandatory platform gate or viral criterion we cite, design around, or enforce must come strictly
-  from directly verified Astrocade backend configs, production runtime JS, or live API responses (`SEEN`, canonical list
-  in `docs/astrocade-distribution-playbook.md` §0.1). Never promote `INFERRED` assumptions, sample correlations, or
-  internal heuristics (such as invented day-spacing numbers, title-length correlations, or unverified stage-duration
-  targets) into mandatory platform requirements; keep owner studio rules explicitly separate from Astrocade backend
-  gates, and label unexposed server internals `UNKNOWN`.
+  (05:41 WIB) and "paksa claude wajib pake acuan syarat backend yang bener2 terbukti, gak boleh asumsi" (18:54 WIB).
+  Every mandatory platform gate, viral criterion, strategy claim, or ship verdict MUST cite directly verified Astrocade
+  backend configs, production runtime JS, or live API responses (`[SEEN]` + source, canonical table in
+  `docs/astrocade-distribution-playbook.md` §0.1). Every claim MUST be tagged `[SEEN]` (with source), `[STUDIO RULE]`,
+  `[DESIGN CHOICE]`, `[INFERRED]` (never enforced as a backend gate), or `[UNKNOWN]`. Never promote assumptions,
+  small-sample correlations, or studio heuristics into Astrocade backend requirements.
 - **Always give the single best recommendation in every conversation (Larisha, 2 Dec 2026).** Her words: "kamu wajib
   selalu kasih aku rekomendasi terbaik selama kita ngobrol" (06:21 WIB). Never dump neutral options and leave Larisha
   guessing: whenever discussing strategy, concepts, tradeoffs, or next steps, always lead with one clear #1
@@ -318,7 +322,9 @@ full plan unless they add a new game mode or rework the game.
   `production/market/2026-11-28T2135-distribution-pdf/checklist.md` (session
   buckets 0-10 s, 10-30 s, 30-60 s, 2-5 min, 10+ min; Players' Choice; before
   publish; the first 48 hours). The same file says how it fits the other owner
-  rules and where it differs from our own digs.
+  rules and where it differs from our own digs; wherever any PDF threshold is
+  not directly `SEEN` in `docs/astrocade-distribution-playbook.md` §0.1, treat
+  it as `[DESIGN CHOICE]` or `[INFERRED]` — `[SEEN]` backend evidence always wins.
 - **Very fast first load (every game).** A game's initial load must be very
   fast: aim for a playable first frame within about 2 seconds on a mid-range
   phone over 4G. Load only what the first frame needs (minified libraries,

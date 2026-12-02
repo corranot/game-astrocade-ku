@@ -18,7 +18,7 @@ let failed = 0; const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ')
   const shot = (name) => page.screenshot({ path: path.join(out, name + '.jpg'), quality: 82 });
   const wob = (pts) => pts.map((p, i) => [p[0] + Math.sin(i * 1.3) * 8, p[1] + Math.cos(i * 0.9) * 8]);
   for (let i = +from; i <= +to; i++) {
-    await page.evaluate((i) => { const g = window.__game; g.save.level = i; g.rt().tasks.forEach((t) => { t.n = 0; }); g.newLevel(i); }, i); // the real task targets; counts start fresh so no task pops mid-shot await page.waitForTimeout(900);
+    await page.evaluate((i) => { const g = window.__game; g.save.level = i; g.rt().tasks.forEach((t) => { t.n = 0; }); g.newLevel(i); }, i); await page.waitForTimeout(900); // the real task targets; counts start fresh so no task pops mid-shot
     const n = String(i + 1).padStart(2, '0'); await shot(`L${n}-a-waiting`);
     const parts = await page.evaluate(() => window.__game.partsOf(window.__game.S.lv).length);
     for (let k = 0; k < parts; k++) {

@@ -12,9 +12,10 @@ import {
   claimDaily,
   createInitialState,
   currentGoal,
-  dailyVisitorForDate,
+  formatCompact,
   localDateKey,
   playerStats,
+  previewDaily,
   rescuedPetCount,
   startNextStormWave,
   totalCleanRatio,
@@ -41,24 +42,34 @@ const SVG_ICONS = {
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-/** Binds a button cleanly to pointerup (works for mouse, primary touch, and STUCK=1 non-primary touch without double-toggle). */
+/** Binds a button cleanly to matching pointerdown/pointerup inside its rect (mouse, touch, and STUCK=1 safe). */
 function bindTap(el, handler) {
   let downId = null;
   let lastFire = 0;
   el.addEventListener('pointerdown', (e) => {
     downId = e.pointerId;
   });
-  el.addEventListener('pointerup', (e) => {
-    if (downId !== null && downId !== e.pointerId) return;
+  el.addEventListener('pointercancel', () => {
     downId = null;
+  });
+  el.addEventListener('pointerup', (e) => {
+    if (downId === null || downId !== e.pointerId) return;
+    downId = null;
+    const r = el.getBoundingClientRect();
+    const pad = 12;
+    if (e.clientX < r.left - pad || e.clientX > r.right + pad || e.clientY < r.top - pad || e.clientY > r.bottom + pad) {
+      return;
+    }
     const now = performance.now();
     if (now - lastFire < 140) return;
     lastFire = now;
+    if (el.blur) el.blur();
     handler(e);
   });
   el.addEventListener('keydown', (e) => {
     if (e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
+      e.stopPropagation();
       handler(e);
     }
   });
@@ -99,8 +110,15 @@ class WashIslandApp {
     this.qualityTier = 'high';
     this.fpsWindow = [];
     this.frameCounter = 0;
+    this.sessionSec = 0;
+    this.startedWithBuiltZone = false;
     this.surgeTimer = 0;
     this.helperTimer = 0;
+    this.pendingVisualCoins = 0;
+    this.pendingRestoreCard = null;
+    this.postModalCooldown = 0;
+    this.softLockGoldenCooldown = 0;
+    this.kioskVisited = false;
     this.tapTarget = null;
     this.activeModal = null;
     this.toastTimer = 0;
@@ -108,15 +126,16 @@ class WashIslandApp {
     this.dailyOffered = false;
     this.hasInteracted = false;
 
-    // Input state (hardened against lost lifts and STUCK=1 held browser fingers).
+    // Input state (hardened against lost lifts, mouse hover, and STUCK=1 held browser fingers).
     this.keys = new Set();
     this.stick = { active: false, id: null, ox: 0, oy: 0, cx: 0, cy: 0, dx: 0, dy: 0, lastMoveAt: 0 };
     this.camPos = new THREE.Vector3(0, this.cfg.camera.offsetY, 2.8 + this.cfg.camera.offsetZ);
     this.camLook = new THREE.Vector3(0, 0.8, 0.8);
     this.projVec = new THREE.Vector3();
 
-    // Cached HUD values so zero DOM writes occur on unchanged frames.
-    this.hudCache = { coins: -1, clean: -1, rank: '', goal: '', surgePct: -1, surgeReady: false, upgradeHot: false };
+    // Cached layout & HUD values (zero per-frame layout reflows or redundant DOM writes).
+    this.btnUpCenter = [300, 46];
+    this.hudCache = { coins: '', clean: -1, rank: '', goal: '', surgePct: -1, surgeReady: false, upgradeHot: false, ftueHint: '', vignetteOp: '0' };
 
     this.buildHUD();
     this.applyLanguage();
@@ -127,9 +146,14 @@ class WashIslandApp {
     this.onResizeBound = () => this.handleResize();
     this.onKeyDownBound = (e) => this.handleKeyDown(e);
     this.onKeyUpBound = (e) => this.handleKeyUp(e);
-    this.onBlurBound = () => this.releaseStick();
+    this.onBlurBound = () => { this.releaseStick(); this.keys.clear(); };
     this.onHideBound = () => {
-      if (document.visibilityState === 'hidden' || !document.visibilityState) this.save.flush(this.state);
+      if (document.visibilityState === 'hidden' || !document.visibilityState) {
+        this.sound.suspend();
+        this.save.flush(this.state);
+      } else {
+        this.sound.resume();
+      }
     };
     this.onPointerDownBound = (e) => this.handlePointerDown(e);
     this.onPointerMoveBound = (e) => this.handlePointerMove(e);
@@ -155,10 +179,14 @@ class WashIslandApp {
         () => this.state,
         (merged) => {
           this.state = merged;
+          this.startedWithBuiltZone = builtZoneCount(this.state) >= 1;
           this.sound.setMuted(this.state.muted);
           this.world.syncState(this.state);
           this.applyLanguage();
           this.updateHUD(true);
+          if (this.state.weeklyShine > 0) {
+            this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r), true);
+          }
         }
       );
     }
@@ -178,7 +206,12 @@ class WashIslandApp {
 
   formatGoalText(goal) {
     if (goal.vars && goal.vars.z) return this.t(goal.key, { name: this.t('zs_' + goal.vars.z) });
-    if (goal.vars && goal.vars.p) return this.t(goal.key, { name: this.t('p_' + goal.vars.p) });
+    if (goal.vars && goal.vars.p) {
+      const zDef = ZONES.find((z) => z.id === goal.zoneId);
+      const pDef = zDef && zDef.pets.find((p) => p.id === goal.vars.p);
+      const label = pDef ? this.t('ps_' + pDef.kind) : this.t('p_' + goal.vars.p);
+      return this.t(goal.key, { name: label });
+    }
     return this.t(goal.key);
   }
 
@@ -296,9 +329,28 @@ class WashIslandApp {
     this.el.btnSkip.textContent = this.t('skip');
     this.el.padTag.textContent = this.t('build');
     this.hudCache.goal = '';
+    this.hudCache.ftueHint = '';
+    const goal = currentGoal(this.state);
+    if (this.el.ftueText && !this.state.ftueDone) {
+      const step = goal.ftueStep;
+      const hintKey = step === 2 ? 'ftueUpgrade' : step === 1 ? 'ftueBuild' : (goal.kind === 'pet' ? 'ftueWash' : 'ftueWashZone');
+      const txt = this.t(hintKey);
+      this.el.ftueText.textContent = txt;
+      this.hudCache.ftueHint = txt;
+    }
+    this.cacheBtnUpCenter();
     if (this.activeModal === 'upgrades') this.openUpgradesModal();
     else if (this.activeModal === 'pets') this.openPetsModal();
     else if (this.activeModal === 'board') this.openBoardModal();
+  }
+
+  cacheBtnUpCenter() {
+    if (!this.el || !this.el.btnUp) return;
+    const r = this.el.btnUp.getBoundingClientRect();
+    const rr = this.root.getBoundingClientRect();
+    if (r.width > 0 && rr.width > 0) {
+      this.btnUpCenter = [r.left - rr.left + r.width / 2, Math.max(46, r.top - rr.top + r.height / 2)];
+    }
   }
 
   onUserInteract() {
@@ -316,12 +368,16 @@ class WashIslandApp {
     this.camera.aspect = w / h;
     this.camera.fov = h >= w ? this.cfg.camera.fovPortrait : this.cfg.camera.fovLandscape;
     this.camera.updateProjectionMatrix();
+    this.cacheBtnUpCenter();
   }
 
   handleKeyDown(e) {
     this.onUserInteract();
     this.keys.add(e.code);
-    if (e.code === 'Space') this.triggerSurge();
+    if (e.code === 'Space') {
+      e.preventDefault();
+      this.triggerSurge();
+    }
   }
 
   handleKeyUp(e) {
@@ -342,9 +398,12 @@ class WashIslandApp {
     if (this.activeModal) return;
 
     const now = performance.now();
-    // Stale-finger takeover: any new touch replaces a held or lost pointer quiet for > 0.4 s (STUCK=1 safe).
-    const stale = this.stick.active && (now - this.stick.lastMoveAt) > this.cfg.player.stuckTakeoverSec * 1000;
-    if (!this.stick.active || stale) {
+    // Immediate takeover if a NEW finger touches while a stuck/held pointer is quiet (> 60 ms), or any stale pointer (> 0.4 s).
+    const idleMs = now - this.stick.lastMoveAt;
+    const canTakeover = !this.stick.active
+      || (e.pointerId !== this.stick.id && idleMs > 60)
+      || idleMs > this.cfg.player.stuckTakeoverSec * 1000;
+    if (canTakeover) {
       this.stick.active = true;
       this.stick.id = e.pointerId;
       this.stick.ox = e.clientX;
@@ -364,9 +423,11 @@ class WashIslandApp {
 
   handlePointerMove(e) {
     if (!this.stick.active) return;
+    if (e.pointerType === 'mouse' && (e.buttons & 1) === 0) return;
     const now = performance.now();
     if (e.pointerId !== this.stick.id) {
-      if ((now - this.stick.lastMoveAt) > 160) {
+      // Only allow another actively-pressed pointer to steal after full stale timeout (never on mouse hover or stray touch).
+      if ((now - this.stick.lastMoveAt) > this.cfg.player.stuckTakeoverSec * 1000) {
         this.stick.id = e.pointerId;
         this.stick.ox = e.clientX;
         this.stick.oy = e.clientY;
@@ -382,7 +443,8 @@ class WashIslandApp {
     const rx = e.clientX - this.stick.ox;
     const ry = e.clientY - this.stick.oy;
     const len = Math.hypot(rx, ry);
-    const maxR = 42;
+    const scaleU = clamp((this.root.clientWidth || 360) / 370, 1, 2);
+    const maxR = 42 * scaleU;
     const mag = Math.min(len, maxR);
     const nx = len > 4 ? rx / len : 0;
     const ny = len > 4 ? ry / len : 0;
@@ -417,7 +479,7 @@ class WashIslandApp {
   }
 
   triggerSurge() {
-    if (this.state.surgeCharge < this.cfg.surge.maxCharge || this.surgeTimer > 0) return;
+    if (this.activeModal || this.state.surgeCharge < this.cfg.surge.maxCharge || this.surgeTimer > 0) return;
     this.state.surgeCharge = 0;
     this.surgeTimer = this.cfg.surge.duration;
     this.sound.playSurge();
@@ -425,6 +487,27 @@ class WashIslandApp {
     this.vfx.triggerShockwave(this.world.heroX, 0.14, this.world.heroZ, 0xffe066, 0.6);
     this.vfx.addShake(0.28);
     this.updateHUD(true);
+  }
+
+  /** Credits exact coins immediately to saved state (zero save-loss/pool-drop), while flying visual coins tick HUD smoothly. */
+  awardCoins(totalCoins, fxX, fxY, fxZ, visualCount = 1) {
+    const amt = Math.max(0, Math.round(totalCoins || 0));
+    if (amt <= 0) return;
+    this.state.coins = Math.min(9999999, (this.state.coins || 0) + amt);
+    const vis = this.vfx.spawnCoins(fxX, fxY, fxZ, visualCount, amt);
+    this.pendingVisualCoins += vis;
+    if (vis === 0) this.sound.playCoin();
+    this.refreshUpgradeButtons();
+  }
+
+  refreshUpgradeButtons() {
+    if (this.activeModal !== 'upgrades') return;
+    for (const btn of this.el.modal.querySelectorAll('[data-up]')) {
+      const id = btn.getAttribute('data-up');
+      const def = UPGRADES.find((u) => u.id === id);
+      const lv = this.state.upgrades[id] ?? (id === 'helper' ? 0 : 1);
+      btn.classList.toggle('off', !def || lv >= def.maxLv || this.state.coins < upgradeCost(id, lv));
+    }
   }
 
   queueToast(text) {
@@ -443,24 +526,27 @@ class WashIslandApp {
   openModal(kind, html) {
     this.activeModal = kind;
     this.releaseStick();
+    if (this.el.toast) { this.el.toast.hidden = true; this.toastTimer = 0; }
     this.el.modal.innerHTML = html;
     this.el.modalBg.hidden = false;
   }
 
   closeModal() {
     this.activeModal = null;
+    this.postModalCooldown = 4.0;
     this.el.modalBg.hidden = true;
     this.el.modal.innerHTML = '';
   }
 
   openUpgradesModal() {
+    const lvLbl = this.t('lv');
     const rows = UPGRADES.map((u) => {
       const lv = this.state.upgrades[u.id] ?? (u.id === 'helper' ? 0 : 1);
       const max = lv >= u.maxLv;
       const cost = upgradeCost(u.id, lv);
       const can = !max && this.state.coins >= cost;
-      const label = max ? this.t('max') : `${cost}`;
-      return `<div class="row-item"><div class="row-info"><span class="row-name">${this.t('u_' + u.id)}</span><span class="row-sub">Lv ${lv}/${u.maxLv}</span></div><button type="button" class="buy-btn ${can ? '' : 'off'}" data-up="${u.id}">${label}</button></div>`;
+      const label = max ? this.t('max') : `${SVG_ICONS.coin}<span>${cost}</span>`;
+      return `<div class="row-item"><div class="row-info"><span class="row-name">${this.t('u_' + u.id)}</span><span class="row-sub">${lvLbl} <span class="num-ltr">${lv}/${u.maxLv}</span></span></div><button type="button" class="buy-btn ${can ? '' : 'off'}" data-up="${u.id}">${label}</button></div>`;
     }).join('');
     this.openModal('upgrades', `
       <div class="modal-head"><span class="modal-title">${this.t('upgradesTitle')}</span><button type="button" class="close-btn" id="m-close">${this.t('close')}</button></div>
@@ -473,10 +559,11 @@ class WashIslandApp {
         if (buyUpgrade(this.state, id, new Date())) {
           this.sound.playUpgrade();
           this.save.haptic('success');
-          this.world.syncState(this.state);
+          // Never call full syncState() here — syncUpgrades() preserves live mud progress & buildAnim!
+          this.world.syncUpgrades(this.state);
           this.world.heroWave = 1;
           this.vfx.burstRescue(this.world.heroX, 0.5, this.world.heroZ);
-          this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r));
+          this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r), true);
           this.save.scheduleSave(this.state);
           this.updateHUD(true);
           this.openUpgradesModal();
@@ -501,13 +588,13 @@ class WashIslandApp {
         }
       }
     }
-    sections.push(`<div class="sec-head">${this.t('visitorsTitle')} (${savedVisitors}/${DAILY_VISITORS.length})</div>`);
+    sections.push(`<div class="sec-head">${this.t('visitorsTitle')} (<span class="num-ltr">${savedVisitors}/${DAILY_VISITORS.length}</span>)</div>`);
     for (const v of DAILY_VISITORS) {
       const ok = Array.isArray(this.state.dailyVisitors) && this.state.dailyVisitors.includes(v.id);
       sections.push(`<div class="row-item"><div class="row-info"><span class="row-name">${this.t('v_' + v.id)}</span><span class="row-sub">${this.t('rare')}</span></div><span class="row-name" style="color:${ok ? '#ffe66d' : '#9bbbd4'}">${ok ? this.t('happy') : this.t('waiting')}</span></div>`);
     }
     this.openModal('pets', `
-      <div class="modal-head"><span class="modal-title">${this.t('petsTitle')} ${savedPets}/${totalPets}</span><button type="button" class="close-btn" id="m-close">${this.t('close')}</button></div>
+      <div class="modal-head"><span class="modal-title">${this.t('petsTitle')} <span class="num-ltr">${savedPets}/${totalPets}</span></span><button type="button" class="close-btn" id="m-close">${this.t('close')}</button></div>
       <div class="modal-list">${sections.join('')}</div>
     `);
     bindTap(this.el.modal.querySelector('#m-close'), () => { this.sound.playTap(); this.closeModal(); });
@@ -517,7 +604,7 @@ class WashIslandApp {
     const rankLabel = this.save.rank ? `#${this.save.rank}` : '#-';
     this.openModal('board', `
       <div class="modal-head"><span class="modal-title">${this.t('boardTitle')}</span><button type="button" class="close-btn" id="m-close">${this.t('close')}</button></div>
-      <div class="row-item"><div class="row-info"><span class="row-name">${this.t('boardYou')} (${rankLabel})</span><span class="row-sub">${this.t('boardReset')}</span></div><span class="row-name" style="color:#ffe66d">${this.state.weeklyShine}</span></div>
+      <div class="row-item"><div class="row-info"><span class="row-name">${this.t('boardYou')} (<span class="num-ltr" id="b-you-rank">${rankLabel}</span>)</span><span class="row-sub">${this.t('boardReset')}</span></div><span class="row-name num-ltr" style="color:#ffe66d">${this.state.weeklyShine}</span></div>
       <div class="modal-list" id="board-rows"><div class="row-item"><span class="row-sub">${this.t('boardEmpty')}</span></div></div>
       <div class="modal-actions"><button type="button" class="act-btn" id="m-share">${SVG_ICONS.share}<span>${this.t('share')}</span></button></div>
     `);
@@ -526,14 +613,20 @@ class WashIslandApp {
       this.sound.playTap();
       this.shareProgress();
     });
-    this.save.getLeaderboard(5).then((entries) => {
+    const fallbackName = this.t('playerLbl');
+    this.save.getLeaderboard(5, (r) => {
+      this.onRankUpdate(r);
+      const yr = this.el.modal.querySelector('#b-you-rank');
+      if (yr) yr.textContent = `#${r}`;
+    }).then((entries) => {
       if (this.destroyed || this.activeModal !== 'board') return;
       const box = this.el.modal.querySelector('#board-rows');
       if (!box || !entries.length) return;
       box.innerHTML = entries.map((e, i) => {
-        const name = String(e.playerName || e.username || e.name || `#${i + 1}`).slice(0, 16).replace(/[<>&]/g, '');
+        const rawName = String(e.playerName || e.username || e.name || '').trim().replace(/[<>&]/g, '');
+        const name = (rawName || `${fallbackName} ${i + 1}`).slice(0, 16);
         const sc = Math.floor(Number(e.score || 0));
-        return `<div class="row-item"><span class="row-name">#${e.rank || i + 1} ${name}</span><span class="row-name" style="color:#7dffb3">${sc}</span></div>`;
+        return `<div class="row-item"><span class="row-name" dir="auto"><span class="num-ltr">#${e.rank || i + 1}</span> ${name}</span><span class="row-name num-ltr" style="color:#7dffb3">${sc}</span></div>`;
       }).join('');
     });
   }
@@ -541,13 +634,14 @@ class WashIslandApp {
   openRestoreCard(zoneDef) {
     const title = this.t('z_' + zoneDef.id);
     const saved = zoneRescuedCount(this.state, zoneDef.id);
+    const zCoins = this.scaledZoneReward(zoneDef);
     this.openModal('restore', `
       <div class="modal-head"><span class="modal-title">${this.t('restored')} ${title}</span><button type="button" class="close-btn" id="m-close">${this.t('close')}</button></div>
       <div class="ba-grid">
-        <div class="ba-box before"><div>${this.t('before')}</div><div style="font-size:22px;margin-top:4px">0%</div></div>
-        <div class="ba-box after"><div>${this.t('after')}</div><div style="font-size:22px;margin-top:4px">100%</div></div>
+        <div class="ba-box before"><div>${this.t('before')}</div><div class="num-ltr" style="font-size:22px;margin-top:4px">0%</div></div>
+        <div class="ba-box after"><div>${this.t('after')}</div><div class="num-ltr" style="font-size:22px;margin-top:4px">100%</div></div>
       </div>
-      <div class="row-item"><div class="row-info"><span class="row-name">${this.t('pets')}: ${saved}/${zoneDef.pets.length}</span><span class="row-sub">+${zoneDef.rewardCoins} ${this.t('coins')}</span></div><span class="row-name" style="color:#ffe66d">+${zoneDef.shinePoints}</span></div>
+      <div class="row-item"><div class="row-info"><span class="row-name">${this.t('pets')}: <span class="num-ltr">${saved}/${zoneDef.pets.length}</span></span><span class="row-sub"><span class="num-ltr">+${zCoins}</span> ${this.t('coins')}</span></div><span class="row-name num-ltr" style="color:#ffe66d;display:inline-flex;align-items:center;gap:4px">${SVG_ICONS.rank}+${zoneDef.shinePoints}</span></div>
       <div class="modal-actions">
         <button type="button" class="act-btn" id="m-share">${SVG_ICONS.share}<span>${this.t('share')}</span></button>
         <button type="button" class="act-btn sec" id="m-ok"><span>${this.t('close')}</span></button>
@@ -562,14 +656,11 @@ class WashIslandApp {
   }
 
   openDailyModal() {
-    const now = new Date();
-    const nextStreak = Math.min(7, (this.state.dailyStreak || 0) + 1);
-    const coins = this.cfg.rewards.dailyBaseCoins + (nextStreak - 1) * this.cfg.rewards.dailyStreakStep;
-    const visitor = dailyVisitorForDate(now);
-    const vName = this.t('v_' + visitor.id);
+    const info = previewDaily(this.state, this.cfg, new Date());
+    const vName = this.t('v_' + info.visitor.id);
     this.openModal('daily', `
       <div class="modal-head"><span class="modal-title">${this.t('dailyTitle')}</span><button type="button" class="close-btn" id="m-close">${this.t('close')}</button></div>
-      <div class="row-item"><div class="row-info"><span class="row-name">${this.t('dailySub', { n: nextStreak })}</span><span class="row-sub">${this.t('dailyVisitor', { name: vName })}</span></div><span class="row-name" style="color:#ffe66d">+${coins}</span></div>
+      <div class="row-item"><div class="row-info"><span class="row-name">${this.t('dailySub', { n: info.streak })}</span><span class="row-sub">${this.t('dailyVisitor', { name: vName })}</span></div><span class="row-name num-ltr" style="color:#ffe66d;display:inline-flex;align-items:center;gap:4px">${SVG_ICONS.coin}+${info.coins}</span></div>
       <div class="modal-actions"><button type="button" class="act-btn sec" id="m-claim"><span>${this.t('claim')}</span></button></div>
     `);
     bindTap(this.el.modal.querySelector('#m-close'), () => { this.sound.playTap(); this.closeModal(); });
@@ -583,7 +674,7 @@ class WashIslandApp {
         this.world.spawnGoldenMud(3, GOLDEN_SPOT);
         this.queueToast(this.t('goldenToast'));
         this.vfx.spawnCoins(this.world.heroX, 0.5, this.world.heroZ, 6, 0);
-        this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r));
+        this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r), true);
         this.save.scheduleSave(this.state);
         this.updateHUD(true);
       }
@@ -594,6 +685,22 @@ class WashIslandApp {
   onRankUpdate(rank) {
     this.hudCache.rank = '';
     this.el.vRank.textContent = `#${rank}`;
+  }
+
+  scaledPatchCoins(zoneDef) {
+    const mul = (this.cfg.rewards.patchCoins || 6) / 6;
+    return Math.max(1, Math.round(((zoneDef && zoneDef.patchCoins) || 6) * mul));
+  }
+
+  scaledPetCoins(zoneDef, isHero) {
+    const mul = (this.cfg.rewards.petCoins || 65) / 65;
+    const base = (zoneDef && zoneDef.petCoins) || 65;
+    return Math.max(1, Math.round((isHero ? base : base * 0.7) * mul));
+  }
+
+  scaledZoneReward(zoneDef) {
+    const mul = (this.cfg.rewards.zoneCoins || 160) / 160;
+    return Math.max(1, Math.round(((zoneDef && zoneDef.rewardCoins) || 160) * mul));
   }
 
   goalWorldPos(goal) {
@@ -631,17 +738,18 @@ class WashIslandApp {
   }
 
   updateHUD(force = false) {
-    const coins = Math.floor(this.state.coins || 0);
-    if (force || coins !== this.hudCache.coins) {
-      this.hudCache.coins = coins;
-      this.el.vCoins.textContent = String(coins);
+    const shownCoins = Math.max(0, Math.floor((this.state.coins || 0) - this.pendingVisualCoins));
+    const coinsStr = formatCompact(shownCoins);
+    if (force || coinsStr !== this.hudCache.coins) {
+      this.hudCache.coins = coinsStr;
+      this.el.vCoins.textContent = coinsStr;
     }
     const pct = Math.round(totalCleanRatio(this.state) * 100);
     if (force || pct !== this.hudCache.clean) {
       this.hudCache.clean = pct;
       this.el.vClean.textContent = `${pct}%`;
     }
-    const rankStr = this.save.rank ? `#${this.save.rank}` : (this.state.weeklyShine > 0 ? String(this.state.weeklyShine) : '#-');
+    const rankStr = this.save.rank ? `#${this.save.rank}` : (this.state.weeklyShine > 0 ? formatCompact(this.state.weeklyShine) : '#-');
     if (force || rankStr !== this.hudCache.rank) {
       this.hudCache.rank = rankStr;
       this.el.vRank.textContent = rankStr;
@@ -663,7 +771,7 @@ class WashIslandApp {
     }
     const canBuyAny = UPGRADES.some((u) => {
       const lv = this.state.upgrades[u.id] ?? (u.id === 'helper' ? 0 : 1);
-      return lv < u.maxLv && coins >= upgradeCost(u.id, lv);
+      return lv < u.maxLv && (this.state.coins || 0) >= upgradeCost(u.id, lv);
     });
     if (force || canBuyAny !== this.hudCache.upgradeHot) {
       this.hudCache.upgradeHot = canBuyAny;
@@ -673,7 +781,7 @@ class WashIslandApp {
 
   updateFTUE(goal, goalPos) {
     if (this.mode !== 'play' || this.state.ftueDone || this.activeModal) {
-      this.el.ftue.hidden = true;
+      if (!this.el.ftue.hidden) this.el.ftue.hidden = true;
       return;
     }
     const step = goal.ftueStep;
@@ -682,30 +790,93 @@ class WashIslandApp {
       this.el.ftue.hidden = true;
       return;
     }
-    this.el.ftue.hidden = false;
+    if (this.el.ftue.hidden) this.el.ftue.hidden = false;
     if (step === 2) {
-      const r = this.el.btnUp.getBoundingClientRect();
-      const rootRect = this.root.getBoundingClientRect();
-      this.el.ftueRing.style.left = `${r.left - rootRect.left + r.width / 2}px`;
-      this.el.ftueRing.style.top = `${r.top - rootRect.top + r.height / 2}px`;
-      this.el.ftueText.textContent = this.t('ftueUpgrade');
+      const fx = Math.round(this.btnUpCenter[0]);
+      const fy = Math.round(this.btnUpCenter[1]);
+      if (fx !== this.hudCache.fx || fy !== this.hudCache.fy) {
+        this.hudCache.fx = fx; this.hudCache.fy = fy;
+        this.el.ftueRing.style.left = `${fx}px`;
+        this.el.ftueRing.style.top = `${fy}px`;
+        this.el.ftue.style.setProperty('--fx', `${fx}px`);
+        this.el.ftue.style.setProperty('--fy', `${fy}px`);
+      }
+      const txt = this.t('ftueUpgrade');
+      if (txt !== this.hudCache.ftueHint) {
+        this.hudCache.ftueHint = txt;
+        this.el.ftueText.textContent = txt;
+      }
       return;
     }
     if (goalPos) {
-      const [sx, sy] = this.projectToScreen(goalPos[0], goalPos[1], goalPos[2]);
+      const [sx, sy, inFront] = this.projectToScreen(goalPos[0], goalPos[1], goalPos[2]);
       const w = this.root.clientWidth || 360;
       const h = this.root.clientHeight || 780;
-      this.el.ftueRing.style.left = `${clamp(sx, 58, w - 58)}px`;
-      this.el.ftueRing.style.top = `${clamp(sy, 110, h - 150)}px`;
+      const u = clamp(w / 370, 1, 2);
+      const px = Math.round(inFront ? clamp(sx, 58 * u, w - 58 * u) : (sx < w / 2 ? w - 58 * u : 58 * u));
+      const py = Math.round(inFront ? clamp(sy, 110 * u, h - 165 * u) : h - 165 * u);
+      if (px !== this.hudCache.fx || py !== this.hudCache.fy) {
+        this.hudCache.fx = px; this.hudCache.fy = py;
+        this.el.ftueRing.style.left = `${px}px`;
+        this.el.ftueRing.style.top = `${py}px`;
+        this.el.ftue.style.setProperty('--fx', `${px}px`);
+        this.el.ftue.style.setProperty('--fy', `${py}px`);
+      }
       const hintKey = step === 0 ? (goal.kind === 'pet' ? 'ftueWash' : 'ftueWashZone') : 'ftueBuild';
-      this.el.ftueText.textContent = this.t(hintKey);
+      const txt = this.t(hintKey);
+      if (txt !== this.hudCache.ftueHint) {
+        this.hudCache.ftueHint = txt;
+        this.el.ftueText.textContent = txt;
+      }
     }
   }
 
+  /** Resolves solid hero collision against all 8 attraction pedestals and the Upgrade Kiosk. */
+  resolveHeroObstacles(x, z) {
+    let hx = x;
+    let hz = z;
+    for (const zDef of ZONES) {
+      const dx = hx - zDef.center[0];
+      const dz = hz - zDef.center[2];
+      const d = Math.hypot(dx, dz) || 0.01;
+      const minR = 4.15;
+      if (d < minR) {
+        hx = zDef.center[0] + (dx / d) * minR;
+        hz = zDef.center[2] + (dz / d) * minR;
+      }
+    }
+    const kdx = hx - KIOSK_POS[0];
+    const kdz = hz - KIOSK_POS[2];
+    const kd = Math.hypot(kdx, kdz) || 0.01;
+    if (kd < 1.85) {
+      hx = KIOSK_POS[0] + (kdx / kd) * 1.85;
+      hz = KIOSK_POS[2] + (kdz / kd) * 1.85;
+    }
+    const bound = this.cfg.world.walkBound;
+    const r = Math.hypot(hx, hz);
+    if (r > bound) {
+      hx = (hx / r) * bound;
+      hz = (hz / r) * bound;
+    }
+    return [hx, hz];
+  }
+
   stepGameplay(dt) {
-    // Defer Biome 2-3 attraction construction until after frame 1 renders for instant mobile boot.
     if (!this.world.deferredBuilt && this.frameCounter >= 2) {
       this.world.buildDeferredZones(this.state);
+    }
+    if (this.hasInteracted && !this.activeModal) this.sessionSec += dt;
+    if (this.postModalCooldown > 0) this.postModalCooldown = Math.max(0, this.postModalCooldown - dt);
+    if (this.softLockGoldenCooldown > 0) this.softLockGoldenCooldown = Math.max(0, this.softLockGoldenCooldown - dt);
+
+    // Delayed Restore Card opens AFTER player sees the 3D rebuild celebration beat!
+    if (this.pendingRestoreCard) {
+      this.pendingRestoreCard.timer -= dt;
+      if (this.pendingRestoreCard.timer <= 0 && !this.activeModal) {
+        const zDef = this.pendingRestoreCard.zoneDef;
+        this.pendingRestoreCard = null;
+        this.openRestoreCard(zDef);
+      }
     }
 
     const stats = playerStats(this.state, this.cfg, this.surgeTimer > 0);
@@ -736,12 +907,12 @@ class WashIslandApp {
 
     const moving = Math.hypot(mx, mz) > 0.05;
     if (moving && !this.activeModal) {
-      const nx = this.world.heroX + mx * stats.speed * dt;
-      const nz = this.world.heroZ + mz * stats.speed * dt;
-      const bound = this.cfg.world.walkBound;
-      const r = Math.hypot(nx, nz);
-      this.world.heroX = r > bound ? (nx / r) * bound : nx;
-      this.world.heroZ = r > bound ? (nz / r) * bound : nz;
+      const [hx, hz] = this.resolveHeroObstacles(
+        this.world.heroX + mx * stats.speed * dt,
+        this.world.heroZ + mz * stats.speed * dt
+      );
+      this.world.heroX = hx;
+      this.world.heroZ = hz;
       const targetYaw = Math.atan2(mx, mz);
       let diff = targetYaw - this.world.heroYaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -752,31 +923,54 @@ class WashIslandApp {
       this.world.heroSpeed01 *= Math.max(0, 1 - dt * 10);
     }
 
-    // Find nearest dirty target (muddy pet first, then mud/golden patch) within spray range.
+    // Walking right up to the 3D Upgrade Kiosk opens Upgrades directly (cooldown resets when walking away).
+    const kioskDist = Math.hypot(this.world.heroX - KIOSK_POS[0], this.world.heroZ - KIOSK_POS[2]);
+    if (kioskDist < 2.65 && !this.kioskVisited && !this.activeModal && this.hasInteracted && this.postModalCooldown <= 0) {
+      this.kioskVisited = true;
+      this.sound.playTap();
+      this.openUpgradesModal();
+    } else if (kioskDist > 3.9) {
+      this.kioskVisited = false;
+    }
+
+    // Find nearest dirty target (prefer forward arc when moving so spray never shoots backwards through torso).
     let target = null;
-    let bestDist = stats.range;
+    let bestScore = Infinity;
+    const fwdX = Math.sin(this.world.heroYaw);
+    const fwdZ = Math.cos(this.world.heroYaw);
     for (const pet of this.world.pets) {
       if (pet.rescued) continue;
-      const d = Math.hypot(pet.x - this.world.heroX, pet.z - this.world.heroZ);
-      if (d < bestDist) { bestDist = d; target = { type: 'pet', obj: pet, x: pet.x, y: 0.72, z: pet.z }; }
+      const dx = pet.x - this.world.heroX;
+      const dz = pet.z - this.world.heroZ;
+      const d = Math.hypot(dx, dz);
+      if (d >= stats.range) continue;
+      const dot = d > 0.1 ? (dx * fwdX + dz * fwdZ) / d : 1;
+      if (moving && dot < -0.35 && d > 1.8) continue;
+      const sc = d - dot * 0.6;
+      if (sc < bestScore) { bestScore = sc; target = { type: 'pet', obj: pet, x: pet.x, y: 0.72, z: pet.z }; }
     }
     if (!target) {
       for (const p of this.world.mudPatches) {
         if (p.cleaned) continue;
-        const d = Math.hypot(p.x - this.world.heroX, p.z - this.world.heroZ);
-        if (d < bestDist) { bestDist = d; target = { type: 'mud', obj: p, x: p.x, y: p.y + 0.15, z: p.z }; }
+        const dx = p.x - this.world.heroX;
+        const dz = p.z - this.world.heroZ;
+        const d = Math.hypot(dx, dz);
+        if (d >= stats.range) continue;
+        const dot = d > 0.1 ? (dx * fwdX + dz * fwdZ) / d : 1;
+        if (moving && dot < -0.35 && d > 1.8) continue;
+        const sc = d - dot * 0.6;
+        if (sc < bestScore) { bestScore = sc; target = { type: 'mud', obj: p, x: p.x, y: p.y + 0.15, z: p.z }; }
       }
     }
 
     const spraying = Boolean(target && this.hasInteracted && !this.activeModal);
     if (spraying) {
       const aimYaw = Math.atan2(target.x - this.world.heroX, target.z - this.world.heroZ);
-      if (!moving) {
-        let diff = aimYaw - this.world.heroYaw;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        this.world.heroYaw += diff * Math.min(1, dt * 10);
-      }
+      let diff = aimYaw - this.world.heroYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.world.heroYaw += diff * Math.min(1, dt * (moving ? 5.5 : 10));
+
       const nPos = this.world.nozzleWorldPos();
       this.vfx.updateJet(true, nPos.x, nPos.y, nPos.z, target.x, target.y, target.z, stats.width * 0.72, this.surgeTimer > 0);
       if (this.frameCounter % 3 === 0) this.vfx.burstSpray(target.x, target.y, target.z, this.surgeTimer > 0);
@@ -809,8 +1003,8 @@ class WashIslandApp {
       this.sound.setSpraying(false, 0, false);
     }
 
-    // Helper Bot washes nearby mud patches automatically once unlocked.
-    if (stats.helperCount > 0 && this.hasInteracted) {
+    // Helper Bot washes nearby mud patches automatically once unlocked (pauses cleanly when any modal is open).
+    if (stats.helperCount > 0 && this.hasInteracted && !this.activeModal) {
       this.helperTimer += dt;
       if (this.helperTimer >= Math.max(0.45, 1.3 - stats.helperCount * 0.22)) {
         this.helperTimer = 0;
@@ -848,7 +1042,8 @@ class WashIslandApp {
         if (ps.progress >= 1) this.completeZoneBuild(zDef);
       } else {
         ps.progress = Math.max(0, ps.progress - dt * 1.4);
-        if (ready && d < 6 && this.state.coins < zDef.buildCost && !hasActiveGolden && this.hasInteracted) {
+        if (ready && d < 6 && this.state.coins < zDef.buildCost && !hasActiveGolden && this.softLockGoldenCooldown <= 0 && this.hasInteracted) {
+          this.softLockGoldenCooldown = 5.0;
           this.world.spawnGoldenMud(3, zDef.padPos);
           this.queueToast(this.t('goldenToast'));
         }
@@ -865,13 +1060,15 @@ class WashIslandApp {
       this.updateHUD(true);
     }
 
-    // Position floating Build! label over nearest ready pad.
+    // Position floating Build! label over nearest ready pad (clamped inside viewport horizontally & vertically).
     if (visiblePad && !this.activeModal) {
       const [px, py, inFront] = this.projectToScreen(visiblePad.padPos[0], 1.2, visiblePad.padPos[2]);
       if (inFront) {
+        const w = this.root.clientWidth || 360;
+        const h = this.root.clientHeight || 780;
         this.el.padTag.hidden = false;
-        this.el.padTag.style.left = `${px}px`;
-        this.el.padTag.style.top = `${clamp(py, 96, (this.root.clientHeight || 780) - 96)}px`;
+        this.el.padTag.style.left = `${clamp(px, 52, w - 52)}px`;
+        this.el.padTag.style.top = `${clamp(py, 96, h - 96)}px`;
         const costStr = visiblePad.buildCost > 0 ? ` (${visiblePad.buildCost})` : '';
         this.el.padTag.textContent = `${this.t('build')}${costStr}`;
       } else {
@@ -881,8 +1078,11 @@ class WashIslandApp {
       this.el.padTag.hidden = true;
     }
 
-    // Offer Daily Gift once after Zone 1 is built (0-40 s stays popup-free).
-    if (!this.dailyOffered && this.hasInteracted && builtZoneCount(this.state) >= 1 && canClaimDaily(this.state, new Date()) && !this.activeModal) {
+    // Offer Daily Gift cleanly: never interrupts 0-40 s for new players, never cancels frame-1 drag, never stacks back-to-back.
+    const dailyDelay = this.startedWithBuiltZone ? 12 : 40;
+    if (!this.dailyOffered && this.hasInteracted && builtZoneCount(this.state) >= 1
+      && this.sessionSec >= dailyDelay && this.postModalCooldown <= 0
+      && !this.pendingRestoreCard && !this.activeModal && canClaimDaily(this.state, new Date())) {
       this.dailyOffered = true;
       this.openDailyModal();
     }
@@ -890,17 +1090,10 @@ class WashIslandApp {
     this.world.step(dt, this.state, spraying);
     this.vfx.step(dt, this.world.heroX, 0, this.world.heroZ, stats.magnet, (val) => {
       if (val > 0) {
-        this.state.coins += val;
+        this.pendingVisualCoins = Math.max(0, this.pendingVisualCoins - val);
         this.sound.playCoin();
         this.updateHUD();
-        if (this.activeModal === 'upgrades') {
-          for (const btn of this.el.modal.querySelectorAll('[data-up]')) {
-            const id = btn.getAttribute('data-up');
-            const def = UPGRADES.find((u) => u.id === id);
-            const lv = this.state.upgrades[id] ?? (id === 'helper' ? 0 : 1);
-            btn.classList.toggle('off', !def || lv >= def.maxLv || this.state.coins < upgradeCost(id, lv));
-          }
-        }
+        this.refreshUpgradeButtons();
       }
     });
     this.sound.tick(dt, this.mode === 'play');
@@ -912,26 +1105,30 @@ class WashIslandApp {
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0) this.el.toast.hidden = true;
-    } else if (this.toastQueue.length) {
+    } else if (this.toastQueue.length && !this.activeModal) {
       this.el.toast.textContent = this.toastQueue.shift();
       this.el.toast.hidden = false;
       this.toastTimer = 1.8;
     }
 
-    // Smooth camera follow + non-blocking cinematic beat framing + gentle sinusoidal shake.
+    // Smooth camera follow + hero-safe cinematic beat framing (keeps hero inside viewport across all 8 zones!).
     let tx = this.world.heroX;
     let tz = this.world.heroZ;
     let zoom = 1;
+    let wantVigOp = '0';
     if (this.vfx.activeBeat) {
       const b = this.vfx.activeBeat;
       const env = Math.sin((b.elapsed / b.dur) * Math.PI);
-      tx = this.world.heroX + (b.x - this.world.heroX) * 0.52 * env;
-      tz = this.world.heroZ + (b.z - this.world.heroZ) * 0.52 * env;
-      zoom = 1 - (1 - b.zoom) * env;
+      tx = this.world.heroX + (b.x - this.world.heroX) * 0.24 * env;
+      tz = this.world.heroZ + (b.z - this.world.heroZ) * 0.24 * env;
+      const safeZoom = Math.max(0.88, b.zoom);
+      zoom = 1 - (1 - safeZoom) * env;
       this.vignette.style.background = b.tint || 'radial-gradient(circle,transparent 56%,rgba(255,213,79,.11) 100%)';
-      this.vignette.style.opacity = String(0.9 * env);
-    } else {
-      this.vignette.style.opacity = '0';
+      wantVigOp = (0.9 * env).toFixed(3);
+    }
+    if (wantVigOp !== this.hudCache.vignetteOp) {
+      this.hudCache.vignetteOp = wantVigOp;
+      this.vignette.style.opacity = wantVigOp;
     }
     const [sx, sy] = this.vfx.shakeOffset();
     const wantX = tx + sx;
@@ -958,7 +1155,7 @@ class WashIslandApp {
     if (patch.isGolden) {
       const built = Math.max(1, builtZoneCount(this.state));
       const refZone = ZONES[Math.min(ZONES.length - 1, built)];
-      coinVal = (refZone ? refZone.patchCoins : this.cfg.rewards.patchCoins) * this.cfg.rewards.goldenMul;
+      coinVal = this.scaledPatchCoins(refZone) * this.cfg.rewards.goldenMul;
       shineVal = this.cfg.rewards.goldenShine;
       this.state.stormCleaned = Math.min(GOLDEN_STORM_PATCHES, (this.state.stormCleaned || 0) + 1);
       this.vfx.burstRescue(patch.x, patch.y + 0.1, patch.z);
@@ -966,15 +1163,15 @@ class WashIslandApp {
       const zDef = ZONES.find((z) => z.id === patch.zoneId);
       const zs = this.state.zones[patch.zoneId];
       if (zs) zs.cleaned = Math.min(zs.total, zs.cleaned + 1);
-      if (zDef && zDef.patchCoins) coinVal = zDef.patchCoins;
+      coinVal = this.scaledPatchCoins(zDef);
       this.vfx.burstMud(patch.x, patch.y, patch.z, 8);
     }
 
     addShine(this.state, shineVal, new Date());
-    this.vfx.spawnCoins(patch.x, patch.y, patch.z, patch.isGolden ? 3 : 1, Math.round(coinVal / (patch.isGolden ? 3 : 1)));
+    this.awardCoins(coinVal, patch.x, patch.y, patch.z, patch.isGolden ? 3 : 1);
     this.sound.playPop();
     this.save.haptic('tap');
-    this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r));
+    this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r), false);
     this.save.scheduleSave(this.state);
     this.updateHUD();
   }
@@ -989,16 +1186,16 @@ class WashIslandApp {
       this.state.pets[pet.id].clean = 1;
     }
     const zDef = ZONES.find((z) => z.id === pet.zoneId);
-    const coins = (zDef && zDef.petCoins) ? (pet.hero ? zDef.petCoins : Math.round(zDef.petCoins * 0.7)) : this.cfg.rewards.petCoins;
+    const coins = this.scaledPetCoins(zDef, pet.hero);
     addShine(this.state, this.cfg.rewards.petShine, new Date());
+    this.awardCoins(coins, pet.x, 0.5, pet.z, 5);
     this.world.heroWave = 1;
     this.vfx.burstRescue(pet.x, 0.4, pet.z);
-    this.vfx.spawnCoins(pet.x, 0.5, pet.z, 5, Math.max(1, Math.round(coins / 5)));
-    this.vfx.queueBeat(pet.x, pet.z, 0.95, 0.80, 2, 'radial-gradient(circle,transparent 56%,rgba(255,140,185,.11) 100%)');
+    this.vfx.queueBeat(pet.x, pet.z, 0.95, 0.88, 2, 'radial-gradient(circle,transparent 56%,rgba(255,140,185,.11) 100%)');
     this.sound.playPetRescue();
     this.save.haptic('success');
     this.queueToast(`${this.t('rescued')} ${this.t('p_' + pet.id)}`);
-    this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r));
+    this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r), true);
     this.save.scheduleSave(this.state);
     this.updateHUD(true);
   }
@@ -1017,17 +1214,18 @@ class WashIslandApp {
     }
     if (!this.state.ftueDone && this.state.ftueStep < 2) this.state.ftueStep = 2;
     addShine(this.state, zoneDef.shinePoints, new Date());
+    this.awardCoins(this.scaledZoneReward(zoneDef), zoneDef.center[0], 0.8, zoneDef.center[2], 8);
     this.world.heroWave = 1;
     this.vfx.burstRestore(zoneDef.center[0], 0.8, zoneDef.center[2]);
-    this.vfx.spawnCoins(zoneDef.center[0], 0.8, zoneDef.center[2], 8, Math.max(1, Math.round(zoneDef.rewardCoins / 8)));
-    this.vfx.queueBeat(zoneDef.center[0], zoneDef.center[2], 1.25, 0.78, 3, 'radial-gradient(circle,transparent 54%,rgba(77,208,225,.11) 100%)');
+    this.vfx.queueBeat(zoneDef.center[0], zoneDef.center[2], 1.25, 0.88, 3, 'radial-gradient(circle,transparent 54%,rgba(77,208,225,.11) 100%)');
     this.sound.playRestore();
     this.save.haptic('success');
     this.queueToast(`${this.t('restored')} ${this.t('z_' + zoneDef.id)}`);
-    this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r));
+    this.save.submitScore(this.state.weeklyShine, (r) => this.onRankUpdate(r), true);
     this.save.scheduleSave(this.state);
     this.updateHUD(true);
-    this.openRestoreCard(zoneDef);
+    // Let the 3D rebuild celebration beat play out visibly before presenting the Before & After card.
+    this.pendingRestoreCard = { zoneDef, timer: 1.15 };
   }
 
   stepAdaptiveQuality(rawDt) {
@@ -1116,14 +1314,24 @@ let pendingGo = null;
 function run(mode) {
   if (activeGame) { activeGame.destroy(); activeGame = null; }
   window.__runCalled = true;
-  if (typeof lib !== 'undefined' && lib.showGameParameters) {
-    try { lib.showGameParameters(); } catch (e) { /* optional */ }
+  const isEdit = mode === 'edit';
+  if (isEdit && typeof lib !== 'undefined' && lib.showGameParameters) {
+    try {
+      lib.showGameParameters({
+        name: 'Wash Island',
+        params: {
+          'Run Speed': { key: 'player.baseSpeed', type: 'slider', min: 4.5, max: 9.5, step: 0.2 },
+          'Spray Power': { key: 'player.basePower', type: 'slider', min: 0.8, max: 3.0, step: 0.1 },
+          'Reward Coins': { key: 'rewards.patchCoins', type: 'slider', min: 4, max: 16, step: 1 }
+        }
+      });
+    } catch (e) { /* optional */ }
   }
   const go = () => {
     if (activeGame) { activeGame.destroy(); activeGame = null; }
     const root = document.getElementById('app');
     try {
-      activeGame = new WashIslandApp(root, mergeCfg(DEFAULT_CFG, window.gameConfig), mode === 'edit' ? 'edit' : 'play');
+      activeGame = new WashIslandApp(root, mergeCfg(DEFAULT_CFG, window.gameConfig), isEdit ? 'edit' : 'play');
     } catch (e) {
       const at = String((e && e.stack) || '').split('\n').find((l) => /:\d+:\d+/.test(l)) || '';
       const why = 'E3 ' + ((e && e.message) || String(e)) + (at ? ' @' + at.trim().split('/').pop().replace(/\)$/, '') : '');
@@ -1148,18 +1356,21 @@ window.run = run;
 
 // dev:start
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
-  const store = { state: window.__preset || null };
+  const store = { state: window.__preset || window.__saved || null };
   window.lib = {
     showGameParameters() {},
     log() {},
     getUserGameState: async () => ({ state: store.state }),
     saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
-    addPlayerScoreToLeaderboard: async (score) => ({ rank: Math.max(1, 50 - Math.floor(score / 40)) }),
-    getTopNEntriesFromLeaderboard: async () => [
-      { rank: 1, playerName: 'CoralHero', score: 4850 },
-      { rank: 2, playerName: 'SunnyPup', score: 3420 },
-      { rank: 3, playerName: 'WaveRider', score: 2190 }
-    ],
+    addPlayerScoreToLeaderboard: async (score) => ({ userRank: Math.max(1, 50 - Math.floor(score / 40)) }),
+    getTopNEntriesFromLeaderboard: async () => ({
+      userRank: 12,
+      entries: [
+        { rank: 1, username: 'CoralHero', score: 4850 },
+        { rank: 2, username: 'SunnyPup', score: 3420 },
+        { rank: 3, username: 'WaveRider', score: 2190 }
+      ]
+    }),
     share: async (payload) => { (window.__shares = window.__shares || []).push(payload); },
     shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches,
     haptics: { play() {}, start() {}, stop() {} }

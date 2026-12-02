@@ -922,7 +922,12 @@ function startGame(mode) {
   function renderCaps() {
     for (const [id, k] of [['coins', 'coinsC'], ['shelfBtn', 'shelfC'], ['langBtn', 'langC'], ['mute', 'soundC']]) { const c = $(id).querySelector('.cap'); c.textContent = T(k); }
     const h = $('hold').querySelector('.lbl'); h.textContent = T('freezeB');
-    fitAll(root.querySelectorAll('#hud .top .cap, #hold .lbl')); renderUnlock(); barWord(); goalsKey = ''; boxShown = -1; renderGoals();
+    fitAll(root.querySelectorAll('#hud .top .cap, #hold .lbl'));
+    const rc = ['shelfBtn', 'langBtn', 'mute'].map((id) => $(id).querySelector('.cap')), fmin = Math.min(...rc.map((c) => parseFloat(getComputedStyle(c).fontSize)));
+    for (const c of rc) c.style.fontSize = fmin + 'px'; // one caption size across the round buttons
+    // a caption wider than its round button gets matching side room, so neighbouring captions never touch
+    for (const id of ['shelfBtn', 'langBtn', 'mute']) { const b = $(id), c = b.querySelector('.cap'); b.style.marginInline = ''; const over = Math.max(0, (c.scrollWidth - b.clientWidth) / 2); b.style.marginInline = over + 4 + 'px'; } // >= 8 px between captions
+    renderUnlock(); barWord(); goalsKey = ''; boxShown = -1; renderGoals();
     if (S && S.order && $('bubble').innerHTML) renderOrder(); // the order's item names follow the language too
   }
 
@@ -990,7 +995,7 @@ function startGame(mode) {
   const onBlur = () => { if (pid !== null) up({ pointerId: pid }); };
   window.addEventListener('blur', onBlur);
   document.addEventListener('visibilitychange', onVis);
-  const onResize = () => { scene.resize(); fit(); };
+  const onResize = () => { scene.resize(); fit(); renderCaps(); }; // captions refit to the new unit
   window.addEventListener('resize', onResize);
   /** One design unit: the 720x1280 layout scaled to fit inside the screen; the app itself fills the whole screen. */
   function fit() { const r = root.getBoundingClientRect(); root.style.setProperty('--u', String(Math.min(r.width / 720, r.height / 1280))); if (S && S.order && $('bubble').innerHTML) renderOrder(); }
