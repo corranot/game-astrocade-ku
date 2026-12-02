@@ -148,10 +148,22 @@ function runRepoChecks(gameDirs) {
     }
   }
 
-  // 3. GitHub PR template requires SEEN-only check.
+  // 3. GitHub PR template, workflows, and PDF checklist boundary.
   const prTpl = read('.github/PULL_REQUEST_TEMPLATE.md');
   if (prTpl && (!/docs\/astrocade-distribution-playbook\.md/.test(prTpl) || !/SEEN/.test(prTpl))) {
     fails.push('.github/PULL_REQUEST_TEMPLATE.md must require SEEN-only backend evidence check referencing playbook §0.1');
+  }
+  const checksYml = read('.github/workflows/checks.yml');
+  if (checksYml && !/bash tools\/ci-checks\.sh/.test(checksYml)) {
+    fails.push('.github/workflows/checks.yml must run bash tools/ci-checks.sh');
+  }
+  const watchYml = read('.github/workflows/backend-watch.yml');
+  if (watchYml && !/tools\/backend-watch\.mjs/.test(watchYml)) {
+    fails.push('.github/workflows/backend-watch.yml must run tools/backend-watch.mjs');
+  }
+  const pdfChecklist = read('production/market/2026-11-28T2135-distribution-pdf/checklist.md');
+  if (pdfChecklist && !/Evidence boundary.*astrocade-backend-evidence\.md/s.test(pdfChecklist)) {
+    fails.push('28 Nov PDF checklist.md must retain its SEEN-only Evidence boundary banner');
   }
 
   // 4. Canonical docs cross-link rule + zero unmarked banned myths.

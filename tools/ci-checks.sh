@@ -36,6 +36,7 @@ done
 node tools/skill-scan.mjs --self-test >/dev/null || note "FAIL skill-scan self-test (node tools/skill-scan.mjs --self-test)"
 node tools/lint-game.mjs --self-test >/dev/null || note "FAIL lint self-test (node tools/lint-game.mjs --self-test)"
 node tools/check-seen-gates.mjs --self-test >/dev/null || note "FAIL seen-gates self-test (node tools/check-seen-gates.mjs --self-test)"
+node tools/backend-watch.mjs --self-test >/dev/null || note "FAIL backend-watch self-test (node tools/backend-watch.mjs --self-test)"
 out=$(node tools/check-seen-gates.mjs $GAMES) || note "FAIL seen-gates (node tools/check-seen-gates.mjs)"
 [ -n "$out" ] && echo "$out" | grep "^FAIL"
 for d in $GAMES; do

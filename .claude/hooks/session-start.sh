@@ -379,5 +379,10 @@ if [ -f "$STATE_FILE" ] && { ! command -v session_state_enabled >/dev/null 2>&1 
     echo "=== END SESSION STATE PREVIEW ==="
 fi
 
+if [ -f "docs/astrocade-distribution-playbook.md" ]; then
+    SEEN_VERIFIED=$(grep -m1 -E 'Last verified:\*{0,2}[[:space:]]*`[0-9]{4}-[0-9]{2}-[0-9]{2}`' docs/astrocade-distribution-playbook.md 2>/dev/null | sed -n 's/.*`\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)`.*/\1/p')
+    [ -n "$SEEN_VERIFIED" ] && echo "SEEN backend gates (§0.1) last verified: $SEEN_VERIFIED"
+fi
+
 echo "==================================="
 exit 0
