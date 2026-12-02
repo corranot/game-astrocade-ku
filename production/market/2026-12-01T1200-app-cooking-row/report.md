@@ -44,7 +44,7 @@ app appearances per 100 reads in Cooking, before and after, per game.
 ## Interim read, 2 Dec 2026 02:00 UTC (after the 1-2 Dec tap-lock and polish publishes)
 
 Same tool and sample as the baseline: android, ios and web × en, id × 5 fresh guests, 2 pages. Data:
-`data/2026-12-02T0200/rows.json`.
+`data/2026-12-02T0200/rows.json` (game ids in row order per read).
 
 | Surface | Reads | Dum | Ice Cream | Martabak |
 |---|---|---|---|---|
