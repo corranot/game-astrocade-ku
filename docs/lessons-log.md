@@ -1026,4 +1026,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     4x-throttled profile: 122 kB less, loader 0.9 s sooner to 50%. *Rule:* every Three game that imports the
     cdnjs module build carries the `three.core.js` → `three.core.min.js` import map (grep the served srcdoc's
     request waterfall, `WF=1 node tools/live-load.js`, for `three.core.js`); an adaptive-quality ladder drops
-    resolution before effects.
+    resolution before effects. The touch audit also found that the reveal speed-up tap could land on the
+    result card's Rank pill as the card appears and open the leaderboard; result-card buttons now ignore taps for
+    450 ms after the card shows. Audit runs in parallel on 4 cores starved the 2-second masala prompts and
+    stalled every mode on both old and new builds: run SwiftShader touch audits one at a time.
