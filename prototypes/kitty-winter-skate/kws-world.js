@@ -1,0 +1,589 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Procedural 3D winter skate park: sky, snow ground with the sunk bowl and channel, three zones of ramps, rails and
+// landmarks merged into a few vertex-coloured meshes (built from the same layout the physics reads), instanced
+// pines, coins, bags and gates, the snow globe, ice crane, waterfall, aurora ring, soccer ball and 4 ghost skaters.
+// THREE is read from window only inside functions.
+
+import { BAGS, COCOA, GATES, LETTERS, RAILS, RING, SOCCER, SURFACES, TURBO_PADS, UNLOCK_PADS, VAULT_POS, coinSpots } from './kws-config.js';
+import { rampProfile, sampleGround } from './kws-physics.js';
+
+const PAL = {
+  snow: '#dff1ff', snow2: '#cbe7fc', teal: '#147c9c', teal2: '#1fa3c4', coral: '#ff6b57', coral2: '#ff8f6b', gold: '#ffca28', navy: '#133554',
+  ice: '#8fdcf2', roof: '#e0525a', wall: '#f6e7d2', chalet: '#9a5b34', wood: '#7a4526', window: '#ffd36b', pine: '#1f7a5c', pine2: '#2f9a72',
+  trunk: '#6b3f22', vault: '#7a5cf0', white: '#f4fbff', red: '#e8323c', metal: '#9fb3c8', green: '#2fc48a', pink: '#ff7eb3', violet: '#8a5cf0'
+};
+const RAIL_COLS = { candy: ['#e8323c', '#fff7f2'], gold: ['#ffca28', '#ff8f3a'], ice: ['#5fd8ff', '#e6fbff'], rainbow: ['#ff5f8f', '#ffca28', '#2fe0a0', '#4fb8ff', '#a77bff'] };
+
+/** Accumulates triangles with normals and vertex colours, then makes one BufferGeometry. */
+class Mesher {
+  constructor() { this.p = []; this.n = []; this.c = []; }
+  tri(a, b, c, col) {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (const v of [a, b, c]) { this.p.push(v[0], v[1], v[2]); this.n.push(nx, ny, nz); this.c.push(col.r, col.g, col.b); }
+  }
+  quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
+  /** Adds a THREE geometry with a matrix and a colour (or a function (x,y,z,nx,ny,nz) -> Color). */
+  geo(g, m, col) {
+    const T = window.THREE, ng = g.index ? g.toNonIndexed() : g;
+    if (m) ng.applyMatrix4(m);
+    const P = ng.attributes.position, N = ng.attributes.normal;
+    for (let i = 0; i < P.count; i++) {
+      this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i));
+      const c = typeof col === 'function' ? col(P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i)) : col;
+      this.c.push(c.r, c.g, c.b);
+    }
+    if (ng !== g) ng.dispose();
+    g.dispose(); void T;
+  }
+  build() {
+    const T = window.THREE, g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+const C = (h) => new window.THREE.Color(h);
+const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+  const T = window.THREE; return new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
+};
+const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
+
+// ---- surface meshes from the physics layout
+function rampMesh(ms, s) {
+  const steps = s.prof === 'lin' ? 2 : 18, dx = (s.x1 - s.x0), dz = (s.z1 - s.z0), L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, px = -uz, pz = ux, hw = s.w / 2;
+  const top = C(PAL[s.col] || PAL.teal), side = top.clone().multiplyScalar(0.72), cope = C(PAL.navy), pr = [0, 0];
+  const at = (t, lat, y) => [s.x0 + ux * L * t + px * lat, y, s.z0 + uz * L * t + pz * lat];
+  const hs = []; for (let i = 0; i <= steps; i++) { rampProfile(s, i / steps, pr); hs.push(pr[0]); }
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps, t1 = (i + 1) / steps, h0 = hs[i], h1 = hs[i + 1];
+    const stripe = (i % 6 < 3) ? top : top.clone().lerp(C('#ffffff'), 0.12);
+    ms.quad(at(t0, -hw, h0), at(t0, hw, h0), at(t1, hw, h1), at(t1, -hw, h1), stripe);
+    ms.quad(at(t0, hw, 0), at(t1, hw, 0), at(t1, hw, h1), at(t0, hw, h0), side);
+    ms.quad(at(t1, -hw, 0), at(t0, -hw, 0), at(t0, -hw, h0), at(t1, -hw, h1), side);
+  }
+  const dark = side.clone().multiplyScalar(0.82);
+  // back wall in plank bands so tall ramps don't read as one flat slab
+  const back = (t, h, flip) => {
+    if (h < 0.05) return;
+    const n = Math.max(1, Math.round(h / 0.7));
+    for (let k = 0; k < n; k++) {
+      const y0 = h * k / n, y1 = h * (k + 1) / n, a = at(t, -hw, y0), b = at(t, hw, y0), c = at(t, hw, y1), d = at(t, -hw, y1), col = k % 2 ? dark : side;
+      if (flip) ms.quad(b, a, d, c, col); else ms.quad(a, b, c, d, col);
+    }
+  };
+  back(1, hs[steps], false); back(0, hs[0], true);
+  // coping pipe along the high edge
+  const T = window.THREE, hi = hs[steps] >= hs[0] ? 1 : 0, hh = Math.max(hs[0], hs[steps]);
+  if (hh > 0.8) { const e = at(hi, 0, hh); ms.geo(new T.CylinderGeometry(0.09, 0.09, s.w, 8), M(e[0], e[1], e[2], 0, Math.atan2(ux, uz), Math.PI / 2), cope); }
+}
+
+function boxMesh(ms, x0, x1, z0, z1, y0, y1, col, topCol) {
+  const c = C(col), t = topCol ? C(topCol) : c;
+  ms.quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], t);
+  ms.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], c);
+  ms.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], c);
+  ms.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], c.clone().multiplyScalar(0.9));
+  ms.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], c.clone().multiplyScalar(0.9));
+}
+
+function railMesh(ms, r) {
+  const T = window.THREE, cols = RAIL_COLS[r.col].map(C);
+  for (let k = 0; k < r.pts.length - 1; k++) {
+    const a = r.pts[k], b = r.pts[k + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(len / 0.5));
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n, p0 = a.map((v, j) => v + (b[j] - v) * t0), p1 = a.map((v, j) => v + (b[j] - v) * t1);
+      const mid = p0.map((v, j) => (v + p1[j]) / 2), dir = new T.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).normalize();
+      const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir), m = new T.Matrix4().compose(new T.Vector3(mid[0], mid[1] - 0.06, mid[2]), q, new T.Vector3(1, 1, 1));
+      ms.geo(new T.CylinderGeometry(0.11, 0.11, len / n + 0.01, 10, 1, true), m, cols[(i + k * 7) % cols.length]);
+    }
+    // posts
+    const posts = Math.max(2, Math.round(len / 4));
+    for (let i = 0; i <= posts; i++) {
+      const t = i / posts, p = a.map((v, j) => v + (b[j] - v) * t);
+      if (k > 0 && i === 0) continue;
+      ms.geo(new T.CylinderGeometry(0.07, 0.09, p[1], 8), M(p[0], p[1] / 2 - 0.1, p[2]), C(PAL.navy));
+      ms.geo(new T.CylinderGeometry(0.22, 0.26, 0.08, 10), M(p[0], 0.04, p[2]), C(PAL.navy));
+    }
+  }
+}
+
+function pineGeo(ms, x, y, z, s) {
+  const T = window.THREE;
+  ms.geo(new T.CylinderGeometry(0.18 * s, 0.26 * s, 1.2 * s, 7), M(x, y + 0.6 * s, z), C(PAL.trunk));
+  for (let i = 0; i < 3; i++) {
+    const r = (1.5 - i * 0.38) * s, h = (1.7 - i * 0.25) * s, cy = y + (1.3 + i * 1.0) * s;
+    ms.geo(new T.ConeGeometry(r, h, 9), M(x, cy + h / 2, z), (px, py, pz, nx, ny) => (ny > 0.55 && py > cy + h * 0.25 ? C(PAL.white) : C(i % 2 ? PAL.pine2 : PAL.pine)));
+  }
+}
+
+// ---- landmark builders (all into one zone mesher)
+function houseMesh(ms) {
+  const T = window.THREE;
+  boxMesh(ms, -7, 7, -34, -26, 0, 4.0, '#2aa7c8');
+  boxMesh(ms, -7.2, 7.2, -34.2, -25.8, 4.0, 4.2, PAL.white);
+  for (let i = -2; i <= 2; i++) { boxMesh(ms, i * 2.6 - 0.7, i * 2.6 + 0.7, -25.95, -25.85, 1.4, 2.8, PAL.window); boxMesh(ms, i * 2.6 - 0.8, i * 2.6 + 0.8, -25.9, -25.75, 1.3, 1.4, PAL.white); }
+  boxMesh(ms, -1, 1, -25.9, -25.7, 0, 1.2, PAL.coral);
+  ms.geo(new T.CylinderGeometry(0.5, 0.5, 2.2, 10), M(5.5, 5.3, -32.5), C(PAL.roof)); // chimney
+  ms.geo(new T.CylinderGeometry(0.6, 0.6, 0.25, 10), M(5.5, 6.5, -32.5), C(PAL.white));
+}
+
+function chaletMesh(ms) {
+  const T = window.THREE;
+  boxMesh(ms, -30, -22, -10, -2, 0, 5, PAL.chalet);
+  for (let y = 0.6; y < 5; y += 0.8) boxMesh(ms, -22.05, -21.95, -10, -2, y, y + 0.08, PAL.wood);
+  const roof = new T.CylinderGeometry(0.01, 6.2, 3.2, 4, 1); roof.rotateY(Math.PI / 4);
+  ms.geo(roof, M(-26, 6.6, -6, 0, 0, 0, 1.0, 1, 1.0), (x, y, z, nx, ny) => (ny > 0.3 ? C(PAL.white) : C(PAL.roof)));
+  boxMesh(ms, -22.1, -21.9, -8.6, -6.6, 1.6, 3.2, PAL.window); boxMesh(ms, -22.1, -21.9, -5.4, -3.4, 1.6, 3.2, PAL.window);
+  boxMesh(ms, -22.15, -21.85, -7.2, -4.8, 0, 2.3, PAL.coral);
+  // awning over the rail side
+  ms.quad([-22, 3.4, -11], [-22, 3.4, -1], [-19.6, 2.6, -1], [-19.6, 2.6, -11], C(PAL.coral));
+  for (let i = 0; i < 6; i++) ms.quad([-22, 3.39, -11 + i * 1.67], [-22, 3.39, -11 + i * 1.67 + 0.83], [-19.6, 2.59, -11 + i * 1.67 + 0.83], [-19.6, 2.59, -11 + i * 1.67], C(PAL.white));
+  // gear stand booth
+  boxMesh(ms, -32, -29, -16, -13, 0, 2, PAL.coral, PAL.white);
+  boxMesh(ms, -32.2, -28.8, -16.2, -12.8, 3.1, 3.3, PAL.gold);
+  for (const [x, z] of [[-32, -16], [-29, -16], [-32, -13], [-29, -13]]) ms.geo(new T.CylinderGeometry(0.08, 0.08, 1.2, 6), M(x, 2.6, z), C(PAL.navy));
+  // cocoa counter
+  boxMesh(ms, -21.2, -18.8, -17, -15, 0, 1.0, PAL.wood, PAL.white);
+}
+
+function globeBase(ms) {
+  const T = window.THREE;
+  ms.geo(new T.CylinderGeometry(4, 4.2, 2, 32), M(0, 1, 14), (x, y, z, nx, ny) => (ny > 0.5 ? C(PAL.gold) : (Math.sin(Math.atan2(z - 14, x) * 12) > 0 ? C(PAL.teal) : C(PAL.teal2))));
+  ms.geo(new T.TorusGeometry(4.05, 0.16, 8, 40), M(0, 2, 14, Math.PI / 2), C(PAL.gold));
+  // little skating kitty statue on a snowy island inside the globe
+  ms.geo(new T.SphereGeometry(1.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0, 2, 14, 0, 0, 0, 1, 0.45, 1), C(PAL.white));
+  ms.geo(new T.ConeGeometry(0.7, 2.2, 9), M(-0.8, 3.4, 14.4), C(PAL.pine)); ms.geo(new T.ConeGeometry(0.5, 1.6, 9), M(0.9, 3.1, 13.6), C(PAL.pine2));
+  ms.geo(new T.SphereGeometry(0.42, 14, 10), M(0.3, 3.1, 14.8), C('#ffd9bf'));
+  ms.geo(new T.ConeGeometry(0.14, 0.3, 6), M(0.12, 3.5, 14.8, 0, 0, 0.3), C(PAL.coral)); ms.geo(new T.ConeGeometry(0.14, 0.3, 6), M(0.48, 3.5, 14.8, 0, 0, -0.3), C(PAL.coral));
+}
+
+function craneMesh(ms) {
+  const T = window.THREE;
+  for (let y = 0; y < 14; y += 1.4) {
+    ms.geo(new T.BoxGeometry(2.4, 0.18, 2.4), M(61, y + 0.7, 9), C(PAL.gold));
+    for (const [dx, dz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) ms.geo(new T.BoxGeometry(0.22, 1.4, 0.22), M(61 + dx, y + 0.7, 9 + dz), C(PAL.coral));
+  }
+  ms.geo(new T.BoxGeometry(3, 2, 3), M(61, 15, 9), C(PAL.navy));
+  ms.geo(new T.BoxGeometry(2.2, 1.4, 0.1), M(61, 15.2, 10.55), C(PAL.window));
+  ms.geo(new T.BoxGeometry(22, 0.5, 0.6), M(52, 16.4, 9, 0, 0, 0), C(PAL.gold));
+  ms.geo(new T.CylinderGeometry(0.03, 0.03, 5.5, 4), M(46, 13.6, 9), C(PAL.navy));
+  ms.geo(new T.BoxGeometry(1.2, 1.2, 1.2), M(46, 10.6, 9), C(PAL.coral)); // hanging gift crate
+}
+
+function megaSupports(ms) {
+  const T = window.THREE;
+  for (let z = 44; z <= 56; z += 4) { const h = 9.5 * (58 - z) / 16; ms.geo(new T.BoxGeometry(0.3, h, 0.3), M(-3.6, h / 2, z), C(PAL.navy)); ms.geo(new T.BoxGeometry(0.3, h, 0.3), M(3.6, h / 2, z), C(PAL.navy)); }
+  ms.geo(new T.BoxGeometry(7.6, 0.6, 0.4), M(0, 9.3, 41.8), C(PAL.gold));
+  // flags on top
+  for (const x of [-3.4, 3.4]) { ms.geo(new T.CylinderGeometry(0.05, 0.05, 2.4, 6), M(x, 10.7, 42.2), C(PAL.white)); ms.geo(new T.BoxGeometry(0.02, 0.6, 0.9), M(x, 11.6, 42.65), C(x < 0 ? PAL.pink : PAL.gold)); }
+}
+
+function soccerMesh(ms) {
+  const T = window.THREE, g = SOCCER.goal, p = SOCCER.pitch;
+  const line = C(PAL.teal2);
+  ms.quad([p.x0, 0.03, p.z0], [p.x0, 0.03, p.z1], [p.x0 + 0.25, 0.03, p.z1], [p.x0 + 0.25, 0.03, p.z0], line);
+  ms.quad([p.x1 - 0.25, 0.03, p.z0], [p.x1 - 0.25, 0.03, p.z1], [p.x1, 0.03, p.z1], [p.x1, 0.03, p.z0], line);
+  ms.quad([p.x0, 0.03, p.z0], [p.x1, 0.03, p.z0], [p.x1, 0.03, p.z0 + 0.25], [p.x0, 0.03, p.z0 + 0.25], line);
+  ms.quad([p.x0, 0.03, (p.z0 + p.z1) / 2 - 0.12], [p.x1, 0.03, (p.z0 + p.z1) / 2 - 0.12], [p.x1, 0.03, (p.z0 + p.z1) / 2 + 0.12], [p.x0, 0.03, (p.z0 + p.z1) / 2 + 0.12], line);
+  for (const x of [g.x0, g.x1]) ms.geo(new T.CylinderGeometry(0.15, 0.15, 2.6, 8), M(x, 1.3, g.z0), C(PAL.white));
+  ms.geo(new T.CylinderGeometry(0.15, 0.15, g.x1 - g.x0, 8), M((g.x0 + g.x1) / 2, 2.6, g.z0, 0, 0, Math.PI / 2), C(PAL.coral));
+}
+
+/** The whole park. */
+export class SnowPark {
+  constructor(scene, W, quality, haloOpacity = 0.55) {
+    this.haloOpacity = haloOpacity;
+    this.scene = scene; this.W = W; this.t = 0; this.zoneObjs = { 1: [], 2: [], 3: [] }; this.disposables = [];
+    const T = window.THREE;
+    this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.DoubleSide }); // procedural quads mix windings
+    this.glow = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: new T.Color('#ffb52e'), emissiveIntensity: 0.55 });
+    this.disposables.push(this.mat, this.glow);
+    this.buildSky(); this.buildGround(); this.buildZones(); this.buildPines(quality);
+    this.buildPickups(); this.buildLandmarks();
+  }
+
+  add(obj, zone) { this.scene.add(obj); if (zone) this.zoneObjs[zone].push(obj); return obj; }
+  keep(...xs) { this.disposables.push(...xs); return xs[0]; }
+
+  /** Round soft dot for snowflakes (plain points draw as squares). */
+  dotTex() {
+    if (this.dot) return this.dot;
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    return (this.dot = this.keep(new window.THREE.CanvasTexture(c)));
+  }
+
+  /** Additive glow sprite (one shared radial texture, one material per colour): cheap stand-in for bloom. */
+  halo(color, size) {
+    const T = window.THREE;
+    if (!this.haloTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      this.haloTex = this.keep(new T.CanvasTexture(c)); this.haloMats = {};
+    }
+    const m = this.haloMats[color] || (this.haloMats[color] = this.keep(new T.SpriteMaterial({ map: this.haloTex, color, transparent: true, opacity: this.haloOpacity, blending: T.AdditiveBlending, depthWrite: false, fog: false })));
+    const sp = new T.Sprite(m); sp.scale.set(size, size, 1); sp.renderOrder = 2; return sp;
+  }
+
+  buildSky() {
+    const T = window.THREE;
+    const g = this.keep(new T.SphereGeometry(400, 24, 12));
+    const m = this.keep(new T.ShaderMaterial({
+      side: T.BackSide, depthWrite: false, fog: false,
+      uniforms: { top: { value: new T.Color('#2b88dc') }, mid: { value: new T.Color('#8ccaff') }, hor: { value: new T.Color('#e8f7ff') }, sun: { value: new T.Vector3(0.45, 0.55, -0.7).normalize() } },
+      vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
+      fragmentShader: 'uniform vec3 top, mid, hor, sun; varying vec3 vp; void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(hor, mid, smoothstep(0.0,0.18,h)); c = mix(c, top, smoothstep(0.18,0.75,h)); float s = max(dot(vp, sun),0.0); c += vec3(1.0,0.86,0.55) * (pow(s,180.0)*0.9 + pow(s,8.0)*0.12); gl_FragColor = vec4(c,1.0); }'
+    }));
+    const sky = new T.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1; this.add(sky);
+    // distant snowy mountains and the bay
+    const ms = new Mesher();
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * Math.PI * 2 + hash(i, 1) * 0.2, r = 150 + hash(i, 2) * 40, h = 28 + hash(i, 3) * 36, w = 26 + hash(i, 4) * 20;
+      ms.geo(new T.ConeGeometry(w, h, 7, 1), M(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r, 0, hash(i, 5) * 3), (x, y, z) => (y > h * 0.32 - 3 ? C('#f2faff') : C(i % 2 ? '#6d93b8' : '#5d86ad')));
+    }
+    this.mountains = this.add(new T.Mesh(ms.build(), this.mat)); this.keep(this.mountains.geometry);
+    const sea = new T.Mesh(this.keep(new T.RingGeometry(78, 260, 48, 1)), this.keep(new T.MeshStandardMaterial({ color: '#3fb0e0', roughness: 0.25, metalness: 0.1 })));
+    sea.rotation.x = -Math.PI / 2; sea.position.y = -1.2; this.add(sea);
+  }
+
+  buildGround() {
+    const T = window.THREE, N = 150, S = 156, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
+    const P = g.attributes.position, col = new Float32Array(P.count * 3), out = {};
+    const snowA = C(PAL.snow), snowB = C(PAL.snow2), plaza = C('#bfe3f5'), tile = C('#a9d6ee'), ice = C('#7fd0ef'), water = C('#4fc0ea'), edge = C('#eaf6ff');
+    const saved = this.W.locked; this.W.locked = {};
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), z = P.getZ(i), ax = Math.abs(x), az = Math.abs(z);
+      let y = 0;
+      if (ax <= 66 && az <= 66) { sampleGround(this.W, x, z, -50, out, 0); y = Math.min(0, out.y); }
+      else y = -0.4 - Math.min(1, (Math.max(ax, az) - 66) / 4) * 1.4 + hash(x, z) * 0.2;
+      P.setY(i, y - 0.001);
+      let c = snowA.clone().lerp(snowB, 0.5 + 0.5 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2));
+      const pd = Math.hypot(x, z - 2);
+      if (pd < 22 && z > -16) c = (Math.floor(x / 2) + Math.floor(z / 2)) % 2 ? plaza : tile;
+      if (x > 7 && x < 21 && z > -20 && z < -8) c = ice;
+      if (y < -0.05) c = y < -3.6 ? C('#5ec6ec') : ice.clone().lerp(C('#bfe9ff'), Math.min(1, -y / 4.5));
+      if (x > 44 && x < 51 && z > -24 && z < -16) c = water;
+      if (ax > 66 || az > 66) c = edge;
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    this.W.locked = saved;
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
+    const m = new T.Mesh(g, this.mat); m.receiveShadow = true; this.add(m); this.keep(g); this.ground = m;
+  }
+
+  buildZones() {
+    const T = window.THREE;
+    for (const zone of [1, 2, 3]) {
+      const ms = new Mesher();
+      for (const s of SURFACES) {
+        if (s.zone !== zone) continue;
+        if (s.type === 'ramp') rampMesh(ms, s);
+        else if (s.type === 'box' && !['roof', 'chalet', 'gearStand'].includes(s.id)) boxMesh(ms, s.x0, s.x1, s.z0, s.z1, 0, s.h, PAL[s.col] || PAL.teal, PAL.white);
+      }
+      for (const r of RAILS) if (r.zone === zone) railMesh(ms, r);
+      if (zone === 1) { houseMesh(ms); chaletMesh(ms); globeBase(ms); this.fence(ms); this.decor(ms, 1); }
+      if (zone === 2) { craneMesh(ms); this.decor(ms, 2); this.waterfallRock(ms); }
+      if (zone === 3) { megaSupports(ms); soccerMesh(ms); boxMesh(ms, -12, -6, 60, 64, 0, 3.5, PAL.chalet, PAL.white); this.decor(ms, 3); }
+      const mesh = new T.Mesh(ms.build(), this.mat); mesh.castShadow = true; mesh.receiveShadow = true; this.keep(mesh.geometry);
+      this.add(mesh, zone); this['zone' + zone] = mesh;
+    }
+    // frosted barrier on the edge of each locked zone
+    const bg = new Mesher(), frost = C('#bfeaff');
+    for (let z = -66; z < 28; z += 4) bg.quad([28.5, 0, z], [28.5, 0, z + 4], [28.5, 3 + (z % 8 ? 0.4 : 0), z + 4], [28.5, 3 + (z % 8 ? 0.4 : 0), z], frost);
+    for (let x = -66; x < 28.5; x += 4) bg.quad([x, 0, 28.5], [x + 4, 0, 28.5], [x + 4, 3, 28.5], [x, 3, 28.5], frost);
+    this.barrierMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: T.DoubleSide, roughness: 0.2, emissive: new T.Color('#7fd8ff'), emissiveIntensity: 0.25, depthWrite: false }));
+    this.barrier = this.add(new T.Mesh(bg.build(), this.barrierMat)); this.keep(this.barrier.geometry);
+  }
+
+  fence(ms) {
+    const T = window.THREE;
+    for (let i = -66; i <= 66; i += 3) for (const [x, z] of [[i, -66.5], [i, 66.5], [-66.5, i], [66.5, i]]) {
+      ms.geo(new T.CylinderGeometry(0.14, 0.14, 1.4, 6), M(x, 0.7, z), C(i % 6 ? PAL.coral : PAL.gold));
+    }
+    for (const [x, z, ry] of [[0, -66.5, 0], [0, 66.5, 0], [-66.5, 0, Math.PI / 2], [66.5, 0, Math.PI / 2]]) ms.geo(new T.BoxGeometry(133, 0.18, 0.18), M(x, 1.25, z, 0, ry), C(PAL.white));
+  }
+
+  /** Benches, lamps, gift boxes and snowmen so no area looks empty. */
+  decor(ms, zone) {
+    const T = window.THREE;
+    const spots = { 1: [[-6, -12], [12, 2], [-12, -18], [26, -12], [-40, -30], [-44, 18], [-10, 32 - 8], [30 - 6, 22], [-50, -50], [40 - 60, -44], [16, -40], [-26, 20], [-36, -8]], 2: [[34, -6], [56, -6], [36, 24], [48, 4], [62, -30], [40, -40], [56, 30]], 3: [[-4, 34], [8, 40], [-26, 32], [12, 62], [-34, 52], [26, 40], [-40, 60]] }[zone];
+    spots.forEach(([x, z], i) => {
+      const k = i % 4;
+      if (k === 0) { // lamp post with warm globe
+        ms.geo(new T.CylinderGeometry(0.1, 0.14, 3.6, 8), M(x, 1.8, z), C(PAL.navy));
+        ms.geo(new T.SphereGeometry(0.34, 12, 8), M(x, 3.8, z), C(PAL.window));
+      } else if (k === 1) { // snowman
+        ms.geo(new T.SphereGeometry(0.8, 14, 10), M(x, 0.7, z), C(PAL.white)); ms.geo(new T.SphereGeometry(0.55, 14, 10), M(x, 1.75, z), C(PAL.white));
+        ms.geo(new T.ConeGeometry(0.08, 0.4, 6), M(x, 1.8, z + 0.6, Math.PI / 2), C('#ff8f3a')); ms.geo(new T.TorusGeometry(0.42, 0.1, 6, 16), M(x, 1.35, z, Math.PI / 2), C(PAL.coral));
+        ms.geo(new T.CylinderGeometry(0.32, 0.32, 0.5, 10), M(x, 2.45, z), C(PAL.navy));
+      } else if (k === 2) { // gift stack
+        ms.geo(new T.BoxGeometry(1.2, 1, 1.2), M(x, 0.5, z, 0, 0.3), C(PAL.violet)); ms.geo(new T.BoxGeometry(0.8, 0.7, 0.8), M(x + 0.1, 1.35, z, 0, 0.9), C(PAL.gold));
+        ms.geo(new T.BoxGeometry(1.25, 0.16, 0.2), M(x, 1.02, z, 0, 0.3), C(PAL.white));
+      } else { // bench
+        ms.geo(new T.BoxGeometry(2.4, 0.16, 0.7), M(x, 0.55, z, 0, 0.5), C(PAL.wood)); ms.geo(new T.BoxGeometry(2.4, 0.6, 0.12), M(x - 0.15, 0.9, z + 0.28, 0, 0.5), C(PAL.wood));
+        ms.geo(new T.BoxGeometry(2.4, 0.08, 0.6), M(x, 0.67, z, 0, 0.5), C(PAL.white));
+      }
+    });
+  }
+
+  waterfallRock(ms) {
+    const T = window.THREE;
+    ms.geo(new T.DodecahedronGeometry(5, 0), M(47.5, 2, -30, 0, 0.4, 0, 1.8, 1.4, 0.8), (x, y) => (y > 4.5 ? C(PAL.white) : C('#7d9bb8')));
+    ms.geo(new T.DodecahedronGeometry(2.4, 0), M(40, 0.6, -27, 0.3, 0.2), C('#8eaac4'));
+    ms.geo(new T.DodecahedronGeometry(2.4, 0), M(55, 0.6, -27, 0.1, 1.2), C('#8eaac4'));
+  }
+
+  buildPines(quality) {
+    const T = window.THREE, ms = new Mesher(); pineGeo(ms, 0, 0, 0, 1);
+    const g = ms.build(); this.keep(g);
+    const spots = [];
+    for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = 70 + hash(i, 9) * 9; spots.push([Math.cos(a) * r, Math.sin(a) * r, 1.1 + hash(i, 8) * 0.8]); }
+    const clusters = [[-44, -40], [-48, 36], [-20, -44], [36, -46], [60, 40], [-56, -6], [20, 38 - 10], [-40, 50], [12, -50], [64, -50]];
+    clusters.forEach(([cx, cz], k) => { for (let j = 0; j < 5; j++) spots.push([cx + (hash(k, j) - 0.5) * 8, cz + (hash(j, k) - 0.5) * 8, 0.8 + hash(k + j, 3) * 0.7]); });
+    const n = quality === 'low' ? Math.min(spots.length, 70) : spots.length;
+    const mat = this.keep(this.mat.clone());
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = this.windU = { value: 0 };
+      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 0.3 + instanceMatrix[3].z * 0.2; transformed.x += sin(uTime * 1.3 + ph) * 0.03 * position.y * position.y / 5.0; transformed.z += cos(uTime * 1.1 + ph) * 0.02 * position.y * position.y / 5.0;');
+    };
+    const im = new T.InstancedMesh(g, mat, n); im.castShadow = true;
+    for (let i = 0; i < n; i++) { const [x, z, s] = spots[i]; im.setMatrixAt(i, M(x, 0, z, 0, hash(x, z) * 6, 0, s, s, s)); }
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); this.add(im); this.pines = im;
+  }
+
+  buildPickups() {
+    const T = window.THREE;
+    // coins
+    this.coins = coinSpots().map((c) => ({ ...c, taken: false, back: 0 }));
+    const cg = this.keep(new T.CylinderGeometry(0.42, 0.42, 0.1, 18)); cg.rotateX(Math.PI / 2);
+    const cm = this.keep(new T.MeshStandardMaterial({ color: '#ffcf33', emissive: '#ff9f1a', emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.6 }));
+    this.coinMesh = this.add(new T.InstancedMesh(cg, cm, this.coins.length)); this.coinMesh.frustumCulled = false;
+    // bags
+    const bm = new Mesher();
+    bm.geo(new T.SphereGeometry(0.62, 16, 12), M(0, 0.55, 0, 0, 0, 0, 1, 0.95, 0.9), C(PAL.coral));
+    bm.geo(new T.CylinderGeometry(0.16, 0.3, 0.3, 10), M(0, 1.15, 0), C(PAL.coral2));
+    bm.geo(new T.TorusGeometry(0.24, 0.07, 6, 16), M(0, 1.02, 0, Math.PI / 2), C(PAL.gold));
+    bm.geo(new T.OctahedronGeometry(0.28, 0), M(0, 0.6, 0.56, 0, 0, 0, 1, 1, 0.3), C(PAL.white));
+    this.bagMesh = this.add(new T.InstancedMesh(this.keep(bm.build()), this.glow, BAGS.length)); this.bagMesh.frustumCulled = false;
+    // gates (time trial)
+    const gm = new Mesher();
+    gm.geo(new T.TorusGeometry(2.4, 0.16, 8, 28, Math.PI), M(0, 0, 0), C('#3fe6ff'));
+    gm.geo(new T.CylinderGeometry(0.2, 0.26, 0.3, 10), M(2.4, 0.15, 0), C(PAL.navy)); gm.geo(new T.CylinderGeometry(0.2, 0.26, 0.3, 10), M(-2.4, 0.15, 0), C(PAL.navy));
+    this.gateMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, emissive: '#2fd8ff', emissiveIntensity: 0.6, roughness: 0.3 }));
+    this.gateMesh = this.add(new T.InstancedMesh(this.keep(gm.build()), this.gateMat, GATES.length));
+    // letters M E O W
+    const lm = this.keep(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.5, emissive: '#ffae1a', emissiveIntensity: 0.5 }));
+    this.letters = LETTERS.map((L) => {
+      const ms = new Mesher(), gold = C('#ffd23f'), bar = (x, y, w, h, rz = 0) => ms.geo(new T.BoxGeometry(w, h, 0.32), M(x, y, 0, 0, 0, rz), gold);
+      if (L.l === 'M') { bar(-0.6, 0, 0.3, 1.6); bar(0.6, 0, 0.3, 1.6); bar(-0.28, 0.25, 0.28, 1.0, 0.5); bar(0.28, 0.25, 0.28, 1.0, -0.5); }
+      if (L.l === 'E') { bar(-0.45, 0, 0.3, 1.6); bar(0, 0.65, 1.0, 0.3); bar(-0.05, 0, 0.8, 0.28); bar(0, -0.65, 1.0, 0.3); }
+      if (L.l === 'O') ms.geo(new T.TorusGeometry(0.62, 0.17, 10, 28), M(0, 0, 0, 0, 0, 0, 0.85, 1.1, 1), gold);
+      if (L.l === 'W') { bar(-0.62, 0.05, 0.28, 1.6, -0.22); bar(0.62, 0.05, 0.28, 1.6, 0.22); bar(-0.2, -0.1, 0.26, 1.2, 0.35); bar(0.2, -0.1, 0.26, 1.2, -0.35); }
+      ms.geo(new T.TorusGeometry(1.05, 0.05, 6, 32), M(0, 0, 0), C('#fff3b0'));
+      const mesh = new T.Mesh(this.keep(ms.build()), lm); mesh.position.set(L.x, L.y, L.z); this.add(mesh);
+      mesh.add(this.halo('#ffd65a', 3.6)); // soft gold glow so letters pop against the snow and sky
+      return { ...L, mesh, taken: false };
+    });
+  }
+
+  buildLandmarks() {
+    const T = window.THREE;
+    // snow globe dome with swirling snow
+    this.dome = this.add(new T.Mesh(this.keep(new T.SphereGeometry(3.95, 32, 18, 0, Math.PI * 2, 0, Math.PI / 2)), this.keep(new T.MeshStandardMaterial({ color: '#d8f6ff', transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2, depthWrite: false }))));
+    this.dome.position.set(0, 2, 14);
+    const sn = 160, sp = new Float32Array(sn * 3); this.globeSnow = [];
+    for (let i = 0; i < sn; i++) this.globeSnow.push([hash(i, 1) * Math.PI * 2, 0.5 + hash(i, 2) * 2.8, hash(i, 3) * 3.2, 0.4 + hash(i, 4)]);
+    const sg = this.keep(new T.BufferGeometry()); sg.setAttribute('position', new T.BufferAttribute(sp, 3));
+    this.globePts = this.add(new T.Points(sg, this.keep(new T.PointsMaterial({ color: '#ffffff', size: 0.2, map: this.dotTex(), alphaTest: 0.05, transparent: true, opacity: 0.95, depthWrite: false }))));
+    // vault crystal on the kiosk
+    const vm = new Mesher();
+    vm.geo(new T.CylinderGeometry(1.2, 1.4, 2.2, 12), M(0, 1.1, 0), (x, y, z, nx, ny) => (ny > 0.5 ? C(PAL.white) : C(PAL.navy)));
+    this.vaultBase = this.add(new T.Mesh(this.keep(vm.build()), this.mat)); this.vaultBase.position.set(VAULT_POS.x, 0, VAULT_POS.z); this.vaultBase.castShadow = true;
+    this.crystalMat = this.keep(new T.MeshStandardMaterial({ color: '#b9a6ff', emissive: '#7a5cf0', emissiveIntensity: 0.5, roughness: 0.15, metalness: 0.3, flatShading: true }));
+    this.crystal = this.add(new T.Mesh(this.keep(new T.OctahedronGeometry(0.9, 0)), this.crystalMat)); this.crystal.position.set(VAULT_POS.x, 3.4, VAULT_POS.z); this.crystal.scale.set(0.8, 1.3, 0.8);
+    // unlock pads (instanced: one per zone)
+    const pg = new Mesher();
+    pg.geo(new T.CylinderGeometry(2.4, 2.6, 0.18, 32), M(0, 0.09, 0), (x, y, z, nx, ny) => (ny > 0.5 ? C('#ffd54f') : C('#c98a00')));
+    pg.geo(new T.TorusGeometry(2.2, 0.12, 6, 32), M(0, 0.2, 0, Math.PI / 2), C('#fff3b0'));
+    for (let i = 0; i < 3; i++) pg.geo(new T.ConeGeometry(0.4, 0.7, 4), M(0, 0.2, -0.9 + i * 0.8, Math.PI / 2, 0, 0, 1, 1, 0.3), C('#ff8f3a'));
+    this.padMesh = this.add(new T.InstancedMesh(this.keep(pg.build()), this.glow, UNLOCK_PADS.length));
+    UNLOCK_PADS.forEach((p, i) => this.padMesh.setMatrixAt(i, M(p.x, 0, p.z, 0, p.zone === 2 ? Math.PI / 2 : 0)));
+    // turbo pads (zone 3)
+    const tg = new Mesher();
+    tg.geo(new T.BoxGeometry(3.4, 0.08, 3.4), M(0, 0.04, 0), C('#2fd8ff'));
+    for (let i = 0; i < 3; i++) tg.geo(new T.ConeGeometry(0.7, 1, 3), M(0, 0.1, 1 - i * 0.9, -Math.PI / 2, 0, 0, 1, 1, 0.12), C(PAL.white));
+    this.turboMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, emissive: '#2fd8ff', emissiveIntensity: 0.7 }));
+    this.turbo = new T.InstancedMesh(this.keep(tg.build()), this.turboMat, TURBO_PADS.length);
+    TURBO_PADS.forEach((p, i) => { const y = p.z < 58 ? 9.5 * (58 - p.z) / 16 + 0.02 : 0; this.turbo.setMatrixAt(i, M(p.x, y, p.z, p.z < 58 ? -Math.atan(9.5 / 16) : 0, Math.PI)); });
+    this.add(this.turbo, 3);
+    // aurora ring + sky ribbons
+    const rm = new Mesher();
+    rm.geo(new T.TorusGeometry(RING.r, 0.35, 12, 48), M(0, 0, 0), (x, y) => C(['#ff5f8f', '#ffca28', '#2fe0a0', '#4fb8ff', '#a77bff'][Math.floor((Math.atan2(y, x) + Math.PI) / (Math.PI * 2) * 5) % 5]));
+    this.ring = this.add(new T.Mesh(this.keep(rm.build()), this.keep(new T.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 0.3 }))), 3);
+    this.ring.position.set(RING.x, RING.y, RING.z);
+    const ag = this.keep(new T.PlaneGeometry(90, 14, 40, 1));
+    this.auroraU = { uTime: { value: 0 } };
+    this.aurora = this.add(new T.Mesh(ag, this.keep(new T.ShaderMaterial({
+      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: this.auroraU, fog: false,
+      vertexShader: 'uniform float uTime; varying vec2 vu; void main(){ vu = uv; vec3 p = position; p.z += sin(p.x*0.08 + uTime*0.4)*6.0; p.y += sin(p.x*0.05 + uTime*0.3)*2.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.0); }',
+      fragmentShader: 'uniform float uTime; varying vec2 vu; void main(){ float a = smoothstep(0.0,0.5,vu.y)*smoothstep(1.0,0.5,vu.y); vec3 c = mix(vec3(0.2,1.0,0.7), vec3(0.6,0.4,1.0), vu.x + 0.2*sin(uTime*0.5)); gl_FragColor = vec4(c, a*0.16); }'
+    }))));
+    this.aurora.position.set(0, 46, 90);
+    // waterfall ribbon
+    this.fallU = { uTime: { value: 0 } };
+    const fg = this.keep(new T.PlaneGeometry(6, 7, 1, 8));
+    this.fall = this.add(new T.Mesh(fg, this.keep(new T.ShaderMaterial({
+      transparent: true, uniforms: this.fallU,
+      vertexShader: 'varying vec2 vu; void main(){ vu = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'uniform float uTime; varying vec2 vu; void main(){ float s = sin(vu.x*40.0 + sin(vu.x*9.0)*3.0)*0.5+0.5; float f = fract(vu.y*3.0 + uTime*1.2 + s*0.3); vec3 c = mix(vec3(0.35,0.75,0.95), vec3(0.85,0.97,1.0), smoothstep(0.6,1.0,f)*0.8 + s*0.15); gl_FragColor = vec4(c, 0.92); }'
+    }))), 2);
+    this.fall.position.set(47.5, 3, -26.2);
+    // soccer ball + net
+    const ballG = new Mesher();
+    ballG.geo(new T.SphereGeometry(SOCCER.ball.r, 24, 16), M(), (x, y, z) => (Math.abs(y) < 0.18 || Math.abs(x) < 0.16 ? C(PAL.coral) : Math.abs(z) < 0.16 ? C(PAL.gold) : C('#eaf8ff')));
+    this.ball = this.add(new T.Mesh(this.keep(ballG.build()), this.mat), 3); this.ball.castShadow = true;
+    this.ballState = { x: SOCCER.ball.x, z: SOCCER.ball.z, vx: 0, vz: 0, spinX: 0, spinZ: 0 };
+    const g = SOCCER.goal;
+    this.net = this.add(new T.Mesh(this.keep(new T.BoxGeometry(g.x1 - g.x0, 2.6, g.z1 - g.z0)), this.keep(new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.28, wireframe: true }))), 3);
+    this.net.position.set((g.x0 + g.x1) / 2, 1.3, (g.z0 + g.z1) / 2);
+    // cocoa tray
+    const cm = new Mesher();
+    cm.geo(new T.CylinderGeometry(0.5, 0.5, 0.06, 16), M(0, 0, 0), C(PAL.gold));
+    cm.geo(new T.CylinderGeometry(0.2, 0.17, 0.36, 12), M(0, 0.2, 0), C(PAL.white));
+    cm.geo(new T.CylinderGeometry(0.17, 0.17, 0.02, 12), M(0, 0.37, 0), C('#7a4526'));
+    cm.geo(new T.SphereGeometry(0.09, 8, 6), M(0.05, 0.42, 0), C(PAL.white));
+    this.cocoa = this.add(new T.Mesh(this.keep(cm.build()), this.mat)); this.cocoa.position.set(COCOA.pick.x, 1.05, COCOA.pick.z);
+    this.setLocked(2, true); this.setLocked(3, true);
+  }
+
+  /** Locked zones stay visible behind the frost wall as a teaser; unlocking pops them up with an elastic bounce. */
+  setLocked(zone, locked, animate) {
+    if (!locked && animate) for (const o of this.zoneObjs[zone]) { o.scale.y = 0.01; o.userData.pop = 0; }
+    this.coins.forEach((c) => { if (c.zone === zone) c.hidden = locked; });
+    this.refreshBarrier();
+  }
+
+  /** Rebuilds the barrier wall to cover only zones still locked. */
+  refreshBarrier() {
+    const T = window.THREE, bg = new Mesher(), frost = C('#bfeaff');
+    if (this.W.locked[2]) for (let z = -66; z < 66; z += 4) bg.quad([28.5, 0, z], [28.5, 0, z + 4], [28.5, 3, z + 4], [28.5, 3, z], frost);
+    if (this.W.locked[3]) for (let x = -66; x < 28.5; x += 4) bg.quad([x, 0, 28.5], [x + 4, 0, 28.5], [x + 4, 3, 28.5], [x, 3, 28.5], frost);
+    const old = this.barrier.geometry; this.barrier.geometry = bg.p.length ? bg.build() : new T.BufferGeometry(); old.dispose();
+    this.barrier.visible = bg.p.length > 0;
+    this.disposables = this.disposables.filter((d) => d !== old); this.disposables.push(this.barrier.geometry);
+  }
+
+  /** Animations: spinning pickups, swirling globe snow, waterfall, aurora, pine sway, zone pop-ups, the ball. */
+  update(dt, t, letterTaken, bagTaken, gateNext, padStates) {
+    const T = window.THREE, m = this._m || (this._m = new T.Matrix4()), q = this._q || (this._q = new T.Quaternion()), e = this._e || (this._e = new T.Euler()), v = this._v || (this._v = new T.Vector3()), s = this._s || (this._s = new T.Vector3());
+    this.t = t;
+    for (let i = 0; i < this.coins.length; i++) {
+      const c = this.coins[i];
+      if (c.taken && t > c.back) c.taken = false;
+      const show = !c.taken && !c.hidden;
+      e.set(0, t * 2.4 + i, 0); q.setFromEuler(e); v.set(c.x, c.y + Math.sin(t * 2 + i) * 0.12, c.z); s.setScalar(show ? 1 : 0);
+      m.compose(v, q, s); this.coinMesh.setMatrixAt(i, m);
+    }
+    this.coinMesh.instanceMatrix.needsUpdate = true;
+    BAGS.forEach((b, i) => { e.set(0, t * 1.2 + i, Math.sin(t * 2 + i) * 0.1); q.setFromEuler(e); v.set(b.x, b.y - 0.5 + Math.sin(t * 1.6 + i) * 0.15, b.z); const hid = bagTaken(i) || (this.W.locked[b.x > 28 ? 2 : b.z > 28 ? 3 : 1]); s.setScalar(hid ? 0 : 1.1); m.compose(v, q, s); this.bagMesh.setMatrixAt(i, m); });
+    this.bagMesh.instanceMatrix.needsUpdate = true;
+    GATES.forEach((g, i) => { const on = gateNext === i; e.set(0, g.yaw, 0); q.setFromEuler(e); v.set(g.x, 0, g.z); s.setScalar(gateNext < 0 ? (i === 0 ? 1 : 0.85) : on ? 1 + 0.06 * Math.sin(t * 8) : i < gateNext ? 0.0 : 0.85); m.compose(v, q, s); this.gateMesh.setMatrixAt(i, m); });
+    this.gateMesh.instanceMatrix.needsUpdate = true;
+    for (const L of this.letters) { L.mesh.visible = !letterTaken(L.l); L.mesh.rotation.y = t * 1.6; L.mesh.position.y = L.y + Math.sin(t * 2 + L.x) * 0.18; }
+    UNLOCK_PADS.forEach((p, i) => { const st = padStates[i]; e.set(0, p.zone === 2 ? Math.PI / 2 : 0, 0); q.setFromEuler(e); v.set(p.x, 0, p.z); s.set(st === 'open' ? 0 : 1, st === 'ready' ? 1 + 0.4 * (0.5 + 0.5 * Math.sin(t * 6)) : 1, st === 'open' ? 0 : 1); m.compose(v, q, s); this.padMesh.setMatrixAt(i, m); });
+    this.padMesh.instanceMatrix.needsUpdate = true;
+    this.glow.emissiveIntensity = 0.45 + 0.2 * Math.sin(t * 4);
+    // globe snow swirl
+    const P = this.globePts.geometry.attributes.position;
+    for (let i = 0; i < this.globeSnow.length; i++) { const g = this.globeSnow[i], a = g[0] + t * 0.6 * g[3], r = g[1], yy = 2.3 + ((g[2] + t * 0.25 * g[3]) % 3.2); P.setXYZ(i, Math.cos(a) * r, yy, 14 + Math.sin(a) * r); }
+    P.needsUpdate = true;
+    this.crystal.rotation.y = t * 0.8; this.crystal.position.y = 3.4 + Math.sin(t * 1.5) * 0.2;
+    this.ring.rotation.z = t * 0.5;
+    this.fallU.uTime.value = t; this.auroraU.uTime.value = t; if (this.windU) this.windU.value = t;
+    this.turboMat.emissiveIntensity = 0.5 + 0.4 * Math.sin(t * 7);
+    for (const z of [2, 3]) for (const o of this.zoneObjs[z]) if (o.userData.pop !== undefined) {
+      o.userData.pop += dt; const k = Math.min(1, o.userData.pop / 0.9), el = 1 + Math.sin(k * Math.PI * 2.5) * (1 - k) * 0.35;
+      o.scale.y = Math.max(0.01, k * el); if (k >= 1) { o.scale.y = 1; delete o.userData.pop; }
+    }
+  }
+
+  /** Pushes the giant snowball (skater bumps it); returns true when it rolls into the goal. */
+  updateBall(dt, sx, sz, svx, svz, onGround) {
+    const b = this.ballState, R = SOCCER.ball.r, p = SOCCER.pitch, g = SOCCER.goal;
+    if (this.W.locked[3]) return false;
+    const dx = b.x - sx, dz = b.z - sz, d = Math.hypot(dx, dz);
+    if (d < R + 0.7 && onGround) { const k = Math.max(4, Math.hypot(svx, svz) * 1.25); b.vx = dx / d * k + svx * 0.3; b.vz = dz / d * k + svz * 0.3; }
+    b.x += b.vx * dt; b.z += b.vz * dt; const fr = Math.pow(0.55, dt); b.vx *= fr; b.vz *= fr;
+    if (b.x < p.x0 + R) { b.x = p.x0 + R; b.vx = Math.abs(b.vx) * 0.7; } if (b.x > p.x1 - R) { b.x = p.x1 - R; b.vx = -Math.abs(b.vx) * 0.7; }
+    if (b.z < p.z0 + R) { b.z = p.z0 + R; b.vz = Math.abs(b.vz) * 0.7; }
+    const inGoal = b.x > g.x0 && b.x < g.x1 && b.z > g.z0 - 0.2;
+    if (!inGoal && b.z > p.z1 - R) { b.z = p.z1 - R; b.vz = -Math.abs(b.vz) * 0.7; }
+    this.ball.position.set(b.x, R, b.z);
+    this.ball.rotation.x += b.vz * dt / R; this.ball.rotation.z -= b.vx * dt / R;
+    if (inGoal && b.z > g.z0 + 0.6) { b.x = SOCCER.ball.x; b.z = SOCCER.ball.z; b.vx = b.vz = 0; return true; }
+    return false;
+  }
+
+  dispose() { for (const d of this.disposables) if (d && d.dispose) d.dispose(); }
+}
+
+// ---- 4 ghost skaters: two instanced meshes (tinted jackets + the rest), riding loops over the real ramps
+const LOOPS = [
+  (p) => [Math.cos(p) * 10.5, 14 + Math.sin(p) * 10.5],
+  (p) => [4 + Math.cos(p) * 15, -14 + Math.sin(p) * 9],
+  (p) => [-14 + Math.sin(p * 2.2) * 4.6, 6 + (Math.sin(p) * 0.5 + 0.5) * 16],
+  (p) => [-4 + Math.cos(p) * 25, 2 + Math.sin(p) * 21]
+];
+const SPEEDS = [0.85, 0.62, 0.5, 0.42];
+const TINTS = ['#ff7eb3', '#ffca28', '#2fe0a0', '#4fb8ff'];
+
+export class GhostSkaters {
+  constructor(scene, W) {
+    const T = window.THREE; this.W = W; this.scene = scene;
+    const body = new Mesher(), coat = new Mesher(), skin = C('#ffd9bf'), white = C('#ffffff');
+    // coat (tinted per instance)
+    coat.geo(new T.CapsuleGeometry(0.3, 0.35, 6, 12), M(0, 0.95, 0), white);
+    coat.geo(new T.CapsuleGeometry(0.09, 0.32, 4, 8), M(0.36, 0.95, 0.04, 0, 0, 1.1), white); coat.geo(new T.CapsuleGeometry(0.09, 0.32, 4, 8), M(-0.36, 0.95, 0.04, 0, 0, -1.1), white);
+    coat.geo(new T.SphereGeometry(0.16, 10, 8), M(0, 1.92, 0), white); // helmet pom
+    // head, ears, legs, board
+    body.geo(new T.SphereGeometry(0.42, 16, 12), M(0, 1.55, 0, 0, 0, 0, 1, 0.95, 0.95), skin);
+    body.geo(new T.SphereGeometry(0.44, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), M(0, 1.6, -0.02), C(PAL.navy));
+    body.geo(new T.ConeGeometry(0.13, 0.26, 6), M(0.24, 2.02, 0, 0, 0, -0.35), C(PAL.coral)); body.geo(new T.ConeGeometry(0.13, 0.26, 6), M(-0.24, 2.02, 0, 0, 0, 0.35), C(PAL.coral));
+    body.geo(new T.SphereGeometry(0.06, 8, 6), M(0.14, 1.6, 0.38), C('#2a1a12')); body.geo(new T.SphereGeometry(0.06, 8, 6), M(-0.14, 1.6, 0.38), C('#2a1a12'));
+    body.geo(new T.CapsuleGeometry(0.1, 0.4, 4, 8), M(0.14, 0.42, 0, 0.2), C(PAL.navy)); body.geo(new T.CapsuleGeometry(0.1, 0.4, 4, 8), M(-0.14, 0.42, 0, -0.2), C(PAL.navy));
+    body.geo(new T.BoxGeometry(0.42, 0.05, 1.3), M(0, 0.12, 0), C(PAL.teal2));
+    body.geo(new T.BoxGeometry(0.3, 0.04, 0.3), M(0, 0.06, 0.4), C(PAL.metal)); body.geo(new T.BoxGeometry(0.3, 0.04, 0.3), M(0, 0.06, -0.4), C(PAL.metal));
+    for (const [x, z] of [[0.16, 0.42], [-0.16, 0.42], [0.16, -0.42], [-0.16, -0.42]]) body.geo(new T.CylinderGeometry(0.06, 0.06, 0.06, 8), M(x, 0.04, z, 0, 0, Math.PI / 2), C(PAL.gold));
+    this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+    this.coatMesh = new T.InstancedMesh(coat.build(), this.mat, 4); this.bodyMesh = new T.InstancedMesh(body.build(), this.mat, 4);
+    for (let i = 0; i < 4; i++) this.coatMesh.setColorAt(i, C(TINTS[i]));
+    for (const im of [this.coatMesh, this.bodyMesh]) { im.castShadow = true; im.frustumCulled = false; scene.add(im); }
+    this.st = LOOPS.map((f, i) => ({ p: i * 1.7, y: 0, hop: 0, nextHop: 2 + i * 1.3, yaw: 0, spin: 0, x: 0, z: 0 }));
+    this.g = { y: 0 }; this.m = new T.Matrix4(); this.q = new T.Quaternion(); this.e = new T.Euler(0, 0, 0, 'YXZ'); this.v = new T.Vector3(); this.s = new T.Vector3(1, 1, 1);
+  }
+
+  /** Moves each ghost along its loop, riding the ground height, with periodic ollies and lean into turns. */
+  update(dt, t) {
+    for (let i = 0; i < 4; i++) {
+      const st = this.st[i]; st.p += SPEEDS[i] * dt * (i === 2 ? 0.8 : 1) * 0.55;
+      const [x, z] = LOOPS[i](st.p), [x2, z2] = LOOPS[i](st.p + 0.02), yaw = Math.atan2(x2 - x, z2 - z);
+      const dyaw = Math.atan2(Math.sin(yaw - st.yaw), Math.cos(yaw - st.yaw)); st.yaw = yaw;
+      sampleGround(this.W, x, z, st.y + 1, this.g);
+      st.nextHop -= dt; if (st.nextHop <= 0 && st.hop <= 0) { st.hop = 0.8; st.nextHop = 3 + ((i * 7 + Math.floor(t)) % 4); }
+      let hy = 0; if (st.hop > 0) { st.hop -= dt; const k = 1 - st.hop / 0.8; hy = Math.sin(k * Math.PI) * 1.4; st.spin = k * Math.PI * 2; } else st.spin = 0;
+      st.y = this.g.y; st.x = x; st.z = z;
+      this.e.set(0, yaw, -dyaw * 18); this.q.setFromEuler(this.e); this.v.set(x, st.y + hy, z);
+      this.s.set(1, 1 - (st.hop > 0 ? 0 : 0.04 * Math.sin(t * 6 + i)), 1);
+      this.m.compose(this.v, this.q, this.s); this.coatMesh.setMatrixAt(i, this.m); this.bodyMesh.setMatrixAt(i, this.m);
+    }
+    this.coatMesh.instanceMatrix.needsUpdate = true; this.bodyMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  dispose() { for (const im of [this.coatMesh, this.bodyMesh]) { this.scene.remove(im); im.geometry.dispose(); im.dispose && im.dispose(); } this.mat.dispose(); }
+}

@@ -1,0 +1,81 @@
+--- a/modules/89_settings.js
++++ b/modules/89_settings.js
+@@ -1 +1 @@
+-import { S, markPrefDirty, saveSoon } from "./00_core.js";+import { LG, S, markPrefDirty, saveSoon } from "./00_core.js";--- a/modules/89_settings.js
++++ b/modules/89_settings.js
+@@ -1 +1,54 @@
++// Short visible labels for the settings button, its close button and each tile, in every game language.
++const QS_TEXT = {
++  en: ["Settings", "Sound", "Vibration", "Shake", "Timer", "Close"],
++  ar: ["الإعدادات", "الصوت", "الاهتزاز", "هزّ الشاشة", "المؤقت", "إغلاق"],
++  es: ["Ajustes", "Sonido", "Vibración", "Temblor", "Cronómetro", "Cerrar"],
++  bn: ["সেটিংস", "শব্দ", "কম্পন", "ঝাঁকুনি", "টাইমার", "বন্ধ"],
++  vi: ["Cài đặt", "Âm thanh", "Rung", "Lắc màn hình", "Đồng hồ", "Đóng"],
++  id: ["Pengaturan", "Suara", "Getar", "Guncang", "Timer", "Tutup"],
++  hi: ["सेटिंग्स", "आवाज़", "कंपन", "झटका", "टाइमर", "बंद"],
++  fr: ["Réglages", "Son", "Vibration", "Secousse", "Chrono", "Fermer"],
++  pt: ["Ajustes", "Som", "Vibração", "Tremor", "Cronômetro", "Fechar"],
++  ur: ["ترتیبات", "آواز", "ارتعاش", "جھٹکا", "ٹائمر", "بند"],
++  tr: ["Ayarlar", "Ses", "Titreşim", "Sarsıntı", "Süre", "Kapat"],
++  fa: ["تنظیمات", "صدا", "لرزش", "تکان", "زمان‌سنج", "بستن"],
++  fil: ["Settings", "Tunog", "Vibrate", "Yanig", "Timer", "Isara"],
++  ml: ["ക്രമീകരണം", "ശബ്ദം", "വൈബ്രേഷൻ", "കുലുക്കം", "ടൈമർ", "അടയ്ക്കുക"],
++  ru: ["Настройки", "Звук", "Вибрация", "Тряска", "Таймер", "Закрыть"],
++  ku: ["Mîheng", "Deng", "Lerzîn", "Hejandin", "Demjimêr", "Bigire"],
++  it: ["Impostazioni", "Suono", "Vibrazione", "Scossa", "Timer", "Chiudi"],
++  my: ["ဆက်တင်", "အသံ", "တုန်ခါမှု", "လှုပ်ခါမှု", "အချိန်", "ပိတ်"],
++  de: ["Einstellungen", "Ton", "Vibration", "Wackeln", "Timer", "Schließen"],
++  ko: ["설정", "소리", "진동", "흔들림", "타이머", "닫기"],
++  zh: ["设置", "声音", "振动", "震屏", "计时器", "关闭"],
++  "zh-Hant": ["設定", "聲音", "震動", "震屏", "計時器", "關閉"],
++  az: ["Ayarlar", "Səs", "Vibrasiya", "Silkələnmə", "Taymer", "Bağla"],
++  ms: ["Tetapan", "Bunyi", "Getaran", "Goncangan", "Pemasa", "Tutup"],
++  km: ["ការកំណត់", "សំឡេង", "ញ័រ", "រង្គើ", "នាឡិកា", "បិទ"],
++  uz: ["Sozlamalar", "Ovoz", "Tebranish", "Silkinish", "Taymer", "Yopish"],
++  ta: ["அமைப்புகள்", "ஒலி", "அதிர்வு", "குலுக்கல்", "டைமர்", "மூடு"],
++  sw: ["Mipangilio", "Sauti", "Mtetemo", "Kutikisika", "Saa", "Funga"],
++  mr: ["सेटिंग्ज", "आवाज", "कंपन", "हादरा", "टायमर", "बंद"],
++  th: ["ตั้งค่า", "เสียง", "การสั่น", "จอสั่น", "จับเวลา", "ปิด"],
++  sv: ["Inställningar", "Ljud", "Vibration", "Skak", "Timer", "Stäng"],
++  am: ["ቅንብሮች", "ድምፅ", "ንዝረት", "መንቀጥቀጥ", "ሰዓት", "ዝጋ"],
++  ja: ["設定", "サウンド", "振動", "画面揺れ", "タイマー", "閉じる"],
++  ps: ["تنظیمات", "غږ", "لړزه", "ټکان", "ټایمر", "بندول"],
++  si: ["සැකසුම්", "ශබ්දය", "කම්පනය", "සෙලවීම", "ටයිමරය", "වසන්න"],
++  nl: ["Instellingen", "Geluid", "Trillen", "Schudden", "Timer", "Sluiten"],
++  ne: ["सेटिङ", "आवाज", "कम्पन", "हल्लाइ", "टाइमर", "बन्द"],
++  lo: ["ຕັ້ງຄ່າ", "ສຽງ", "ການສັ່ນ", "ຈໍສັ່ນ", "ຈັບເວລາ", "ປິດ"],
++  pl: ["Ustawienia", "Dźwięk", "Wibracje", "Wstrząsy", "Stoper", "Zamknij"],
++  uk: ["Налаштування", "Звук", "Вібрація", "Трясіння", "Таймер", "Закрити"],
++  te: ["సెట్టింగ్‌లు", "ధ్వని", "వైబ్రేషన్", "కుదుపు", "టైమర్", "మూసివేయి"],
++  he: ["הגדרות", "צליל", "רטט", "רעידה", "טיימר", "סגירה"],
++  ro: ["Setări", "Sunet", "Vibrații", "Tremur", "Cronometru", "Închide"],
++  el: ["Ρυθμίσεις", "Ήχος", "Δόνηση", "Κούνημα", "Χρονόμετρο", "Κλείσιμο"],
++  gu: ["સેટિંગ્સ", "અવાજ", "કંપન", "ધ્રુજારી", "ટાઈમર", "બંધ"],
++  kn: ["ಸೆಟ್ಟಿಂಗ್‌ಗಳು", "ಧ್ವನಿ", "ಕಂಪನ", "ಅಲುಗಾಟ", "ಟೈಮರ್", "ಮುಚ್ಚಿ"],
++  pa: ["ਸੈਟਿੰਗਾਂ", "ਆਵਾਜ਼", "ਕੰਪਨ", "ਝਟਕਾ", "ਟਾਈਮਰ", "ਬੰਦ"]
++};
++function qsText(i) { return (QS_TEXT[LG] || QS_TEXT.en)[i]; }
++const QS_TILE_TEXT = { sound: 1, haptics: 2, motion: 3, timer: 4 };
++
+ function drawOptions() {
+--- a/modules/89_settings.js
++++ b/modules/89_settings.js
+@@ -1 +1 @@
+-(on ? "✓" : "×") + "</span>";+(on ? "✓" : "×") + "</span><span class=\"qslb\">" + qsText(QS_TILE_TEXT[id]) + "</span>";--- a/modules/89_settings.js
++++ b/modules/89_settings.js
+@@ -1 +1 @@
+-  QS.button.textContent = "⚙";+  QS.button.innerHTML = '<span aria-hidden="true">⚙</span><span class="qsblb">' + qsText(0) + "</span>";--- a/modules/89_settings.js
++++ b/modules/89_settings.js
+@@ -1 +1 @@
+-  title.textContent = "⚙";+  title.textContent = "⚙ " + qsText(0);--- a/modules/89_settings.js
++++ b/modules/89_settings.js
+@@ -1 +1 @@
+-  close.textContent = "×";+  close.innerHTML = '<span aria-hidden="true">×</span><span class="qsclb">' + qsText(5) + "</span>";--- a/modules/89_settings.js
++++ b/modules/89_settings.js
+@@ -1 +1,6 @@
+     "#quickSettings .off .qsch{background:#d8333a}" +
++    "#quickSettings .qsp{padding-top:84px}" +
++    "#quickSettings .qslb{display:block;margin-top:4px;font:800 13px/1.1 sans-serif;color:#fff;text-align:center}" +
++    "#quickSettingsBtn .qsblb{position:absolute;top:100%;right:0;margin-top:8px;padding:4px 8px;border-radius:10px;background:rgba(42,10,58,.85);font:800 13px/1 sans-serif;white-space:nowrap;pointer-events:none}" +
++    "#quickSettings .qsclb{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;font:800 13px/1 sans-serif;color:#fff;white-space:nowrap;pointer-events:none}" +
++    "#quickSettings .qstitle{font-size:22px;line-height:28px;max-width:calc(100% - 96px)}" +

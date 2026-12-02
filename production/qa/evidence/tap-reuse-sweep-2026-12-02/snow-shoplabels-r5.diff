@@ -1,0 +1,44 @@
+@@ edit 1  index.html
+- #bSound,#call,#howto,#keys i,#shopBox{translate:0 var(--dy,0px)}
++ #bSound,#call,#howto,#keys i,#shopBox{translate:0 var(--dy,0px)}
++ /* shop: a hats tab and an album tab under the title row, each with icon and label; close is a labelled pill; rows sit under the tabs */
++ #hatBtn,#albBtn{top:56px!important;width:183.5px!important;height:46px!important;padding:0!important}
++ #hatBtn{left:6px!important}
++ #albBtn{left:197.5px!important}
++ #hatBtn canvas,#albBtn canvas{left:10px!important;top:6px!important}
++ #hatBtn .shLb,#albBtn .shLb{font-family:var(--d);position:absolute;left:46px;right:8px;top:0;bottom:0;display:flex;align-items:center;font-size:var(--fs2);color:var(--ink);white-space:nowrap;pointer-events:none}
++ #shX{left:auto;right:6px;top:4px;width:auto;min-width:48px;height:48px;padding:0 12px 0 40px}
++ #shX .shLb{font-family:var(--d);display:block;font-size:var(--fs2);color:var(--ink);line-height:42px;white-space:nowrap;pointer-events:none}
++ #shopBox:has(#hatBtn) #rowSize{top:108px}
++ #shopBox:has(#hatBtn) #rowBoost{top:168px}
++ #shopBox:has(#hatBtn) #skins{top:228px}
++ #shopBox:has(#hatBtn) #rival{top:292px}
++ #hatPane,#albPane{top:106px!important}
++ #stage #shop.on~#banner{top:calc(var(--shTop,372px) + var(--dy,0px) - 44px)}
+@@ edit 2  game.js
+- function uiBox(el){let x=0,y=0,e=el;for(;e&&e.id!=="stage";)x+=e.offsetLeft,y+=e.offsetTop,
++ 
++ /* shop header labels in every language: [hats, close]; the album tab reuses the album string */
++ var SHOP_LB={"en":["Hats","Close"],"ar":["قبعات","إغلاق"],"es":["Gorros","Cerrar"],"bn":["টুপি","বন্ধ"],"vi":["Mũ","Đóng"],"id":["Topi","Tutup"],"hi":["टोपी","बंद"],"fr":["Bonnets","Fermer"],"pt":["Gorros","Fechar"],"ur":["ٹوپیاں","بند"],"tr":["Şapkalar","Kapat"],"fa":["کلاه‌ها","بستن"],"fil":["Sombrero","Isara"],"ml":["തൊപ്പികൾ","അടയ്ക്കുക"],"ru":["Шапки","Закрыть"],"ku":["Kum","Bigire"],"it":["Cappelli","Chiudi"],"my":["ဦးထုပ်","ပိတ်"],"de":["Mützen","Schließen"],"ko":["모자","닫기"],"zh":["帽子","关闭"],"zh-Hant":["帽子","關閉"],"az":["Papaqlar","Bağla"],"ms":["Topi","Tutup"],"km":["មួក","បិទ"],"uz":["Shapkalar","Yopish"],"ta":["தொப்பிகள்","மூடு"],"sw":["Kofia","Funga"],"mr":["टोप्या","बंद"],"th":["หมวก","ปิด"],"sv":["Mössor","Stäng"],"am":["ኮፍያዎች","ዝጋ"],"ja":["帽子","閉じる"],"ps":["خولۍ","بندول"],"si":["තොප්පි","වසන්න"],"nl":["Mutsen","Sluiten"],"ne":["टोपी","बन्द"],"lo":["ໝວກ","ປິດ"],"pl":["Czapki","Zamknij"],"uk":["Шапки","Закрити"],"te":["టోపీలు","మూసివేయి"],"he":["כובעים","סגור"],"ro":["Căciuli","Închide"],"el":["Σκούφοι","Κλείσιμο"],"gu":["ટોપીઓ","બંધ"],"kn":["ಟೋಪಿಗಳು","ಮುಚ್ಚು"],"pa":["ਟੋਪੀਆਂ","ਬੰਦ"]};function shopLabels(){let L=SHOP_LB[LG]||SHOP_LB.en,dir=RTL.indexOf(LG)>=0?"rtl":"ltr",add=(id,tx,w)=>{let b=$(id);if(!b)return;let s=b.querySelector(".shLb");s||(s=document.createElement("span"),s.className="shLb",b.appendChild(s));s.dir=dir,s.textContent=tx,fitBase(s),fitTx(s,w,15)};add("hatBtn",L[0],126),add("albBtn",tk("album","Album"),126),add("shX",L[1],110),$("hatBtn")&&$("hatBtn").setAttribute("aria-label",L[0]),$("shX").setAttribute("aria-label",L[1]),$("shFlp").style.left="128px",shopFit()}
++ /* the shop sheet fits its content: header, tabs, rows, then the rival row or an open hat/album pane; its bottom stays put */
++ function shopFit(){let b=$("shopBox");if(!b)return;let tabs=!!$("hatBtn"),h=SHOP.hat?396:SHOP.alb?386:(tabs?50:0)+($("rival").classList.contains("hide")?246:306);b.style.height=h+"px",b.style.top=708-h+"px",$("stage").style.setProperty("--shTop",708-h+"px")}
++ /* the vertical CSS translate an element carries (tall-phone edge anchoring); offsets do not include it */
++ function tyOf(e){let t=getComputedStyle(e).translate;if(!t||t==="none")return 0;let p=t.split(" ");return p.length>1&&parseFloat(p[1])||0}function uiBox(el){let x=0,y=-(window.__DY||0),e=el;for(;e&&e.id!=="stage";)x+=e.offsetLeft,y+=e.offsetTop+tyOf(e),
+@@ edit 3  game.js
+- function elBox(el){let x=0,y=0,e=el;for(;e&&e.id!=="stage";)x+=e.offsetLeft,y+=e.offsetTop,
++ function elBox(el){let x=0,y=-(window.__DY||0),e=el;for(;e&&e.id!=="stage";)x+=e.offsetLeft,y+=e.offsetTop+tyOf(e),
+@@ edit 4  game.js
+- function mBox(el,out){let x=0,y=0,e=el;for(;e&&e.id!=="stage";)x+=e.offsetLeft,y+=e.offsetTop,
++ function mBox(el,out){let x=0,y=0,e=el;for(;e&&e.id!=="stage";)x+=e.offsetLeft,y+=e.offsetTop+tyOf(e),
+@@ edit 5  game.js
+- albumBuild(),hatBuild(),
++ albumBuild(),hatBuild(),shopLabels(),
+@@ edit 6  game.js
+- SHOP.hat&&hatRender()}
++ SHOP.hat&&hatRender(),shopFit()}
+@@ edit 7  game.js
+- SHOP.built&&metaOn()&&shopRender()}function albumRender
++ SHOP.built&&metaOn()&&shopRender(),shopFit()}function albumRender
+@@ edit 8  game.js
+- $("rival").classList.toggle("hide",!SHOP.rivalName),
++ $("rival").classList.toggle("hide",!SHOP.rivalName),shopFit(),

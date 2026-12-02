@@ -1,0 +1,44 @@
+{
+  "skate": {
+    "baseCruiseSpeed": 10.5,
+    "maxSpeed": 16.5,
+    "boostSpeed": 22.5,
+    "ollieImpulse": 10.8,
+    "turnRate": 3.1,
+    "railMagnetXZ": 1.6
+  },
+  "scoring": {
+    "comboMultCap": 12,
+    "coinsPerPoints": 20,
+    "coinPickup": 5
+  },
+  "economy": {
+    "zone2Cost": 350,
+    "zone3Cost": 900,
+    "vaultBase": 250,
+    "vaultStep": 75,
+    "frenzyMinutes": 5
+  },
+  "camera": {
+    "distance": 8.5,
+    "height": 4.8,
+    "fov": 58
+  },
+  "quality": {
+    "exposure": 0.9,
+    "maxDprHigh": 1.5,
+    "maxDprMed": 1.2,
+    "maxDprLow": 1.0,
+    "shadowRefreshFrames": 2
+  },
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  },
+  "capabilities": {
+    "needs": {
+      "haptics": "optional"
+    }
+  }
+}

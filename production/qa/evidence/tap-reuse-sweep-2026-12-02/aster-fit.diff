@@ -1,0 +1,15 @@
+--- a/index.html
++++ b/index.html
+@@ -1,3 +1,12 @@
+   }, true);
+ })();
+     </script>
++<script>
++// The UI is laid out for a 720 px wide frame. On a narrower frame its layers are scaled by the same factor, so
++// nothing is cut off or overlaps; at 720 px and wider nothing changes.
++(function () {
++  const fit = () => { const w = innerWidth; document.documentElement.style.setProperty('--fit720', w > 0 && w < 720 ? String(w / 720) : '1'); };
++  fit(); addEventListener('resize', fit);
++})();
++</script>
++<style>#aw-root > :not(#aw-canvas):not(#aw-touch), #aw-splash{zoom:var(--fit720,1)}</style>

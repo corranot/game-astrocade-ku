@@ -1101,3 +1101,99 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     with a timer bar under Next Night; any touch restarts the wait, so the shop, gifts, missions and album stay
     reachable. *Rule:* find the bucket that is out of line with the benchmark and the screen where the game
     waits at that time, then change only that screen.
+
+171. **A panel sized for live data must also fit its empty state (Martabak Master, 2 Dec 2026).** The night
+    summary's Top Chefs panel was a fixed 452 px box built for 10 leaderboard rows; with no rows yet (loading,
+    or a new player) it showed one line in a big empty band, and the coordinator's review flagged it. Fix: the
+    panel sizes to its rows, the empty or loading state shows the player's own row (rank when known, lifetime
+    points) plus the hint, and the card and buttons stay centred around it. On 360x640 the Settings label under
+    the gear touched the stall sign (label bottom 106, sign top 92); short screens now tuck the gear and label
+    up so the label ends at 84, 8 px clear. *Rule:* every list or panel is shot in its empty, loading and full
+    states at 360x780 and 360x640 before review, and every HUD label is checked against the world art below it
+    on the shortest screen.
+172. **Parallel headless audits fail on timing, and a new game must check `list_my_games` before `create_game`
+    (Kitty Winter Skate, 2 Dec 2026).** *Broke:* seven touch audits started at once on one container failed on
+    timing (a GRIND hold, a sound tap read late, a language tap counted twice); the same code passed all seven run
+    one after another. A Fresh-Eyes Bug Hunter found 8 real bugs that a full 4-mode audit had passed: GRIND's own
+    press cleared its hold, the final save was dropped on destroy, the Frost Vault paid twice a day, a clock set
+    back farmed bounties, timers ran under open menus, a long press fired twice, a stale stick ghosted, and a late
+    cloud save lost the session's coins. The new game again imported cdnjs `three.module.min.js` without the
+    `three.core.js` -> `three.core.min.js` remap (lesson 166): 574 kB transfer became 290 kB, three-ready on slow
+    4G 3.1 s -> 1.6 s. A boot-time `setGear` rebuilt the whole rig for unchanged gear (~0.5 s throttled). A scroll
+    list showed a sliver of a cut card at its bottom edge. Before uploading, `list_my_games` showed a private game
+    of the same name made by wish the same hour; the build went to a new game instead of over it. *Worked:*
+    regression tests watched failing on the old code first (4 fail -> 24/24); the RTL audit caught the stick zone
+    moving to the right side. *Rule:* run headless touch audits one at a time (or one per core) and treat a
+    failure that only appears in parallel as timing, re-run it alone before fixing code; start every new Three game
+    from an index.html that already has the core remap; skip rebuilding a rig when the gear did not change; a
+    scroll list gets a bottom fade so a partly visible row reads as "more"; call `list_my_games` before
+    `create_game` and never save over a wish-made game without the owner.
+173. **A reload check finds what a single-session audit cannot, and raw CDP touches break the held harness
+    (Kitty Winter Skate full playtest, 2 Dec 2026).** Asked whether the full playtest audit had been run, the touch
+    steps grew from 30 to 49 checks: every quest's Go, buying a hat and a jacket, the weekly score reaching
+    `lib.addPlayerScoreToLeaderboard`, and a save -> reload -> restore pass. The reload found a real defect: the
+    Rank pill showed "Go" instead of the week's rank until a new combo banked; it now reads the rank on load. In held
+    mode, the step's own two-finger `Input.dispatchTouchEvent` calls (and the reload) dropped the harness's held
+    finger, after which no touch event reached the page at all; pressing the held finger again (`A.lostLift`) after
+    them made held real again. *Rule:* every touch audit ends with a reload pass (coins, gear, streak, tutorial,
+    rank pill, one tap after reload); a held-mode failure where the page logs no pointer events is the harness, not
+    the game, and is proved by logging events before changing game code.
+
+174. **Review at 360 wide even when the app frame is 720, and the shim double-fires on redrawn buttons (tap-reuse
+    sweep wave 2, 2 Dec 2026).** Ten click-only games got the lost-lift shim and passed the four-mode audit, yet the
+    coordinator rejected all five "clean" ones on the 360-wide frames: titles cut, pills over scores, button rows
+    overflowing. The real host frame is a 720x1280 iframe scaled down (bedah.md §1), but the 360 check is the owner's
+    rule; a `--fit720 = innerWidth/720` zoom on the UI layers fixed them all with no change at 720. Two more root
+    causes: tooltip and ring positioning added up element offsets but missed the CSS translate used to push the HUD
+    to tall-phone edges (Snow tip over Retry), and a press held over 450 ms on a button whose click redraws it gives
+    the shim's click plus a late real click on the new element (Turbo shop; fixed with a game-side `oncePerPress`).
+    A label class we added (`.fs-lbl`) collided with the game's own class name. *Rule:* check every sheet at 360x780
+    before sending it; when HUD elements move by transform, position overlays from `getBoundingClientRect`, not
+    offset sums; guard buy-and-redraw buttons with one action per press; prefix any class we add to a game.
+
+175. **A red-team pass finds what a passing audit cannot: run-together numbers, per-frame layout reads and a load hook
+    the tool never sees (Kitty Winter Skate red team, 2 Dec 2026).** *Found:* a combo badge built as `x1  90` collapses
+    to "x190" in HTML; `updateGoal` reads `clientWidth/clientHeight` and writes `style.left/top` every frame and `fmt`
+    calls `toLocaleString` per frame (top game-side self-times at 4x CPU); the game never calls `__load.done()`, so
+    `tools/load-time.js` cannot report its first frame; three blocking font stylesheets load for every language.
+    *Worked:* checking launch order against `[SEEN]` gates (plays-based hold, `beta_same_creator_penalty:0.25`,
+    seasonal row timing `[UNKNOWN]`). *Rule:* never join two numbers with spaces in one text node (use separate
+    elements or a visible separator); cache viewport size on resize and write HUD text only on change; every Three
+    game calls `__load.done()` after its first drawn frame; load only the active language's font, non-blocking.
+
+176. **Make load measurable before optimising it (Kitty Winter Skate P0 round, 2 Dec 2026).** *Broke:* the game never
+    called `__load.done()`, so `tools/load-time.js` timed out and the only number was an emulator 4.1 s with no breakdown.
+    *Worked:* a stub `window.__load` in index.html plus `done()` after the first `render()`; then the timeline split
+    cleanly: three-ready 0.38 s on 4G, first picture 2.39 s (4x CPU, SwiftShader), of which world build is ~0.3 s JS
+    and the rest is compiling 34 shader programs in software GL. Plain `THREE.Points` draw square flakes; give them a
+    round texture. *Rule:* every game calls `__load.done()` after its first drawn frame; report load as three-ready /
+    first picture with the CPU and GL profile named; count `renderer.info.programs` when the first frame is slow.
+177. **Fire messages in a burst and look at the screen mid-beat (Kitty Winter Skate notification red team, 2 Dec
+    2026).** *Broke:* a 3-slot toast queue let the 4th message overwrite the biggest one (Quest clear and its Share
+    never showed), the rest arrived 9.5–14 s late, and the cinematic letterbox sat above the HUD and cut Jump/Grind in
+    half. A 49-check touch audit passed through all of it because it fires one event at a time and never shoots
+    during a beat. The fix's own re-test then found a centred toast only 180 px wide (`left:50%` + `translateX(-50%)`
+    shrinks to half the parent), which turned a merged message into a 9-line block. *Worked:* priority + merge (one
+    line per part, each part on its own timer) instead of a queue; HUD above the letterbox; `width:max-content` on
+    centred overlays. *Rule:* every game's QA fires a scripted burst (quest + bounty + record + pickup in one frame)
+    and screenshots it mid-beat at 360x780 and 360x640 in an RTL and a tall-script language; a centred absolute
+    overlay gets `width:max-content` + `max-width`.
+178. **A fresh-eyes code read finds state bugs a passing touch audit never reaches (Dish Stack Frenzy M3, 2 Dec 2026).**
+    *Found:* the first load was built before the save was read, so returning players got the tutorial rack and level-1
+    trips; a timed 2x bonus kept paying after its timer ended because the cached modifiers were only rebuilt on
+    purchases; Fever music and tint stayed on when a new load replaced a fevered one; the vault unlock counted clears per
+    session instead of lifetime; rush waves always fell back to one fixed split because the solvability check used
+    trips minus one; a second 16 h vault claim on the same day grew the streak; a reuse-mode audit caught the Fever
+    meter firing only on click. *Worked:* a bug-hunter subagent with a 20,000-load random simulation of the pure logic
+    found no stuck loads, then each bug got a regression check watched failing on an unfixed copy before the fix.
+    *Rule:* rebuild a load that nothing has touched when a late save arrives; recompute cached modifiers when any
+    timed effect ends; end every effect of a state (audio, CSS class) wherever that state object is replaced; gameplay
+    buttons in the HUD act on pointerdown, like the action buttons.
+179. **A test script's own strings and shortcuts look like game bugs (Kitty Winter Skate review, 2 Dec 2026).**
+    *Broke:* the coordinator flagged English toasts in a Bengali shot and a Coins pill stuck at 0, both made by the
+    burst script (English literals, a toast call that skipped the coin award). Real defects found in the same round:
+    hard letterbox bars still crossed the corner buttons, and `overflow:hidden` + `line-height:1` cut the Indic
+    i-vowel sign (ि) on every HUD label in hi and bn. *Worked:* drive tests through the game's own `T()` and real
+    award paths; a vignette instead of bars; room above clipped labels. *Rule:* test scripts never type player-facing
+    text and never call a display helper in place of the real game path; every clipped label is checked in hi and bn,
+    whose vowel signs rise above the em box.

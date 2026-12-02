@@ -1,0 +1,106 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-<meta charset="utf-8">
++<meta charset="utf-8">
++<script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++</script>
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-(nx?' data-u="1"':"")
++(nx?' data-u="1" role="button"':"")
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-<div id="eg" class="idle" data-a="egg">
++<div id="eg" class="idle" data-a="egg" role="button">
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-<div id="eg" class="w" data-a="egg">
++<div id="eg" class="w" data-a="egg" role="button">
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-'" data-a="chest" style=
++'" data-a="chest" role="button" style=
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-" data-a="gift">
++" data-a="gift" role="button">
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-<div class="aw" data-a="av">
++<div class="aw" data-a="av" role="button">
+--- a/src/extras.js
++++ b/src/extras.js
+@@ edit (exact replacement) @@
+-  btnEl = el('div', 'achB', '<div class="i">🏅</div><div class="n">0</div>');
++  btnEl = el('div', 'achB', '<div class="i">🏅</div><div class="n">0</div>');
++  btnEl.setAttribute('role', 'button');
+--- a/src/extras.js
++++ b/src/extras.js
+@@ edit (exact replacement) @@
+-#optB.on{display:flex}#optB:active{transform:translateY(4px);box-shadow:0 4px 0 #104c9a}
++#optB.on{display:flex}#optB:active{transform:translateY(4px);box-shadow:0 4px 0 #104c9a}
++#optB .lb{position:absolute;right:120px;top:50%;transform:translateY(-50%);white-space:nowrap;font:22px/1 Coiny,system-ui,sans-serif;padding:8px 12px;border:3px solid #fff;border-radius:16px;background:#1678dc;color:#fff;pointer-events:none}
+--- a/src/extras.js
++++ b/src/extras.js
+@@ edit (exact replacement) @@
+-#optO .close{display:block;margin:24px auto 0;width:220px;height:96px;
++#optO .close{display:block;margin:24px auto 0;width:auto;min-width:220px;padding:0 24px;height:96px;white-space:nowrap;
+--- a/src/extras.js
++++ b/src/extras.js
+@@ edit (exact replacement) @@
+-function optionName(key) {
++// Visible text for the settings button and its done button, per language.
++const SET_LABELS = {"en":["SETTINGS","DONE"],"id":["PENGATURAN","SELESAI"],"es":["AJUSTES","LISTO"],"fr":["RÉGLAGES","OK"],"de":["EINSTELLUNGEN","FERTIG"],"pt":["AJUSTES","PRONTO"],"ar":["الإعدادات","تم"],"vi":["CÀI ĐẶT","XONG"],"zh":["设置","完成"],"ja":["設定","完了"],"ko":["설정","완료"],"hi":["सेटिंग्स","हो गया"],"bn":["সেটিংস","হয়েছে"],"ru":["НАСТРОЙКИ","ГОТОВО"]};
++function setLabel(i) { return (SET_LABELS[document.documentElement.lang] || SET_LABELS.en)[i]; }
++function optionName(key) {
+--- a/src/extras.js
++++ b/src/extras.js
+@@ edit (exact replacement) @@
+-  optionsButton = el('button', 'optB', '⚙️');
++  optionsButton = el('button', 'optB', '⚙️<span class="lb">' + setLabel(0) + '</span>');
+--- a/src/extras.js
++++ b/src/extras.js
+@@ edit (exact replacement) @@
+-<div class="p"><h2>⚙️</h2>
++<div class="p"><h2>⚙️ ${setLabel(0)}</h2>
+--- a/src/extras.js
++++ b/src/extras.js
+@@ edit (exact replacement) @@
+-aria-label="Close settings">✓</button>
++aria-label="Close settings">✓ ${setLabel(1)}</button>

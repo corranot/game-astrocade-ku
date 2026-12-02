@@ -1,0 +1,6 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-#xaudio small{position:absolute;top:102px;right:-6px;white-space:nowrap;font:900 16px/1 system-ui,sans-serif;letter-spacing:.4px;padding:8px 10px;border:2px solid #fff;border-radius:14px;background:rgba(49,9,76,.94);color:#fff;pointer-events:none}
++#xaudio small{position:absolute;top:102px;right:-6px;white-space:nowrap;font:900 16px/1 system-ui,sans-serif;letter-spacing:.4px;padding:8px 10px;border:2px solid #fff;border-radius:14px;background:rgba(49,9,76,.94);color:#fff;pointer-events:none}
++@media (max-width:539px){body #xaudio{width:52px;height:52px;font-size:20px;top:calc(env(safe-area-inset-top,0px) + 112px);right:10px}body #xaudio small{top:50%;right:60px;transform:translateY(-50%);font-size:12px;padding:8px}body #bossHud{top:calc(env(safe-area-inset-top,0px) + 176px)}}

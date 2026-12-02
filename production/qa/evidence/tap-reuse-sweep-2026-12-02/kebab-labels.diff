@@ -1,0 +1,23 @@
+--- a/modules/80_menu.js
++++ b/modules/80_menu.js
+@@ -1,2 +1,12 @@
+   for (const id in cap) if ($(id)) $(id).textContent = cap[id];
++  // Short text captions on the play-screen buttons and the settings close button.
++  const CLOSE = { en: "Close", ar: "إغلاق", es: "Cerrar", bn: "বন্ধ", vi: "Đóng", id: "Tutup", hi: "बंद", ur: "بند", fa: "بستن", ja: "閉じる", ru: "Закрыть", pt: "Fechar" };
++  const hcap = { bSnd: T("sound"), bSet: T("settings"), bDaily: T("daily"), bShX: CLOSE[menuLang()] || CLOSE.en };
++  for (const id in hcap) {
++    const b = $(id);
++    if (!b) continue;
++    let s = b.querySelector(".hCap");
++    if (!s) { s = document.createElement("span"); s.className = "hCap ink2"; b.appendChild(s); }
++    s.textContent = hcap[id];
++  }
+ }
+--- a/index.html
++++ b/index.html
+@@ -1,2 +1,5 @@
+ #hud .b3#bSnd,#hud .b3#bSet,#hud .b3#bDaily{top:8px}
++#hud .hCap{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;font-size:12px;line-height:1;white-space:nowrap;pointer-events:none}
++#bShX .hCap{top:50%;left:auto;right:100%;transform:translateY(-50%);margin:0 8px 0 0;font-size:16px;line-height:1;white-space:nowrap;pointer-events:none;position:absolute}
++#hud #rateP{top:86px}
+ #toast{top:110px}
