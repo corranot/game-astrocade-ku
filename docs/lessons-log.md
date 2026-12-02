@@ -829,3 +829,26 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    (plain, stuck, held) plus a held-finger flow over every reachable button with the click log; check every sheet
    reached play; use a state readout where pixels are ambiguous; a test-only hook in a test copy may end a round,
    never in saved code.
+147. **A requested feature already existed, and one ask conflicted with a standing rule** (Draw It Alive leaderboard,
+    1 Dec 2026). The round asked for a weekly leaderboard, a share button at the reveal with a before/after card, and
+    the picture count in the description. Checked first: the share button already nods at every reveal (and a pill
+    asks on each chapter finale); the description already said "50 pictures"; a game-side weekly reset is not
+    possible (one platform board, no reset API). Built only the missing part: a leaderboard of total stars (best per
+    picture, at most 150, only grows, posted after each win and once when a returning save loads, never 0). The image
+    card was left out because CLAUDE.md allows a custom share image only when the owner asks; reported instead of
+    built. Also: the coordinator worried that the host strips inline head scripts; the tap shims live in `game.js`,
+    and a held-finger probe on the captured served pages (Toy City, Meteor Gems, Block Smash) clicked buttons.
+    *Rule:* before building an asked feature, check whether the game already has it, and check each ask against
+    CLAUDE.md; build the gap, report the rest in one line.
+148. **Probe every DOM button under a held finger, by listener type, on the served page** (1-2 Dec 2026, account
+    sweep). The first tap-lock scan read game code for `isPrimary` gates and missed buttons that act only on `click`:
+    with a browser-held finger every new touch is non-primary and fires no click. A held-finger probe on the live served
+    pages of 60 public games found 31 with such buttons. Classifying each button's own listeners (click only, down
+    only, both) told them apart: down-only buttons are fine, click-only ones need the capture-phase click replay, and
+    "both" needs the code read first (Snip It already replays non-primary taps, so a shim would double-fire; Bicep
+    Clash routes every tap through a delegated document click, so its replay clicks whatever was touched).
+    `DOMDebugger.getEventListeners` returns nothing from an isolated world; call it with objects from the frame's
+    default context. Giant Snowball also hid the steering lock (`!e.isPrimary` ignored a new finger while a lost one
+    held the slot). `tools/live-play.js` plays a patched capture by touch in plain, stuck and held modes and counts
+    clicks per button tap (0 = dead, 2+ = double fire).
+    *Rule:* a touch audit checks every visible DOM button under a held finger on the served page; fix by listener type.
