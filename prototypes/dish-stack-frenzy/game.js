@@ -854,6 +854,12 @@ class DishStackApp {
     if (this.edit) return;
     const e = this.el; e.bannerT.textContent = title; e.bannerS.textContent = sub; e.banner.hidden = false;
     e.banner.classList.remove('in'); void e.banner.offsetWidth; e.banner.classList.add('in'); this.bannerT = 1.4;
+    this.placeCombo();
+  }
+  /** The combo pop sits under the cabinet labels, or under the banner while one shows, never behind it. */
+  placeCombo() {
+    const e = this.el, u = this.uiScale();
+    e.combo.style.top = (e.banner.hidden ? this.labelY : e.banner.offsetTop + e.banner.offsetHeight + 8 * u) + 'px';
   }
   combo(res, fever) {
     if (this.edit) return;
@@ -864,7 +870,7 @@ class DishStackApp {
     e.comboB.textContent = extra; e.comboB.hidden = !extra;
     e.combo.hidden = false; e.combo.classList.remove('pop'); void e.combo.offsetWidth; e.combo.classList.add('pop');
     this.comboT = 1.2;
-    if (this.el.banner.hidden === false) this.el.combo.style.top = (this.labelY + 64 * this.uiScale()) + 'px'; else this.el.combo.style.top = this.labelY + 'px';
+    this.placeCombo();
   }
   hintCab(type, msg) {
     const ci = this.shift.types.indexOf(type);

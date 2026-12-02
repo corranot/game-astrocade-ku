@@ -1,7 +1,7 @@
 # Dish Stack Frenzy: Cozy Kitchen — M1-M3 QA report (2 Dec 2026)
 
 Build: `prototypes/dish-stack-frenzy/` (plan.md §12 M1-M3). Astrocade: private game `01M8WATJ9SFS7MNGB9XRKRMQ8K`,
-draft `01M8WAWXQWCYF28BG0M894P0J5` (`is_current_draft: true`, `is_published: false`). Not published, no thumbnail
+draft `01M8WB5X9SKE5MP7B6W7B353VN` (first full save `01M8WAWXQWCYF28BG0M894P0J5`) (`is_current_draft: true`, `is_published: false`). Not published, no thumbnail
 (owner rules; launch waits for Mutant Lab to pass 150-200 plays `[SEEN: CFG 3478718458 max_plays_for_new:150, CFG 288433364 plays_threshold:200]` and the owner's go-ahead).
 
 ## Gates
@@ -11,6 +11,7 @@ draft `01M8WAWXQWCYF28BG0M894P0J5` (`is_current_draft: true`, `is_published: fal
 | `node tools/check-seen-gates.mjs prototypes/dish-stack-frenzy/` | ok (`capabilities.needs.haptics: "optional"` only `[SEEN: 163l_g10al3p5.js]`) |
 | `bash tools/ci-checks.sh prototypes/dish-stack-frenzy/` | all checks passed |
 | `node tools/astrocade-bundle-test.js` (repo and pulled draft) | started, 0 errors, 202-203 KB bundle, 25-36 draw calls (budget 50), leaderboard + share + save-on-hide detected |
+| Message burst (lesson 177: Fever + mega stack + bounty toasts + load-clear banner in one frame; ar, hi, en at 360x780 and 360x640) | fixed: the score pop sat behind the load-clear banner; it now sits under it (`burst/`) |
 | Upload set | 208 KB (budget 250 KB), 0 `.glb`; pulled draft is byte-identical to the repo upload set (12 files) |
 | Load (`tools/load-time.js`, 4G profile, CPU throttled, software GL) | `__load.done` (first drawn frame) 1.21-1.35 s; 2 frames later 1.76-2.09 s (shadow/VFX shader compile) |
 | Real-touch audit, 360x780 (`tools/touch-audit/audit.js` + `tests/touch-steps.js`) | plain, stuck, held, reuse: 30/30 checks each, 0 page errors |
