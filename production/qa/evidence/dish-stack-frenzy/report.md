@@ -66,3 +66,22 @@ Drop and SHELF IT!; the step 3 tutorial card sits under the HUD so it never cove
 | 7-language per-control crops | 0 clipped, 0 fonts under 9.5 px |
 | Glare | en kitchen 2, tutorial and hi result card pass |
 | Upload set | 212 KB; pulled draft byte-identical to the repo upload set (12 files) |
+
+## Round 3: coordinator visual review fixes (2 Dec 2026, draft `01M8WH4H36DF6Z411ND1MG3YTR`)
+| Review item | Fix |
+|---|---|
+| Plates and Mugs cabinets cut at the screen edges (02, 07) | the camera fit keeps every cabinet whole, open door tips included, with an 8 px edge margin at 360x780 and 360x640; it binary-searches distance per pitch and keeps the pitch with the least spare height, then shifts the spare height above the kitchen |
+| Tutorial step 2 ring cut at the left edge and over the "Plates" label | the ring radius is capped by the distance to both screen edges (12 u inside) and stops above the label; cabinet labels sit above the tutorial dim and ring |
+| Fever shot: Drop / SHELF IT! bar gone, about 10 % empty floor | the bottom bar shows for the whole play phase; with no stack it is dimmed (`idle`) and a press shows the "tap a dish" hint |
+| Empty upper wall once the kitchen is bottom-aligned | an open wall shelf (jars, plate stack, teapot, trailing herbs) and a wall clock, merged into the static mesh (no extra draw calls) |
+
+| Gate | Result |
+|---|---|
+| Logic tests | 33/33 |
+| `tools/ci-checks.sh` | all checks passed |
+| Bundle test | 0 errors, 209 KB, 20 draw calls |
+| Touch audit 360x780 plain / stuck / held / reuse | 30/30 each (`touch-*/`) |
+| Regression audit (returning-player save) | 7/7 (`regress/`) |
+| 7-language per-control crops | 0 clipped, 0 fonts under 9.5 px (`lang/*-crops-2x.jpg`) |
+| Viewports 360x640, 360x780, 412x915, 768x1024, 1280x720 | no errors (`views/`) |
+| Upload set | 216,621 bytes; pulled draft byte-identical to the repo upload set (12 files) |

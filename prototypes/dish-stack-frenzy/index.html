@@ -85,7 +85,7 @@ button.tile:active{transform:scale(.95)}
 .goal-dot{width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:50%;background:#f2a33a;flex:0 0 calc(var(--u)*8)}
 .goal-t{flex:1;min-width:0;overflow:hidden;white-space:nowrap;line-height:1.45}
 #b-lang{height:calc(var(--u)*36);width:calc(var(--u)*72);flex:0 0 calc(var(--u)*72);justify-content:center;padding:0 calc(var(--u)*6)}
-.wl{position:absolute;transform:translate(-50%,0);padding:calc(var(--u)*4) calc(var(--u)*10);border-radius:calc(var(--u)*10);background:rgba(58,40,28,.86);border:calc(var(--u)*2) solid var(--c,#fff);font-size:calc(var(--u)*12);line-height:1.1;white-space:nowrap;pointer-events:none;box-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.25);transition:transform .15s}
+.wl{position:absolute;z-index:13;transform:translate(-50%,0);padding:calc(var(--u)*4) calc(var(--u)*10);border-radius:calc(var(--u)*10);background:rgba(58,40,28,.86);border:calc(var(--u)*2) solid var(--c,#fff);font-size:calc(var(--u)*12);line-height:1.1;white-space:nowrap;pointer-events:none;box-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.25);transition:transform .15s}
 .wl.hot{background:var(--c,#f2a33a);color:#fff;transform:translate(-50%,0) scale(1.12);box-shadow:0 0 calc(var(--u)*12) var(--c)}
 .wl.nudge{animation:dsf-nudge .45s}
 @keyframes dsf-nudge{0%,100%{translate:0 0}25%{translate:calc(var(--u)*-6) 0}75%{translate:calc(var(--u)*6) 0}}
@@ -93,6 +93,7 @@ button.tile:active{transform:scale(.95)}
 .act:active{filter:brightness(1.12)}
 #b-shelf{background:linear-gradient(180deg,#ffb347,#ef7a2f);border:calc(var(--u)*2) solid #fff1c4;min-width:calc(var(--u)*104)}
 #b-shelf.go{animation:dsf-pulse .6s infinite alternate}
+#b-shelf.idle{background:rgba(58,40,28,.86);border-color:rgba(255,236,206,.6);animation:none}
 #b-drop{background:rgba(58,40,28,.86);border:calc(var(--u)*2) solid rgba(255,236,206,.6);min-width:calc(var(--u)*80)}
 #b-tray{background:linear-gradient(180deg,#8fb7c8,#5d8798);border:calc(var(--u)*2) solid #e9f6fb;font-size:calc(var(--u)*13)}
 #b-tray.on{background:linear-gradient(180deg,#ffd04a,#f29a1f);color:#4a2a00;border-color:#fff6d0}

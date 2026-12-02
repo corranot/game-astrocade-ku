@@ -1207,3 +1207,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* labels the probe or `fit()` must measure are block elements; every clipped-text check zooms the hi and bn
     crops; antialias stays on for every quality level.
 
+
+181. **Fill height without cropping what the player reads (Dish Stack Frenzy review round 3, 2 Dec 2026).**
+    *Broke:* to kill the floor band in round 2 I let the camera crop the outer cabinets; review rejected it (cut
+    Plates and Mugs), the step 2 ring ran off screen over a label, and hiding the action bar with no stack brought the
+    band back in Fever. *Worked:* fit the camera to keep every gameplay object whole with an edge margin, then spend
+    the leftover height above the scene on wall decor instead of cropping; keep fixed bars visible and dim them when
+    idle; cap a spotlight ring by its distance to every screen edge. *Rule:* never trade a cut gameplay object for a
+    filled screen; check every bottom bar in each game state (Fever, empty stack, tutorial), not only the default.

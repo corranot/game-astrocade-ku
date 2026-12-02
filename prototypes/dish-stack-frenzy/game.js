@@ -500,40 +500,49 @@ class DishStackApp {
     const pos0 = new T3.Vector3(...cfg.pos), look = this.camLook;
     this.dir.subVectors(look, pos0).normalize();
     const hudBottom = this.edit ? 0 : this.hudBottom();
-    const u = this.uiScale(), topPx = hudBottom + 6, botPx = h - (this.edit ? 8 : 68 * u);
-    const yTop = 1 - (2 * topPx) / h, yBot = 1 - (2 * botPx) / h, span = yTop - yBot;
+    const u = this.uiScale(), mpx = cfg.edgePx || 8;
+    // The kitchen runs from under the HUD to the screen's bottom edge: the open door's lip may sit under the action bar,
+    // the rack's dishes may not. Every cabinet (open doors included) stays whole with an edge margin.
+    const yTop = 1 - 2 * (hudBottom + 6) / h, yDoor = 1 - 2 * (h - mpx) / h, yDish = 1 - 2 * (h - (this.edit ? mpx : 68 * u)) / h;
+    const xLim = 1 - 2 * mpx / w;
     const { xs, w: cw } = this.kitchen.cab, L = LAYOUT;
-    const pts = [];
-    for (const x of [xs[0] - cw / 2, xs[xs.length - 1] + cw / 2]) for (const y of [L.cabBottom - 0.55, L.cabTop + 0.1]) pts.push([x, y, L.cabFront]);
-    for (const x of [-2.65, 2.65]) for (const z of [L.door.z0, L.door.z1 + 0.1]) pts.push([x, 0.25, z]);
+    const pts = [], wpts = [], dpts = [];
+    const ex = xs[xs.length - 1] + cw / 2, dw = cw - 0.12, a = 1.2566, tipX = ex - 0.06 - dw * Math.cos(a), tipZ = L.cabFront + 0.04 + dw * Math.sin(a);
+    for (const sx of [-1, 1]) {
+      for (const y of [L.cabBottom - 0.55, L.cabTop + 0.1]) { pts.push([sx * ex, y, L.cabFront]); wpts.push([sx * ex, y, L.cabFront]); }
+      for (const y of [L.cabBottom, L.cabTop]) wpts.push([sx * tipX, y, tipZ]);
+      for (const z of [L.door.z0, L.door.z1 + 0.1]) pts.push([sx * 2.65, 0.25, z]);
+    }
     pts.push([0, L.islandTop + 2.3, L.stack.z]);
-    // Width is held by what the player uses (dishes in the rack, the cabinet doors); the drawer's outer frame and the
-    // cabinets' outer sides may run off a narrow screen, so a tall phone gets a bigger kitchen instead of empty floor.
-    const ex = xs[xs.length - 1] + cw * (cfg.cabKeep || 0.5), rx = 1.5 * L.rack.dx + 0.55;
-    const wpts = [[-ex, L.cabBottom, L.cabFront], [ex, L.cabBottom, L.cabFront]];
-    for (const z of [L.rack.z0, L.rack.z0 + 2 * L.rack.dz]) wpts.push([-rx, L.rack.y, z], [rx, L.rack.y, z]);
+    const rx = 1.5 * L.rack.dx + 0.55, zf = L.rack.z0 + 2 * L.rack.dz + 0.45;
+    for (const z of [L.rack.z0, zf]) wpts.push([-rx, L.rack.y, z], [rx, L.rack.y, z]);
+    dpts.push([-rx, L.rack.y, zf], [rx, L.rack.y, zf], [0, L.rack.y, zf]);
     const v = this.v3;
     const measure = (d) => {
       cam.position.copy(look).addScaledVector(this.dir, -d); cam.lookAt(look); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, yd = 1e9;
       for (const p of pts) { v.set(p[0], p[1], p[2]).project(cam); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
       for (const p of wpts) { v.set(p[0], p[1], p[2]).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); }
-      return { x0, x1, y0, y1 };
+      for (const p of dpts) { v.set(p[0], p[1], p[2]).project(cam); yd = Math.min(yd, v.y); }
+      const sh = yTop - y1; // top-align under the HUD
+      return { x0, x1, y0, y1, sh, slack: Math.min(y0 + sh - yDoor, yd + sh - yDish) };
     };
-    // On tall screens the kitchen is width-bound and leaves empty floor; tilt the camera down (up to pitchMax degrees)
-    // until the kitchen fills the height between the HUD and the action bar.
-    const fitD = () => { let lo = 4, hi = 40; for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2, mm = measure(mid); if (mm.x0 >= -0.97 && mm.x1 <= 0.97 && mm.y1 - mm.y0 <= span) hi = mid; else lo = mid; } return hi; };
+    const fitD = () => { let lo = 4, hi = 60; for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2, mm = measure(mid); if (mm.x0 >= -xLim && mm.x1 <= xLim && mm.slack >= 0) hi = mid; else lo = mid; } return hi; };
+    // A tall screen is width-bound and would leave empty floor: tilt the camera down (up to pitchMax degrees) and keep
+    // the tilt that leaves the least empty space under the kitchen.
     const base = this.dir.clone(), p0 = Math.asin(-base.y), cp = Math.hypot(base.x, base.z) || 1, pmax = (cfg.pitchMax || 0) * Math.PI / 180;
-    let hi = 40, m = null;
-    for (let k = 0; k <= 12; k++) {
-      const p = p0 + pmax * k / 12;
+    let best = null;
+    const pmin = (cfg.pitchMin || 0) * Math.PI / 180;
+    for (let k = -12; k <= 12; k++) {
+      const p = p0 + (k < 0 ? pmin : pmax) * k / 12;
       this.dir.set(base.x / cp * Math.cos(p), -Math.sin(p), base.z / cp * Math.cos(p));
-      hi = fitD(); m = measure(hi);
-      if (m.y1 - m.y0 >= span * 0.97) break;
+      const d = fitD(), mm = measure(d);
+      if (!best || mm.slack < best.m.slack - 0.004) best = { p, d, m: mm };
     }
+    this.dir.set(base.x / cp * Math.cos(best.p), -Math.sin(best.p), base.z / cp * Math.cos(best.p));
+    const m = measure(best.d);
     this.camBase.copy(cam.position);
-    const off = ((m.y0 + m.y1) / 2 - (yTop + yBot) / 2) * h / 2;
-    this.viewOff = -off;
+    this.viewOff = (m.sh - m.slack) * h / 2; // spare height goes above the cabinets, never to empty floor
     cam.setViewOffset(w, h, 0, this.viewOff, w, h); cam.updateProjectionMatrix();
     this.baseFov = cam.fov;
   }
@@ -721,8 +730,8 @@ class DishStackApp {
     this.offs.push(onTap(this.el.ftueSkip, () => this.endFtue(true)));
     // action buttons act on the press itself (no lift needed, so a lost lift or reused pointer id still works)
     const press = (el, fn) => this.on(el, 'pointerdown', (e) => { this.gesture = null; if (e.button > 0) return; this.audio.unlock(); fn(); });
-    press(this.el.shelf, () => this.shelfIt());
-    press(this.el.drop, () => this.dropAll());
+    press(this.el.shelf, () => { if (!this.shift.stack.length) this.toast(T('tapDish')); else this.shelfIt(); });
+    press(this.el.drop, () => { if (!this.shift.stack.length) this.toast(T('tapDish')); else this.dropAll(); });
     press(this.el.tray, () => this.setTray(!this.shift.trayOpen));
     press(this.el.fever, () => { if (this.shift.fever.charge >= 1) this.fever(); else this.toast(T('gStack')); });
     this.buildLabels();
@@ -821,7 +830,11 @@ class DishStackApp {
     this.setText(e.goal, this.goalText(canUp, ready));
     // stack controls
     const has = sh.stack.length > 0 && sh.phase === 'play';
-    this.setHidden(e.drop, !has); this.setHidden(e.shelf, !has); this.setHidden(e.chipN, !has); this.setHidden(e.chipW, !has);
+    // the bar stays on screen; with no stack its buttons rest in a plain style and a press says what to do first
+    const bar = sh.phase === 'play' && !this.wrapOpen;
+    this.setHidden(e.drop, !bar); this.setHidden(e.shelf, !bar); this.setHidden(e.chipN, !has); this.setHidden(e.chipW, !has);
+    this.setCls(e.drop, 'idle', !has); this.setCls(e.shelf, 'idle', !has);
+    if (!has) this.setCls(e.shelf, 'go', false);
     if (has) {
       const v = stackValue(sh, this.mods, this.cfg);
       this.setText(e.chipN, `×${v.m} · ${T('pcs', { n: v.n })}`);
@@ -955,8 +968,10 @@ class DishStackApp {
       cardTop = this.labelY + 8 * u;
     } else if (this.ftue === 2) {
       const ci = Math.max(0, this.shift.types.indexOf(this.shift.stackType));
-      const c = this.kitchen.cabinetRect(ci), p = this.project(c.cx, (c.y0 + c.y1) / 2, c.z);
-      x = p.x; y = p.y; rad = 70 * u;
+      const c = this.kitchen.cabinetRect(ci), p = this.project(c.cx, (c.y0 + c.y1) / 2, c.z), pt = this.project(c.cx, c.y1, c.z);
+      // the ring hugs the cabinet and stays whole on screen; the label under it stays readable (labels sit above the dim)
+      const ringR = Math.max(24 * u, Math.min(p.y - pt.y + 6 * u, p.x - 12 * u, this.W - p.x - 12 * u));
+      x = p.x; y = p.y; rad = ringR / 0.85;
       cardTop = this.project(0, LAYOUT.rack.y, LAYOUT.rack.z0).y;
     } else {
       e.ftue.style.background = 'none';

@@ -63,8 +63,8 @@ export const DEFAULT_CFG = {
     fovMax: 52,
     pos: [0, 6.2, 6.9],
     look: [0, 1.45, -0.4],
-    pitchMax: 12,
-    cabKeep: 0.4
+    pitchMax: 24,
+    edgePx: 8
   },
   quality: {
     exposure: 0.85,
