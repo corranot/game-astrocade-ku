@@ -2403,6 +2403,7 @@ import {
           sweetEnd: 0.88,
           customersFirstNight: 3,
           resultAutoNext: 6,
+          nightAutoNext: 10,
           tipMultiplier: 1,
           startCoins: 0,
           musicVolume: 0.5,
@@ -2441,6 +2442,7 @@ import {
           if (k === 'sweetEnd') return clamp(value, 0.1, 1.28);
           if (k === 'customersFirstNight') return clamp(Math.round(value), 1, 12);
           if (k === 'resultAutoNext') return clamp(value, 0, 30);
+          if (k === 'nightAutoNext') return clamp(value, 0, 60);
           if (k === 'tipMultiplier') return clamp(value, 0.1, 10);
           if (k === 'startCoins') return clamp(Math.floor(value), 0, 1000000);
           if (k === 'musicVolume') return clamp(value, 0, 1);
@@ -2486,6 +2488,13 @@ import {
                   min: 0,
                   max: 15,
                   step: 0.5,
+                },
+                'Night Auto Next (0 = off)': {
+                  key: 'nightAutoNext',
+                  type: 'slider',
+                  min: 0,
+                  max: 30,
+                  step: 1,
                 },
                 'Tip Multiplier': {
                   key: 'tipMultiplier',
@@ -5012,6 +5021,7 @@ import {
           step = null,
           stepT = 0,
           idle = 0,
+          nightIdle = 0,
           TM = 0;
         var M = null,
           cust = null,
@@ -6414,6 +6424,7 @@ import {
         }
         function nightEnd() {
           log('funnel night_end night=' + S.night + ' served=' + S.served);
+          nightIdle = 0;
           goScene('night');
           overlay = null;
           step = null;
@@ -6832,6 +6843,12 @@ import {
           TM += dt;
           stepT += dt;
           idle += dt;
+          // the night summary leads into the next night by itself; any touch on it starts the wait again
+          if (scene === 'night' && !overlay) {
+            nightIdle += dt;
+            var nightAuto = cfg('nightAutoNext');
+            if (nightAuto > 0 && nightIdle >= nightAuto) nextNight();
+          }
           if (saveTimer > 0) {
             saveTimer -= dt;
             if (saveTimer <= 0) doSave();
@@ -7512,6 +7529,7 @@ import {
         }
         function onDown(x, y) {
           idle = 0;
+          nightIdle = 0;
           for (var i = UI.length - 1; i >= 0; i--)
             if (inRect(x, y, UI[i].r)) {
               sfx('click');
@@ -10325,6 +10343,19 @@ import {
           ui(btn(380, 1110, 270, 96, T('next'), '#1e9a57', { size: 30 }), function () {
             nextNight();
           });
+          // timer bar under Next: it empties as the next night is about to open
+          var nightAuto = cfg('nightAutoNext');
+          if (nightAuto > 0 && !overlay) {
+            var nl = clamp(1 - nightIdle / nightAuto, 0, 1);
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            rr(ctx, 435, 1230, 160, 8, 4);
+            ctx.fill();
+            if (nl > 0) {
+              ctx.fillStyle = '#ffd24a';
+              rr(ctx, 435, 1230, Math.max(8, 160 * nl), 8, 4);
+              ctx.fill();
+            }
+          }
         }
 
         // ----- SHOP -----
