@@ -115,30 +115,50 @@ export function addShine(state, pts, now = new Date()) {
   return state.weeklyShine;
 }
 
+/** Compact number formatter for narrow HUD pills (999 -> "999", 1450 -> "1.5K"). */
+export function formatCompact(n) {
+  const v = Math.max(0, Math.floor(Number(n) || 0));
+  if (v < 1000) return String(v);
+  if (v < 10000) return `${(v / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  if (v < 1000000) return `${Math.floor(v / 1000)}K`;
+  return `${(v / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+}
+
+/** Calendar-safe yesterday YYYYMMDD key (immune to 23-hour DST spring-forward transitions). */
+function yesterdayDateKey(now = new Date()) {
+  return localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+}
+
 /** Checks if a daily gift can be claimed today (strictly greater YYYYMMDD prevents clock-rollback exploits). */
 export function canClaimDaily(state, now = new Date()) {
   const today = localDateKey(now);
   return today > (state.lastDailyKey || 0);
 }
 
+/** Computes exact next streak, coin reward, and rotating Rare Visitor so modal preview matches claimDaily 100%. */
+export function previewDaily(state, cfg = DEFAULT_CFG, now = new Date()) {
+  const today = localDateKey(now);
+  const canClaim = today > (state.lastDailyKey || 0);
+  const prevKey = yesterdayDateKey(now);
+  const streak = state.lastDailyKey === prevKey ? Math.min(7, (state.dailyStreak || 0) + 1) : 1;
+  const coins = cfg.rewards.dailyBaseCoins + (streak - 1) * cfg.rewards.dailyStreakStep;
+  const visitor = dailyVisitorForDate(now);
+  return { canClaim, streak, coins, visitor };
+}
+
 /** Claims the daily gift once per advancing local date, unlocking today's Daily Rare Visitor too. */
 export function claimDaily(state, cfg = DEFAULT_CFG, now = new Date()) {
-  const today = localDateKey(now);
-  if (today <= (state.lastDailyKey || 0)) {
+  const info = previewDaily(state, cfg, now);
+  if (!info.canClaim) {
     return { claimed: false, coins: 0, streak: state.dailyStreak || 0, visitor: null };
   }
-  const yesterday = new Date(now.getTime() - 86400000);
-  const prevKey = localDateKey(yesterday);
-  const nextStreak = state.lastDailyKey === prevKey ? Math.min(7, (state.dailyStreak || 0) + 1) : 1;
-  const coins = cfg.rewards.dailyBaseCoins + (nextStreak - 1) * cfg.rewards.dailyStreakStep;
-  const visitor = dailyVisitorForDate(now);
-  state.lastDailyKey = today;
-  state.dailyStreak = nextStreak;
-  state.coins = Math.min(9999999, (state.coins || 0) + coins);
+  state.lastDailyKey = localDateKey(now);
+  state.dailyStreak = info.streak;
+  state.coins = Math.min(9999999, (state.coins || 0) + info.coins);
   if (!Array.isArray(state.dailyVisitors)) state.dailyVisitors = [];
-  if (!state.dailyVisitors.includes(visitor.id)) state.dailyVisitors.push(visitor.id);
+  if (!state.dailyVisitors.includes(info.visitor.id)) state.dailyVisitors.push(info.visitor.id);
   addShine(state, 60, now);
-  return { claimed: true, coins, streak: nextStreak, visitor };
+  return { claimed: true, coins: info.coins, streak: info.streak, visitor: info.visitor };
 }
 
 /** Purchases one upgrade level if affordable; returns true on purchase. */
@@ -206,7 +226,7 @@ export function startNextStormWave(state) {
 
 /** Single source of truth for the active goal pill, hero-to-goal ground trail, and spotlight FTUE across all 8 zones. */
 export function currentGoal(state) {
-  // Zone 1 FTUE arc: hero pet -> mud -> build -> first Nozzle upgrade.
+  // Zone 1 FTUE arc: hero pet -> mud -> build -> first Nozzle upgrade (exits cleanly once FTUE is done/skipped).
   const z1 = state.zones.fountain;
   const pup = state.pets.golden_pup;
   if (!pup || !pup.rescued) {
@@ -218,7 +238,7 @@ export function currentGoal(state) {
   if (!z1.built) {
     return { kind: 'build', zoneId: 'fountain', key: 'goalBuildZone', vars: { z: 'fountain' }, ftueStep: 1 };
   }
-  if ((state.upgrades.nozzle || 1) < 2 && (state.coins || 0) >= upgradeCost('nozzle', 1)) {
+  if (!state.ftueDone && (state.upgrades.nozzle || 1) < 2 && (state.coins || 0) >= upgradeCost('nozzle', 1)) {
     return { kind: 'upgrade', zoneId: 'fountain', key: 'goalUpgrade', ftueStep: 2 };
   }
 

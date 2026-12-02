@@ -3,7 +3,6 @@
 
 import { LANGS } from './wi-config.js';
 
-// Shared international pet names that translate cleanly via species + short theme labels across all 7 languages.
 const PET_NAMES_EN = {
   p_golden_pup: 'Sunny Pup', p_sunny_kit: 'Sunny Kit',
   p_river_otter: 'Splash Otter', p_bubble_duck: 'Bubble Duck', p_cove_pup: 'Cove Pup',
@@ -21,6 +20,9 @@ const PET_NAMES_EN = {
 export const STRINGS = {
   en: {
     ...PET_NAMES_EN,
+    ps_pup: 'Puppy', ps_cat: 'Kitty', ps_otter: 'Otter', ps_duck: 'Duck', ps_bun: 'Bunny',
+    ps_panda: 'Panda', ps_fox: 'Fox', ps_turtle: 'Turtle', ps_corgi: 'Corgi', ps_bear: 'Bear',
+    ps_dragon: 'Dragon', ps_owl: 'Owl',
     langName: 'EN',
     coins: 'Coins', clean: 'Clean', rank: 'Rank', upgrades: 'Upgrades', pets: 'Pets',
     sound: 'Sound', lang: 'Lang', surge: 'Surge', share: 'Share', close: 'Close',
@@ -45,7 +47,7 @@ export const STRINGS = {
     z_spa: 'Hot Spring Spa', z_lighthouse: 'Star Lighthouse',
     zs_fountain: 'Fountain', zs_slide: 'Slide', zs_cafe: 'Cafe', zs_ferris: 'Ferris',
     zs_aquarium: 'Tank', zs_carousel: 'Carousel', zs_spa: 'Spa', zs_lighthouse: 'Tower',
-    waiting: 'Waiting', happy: 'Happy!', rare: 'Rare'
+    waiting: 'Waiting', happy: 'Happy!', rare: 'Rare', lv: 'Lv', playerLbl: 'Player'
   },
   ar: {
     p_golden_pup: 'جرو الشمس', p_sunny_kit: 'هرّة الشمس',
@@ -59,6 +61,9 @@ export const STRINGS = {
     v_crown_penguin: 'بطريق التاج', v_sakura_bunny: 'أرنب الساكورا', v_star_axolotl: 'أكسولوتل النجم',
     v_honey_bear: 'دب العسل', v_coral_seal: 'فقمة المرجان', v_mango_duck: 'بطة المانجو',
     v_pearl_fox: 'ثعلب اللؤلؤ', v_emerald_turtle: 'سلحفاة الزمرد',
+    ps_pup: 'الجرو', ps_cat: 'القطة', ps_otter: 'القضاعة', ps_duck: 'البطة', ps_bun: 'الأرنب',
+    ps_panda: 'الباندا', ps_fox: 'الثعلب', ps_turtle: 'السلحفاة', ps_corgi: 'كورجي', ps_bear: 'الدب',
+    ps_dragon: 'التنين', ps_owl: 'البومة',
     langName: 'عربي',
     coins: 'عملات', clean: 'نظافة', rank: 'ترتيب', upgrades: 'ترقية', pets: 'حيوانات',
     sound: 'صوت', lang: 'لغة', surge: 'رغوة', share: 'مشاركة', close: 'إغلاق',
@@ -82,8 +87,8 @@ export const STRINGS = {
     z_ferris: 'العجلة الكبرى', z_aquarium: 'حوض المرجان', z_carousel: 'أرجوحة قوس قزح',
     z_spa: 'ينبوع دافئ', z_lighthouse: 'منارة النجوم',
     zs_fountain: 'النافورة', zs_slide: 'الزحليقة', zs_cafe: 'المقهى', zs_ferris: 'العجلة',
-    zs_aquarium: 'الحوض', zs_carousel: 'الأرجوحة', zs_spa: 'الينبوع', zs_lighthouse: 'المنارة',
-    waiting: 'ينتظر', happy: 'سعيد!', rare: 'نادر'
+    zs_aquarium: 'الحوض', zs_carousel: 'أرجوحة', zs_spa: 'الينبوع', zs_lighthouse: 'المنارة',
+    waiting: 'ينتظر', happy: 'سعيد!', rare: 'نادر', lv: 'مستوى', playerLbl: 'لاعب'
   },
   es: {
     p_golden_pup: 'Cachorro Sol', p_sunny_kit: 'Gatito Sol',
@@ -97,8 +102,11 @@ export const STRINGS = {
     v_crown_penguin: 'Pingüino Rey', v_sakura_bunny: 'Conejo Sakura', v_star_axolotl: 'Ajolote Luz',
     v_honey_bear: 'Oso Miel', v_coral_seal: 'Foca Coral', v_mango_duck: 'Pato Mango',
     v_pearl_fox: 'Zorro Perla', v_emerald_turtle: 'Tortuga Jade',
+    ps_pup: 'Perrito', ps_cat: 'Gatito', ps_otter: 'Nutria', ps_duck: 'Pato', ps_bun: 'Conejo',
+    ps_panda: 'Panda', ps_fox: 'Zorro', ps_turtle: 'Tortuga', ps_corgi: 'Corgi', ps_bear: 'Oso',
+    ps_dragon: 'Dragón', ps_owl: 'Búho',
     langName: 'ES',
-    coins: 'Monedas', clean: 'Limpio', rank: 'Rango', upgrades: 'Mejoras', pets: 'Mascotas',
+    coins: 'Oro', clean: 'Limpio', rank: 'Top', upgrades: 'Mejoras', pets: 'Mascotas',
     sound: 'Sonido', lang: 'Idioma', surge: 'Espuma', share: 'Compartir', close: 'Cerrar',
     skip: 'Omitir', claim: 'Cobrar', build: '¡Construir!', max: 'MÁX', free: 'Gratis',
     rescued: '¡Rescatado!', restored: '¡Restaurado!', before: 'Antes', after: 'Después',
@@ -107,7 +115,7 @@ export const STRINGS = {
     petsTitle: 'Mascotas', visitorsTitle: 'Visitas Raras', upgradesTitle: 'Mejoras',
     shareTitle: 'Wash Island',
     shareText: '¡Restauré {zones}/8 zonas y rescaté {pets}/24 mascotas en Wash Island! Brillo: {score}',
-    goalWashPet: 'Lava Cachorro', goalRescuePet: 'Lava {name}', goalWashZone: 'Lava {name}',
+    goalWashPet: 'Lava Perrito', goalRescuePet: 'Lava {name}', goalWashZone: 'Lava {name}',
     goalBuildZone: 'Arma {name}', goalUpgrade: 'Sube Mejora', goalGoldenStorm: '¡Tormenta Oro!',
     stormToast: '¡Tormenta de Oro! ¡5x Monedas!', goldenToast: '¡Lodo Dorado! ¡5x Monedas!',
     ftueWash: '¡Arrastra para quitar el lodo al cachorro!',
@@ -121,7 +129,7 @@ export const STRINGS = {
     z_spa: 'Spa Termal', z_lighthouse: 'Faro Estelar',
     zs_fountain: 'Fuente', zs_slide: 'Tobogán', zs_cafe: 'Café', zs_ferris: 'Noria',
     zs_aquarium: 'Acuario', zs_carousel: 'Carrusel', zs_spa: 'Spa', zs_lighthouse: 'Faro',
-    waiting: 'Esperando', happy: '¡Feliz!', rare: 'Raro'
+    waiting: 'Esperando', happy: '¡Feliz!', rare: 'Raro', lv: 'Nv', playerLbl: 'Jugador'
   },
   vi: {
     p_golden_pup: 'Cún Nắng', p_sunny_kit: 'Mèo Nắng',
@@ -135,6 +143,9 @@ export const STRINGS = {
     v_crown_penguin: 'Chim Cánh Cụt', v_sakura_bunny: 'Thỏ Anh Đào', v_star_axolotl: 'Kỳ Nhông Sao',
     v_honey_bear: 'Gấu Mật', v_coral_seal: 'Hải Cẩu Hồng', v_mango_duck: 'Vịt Xoài',
     v_pearl_fox: 'Cáo Ngọc', v_emerald_turtle: 'Rùa Ngọc',
+    ps_pup: 'Cún Con', ps_cat: 'Mèo Con', ps_otter: 'Rái Cá', ps_duck: 'Vịt Con', ps_bun: 'Thỏ Con',
+    ps_panda: 'Gấu Đỏ', ps_fox: 'Cáo Con', ps_turtle: 'Rùa Biển', ps_corgi: 'Corgi', ps_bear: 'Gấu Con',
+    ps_dragon: 'Rồng Con', ps_owl: 'Cú Sao',
     langName: 'VI',
     coins: 'Xu', clean: 'Sạch', rank: 'Hạng', upgrades: 'Nâng cấp', pets: 'Thú cưng',
     sound: 'Âm thanh', lang: 'Ngôn ngữ', surge: 'Bọt siêu', share: 'Chia sẻ', close: 'Đóng',
@@ -159,7 +170,7 @@ export const STRINGS = {
     z_spa: 'Suối Nước Nóng', z_lighthouse: 'Hải Đăng Sao',
     zs_fountain: 'Đài Nước', zs_slide: 'Cầu Trượt', zs_cafe: 'Quán Café', zs_ferris: 'Vòng Quay',
     zs_aquarium: 'Thủy Cung', zs_carousel: 'Vòng Xoay', zs_spa: 'Suối Nóng', zs_lighthouse: 'Hải Đăng',
-    waiting: 'Đang chờ', happy: 'Vui quá!', rare: 'Hiếm'
+    waiting: 'Đang chờ', happy: 'Vui quá!', rare: 'Hiếm', lv: 'Cấp', playerLbl: 'Người chơi'
   },
   hi: {
     p_golden_pup: 'सनी पपी', p_sunny_kit: 'सनी बिल्ली',
@@ -173,6 +184,9 @@ export const STRINGS = {
     v_crown_penguin: 'क्राउन पेंगुइन', v_sakura_bunny: 'साकुरा बनी', v_star_axolotl: 'स्टार एक्सोलॉटल',
     v_honey_bear: 'हनी भालू', v_coral_seal: 'कोरल सील', v_mango_duck: 'मैंगो बत्तख',
     v_pearl_fox: 'पर्ल लोमड़ी', v_emerald_turtle: 'पन्ना कछुआ',
+    ps_pup: 'पिल्ला', ps_cat: 'बिल्ली', ps_otter: 'ऑटर', ps_duck: 'बत्तख', ps_bun: 'बनी',
+    ps_panda: 'पांडा', ps_fox: 'लोमड़ी', ps_turtle: 'कछुआ', ps_corgi: 'कॉर्गी', ps_bear: 'भालू',
+    ps_dragon: 'ड्रैगन', ps_owl: 'उल्लू',
     langName: 'हिं',
     coins: 'सिक्के', clean: 'साफ़', rank: 'रैंक', upgrades: 'अपग्रेड', pets: 'पालतू',
     sound: 'आवाज़', lang: 'भाषा', surge: 'झाग बूस्ट', share: 'शेयर', close: 'बंद',
@@ -197,7 +211,7 @@ export const STRINGS = {
     z_spa: 'हॉट स्प्रिंग स्पा', z_lighthouse: 'स्टार लाइटहाउस',
     zs_fountain: 'फ़व्वारा', zs_slide: 'स्लाइड', zs_cafe: 'कैफ़े', zs_ferris: 'झूला',
     zs_aquarium: 'टैंक', zs_carousel: 'कैरोसेल', zs_spa: 'स्पा', zs_lighthouse: 'मीनार',
-    waiting: 'इंतज़ार', happy: 'खुश!', rare: 'खास'
+    waiting: 'इंतज़ार', happy: 'खुश!', rare: 'खास', lv: 'स्तर', playerLbl: 'खिलाड़ी'
   },
   bn: {
     p_golden_pup: 'সানি পাপি', p_sunny_kit: 'সানি বিড়াল',
@@ -211,6 +225,9 @@ export const STRINGS = {
     v_crown_penguin: 'মুকুট পেঙ্গুইন', v_sakura_bunny: 'সাকুরা খরগোশ', v_star_axolotl: 'তারা অ্যাক্সোলটল',
     v_honey_bear: 'মধু ভালুক', v_coral_seal: 'কোরাল সিল', v_mango_duck: 'আম হাঁস',
     v_pearl_fox: 'মুক্তা শিয়াল', v_emerald_turtle: 'পান্না কচ্ছপ',
+    ps_pup: 'পাপি', ps_cat: 'বিড়াল', ps_otter: 'অটার', ps_duck: 'হাঁস', ps_bun: 'খরগোশ',
+    ps_panda: 'পান্ডা', ps_fox: 'শিয়াল', ps_turtle: 'কচ্ছপ', ps_corgi: 'কর্গি', ps_bear: 'ভালুক',
+    ps_dragon: 'ড্রাগন', ps_owl: 'পেঁচা',
     langName: 'বাং',
     coins: 'কয়েন', clean: 'পরিষ্কার', rank: 'র‍্যাংক', upgrades: 'আপগ্রেড', pets: 'পোষা',
     sound: 'শব্দ', lang: 'ভাষা', surge: 'ফোম বুস্ট', share: 'শেয়ার', close: 'বন্ধ',
@@ -235,7 +252,7 @@ export const STRINGS = {
     z_spa: 'হট স্প্রিং স্পা', z_lighthouse: 'তারা বাতিঘর',
     zs_fountain: 'ফোয়ারা', zs_slide: 'স্লাইড', zs_cafe: 'ক্যাফে', zs_ferris: 'নাগরদোলা',
     zs_aquarium: 'ট্যাংক', zs_carousel: 'চরকি', zs_spa: 'স্পা', zs_lighthouse: 'বাতিঘর',
-    waiting: 'অপেক্ষায়', happy: 'খুশি!', rare: 'বিরল'
+    waiting: 'অপেক্ষায়', happy: 'খুশি!', rare: 'বিরল', lv: 'লেভেল', playerLbl: 'খেলোয়াড়'
   },
   id: {
     p_golden_pup: 'Anjing Ceria', p_sunny_kit: 'Kucing Surya',
@@ -249,8 +266,11 @@ export const STRINGS = {
     v_crown_penguin: 'Penguin Mahkota', v_sakura_bunny: 'Kelinci Sakura', v_star_axolotl: 'Axolotl Bintang',
     v_honey_bear: 'Beruang Madu', v_coral_seal: 'Anjing Laut', v_mango_duck: 'Bebek Mangga',
     v_pearl_fox: 'Rubah Mutiara', v_emerald_turtle: 'Penyu Zamrud',
+    ps_pup: 'Anjing', ps_cat: 'Kucing', ps_otter: 'Berang', ps_duck: 'Bebek', ps_bun: 'Kelinci',
+    ps_panda: 'Panda', ps_fox: 'Rubah', ps_turtle: 'Penyu', ps_corgi: 'Corgi', ps_bear: 'Beruang',
+    ps_dragon: 'Naga', ps_owl: 'Hantu',
     langName: 'ID',
-    coins: 'Koin', clean: 'Bersih', rank: 'Peringkat', upgrades: 'Upgrade', pets: 'Hewan',
+    coins: 'Koin', clean: 'Bersih', rank: 'Skor', upgrades: 'Upgrade', pets: 'Hewan',
     sound: 'Suara', lang: 'Bahasa', surge: 'Busa Super', share: 'Bagikan', close: 'Tutup',
     skip: 'Lewati', claim: 'Ambil', build: 'Bangun!', max: 'MAKS', free: 'Gratis',
     rescued: 'Diselamatkan!', restored: 'Pulih!', before: 'Sebelum', after: 'Sesudah',
@@ -259,7 +279,7 @@ export const STRINGS = {
     petsTitle: 'Hewan Pulau', visitorsTitle: 'Tamu Langka', upgradesTitle: 'Upgrade',
     shareTitle: 'Wash Island',
     shareText: 'Aku memulihkan {zones}/8 zona dan menyelamatkan {pets}/24 hewan di Wash Island! Skor: {score}',
-    goalWashPet: 'Mandikan Anjing', goalRescuePet: 'Cuci {name}', goalWashZone: 'Cuci {name}',
+    goalWashPet: 'Cuci Anjing', goalRescuePet: 'Cuci {name}', goalWashZone: 'Cuci {name}',
     goalBuildZone: 'Bangun {name}', goalUpgrade: 'Beli Upgrade', goalGoldenStorm: 'Badai Emas!',
     stormToast: 'Badai Emas! 5x Koin!', goldenToast: 'Lumpur Emas! 5x Koin!',
     ftueWash: 'Geser untuk menyemprot lumpur anak anjing!',
@@ -272,8 +292,8 @@ export const STRINGS = {
     z_ferris: 'Bianglala Besar', z_aquarium: 'Akuarium Karang', z_carousel: 'Komidi Pelangi',
     z_spa: 'Spa Air Panas', z_lighthouse: 'Mercusuar Bintang',
     zs_fountain: 'Pancuran', zs_slide: 'Seluncuran', zs_cafe: 'Kafe', zs_ferris: 'Bianglala',
-    zs_aquarium: 'Akuarium', zs_carousel: 'Komidi', zs_spa: 'Spa', zs_lighthouse: 'Mercusuar',
-    waiting: 'Menunggu', happy: 'Senang!', rare: 'Langka'
+    zs_aquarium: 'Akuarium', zs_carousel: 'Komidi', zs_spa: 'Spa', zs_lighthouse: 'Menara',
+    waiting: 'Menunggu', happy: 'Senang!', rare: 'Langka', lv: 'Lv', playerLbl: 'Pemain'
   }
 };
 

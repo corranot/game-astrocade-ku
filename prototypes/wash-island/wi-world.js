@@ -308,7 +308,7 @@ function buildAttraction(zoneDef, shared) {
     animSpeed = 0.8;
     animParts.push(
       { geo: new THREE.TorusGeometry(0.88, 0.27, 8, 14, Math.PI * 1.15), color: '#2aa8df', rot: [0, 0, Math.PI * 0.08] },
-      { geo: new THREE.ConeGeometry(0.16, 0.50, 8), color: '#2aa8df', pos: [0.92, -0.18, 0], rot: [0, 0, -Math.PI * 0.42] },
+      { geo: new THREE.ConeGeometry(0.18, 0.48, 8), color: '#2aa8df', pos: [0.84, 0.14, 0], rot: [0, 0, -Math.PI * 0.62] },
       { geo: new THREE.ConeGeometry(0.14, 0.44, 7), color: '#2aa8df', pos: [0, 1.02, 0], rot: [0, 0, 0.35] },
       { geo: new THREE.BoxGeometry(0.12, 0.66, 0.44), color: '#2aa8df', pos: [-0.92, -0.25, 0], rot: [0, 0, 0.4] }
     );
@@ -335,8 +335,9 @@ function buildAttraction(zoneDef, shared) {
     animSpeed = 1.6;
     animParts.push({ geo: new THREE.OctahedronGeometry(0.45, 0), color: '#ffcf40' });
     jetsMesh = new THREE.Mesh(mergeColoredGeometries([
-      { geo: new THREE.TorusGeometry(1.1, 0.08, 6, 14), color: '#bef9ff', pos: [1.2, 0.66, 1.0], rot: [Math.PI / 2, 0, 0] }
+      { geo: new THREE.TorusGeometry(1.1, 0.08, 6, 14), color: '#bef9ff', rot: [Math.PI / 2, 0, 0] }
     ]), shared.jetMat);
+    jetsMesh.position.set(1.2, 0.66, 1.0);
   } else if (zoneDef.id === 'cafe') {
     baseParts.push(
       { geo: new THREE.CylinderGeometry(3.6, 3.85, 0.46, 12), color: '#d89b60', pos: [0, 0.23, 0] },
@@ -451,13 +452,13 @@ function buildAttraction(zoneDef, shared) {
       { geo: new THREE.SphereGeometry(0.32, 8, 6), color: '#ffca28', pos: [-1.1, 0.68, 0.8] },
       { geo: new THREE.SphereGeometry(0.28, 8, 6), color: '#ffca28', pos: [1.2, 0.68, -0.5] }
     );
-    animPivot = [0, 1.6, 0];
+    animPivot = [0, 2.25, -2.6];
     animSpeed = 0.9;
     jetsMesh = new THREE.Mesh(mergeColoredGeometries([
       { geo: new THREE.TorusGeometry(1.1, 0.12, 6, 14), color: '#ffffff', pos: [0, 1.4, 0], rot: [Math.PI / 2, 0, 0] },
       { geo: new THREE.TorusGeometry(1.6, 0.10, 6, 14), color: '#e6fcff', pos: [0, 2.2, 0], rot: [Math.PI / 2, 0, 0] }
     ]), shared.jetMat);
-    animParts.push({ geo: new THREE.SphereGeometry(0.34, 8, 6), color: '#ffe066', pos: [0, 1.65, -2.6] });
+    animParts.push({ geo: new THREE.SphereGeometry(0.34, 8, 6), color: '#ffe066', pos: [0, 0, 0] });
   } else {
     // Starlight Lighthouse (Zone 8 iconic finale!).
     baseParts.push({ geo: new THREE.CylinderGeometry(3.4, 4.0, 0.78, 12), color: '#90a4ae', pos: [0, 0.39, 0] });
@@ -651,6 +652,7 @@ export class IslandWorld {
     if (!visitorDef) return;
     if (this.visitorPet && this.visitorPet.id === visitorDef.id) return;
     if (this.visitorPet) {
+      this.visitorPet.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       this.scene.remove(this.visitorPet.root);
       this.visitorPet = null;
     }
@@ -689,14 +691,14 @@ export class IslandWorld {
     sand.receiveShadow = true;
     this.scene.add(sand);
 
-    // Organic wildflower meadow covering the island interior (1 draw call!).
+    // Organic wildflower meadow kept cleanly inside sandy shoreline (radius 35.2 + offset 3.5 <= 38.7 < 40.4).
     const grassTex = makeMeadowTex();
     grassTex.repeat.set(10, 10);
     const lawn = new THREE.Mesh(
-      new THREE.CylinderGeometry(35.8, 36.8, 0.22, 32),
+      new THREE.CylinderGeometry(35.0, 35.8, 0.22, 32),
       new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.80 })
     );
-    lawn.position.set(0, -0.09, -6.5);
+    lawn.position.set(0, -0.10, -3.5);
     lawn.receiveShadow = true;
     this.scene.add(lawn);
 
@@ -704,10 +706,10 @@ export class IslandWorld {
     for (const b of BIOMES) {
       if (b.id === 'sunny_cove') continue;
       const bDisk = new THREE.Mesh(
-        new THREE.CylinderGeometry(b.groundRad * 0.72, b.groundRad * 0.78, 0.14, 24),
+        new THREE.CylinderGeometry(b.groundRad * 0.72, b.groundRad * 0.78, 0.12, 24),
         new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.82 })
       );
-      bDisk.position.set(b.groundPos[0], -0.02, b.groundPos[2]);
+      bDisk.position.set(b.groundPos[0], -0.045, b.groundPos[2]);
       bDisk.receiveShadow = true;
       this.scene.add(bDisk);
     }
@@ -717,15 +719,15 @@ export class IslandWorld {
     plazaTex.repeat.set(6, 2.2);
     const plazaMat = new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.58 });
     const walkway = new THREE.Mesh(new THREE.BoxGeometry(26, 0.1, 8.6), plazaMat);
-    walkway.position.set(3.5, 0.01, -0.6);
+    walkway.position.set(3.5, 0.015, -0.6);
     walkway.receiveShadow = true;
     this.scene.add(walkway);
 
-    // Scenic ring boardwalk linking all 3 biomes seamlessly.
+    // Scenic ring boardwalk raised cleanly above lawn (y=0.01) and biome discs (y=0.015), below plaza (y=0.065).
     const ringGeo = new THREE.RingGeometry(15.5, 22.8, 36);
     ringGeo.rotateX(-Math.PI / 2);
     const ringPath = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: 0xebd7b2, roughness: 0.68 }));
-    ringPath.position.set(0, 0.005, -7.2);
+    ringPath.position.set(0, 0.032, -7.2);
     ringPath.receiveShadow = true;
     this.scene.add(ringPath);
 
@@ -787,8 +789,8 @@ export class IslandWorld {
     // Instanced colorful island flower bushes & coastal stones (2 draw calls total across 3 biomes!).
     const bushSpots = [
       [-6.8, 5.2, 0.85, 0x4cc95b], [-4.2, 6.4, 0.72, 0xff82a9], [4.6, 6.2, 0.88, 0x4cc95b],
-      [8.2, 5.6, 0.72, 0xffd54f], [-10.8, -5.8, 1.05, 0x3db550], [6.4, -10.4, 0.95, 0x4cc95b],
-      [15.8, 4.2, 0.92, 0xff82a9], [-9.4, 7.6, 0.85, 0x4cc95b], [1.2, 7.8, 0.78, 0xffd54f],
+      [8.2, 5.6, 0.72, 0xffd54f], [-13.4, -4.4, 1.05, 0x3db550], [6.4, -10.4, 0.95, 0x4cc95b],
+      [15.8, 4.2, 0.92, 0xff82a9], [-12.2, 7.6, 0.85, 0x4cc95b], [1.2, 7.8, 0.78, 0xffd54f],
       [27.5, -7.5, 0.95, 0xff82a9], [14.5, -24.5, 0.9, 0x26c6da], [-2.5, -26.8, 0.92, 0xffd54f],
       [-20.5, -21.2, 0.95, 0xff82a9], [-28.5, -3.5, 0.92, 0x4cc95b], [-13.5, 11.5, 0.88, 0xffd54f],
       [14.2, 10.5, 0.86, 0xff82a9]
@@ -1030,11 +1032,19 @@ export class IslandWorld {
     shape.lineTo(-0.26, -0.18);
     shape.closePath();
     const geo = new THREE.ShapeGeometry(shape);
-    geo.rotateX(-Math.PI / 2);
+    // +PI/2 maps shape +Y tip to +Z, matching rotation.y = Math.atan2(dx, dz) so chevrons point FROM hero TO goal.
+    geo.rotateX(Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({ color: 0xffe566, transparent: true, opacity: 0.88, side: THREE.DoubleSide });
     this.trailMesh = new THREE.InstancedMesh(geo, mat, TRAIL_STEPS);
     this.trailMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.scene.add(this.trailMesh);
+  }
+
+  /** Lightweight visual sync for upgrade purchases only (never touches live mud patches or build animations). */
+  syncUpgrades(state) {
+    const nozzleLv = state.upgrades.nozzle || 1;
+    this.nozzleGroup.scale.setScalar(1 + (nozzleLv - 1) * 0.14);
+    this.bot.group.visible = (state.upgrades.helper || 0) > 0;
   }
 
   syncState(state) {
@@ -1061,9 +1071,7 @@ export class IslandWorld {
         if (zw.jets) zw.jets.visible = zw.built;
       }
     }
-    const nozzleLv = state.upgrades.nozzle || 1;
-    this.nozzleGroup.scale.setScalar(1 + (nozzleLv - 1) * 0.14);
-    this.bot.group.visible = (state.upgrades.helper || 0) > 0;
+    this.syncUpgrades(state);
     if (Array.isArray(state.dailyVisitors) && state.dailyVisitors.length) {
       const lastId = state.dailyVisitors[state.dailyVisitors.length - 1];
       const vDef = DAILY_VISITORS.find((v) => v.id === lastId);
@@ -1129,7 +1137,7 @@ export class IslandWorld {
       const distToHero = Math.hypot(zDef.center[0] - this.heroX, zDef.center[2] - this.heroZ);
 
       if (zw) {
-        zw.group.visible = distToHero < 28;
+        zw.group.visible = distToHero < 44;
         if (zw.built && zw.buildAnim < 1) {
           zw.buildAnim = Math.min(1, zw.buildAnim + dt * 2.2);
           const s = 0.78 + 0.22 * zw.buildAnim + Math.sin(zw.buildAnim * Math.PI) * 0.14;
@@ -1140,8 +1148,12 @@ export class IslandWorld {
           if (zw.animAxis === 'z') zw.animPart.rotation.z += dt * zw.animSpeed;
           else zw.animPart.rotation.y += dt * zw.animSpeed;
           if (zw.jets) {
-            zw.jets.rotation.y = this.time * (zDef.id === 'lighthouse' ? 1.3 : 0.8);
-            if (zDef.id === 'fountain') zw.jets.scale.y = 0.92 + Math.sin(this.time * 8) * 0.12;
+            if (zDef.id === 'slide') {
+              zw.jets.scale.setScalar(0.92 + Math.sin(this.time * 6) * 0.12);
+            } else {
+              zw.jets.rotation.y = this.time * (zDef.id === 'lighthouse' ? 1.3 : 0.8);
+              if (zDef.id === 'fountain') zw.jets.scale.y = 0.92 + Math.sin(this.time * 8) * 0.12;
+            }
           }
         }
       }
@@ -1179,11 +1191,11 @@ export class IslandWorld {
     this.padRingMesh.instanceMatrix.needsUpdate = true;
     this.padFillMesh.instanceMatrix.needsUpdate = true;
 
-    // Animate all visible nearby pets + Daily Rare Visitor (distance-culled > 21u to protect mobile draw calls!).
+    // Animate all visible nearby pets + Daily Rare Visitor with solid base & hero separation (zero clipping!).
     const allAnimatedPets = this.visitorPet ? [...this.pets, this.visitorPet] : this.pets;
     for (const pet of allAnimatedPets) {
       const dist = Math.hypot(pet.x - this.heroX, pet.z - this.heroZ);
-      pet.root.visible = dist < 21;
+      pet.root.visible = dist < 30;
       if (!pet.root.visible) continue;
 
       pet.blinkTimer -= dt;
@@ -1203,10 +1215,28 @@ export class IslandWorld {
         pet.bodyGroup.position.y = Math.abs(Math.sin(this.time * hopSpeed + pet.phase)) * hopH;
         pet.tailPivot.rotation.y = Math.sin(this.time * 14 + pet.phase) * 0.52;
         const orbit = this.time * 0.55 + pet.phase;
-        const tx = pet.homeX + Math.cos(orbit) * 1.1;
-        const tz = pet.homeZ + Math.sin(orbit) * 0.9;
-        pet.x += (tx - pet.x) * Math.min(1, dt * 3);
-        pet.z += (tz - pet.z) * Math.min(1, dt * 3);
+        let tx = pet.homeX + Math.cos(orbit) * 0.52;
+        let tz = pet.homeZ + Math.sin(orbit) * 0.48;
+        // Keep rescued pets cleanly outside their attraction base and away from clipping into the hero.
+        const zOwner = ZONES.find((z) => z.id === pet.zoneId);
+        if (zOwner) {
+          const adx = tx - zOwner.center[0];
+          const adz = tz - zOwner.center[2];
+          const ad = Math.hypot(adx, adz) || 0.01;
+          if (ad < 4.55) {
+            tx = zOwner.center[0] + (adx / ad) * 4.55;
+            tz = zOwner.center[2] + (adz / ad) * 4.55;
+          }
+        }
+        const hdx = tx - this.heroX;
+        const hdz = tz - this.heroZ;
+        const hd = Math.hypot(hdx, hdz) || 0.01;
+        if (hd < 1.15) {
+          tx = this.heroX + (hdx / hd) * 1.15;
+          tz = this.heroZ + (hdz / hd) * 1.15;
+        }
+        pet.x += (tx - pet.x) * Math.min(1, dt * 3.5);
+        pet.z += (tz - pet.z) * Math.min(1, dt * 3.5);
         pet.root.position.set(pet.x, 0, pet.z);
         pet.root.rotation.y = Math.atan2(this.heroX - pet.x, this.heroZ - pet.z);
       }

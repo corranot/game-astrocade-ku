@@ -25,7 +25,7 @@ export class SoundEngine {
 
   unlock() {
     if (this.unlocked && this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
       return;
     }
     const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
@@ -37,9 +37,22 @@ export class SoundEngine {
       this.master.connect(this.ctx.destination);
       this.buildSprayLoop();
       this.unlocked = true;
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     } catch (e) {
       this.ctx = null;
+    }
+  }
+
+  suspend() {
+    this.setSpraying(false, 0, false);
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resume() {
+    if (this.unlocked && this.ctx && !this.muted && this.ctx.state !== 'running') {
+      this.ctx.resume().catch(() => {});
     }
   }
 
