@@ -46,7 +46,7 @@ jobs:
           echo "games to test: ${dirs:-none}"
 
   fast:
-    name: Syntax, JSON, THREE at import, upload sets
+    name: Syntax, JSON, THREE at import, upload sets, SEEN backend gates
     needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 10

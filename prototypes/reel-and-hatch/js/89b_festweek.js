@@ -28,7 +28,13 @@ function fwNow(now = Date.now()) {
 const cashOf = () => Math.max(FWCFG.CASH_MIN, Math.floor(farmRate() * FWCFG.CASH_S));
 const GOAL_TX = [() => TX("Catch 3 Lantern Eggs"), () => TX("Hatch a Lantern creature"), () => TX("Play on 3 festival days")];
 const REWARD_TX = [() => "+$" + fmt(cashOf()), () => TX("Lantern Egg"), () => TX("Mythic Egg")];
-const GOAL_PIC = [() => pic("egg" + FESTIVAL_EGG_ID), () => pic("cr" + FESTIVAL_CREATURE_IDS[0]), () => icoSvg("chest")];
+/** A paper festival lantern, drawn in the HUD icon style (the 3D creature renders crop badly at this size). */
+const LANTERN_SVG = '<svg viewBox="0 0 24 24" width="34" height="34" stroke="#06304f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' +
+  '<path d="M12 1.4v2.4" fill="none"/><rect x="8" y="3.6" width="8" height="2.4" rx="1" fill="#b8742e"/>' +
+  '<ellipse cx="12" cy="12.2" rx="7.6" ry="6.4" fill="#ff5a4a"/><ellipse cx="12" cy="12.2" rx="3.2" ry="4" fill="#ffd23c" stroke="none"/>' +
+  '<path d="M12 5.9v12.6M8 6.9c-1.8 3-1.8 7.6 0 10.6M16 6.9c1.8 3 1.8 7.6 0 10.6" fill="none" stroke="#a8282a" stroke-width="1"/>' +
+  '<rect x="8" y="18.2" width="8" height="2.4" rx="1" fill="#b8742e"/><path d="M12 20.6v2.4" stroke="#ffd23c" stroke-width="1.8"/></svg>';
+const GOAL_PIC = [() => pic("egg" + FESTIVAL_EGG_ID), () => LANTERN_SVG, () => icoSvg("chest")];
 
 function mythic() {
   const eggs = EGGS.filter((e) => e.rarity === "mythic" && !e.event);
@@ -57,9 +63,11 @@ function fwRender() {
   let h = "";
   FW_GOALS.forEach((g, i) => {
     const done = fwDone(f, i), ready = fwReady(f, i);
-    h += rowHtml({ ic: GOAL_PIC[i](), name: GOAL_TX[i](), col: done ? "#9fe6a0" : "#ffd23c", can: ready,
-      sub: "<br>" + fwHave(f, i) + "/" + g.need + " - " + REWARD_TX[i](),
-      btn: done ? TX("DONE") : TX("CLAIM"), act: "fw:" + i, cls: ready ? "gold" : "off", dis: !ready });
+    // CLAIM is a button only when the goal is ready; otherwise a plain progress or DONE chip, never a dead button
+    const row = rowHtml({ ic: GOAL_PIC[i](), name: GOAL_TX[i](), col: done ? "#9fe6a0" : "#ffd23c", can: ready,
+      sub: "<br>" + REWARD_TX[i](), btn: ready ? TX("CLAIM") : "", act: "fw:" + i, cls: "gold" });
+    h += ready ? row : row.slice(0, -6) + '<div class="fwProg tx' + (done ? " done" : "") + '" data-fw="' + i + '">' +
+      (done ? TX("DONE") : fwHave(f, i) + "/" + g.need) + "</div></div>";
   });
   h += '<div class="fwFoot tx">' + TX("New goals in {d}d", { d: festivalDaysLeft(S.festivalStart, now) }) + "</div>";
   l.innerHTML !== h && (l.innerHTML = h);

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'AUTO META-PROMPTING: Sebelum mengeksekusi pesan user di atas, ubah dulu ketikan santai user menjadi cetak biru teknis / meta-prompt terbaik berdasarkan ASTROCADE.md (3-second hook, juice, 60 FPS, Ponytail, Leanrea, what i don't know that i don't know, dll apabila relevan). Tampilkan meta-prompt tersebut secara super ringkas (gaya Caveman, maks 4 baris) lalu LANGSUNG eksekusi tanpa bertanya lagi.'"
+            "command": "echo 'AUTO META-PROMPTING: Sebelum mengeksekusi pesan user di atas, ubah dulu ketikan santai user menjadi cetak biru teknis terbaik berdasarkan ASTROCADE.md, .claude/rules/astrocade-backend-evidence.md, dan docs/backend-seen-live.md (WAJIB acuan syarat backend SEEN di docs/backend-seen-live.md + docs/astrocade-distribution-playbook.md §0.1, DILARANG asumsi/INFERRED sebagai syarat backend; Ponytail ultra, Ultracave, Leanrea bila relevan). Tampilkan meta-prompt secara ringkas (maks 4 baris) lalu LANGSUNG eksekusi tanpa bertanya lagi.'"
           }
         ]
       }

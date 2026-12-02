@@ -1,0 +1,95 @@
+name: Backend SEEN drift watch
+
+# Daily zero-touch read-only sync of live Astrocade guest backend configs (Statsig /v1/initialize + /api/exp-vardata).
+# 1. Stores full normalized snapshots on `traffic-data:backend-snapshot.json` (keeping main clean).
+# 2. Whenever any live verbatim SEEN backend gate or high-priority ranking/perf/social flag changes, regenerates
+#    `docs/backend-seen-live.md`, bumps `Last verified` in `docs/astrocade-distribution-playbook.md`, and opens/updates
+#    a PR on rolling branch `auto-backend/seen-live` via SYNC_TOKEN so checks.yml + automerge merge straight to `main`.
+on:
+  schedule:
+    - cron: '15 1 * * *' # 08:15 WIB daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: backend-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          ref: main
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        working-directory: src
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.64.1
+          npx playwright install --with-deps chromium
+      - name: Check out traffic-data branch
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --exit-code --heads "$url" traffic-data >/dev/null; then
+            git clone --depth 1 --branch traffic-data "$url" data
+          else
+            mkdir data && cd data && git init -b traffic-data && git remote add origin "$url"
+          fi
+          [ -f data/backend-snapshot.json ] && cp data/backend-snapshot.json /tmp/prev-backend.json || true
+      - name: Capture live Astrocade SEEN backend snapshot and sync live markdown
+        working-directory: src
+        run: |
+          node tools/backend-watch.mjs --self-test
+          node tools/backend-watch.mjs ../data/backend-snapshot.json /tmp/prev-backend.json /tmp/backend-drift.md \
+            --live-md docs/backend-seen-live.md \
+            --playbook docs/astrocade-distribution-playbook.md
+      - name: Push updated snapshot to traffic-data
+        working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend-snapshot.json
+          git diff --cached --quiet && echo "No snapshot change to commit" && exit 0
+          git commit -q -m "data: backend SEEN snapshot $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do git pull -q --rebase origin traffic-data || true; git push origin traffic-data && break; sleep $((i * 10)); done
+      - name: Auto-sync docs/backend-seen-live.md via PR (auto-merges on green CI)
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if git diff --quiet docs/backend-seen-live.md docs/astrocade-distribution-playbook.md && [ -z "$(git ls-files --others --exclude-standard docs/backend-seen-live.md)" ]; then
+            echo "No SEEN backend gate changes — main is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="auto-backend/seen-live"
+          git checkout -B "$branch"
+          git add docs/backend-seen-live.md docs/astrocade-distribution-playbook.md
+          git commit -m "chore(backend): auto-sync live SEEN backend gates ($(date -u +%Y-%m-%d))"
+          git push -f origin "$branch"
+          if [ ! -s /tmp/backend-drift.md ]; then
+            printf 'Auto-synced live verbatim `SEEN` backend gates in `docs/backend-seen-live.md` (%s).\n' "$(date -u +%Y-%m-%d)" > /tmp/backend-drift.md
+          fi
+          open_pr=$(gh pr list --repo "$REPO" --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open_pr" ]; then
+            gh pr edit "$open_pr" --repo "$REPO" --body-file /tmp/backend-drift.md
+          else
+            gh pr create --repo "$REPO" --base main --head "$branch" \
+              --title "chore(backend): auto-sync live SEEN backend gates ($(date -u +%Y-%m-%d))" \
+              --body-file /tmp/backend-drift.md
+          fi

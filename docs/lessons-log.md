@@ -985,7 +985,37 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     touch-tour.js): no lift ever reaches the game and every finger has the same id; the old code stalls in Warm, the new
     passes the whole loop and all 13 button steps. Rule: the touch audit runs plain, stuck, held AND reuse. Soap Carving
     has the same early return; Crazy Hair Salon ignores every touch while one is held.
-161. **When lifts are lost for good, anything that acts on the lift dies: buttons, world taps and held controls**
+
+161. **A new cover reaches players only through a publish, and only if it is set before that publish** (GIF covers,
+    2 Dec 2026). Ten games still had the owner's animated GIF covers; Astrocade made still covers for all ten. The
+    public `thumbnailUrl` stayed the old GIF 10+ minutes after `set_thumbnail`, despite the tool text, so four games
+    with clean drafts got a thumbnail-only publish. Ice Cream Roll Art's cover was set 31 s after the coordinator
+    published its reviewed draft, so it missed that publish. *Rule:* before publishing a game whose cover is being
+    changed, check `list_versions` that the "Thumbnail" version sits under the version being published; never
+    thumbnail-only publish a draft that also carries another thread's unreviewed code.
+    Report: `production/market/2026-12-02T1145-gif-thumbnails/`.
+
+162. **A disabled button still reads as a button; live 3D icons crop at 44 px; `<br>` does nothing in a flex box**
+    (Reel & Hatch Wave 2, 2 Dec 2026). Review found three defects the touch audit passed: unfinished festival goals
+    showed a grey CLAIM that did nothing, the "Hatch a Lantern creature" goal used a live creature render that came
+    out as a cropped smear with a stray lantern bulb, and the held-item plate ran "Aurora Glass Egg - Big" across two
+    ragged lines. In French the festival badge title also wrapped and left its star alone on a line. Fixes: a goal
+    that is not ready shows a plain progress chip (0/1) and turns into a DONE chip after claiming, so CLAIM is the
+    only button; the goal uses a drawn lantern in the HUD icon style; the plate shows name and size as two lines
+    inside a `<span>` (the plate is a flex box, where a bare `<br>` between flex items is ignored) and shrinks its
+    font until it fits; the badge title is one nowrap line that shrinks to fit. The audit now checks each of these.
+    *Rule:* only an action the player can take right now is drawn as a button; small icons are drawn, not cropped
+    from 3D renders; every new label is checked in a long language (fr) and RTL (ar) as well as en.
+
+163. **A line that wraps in another language needs its break placed, not just room** (Reel & Hatch Wave 4, 2 Dec
+    2026). The Tide Frenzy line "x2 Luck + x2 Speed" fit on one line in English, but in Spanish and French the card
+    wrapped it as "... x2" / "Velocidad", leaving a number cut from its word; the fit check passed because nothing
+    was clipped. Fix: non-breaking spaces inside "x2 Suerte + x2 Velocidad" in every translation, so a long language
+    breaks once, after the title. Built from current data without waiting for the 3-4 Dec reads (the owner said not
+    to wait); Reel & Hatch input has no same-pointer-id early return, so lesson 160's reuse bug does not apply there.
+    *Rule:* every new player string is screenshotted in its longest language (es or fr) and checked for a number or
+    unit left alone on a line, not only for clipping.
+164. **When lifts are lost for good, anything that acts on the lift dies: buttons, world taps and held controls**
     (lost-lift sweep over every list_my_games game, 2 Dec 2026). Fixing the press path was not enough: DOM buttons acting
     on click, pointerup-only tap helpers, world taps (pounce, honk, throw, place) and hold buttons that let go only on
     their own pointerup all stayed dead or stuck. Fixes: the shared shim `tools/shims/lost-lift-tap.js` as the first

@@ -18,7 +18,7 @@ export function festivalUiInit() {
   if (!document.getElementById("festival-ui-style")) {
     const style = document.createElement("style");
     style.id = "festival-ui-style";
-    style.textContent = `#festivalHud{position:absolute;z-index:24;top:224px;left:8px;width:218px;min-height:28px;display:flex;align-items:center;padding:3px 10px;border:3px solid #f8e9b4;border-radius:13px;background:linear-gradient(120deg,rgba(24,50,102,.94),rgba(83,47,130,.94));box-shadow:0 0 14px rgba(93,231,255,.65),inset 0 0 10px rgba(255,255,255,.18);font-size:12px;line-height:1.1;white-space:normal;pointer-events:none;opacity:0;transition:opacity .25s}#festivalHud.on{opacity:1}#festivalHud:before{content:'✦';color:#ffe788;margin-right:6px}#rareShare{position:absolute;z-index:85;left:10px;bottom:232px;width:252px;padding:8px;border:3px solid #f3e8ff;border-radius:16px;background:linear-gradient(145deg,rgba(15,29,67,.97),rgba(66,25,99,.97));box-shadow:0 0 22px var(--rare-glow,#e64eff),0 5px 0 rgba(2,16,30,.65);display:flex;align-items:center;gap:8px;pointer-events:auto;animation:rareIn .35s cubic-bezier(.2,1.5,.4,1)}#rareShare[hidden]{display:none!important}@keyframes rareIn{from{transform:translateY(16px) scale(.88);opacity:0}to{transform:none;opacity:1}}#rareShare .rs-art{width:86px;height:86px;flex:none;border-radius:12px;border:2px solid rgba(255,255,255,.65);background:#17224a}#rareShare .rs-copy{min-width:0;flex:1;text-align:center;font-size:10px;line-height:1.1;text-shadow:0 2px 0 #10132a}#rareShare .rs-name{display:block;margin:3px 0;font-size:13px;color:#fff;overflow-wrap:anywhere}#rareShare .rs-actions{display:flex;gap:5px;justify-content:center;margin-top:6px}#rareShare button{min-width:76px;height:56px;padding:0 7px;border:2px solid #101b39;border-radius:11px;background:linear-gradient(#ffe27a,#e8a020);color:#152343;font-size:12px;text-shadow:none;touch-action:manipulation}#rareShare button.rs-close{min-width:56px;background:linear-gradient(#c9d7ed,#7187a8)}#rareShare button:active{transform:translateY(2px) scale(.97)}#rareShare .rs-rarity{font-size:10px;color:#fff7c2}`;
+    style.textContent = `#festivalHud{position:absolute;z-index:24;top:224px;left:8px;width:218px;min-height:28px;display:flex;align-items:center;padding:3px 10px;border:3px solid #f8e9b4;border-radius:13px;background:linear-gradient(120deg,rgba(24,50,102,.94),rgba(83,47,130,.94));box-shadow:0 0 14px rgba(93,231,255,.65),inset 0 0 10px rgba(255,255,255,.18);font-size:12px;line-height:1.1;white-space:normal;pointer-events:none;opacity:0;transition:opacity .25s}#festivalHud.on{opacity:1}#festivalHud .fhT{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden}#festivalHud:before{content:'✦';color:#ffe788;margin-right:6px}#rareShare{position:absolute;z-index:85;left:10px;bottom:232px;width:252px;padding:8px;border:3px solid #f3e8ff;border-radius:16px;background:linear-gradient(145deg,rgba(15,29,67,.97),rgba(66,25,99,.97));box-shadow:0 0 22px var(--rare-glow,#e64eff),0 5px 0 rgba(2,16,30,.65);display:flex;align-items:center;gap:8px;pointer-events:auto;animation:rareIn .35s cubic-bezier(.2,1.5,.4,1)}#rareShare[hidden]{display:none!important}@keyframes rareIn{from{transform:translateY(16px) scale(.88);opacity:0}to{transform:none;opacity:1}}#rareShare .rs-art{width:86px;height:86px;flex:none;border-radius:12px;border:2px solid rgba(255,255,255,.65);background:#17224a}#rareShare .rs-copy{min-width:0;flex:1;text-align:center;font-size:10px;line-height:1.1;text-shadow:0 2px 0 #10132a}#rareShare .rs-name{display:block;margin:3px 0;font-size:13px;color:#fff;overflow-wrap:anywhere}#rareShare .rs-actions{display:flex;gap:5px;justify-content:center;margin-top:6px}#rareShare button{min-width:76px;height:56px;padding:0 7px;border:2px solid #101b39;border-radius:11px;background:linear-gradient(#ffe27a,#e8a020);color:#152343;font-size:12px;text-shadow:none;touch-action:manipulation}#rareShare button.rs-close{min-width:56px;background:linear-gradient(#c9d7ed,#7187a8)}#rareShare button:active{transform:translateY(2px) scale(.97)}#rareShare .rs-rarity{font-size:10px;color:#fff7c2}`;
     document.head.append(style);
   }
   badge = document.createElement("div"); badge.id = "festivalHud"; badge.setAttribute("aria-live", "polite");
@@ -35,7 +35,17 @@ export function festivalUiUpdate(phase = "play") {
   const active = phase === "play" && S.tut >= 7 && festivalActive(S.festivalStart, Date.now());
   badge.classList.toggle("on", active);
   const text = active ? TX("Festival of Lights · {d}d left", { d: festivalDaysLeft(S.festivalStart, Date.now()) }) : "";
-  if (text !== lastBadgeText) { badge.textContent = text; lastBadgeText = text; }
+  if (text !== lastBadgeText) {
+    // one title line in every language: the title shrinks to fit instead of wrapping and orphaning the star
+    const t = document.createElement("span"); t.className = "fhT"; t.textContent = text;
+    badge.replaceChildren(t); lastBadgeText = text;
+    t.dataset.fit = "";
+  }
+  const t = badge.firstChild;
+  if (active && t && t.dataset && t.dataset.fit === "" && t.clientWidth > 0) {
+    t.dataset.fit = "1";
+    for (let fs = 12; fs > 8 && t.scrollWidth > t.clientWidth + 1;) t.style.fontSize = --fs + "px";
+  }
 }
 
 // One word under the joystick and beside the bag count, in every language the game ships.
