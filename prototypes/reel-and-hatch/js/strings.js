@@ -14,7 +14,26 @@ const _extraUI=[
 ["PRISM SHARD STORM!","HUJAN PECAHAN PRISMA!","¡TORMENTA DE FRAGMENTOS PRISMÁTICOS!","TEMPESTA DE ESTILHAÇOS DE PRISMA!","عاصفة شظايا المنشور!","TEMPÊTE D'ÉCLATS DE PRISME !"],
 ["REEL & HATCH","REEL & HATCH","REEL & HATCH","REEL & HATCH","REEL & HATCH","REEL & HATCH"],
 ["Crystal Shard","Pecahan Kristal","Fragmento de cristal","Estilhaço de cristal","شظية كريستال","Éclat de cristal"],
-["Lantern Koi","Koi Lentera","Koi farol","Koi-lanterna","كوي الفانوس","Koï lanterne"]
+["Lantern Koi","Koi Lentera","Koi farol","Koi-lanterna","كوي الفانوس","Koï lanterne"],
+ ["TIDE VAULT","BRANKAS PASANG","BÓVEDA DE MAREA","COFRE DA MARÉ","خزنة المد","COFFRE DES MARÉES"],
+ ["TIDE VAULT FULL!","BRANKAS PASANG PENUH!","¡BÓVEDA DE MAREA LLENA!","COFRE DA MARÉ CHEIO!","خزنة المد ممتلئة!","COFFRE DES MARÉES PLEIN !"],
+ ["OPEN THE TIDE VAULT","BUKA BRANKAS PASANG","ABRE LA BÓVEDA DE MAREA","ABRA O COFRE DA MARÉ","افتح خزنة المد","OUVRE LE COFFRE DES MARÉES"],
+ ["Epic or better - every day!","Epik atau lebih - tiap hari!","Épico o mejor: ¡cada día!","Épico ou melhor - todo dia!","ملحمي أو أفضل - كل يوم!","Épique ou mieux : chaque jour !"],
+ ["Next vault in {t}","Brankas berikutnya {t} lagi","Próxima bóveda en {t}","Próximo cofre em {t}","الخزنة التالية بعد {t}","Prochain coffre dans {t}"],
+ ["Tide Vault is filling: a free egg soon!","Brankas Pasang mulai terisi: telur gratis segera!","La Bóveda de Marea se llena: ¡huevo gratis pronto!","O Cofre da Maré está enchendo: ovo grátis em breve!","خزنة المد تمتلئ: بيضة مجانية قريبًا!","Le Coffre des marées se remplit : œuf gratuit bientôt !"],
+ ["Catch 3 Lantern Eggs","Tangkap 3 Telur Lentera","Atrapa 3 Huevos Farol","Pegue 3 Ovos-lanterna","اصطد 3 بيضات فانوس","Attrape 3 Œufs lanterne"],
+ ["Hatch a Lantern creature","Tetaskan makhluk Lentera","Eclosiona una criatura farol","Choque uma criatura-lanterna","افقس مخلوق فانوس","Fais éclore une créature lanterne"],
+ ["Play on 3 festival days","Main di 3 hari festival","Juega 3 días del festival","Jogue em 3 dias do festival","العب في 3 أيام من المهرجان","Joue 3 jours du festival"],
+ ["Lantern Egg","Telur Lentera","Huevo Farol","Ovo-lanterna","بيضة الفانوس","Œuf lanterne"],
+ ["Mythic Egg","Telur Mitos","Huevo Mítico","Ovo Mítico","بيضة أسطورية","Œuf mythique"],
+ ["New goals in {d}d","Misi baru {d} hari lagi","Nuevas metas en {d} d","Novas metas em {d} d","أهداف جديدة بعد {d} يوم","Nouveaux objectifs dans {d} j"],
+ ["LANTERN LUCK!","HOKI LENTERA!","¡SUERTE FAROL!","SORTE DA LANTERNA!","حظ الفانوس!","CHANCE LANTERNE !"],
+ ["First catch of the day","Tangkapan pertama hari ini","Primera captura del día","Primeira pesca do dia","أول صيد اليوم","Première prise du jour"],
+ ["REWARD READY! Tap","HADIAH SIAP! Ketuk","¡PREMIO LISTO! Toca","PRÊMIO PRONTO! Toque","المكافأة جاهزة! اضغط","RÉCOMPENSE PRÊTE ! Touche"],
+ ["All goals done!","Semua misi selesai!","¡Metas completas!","Metas concluídas!","اكتملت كل الأهداف!","Objectifs terminés !"],
+ ["Goals {n}/3 - tap","Misi {n}/3 - ketuk","Metas {n}/3 - toca","Metas {n}/3 - toque","الأهداف {n}/3 - اضغط","Objectifs {n}/3 - touche"],
+ ["FESTIVAL OF LIGHTS","FESTIVAL CAHAYA","FESTIVAL DE LAS LUCES","FESTIVAL DAS LUZES","مهرجان الأضواء","FÊTE DES LUMIÈRES"],
+ ["GOLDEN RUN OVER!","GOLDEN RUN SELESAI!","¡FIN DE LA RACHA DORADA!","FIM DA CORRIDA DOURADA!","انتهت الجولة الذهبية!","FIN DE LA COURSE DORÉE !"]
 ];
 const _eventHash=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h^=t.charCodeAt(i),h=Math.imul(h,16777619)>>>0;return"u_"+h.toString(36)};for(const r of _extraUI){const k=_eventHash(r[0]);STR[k]=[r[0]],STR_MORE.id[k]=r[1],STR_MORE.es[k]=r[2],STR_MORE.pt[k]=r[3],STR_MORE.ar[k]=r[4],STR_MORE.fr[k]=r[5]}
 const _extraNameLocales={

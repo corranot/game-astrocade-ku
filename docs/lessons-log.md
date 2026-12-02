@@ -887,3 +887,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     layers `height:100%`, mid-screen layers `margin-top: var(--dy)`, hard-coded hit rects shift by dy. A test bot's
     held finger parked on a corner can land on a control once bottom rows move to the edge: park it off controls.
     *Rule:* the dead-band scan (flat rows at the top and bottom of a 720x1560 shot) runs on every game review.
+
+152. **A HUD button that opens a panel on pointerup gets its own click on the panel backdrop** (Reel & Hatch Wave 2,
+    2 Dec 2026). The festival badge opened its goals panel on `pointerup` (so a held second finger still works), then
+    the browser's synthetic click landed on the new panel's backdrop and closed it again: plain and held runs passed,
+    the stuck-pointer run failed. `pMis` already had the guard (a capture click listener on its panel that swallows a
+    backdrop click within 500 ms of the opening touch); the new badge needed the same. The Wave 2 audit also showed
+    that random Golden Run and aura cards can cover the controls at any moment, so audit steps wait for `#cut` and
+    retry the tap once instead of failing on timing.
+    *Rule:* every element that opens a panel on `pointerup` also guards that panel's backdrop click; run new
+    panel-opening controls in all three touch modes (plain, stuck, held) before calling them done.
