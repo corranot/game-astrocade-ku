@@ -16,8 +16,8 @@ with no space and "Splash Master 2" without "#" were sent back by review.
 | Game | Id | Cover said | Action |
 |---|---|---|---|
 | Mega Dozer: Crush & Dig Tycoon | 01M8N8WM2WVX03GCG1KWVW2WA5 | "Crush & Mine Tycoon" | New still cover (same art, title text only), published 2 Dec ~15:44 UTC |
-| Candy Cave Vacuum: Candy Collector | 01M5HDVA3PBW60BKV28WYS4KWT | "Candy Mine Vacuum: Candy Collector" | First fix read "CandyCave" (no space), rejected in review; regenerated with an explicit space |
-| Splash Master #2 | 01KZYC4AF96QEJVYP7GYNRN5QJ | "Splash Master 2" (no "#") | Regenerated with the "#" |
+| Candy Cave Vacuum: Candy Collector | 01M5HDVA3PBW60BKV28WYS4KWT | "Candy Mine Vacuum: Candy Collector" | First fix read "CandyCave" (no space), rejected in review; regenerated as "Candy Cave / Vacuum: / Candy Collector" (request 01M8VPVXCD7QFQEN96AKSEFV1R), set 15:47 UTC |
+| Splash Master #2 | 01KZYC4AF96QEJVYP7GYNRN5QJ | "Splash Master 2" (no "#") | First try read "Maste#2" (dropped "r"), rejected; regenerated as "Splash / Master #2" (request 01M8VPXJD5NBCY7C251P8PY53X), set 15:47 UTC |
 
 Main title only (matching): Voxel Wonderland, Block Smash Crew, Draw It Alive, Turbo Splash, Bicep Clash, Jelly Bump
 Party and others. Mutant Lab's cover carries an extra "MYTHIC 1 IN 500!" badge, which is not a title. All other covers
