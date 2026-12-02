@@ -932,11 +932,17 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* in an art audit, look first at the state the player sees longest (the drawing state, not the win frame)
     and for effects that every picture shares; fix those once before touching single pictures.
 
-156. **A sheet's close button must clear the first row, and an automatic overlap check must skip what is covered** (Dum Biryani,
-    2 Dec 2026). The zero-defect review found the 54 px close button on every sheet reaching 5 px into the first row
-    (the Settings language button, the Kitchen coin bar), long sheets cutting their last row in half at the scroll
-    edge, and the player's own leaderboard row reading "You · You". Fixed with a 48 px button, a 20 px header gap and
-    title padding, a sticky fade at the sheet's bottom edge, and "You" shown once. A DOM overlap lint flagged dozens of
-    false hits until it ignored elements that are not topmost at their own centre (things under an open sheet).
-    *Rule:* every screen of a touch audit also runs the clip and overlap lint on topmost elements only, and every
-    sheet is checked with its close button against the first row at 2x.
+156. **An optional hint that waits for its tap must not dim the screen** (Ice Chip Rescue, 2 Dec 2026). The zero-defect
+    audit of all 50 friends at 360x780 found that the "See your village!" hint, which stays up until the player opens
+    Friends, laid a 30% dark film over every frozen friend and every result from the sixth friend on: the same grey-film
+    fault as Fix It Doodle, from a different cause. It is now a pulsing ring with a soft glow and no dim; only the short
+    in-village step that one tap ends keeps the dim. The same audit found seven smaller faults shared across friends or screens:
+    the friend was cut by a straight line through the cocoa's marshmallows (now cut on the cocoa's near curve, behind the
+    front marshmallows), Soap Carving's water rings and bubbles floated over the mug's face, the favourite item
+    carried a pink dot that read as a notification badge (now a small heart), an empty step ring drew as a lone green
+    dot (now a light track with the green arc on top), a dress tray of three or four items left an empty band (now
+    sized to its items), the village snowfall crossed the page title and the arrows' words, and the chisel note sat
+    over the ice block. One leftover was not visual at all: the "Add gems" task came from Soap Carving and could never
+    be finished, because the ice game has no gems; it is gone, and an old save's gem task is replaced by the next one.
+    *Rule:* any overlay that stays up until the player acts (a hint, a badge, a spotlight) is checked in the screenshots
+    of the later screens it stays over; if it dims, it may only last one tap.
