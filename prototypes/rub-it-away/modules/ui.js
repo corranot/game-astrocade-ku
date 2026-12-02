@@ -79,8 +79,8 @@ function pill(g, x, y, w, h) { rr(g, x, y + 6, w, h, h / 2); fillStroke(g, INK, 
 
 function cover(g, img, a) {
   const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
-  const sc = Math.max((W + 60) / iw, H / ih);
-  g.drawImage(img, W / 2 - iw * sc / 2 + a, H - ih * sc, iw * sc, ih * sc);
+  const sc = Math.max((W + 60) / iw, VIEW.th / ih);   // fills a tall phone too, anchored to the screen bottom
+  g.drawImage(img, W / 2 - iw * sc / 2 + a, H + VIEW.oy - ih * sc, iw * sc, ih * sc);
 }
 
 // ONE HUD CELL FAMILY: every corner control is a 112 px tall cream cell with 16 px inner padding, a picture (about 44 px) over a one-word label.
@@ -128,7 +128,7 @@ function statPill(g, x, y, w, icon, num, word) {
 const ltr = (s) => '‪' + s + '‬';
 
 export function drawLoading(g, pct, time) {
-  g.fillStyle = INK; g.fillRect(0, 0, W, H);
+  g.fillStyle = INK; g.fillRect(0, -VIEW.oy, W, VIEW.th);
   g.save(); g.translate(360, 420); g.rotate(time * 1.2);
   for (let i = 0; i < 8; i++) { g.rotate(Math.PI / 4); g.fillStyle = i % 2 ? COL.gold : COL.orange; g.beginPath(); g.arc(0, -90, 20, 0, 7); g.fill(); }
   g.restore();
@@ -141,7 +141,7 @@ export function drawLoading(g, pct, time) {
 const menuSp = {};
 export function drawMenu(g, time, info, go) {
   cover(g, background('bg_garden', 'garden'), Math.sin(time * 0.3) * 8);
-  g.fillStyle = 'rgba(58,47,69,0.16)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(58,47,69,0.16)'; g.fillRect(0, -VIEW.oy, W, VIEW.th);
   const sp = (id, w, ar) => menuSp[id] || (menuSp[id] = sprite(id, w, ar));
   const sun = sp('sun', 190, 0.994), cl = sp('cloud', 460, 1.34), fl = sp('flower_sad', 230, 0.627), fh = sp('flower_happy', 250, 0.627);
   g.save(); g.translate(580, 560); g.rotate(Math.sin(time * 0.8) * 0.12); g.drawImage(sun.src, -sun.w / 2, -sun.h / 2, sun.w, sun.h); g.restore();
@@ -152,7 +152,7 @@ export function drawMenu(g, time, info, go) {
   g.save(); g.translate(360, 1000); g.rotate(Math.sin(time * 1.1) * 0.03); g.scale(happy ? 1.2 - 0.2 * js : 1, happy ? 0.8 + 0.2 * js : 1 + Math.sin(time * 2) * 0.015);
   g.drawImage(f.src, -f.w / 2, -f.h, f.w, f.h); g.restore();
   if (!happy && cyc > 0.15 && !info.returning) drawHand(g, 250 + rub * 220, 650 + Math.sin(rub * 12) * 34, 0.9, Math.sin(time * 14) * 0.5);
-  const lines = [[t('title1'), 230, 150, COL.orange], [t('title2'), 390, 180, COL.gold]];
+  const lines = [[t('title1'), 230 - VIEW.oy / 2, 150, COL.orange], [t('title2'), 390 - VIEW.oy / 2, 180, COL.gold]];   // on a tall phone the title rises with the top row
   for (const [s, y, size, col] of lines) {
     const fs = fitSize(g, s, size, 580), whole = isJoined();
     g.font = '900 ' + fs + 'px ' + FONT;
@@ -165,15 +165,19 @@ export function drawMenu(g, time, info, go) {
     }
   }
   boxes.length = 0;
-  settingsButton(g, isRtl() ? 24 : cellX(3), TOPY, go);
-  if (info.returning && info.daily) drawDailyButton(g, time, info.daily, go);
+  shifted(g, -VIEW.oy, () => {
+    settingsButton(g, isRtl() ? 24 : cellX(3), TOPY, go);
+    if (info.returning && info.daily) drawDailyButton(g, time, info.daily, go);
+  });
   const pt = info.returning ? t('level', { n: info.playN }) : t('play');
-  button(g, 360, 1060, 440, 130, pt, go.play, time, 76, 0.04);
+  shifted(g, VIEW.oy / 2, () => button(g, 360, 1060, 440, 130, pt, go.play, time, 76, 0.04));
+  shifted(g, VIEW.oy, () => {
   // bottom row on the 8 px grid: 32 px side margins, 16 px gaps, three 208 x 96 cells: MAP | stickers found | stars earned (the whole collection is counted from the first minute)
   button(g, 136, 1200, 208, 96, t('map'), go.map, time, 44, 0);
   let found = 0; for (const v of info.gags) found += bits(v);
   statPill(g, 256, 1152, 208, (gg) => sticker(gg, 0, 0, 22, GAGS[2][0], found > 0), ltr(found + '/' + GAG_TOTAL), t('stickers'));
   statPill(g, 480, 1152, 208, (gg) => drawStar(gg, 0, 0, 24, true), ltr(info.total + '/' + LEVEL_COUNT * 3), t('stars'));
+  });
 }
 
 // Today's picture: top corner opposite Settings, same 112 px height as every HUD cell. Open = the picture pulses; collected = tomorrow's scene waits behind a lock.
@@ -218,12 +222,16 @@ export function mapFocus(n) { mapWorld = clamp(Math.floor((n - 1) / PER), 0, WOR
 let lockHit = { n: 0, t: -9 };
 
 export function drawMap(g, time, info, go) {
-  g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = COL.bg; g.fillRect(0, -VIEW.oy, W, VIEW.th);
   const rtl = isRtl(), mx = (x) => (rtl ? W - x : x);
   boxes.length = 0;
-  cell(g, rtl ? cellX(3) : 24, TOPY, CW, t('back'), backIcon, go.menu);
-  settingsButton(g, rtl ? 24 : cellX(3), TOPY, go);
-  label(g, t('levels'), 360, 76, fitSize(g, t('levels'), 62, 316), COL.orange, { lw: 11 });
+  // tall phone: header to the top edge, tabs up and world totals down by half the extra height, the all-worlds pill to the bottom edge
+  shifted(g, -VIEW.oy, () => {
+    cell(g, rtl ? cellX(3) : 24, TOPY, CW, t('back'), backIcon, go.menu);
+    settingsButton(g, rtl ? 24 : cellX(3), TOPY, go);
+    label(g, t('levels'), 360, 76, fitSize(g, t('levels'), 62, 316), COL.orange, { lw: 11 });
+  });
+  shifted(g, -VIEW.oy / 2, () => {
   // Twelve world tabs on one 4-column grid (three full rows of 4; a short last row would be centred), one shared label size, the NEW badge on the tab's top edge (never over the words). Six 200 px level tiles below.
   const COLS = 4, tw = 160, th = 92, tg = 8, rowH = 104, tx0 = (W - COLS * tw - (COLS - 1) * tg) / 2;
   // tab names, their two-line splits and the one shared label size depend only on the language: measured once per language
@@ -250,6 +258,7 @@ export function drawMap(g, time, info, go) {
     labelLines(g, fit, x + tw / 2, y + th / 2 + 2, on ? '#fff' : INK, { stroke: on ? INK : 0, lw: 7 }, 1.0);
     // the NEW badge sits on the newest world only, until its first level is opened
     if (w === 'candy' && !info.candyWorldSeen) { const bw = 64, bx = rtl ? x + 8 : x + tw - bw - 8, by = y - 14; rr(g, bx, by, bw, 28, 14); fillStroke(g, COL.red, 4); label(g, t('new_badge'), bx + bw / 2, by + 15, fitSize(g, t('new_badge'), 17, bw - 10), '#fff', { stroke: 0 }); }
+  });
   });
   const tile = 200, gap = 24, x0 = (W - 3 * tile - 2 * gap) / 2, y0 = 470;
   for (let k = 0; k < PER; k++) {
@@ -280,6 +289,7 @@ export function drawMap(g, time, info, go) {
   }
   let got = 0; for (let k = 0; k < PER; k++) got += info.stars[mapWorld * PER + k] || 0;
   const wn = t('world_' + WORLDS[mapWorld]);
+  g.save(); g.translate(0, VIEW.oy / 2);
   label(g, wn, 360, 966, fitSize(g, wn, 72, 560), WCOL[mapWorld], { lw: 13 });
   let sf = 0, sn = 0; for (let k = 0; k < PER; k++) { sf += bits(info.gags[mapWorld * PER + k]); sn += GAGS[mapWorld * PER + k].length; }
   // this world's two counts, each with its word under it; the all-worlds star total sits below in the same pill as on the menu
@@ -287,27 +297,38 @@ export function drawMap(g, time, info, go) {
   label(g, t('stars'), 215, 1108, fitSize(g, t('stars'), 28, 250), '#6e6475', { stroke: 0 });
   sticker(g, 420, 1050, 30, GAGS[mapWorld * PER + 1][0] || GAGS[mapWorld * PER + 2][0], sf > 0); label(g, ltr(sf + ' / ' + sn), 540, 1052, 52, INK, { stroke: 0 });
   label(g, t('stickers'), 490, 1108, fitSize(g, t('stickers'), 28, 250), '#6e6475', { stroke: 0 });
-  statPill(g, 240, 1152, 240, (gg) => drawStar(gg, 0, 0, 24, true), ltr(info.total + '/' + LEVEL_COUNT * 3), t('stars'));
+  g.restore();
+  shifted(g, VIEW.oy, () => statPill(g, 240, 1152, 240, (gg) => drawStar(gg, 0, 0, 24, true), ltr(info.total + '/' + LEVEL_COUNT * 3), t('stars')));
 }
 
 export function drawSettings(g, time, prefs, go) {
-  g.fillStyle = COL.bg; g.fillRect(0, 0, W, H);
+  // the garden art behind (as on the menu), the four rows grouped on one panel centred on the screen, 16 px between rows
+  cover(g, background('bg_garden', 'garden'), Math.sin(time * 0.3) * 8);
+  g.fillStyle = 'rgba(58,47,69,0.28)'; g.fillRect(0, -VIEW.oy, W, VIEW.th);
   const rtl = isRtl();
   boxes.length = 0;
-  cell(g, rtl ? cellX(3) : 24, TOPY, CW, t('back'), backIcon, go.back);
-  label(g, t('settings'), 360, 76, fitSize(g, t('settings'), 62, 316), COL.orange, { lw: 11 });
+  shifted(g, -VIEW.oy, () => {
+    cell(g, rtl ? cellX(3) : 24, TOPY, CW, t('back'), backIcon, go.back);
+    label(g, t('settings'), 360, 76, fitSize(g, t('settings'), 62, 316), COL.orange, { lw: 11 });   // centred on the screen (x 360)
+  });
   const rows = [['music', 'music'], ['effects', 'effects'], ['haptics', 'haptics'], ['reduce_motion', 'reduceMotion']];
+  const RH = 116, GAP = 16, PAD = 24, top = H / 2 - (rows.length * RH + (rows.length - 1) * GAP) / 2;
+  const ph = rows.length * RH + (rows.length - 1) * GAP + 2 * PAD;
+  rr(g, 24, top - PAD + 10, 672, ph, 44); fillStroke(g, INK, 0);
+  rr(g, 24, top - PAD, 672, ph, 44); fillStroke(g, COL.bg, 7);
+  // toggle 176 x 84: the knob (r 30) sits at one end, the ON/OFF word fits the other end with at least 8 px to the knob and to the edge
+  const TW = 176, KX = 42, WORD = 72;
   rows.forEach(([key, pref], i) => {
-    const cy = 370 + i * 180, on = !!prefs[pref];
-    rr(g, 48, cy - 58, 624, 116, 30); fillStroke(g, '#fbefd0', 7);
-    const switchX = rtl ? 78 : 498, onKnob = rtl ? switchX + 42 : switchX + 102, offKnob = rtl ? switchX + 102 : switchX + 42;
-    label(g, t(key), rtl ? 448 : 272, cy, fitSize(g, t(key), 38, 380), INK, { stroke: 0 });
-    rr(g, switchX, cy - 42, 144, 84, 42); fillStroke(g, on ? COL.greenDk : '#8f8496', 5);
-    g.beginPath(); g.arc(on ? onKnob : offKnob, cy, 30, 0, 7); fillStroke(g, '#fff', 4);
-    const stateX = on ? (rtl ? switchX + 100 : switchX + 42) : (rtl ? switchX + 42 : switchX + 100);
+    const cy = top + RH / 2 + i * (RH + GAP), on = !!prefs[pref];
+    rr(g, 48, cy - RH / 2, 624, RH, 30); fillStroke(g, '#fbefd0', 7);
+    const switchX = rtl ? 78 : 642 - TW, knobAtEnd = on !== rtl, knobX = knobAtEnd ? switchX + TW - KX : switchX + KX;
+    label(g, t(key), rtl ? 448 : 272 - 16, cy, fitSize(g, t(key), 38, 352), INK, { stroke: 0 });
+    rr(g, switchX, cy - 42, TW, 84, 42); fillStroke(g, on ? COL.greenDk : '#8f8496', 5);
+    g.beginPath(); g.arc(knobX, cy, 30, 0, 7); fillStroke(g, '#fff', 4);
+    const stateX = knobAtEnd ? switchX + 16 + WORD / 2 : switchX + TW - 16 - WORD / 2;
     const st = on ? t('on') : t('off');
-    label(g, st, stateX, cy, fitSize(g, st, 24, 58), '#fff', { stroke: INK, lw: 5 });
-    tap(48, cy - 58, 624, 116, () => go.toggle(pref));
+    label(g, st, stateX, cy, fitSize(g, st, 24, WORD - 6), '#fff', { stroke: INK, lw: 5 });
+    tap(48, cy - RH / 2, 624, RH, () => go.toggle(pref));
   });
 }
 
@@ -635,7 +656,7 @@ export function drawEnd(g, time, dt, info, go) {
   // the backdrop is the world of the last level the player finished (the jungle after level 60)
   const lastBg = LEVELS[clamp(info.reached - 1, 1, LEVEL_COUNT) - 1].bg, lastWorld = WORLDS.find((w) => lastBg.indexOf(w) >= 0) || 'garden';
   cover(g, background(lastBg, lastWorld), Math.sin(time * 0.3) * 8);
-  g.fillStyle = 'rgba(58,47,69,0.4)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(58,47,69,0.4)'; g.fillRect(0, -VIEW.oy, W, VIEW.th);
   rr(g, 50, 182, 620, 1010, 48); fillStroke(g, INK, 0);
   rr(g, 50, 170, 620, 1010, 48); fillStroke(g, '#fbefd0', 8);
   const head = perfect ? t('end_perfect') : t('end_sub', { n: LEVEL_COUNT }), hf = fitLines(g, head, perfect ? 88 : 62, 540);

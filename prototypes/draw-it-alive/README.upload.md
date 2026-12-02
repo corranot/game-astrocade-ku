@@ -34,6 +34,7 @@ casual, relaxing. Ages: young children and up, no reading needed to start.
 - 36 stickers in six sets of six (friends, treats, sea animals, sky, Winter friends, Deep sea) in the sticker book.
 - A seven-day gift strip: the first win of each day played pays that day's paint drops, growing to day 7; a missed day loses nothing.
 - Two little tasks on the bottom row (finish pictures, collect stars, draw a perfect one); each pays paint drops by itself and a new one follows.
+- A leaderboard of stars: every picture's best stars add up (at most 150), sent after each win.
 - A short word on every button, and a "Next" ring on the picture wall that fills while the pictures play.
 - Round two mirrors every scene, including Snowy Day. Existing saves keep their pictures, stars, stickers and settings; legacy round progress is mapped to the longer cycle, and a player who had finished Snowy Day continues straight into Under the Sea, one who had finished Under the Sea into Starry Night, one who had finished Starry Night into Sunny Farm, one who had finished Sunny Farm into Rescue Friends, and one who had finished Rescue Friends into Fix It Up.
 - Short words in English, Arabic, Spanish, French, Vietnamese, Hindi, Bengali and Indonesian, chosen from the
