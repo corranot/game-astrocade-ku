@@ -8,7 +8,7 @@ import {
 } from './kws-config.js';
 import { comboPreview, createSkater, makeWorld, nearestRail, sampleGround, step } from './kws-physics.js';
 import {
-  bump, buyOrEquip, claimVault, completeQuest, createState, ensureDaily, frenzyOn, itemCost, onBag, onBank,
+  bump, buyOrEquip, claimVault, dateKey, completeQuest, createState, ensureDaily, frenzyOn, itemCost, onBag, onBank,
   onLetter, playerMods, rollWeek, unlockZone, vaultStatus, zoneOffer
 } from './kws-quests.js';
 import { LANG_LABEL, T, detectLang, isRTL, setLang } from './kws-strings.js';
@@ -44,7 +44,7 @@ const ICON = {
 let lastTap = -1e9; // shared: a click that a layout change retargets onto another button is still the same tap
 function onTap(el, fn) {
   let down = null;
-  const fire = (e) => { const t = performance.now(); if (t - lastTap < 450) return; lastTap = t; fn(e); };
+  const fire = (e) => { down = null; const t = performance.now(); if (t - lastTap < 450) return; lastTap = t; fn(e); };
   const pd = (e) => { down = e.pointerId; };
   const pu = (e) => {
     if (down === null || e.pointerId !== down) return; down = null;
@@ -192,7 +192,7 @@ class KittySkateApp {
       coins: q('#p-coins'), rank: q('#btn-rank'), vault: q('#btn-vault'), frenzy: q('#p-frenzy'), goal: q('#goal .goal-t'), meow: q('#meow'),
       quests: q('#btn-quests'), gear: q('#btn-gear'), snd: q('#btn-snd'), lang: q('#btn-lang'), boost: q('#btn-boost'), grind: q('#btn-grind'),
       jump: q('#btn-jump'), combo: q('#combo'), toast: q('#toast'), shareT: q('#btn-share-t'), stick: q('#stick'), knob: q('.stick-knob'),
-      tags: [...h.querySelectorAll('.tag')], edge: q('#edge'), ftue: q('#ftue'), skip: q('#btn-skip'), modal: q('#modal-root')
+      tags: [...h.querySelectorAll('.tag')], boostFill: q('#btn-boost .fill'), edge: q('#edge'), ftue: q('#ftue'), skip: q('#btn-skip'), modal: q('#modal-root')
     };
     this.txt = new Map();
   }
@@ -230,7 +230,9 @@ class KittySkateApp {
     const vs = vaultStatus(s, this.cfg, now);
     e.vault.hidden = vs === 'off';
     if (vs !== 'off') {
-      const left = Math.max(0, s.vault.armedAt + this.cfg.economy.vaultHours * 36e5 - now);
+      const mid = new Date(now); mid.setHours(24, 0, 0, 0);
+      const by = s.vault.lastClaimDate === dateKey(now) ? mid.getTime() : Math.min(mid.getTime(), s.vault.armedAt + this.cfg.economy.vaultHours * 36e5);
+      const left = Math.max(0, by - now);
       this.setT(e.vault.querySelector('.val'), vs === 'ready' ? T('go') : `${Math.floor(left / 36e5)}h ${Math.floor(left / 6e4) % 60}m`);
       e.vault.classList.toggle('hi', vs === 'ready');
     }
@@ -242,15 +244,14 @@ class KittySkateApp {
     e.meow.hidden = s.questsDone.includes('q1_meow');
     if (!e.meow.hidden) { const bs = e.meow.querySelectorAll('b'); LETTERS.forEach((L, i) => bs[i].classList.toggle('on', s.letters.includes(L.l))); this.setT(e.meow.querySelector('.num'), `${s.letters.length}/4`); }
     // gear pulse when something new is affordable
-    const afford = Object.keys(ITEMS).some((cat) => ITEMS[cat].some((it) => !s.owned[cat].includes(it.id) && s.coins >= itemCost(s, cat, it.id)));
-    e.gear.classList.toggle('hi', afford);
+    if (this.frame % 20 === 0) e.gear.classList.toggle('hi', Object.keys(ITEMS).some((cat) => ITEMS[cat].some((it) => !s.owned[cat].includes(it.id) && s.coins >= itemCost(s, cat, it.id))));
     // action buttons
     const air = sk.mode === 'AIR';
     e.jump.classList.toggle('air', air);
     this.setT(e.jump.querySelector('.t'), air ? T('trick') : T('jump'));
     const nearRail = this.nearRail();
     this.setT(e.grind.querySelector('.t'), nearRail || air || sk.mode === 'GRIND' ? T('grind') : T('manual'));
-    e.boost.querySelector('.fill').style.transform = `scaleX(${sk.boost.toFixed(3)})`;
+    const bf = sk.boost.toFixed(2); if (bf !== this._bf) { this._bf = bf; e.boostFill.style.transform = `scaleX(${bf})`; }
     e.boost.classList.toggle('ready', sk.boost >= 1);
     // combo banner
     const live = comboPreview(sk, this.cfg.scoring.comboMultCap, this.mods.frenzy);
@@ -290,20 +291,21 @@ class KittySkateApp {
     const dn = (ev) => {
       unlock();
       // any new press ends a tracked grind hold and a stick from the same (or a lost) finger
-      if (this.grindHold && (ev.pointerId === this.grindHold.id || ev.target.closest('#btn-grind'))) this.grindHold = null;
-      if (this.stick && ev.pointerId === this.stick.id) this.endStick();
+      if (this.grindHold && ev.pointerId === this.grindHold.id && !ev.target.closest('#btn-grind')) this.grindHold = null;
+      // same finger id, or a stick that has not moved for a while (a lost finger in held mode) ends on any new press
+      if (this.stick && (ev.pointerId === this.stick.id || this.time - this.stick.lastMove > 1.2)) this.endStick();
       if (this.modalKind || ev.target.closest('button') || this.edit) return;
       const rc = R.getBoundingClientRect(), x = ev.clientX - rc.left, y = ev.clientY - rc.top;
       const joy = isRTL() ? x > rc.width * 0.45 : x < rc.width * 0.55;
       if (joy) {
         this.endStick();
-        this.stick = { id: ev.pointerId, x0: x, y0: y, x, y, t: this.time, refYaw: this.camYaw };
+        this.stick = { id: ev.pointerId, x0: x, y0: y, x, y, t: this.time, lastMove: this.time, refYaw: this.camYaw };
         e.stick.style.left = x + 'px'; e.stick.style.top = y + 'px'; e.knob.style.transform = ''; e.stick.hidden = false;
       } else this.press.jump = true;
     };
     const mv = (ev) => {
       const st = this.stick; if (!st || ev.pointerId !== st.id) return;
-      const rc = R.getBoundingClientRect(); st.x = ev.clientX - rc.left; st.y = ev.clientY - rc.top;
+      const rc = R.getBoundingClientRect(); st.x = ev.clientX - rc.left; st.y = ev.clientY - rc.top; st.lastMove = this.time;
       const R0 = this.stickR(), dx = st.x - st.x0, dy = st.y - st.y0, d = Math.hypot(dx, dy), k = d > R0 ? R0 / d : 1;
       e.knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
     };
@@ -412,7 +414,9 @@ class KittySkateApp {
     const pushing = !!(this.stick || this.keys.w || this.keys.arrowup) && sk.speed < this.cfg.skate.baseCruiseSpeed * this.mods.speed - 0.3;
     this.skater.update(sk, dt, { turn, pushing, frenzy });
     this.ghosts.update(dt, this.time);
-    const s = this.s, padStates = UNLOCK_PADS.map((p) => (s.zonesUnlocked.includes(p.zone) ? 'open' : zoneOffer(s, this.cfg, p.zone).can ? 'ready' : 'locked'));
+    const s = this.s;
+    if (!this.padStates || this.frame % 10 === 0) this.padStates = UNLOCK_PADS.map((p) => (s.zonesUnlocked.includes(p.zone) ? 'open' : zoneOffer(s, this.cfg, p.zone).can ? 'ready' : 'locked'));
+    const padStates = this.padStates;
     this.park.update(dt, this.time, (l) => s.letters.includes(l), (i) => s.bags.includes(i), this.trial ? this.trial.next : -1, padStates);
     if (sk.mode === 'GROUND' && sk.speed > 4 && this.frame % 2 === 0) this.vfx.spray(sk.x, sk.y, sk.z, sk.yaw, clamp(sk.speed / 16, 0, 1), frenzy || sk.boostT > 0);
     if (sk.mode === 'GRIND') this.vfx.grind(sk.x, sk.y, sk.z, sk.yaw);
@@ -478,8 +482,8 @@ class KittySkateApp {
     const b = this.curBeat;
     if (b) {
       b.t += dt; const f = b.t / b.dur, e = f < 0.25 ? f / 0.25 : f > 0.75 ? (1 - f) / 0.25 : 1, s = e * e * (3 - 2 * e);
-      look.lerp(new T3.Vector3(b.x, b.y, b.z), s * 0.85);
-      const bx = b.x - fx * 14, bz = b.z - fz * 14; cam.position.lerp(new T3.Vector3(bx, b.y + 7, bz), s * 0.6);
+      look.lerp((this._bv || (this._bv = new T3.Vector3())).set(b.x, b.y, b.z), s * 0.85);
+      const bx = b.x - fx * 14, bz = b.z - fz * 14; cam.position.lerp(this._bv.set(bx, b.y + 7, bz), s * 0.6);
       if (f >= 1) {
         this.curBeat = null;
         this.root.querySelector('#lbox-t').classList.remove('on'); this.root.querySelector('#lbox-b').classList.remove('on');
@@ -585,6 +589,7 @@ class KittySkateApp {
 
   // ---------------------------------------------------------------- world interactions
   world(dt, now) {
+    if (this.modalKind) return; // timers and pickups pause with the physics while a menu is open
     const s = this.s, sk = this.sk, cfg = this.cfg, near = (x, y, z, r) => (sk.x - x) ** 2 + (sk.y + 0.8 - y) ** 2 + (sk.z - z) ** 2 < r * r;
     // coins
     for (const c of this.park.coins) if (!c.taken && !c.hidden && near(c.x, c.y, c.z, 1.4)) {
@@ -633,7 +638,7 @@ class KittySkateApp {
       else { const o = zoneOffer(s, cfg, p.zone); this.hint('pad' + p.zone, o.needZone2 ? T('needZone2') : T('need', { n: fmt(o.cost) }), 4); }
     }
     // vault kiosk
-    if (Math.hypot(sk.x - VAULT_POS.x, sk.z - VAULT_POS.z) < 3.2 && vaultStatus(s, cfg, now) === 'ready' && (this.msgCool.vault || 0) < this.time) { this.msgCool.vault = this.time + 20; this.openModal('vault'); }
+    if (!this.trial && !this.carry && Math.hypot(sk.x - VAULT_POS.x, sk.z - VAULT_POS.z) < 3.2 && vaultStatus(s, cfg, now) === 'ready' && (this.msgCool.vault || 0) < this.time) { this.msgCool.vault = this.time + 20; this.openModal('vault'); }
     // aurora ring
     if (this.flight && !this.flight.ring && Math.abs(sk.z - RING.z) < 1.2 && Math.hypot(sk.x - RING.x, sk.y + 0.8 - RING.y) < RING.r) {
       this.flight.ring = true; this.vfx.confettiBurst(RING.x, RING.y, RING.z, 50); this.audio.play('big', 3); this.beat(RING.x, RING.y, RING.z, 1.0, 2, true);
@@ -730,6 +735,8 @@ class KittySkateApp {
     if (st !== s.ftueStep) { s.ftueStep = st; this.audio.play('gate', st); this.save(); }
     if (st >= 3) { this.finishFtue(false); return; }
     e.ftue.hidden = false;
+    if (this.frame % 6 && this.ftueSt === st) return;
+    this.ftueSt = st;
     const rc = this.root.getBoundingClientRect();
     let fx, fy;
     if (st === 0) { this.v3.set(this.sk.x, this.sk.y + 1, this.sk.z).project(this.camera); fx = (this.v3.x * 0.5 + 0.5) * rc.width; fy = (-this.v3.y * 0.5 + 0.5) * rc.height; }
