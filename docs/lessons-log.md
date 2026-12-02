@@ -1150,3 +1150,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     A label class we added (`.fs-lbl`) collided with the game's own class name. *Rule:* check every sheet at 360x780
     before sending it; when HUD elements move by transform, position overlays from `getBoundingClientRect`, not
     offset sums; guard buy-and-redraw buttons with one action per press; prefix any class we add to a game.
+
+175. **A red-team pass finds what a passing audit cannot: run-together numbers, per-frame layout reads and a load hook
+    the tool never sees (Kitty Winter Skate red team, 2 Dec 2026).** *Found:* a combo badge built as `x1  90` collapses
+    to "x190" in HTML; `updateGoal` reads `clientWidth/clientHeight` and writes `style.left/top` every frame and `fmt`
+    calls `toLocaleString` per frame (top game-side self-times at 4x CPU); the game never calls `__load.done()`, so
+    `tools/load-time.js` cannot report its first frame; three blocking font stylesheets load for every language.
+    *Worked:* checking launch order against `[SEEN]` gates (plays-based hold, `beta_same_creator_penalty:0.25`,
+    seasonal row timing `[UNKNOWN]`). *Rule:* never join two numbers with spaces in one text node (use separate
+    elements or a visible separator); cache viewport size on resize and write HUD text only on change; every Three
+    game calls `__load.done()` after its first drawn frame; load only the active language's font, non-blocking.
