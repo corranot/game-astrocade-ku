@@ -52,7 +52,11 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .ftue-card{position:absolute;left:50%;bottom:calc(var(--u)*86);transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--u)*10);max-width:calc(100% - var(--m)*2);padding:calc(var(--u)*10) calc(var(--u)*14);border-radius:calc(var(--u)*16);background:var(--pill);border:calc(var(--u)*2) solid #ffe66d;box-shadow:0 6px 18px rgba(8,28,48,.36);font-size:calc(var(--u)*14);line-height:1.25;pointer-events:auto}
 .ftue-skip{height:calc(var(--u)*34);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*10);background:rgba(255,255,255,.18);border:calc(var(--u)*1.5) solid rgba(255,255,255,.5);font-size:calc(var(--u)*12);flex:0 0 auto}
 .modal-bg{position:absolute;inset:0;background:rgba(8,24,42,.48);display:flex;align-items:center;justify-content:center;padding:var(--m);pointer-events:auto;z-index:20}
-.modal{width:min(calc(var(--u)*328),100%);background:#133554;border:calc(var(--u)*2) solid rgba(255,255,255,.5);border-radius:calc(var(--u)*20);padding:calc(var(--u)*16);box-shadow:0 12px 28px rgba(5,18,32,.5);display:flex;flex-direction:column;gap:calc(var(--u)*10);box-sizing:border-box}
+.modal{width:min(calc(var(--u)*328),100%);max-height:82vh;background:#133554;border:calc(var(--u)*2) solid rgba(255,255,255,.5);border-radius:calc(var(--u)*20);padding:calc(var(--u)*16);box-shadow:0 12px 28px rgba(5,18,32,.5);display:flex;flex-direction:column;gap:calc(var(--u)*10);box-sizing:border-box}
+.modal-list{display:flex;flex-direction:column;gap:calc(var(--u)*8);overflow-y:auto;max-height:56vh;padding-right:calc(var(--u)*2);-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.sec-head{font-size:calc(var(--u)*12);color:#ffe66d;padding:calc(var(--u)*4) calc(var(--u)*4) 0;opacity:.92}
+.pill.btn-pill{cursor:pointer;pointer-events:auto;transition:transform .08s}
+.pill.btn-pill:active{transform:scale(.95)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8)}
 .modal-title{font-size:calc(var(--u)*18);color:#ffe66d}
 .close-btn{height:calc(var(--u)*36);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*12);background:rgba(255,255,255,.16);border:calc(var(--u)*1.5) solid rgba(255,255,255,.42);font-size:calc(var(--u)*13)}

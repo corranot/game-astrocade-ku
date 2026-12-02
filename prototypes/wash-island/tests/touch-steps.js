@@ -1,9 +1,17 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Real CDP touch audit steps for Wash Island at 360x780 (runs under MODE=plain, stuck, and held/STUCK=1).
+// Real CDP touch audit steps for Wash Island M2 at 360x780 (runs under MODE=plain and MODE=held/STUCK=1).
 module.exports = async function steps(A) {
   await A.until(() => window.__game && window.__started, null, 20000);
-  await A.wait(500);
+  await A.wait(550);
   await A.shot('start');
+
+  // Verify deferred Biomes 2-3 finished building cleanly after frame 1 (all 8 zones + 24 pets live).
+  const counts = await A.probe(() => ({
+    zones: Object.keys(window.__game.world.zones).length,
+    pets: window.__game.world.pets.length
+  }));
+  A.check(counts.zones === 8, 'all 8 zones built (' + counts.zones + ')');
+  A.check(counts.pets === 24, 'all 24 island pets built (' + counts.pets + ')');
 
   // Inject lost finger lift before testing gameplay and HUD buttons.
   await A.lostLift(180, 440);
@@ -17,23 +25,25 @@ module.exports = async function steps(A) {
   A.check(await A.probe(() => window.__game.hasInteracted), 'first touch marked interacted');
   await A.shot('wash-action');
 
-  // Hold near Sunny Pup to verify pet rescue and Daily Gift or progress.
+  // Hold near Sunny Pup to finish rescuing it and confirm FTUE text transitions to fountain washing.
   await A.drag([[180, 560], [200, 535], [200, 535], [200, 535], [200, 535], [200, 535], [200, 535], [200, 535], [200, 535], [200, 535]], 120);
-  await A.wait(300);
-  // If Daily Gift modal appeared after rescue, claim it by real touch.
-  const hasClaim = await A.probe(() => !!document.querySelector('#m-claim'));
-  if (hasClaim) {
-    await A.shot('daily-gift');
-    await A.tapEl('#m-claim');
-    await A.wait(250);
-  }
-  const hasModClose = await A.probe(() => !!document.querySelector('#m-close'));
-  if (hasModClose) {
-    await A.tapEl('#m-close');
-    await A.wait(200);
-  }
+  await A.until(() => window.__game.state.pets.golden_pup.rescued, null, 8000);
+  const pupRescued = await A.probe(() => window.__game.state.pets.golden_pup.rescued);
+  A.check(pupRescued === true, 'Sunny Pup rescued by real spray');
 
-  // Verify every HUD button responds to real touch (even under STUCK=1 held finger).
+  // Verify Weekly Shine Leaderboard modal + lib.share (strictly no image param!).
+  await A.tapEl('#btn-rank');
+  await A.wait(260);
+  A.check(await A.probe(() => window.__game.activeModal === 'board'), 'Rank button opens Weekly Shine modal');
+  await A.shot('board-modal');
+  await A.tapEl('#m-share');
+  await A.wait(200);
+  const sharePayload = await A.probe(() => (window.__shares && window.__shares[window.__shares.length - 1]) || null);
+  A.check(Boolean(sharePayload && sharePayload.title && sharePayload.text && !('image' in sharePayload)), 'Share fires lib.share without image param');
+  await A.tapEl('#m-close');
+  await A.wait(200);
+
+  // Verify Upgrades modal + live touch close.
   await A.tapEl('#btn-up');
   await A.wait(250);
   A.check(await A.probe(() => window.__game.activeModal === 'upgrades'), 'Upgrades button opens modal');
@@ -42,14 +52,15 @@ module.exports = async function steps(A) {
   await A.wait(200);
   A.check(await A.probe(() => window.__game.activeModal === null), 'Close button dismisses modal');
 
+  // Verify 24-pet Island Album modal (with 8 Daily Rare Visitors).
   await A.tapEl('#btn-pets');
   await A.wait(250);
-  A.check(await A.probe(() => window.__game.activeModal === 'pets'), 'Pets button opens modal');
+  A.check(await A.probe(() => window.__game.activeModal === 'pets'), 'Pets button opens 24-pet album modal');
   await A.shot('pets-modal');
   await A.tapEl('#m-close');
   await A.wait(200);
 
-  // Sound toggle responds.
+  // Sound toggle responds without double-toggle.
   const m0 = await A.probe(() => window.__game.state.muted);
   await A.tapEl('#btn-snd');
   await A.wait(200);
@@ -63,7 +74,7 @@ module.exports = async function steps(A) {
   A.check(dirAr === 'rtl', 'Language button switches to Arabic RTL');
   await A.shot('arabic-rtl');
 
-  // Switch back to en (6 more taps) or check FTUE skip button if still visible.
+  // FTUE Skip button dismisses FTUE cleanly.
   const skipVis = await A.probe(() => !document.getElementById('ftue').hidden);
   if (skipVis) {
     await A.tapEl('#btn-skip');

@@ -1,9 +1,9 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Pure game-state, progression, weekly leaderboard reset, daily anti-rollback, and save merge logic (zero Three.js).
+// Pure game-state, 8-zone & 24-pet progression, Daily Rare Visitors, Golden Storm waves, weekly reset, and save merge.
 
-import { DEFAULT_CFG, LANGS, UPGRADES, ZONES } from './wi-config.js';
+import { DAILY_VISITORS, DEFAULT_CFG, GOLDEN_STORM_PATCHES, LANGS, UPGRADES, ZONES } from './wi-config.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Returns YYYYMMDD integer in local calendar time (used with strict '>' so clock rollback never pays twice). */
 export function localDateKey(date = new Date()) {
@@ -23,10 +23,29 @@ export function isoWeekKey(date = new Date()) {
   return `${tmp.getUTCFullYear()}W${String(weekNo).padStart(2, '0')}`;
 }
 
+/** Deterministic rotating Daily Rare Visitor for a given local calendar date. */
+export function dailyVisitorForDate(date = new Date()) {
+  const key = localDateKey(date);
+  return DAILY_VISITORS[key % DAILY_VISITORS.length];
+}
+
+/** Flat list of all 24 island pets with their parent zoneId attached. */
+export function allIslandPets() {
+  const out = [];
+  for (const z of ZONES) {
+    for (const p of z.pets) out.push({ ...p, zoneId: z.id, biome: z.biome });
+  }
+  return out;
+}
+
 export function createInitialState(now = new Date(), lang = 'en') {
   const zones = {};
+  const pets = {};
   for (const z of ZONES) {
-    zones[z.id] = { cleaned: 0, total: z.patchCount, petCleaned: 0, petRescued: false, built: false };
+    zones[z.id] = { cleaned: 0, total: z.patchCount, built: false };
+    for (const p of z.pets) {
+      pets[p.id] = { clean: 0, rescued: false };
+    }
   }
   const upgrades = {};
   for (const u of UPGRADES) upgrades[u.id] = u.id === 'helper' ? 0 : 1;
@@ -43,7 +62,12 @@ export function createInitialState(now = new Date(), lang = 'en') {
     weeklyShine: 0,
     lastDailyKey: 0,
     dailyStreak: 0,
+    dailyVisitors: [],
+    goldenDailyKey: 0,
+    stormWave: 0,
+    stormCleaned: 0,
     zones,
+    pets,
     upgrades
   };
 }
@@ -97,19 +121,24 @@ export function canClaimDaily(state, now = new Date()) {
   return today > (state.lastDailyKey || 0);
 }
 
-/** Claims the daily gift once per advancing local date; returns { claimed, coins, streak }. */
+/** Claims the daily gift once per advancing local date, unlocking today's Daily Rare Visitor too. */
 export function claimDaily(state, cfg = DEFAULT_CFG, now = new Date()) {
   const today = localDateKey(now);
-  if (today <= (state.lastDailyKey || 0)) return { claimed: false, coins: 0, streak: state.dailyStreak || 0 };
+  if (today <= (state.lastDailyKey || 0)) {
+    return { claimed: false, coins: 0, streak: state.dailyStreak || 0, visitor: null };
+  }
   const yesterday = new Date(now.getTime() - 86400000);
   const prevKey = localDateKey(yesterday);
   const nextStreak = state.lastDailyKey === prevKey ? Math.min(7, (state.dailyStreak || 0) + 1) : 1;
   const coins = cfg.rewards.dailyBaseCoins + (nextStreak - 1) * cfg.rewards.dailyStreakStep;
+  const visitor = dailyVisitorForDate(now);
   state.lastDailyKey = today;
   state.dailyStreak = nextStreak;
   state.coins = Math.min(9999999, (state.coins || 0) + coins);
-  addShine(state, 50, now);
-  return { claimed: true, coins, streak: nextStreak };
+  if (!Array.isArray(state.dailyVisitors)) state.dailyVisitors = [];
+  if (!state.dailyVisitors.includes(visitor.id)) state.dailyVisitors.push(visitor.id);
+  addShine(state, 60, now);
+  return { claimed: true, coins, streak: nextStreak, visitor };
 }
 
 /** Purchases one upgrade level if affordable; returns true on purchase. */
@@ -130,41 +159,105 @@ export function buyUpgrade(state, upId, now = new Date()) {
   return true;
 }
 
-export function totalCleanRatio(state) {
-  let cleaned = 0, total = 0;
+export function rescuedPetCount(state) {
+  let n = 0;
   for (const z of ZONES) {
-    const zs = state.zones[z.id];
-    cleaned += (zs ? zs.cleaned : 0) + (zs && zs.petRescued ? 4 : 0);
-    total += z.patchCount + 4;
+    for (const p of z.pets) {
+      if (state.pets && state.pets[p.id] && state.pets[p.id].rescued) n++;
+    }
   }
-  return total ? Math.min(1, cleaned / total) : 0;
+  return n;
 }
 
-export function rescuedPetCount(state) {
-  return ZONES.reduce((n, z) => n + (state.zones[z.id]?.petRescued ? 1 : 0), 0);
+export function zoneRescuedCount(state, zoneId) {
+  const z = ZONES.find((item) => item.id === zoneId);
+  if (!z) return 0;
+  let n = 0;
+  for (const p of z.pets) {
+    if (state.pets && state.pets[p.id] && state.pets[p.id].rescued) n++;
+  }
+  return n;
 }
 
 export function builtZoneCount(state) {
   return ZONES.reduce((n, z) => n + (state.zones[z.id]?.built ? 1 : 0), 0);
 }
 
-/** Single source of truth for the active goal pill, hero-to-goal ground trail, and spotlight FTUE. */
+export function totalCleanRatio(state) {
+  let cleaned = 0, total = 0;
+  for (const z of ZONES) {
+    const zs = state.zones[z.id];
+    cleaned += zs ? zs.cleaned : 0;
+    total += z.patchCount;
+    for (const p of z.pets) {
+      if (state.pets && state.pets[p.id] && state.pets[p.id].rescued) cleaned += 2;
+      total += 2;
+    }
+  }
+  return total ? Math.min(1, cleaned / total) : 0;
+}
+
+/** Starts or advances a repeatable Golden Storm wave once all 8 zones are rebuilt (never stops dead). */
+export function startNextStormWave(state) {
+  state.stormWave = (state.stormWave || 0) + 1;
+  state.stormCleaned = 0;
+  return state.stormWave;
+}
+
+/** Single source of truth for the active goal pill, hero-to-goal ground trail, and spotlight FTUE across all 8 zones. */
 export function currentGoal(state) {
+  // Zone 1 FTUE arc: hero pet -> mud -> build -> first Nozzle upgrade.
   const z1 = state.zones.fountain;
-  const z2 = state.zones.slide;
-  if (!z1.petRescued) return { kind: 'pet', zoneId: 'fountain', key: 'goalWashPet', ftueStep: 0 };
-  if (z1.cleaned < z1.total) return { kind: 'mud', zoneId: 'fountain', key: 'goalWashZone1', ftueStep: 0 };
-  if (!z1.built) return { kind: 'build', zoneId: 'fountain', key: 'goalBuildZone1', ftueStep: 1 };
+  const pup = state.pets.golden_pup;
+  if (!pup || !pup.rescued) {
+    return { kind: 'pet', zoneId: 'fountain', petId: 'golden_pup', key: 'goalWashPet', ftueStep: 0 };
+  }
+  if (z1.cleaned < z1.total) {
+    return { kind: 'mud', zoneId: 'fountain', key: 'goalWashZone', vars: { z: 'fountain' }, ftueStep: 0 };
+  }
+  if (!z1.built) {
+    return { kind: 'build', zoneId: 'fountain', key: 'goalBuildZone', vars: { z: 'fountain' }, ftueStep: 1 };
+  }
   if ((state.upgrades.nozzle || 1) < 2 && (state.coins || 0) >= upgradeCost('nozzle', 1)) {
     return { kind: 'upgrade', zoneId: 'fountain', key: 'goalUpgrade', ftueStep: 2 };
   }
-  if (!z2.petRescued) return { kind: 'pet', zoneId: 'slide', key: 'goalWashOtter', ftueStep: 3 };
-  if (z2.cleaned < z2.total) return { kind: 'mud', zoneId: 'slide', key: 'goalWashZone2', ftueStep: 3 };
-  if (!z2.built) return { kind: 'build', zoneId: 'slide', key: 'goalBuildZone2', ftueStep: 3 };
-  return { kind: 'free', zoneId: 'slide', key: 'goalShine', ftueStep: 3 };
+
+  // Remaining zones 2..8 in scenic island order: hero pet -> zone mud -> build pad.
+  for (let i = 1; i < ZONES.length; i++) {
+    const zDef = ZONES[i];
+    const zs = state.zones[zDef.id];
+    const heroPet = zDef.pets.find((p) => p.hero) || zDef.pets[0];
+    if (heroPet && (!state.pets[heroPet.id] || !state.pets[heroPet.id].rescued)) {
+      return { kind: 'pet', zoneId: zDef.id, petId: heroPet.id, key: 'goalRescuePet', vars: { p: heroPet.id }, ftueStep: 3 };
+    }
+    if (zs.cleaned < zs.total) {
+      return { kind: 'mud', zoneId: zDef.id, key: 'goalWashZone', vars: { z: zDef.id }, ftueStep: 3 };
+    }
+    if (!zs.built) {
+      return { kind: 'build', zoneId: zDef.id, key: 'goalBuildZone', vars: { z: zDef.id }, ftueStep: 3 };
+    }
+  }
+
+  // Any remaining unrescued side stray pet anywhere on the island.
+  for (const zDef of ZONES) {
+    for (const p of zDef.pets) {
+      if (!state.pets[p.id] || !state.pets[p.id].rescued) {
+        return { kind: 'pet', zoneId: zDef.id, petId: p.id, key: 'goalRescuePet', vars: { p: p.id }, ftueStep: 3 };
+      }
+    }
+  }
+
+  // All 8 zones built & 24 pets happy -> repeatable Golden Storm bonus wave!
+  return {
+    kind: 'storm',
+    zoneId: 'fountain',
+    key: 'goalGoldenStorm',
+    stormRemaining: Math.max(0, GOLDEN_STORM_PATCHES - (state.stormCleaned || 0)),
+    ftueStep: 3
+  };
 }
 
-/** Sanitizes and clamps any untrusted/corrupted saved JSON into a safe state object. */
+/** Sanitizes and migrates v1 or v2 saved JSON into a safe clamped state object. */
 export function sanitizeSave(raw, now = new Date(), fallbackLang = 'en') {
   const base = createInitialState(now, fallbackLang);
   if (!raw || typeof raw !== 'object') return base;
@@ -181,6 +274,15 @@ export function sanitizeSave(raw, now = new Date(), fallbackLang = 'en') {
   base.ftueDone = Boolean(raw.ftueDone) || base.ftueStep >= 3;
   base.lastDailyKey = num(raw.lastDailyKey, 0, 29991231, 0);
   base.dailyStreak = num(raw.dailyStreak, 0, 7, 0);
+  base.goldenDailyKey = num(raw.goldenDailyKey, 0, 29991231, 0);
+  base.stormWave = num(raw.stormWave, 0, 9999, 0);
+  base.stormCleaned = num(raw.stormCleaned, 0, GOLDEN_STORM_PATCHES, 0);
+
+  if (Array.isArray(raw.dailyVisitors)) {
+    const validIds = new Set(DAILY_VISITORS.map((v) => v.id));
+    base.dailyVisitors = [...new Set(raw.dailyVisitors.filter((id) => validIds.has(id)))];
+  }
+
   const wk = typeof raw.weekKey === 'string' && /^\d{4}W\d{2}$/.test(raw.weekKey) ? raw.weekKey : base.weekKey;
   base.weekKey = wk;
   base.weeklyShine = num(raw.weeklyShine, 0, 9999999, 0);
@@ -200,10 +302,30 @@ export function sanitizeSave(raw, now = new Date(), fallbackLang = 'en') {
       base.zones[z.id] = {
         cleaned: built ? z.patchCount : num(rz.cleaned, 0, z.patchCount, 0),
         total: z.patchCount,
-        petCleaned: (built || rz.petRescued) ? 1 : Math.max(0, Math.min(1, Number(rz.petCleaned) || 0)),
-        petRescued: Boolean(rz.petRescued) || built,
         built
       };
+      // Migrate v1 per-zone hero pet fields (`petRescued` / `petCleaned`) into `base.pets`.
+      const heroPet = z.pets.find((p) => p.hero);
+      if (heroPet && (rz.petRescued || rz.petCleaned || built)) {
+        const rescued = Boolean(rz.petRescued || built);
+        base.pets[heroPet.id] = {
+          clean: rescued ? 1 : Math.max(0, Math.min(1, Number(rz.petCleaned) || 0)),
+          rescued
+        };
+      }
+    }
+  }
+  if (raw.pets && typeof raw.pets === 'object') {
+    for (const z of ZONES) {
+      for (const p of z.pets) {
+        const rp = raw.pets[p.id];
+        if (!rp || typeof rp !== 'object') continue;
+        const rescued = Boolean(rp.rescued);
+        base.pets[p.id] = {
+          clean: rescued ? 1 : Math.max(0, Math.min(1, Number(rp.clean) || 0)),
+          rescued
+        };
+      }
     }
   }
   return base;
@@ -215,7 +337,7 @@ export function mergeLateSave(live, savedRaw, now = new Date()) {
   rollWeekIfNeeded(live, now);
   rollWeekIfNeeded(saved, now);
   const out = createInitialState(now, saved.lang || live.lang);
-  out.muted = live.muted || saved.muted;
+  out.muted = Boolean(live.muted || saved.muted);
   out.coins = Math.max(live.coins || 0, saved.coins || 0);
   out.totalCleaned = Math.max(live.totalCleaned || 0, saved.totalCleaned || 0);
   out.surgeCharge = Math.max(live.surgeCharge || 0, saved.surgeCharge || 0);
@@ -223,6 +345,12 @@ export function mergeLateSave(live, savedRaw, now = new Date()) {
   out.ftueDone = Boolean(live.ftueDone || saved.ftueDone || out.ftueStep >= 3);
   out.lastDailyKey = Math.max(live.lastDailyKey || 0, saved.lastDailyKey || 0);
   out.dailyStreak = Math.max(live.dailyStreak || 0, saved.dailyStreak || 0);
+  out.goldenDailyKey = Math.max(live.goldenDailyKey || 0, saved.goldenDailyKey || 0);
+  out.stormWave = Math.max(live.stormWave || 0, saved.stormWave || 0);
+  out.stormCleaned = out.stormWave === live.stormWave && out.stormWave === saved.stormWave
+    ? Math.max(live.stormCleaned || 0, saved.stormCleaned || 0)
+    : (out.stormWave === live.stormWave ? (live.stormCleaned || 0) : (saved.stormCleaned || 0));
+  out.dailyVisitors = [...new Set([...(live.dailyVisitors || []), ...(saved.dailyVisitors || [])])];
   out.weekKey = isoWeekKey(now);
   out.weeklyShine = Math.max(live.weeklyShine || 0, saved.weeklyShine || 0);
   for (const u of UPGRADES) {
@@ -235,10 +363,17 @@ export function mergeLateSave(live, savedRaw, now = new Date()) {
     out.zones[z.id] = {
       cleaned: built ? z.patchCount : Math.max(a.cleaned, b.cleaned),
       total: z.patchCount,
-      petCleaned: built ? 1 : Math.max(a.petCleaned, b.petCleaned),
-      petRescued: Boolean(a.petRescued || b.petRescued || built),
       built
     };
+    for (const p of z.pets) {
+      const pa = live.pets[p.id] || { clean: 0, rescued: false };
+      const pb = saved.pets[p.id] || { clean: 0, rescued: false };
+      const rescued = Boolean(pa.rescued || pb.rescued);
+      out.pets[p.id] = {
+        clean: rescued ? 1 : Math.max(pa.clean || 0, pb.clean || 0),
+        rescued
+      };
+    }
   }
   return out;
 }
