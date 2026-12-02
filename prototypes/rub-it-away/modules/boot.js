@@ -249,8 +249,6 @@ export function start(mode = 'play') {
     }
     // the page behind the canvas (the bars above and below it on tall phones) takes the screen's own top and bottom colours, so the scene runs to the screen edges
     // (the two pixels are copied to a tiny scratch canvas and read there, so the game canvas itself is never read back)
-    // other screens keep the 1280 layout: the strips above and below it continue its own top and bottom rows
-    if (VIEW.oy > 0 && scr !== 'play') { const o = Math.round(VIEW.oy * resScale), h0 = Math.round(H * resScale); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, o + 1, cv.width, 1, 0, 0, cv.width, o + 1); g.drawImage(cv, 0, o + h0 - 2, cv.width, 1, 0, o + h0 - 1, cv.width, cv.height - o - h0 + 1); g.setTransform(resScale, 0, 0, resScale, 0, VIEW.oy * resScale); }
     if (bgAsk) { bgAsk = false; try { bgC.drawImage(cv, 8, 2, 1, 1, 0, 0, 1, 1); bgC.drawImage(cv, 8, cv.height - 3, 1, 1, 0, 1, 1, 1); const d = bgC.getImageData(0, 0, 1, 2).data; document.body.style.background = 'linear-gradient(rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ') 50%,rgb(' + d[4] + ',' + d[5] + ',' + d[6] + ') 50%)'; } catch (e) { document.body.style.background = ''; } }
     if (fade > 0) { fade -= dt; g.globalAlpha = Math.max(0, fade / 0.24); g.fillStyle = INK; g.fillRect(0, -VIEW.oy, W, VIEW.th); g.globalAlpha = 1; }
     raf = requestAnimationFrame(frame);
