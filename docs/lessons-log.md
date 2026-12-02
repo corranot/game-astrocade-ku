@@ -908,3 +908,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     raised to 2.
     *Rule:* a panel that can open from any screen has an explicit z-index above every screen layer, and the touch
     audit opens and closes it from each of those screens.
+
+154. **A disabled button still reads as a button; live 3D icons crop at 44 px; `<br>` does nothing in a flex box**
+    (Reel & Hatch Wave 2, 2 Dec 2026). Review found three defects the touch audit passed: unfinished festival goals
+    showed a grey CLAIM that did nothing, the "Hatch a Lantern creature" goal used a live creature render that came
+    out as a cropped smear with a stray lantern bulb, and the held-item plate ran "Aurora Glass Egg - Big" across two
+    ragged lines. In French the festival badge title also wrapped and left its star alone on a line. Fixes: a goal
+    that is not ready shows a plain progress chip (0/1) and turns into a DONE chip after claiming, so CLAIM is the
+    only button; the goal uses a drawn lantern in the HUD icon style; the plate shows name and size as two lines
+    inside a `<span>` (the plate is a flex box, where a bare `<br>` between flex items is ignored) and shrinks its
+    font until it fits; the badge title is one nowrap line that shrinks to fit. The audit now checks each of these.
+    *Rule:* only an action the player can take right now is drawn as a button; small icons are drawn, not cropped
+    from 3D renders; every new label is checked in a long language (fr) and RTL (ar) as well as en.
