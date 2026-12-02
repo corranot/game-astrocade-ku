@@ -41,23 +41,24 @@ people get to those 40 seconds.
 
 ## 0.1 Verified mandatory backend gates (`SEEN` only — no assumptions)
 
-Owner standing rule (2 Dec 2026): mandatory Astrocade platform requirements MUST use only directly verified
-backend configs, production runtime JS, or live API responses (`SEEN`). Never promote `INFERRED` assumptions,
-sample correlations, or internal heuristics into mandatory platform gates.
+- **Last verified:** `2026-12-02` (auto-synced live snapshot: `docs/backend-seen-live.md`; latest manual captures: `2026-12-01T1735-leanrea-deep-dig`, `2026-12-02T0615-new-game-brainstorm`, `2026-12-01T1200-app-cooking-row`, `2026-12-02T1145-gif-thumbnails`).
+- Owner standing rule (2 Dec 2026): mandatory Astrocade platform requirements MUST use only directly verified backend configs, production runtime JS, or live API responses (`SEEN`). Where `docs/backend-seen-live.md` has a newer live verbatim value than a row below, `docs/backend-seen-live.md` wins. Never promote `INFERRED` assumptions, sample correlations, or internal heuristics into mandatory platform gates.
 
 | Gate / Mechanism | Verbatim `SEEN` value / rule | Source |
 |---|---|---|
-| Cold-start / dead-game gate | `{"plays_threshold":200,"min_p50_secs":40}` | Statsig (`bedah.md` §5) |
-| Gallery cold insert | `cold_game_lower_play_threshold:75`, `cold_game_min_p50:40`, `cold_game_insert_fraction:0.05`, `protected_head:3`, `theme_row_cold_game_insert_fraction:0.25` | Statsig (`bedah.md` §5) |
-| Row play & duration floors | `max_plays_for_beta:75`, `max_plays_for_new:150`, gallery `min_plays:150`, theme `min_p50:40` & `min_p75:75`, `featured_min_p50:50`, search `min_game_plays:500`, `min_games_for_language_filter:50` | Statsig (`bedah.md` §5) |
-| Gallery score & priors | `score_p50_weight:1`, `score_spr_weight:1`, `score_feed_ctr_weight:0.2`; curated `sig_threshold:90s`, priors `p_sig:0.266`, `p_2nd:0.526`, `p_ret:0.177`; home diversity `spr_groups:[120s,300s]` | Statsig (`bedah.md` §5, `CFG 3478718458`) |
-| Players' Choice (`top_picks`) | `min_plays:50000`, `retention_weight:15`, `deep_spr_weight:10` (`deep_spr_threshold_sec:300`), `p50_weight:0.033`, `p75_weight:0.01`, `knn_dedup:"dedup-description"` | Statsig (`bedah.md` §5) |
-| Launch & update boosts | `play_boost {peak_plays:5000, fall_end_plays:10000, max_multiplier:1.2, max_age_days:30}`; `update_recency_boost {alpha:0.12, half_life_days:3, max_age_days:30}` | Statsig (`bedah.md` §5) |
-| Creator, remix & theme penalties / dedups | `beta_min_day_n:1`, `beta_same_creator_penalty:0.25`, `beta_remix_penalty:0.9`, `creator_reduce_min_gap:3`, `remix_family_dedup`, `replay_reduce`, drops for `ip`/`bigram`/`concept_tag`/`language_locked`, `hidden_theme_rows:["minecraft","chess"]`, `premium_row_dedup_themes:["chess","merge","creative","minecraft"]`; `toys` forbids score, levels, fail state, shop, or leaderboard | Statsig (`bedah.md` §5, `theme-taxonomy.json`, `CFG 3478718458`) |
+| Cold-start / dead-game gate | `{"plays_threshold":200,"min_p50_secs":40}` | Statsig `CFG 288433364` (`docs/backend-seen-live.md`) |
+| Gallery cold insert | `cold_game_lower_play_threshold:75`, `cold_game_min_p50:40`, `cold_game_insert_fraction:0.075` (up from `0.05` on 2 Dec), `cold_game_insert_protected_head:3`, `theme_row_cold_game_insert_fraction:0.25`, `theme_row_cold_game_insert_protected_head:1` | Statsig `CFG 338691910`, `CFG 3478718458` (`docs/backend-seen-live.md`) |
+| Row play & duration floors | `max_plays_for_beta:75`, `max_plays_for_new:150`, gallery `min_plays:150`, theme `min_p50:40` & `min_p75:75`, `featured_min_p50:50`, search `min_game_plays:500`, `min_games_for_language_filter:50` (gallery) / `5000` (home) | Statsig `CFG 338691910`, `CFG 3478718458`, `CFG 1005514169` (`docs/backend-seen-live.md`) |
+| Gallery score & priors | Gallery `score_p50_weight:1`, `score_spr_weight:1`, `score_feed_ctr_weight:0.2` (home `score_gallery_ctr_weight:0`); curated `sig_threshold:90s`, priors `p_sig:0.266`, `p_2nd:0.526`, `p_ret:0.177`; home diversity `spr_groups:[120s,300s]` | Statsig `CFG 338691910`, `CFG 3478718458`, `CFG 709560355` (`docs/backend-seen-live.md`) |
+| Players' Choice (`top_picks`) | `min_plays:50000`, `retention_weight:15`, `deep_spr_weight:10` (`deep_spr_threshold_sec:300`), `p50_weight:0.033`, `p75_weight:0.01`, `knn_dedup:"dedup-description"` | Statsig `CFG 3478718458` (`docs/backend-seen-live.md`) |
+| Launch & update boosts | `play_boost {peak_plays:5000, fall_end_plays:10000, max_multiplier:1.2, max_age_days:30}`; `update_recency_boost {alpha:0.12, half_life_days:3, max_age_days:30}` | Statsig `CFG 3478718458` (`docs/backend-seen-live.md`) |
+| Creator, remix & theme penalties / dedups | `beta_min_day_n:1`, `beta_same_creator_penalty:0.25`, `beta_remix_penalty:0.9`, `creator_reduce_min_gap:3`, `remix_family_dedup`, `replay_reduce`, drops for `ip`/`bigram`/`concept_tag`/`language_locked`, `hidden_theme_rows:["minecraft","chess"]`, `premium_row_dedup_themes:["chess","merge","creative","minecraft"]`; `toys` forbids score, levels, fail state, shop, or leaderboard | Statsig `CFG 3478718458`, `CFG 1881526868`, `CFG 1130303889` (`docs/backend-seen-live.md`) |
 | Play count & active-time telemetry | `POST /games/{id}/plays` on Play tap or `instantPlayTrigger` (0-interaction sessions dropped); `GAME_INTERACTION_HEARTBEAT` every `5000 ms` (`ActiveGameSessionTracker` counts `onActivePlay` only when `hadInput === true`); `GAME_PLAY_30S` at `active_ms >= 30000` with `gestures > 0`; `RECENTLY_PLAYED_MIN_PLAY_MS = 30000` | Production JS (`3zkxwfuahb-kq.js`, `0t6dhg1_dyy1h.js`, `19nyn3kf0j8yr.js`, `37svu44lwn72f.js`) |
 | FPS, error & device constraints | `FEED_GAME_FPS` logs `fps`, `fpsMin`, `fpsStd`, `fpsP50`, `fpsP90`, `fpsP99` (Analytics Optimal `40+`, Moderate `20-40`, Poor `0-20`); `console.error` emits `GAME_ERROR`; camera/mic/motion/haptics unsupported on web | Production JS (`0t6dhg1_dyy1h.js`, `37svu44lwn72f.js`) |
 | Retention windows & conversion ladder | Heartbeat triggers `D1 (24-48h)`, `D3 (72-96h)`, `D7 (168-192h)`, `D30 (720-744h)`; ad conversion values `Session40s`/`game_play_30s` `$0.10`, `Session5m` `$0.50`, `Session10m`/`SECOND_SESSION_WITH_PLAY`/`OWNED_RETURN_D1_7` `$1.00`, `OWNED_RETURN_D1_7_5_MINUTES` `$5.00`, `15m` `$15.00`, `30m` `$30.00` | Production JS (`2fwjyxecs69yt.js`, `0omp5f-yu1d5f.js`) |
-| Retrieval, surfaces & taxonomy | Web feed `i2i_ratio:0.5`, `recsys_cold_games_v2`, `hide_play_count:true`, `weekly-leaderboard-2: tabs-default-weekly`, `leaderboard-share-experiment: share-to-compete-dynamic-thumbnail`, `share-on-replay: copylink`, `push_new_player_v2: continue`; rows split per device language and per `x-app-platform` (Android/iOS app runs separate recommender with `realtime_gameplay_trigger:true`, `semantic-code`, `skipped-neighbors`); LLM taxonomy (`CFG 2545188187`) scores 14 fields including `polish_level` (`high` cites juicy feedback, optimized loading, leaderboard support) | `exp-vardata`, live `/v4/feed`, Statsig (`report.md` §2) |
+| Retrieval, surfaces & taxonomy | Web feed `i2i_ratio:0.5`, `recsys_cold_games_v2`, `hide_play_count:true`, `weekly-leaderboard-2: tabs-default-weekly`, `leaderboard-share-experiment: share-to-compete-dynamic-thumbnail`, `share-on-replay: copylink`, `push_new_player_v2: beat_score` (shifted from `continue` on 2 Dec); rows split per device language and per `x-app-platform` (Android/iOS app runs separate recommender with `realtime_gameplay_trigger:true`, `semantic-code`, `skipped-neighbors`); LLM taxonomy (`CFG 2545188187`) scores 14 fields including `polish_level` (`high` cites juicy feedback, optimized loading, leaderboard support) | `exp-vardata`, live `/v4/feed`, Statsig (`docs/backend-seen-live.md`, `2026-12-01T1735-leanrea-deep-dig/report.md` §2) |
+| Cover publishing (`set_thumbnail`) | `set_thumbnail` updates the draft only; public `thumbnailUrl` follows the published version and only reaches players when set BEFORE a `publish_game` | Live `v3/games?view=profile` + `list_versions` (`2026-12-02T1145-gif-thumbnails/report.md`) |
+| Top-5 non-owner live stack check | 5/5 top non-owner 24 h leaders call `lib.saveUserGameState`; 4/5 configure `persistent_storage_config.leaderboard` (every top-5 game seen in `top_picks` or Android trending has a leaderboard); procedural Three.js (`0 .glb`, `249 KB`) with all 4 levers (`save`, `leaderboard`, `share`, `haptics`) hits `+60.7K/24 h` | Live `v3/games` + `contextCdnUrl` (`2026-12-02T0615-new-game-brainstorm/report.md`) |
 | Analytics published benchmarks (`37svu44lwn72f.js`) | Displayed by Astrocade UI: TTFI `< 5 s` (58%), FPS `40+` (80%), Feed CTR `> 40%`, modal session bucket `2–5 min` (25%) | Production JS (`bedah.md` §4) |
 
 Everything outside this table (for example day-count launch spacing, target stage duration, title length,
@@ -408,39 +409,38 @@ Non-obvious levers, each with its evidence level.
 ## 9. How to measure (data science)
 
 - Per game, from creator analytics on astrocade.com (Larisha's account): significant-play share,
-  median session, FPS band, TTFI, CTR, daily plays. Compare with: p50 ≥ 40 s, significant ≥ 80%,
-  FPS 40+, TTFI < 5 s, CTR ≥ 40%.
+  median session, FPS band, TTFI, CTR, daily plays. Compare with `[SEEN]` §0.1 gates/benchmarks:
+  `p50 ≥ 40 s` (`dead_game_config`), `p_sig` prior `26.6%` at `90 s` (older `80%` significant target is
+  `[INFERRED]`, NOT a backend gate), FPS `40+`, TTFI `< 5 s`, Feed CTR `> 40%`.
 - Platform traffic: `node tools/market-check.js` (astrotopper 7-day gain as the daily-plays proxy,
   plus guest feed rows and flags). Name the source and date in every concept.
-- Before launch, our own timeline test: no result card, menu or loss before second 60; a reward at
-  about 10, 20, 30 and 40 s; the first gesture possible in under 1 s.
+- `[DESIGN CHOICE]` Before launch, our own studio timeline test to clear `[SEEN]` `min_p50_secs: 40` and
+  `GAME_INTERACTION_HEARTBEAT: 5000 ms`: avoid blocking result cards/menus/loss early; deliver steady
+  rewards across the opening 40 s; first gesture possible in under 1 s.
 
 ---
 
 ## 10. Pre-publish checklist
 
-Run it before every publish or republish. Every line must be a yes.
+Run it before every publish or republish. Items below separate `[SEEN]` backend gates (§0.1) from `[DESIGN CHOICE]` and `[STUDIO RULE]`.
 
-1. Does the game's first 40 s pass our timeline test (reward at 10/20/30/40 s, no end or menu before 60 s)?
-2. Can the player act within 1 s of the first frame, with no text and no sound, and does the first tap
-   in the preview do something visible?
-3. Do all touch handlers let events reach `document` (no early `stopPropagation`)?
-4. Does it hold 40+ FPS (target 60) on a mobile-sized viewport, with the evidence screenshot retained?
-5. Is there a natural replay or next moment within 2 minutes, and a share moment at the peak?
-6. Is the target theme row chosen, and do mechanics, title and description all match its definition?
-7. Is the title short (about 2 to 3 words), free of brand names and unlike any big game's title?
-8. Is the description 120 to 150 characters, verb-led, unique, and free of brand and workflow words?
-9. Did the upload set come from `tools/astrocade-upload-set.sh` with no failures, and do all wishes and
-   comments talk only about the game?
-10. Are all capabilities optional, no external requests made, and `console.error` used only for real errors?
-11. Is it the only game of its family we release today, and within the 2-per-day quota?
-12. Are 2 or 3 updates planned for days 3, 6 and 9 after launch?
-13. Has Larisha's thumbnail been set by her (we never make or set it), and do the preview's first 2 s
-    match it?
-14. After publish: report "sent, waiting for review", and confirm live only by `servedVersionId`.
-15. Does the game give a reason to come back tomorrow and a path to a 5-minute session (§11.2)? Without
-    both it can pass the gate but will not reach Players' Choice.
-16. Is the target theme row one we can lead (§11.3), and does the polish match `polish_level: high`?
+1. `[DESIGN CHOICE]` Does the opening 40 s hold players past `[SEEN]` `min_p50_secs: 40` with continuous `< 5 s` `hadInput` heartbeats (no early blocking menu or end screen)?
+2. `[SEEN]` Can the player act within `< 5 s` (TTFI benchmark) with no sound, and does the first tap in the muted feed preview do something visible?
+3. `[SEEN]` Do all touch handlers let events reach `document` (no early `stopPropagation` before `document`)?
+4. `[SEEN]` Does it hold `40+` FPS (`FEED_GAME_FPS` Optimal band; `[STUDIO RULE]` target 60 with retained evidence screenshot)?
+5. `[DESIGN CHOICE]` Is there a natural replay/next moment (`[SEEN]` `p_2nd` prior `52.6%`) and a peak `lib.share` moment (`[SEEN]` `share-to-compete-dynamic-thumbnail`)?
+6. `[SEEN]` Is the target theme row chosen, and do mechanics/title/description match `theme-taxonomy.json` (remember `toys` forbids leaderboard/score/levels/shop)?
+7. `[SEEN]` Is the title free of brand IP (`ip` drop) and distinct from sibling/competitor bigrams (`bigram` drop)? (`[INFERRED]` short 2–3 word style is a readability heuristic, not a backend char limit.)
+8. `[SEEN]` Is the description unique (`knn_dedup: "dedup-description"`) and free of brand IP? (`[STUDIO RULE]` zero internal workflow words; `[INFERRED]` 120–150 char length heuristic.)
+9. `[STUDIO RULE]` Did the upload set come from `tools/astrocade-upload-set.sh` with zero failures, and do all wishes and comments talk only about the game?
+10. `[SEEN]` Are all device capabilities optional (`capabilities.needs: required` blocks web), zero external requests made (`GAME_EXTERNAL_REQUESTS`), and `console.error` used only for real errors (`GAME_ERROR`)?
+11. `[SEEN]` Are `0` other Larisha games currently sitting in `beta` (`max_plays_for_beta: 75`, `beta_same_creator_penalty: 0.25`) and is `remix_family_dedup` respected? (`[STUDIO RULE]` daily release cap is owner policy, not a backend gate.)
+12. `[SEEN]` If updating a cover (`set_thumbnail`), was the cover set BEFORE `publish_game` so the published version carries it (`list_versions` check)?
+13. `[DESIGN CHOICE]` Are 2 or 3 updates planned within the `[SEEN]` 30-day `update_recency_boost` window (`half_life_days: 3`)?
+14. `[STUDIO RULE]` Has Larisha's thumbnail been set by her (we never make or set it without explicit request), and do the preview's first 2 s match it?
+15. `[STUDIO RULE]` After publish: report "sent, waiting for review", and confirm live only by `[SEEN]` `servedVersionId`.
+16. `[SEEN]` Does the game give a reason to come back tomorrow (`retention_weight: 15`) and a path to a 5-minute session (`deep_spr_threshold_sec: 300`, `deep_spr_weight: 10`) for Players' Choice (§0.1, §11.2)?
+17. `[SEEN]` Does the polish match LLM taxonomy `polish_level: high` (`CFG 2545188187`: juicy feedback, fast loading, leaderboard support) and avoid `hidden_theme_rows` (`["minecraft","chess"]`)?
 
 ---
 
@@ -727,7 +727,7 @@ Source: `production/market/2026-12-01T1735-leanrea-deep-dig/report.md` (Leanrea:
   - `beam-web` (`exp-11`): feed uses `modelEntity-2-seq20260916_02` with **`i2i_ratio: 0.5`** (50% of swipe feed retrieval is Item-to-Item neighbors), `num_games_to_rank: 2000`, `rerank: 100`; gallery uses `modelEntity-1-seq20260916_02`, `num_games_to_rank: 5000`, `rerank: 100`.
   - **`recsys_cold_games_v2`** (`cold-insert-playtest`): separates `warm_pool: "graduated"` (`exclude_unmeasured: true`) from `cold_insert_source: "cold_list"` (`fraction: 0.05`, `protected_head: 3`). Live Android probe: 0/10 on `D0` vs **4/10 (40%) on `D7`**.
   - Active levers: `weekly-leaderboard-2: tabs-default-weekly`, `leaderboard-share-experiment: share-to-compete-dynamic-thumbnail`, `share-on-replay: copylink`, `show-thumbnail-in-feed-experiment: treatment`, `play-without-reload-mobile/web: on`, `push_new_player_v2: continue`, `top-picks-realtime-v2: treatment`, `theme-affinity-ordering: treatment`, `perf-improvements` (`powervrCanvasCpuRasterExemptGameIds`).
-- **`beta` ("Community Playtests") is NOT empty — gated by `beta_min_day_n: 1` (SEEN):** at `user-day-n: 7`, serves 22–25 games on web and 3–4 on Android (56 unique games in 6 reads, <150 plays). `beta_same_creator_penalty: 0.25` penalizes same-day multi-game launches by 75% (space new launches ≥3–5 days apart).
+- **`beta` ("Community Playtests") is NOT empty — gated by `beta_min_day_n: 1` (SEEN):** at `user-day-n: 7`, serves 22–25 games on web and 3–4 on Android (56 unique games in 6 reads, <150 plays). `beta_same_creator_penalty: 0.25` penalizes concurrent games from the same creator in `beta` by 75% (`max_plays_for_beta: 75`; `[INFERRED]` wait until 0 other Larisha games sit in `beta` before launching another).
 - **Exact runtime telemetry (`0t6dhg1_dyy1h.js`, `19nyn3kf0j8yr.js`, `1eq6hrpj0sw-x.js`, `2fwjyxecs69yt.js`, SEEN):**
   - 5-second `GAME_INTERACTION_HEARTBEAT` (`hadInput: "true"|"false"`): `ActiveGameSessionTracker` only counts `onActivePlay` when `hadInput === true` → **no passive waits > 5 s**; require touch every ≤3–4 s.
   - `FEED_GAME_FPS` logs `fps`, **`fpsStd`**, **`fpsMin`**, `fpsP50`, `fpsP90`, `fpsP99` (jitter/spikes hurt directly).
@@ -735,4 +735,13 @@ Source: `production/market/2026-12-01T1735-leanrea-deep-dig/report.md` (Leanrea:
 - **Unit economics conversion ladder (`0omp5f-yu1d5f.js`, SEEN):** `30s/40s` = `$0.10` → `5m` = `$0.50` → `10m` / `2nd session ≥60s` / `D1–7 return` = `$1.00` → **`D1–7 return 5m` = `$5.00` (50x)** → **`15m` = `$15.00` (150x)** → **`30m` = `$30.00` (300x)**. Explains Players' Choice `15*retention + 10*deep_spr(>300s)` and home diversity `spr_groups: [120s, 300s]`.
 - **LLM 14-dimension taxonomy & `polish_level` (`CFG 2545188187`, SEEN):** `high` explicitly cites juicy feedback, optimized loading, and **leaderboard support**; `exceptional` cites layered polish systems and clearly thought-out code. `hidden_theme_rows: ["minecraft","chess"]`; `premium_row_dedup_themes: ["chess","merge","creative","minecraft"]`.
 - **Account standing (1 Dec 17:15–17:35 UTC, SEEN):** neither Larisha (`Google_110121609879044057577`) nor `standardcombo` is in `top_creators` (`CFG 2471504554`, 133 IDs). Android `dayN=7` theme rows: 0/24 hits. Live 24h plays: `38,703` (-10.3% vs 30 Nov; same-hour `12–17Z` -11%); Draw It Alive stabilized (`+6%` same-hr, 61% of account); `Reel & Hatch` `43,625` plays (`+27%` 24h, `fp` 8 Nov → update boost open until ~8 Dec).
+
+## 19. Update, 2 Dec 2026: Still-cover publish gate, live top-5 non-owner stack & app vs web Cooking read
+
+Sources: `production/market/2026-12-02T0615-new-game-brainstorm/report.md`, `production/market/2026-12-01T1200-app-cooking-row/report.md`, `production/market/2026-12-02T1145-gif-thumbnails/report.md`.
+
+- **Cover publish gate (`SEEN`, `2026-12-02T1145-gif-thumbnails/report.md`):** `set_thumbnail` updates the draft only; public `thumbnailUrl` stayed on the old GIF 10+ minutes after `set_thumbnail` until `publish_game` ran. Always set a new cover BEFORE publishing and confirm in `list_versions` that the Thumbnail version sits under the version being published.
+- **Top-5 non-owner live stack check (`SEEN`, `2026-12-02T0615-new-game-brainstorm/report.md`):** live `v3/games` + `contextCdnUrl` inspection across the top 5 non-owner 24 h leaders showed **5/5** call `lib.saveUserGameState` and **4/5** configure `persistent_storage_config.leaderboard` (the one without a leaderboard appeared 0/5 in both web and Android `top_picks`). `Abandoned Waterpark: Restoration Simulator` proved a procedural Three.js 3D game (`0 .glb`, `249 KB`) using all 4 levers (`save`, `leaderboard`, `share`, `haptics`) hits `+60.7K` plays/24 h at 4.7 days old.
+- **App vs Web Cooking row (`SEEN`, `2026-12-01T1200-app-cooking-row/report.md`):** app Cooking pool is narrower and older than web (`30/153` games appear in >=50% of reads; top-10 median age 36 days / 46K plays vs web 9 days / 22K plays). Other games' session lengths and `lastPublishedTimestamp` are not exposed on guest cards (`UNKNOWN`).
+- **Repo-wide CI enforcement (`STUDIO RULE`, 2 Dec):** `tools/check-seen-gates.mjs` runs inside `tools/ci-checks.sh` on every PR to enforce §0.1 integrity, `.claude/rules/astrocade-backend-evidence.md`, Claude Code hooks, PR template, and zero unmarked backend assumptions.
 
