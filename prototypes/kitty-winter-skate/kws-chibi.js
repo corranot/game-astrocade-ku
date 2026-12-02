@@ -117,12 +117,20 @@ export class Skater {
   /** Rebuilds the body (jacket), hat and board for the equipped gear. */
   setGear(eq) {
     const jacket = ITEMS.jackets.find((j) => j.id === eq.jacket) || ITEMS.jackets[0];
+    const g = this.gear;
+    if (g && g.jacket === eq.jacket && g.hat === eq.hat && g.deck === eq.deck) return; // a rebuild costs ~0.3 s on a slow phone
+    if (g && g.jacket === eq.jacket) { this.setTrim(eq); return; }
     if (this.c) { this.wrap.remove(this.c.group); this.c.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of this.c.mats || []) m.dispose && m.dispose(); }
     this.c = buildChibi({ mouth: 'cat', hair: { style: 'none', color: '#5a3424' }, top: { color: jacket.col, sleeve: 0.9 }, bottom: { color: '#24365e', length: 0.9 },
       shoes: '#f4fbff', mitts: '#ff7a6b', coat: { color: jacket.col, trim: jacket.col2 }, eyes: { color: '#3a6fd8', size: 1.05 } });
     this.c.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.wrap.add(this.c.group);
-    if (this.hat) { this.hat.geometry.dispose(); }
+    this.setTrim(eq);
+  }
+
+  /** Swaps only the hat and the board (cheap). */
+  setTrim(eq) {
+    if (this.hat) { this.hat.parent && this.hat.parent.remove(this.hat); this.hat.geometry.dispose(); }
     this.hat = hatMesh(eq.hat, this.mat); this.c.bones.head.add(this.hat);
     if (this.board) { this.boardPivot.remove(this.board); this.board.geometry.dispose(); }
     this.board = boardMesh(eq.deck, this.mat); this.board.position.y = -0.14; this.boardPivot.add(this.board);

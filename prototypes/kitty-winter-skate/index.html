@@ -115,7 +115,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*8)}
 .tab{height:calc(var(--u)*36);border-radius:calc(var(--u)*12);background:rgba(255,255,255,.1);border:calc(var(--u)*1.5) solid rgba(255,255,255,.3);font-size:calc(var(--u)*13)}
 .tab.on{background:#ffca28;color:#3a2600;border-color:#fff3c4}
-.list{display:flex;flex-direction:column;gap:calc(var(--u)*8);overflow-y:auto;max-height:58vh;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.list{display:flex;flex-direction:column;gap:calc(var(--u)*8);overflow-y:auto;max-height:58vh;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:calc(var(--u)*24);-webkit-mask-image:linear-gradient(#000 calc(100% - var(--u)*28),transparent);mask-image:linear-gradient(#000 calc(100% - var(--u)*28),transparent)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8);padding:calc(var(--u)*8) calc(var(--u)*10);border-radius:calc(var(--u)*12);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18)}
 .row.done{border-color:#7dffb3}
 .row-info{display:flex;flex-direction:column;gap:calc(var(--u)*3);min-width:0;flex:1}
@@ -173,7 +173,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
   setTimeout(function () { if (!window.__runCalled) show('E4 no run'); }, 30000);
 })();
 </script>
-<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" } }</script>
 <script type="module" data-lib>import * as THREE from 'three'; window.THREE = THREE; window.dispatchEvent(new Event('three-ready'));</script>
 <script type="module" src="./game.js"></script>
 </body>
