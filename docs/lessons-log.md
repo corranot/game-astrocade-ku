@@ -1087,6 +1087,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     (`-OY`), never at a fixed game-space y; and every between-rounds card in a short-session game advances on
     its own.
     Review then caught the pan lid of the "Lid on... cooking!" beat flying in from above the screen and across
-    the Night pill for a moment; a momentary overlap counts as a defect too. The lid now drops in and lifts out
-    between 114 + its radius and the pan, fading at the top of its path, so it stays below the top bar on every
-    screen. *Rule:* check animation paths against the HUD, not only resting positions.
+    the Night pill for a moment; a momentary overlap counts as a defect too. A first fix kept it below the top
+    bar but it still crossed the order card's text, so the lid now slides in from the right and out to the left
+    at pan height, fading at both ends. *Rule:* check animation paths against the HUD and every text card, not
+    only resting positions; a sideways path at the object's own height is the simplest clear route.
