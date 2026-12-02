@@ -61,6 +61,12 @@ module.exports = async (A) => {
     A.check(!r.out.length && !r.hit.length, `${tag}: ${r.n} HUD pieces on screen, none clipped (${r.out.join(',') || '-'}), none overlapping (${r.hit.join(',') || '-'}), left column ${r.leftH} px`); };
   for (let i = 0; i < 20 && await vis('cut'); i++) await A.wait(500); // let an unlock card finish first
   await hudCheck('HUD after the tutorial'); await A.shot('hud');
+  const rects = (tag) => G((tag) => { const o = {}; for (const id of ['pCash', 'pSpeed', 'pLuck', 'bgLuck', 'pMis', 'evChip', 'festivalHud', 'tGear', 'tInc', 'tFarm', 'tGift', 'hint', 'plate', 'bAct', 'bCast', 'stk', 'hotbar']) { const e = document.getElementById(id); if (!e || !e.offsetWidth || getComputedStyle(e).display === 'none' || +getComputedStyle(e).opacity < 0.05) continue; const q = e.getBoundingClientRect(); o[id] = [q.left, q.top, q.width, q.height].map(Math.round); } console.log('RECTS ' + tag + ' ' + JSON.stringify(o)); return o; }, tag);
+  const r0 = await rects('hud'); console.log('  RECTS hud ' + JSON.stringify(r0));
+  const slot = []; for (let i = 0; i < 12; i++) { slot.push(await G(() => ['evChip', 'festivalHud'].map((id) => { const e = document.getElementById(id); return !!e && e.offsetWidth > 0 && getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0.05; }).join('/'))); await A.wait(1000); }
+  A.check(!slot.includes('true/true'), `Golden Spot and the festival badge share one row (12 s: ${[...new Set(slot)].join(' ')})`); await A.shot('hud-slot');
+  const lb = r0.bgLuck, lp = r0.pLuck; if (lb && lp) A.check(lb[0] >= lp[0] && lb[1] >= lp[1] && lb[0] + lb[2] <= lp[0] + lp[2] && lb[1] + lb[3] <= lp[1] + lp[3], `the luck boost badge sits inside the Lucky pill (${lb} in ${lp})`);
+  const lefts = ['pCash', 'pSpeed', 'pMis', 'evChip', 'festivalHud'].filter((id) => r0[id]).map((id) => r0[id][0]); A.check(new Set(lefts).size <= 1, `left stack shares one left edge (${lefts.join(',')})`);
 
   // 4. treadmill: walk to it, step on, then compare speed gained with and without taps
   for (let i = 0; i < 40 && !(await st()).tread; i++) { const g = await guide(); if ((await st()).panel === 'pnShop' && await tapSel('#shopList [data-act="run"]')) { await A.wait(500); continue; } if (await vis('bAct') && await G(() => { const { play: { guideTarget, PLAYER } } = window.__RH, g = guideTarget(); return !g || !g.to || Math.hypot(g.to[0] - PLAYER.pos.x, g.to[1] - PLAYER.pos.z) < 3.5; })) { await tapId('bAct'); await A.wait(400); continue; } if (g && g.hand && g.mode === 'tap' && await tapSel(g.hand)) { await A.wait(350); continue; } if ((await st()).panel === 'pnShop' && await tapSel('#shopList [data-act="run"]')) { await A.wait(500); continue; } if (!(await drive(1500))) break; }
@@ -69,12 +75,15 @@ module.exports = async (A) => {
     await A.shot('treadmill'); let a = (await st()).speed; await A.wait(3000); const idle = (await st()).speed - a;
     a = (await st()).speed; for (let i = 0; i < 10; i++) { await A.tap(270, 330); await A.wait(300); } const tapped = (await st()).speed - a;
     A.check(idle > 0 && tapped >= idle * 1.6, `treadmill: 3 s idle +${idle.toFixed(0)} speed, 3 s tapping +${tapped.toFixed(0)}`);
-    A.check((await st()).tread, 'tapping keeps the player on the belt'); await A.shot('treadmill-tapping');
+    for (let i = 0; i < 30 && await vis('cut'); i++) await A.wait(500); // a random Golden Run card can play here
+    A.check((await st()).tread, 'tapping keeps the player on the belt'); await A.shot('treadmill-tapping'); { const r = await rects('tread'); console.log('  RECTS tread ' + JSON.stringify(r)); }
     await tapId('bAct'); await A.wait(600); A.check(!(await st()).tread, 'HOP OFF leaves the belt by touch');
   } else A.check(false, `the guide leads to the treadmill and it is mounted by touch (${JSON.stringify(s)})`);
 
   // 5. every HUD button opens its panel by touch and its close button shuts it, after another lost lift
   await A.lostLift(60, 300);
+  for (let i = 0; i < 30 && await vis('cut'); i++) await A.wait(500);
+  { const o = (await st()).panel; if (o) { console.log('  (closing ' + o + ' first)'); await tapSel('#' + o + ' .close'); await A.wait(500); } }
   for (const [b, pn] of [['tGear', 'pnSet'], ['tInc', 'pnInc'], ['tFarm', 'pnFarm'], ['tCodex', 'pnCodex'], ['tRanks', 'pnRanks'], ['tGift', 'pnGift']]) {
     const locked = await G((b) => { const e = document.getElementById(b); return !e || !e.offsetWidth || e.classList.contains('lock'); }, b);
     if (locked) { console.log('  (' + b + ' locked or hidden)'); continue; }

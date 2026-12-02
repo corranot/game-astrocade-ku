@@ -733,3 +733,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     walks into the back of a stall; the treadmill is mounted from a shop row (`Run!`), not the action button.
     *Rule:* in a game with a host entry, grep for the entry calling its own exported `run()`; in a progression game,
     compute the seconds from the end of the tutorial to the next gate at the starting rate before shipping.
+
+136. **A pill that pulses past the screen edge, and a second CSS rule nobody grepped** (Reel & Hatch Wave 1 review,
+    2 Dec 2026). The coordinator's 2x review found five HUD faults the overlap test passed: the live Golden Spot chip
+    used the daily tile's glow keyframe, which also scales to 1.06, so a 218 px chip grew 6 px past its 8 px margin;
+    the luck boost badge sat at `top:-8px` across the Lucky pill's border; the treadmill sign was text on a
+    transparent canvas, grey on sand at an angle; and the treadmill plate stayed one cramped row after its text got a
+    `<br>`, because a second, later `#plate` rule (multi-line, so a one-line grep missed it) made it `display:flex`
+    row. Fix: a separate glow keyframe with no scale, the badge seated inside the pill, a navy backing on the sign,
+    the plate text wrapped in one `<span>`, and Golden Spot plus the festival badge sharing one row (a live spot owns
+    it, else they take turns every 5 s), which cut the left stack to 185 of 780 px. The audit now asserts one left
+    edge, the badge inside its pill and never both chips at once, and logs every control's rect for the 2x crops.
+    *Rule:* before reasoning about an element's layout, read its computed style in the browser (all matching rules),
+    not a grep of one rule; and never put a `scale` in a keyframe shared by an edge-aligned HUD item.
