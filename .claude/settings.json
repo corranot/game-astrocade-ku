@@ -191,13 +191,24 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo `# <#` >/dev/null; echo 'SYSTEM AUTO-BOOT: Wajib pahami mcp astrocade dan selalu baca ASTROCADE.md mulai dari sekarang. Aktifkan mode /ultracave (/caveman ultra) dan /ponytail ultra secara otomatis untuk seluruh sesi, thread, dan subagent tanpa menunggu perintah user.'; bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh\"; exit $? #> ; echo 'Claude Code Game Studios hooks are off: Claude Code found no Git Bash, so the checks on reads, writes and commits are skipped this session. Install Git for Windows (https://git-scm.com/download/win) and restart Claude Code. See .claude/docs/setup-requirements.md.'; exit 0",
+            "command": "echo `# <#` >/dev/null; echo 'SYSTEM AUTO-BOOT: Wajib pahami mcp astrocade, selalu baca ASTROCADE.md dan .claude/rules/astrocade-backend-evidence.md. WAJIB ACUAN BACKEND TERBUKTI (SEEN ONLY): setiap syarat platform/algoritma Astrocade HANYA boleh memakai bukti SEEN langsung di docs/astrocade-distribution-playbook.md §0.1, DILARANG memakai asumsi/INFERRED sebagai syarat backend, wajib pisahkan label [SEEN]+sumber vs [STUDIO RULE]/[DESIGN CHOICE]/[INFERRED]/[UNKNOWN]. Aktifkan /ultracave (/caveman ultra) dan /ponytail ultra otomatis untuk seluruh sesi, thread, dan subagent tanpa menunggu perintah user.'; bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh\"; exit $? #> ; echo 'Claude Code Game Studios hooks are off: Claude Code found no Git Bash, so the checks on reads, writes and commits are skipped this session. Install Git for Windows (https://git-scm.com/download/win) and restart Claude Code. See .claude/docs/setup-requirements.md.'; exit 0",
             "timeout": 20
           },
           {
             "type": "command",
             "command": "echo `# <#` >/dev/null; bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/detect-gaps.sh\"; exit $? #> ; exit 0",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null; echo 'HARD RULE (SEEN ONLY — .claude/rules/astrocade-backend-evidence.md): Acuan syarat wajib backend Astrocade HANYA boleh memakai bukti SEEN di docs/astrocade-distribution-playbook.md §0.1 atau tangkapan live langsung. DILARANG keras memakai asumsi/INFERRED sebagai syarat backend; wajib beri label [SEEN]+sumber vs [STUDIO RULE]/[DESIGN CHOICE]/[INFERRED]/[UNKNOWN].'; exit 0 #> ; echo 'HARD RULE (SEEN ONLY): Use only SEEN backend gates in docs/astrocade-distribution-playbook.md section 0.1. No assumptions.'; exit 0",
+            "timeout": 5
           }
         ]
       }
@@ -310,6 +321,11 @@
           {
             "type": "command",
             "command": "echo `# <#` >/dev/null; bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/log-agent.sh\"; exit $? #> ; exit 0",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "echo `# <#` >/dev/null; echo 'SUBAGENT HARD RULE: Wajib ikuti .claude/rules/astrocade-backend-evidence.md (syarat wajib backend Astrocade HANYA bukti SEEN di docs/astrocade-distribution-playbook.md §0.1, dilarang asumsi/INFERRED sebagai syarat backend; wajib label [SEEN]+sumber vs [STUDIO RULE]/[DESIGN CHOICE]/[INFERRED]/[UNKNOWN]) + /ultracave + /ponytail ultra.'; exit 0 #> ; echo 'SUBAGENT HARD RULE: Follow .claude/rules/astrocade-backend-evidence.md (SEEN only, no assumptions) + ultracave + ponytail ultra.'; exit 0",
             "timeout": 5
           }
         ]

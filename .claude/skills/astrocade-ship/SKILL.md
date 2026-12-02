@@ -31,4 +31,5 @@ This skill only orders the steps. Each step reports what it saw; a step that cou
 ## Report
 - Links: draft play URL (owner-only), artifact, PR.
 - Proven vs not proven, separately. Never "bug-free". Real-phone FPS stays unproven until measured.
+- Backend gates cited in any readiness or ship verdict MUST follow `.claude/rules/astrocade-backend-evidence.md` (`[SEEN]` from `docs/astrocade-distribution-playbook.md` §0.1 only; zero assumptions).
 - Remind: the owner makes the thumbnail; publishing waits for the owner's word.
