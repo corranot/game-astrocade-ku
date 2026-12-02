@@ -17,7 +17,7 @@ module.exports = async (A) => {
   await G(() => { const { core: { S }, play: { TUT } } = window.__RH; S.tut = TUT.DONE; S.unl = 0xffff; S.hand = []; S.vault = { n: 0, at: Date.now() - 3 * 3600e3 }; });
   await A.wait(600); await calm();
   let s = await st(); A.check(s.guide === 'OPEN THE TIDE VAULT', `a full vault leads the guide (guide "${s.guide}")`);
-  for (let i = 0; i < 30; i++) { if ((await st()).spot === 'vault') break; let d = await stickDir(); if (!d) break; await A.press(SX, SY); const t0 = Date.now(); while (Date.now() - t0 < 1200) { d = await stickDir(); if (!d) break; await A.moveTo(SX + d[0] * R, SY + d[1] * R); await A.wait(120); } await A.lift(); }
+  for (let i = 0; i < 40; i++) { if ((await st()).spot === 'vault') break; await calm(); let d = await stickDir(); if (!d) break; await A.press(SX, SY); const t0 = Date.now(); while (Date.now() - t0 < 1200) { d = await stickDir(); if (!d) break; await A.moveTo(SX + d[0] * R, SY + d[1] * R); await A.wait(120); } await A.lift(); }
   await A.wait(500); await calm(); s = await st();
   A.check(s.spot === 'vault' && s.label === 'Open', `walked to the vault by touch; button says "${s.label}" (at ${s.x},${s.z})`);
   await A.shot('vault-full');
