@@ -787,3 +787,45 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     audit after the change: en/id/ar 12 levels each, longest gap 4.2 s, levels 58-70 longest 4.4 s, 0 errors.
     *Rule:* every 2D game review shot at 360x780 is checked for empty bands above the top bar and below the
     bottom row before anything else; a fixed-aspect canvas is not done until it fills tall screens.
+142. **A board's score decides who can climb it** (2 Dec 2026, Soap Carving). The host's leaderboard opens on its
+   weekly tab, but Soap sent lifetime total stars, so a new player could never pass a veteran there. The score is now
+   stars earned this week (reset Monday, kept in the save), and the rank the call returns is shown in the game. Pair
+   the score change with `keep_leaderboard: false` at the next publish, or the old lifetime totals sit on top. Also:
+   a retention moment must wait until its widget is on screen (the set cheer is held while a making step hides the
+   strip), and touch-audit steps that reboot the page must reset earlier init flags (`__fullRecipe`) and press the
+   lost finger again, or a later part plays the wrong recipe or sends stale held touches.
+143. **Never present `INFERRED` heuristics as mandatory Astrocade backend gates** (2 Dec 2026, 05:41 WIB). When asked
+   what a new game must pass to go viral, we mixed directly verified backend configs (`SEEN`) with inferred design
+   heuristics (such as "space new launches 3–5 days", "stage 1 in 12–18 s", "significant play >= 80%", and "14-char
+   title"). Checking `bedah.md` §5 confirmed that `80% significant play` was an old analytics observation, not a server
+   threshold — the real `SEEN` gate is `{"plays_threshold":200,"min_p50_secs":40}`, and the real `beta` overlap rule is
+   `max_plays_for_beta:75` + `beta_same_creator_penalty:0.25`. Larisha set a permanent rule: mandatory Astrocade
+   requirements must come exclusively from directly verified backend/runtime evidence (`SEEN`), never assumptions.
+   *Rule:* cite only `docs/astrocade-distribution-playbook.md` §0.1 for mandatory Astrocade platform gates, keep owner
+   studio rules explicitly distinct from platform gates, and label every assumption `INFERRED` or `UNKNOWN`.
+144. **Never present neutral options without naming one #1 recommendation** (2 Dec 2026, 06:21 WIB). When presenting
+   3 new-game brainstorm options, we listed pros/cons and asked Larisha to pick without naming our single best
+   recommendation. She set a permanent rule: "kamu wajib selalu kasih aku rekomendasi terbaik selama kita ngobrol."
+   *Rule:* in every discussion, brainstorm, or decision point, lead with one clear #1 recommendation backed by `SEEN`
+   data and concrete reasons, then briefly list alternatives and tradeoffs.
+
+145. **Idle prompts and spotlights must be checked in the real frame and on input idle** (2 Dec 2026, hadInput round 2).
+   Get Off My Grass!'s FTUE hole was right at 720x1280 and wrong on a tall 720x1560 frame because targets stayed in
+   design space while the overlay used CSS px. Tiny Town's idle hand never appeared because reward events reset the
+   timer and another tick cleared it. Two threads edited Mega Dozer and Mutant Lab the same evening.
+   *Rule:* audit spotlights in a phone-tall frame at the game's own layout width (`VW=720 VH=1560`); idle prompts reset
+   on touch, not reward; run `list_versions` before editing a shared game and build on the newest draft.
+
+146. **A joystick or camera latch dies the same way, and pixels alone can lie** (16-game joystick sweep, 1-2 Dec
+   2026). Mega Dozer, Toybox Town, Tiptoe & Hatch and 13 more kept one pointer id per stick or camera and returned
+   early while it was set (`if (IN.id !== null) return;`), so one swallowed lift left the control dead. Fix: a new
+   finger on the same control takes it over (guard removed, never an `isPrimary` check), plus `blur` and
+   `lostpointercapture` release. The held-finger audit then showed click-only buttons dead in 13 of the 16 games
+   (shop buy, daily Claim, Pets, Skip, result Free play, a div-as-button chest gift that trapped the Turbo Splash
+   player); each got a capture-phase click shim in the game's own main code, skipping buttons that already act on
+   pointerdown. Pixel-change scores missed dead sticks wherever the original routed the finger to the camera, the
+   hero hit a wall, or the scene scrolls; a mid-drag state readout or knob position decided those. One harness run
+   tapped during loading and measured the title screen. *Rule:* `tools/touch-audit/joystick-audit.js` per control
+   (plain, stuck, held) plus a held-finger flow over every reachable button with the click log; check every sheet
+   reached play; use a state readout where pixels are ambiguous; a test-only hook in a test copy may end a round,
+   never in saved code.

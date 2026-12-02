@@ -1,0 +1,8 @@
+# Batch B (joystick/camera tap-lock): 5 drafts saved, none published
+Numbers fresh/afterLostLift/withHeldFinger. Where arena walls/bots/snow make pixels unreliable, a JS state readout (test-only probe) was used. No isPrimary on stick/camera; shims only where click-only buttons died (in game code, scoped to game root).
+
+1. RUN! Pet Thief 3D - 01M8SNPRKAG6CZ6YP0BWHSN4RN. index.html ~18324 stick guard, ~18335 camId guard removed; shim after blur line (~18422). Stick orig .53/.067/.041 -> .52/.62/.614. Camera orig .58/.019/.006 -> .58/.517/.551. Held: daily Claim dead orig, works patched (coins 17->137).
+2. Mega Hammer Royale - 01M8SJYGY448G5TKZ4C2ZHD3DJ. src/ui.js:87 J.active guard removed; lostpointercapture+blur; shim on this.root. Pixels hit a wall (both ~idle); state: orig stick latched to lost finger dx 0, patched new finger takes over dx .37. Held: Pets (click-only) dead orig, opens patched.
+3. Frosty Heist - 01M8SMMP9K5WPVMMPVNEXR096T. src/play.js:1209 joyId guard removed; blur resetJoy; shim on container. State: orig knob (0,0) lost/held, patched (1.5,-90). Held: dash/freeze/shield OK; tutorial Skip dead orig, OK patched.
+4. Aurora Heist - 01M8SNT77R9KH1BCH2NWD5BRXB. src/input.js:16 pid guard removed + blur; shim in src/play.js incl .ah-help-b div. Pixels orig .694/.426/.198 -> .647/.596/.566; state orig (0,0), patched (1.2,-70). Held: dash, throw, Help ?/Done OK.
+5. Spooky Squad 3v3 - 01M8T1SYCC2VTTQ3ZWFZXX2VQ8. index.html ~15560/15569 joy/cam guards removed; no shim needed (no click-only buttons). State: orig knob (0,0) lost/held, patched (1.1,-46). Camera pixels noisy (idle .45); patched shots show view rotating. Held: dash, super, settings open/close OK.
