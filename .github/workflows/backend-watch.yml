@@ -1,0 +1,76 @@
+name: Backend SEEN drift watch
+
+# Daily read-only check of live Astrocade guest backend configs (Statsig /v1/initialize + /api/exp-vardata).
+# Stores normalized snapshots on the `traffic-data` branch (keeping main clean) and opens/updates a GitHub Issue
+# labeled `backend-drift` whenever any SEEN backend config or gate changes so docs/astrocade-distribution-playbook.md §0.1 stays current.
+on:
+  schedule:
+    - cron: '15 1 * * *' # 08:15 WIB daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: backend-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        working-directory: src
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.64.1
+          npx playwright install --with-deps chromium
+      - name: Check out traffic-data branch
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url="https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --exit-code --heads "$url" traffic-data >/dev/null; then
+            git clone --depth 1 --branch traffic-data "$url" data
+          else
+            mkdir data && cd data && git init -b traffic-data && git remote add origin "$url"
+          fi
+          [ -f data/backend-snapshot.json ] && cp data/backend-snapshot.json /tmp/prev-backend.json || true
+      - name: Capture live Astrocade SEEN backend snapshot and diff
+        working-directory: src
+        run: |
+          node tools/backend-watch.mjs --self-test
+          node tools/backend-watch.mjs ../data/backend-snapshot.json /tmp/prev-backend.json /tmp/backend-drift.md
+      - name: Push updated snapshot to traffic-data
+        working-directory: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend-snapshot.json
+          git diff --cached --quiet && echo "No snapshot change to commit" && exit 0
+          git commit -q -m "data: backend SEEN snapshot $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do git pull -q --rebase origin traffic-data || true; git push origin traffic-data && break; sleep $((i * 10)); done
+      - name: Report backend drift via GitHub Issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -s /tmp/backend-drift.md ] || { echo "No backend drift detected."; exit 0; }
+          gh label create backend-drift --repo "$REPO" --color "d93f0b" --description "Live Astrocade SEEN backend config changed; refresh playbook §0.1" --force || true
+          open_num=$(gh issue list --repo "$REPO" --label backend-drift --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open_num" ]; then
+            gh issue comment "$open_num" --repo "$REPO" --body-file /tmp/backend-drift.md
+          else
+            gh issue create --repo "$REPO" --label backend-drift \
+              --title "[Backend Drift] Astrocade SEEN backend config changed ($(date -u +%Y-%m-%d))" \
+              --body-file /tmp/backend-drift.md
+          fi
