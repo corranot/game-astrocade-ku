@@ -1028,3 +1028,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     seconds late and fake double fires. Zero-defect review of the sheets also caught old defects in the same drafts
     (dead bands, icon-only buttons, a camera inside the cat, a hint stuck in the old language, Arabic "!" at the wrong
     end under RTL); fix them in the same publish.
+
+165. **Audit the whole account from the public profile, not game by game** (SEEN compliance audit, 2 Dec 2026).
+    `GET /v3/games?view=profile&username=Larisha` carries `capabilities`, `thumbnailUrl`, `animatedThumbnailUrl`,
+    `hasLeaderboard` and `playContextCdnUrl`; one fetch per game of that gzip gives the live code to grep. 65 games
+    audited in about a minute (`production/market/2026-12-02T1400-seen-compliance-audit/`). Grep `share` with
+    wrappers in mind (`hostLib?.share?.(`, `window.lib?.share?.(`, a local `share(` alias): a narrow regex reported
+    four false misses. A title saved through `save_draft` goes live at once, so a title fix is a live change for the
+    coordinator to approve, not a draft.
