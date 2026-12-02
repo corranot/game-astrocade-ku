@@ -18,9 +18,9 @@ import { addHandItem } from "./inventory_rules.js";
 const FWCFG = { CASH_S: 600, CASH_MIN: 2000, FROM_TUT: 7 };
 const FW_UI = { line: null, last: "", t: 0 };
 
-const on = (now = Date.now()) => S.tut >= FWCFG.FROM_TUT && festivalActive(S.festivalStart, now);
+const fwOn = (now = Date.now()) => S.tut >= FWCFG.FROM_TUT && festivalActive(S.festivalStart, now);
 /** This week's checklist, cleaned and reset when the festival week moved on. */
-function fw(now = Date.now()) {
+function fwNow(now = Date.now()) {
   const wk = festivalWeek(S.festivalStart, now);
   if (!S.fw || S.fw.wk !== wk) S.fw = fwFor(S.fw, wk);
   return S.fw;
@@ -42,7 +42,7 @@ function giveEgg(e) {
 
 /** Claims goal i: pays the reward and marks it, or says why not. */
 function fwClaim(i) {
-  const f = fw();
+  const f = fwNow();
   if (!fwReady(f, i)) return;
   const g = FW_GOALS[i];
   if (g.reward === "cash") { const c = cashOf(); addMoney(c); coinFly(10); toast("+$" + fmt(c) + "!", "gold"); }
@@ -53,7 +53,7 @@ function fwClaim(i) {
 }
 
 function fwRender() {
-  const f = fw(), now = Date.now(), l = $("fwList");
+  const f = fwNow(), now = Date.now(), l = $("fwList");
   let h = "";
   FW_GOALS.forEach((g, i) => {
     const done = fwDone(f, i), ready = fwReady(f, i);
@@ -67,8 +67,8 @@ function fwRender() {
 
 /** Catch and hatch events from the mission bus. */
 function fwEvent(k, v, id) {
-  if (!on()) return;
-  const f = fw();
+  if (!fwOn()) return;
+  const f = fwNow();
   const luck = k === "catch" && LANTERN_LUCK.hit;
   if (k === "catch") LANTERN_LUCK.hit = false;
   if (k === "catch" && id === FESTIVAL_EGG_ID) {
@@ -103,8 +103,8 @@ export function fwUpdate(dt) {
   if (!b) return;
   if (!FW_UI.init) { FW_UI.init = true; fwInit(); }
   const now = Date.now();
-  if (!on(now)) { FW_UI.line && (FW_UI.line.remove(), FW_UI.line = null, FW_UI.last = ""); return; }
-  const f = fw(now), d0 = f.d;
+  if (!fwOn(now)) { FW_UI.line && (FW_UI.line.remove(), FW_UI.line = null, FW_UI.last = ""); return; }
+  const f = fwNow(now), d0 = f.d;
   fwPlayDay(f, Math.floor(((now - S.festivalStart) % FESTIVAL_DURATION_MS) / 864e5));
   f.d !== d0 && saveSoon();
   if (!FW_UI.line || !FW_UI.line.isConnected) { FW_UI.line = document.createElement("span"); FW_UI.line.className = "fwLine"; b.append(FW_UI.line); FW_UI.last = ""; }
