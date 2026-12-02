@@ -2402,6 +2402,7 @@ import {
           sweetStart: 0.62,
           sweetEnd: 0.88,
           customersFirstNight: 3,
+          resultAutoNext: 6,
           tipMultiplier: 1,
           startCoins: 0,
           musicVolume: 0.5,
@@ -2439,6 +2440,7 @@ import {
           if (k === 'sweetStart') return clamp(value, 0.05, 1.15);
           if (k === 'sweetEnd') return clamp(value, 0.1, 1.28);
           if (k === 'customersFirstNight') return clamp(Math.round(value), 1, 12);
+          if (k === 'resultAutoNext') return clamp(value, 0, 30);
           if (k === 'tipMultiplier') return clamp(value, 0.1, 10);
           if (k === 'startCoins') return clamp(Math.floor(value), 0, 1000000);
           if (k === 'musicVolume') return clamp(value, 0, 1);
@@ -2477,6 +2479,13 @@ import {
                   min: 2,
                   max: 6,
                   step: 1,
+                },
+                'Result Auto Next (0 = off)': {
+                  key: 'resultAutoNext',
+                  type: 'slider',
+                  min: 0,
+                  max: 15,
+                  step: 0.5,
                 },
                 'Tip Multiplier': {
                   key: 'tipMultiplier',
@@ -7245,6 +7254,9 @@ import {
               if (prevT < 1.9 && RES.t >= 1.9 && RES.tier <= 2) {
                 burst(360, 380, 36, ['#ffd24a', '#fff', '#ff8fa3', '#8ef0b0'], 600, 10);
               }
+              // the next customer steps up on their own, so the card is never a place to stop
+              var autoNext = cfg('resultAutoNext');
+              if (autoNext > 0 && !overlay && RES.t >= Math.max(3, autoNext)) afterResult();
               break;
             case 'leave':
               if (!cust || !cust.walking) {
@@ -9856,7 +9868,7 @@ import {
             ctx.restore();
           }
           ctx.restore();
-          if (t > 2.6)
+          if (t > 2.6) {
             txt(
               T('s_tap'),
               360,
@@ -9865,6 +9877,20 @@ import {
               'rgba(255,255,255,' + (0.6 + 0.4 * Math.sin(TM * 5)) + ')',
               { stroke: 'rgba(0,0,0,0.5)', sw: 5 }
             );
+            // timer bar under the prompt: it empties as the next customer is about to step up
+            var autoNext = cfg('resultAutoNext');
+            if (autoNext > 0) {
+              var left = clamp(1 - (t - 2.6) / Math.max(0.4, Math.max(3, autoNext) - 2.6), 0, 1);
+              ctx.fillStyle = 'rgba(0,0,0,0.35)';
+              rr(ctx, 280, 1076, 160, 8, 4);
+              ctx.fill();
+              if (left > 0) {
+                ctx.fillStyle = '#ffd24a';
+                rr(ctx, 280, 1076, Math.max(8, 160 * left), 8, 4);
+                ctx.fill();
+              }
+            }
+          }
         }
         // small share pill on the result card; the host card shows the game's own thumbnail
         function drawSharePill(cx, cy) {
@@ -10098,7 +10124,7 @@ import {
           var sw = 136,
             sh = 60,
             sx = 500,
-            sy = 20;
+            sy = 20 - OY;
           ctx.fillStyle = 'rgba(20,10,40,0.78)';
           rr(ctx, sx, sy, sw, sh, 30);
           ctx.fill();
