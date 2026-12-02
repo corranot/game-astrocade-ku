@@ -234,8 +234,8 @@ full plan unless they add a new game mode or rework the game.
   both still after coordinator review: an urgent fix (a broken game, a serious bug, a real threat) may go sooner
   ("tapi kalo urgent ya gapapa sih", 02:01 WIB); and a game still in its test window (about the first 48 hours after
   its first publish) may get updates sooner, to boost its plays ("untuk semua game2ku yang masih di fase tes juga
-  boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` applies at once and is
-  not a publish.
+  boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` on a published game is held in the
+  draft and reaches players only with the next publish (seen 2 Dec 2026, lesson 165).
   A third exception (29 Nov 2026, "kalo udah polish banget mah gapapa langsung publish", 03:26 WIB 30 Nov): the 24 hours
   are the default, and an update that is fully polished (10/10 on every discipline) and approved by the coordinator
   may be published right away. Every other publish safeguard still applies.
