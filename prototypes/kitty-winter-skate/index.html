@@ -34,15 +34,16 @@
   }, true);
 })();
 </script>
+<!-- fonts load without blocking the first picture; each file only downloads for the script it covers (unicode-range) -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Kitty Winter Skate: 3D Snow Park</title>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js">
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js">
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
+<link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
+<link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
+<link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
 <style>
 :root{--u:clamp(1px,0.27vw,2px);--m:calc(var(--u)*8);--g:calc(var(--u)*8);--h:calc(var(--u)*42);--ink:#102b46;--pill:rgba(16,43,70,.86);--gold:#ffca28;--aqua:#29d3f2;--coral:#ff6b57}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fd8ff;font-family:"Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Noto Sans","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;font-weight:800;color:#fff}
@@ -90,7 +91,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .stick-knob{position:absolute;left:50%;top:50%;width:calc(var(--u)*44);height:calc(var(--u)*44);margin:calc(var(--u)*-22) 0 0 calc(var(--u)*-22);border-radius:50%;background:rgba(255,224,102,.95);border:calc(var(--u)*2) solid #102b46}
 .combo{position:absolute;left:50%;top:43%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*4);pointer-events:none;z-index:7;text-align:center}
 .combo .tn{font-size:calc(var(--u)*22);color:#fff;text-shadow:0 calc(var(--u)*2) 0 #133554,0 0 calc(var(--u)*10) rgba(19,53,84,.6);white-space:nowrap}
-.combo .tc{padding:calc(var(--u)*5) calc(var(--u)*12);border-radius:calc(var(--u)*12);background:rgba(16,43,70,.78);border:calc(var(--u)*2) solid #ffe066;font-size:calc(var(--u)*14);color:#ffe066;white-space:nowrap}
+.combo .tc{direction:ltr;unicode-bidi:isolate;padding:calc(var(--u)*5) calc(var(--u)*12);border-radius:calc(var(--u)*12);background:rgba(16,43,70,.78);border:calc(var(--u)*2) solid #ffe066;font-size:calc(var(--u)*14);color:#ffe066;white-space:nowrap}
 .combo.pop .tn{animation:kws-pop .35s ease-out}
 @keyframes kws-pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 .toast{position:absolute;left:50%;top:calc(var(--m) + var(--h)*4 + var(--g)*4 + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100% - var(--m)*2);box-sizing:border-box;padding:calc(var(--u)*10) calc(var(--u)*16);border-radius:calc(var(--u)*16);background:linear-gradient(180deg,#ff9f43,#ff6b57);border:calc(var(--u)*2) solid #fff5c0;box-shadow:0 6px 18px rgba(8,28,48,.35);font-size:calc(var(--u)*15);line-height:1.2;text-align:center;pointer-events:none;z-index:24;display:flex;align-items:center;gap:calc(var(--u)*10)}
@@ -103,7 +104,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .ftue-layer{position:absolute;inset:0;pointer-events:none;z-index:12;background:radial-gradient(circle calc(var(--u)*70) at var(--fx,50%) var(--fy,50%),transparent 85%,rgba(8,24,42,.22) 100%)}
 .ftue-ring{position:absolute;left:var(--fx,50%);top:var(--fy,50%);width:var(--fs,calc(var(--u)*120));height:var(--fs,calc(var(--u)*120));transform:translate(-50%,-50%);border-radius:50%;border:calc(var(--u)*3) solid #ffe066;box-shadow:0 0 calc(var(--u)*14) rgba(255,230,109,.7);animation:kws-ring 1s ease-in-out infinite alternate}
 @keyframes kws-ring{from{transform:translate(-50%,-50%) scale(.94)}to{transform:translate(-50%,-50%) scale(1.04)}}
-.ftue-card{position:absolute;left:50%;top:calc(var(--m) + var(--h)*5 + var(--g)*5 + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--u)*10);width:min(calc(var(--u)*328),calc(100% - var(--m)*2));box-sizing:border-box;padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*16);background:var(--pill);border:calc(var(--u)*2) solid #ffe066;box-shadow:0 6px 18px rgba(8,28,48,.36);font-size:calc(var(--u)*14);line-height:1.25;pointer-events:none}
+.ftue-card{position:absolute;left:50%;bottom:calc(var(--m) + var(--h) + var(--g)*2 + var(--u)*84 + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--u)*10);width:min(calc(var(--u)*328),calc(100% - var(--m)*2));box-sizing:border-box;padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*16);background:var(--pill);border:calc(var(--u)*2) solid #ffe066;box-shadow:0 6px 18px rgba(8,28,48,.36);font-size:calc(var(--u)*14);line-height:1.25;pointer-events:none}
 .ftue-card .st{flex:0 0 auto;font-size:calc(var(--u)*11);color:#ffe066}
 .ftue-card .tx{flex:1;min-width:0;overflow-wrap:anywhere}
 .ftue-skip{pointer-events:auto;height:calc(var(--u)*34);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*10);background:rgba(255,255,255,.18);border:calc(var(--u)*1.5) solid rgba(255,255,255,.55);font-size:calc(var(--u)*12);flex:0 0 auto}
@@ -159,6 +160,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
     root.innerHTML = '<div id="fail"><button aria-label="retry" onclick="location.reload()">&#8635;</button><div style="font-size:13px;opacity:.85">' + String(why || 'E0') + '</div></div>';
   }
   window.__bootFail = show;
+  window.__load = window.__load || { done: function () {} }; // the game calls done() after its first drawn frame
   addEventListener('error', function (e) {
     if (window.__started) return;
     if (!first) first = 'E2 ' + String(e && e.message || 'err');

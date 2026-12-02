@@ -1160,3 +1160,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     seasonal row timing `[UNKNOWN]`). *Rule:* never join two numbers with spaces in one text node (use separate
     elements or a visible separator); cache viewport size on resize and write HUD text only on change; every Three
     game calls `__load.done()` after its first drawn frame; load only the active language's font, non-blocking.
+
+176. **Make load measurable before optimising it (Kitty Winter Skate P0 round, 2 Dec 2026).** *Broke:* the game never
+    called `__load.done()`, so `tools/load-time.js` timed out and the only number was an emulator 4.1 s with no breakdown.
+    *Worked:* a stub `window.__load` in index.html plus `done()` after the first `render()`; then the timeline split
+    cleanly: three-ready 0.38 s on 4G, first picture 2.39 s (4x CPU, SwiftShader), of which world build is ~0.3 s JS
+    and the rest is compiling 34 shader programs in software GL. Plain `THREE.Points` draw square flakes; give them a
+    round texture. *Rule:* every game calls `__load.done()` after its first drawn frame; report load as three-ready /
+    first picture with the CPU and GL profile named; count `renderer.info.programs` when the first frame is slow.
