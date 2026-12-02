@@ -167,6 +167,11 @@ full plan unless they add a new game mode or rework the game.
   herself. Don't generate, render, propose or set a thumbnail (no
   `generate_thumbnail`, no `set_thumbnail`, no thumbnail candidate images), even
   when a plan or prompt in the repo lists one.
+- **The title on a cover matches the game's title (Larisha, 2 Dec 2026).** Her words: "judul di thumbnail juga
+  harus sama" (22:38 WIB). Any title text written on a game's thumbnail uses the game's current title word for word
+  (a cover may show just the part before the colon, but never a different or older word). When a game is renamed,
+  its cover is checked the same round and, if it shows the old words, gets a new still cover with the exact title
+  (Astrocade `generate_thumbnail` + `set_thumbnail`, reviewed full size and at card size) before that publish.
 - **Always watch the threads.** The coordinator must actively monitor every
   project thread at all times: check the thread list on every wake, unblock or
   restart stalled threads, and never let a thread sit unnoticed.
@@ -234,8 +239,8 @@ full plan unless they add a new game mode or rework the game.
   both still after coordinator review: an urgent fix (a broken game, a serious bug, a real threat) may go sooner
   ("tapi kalo urgent ya gapapa sih", 02:01 WIB); and a game still in its test window (about the first 48 hours after
   its first publish) may get updates sooner, to boost its plays ("untuk semua game2ku yang masih di fase tes juga
-  boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` applies at once and is
-  not a publish.
+  boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` on a published game is held in the
+  draft and reaches players only with the next publish (seen 2 Dec 2026, lesson 165).
   A third exception (29 Nov 2026, "kalo udah polish banget mah gapapa langsung publish", 03:26 WIB 30 Nov): the 24 hours
   are the default, and an update that is fully polished (10/10 on every discipline) and approved by the coordinator
   may be published right away. Every other publish safeguard still applies.
@@ -245,6 +250,9 @@ full plan unless they add a new game mode or rework the game.
   publish; this replaces the 24-hour tempo rule above for public games. Private games (never published or not
   yet public) keep the earlier rules. Every other safeguard stays: full QA (the touch playtest audit included) and
   coordinator review first, verify through the MCP, never re-publish while a review is pending, thumbnails are hers.
+  Restated 2 Dec 2026, 20:29 WIB: "kalo update game yang bukan private mah langsung publish aja gak usah nunggu aku
+  dulu kelamaan". The coordinator publishes an update to a public game itself, right after its own review of the
+  sheets, without asking or waiting for her; threads keep sending draft ids and sheets to the coordinator.
 - **No publishing of private games on 2 Dec 2026 (Larisha, 2 Dec 2026).** Her words: "hari ini gak usah publish game
   yang masih private" (09:07 WIB). On 2 Dec 2026 (WIB) no game that is still private gets `publish_game`, whatever
   its score or QA state; its drafts keep being fixed, audited and saved. Public games keep the rule above. From
@@ -319,6 +327,24 @@ full plan unless they add a new game mode or rework the game.
   selalu kasih aku rekomendasi terbaik selama kita ngobrol" (06:21 WIB). Never dump neutral options and leave Larisha
   guessing: whenever discussing strategy, concepts, tradeoffs, or next steps, always lead with one clear #1
   recommendation backed by `SEEN` data and concrete reasons, then briefly note the runner-up or tradeoff.
+- **SEEN-only gates applied to every game, plan, audit and recommendation (Larisha, 2 Dec 2026, 20:50 WIB).** Read
+  `.claude/rules/astrocade-backend-evidence.md`, `docs/backend-seen-live.md`, playbook §0.1 and
+  `production/market/2026-12-02T1315-full-backend-deep-dig/report.md` before such work. Every answer opens with one #1
+  recommendation backed by a `[SEEN]` source. Checks per game, labelled:
+  - `capabilities.needs` only `"optional"` or `{}`; never `"recommended"`/`"required"` on haptics, motion, camera or
+    mic `[SEEN: 163l_g10al3p5.js mod 819997/532269, blocks playContextCdnUrl on Web]`.
+  - No `craft` or `mine` in a 3D/voxel title `[SEEN: CFG 1130303889 minecraft rubric; minecraft in hidden_theme_rows]`.
+  - Still cover (WebP) set before `publish_game` `[SEEN: set_thumbnail updates the draft only, 2026-12-02T1145-gif-thumbnails]`.
+  - `lib.saveUserGameState`, weekly leaderboard and `lib.share` `[DESIGN CHOICE]` (`[SEEN]`: 8/10 app top_picks
+    champions save + leaderboard; `weekly-leaderboard-2: tabs-default-weekly`). Not for a Toys-theme game: a
+    leaderboard removes it from Toys `[SEEN: CFG 1130303889]`.
+  - Aim for web AND app (android, ios) and `top_picks`: an Original 3D Three.js open-ended progression (sessions over
+    5 min, a reason to return D1-D7 and D8-D30) is the preferred new-game shape `[DESIGN CHOICE]`, from `[SEEN]`
+    `deep_spr_threshold_sec:300`, `retention_weight:15`, `min_plays:50000` (CFG 3478718458) and 10/10 app champions Original.
+  - New-game launch timing follows plays, not days: the previous new game first passes `>=150` plays (leaves
+    `beta`/`new`, `max_plays_for_new:150`) and ideally `>=200` (`dead_game_config plays_threshold:200`)
+    `[SEEN: CFG 3478718458, CFG 288433364]`. Day counts are `[INFERRED]`. Current hold: no new game until Mutant Lab
+    (`01M8N7Q8A4R3CYCQ0BQRCDSYZP`) passes 150-200 plays.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game

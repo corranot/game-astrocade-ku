@@ -85,3 +85,63 @@ These are correlations in a small sample, not platform gates: the recommender's 
 Recommendation (#1): keep the 3 Dec 06:00 UTC re-read as the measurement and change no cooking game for
 plays before it. Runner-up, after the re-read: a natural like moment on the result card (the satisfying
 finish), never a prompt that blocks play.
+
+## Read, 2 Dec 2026 12:05 UTC, and the next lever
+
+Same tool and sample (android, ios, web × en, id × 5 fresh guests). Data: `data/2026-12-02T1200/rows.json`.
+
+| Surface | Reads | Dum | Ice Cream | Martabak |
+|---|---|---|---|---|
+| App | 20 | 1 (#35 android id) | 0 | 0 |
+| Web | 10 | 3 (#84, #85, #98) | 6 (#61 to #76) | 1 (#83 web id) |
+
+`[SEEN: live /v4/feed reads above]` No change from the 02:00 read: the app row still holds our games only in its
+tail. `[SEEN: owner analytics page astrocade.com/create/analytics, read 2 Dec ~12:10 UTC; benchmarks in playbook
+§0.1, production JS 37svu44lwn72f.js]` Each game is scored against the platform's own benchmarks (TTFI under
+5 s; FPS 40+ Optimal, 20-40 Moderate, under 20 Poor):
+
+| Game | TTFI | FPS | Median session |
+|---|---|---|---|
+| Dum Biryani | 5.7 s (misses) | Moderate (misses) | not the weak point |
+| Ice Cream Roll Art | passes | Optimal | 1:44 |
+| Martabak Master | passes | Optimal | 1:17 |
+
+**#1 recommendation `[DESIGN CHOICE]`:** fix Dum's load and frame rate first, since they are the only two
+benchmarks any of the three games misses, and the platform logs both `[SEEN: FEED_GAME_FPS with fpsMin and
+fpsStd, playbook §0.1]`. Whether the ranker weighs them is `[UNKNOWN]`. Runner-up `[INFERRED]`: longer
+sessions for Martabak and Ice Cream (the modal session bucket is 2-5 min `[SEEN: playbook §0.1]`).
+
+Dum round (2 Dec) `[DESIGN CHOICE]`, measured locally (SwiftShader, so relative only): three.js core now loads minified through an import map (122 kB less on the wire,
+loader reaches 6% and 50% about 0.9 s sooner on a 4x-throttled phone profile); slow frames now cut
+resolution before particles; a phone starts at 648p and climbs to 720p on the title only when it holds its
+frame rate; shadows waiting to switch off mid-cook redraw every 4th frame instead of every 2nd. The rest of
+the load is GPU shader and texture work, which software GL here cannot time; the next analytics read is the
+measurement.
+
+## 16:30 UTC 2 Dec: play-duration distributions (Ice Cream, Martabak)
+
+`[SEEN: owner analytics page astrocade.com/create/analytics, past 7 days, "Show Benchmark" on, read 2 Dec ~16:30
+UTC; shots in analytics-2026-12-02T1630/]` Bar heights read off the chart (±1 point); the benchmark is the page's own
+dotted curve.
+
+| Bucket | Benchmark | Ice Cream | Martabak (before the 16:27 publish) |
+|---|---|---|---|
+| <10 s | ~5% | ~4% | ~9% |
+| 10-30 s | ~13% | ~15% | ~14% |
+| 30-60 s | ~17% | ~15% | ~13% |
+| 1-2 min | ~22% | ~22% | ~30% |
+| 2-5 min | ~25% | ~28% | ~26% |
+| 5-10 min | ~15% | ~12% | ~5% |
+| 10 min+ | ~4% | ~4% | ~3% |
+
+Ice Cream: median 1:43, P75 3:32, 6.3K plays (5.1K significant), TTFI 4.0 s, 0-interaction 9%. Martabak: median
+1:18, P75 2:33, 574 plays (443 significant), TTFI 3.1 s, 0-interaction 3%.
+
+- **Ice Cream follows the benchmark curve** within 3 points in every bucket. A touch bot playing its loop
+  (first cup 23 s, full cups ~50 s, 6 s rating card that moves on by itself, gift box that opens by itself) found
+  no point where play waits for the player. `[DESIGN CHOICE]` no change this round.
+- **Martabak is heavy at 1-2 min (+8) and light at 5-10 min (-10).** A perfect bot needs ~123 s for night 1's three
+  customers, after which the night summary waits for a tap ("Next night" or the shop). `[INFERRED]` the night-1
+  summary is where most sessions end. The 16:27 publish (result card moves on by itself) does not touch that
+  screen. Next round `[DESIGN CHOICE]`: the night summary leads straight into night 2 unless the player opens the
+  shop. Measure with the next 7-day read.

@@ -1028,3 +1028,76 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     seconds late and fake double fires. Zero-defect review of the sheets also caught old defects in the same drafts
     (dead bands, icon-only buttons, a camera inside the cat, a hint stuck in the old language, Arabic "!" at the wrong
     end under RTL); fix them in the same publish.
+
+165. **Audit the whole account from the public profile, not game by game** (SEEN compliance audit, 2 Dec 2026).
+    `GET /v3/games?view=profile&username=Larisha` carries `capabilities`, `thumbnailUrl`, `animatedThumbnailUrl`,
+    `hasLeaderboard` and `playContextCdnUrl`; one fetch per game of that gzip gives the live code to grep. 65 games
+    audited in about a minute (`production/market/2026-12-02T1400-seen-compliance-audit/`). Grep `share` with
+    wrappers in mind (`hostLib?.share?.(`, `window.lib?.share?.(`, a local `share(` alias): a narrow regex reported
+    four false misses. A title saved through `save_draft` on a published game does NOT go live at once, whatever the
+    tool text says: `list_my_games` and the profile kept the old title (`unpublished_edits: true`) until the
+    coordinator published; live 2 Dec 14:26 UTC. A rename is a normal draft plus publish.
+
+166. **`three.module.min.js` pulls the unminified core, and slow phones cut the wrong thing first** (Dum Biryani,
+    2026-12-02). The owner analytics page showed Dum as the only cooking game missing two platform benchmarks
+    (TTFI 5.7 s against under 5 s, FPS Moderate). Root causes: Dum imported cdnjs `three.module.min.js`, which
+    imports `three.core.js` (205 kB gzip unminified), because it lacked the import-map remap the newer games
+    carry; and its adaptive quality spent three 1.2 s slow windows lowering particles before it touched
+    resolution, though fill rate is what slows a phone GPU. Fix: the import map plus modulepreload, resolution
+    first, phones start at 648p and climb on the title, lean shadows while a switch-off waits. Measured on the
+    4x-throttled profile: 122 kB less, loader 0.9 s sooner to 50%. *Rule:* every Three game that imports the
+    cdnjs module build carries the `three.core.js` → `three.core.min.js` import map (grep the served srcdoc's
+    request waterfall, `WF=1 node tools/live-load.js`, for `three.core.js`); an adaptive-quality ladder drops
+    resolution before effects. The touch audit also found that the reveal speed-up tap could land on the
+    result card's Rank pill as the card appears and open the leaderboard; result-card buttons now ignore taps for
+    450 ms after the card shows. Audit runs in parallel on 4 cores starved the 2-second masala prompts and
+    stalled every mode on both old and new builds: run SwiftShader touch audits one at a time.
+
+167. **A rename checks the cover the same round; word-for-word means spaces and symbols too (2 Dec 2026).** Mega
+    Dozer ("Crush & Mine" to "Crush & Dig") and Candy Cave Vacuum ("Candy Mine" to "Candy Cave") were renamed and
+    published with covers still showing the old words; the owner caught it ("judul di thumbnail juga harus sama").
+    Fix: an edit-only `generate_thumbnail` that keeps the art and swaps the words, reviewed full size and at card
+    size, `set_thumbnail`, then a publish. Review then rejected "CandyCave" (no space) and "Splash Master 2" (no
+    "#"): spell out spacing and symbols in the instruction and check them letter by letter. Rule in `CLAUDE.md`
+    ("The title on a cover matches the game's title"). Report:
+    `production/market/2026-12-02T1545-cover-title-check/report.md`.
+
+168. **An icon-only close button and a game missing the lost-lift shim; strict reuse audit (Dum Biryani, 2 Dec
+    2026).** Review found the Kitchen panel's close button was an X with no text (the "text on every control"
+    rule). Fix: a localized "Close" label under the round button in all 8 languages, measured on every panel (the
+    widest, French, kept 8 px from the sheet edge only after the button moved from right 6 px to 10 px; the title
+    gap grew to 28 px so the label never touches the first row). Dum was also on the sweep's "click-only" list:
+    its DOM buttons fired on click, which never comes after a lost lift. It now carries the shared
+    `tools/shims/lost-lift-tap.js` as its first script. The audit bot's `REUSE=1` mode now also swallows trusted
+    touchend and click (not only pointerup), matching what the Android app does; plain, stuck, held and strict
+    reuse all passed 12/12. *Rule:* measure a new label after the panel's open animation ends (1.5 s), or the
+    scale transform reports false overlaps and false tap misses.
+
+169. **A result card that waits for a tap is a stopping point; a Skip pill placed in game space drifts on tall
+    phones (Martabak Master, 2 Dec 2026).** Owner analytics put Martabak's median session at 77 s, under the
+    90 s significant-play threshold (`sig_threshold` 90 s, `[SEEN: backend-seen-live.md]`). A touch bot that
+    cooks perfectly needs about 40 s per customer, about 123 s for night 1's three, so the median player leaves
+    inside night 1, around the first result card `[INFERRED]` (the exact drop point is `[UNKNOWN]`: the funnel
+    logs go to `lib.log`, which we cannot read). The card waited for "Tap to continue" with no time limit. Fix
+    `[DESIGN CHOICE]`: after 6 s (`resultAutoNext` in the game's settings, 0 turns it off) the next customer steps
+    up on their own, and a timer bar under the prompt empties to show it; a tap still skips at once. The same
+    run found the first-order tutorial's Skip pill drawn at y 20 in game space, which on a 360x780 phone lands
+    140 px down, under the "Night 1 open for business" banner; it now sits at `20 - OY`, in the top bar like
+    the other pills. *Rule:* anything meant to sit in the top bar is placed relative to the screen top
+    (`-OY`), never at a fixed game-space y; and every between-rounds card in a short-session game advances on
+    its own.
+    Review then caught the pan lid of the "Lid on... cooking!" beat flying in from above the screen and across
+    the Night pill for a moment; a momentary overlap counts as a defect too. A first fix kept it below the top
+    bar but it still crossed the order card's text, so the lid now slides in from the right and out to the left
+    at pan height, fading at both ends. *Rule:* check animation paths against the HUD and every text card, not
+    only resting positions; a sideways path at the object's own height is the simplest clear route.
+
+170. **Read the play-duration chart against its benchmark before changing session length (cooking games, 2 Dec
+    2026).** The owner analytics page draws each game's play-duration buckets with the platform benchmark as a
+    dotted curve `[SEEN]`. Ice Cream (median 1:43) follows the curve within 3 points in every bucket, and a touch
+    bot found no screen in its loop that waits for the player, so it got no change. Martabak (median 1:18) sits
+    8 points over the curve at 1-2 min and 10 under at 5-10 min; night 1 takes ~2 min and its summary waited for
+    a tap. Fix `[DESIGN CHOICE]`: the summary opens the next night after 10 s with no touch (`nightAutoNext`),
+    with a timer bar under Next Night; any touch restarts the wait, so the shop, gifts, missions and album stay
+    reachable. *Rule:* find the bucket that is out of line with the benchmark and the screen where the game
+    waits at that time, then change only that screen.
