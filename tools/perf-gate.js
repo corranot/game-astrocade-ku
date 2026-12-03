@@ -11,6 +11,7 @@
 //  - no GL trouble: any shader/program compile error or WebGL warning on the console during the run = FAIL (a
 //    quality tier whose shader fails drops scenery silently; Sunset Carnival low tier, 3 Dec 2026).
 // Real-device FPS is NOT ASSESSED here (software GL frame rate is not a phone GPU); see memory real-gpu-fps-probe.
+//  - noise guard: a fixed reference scene runs before and after the game; a slow host gives NOT ASSESSED, not a verdict.
 // Usage: node tools/perf-gate.js <gameDir> [seconds=12]
 const path = require('path'), fs = require('fs');
 const { open, startFlow, outDir } = require('./gates/common');
@@ -22,7 +23,7 @@ function adaptiveInCode(dir) {
   const dprCap = /setPixelRatio\(\s*Math\.min\(/.test(src) || /maxDpr|dprCap|MAX_DPR/i.test(src);
   return { frameTime, tierSwitch, dprCap, adaptive: frameTime && tierSwitch };
 }
-async function run(dir, secs = 12) {
+async function measure(dir, secs = 12) {
   const A = await open(dir, { dpr: 3 }), out = outDir('perf', A.name), rep = { game: A.name, gate: 'perf-smooth', budget: { p50: P50, p95: P95, dprMax: DPR_MAX }, realDeviceFps: 'NOT ASSESSED' };
   try {
     await startFlow(A); await A.wait(1500);
@@ -52,5 +53,20 @@ async function run(dir, secs = 12) {
   finally { rep.errors = [...new Set(A.errs.concat(await A.ev(() => window.__errs).catch(() => [])))].slice(0, 5); await A.close(); }
   return rep;
 }
-module.exports = { run };
+// Noise guard (coordinator, 4 Dec 2026, lesson 220): the same game read FAIL then PASS (Sunset) and p50 11 then 15.9 ms
+// (Reel) with no code change, because the shared cloud CPU varies. A fixed reference (tools/fixtures/perf-ref, never
+// edited; p50 ~5.3 ms / p95 ~8.4 ms at 4x on a healthy host) runs right before and right after the game. If either
+// reference run is itself over the budget, or is over REF_SLOW x its healthy p50 while the game fails, the host is too
+// slow to judge: the verdict is NOT ASSESSED (never PASS) and the run is repeated later. Budgets are unchanged.
+const REF = path.join(__dirname, 'fixtures/perf-ref'), REF_P50 = 5.3, REF_SLOW = 1.5;
+async function run(dir, secs = 12) {
+  const ref = async () => { try { const r = await measure(REF, secs); return r.mainThreadMs || null; } catch (e) { return null; } };
+  const r0 = await ref(), rep = await measure(dir, secs), r1 = await ref(); rep.reference = { before: r0, after: r1, healthyP50: REF_P50 };
+  const refs = [r0, r1].filter(Boolean); if (refs.length < 2) { rep.why = (rep.why || []).concat('noise reference did not run'); if (rep.verdict === 'PASS') rep.verdict = 'NOT ASSESSED'; return rep; }
+  const over = refs.some((m) => m.p50 > P50 || m.p95 > P95), slow = refs.some((m) => m.p50 > REF_SLOW * REF_P50);
+  rep.reference.hostSlowdown = +(Math.max(...refs.map((m) => m.p50)) / REF_P50).toFixed(2);
+  if (over || (slow && rep.verdict === 'FAIL')) { rep.verdictRaw = rep.verdict; rep.verdict = 'NOT ASSESSED'; rep.why = (rep.why || []).concat(`host too slow to judge: reference p50 ${refs.map((m) => m.p50).join('/')} ms, p95 ${refs.map((m) => m.p95).join('/')} ms (healthy ~${REF_P50}); re-run`); }
+  return rep;
+}
+module.exports = { run, measure };
 if (require.main === module) run(process.argv[2], +(process.argv[3] || 12)).then((r) => { console.log(JSON.stringify(r, null, 1)); fs.writeFileSync(path.join(outDir('perf', r.game), 'perf.json'), JSON.stringify(r, null, 1)); });

@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Perf gate noise reference (tools/perf-gate.js): a FIXED scene and a FIXED per-frame JS load that never change, run
+     back-to-back with each game. If this reference is itself over the frame budget, the host is too slow/noisy to
+     judge the game, and the game's perf verdict is NOT ASSESSED. Do not edit it: its numbers are only comparable
+     run to run while it stays byte-identical. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#1b2433;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" } }</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(1.5); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x1b2433); const c = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100); c.position.set(0, 6, 12); c.lookAt(0, 0, 0);
+const sun = new THREE.DirectionalLight(0xffffff, 2.5); sun.position.set(4, 10, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); s.add(sun, new THREE.HemisphereLight(0xbcd, 0x334, 1));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x557744, roughness: 0.9 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
+const geo = new THREE.TorusKnotGeometry(0.4, 0.14, 96, 12), mats = [0xe0574a, 0xf2b84b, 0x5aa9e6, 0x8bd17c].map((k) => new THREE.MeshStandardMaterial({ color: k, roughness: 0.4, metalness: 0.1 }));
+const items = []; for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(geo, mats[i % 4]); m.position.set((i % 8) * 1.4 - 4.9, 0.7, Math.floor(i / 8) * 1.4 - 3.5); m.castShadow = true; s.add(m); items.push(m); }
+// fixed JS load per frame (an AI/physics tick stand-in): deterministic math over a fixed array
+const N = 6000, xs = new Float64Array(N); for (let i = 0; i < N; i++) xs[i] = (i * 7919) % 1000;
+let t = 0; function frame() { t += 1 / 60; let acc = 0; for (let k = 0; k < 3; k++) for (let i = 0; i < N; i++) { xs[i] = (xs[i] * 1.000013 + Math.sin(i + t)) % 1000; acc += Math.sqrt(xs[i]); }
+  for (let i = 0; i < items.length; i++) { items[i].rotation.y = t + i * 0.1; items[i].position.y = 0.7 + Math.sin(t * 2 + i) * 0.2 + acc * 0; }
+  r.render(s, c); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script></body></html>
