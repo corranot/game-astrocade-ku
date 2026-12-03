@@ -162,3 +162,15 @@ On the web, Martabak appears in 4 of 10 reads (#73-84), where the 12:00 UTC 2 De
 `[INFERRED]` one app hit in 20 at baseline is within guest-to-guest noise, so the app result reads as "not in
 the app row before or after", not as a drop. The 2 Dec updates were about session length; their effect shows in
 the 7-day duration buckets, which are the next read.
+
+## 06:00 UTC 3 Dec: second re-read (scheduled)
+
+`data/2026-12-03T0600/`, same script and sample. `[SEEN: live /v4/feed]`
+
+- App (20 reads): Dum 0, Ice Cream 0, Martabak 0. With the 03:00 read: **0 in 40 app reads, 0 per 100 for all
+  three**, against the 1 Dec baseline of Dum 5 per 100 (1 in 20) and 0 for the other two.
+- Web (10 reads): Martabak 3/10 (#67 en; #76, #83 id), Ice Cream 2/10 (#73, #87 en), Dum 0/10.
+
+Reading: none of the three is in the app Cooking row; Martabak holds on the web at 3-4 in 10 reads. `[INFERRED]`
+the 2 Dec session-length updates have not moved app placement yet; the next measure is the 7-day duration buckets
+on the owner analytics page.
