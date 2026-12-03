@@ -21,14 +21,16 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComp
       let d = 99; for (const c of W.colliders) d = Math.min(d, c.kind === 'circle' ? Math.hypot(x - c.x, z - c.z) - c.r : Math.hypot(x - Math.max(c.x0, Math.min(x, c.x1)), z - Math.max(c.z0, Math.min(z, c.z1))));
       if (!best || d > best[2]) best = [x, z, d]; }
     return best; });
+  if (process.env.SPOT === 'spawn') spot.splice(0, 3, 0, 11.5, 0); // the player's own start point (SPOT=spawn), every drag from a fresh start
+  const N = process.env.SPOT === 'spawn' ? 16 : 8;
   const rows = []; let worst = 0;
   for (const head of ['swipe', 1.3, -2.4]) {
     await p.evaluate(() => { const P = window.__game.player; P.x = -3; P.z = 12; P.pitch = 0; });
     await p.evaluate((s) => { const P = window.__game.player; P.x = s[0]; P.z = s[1]; }, spot);
     if (head === 'swipe') { await tp('touchStart', 300, 420); for (let i = 1; i <= 8; i++) { await tp('touchMove', 300 - i * 8, 420); await p.waitForTimeout(30); } await tp('touchEnd'); await p.waitForTimeout(200); }
     else await p.evaluate((y) => { window.__game.player.yaw = y; }, head);
-    for (let k = 0; k < 8; k++) {
-      const a = k * Math.PI / 4, sx = 90, sy = 600, ex = sx + Math.cos(a) * 50, ey = sy - Math.sin(a) * 50;
+    for (let k = 0; k < N; k++) {
+      const a = k * Math.PI * 2 / N, sx = 90, sy = 600, ex = sx + Math.cos(a) * 50, ey = sy - Math.sin(a) * 50;
       const p0 = await p.evaluate((s) => { const P = window.__game.player; P.x = s[0]; P.z = s[1]; return [P.x, P.z, P.yaw]; }, spot);
       await tp('touchStart', sx, sy); for (let i = 1; i <= 5; i++) { await tp('touchMove', sx + (ex - sx) * i / 5, sy + (ey - sy) * i / 5); await p.waitForTimeout(16); }
       await p.waitForTimeout(500);
@@ -38,12 +40,12 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComp
       const fwd = dx * -Math.sin(y) + dz * -Math.cos(y), side = dx * Math.cos(y) + dz * -Math.sin(y);
       let err = (Math.atan2(fwd, side) - a) * 180 / Math.PI; err = ((err + 540) % 360) - 180;
       const dist = Math.hypot(dx, dz); worst = Math.max(worst, dist < 0.05 ? 999 : Math.abs(err));
-      rows.push({ yaw: +y.toFixed(2), drag: k * 45, err: +err.toFixed(2), m: +dist.toFixed(2) });
+      rows.push({ yaw: +y.toFixed(2), drag: +(k * 360 / N).toFixed(1), err: +err.toFixed(2), m: +dist.toFixed(2) });
     }
     if (head === 'swipe') await p.screenshot({ path: `${out}-swipe.png` });
   }
   console.log('spot', JSON.stringify(spot)); console.log(JSON.stringify(rows));
   await b.close(); srv.close();
-  console.log(worst <= 1 ? `ok  stick: 24 drags (8 angles x 3 headings) walk within ${worst.toFixed(2)} deg of the drag` : `FAIL stick: worst error ${worst.toFixed(2)} deg`);
+  console.log(worst <= 1 ? `ok  stick: ${rows.length} drags (${N} angles x 3 headings, ${process.env.SPOT === "spawn" ? "from the spawn" : "open plaza"}) walk within ${worst.toFixed(2)} deg of the drag` : `FAIL stick: worst error ${worst.toFixed(2)} deg`);
   process.exitCode = worst <= 1 ? 0 : 1;
 })();
