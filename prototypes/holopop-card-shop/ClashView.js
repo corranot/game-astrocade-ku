@@ -103,9 +103,14 @@ export class ClashView {
       const p = this.st.toScreen(this.lanes[l].home.x, this.lanes[l].home.y - this.app.cfg.clash.cardWidth * 0.82);
       return `<div class="lanel" style="left:${p.x}px;top:${p.y}px"><span class="lbl">${esc(this.laneLabel(b))}</span></div>`;
     }).join('');
+    // the timer sits one grid step under the goal line; the Rival tag sits under the rival's cards, clear of both
+    const u = this.app.u;
+    const g = this.app.hud.rectOf(this.app.hud.goalEl);
+    const timerY = Math.max(y(0.13), g ? g.y + g.h + u * 8 : 0);
+    const foeY = this.st.toScreen(0, this.foe[0].home.y - this.foe[0].h / 2).y + u * 8;
     this.ui.innerHTML = `
-      <div class="timer" id="tm" style="top:${y(0.155)}px"><span class="i">⏱</span><span class="num" id="tmv">${Math.ceil(this.left)}</span></div>
-      <div class="sidel foe" style="top:${y(0.205)}px"><span class="lbl">${esc(t('foe'))}</span></div>
+      <div class="timer" id="tm" style="top:${timerY}px"><span class="i">⏱</span><span class="num" id="tmv">${Math.ceil(this.left)}</span></div>
+      <div class="sidel foe" style="top:${foeY}px"><span class="lbl">${esc(t('foe'))}</span></div>
       <div class="sidel you" style="top:${y(0.69)}px"><span class="lbl">${esc(t('you'))}</span></div>
       ${labels}
       <div class="nums" id="nums"></div>`;
@@ -182,8 +187,11 @@ export class ClashView {
         if (!foe.faceUp) foe.flip(true);
         this.app.audio.play('sfx_flip', { vol: 0.8 });
         const p = this.lanes[l].home;
-        const a = this.st.toScreen(p.x, p.y + 30);
-        nums.insertAdjacentHTML('beforeend', `<div class="vs ${r.win ? 'w' : 'l'}" style="left:${a.x}px;top:${a.y}px"><span class="num">${r.me}</span><span class="x">:</span><span class="num">${r.foe}</span></div>`);
+        // the score takes the lane label's place under the cards, never on top of them
+        const a = this.st.toScreen(p.x, p.y - this.app.cfg.clash.cardWidth * 0.82);
+        const lab = this.ui.querySelectorAll('.lanel')[l];
+        if (lab) lab.style.visibility = 'hidden';
+        nums.insertAdjacentHTML('beforeend', `<div class="vs ${r.win ? 'w' : 'l'}" style="left:${a.x}px;top:${a.y + this.app.u * 12}px"><span class="num">${r.me}</span><span class="x">:</span><span class="num">${r.foe}</span></div>`);
         setTimeout(() => {
           const winCard = r.win ? this.hand[this.c.placed[l]] : foe;
           winCard.pop = 1;

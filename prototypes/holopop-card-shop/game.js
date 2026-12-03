@@ -17,7 +17,7 @@ import { AlbumView, InspectView } from './AlbumView.js';
 import { ClashView } from './ClashView.js';
 import { clashReward } from './MiniClashEngine.js';
 import { drawPoster } from './PhotoShareStudio.js';
-import { texture } from './AssetBank.js';
+import { texture, assetUrl } from './AssetBank.js';
 import { CARDS, SERIES, RARITY_COLOR, MAX_TIER } from './CardCatalog.js';
 import * as P from './ProgressionStore.js';
 
@@ -217,11 +217,13 @@ class HoloPopShop {
     this.standSlots = [0, 1, 2].map((i) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
       m.renderOrder = 1;
+      m.visible = false; // shown only in the shop, never behind the title
       g.add(m);
       this.stage.addPick(m, { kind: 'stand', slot: i, order: 2 });
       // a little easel shadow under each stand
       const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.stage.soft, color: 0x2a0a10, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false }));
       sh.renderOrder = 0;
+      sh.visible = false;
       g.add(sh);
       m.shadow = sh;
       return m;
@@ -346,13 +348,14 @@ class HoloPopShop {
     const ids = [1, 5, 9];
     const tiers = [5, 6, 4];
     this.titleCards = ids.map((id, i) => {
-      const c = new Card25D(id, tiers[i], i === 1 ? 250 : 190);
+      const c = new Card25D(id, tiers[i], i === 1 ? 270 : 196);
       c.group.renderOrder = 80 + (i === 1 ? 5 : i);
       this.stage.layer(80).add(c.group);
       return c;
     });
     this.titleEl = this.hud.add(`<div class="title">
       <div class="logo"><div class="a">HoloPop</div><div class="b">Card Shop</div></div>
+      <div class="feats">${[['🎁', 'tab_packs'], ['🤝', 'h_sell'], ['✨', 'tab_polish'], ['⚔️', 'duel']].map(([i, k]) => `<div class="feat"><span class="i">${i}</span><span class="lbl">${esc(t(k))}</span></div>`).join('')}</div>
       <div class="load" id="ld"><b></b></div>
       <button class="play" id="play" hidden><span>▶</span><span class="lbl">${esc(t('play'))}</span></button>
       <div class="loadt" id="ldt"><span class="lbl">${esc(t('loading'))}</span></div>
@@ -426,8 +429,9 @@ class HoloPopShop {
     const shop = mode === 'shop';
     this.hud.sides(shop);
     this.ui.querySelector('#tabs').style.visibility = mode === 'pack' || mode === 'clash' ? 'hidden' : '';
-    this.dimTarget = shop ? 0 : mode === 'pack' ? 0.5 : 0.72;
+    this.dimTarget = shop ? 0 : mode === 'pack' ? 0.45 : 0.55;
     this.standSlots.forEach((m, i) => (m.visible = shop && this.s.display[i] < 0));
+    this.standSlots.forEach((m) => (m.shadow.visible = shop));
     this.stands.forEach((c) => c && (c.group.visible = shop));
     if (mode === 'shop') {
       if (this.cu && this.visitor.here) this.renderCounter();
@@ -464,6 +468,7 @@ class HoloPopShop {
     if (this.view && this.view.ui) this.view.ui.style.visibility = 'hidden';
     if (this.view && this.view.group) this.view.group.visible = false;
     this.inspectView = new InspectView(this, id);
+    this.hud.sides(false); // the Back button takes the tool column's corner
     this.dimTarget = 0.8;
   }
   closeInspect() {
@@ -473,7 +478,8 @@ class HoloPopShop {
     if (this.view && this.view.ui) this.view.ui.style.visibility = '';
     if (this.view && this.view.group) this.view.group.visible = true;
     if (this.view && this.view.build) this.view.build();
-    this.dimTarget = this.mode === 'shop' ? 0 : 0.72;
+    this.hud.sides(this.mode === 'shop');
+    this.dimTarget = this.mode === 'shop' ? 0 : 0.55;
   }
 
   afterPack(opts) {
@@ -519,12 +525,17 @@ class HoloPopShop {
     const sp = this.stage.toScreen(a.x, a.y);
     if (this.cu.vip != null) {
       const v = P.VIP[this.cu.vip];
+      const pre = (this.vipPre = this.vipPre || {});
+      if (!pre[v.who] && assetUrl(v.who)) (pre[v.who] = new Image()).src = assetUrl(v.who); // the gift sheet's portrait is ready when it opens
       const el = hud.add(`<div class="bubble in vipcard"><div class="tag">${esc(t('vip_hello'))}</div><div class="vipbig">🎁</div><div class="tag">${esc(t('vip_day', { n: this.cu.vip + 1 }))}</div></div>`);
       this.placeBubble(el, sp);
       const row = hud.add('<div class="haggle"></div>');
       row.appendChild(hud.button('hg gift', '🎁', t('vip_claim'), () => this.claimVip()));
       hud.setGoal(t('vip_hello'), '🎉');
-      this.holdCard(-1);
+      if (this.s.packsOpened > 0) {
+        this.holdCard(this.bestCard()); // the counter shows off your best card to the VIP
+        this.heldFeatured = true;
+      } else this.holdCard(-1);
       return;
     }
     const have = P.spare(this.s, this.cu.want);
@@ -563,6 +574,7 @@ class HoloPopShop {
       this.held = null;
       return;
     }
+    this.heldFeatured = false;
     const c = new Card25D(id, this.s.owned[id][1], Math.min(230, Math.round(this.heldHome().h / 1.4)));
     c.group.renderOrder = 45;
     this.stage.layer(40).add(c.group);
@@ -899,17 +911,24 @@ class HoloPopShop {
   sheetRank() {
     const s = this.s;
     const mine = P.collectorPower(s);
-    const body = this.hud.sheet(t('rank_title'), `<div class="board"><div class="row me"><span class="rk">⭐</span><div class="grow"><div class="t1">${esc(t('you'))}</div></div><span class="num pw">${fmt(mine)}</span></div><div id="lbrows"><div class="row"><span class="lbl">…</span></div></div></div>`);
+    const body = this.hud.sheet(t('rank_title'), `<div class="board"><div class="row me"><span class="rk">⭐</span><div class="grow"><div class="t1">${esc(t('you'))}</div></div><span class="num pw">${fmt(mine)}</span></div><div id="lbrows"><div class="lbnote">${esc(t('loading'))}…</div></div></div>`);
+    // only the platform's real weekly board is shown; nothing is made up when it is empty or unreachable
+    const box = body.querySelector('#lbrows');
+    const empty = () => {
+      if (box.isConnected) box.innerHTML = `<div class="lbnote">${esc(t('rank_empty'))}</div>`;
+    };
     try {
-      if (hasLib() && lib.getTopNEntriesFromLeaderboard) {
-        Promise.resolve(lib.getTopNEntriesFromLeaderboard(5)).then((res) => {
-          const list = (res && (res.entries || res.data || res)) || [];
-          const box = body.querySelector('#lbrows');
-          if (!box || !Array.isArray(list)) return;
-          box.innerHTML = list.slice(0, 5).map((e, i) => `<div class="row"><span class="rk num">${e.rank || i + 1}</span><div class="grow"><div class="t1">${esc(e.username || e.name || '—')}</div></div><span class="num pw">${fmt(e.score || 0)}</span></div>`).join('') || '';
-        }).catch(() => {});
-      }
-    } catch (e) { /* guest */ }
+      if (!hasLib() || !lib.getTopNEntriesFromLeaderboard) return empty();
+      Promise.resolve(lib.getTopNEntriesFromLeaderboard(5)).then((res) => {
+        const list = res && (res.entries || res.data || res);
+        const rows = Array.isArray(list) ? list.filter((e) => e && Number.isFinite(+e.score)).slice(0, 5) : [];
+        if (!box.isConnected) return;
+        if (!rows.length) return empty();
+        box.innerHTML = rows.map((e, i) => `<div class="row"><span class="rk num">${e.rank || i + 1}</span><div class="grow"><div class="t1">${esc(e.username || e.name || '—')}</div></div><span class="num pw">${fmt(+e.score)}</span></div>`).join('');
+      }, empty);
+    } catch (e) {
+      empty();
+    }
   }
 
   bestCard() {
@@ -988,7 +1007,7 @@ class HoloPopShop {
     }
     if (this.mode === 'shop' && !s.tut.show && !this.cu && s.tut.sold) {
       const grid = this.hud.S.querySelector('.cardgrid .cell');
-      if (grid) return { rect: () => this.hud.rectOf(grid), text: t('a_show') };
+      if (grid) return { rect: () => this.hud.rectOf(grid), text: t('a_show'), below: true }; // the sheet title sits above
       return { rect: () => this.standRect(1), text: t('g_show') };
     }
     if (!s.tut.polish && s.tut.show) {
@@ -1045,6 +1064,11 @@ class HoloPopShop {
           return;
         }
         if (this.held) this.held.press = 1;
+        // between visitors the counter shows your best card; tap it to look closer
+        if (this.held && this.heldFeatured && !this.cu) {
+          const w = this.stage.toWorld(e.clientX, e.clientY), h = this.heldHome(), c = this.held;
+          if (Math.abs(w.x - h.x) < c.w / 2 && Math.abs(w.y - h.y) < c.h / 2) this.inspect(c.id, 'shop');
+        }
       }
     });
     on('pointermove', (e) => {
@@ -1090,6 +1114,11 @@ class HoloPopShop {
       if (this.visitorWait <= 0) this.nextVisitor();
     }
     this.visitor.update(dt, time);
+    // no visitor at the window: the best card fills the counter instead of an empty mat
+    if (this.mode === 'shop' && !this.cu && !this.held && !this.inspectView && this.s.packsOpened > 0) {
+      this.holdCard(this.bestCard());
+      this.heldFeatured = true;
+    }
     // held card
     (this.heldAll || []).forEach((c) => {
       const h = this.heldHome();
@@ -1111,7 +1140,8 @@ class HoloPopShop {
       } else {
         c.group.position.set(h.x, h.y - (1 - e) * 220 + Math.sin(time * 1.5) * 5, 0);
         c.group.scale.setScalar((0.7 + 0.3 * e) * (1 - c.press * 0.05));
-        c.group.visible = this.mode === 'shop' && !this.inspectView;
+        // the showpiece card steps aside while a camera beat frames something else
+        c.group.visible = this.mode === 'shop' && !this.inspectView && !(this.heldFeatured && c === this.held && this.cine.busy);
         if (Math.random() < dt * (c.tier >= 3 ? 6 : 2)) this.stage.glints(h.x, h.y, c.w, c.h, 1);
       }
       c.update(dt, time);
@@ -1142,9 +1172,10 @@ class HoloPopShop {
     // title cards
     if (this.titleCards) {
       this.titleCards.forEach((c, i) => {
-        const p = this.stage.framePos([0.27, 0.5, 0.73][i], [0.5, 0.45, 0.5][i]);
-        c.group.position.set(p.x, p.y + Math.sin(time * 1.2 + i) * 10, 0);
-        c.group.rotation.z = [0.14, 0, -0.14][i];
+        // side cards sit clear of the middle one so every name reads, and inside the screen edge
+        const p = this.stage.framePos([0.17, 0.5, 0.83][i], [0.55, 0.5, 0.55][i]);
+        c.group.position.set(p.x, p.y + Math.sin(time * 1.2 + i) * 8, 0);
+        c.group.rotation.z = [0.07, 0, -0.07][i];
         c.setTilt(Math.sin(time * 0.8 + i * 1.7) * 0.6, Math.cos(time * 0.6 + i) * 0.3);
         c.update(dt, time);
         if (Math.random() < dt * 4) this.stage.glints(p.x, p.y, c.w, c.h, 1);
@@ -1228,7 +1259,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
     getUserGameState: async () => ({ state: store.state }),
     saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
     addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: 7 }),
-    getTopNEntriesFromLeaderboard: async () => ({ userRank: 7, entries: [{ rank: 1, username: 'StarCollector', score: 9120 }, { rank: 2, username: 'FoilFox', score: 7340 }, { rank: 3, username: 'PackPal', score: 6010 }] }),
+    getTopNEntriesFromLeaderboard: async () => ({ entries: window.__lb || [] }),
     share: async (payload) => { (window.__shares = window.__shares || []).push({ title: payload.title, text: payload.text, image: !!payload.image }); },
     haptics: { play() {} },
   };

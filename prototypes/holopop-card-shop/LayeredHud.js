@@ -115,6 +115,7 @@ export class Hud {
     return this.ui.querySelector(`[data-k="${k}"]`);
   }
   chrome(show) {
+    this.chromeOn = show;
     ['.top', '.goal', '#side-l', '#side-r', '#tabs'].forEach((s) => {
       this.ui.querySelector(s).style.visibility = show ? '' : 'hidden';
     });
@@ -240,7 +241,7 @@ export class Hud {
     this.T.innerHTML = '';
     this.spotFn = null;
     this.ui.classList.remove('tut-below');
-    this.goalEl.style.visibility = '';
+    this.goalEl.style.visibility = this.chromeOn === false ? 'hidden' : '';
   }
   follow() {
     if (!this.spotFn || !this.spotEl) return;

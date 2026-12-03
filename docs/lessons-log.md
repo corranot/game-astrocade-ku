@@ -1300,3 +1300,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
     *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
     a scroll list that cuts a row shows a fade.
+190. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
+    *Broke:* the first draft passed every audit, yet the review found: the goal pill (a bare star) showing over the
+    title logo, because `unspot()` un-hid the goal even while the HUD chrome was off; title side cards with cut names
+    and an empty band above Play; duel scores drawn on top of the lane cards and the Rival tag under the timer; a rank
+    sheet whose dev mock showed invented players; small 9-11 px tool and tab labels; a heavy dim behind sheets; an
+    empty counter between visitors. *Fix:* the goal follows the chrome state; title cards spread clear of each other
+    with a feature row (Packs, Sell, Polish, Duel); scores take the lane label's place; the Rival tag sits under the
+    rival's cards and the timer sits one grid step under the goal; the rank sheet shows only real board entries, with
+    a localized empty state; labels 11-13 px with label fit at 0 issues in 8 languages; lighter dims; the best card
+    stands on the counter between visitors and opens on tap. *Rule:* a dev mock never shows made-up people; review
+    every shot at full size, including title and result screens, before calling a draft ready.
