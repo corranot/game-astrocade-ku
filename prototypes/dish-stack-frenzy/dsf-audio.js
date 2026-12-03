@@ -4,6 +4,8 @@
 // whoosh, cabinet latch, wobble rattle, soft-spill boing, shift-clear arpeggio and coin cascade.
 // Starts on the first pointerdown (browser autoplay rule); scheduled from the game loop, no timers.
 
+import { SFX_PRESETS, zzfxSamples } from './audio-synth.js';
+
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 const CHORDS = [[261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392], [293.66, 349.23, 440, 523.25], [196, 246.94, 293.66, 349.23]];
 const MELODY = [4, -1, 3, 2, -1, 4, 5, -1, 3, -1, 2, 0, -1, 1, 2, -1];
@@ -105,7 +107,20 @@ export class SoundEngine {
     const o = this.tone(320, t + 0.08, 0.4, 0.18); o.frequency.exponentialRampToValueAtTime(110, t + 0.45);
   }
   mismatch() { if (!this.ok()) return; const t = this.now(); this.tone(392, t, 0.12, 0.12, 'triangle'); this.tone(330, t + 0.11, 0.16, 0.12, 'triangle'); }
-  ui() { if (!this.ok()) return; this.tone(1200, this.now(), 0.05, 0.06); }
+  ui() { this.kit('tap', 0.32); }
+  /** Plays a shared ZzFX preset (tap, coin, sparkle, pop, whoosh, upgrade, error, tick...) on the SFX bus. Each preset
+   * is rendered once into a buffer on this context; at most 6 play at a time and each gets a small pitch variation. */
+  kit(name, gain = 0.4, rate = 1) {
+    if (!this.ok() || !SFX_PRESETS[name] || (this.kitN | 0) >= 6) return;
+    const c = this.ctx, bufs = this.kitBuf || (this.kitBuf = {});
+    let b = bufs[name];
+    if (!b) { const d = zzfxSamples(SFX_PRESETS[name], c.sampleRate); b = c.createBuffer(1, d.length, c.sampleRate); b.getChannelData(0).set(d); bufs[name] = b; }
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = b; src.playbackRate.value = rate * (0.97 + Math.random() * 0.06); g.gain.value = gain;
+    src.connect(g); g.connect(this.sfx); this.kitN = (this.kitN | 0) + 1;
+    src.onended = () => { this.kitN--; try { src.disconnect(); g.disconnect(); } catch (e) { /* gone */ } };
+    src.start();
+  }
   tray() { if (!this.ok()) return; const t = this.now(); this.noise(t, 0.2, 0.12, 'bandpass', 900, this.sfx, 2); this.tone(260, t + 0.18, 0.06, 0.12, 'triangle'); }
   arpeggio() {
     if (!this.ok()) return; const t = this.now();
