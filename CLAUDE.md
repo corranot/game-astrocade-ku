@@ -429,6 +429,22 @@ auto-sync):
   and safe area, and never blocks the player. Steps the player already did are
   skipped, a finished tutorial is saved and never repeats, and it has a skip
   button. It covers the game's core loop.
+- **FTUE is special and always guides (Larisha, 3 Dec 2026).** Her words: "ftue spotlight tutorial yang fokus &
+  guideline atau yang selalu membimbing pemain itu juga wajib, dan harus spesial gitu loh, super interaktif edukatif
+  intuitif dll" (21:23 WIB). On top of the FTUE rule above: a focused spotlight on each step, an animated hand on the
+  control, a small celebration when a step is done, a skip button, and guidance that stays on after the tutorial
+  (goal line, guide trail or arrow to the next goal). Evidence: frame strips of each step.
+- **Joystick direction is exactly 1:1 and every game runs smooth on every device (Larisha, 3 Dec 2026).** Her words:
+  "semua joystick wajib presisi 1:1 arahnya, semua performa fps wajib sangat lancar super mulus di semua device, tetap
+  dengan kualitas visual super istimewa AAA maksimal" (21:18 WIB). The hero moves in exactly the screen direction of
+  the drag, relative to the camera, at every angle: no lane snapping, turn-rate limits, latched camera yaw or curved
+  velocity blends (smoothing may change speed, never direction), and the camera does not auto-turn while the stick is
+  held. Prove it with a real-touch drag test over 8 angles and several camera yaws (error under 3 degrees) and report
+  frame-time numbers (normal and 4x CPU throttle) with every build, without lowering the AAA look.
+- **A tap outside an open panel closes it (Larisha, 3 Dec 2026).** Her words: "saat panel terbuka & pemain tap area
+  luar, itu artinya close panel, wajib ini" (21:19 WIB). A press on the area outside any open panel or popup closes it
+  at once (on the press, so a lost lift cannot block it) and nothing under the panel fires from that touch. The touch
+  audit checks it in every finger mode.
 - **Every key moment is cinematic.** Each key moment (first result, first sale,
   a build or upgrade, a hatch or new friend, a perfect hit, a rare drop, a zone or
   chapter unlock, a milestone, a surprise event) gets a short camera beat: the
