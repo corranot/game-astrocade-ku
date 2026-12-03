@@ -11,11 +11,12 @@
     12
    ],
    "landedOn": "DIV",
-   "closed": false,
+   "closed": true,
    "reachedGame": false,
    "otherClicks": [],
-   "verdict": "FAIL",
-   "why": "stays open"
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
   },
   {
    "phase": "title",
@@ -26,11 +27,12 @@
     12
    ],
    "landedOn": "DIV",
-   "closed": false,
+   "closed": true,
    "reachedGame": false,
    "otherClicks": [],
-   "verdict": "FAIL",
-   "why": "stays open"
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
   },
   {
    "phase": "title",
@@ -41,26 +43,28 @@
     12
    ],
    "landedOn": "DIV",
-   "closed": false,
+   "closed": true,
    "reachedGame": false,
    "otherClicks": [],
-   "verdict": "FAIL",
-   "why": "stays open"
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
   },
   {
    "phase": "title",
    "button": "b-rank Rank",
-   "panelArea": 0.35,
+   "panelArea": 0.37,
    "outsideTap": [
     12,
     12
    ],
    "landedOn": "DIV",
-   "closed": false,
+   "closed": true,
    "reachedGame": false,
    "otherClicks": [],
-   "verdict": "FAIL",
-   "why": "stays open"
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
   },
   {
    "phase": "play",
@@ -71,11 +75,12 @@
     12
    ],
    "landedOn": "DIV",
-   "closed": false,
+   "closed": true,
    "reachedGame": false,
    "otherClicks": [],
-   "verdict": "FAIL",
-   "why": "stays open"
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
   },
   {
    "phase": "play",
@@ -86,11 +91,12 @@
     12
    ],
    "landedOn": "DIV",
-   "closed": false,
+   "closed": true,
    "reachedGame": false,
    "otherClicks": [],
-   "verdict": "FAIL",
-   "why": "stays open"
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
   },
   {
    "phase": "play",
@@ -101,28 +107,30 @@
     12
    ],
    "landedOn": "DIV",
-   "closed": false,
+   "closed": true,
    "reachedGame": false,
    "otherClicks": [],
-   "verdict": "FAIL",
-   "why": "stays open"
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
   },
   {
    "phase": "play",
    "button": "b-rank Rank",
-   "panelArea": 0.35,
+   "panelArea": 0.37,
    "outsideTap": [
     12,
     12
    ],
    "landedOn": "DIV",
-   "closed": false,
+   "closed": true,
    "reachedGame": false,
    "otherClicks": [],
-   "verdict": "FAIL",
-   "why": "stays open"
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
   }
  ],
- "verdict": "FAIL",
+ "verdict": "PASS",
  "errors": []
 }
