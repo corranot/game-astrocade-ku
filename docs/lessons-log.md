@@ -1426,3 +1426,17 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      than the whole animation. *Rule:* a centred element that pops with `scale` gets `transform-origin:0 0`; judge
      motion from video frame strips, not from screenshots. Also: renderModal re-renders must not replay the enter
      animation (add the enter class only on open), and an exit animation plays on an inert copy so taps never wait.
+202. **A still frame is the test of a UI pass; glows animate opacity, never filters (Dish Stack Frenzy AAA round 2,
+     3 Dec 2026).** *Broke:* round 1 (springs, count-ups, toast queue) was correct but the before/after stills looked
+     almost the same, so the coordinator called it a polish pass, not the AAA leap asked for. The first round-2 build
+     also used a dotted "glaze speck" tile that read as a cheap grid at 2x, infinite `filter: drop-shadow` and
+     `box-shadow` animations (repaint every frame on a phone), a gameplay toast that sat on an open sheet's edge, and a
+     cheer stamp placed from the card's old position. *Worked:* a themed kit with clear tiers (glazed ceramic plates
+     for coins/trips/Fever, teak tiles with espresso icon saucers for the six menus, enamel ribbon toasts, an orange
+     glazed sheet header with pips and can/max/lock row states); idle life done only with `transform`/`opacity` (a
+     pre-drawn glow whose opacity pulses, a sheen that slides, motes on one composited layer); play toasts wait while a
+     sheet is open; coins count up when the flying coins land. *Rule:* judge a visual pass by before/after stills at
+     full size first, motion second; every looping glow is a static shadow on a pseudo-element with an animated
+     opacity; a tap on the dim outside a panel closes it on the press (armed 0.4 s after it opens) and gameplay ignores
+     presses while a panel is open; the tutorial shows a hand that does the move (tap on the target, swipe from the
+     stack to its shelf), cheers each step, and comes back as idle guidance after 6 s without a touch.
