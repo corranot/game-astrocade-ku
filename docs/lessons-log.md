@@ -1408,3 +1408,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* buttons in a scroll list act on a still lift (with the lost-lift fallback), never on the press; any
     reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
     folder, never an existing game's folder.
+200. **Clip on x only; read contrast only on text that holds still (ui-lint fix round, 3 Dec 2026).** *Broke:* HUD
+     labels used `overflow:hidden` to stop long words spilling sideways, which also cut Hindi/Bengali/Arabic marks
+     above and below the line; white toast text sat on light orange/teal under 3:1; a moving world tag gave a false
+     contrast FAIL because it moved between measuring and the screenshot. *Worked:* `overflow-x:clip;
+     overflow-y:visible` keeps the sideways guard and frees the marks; a dark text shadow in the toast's own hue fixes
+     contrast without changing the look; ui-lint now skips contrast for text whose box moved. *Rule:* never use
+     `overflow:hidden` on a one-line label; use `overflow-x:clip`.
