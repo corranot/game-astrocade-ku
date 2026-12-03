@@ -1639,7 +1639,20 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     the hand entering from the open side of the ring, 44 px pills and Skip (ui-lint 0 FAIL, 0 WARN). *Rule:* check the
     idle frame's ground share and any fading UI at a fixed time, and keep FTUE pointers outside the target's label.
 
-219. **Every finding becomes a check, or it comes back** (owner rule, 4 Dec 2026, 03:26 WIB: "kamu harus selalu
+219. **A gate's argv, a gate's camera, and a dither that hit the floor** (Reel & Hatch wave 6, 3 Dec 2026). *Broke:*
+    `perf-gate.js <dir> --json` read `--json` as the run length (NaN), measured 8 frames and looked like a hang; a
+    "speckle" at the treadmill edge was the hero see-through Bayer dither discarding floor fragments near the feet;
+    the joystick gate read 20 deg errors on rows that ended in a wall slide because it projected every early step
+    through the camera from the end of the hold, after the camera had followed the slide (the game read 2 deg with
+    the camera of each moment). *Worked:* reading the gate source before tuning; a heartbeat probe proved the window
+    was 0.5 s, not 12 s; splitting frame cost (sim 2 ms, render 7 ms at 4x, tiny pixel ratio only -1.5 ms) showed
+    the render tier was already at its floor, so the cuts had to be CPU: one sim step up to 1/15 s on slow frames,
+    hidden subtrees skip the matrix pass, a far instanced field hidden. Perf went from p50 10.4-11.5 to 9.0-9.7 ms.
+    Treadmill floaters summed into one label instead of one per stride. *Rule:* run a gate exactly as its own
+    `require.main` line expects; a see-through dither must stop at the hero's feet; a gate that judges motion must
+    project each sample with the camera of that sample (fix owned by the gates thread).
+
+220. **Every finding becomes a check, or it comes back** (owner rule, 4 Dec 2026, 03:26 WIB: "kamu harus selalu
     belajar dari semua temuan supaya gak terulang lagi kedepannya"). *Broke:* the same defect classes kept coming
     back in review across games and rounds (ghost text from a fading pill, the FTUE hand over a label, HUD icons
     flipped edge-on by a looping rotateY, a start tap that also started play, a hero gliding long after the lift, a

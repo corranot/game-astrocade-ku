@@ -21,13 +21,13 @@ Add a line (with its lesson number) every time review or red team finds somethin
 | console | perf "passed" while ~38 shaders failed to link and scenery vanished | 217 |
 | label | buttons with no text label | CLAUDE.md "Everything has a text label" |
 | ghost | hint pill stuck mid-fade, floating at 10% opacity | 218 |
-| edgeon | HUD icons flipped edge-on by a looping rotateY animation | 219 |
+| edgeon | HUD icons flipped edge-on by a looping rotateY animation | 220 |
 | hand | FTUE hand covering the target's label | 218 |
-| framed | hero out of frame after the FTUE | 219 |
-| idle | start tap also triggering gameplay; drift with no input | 219 |
-| coast | hero gliding long after the thumb lifts (an ice game sets `coastMs` in its plan, with the reason) | 219 |
+| framed | hero out of frame after the FTUE | 220 |
+| idle | start tap also triggering gameplay; drift with no input | 220 |
+| coast | hero gliding long after the thumb lifts (an ice game sets `coastMs` in its plan, with the reason) | 220 |
 | ground (WARN) | low idle camera, bottom ~40% empty ground | 218 |
-| hud (WARN) | heavy HUD covering the play view | 219 |
+| hud (WARN) | heavy HUD covering the play view | 220 |
 
 `framed`, `idle` and `coast` need `"hero"` (an expression returning the hero's world `[x, y, z]`) in
 `tools/gates/plans/<game>.json`; without it they are `NOT ASSESSED`. Add it for every game with a hero.
