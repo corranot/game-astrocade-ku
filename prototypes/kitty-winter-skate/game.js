@@ -142,7 +142,7 @@ class KittySkateApp {
     this.resize();
     this.on(window, 'resize', () => this.resize());
     // fonts arrive after the first picture: re-fit the pill labels once they swap in
-    if (document.fonts) this.on(document.fonts, 'loadingdone', () => { const lbl = (b) => b.querySelector('.lbl'), e = this.el; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
+    if (document.fonts) this.on(document.fonts, 'loadingdone', () => { const lbl = (b) => b.querySelector('.lbl'), e = this.el; for (const b of [e.coins, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
     this.on(document, 'visibilitychange', () => this.onVisibility());
     if (!this.edit) {
       this.bindInput();
@@ -185,15 +185,13 @@ class KittySkateApp {
 <div class="top-bar">
   <div class="col">
     <div class="pill" id="p-coins">${svg('coin')}<span class="stack"><span class="lbl"></span><span class="val"></span></span></div>
-    ${btn('btn-rank', 'trophy', 1)}
-    ${btn('btn-vault', 'gem', 1)}
-    <div class="pill frenzy" id="p-frenzy" hidden>${svg('bolt')}<span class="stack"><span class="lbl"></span><span class="val"></span></span></div>
+    ${btn('btn-gear', 'shirt')}
   </div>
   <div class="mid">
-    <div class="goal" id="goal"><i class="goal-dot"></i><span class="goal-t"></span></div>
-    <div class="meow" id="meow"><b>M</b><b>E</b><b>O</b><b>W</b><span class="num"></span></div>
+    <div class="goal" id="goal"><i class="goal-dot"></i><span class="goal-t"></span><div class="meow" id="meow"><b>M</b><b>E</b><b>O</b><b>W</b><span class="num"></span></div></div>
+    <div class="pill frenzy" id="p-frenzy" hidden>${svg('bolt')}<span class="stack"><span class="lbl"></span><span class="val"></span></span></div>
   </div>
-  <div class="col">${btn('btn-quests', 'list')}${btn('btn-gear', 'shirt')}${btn('btn-opts', 'settings')}</div>
+  <div class="col">${btn('btn-quests', 'list')}${btn('btn-opts', 'settings')}</div>
 </div>
 <div class="act">
   <button id="btn-boost"><span class="fill"></span><span class="in">${svg('bolt')}<span class="t"></span></span></button>
@@ -209,7 +207,7 @@ class KittySkateApp {
 <div id="modal-root"></div><div id="fly-root"></div>`;
     const q = (sel) => h.querySelector(sel);
     this.el = {
-      coins: q('#p-coins'), rank: q('#btn-rank'), vault: q('#btn-vault'), frenzy: q('#p-frenzy'), goal: q('#goal .goal-t'), meow: q('#meow'),
+      coins: q('#p-coins'), frenzy: q('#p-frenzy'), goal: q('#goal .goal-t'), meow: q('#meow'),
       quests: q('#btn-quests'), gear: q('#btn-gear'), opts: q('#btn-opts'), boost: q('#btn-boost'), grind: q('#btn-grind'),
       jump: q('#btn-jump'), combo: q('#combo'), fly: q('#fly-root'), toast: q('#toast'), shareT: q('#btn-share-t'), stick: q('#stick'), knob: q('.stick-knob'),
       tags: [...h.querySelectorAll('.tag')], boostFill: q('#btn-boost .fill'), edge: q('#edge'), ftue: q('#ftue'), skip: q('#btn-skip'), modal: q('#modal-root')
@@ -229,12 +227,12 @@ class KittySkateApp {
 
   refreshTexts() {
     const e = this.el, lbl = (b) => b.querySelector('.lbl');
-    this.setT(lbl(e.coins), T('coins')); this.setT(lbl(e.rank), T('rank')); this.setT(lbl(e.vault), T('vault')); this.setT(lbl(e.frenzy), T('frenzy'));
+    this.setT(lbl(e.coins), T('coins')); this.setT(lbl(e.frenzy), T('frenzy'));
     this.setT(lbl(e.quests), T('quests')); this.setT(lbl(e.gear), T('gear')); this.setT(lbl(e.opts), T('opts'));
     this.setT(e.boost.querySelector('.t'), T('boost')); this.setT(e.skip, T('skip')); this.setT(e.shareT, T('share'));
     this.txt.delete(e.jump.querySelector('.t')); this.txt.delete(e.grind.querySelector('.t'));
     this.goalKey = '';
-    requestAnimationFrame(() => { if (this.destroyed) return; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
+    requestAnimationFrame(() => { if (this.destroyed) return; for (const b of [e.coins, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
     if (this.modalKind) this.openModal(this.modalKind, true);
   }
 
@@ -247,16 +245,8 @@ class KittySkateApp {
     const ct = Math.max(0, s.coins - this.flyPend), cv = this.reduced ? ct : this.coinSpring.step(this.dtFrame || DT, ct);
     const shown = Math.abs(cv - ct) < 0.5 ? ct : Math.round(cv);
     if (shown !== this.coinShown) { this.coinShown = shown; this.setT(e.coins.querySelector('.val'), fmt(shown)); }
-    this.setT(e.rank.querySelector('.val'), this.rank ? '#' + this.rank : T('go'));
-    const vs = vaultStatus(s, this.cfg, now);
-    e.vault.hidden = vs === 'off';
-    if (vs !== 'off') {
-      const mid = new Date(now); mid.setHours(24, 0, 0, 0);
-      const by = s.vault.lastClaimDate === dateKey(now) ? mid.getTime() : Math.min(mid.getTime(), s.vault.armedAt + this.cfg.economy.vaultHours * 36e5);
-      const left = Math.max(0, by - now);
-      this.setT(e.vault.querySelector('.val'), vs === 'ready' ? T('go') : `${Math.floor(left / 36e5)}h ${Math.floor(left / 6e4) % 60}m`);
-      e.vault.classList.toggle('hi', vs === 'ready');
-    }
+    // Rank and the Frost Vault live in the Menu; the Menu button glows when the vault is ready
+    e.opts.classList.toggle('hi', vaultStatus(s, this.cfg, now) === 'ready');
     const fr = frenzyOn(s, now);
     e.frenzy.hidden = !fr;
     if (fr) { const l = Math.ceil((s.vault.frenzyUntil - now) / 1000); this.setT(e.frenzy.querySelector('.val'), `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`); }
@@ -427,8 +417,7 @@ class KittySkateApp {
     act(e.grind, (ev) => { this.press.grind = true; this.grindHold = { id: ev.pointerId, until: this.time + this.cfg.skate.manualMaxTime }; });
     act(e.boost, () => { this.press.boost = true; });
     const click = (el, fn) => this.offs.push(onTap(el, () => { unlock(); this.audio.play('ui'); fn(); }));
-    click(e.quests, () => this.openModal('quests')); click(e.gear, () => this.openModal('gear')); click(e.rank, () => this.openModal('rank'));
-    click(e.vault, () => this.openModal('vault'));
+    click(e.quests, () => this.openModal('quests')); click(e.gear, () => this.openModal('gear'));
     click(e.opts, () => this.openModal('opts'));
     click(e.skip, () => this.finishFtue(true));
     click(e.shareT, () => this.share(this.toastShare));
@@ -449,7 +438,7 @@ class KittySkateApp {
   }
 
   stickR() { return Math.max(36, this.root.clientWidth * 0.12); }
-  endStick() { this.stick = null; this.el.stick.hidden = true; }
+  endStick() { if (this.stick) this.stickEndT = this.time; this.stick = null; this.el.stick.hidden = true; }
 
   /** Builds this step's input from stick, keys and button presses. */
   readInput() {
@@ -459,7 +448,17 @@ class KittySkateApp {
     const kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), ky = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0);
     if (kx || ky) { sx = kx; sy = ky; yaw = this.camYaw; if (ky === 0) sy = -0.35; }
     const m = Math.min(1, Math.hypot(sx, sy));
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx, wx = rx * sx - fx * sy, wz = rz * sx - fz * sy, wl = Math.hypot(wx, wz) || 1;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+    let wx = rx * sx - fx * sy, wz = rz * sx - fz * sy;
+    // thumb 1:1 ON SCREEN: map the drag through the camera projection at the skater's spot, so a diagonal drag is a
+    // diagonal on screen too (a plain yaw basis bends it by the camera's tilt). Carving stays a visual lean only.
+    if (this.stick && m > 0.05) {
+      const c = this.camera, h = this.sk, P = this._pj || (this._pj = [0, 1, 2].map(() => new window.THREE.Vector3()));
+      c.updateMatrixWorld(); P[0].set(h.x, h.y, h.z).project(c); P[1].set(h.x + rx, h.y, h.z + rz).project(c); P[2].set(h.x + fx, h.y, h.z + fz).project(c);
+      const W2 = this.root.clientWidth, H2 = this.root.clientHeight, ax = (P[1].x - P[0].x) * W2, ay = (P[0].y - P[1].y) * H2, bx = (P[2].x - P[0].x) * W2, by = (P[0].y - P[2].y) * H2, det = ax * by - ay * bx;
+      if (P[0].z < 1 && Math.abs(det) > 1e-6) { const a = (sx * by - sy * bx) / det, bb = (ax * sy - ay * sx) / det; wx = rx * a + fx * bb; wz = rz * a + fz * bb; }
+    }
+    const wl = Math.hypot(wx, wz) || 1;
     inp.dx = wx / wl; inp.dz = wz / wl; inp.mag = m < 0.12 ? 0 : m;
     inp.back = sy > 0.45 || (this.flight && this.flight.surf === WATERFALL.rampId);
     inp.jump = this.press.jump; inp.grind = this.press.grind; inp.boost = this.press.boost;
@@ -499,7 +498,7 @@ class KittySkateApp {
     if (this.hitStop > 0) this.hitStop -= dt;
     else if (!this.modalKind) {
       this.acc += dt; let n = 0;
-      while (this.acc >= DT && n < 5) {
+      while (this.acc >= DT && n < this.cfg.quality.maxSubsteps) {
         const inp = this.edit ? this.autoInput() : this.readInput();
         this.prevYaw = this.sk.yaw;
         step(this.W, this.sk, inp, this.cfg, this.mods, DT, frenzy);
@@ -507,7 +506,7 @@ class KittySkateApp {
         this.acc -= DT; n++;
         if (this.hitStop > 0) { this.acc = 0; break; }
       }
-      if (n >= 5) this.acc = 0;
+      if (n >= this.cfg.quality.maxSubsteps) this.acc = 0; // a very slow frame runs the world a touch slower instead of spiralling
     }
     const sk = this.sk;
     if (sk.y < -6 || Math.abs(sk.x) > 72 || Math.abs(sk.z) > 72) this.respawn();
@@ -524,6 +523,8 @@ class KittySkateApp {
     this.park.update(dt, this.time, (l) => s.letters.includes(l), (i) => s.bags.includes(i), this.trial ? this.trial.next : -1, padStates);
     if (sk.mode === 'GROUND' && sk.speed > 4 && this.frame % 2 === 0) this.vfx.spray(sk.x, sk.y, sk.z, sk.yaw, clamp(sk.speed / 16, 0, 1), frenzy || sk.boostT > 0);
     if (sk.mode === 'GRIND') this.vfx.grind(sk.x, sk.y, sk.z, sk.yaw);
+    // board tracks every ~0.4 m of ground riding
+    if ((sk.mode === 'GROUND' || sk.mode === 'MANUAL') && sk.speed > 1.5 && Math.hypot(sk.gx || 0, sk.gz || 0) < 0.05) { const lt = this.lastTrack || (this.lastTrack = { x: sk.x, z: sk.z }); const d = Math.hypot(sk.x - lt.x, sk.z - lt.z); if (d > 3) { lt.x = sk.x; lt.z = sk.z; } else if (d > 0.4) { const n = Math.min(6, Math.floor(d / 0.4)); for (let i = 1; i <= n; i++) { const f = i * 0.4 / d; this.vfx.track(lt.x + (sk.x - lt.x) * f, sk.y, lt.z + (sk.z - lt.z) * f, sk.yaw); } lt.x += (sk.x - lt.x) * n * 0.4 / d; lt.z += (sk.z - lt.z) * n * 0.4 / d; } }
     if (this.carry) this.park.cocoa.position.set(sk.x, sk.y + 2.55, sk.z);
     this.updateCamera(dt);
     this.vfx.update(dt, this.time, this.camera);
@@ -540,7 +541,7 @@ class KittySkateApp {
   }
 
   /**
-   * Keeps frames smooth on any phone: every 1.5 s (after a warm-up that skips shader compiles) a slow window steps
+   * Keeps frames smooth on any phone: every 0.75 s (after a warm-up that skips shader compiles) a slow window steps
    * down one rung (render scale, then rarer shadow refresh, then no sun shadows); steady fast windows win back render
    * scale. this.qLog records each step for checks.
    */
@@ -548,14 +549,19 @@ class KittySkateApp {
     const Q = this.cfg.quality;
     if (this.time < Q.warmupSec) return;
     this.fpsT += dt; this.fpsN++;
-    if (this.fpsT < 1.5) return;
+    if (this.fpsT < Q.adaptWindow) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0; this.fpsNow = fps;
     const log = (k) => (this.qLog || (this.qLog = [])).push({ t: +this.time.toFixed(1), fps: +fps.toFixed(1), k, dpr: +this.dprCap.toFixed(2) });
     if (fps < Q.lowFps) {
       this.fastN = 0;
-      if (this.dprCap > Q.minDpr + 0.01) { this.dprCap = Math.max(Q.minDpr, this.dprCap - 0.15); this.resize(); log('scale'); }
+      // a very slow window (a weak phone) drops straight to the floor render scale and rarer shadows in one step,
+      // so the game is smooth within about a second instead of stepping down for ~10 s; a phone far too slow for shadows drops them at once
+      if (fps < Q.lowFps * Q.bigDropFrac * 0.75 && this.sun.castShadow) { this.dprCap = Q.minDpr; this.sun.castShadow = false; this.liteSnow = true; this.park.setLiteSnow(true); this.resize(); log('floor'); }
+      else if (fps < Q.lowFps * Q.bigDropFrac && (this.dprCap > Q.minDpr + 0.01 || this.shadowEvery !== 4)) { this.dprCap = Q.minDpr; this.shadowEvery = 4; this.resize(); log('big-drop'); }
+      else if (this.dprCap > Q.minDpr + 0.01) { this.dprCap = Math.max(Q.minDpr, this.dprCap - 0.15); this.resize(); log('scale'); }
       else if (this.shadowEvery !== 4 && this.sun.castShadow) { this.shadowEvery = 4; log('shadow-rate'); }
       else if (this.sun.castShadow) { this.sun.castShadow = false; log('shadow-off'); }
+      else if (!this.liteSnow) { this.liteSnow = true; this.park.setLiteSnow(true); log('lite-snow'); }
     } else if (fps > Q.highFps && ++this.fastN >= 3 && this.dprCap < this.dprMax - 0.01) {
       this.fastN = 0; this.dprCap = Math.min(this.dprMax, this.dprCap + 0.1); this.resize(); log('scale-up');
     }
@@ -588,7 +594,8 @@ class KittySkateApp {
     const yawRate = sk.mode === 'AIR' ? 1.2 : sk.mode === 'GRIND' ? 3 : 2.4 + sk.speed * 0.08;
     // while a thumb steers, the camera keeps its heading so the screen direction of the drag is the skating
     // direction (1:1); it swings back behind the skater once the thumb lifts (rails still lead the camera)
-    const hold = this.stick && sk.mode !== 'GRIND';
+    // and it keeps holding for a beat after the lift, so a quick re-flick of the thumb still reads 1:1
+    const hold = (this.stick || this.time < (this.stickEndT ?? -1e9) + C.recenterDelay) && sk.mode !== 'GRIND';
     const want = this.edit ? sk.yaw + Math.sin(this.time * 0.25) * 0.5 : hold ? this.camYaw : sk.yaw;
     this.camYaw += wrapA(want - this.camYaw) * Math.min(1, dt * yawRate);
     const sp = clamp(sk.speed / 16, 0, 1), dist = C.distance + sp * 0.6 + (sk.mode === 'AIR' ? 1.2 : 0), hgt = C.height + (sk.mode === 'AIR' ? 0.8 : 0);
@@ -617,6 +624,7 @@ class KittySkateApp {
     const jf = this.juice.stepFrame(dt);
     cam.position.x += jf.offsetX; cam.position.y += jf.offsetY;
     cam.lookAt(look);
+    this.park.occlude(cam.position, sk.x, sk.y + 1, sk.z, dt);
     if (jf.roll) cam.rotateZ(jf.roll);
     const fov = C.fov + (sk.boostT > 0 ? C.boostFov - C.fov : 0) + sp * 2;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
@@ -706,7 +714,7 @@ class KittySkateApp {
   /** Weekly rank from the leaderboard; a better rank than the last one told gets a Rank up toast (45 s apart). */
   setRank(r, quiet = false) {
     const prev = this.rank; this.rank = r;
-    if (r && r !== prev && prev) { replay(this.el.rank, 'bump'); replay(this.el.rank.querySelector('.ico'), 'wig'); }
+    if (r && r !== prev && prev) { replay(this.el.opts, 'bump'); replay(this.el.opts.querySelector('.ico'), 'wig'); }
     if (quiet || !r || !prev || r >= prev || (this.rankToldT || -1e9) + 45 > this.time) return;
     this.rankToldT = this.time; this.audio.play('gate', 2);
     this.showToast(T('rankUp', { n: r }), false, { kind: 'rank', n: r }, 3.6, 2);
@@ -1040,6 +1048,15 @@ class KittySkateApp {
       const b = document.createElement('button'); b.className = 'big-btn opt'; b.id = id; b.innerHTML = svg(ico) + '<span></span>'; b.lastChild.textContent = text;
       onTap(b, () => { this.audio.play('ui'); fn(); }); body.appendChild(b);
     };
+    const s = this.s, now = Date.now(), vs = vaultStatus(s, this.cfg, now);
+    row('m-rank', 'trophy', T('rank') + ' ' + (this.rank ? '#' + this.rank : '—'), () => this.openModal('rank'));
+    if (vs !== 'off') {
+      const mid = new Date(now); mid.setHours(24, 0, 0, 0);
+      const by = s.vault.lastClaimDate === dateKey(now) ? mid.getTime() : Math.min(mid.getTime(), s.vault.armedAt + this.cfg.economy.vaultHours * 36e5);
+      const left = Math.max(0, by - now);
+      row('m-vault', 'gem', T('vault') + ': ' + (vs === 'ready' ? T('go') : `${Math.floor(left / 36e5)}h ${Math.floor(left / 6e4) % 60}m`), () => this.openModal('vault'));
+      if (vs === 'ready') body.lastChild.classList.add('hi');
+    }
     row('btn-snd', this.s.muted ? 'mute' : 'sound', this.s.muted ? T('muted') : T('sound'), () => this.toggleMute());
     row('btn-lang', 'globe', T('langRow') + ': ' + LANG_LABEL[this.langNow()], () => this.cycleLang());
   }

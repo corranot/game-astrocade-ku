@@ -9,9 +9,9 @@ import { rampProfile, sampleGround } from './kws-physics.js';
 import { addStylizedSurface } from './render-preset.js';
 
 const PAL = {
-  snow: '#dff1ff', snow2: '#cbe7fc', teal: '#147c9c', teal2: '#1fa3c4', coral: '#ff6b57', coral2: '#ff8f6b', gold: '#ffca28', navy: '#133554',
-  ice: '#8fdcf2', roof: '#e0525a', wall: '#f6e7d2', chalet: '#9a5b34', wood: '#7a4526', window: '#ffd36b', pine: '#1f7a5c', pine2: '#2f9a72',
-  trunk: '#6b3f22', vault: '#7a5cf0', white: '#f4fbff', red: '#e8323c', metal: '#9fb3c8', green: '#2fc48a', pink: '#ff7eb3', violet: '#8a5cf0', hp: '#78a0ff'
+  snow: '#fffaf7', snow2: '#fcecf2', teal: '#147c9c', teal2: '#1fa3c4', coral: '#ff6b57', coral2: '#ff8f6b', gold: '#ffca28', navy: '#3a2a6e',
+  ice: '#9ff2e4', roof: '#e0525a', wall: '#f6e7d2', chalet: '#9a5b34', wood: '#7a4526', window: '#ffd36b', pine: '#1f7a5c', pine2: '#2f9a72',
+  trunk: '#6b3f22', vault: '#7a5cf0', white: '#f4fbff', red: '#e8323c', metal: '#9fb3c8', green: '#2fc48a', pink: '#ff7eb3', violet: '#8a5cf0', hp: '#9c8cff'
 };
 const RAIL_COLS = { candy: ['#e8323c', '#fff7f2'], gold: ['#ffca28', '#ff8f3a'], ice: ['#5fd8ff', '#e6fbff'], rainbow: ['#ff5f8f', '#ffca28', '#2fe0a0', '#4fb8ff', '#a77bff'] };
 
@@ -54,13 +54,16 @@ const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.54
 // ---- surface meshes from the physics layout
 function rampMesh(ms, s) {
   const steps = s.prof === 'lin' ? 2 : 18, dx = (s.x1 - s.x0), dz = (s.z1 - s.z0), L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, px = -uz, pz = ux, hw = s.w / 2;
-  const top = C(PAL[s.col] || PAL.teal), side = top.clone().multiplyScalar(0.72), cope = C(PAL.navy), pr = [0, 0];
+  const top = C(PAL[s.col] || PAL.teal), side = s.col === 'hp' ? C('#5d86d8') : top.clone().multiplyScalar(0.72), cope = C(PAL.navy), pr = [0, 0];
   const at = (t, lat, y) => [s.x0 + ux * L * t + px * lat, y, s.z0 + uz * L * t + pz * lat];
   const hs = []; for (let i = 0; i <= steps; i++) { rampProfile(s, i / steps, pr); hs.push(pr[0]); }
+  const ice = s.col === 'hp', hiMax = Math.max(hs[0], hs[steps]) || 1, edge = C('#eef7ff'), lip = ice ? 0.14 : 0;
   for (let i = 0; i < steps; i++) {
     const t0 = i / steps, t1 = (i + 1) / steps, h0 = hs[i], h1 = hs[i + 1];
-    const stripe = (i % 6 < 3) ? top : top.clone().lerp(C('#ffffff'), 0.12);
-    ms.quad(at(t0, -hw, h0), at(t0, hw, h0), at(t1, hw, h1), at(t1, -hw, h1), stripe);
+    // ice halfpipes: a glassy gradient that brightens up the wall, with frosted edge bands on both sides
+    const stripe = ice ? top.clone().lerp(C('#cfe6ff'), 0.05 + 0.4 * Math.max(h0, h1) / hiMax) : (i % 6 < 3) ? top : top.clone().lerp(C('#ffffff'), 0.12);
+    ms.quad(at(t0, -hw + lip, h0), at(t0, hw - lip, h0), at(t1, hw - lip, h1), at(t1, -hw + lip, h1), stripe);
+    if (ice) { ms.quad(at(t0, hw - lip, h0), at(t0, hw, h0 + 0.02), at(t1, hw, h1 + 0.02), at(t1, hw - lip, h1), edge); ms.quad(at(t0, -hw, h0 + 0.02), at(t0, -hw + lip, h0), at(t1, -hw + lip, h1), at(t1, -hw, h1 + 0.02), edge); }
     ms.quad(at(t0, hw, 0), at(t1, hw, 0), at(t1, hw, h1), at(t0, hw, h0), side);
     ms.quad(at(t1, -hw, 0), at(t0, -hw, 0), at(t0, -hw, h0), at(t1, -hw, h1), side);
   }
@@ -77,7 +80,11 @@ function rampMesh(ms, s) {
   back(1, hs[steps], false); back(0, hs[0], true);
   // coping pipe along the high edge
   const T = window.THREE, hi = hs[steps] >= hs[0] ? 1 : 0, hh = Math.max(hs[0], hs[steps]);
-  if (hh > 0.8) { const e = at(hi, 0, hh); ms.geo(new T.CylinderGeometry(0.09, 0.09, s.w, 8), M(e[0], e[1], e[2], 0, Math.atan2(ux, uz), Math.PI / 2), cope); }
+  if (hh > 0.8 && ice) {
+    // rounded steel coping with a bright top highlight
+    const e = at(hi, 0, hh), ry = Math.atan2(ux, uz);
+    ms.geo(new T.CylinderGeometry(0.17, 0.17, s.w + 0.1, 16), M(e[0], e[1] + 0.05, e[2], 0, ry, Math.PI / 2), (x, y, z, nx, ny) => (ny > 0.55 ? C('#ffffff') : ny > -0.2 ? C('#cfdbe8') : C('#8a9db3')));
+  } else if (hh > 0.8) { const e = at(hi, 0, hh); ms.geo(new T.CylinderGeometry(0.09, 0.09, s.w, 8), M(e[0], e[1], e[2], 0, Math.atan2(ux, uz), Math.PI / 2), cope); }
 }
 
 function boxMesh(ms, x0, x1, z0, z1, y0, y1, col, topCol) {
@@ -238,7 +245,7 @@ export class SnowPark {
     const g = this.keep(new T.SphereGeometry(400, 24, 12));
     const m = this.keep(new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new T.Color('#2b88dc') }, mid: { value: new T.Color('#8ccaff') }, hor: { value: new T.Color('#e8f7ff') }, sun: { value: new T.Vector3(0.45, 0.55, -0.7).normalize() } },
+      uniforms: { top: { value: new T.Color('#5a49b8') }, mid: { value: new T.Color('#f4a6cf') }, hor: { value: new T.Color('#ffe2c4') }, sun: { value: new T.Vector3(0.45, 0.55, -0.7).normalize() } },
       vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
       fragmentShader: 'uniform vec3 top, mid, hor, sun; varying vec3 vp; void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(hor, mid, smoothstep(0.0,0.18,h)); c = mix(c, top, smoothstep(0.18,0.75,h)); float s = max(dot(vp, sun),0.0); c += vec3(1.0,0.86,0.55) * (pow(s,180.0)*0.9 + pow(s,8.0)*0.12); gl_FragColor = vec4(c,1.0); }'
     }));
@@ -247,10 +254,10 @@ export class SnowPark {
     const ms = new Mesher();
     for (let i = 0; i < 26; i++) {
       const a = i / 26 * Math.PI * 2 + hash(i, 1) * 0.2, r = 150 + hash(i, 2) * 40, h = 28 + hash(i, 3) * 36, w = 26 + hash(i, 4) * 20;
-      ms.geo(new T.ConeGeometry(w, h, 7, 1), M(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r, 0, hash(i, 5) * 3), (x, y, z) => (y > h * 0.32 - 3 ? C('#f2faff') : C(i % 2 ? '#6d93b8' : '#5d86ad')));
+      ms.geo(new T.ConeGeometry(w, h, 7, 1), M(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r, 0, hash(i, 5) * 3), (x, y, z) => (y > h * 0.32 - 3 ? C('#fff0f4') : C(i % 2 ? '#9a86d8' : '#8273c6')));
     }
     this.mountains = this.add(new T.Mesh(ms.build(), this.mat)); this.keep(this.mountains.geometry);
-    const sea = new T.Mesh(this.keep(new T.RingGeometry(78, 260, 48, 1)), this.keep(new T.MeshStandardMaterial({ color: '#3fb0e0', roughness: 0.25, metalness: 0.1 })));
+    const sea = new T.Mesh(this.keep(new T.RingGeometry(78, 260, 48, 1)), this.keep(new T.MeshStandardMaterial({ color: '#46c7c2', roughness: 0.25, metalness: 0.1 })));
     sea.rotation.x = -Math.PI / 2; sea.position.y = -1.2; this.add(sea);
   }
 
@@ -259,9 +266,9 @@ export class SnowPark {
    * upward-facing surfaces only (painted ramps, walls and props keep their colour). Glints fade out with distance.
    */
   snowSurface(mat) {
-    addStylizedSurface(window.THREE, mat, { rimColor: 0xe8f6ff, rimStrength: 0.14, rimPower: 3.2 });
+    addStylizedSurface(window.THREE, mat, { rimColor: 0xffd2b8, rimStrength: 0.18, rimPower: 3.2 });
     const kit = mat.onBeforeCompile;
-    mat.customProgramCacheKey = () => 'kws-snow-1';
+    mat.customProgramCacheKey = () => 'kws-snow-3' + (mat.defines && mat.defines.KWS_LITE ? '-lite' : '');
     mat.onBeforeCompile = (sh, r) => {
       kit(sh, r);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;')
@@ -271,15 +278,32 @@ export class SnowPark {
           #ifdef USE_COLOR
           vec3 kwsUpV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
           float kwsMask = smoothstep(0.74, 0.86, min(vColor.r, min(vColor.g, vColor.b))) * smoothstep(0.55, 0.9, dot(normalize(normal + vec3(1e-5)), kwsUpV));
-          float kwsDist = length(vViewPosition);
-          float kwsGrain = kwsH(floor(vKwsWp.xz * 7.0)) * 0.5 + kwsH(floor(vKwsWp.xz * 2.3)) * 0.5;
+          float kwsDist = length(vViewPosition), kwsNear = 1.0 - smoothstep(10.0, 34.0, kwsDist);
+          #ifndef KWS_LITE
+          // value noise (bilinear) at two scales: soft drifts and wind ripples that read at phone size
+          vec2 kwsP = vKwsWp.xz * 0.55, kwsI = floor(kwsP), kwsU = fract(kwsP); kwsU = kwsU * kwsU * (3.0 - 2.0 * kwsU);
+          float kwsN = mix(mix(kwsH(kwsI), kwsH(kwsI + vec2(1.0, 0.0)), kwsU.x), mix(kwsH(kwsI + vec2(0.0, 1.0)), kwsH(kwsI + vec2(1.0, 1.0)), kwsU.x), kwsU.y);
+          float kwsRip = 0.5 + 0.5 * sin(dot(vKwsWp.xz, vec2(1.9, 1.1)) + kwsN * 5.0);
+          float kwsGrain = kwsH(floor(vKwsWp.xz * 6.0));
           float kwsDrift = 0.5 + 0.5 * sin(vKwsWp.x * 0.33 + sin(vKwsWp.z * 0.21) * 2.2);
-          gl_FragColor.rgb *= 1.0 - kwsMask * (0.07 * kwsGrain + 0.07 * kwsDrift);
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.9, 0.96, 1.04), kwsMask * kwsDrift * 0.5);
-          vec2 kwsCell = floor(vKwsWp.xz * 9.0);
-          vec2 kwsF = fract(vKwsWp.xz * 9.0) - 0.5 - (vec2(kwsH(kwsCell + 3.1), kwsH(kwsCell + 7.7)) - 0.5) * 0.5;
-          float kwsTw = step(0.988, fract(kwsH(kwsCell) * 37.0 + dot(normalize(vViewPosition), vec3(2.1, 1.3, 1.7)))) * smoothstep(0.16, 0.04, length(kwsF));
-          gl_FragColor.rgb += vec3(0.7, 0.75, 0.8) * kwsTw * kwsMask * (1.0 - smoothstep(6.0, 22.0, kwsDist));
+          gl_FragColor.rgb *= 1.0 - kwsMask * (0.10 * kwsN + 0.05 * kwsRip * kwsNear + 0.045 * kwsGrain * kwsNear + 0.05 * kwsDrift);
+          #endif
+          // lilac in the shade: darker lit snow (cast shadows, the far side of drifts) leans to twilight lilac
+          float kwsL = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.86, 0.76, 1.12), kwsMask * smoothstep(0.86, 0.5, kwsL));
+          #ifndef KWS_LITE
+          // ice sheen: blue-dominant surfaces (ice halfpipes, the rink) get a cool fresnel edge and soft vertical streaks
+          float kwsIce = smoothstep(0.12, 0.3, max(vColor.b, vColor.g) - vColor.r);
+          float kwsFr = pow(1.0 - clamp(abs(dot(normalize(normal + vec3(1e-5)), normalize(vViewPosition))), 0.0, 1.0), 3.0);
+          float kwsStreak = smoothstep(0.6, 1.0, sin(vKwsWp.x * 1.7 + vKwsWp.z * 1.3 + vKwsWp.y * 0.6) * 0.5 + 0.5);
+          gl_FragColor.rgb += vec3(0.75, 0.8, 1.0) * kwsIce * (kwsFr * 0.35 + kwsStreak * 0.07);
+          // sparkle glints: sparse cells, a bright core with a small cross flare, twinkling with the view angle
+          vec2 kwsCell = floor(vKwsWp.xz * 3.2);
+          vec2 kwsF = fract(vKwsWp.xz * 3.2) - 0.5 - (vec2(kwsH(kwsCell + 3.1), kwsH(kwsCell + 7.7)) - 0.5) * 0.6;
+          float kwsOn = step(0.93, fract(kwsH(kwsCell) * 37.0 + dot(normalize(vViewPosition), vec3(1.6, 1.1, 1.3))));
+          float kwsCore = smoothstep(0.075, 0.0, length(kwsF)), kwsX = smoothstep(0.022, 0.0, min(abs(kwsF.x), abs(kwsF.y))) * smoothstep(0.2, 0.0, length(kwsF));
+          gl_FragColor.rgb += vec3(1.0, 0.96, 0.9) * kwsOn * (kwsCore + 0.55 * kwsX) * kwsMask * (1.0 - smoothstep(5.0, 26.0, kwsDist));
+          #endif
           #endif
           #include <dithering_fragment>`);
     };
@@ -288,7 +312,7 @@ export class SnowPark {
   buildGround() {
     const T = window.THREE, N = 150, S = 156, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
     const P = g.attributes.position, col = new Float32Array(P.count * 3), out = {};
-    const snowA = C(PAL.snow), snowB = C(PAL.snow2), plaza = C('#bfe3f5'), tile = C('#a9d6ee'), ice = C('#7fd0ef'), water = C('#4fc0ea'), edge = C('#eaf6ff');
+    const snowA = C(PAL.snow), snowB = C(PAL.snow2), plaza = C('#ffe9de'), tile = C('#f6d3df'), ice = C('#8fe8da'), water = C('#4fd0c8'), edge = C('#eaf6ff');
     const saved = this.W.locked; this.W.locked = {};
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), z = P.getZ(i), ax = Math.abs(x), az = Math.abs(z);
@@ -300,7 +324,7 @@ export class SnowPark {
       const pd = Math.hypot(x, z - 2);
       if (pd < 22 && z > -16) c = (Math.floor(x / 2) + Math.floor(z / 2)) % 2 ? plaza : tile;
       if (x > 7 && x < 21 && z > -20 && z < -8) c = ice;
-      if (y < -0.05) c = y < -3.6 ? C('#5ec6ec') : ice.clone().lerp(C('#bfe9ff'), Math.min(1, -y / 4.5));
+      if (y < -0.05) c = y < -3.6 ? C('#62d6cb') : ice.clone().lerp(C('#c8f6ee'), Math.min(1, -y / 4.5));
       if (x > 44 && x < 51 && z > -24 && z < -16) c = water;
       if (ax > 66 || az > 66) c = edge;
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
@@ -480,7 +504,8 @@ export class SnowPark {
     // soccer ball + net
     const ballG = new Mesher();
     ballG.geo(new T.SphereGeometry(SOCCER.ball.r, 24, 16), M(), (x, y, z) => (Math.abs(y) < 0.18 || Math.abs(x) < 0.16 ? C(PAL.coral) : Math.abs(z) < 0.16 ? C(PAL.gold) : C('#eaf8ff')));
-    this.ball = this.add(new T.Mesh(this.keep(ballG.build()), this.mat), 3); this.ball.castShadow = true;
+    this.ballMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, transparent: true, opacity: 1 }));
+    this.ball = this.add(new T.Mesh(this.keep(ballG.build()), this.ballMat), 3); this.ball.castShadow = true;
     this.ballState = { x: SOCCER.ball.x, z: SOCCER.ball.z, vx: 0, vz: 0, spinX: 0, spinZ: 0 };
     const g = SOCCER.goal;
     this.net = this.add(new T.Mesh(this.keep(new T.BoxGeometry(g.x1 - g.x0, 2.6, g.z1 - g.z0)), this.keep(new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.28, wireframe: true }))), 3);
@@ -520,11 +545,11 @@ export class SnowPark {
       const c = this.coins[i];
       if (c.taken && t > c.back) c.taken = false;
       const show = !c.taken && !c.hidden;
-      e.set(0, t * 2.4 + i, 0); q.setFromEuler(e); v.set(c.x, c.y + Math.sin(t * 2 + i) * 0.12, c.z); s.setScalar(show ? 1 : 0);
+      e.set(0, t * 2.4 + i, 0); q.setFromEuler(e); v.set(c.x, c.y + Math.sin(t * 2 + i) * 0.12, c.z); s.setScalar(show ? this.nearFade(c.x, c.y, c.z) : 0);
       m.compose(v, q, s); this.coinMesh.setMatrixAt(i, m);
     }
     this.coinMesh.instanceMatrix.needsUpdate = true;
-    BAGS.forEach((b, i) => { e.set(0, t * 1.2 + i, Math.sin(t * 2 + i) * 0.1); q.setFromEuler(e); v.set(b.x, b.y - 0.5 + Math.sin(t * 1.6 + i) * 0.15, b.z); const hid = bagTaken(i) || (this.W.locked[b.x > 28 ? 2 : b.z > 28 ? 3 : 1]); s.setScalar(hid ? 0 : 1.1); m.compose(v, q, s); this.bagMesh.setMatrixAt(i, m); });
+    BAGS.forEach((b, i) => { e.set(0, t * 1.2 + i, Math.sin(t * 2 + i) * 0.1); q.setFromEuler(e); v.set(b.x, b.y - 0.5 + Math.sin(t * 1.6 + i) * 0.15, b.z); const hid = bagTaken(i) || (this.W.locked[b.x > 28 ? 2 : b.z > 28 ? 3 : 1]); s.setScalar(hid ? 0 : 1.1 * this.nearFade(b.x, b.y, b.z)); m.compose(v, q, s); this.bagMesh.setMatrixAt(i, m); });
     this.bagMesh.instanceMatrix.needsUpdate = true;
     GATES.forEach((g, i) => { const on = gateNext === i; e.set(0, g.yaw, 0); q.setFromEuler(e); v.set(g.x, 0, g.z); s.setScalar(gateNext < 0 ? (i === 0 ? 1 : 0.85) : on ? 1 + 0.06 * Math.sin(t * 8) : i < gateNext ? 0.0 : 0.85); m.compose(v, q, s); this.gateMesh.setMatrixAt(i, m); });
     this.gateMesh.instanceMatrix.needsUpdate = true;
@@ -544,6 +569,33 @@ export class SnowPark {
       o.userData.pop += dt; const k = Math.min(1, o.userData.pop / 0.9), el = 1 + Math.sin(k * Math.PI * 2.5) * (1 - k) * 0.35;
       o.scale.y = Math.max(0.01, k * el); if (k >= 1) { o.scale.y = 1; delete o.userData.pop; }
     }
+  }
+
+  /** Weak phones: the snow keeps its colour and lilac shade but drops grain, ripples, ice sheen and glints. */
+  setLiteSnow(on) {
+    const m = this.mat, has = !!(m.defines && m.defines.KWS_LITE);
+    if (has === on) return;
+    m.defines = Object.assign({}, m.defines); if (on) m.defines.KWS_LITE = 1; else delete m.defines.KWS_LITE; m.needsUpdate = true;
+  }
+
+  /** 0..1 scale for a small pickup by its distance to the lens: shrinks away inside 3.5 m so nothing clips the camera. */
+  nearFade(x, y, z) {
+    const c = this.camP; if (!c) return 1;
+    const d = Math.hypot(x - c.x, y - c.y, z - c.z), k = Math.min(1, Math.max(0, (d - 1.5) / 2));
+    return k * k * (3 - 2 * k);
+  }
+
+  /** Camera occlusion: the giant snowball fades to a ghost while it sits near the lens or between the lens and the
+   * skater (tx, ty, tz), so it never hides the kitty or the action buttons; pickups read camP in update(). */
+  occlude(cp, tx, ty, tz, dt) {
+    this.camP = cp;
+    const b = this.ball.position, R = SOCCER.ball.r, dx = tx - cp.x, dy = ty - cp.y, dz = tz - cp.z, L2 = dx * dx + dy * dy + dz * dz || 1;
+    const t = Math.min(1, Math.max(0, ((b.x - cp.x) * dx + (b.y - cp.y) * dy + (b.z - cp.z) * dz) / L2));
+    const seg = Math.hypot(cp.x + dx * t - b.x, cp.y + dy * t - b.y, cp.z + dz * t - b.z), near = Math.hypot(b.x - cp.x, b.y - cp.y, b.z - cp.z);
+    const want = seg < R + 0.8 || near < R + 4.5 ? 0.2 : 1, m = this.ballMat;
+    m.opacity += (want - m.opacity) * Math.min(1, dt * 10);
+    m.depthWrite = m.opacity > 0.97;
+    this.ball.castShadow = m.opacity > 0.5;
   }
 
   /** Pushes the giant snowball (skater bumps it); returns true when it rolls into the goal. */
