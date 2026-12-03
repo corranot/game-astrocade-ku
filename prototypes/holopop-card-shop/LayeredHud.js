@@ -207,11 +207,12 @@ export class Hud {
   }
 
   /** Opens a sheet; returns its body. Closing calls onClose. Only one sheet at a time. */
-  sheet(title, html, { onClose, top = null, cls = '' } = {}) {
+  sheet(title, html, { onClose, top = null, bottom = null, cls = '' } = {}) {
     this.closeSheet(true);
     const veil = this.add('<div class="veil"></div>', this.S);
     const sh = this.add(`<div class="sheet ${cls}"><h2>${esc(title)}</h2><div class="body">${html}</div></div>`, this.S);
-    sh.style.top = top || 'calc(var(--u)*120 + env(safe-area-inset-top,0px))';
+    if (bottom) sh.style.bottom = bottom; // anchored low, so the play above it stays in view
+    else sh.style.top = top || 'calc(var(--u)*120 + env(safe-area-inset-top,0px))';
     const close = document.createElement('button');
     close.className = 'close';
     close.innerHTML = `<span>✕</span><span class="lbl">${esc(t('close'))}</span>`;

@@ -188,10 +188,11 @@ export class ClashView {
         this.app.audio.play('sfx_flip', { vol: 0.8 });
         const p = this.lanes[l].home;
         // the score takes the lane label's place under the cards, never on top of them
-        const a = this.st.toScreen(p.x, p.y - this.app.cfg.clash.cardWidth * 0.82);
+        const cw = this.app.cfg.clash.cardWidth;
+        const a = this.st.toScreen(p.x, p.y - cw * 0.7 * 1.12); // the card's foot, popped scale included
         const lab = this.ui.querySelectorAll('.lanel')[l];
         if (lab) lab.style.visibility = 'hidden';
-        nums.insertAdjacentHTML('beforeend', `<div class="vs ${r.win ? 'w' : 'l'}" style="left:${a.x}px;top:${a.y + this.app.u * 12}px"><span class="num">${r.me}</span><span class="x">:</span><span class="num">${r.foe}</span></div>`);
+        nums.insertAdjacentHTML('beforeend', `<div class="vs ${r.win ? 'w' : 'l'}" style="left:${a.x}px;top:${a.y + this.app.u * 8}px"><span class="num">${r.me}</span><span class="x">:</span><span class="num">${r.foe}</span></div>`);
         setTimeout(() => {
           const winCard = r.win ? this.hand[this.c.placed[l]] : foe;
           winCard.pop = 1;
@@ -211,6 +212,10 @@ export class ClashView {
     this.phase = 'end';
     const tm = this.ui.querySelector('#tm');
     if (tm) tm.style.visibility = 'hidden'; // the clock is over: the result line takes the goal
+    // the cards left in hand and the You tag make way for the result sheet at the foot of the screen
+    this.hand.forEach((c, i) => { if (!this.c.placed.includes(i)) c.group.visible = false; });
+    const you = this.ui.querySelector('.sidel.you');
+    if (you) you.style.visibility = 'hidden';
     this.app.hud.setGoal(t(this.res && this.res.win ? 'cl_win' : 'cl_lose'), this.res && this.res.win ? '🏆' : '⚔️');
     this.app.audio.playMusic('music_shop');
     this.onEnd(this.res);
@@ -258,6 +263,12 @@ export class ClashView {
       c.setTilt(this.sel === i ? Math.sin(this.time * 6) * 0.3 : 0, 0);
       c.update(dt, this.time);
     });
+  }
+
+  /** Slides the whole board (cards and its labels) up by px CSS pixels. */
+  lift(px) {
+    this.group.position.y += (px * this.st.FH) / this.st.vh;
+    this.ui.querySelectorAll('[style*="top"]').forEach((e) => (e.style.top = `${parseFloat(e.style.top) - px}px`));
   }
 
   dispose() {
