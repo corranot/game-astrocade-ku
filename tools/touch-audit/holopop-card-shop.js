@@ -193,9 +193,17 @@ module.exports = async (A) => {
     await A.until(() => !!document.querySelector('.sheet'));
     await A.wait(500);
     await A.shot('sheet-' + k);
-    await A.tapEl('.sheet .close');
-    await A.wait(300);
-    A.check(await G(() => !document.querySelector('.sheet')), `${k} sheet opens and closes by touch`);
+    if (k === 'vip' || k === 'box') {
+      // a tap outside an open panel closes it and presses nothing underneath (here: right over the Packs tab)
+      const r = await G(() => { const sh = document.querySelector('.sheet').getBoundingClientRect(); const t = document.querySelector('[data-k=packs]').getBoundingClientRect(); return [t.left + t.width / 2, Math.max(sh.bottom + 12, t.top + t.height / 2)]; });
+      await A.tap(r[0], r[1]);
+      await A.wait(700);
+      A.check(await G(() => !document.querySelector('.sheet') && window.__hp.mode === 'shop'), `${k} sheet closes on a tap outside it, nothing underneath fires`);
+    } else {
+      await A.tapEl('.sheet .close');
+      await A.wait(300);
+      A.check(await G(() => !document.querySelector('.sheet')), `${k} sheet opens and closes by touch`);
+    }
   }
   await A.tapEl('[data-k=photo]');
   await A.wait(500);

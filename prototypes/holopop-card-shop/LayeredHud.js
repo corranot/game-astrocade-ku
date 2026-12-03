@@ -169,8 +169,21 @@ export class Hud {
     const set = (k, v, el) => {
       if (this.vals[k] === v) return;
       const grew = this.vals[k] >= 0 && v > this.vals[k];
+      const from = this.vals[k];
       this.vals[k] = v;
-      this.ui.querySelector(el).textContent = fmt(v);
+      const node = this.ui.querySelector(el);
+      node.textContent = fmt(v);
+      if (grew && k !== 'lvl') {
+        // the number rolls up to its new value
+        const t0 = performance.now();
+        const roll = (now) => {
+          if (this.vals[k] !== v) return;
+          const q = Math.min(1, (now - t0) / 450);
+          node.textContent = fmt(Math.round(from + (v - from) * (1 - (1 - q) ** 3)));
+          if (q < 1) requestAnimationFrame(roll);
+        };
+        requestAnimationFrame(roll);
+      }
       if (grew) {
         const p = this.ui.querySelector(el).closest('.pill');
         p.classList.remove('bump');
@@ -264,12 +277,16 @@ export class Hud {
    * Shows the spotlight around whatever rectFn() returns (CSS px), with a one-line tip and a Skip button.
    * The rect is re-read every frame by follow(), so it tracks moving 3D targets.
    */
-  spot(rectFn, text, onSkip, below = false) {
+  spot(rectFn, text, onSkip, below = false, step = {}) {
     this.T.innerHTML = '';
     this.spotFn = rectFn;
     this.spotBelow = below; // tip under the hole, for a target with its own title above it
     this.spotEl = this.add('<div class="spot"></div>', this.T);
-    this.tipEl = this.add(`<div class="tip">${esc(text)}</div>`, this.T);
+    // the tip: which step of how many (dots fill as you go), then one short instruction
+    const dots = step.n ? `<span class="tipn"><span class="num">${step.n}/${step.total}</span>${Array.from({ length: step.total }, (_, i) => `<i class="${i < step.n - 1 ? 'did' : i === step.n - 1 ? 'now' : ''}"></i>`).join('')}</span>` : '';
+    this.tipEl = this.add(`<div class="tip">${dots}<span class="tipt">${esc(text)}</span></div>`, this.T);
+    // an animated hand shows the gesture on 3D targets: swipe to rip, tap a card, rub to polish
+    this.handEl = step.g ? this.add(`<div class="hand g-${step.g}"><span>👆</span></div>`, this.T) : null;
     const sk = document.createElement('button');
     sk.className = 'skip';
     sk.innerHTML = `<span class="lbl">${esc(t('skip'))} ⏭</span>`;
@@ -291,8 +308,11 @@ export class Hud {
     if (!r) {
       this.spotEl.style.opacity = '0';
       this.tipEl.style.opacity = '0';
+      if (this.handEl) this.handEl.style.opacity = '0';
       return;
     }
+    if (this.handEl) this.handEl.style.opacity = '';
+    this.lastSpot = r;
     const pad = 8;
     const W = this.ui.clientWidth, H = this.ui.clientHeight;
     Object.assign(this.spotEl.style, { opacity: '1', left: `${r.x - pad}px`, top: `${r.y - pad}px`, width: `${r.w + pad * 2}px`, height: `${r.h + pad * 2}px` });
@@ -306,6 +326,12 @@ export class Hud {
     const tx = Math.max(8, Math.min(W - tw - 8, r.x + r.w / 2 - tw / 2));
     tip.style.left = `${tx}px`;
     tip.style.top = `${ty}px`;
+    if (this.handEl) {
+      const h = this.handEl;
+      h.style.setProperty('--sw', `${Math.round(r.w)}px`);
+      h.style.left = `${r.x + r.w / 2}px`;
+      h.style.top = `${r.y + (this.handEl.classList.contains('g-swipe') ? r.h * 0.5 : r.h * 0.55)}px`;
+    }
     const sk = this.T.querySelector('.skip');
     // skip sits at the top edge opposite the tip so it never covers the target
     sk.style.top = 'calc(var(--m)*2 + var(--h) + env(safe-area-inset-top,0px))'; // in the goal line's place
