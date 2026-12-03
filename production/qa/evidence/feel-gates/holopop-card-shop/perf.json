@@ -14,26 +14,26 @@
   "adaptive": true
  },
  "before": {
-  "firstPr": 2,
-  "pr": 1.75,
+  "firstPr": 1,
+  "pr": 1,
   "shadows": false,
-  "buf": 859950
+  "buf": 280800
  },
  "after": {
-  "firstPr": 2,
-  "pr": 1.25,
+  "firstPr": 1,
+  "pr": 1,
   "shadows": false,
-  "buf": 438750
+  "buf": 280800
  },
- "frames": 220,
+ "frames": 361,
  "mainThreadMs": {
-  "p50": 2.9,
+  "p50": 3,
   "p95": 5.1,
-  "max": 36.5
+  "max": 9.6
  },
- "longTasks": 140,
- "softwareGlFps": 18.3,
- "runtimeDowngradeSeen": true,
+ "longTasks": 0,
+ "softwareGlFps": 30,
+ "runtimeDowngradeSeen": false,
  "verdict": "PASS",
  "why": [],
  "errors": []
