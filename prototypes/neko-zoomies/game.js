@@ -580,6 +580,7 @@ class PhysicsProps {
       for (const [x, z] of [[-0.24, 0.22], [0.24, 0.22], [-0.24, -0.22], [0.24, -0.22]]) { const w = new THREE.Mesh(A.wheel, A.darkMat); w.rotation.z = Math.PI / 2; w.position.set(x, -0.17, z); mesh.add(w); }
     }
     else { mesh = new THREE.Group(); const p = new THREE.Mesh(A.pencilGeo, A.pencilMats[(opt.color || 0) % 4]); p.rotation.z = Math.PI / 2; const t = new THREE.Mesh(A.tipGeo, A.woodMat); t.rotation.z = -Math.PI / 2; t.position.x = 0.79; mesh.add(p, t); }
+    if (!mesh.isMesh) mesh = this.mergeByMaterial(mesh);
     mesh.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     this.scene.add(mesh);
     const yaw = opt.yaw != null ? opt.yaw : rand(0, TAU);
@@ -592,6 +593,22 @@ class PhysicsProps {
     this.list.push(p);
     this.place(p);
     return p;
+  }
+  /** A rigid toy built from parts becomes one mesh per material (a plush drew 9 times, a train 7): fewer draw calls. */
+  mergeByMaterial(group) {
+    group.updateMatrixWorld(true);
+    const buckets = new Map(), out = new THREE.Group();
+    group.traverse((o) => { if (o.isMesh) { if (!buckets.has(o.material)) buckets.set(o.material, []); buckets.get(o.material).push(o); } });
+    for (const [mat, list] of buckets) {
+      const names = ['position', 'normal', 'uv'].filter((n) => list.every((o) => o.geometry.attributes[n]));
+      const parts = list.map((o) => { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); return g.index ? g : g.setIndex([...Array(g.attributes.position.count).keys()]); });
+      const geo = new THREE.BufferGeometry(); let vn = 0, idx = [];
+      for (const n of names) { const it = parts[0].attributes[n].itemSize, arr = new Float32Array(parts.reduce((a, g) => a + g.attributes[n].count * it, 0)); let o = 0; for (const g of parts) { arr.set(g.attributes[n].array.subarray(0, g.attributes[n].count * it), o); o += g.attributes[n].count * it; } geo.setAttribute(n, new THREE.BufferAttribute(arr, it)); }
+      for (const g of parts) { const ix = g.index.array; for (let i = 0; i < ix.length; i++) idx.push(ix[i] + vn); vn += g.attributes.position.count; g.dispose(); }
+      geo.setIndex(idx); geo.computeBoundingSphere(); this.disposables.push(geo);
+      out.add(new THREE.Mesh(geo, mat));
+    }
+    return out;
   }
   place(p) { p.mesh.position.set(p.x, p.y + p.k.hh, p.z); }
   /** Solid boxes for sleeping props, so stacks stay stacked and fallen toys can be stood on by other toys. */
@@ -1140,7 +1157,8 @@ class Orbs {
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
   /** magnet: pull radius in metres, 0 when off. Collected orbs are reported through ev. */
-  update(dt, t, cat, magnet, ev) {
+  /** occl(o) says an orb sits between the lens and the kitten where it would cover play or the thumbs. */
+  update(dt, t, cat, magnet, ev, occl) {
     const C = this.cfg.orbs, cy = cat.y + 0.5, pull = this.cfg.fever.magnetSpeed * dt;
     for (let i = 0; i < this.list.length; i++) {
       const o = this.list[i];
@@ -1153,6 +1171,8 @@ class Orbs {
         else if (o.x !== o.hx || o.y !== o.hy || o.z !== o.hz) { const hx = o.hx - o.x, hy = o.hy - o.y, hz = o.hz - o.z, h = Math.hypot(hx, hy, hz), k = h > 1e-4 ? Math.min(1, 6 * dt / h) : 1; o.x += hx * k; o.y += hy * k; o.z += hz * k; if (k === 1) { o.x = o.hx; o.y = o.hy; o.z = o.hz; } }
         if (d < C.radius) { o.on = false; o.t = C.respawn; ev.push({ type: 'orb', x: o.x, y: o.y, z: o.z, color: o.color }); }
         else sc = o.pop * (1 + Math.sin(t * 4 + o.ph) * 0.08);
+        // an orb in the way shrinks away (eased) and grows back once the camera has moved on
+        o.hid = clamp((o.hid || 0) + (occl && occl(o) ? dt : -dt) * 5, 0, 1); sc *= 1 - o.hid;
       }
       this.p.set(o.x, o.y + Math.sin(t * 2.2 + o.ph) * 0.12, o.z); this.q.setFromEuler(this.e.set(0, t * 1.5 + o.ph, 0.4));
       this.m.compose(this.p, this.q, this.s.setScalar(sc)); this.core.setMatrixAt(i, this.m);
@@ -1298,21 +1318,21 @@ const HTML = `
   <div class="top">
     <div class="stats">
       <div class="pill starpill" id="starPill">${SVG.yarn}<span id="starN">0</span></div>
-      <div class="pill hatbar" id="hatBar"><div class="track"><div class="fill" id="hatFill"></div></div><div class="sil" id="hatSil"></div></div>
+      <div class="pill hatbar" id="hatBar"><div class="meter"><span class="mcap" id="hatCap"></span><div class="track"><div class="fill" id="hatFill"></div></div></div><div class="sil" id="hatSil"></div></div>
     </div>
     <div class="combo out" id="combo"></div>
     <div class="right">
-      <button class="pill icon" id="camBtn" aria-label="camera">${SVG.cam}</button>
-      <button class="pill icon" id="muteBtn" aria-label="sound">${SVG.sound}</button>
+      <button class="pill icon" id="camBtn" aria-label="camera">${SVG.cam}<span class="cap" id="capCam"></span></button>
+      <button class="pill icon" id="muteBtn" aria-label="sound"><span class="mi" id="muteI">${SVG.sound}</span><span class="cap" id="capMute"></span></button>
     </div>
   </div>
   <div class="pill ftue-card" id="ftue" hidden><span class="fs" id="ftueN"></span><span class="fi" id="ftueI"></span><span class="ft" id="ftueT"></span><button class="ftue-skip" id="ftueSkip"></button></div>
   <div class="banner" id="banner"><div class="ico" id="banI"></div><div class="t out" id="banT"></div></div>
   <div id="floats"></div>
-  <div class="purr" id="purr"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg" id="purrFg" pathLength="100"/></svg><div class="face">${SVG.face}</div></div>
+  <div class="purr" id="purr"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg" id="purrFg" pathLength="100"/></svg><div class="face">${SVG.face}</div><span class="cap" id="capPurr"></span></div>
   <div class="stick" id="stick"><div class="base" id="stickBase"><div class="knob" id="knob"></div></div></div>
-  <button class="btn swipe" id="swipeBtn" aria-label="swipe">${SVG.swipe}</button>
-  <button class="btn jump" id="jumpBtn" aria-label="pounce">${SVG.paw}</button>
+  <button class="btn swipe" id="swipeBtn" aria-label="swipe">${SVG.swipe}<span class="cap" id="capSwipe"></span></button>
+  <button class="btn jump" id="jumpBtn" aria-label="pounce">${SVG.paw}<span class="cap" id="capJump"></span></button>
   <div class="title keep" id="title"><div class="t1 out" id="t1"></div><div class="t2 out" id="t2"></div><button class="play" id="playBtn"></button><div class="tap out" id="tapT"></div></div>
   <div class="share-card" id="shareCard" hidden><img id="sharePreview" alt=""><button id="shareBtn" aria-label="Share"></button></div>
 </div>`;
@@ -1332,6 +1352,8 @@ class UIManager {
   texts() {
     const $ = this.$;
     $('t1').textContent = this.T('title1'); $('t2').textContent = this.T('title2'); $('playBtn').textContent = this.T('play'); $('tapT').textContent = this.T('tap');
+    for (const [id, k] of [['capCam', 'cap_cam'], ['capPurr', 'cap_purr'], ['capSwipe', 'cap_swish'], ['capJump', 'cap_jump'], ['hatCap', this.shown.hatI && !/true$/.test(this.shown.hatI) ? 'cap_bonus' : 'cap_next']]) $(id).textContent = this.T(k);
+    if (this.game.S) $('capMute').textContent = this.T(this.game.S.muted ? 'cap_muted' : 'cap_sound');
     this.root.dir = this.game.lang === 'ar' ? 'rtl' : 'ltr'; this.root.lang = this.game.lang;
     this.fitTitle();
   }
@@ -1344,11 +1366,13 @@ class UIManager {
     }
   }
   set(id, v) { if (this.shown[id] === v) return false; this.shown[id] = v; return true; }
-  bump(id) { const p = this.$(id); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
+  /** Restarts a CSS animation class without forcing a layout (removed now, added next frame). */
+  replay(el, c) { el.classList.remove(c); requestAnimationFrame(() => el.classList.add(c)); }
+  bump(id) { this.replay(this.$(id), 'bump'); }
   stars(n, bump) { if (this.set('stars', n)) { this.$('starN').textContent = String(n); if (bump) this.bump('starPill'); } }
   /** Next costume as a dark silhouette beside its progress bar; once all are worn, a star toward the next bonus. */
   hat(icon, f, locked) {
-    if (this.set('hatI', icon + locked)) { const s = this.$('hatSil'); s.innerHTML = SVG[icon]; s.classList.toggle('locked', locked); this.bump('hatBar'); }
+    if (this.set('hatI', icon + locked)) { const s = this.$('hatSil'); s.innerHTML = SVG[icon]; s.classList.toggle('locked', locked); this.$('hatCap').textContent = this.T(locked ? 'cap_next' : 'cap_bonus'); this.bump('hatBar'); }
     if (this.set('hatF', Math.round(f * 100))) this.$('hatFill').style.transform = `scaleX(${clamp(f, 0, 1)})`;
   }
   purr(f, fever) {
@@ -1358,12 +1382,12 @@ class UIManager {
   combo(mul) {
     const el = this.$('combo');
     el.textContent = 'x' + mul + '!'; el.dataset.m = String(mul);
-    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+    this.replay(el, 'go');
   }
   banner(text, icon) {
     const t = this.$('banT'), i = this.$('banI');
     t.textContent = text || ''; i.innerHTML = icon ? SVG[icon] : '';
-    for (const el of [t, i]) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+    for (const el of [t, i]) this.replay(el, 'go');
     this.fitTitle();
   }
   /** First-play coach card: step n of 3, its icon and one short line; null hides it and the spotlight. */
@@ -1379,7 +1403,7 @@ class UIManager {
     clearTimeout(this.ftueNiceT); card.classList.remove('nice');
     if (!first) {
       const t = this.$('ftueT'), next = t.textContent; t.textContent = this.T('f_nice'); card.classList.add('nice');
-      card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+      this.replay(card, 'pop');
       this.ftueNiceT = setTimeout(() => { if (this.ftueKey === key) { t.textContent = next; card.classList.remove('nice'); } }, 800);
     }
   }
@@ -1498,6 +1522,16 @@ class Game {
       m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 3; this.scene.add(m); this.disposables.push(m.material); this.rings.push({ m, t: 0, size: 3 });
     }
     this.makeRobot(); this.makeFish(); this.makeEvents();
+    // small room details (knobs, books, trims) drop out of the shadow pass: it drew ~200 calls, these were most of them
+    this.scene.updateMatrixWorld(true);
+    const keep = new Set([this.cat.root, this.robot && this.robot.g]); for (const p of this.props.list) keep.add(p.mesh);
+    const trim = (o) => { if (keep.has(o)) return; for (const c of o.children) trim(c); if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < this.cfg.perf.shadowMinR) o.castShadow = false; };
+    trim(this.scene);
+    // a grouped toy (train, plush, cup) keeps one shadow, from its biggest part; the kitten drops its tiniest bits
+    const R = (o) => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); return o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); };
+    for (const p of this.props.list) { if (p.mesh.isMesh) { p.shadowMesh = p.mesh; continue; } let big = null, br = -1; p.mesh.traverse((o) => { if (o.isMesh && o.castShadow) { const r = R(o); if (r > br) { br = r; big = o; } o.castShadow = false; } }); if (big) big.castShadow = true; p.shadowMesh = big; }
+    this.cat.root.traverse((o) => { if (o.isMesh && o.castShadow && R(o) < this.cfg.perf.catShadowMinR) o.castShadow = false; });
     this.ui.texts();
     this.syncHats(false); this.refreshHud();
     let touch = false;
@@ -1510,7 +1544,11 @@ class Game {
     this.onVis = () => { this.audio.suspend(document.hidden); if (document.hidden) this.flushSave(); };
     document.addEventListener('visibilitychange', this.onVis);
     this.fit();
-    this.renderer.compile(this.scene, this.camera);
+    // prewarm every program now, hidden effects included, so none compiles mid-play
+    const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+    for (const p of this.props.list) this.ghost(p, true);
+    this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
+    for (const p of this.props.list) this.ghost(p, false);
     this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
@@ -1522,7 +1560,7 @@ class Game {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05;
     // PCFShadowMap is the soft filter in this Three.js release
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
     this.dpr = Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
     const sc = this.scene = new THREE.Scene(); sc.background = new THREE.Color(0xffe9c9);
     sc.fog = new THREE.FogExp2(0xffecd2, 0.011);
@@ -1853,13 +1891,14 @@ class Game {
   tailTip() { const v = this.tipV || (this.tipV = new THREE.Vector3()); this.cat.tail[5].getWorldPosition(v); return v; }
   refreshHud() {
     this.ui.stars(this.stars, false);
-    this.ui.$('muteBtn').innerHTML = this.S.muted ? SVG.mute : SVG.sound;
+    this.ui.$('muteI').innerHTML = this.S.muted ? SVG.mute : SVG.sound;
+    this.ui.$('capMute').textContent = this.ui.T(this.S.muted ? 'cap_muted' : 'cap_sound'); this.ui.$('muteBtn').classList.toggle('off', !!this.S.muted);
   }
 
   // ---------------- input
   bindInput() {
     const $ = this.ui.$, root = this.root, inp = this.input;
-    const u = () => this.root.getBoundingClientRect().width / 720 || 1;
+    const u = () => (this.w || 720) / 720; // fit() keeps this.w; a rect read on every pointermove forced a layout
     this.listeners = [];
     const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); this.listeners.push([el, ev, fn, o]); };
     // buttons act on the finger going down, so they also work while another finger holds the stick
@@ -1897,7 +1936,10 @@ class Game {
     on(stick, 'pointermove', stickMove); on(stick, 'pointerup', stickUp); on(stick, 'pointercancel', stickUp); on(stick, 'lostpointercapture', stickUp);
     // the rest of the frame: drag = turn the camera, tap = pounce, double tap = paw swipe
     on(root, 'pointerdown', (e) => {
-      this.gesture();
+      // the press that starts the game from the title only starts it: it never also pounces or turns the camera
+      const fresh = !this.started; this.gesture(); if (fresh && this.started) return;
+      // while the title fades out (a second tap on where PLAY was) a press never pounces
+      if (performance.now() - (this.startedWall || 0) < 600) return;
       // a press with a tracked finger's id means that finger's lift was lost: release the stick, end the drag (a quick
       // still touch still counts as its tap)
       if (inp.stick && inp.stick.id === e.pointerId && !e.target.closest('#stick')) stickUp(e);
@@ -1948,7 +1990,7 @@ class Game {
   gesture() {
     this.audio.unlock();
     if (this.mode !== 'play' || this.started) return;
-    this.started = true; this.demo = false;
+    this.started = true; this.demo = false; this.startedWall = performance.now();
     this.ui.$('title').classList.add('gone');
     this.cat.pounce = null; this.pounceTarget = null; this.demoT = 0; this.combo = 0; this.comboT = 0; this.idleT = 0;
     this.resetCamera();
@@ -2159,7 +2201,8 @@ class Game {
     cam.updateMatrixWorld(); cam.getWorldPosition(o);
     v.set(c.x, c.y, c.z).project(cam);
     // a small equal-pixel step: NDC x spans the drawn width, y its height (the canvas as shown, not cam.aspect)
-    const el = this.renderer.domElement, e = 0.02, ar = (el.clientWidth / el.clientHeight) || cam.aspect || 1;
+    // this.w/h come from fit(); reading clientWidth here forced a layout every frame
+    const e = 0.02, ar = (this.w && this.h ? this.w / this.h : 0) || cam.aspect || 1;
     w.set(v.x + sx * e / ar, v.y - sy * e, v.z).unproject(cam).sub(o);
     const t = (c.y - o.y) / w.y;
     let dx, dz;
@@ -2200,7 +2243,7 @@ class Game {
     this.pushProps();
     this.props.update(dt);
     this.handleProps();
-    this.orbs.update(dt, this.now, c, this.fever > 0 ? C.fever.magnet : 0, ev);
+    this.orbs.update(dt, this.now, c, this.fever > 0 ? C.fever.magnet : 0, ev, this.occl || (this.occl = (o) => this.inTheWay(o.x, o.y, o.z, 0.4)));
     this.pusher.x = c.x; this.pusher.y = c.y; this.pusher.z = c.z;
     this.dominoes.update(dt, this.pushers, c, ev);
     for (const e of ev) this.onPickup(e);
@@ -2379,30 +2422,67 @@ class Game {
     }
     ev.length = 0;
     // toys left on the floor far from home go back, so there is always something to knock down
+    // first play: a welcome ball knocked far off (behind the sofa) pops back home, so a ball is always in reach
+    if (this.welcomeActive) for (const p of this.welcomeToys) if (p.asleep && Math.hypot(p.x - p.home.x, p.z - p.home.z) > C.props.welcomeHomeR && Math.hypot(p.x - cat.x, p.z - cat.z) > 2) this.props.sendHome(p, true);
     for (const p of this.props.list) {
       if (p.asleep && p.floorT > C.props.tidyAfter && Math.hypot(p.x - p.home.x, p.z - p.home.z) > 2 && Math.hypot(p.x - cat.x, p.z - cat.z) > C.props.tidyFar) this.props.sendHome(p, true);
     }
   }
   render() {
     // the camera keeps out of toys (CameraRig.unblock); one still around the lens is skipped rather than cut open
+    // a toy between the lens and the kitten, close to the lens, turns see-through so it never covers the kitten or
+    // the thumb controls (props share materials, so a ghost twin of each material is swapped in)
     const cp = this.camera.position;
-    for (const p of this.props.list) p.mesh.visible = Math.hypot(p.x - cp.x, p.y + p.k.hh - cp.y, p.z - cp.z) > p.r + 0.12;
+    for (const p of this.props.list) {
+      p.mesh.visible = Math.hypot(p.x - cp.x, p.y + p.k.hh - cp.y, p.z - cp.z) > p.r + 0.12;
+      this.ghost(p, p.mesh.visible && !(this.ftueStage === 'pounce' && this.welcomeToys.includes(p)) && this.inTheWay(p.x, p.y + p.k.hh, p.z, p.r));
+    }
+    if (this.shadowEvery) this.renderer.shadowMap.needsUpdate = (this._shF = (this._shF || 0) + 1) % this.shadowEvery === 0;
+    if (this.lowShadow && this.renderer.shadowMap.needsUpdate) { const c = this.cat, R2 = this.cfg.perf.lowShadowR ** 2; for (const p of this.props.list) if (p.shadowMesh) p.shadowMesh.castShadow = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 < R2; }
     this.renderer.render(this.scene, this.camera);
+  }
+  /** True when a thing of radius r at (x, y, z) sits between the lens and the kitten and either near the lens or low
+   *  on screen, where the thumbs and the action buttons are. */
+  inTheWay(x, y, z, r) {
+    const cp = this.camera.position, c = this.cat, P = this.cfg.perf;
+    const kx = c.x - cp.x, ky = c.y + 0.4 - cp.y, kz = c.z - cp.z, kd = Math.hypot(kx, ky, kz) || 1;
+    const px = x - cp.x, py = y - cp.y, pz = z - cp.z, along = (px * kx + py * ky + pz * kz) / kd;
+    if (!(along > 0 && along < kd - r - 0.3)) return false;
+    if (Math.hypot(px, py, pz) < P.ghostNear) return true;
+    const v = this._gv || (this._gv = new THREE.Vector3());
+    return v.set(x, y, z).project(this.camera).y < P.ghostBandY;
+  }
+  /** Swaps a toy to see-through twins of its materials (cached per material) or back. */
+  ghost(p, on) {
+    if (!!p.ghosted === on) return; p.ghosted = on;
+    const G = this.ghostMats || (this.ghostMats = new Map()), op = this.cfg.perf.ghostOpacity;
+    p.mesh.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.userData.solid) o.userData.solid = o.material;
+      const m = o.userData.solid;
+      if (on && !G.has(m)) { const g2 = m.clone(); g2.transparent = true; g2.opacity = op; g2.depthWrite = false; G.set(m, g2); this.disposables.push(g2); }
+      o.material = on ? G.get(m) : m;
+    });
   }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
   tunePerf(raw) {
     const P = this.perf;
-    if (raw <= 0 || raw > 0.5 || this.now < 2) return;
+    // one-second windows from the first second on: a slow phone reaches its lighter tier within a few seconds
+    if (raw <= 0 || raw > 0.5 || this.now < 1) return;
     P.acc += raw; P.n++;
-    if (P.acc < 1.5) return;
+    if (P.acc < 1) return;
     const fps = P.n / P.acc; P.acc = 0; P.n = 0; P.fps = fps;
     P.slow = fps < 38 ? P.slow + 1 : 0;
     if (P.slow >= 2 && P.tier > 0) {
       P.slow = 0; P.tier--;
       if (P.tier === 1) { this.dpr = Math.max(0.75, this.dpr * 0.75); this.renderer.setPixelRatio(this.dpr); this.fit(); }
       else {
-        this.renderer.shadowMap.enabled = false; this.sun.castShadow = false; this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit();
-        this.scene.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) m.needsUpdate = true; } });
+        // shadows stay on (switching them off recompiles every shader, a hitch): a smaller map drawn every other frame
+        const sh = this.sun.shadow; sh.mapSize.set(512, 512); if (sh.map) { sh.map.dispose(); sh.map = null; }
+        this.renderer.shadowMap.autoUpdate = false; this.shadowEvery = 2;
+        // the kitten casts from its torso and head only, and toys far from it cast none (see render)
+        this.cat.root.traverse((o) => { if (o.isMesh) o.castShadow = o === this.cat.torso || o === this.cat.skull; }); this.lowShadow = true;
+        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit();
       }
     }
   }
@@ -2458,3 +2538,15 @@ class Game {
 
 window.run = run;
 
+
+// dev:start
+// Outside the host (?local): stand in for it, read the config file and start.
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
+  const none = async () => ({});
+  const store = { state: window.__preset || null };
+  window.lib = { showGameParameters() {}, log() {}, getUserGameState: async () => ({ state: store.state }), saveUserGameState: async (s) => { store.state = s; },
+    addPlayerScoreToLeaderboard: none, getTopNEntriesFromLeaderboard: none, shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches,
+    haptics: { play() {}, start() {}, stop() {} }, getAsset: () => undefined };
+  fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; run(new URLSearchParams(location.search).get('mode') || 'play'); });
+}
+// dev:end

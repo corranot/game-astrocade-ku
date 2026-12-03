@@ -57,6 +57,14 @@
   "tilt": 0.026,
   "maxY": 9.6
  },
+ "perf": {
+  "shadowMinR": 0.25,
+  "ghostNear": 5,
+  "ghostOpacity": 0.22,
+  "catShadowMinR": 0.09,
+  "ghostBandY": -0.25,
+  "lowShadowR": 8
+ },
  "props": {
   "gravity": 22,
   "sleepSpeed": 0.18,
@@ -67,7 +75,8 @@
   "tidyFar": 6,
   "rollFriction": 1.1,
   "slideFriction": 5,
-  "maxPush": 16
+  "maxPush": 16,
+  "welcomeHomeR": 3.5
  },
  "score": {
   "orb": 1,
@@ -499,7 +508,15 @@
    "f_pounce": "Tap a ball to pounce",
    "f_purr": "Pounce to fill Purr!",
    "f_skip": "Skip",
-   "f_nice": "Nice!"
+   "f_nice": "Nice!",
+   "cap_cam": "Camera",
+   "cap_sound": "Sound",
+   "cap_muted": "Muted",
+   "cap_swish": "Swish",
+   "cap_jump": "Jump",
+   "cap_purr": "Purr",
+   "cap_next": "Next hat",
+   "cap_bonus": "Bonus"
   },
   "ar": {
    "title1": "NEKO ZOOMIES",
@@ -519,7 +536,15 @@
    "f_pounce": "انقر على كرة لتنقض",
    "f_purr": "انقض لتملأ الخرخرة!",
    "f_skip": "تخطٍّ",
-   "f_nice": "رائع!"
+   "f_nice": "رائع!",
+   "cap_cam": "الكاميرا",
+   "cap_sound": "الصوت",
+   "cap_muted": "صامت",
+   "cap_swish": "ضربة",
+   "cap_jump": "قفز",
+   "cap_purr": "خرخرة",
+   "cap_next": "القبعة التالية",
+   "cap_bonus": "مكافأة"
   },
   "es": {
    "title1": "NEKO ZOOMIES",
@@ -539,7 +564,15 @@
    "f_pounce": "Toca una pelota para saltar",
    "f_purr": "¡Salta para llenar el ronroneo!",
    "f_skip": "Saltar",
-   "f_nice": "¡Bien!"
+   "f_nice": "¡Bien!",
+   "cap_cam": "Cámara",
+   "cap_sound": "Sonido",
+   "cap_muted": "Silencio",
+   "cap_swish": "Barrido",
+   "cap_jump": "Saltar",
+   "cap_purr": "Ronroneo",
+   "cap_next": "Próximo gorro",
+   "cap_bonus": "Bono"
   },
   "fr": {
    "title1": "NEKO ZOOMIES",
@@ -559,7 +592,15 @@
    "f_pounce": "Touche une balle pour bondir",
    "f_purr": "Bondis pour remplir le ronron !",
    "f_skip": "Passer",
-   "f_nice": "Bravo !"
+   "f_nice": "Bravo !",
+   "cap_cam": "Caméra",
+   "cap_sound": "Son",
+   "cap_muted": "Muet",
+   "cap_swish": "Balayage",
+   "cap_jump": "Saut",
+   "cap_purr": "Ronron",
+   "cap_next": "Chapeau suivant",
+   "cap_bonus": "Bonus"
   },
   "vi": {
    "title1": "NEKO ZOOMIES",
@@ -579,7 +620,15 @@
    "f_pounce": "Chạm quả bóng để vồ",
    "f_purr": "Vồ để đầy thanh Rừ!",
    "f_skip": "Bỏ qua",
-   "f_nice": "Giỏi lắm!"
+   "f_nice": "Giỏi lắm!",
+   "cap_cam": "Góc nhìn",
+   "cap_sound": "Âm thanh",
+   "cap_muted": "Tắt tiếng",
+   "cap_swish": "Quẫy",
+   "cap_jump": "Nhảy",
+   "cap_purr": "Rừ",
+   "cap_next": "Mũ tiếp theo",
+   "cap_bonus": "Thưởng"
   },
   "hi": {
    "title1": "NEKO ZOOMIES",
@@ -599,7 +648,15 @@
    "f_pounce": "झपटने को गेंद छुएँ",
    "f_purr": "झपटो, घुरघुर भरो!",
    "f_skip": "छोड़ें",
-   "f_nice": "शाबाश!"
+   "f_nice": "शाबाश!",
+   "cap_cam": "कैमरा",
+   "cap_sound": "आवाज़",
+   "cap_muted": "म्यूट",
+   "cap_swish": "झटका",
+   "cap_jump": "कूदो",
+   "cap_purr": "घुरघुर",
+   "cap_next": "अगली टोपी",
+   "cap_bonus": "बोनस"
   },
   "bn": {
    "title1": "NEKO ZOOMIES",
@@ -619,7 +676,15 @@
    "f_pounce": "ঝাঁপাতে বলে ছোঁও",
    "f_purr": "ঝাঁপিয়ে গরগর ভরাও!",
    "f_skip": "বাদ দাও",
-   "f_nice": "দারুণ!"
+   "f_nice": "দারুণ!",
+   "cap_cam": "ক্যামেরা",
+   "cap_sound": "শব্দ",
+   "cap_muted": "নিঃশব্দ",
+   "cap_swish": "ঝাপটা",
+   "cap_jump": "লাফ",
+   "cap_purr": "গরগর",
+   "cap_next": "পরের টুপি",
+   "cap_bonus": "বোনাস"
   },
   "id": {
    "title1": "NEKO ZOOMIES",
@@ -639,7 +704,15 @@
    "f_pounce": "Ketuk bola untuk menerkam",
    "f_purr": "Terkam untuk isi Dengkur!",
    "f_skip": "Lewati",
-   "f_nice": "Hebat!"
+   "f_nice": "Hebat!",
+   "cap_cam": "Kamera",
+   "cap_sound": "Suara",
+   "cap_muted": "Senyap",
+   "cap_swish": "Kibas",
+   "cap_jump": "Lompat",
+   "cap_purr": "Dengkur",
+   "cap_next": "Topi baru",
+   "cap_bonus": "Bonus"
   }
  },
  "persistent_storage_config": {

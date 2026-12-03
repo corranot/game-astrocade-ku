@@ -43,6 +43,9 @@
   "dragSpeed": 0.0065,
   "autoAlign": 0.55
  },
+ "perf": {
+  "shadowMinR": 0.15
+ },
  "meow": {
   "radius": 4.6,
   "wiggle": 2.6
@@ -319,7 +322,8 @@
    "f_dot": "Chase the red dot!",
    "f_fish": "Grab the golden fish!",
    "f_skip": "Skip",
-   "f_nice": "Nice!"
+   "f_nice": "Nice!",
+   "lbMuted": "Muted"
   },
   "ar": {
    "title1": "مخالب وفوضى",
@@ -383,7 +387,8 @@
    "f_dot": "طارد النقطة الحمراء!",
    "f_fish": "أمسك السمكة الذهبية!",
    "f_skip": "تخطي",
-   "f_nice": "رائع!"
+   "f_nice": "رائع!",
+   "lbMuted": "صامت"
   },
   "es": {
    "title1": "Patitas y Caos",
@@ -447,7 +452,8 @@
    "f_dot": "¡Persigue el punto rojo!",
    "f_fish": "¡Atrapa el pez dorado!",
    "f_skip": "Saltar",
-   "f_nice": "¡Bien!"
+   "f_nice": "¡Bien!",
+   "lbMuted": "Silencio"
   },
   "fr": {
    "title1": "Pattes & Chaos",
@@ -511,7 +517,8 @@
    "f_dot": "Poursuis le point rouge!",
    "f_fish": "Attrape le poisson doré!",
    "f_skip": "Passer",
-   "f_nice": "Bravo!"
+   "f_nice": "Bravo!",
+   "lbMuted": "Muet"
   },
   "vi": {
    "title1": "Mèo Con Quậy",
@@ -575,7 +582,8 @@
    "f_dot": "Đuổi theo chấm đỏ!",
    "f_fish": "Bắt con cá vàng!",
    "f_skip": "Bỏ qua",
-   "f_nice": "Giỏi lắm!"
+   "f_nice": "Giỏi lắm!",
+   "lbMuted": "Tắt tiếng"
   },
   "hi": {
    "title1": "पंजे और धमाल",
@@ -639,7 +647,8 @@
    "f_dot": "लाल बिंदु का पीछा करो!",
    "f_fish": "सुनहरी मछली पकड़ो!",
    "f_skip": "छोड़ें",
-   "f_nice": "शाबाश!"
+   "f_nice": "शाबाश!",
+   "lbMuted": "म्यूट"
   },
   "bn": {
    "title1": "থাবা আর হুল্লোড়",
@@ -703,7 +712,8 @@
    "f_dot": "লাল বিন্দুর পিছনে ছোটো!",
    "f_fish": "সোনালি মাছটা ধরো!",
    "f_skip": "এড়িয়ে যাও",
-   "f_nice": "দারুণ!"
+   "f_nice": "দারুণ!",
+   "lbMuted": "নিঃশব্দ"
   },
   "id": {
    "title1": "Cakar & Kacau",
@@ -767,7 +777,8 @@
    "f_dot": "Kejar titik merah!",
    "f_fish": "Ambil ikan emas!",
    "f_skip": "Lewati",
-   "f_nice": "Hebat!"
+   "f_nice": "Hebat!",
+   "lbMuted": "Senyap"
   }
  },
  "persistent_storage_config": {

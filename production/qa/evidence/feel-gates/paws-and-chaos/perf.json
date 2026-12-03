@@ -15,26 +15,28 @@
  },
  "before": {
   "firstPr": 1.5,
-  "pr": 0.9562499999999999,
-  "shadows": false,
-  "buf": 256280
+  "pr": 1.125,
+  "shadows": true,
+  "buf": 355185
  },
  "after": {
   "firstPr": 1.5,
   "pr": 0.9562499999999999,
-  "shadows": false,
+  "shadows": true,
   "buf": 256280
  },
- "frames": 245,
+ "frames": 201,
  "mainThreadMs": {
-  "p50": 9.1,
-  "p95": 16.7,
-  "max": 32.9
+  "p50": 8.1,
+  "p95": 17.9,
+  "max": 27.3
  },
- "longTasks": 86,
- "softwareGlFps": 20.1,
- "runtimeDowngradeSeen": false,
- "verdict": "PASS",
- "why": [],
+ "longTasks": 165,
+ "softwareGlFps": 16.4,
+ "runtimeDowngradeSeen": true,
+ "verdict": "FAIL",
+ "why": [
+  "main thread p95 17.9 ms > 16.7"
+ ],
  "errors": []
 }

@@ -44,37 +44,45 @@
  "neko-zoomies": {
   "joystick": {
    "verdict": "PASS",
-   "why": ""
+   "why": "",
+   "secs": 86
   },
   "perf": {
    "verdict": "FAIL",
-   "why": "main thread p95 21.9 ms > 16.7 (slow container; runtime tier drop seen)"
+   "why": "main thread p95 17 ms > 16.7",
+   "secs": 25
   },
   "panel": {
    "verdict": "NOT ASSESSED",
-   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)"
+   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
+   "secs": 13
   },
   "ftue": {
    "verdict": "PASS",
-   "why": ""
+   "why": "",
+   "secs": 33
   }
  },
  "paws-and-chaos": {
   "joystick": {
    "verdict": "PASS",
-   "why": ""
+   "why": "",
+   "secs": 76
   },
   "perf": {
    "verdict": "PASS",
-   "why": ""
+   "why": "",
+   "secs": 24
   },
   "panel": {
    "verdict": "NOT ASSESSED",
-   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)"
+   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
+   "secs": 9
   },
   "ftue": {
    "verdict": "PASS",
-   "why": ""
+   "why": "",
+   "secs": 28
   }
  }
 }

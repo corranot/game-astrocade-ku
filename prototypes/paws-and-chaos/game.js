@@ -33,6 +33,7 @@ const SVG = {
   shelf: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#fff" stroke="#e5b98a" stroke-width="3"/><path d="M14 50h10V40h10V30h10V20h8" stroke="#c98a4b" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="M47 9l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z" fill="#ffd23f" stroke="#c77800" stroke-width="2"/></svg>',
   sound: '<svg viewBox="0 0 64 64"><path d="M10 24h10l14-12v40L20 40H10z" fill="#4a2a3a"/><path d="M42 22c5 5 5 15 0 20M48 16c9 9 9 23 0 32" stroke="#4a2a3a" stroke-width="5" fill="none" stroke-linecap="round"/></svg>',
   mute: '<svg viewBox="0 0 64 64"><path d="M10 24h10l14-12v40L20 40H10z" fill="#4a2a3a"/><path d="M42 24l16 16M58 24L42 40" stroke="#e0435f" stroke-width="5" stroke-linecap="round"/></svg>',
+  camera: '<svg viewBox="0 0 64 64"><path d="M8 22a6 6 0 0 1 6-6h8l4-6h12l4 6h8a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#fff"/><circle cx="32" cy="34" r="11" fill="#9b7bff" stroke="#fff" stroke-width="4"/><circle cx="48" cy="24" r="3" fill="#ffcf3f"/></svg>',
   globe: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#8fd8ff" stroke="#4a2a3a" stroke-width="4"/><path d="M6 32h52M32 6c-10 12-10 40 0 52M32 6c10 12 10 40 0 52" stroke="#4a2a3a" stroke-width="3.5" fill="none"/></svg>',
   paw: '<svg viewBox="0 0 64 64"><ellipse cx="32" cy="42" rx="14" ry="12" fill="#ff8fb3"/><circle cx="14" cy="28" r="6.5" fill="#ff8fb3"/><circle cx="24" cy="17" r="6.5" fill="#ff8fb3"/><circle cx="40" cy="17" r="6.5" fill="#ff8fb3"/><circle cx="50" cy="28" r="6.5" fill="#ff8fb3"/><path d="M32 6l-8 9h16z" fill="#fff" opacity=".9"/></svg>',
   meow: '<svg viewBox="0 0 64 64"><path d="M12 22l6-14 9 9h10l9-9 6 14c4 6 4 20-6 27-10 6-22 6-32 0C4 42 8 28 12 22z" fill="#ffb067" stroke="#4a2a3a" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="32" r="3.6" fill="#4a2a3a"/><circle cx="40" cy="32" r="3.6" fill="#4a2a3a"/><ellipse cx="32" cy="43" rx="5" ry="6" fill="#d6456b"/></svg>',
@@ -1183,9 +1184,28 @@ class CameraRig {
     }
     return tHit;
   }
+  /** Turns the view (eased) to the nearest side with a clear, low look at the kitten, so a key moment (the end of the
+   *  tutorial) never leaves the camera staring down from above a bed or a wall. */
+  frameClear(cat, world, props) {
+    const C = this.C, tg = new THREE.Vector3(cat.x, cat.y + 1, cat.z), pc = C.pitch + 0.15;
+    let bestYaw = this.yaw, best = -1;
+    for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6, Math.PI]) {
+      const yw = this.yaw + off, cand = this.cand.set(tg.x + Math.sin(yw) * Math.cos(pc) * C.dist, tg.y + Math.sin(pc) * C.dist, tg.z + Math.cos(yw) * Math.cos(pc) * C.dist);
+      if (cat.z > -12.2) fitRay(cand, tg, -11.6, 11.6, -11.6, 11.6, 8.6); else fitRay(cand, tg, -13.6, 13.6, -33.6, -12.7, 99);
+      const clear = Math.min(this.cast(world, tg, cand), this.castSoft(world, props, tg, cand)) * cand.distanceTo(tg);
+      if (clear > best + 0.3) { best = clear; bestYaw = yw; }
+      if (clear >= Math.min(C.dist * 0.8, 4.5)) break;
+    }
+    this.yawGoal = bestYaw;
+  }
   update(dt, cat, moving, snap, world, props) {
     const C = this.C;
     this.t += dt; this.dragT += dt;
+    if (this.yawGoal !== undefined) {
+      const d = ((this.yawGoal - this.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      // waits while the thumb steers (a turning view would bend the 1:1 stick); a camera drag by the player cancels it
+      if (this.dragT < 0.2 || Math.abs(d) < 0.02) this.yawGoal = undefined; else if (!this.steering) this.yaw += d * damp(3.5, dt);
+    }
     if (moving && this.dragT > 1.5) { const behind = cat.yaw + Math.PI; let d = ((behind - this.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; if (Math.abs(d) < 2.2) this.yaw += d * damp(C.autoAlign, dt); }
     const high = clamp((cat.y - 1) / 4, 0, 1);
     const pitch = lerp(C.pitch, C.pitchHigh, high) + (this.pitchOff || 0), dist = lerp(C.dist, C.distHigh, high);
@@ -1411,7 +1431,7 @@ const HTML = `
       </div>
       <div class="right">
         <button class="pill icon" id="muteBtn" aria-label="sound"><span class="ic" id="muteIc">${SVG.sound}</span><span class="lb" id="lbSound"></span></button>
-        <button class="pill icon" id="langBtn" aria-label="language"><span class="ic">${SVG.globe}</span><span class="lb" id="lbLang"></span></button>
+        <button class="pill icon" id="langBtn" aria-label="language"><span class="ic">${SVG.globe}<span class="code" id="langCode"></span></span><span class="lb" id="lbLang"></span></button>
       </div>
     </div>
     <div class="pill starbar">${SVG.star}<span class="lb" id="lbStars"></span><div class="track"><div class="fill" id="starFill"></div></div><span class="sn" id="starN"></span></div>
@@ -1422,7 +1442,7 @@ const HTML = `
   <div class="banner" id="banner"><div class="t out" id="banT"></div><div class="sub out" id="banSub"></div></div>
   <div class="pill daily" id="daily" hidden></div>
   <div class="guidelb" id="guideLb" hidden></div>
-  <div class="share-card" id="shareCard" hidden><div class="share-picture"><img id="sharePreview" alt=""><div class="share-fish">${SVG.fish}<span id="shareFish">0</span><span class="sfw" id="shareFishLb"></span></div></div><button class="share" id="shareBtn"></button><button class="share-close" id="shareClose" aria-label="close"></button></div>
+  <div class="share-scrim" id="shareScrim" hidden></div><div class="share-card" id="shareCard" hidden><div class="share-picture"><img id="sharePreview" alt=""><div class="share-fish">${SVG.fish}<span id="shareFish">0</span><span class="sfw" id="shareFishLb"></span></div></div><button class="share" id="shareBtn"></button><button class="share-close" id="shareClose" aria-label="close"></button></div>
   <button class="tutorial-paw" id="tutorialPaw" hidden><span class="paw-icon">${SVG.paw}</span><span class="paw-label" id="pawLabel"></span></button>
   <div id="floats"></div>
   <div class="stick" id="stick"><div class="base" id="stickBase"><div class="knob" id="knob"></div><span class="stl" id="lbMove"></span></div></div>
@@ -1452,7 +1472,7 @@ class UIManager {
   texts() {
     const $ = this.$;
     $('t1').textContent = this.T('title1'); $('t2').textContent = this.T('title2'); $('playBtn').textContent = this.T('play'); $('tapT').textContent = this.T('tap');
-    $('wardT').textContent = this.T('mirror'); $('shareBtn').textContent = '📸 ' + this.T('shareCardButton'); $('pawLabel').textContent = this.T('tapPaw');
+    $('wardT').textContent = this.T('mirror'); $('shareBtn').innerHTML = SVG.camera + '<span></span>'; $('shareBtn').lastChild.textContent = this.T('shareCardButton'); $('pawLabel').textContent = this.T('tapPaw');
     for (const [id, k] of [['lbFish', 'lbFish'], ['lbGift', 'lbGift'], ['lbStars', 'lbStars'], ['lbSound', 'lbSound'], ['lbLang', 'lbLang'], ['lbMove', 'lbMove'], ['lbMeow', 'lbMeow'], ['lbJump', 'lbJump'], ['shareClose', 'close'], ['shareFishLb', 'lbFish']]) $(id).textContent = this.T(k);
     $('wardX').textContent = '✕ ' + this.T('close');
     this.shown = {}; if (this.game.retainHud) this.game.retainHud();
@@ -1547,10 +1567,10 @@ class UIManager {
     this.$('sharePreview').src = imageUrl;
     this.$('shareFish').textContent = String(fish);
     this.$('shareBtn').hidden = !available;
-    card.hidden = false;
+    card.hidden = false; this.$('shareScrim').hidden = false;
     clearTimeout(this.shareT); this.shareT = setTimeout(() => this.hideShareCard(), 6000); // brief: never parks over play
   }
-  hideShareCard() { clearTimeout(this.shareT); this.$('shareCard').hidden = true; }
+  hideShareCard() { clearTimeout(this.shareT); this.$('shareCard').hidden = true; this.$('shareScrim').hidden = true; }
   tutorialPaw(show) { this.$('tutorialPaw').hidden = !show; }
   /** First-play coach card: step n of 3 with its icon and one short line; null hides it and the spotlight. */
   ftue(stage, n) {
@@ -1602,8 +1622,10 @@ class UIManager {
   }
   /** Bottom screen line (CSS px from the frame top) of the top HUD column. */
   hudBottom() {
+    // read at most 4 times a second: callers run every frame, after style writes, where a read forces a layout
+    const n = performance.now(); if (n - (this.hbAt || -1e9) < 250) return this.hb;
     const el = this.$('tasks').hidden ? this.root.querySelector('.starbar') : this.$('tasks'), A = this.root.getBoundingClientRect();
-    return el.getBoundingClientRect().bottom - A.top;
+    this.hbAt = n; return (this.hb = el.getBoundingClientRect().bottom - A.top);
   }
   /** Lowest screen line of the top HUD column; words in the world stay below it. */
   hudFloor() { return this.hudBottom() + 24 * (this.u || 1); }
@@ -1630,18 +1652,26 @@ class UIManager {
     // the world-anchored paw button is an obstacle too: a +N never hides under it
     const paw = this.$('tutorialPaw');
     // and so is a banner line still on screen
-    if (performance.now() < (this.banEnd || 0) && this.floats.some((f) => f.t > 0)) { const t = this.$('banT'); if (t.textContent) { const a = t.getBoundingClientRect(), r = this.root.getBoundingClientRect(); placed.push([a.left - r.left + a.width / 2, a.top - r.top + a.height / 2, a.width / 2 + 4, a.height / 2 + 4]); } }
-    if (!paw.hidden && this.floats.some((f) => f.t > 0)) { const a = paw.getBoundingClientRect(), r = this.root.getBoundingClientRect(); placed.push([a.left - r.left + a.width / 2, a.top - r.top + a.height / 2, a.width / 2, a.height / 2]); }
+    // their boxes are read at most 4 times a second (a read after this frame's style writes forces a layout)
+    const now = performance.now(), live = this.floats.some((f) => f.t > 0);
+    if (live && !(now - (this.obsAt || -1e9) < 250)) {
+      this.obsAt = now; const ob = this.obs || (this.obs = []); ob.length = 0; const r = this.root.getBoundingClientRect();
+      const t = this.$('banT'); if (now < (this.banEnd || 0) && t.textContent) { const a = t.getBoundingClientRect(); ob.push([a.left - r.left + a.width / 2, a.top - r.top + a.height / 2, a.width / 2 + 4, a.height / 2 + 4]); }
+      if (!paw.hidden) { const a = paw.getBoundingClientRect(); ob.push([a.left - r.left + a.width / 2, a.top - r.top + a.height / 2, a.width / 2, a.height / 2]); }
+      this.obsFloor = this.hudFloor();
+    }
+    if (live && this.obs) for (const o of this.obs) placed.push(o);
     for (const f of order) {
       if (f.t <= 0) continue;
       f.t -= dt;
       if (f.t <= 0) { f.el.style.opacity = '0'; continue; }
       this.v3.set(f.x, f.y + (1 - f.t) * 1.4, f.z).project(camera);
       if (this.v3.z > 1) { f.el.style.opacity = '0'; continue; }
-      if (floor < 0) floor = this.hudFloor();
-      const sx = (this.v3.x * 0.5 + 0.5) * w, sc = f.t > 0.85 ? 1 + (f.t - 0.85) * 3 : 1;
+      if (floor < 0) floor = this.obsFloor !== undefined ? this.obsFloor : this.hudFloor();
+      const sc = f.t > 0.85 ? 1 + (f.t - 0.85) * 3 : 1, hw = (f.bw || 40) * sc / 2 + 2, hh = (f.bh || 24) * sc / 2 + 2;
+      // kept whole on screen: a word at the edge slides in rather than being cut by it
+      const sx = clamp((this.v3.x * 0.5 + 0.5) * w, hw + 8, w - hw - 8);
       let sy = Math.max(floor, (-this.v3.y * 0.5 + 0.5) * h);
-      const hw = (f.bw || 40) * sc / 2 + 2, hh = (f.bh || 24) * sc / 2 + 2;
       for (let pass = 0, moved = true; moved && pass < 4; pass++) { moved = false; for (const p of placed) if (Math.abs(sx - p[0]) < hw + p[2] && Math.abs(sy - p[1]) < hh + p[3]) { sy = p[1] + hh + p[3]; moved = true; } }
       placed.push([sx, sy, hw, hh]);
       f.el.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-50%) scale(${sc})`;
@@ -1703,6 +1733,13 @@ class Game {
     for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; this.scene.add(m); this.rings.push({ m, t: 0 }); }
     this.setupMirror();
     this.applyLook();
+    // fewer shadow draws: a grouped toy keeps one shadow (its biggest part); tiny room details drop theirs
+    this.scene.updateMatrixWorld(true);
+    const R = (o) => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); return o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); };
+    const toys = new Set(this.props.list.map((p) => p.mesh));
+    for (const p of this.props.list) { if (p.mesh.isMesh) continue; let big = null, br = -1; p.mesh.traverse((o) => { if (o.isMesh && o.castShadow) { const r = R(o); if (r > br) { br = r; big = o; } o.castShadow = false; } }); if (big) big.castShadow = true; }
+    const trim = (o) => { if (o === this.cat.root || toys.has(o)) return; for (const c of o.children) trim(c); if (o.isMesh && o.castShadow && !o.isInstancedMesh && R(o) < cfg.perf.shadowMinR) o.castShadow = false; };
+    trim(this.scene);
     this.ui.texts();
     this.refreshHud();
     this.world.drawSign(0, cfg.garden.unlock, false);
@@ -1713,7 +1750,9 @@ class Game {
     this.onVis = () => { this.audio.suspend(document.hidden); if (document.hidden) this.flushSave(); };
     document.addEventListener('visibilitychange', this.onVis);
     this.fit();
-    this.renderer.compile(this.scene, this.camera);
+    // prewarm every program now, hidden effects included, so none compiles mid-play
+    const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+    this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
     this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
@@ -1724,7 +1763,7 @@ class Game {
     const cv = this.root.querySelector('#cv');
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05;
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
     this.dpr = Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
     const sc = this.scene = new THREE.Scene(); sc.background = new THREE.Color(0xffe9c9);
     sc.fog = new THREE.Fog(0xfff0da, 40, 95);
@@ -1882,6 +1921,7 @@ class Game {
     if (!this.onboardingActive) return;
     this.onboardingActive = false; this.onboardingStage = 'done'; this.queuedLaserPounce = false; this.S.onboardingDone = true; this.tutorialEndAt = this.now;
     this.ui.tutorialPaw(false); this.saveDue = this.now + 0.2;
+    this.rig.frameClear(this.cat, this.world, this.props.list);
   }
   /** Adds to the live save, or to a pending pot if the save has not arrived yet. */
   gain(k, n) { if (this.demo) return; (this.loaded ? this.S : this.pend)[k] += n; this.saveDue = this.saveDue || this.now + 1; }
@@ -1912,10 +1952,19 @@ class Game {
     const u = () => this.ui.u || 1;
     this.listeners = [];
     const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); this.listeners.push([el, ev, fn, o]); };
+    // with a panel open (languages, wardrobe, share card), a tap outside it only closes it: the press is swallowed
+    // here, first of all listeners, so it never pounces, steers or hits a button under it (and its click is eaten too)
+    on(root, 'pointerdown', (e) => {
+      const open = ['langs', 'ward', 'shareCard'].map((id) => $(id)).find((el) => el && !el.hidden);
+      if (!open || open.contains(e.target) || (open.id === 'langs' && e.target.closest('#langBtn'))) return;
+      e.preventDefault(); e.stopImmediatePropagation(); this.gesture(); this.swallowAt = performance.now();
+      if (open.id === 'langs') open.hidden = true; else if (open.id === 'ward') { this.closedOnPad = true; this.setWard(false); } else this.ui.hideShareCard();
+    }, true);
+    on(root, 'click', (e) => { if (performance.now() - (this.swallowAt || -1e9) < 700) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     const tapBtn = (id, fn) => on($(id), 'pointerdown', (e) => { this.gesture(); e.preventDefault(); const b = $(id); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); fn(e); });
     tapBtn('jumpBtn', () => { this.cat.jumpAt = this.now; });
     tapBtn('meowBtn', () => this.action(null));
-    tapBtn('playBtn', () => this.action(null));
+    tapBtn('playBtn', () => {}); // PLAY only starts the game (tapBtn's gesture()); it never also pounces
     tapBtn('muteBtn', () => { this.S.muted = !this.S.muted; if (!this.loaded) this.localPrefs.muted = this.S.muted; this.audio.setMuted(this.S.muted); this.refreshHud(); this.saveDue = this.now + 0.5; });
     tapBtn('langBtn', () => { const L = $('langs'); L.hidden = !L.hidden; if (!L.hidden) this.drawLangs(); });
     tapBtn('wardX', () => { this.closedOnPad = true; this.setWard(false); });
@@ -1963,7 +2012,10 @@ class Game {
     // the rest of the frame: drag = turn the camera, tap = pounce at what was tapped
     on(root, 'pointerdown', (e) => {
       if (e.target.closest('button') || e.target.closest('#stick') || e.target.closest('#ward') || e.target.closest('#langs')) { this.gesture(); return; }
-      this.gesture();
+      // the press that starts the game from the title only starts it: it never also pounces or turns the camera
+      const fresh = !this.started; this.gesture(); if (fresh && this.started) return;
+      // while the title fades out (a second tap on where PLAY was) a press never pounces
+      if (performance.now() - (this.startedWall || 0) < 600) return;
       if (!$('langs').hidden) $('langs').hidden = true;
       // a new press replaces any drag finger whose lift never arrived (the same id can come back) with a fresh one
       const c = inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: 0, btn: e.button, fired: false };
@@ -1999,7 +2051,7 @@ class Game {
     const L = this.ui.$('langs'); L.innerHTML = '';
     for (const l of LANGS) {
       const b = document.createElement('button'); b.textContent = this.cfg.langNames[l]; b.className = l === this.lang ? 'on' : ''; b.dir = l === 'ar' ? 'rtl' : 'ltr';
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.lang = l; this.S.lang = l; if (!this.loaded) this.localPrefs.lang = l; this.saveDue = this.now + 0.5; L.hidden = true; this.ui.texts(); this.buildWard(); });
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.lang = l; this.S.lang = l; if (!this.loaded) this.localPrefs.lang = l; this.saveDue = this.now + 0.5; L.hidden = true; this.ui.texts(); this.buildWard(); this.refreshHud(); });
       L.appendChild(b);
     }
   }
@@ -2007,7 +2059,7 @@ class Game {
   gesture() {
     this.audio.unlock(); this.lastInputAt = this.now;
     if (this.mode !== 'play' || this.started) return;
-    this.started = true; this.demo = false;
+    this.started = true; this.demo = false; this.startedWall = performance.now();
     this.ui.$('title').classList.add('gone');
     this.cat.pounce = null; this.pounceTarget = null; this.demoT = 0;
     this.lastFishAt = this.now;
@@ -2037,6 +2089,7 @@ class Game {
   /** Meow, and pounce at a target (the tapped thing, the red dot, a butterfly or a nearby toy) or swipe. */
   action(target) {
     if (this.mode !== 'play') return;
+    this.actionN = (this.actionN || 0) + 1;
     const c = this.cat, C = this.cfg.cat;
     c.meow(); this.audio.meow(); this.ring(); this.meowWiggle();
     let tg = target;
@@ -2212,6 +2265,9 @@ class Game {
     this.ui.stars(this.meter, this.meterMax);
     const S = this.S;
     this.ui.$('muteIc').innerHTML = S.muted ? SVG.mute : SVG.sound;
+    // both pills say their state: Sound / Muted (pink), and the language code on the globe
+    this.ui.$('lbSound').textContent = this.T(S.muted ? 'lbMuted' : 'lbSound'); this.ui.$('muteBtn').classList.toggle('off', !!S.muted);
+    this.ui.$('langCode').textContent = String(this.lang || 'en').toUpperCase();
     this.retainHud();
   }
   applyLook() {
@@ -2441,7 +2497,8 @@ class Game {
     cam.updateMatrixWorld(); cam.getWorldPosition(o);
     v.set(c.x, c.y, c.z).project(cam);
     // a small equal-pixel step: NDC x spans the drawn width, y its height (the canvas as shown, not cam.aspect)
-    const el = this.renderer.domElement, e = 0.02, ar = (el.clientWidth / el.clientHeight) || cam.aspect || 1;
+    // this.w/h come from fit(); reading clientWidth here forced a layout every frame
+    const e = 0.02, ar = (this.w && this.h ? this.w / this.h : 0) || cam.aspect || 1;
     w.set(v.x + sx * e / ar, v.y - sy * e, v.z).unproject(cam).sub(o);
     const t = (c.y - o.y) / w.y;
     let dx, dz;
@@ -2525,7 +2582,8 @@ class Game {
     this.quests.pointGuide(c, goal, !this.demo && this.mode === 'play' && (this.onboardingActive || L.on || this.now - this.lastFishAt > 10 || this.now - this.lastInputAt > 3 || (goal && goal.x === -7)));
     if (this.onboardingActive && this.started && !this.onboardingPounceStarted) this.ui.positionTutorialPaw(this.camera, this.tutorialPawPos, this.w || 1, this.h || 1);
     // coach card + spotlight on the current target: the paw over the tower, then the red dot, then the golden fish
-    const fs = this.mode === 'play' && this.started && !this.demo && this.onboardingActive ? this.onboardingStage : null;
+    // the coach card waits for the title to finish fading (0.35 s) so the two never sit on top of each other
+    const fs = this.mode === 'play' && this.started && !this.demo && this.onboardingActive && performance.now() - (this.startedWall || 0) > 450 ? this.onboardingStage : null;
     this.ui.ftue(fs, fs === 'paw' ? 1 : fs === 'dot' ? 2 : 3);
     if (fs) { const Lq = this.quests.laser, f = this.tutorialFish; this.ui.ftueSpot(this.camera, fs === 'paw' ? this.tutorialPawPos : fs === 'dot' && Lq.on ? Lq : f && f.on ? f : null, this.w || 1, this.h || 1); }
     this.ui.$('meowBtn').classList.toggle('hint', !!(L.on && Math.hypot(L.x - c.x, L.z - c.z) < 5));
@@ -2731,6 +2789,7 @@ class Game {
       this.renderer.setRenderTarget(this.mirrorRT); this.renderer.render(this.scene, this.mirrorCam); this.renderer.setRenderTarget(null);
       this.mirror.visible = true;
     }
+    if (this.shadowEvery) this.renderer.shadowMap.needsUpdate = (this._shF = (this._shF || 0) + 1) % this.shadowEvery === 0;
     this.renderer.render(this.scene, this.camera);
   }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
@@ -2744,7 +2803,12 @@ class Game {
     if (P.slow >= 2 && P.tier > 0) {
       P.slow = 0; P.tier--;
       if (P.tier === 1) { this.dpr = Math.max(0.75, this.dpr * 0.75); this.renderer.setPixelRatio(this.dpr); this.fit(); }
-      else { this.renderer.shadowMap.enabled = false; this.sun.castShadow = false; this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit(); this.scene.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) m.needsUpdate = true; } }); }
+      else {
+        // shadows stay on (switching them off recompiles every shader, a hitch): a smaller map drawn every other frame
+        const sh = this.sun.shadow; sh.mapSize.set(512, 512); if (sh.map) { sh.map.dispose(); sh.map = null; }
+        this.renderer.shadowMap.autoUpdate = false; this.shadowEvery = 2;
+        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit();
+      }
     }
   }
   fit() {
@@ -2769,7 +2833,12 @@ class Game {
       /** Screen point (CSS px) of a world point, for touch scripts. */
       screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(g.camera); return [(v.x * 0.5 + 0.5) * g.w, (-v.y * 0.5 + 0.5) * g.h, v.z]; },
       get onboarding() { return { active: g.onboardingActive, stage: g.onboardingStage }; },
-      get state() { return { demo: g.demo, started: g.started, loaded: g.loaded, fish: g.fish, total: g.total, meter: g.meter, meterMax: g.meterMax, ward: !!g.wardOpen, garden: g.world.gardenOpen, zone: g.cat.zone, tier: g.perf.tier, now: g.now }; },
+      /** Opens the share card, for audits. */
+      share() { g.showShareCard(); },
+      /** First visible thing under a CSS point, for audits: material colour, distance, camera and kitten. */
+      pick(x, y) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / g.w * 2 - 1, -(y / g.h) * 2 + 1), g.camera); const h = r.intersectObjects(g.scene.children, true).find((i) => { let o = i.object; while (o) { if (!o.visible) return false; o = o.parent; } return true; });
+        const c = g.camera.position; return h ? { name: h.object.name, type: h.object.type, color: h.object.material && h.object.material.color && h.object.material.color.getHexString(), dist: +h.distance.toFixed(2), at: h.point.toArray().map((v) => +v.toFixed(2)), cam: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), cat: [g.cat.x, g.cat.y, g.cat.z].map((v) => +v.toFixed(2)) } : null; },
+      get state() { return { demo: g.demo, started: g.started, loaded: g.loaded, fish: g.fish, total: g.total, meter: g.meter, meterMax: g.meterMax, ward: !!g.wardOpen, garden: g.world.gardenOpen, zone: g.cat.zone, tier: g.perf.tier, now: g.now, actions: g.actionN || 0 }; },
       tp(x, y, z) { const c = g.cat; c.x = x; c.y = y; c.z = z; c.vx = c.vy = c.vz = 0; c.py = y; },
       give(n) { g.giveFish(n, g.cat.x, g.cat.y + 1, g.cat.z); },
       laserNow() { g.quests.laser.t = 0; g.quests.laser.on = false; },

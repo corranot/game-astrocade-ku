@@ -1,5 +1,6 @@
 // Paws & Chaos touch steps (feel standard round, 3 Dec 2026): PLAY, the three-step spotlight tutorial done by touch
-// (tap the paw on the tower, chase the red dot with the stick, fetch the golden fish), the HUD buttons, the save that
+// (tap the paw on the tower, chase the red dot with the stick, fetch the golden fish), the HUD buttons, the share card
+// (a tap outside closes it), the save that
 // keeps the tutorial from coming back, and Skip on a fresh save. Each press follows a finger whose lift never came
 // (put on the Mischief bar: a finger left on the room would itself pounce the golden fish and end the tutorial).
 // The game file runs behind a host stub (lib, gameConfig, run('play')); serve a wrapped copy, see the PR notes.
@@ -49,6 +50,13 @@ module.exports = async (A) => {
   await A.lostLift(180, 88); await A.tapEl('#playBtn'); await A.wait(1500);
   A.check(!(await card()), 'a returning player gets no tutorial');
   await A.shot('return');
+  // the share card is a panel: a tap outside it closes it and reaches nothing under it (no pounce)
+  // (the lost finger goes down first: a press outside an open card is itself a tap outside and would close it)
+  await A.lostLift(180, 88); await G(() => window.__game.share()); await A.wait(500);
+  A.check(await G(() => !document.getElementById('shareCard').hidden), 'the share card opens centred over a dim backdrop');
+  await A.shot('share-card');
+  const n0 = await G(() => window.__game.state.actions); await A.tap(180, 620); await A.wait(900);
+  A.check(await G((n) => document.getElementById('shareCard').hidden && window.__game.state.actions === n, n0), 'a tap outside closes the share card and pounces nothing');
   await A.page.addInitScript(() => { window.__seedSave = null; }); await A.page.reload(); await boot();
   await A.tapEl('#playBtn'); await A.wait(1200); await A.lostLift(180, 88);
   await A.tapEl('#ftueSkip'); await A.wait(800);
