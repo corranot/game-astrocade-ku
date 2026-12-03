@@ -41,48 +41,11 @@
    "secs": 22
   }
  },
- "neko-zoomies": {
-  "joystick": {
-   "verdict": "FAIL",
-   "why": "6 of 12 angles off by > 5 deg (worst 33.8)",
-   "secs": 367
-  },
-  "perf": {
-   "verdict": "PASS",
-   "why": "",
-   "secs": 25
-  },
-  "panel": {
-   "verdict": "NOT ASSESSED",
-   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
-   "secs": 12
-  },
+ "sunset-carnival": {
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 32
-  }
- },
- "paws-and-chaos": {
-  "joystick": {
-   "verdict": "FAIL",
-   "why": "8 of 21 angles off by > 5 deg (worst 88.8)",
-   "secs": 312
-  },
-  "perf": {
-   "verdict": "PASS",
-   "why": "",
-   "secs": 24
-  },
-  "panel": {
-   "verdict": "NOT ASSESSED",
-   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
-   "secs": 9
-  },
-  "ftue": {
-   "verdict": "PASS",
-   "why": "",
-   "secs": 28
+   "secs": 35
   }
  }
 }

@@ -51,15 +51,15 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Fading UI sampled at a fixed time**: motion strips pause animations at fixed times instead of racing shots (216).
 - [ ] **Hero against a wall or in a corner**: stand the hero with its back to each wall and in each corner, let go; the
       camera gives a full, low view (no steep close shot down the wall, no card or label over the hero). Paws runs it
-      as `tools/touch-audit/paws-and-chaos-walls.js` (224).
+      as `tools/touch-audit/paws-and-chaos-walls.js` (226).
 - [ ] **No half-faded occluder**: anything between the lens and the hero (toys, pickups and their glow) is hidden
-      fully or shown fully; a see-through blob over the controls or the hero is a defect (225).
+      fully or shown fully; a see-through blob over the controls or the hero is a defect (227).
 - [ ] **Titles solid at their peak**: every banner/title has a solid fill and outline at full opacity and leaves fast;
-      shots of it are taken at its peak, not in its fade (225).
+      shots of it are taken at its peak, not in its fade (227).
 - [ ] **Panel gate not NOT ASSESSED**: every popup or card (share, gift, wardrobe, language list) is listed in the
-      plan's `panels` so `tools/panel-close-check.js` judges it (225).
+      plan's `panels` so `tools/panel-close-check.js` judges it (227).
 - [ ] **A card at a key moment never covers the hero's celebration**: share/unlock/daily cards wait for the beat and
-      for each other, one card at a time (224).
+      for each other, one card at a time (226).
 
 ## Report hygiene (EYE)
 

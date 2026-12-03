@@ -1702,8 +1702,25 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     far or back-facing first. A same-moment A/B (old build vs new, alternating order) is the only fair read on a
     noisy cloud host.
 
+224. **A noise-guarded perf gate exposes thin margins: cut the work the slow tier still draws** (Sunset Carnival perf r3,
+3 Dec 2026). *Broke:* the approved draft read p95 17.0 ms on the guarded perf gate while the reference scene was
+healthy, so the earlier PASS had been host luck. *Worked:* two cuts that keep the look: the low tier builds a coarser
+coaster (sweep every 4th point, 5-sided rails, plain-box ties, 7-segment feet), and static scenery batches are keyed by
+material per ~22 m cell so a batch out of view is culled whole. Guarded perf then passed 3/3 (p95 13.0-14.0, reference
+p50 4.8-5.3). *Rule:* judge perf only on the guarded gate, run 3x; when margin is thin, merge per area (not per
+material across the whole map) so frustum culling still works.
 
-224. **A tutorial step must be reachable by the real thumb, and its targets must stay in reach** (Paws & Chaos and
+225. **Fixing the start view is not enough: every view the player is left in must frame the rides** (Sunset Carnival
+perf r3 review, 3 Dec 2026). *Broke:* the coordinator rejected shots where ~45% of the portrait frame was empty
+near cobblestone. The default start view was fine (17% near floor); the bad shots were a walked-to spot left looking
+slightly down (pitch -0.05, the same pose some ride exits set), 35% near floor. The r2 fix only raised the start pitch.
+*Worked:* in the open park, after 2.5 s with no look or move input the camera eases back up to the framing pitch
+(tuning in `game_config.json`), so any idle view settles with the rides filling the frame. *Guard:*
+`tools/findings-check.js` FAIL `groundband` (opt-in `plan.ground`): for each listed view setup, the share of screen rows
+whose centre ray meets the floor within 6 m must stay <= `max` (Sunset 0.25); self-test fixture case added. *Rule:* a
+framing fix is checked on the views a player ends up in (after walking, after a ride, after a panel), not only the spawn.
+
+226. **A tutorial step must be reachable by the real thumb, and its targets must stay in reach** (Paws & Chaos and
     NEKO ZOOMIES feel round, 3 Dec 2026). NEKO's first-play balls sat to the left while its yarn trail led right, so
     the "run to the yarn" step carried the kitten away and the "tap a ball" step pointed off screen; a batted ball then
     rolled 5-7 m away. Fix: the trail runs behind the ball row, tutorial bats are half strength and any toy pounced
@@ -1734,7 +1751,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     goal (never while the thumb steers, so the stick stays 1:1). *Rule:* test camera framing with the hero placed
     against each wall and corner, not only along the audit's path.
 
-225. **A faded occluder is still a blob, a fading title still reads as a ghost, and a gate that cannot see a panel is
+227. **A faded occluder is still a blob, a fading title still reads as a ghost, and a gate that cannot see a panel is
     not a pass** (Paws & Chaos and NEKO ZOOMIES coordinator review, 3 Dec 2026). Toys between the lens and the hero
     were swapped to 22% see-through materials; over the joystick that read as a blurry brown smudge, and a golden fish
     with its glow right by the lens was a bright blob behind Jump. Now they are hidden outright: their meshes move to
