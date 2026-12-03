@@ -1638,3 +1638,21 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     capped at 76 deg with idle pitch 0.2 (rides fill the frame), finer plaza tiles, the vault notice as a stack toast,
     the hand entering from the open side of the ring, 44 px pills and Skip (ui-lint 0 FAIL, 0 WARN). *Rule:* check the
     idle frame's ground share and any fading UI at a fixed time, and keep FTUE pointers outside the target's label.
+
+219. **Every finding becomes a check, or it comes back** (owner rule, 4 Dec 2026, 03:26 WIB: "kamu harus selalu
+    belajar dari semua temuan supaya gak terulang lagi kedepannya"). *Broke:* the same defect classes kept coming
+    back in review across games and rounds (ghost text from a fading pill, the FTUE hand over a label, HUD icons
+    flipped edge-on by a looping rotateY, a start tap that also started play, a hero gliding long after the lift, a
+    perf "pass" on a build whose shaders failed, status relayed from an older run), because each was fixed only in
+    the game where it was seen. *Worked:* `tools/findings-check.js` (in `tools/feel-gates.js all`) now runs the
+    machine-visible ones on every game: boot, console errors, buttons without text, ghost text, edge-on icons, hand
+    over label, hero framed, idle drift, coast after lift (FAIL) and empty foreground, heavy HUD, symbol-only buttons
+    (WARN), every result stamped with its commit. A fixture (`tools/fixtures/findings/`) proves each DOM check fires
+    (`--self-test`). The ones only an eye can judge (aliasing, cut edges, primitive faces, garish textures, brand
+    lookalikes, VFX off tool tips, toggles with no state, near-camera props over controls, test scripts injecting
+    English) are lines in `docs/red-team-checklist.md`. First runs: Sunset Carnival PASS, Kitty Winter Skate FAIL coast
+    (still gliding 1.6 s after the lift, 10 units on top of 28 held), Reel & Hatch's plan start tap never leaves the
+    title in the harness (its FTUE gate reads "no tutorial" for the same reason). *Rule:* `.claude/rules/learn-from-findings.md`:
+    a finding is closed only when the fix, the lesson and the guard (automated, else a checklist line) are merged;
+    gates are never loosened, a game that legitimately differs sets a documented plan value; WebGL canvases read back
+    blank without `preserveDrawingBuffer`, so pixel checks decode a real screenshot.

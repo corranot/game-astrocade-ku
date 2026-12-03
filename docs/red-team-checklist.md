@@ -1,0 +1,56 @@
+# Red-team checklist (pre-ready)
+
+Every game thread runs this before a draft is called ready, sent to the coordinator as final, or published, on top of
+`docs/owner-complaints-checklist.md` and `.claude/rules/aaa-studio-standard.md` 10.7. Rule: `.claude/rules/learn-from-findings.md`.
+Each line is a defect already found once. `AUTO` lines are checked by a tool (run it and attach the result);
+`EYE` lines need a person/agent looking at full-size 360x780 shots plus 2x crops, because no tool can judge them yet.
+Add a line (with its lesson number) every time review or red team finds something new.
+
+## Run first (AUTO)
+
+- [ ] `node tools/feel-gates.js all prototypes/<game>`: joystick, perf, panel, ftue and **findings** results, each
+      stamped with the commit it ran on. A result from another commit, or from a build that did not boot, is void.
+- [ ] `node tools/ui-lint.js prototypes/<game>/`: 0 FAIL in 8 languages x 3 phones.
+- [ ] `node tools/metadata-check.js <list_my_games.json>`: no FAIL.
+
+## What `tools/findings-check.js` guards (AUTO)
+
+| Check | Past finding | Lesson |
+|---|---|---|
+| boot | gate "passed" on a game that never booted (syntax error) | 214 |
+| console | perf "passed" while ~38 shaders failed to link and scenery vanished | 217 |
+| label | buttons with no text label | CLAUDE.md "Everything has a text label" |
+| ghost | hint pill stuck mid-fade, floating at 10% opacity | 218 |
+| edgeon | HUD icons flipped edge-on by a looping rotateY animation | 219 |
+| hand | FTUE hand covering the target's label | 218 |
+| framed | hero out of frame after the FTUE | 219 |
+| idle | start tap also triggering gameplay; drift with no input | 219 |
+| coast | hero gliding long after the thumb lifts (an ice game sets `coastMs` in its plan, with the reason) | 219 |
+| ground (WARN) | low idle camera, bottom ~40% empty ground | 218 |
+| hud (WARN) | heavy HUD covering the play view | 219 |
+
+`framed`, `idle` and `coast` need `"hero"` (an expression returning the hero's world `[x, y, z]`) in
+`tools/gates/plans/<game>.json`; without it they are `NOT ASSESSED`. Add it for every game with a hero.
+
+## Look for (EYE)
+
+- [ ] **Aliasing**: jagged edges on silhouettes and thin lines (MSAA or the kit's samples:4 target on).
+- [ ] **Heavy HUD**: the play view reads first; HUD chrome is light, no stacked opaque slabs.
+- [ ] **Dead bands**: no flat empty strip top or bottom on tall phones (ui-lint FAILs flat ones; textured empty ground is EYE).
+- [ ] **Cut edges**: no cabinet, prop, panel or popup cut by the screen edge.
+- [ ] **Overlapping popups**: one message at a time; no popup over another or over a control.
+- [ ] **Primitive faces and guests**: characters have authored faces, not spheres with dots.
+- [ ] **Garish textures**: palette stays the game's signature, no oversaturated or noisy surfaces.
+- [ ] **Hindi/Bengali vowel marks**: matras not clipped (ui-lint checks DOM and hooked canvas text; check baked/canvas art by eye).
+- [ ] **Test scripts injecting English**: shots in other languages show no English the game itself did not write.
+- [ ] **VFX on the tool tip**: sparks, splashes and trails start at the tool or contact point, not the hero's centre.
+- [ ] **Near-camera props occluding controls**: nothing in the foreground sits over the stick, buttons or goal.
+- [ ] **Toggles show their state**: every toggle (sound, music, haptics) visibly shows on/off with a word or clear icon change.
+- [ ] **No brand lookalikes**: no prop, logo, character or colourway that reads as a real brand or franchise (IP risk).
+- [ ] **"AAA pass" that looks the same at rest**: compare before/after shots at rest; the change must be visible.
+- [ ] **Fading UI sampled at a fixed time**: motion strips pause animations at fixed times instead of racing shots (216).
+
+## Report hygiene (EYE)
+
+- [ ] **No stale status**: every number in a report comes from this round's run (commit named), and the thread's
+      latest message is read before relaying it. Old numbers were relayed twice on 4 Dec.
