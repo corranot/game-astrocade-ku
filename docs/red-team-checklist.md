@@ -50,9 +50,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **"AAA pass" that looks the same at rest**: compare before/after shots at rest; the change must be visible.
 - [ ] **Fading UI sampled at a fixed time**: motion strips pause animations at fixed times instead of racing shots (216).
 - [ ] **World tags beside messages**: with 3 toasts and the banner up, no world tag (zone name, %, price) peeks out
-      beside or behind a toast; tags step aside for every message box, not only for HUD pills (224).
+      beside or behind a toast; tags step aside for every message box, not only for HUD pills (226).
 - [ ] **Unsolicited cards over an open panel**: open each panel right after an event that queues a card (Aura Roll,
-      rank up); the card waits until the panel closes and never hides the panel or its close button (225).
+      rank up); the card waits until the panel closes and never hides the panel or its close button (227).
 
 ## Report hygiene (EYE)
 
