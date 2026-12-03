@@ -31,6 +31,7 @@ export const DEFAULT_CFG = {
     masterRushEvery: 3,
     transitionSec: 0.65,
     wrapAutoSec: 9,
+    starTrips: [2, 3], // trips left at a clear for 2 and 3 stars (1 star for any clear); a 5+ stack earns a trip back
     rushWaveTrips: 4
   },
   score: {

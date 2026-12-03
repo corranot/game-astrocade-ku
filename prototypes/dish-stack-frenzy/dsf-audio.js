@@ -31,6 +31,13 @@ export class SoundEngine {
 
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.05); }
   setFever(on) { this.fever = on; }
+  /** Silences everything while the page is hidden (another app, a closed tab) and picks up again when it returns. */
+  setHidden(h) {
+    const c = this.ctx; if (!c) return;
+    this.hidden = h;
+    if (h) { if (c.state === 'running') c.suspend().then(() => { if (!this.hidden) c.resume().catch(() => {}); }).catch(() => {}); }
+    else if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); // also iOS 'interrupted'
+  }
 
   tone(f, t, dur, gain, type = 'sine', bus = this.sfx, attack = 0.004) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();

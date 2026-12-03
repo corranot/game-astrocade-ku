@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { DEFAULT_CFG, DISHES, KITCHENS, LANGS, SETS, UPGRADES, mergeCfg, mult } from '../dsf-config.js';
 import {
   LOWER, SLOTS, createShift, deliver, dropStack, makeRng, makeWave, minTrips, rackLeft, stackHeight, stackValue, startFever,
-  stepShift, tapSlot
+  stepShift, tapSlot, loadStars
 } from '../dsf-logic.js';
 import {
   buyOrEquipSet, buyUpgrade, bumpDaily, claimVault, createState, dateKey, ensureDaily, mergeLateSave, nextKitchen, playerMods,
@@ -439,4 +439,12 @@ test('a second vault claim on the same calendar day does not grow the streak (re
   assert.equal(s.vault.streak, 1, 'streak stays on the same day');
   claimVault(s, new Date(2026, 11, 3, 9, 0).getTime());
   assert.equal(s.vault.streak, 2, 'next calendar day grows the streak');
+});
+
+test('a cleared load earns 1-3 stars from the trips left', () => {
+  const [two, three] = DEFAULT_CFG.shift.starTrips;
+  assert.equal(loadStars(0), 1, 'any clear earns 1 star');
+  assert.equal(loadStars(two), 2);
+  assert.equal(loadStars(three), 3);
+  assert.equal(loadStars(three + 4), 3, 'never more than 3');
 });

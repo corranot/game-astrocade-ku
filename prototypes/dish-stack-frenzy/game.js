@@ -6,7 +6,7 @@
 import { DEFAULT_CFG, DISHES, KITCHENS, LANGS, SETS, UPGRADES, BOUNTIES, mergeCfg } from './dsf-config.js';
 import {
   LOWER, SLOTS, createShift, deliver, dishesLeft, dropStack, makeRng, rackLeft, stackHeight, stackValue, startFever, stepShift,
-  tapSlot, wobbleLevel
+  tapSlot, wobbleLevel, loadStars
 } from './dsf-logic.js';
 import {
   buyOrEquipSet, buyUpgrade, bumpDaily, claimVault, createState, ensureDaily, nextKitchen, playerMods, rollWeek, setKitchen,
@@ -96,7 +96,8 @@ class DishStackApp {
     sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
     this.fill = new T3.DirectionalLight('#C9E4F5', 0.35 * 2.4); this.fill.position.set(6, 5, 8);
     this.scene.add(this.hemi, sun, sun.target, this.fill);
-    this.hemiBase = new T3.Color('#FFF5E4'); this.hemiFever = new T3.Color('#FFE2A6');
+    this.hemiBase = new T3.Color('#FFF5E4'); this.hemiFever = new T3.Color('#FFCF7A'); this.feverK = 0;
+    this.sunBase = new T3.Color('#FFF3DC'); this.sunFever = new T3.Color('#FFC46B');
 
     this.kitchen = new Kitchen(this.scene, this.s.activeKitchen, this.quality);
     this.dishes = new DishField(this.scene, this.s.equippedSet);
@@ -109,7 +110,7 @@ class DishStackApp {
     this.resize();
     this.newShift(true);
     this.on(window, 'resize', () => this.resize());
-    this.on(document, 'visibilitychange', () => { if (document.hidden && !this.edit) this.bridge.flush(this.s); });
+    this.on(document, 'visibilitychange', () => { this.audio.setHidden(document.hidden); if (document.hidden && !this.edit) this.bridge.flush(this.s); });
     if (!this.edit) {
       this.bindInput();
       this.bridge.loadInto(() => this.s, (m) => this.adoptSave(m));
@@ -320,7 +321,7 @@ class DishStackApp {
       const sh = this.shift, bonus = sh.clearCoins;
       this.s.coins += bonus; this.s.shiftsCleared++; this.sessionClears++;
       bumpDaily(this.s, 'loads', 1).forEach((bt) => this.toast(T('bountyDone', { c: bt.coins }), 'cool'));
-      this.banner(T('shiftClear', { n: this.shiftNo }), T('shiftClearSub', { c: bonus }));
+      this.banner(T('shiftClear', { n: this.shiftNo }), T('shiftClearSub', { c: bonus }), loadStars(sh.trips, this.cfg), sh.trips);
       this.audio.arpeggio(); this.audio.coins(8); this.flyCoins(6);
       const r = LAYOUT.rack;
       for (let i = 0; i < 6; i++) this.vfx.puffAt((i - 2.5) * 0.8, r.y + 0.3, r.z0 + 0.8, { vy: 1.1, life: 1.3, s0: 0.4, s1: 1.6, a: 0.35 });
@@ -379,6 +380,12 @@ class DishStackApp {
     } else if (this.edit) this.demo(gdt);
     this.timers(dt);
     this.animate(gdt);
+    // Sparkle Fever: the kitchen warms to golden hour and eases back when it ends
+    const fk = this.shift && this.shift.fever.on ? 1 : 0;
+    if (Math.abs(fk - this.feverK) > 1e-3) {
+      this.feverK += (fk - this.feverK) * Math.min(1, dt * 3);
+      this.hemi.color.copy(this.hemiBase).lerp(this.hemiFever, this.feverK); this.sun.color.copy(this.sunBase).lerp(this.sunFever, this.feverK);
+    }
     this.kitchen.update(gdt);
     this.vfx.ambient(gdt, true, () => this.gleamPos());
     this.camUpdate(dt);
@@ -442,6 +449,7 @@ class DishStackApp {
         const wob = this.shift.fever.on ? 0.02 * Math.sin(this.time * 7 + v.slot) : 0;
         v.x += (v.tx - v.x) * Math.min(1, dt * 14); v.y += (v.ty - v.y) * Math.min(1, dt * 14) + wob * dt; v.z += (v.tz - v.z) * Math.min(1, dt * 14);
         v.rx += (v.trx - v.rx) * Math.min(1, dt * 10); v.rz *= 0.8;
+        if (v.golden && Math.random() < dt * 1.6) this.vfx.glintAt(v.x + (Math.random() - 0.5) * 0.5, v.y + 0.25, v.z, 0.55, '#ffe08a', 0.5);
       }
     }
     // cabinet glow and doors follow the held stack type
@@ -456,7 +464,7 @@ class DishStackApp {
       const c = this.kitchen.cabinetRect(ci), top = this.stackH(this.stackViews.length);
       this.vfx.guide({ x: b.x - Math.sin(a) * top, y: b.y + top + 0.25, z: b.z }, { x: c.cx, y: c.y0 + 0.4, z: c.z + 0.3 });
     } else this.vfx.guide(null);
-    if (sh.fever.on && Math.random() < dt * 6) { const r = Math.random; this.vfx.bubbles((r() - 0.5) * 7, 0.5 + r() * 2, 1 + r() * 2, 1, 0.4); }
+    if (sh.fever.on && Math.random() < dt * 14) { const r = Math.random; this.vfx.bubbles((r() - 0.5) * 8, 0.5 + r() * 2.5, 0.5 + r() * 3, 1, 0.5, r() < 0.45 ? 0.12 : undefined); }
   }
 
   gleamPos() {
@@ -704,8 +712,8 @@ class DishStackApp {
 <div class="chip" id="chip-n" hidden></div>
 <div class="chip" id="chip-w" hidden></div>
 <div class="combo" id="combo" hidden><div class="tn" id="combo-n"></div><div class="tc" id="combo-c"></div><div class="tb" id="combo-b" hidden></div></div>
-<div class="banner" id="banner" hidden><div class="bt" id="banner-t"></div><div class="bs" id="banner-s"></div></div>
-<div class="toast" id="toast" hidden></div>
+<div class="banner" id="banner" role="status" aria-live="polite" hidden><div class="bt" id="banner-t"></div><div class="bst" id="banner-st" hidden></div><div class="bs" id="banner-s"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="ftue-layer" id="ftue" hidden><div class="ftue-ring"></div><div class="ftue-card" id="ftue-card"><span class="st" id="ftue-st"></span><span class="tx" id="ftue-tx"></span><button class="ftue-skip" id="ftue-skip"></button></div></div>
 <div id="wrap"></div>
 <div id="modal"></div>
@@ -715,7 +723,7 @@ class DishStackApp {
       coins: q('#v-coins'), trips: q('#v-trips'), kitchen: q('#t-kitchen'), rank: q('#t-rank'), fever: q('#c-fever'), feverT: q('#t-fever'), feverF: q('#f-fever'),
       up: q('#b-up'), vault: q('#t-vault'), vaultB: q('#b-vault'), snd: q('#t-snd'), sndI: q('#i-snd'), lang: q('#t-lang'), goal: q('#goal'),
       labels: q('#labels'), drop: q('#b-drop'), shelf: q('#b-shelf'), tray: q('#b-tray'), chipN: q('#chip-n'), chipW: q('#chip-w'),
-      combo: q('#combo'), comboN: q('#combo-n'), comboC: q('#combo-c'), comboB: q('#combo-b'), banner: q('#banner'), bannerT: q('#banner-t'), bannerS: q('#banner-s'),
+      combo: q('#combo'), comboN: q('#combo-n'), comboC: q('#combo-c'), comboB: q('#combo-b'), banner: q('#banner'), bannerT: q('#banner-t'), bannerS: q('#banner-s'), bannerSt: q('#banner-st'),
       toast: q('#toast'), ftue: q('#ftue'), ftueSt: q('#ftue-st'), ftueTx: q('#ftue-tx'), ftueSkip: q('#ftue-skip'), ftueCard: q('#ftue-card'),
       wrap: q('#wrap'), modal: q('#modal'), sweep: q('#sweep'), top: q('.top'), row4: q('.row4')
     };
@@ -809,7 +817,9 @@ class DishStackApp {
     this.setText(e.coins, fmt(s.coins));
     this.setText(e.trips, fmt(Math.max(0, sh.trips)));
     this.setText(e.kitchen, T('kitchen', { n: '' }).trim());
-    this.setText(e.rank, T('rank'));
+    // once the weekly board answers, the Rank tile shows the player's place (like the Vault tile shows its timer)
+    const rk = Number(this.rank);
+    this.setText(e.rank, rk >= 1 ? '#' + (rk > 9999 ? '9999+' : fmt(rk)) : T('rank'));
     const f = sh.fever;
     const ready = !f.on && f.charge >= 1;
     this.setCls(e.fever, 'ready', ready); this.setCls(e.fever, 'on', f.on);
@@ -888,17 +898,40 @@ class DishStackApp {
   }
   toggleMute() { this.s.muted = !this.s.muted; this.audio.unlock(); this.audio.setMuted(this.s.muted); this.save(); }
 
-  toast(msg, kind = '') { if (this.edit) return; if (this.toastQ.length < 3 && !this.toastQ.some((x) => x.msg === msg)) this.toastQ.push({ msg, kind }); }
+  toast(msg, kind = '') {
+    if (this.edit) return;
+    const el = this.el.toast;
+    if (!el.hidden && el.textContent === msg) { this.toastT = 1.5; return; } // the same message again: keep it up
+    if (this.toastQ.length < 3 && !this.toastQ.some((x) => x.msg === msg)) this.toastQ.push({ msg, kind });
+  }
   showToast() {
     const t = this.toastQ.shift(); if (!t) return;
     const el = this.el.toast; el.textContent = t.msg; el.className = 'toast' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.5;
-    // a toast goes under the tutorial card when that card sits under the HUD
-    const c = this.el.ftueCard, top = this.ftue && !this.el.ftue.hidden && !c.classList.contains('bot') && c.offsetTop < this.H / 3 ? c.offsetTop + c.offsetHeight + 8 * this.uiScale() : this.hudBottom() + 8 * this.uiScale();
+    this.placeToast();
+  }
+  /** A toast sits under the HUD (or under a top tutorial card); while a menu or card is open it sits over the dim, just
+   * below that panel (or above it when there is no room), never behind it. */
+  placeToast() {
+    const el = this.el.toast; if (el.hidden) return;
+    const u = this.uiScale(), panel = this.el.modal.querySelector('.modal') || this.el.wrap.querySelector('.modal'); // a menu can sit over the wrap card
+    el.classList.toggle('over', !!panel);
+    let top;
+    if (panel) {
+      const r = panel.getBoundingClientRect(), r0 = this.root.getBoundingClientRect(), h = el.offsetHeight;
+      const below = r.bottom - r0.top + 8 * u;
+      top = below + h <= this.H - 8 * u ? below : Math.max(8 * u, r.top - r0.top - 8 * u - h);
+    } else {
+      const c = this.el.ftueCard;
+      top = this.ftue && !this.el.ftue.hidden && !c.classList.contains('bot') && c.offsetTop < this.H / 3 ? c.offsetTop + c.offsetHeight + 8 * u : this.hudBottom() + 8 * u;
+    }
     el.style.top = top + 'px';
   }
-  banner(title, sub) {
+  /** Banner over the play area; with stars (1-3) it also shows a star row labelled with the trips left. */
+  banner(title, sub, stars = 0, trips = 0) {
     if (this.edit) return;
     const e = this.el; e.bannerT.textContent = title; e.bannerS.textContent = sub; e.banner.hidden = false;
+    e.bannerSt.hidden = !stars;
+    if (stars) e.bannerSt.innerHTML = [0, 1, 2].map((i) => `<svg class="star${i < stars ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`).join('') + `<span class="stl">${esc(T('tripsLeft'))}</span><b class="stn">${fmt(Math.max(0, trips))}</b>`;
     e.banner.classList.remove('in'); void e.banner.offsetWidth; e.banner.classList.add('in'); this.bannerT = 1.4;
     this.placeCombo();
   }
@@ -995,7 +1028,7 @@ class DishStackApp {
   // ---------- wrap card ----------
   renderWrap() {
     if (this.edit || !this.el) return;
-    if (!this.wrapOpen) { this.el.wrap.innerHTML = ''; return; }
+    if (!this.wrapOpen) { this.el.wrap.innerHTML = ''; this.placeToast(); return; }
     const sh = this.shift, pct = Math.round((1 - dishesLeft(sh) / Math.max(1, sh.total)) * 100);
     const tripC = upgradeCost(this.s, 'trips');
     this.el.wrap.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog">
@@ -1005,6 +1038,7 @@ class DishStackApp {
       <button class="big-btn" id="w-next">${esc(T('nextLoad'))}</button>
       <div class="btns">${tripC !== null && this.s.coins >= tripC ? `<button class="big-btn alt" id="w-up">${svg('up')}${esc(T('up_trips'))}</button>` : ''}<button class="big-btn alt" id="w-share">${svg('share')}${esc(T('share'))}</button></div>
     </div></div>`;
+    this.placeToast();
     onTap(this.el.wrap.querySelector('#w-next'), () => this.nextLoad());
     const up = this.el.wrap.querySelector('#w-up');
     if (up) onTap(up, () => { if (buyUpgrade(this.s, 'trips')) { this.mods = playerMods(this.s, this.cfg); this.audio.arpeggio(); this.toast(T('upgraded', { u: T('up_trips'), n: this.s.upgrades.trips }), 'cool'); this.save(); } this.renderWrap(); });
@@ -1023,7 +1057,7 @@ class DishStackApp {
     if (kind === 'rank') { this.lb = null; this.bridge.getLeaderboard(10, (r) => { this.rank = r; }).then((list) => { this.lb = list; if (this.modal === 'rank') this.renderModal(); }); }
     this.renderModal();
   }
-  closeModal() { this.modal = null; this.el.modal.innerHTML = ''; this.audio.ui(); }
+  closeModal() { this.modal = null; this.el.modal.innerHTML = ''; this.audio.ui(); this.placeToast(); }
 
   renderModal() {
     const s = this.s, kind = this.modal;
@@ -1085,6 +1119,7 @@ class DishStackApp {
         <div class="sec">${esc(T('dailyTitle'))}</div><div class="list">${bounties}</div>`;
     }
     this.el.modal.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog"><div class="modal-head"><div class="modal-title">${esc(title)}</div><button class="close-btn" data-a="close">${esc(T('close'))}</button></div>${body}</div></div>`;
+    this.placeToast();
     for (const b of this.el.modal.querySelectorAll('[data-a]')) onTap(b, () => this.modalAct(b.dataset.a, b.dataset.v));
   }
 

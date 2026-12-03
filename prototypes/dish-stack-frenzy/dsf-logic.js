@@ -202,6 +202,12 @@ export function stackValue(sh, mods, cfg = DEFAULT_CFG) {
   return { n, m, points, coins, gold };
 }
 
+/** Stars (1-3) for a cleared load from the trips left: more trips left, more stars. */
+export function loadStars(trips, cfg = DEFAULT_CFG) {
+  const [two, three] = cfg.shift.starTrips || [1, 2];
+  return trips >= three ? 3 : trips >= two ? 2 : 1;
+}
+
 /** Combo label for a stack of n dishes. */
 export function stackLabel(n) { return n >= 8 ? 'legendStack' : n >= 6 ? 'megaStack' : n >= 5 ? 'greatStack' : n >= 3 ? 'niceStack' : 'stack'; }
 
