@@ -1451,3 +1451,17 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     listener eats the one click that lands within 40 px of the tap inside 600 ms; the joystick test pins the board's
     position each 100 ms so only steering is measured. *Rule:* aim outside-tap checks over a real button and assert
     nothing under it changed; measure input mapping with the world held still, so physics cannot mask or fake it.
+
+204. **A tutorial that "has" a spotlight and a hand can still fail a AAA review** (Kitty Winter Skate, 3 Dec 2026).
+    *Broke:* the coordinator's review of the frame strips found a spotlight too faint to isolate JUMP (edge alpha
+    0.34), a demo hand resting on the button's icon and touching its neighbour, the Boost bar crowding the hint card,
+    8 dark pills in the top third, a near-black halfpipe that read as a missing material and flat untextured snow. Two
+    things the automated gates could not see: a flying coin crossing the Coins value also tripped ui-lint once.
+    *Worked:* a 0.58 surround dim with a soft cutout just outside the ring; the hand hovers above the button pointing
+    down at its rim while the tap ring pulses on the button; controls a step does not teach (Boost) hide during the
+    tutorial; Sound and Language move into one Options panel and the letter tracker shows only while letters are the
+    goal; kit rim light plus world-space grain, drift tint and round distance-faded glints on bright up-facing faces;
+    world coins fly under the glass pills (over them only when launched from a menu). A two-finger test that started
+    from the previous step's camera heading was made deterministic (fixed position and camera). *Rule:* review frame
+    strips as a player first: the target must be the brightest, least crowded thing on screen, and nothing a step does
+    not teach may compete with it.

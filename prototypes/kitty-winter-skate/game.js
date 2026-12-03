@@ -36,6 +36,7 @@ const ICON = {
   globe: '<circle cx="12" cy="12" r="9" fill="none" stroke="#7ce8ff" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" stroke="#7ce8ff" stroke-width="1.6" fill="none"/>',
   gem: '<path d="M6 4h12l4 6-10 11L2 10z" fill="#b9a6ff"/><path d="M2 10h20M9 4l3 17 3-17" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>',
   bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="#ffe066"/>',
+  settings: '<path fill-rule="evenodd" d="M12 2.5l1.6 2.5 2.9-.5.7 2.9 2.7 1.2-1.1 2.7 1.1 2.7-2.7 1.2-.7 2.9-2.9-.5L12 21.5l-1.6-2.5-2.9.5-.7-2.9-2.7-1.2 1.1-2.7-1.1-2.7 2.7-1.2.7-2.9 2.9.5zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="#7ce8ff"/>',
   up: '<path d="M12 3l8 9h-5v9H9v-9H4z" fill="#fff"/>',
   rail: '<path d="M3 15h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7 15v5M17 15v5" stroke="#fff" stroke-width="2"/><rect x="6" y="8" width="12" height="3" rx="1.5" fill="#ffe066"/>'
 };
@@ -141,7 +142,7 @@ class KittySkateApp {
     this.resize();
     this.on(window, 'resize', () => this.resize());
     // fonts arrive after the first picture: re-fit the pill labels once they swap in
-    if (document.fonts) this.on(document.fonts, 'loadingdone', () => { const lbl = (b) => b.querySelector('.lbl'), e = this.el; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.snd, e.lang]) this.fit(lbl(b)); });
+    if (document.fonts) this.on(document.fonts, 'loadingdone', () => { const lbl = (b) => b.querySelector('.lbl'), e = this.el; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
     this.on(document, 'visibilitychange', () => this.onVisibility());
     if (!this.edit) {
       this.bindInput();
@@ -192,7 +193,7 @@ class KittySkateApp {
     <div class="goal" id="goal"><i class="goal-dot"></i><span class="goal-t"></span></div>
     <div class="meow" id="meow"><b>M</b><b>E</b><b>O</b><b>W</b><span class="num"></span></div>
   </div>
-  <div class="col">${btn('btn-quests', 'list')}${btn('btn-gear', 'shirt')}${btn('btn-snd', 'sound')}${btn('btn-lang', 'globe')}</div>
+  <div class="col">${btn('btn-quests', 'list')}${btn('btn-gear', 'shirt')}${btn('btn-opts', 'settings')}</div>
 </div>
 <div class="act">
   <button id="btn-boost"><span class="fill"></span><span class="in">${svg('bolt')}<span class="t"></span></span></button>
@@ -209,7 +210,7 @@ class KittySkateApp {
     const q = (sel) => h.querySelector(sel);
     this.el = {
       coins: q('#p-coins'), rank: q('#btn-rank'), vault: q('#btn-vault'), frenzy: q('#p-frenzy'), goal: q('#goal .goal-t'), meow: q('#meow'),
-      quests: q('#btn-quests'), gear: q('#btn-gear'), snd: q('#btn-snd'), lang: q('#btn-lang'), boost: q('#btn-boost'), grind: q('#btn-grind'),
+      quests: q('#btn-quests'), gear: q('#btn-gear'), opts: q('#btn-opts'), boost: q('#btn-boost'), grind: q('#btn-grind'),
       jump: q('#btn-jump'), combo: q('#combo'), fly: q('#fly-root'), toast: q('#toast'), shareT: q('#btn-share-t'), stick: q('#stick'), knob: q('.stick-knob'),
       tags: [...h.querySelectorAll('.tag')], boostFill: q('#btn-boost .fill'), edge: q('#edge'), ftue: q('#ftue'), skip: q('#btn-skip'), modal: q('#modal-root')
     };
@@ -229,13 +230,11 @@ class KittySkateApp {
   refreshTexts() {
     const e = this.el, lbl = (b) => b.querySelector('.lbl');
     this.setT(lbl(e.coins), T('coins')); this.setT(lbl(e.rank), T('rank')); this.setT(lbl(e.vault), T('vault')); this.setT(lbl(e.frenzy), T('frenzy'));
-    this.setT(lbl(e.quests), T('quests')); this.setT(lbl(e.gear), T('gear')); this.setT(lbl(e.lang), LANG_LABEL[this.langNow()]);
-    this.setT(lbl(e.snd), this.s.muted ? T('muted') : T('sound'));
-    e.snd.querySelector('.ico').innerHTML = ICON[this.s.muted ? 'mute' : 'sound'];
+    this.setT(lbl(e.quests), T('quests')); this.setT(lbl(e.gear), T('gear')); this.setT(lbl(e.opts), T('opts'));
     this.setT(e.boost.querySelector('.t'), T('boost')); this.setT(e.skip, T('skip')); this.setT(e.shareT, T('share'));
     this.txt.delete(e.jump.querySelector('.t')); this.txt.delete(e.grind.querySelector('.t'));
     this.goalKey = '';
-    requestAnimationFrame(() => { if (this.destroyed) return; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.snd, e.lang]) this.fit(lbl(b)); });
+    requestAnimationFrame(() => { if (this.destroyed) return; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
     if (this.modalKind) this.openModal(this.modalKind, true);
   }
 
@@ -263,8 +262,9 @@ class KittySkateApp {
     if (fr) { const l = Math.ceil((s.vault.frenzyUntil - now) / 1000); this.setT(e.frenzy.querySelector('.val'), `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`); }
     if (fr !== this.mods.frenzy) this.mods = playerMods(s, fr);
     // meow letters
-    e.meow.hidden = s.questsDone.includes('q1_meow');
-    if (!e.meow.hidden) { const bs = e.meow.querySelectorAll('b'); LETTERS.forEach((L, i) => { const on = s.letters.includes(L.l); if (on && !bs[i].classList.contains('on') && this.frame > 30) replay(bs[i], 'got'); bs[i].classList.toggle('on', on); }); this.setT(e.meow.querySelector('.num'), `${s.letters.length}/4`); }
+    // the letter tracker shows only while letters are the goal, or for 3 s after a letter is grabbed
+    if (!s.questsDone.includes('q1_meow')) { const bs = e.meow.querySelectorAll('b'); LETTERS.forEach((L, i) => { const on = s.letters.includes(L.l); if (on && !bs[i].classList.contains('on') && this.frame > 30) { replay(bs[i], 'got'); this.meowShowT = this.time + 3; } bs[i].classList.toggle('on', on); }); this.setT(e.meow.querySelector('.num'), `${s.letters.length}/4`); }
+    e.meow.hidden = s.questsDone.includes('q1_meow') || !((this.goalT && this.goalT.l) || this.time < (this.meowShowT || 0));
     // gear pulse when something new is affordable
     if (this.frame % 20 === 0) e.gear.classList.toggle('hi', Object.keys(ITEMS).some((cat) => ITEMS[cat].some((it) => !s.owned[cat].includes(it.id) && s.coins >= itemCost(s, cat, it.id))));
     // action buttons
@@ -356,6 +356,7 @@ class KittySkateApp {
     if (this.reduced || !e.fly.animate || x0 !== x0) { this.bumpCoins(); return; }
     const n = clamp(Math.round(amount / 25), 3, 8), share = amount / n;
     this.flyPend += amount; this.flyUntil = this.time + 2.5;
+    e.fly.classList.toggle('over', !!from); // world coins dive under the glass pills; coins from a menu fly over it
     for (let i = 0; i < n; i++) {
       const c = document.createElement('div'); c.className = 'fly-coin'; c.innerHTML = svg('coin'); e.fly.appendChild(c);
       const a = (i / n) * Math.PI * 2 + 0.4, sx = x0 + Math.cos(a) * 26, sy = y0 + Math.sin(a) * 18, mx = (sx + x1) / 2 + Math.cos(a) * 60, my = Math.min(sy, y1) + (sy - y1) * 0.15 - 40;
@@ -428,7 +429,7 @@ class KittySkateApp {
     const click = (el, fn) => this.offs.push(onTap(el, () => { unlock(); this.audio.play('ui'); fn(); }));
     click(e.quests, () => this.openModal('quests')); click(e.gear, () => this.openModal('gear')); click(e.rank, () => this.openModal('rank'));
     click(e.vault, () => this.openModal('vault'));
-    click(e.snd, () => this.toggleMute()); click(e.lang, () => this.cycleLang());
+    click(e.opts, () => this.openModal('opts'));
     click(e.skip, () => this.finishFtue(true));
     click(e.shareT, () => this.share(this.toastShare));
     this.on(window, 'keydown', (ev) => {
@@ -870,6 +871,7 @@ class KittySkateApp {
 
   updateFtue() {
     const s = this.s, e = this.el;
+    this.root.classList.toggle('ftue-on', !s.ftueDone);
     if (s.ftueDone || this.modalKind) { e.ftue.hidden = true; return; }
     const doneFlags = [this.did.move, this.did.trick, this.did.grind];
     let st = s.ftueStep;
@@ -892,7 +894,12 @@ class KittySkateApp {
     e.ftue.style.setProperty('--fs', fs); e.ftue.style.setProperty('--fx', fx.toFixed(0) + 'px'); e.ftue.style.setProperty('--fy', fy.toFixed(0) + 'px');
     // the demo hand acts out the move: a thumb drag on the left for step 1, a double tap on JUMP, a tap on GRIND
     let hx = fx, hy = fy;
-    if (st > 0) { const b = (st === 1 ? e.jump : e.grind).getBoundingClientRect(); hx = b.left + b.width * 0.5 - rc.left; hy = b.top + b.height * (st === 1 ? 0.2 : 0.3) - rc.top; } // tip on the icon, hand clear of the label
+    let tdy = 0, ts = '';
+    if (st > 0) { // the hand hovers above the button and points down at its rim; the tap ring pulses on the button itself
+      const b = (st === 1 ? e.jump : e.grind).getBoundingClientRect(); hx = b.left + b.width * 0.5 - rc.left; hy = b.top - 4 - rc.top;
+      tdy = b.height / 2 + 4; ts = (b.width * 0.9).toFixed(0) + 'px';
+    }
+    e.ftue.style.setProperty('--tdy', tdy.toFixed(0) + 'px'); if (ts) e.ftue.style.setProperty('--ts', ts); else e.ftue.style.removeProperty('--ts');
     if (st === 0) { const ct = e.ftue.querySelector('.ftue-card').getBoundingClientRect().top - rc.top; hx = rc.width * 0.24; hy = Math.max(fy + 40, ct - 24); }
     e.ftue.style.setProperty('--hx', hx.toFixed(0) + 'px'); e.ftue.style.setProperty('--hy', hy.toFixed(0) + 'px');
     e.ftue.dataset.a = ['drag', 'double', 'tap'][st];
@@ -924,8 +931,8 @@ class KittySkateApp {
     if (this.modalKind && !refresh && this.modalKind === kind) return;
     const opening = !this.modalKind;
     this.modalKind = kind; this.endStick(); this.grindHold = null; this.el.toast.hidden = true; this.toastT = 0;
-    const m = this.el.modal, title = { quests: T('quests'), gear: T('gear'), rank: T('weeklyTitle'), vault: T('vaultTitle') }[kind];
-    const ico = { quests: 'list', gear: 'shirt', rank: 'trophy', vault: 'gem' }[kind];
+    const m = this.el.modal, title = { quests: T('quests'), gear: T('gear'), rank: T('weeklyTitle'), vault: T('vaultTitle'), opts: T('opts') }[kind];
+    const ico = { quests: 'list', gear: 'shirt', rank: 'trophy', vault: 'gem', opts: 'settings' }[kind];
     m.innerHTML = `<div class="modal-bg${opening ? ' enter' : ''}"><div class="modal" role="dialog"><div class="modal-head"><span class="modal-title">${svg(ico)}<span></span></span><button class="close-btn" id="m-close">${glyph('close')}<span></span></button></div><div class="m-body" style="display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0"></div></div></div>`;
     m.querySelector('.modal-title span').textContent = title; m.querySelector('#m-close span').textContent = T('close');
     if (opening) this.audio.play('open');
@@ -946,6 +953,7 @@ class KittySkateApp {
     if (kind === 'gear') this.gearBody(body);
     if (kind === 'rank') this.rankBody(body);
     if (kind === 'vault') this.vaultBody(body);
+    if (kind === 'opts') this.optsBody(body);
     body.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('--i', Math.min(i, 8)));
     // a list that still cuts a row fades at its foot; a list that fits keeps its last row crisp
     // (row layout boxes, not scrollHeight: a row still sliding in would count as overflow)
@@ -1024,6 +1032,16 @@ class KittySkateApp {
       rk.children[1].textContent = this.rank ? '#' + this.rank : '—';
       rows.forEach((en, i) => { const nm = String(en.username || en.name || en.displayName || '—').slice(0, 18); const sc = document.createElement('span'); sc.className = 'rb ok num'; sc.textContent = fmt(en.score || 0); list.appendChild(this.row(`#${en.rank || i + 1}  ${nm}`, '', sc)); });
     });
+  }
+
+  /** Options: sound and language, kept off the HUD so the top bar stays light. */
+  optsBody(body) {
+    const row = (id, ico, text, fn) => {
+      const b = document.createElement('button'); b.className = 'big-btn opt'; b.id = id; b.innerHTML = svg(ico) + '<span></span>'; b.lastChild.textContent = text;
+      onTap(b, () => { this.audio.play('ui'); fn(); }); body.appendChild(b);
+    };
+    row('btn-snd', this.s.muted ? 'mute' : 'sound', this.s.muted ? T('muted') : T('sound'), () => this.toggleMute());
+    row('btn-lang', 'globe', T('langRow') + ': ' + LANG_LABEL[this.langNow()], () => this.cycleLang());
   }
 
   vaultBody(body) {

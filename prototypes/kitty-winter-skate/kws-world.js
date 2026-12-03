@@ -6,11 +6,12 @@
 
 import { BAGS, COCOA, GATES, LETTERS, RAILS, RING, SOCCER, SURFACES, TURBO_PADS, UNLOCK_PADS, VAULT_POS, coinSpots } from './kws-config.js';
 import { rampProfile, sampleGround } from './kws-physics.js';
+import { addStylizedSurface } from './render-preset.js';
 
 const PAL = {
   snow: '#dff1ff', snow2: '#cbe7fc', teal: '#147c9c', teal2: '#1fa3c4', coral: '#ff6b57', coral2: '#ff8f6b', gold: '#ffca28', navy: '#133554',
   ice: '#8fdcf2', roof: '#e0525a', wall: '#f6e7d2', chalet: '#9a5b34', wood: '#7a4526', window: '#ffd36b', pine: '#1f7a5c', pine2: '#2f9a72',
-  trunk: '#6b3f22', vault: '#7a5cf0', white: '#f4fbff', red: '#e8323c', metal: '#9fb3c8', green: '#2fc48a', pink: '#ff7eb3', violet: '#8a5cf0'
+  trunk: '#6b3f22', vault: '#7a5cf0', white: '#f4fbff', red: '#e8323c', metal: '#9fb3c8', green: '#2fc48a', pink: '#ff7eb3', violet: '#8a5cf0', hp: '#78a0ff'
 };
 const RAIL_COLS = { candy: ['#e8323c', '#fff7f2'], gold: ['#ffca28', '#ff8f3a'], ice: ['#5fd8ff', '#e6fbff'], rainbow: ['#ff5f8f', '#ffca28', '#2fe0a0', '#4fb8ff', '#a77bff'] };
 
@@ -200,6 +201,7 @@ export class SnowPark {
     this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.DoubleSide }); // procedural quads mix windings
     this.glow = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: new T.Color('#ffb52e'), emissiveIntensity: 0.55 });
     this.disposables.push(this.mat, this.glow);
+    this.snowSurface(this.mat);
     this.buildSky(); this.buildGround(); this.buildZones(); this.buildPines(quality);
     this.buildPickups(); this.buildLandmarks();
   }
@@ -250,6 +252,37 @@ export class SnowPark {
     this.mountains = this.add(new T.Mesh(ms.build(), this.mat)); this.keep(this.mountains.geometry);
     const sea = new T.Mesh(this.keep(new T.RingGeometry(78, 260, 48, 1)), this.keep(new T.MeshStandardMaterial({ color: '#3fb0e0', roughness: 0.25, metalness: 0.1 })));
     sea.rotation.x = -Math.PI / 2; sea.position.y = -1.2; this.add(sea);
+  }
+
+  /**
+   * Snow that reads as snow: the kit's soft rim light, then fine grain, drift tint and view-dependent glints on bright,
+   * upward-facing surfaces only (painted ramps, walls and props keep their colour). Glints fade out with distance.
+   */
+  snowSurface(mat) {
+    addStylizedSurface(window.THREE, mat, { rimColor: 0xe8f6ff, rimStrength: 0.14, rimPower: 3.2 });
+    const kit = mat.onBeforeCompile;
+    mat.customProgramCacheKey = () => 'kws-snow-1';
+    mat.onBeforeCompile = (sh, r) => {
+      kit(sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvKwsWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;\nfloat kwsH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+        .replace('#include <dithering_fragment>', `
+          #ifdef USE_COLOR
+          vec3 kwsUpV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          float kwsMask = smoothstep(0.74, 0.86, min(vColor.r, min(vColor.g, vColor.b))) * smoothstep(0.55, 0.9, dot(normalize(normal + vec3(1e-5)), kwsUpV));
+          float kwsDist = length(vViewPosition);
+          float kwsGrain = kwsH(floor(vKwsWp.xz * 7.0)) * 0.5 + kwsH(floor(vKwsWp.xz * 2.3)) * 0.5;
+          float kwsDrift = 0.5 + 0.5 * sin(vKwsWp.x * 0.33 + sin(vKwsWp.z * 0.21) * 2.2);
+          gl_FragColor.rgb *= 1.0 - kwsMask * (0.07 * kwsGrain + 0.07 * kwsDrift);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(0.9, 0.96, 1.04), kwsMask * kwsDrift * 0.5);
+          vec2 kwsCell = floor(vKwsWp.xz * 9.0);
+          vec2 kwsF = fract(vKwsWp.xz * 9.0) - 0.5 - (vec2(kwsH(kwsCell + 3.1), kwsH(kwsCell + 7.7)) - 0.5) * 0.5;
+          float kwsTw = step(0.988, fract(kwsH(kwsCell) * 37.0 + dot(normalize(vViewPosition), vec3(2.1, 1.3, 1.7)))) * smoothstep(0.16, 0.04, length(kwsF));
+          gl_FragColor.rgb += vec3(0.7, 0.75, 0.8) * kwsTw * kwsMask * (1.0 - smoothstep(6.0, 22.0, kwsDist));
+          #endif
+          #include <dithering_fragment>`);
+    };
   }
 
   buildGround() {

@@ -53,6 +53,10 @@ Feel and guidance rules from the same round:
 - Tutorial: a gliding spotlight, a demo hand that acts out each move (thumb drag, double tap on Jump, tap on Grind),
   a "Nice!" pop with a card flash, burst and cheer on each step, and a closing toast that hands over to the goal
   line, world tag and edge arrow.
+- Lighter HUD: Sound and Language live in one Options panel; the M-E-O-W tracker shows only while a letter is the goal
+  or for 3 s after a letter is grabbed. Boost hides during the tutorial so each step teaches one control.
+- Snow surfaces use the kit's rim light (`render-preset.js`, verbatim) plus grain, drift tint and distance-faded glints
+  on bright upward faces; the halfpipe is periwinkle instead of near-black navy.
 
 ## Deviations from plan coordinates (`[DESIGN CHOICE]`)
 

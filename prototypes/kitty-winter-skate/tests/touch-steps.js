@@ -102,7 +102,7 @@ module.exports = async function steps(A) {
   await A.tapEl('#m-close'); await A.wait(W);
 
   // 9b. a tap outside an open panel closes it and presses nothing underneath (aimed over the Quests pill)
-  for (const [btn, kind] of [['#btn-quests', 'quests'], ['#btn-gear', 'gear'], ['#btn-rank', 'rank']]) {
+  for (const [btn, kind] of [['#btn-quests', 'quests'], ['#btn-gear', 'gear'], ['#btn-rank', 'rank'], ['#btn-opts', 'opts']]) {
     await A.tapEl(btn); await A.wait(900);
     const pt = await g(() => { const m = document.querySelector('.modal').getBoundingClientRect(), q = document.querySelector('#btn-quests').getBoundingClientRect(); return [q.left + q.width / 2, Math.min(q.top + q.height / 2, m.top / 2)]; });
     const before = await g(() => [window.__game.s.muted, window.__game.langNow(), window.__game.pinned]);
@@ -141,7 +141,10 @@ module.exports = async function steps(A) {
   await A.tapEl('#m-close'); await A.wait(W);
   A.check(await g(() => !document.querySelector('#p-frenzy').hidden), '2x Frenzy pill shows');
 
-  // 11. Sound toggles once
+  // 11. Options holds sound and language; sound toggles once
+  await A.tapEl('#btn-opts'); await A.wait(900);
+  A.check(await g(() => window.__game.modalKind === 'opts'), 'Options opens');
+  await A.shot('options');
   const m0 = await g(() => window.__game.s.muted);
   await A.tapEl('#btn-snd'); await A.wait(W);
   A.check(await g((m) => window.__game.s.muted !== m, m0), 'Sound toggles once');
@@ -154,22 +157,26 @@ module.exports = async function steps(A) {
   if (await g(() => window.__game.langNow() === 'ar')) await A.shot('arabic');
   for (let i = 0; i < 6; i++) { await A.tapEl('#btn-lang'); await A.wait(W); }
   A.check(await g((l) => window.__game.langNow() === l, l0), 'Language cycles back to ' + l0);
+  await A.tapEl('#m-close'); await A.wait(W);
+  A.check(await g(() => window.__game.modalKind === null), 'Options closes');
 
   // 13. two fingers: hold the stick on the left while tapping JUMP on the right
   const cdp = await A.page.context().newCDPSession(A.page);
   const jr = await g(() => { const r = document.querySelector('#btn-jump').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
-  await g(() => { const k = window.__game.sk; Object.assign(k, { x: -10, y: 0, z: -24, yaw: 0, speed: 6, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); });
+  // fixed start: open snow, camera behind the board, so earlier steps' heading never sends it into the house wall
+  await g(() => { const G = window.__game, k = G.sk; Object.assign(k, { x: -10, y: 0, z: -22, yaw: 0, speed: 6, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); G.camYaw = 0; });
   const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   await T('touchStart', [{ x: sx, y: 620, id: 5 }]);
   for (let i = 1; i <= 6; i++) { await T('touchMove', [{ x: sx, y: 620 - i * 10, id: 5 }]); await A.wait(30); }
   await T('touchStart', [{ x: sx, y: 560, id: 5 }, { x: jr[0], y: jr[1], id: 6 }]);
   await A.wait(120);
-  const air = await g(() => window.__game.sk.mode === 'AIR');
+  const st13 = await g(() => { const G = window.__game; return { modal: G.modalKind, mode: G.sk.mode, vy: +G.sk.vy.toFixed(1), stick: !!G.stick, x: +G.sk.x.toFixed(1), z: +G.sk.z.toFixed(1) }; });
+  const air = st13.mode === 'AIR';
   await T('touchEnd', [{ x: jr[0], y: jr[1], id: 6 }]);
   await A.wait(200);
   const stickKept = await g(() => !!window.__game.stick);
   await T('touchEnd', [{ x: sx, y: 560, id: 5 }]);
-  A.check(air, 'two fingers: JUMP works while the stick is held');
+  A.check(air, 'two fingers: JUMP works while the stick is held ' + JSON.stringify(st13));
   // in reuse mode every finger shares one id, so the JUMP press legitimately takes the stick over
   A.check(stickKept || process.env.MODE === 'reuse', 'two fingers: the stick survives the JUMP tap');
   await A.wait(800);
