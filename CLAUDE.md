@@ -476,6 +476,8 @@ auto-sync):
   pointer, stick or drag is still tracked or because the id matches the held one. A game with DOM buttons carries the
   shared lost-lift tap shim (`tools/shims/lost-lift-tap.js`, first script) so a button whose lift never comes still
   fires once; canvas buttons act on the press, not the lift.
+  Buttons inside a scroll list act on a still lift instead (a lost lift falls back after 450 ms without movement or
+  on the next press), so a swipe never buys or locks anything; a pulled live game gets its own folder (lesson 199).
   A stage the audit finishes by probe (`finishAll`, teleports) also gets an honest-pacing check: real holds, game time
   measured against a budget, and a before/after shot showing the change is visible (lesson 190).
 - **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).

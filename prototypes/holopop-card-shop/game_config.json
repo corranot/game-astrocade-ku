@@ -1,24 +1,18 @@
 {
-  "language": "auto",
-  "economy": {
-    "startCoins": 40,
-    "packCostMult": 1,
-    "priceMult": 1,
-    "raiseChance": 0.6,
-    "customerInterval": 4,
-    "prismHours": 8
-  },
-  "audio": {
-    "music": 0.45,
-    "sfx": 0.8
-  },
-  "layout": {
-    "standsY": 720,
-    "customerX": 185
-  },
+  "quality": { "maxDpr": 2, "particles": 520, "fxScale": 1 },
+  "pack": { "ripDistance": 0.62, "cardWidth": 260 },
+  "polish": { "cardWidth": 320, "brush": 0.22, "revealAt": 0.8 },
+  "album": { "cardWidth": 150 },
+  "inspect": { "cardWidth": 330 },
+  "clash": { "seconds": 35, "cardWidth": 118 },
+  "showcase": { "cardWidth": 104 },
+  "economy": { "priceMult": 1, "packMult": 1, "visitorGap": 1.6, "clashChance": 0.22 },
+  "audio": { "music": 0.42, "sfx": 0.8 },
+  "cooldown": 3.5,
   "persistent_storage_config": {
-    "leaderboard": {
-      "sort_ascending": false
-    }
+    "leaderboard": { "sort_ascending": false }
+  },
+  "capabilities": {
+    "needs": { "haptics": "optional" }
   }
 }
