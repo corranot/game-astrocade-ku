@@ -46,7 +46,7 @@
 <link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
 <link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
 <style>
-:root{--u:clamp(1px,min(0.278vw,0.1282vh),2px);--m:calc(var(--u)*8);--g:calc(var(--u)*8);--h:calc(var(--u)*40);--t:calc(var(--u)*46);--ink:#3b2a1e;--pill:rgba(58,40,28,.84);--cream:#fff4e3;--gold:#ffc83d;--coral:#e86352;--mint:#3ab09e;--sky:#3d8ce0}
+:root{--u:clamp(1px,min(0.278vw,0.1282vh),2px);--m:8px;--g:calc(var(--u)*8);--h:calc(var(--u)*44);--t:calc(var(--u)*46);--ink:#3b2a1e;--pill:rgba(58,40,28,.84);--cream:#fff4e3;--gold:#ffc83d;--coral:#e86352;--mint:#3ab09e;--sky:#3d8ce0}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e9dcc8;font-family:"Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Noto Sans","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;font-weight:800;color:#fff}
 button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;margin:0}
 [hidden]{display:none!important}
@@ -82,10 +82,10 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .tile #i-snd{display:block;height:calc(var(--u)*18)}
 .tl{display:block;max-width:100%;font-size:calc(var(--u)*10.5);line-height:1.4;white-space:nowrap;overflow-x:clip;overflow-y:visible;text-align:center;color:var(--cream)}
 .row4{position:absolute;left:calc(var(--m) + env(safe-area-inset-left,0px));right:calc(var(--m) + env(safe-area-inset-right,0px));top:calc(var(--m) + var(--h) + var(--t) + var(--g)*2 + env(safe-area-inset-top,0px));display:flex;gap:var(--g)}
-.goal{flex:1;min-width:0;height:calc(var(--u)*36);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*12);background:linear-gradient(180deg,rgba(255,246,230,.96),rgba(250,232,204,.96));border:calc(var(--u)*2) solid #f2b544;color:var(--ink);font-size:calc(var(--u)*13);line-height:1.1;box-shadow:0 calc(var(--u)*3) calc(var(--u)*8) rgba(40,22,10,.2)}
+.goal{flex:1;min-width:0;height:calc(var(--u)*44);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*12);background:linear-gradient(180deg,rgba(255,246,230,.96),rgba(250,232,204,.96));border:calc(var(--u)*2) solid #f2b544;color:var(--ink);font-size:calc(var(--u)*13);line-height:1.1;box-shadow:0 calc(var(--u)*3) calc(var(--u)*8) rgba(40,22,10,.2)}
 .goal-dot{width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:50%;background:#f2a33a;flex:0 0 calc(var(--u)*8)}
 .goal-t{flex:1;min-width:0;overflow:hidden;white-space:nowrap;line-height:1.45}
-#b-lang{height:calc(var(--u)*36);width:calc(var(--u)*72);flex:0 0 calc(var(--u)*72);justify-content:center;padding:0 calc(var(--u)*6)}
+#b-lang{height:calc(var(--u)*44);width:calc(var(--u)*72);flex:0 0 calc(var(--u)*72);justify-content:center;padding:0 calc(var(--u)*6)}
 .wl{position:absolute;z-index:13;transform:translate(-50%,0);padding:calc(var(--u)*4) calc(var(--u)*10);border-radius:calc(var(--u)*10);background:rgba(58,40,28,.86);border:calc(var(--u)*2) solid var(--c,#fff);font-size:calc(var(--u)*12);line-height:1.1;white-space:nowrap;pointer-events:none;box-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.25);transition:transform .15s}
 .wl.hot{background:var(--c,#f2a33a);color:#fff;transform:translate(-50%,0) scale(1.12);box-shadow:0 0 calc(var(--u)*12) var(--c)}
 .wl.nudge{animation:dsf-nudge .45s}
@@ -129,12 +129,12 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .ftue-card.bot{top:auto;bottom:calc(var(--m)*2 + var(--u)*44 + env(safe-area-inset-bottom,0px))}
 .ftue-card .st{flex:0 0 auto;font-size:calc(var(--u)*12);color:#ffd04a}
 .ftue-card .tx{flex:1;min-width:0;overflow-wrap:anywhere}
-.ftue-skip{pointer-events:auto;height:calc(var(--u)*36);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*10);background:rgba(255,255,255,.16);border:calc(var(--u)*1.5) solid rgba(255,255,255,.55);font-size:calc(var(--u)*13);flex:0 0 auto}
+.ftue-skip{pointer-events:auto;height:calc(var(--u)*44);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*10);background:rgba(255,255,255,.16);border:calc(var(--u)*1.5) solid rgba(255,255,255,.55);font-size:calc(var(--u)*13);flex:0 0 auto}
 .modal-bg{position:absolute;inset:0;background:rgba(40,24,12,.5);display:flex;align-items:center;justify-content:center;padding:var(--m);pointer-events:auto;z-index:30}
 .modal{width:min(calc(var(--u)*344),100%);height:fit-content;max-height:78vh;background:linear-gradient(180deg,#f0dfc3,#e5cca8);color:var(--ink);border:calc(var(--u)*2) solid #f2b544;border-radius:calc(var(--u)*20);padding:calc(var(--u)*16);box-shadow:0 12px 28px rgba(40,22,10,.45);display:flex;flex-direction:column;gap:calc(var(--u)*8);box-sizing:border-box}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8)}
 .modal-title{font-size:calc(var(--u)*19);color:#c4572a;line-height:1.1}
-.close-btn{height:calc(var(--u)*36);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*12);background:#6b4a33;border:calc(var(--u)*1.5) solid #e9cfa9;font-size:calc(var(--u)*13);flex:0 0 auto}
+.close-btn{height:calc(var(--u)*44);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*12);background:#6b4a33;border:calc(var(--u)*1.5) solid #e9cfa9;font-size:calc(var(--u)*13);flex:0 0 auto}
 .list{display:flex;flex-direction:column;gap:calc(var(--u)*8);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-height:0;flex:0 1 auto;padding-bottom:calc(var(--u)*4)}
 .more-hint{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*4);height:calc(var(--u)*24);margin-top:calc(var(--u)*4);font-size:calc(var(--u)*13);color:#c4572a;line-height:1.4;animation:dsf-bob 1.1s ease-in-out infinite alternate}
 .more-hint .ico{width:calc(var(--u)*18);height:calc(var(--u)*18)}
@@ -279,6 +279,9 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 #b-lang .ico{width:calc(var(--u)*18);height:calc(var(--u)*18)}
 .goal{animation:dsf-gbob 2.8s ease-in-out infinite alternate;background:var(--speck),var(--glaze);background-size:calc(var(--u)*11) calc(var(--u)*11),auto;border-color:#f2b544}
 .goal-t{line-height:1.6}
+/* the goal line stays lit above the tutorial dim: it is the guidance the dim is pointing at */
+.hud:has(#ftue:not([hidden])) .goal{position:relative;z-index:13}
+.act>span{text-shadow:0 calc(var(--u)*1.5) 0 rgba(80,30,8,.85)}
 .goal-dot{position:relative}.goal-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#f2a33a;animation:dsf-ring2 1.8s var(--out) infinite}
 @keyframes dsf-ring2{from{transform:scale(1);opacity:.9}to{transform:scale(2.6);opacity:0}}
 @keyframes dsf-gbob{from{translate:0 0}to{translate:0 calc(var(--u)*-2)}}
@@ -330,7 +333,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .hand::before{content:"";position:absolute;left:calc(var(--u)*-16);top:calc(var(--u)*-16);width:calc(var(--u)*32);height:calc(var(--u)*32);border-radius:50%;border:calc(var(--u)*3) solid rgba(255,255,255,.95);box-shadow:0 0 calc(var(--u)*8) rgba(255,208,74,.9);opacity:0}
 .hand-in{position:absolute;left:calc(var(--u)*-22);top:calc(var(--u)*-2);width:calc(var(--u)*48);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 calc(var(--u)*3) calc(var(--u)*2) rgba(40,22,10,.45))}
 .hand-svg{width:calc(var(--u)*48);height:calc(var(--u)*48);display:block}
-.hand-l{margin-top:calc(var(--u)*-2);padding:calc(var(--u)*2) calc(var(--u)*8);border-radius:calc(var(--u)*8);background:var(--glaze);border:calc(var(--u)*1.5) solid #f2b544;color:#5a2a0a;font-size:calc(var(--u)*12);line-height:1.5;white-space:nowrap}
+.hand-l{text-shadow:0 0 calc(var(--u)*2) rgba(255,248,236,.95);margin-top:calc(var(--u)*-2);padding:calc(var(--u)*2) calc(var(--u)*8);border-radius:calc(var(--u)*8);background:var(--glaze);border:calc(var(--u)*1.5) solid #f2b544;color:#5a2a0a;font-size:calc(var(--u)*12);line-height:1.5;white-space:nowrap}
 .hand.tap .hand-in{animation:dsf-htap 1.1s var(--out) infinite}
 .hand{--s:1}.hand.flip{--s:-1}
 .hand.flip .hand-in{left:calc(var(--u)*-26);top:auto;bottom:calc(var(--u)*-2);flex-direction:column-reverse}

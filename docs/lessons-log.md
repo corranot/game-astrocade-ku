@@ -1602,3 +1602,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      round: the perf gate now FAILs on shader/program compile errors and WebGL warnings (a tier that fails to compile
      drops scenery and still "passed"); three's "KHR_parallel_shader_compile not supported" notice on software GL is
      not a game error and is filtered.
+
+216. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
+    P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
+    mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
+    the gate failed at once: the veil closed the sheet on the press and the following click landed on the tab under it.
+    Dish's 44 ui-lint WARNs were three root causes: 36-40 px controls, margins scaled by `--u` (9.1 px at 412 wide)
+    and the goal line sitting under the FTUE dim. *Fix:* a transparent catcher holds the spot for 450 ms after an
+    outside close; 44 px controls; a fixed 8 px edge margin; the goal line lifts above the dim while the tutorial runs.
+    *Rule:* a NOT ASSESSED gate is a task, not a result: give it a plan (seeded save, skip list) the same round. The red team also scans every painted asset as a contact sheet: a VIP visitor's backpack pin looked like a famous
+    franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
+    now takes in the tag).
