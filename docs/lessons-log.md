@@ -1309,3 +1309,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Worked:* a separate pacing probe (real holds, no `finishAll`, game-time measured) plus full-size review of each
     stage shot. *Rule:* any stage the audit skips by probe also gets an honest-pacing check with a time budget and a
     before/after shot that shows the change; world text drawn on a canvas is measured to fit its board.
+
+191. **Research before recommending: grep our own games first, measure library sizes, check licences at the source
+     (AAA look-and-feel stack research, 3 Dec 2026).** *Worked:* a grep of all 33 prototypes showed what we already
+     do (tone mapping, tiers, tweens, compressor) so the report recommends only gaps; npm + jsDelivr gave real
+     gzip sizes (pmndrs postprocessing 117 KB, Rive wasm 377 KB, three's SMAAPass 35.6 KB, ZzFX 3.6 KB).
+     *Found:* `nidorx/matcaps` has no clear licence; MSAA is lost under `EffectComposer` without `samples:4`;
+     `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
+     date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
+     Report: `docs/aaa-look-and-feel-stack.md`.
