@@ -1550,3 +1550,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     Kitty now measures 16/24 (was 8), Reel 11/24, Sunset stays first person. *Rule:* after any gate edit, run
     `node -e "require('./tools/<gate>.js')"` and check the evidence file's timestamp before reading a verdict.
 
+212. **A direction gate must read the hold before the hero reaches a wall, not after** (feel gates, 3 Dec 2026).
+     What broke: Sunset Carnival failed the joystick gate at 2 back-diagonals although fresh drags from the spawn read
+     0.00 deg. Each 2.6 s hold walks the hero ~7 u, the back rail is 3.5 u from the spawn, and the angles ran back to
+     back, so the reading (last 0.6 s) was a slide along the rail. A return hold alone did not fix it: from the spawn
+     the hold still reached the rail. What worked: read the FIRST settled window (3 steps in a row within 3 deg, so a
+     turn-to-face vehicle is past its turn) and steer the hero back to the start spot between angles. Sunset 24/24
+     within 1 deg, Kitty PASS, Reel keeps its real foreshortening FAIL. Also: a first-person camera's own screen
+     projection is meaningless, so "no travel" and "obstructed" use world travel only there. Coordinator ask the same
+     round: the perf gate now FAILs on shader/program compile errors and WebGL warnings (a tier that fails to compile
+     drops scenery and still "passed"); three's "KHR_parallel_shader_compile not supported" notice on software GL is
+     not a game error and is filtered.

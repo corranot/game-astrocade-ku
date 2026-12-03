@@ -15,9 +15,9 @@
  },
  "before": {
   "firstPr": 1,
-  "pr": 1.4222222222222223,
+  "pr": 1.0666666666666667,
   "shadows": false,
-  "buf": 718848
+  "buf": 404352
  },
  "after": {
   "firstPr": 1,
@@ -25,19 +25,20 @@
   "shadows": false,
   "buf": 404352
  },
- "frames": 127,
+ "frames": 160,
  "mainThreadMs": {
-  "p50": 21.1,
-  "p95": 40.3,
-  "max": 63.9
+  "p50": 12.3,
+  "p95": 21.2,
+  "max": 49.9
  },
- "longTasks": 127,
- "softwareGlFps": 10.3,
- "runtimeDowngradeSeen": true,
+ "longTasks": 161,
+ "softwareGlFps": 12.9,
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
  "verdict": "FAIL",
  "why": [
-  "main thread p50 21.1 ms > 10",
-  "main thread p95 40.3 ms > 16.7"
+  "main thread p50 12.3 ms > 10",
+  "main thread p95 21.2 ms > 16.7"
  ],
  "errors": []
 }

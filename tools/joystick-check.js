@@ -7,10 +7,10 @@
 //     moved one way, then back the opposite way (cos < -0.5, similar distance), shallowest of equals. This does not
 //     assume the mapping is right, so a mirrored stick is still found and fails. If nothing reverses (steer-and-carve
 //     controls under a chase camera), the drawn group that moves most under both drags is taken and flagged.
-//  2. for 16 thumb angles (opposites back to back so the hero stays near its start): press at the stick point,
+//  2. for 16 thumb angles (each followed by a closed-loop return to the first angle's start spot): press at the stick point,
 //     slide out to the radius, hold 2.6 s (software GL runs ~10-20 FPS; games clamp dt, so game time lags wall
-//     time and a turn-to-face vehicle needs the long hold); over the last ~0.6 s take the hero's world steps, project each at the hero's
-//     own spot through the camera of that moment, and compare the on-screen travel angle with the thumb angle.
+//     time and a turn-to-face vehicle needs the long hold); read the first settled window (3 steps within 3 deg) of the hero's world steps, project each at the hero's
+//     own spot through the camera, and compare the on-screen travel angle with the thumb angle.
 //     Also logged: the same move against the camera's ground basis (yaw only), which hides perspective
 //     foreshortening; the gate is the on-screen angle, as the player sees it.
 //  3. turn the camera (the plan's "cam" drag, else 1.2 s down then 1.2 s up so a chase camera swings),
@@ -92,23 +92,45 @@ async function run(dir) {
     }
     if (!best || best.score <= 0) { rep.verdict = 'NOT ASSESSED'; rep.why = 'no scene object follows the stick (check plan.stick / start flow)'; await A.shot(path.join(out, 'joystick-no-hero.jpg')); return rep; }
     const fp = best.k === '__cam'; rep.hero = { what: fp ? 'first-person camera (gate on the ground-yaw angle: thumb up = forward)' : await A.ev((u) => { const o = window.__gates.scene.getObjectByProperty('uuid', u); return o && (o.name || o.type) + ' children:' + o.children.length; }, best.k), depth: best.dep, meshes: best.n, idleMove: +best.idle.toFixed(3), moveRight: +best.mv.toFixed(2), moveLeft: +best.mv2.toFixed(2), reversesWithThumb: !best.noReverse, camGap: best.camGap != null ? +(+best.camGap).toFixed(2) : null };
+    // re-centre (Sunset Carnival, 3 Dec 2026): back-to-back 2.6 s holds walk the hero ~5 m per angle, so later angles
+    // started against rails and posts and read wall slides as direction error. After each angle, steer back to the
+    // spot the first angle started from: short holds toward it along the camera's ground basis, re-aimed each step,
+    // with a pause for momentum (ice, carts) to settle. Closed loop, so it works whatever the stick mapping.
+    let spawn = null; const speed = Math.max(best.mv, best.mv2) / 0.8;
+    const home = async () => { if (!spawn) return;
+      for (let i = 0; i < 6; i++) { const q = await A.ev(POS, best.k); if (!q) return;
+        const gap = Math.hypot(spawn[0] - q[0], spawn[2] - q[2]); if (gap < Math.max(0.3, speed * 0.08)) break;
+        const m = await A.ev(MEASURE, [q, [spawn[0], q[1], spawn[2]]]); await hold(m.yaw, Math.max(150, Math.min(HOLD, gap / speed * 1000 * (i ? 0.7 : 1)))); await A.wait(450); } };
     const angle = async (th, phase) => {
-      // the last ~0.6 s of the hold: four position reads ~150 ms apart; each step's direction is projected at the
-      // hero's own spot (local screen Jacobian, a 0.05-unit step), like tools/mow-direction-test.js, so camera
-      // follow lag and perspective drift do not count as error; the median step is the reading
-      const at = [HOLD - 620, HOLD - 460, HOLD - 300, HOLD - 140], g = await hold(th, HOLD, at.map((t) => ({ at: t, fn: async () => [await A.ev(POS, best.k), await A.ev(() => window.__gates.frames.length)] })));
-      const p = at.map((t) => g[t][0]); if (p.some((x) => !x)) return { deg: Math.round(th * 180 / Math.PI), phase, measured: false, why: 'hero gone' };
-      frames.push(g[at[3]][1] - g[at[0]][1]);
-      const steps = []; let px = 0, world = 0;
-      for (let i = 0; i < 3; i++) { // ground travel only (y step 0): a hop or bob is not a direction
-        const d = [p[i + 1][0] - p[i][0], 0, p[i + 1][2] - p[i][2]], L = Math.hypot(...d); world += Math.hypot(d[0], d[2]); if (L < 1e-4) continue;
-        const k = 0.05 / L, m = await A.ev(MEASURE, [p[i + 1], [p[i + 1][0] + d[0] * k, p[i + 1][1] + d[1] * k, p[i + 1][2] + d[2] * k]]); steps.push([wrap(m.scr - th), wrap(m.yaw - th)]); }
-      const span = await A.ev(MEASURE, [p[0], [p[3][0], p[0][1], p[3][2]]]); px = span.px; await A.wait(500);
-      if (steps.length < 2 || px < 4 || world < 0.05) return { deg: Math.round(th * 180 / Math.PI), phase, measured: false, why: 'no travel (wall or stop)', px: Math.round(px) };
+      const q0 = spawn && await A.ev(POS, best.k), startGap = q0 ? +Math.hypot(spawn[0] - q0[0], spawn[2] - q0[2]).toFixed(2) : null; // logged: how far from the start spot this angle began
+      // position reads every ~150 ms through the hold; each step's direction is projected at the hero's own spot (local
+      // screen Jacobian, a 0.05-unit step, like tools/mow-direction-test.js), so camera follow lag and perspective drift
+      // do not count as error. The reading is the FIRST settled window: three steps in a row whose directions agree
+      // within 3 deg (a turn-to-face vehicle is still turning before it). Taking the first one keeps a later wall slide
+      // out of the reading on small decks (Sunset Carnival: the back rail is 3.5 u from spawn, a hold walks ~7 u).
+      // No settled window: the last three steps, as before.
+      const at = []; for (let t = 300; t <= HOLD - 140; t += 150) at.push(t);
+      const g = await hold(th, HOLD, at.map((t) => ({ at: t, fn: async () => [await A.ev(POS, best.k), await A.ev(() => window.__gates.frames.length)] })));
+      const p = at.map((t) => g[t][0]); if (p.some((x) => !x)) { await home(); return { deg: Math.round(th * 180 / Math.PI), phase, measured: false, why: 'hero gone' }; }
+      const st = []; // [screenErr, yawErr, worldLen] per step, null when the hero did not move
+      for (let i = 0; i + 1 < p.length; i++) { // ground travel only (y step 0): a hop or bob is not a direction
+        const d = [p[i + 1][0] - p[i][0], 0, p[i + 1][2] - p[i][2]], L = Math.hypot(d[0], d[2]); if (L < 1e-4) { st.push(null); continue; }
+        const k = 0.05 / L, m = await A.ev(MEASURE, [p[i + 1], [p[i + 1][0] + d[0] * k, p[i + 1][1], p[i + 1][2] + d[2] * k]]); st.push([wrap(m.scr - th), wrap(m.yaw - th), L]); }
+      const gi = fp ? 1 : 0, spread = (w) => { const v = w.map((x) => x[gi]); return Math.max(...v.map((x) => Math.abs(wrap((x - v[0]) * Math.PI / 180)))); };
+      let w0 = -1; for (let i = 0; i + 3 <= st.length; i++) { const w = st.slice(i, i + 3); if (w.every(Boolean) && spread(w) <= 3) { w0 = i; break; } }
+      const settled = w0 >= 0; if (!settled) w0 = Math.max(0, st.length - 3);
+      const win = st.slice(w0, w0 + 3), steps = win.filter(Boolean);
+      frames.push(g[at[Math.min(at.length - 1, w0 + 3)]][1] - g[at[w0]][1]);
+      const world = win.reduce((s2, x) => s2 + (x ? x[2] : 0), 0), q3 = p[Math.min(p.length - 1, w0 + 3)];
+      const span = await A.ev(MEASURE, [p[w0], [q3[0], p[w0][1], q3[2]]]), px = span.px, ms = at[Math.min(at.length - 1, w0 + 3)];
+      await A.wait(300); await home(); // every angle starts from the same spot, so drift never turns a later angle into a wall slide
+      // first person: px is the camera projecting its own position, meaningless; world travel decides
+      if (steps.length < 2 || (!fp && px < 4) || world < 0.05) return { deg: Math.round(th * 180 / Math.PI), phase, measured: false, why: 'no travel (wall or stop)', px: Math.round(px) };
       const med = (i) => steps.map((x) => x[i]).sort((x, y) => Math.abs(x) - Math.abs(y))[steps.length >> 1];
-      return { deg: Math.round(th * 180 / Math.PI), phase, measured: true, screenErr: med(0), yawErr: med(1), px: Math.round(px), world: +world.toFixed(2) };
+      return { deg: Math.round(th * 180 / Math.PI), phase, measured: true, screenErr: med(0), yawErr: med(1), px: Math.round(px), world: +world.toFixed(2), settledBy: settled ? ms : null, startGap };
     };
     const order = []; for (let i = 0; i < 8; i++) order.push(i * Math.PI / 8 * 2 / 2, i * Math.PI / 8 + Math.PI); // 0,180,22.5,202.5,...
+    spawn = await A.ev(POS, best.k);
     for (const th of order) rep.rows.push(await angle(th, 'start'));
     await A.shot(path.join(out, 'joystick-play.jpg'));
     if (plan.cam) { const [x, y, dx, dy] = plan.cam; await A.down(x, y); for (let i = 1; i <= 10; i++) { await A.move(x + dx * i / 10, y + dy * i / 10); await A.wait(40); } await A.up(x + dx, y + dy); await A.wait(600); }
@@ -119,7 +141,7 @@ async function run(dir) {
     // and a speed ramp alone only world travel, so an angle counts as obstructed only when both fall short
     const p75 = (f) => { const v = rep.rows.filter((x) => x.measured && x[f] != null).map((x) => x[f]).sort((a, b) => a - b); return v[Math.floor(v.length * 0.75)] || 0; };
     const freePx = p75('px'), freeW = p75('world'), dist = (x) => x.world, free = freeW; // first person: world travel (the camera's own projection is meaningless)
-    const fr = plan.freeRunMin || 0.65; for (const x of rep.rows) if (x.measured && x.px < freePx * fr && (x.world == null || x.world < freeW * fr)) Object.assign(x, { measured: false, why: `obstructed: ${x.px} px / ${x.world} u vs ${freePx} px / ${freeW} u free run` });
+    const fr = plan.freeRunMin || 0.65; for (const x of rep.rows) if (x.measured && (fp || x.px < freePx * fr) && (x.world == null || x.world < freeW * fr)) Object.assign(x, { measured: false, why: `obstructed: ${x.px} px / ${x.world} u vs ${freePx} px / ${freeW} u free run` });
     if (fp) for (const x of rep.rows) if (x.measured) { x.thirdPersonScreenErr = x.screenErr; x.screenErr = x.yawErr; }
     const ok = rep.rows.filter((x) => x.measured), worst = ok.reduce((m, x) => Math.max(m, Math.abs(x.screenErr)), 0), over = ok.filter((x) => Math.abs(x.screenErr) > MAX_DEG);
     rep.measured = `${ok.length}/${rep.rows.length}`; rep.framesPerWindow = frames.slice().sort((a, b) => a - b)[frames.length >> 1]; rep.maxScreenErrDeg = worst; rep.maxYawErrDeg = ok.reduce((m, x) => Math.max(m, Math.abs(x.yawErr)), 0);
