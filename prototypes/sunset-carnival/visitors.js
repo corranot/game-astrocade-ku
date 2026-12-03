@@ -25,16 +25,16 @@ export class Visitors {
     // (eyes, brows, mouth, sneakers) keep their true colours
     const part = (fn, tint) => { const b = new Builder(); fn(b); b.kit(['skin', 'cloth', 'hair', 'eye', 'shoe'], tint); return b.geometry('kit'); };
     const torso = part((b) => { // t-shirt with short sleeves and a belt line
-      b.add('cloth', lathe([[0.0, 0], [0.17, 0.02], [0.2, 0.18], [0.21, 0.36], [0.19, 0.48], [0.12, 0.56], [0, 0.58]], 14), M(0, 0.6, 0, 0, 0, 0, [1, 1, 0.78]), 0xffffff);
-      for (const s of [-1, 1]) b.add('cloth', new T.SphereGeometry(0.085, 10, 8), M(s * 0.215, 1.07, 0, 0, 0, s * 0.3, [1, 1.15, 1]), 0xffffff);
+      b.add('cloth', lathe([[0.0, 0], [0.16, 0.015], [0.19, 0.12], [0.205, 0.28], [0.2, 0.4], [0.175, 0.49], [0.13, 0.55], [0.07, 0.578], [0, 0.585]], 16), M(0, 0.6, 0, 0, 0, 0, [1, 1, 0.78]), 0xffffff);
+      for (const s of [-1, 1]) b.add('cloth', new T.SphereGeometry(0.085, 14, 10), M(s * 0.205, 1.06, 0, 0, 0, s * 0.3, [1, 1.1, 1]), 0xffffff);
       b.add('shoe', new T.TorusGeometry(0.185, 0.018, 5, 20), M(0, 0.64, 0, Math.PI / 2, 0, 0, [1, 0.8, 1]), 0x3a2a24);
     }, ['cloth']);
     const head = part((b) => { // pivot at the neck (y 1.18): nods turn the head, not the whole body
       b.add('skin', new T.CylinderGeometry(0.055, 0.062, 0.12, 10), M(0, 0.02, 0), 0xffffff);
-      b.add('skin', new T.SphereGeometry(0.2, 18, 14), M(0, 0.2, 0, 0, 0, 0, [1, 1.06, 0.98]), 0xffffff);
+      b.add('skin', new T.SphereGeometry(0.2, 24, 18), M(0, 0.21, 0, 0, 0, 0, [0.93, 1.06, 0.95]), 0xffffff);
       b.add('skin', new T.SphereGeometry(0.034, 8, 6), M(0, 0.18, -0.2), 0xffffff); // nose
       for (const s of [-1, 1]) {
-        b.add('skin', new T.SphereGeometry(0.045, 8, 6), M(s * 0.198, 0.2, 0.01, 0, 0, 0, [0.5, 1, 0.8]), 0xffffff); // ears
+        b.add('skin', new T.SphereGeometry(0.045, 8, 6), M(s * 0.184, 0.2, 0.01, 0, 0, 0, [0.5, 1, 0.8]), 0xffffff); // ears
         b.add('eye', new T.SphereGeometry(0.042, 10, 8), M(s * 0.074, 0.235, -0.168, 0, 0, 0, [1, 1.15, 0.6]), 0xfbfbf6); // sclera
         b.add('eye', new T.SphereGeometry(0.026, 10, 8), M(s * 0.074, 0.232, -0.19, 0, 0, 0, [1, 1.1, 0.6]), 0x2a1a12); // iris
         b.add('eye', new T.SphereGeometry(0.009, 6, 4), M(s * 0.068, 0.244, -0.205), 0xffffff); // catch light
@@ -44,18 +44,18 @@ export class Visitors {
       b.add('eye', new T.TorusGeometry(0.048, 0.013, 6, 12, Math.PI), M(0, 0.135, -0.178, 0.2, 0, Math.PI), 0x9a2a3a); // smile
     }, ['skin']);
     const hair = part((b) => { // top cap + back/sides: the face stays open
-      b.add('hair', new T.SphereGeometry(0.218, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.3), M(0, 0.205, 0.004), 0xffffff);
-      b.add('hair', new T.SphereGeometry(0.222, 16, 10, Math.PI / 2 - 1.45, 2.9, Math.PI * 0.08, Math.PI * 0.56), M(0, 0.2, 0.012), 0xffffff);
+      b.add('hair', new T.SphereGeometry(0.212, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), M(0, 0.215, 0.006, 0, 0, 0, [0.94, 1.06, 0.96]), 0xffffff); // rounded crown
+      b.add('hair', new T.SphereGeometry(0.214, 20, 10, Math.PI / 2 - 1.15, 2.3, Math.PI * 0.2, Math.PI * 0.46), M(0, 0.21, 0.014, 0, 0, 0, [0.94, 1.06, 0.96]), 0xffffff); // back of the head, tucked behind the ears
       b.add('hair', new T.SphereGeometry(0.09, 10, 8), M(-0.07, 0.38, -0.08, 0, 0, 0, [1.3, 0.55, 1]), 0xffffff); // fringe tuft
       b.add('hair', new T.SphereGeometry(0.08, 10, 8), M(0.08, 0.385, -0.05, 0, 0, 0, [1.2, 0.5, 1]), 0xffffff);
     }, ['hair']);
     const arm = part((b) => { // pivot at the shoulder, hangs down -y: bare arm + hand
-      b.add('skin', lathe([[0.0, -0.46], [0.045, -0.44], [0.05, -0.3], [0.055, -0.15], [0.06, -0.02], [0.0, 0.04]], 10), null, 0xffffff);
-      b.add('skin', new T.SphereGeometry(0.058, 10, 8), M(0, -0.5, -0.01, 0, 0, 0, [0.8, 1.1, 0.9]), 0xffffff);
-      b.add('skin', new T.SphereGeometry(0.022, 6, 4), M(0, -0.47, -0.05), 0xffffff); // thumb
+      b.add('skin', lathe([[0.0, -0.45], [0.044, -0.44], [0.05, -0.36], [0.056, -0.24], [0.06, -0.2], [0.062, -0.08], [0.064, -0.02], [0.052, 0.028], [0.028, 0.05], [0.0, 0.056]], 14), null, 0xffffff);
+      b.add('skin', new T.SphereGeometry(0.064, 16, 12), M(0, -0.5, -0.012, 0, 0, 0, [0.8, 1.06, 0.95]), 0xffffff);
+      b.add('skin', new T.SphereGeometry(0.022, 10, 8), M(0, -0.47, -0.05, 0, 0, 0, [1, 1.3, 1]), 0xffffff); // thumb
     }, ['skin']);
     const leg = part((b) => { // pivot at the hip: pants + white sneaker with a dark sole
-      b.add('cloth', lathe([[0.0, -0.53], [0.065, -0.51], [0.07, -0.3], [0.08, -0.05], [0.0, 0.03]], 10), null, 0xffffff);
+      b.add('cloth', lathe([[0.0, -0.53], [0.062, -0.515], [0.068, -0.3], [0.078, -0.08], [0.07, 0.0], [0.04, 0.03], [0.0, 0.04]], 14), null, 0xffffff);
       b.add('shoe', roundBox(0.12, 0.08, 0.22, 0.035, 2), M(0, -0.57, -0.04), 0xf4f1ea);
       b.add('shoe', roundBox(0.125, 0.025, 0.23, 0.01, 1), M(0, -0.605, -0.04), 0x3a2a2a);
     }, ['cloth']);
@@ -68,6 +68,12 @@ export class Visitors {
   }
 
   get count() { return this.list.length; }
+
+  /** Adds an already-paid guest at (x, z) who turns to the hero (+z) and cheers for `cheer` s, then strolls off. */
+  spawnAt(x, z, cheer = 0) {
+    const g = this.spawn(false); if (!g) return null;
+    g.x = x; g.z = z; g.yaw = Math.PI; g.path.length = 0; g.clap = cheer; g.jump = cheer ? 0.8 : 0; this._next(g); return g;
+  }
 
   /** Adds one guest at the entrance (returns it). */
   spawn(atGate = true) {

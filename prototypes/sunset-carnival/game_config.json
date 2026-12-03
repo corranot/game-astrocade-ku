@@ -4,6 +4,7 @@
   "repair": { "holdSeconds": 0.65 },
   "paint": { "colors": ["#ff5a5f", "#ffb400", "#18c2b4", "#ff7ac6", "#8b5cf6", "#34d399"] },
   "quality": { "tier": "auto", "bloomStrength": 0.42, "bloomThreshold": 0.86 },
+  "photo": { "droneRadius": 28, "droneHeight": 18, "droneLook": 4.5 },
   "persistent_storage_config": {
     "leaderboard": { "sort_ascending": false }
   },

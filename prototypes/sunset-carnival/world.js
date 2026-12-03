@@ -24,7 +24,7 @@ export function createMaterials(tex) {
     matte: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }),
     metal: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.75, envMap: env, envMapIntensity: 0.9 }),
     gloss: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.05, envMap: env, envMapIntensity: 0.7 }),
-    wood: new T.MeshStandardMaterial({ map: tex.wood, bumpMap: tex.woodBump, bumpScale: 1.1, roughness: 0.82, vertexColors: true, emissive: 0xffa860, emissiveMap: tex.wood, emissiveIntensity: 0 }),
+    wood: new T.MeshStandardMaterial({ map: tex.wood, bumpMap: tex.woodBump, bumpScale: 0.7, roughness: 0.82, vertexColors: true, emissive: 0xffa860, emissiveMap: tex.wood, emissiveIntensity: 0 }),
     stripe: new T.MeshStandardMaterial({ map: tex.stripe, roughness: 0.86, side: T.DoubleSide, vertexColors: true }),
     stone: new T.MeshStandardMaterial({ map: tex.cobble, bumpMap: tex.cobbleBump, bumpScale: 1.0, roughness: 0.86, vertexColors: true }),
     glow: new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),

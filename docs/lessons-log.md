@@ -1261,7 +1261,20 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     "Lampadaire" breaking mid-word. *Rule:* review faces and characters at full size before calling a crowd done,
     and measure every label in every language (not only English) with a script that fails on overflow.
 
-186. **A drawing game must judge a finished line without its lift** (Fix It Doodle: Pet Rescue pre-publish audit, 3 Dec
+186. **A photo camera must frame the subject from every place the player can stand (Sunset Carnival, 3 Dec 2026).**
+   *Broke:* the Polaroid "drone" sat 6 m behind the player at 8 m, so a snap taken at the entrance framed only the arch
+   sign. A wood texture with two painted planks read as rainbow noise across the whole deck. *Worked:* the drone
+   orbits the park centre, not the player, and was checked from two headings before the audit. *Rule:* check a
+   camera that depends on the player's position from the real audit flow and from at least two positions. Keep
+   floor textures that cover the whole view calm: small tone steps, no saturated stripes.
+
+187. **A key moment's camera must face what the moment is about (Sunset Carnival, 3 Dec 2026).** *Broke:* after
+   Open Park! the hero still faced the entrance arch, so the new guests walked straight into the camera and the shot
+   showed a crowd and empty floor, not the revived park. At 360x640 the centred side column also rose into the hint
+   card. *Worked:* turn the hero to face the park and spawn the first guests ahead of the hero, cheering toward it.
+   Pin the side column below the hint's lowest possible edge. *Rule:* for each key moment, set the hero's pose so the
+   subject fills the frame, and run the audit at 360x640 as well as 360x780.
+188. **A drawing game must judge a finished line without its lift** (Fix It Doodle: Pet Rescue pre-publish audit, 3 Dec
     2026). *Broke:* the draft passed plain, stuck and held touch audits, but `touch-check.js` had no `reuse` mode; once
     added (no pointerup, touchend or click ever reaches the game, every finger has the same id) the first line drawn was
     never judged, because a stroke ends only on a lift. Every later tap then landed one step behind: 12 of 33 checks

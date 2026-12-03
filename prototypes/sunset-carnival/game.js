@@ -39,10 +39,12 @@ const DEFAULT_CFG = {
   repair: { holdSeconds: 0.65 },
   paint: { colors: ['#ff5a5f', '#ffb400', '#18c2b4', '#ff7ac6', '#8b5cf6', '#34d399'] },
   quality: { tier: 'auto', bloomStrength: 0.42, bloomThreshold: 0.86 },
+  photo: { droneRadius: 28, droneHeight: 18, droneLook: 4.5 },
 };
 const COL_KEYS = ['col_coral', 'col_gold', 'col_teal', 'col_pink', 'col_violet', 'col_mint'];
 const STAR_GOLD = '#ffd86a';
 const EYE = 1.65, START = { x: 0, z: 11.5 };
+const OPEN_CROWD = [[-1.7, 8.5], [0.2, 8.0], [1.9, 8.6], [-3.1, 7.3], [3.2, 7.2], [-0.9, 6.6], [1.1, 6.3]]; // the opening crowd, 3.5-6 m ahead of the hero
 const ARCH = new THREE_V(0, 1.3, 13.5), TOWER = new THREE_V(-6.5, 1.6, 5.7), GATE = new THREE_V(11.1, 1.0, 5.4), DOCK = new THREE_V(FERRIS.x, 1.0, FERRIS.z + 3.4);
 function THREE_V(x, y, z) { return { x, y, z }; }
 const deep = (a, b) => { const o = JSON.parse(JSON.stringify(a)); if (b && typeof b === 'object') for (const k of Object.keys(b)) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] ? deep(o[k], b[k]) : b[k]; return o; };
@@ -568,7 +570,10 @@ class SunsetCarnival {
       const after = this._aerialShot();
       this.mode = 'reveal';
       this.closeBA = beforeAfter(this.root.querySelector('#ui'), before, after, { before: t('ba_before'), after: t('ba_after'), drag: t('ba_drag'), open: t('b_open') }, () => {
-        this.closeBA(); this.closeBA = null; this.mode = 'walk'; this.s.opened = true; if (r.advanced) this._stageClear(r);
+        this.closeBA(); this.closeBA = null; this.mode = 'walk'; this.s.opened = true;
+        Object.assign(this.player, { x: START.x, z: START.z + 1, yaw: 0, pitch: 0.12 }); // face the revived park: guests stream in past the hero, rides fill the frame
+        if (r.advanced) this._stageClear(r);
+        OPEN_CROWD.forEach(([x, z], i) => this.visitors.spawnAt(x, z, 3.2 + i * 0.15)); // the first guests turn and cheer for the hero, then stroll off
         for (let i = 0; i < 4; i++) this.visitors.spawn(true);
         this.hud.hint(t('h_tycoon'), 5000); this._refreshHUD(true); this.save(true);
       }, onTap);
@@ -704,12 +709,13 @@ class SunsetCarnival {
   // ---------- photo mode
   enterPhoto() {
     if (this.mode !== 'walk') return;
-    this.mode = 'photo'; this.photoDrone = true; // starts on the drone: the whole park fits the Polaroid this.audio.play('tick'); this.rig.show('none', true);
+    this.mode = 'photo'; this.photoDrone = true; this._droneK = 0; // starts on the drone: the whole park fits the Polaroid
+    this.audio.play('tick'); this.rig.show('none', true);
     const bar = this.hud.el.pbar; bar.hidden = false;
     const mk = (icon, key, fn, cls) => { const b = document.createElement('button'); b.className = 'hb ' + (cls || ''); b.innerHTML = ico(icon) + `<span class="lbl">${t(key)}</span>`; bar.appendChild(b); this.hud.tap(b, fn); return b; };
     const draw = () => {
       bar.innerHTML = '';
-      mk(this.photoDrone ? 'eye' : 'drone', this.photoDrone ? 'b_eye' : 'b_drone', () => { this.photoDrone = !this.photoDrone; draw(); });
+      mk(this.photoDrone ? 'eye' : 'drone', this.photoDrone ? 'b_eye' : 'b_drone', () => { this.photoDrone = !this.photoDrone; this._droneK = 0; draw(); });
       mk(this.s.night ? 'day' : 'night', this.s.night ? 'b_day' : 'b_night', () => { this.toggleNight(); draw(); });
       mk('photo', 'b_snap', () => this.snap(), 'snap');
       mk('exit', 'b_exit', () => this.exitPhoto());
@@ -921,8 +927,12 @@ class SunsetCarnival {
       cam.position.set(P.x + (tx - P.x) * k, EYE + (ty - EYE) * k, P.z + (tz - P.z) * k);
       this._e.set(P.pitch + (-0.66 - P.pitch) * k, P.yaw * (1 - k), 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
     } else if (this.mode === 'photo' && this.photoDrone) {
-      this._droneK = Math.min(1, (this._droneK || 0) + dt / 0.45);
-      cam.position.set(P.x + Math.sin(P.yaw) * 6, 8, P.z + Math.cos(P.yaw) * 6); this._e.set(-0.5 + P.pitch * 0.5, P.yaw, 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
+      // aerial orbit around the deck centre along the hero's heading: the whole park, never the arch sign up close
+      this._droneK = Math.min(1, (this._droneK || 0) + dt / 0.6); const k = ease(this._droneK), D = this.cfg.photo || DEFAULT_CFG.photo;
+      const tx = Math.sin(P.yaw) * D.droneRadius, tz = 0.75 + Math.cos(P.yaw) * D.droneRadius;
+      cam.position.set(P.x + (tx - P.x) * k, EYE + (D.droneHeight - EYE) * k, P.z + (tz - P.z) * k);
+      this._v3 = this._v3 || new THREE.Vector3(); this._v3.set((P.x - Math.sin(P.yaw) * 8) * (1 - k), D.droneLook * k + EYE * (1 - k), 0.75 * k + (P.z - Math.cos(P.yaw) * 8) * (1 - k));
+      cam.lookAt(this._v3);
     } else {
       if (this.mode !== 'rideC') this.rideYaw0 = undefined;
       const bob = this.input && Math.hypot(this.input.moveVector().x, this.input.moveVector().y) > 0.05 ? Math.sin(this.time * 9) * 0.035 : 0;
