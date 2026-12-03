@@ -470,6 +470,8 @@ auto-sync):
   pointer, stick or drag is still tracked or because the id matches the held one. A game with DOM buttons carries the
   shared lost-lift tap shim (`tools/shims/lost-lift-tap.js`, first script) so a button whose lift never comes still
   fires once; canvas buttons act on the press, not the lift.
+  A stage the audit finishes by probe (`finishAll`, teleports) also gets an honest-pacing check: real holds, game time
+  measured against a budget, and a before/after shot showing the change is visible (lesson 190).
 - **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).
   The visual audit that runs with the touch playtest audit must find ZERO defects before a draft is called ready or
   published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping
