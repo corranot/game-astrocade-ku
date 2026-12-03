@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+// 1:1 joystick gate (Larisha, 3 Dec 2026; CLAUDE.md "Joystick 1:1"): the direction the thumb drags on the screen
+// must be the direction the hero travels ON THE SCREEN, at every angle, after the camera turns too.
+// No game code is touched: tools/gates/common.js captures the three.js scene and the camera of each main render.
+// Steps, all with REAL CDP touch at 360x780:
+//  1. find the hero: drag right, then left; the hero is the scene object (depth <= 4) that was still while idle and
+//     moved one way, then back the opposite way (cos < -0.5, similar distance), shallowest of equals. This does not
+//     assume the mapping is right, so a mirrored stick is still found and fails. If nothing reverses (steer-and-carve
+//     controls under a chase camera), the drawn group that moves most under both drags is taken and flagged.
+//  2. for 16 thumb angles (opposites back to back so the hero stays near its start): press at the stick point,
+//     slide out to the radius, hold 2.6 s (software GL runs ~10-20 FPS; games clamp dt, so game time lags wall
+//     time and a turn-to-face vehicle needs the long hold); over the last ~0.6 s take the hero's world steps, project each at the hero's
+//     own spot through the camera of that moment, and compare the on-screen travel angle with the thumb angle.
+//     Also logged: the same move against the camera's ground basis (yaw only), which hides perspective
+//     foreshortening; the gate is the on-screen angle, as the player sees it.
+//  3. turn the camera (the plan's "cam" drag, else 1.2 s down then 1.2 s up so a chase camera swings),
+//     then 8 more angles.
+// Rows with < 65% of the free-run on-screen travel (75th percentile) are 'obstructed' (a wall slide), not measured.
+// FAIL: 2 or more measured angles > MAX_DEG (5) off (one is allowed as a bump), with at least 6 measured; NOT ASSESSED: no hero found or < 75% of angles measurable (walls).
+// Timing (how fast the direction settles) is logged only: software GL frame times are not a phone's.
+// Usage: node tools/joystick-check.js <gameDir> [--json]   plan: tools/gates/plans/<game>.json (start, stick, radius, cam)
+const path = require('path'), fs = require('fs');
+const { open, startFlow, outDir } = require('./gates/common');
+const MAX_DEG = 5, HOLD = +process.env.HOLD || 2600; // hold long enough that slow software-GL frames still reach the steady direction
+const frames = [];
+
+const SNAP = () => { // world positions of candidate objects, keyed by uuid
+  const T = window.__gates, S = T.scene, out = {}; if (!S) return out; S.updateMatrixWorld(true);
+  const v = new (T.cam.position.constructor)();
+  // only objects that draw something (a visible mesh in their subtree): an empty helper (a camera target) is not the hero
+  const draws = (o) => { let n = 0; o.traverseVisible((c) => { if (c.isMesh || c.isSkinnedMesh || c.isPoints || c.isSprite) n++; }); return n; };
+  const walk = (o, d) => { if (d > 0 && !o.isCamera && !o.isLight && o.visible) { const n = draws(o); if (n) { o.getWorldPosition(v); out[o.uuid] = [v.x, v.y, v.z, d, n]; } } if (d < 4) for (const c of o.children) walk(c, d + 1); };
+  walk(S, 0); T.cam.getWorldPosition(v); out.__cam = [v.x, v.y, v.z, 9, 0]; return out; // __cam: first-person games move the camera itself
+};
+const POS = (uuid) => { const T = window.__gates, o = uuid === '__cam' ? T.cam : T.scene && T.scene.getObjectByProperty('uuid', uuid); if (!o) return null; o.updateWorldMatrix(true, false); const v = new (T.cam.position.constructor)(); o.getWorldPosition(v); return [v.x, v.y, v.z]; };
+// screen angle (y down) of the move a->b seen through the current camera, and the yaw-basis angle
+const MEASURE = ([a, b]) => {
+  const T = window.__gates, c = T.cam, V = c.position.constructor, cv = T.renderer.domElement.getBoundingClientRect(); c.updateMatrixWorld(true);
+  const pr = (p) => { const v = new V(p[0], p[1], p[2]).project(c); return [cv.left + (v.x + 1) / 2 * cv.width, cv.top + (1 - v.y) / 2 * cv.height]; };
+  const A = pr(a), B = pr(b), sx = B[0] - A[0], sy = B[1] - A[1];
+  const f = new V(); c.getWorldDirection(f); const fl = Math.hypot(f.x, f.z) || 1, fx = f.x / fl, fz = f.z / fl, rx = -fz, rz = fx; // camera ground forward and right
+  const dx = b[0] - a[0], dz = b[2] - a[2];
+  return { px: Math.hypot(sx, sy), scr: Math.atan2(sy, sx), yaw: Math.atan2(-(dx * fx + dz * fz), dx * rx + dz * rz), world: Math.hypot(dx, dz) };
+};
+const wrap = (a) => { const d = Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI; return Math.round(d * 10) / 10; };
+
+async function run(dir) {
+  const A = await open(dir), plan = A.plan, name = A.name, out = outDir('joystick', name), rep = { game: name, gate: 'joystick-1to1', maxDeg: MAX_DEG, rows: [] };
+  try {
+    await startFlow(A);
+    const [sx, sy] = plan.stick || [90, 620], R = plan.radius || 60;
+    const hold = async (th, ms, sample) => { // press, slide out, hold; sample(t) callbacks at given times
+      await A.down(sx, sy); for (let i = 1; i <= 4; i++) { await A.move(sx + Math.cos(th) * R * i / 4, sy + Math.sin(th) * R * i / 4); await A.wait(30); }
+      const t0 = Date.now(), got = {}; let k = 0;
+      while (Date.now() - t0 < ms) { await A.move(sx + Math.cos(th) * R + (k++ % 2), sy + Math.sin(th) * R); const t = Date.now() - t0; for (const s of sample || []) if (!got[s.at] && t >= s.at) got[s.at] = await s.fn(); await A.wait(60); }
+      for (const s of sample || []) if (!got[s.at]) got[s.at] = await s.fn();
+      await A.up(sx + Math.cos(th) * R, sy + Math.sin(th) * R); return got; };
+    // 1. find the hero
+    const s0 = await A.ev(SNAP); await A.wait(900); const s1 = await A.ev(SNAP);
+    const r = await hold(0, 1100, [{ at: 250, fn: () => A.ev(SNAP) }, { at: 1050, fn: () => A.ev(SNAP) }]); await A.wait(900);
+    const l = await hold(Math.PI, 1100, [{ at: 250, fn: () => A.ev(SNAP) }, { at: 1050, fn: () => A.ev(SNAP) }]); await A.wait(900);
+    const d = (a, b, k) => (a[k] && b[k] ? Math.hypot(b[k][0] - a[k][0], b[k][2] - a[k][2]) : 0);
+    let best = null;
+    for (const k of Object.keys(r[1050]).sort((a, b) => (a === '__cam') - (b === '__cam'))) {
+      if (k === '__cam' && best) break; // the camera counts only when no drawn object follows the stick
+      const v = (a, b) => (a[k] && b[k] ? [b[k][0] - a[k][0], b[k][1] - a[k][1], b[k][2] - a[k][2]] : null), R1 = v(r[250], r[1050]), L1 = v(l[250], l[1050]);
+      if (!R1 || !L1) continue; const mr = Math.hypot(...R1), ml = Math.hypot(...L1), idle = d(s0, s1, k);
+      // a hand, tool or HUD prop parented to the camera moves exactly with it: that is first person, not a hero
+      const CR = k === '__cam' ? null : v.call(null, r[250], r[1050]) && [r[1050].__cam[0] - r[250].__cam[0], r[1050].__cam[1] - r[250].__cam[1], r[1050].__cam[2] - r[250].__cam[2]];
+      const CL = k === '__cam' ? null : [l[1050].__cam[0] - l[250].__cam[0], l[1050].__cam[1] - l[250].__cam[1], l[1050].__cam[2] - l[250].__cam[2]];
+      // ground plane only: a blob shadow or body under a first-person camera follows it in x/z while the camera bobs in y
+      if (CR && (Math.hypot(R1[0] - CR[0], R1[2] - CR[2]) < 0.25 * mr || Math.hypot(L1[0] - CL[0], L1[2] - CL[2]) < 0.25 * ml)) continue;
+      if (mr < 0.05 || ml < 0.05 || mr > 40 || ml > 40) continue; // (a first-person camera: travel only, the look is not moved by the stick)
+      if (idle > 0.1 * Math.min(mr, ml)) continue; // moves on its own (a rival, a pet, a bobbing prop): not the hero
+      const cos = (R1[0] * L1[0] + R1[1] * L1[1] + R1[2] * L1[2]) / (mr * ml); // the hero goes one way, then the opposite way
+      if (cos > -0.5 || Math.max(mr, ml) / Math.min(mr, ml) > 3) continue;
+      const score = Math.min(mr, ml) * -cos - 3 * idle, dep = r[1050][k][3], n = r[1050][k][4];
+      // among near-equal movers, the biggest drawn group (the whole hero, not a part or a particle), then the shallowest
+      if (!best || score > best.score * 1.15 || (score > best.score * 0.85 && (n > best.n || (n === best.n && dep < best.dep)))) best = { k, score, dep, n, idle, mv: mr, mv2: ml };
+    }
+    if (!best) { // nothing reverses with the thumb (a steer-and-carve control): take the drawn group that moves most under both drags
+      for (const k of Object.keys(r[1050])) { if (k === '__cam' || !r[250][k] || !l[250][k] || !l[1050][k]) continue;
+        const mr = d(r[250], r[1050], k), ml = d(l[250], l[1050], k), idle = d(s0, s1, k), n = r[1050][k][4], score = Math.min(mr, ml) - 3 * idle;
+        if (Math.min(mr, ml) < 0.5 || Math.max(mr, ml) > 40 || idle > 0.1 * Math.min(mr, ml)) continue;
+        if (!best || score > best.score * 1.15 || (score > best.score * 0.85 && n > best.n)) best = { k, score, dep: r[1050][k][3], n, idle, mv: mr, mv2: ml, noReverse: true }; }
+    }
+    if (!best || best.score <= 0) { rep.verdict = 'NOT ASSESSED'; rep.why = 'no scene object follows the stick (check plan.stick / start flow)'; await A.shot(path.join(out, 'joystick-no-hero.jpg')); return rep; }
+    const fp = best.k === '__cam'; rep.hero = { what: fp ? 'first-person camera (gate on the ground-yaw angle: thumb up = forward)' : await A.ev((u) => { const o = window.__gates.scene.getObjectByProperty('uuid', u); return o && (o.name || o.type) + ' children:' + o.children.length; }, best.k), depth: best.dep, meshes: best.n, idleMove: +best.idle.toFixed(3), moveRight: +best.mv.toFixed(2), moveLeft: +best.mv2.toFixed(2), reversesWithThumb: !best.noReverse };
+    const angle = async (th, phase) => {
+      // the last ~0.6 s of the hold: four position reads ~150 ms apart; each step's direction is projected at the
+      // hero's own spot (local screen Jacobian, a 0.05-unit step), like tools/mow-direction-test.js, so camera
+      // follow lag and perspective drift do not count as error; the median step is the reading
+      const at = [HOLD - 620, HOLD - 460, HOLD - 300, HOLD - 140], g = await hold(th, HOLD, at.map((t) => ({ at: t, fn: async () => [await A.ev(POS, best.k), await A.ev(() => window.__gates.frames.length)] })));
+      const p = at.map((t) => g[t][0]); if (p.some((x) => !x)) return { deg: Math.round(th * 180 / Math.PI), phase, measured: false, why: 'hero gone' };
+      frames.push(g[at[3]][1] - g[at[0]][1]);
+      const steps = []; let px = 0, world = 0;
+      for (let i = 0; i < 3; i++) { // ground travel only (y step 0): a hop or bob is not a direction
+        const d = [p[i + 1][0] - p[i][0], 0, p[i + 1][2] - p[i][2]], L = Math.hypot(...d); world += Math.hypot(d[0], d[2]); if (L < 1e-4) continue;
+        const k = 0.05 / L, m = await A.ev(MEASURE, [p[i + 1], [p[i + 1][0] + d[0] * k, p[i + 1][1] + d[1] * k, p[i + 1][2] + d[2] * k]]); steps.push([wrap(m.scr - th), wrap(m.yaw - th)]); }
+      const span = await A.ev(MEASURE, [p[0], [p[3][0], p[0][1], p[3][2]]]); px = span.px; await A.wait(500);
+      if (steps.length < 2 || px < 4 || world < 0.05) return { deg: Math.round(th * 180 / Math.PI), phase, measured: false, why: 'no travel (wall or stop)', px: Math.round(px) };
+      const med = (i) => steps.map((x) => x[i]).sort((x, y) => Math.abs(x) - Math.abs(y))[steps.length >> 1];
+      return { deg: Math.round(th * 180 / Math.PI), phase, measured: true, screenErr: med(0), yawErr: med(1), px: Math.round(px), world: +world.toFixed(2) };
+    };
+    const order = []; for (let i = 0; i < 8; i++) order.push(i * Math.PI / 8 * 2 / 2, i * Math.PI / 8 + Math.PI); // 0,180,22.5,202.5,...
+    for (const th of order) rep.rows.push(await angle(th, 'start'));
+    await A.shot(path.join(out, 'joystick-play.jpg'));
+    if (plan.cam) { const [x, y, dx, dy] = plan.cam; await A.down(x, y); for (let i = 1; i <= 10; i++) { await A.move(x + dx * i / 10, y + dy * i / 10); await A.wait(40); } await A.up(x + dx, y + dy); await A.wait(600); }
+    else { await hold(Math.PI / 2, 1200); await hold(-Math.PI / 2, 1200); } // a chase camera swings; out and back keeps the hero off the walls
+    for (const th of [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4, -3 * Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4]) rep.rows.push(await angle(th, 'after camera turn'));
+    await A.shot(path.join(out, 'joystick-after-turn.jpg'));
+    const dist = (x) => (fp ? x.world : x.px), med = rep.rows.filter((x) => x.measured).map(dist).sort((a, b) => a - b), free = med[Math.floor(med.length * 0.75)] || 0; // first person: world travel (the camera's own projection is meaningless)
+    for (const x of rep.rows) if (x.measured && dist(x) < free * 0.65) Object.assign(x, { measured: false, why: `obstructed: ${dist(x)} vs ${free} free run` });
+    if (fp) for (const x of rep.rows) if (x.measured) { x.thirdPersonScreenErr = x.screenErr; x.screenErr = x.yawErr; }
+    const ok = rep.rows.filter((x) => x.measured), worst = ok.reduce((m, x) => Math.max(m, Math.abs(x.screenErr)), 0), over = ok.filter((x) => Math.abs(x.screenErr) > MAX_DEG);
+    rep.measured = `${ok.length}/${rep.rows.length}`; rep.framesPerWindow = frames.slice().sort((a, b) => a - b)[frames.length >> 1]; rep.maxScreenErrDeg = worst; rep.maxYawErrDeg = ok.reduce((m, x) => Math.max(m, Math.abs(x.yawErr)), 0);
+    rep.verdict = ok.length >= 6 && over.length >= 2 ? 'FAIL' : ok.length < rep.rows.length * 0.75 ? 'NOT ASSESSED' : over.length >= 2 ? 'FAIL' : 'PASS'; rep.anglesOver = over.length;
+    if (rep.verdict === 'FAIL') rep.why = `${over.length} of ${ok.length} angles off by > ${MAX_DEG} deg (worst ${worst})` + (rep.maxYawErrDeg <= MAX_DEG ? ' (ground-yaw mapping is right: perspective foreshortening, map the stick through the camera projection)' : '');
+    if (rep.verdict === 'NOT ASSESSED') rep.why = 'hero blocked at too many angles';
+  } catch (e) { rep.verdict = 'NOT ASSESSED'; rep.why = 'harness: ' + String(e.message).slice(0, 200); }
+  finally { rep.errors = [...new Set(A.errs.concat(await A.ev(() => window.__errs).catch(() => [])))].slice(0, 5); await A.close(); }
+  return rep;
+}
+module.exports = { run };
+if (require.main === module) run(process.argv[2]).then((r) => { console.log(JSON.stringify(r, null, process.argv.includes('--json') ? 0 : 1)); fs.writeFileSync(path.join(outDir('joystick', r.game), 'joystick.json'), JSON.stringify(r, null, 1)); });

@@ -1,0 +1,44 @@
+{
+ "game": "aurora-heist",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": false,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": false
+ },
+ "before": {
+  "firstPr": 1,
+  "pr": 0.7,
+  "shadows": false,
+  "buf": 450688
+ },
+ "after": {
+  "firstPr": 1,
+  "pr": 0.7,
+  "shadows": false,
+  "buf": 450688
+ },
+ "frames": 215,
+ "mainThreadMs": {
+  "p50": 11.3,
+  "p95": 19.5,
+  "max": 27.3
+ },
+ "longTasks": 149,
+ "softwareGlFps": 17.4,
+ "runtimeDowngradeSeen": false,
+ "verdict": "FAIL",
+ "why": [
+  "main thread p50 11.3 ms > 10",
+  "main thread p95 19.5 ms > 16.7",
+  "no adaptive quality (no runtime tier drop, no frame-time monitor + tier switch in code)"
+ ],
+ "errors": []
+}

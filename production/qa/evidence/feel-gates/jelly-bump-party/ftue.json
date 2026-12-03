@@ -1,0 +1,10 @@
+{
+ "game": "jelly-bump-party",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": false
+ },
+ "verdict": "FAIL",
+ "why": "no tutorial layer for a new player",
+ "errors": []
+}

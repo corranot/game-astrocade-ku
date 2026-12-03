@@ -1,0 +1,44 @@
+{
+ "game": "winter-toy-box",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": false,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": false
+ },
+ "before": {
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": true,
+  "buf": 631800
+ },
+ "after": {
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": true,
+  "buf": 631800
+ },
+ "frames": 57,
+ "mainThreadMs": {
+  "p50": 18.4,
+  "p95": 34.3,
+  "max": 35.1
+ },
+ "longTasks": 56,
+ "softwareGlFps": 4.3,
+ "runtimeDowngradeSeen": false,
+ "verdict": "FAIL",
+ "why": [
+  "main thread p50 18.4 ms > 10",
+  "main thread p95 34.3 ms > 16.7",
+  "no adaptive quality (no runtime tier drop, no frame-time monitor + tier switch in code)"
+ ],
+ "errors": []
+}

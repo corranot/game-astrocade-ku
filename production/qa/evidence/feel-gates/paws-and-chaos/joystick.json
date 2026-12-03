@@ -1,0 +1,226 @@
+{
+ "game": "paws-and-chaos",
+ "gate": "joystick-1to1",
+ "maxDeg": 5,
+ "rows": [
+  {
+   "deg": 0,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -12.5,
+   "yawErr": -15.8,
+   "px": 575
+  },
+  {
+   "deg": 180,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 2.7,
+   "yawErr": 5,
+   "px": 230
+  },
+  {
+   "deg": 23,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -51.8,
+   "yawErr": -53.7,
+   "px": 223
+  },
+  {
+   "deg": 202,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -6.8,
+   "yawErr": 8.6,
+   "px": 371
+  },
+  {
+   "deg": 45,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -74.4,
+   "yawErr": -78.7,
+   "px": 57,
+   "why": "obstructed: 57 px vs 230 px free run"
+  },
+  {
+   "deg": 225,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -10.7,
+   "yawErr": 23.8,
+   "px": 100,
+   "why": "obstructed: 100 px vs 230 px free run"
+  },
+  {
+   "deg": 68,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -22.9,
+   "yawErr": -3.8,
+   "px": 87,
+   "why": "obstructed: 87 px vs 230 px free run"
+  },
+  {
+   "deg": 247,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -12.8,
+   "yawErr": 6.7,
+   "px": 210
+  },
+  {
+   "deg": 90,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -19.4,
+   "yawErr": -12.9,
+   "px": 136,
+   "why": "obstructed: 136 px vs 230 px free run"
+  },
+  {
+   "deg": 270,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 2,
+   "yawErr": 1,
+   "px": 145,
+   "why": "obstructed: 145 px vs 230 px free run"
+  },
+  {
+   "deg": 113,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 16.2,
+   "yawErr": 3.3,
+   "px": 122,
+   "why": "obstructed: 122 px vs 230 px free run"
+  },
+  {
+   "deg": 293,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 13.9,
+   "yawErr": -4.1,
+   "px": 219
+  },
+  {
+   "deg": 135,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -97.1,
+   "yawErr": -86.2,
+   "px": 13,
+   "why": "obstructed: 13 px vs 230 px free run"
+  },
+  {
+   "deg": 315,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 16.8,
+   "yawErr": -7.8,
+   "px": 241
+  },
+  {
+   "deg": 158,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 11,
+   "yawErr": 5.8,
+   "px": 260
+  },
+  {
+   "deg": 337,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 6.6,
+   "yawErr": -11.7,
+   "px": 186
+  },
+  {
+   "deg": 0,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": 66.4,
+   "yawErr": 77.2,
+   "px": 6,
+   "why": "obstructed: 6 px vs 230 px free run"
+  },
+  {
+   "deg": 180,
+   "phase": "after camera turn",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 2
+  },
+  {
+   "deg": 90,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": 1.6,
+   "yawErr": 1.4,
+   "px": 121,
+   "why": "obstructed: 121 px vs 230 px free run"
+  },
+  {
+   "deg": -90,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": 1,
+   "yawErr": -0.5,
+   "px": 142,
+   "why": "obstructed: 142 px vs 230 px free run"
+  },
+  {
+   "deg": 45,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": -23.6,
+   "yawErr": -6.1,
+   "px": 127,
+   "why": "obstructed: 127 px vs 230 px free run"
+  },
+  {
+   "deg": -135,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -13.8,
+   "yawErr": 11,
+   "px": 212
+  },
+  {
+   "deg": 135,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 22,
+   "yawErr": 5,
+   "px": 166
+  },
+  {
+   "deg": -45,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 12.4,
+   "yawErr": -9.8,
+   "px": 355
+  }
+ ],
+ "hero": {
+  "what": "Group children:5",
+  "depth": 1,
+  "meshes": 33,
+  "idleMove": 0,
+  "moveRight": 4.25,
+  "moveLeft": 3.3,
+  "reversesWithThumb": true
+ },
+ "measured": "12/24",
+ "framesPerWindow": 14,
+ "maxScreenErrDeg": 51.8,
+ "maxYawErrDeg": 53.7,
+ "verdict": "FAIL",
+ "anglesOver": 11,
+ "why": "11 of 12 angles off by > 5 deg (worst 51.8)",
+ "errors": []
+}
