@@ -41,17 +41,17 @@ export class Ambient {
       const s = 0.9 + ((x * 7 + z * 3) % 3 + 3) % 3 * 0.12;
       if (k === 'c') {
         tb.add('bark', lathe([[0.16, 0], [0.12, 0.8], [0.0, 0.85]], 6), M(x, 0, z, 0, 0, 0, s), 0x6a4a32);
-        tb.add('leaf', lathe([[0.0, 0.5], [0.62, 1.2], [0.72, 2.2], [0.55, 3.6], [0.3, 4.6], [0.0, 5.3]], 9), M(x, 0, z, 0, 0, 0, s), 0x3f7a3a);
+        tb.add('bark', lathe([[0.0, 0.5], [0.62, 1.2], [0.72, 2.2], [0.55, 3.6], [0.3, 4.6], [0.0, 5.3]], 9), M(x, 0, z, 0, 0, 0, s), 0x3f7a3a);
       } else {
         const tp = []; for (let i = 0; i <= 8; i++) tp.push([0.15 - i * 0.01, i * 0.55]);
         tb.add('bark', lathe(tp, 7), M(x, 0, z, 0, 0, 0.08, s), 0x8a6a48);
-        for (let f = 0; f < 7; f++) { const a = f / 7 * Math.PI * 2; tb.add('leaf', new T.ConeGeometry(0.35, 2.4, 4, 1), M(x + Math.cos(a) * 1.0 * s + 0.36, 4.45 * s, z + Math.sin(a) * 1.0 * s, Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25, [1, 1, 0.25]), 0x4f9a42); }
+        for (let f = 0; f < 7; f++) { const a = f / 7 * Math.PI * 2; tb.add('bark', new T.ConeGeometry(0.35, 2.4, 4, 1), M(x + Math.cos(a) * 1.0 * s + 0.36, 4.45 * s, z + Math.sin(a) * 1.0 * s, Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25, [1, 1, 0.25]), 0x4f9a42); }
         for (let c = 0; c < 3; c++) tb.add('bark', new T.SphereGeometry(0.12, 6, 5), M(x + 0.36 + Math.cos(c * 2.1) * 0.15, 4.3 * s, z + Math.sin(c * 2.1) * 0.15), 0x7a5a2a);
       }
     }
     for (const [x, z] of [[-6.6, 14.6], [6.6, 14.6], [-10.5, 14.6], [10.5, 14.6]]) {
       tb.add('bark', lathe([[0.9, 0], [0.95, 0.25], [0.85, 0.3]], 14), M(x, 0, z), 0x9a7a5a);
-      for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.25 + (i % 4) * 0.16; tb.add('flower', new T.IcosahedronGeometry(0.13, 0), M(x + Math.cos(a) * r, 0.36, z + Math.sin(a) * r), i % 3 ? 0xffa21a : 0xff5a2a); }
+      for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.25 + (i % 4) * 0.16; tb.add('bark', new T.IcosahedronGeometry(0.13, 0), M(x + Math.cos(a) * r, 0.36, z + Math.sin(a) * r), i % 3 ? 0xffa21a : 0xff5a2a); }
     }
     this.sway = { value: 0 };
     const swayMat = (base) => {
@@ -63,8 +63,8 @@ export class Ambient {
   transformed.z += sin(uSway * 1.7 + wp.z * 0.6) * 0.016 * h * h * 0.5; }`);
       }; m.customProgramCacheKey = () => 'sway'; return m;
     };
-    this.leafMat = swayMat(mats.matte); this.barkMat = swayMat(mats.matte);
-    this.trees = tb.finish({ leaf: this.leafMat, bark: this.barkMat, flower: mats.gloss });
+    this.barkMat = swayMat(mats.matte);
+    this.trees = tb.finish({ bark: this.barkMat }); // trunks, crowns and flowerbeds: one swaying draw
     scene.add(this.trees);
     // --- motes / bubbles
     const N = 140; this.mN = N; this.mp = new Float32Array(N * 3); this.mc = new Float32Array(N * 3); this.mv = new Float32Array(N * 3);

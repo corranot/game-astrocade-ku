@@ -3,7 +3,7 @@
 // column, 16-facet scalloped canopy (paintable), spinning crown finial, brass poles and 8 sculpted multi-part horses
 // (3 instanced meshes) galloping in staggered sine waves. Two horses lie tilted off their poles until welded.
 
-import { Builder, M, sweep, roundBox, lathe, mergeGeos } from './staticMerge.js';
+import { Builder, M, sweep, roundBox, lathe, mergeGeos, kitMaterial } from './staticMerge.js';
 import { DirtGrid } from './dirtGrid.js';
 import { DirtSurface } from './dirtSurface.js';
 
@@ -34,7 +34,8 @@ function horseParts() {
   b.add('saddle', roundBox(0.5, 0.1, 0.46, 0.05), M(0, 0.33, 0.02), 0xffffff);
   b.add('saddle', roundBox(0.68, 0.04, 0.56, 0.02), M(0, 0.27, 0.02), 0xffffff);
   b.add('gold', new T.TorusGeometry(0.15, 0.015, 5, 14), M(0, 0.74, -0.96, 0, Math.PI / 2, 0), 0xffffff);
-  return { body: b.geometry('body'), gold: b.geometry('gold'), saddle: b.geometry('saddle') };
+  const saddle = b.geometry('saddle'); b.kit(['body', 'gold'], ['body']); // pastel body + brass pole: one draw
+  return { body: b.geometry('kit'), saddle };
 }
 
 export class Carousel {
@@ -52,7 +53,7 @@ export class Carousel {
     // rotating crown: column, canopy, poles, horses
     this.spin = new T.Group(); this.group.add(this.spin);
     const r = new Builder();
-    r.add('mirror', new T.CylinderGeometry(0.72, 0.8, 4.9, 8), M(0, C.top + 2.45, 0), 0xdfe8f0);
+    r.add('gold', new T.CylinderGeometry(0.72, 0.8, 4.9, 8), M(0, C.top + 2.45, 0), 0xdfe8f0);
     for (const y of [0.6, 2.4, 4.6]) r.add('gold', new T.CylinderGeometry(0.86, 0.86, 0.16, 16), M(0, C.top + y, 0), 0xffc84a);
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; r.add('gold', new T.CylinderGeometry(0.035, 0.035, 5.1, 8), M(Math.sin(a) * C.r, C.top + 2.55, Math.cos(a) * C.r), 0xffd86a); }
     r.add('gold', new T.TorusGeometry(C.stage - 0.2, 0.08, 6, 48), M(0, 5.35, 0, Math.PI / 2, 0, 0), 0xffc84a);
@@ -70,9 +71,9 @@ export class Carousel {
     this.spin.add(this.canopy);
     // horses
     const hp = horseParts();
-    this.horses = [new T.InstancedMesh(hp.body, mats.gloss, 8), new T.InstancedMesh(hp.gold, mats.metal, 8), new T.InstancedMesh(hp.saddle, mats.gloss, 8)];
+    this.horses = [new T.InstancedMesh(hp.body, kitMaterial(mats.gloss), 8), new T.InstancedMesh(hp.saddle, mats.gloss, 8)];
     const bodyCols = [0xfff6ea, 0xffe1ec, 0xe6f4ff, 0xfff1c8, 0xf4e8ff, 0xe8fff0, 0xfff6ea, 0xffe8d6], sad = [0xd81b3c, 0x18c2b4, 0x8b5cf6, 0xff7a3a];
-    for (let i = 0; i < 8; i++) { this.horses[0].setColorAt(i, new T.Color(bodyCols[i])); this.horses[2].setColorAt(i, new T.Color(sad[i % 4])); }
+    for (let i = 0; i < 8; i++) { this.horses[0].setColorAt(i, new T.Color(bodyCols[i])); this.horses[1].setColorAt(i, new T.Color(sad[i % 4])); }
     for (const im of this.horses) { im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
     this._o = new T.Object3D();
     this.update(0, 0);

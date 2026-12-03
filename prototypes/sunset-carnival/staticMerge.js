@@ -7,6 +7,7 @@ export function mergeGeos(list) {
   const T = THREE; let nv = 0, ni = 0;
   for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3);
+  const hasRM = list.length && list.every((g) => g.attributes.rm), rm = hasRM ? new Float32Array(nv * 3) : null;
   const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let vo = 0, io = 0;
   for (const g of list) {
@@ -14,6 +15,7 @@ export function mergeGeos(list) {
     pos.set(p.array.subarray ? p.array.subarray(0, cnt * 3) : p.array, vo * 3);
     if (n) nor.set(n.array.subarray(0, cnt * 3), vo * 3);
     if (u) uv.set(u.array.subarray(0, cnt * 2), vo * 2);
+    if (rm) rm.set(g.attributes.rm.array.subarray(0, cnt * 3), vo * 3);
     if (c) col.set(c.array.subarray(0, cnt * 3), vo * 3); else col.fill(1, vo * 3, (vo + cnt) * 3);
     if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + vo; io += a.length; } else { for (let i = 0; i < cnt; i++) idx[io + i] = vo + i; io += cnt; }
     vo += cnt;
@@ -21,6 +23,7 @@ export function mergeGeos(list) {
   const out = new T.BufferGeometry();
   out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3));
   out.setAttribute('uv', new T.BufferAttribute(uv, 2)); out.setAttribute('color', new T.BufferAttribute(col, 3));
+  if (rm) out.setAttribute('rm', new T.BufferAttribute(rm, 3));
   out.setIndex(new T.BufferAttribute(idx, 1)); out.computeBoundingSphere(); out.computeBoundingBox();
   return out;
 }
@@ -35,6 +38,26 @@ export function bake(geo, m, color) {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
   return g;
+}
+
+/** Per-surface [roughness, metalness] of the shared kit, written per vertex (with an instance-tint mask) so many surfaces share one draw. */
+export const KIT_RM = { matte: [0.8, 0], rubber: [0.8, 0], seat: [0.8, 0], metal: [0.3, 0.75], frame: [0.3, 0.75], gloss: [0.34, 0.05], body: [0.34, 0.05], wood: [0.82, 0], gold: [0.3, 0.75], mirror: [0.3, 0.75] };
+
+/**
+ * One lit material for every kit surface: roughness and metalness come from the per-vertex `rm` attribute, so a
+ * prop made of gloss, metal and matte parts is a single draw. base supplies the env map; extra overrides params.
+ */
+/** Every kit material made so far (the world's day/derelict/night tint is copied into each). */
+export const KIT_MATS = [];
+export function kitMaterial(base, extra = {}) {
+  const m = base.clone(); KIT_MATS.push(m); m.roughness = 1; m.metalness = 1; m.vertexColors = true; Object.assign(m, extra);
+  m.onBeforeCompile = (sh) => {
+    // instance colour tints only the surfaces whose mask (rm.z) is 1, so a car's paint varies but its seats and brass do not
+    const cv = THREE.ShaderChunk.color_vertex.replace(/\*=\s*instanceColor\.(rgb|xyz)\s*;/, '*= mix(vec3(1.0), instanceColor.rgb, rm.z);');
+    sh.vertexShader = 'attribute vec3 rm;\nvarying vec2 vRM;\n' + sh.vertexShader.replace('#include <color_vertex>', cv).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = rm.xy;');
+    sh.fragmentShader = 'varying vec2 vRM;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * vRM.y;');
+  };
+  m.customProgramCacheKey = () => 'kit'; return m;
 }
 
 /** Matrix from position, Euler rotation (x, y, z) and scale (number or [x, y, z]). */
@@ -60,6 +83,16 @@ export class Builder {
     }
     this.parts.clear();
     return grp;
+  }
+  /** Folds the given lit keys into one 'kit' key (per-vertex roughness/metalness) for kitMaterial; tint keys take the instance colour. */
+  kit(keys, tint = []) {
+    const out = this.parts.get('kit') || [];
+    for (const key of keys) {
+      const list = this.parts.get(key); if (!list) continue; const rmv = KIT_RM[key] || [0.6, 0], tm = tint.includes(key) ? 1 : 0;
+      for (const g of list) { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = rmv[0]; a[i * 3 + 1] = rmv[1]; a[i * 3 + 2] = tm; } g.setAttribute('rm', new THREE.BufferAttribute(a, 3)); out.push(g); }
+      this.parts.delete(key);
+    }
+    if (out.length) this.parts.set('kit', out); return this;
   }
   /** Merged geometry of one key (for instancing). */
   geometry(key) { const list = this.parts.get(key) || []; const g = mergeGeos(list); for (const x of list) x.dispose(); this.parts.delete(key); return g; }

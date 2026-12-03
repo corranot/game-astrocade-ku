@@ -7,7 +7,7 @@ from PIL import Image
 
 def stats(path):
     im = Image.open(path).convert('L')
-    px = list(im.getdata())
+    px = list(im.get_flattened_data() if hasattr(im, 'get_flattened_data') else im.getdata())
     return sum(px) / len(px), 100.0 * sum(1 for v in px if v > 240) / len(px)
 
 derelict, revived, *rest = sys.argv[1:]

@@ -27,6 +27,8 @@ export class Input {
       on(window, 'blur', () => this.clearAll()),
       on(document, 'visibilitychange', () => { if (document.hidden) this.clearAll(); }),
       on(root, 'contextmenu', (e) => e.preventDefault()),
+      // one finger on the glass: every other tracked touch lost its lift, release it (stick or action stuck otherwise)
+      on(window, 'touchstart', (e) => { if (e.touches.length === 1) for (const [id, p] of [...this.pointers]) if (p.touch && id !== this.lastDownId) this._releasePointer(id); }, { capture: true, passive: true }),
     ];
   }
   dispose() { for (const f of this.offs) f(); this.clearAll(); }
@@ -46,7 +48,7 @@ export class Input {
   _releaseRole(role) { for (const [id, p] of [...this.pointers]) if (p.role === role) this._releasePointer(id); }
 
   _down(e) {
-    const t = e.target;
+    const t = e.target; this.lastDownId = e.pointerId;
     this._gesture();
     // purge a stale pointer with the same id BEFORE anything else (Android lost-lift id reuse)
     if (this.pointers.has(e.pointerId)) this._releasePointer(e.pointerId);
@@ -69,7 +71,7 @@ export class Input {
       this.stickKnob.style.transform = 'translate(0px, 0px)';
     } else role = 'look';
     if (this.tapWorld && role === 'look') role = 'tapworld';
-    this.pointers.set(e.pointerId, { role, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY });
+    this.pointers.set(e.pointerId, { role, touch: e.pointerType !== 'mouse', sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY });
     if (role === 'drag' && this.onDrag) this.onDrag(this.pointers.get(e.pointerId), null);
   }
 

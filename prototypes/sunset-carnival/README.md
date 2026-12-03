@@ -22,8 +22,11 @@ stages (clear, wash, repair, paint, power, test ride, ribbon) followed by an ope
   passes load from jsDelivr after the first frame.
 - r187 removed `PCFSoftShadowMap`; `PCFShadowMap` is its soft filter now.
 - Procedural textures bake at 256 px (not 512) to keep the first frame inside the load budget.
-- Draw calls measured at about 68 per frame (plan budget 55) after merging static landmarks by material; the rest are
-  instanced batches, the four wash masks, the tool rig and particles. See the QA report.
+- Draw calls (plan budget 55): 46 at the start park, 48 in the restored park, 54 worst case (night, fireworks and
+  every particle pool live). How: static landmarks merged per material; a shared "kit" material carries roughness,
+  metalness and an instance-tint mask per vertex, so each debris kind, tool, coaster train, Ferris cabin set and horse
+  set is one instanced draw; idle particle pools, empty guest batches, cleared debris and faded light shafts are
+  hidden; additive double-sided beams draw in one pass.
 
 ## Findings
 Pending live data after the draft is reviewed.

@@ -3,7 +3,7 @@
 // marquee cable) drawn as instanced batches, the 8 repair targets (4 cracked coaster joints as instanced splint
 // sleeves, 2 crooked Ferris cabins, 2 fallen carousel horses), and the bouncing golden goal chevron + beacon ring.
 
-import { Builder, M, sweep, roundBox, lathe } from './staticMerge.js';
+import { Builder, M, sweep, roundBox, lathe, kitMaterial } from './staticMerge.js';
 import { frameAt } from './coasterRide.js';
 import { BROKEN_CABINS } from './ferrisWheel.js';
 
@@ -54,17 +54,16 @@ export class Props {
   constructor(scene, mats, coaster, ferris, carousel) {
     const T = THREE; this.scene = scene; this.coaster = coaster; this.ferris = ferris; this.carousel = carousel;
     // debris materials pulse a warm highlight (own clones so the rest of the park never glows)
-    this.dMats = { wood: mats.wood.clone(), metal: mats.metal.clone(), gloss: mats.gloss.clone(), matte: mats.matte.clone() };
-    for (const m of Object.values(this.dMats)) { m.emissive = new T.Color(0xffb84a); m.emissiveIntensity = 0; }
+    // one kit material for every debris surface (wood/metal/gloss/matte per vertex): one draw per kind of debris
+    this.dMat = kitMaterial(mats.gloss, { emissive: new T.Color(0xffb84a), emissiveIntensity: 0 });
     this.batches = [];
     const kinds = debrisKinds();
     kinds.forEach((b, type) => {
       const ids = DEBRIS.map((d, i) => (d[3] === type ? i : -1)).filter((i) => i >= 0);
-      for (const key of [...b.parts.keys()]) {
-        const im = new T.InstancedMesh(b.geometry(key), this.dMats[key], ids.length);
-        im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(im);
-        this.batches.push({ im, ids });
-      }
+      b.kit([...b.parts.keys()]);
+      const im = new T.InstancedMesh(b.geometry('kit'), this.dMat, ids.length);
+      im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(im);
+      this.batches.push({ im, ids });
     });
     this.debris = DEBRIS.map(([x, z, yaw, type]) => ({ x, z, yaw, type, y: 0.06, alive: true, suck: -1, wob: 0, pos: new T.Vector3(x, 0.5, z) }));
     // coaster joint splints: sleeve (metal, orange-hot cracks until welded) + glow crack ring
@@ -135,9 +134,10 @@ export class Props {
   update(dt, t, cam) {
     const T = THREE, o = this._o; this.t = t;
     const pulse = 0.25 + 0.25 * Math.sin(t * 4);
-    for (const m of Object.values(this.dMats)) m.emissiveIntensity = pulse;
+    this.dMat.emissiveIntensity = pulse;
     // debris
     for (const { im, ids } of this.batches) {
+      im.visible = ids.some((id) => this.debris[id].alive); if (!im.visible) continue; // a cleared kind costs no draw
       ids.forEach((id, k) => {
         const d = this.debris[id];
         if (!d.alive) { o.scale.setScalar(0); o.position.set(0, -50, 0); }

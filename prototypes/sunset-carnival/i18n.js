@@ -108,7 +108,7 @@ export const STR = {
     tasks_title: 'Tâches du jour', task_ride: 'Fais {n} tours de montagnes russes', task_fireworks: 'Lance {n} feux', task_earn: 'Gagne ${n} grâce aux visiteurs', task_decor: 'Pose {n} décorations', task_ferris: 'Monte dans la grande roue', task_photo: 'Prends {n} photo', task_done: 'Fini',
     map_title: 'Carte du parc', park1: 'Sunset Carnival', park2: 'Frostbite Carnival', park_active: 'Ton parc', park_soon: 'Grande mise à jour : bientôt',
     lb_title: 'Course de la semaine', lb_best: 'Ton record : {t}', lb_none: 'Pas de course cette semaine', lb_rank: 'Rang #{n}', lb_info: 'Restaure un parc neuf au plus vite. Ton parc reste intact.', lb_empty: 'Sois le premier cette semaine !', sr_done: 'Temps {t}',
-    ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'Mon Sunset Carnival', ph_share_text: 'J’ai ramené toute une fête foraine à la vie ! Tu bats mon parc ?',
+    ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'Mon Sunset Carnival', ph_share_text: 'Toute une fête foraine revit grâce à moi ! Tu bats mon parc ?',
     ba_before: 'AVANT', ba_after: 'APRÈS', ba_drag: 'Glisse pour comparer',
     ride_exit: 'Sortir', ride_hint: 'Glisse pour regarder, touche HOURRA !', menu_title: 'Menu', guests_n: '{n} visiteurs',
   },

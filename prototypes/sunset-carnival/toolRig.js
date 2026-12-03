@@ -3,7 +3,7 @@
 // a 0.32 s spin-swap, and the pooled particle system every effect in the game shares (water, sparks, paint mist,
 // dust, confetti, starbursts). No per-frame upload while no particle is alive.
 
-import { Builder, M, sweep, roundBox, lathe } from './staticMerge.js';
+import { Builder, M, sweep, roundBox, lathe, kitMaterial } from './staticMerge.js';
 
 /** Pooled soft-sprite particles in one draw call (additive or normal blending). */
 export class Particles {
@@ -22,7 +22,7 @@ export class Particles {
       fragmentShader: 'uniform sampler2D uTex; varying vec3 vC; varying float vA; void main(){ vec4 t = texture2D(uTex, gl_PointCoord); if (t.a * vA < 0.01) discard; gl_FragColor = vec4(vC * t.rgb, t.a * vA); }',
       vertexColors: true,
     });
-    this.points = new T.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 5; scene.add(this.points);
+    this.points = new T.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 5; this.points.visible = false; scene.add(this.points);
   }
   /** Emits one particle. */
   emit(x, y, z, vx, vy, vz, life, size, r, g, b, grav = 0, drag = 0, grow = 0) {
@@ -30,7 +30,7 @@ export class Particles {
     if (this.life[i] <= 0) this.active++;
     this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z; this.vel[i * 3] = vx; this.vel[i * 3 + 1] = vy; this.vel[i * 3 + 2] = vz;
     this.life[i] = life; this.max[i] = life; this.s0[i] = size; this.size[i] = size; this.col[i * 3] = r; this.col[i * 3 + 1] = g; this.col[i * 3 + 2] = b;
-    this.grav[i] = grav; this.drag[i] = drag; this.grow[i] = grow; this.alpha[i] = 1;
+    this.grav[i] = grav; this.drag[i] = drag; this.grow[i] = grow; this.alpha[i] = 1; this.points.visible = true;
   }
   /** A radial burst of n particles. */
   burst(x, y, z, n, speed, life, size, color, grav = 0, up = 0) {
@@ -41,7 +41,7 @@ export class Particles {
     }
   }
   update(dt) {
-    if (this.active <= 0) { this.active = 0; return; }
+    if (this.active <= 0) { this.active = 0; this.points.visible = false; return; } // idle pool costs no draw
     let alive = 0;
     for (let i = 0; i < this.n; i++) {
       if (this.life[i] <= 0) continue;
@@ -67,7 +67,8 @@ export class ToolRig {
     const T = THREE; this.camera = camera; this.mats = mats; this.tex = tex;
     this.pivot = new T.Group(); this.pivot.scale.setScalar(0.82); camera.add(this.pivot);
     this.tools = {}; this.current = 'vac'; this.swapT = 1; this.pending = null; this.t = 0; this.kick = 0; this.firing = 0; this.bob = 0;
-    const mk = (fn) => { const b = new Builder(); fn(b); const g = b.finish({ metal: mats.metal, gloss: mats.gloss, matte: mats.matte, glow: mats.glow, rubber: mats.matte }, { cast: false, receive: false, dynamic: true }); g.visible = false; this.pivot.add(g); for (const c of g.children) { c.renderOrder = 10; } return g; };
+    this.kitMat = kitMaterial(mats.gloss); // lit parts of a tool share one draw (glow stays unlit)
+    const mk = (fn) => { const b = new Builder(); fn(b); b.kit(['metal', 'gloss', 'matte', 'rubber']); const g = b.finish({ kit: this.kitMat, glow: mats.glow, can: mats.gloss }, { cast: false, receive: false, dynamic: true }); g.visible = false; this.pivot.add(g); for (const c of g.children) { c.renderOrder = 10; } return g; };
     this.tools.vac = mk((b) => {
       b.add('gloss', roundBox(0.12, 0.12, 0.34, 0.05), M(0, -0.02, 0.05), 0x18c2b4);
       b.add('metal', lathe([[0.03, 0], [0.05, 0.05], [0.07, 0.24], [0.1, 0.28]], 14), M(0, 0.02, -0.12, -Math.PI / 2, 0, 0), 0xd8d8d8);
@@ -92,12 +93,12 @@ export class ToolRig {
       b.add('glow', new T.SphereGeometry(0.012, 8, 6), M(0, -0.06, -0.37), 0x9fe6ff);
     });
     this.tools.paint = mk((b) => {
-      b.add('gloss', new T.CylinderGeometry(0.055, 0.055, 0.2, 16), M(0, -0.03, 0.04), 0xffffff);
+      b.add('can', new T.CylinderGeometry(0.055, 0.055, 0.2, 16), M(0, -0.03, 0.04), 0xffffff);
       b.add('metal', lathe([[0.055, 0], [0.04, 0.03], [0.015, 0.05]], 14), M(0, 0.07, 0.04), 0xdddddd);
       b.add('matte', roundBox(0.04, 0.05, 0.08, 0.015), M(0, 0.1, 0.0), 0x2a2a30);
       b.add('metal', new T.CylinderGeometry(0.008, 0.008, 0.06, 8), M(0, 0.1, -0.06, Math.PI / 2, 0, 0), 0xdddddd);
     });
-    this.paintCan = this.tools.paint.children.find((c) => c.name === 'gloss');
+    this.paintCan = this.tools.paint.children.find((c) => c.name === 'can');
     if (this.paintCan) this.paintCan.material = this.paintCan.material.clone();
     this.tools.shears = mk((b) => {
       for (const s of [-1, 1]) b.add('metal', new T.ConeGeometry(0.03, 0.34, 4), M(s * 0.012, 0, -0.2, -Math.PI / 2, 0, s * 0.05, [1, 1, 0.25]), 0xffd24a);
@@ -107,7 +108,7 @@ export class ToolRig {
     // effects attached to the world: washer jet, suction cone, weld arc + light
     this.jet = new T.Mesh(new T.CylinderGeometry(0.06, 0.018, 1, 10, 1, true), new T.MeshBasicMaterial({ map: tex.drop, color: 0xcfefff, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
     this.jet.geometry.translate(0, 0.5, 0); this.jet.geometry.rotateX(-Math.PI / 2); this.jet.frustumCulled = false; this.jet.visible = false;
-    this.cone = new T.Mesh(new T.ConeGeometry(0.5, 1, 18, 1, true), new T.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }));
+    this.cone = new T.Mesh(new T.ConeGeometry(0.5, 1, 18, 1, true), new T.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false, forceSinglePass: true }));
     this.cone.geometry.translate(0, -0.5, 0); this.cone.geometry.rotateX(Math.PI / 2); this.cone.frustumCulled = false; this.cone.visible = false;
     const ag = new T.BufferGeometry(); ag.setAttribute('position', new T.BufferAttribute(new Float32Array(10 * 3), 3));
     this.arc = new T.Line(ag, new T.LineBasicMaterial({ color: 0xbfefff, toneMapped: false })); this.arc.frustumCulled = false; this.arc.visible = false;

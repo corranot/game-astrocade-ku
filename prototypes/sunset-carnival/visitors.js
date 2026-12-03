@@ -44,7 +44,7 @@ export class Visitors {
       b.add('p', lathe([[0.0, -0.56], [0.07, -0.54], [0.072, -0.3], [0.08, -0.05], [0.0, 0.03]], 8), null, 0xffffff);
       b.add('p', roundBox(0.12, 0.08, 0.22, 0.03, 1), M(0, -0.57, -0.04), 0x3a2a2a);
     });
-    const mk = (g, mat, n) => { const im = new T.InstancedMesh(g, mat, n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.count = 0; scene.add(im); return im; };
+    const mk = (g, mat, n) => { const im = new T.InstancedMesh(g, mat, n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.count = 0; im.visible = false; scene.add(im); return im; };
     this.mTorso = mk(torso, mats.gloss, MAXG); this.mHead = mk(head, mats.matte, MAXG); this.mHair = mk(hair, mats.matte, MAXG);
     this.mArm = mk(arm, mats.gloss, MAXG * 2); this.mLeg = mk(leg, mats.matte, MAXG * 2);
     this._root = new T.Matrix4(); this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._e = new T.Euler(); this._v = new T.Vector3(); this._s = new T.Vector3(1, 1, 1); this._c = new T.Color();
@@ -144,7 +144,7 @@ export class Visitors {
       if (d < 0.15) { g.path.shift(); continue; }
       const st = Math.min(d, g.speed * dt); g.x += (dx / d) * st; g.z += (dz / d) * st;
       // step around the player instead of walking through the camera
-      if (this.avoid) { const ax = g.x - this.avoid.x, az = g.z - this.avoid.z, ad = Math.hypot(ax, az); if (ad < 0.9 && ad > 1e-3) { g.x += (ax / ad) * (0.9 - ad); g.z += (az / ad) * (0.9 - ad); } }
+      if (this.avoid) { const ax = g.x - this.avoid.x, az = g.z - this.avoid.z, ad = Math.hypot(ax, az); if (ad < 2.8 && ad > 1e-3) { g.x += (ax / ad) * (2.8 - ad); g.z += (az / ad) * (2.8 - ad); } }
       const want = Math.atan2(-dx, -dz); let dy = want - g.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.yaw += dy * Math.min(1, dt * 8);
       g.walking = true;
     }
@@ -203,6 +203,6 @@ export class Visitors {
   _sync() {
     const n = this.list.length;
     this.mTorso.count = this.mHead.count = this.mHair.count = n; this.mArm.count = this.mLeg.count = n * 2;
-    for (const im of [this.mTorso, this.mHead, this.mHair, this.mArm, this.mLeg]) im.instanceMatrix.needsUpdate = true;
+    for (const im of [this.mTorso, this.mHead, this.mHair, this.mArm, this.mLeg]) { im.instanceMatrix.needsUpdate = true; im.visible = n > 0; }
   }
 }

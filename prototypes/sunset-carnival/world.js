@@ -4,15 +4,15 @@
 // Ticket Arch (lathe pillars, truss header, lit sign, silk ribbon), the Master Power Tower (gauge, lever, insulator
 // arcs), iron fence and lamps. Landmarks never touch THREE at import time.
 
-import { Builder, M, sweep, roundBox, lathe } from './staticMerge.js';
+import { Builder, M, sweep, roundBox, lathe, kitMaterial, KIT_MATS } from './staticMerge.js';
 import { DirtGrid } from './dirtGrid.js';
 import { DirtSurface } from './dirtSurface.js';
 import { textCanvas } from './proceduralPBR.js';
 import { LANDMARKS, DECK } from './parks.js';
 
 export const PAL = {
-  derelict: { top: '#6c7885', hor: '#9aa09a', bot: '#55574f', sun: '#d8d4c8', sunI: 1.25, hs: '#b8c4cc', hg: '#4b4a3d', hI: 0.85, fog: '#9da6a4', fn: 26, ff: 95, exp: 0.78, tint: '#8f8a80', grass: '#6d6a48' },
-  revived: { top: '#2e7ec9', hor: '#ffbc75', bot: '#7a5a48', sun: '#ffd39c', sunI: 2.1, hs: '#a8d8ff', hg: '#7a4d3a', hI: 1.05, fog: '#f5cda0', fn: 42, ff: 145, exp: 1.0, tint: '#ffffff', grass: '#7cc45a' },
+  derelict: { top: '#6c7885', hor: '#9aa09a', bot: '#55574f', sun: '#d8d4c8', sunI: 1.25, hs: '#b8c4cc', hg: '#4b4a3d', hI: 0.85, fog: '#9da6a4', fn: 26, ff: 95, exp: 0.72, tint: '#8f8a80', grass: '#6d6a48' },
+  revived: { top: '#2e7ec9', hor: '#ffbc75', bot: '#7a5a48', sun: '#ffd39c', sunI: 2.1, hs: '#a8d8ff', hg: '#7a4d3a', hI: 1.05, fog: '#f5cda0', fn: 42, ff: 145, exp: 1.06, tint: '#ffffff', grass: '#7cc45a' },
   night: { top: '#080e28', hor: '#2c2a66', bot: '#0d0a1c', sun: '#8fb0ff', sunI: 0.75, hs: '#4c5ca8', hg: '#1b1430', hI: 0.8, fog: '#121838', fn: 38, ff: 140, exp: 1.12, tint: '#c8c4e8', grass: '#3a5a3c' },
 };
 export const SUN_DIR = [-0.82, 0.17, -0.55];
@@ -114,7 +114,7 @@ export class World {
     const base = new T.Vector3(-11.5, 6, -6).addScaledVector(sd, 26);
     const yaw = Math.atan2(sd.x, sd.z);
     for (let i = 0; i < 3; i++) b.add('s', new T.PlaneGeometry(4 + i * 2.5, 46), M(base.x + (i - 1) * 5, 14, base.z + (i - 1) * 3, 0, yaw, 0.42 - i * 0.2));
-    this.shaftMat = new T.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.0, side: T.DoubleSide, fog: false, vertexColors: true, toneMapped: false });
+    this.shaftMat = new T.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.0, side: T.DoubleSide, fog: false, vertexColors: true, toneMapped: false, forceSinglePass: true });
     this.shafts = b.finish({ s: this.shaftMat }, { cast: false, receive: false });
     this.scene.add(this.shafts);
   }
@@ -143,7 +143,7 @@ export class World {
     // boardwalk slab with a thick bevelled edge
     const slab = roundBox(W, 0.3, D, 0.08, 1);
     const sp = slab.attributes.position, su = new Float32Array(sp.count * 2);
-    for (let i = 0; i < sp.count; i++) { su[i * 2] = sp.getX(i) / 2.2; su[i * 2 + 1] = sp.getZ(i) / 2.2; }
+    for (let i = 0; i < sp.count; i++) { su[i * 2] = sp.getZ(i) / 1.3; su[i * 2 + 1] = sp.getX(i) / 1.3; } // planks run toward the arch: perspective lines, finer boards
     slab.setAttribute('uv', new T.BufferAttribute(su, 2));
     b.add('wood', slab, M(cx, -0.13, cz), 0xffffff);
     // cream stone curbs around each washable surface (restore to crisp cream on the finish)
@@ -269,7 +269,7 @@ export class World {
     lb.add('metal', new T.CylinderGeometry(0.05, 0.05, 0.95, 10), M(0, 0.48, 0.18), 0xc9c9c9);
     lb.add('gloss', new T.SphereGeometry(0.15, 14, 10), M(0, 0.98, 0.18), 0xe0283c);
     lb.add('metal', new T.CylinderGeometry(0.12, 0.12, 0.2, 14), M(0, 0, 0.1, Math.PI / 2, 0, 0), 0x6a5a50);
-    this.lever.add(lb.finish({ metal: mats.metal, gloss: mats.gloss }, { dynamic: true }));
+    lb.kit(['metal', 'gloss']); this.lever.add(lb.finish({ kit: kitMaterial(mats.gloss) }, { dynamic: true }));
     this.lever.rotation.x = -0.75; this.group.add(this.lever);
     this.towerPos = new T.Vector3(x, 1.8, z + 0.5);
     // electric arc between the coils
@@ -319,11 +319,11 @@ export class World {
     this.hemi.color.copy(c('hs')); this.hemi.groundColor.copy(c('hg')); this.hemi.intensity = n('hI');
     this.scene.fog.color.copy(c('fog')); this.scene.fog.near = n('fn'); this.scene.fog.far = n('ff');
     this.exposure = n('exp');
-    const tint = c('tint'); for (const m of this.mats.tinted) m.color.copy(tint);
+    const tint = c('tint'); for (const m of this.mats.tinted) m.color.copy(tint); for (const m of KIT_MATS) m.color.copy(tint);
     this.trimMat && this.trimMat.color.copy(tint);
     this.mats.grass.color.copy(c('grass'));
     this.hillMat.color.set('#7a7a70').lerp(new T.Color('#ffffff'), revive).lerp(new T.Color('#3a4060'), night);
-    this.shaftMat.opacity = revive * (1 - night) * 0.55;
+    this.shaftMat.opacity = revive * (1 - night) * 0.55; this.shafts.visible = this.shaftMat.opacity > 0.005;
     for (const s of this.surfaces || []) s.ds.uniforms.uDirtTint.value.copy(tint);
   }
 

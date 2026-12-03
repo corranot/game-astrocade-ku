@@ -235,6 +235,13 @@ module.exports = async function steps(A) {
   await g(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await A.lift();
   await A.wait(800);
+  // a stick finger whose lift was lost under ANOTHER pointer id: the next lone touch elsewhere must stop the walk
+  if (process.env.MODE !== 'held') {
+    await g(() => { const c = document.querySelector('canvas'); const ev = (ty, y) => c.dispatchEvent(new PointerEvent(ty, { pointerId: 91, isPrimary: true, pointerType: 'touch', clientX: 70, clientY: y, bubbles: true, cancelable: true })); ev('pointerdown', 620); ev('pointermove', 560); });
+    A.check(await g(() => window.__game.input.move.y < -0.2), 'lost stick finger (other id) was walking');
+    await A.tap(300, 170); await A.wait(200); // sky: a world tap there selects no placed decor
+    A.check(await g(() => !window.__game.input.pointers.has(91) && window.__game.input.move.y === 0), 'next lone touch releases a lost stick finger');
+  }
   await tapSel('#h-shop'); await tapSel('.modal .cbtn');
   A.check(await g(() => !document.querySelector('.modal')), 'buttons still answer after blur/visibility');
 
@@ -246,6 +253,7 @@ module.exports = async function steps(A) {
   await A.page.reload();
   await A.until(() => window.__game && window.__game.readDone, null, 40000);
   await A.wait(2500);
+  await A.lostLift(180, 420); // a fresh launch: the lost finger is re-pressed on the new page (held mode releases the old one first)
   A.check(await g(() => window.__game.prog.stage === 'done' && window.__game.s.decor.length >= 1 && window.__game.s.eco.up.coaster === 1), 'reload restores the open park, decor and upgrades');
   A.check(await g(() => document.querySelector('#h-ftue').hidden), 'a finished tutorial never repeats');
   await A.shot('reloaded');

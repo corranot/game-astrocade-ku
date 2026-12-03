@@ -3,7 +3,7 @@
 // paintable mesh), 12 counter-levelled cabins with pendulum sway (3 instanced meshes), boarding dock, rim bulbs, and a
 // first-person scenic ride. Two cabins hang crooked until welded.
 
-import { Builder, M, sweep, roundBox, lathe, mergeGeos, bake } from './staticMerge.js';
+import { Builder, M, sweep, roundBox, lathe, mergeGeos, bake, kitMaterial } from './staticMerge.js';
 import { DirtGrid } from './dirtGrid.js';
 import { DirtSurface } from './dirtSurface.js';
 
@@ -64,13 +64,14 @@ export class FerrisWheel {
     cb.add('frame', lathe([[0.0, 0], [0.12, 0.05], [0.06, 0.16], [0, 0.2]], 8), M(0, -0.7 + 0.42, 0), 0xffc84a);
     for (const x of [-0.72, 0.72]) for (const z of [-0.62, 0.62]) cb.add('frame', new T.CylinderGeometry(0.035, 0.035, 0.85, 5), M(x, -1.74, z), 0xf6efe2);
     cb.add('glass', roundBox(1.46, 0.7, 1.24, 0.18, 2), M(0, -1.72, 0), 0xffffff);
-    this.cabinGeo = { body: cb.geometry('body'), frame: cb.geometry('frame'), glass: cb.geometry('glass') };
+    const glass = cb.geometry('glass'); cb.kit(['body', 'frame'], ['body']); // painted tub + brass frame: one draw
+    this.cabinGeo = { body: cb.geometry('kit'), glass };
     const n = F.cabins;
-    this.cabins = [new T.InstancedMesh(this.cabinGeo.body, mats.gloss, n), new T.InstancedMesh(this.cabinGeo.frame, mats.metal, n), new T.InstancedMesh(this.cabinGeo.glass, mats.glass, n)];
+    this.cabins = [new T.InstancedMesh(this.cabinGeo.body, kitMaterial(mats.gloss), n), new T.InstancedMesh(this.cabinGeo.glass, mats.glass, n)];
     const cols = [0xff5a5f, 0xffb400, 0x18c2b4, 0xff7ac6, 0x8b5cf6, 0x34d399];
     for (let i = 0; i < n; i++) this.cabins[0].setColorAt(i, new T.Color(cols[i % 6]));
-    for (const im of this.cabins) { im.castShadow = im !== this.cabins[2]; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
-    this.cabins[2].renderOrder = 2;
+    for (const im of this.cabins) { im.castShadow = im !== this.cabins[1]; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
+    this.cabins[1].renderOrder = 2;
     this.dockPos = new T.Vector3(F.x, 0, F.z + 3.4);
     this._o = new T.Object3D(); this.rideCabin = -1;
     this.update(0, 0);

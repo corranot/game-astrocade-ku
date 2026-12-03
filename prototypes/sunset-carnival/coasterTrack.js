@@ -4,7 +4,7 @@
 // headlights). The train rides the pure RideSim from coasterRide.js.
 
 import { buildTrack, frameAt, pylonSpots, RideSim, CAR_GAP, CARS } from './coasterRide.js';
-import { Builder, M, sweep, roundBox, lathe, mergeGeos, bake } from './staticMerge.js';
+import { Builder, M, sweep, roundBox, lathe, mergeGeos, bake, kitMaterial } from './staticMerge.js';
 import { DirtGrid } from './dirtGrid.js';
 import { DirtSurface } from './dirtSurface.js';
 
@@ -119,9 +119,10 @@ export class Coaster {
     }
     for (const x of [-0.62, 0.62]) body.add('metal', sweep([[x, 0.55, 0.9], [x, 0.7, 0], [x, 0.55, -0.95]], 0.04, 5), null, 0xd8b25a);
     for (const z of [-0.6, 0.6]) for (const x of [-0.42, 0.42]) body.add('metal', new T.CylinderGeometry(0.13, 0.13, 0.12, 12), M(x, 0.02, z, 0, 0, Math.PI / 2), 0x3a3a3a);
-    this.carGeo = { gloss: body.geometry('gloss'), seat: body.geometry('seat'), metal: body.geometry('metal') };
+    body.kit(['gloss', 'seat', 'metal'], ['gloss']); // painted shell, velvet seats, brass: one draw per train
+    this.carGeo = { kit: body.geometry('kit') };
     this.carMeshes = [
-      new T.InstancedMesh(this.carGeo.gloss, mats.gloss, CARS), new T.InstancedMesh(this.carGeo.seat, mats.matte, CARS), new T.InstancedMesh(this.carGeo.metal, mats.metal, CARS),
+      new T.InstancedMesh(this.carGeo.kit, kitMaterial(mats.gloss), CARS),
     ];
     const carCols = [0xffb11f, 0x18c2b4, 0xff5a5f];
     for (let i = 0; i < CARS; i++) { this.carMeshes[0].setColorAt(i, new T.Color(carCols[i])); }

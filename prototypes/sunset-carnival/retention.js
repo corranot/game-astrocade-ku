@@ -22,6 +22,9 @@ export function vaultStatus(r, now) {
   return now >= at ? { ready: true, wait: 0 } : { ready: false, wait: at - now };
 }
 
+/** Streak the vault shows now: the saved streak while it is still alive (claimed today or yesterday, UTC), else 0. */
+export function streakShown(r, now) { return r.lastVaultDate === dayKey(now - 86400000) || r.lastVaultDate === dayKey(now) ? r.streak : 0; }
+
 /**
  * Opens the vault. Streak continues when the previous claim was yesterday or today-by-cooldown (UTC), resets to 1
  * after a missed day, and wraps after day 7. Returns the reward or null when not ready.

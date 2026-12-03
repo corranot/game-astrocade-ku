@@ -33,3 +33,9 @@ test('daily tasks are 3 distinct, deterministic per seed, and track progress', (
   const t = r.tasks[0]; const done = bumpTask(r, t.id, t.n); assert.equal(done.length, 1); assert.equal(bumpTask(r, t.id, 1).length, 0);
   assert.equal(ensureTasks(r, D('2026-12-02T20:00:00Z')), false); assert.equal(ensureTasks(r, D('2026-12-03T00:00:00Z')), true);
 });
+test('vault streak shown resets to zero after a missed day (dots match the day-1 reward)', async () => {
+  const { streakShown } = await import('../retention.js');
+  const r = newRetention(); claimVault(r, D('2026-12-01T10:00:00Z')); claimVault(r, D('2026-12-02T10:00:00Z'));
+  assert.equal(streakShown(r, D('2026-12-03T10:00:00Z')), 2, 'yesterday claimed: streak kept');
+  assert.equal(streakShown(r, D('2026-12-05T10:00:00Z')), 0, 'a day missed: no dots lit');
+});

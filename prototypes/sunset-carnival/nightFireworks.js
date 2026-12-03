@@ -41,7 +41,7 @@ export class NightLights {
     // searchlights: long additive cones from two bases behind the entrance
     const cg = new T.CylinderGeometry(3.2, 0.25, 46, 20, 1, true); cg.translate(0, 23, 0);
     const pa = cg.attributes.position, ca = new Float32Array(pa.count * 3); for (let i = 0; i < pa.count; i++) { const k = 1 - pa.getY(i) / 46; ca[i * 3] = ca[i * 3 + 1] = ca[i * 3 + 2] = k * k; } cg.setAttribute('color', new T.BufferAttribute(ca, 3));
-    this.beamMat = new T.MeshBasicMaterial({ color: 0xbfd8ff, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false, fog: false });
+    this.beamMat = new T.MeshBasicMaterial({ color: 0xbfd8ff, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false, fog: false, forceSinglePass: true }); // additive: one pass, order-free
     this.beams = [[-13.5, 17.5, 0.0], [13.5, 17.5, 1.6]].map(([x, z, ph]) => { const m = new T.Mesh(cg, this.beamMat); m.position.set(x, 0.3, z); m.userData.ph = ph; m.frustumCulled = false; scene.add(m); return m; });
     this.beamFlare = 0;
     // fireworks

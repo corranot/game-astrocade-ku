@@ -27,7 +27,7 @@ export class AdaptiveResolution {
     this.cap = Math.min(T.dprCap, deviceDpr || 1); this.floor = Math.min(this.cap, T.dprMin);
     this.dpr = this.cap; this.bloom = T.bloom; this.slow = 0; this.fast = 0; this.changes = 0;
   }
-  /** Feed one frame time in seconds. Returns 'bloom-off' | 'down' | 'up' | null. */
+  /** Give one frame time in seconds. Returns 'bloom-off' | 'down' | 'up' | null. */
   sample(dt) {
     if (!(dt > 0) || dt > 0.25) return null;
     const fps = 1 / dt;

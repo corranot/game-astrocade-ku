@@ -122,6 +122,16 @@ export class HUD {
   hideHint() { clearTimeout(this.hintT); this.el.hintp.classList.add('off'); }
   toast(text, small) {
     const el = small ? this.el.toast2 : this.el.toast; el.hidden = false; el.textContent = text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    // with a dialog open the toast sits in the free band above (or below) it, never over its title or buttons
+    el.style.top = '';
+    const md = this.modalEl && this.modalEl.querySelector('.modal');
+    if (md) {
+      const r = md.getBoundingClientRect(), R = el.offsetParent ? el.offsetParent.getBoundingClientRect() : { top: 0, height: innerHeight }, h = el.offsetHeight, g = 8;
+      const above = r.top - R.top, below = R.top + R.height - r.bottom;
+      if (above >= h + g * 2) el.style.top = (above - g - h / 2) + 'px';
+      else if (below >= h + g * 2) el.style.top = (r.bottom - R.top + g + h / 2) + 'px';
+      else { el.hidden = true; return; } // no free band: the dialog itself shows the result
+    }
     clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 1950);
   }
   /** Floating +$ at screen point. */
