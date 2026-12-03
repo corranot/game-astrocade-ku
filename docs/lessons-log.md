@@ -1552,3 +1552,53 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     cabinet interiors, muntins and crown moulding, a star-stamped coin, and tiers that step back up after 8 s of
     smooth frames. *Rule:* a red team opens every screen shot full size and asks the 5.6 questions before reading any
     gate verdict; a check that can be automated (emoji, camera past the backdrop) becomes a probe the same round.
+
+212. **A reuse-mode audit finds what three finger modes cannot, and one stuck flag can freeze a whole FTUE** (Reel &
+    Hatch Wave 6, 3 Dec 2026). *Broke:* with no lift ever reaching the game (Android after a lost lift), a tap on CAST
+    became an endless charge, the joystick walked the hero forever, and the action button acted through the shim's
+    click but left its pending tap flag set; that flag read as "thumb busy", so the Golden Run never ended and unlock
+    cards and the Aura Roll never showed. Plain, stuck and held audits all passed. *Fix:* a cast hold releases itself
+    at the top of the first swing; once lifts are proven lost (a new press with the id of a stick that never lifted),
+    a silent stick lets go after 600 ms and resumes on the next move; the click path clears the pending tap. *Worked:*
+    logging time-to-first beats from the game's own FTUE event log in every audit run (first hatch 31.8 s to about
+    24 s, tutorial end 92.7 s to about 68 s by holding unlock cards during the first hatch and moving the free roll to
+    the tutorial finish). Joystick "feel" code (lane snap, turn-rate limit, latched camera yaw, velocity blending) was
+    four separate ways the hero drifted from the drag direction; an 8-angle real-touch drag test measures it in
+    degrees. A HUD pill added over the world needs adding to the list that hides world tags under HUD pieces.
+    *Rule:* every lift-dependent state (holds, sticks, pending taps, busy flags) must clear without its lift, and the
+    reuse audit must reach the end of the tutorial, not just press buttons. The 360x640 run then found two defects
+    the 780 runs never showed: the event banner sat over the festival pill, and the bite "!" was hidden at opacity 0
+    by the rule that hides world tags under HUD pieces. A control the player must tap is never a hideable world tag:
+    it moves below the HUD instead. Run every audit at 640 as well as 780 before calling a build ready.
+
+213. **Measure the joystick on screen, and check what build a gate ran** (Reel & Hatch, 3 Dec 2026). *Broke:* a
+    joystick gate read 46-82 degrees off because it ran old main, not the draft; after that the real gap was
+    perspective: ground-yaw-exact input still drew 10-20 degrees off on screen on diagonals. *Fix:* map the stick
+    through the camera projection at the hero's feet (`screenStickToGround`), measured worst 1.6 degrees on screen by
+    real touch over 3 camera yaws x 8 angles. Transparent two-sided materials in three r161 render in two passes and
+    recompile state each frame; `forceSinglePass` (all had depthWrite off) and one merged static-scenery draw took 4x
+    CPU p50 from 15.7 to 12.8 ms on SwiftShader, where raster back-pressure inflates render time. A cached tap rect
+    looked free but risks stale hit points; event-rate work is not worth caching. *Rule:* name the commit a gate ran
+    on, test the joystick by on-screen angle, and judge perf on windows of 200+ frames, not 8.
+
+214. **A joystick gate must judge chase and follow cameras by distance, not by "moves with the camera"** (feel gates,
+    3 Dec 2026). *Broke:* the hero filter dropped anything whose travel matched the camera, so a tight follow camera's
+    hero (Reel & Hatch, Kitty Winter Skate) was taken for a camera prop and the gate read NOT ASSESSED or picked a far
+    sky object; pixel-only wall-slide detection also marked chase-camera angles moving away from the lens as blocked.
+    A comment pasted mid-declaration (`a = 1, // ...` then `b = 2`) turned the run into a SyntaxError that the runner
+    swallowed, so old JSONs looked like fresh results. *Fix:* the hero sits 2.5-30 world units from the lens; an angle
+    is obstructed only when screen AND world travel both fall short; a stick-driven hero covers >= 0.25 units.
+    Kitty now measures 16/24 (was 8), Reel 11/24, Sunset stays first person. *Rule:* after any gate edit, run
+    `node -e "require('./tools/<gate>.js')"` and check the evidence file's timestamp before reading a verdict.
+
+215. **A direction gate must read the hold before the hero reaches a wall, not after** (feel gates, 3 Dec 2026).
+     What broke: Sunset Carnival failed the joystick gate at 2 back-diagonals although fresh drags from the spawn read
+     0.00 deg. Each 2.6 s hold walks the hero ~7 u, the back rail is 3.5 u from the spawn, and the angles ran back to
+     back, so the reading (last 0.6 s) was a slide along the rail. A return hold alone did not fix it: from the spawn
+     the hold still reached the rail. What worked: read the FIRST settled window (3 steps in a row within 3 deg, so a
+     turn-to-face vehicle is past its turn) and steer the hero back to the start spot between angles. Sunset 24/24
+     within 1 deg, Kitty PASS, Reel keeps its real foreshortening FAIL. Also: a first-person camera's own screen
+     projection is meaningless, so "no travel" and "obstructed" use world travel only there. Coordinator ask the same
+     round: the perf gate now FAILs on shader/program compile errors and WebGL warnings (a tier that fails to compile
+     drops scenery and still "passed"); three's "KHR_parallel_shader_compile not supported" notice on software GL is
+     not a game error and is filtered.
