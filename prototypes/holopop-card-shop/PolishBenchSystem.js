@@ -9,6 +9,7 @@ import { CARDS, MAX_TIER, RARITY_COLOR } from './CardCatalog.js';
 import { polishCost, canPolish, polish } from './ProgressionStore.js';
 import { t } from './LocaleManager.js';
 import { esc, img } from './LayeredHud.js';
+import { iconize } from './HoloIcons.js';
 
 const MW = 64, MH = 90;
 
@@ -88,7 +89,7 @@ export class PolishBench {
     const capTop = 0; // placed below, once its height is known
     const max = tier >= MAX_TIER;
     const line = max ? t('a_max') : can ? t('pol_rub') : t('pol_need', { n: cost });
-    this.ui.innerHTML = `
+    this.ui.innerHTML = iconize(`
       <div class="caption" style="top:${capTop}px"><div class="cn">${esc(card.name)}</div>
         <div class="ct"><span style="color:${RARITY_COLOR[card.rarity]}">${esc(t('tier' + tier))}</span>${max ? '' : ` → <b>${esc(t('tier' + (tier + 1)))}</b>`}</div></div>
       <div class="hint polh ${can ? '' : 'need'}"><span class="lbl">${max ? '👑' : can ? '👆' : img('icon_flake', 'hi') || '✨'} ${esc(line)}${!max && cost && can ? ` <span class="cost">${img('icon_flake', 'hi') || '✨'}<span class="num">${cost}</span></span>` : ''}</span></div>
@@ -96,7 +97,7 @@ export class PolishBench {
         <button class="big blue" id="pv"><span class="i">◀</span><span class="lbl">${esc(t('prev'))}</span></button>
         <button class="big violet" id="pinsp"><span class="i">🖼️</span><span class="lbl">${esc(t('a_show'))}</span></button>
         <button class="big blue" id="pn"><span class="i">▶</span><span class="lbl">${esc(t('next'))}</span></button>
-      </div>`;
+      </div>`);
     const hud = this.app.hud;
     const step = (d) => {
       if (this.list.length < 2) return;

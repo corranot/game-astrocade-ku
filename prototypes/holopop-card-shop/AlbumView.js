@@ -7,6 +7,7 @@ import { CARDS, SERIES, RARITY_COLOR, ELEMENTS, EFFECTS, cardsInSeries } from '.
 import { seriesOwnedCount, canClaimChest, isSeriesUnlocked } from './ProgressionStore.js';
 import { t } from './LocaleManager.js';
 import { esc, img } from './LayeredHud.js';
+import { iconize, ico } from './HoloIcons.js';
 
 export class AlbumView {
   constructor(app, sid = 0) {
@@ -62,7 +63,7 @@ export class AlbumView {
       return `<div class="ctag" style="left:${p.x}px;top:${p.y}px">${own ? `<span class="num">×${own}</span>` : '<span>?</span>'}</div>`;
     }).join('');
     const chestY = this.st.toScreen(0, this.st.framePos(0, 0.78).y).y;
-    this.ui.innerHTML = `
+    this.ui.innerHTML = iconize(`
       <div class="ahead" style="top:${headY}px">
         <button class="tool" id="ap"><span class="i">◀</span><span class="lbl">${esc(t('prev'))}</span></button>
         <div class="ttl"><div class="a">${esc(t('s_' + ser.key))}</div><div class="b">${esc(unlocked ? t('alb_count', { a: n, b: 6 }) : t('locked', { n: ser.unlock }))}</div>
@@ -71,8 +72,8 @@ export class AlbumView {
       </div>
       ${tagRows}
       <div class="chestrow" style="top:${chestY}px">
-        <button class="big ${chest ? 'gold' : 'off'}" id="ach"><span class="i">${done ? '✅' : '🎁'}</span><span class="lbl">${esc(done ? t('owned') : chest ? t('chest') : t('chest_lock'))}</span></button>
-      </div>`;
+        <button class="big ${chest ? 'gold' : 'off'}" id="ach"><span class="i">${ico(done ? 'check' : 'gift')}</span><span class="lbl">${esc(done ? t('owned') : chest ? t('chest') : t('chest_lock'))}</span></button>
+      </div>`);
     const hud = this.app.hud;
     const step = (d) => {
       this.sid = (this.sid + d + SERIES.length) % SERIES.length;
@@ -84,7 +85,7 @@ export class AlbumView {
     hud.tap(this.ui.querySelector('#ach'), () => {
       if (chest) this.app.claimChest(this.sid);
     });
-    if (chest) this.app.hud.setGoal(t('chest'), '🎁');
+    if (chest) this.app.hud.setGoal(t('chest'), 'gift');
     else this.app.hud.setGoal(t('g_album'), '🔍');
   }
 
@@ -167,7 +168,7 @@ export class InspectView {
     const tier = s.owned[this.id][1];
     const capY = this.st.toScreen(0, this.home.y - this.card.h / 2 - 20).y;
     const el = ELEMENTS[c.element], ef = EFFECTS[c.effect];
-    this.ui.innerHTML = `
+    this.ui.innerHTML = iconize(`
       <button class="close insclose"><span>✕</span><span class="lbl">${esc(t('a_back'))}</span></button>
       <div class="caption" style="top:${capY}px">
         <div class="cn">${esc(c.name)}</div>
@@ -178,7 +179,7 @@ export class InspectView {
         <button class="big violet" id="ia"><span class="i">🖼️</span><span class="lbl">${esc(t('a_show'))}</span></button>
         <button class="big gold" id="ib"><span class="i">✨</span><span class="lbl">${esc(t('a_polish'))}</span></button>
         <button class="big blue" id="ic"><span class="i">📸</span><span class="lbl">${esc(t('a_share'))}</span></button>
-      </div>`;
+      </div>`);
     const hud = this.app.hud;
     hud.tap(this.ui.querySelector('.insclose'), () => this.app.closeInspect());
     hud.tap(this.ui.querySelector('#ia'), () => this.app.pickStand(this.id));

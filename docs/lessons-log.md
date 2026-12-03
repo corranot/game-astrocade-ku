@@ -1493,3 +1493,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     without a Skip counts only when the spotlight sits on it, and "never repeats" is judged only after the tutorial
     finished. The joystick gate took a rival that moves on its own and a blob under a first-person camera as the hero;
     both are now excluded (idle movement, camera-matched x/z travel).
+
+207. **Gates passed, the game still looked generic: red team reads the pixels, not the gate table** (red team round,
+    HoloPop Card Shop Studio + Dish Stack Frenzy, 3 Dec 2026). *Broke:* both drafts were green on touch (4 modes),
+    ui-lint and feel gates, yet HoloPop drew every HUD, tab, button and card badge with system emoji (they change per
+    phone and read as stock art, standard 5.6), its level-up beat panned the camera past the painted backdrop (a dark
+    empty third of the screen) while world-pinned labels floated over the framed moment, and Dish Stack's glass wall
+    cabinets read as empty outline frames; Dish's quality tiers only ever stepped down. *Fix:* HoloPop got its own
+    foil icon set (`HoloIcons.js`: SVG in the DOM, Path2D on card textures, emoji mapped so old markup still renders
+    the game's icon), a camera clamp that keeps any beat inside the backdrop, labels that fade with `--cine`, and a
+    bigger hero card on the title; the touch audit and red-team probe now fail on any visible emoji. Dish got tinted
+    cabinet interiors, muntins and crown moulding, a star-stamped coin, and tiers that step back up after 8 s of
+    smooth frames. *Rule:* a red team opens every screen shot full size and asks the 5.6 questions before reading any
+    gate verdict; a check that can be automated (emoji, camera past the backdrop) becomes a probe the same round.
