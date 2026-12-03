@@ -6,7 +6,9 @@ panel terbuka & pemain tap area luar, itu artinya close panel, wajib ini"; "ftue
 guideline atau yang selalu membimbing pemain itu juga wajib, dan harus spesial gitu loh, super interaktif edukatif
 intuitif dll"; "pokoknya standar kurikulum studio game AAA top lah intinya"; "ilmu yang aku gak tau juga, demi super
 istimewa secara keseluruhan game"; "metadata wajib relevan supaya algonya mudah dikenali"; "aku tuh gak suka visual game2ku generik" (23:13 WIB);
-"energi kita hanya fokus ke game2 yang masih dapet traffic aja pokoknya" (23:13 WIB).
+"energi kita hanya fokus ke game2 yang masih dapet traffic aja pokoknya" (23:13 WIB); "semua game2ku yang masih
+private (kecuali jelly) harus selalu di red team sangat kritis mulai dari sekarang dan game2 baruku kedepan
+seterusnya" (23:19 WIB).
 
 This file is the one studio curriculum every game, update and review is held to. It sits on top of `CLAUDE.md`, the
 Game Quality Standard, `.claude/rules/aaa-craft-kit.md` and `.claude/rules/astrocade-backend-evidence.md`, and
@@ -127,6 +129,7 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | 10.4 | Measure, then judge: plays, p50 session, deep sessions and row placement on web AND app, 5+ seeds, before any claim. | Market report in `production/market/`. | `tools/market-check.js`, `tools/row-language-check.js` | `[SEEN]` sources in the playbook |
 | 10.5 | Every round writes its lesson to `docs/lessons-log.md`; a lasting one becomes a rule here or in `CLAUDE.md`. | Lessons entry per round. | review | `[STUDIO RULE]` |
 | 10.6 | **Energy only where traffic is.** Work (sweeps, fixes, updates, audits, gate runs) goes to games still getting plays: public games whose plays rose in the latest traffic snapshots or in the last 7 days of analytics, web and app; private games in development until their launch is decided. | Plays delta named with its source before work starts. | `tools/traffic/`, `tools/market-check.js` | `[STUDIO RULE]`; cut-off `[DESIGN CHOICE]` |
+| 10.7 | **Very critical red team every round.** Every private game (except Jelly Bump Party) and every new game: before each draft is called ready, a fresh-eyes reviewer who did not build the round plays it from an empty save with real touch at 360x780 and tries to break it: start flow, FTUE, every button and panel, core loop with honest pacing (real holds, no `finishAll`/teleports, game time against budget), result and next level, 8 languages, 4 finger modes, save/reload, and every line of `docs/owner-complaints-checklist.md` and this standard (5.6 generic look included). Severity P0 (broken, blocked, invisible core feedback), P1 (owner-complaint class, visual defect, wrong guidance), P2 (polish). | Report in `production/qa/evidence/<game>/redteam-<date>/` with each finding, severity and screenshot; zero open P0/P1, fixes re-checked by the red team. | review, touch audit, all gates | `[STUDIO RULE]` |
 
 ## Calibration notes for the gates
 
