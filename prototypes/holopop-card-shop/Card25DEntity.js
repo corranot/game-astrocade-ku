@@ -1,11 +1,13 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: one collectible card as a 5-layer 2.5D mesh stack.
 // L0 back (z -), L1 element background + rarity frame, L2 foil sheen, L3 character (Frame Break from tier 2),
-// L4 printed info + sparkles. Tilt swings the stack so the layers part like a real parallax card; tier 3+ also
-// spreads the layers apart and breathes. All layers share one uniform set, so one call moves the whole card.
+// L4 printed info + sparkles, L5 laminate gloss. Under them: a soft drop shadow on the table, a rarity glow rim and
+// an extruded slab that gives the card real thickness when it tilts. Tilt swings the stack so the layers part like a
+// real parallax card; tier 3+ spreads the layers further and breathes; every card idles with a small sway. All layers
+// share one uniform set, so one call moves the whole card.
 // THREE is the global the page's library script sets (window.THREE), read only at call time.
 import { CARDS, ELEMENTS, EFFECTS, RARITY_COLOR } from './CardCatalog.js';
-import { makeCardUniforms, baseMaterial, sheenMaterial, charMaterial, infoMaterial, backMaterial } from './CardHoloShader.js';
+import { makeCardUniforms, baseMaterial, sheenMaterial, charMaterial, infoMaterial, backMaterial, glossMaterial, slabMaterial } from './CardHoloShader.js';
 import { texture } from './AssetBank.js';
 
 const geoCache = new Map();
@@ -40,27 +42,61 @@ function infoTexture(card) {
   const font = (s) => `800 ${s}px "Baloo 2","Baloo Da 2","Noto Sans",system-ui,sans-serif`;
   const paint = () => {
   g.clearRect(0, 0, W, H);
-  // power badge
-  const r = 30;
-  const grd = g.createRadialGradient(40, 40, 4, 44, 44, r);
-  grd.addColorStop(0, '#fff6c0');
-  grd.addColorStop(0.55, '#ffc23a');
-  grd.addColorStop(1, '#d97a00');
-  g.fillStyle = grd;
-  g.beginPath();
-  g.arc(44, 44, r, 0, Math.PI * 2);
+  // power badge: a faceted gem with a soft drop shadow, a dark rim, a gold bezel and a gloss cap
+  const r = 31, bx = 44, by = 44;
+  const gem = (rad) => {
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      g.lineTo(bx + Math.cos(a) * rad, by + Math.sin(a) * rad);
+    }
+    g.closePath();
+  };
+  g.save();
+  g.shadowColor = 'rgba(20,0,40,0.6)';
+  g.shadowBlur = 8;
+  g.shadowOffsetY = 3;
+  g.fillStyle = '#3a0f6a';
+  gem(r + 3);
   g.fill();
-  g.lineWidth = 5;
-  g.strokeStyle = '#5a1f9a';
-  g.stroke();
+  g.restore();
+  const bez = g.createLinearGradient(bx, by - r, bx, by + r);
+  bez.addColorStop(0, '#fff1b0');
+  bez.addColorStop(0.5, '#e2a21c');
+  bez.addColorStop(1, '#8a4a00');
+  g.fillStyle = bez;
+  gem(r);
+  g.fill();
+  const grd = g.createRadialGradient(bx - 8, by - 10, 3, bx, by, r - 5);
+  grd.addColorStop(0, '#fff6c8');
+  grd.addColorStop(0.5, '#ffb52e');
+  grd.addColorStop(1, '#c75a00');
+  g.fillStyle = grd;
+  gem(r - 5);
+  g.fill();
+  // facet lines and a gloss cap
+  g.strokeStyle = 'rgba(255,255,255,0.28)';
+  g.lineWidth = 1.5;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    g.beginPath();
+    g.moveTo(bx + Math.cos(a) * (r - 5), by + Math.sin(a) * (r - 5));
+    g.lineTo(bx + Math.cos(a) * (r - 13), by + Math.sin(a) * (r - 13));
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(255,255,255,0.35)';
+  g.beginPath();
+  g.ellipse(bx - 4, by - 13, 15, 7, -0.2, 0, Math.PI * 2);
+  g.fill();
   g.font = font(34);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.lineWidth = 6;
-  g.strokeStyle = '#5a1f9a';
-  g.strokeText(String(card.power), 44, 47);
+  g.lineWidth = 7;
+  g.lineJoin = 'round';
+  g.strokeStyle = '#4a1580';
+  g.strokeText(String(card.power), bx, by + 3);
   g.fillStyle = '#fff';
-  g.fillText(String(card.power), 44, 47);
+  g.fillText(String(card.power), bx, by + 3);
   // element badge: a dark disc with the element's colour as the ring, so the glyph never sinks into its own colour
   const el = ELEMENTS[card.element];
   g.fillStyle = '#2a0c4e';
@@ -151,6 +187,68 @@ function haloTexture() {
   return haloTex;
 }
 
+const slabCache = new Map();
+/** The card body as a thin extruded rounded slab (side walls only matter: the faces sit over it). */
+function slabGeo(w, h) {
+  const k = `${w}x${h}`;
+  if (slabCache.has(k)) return slabCache.get(k);
+  const r = w * 0.085, x = -w / 2, y = -h / 2;
+  const sh = new THREE.Shape();
+  sh.moveTo(x + r, y);
+  sh.lineTo(x + w - r, y);
+  sh.quadraticCurveTo(x + w, y, x + w, y + r);
+  sh.lineTo(x + w, y + h - r);
+  sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  sh.lineTo(x + r, y + h);
+  sh.quadraticCurveTo(x, y + h, x, y + h - r);
+  sh.lineTo(x, y + r);
+  sh.quadraticCurveTo(x, y, x + r, y);
+  const d = Math.max(3, w * 0.03);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 5 });
+  g.translate(0, 0, -d - 1.5);
+  slabCache.set(k, g);
+  return g;
+}
+let shadowTex = null;
+/** A soft rounded-rect shadow (the card's footprint, blurred once into a canvas). */
+function shadowTexture() {
+  if (shadowTex) return shadowTex;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 168;
+  const g = c.getContext('2d');
+  g.shadowColor = 'rgba(12,2,24,1)';
+  g.shadowBlur = 16;
+  g.fillStyle = 'rgba(12,2,24,1)';
+  g.beginPath();
+  g.roundRect(20, 20, 88, 128, 9);
+  g.fill();
+  shadowTex = new THREE.CanvasTexture(c);
+  return shadowTex;
+}
+let rimTex = null;
+/** A glowing rounded-rect outline, tinted per rarity: the card's frame glow. */
+function rimTexture() {
+  if (rimTex) return rimTex;
+  const c = document.createElement('canvas');
+  c.width = 160;
+  c.height = 208;
+  const g = c.getContext('2d');
+  g.shadowColor = '#fff';
+  g.shadowBlur = 18;
+  g.strokeStyle = 'rgba(255,255,255,0.95)';
+  g.lineWidth = 5;
+  for (let i = 0; i < 2; i++) {
+    g.beginPath();
+    g.roundRect(24, 26, 112, 156, 10);
+    g.stroke();
+  }
+  rimTex = new THREE.CanvasTexture(c);
+  return rimTex;
+}
+const RIM = { common: 0, rare: 0.32, epic: 0.5, mythic: 0.66 };
+const EDGE = ['#d9ccb2', '#d9ccb2', '#c7cfdc', '#e7b64c', null, '#f2c2ff', '#ffd76a'];
+
 /** A card in the scene. `w` is its width in world px; height is w * 1.4. */
 export class Card25D {
   constructor(id, tier = 1, w = 150) {
@@ -174,6 +272,23 @@ export class Card25D {
     this.halo = new THREE.Mesh(new THREE.PlaneGeometry(this.w * 1.9, this.h * 1.7), new THREE.MeshBasicMaterial({ map: haloTexture(), color: rare, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, opacity: 0 }));
     this.halo.position.z = -6;
     this.spin.add(this.halo);
+    // drop shadow on the table (on the card's group, so it stays put while the card flips over it)
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(this.w * 1.45, this.h * 1.31), new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, depthTest: false, opacity: 0.5 }));
+    this.shadow.renderOrder = -5;
+    this.group.add(this.shadow);
+    // glowing rarity rim and the card's thickness
+    this.rim = new THREE.Mesh(new THREE.PlaneGeometry(this.w * (160 / 112), this.h * (208 / 156)), new THREE.MeshBasicMaterial({ map: rimTexture(), color: rare, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, opacity: 0 }));
+    this.rim.position.set(0, this.h * 0.0045, -2);
+    this.rim.renderOrder = -3;
+    this.spin.add(this.rim);
+    this.slabMat = slabMaterial(this.u, rare);
+    this.slab = new THREE.Mesh(slabGeo(this.w, this.h), this.slabMat);
+    this.slab.renderOrder = -1;
+    this.spin.add(this.slab);
+    this.halo.renderOrder = -4;
+    this.lift = 0; // 0 on the table .. 1 held high: the shadow drifts and softens
+    this.swayAmp = 1;
+    this.seed = Math.random() * 6.28;
     this.back = new THREE.Mesh(geo, backMaterial(this.u, rare));
     this.back.rotation.y = Math.PI;
     this.back.position.z = -1;
@@ -182,7 +297,8 @@ export class Card25D {
     this.charMat = charMaterial(this.u, null);
     this.char = new THREE.Mesh(new THREE.BufferGeometry(), this.charMat);
     this.info = new THREE.Mesh(geo, infoMaterial(this.u, infoTexture(this.card)));
-    [this.back, this.base, this.sheen, this.char, this.info].forEach((m, i) => {
+    this.gloss = new THREE.Mesh(geo, glossMaterial(this.u));
+    [this.back, this.base, this.sheen, this.char, this.info, this.gloss].forEach((m, i) => {
       m.renderOrder = i;
       this.spin.add(m);
     });
@@ -201,7 +317,7 @@ export class Card25D {
     this.sparkSeed = Array.from({ length: n }, () => Math.random());
     pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
     this.sparks = new THREE.Points(pg, new THREE.PointsMaterial({ map: sparkTexture(), size: w * 0.11, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, color: 0xfff0c8 }));
-    this.sparks.renderOrder = 6;
+    this.sparks.renderOrder = 7;
     this.sparks.frustumCulled = false;
     this.spin.add(this.sparks);
     this.hit = this.base;
@@ -234,13 +350,17 @@ export class Card25D {
     this.u.uTier.value = t;
     this.u.uBreath.value = t >= 3 ? 1 : 0;
     // the 3D Depth tier spreads the layers apart so a tilt parts them
-    const k = t >= 3 ? 3 : 1;
+    const k = (t >= 3 ? 2.4 : 1) * (this.w / 150);
     this.base.position.z = 0;
     this.sheen.position.z = 0.6 * k;
-    this.char.position.z = 2.5 * k;
-    this.info.position.z = 4 * k;
+    this.char.position.z = 5 * k;
+    this.info.position.z = 7 * k;
+    this.gloss.position.z = 7.5 * k;
     this.sparks.visible = t >= 4;
-    this.halo.material.opacity = t >= 5 ? 0.55 : t >= 2 || this.card.rarity === 'mythic' || this.card.rarity === 'epic' ? 0.3 : 0;
+    this.haloBase = t >= 5 ? 0.55 : t >= 2 || this.card.rarity === 'mythic' || this.card.rarity === 'epic' ? 0.3 : 0;
+    this.halo.material.opacity = this.haloBase;
+    this.rimBase = Math.min(0.85, RIM[this.card.rarity] + (t >= 5 ? 0.2 : t >= 3 ? 0.08 : 0));
+    this.slabMat.uniforms.uEdge.value.set(EDGE[t] || RARITY_COLOR[this.card.rarity]);
     this.layoutChar();
   }
 
@@ -260,6 +380,9 @@ export class Card25D {
   setMask(tex) {
     this.u.uMask.value = tex;
     this.u.uUseMask.value = tex ? 1 : 0;
+    // a rub-masked card is the next tier laid over the same card: it shares that card's body, shadow and glow
+    this.masked = !!tex;
+    [this.slab, this.shadow, this.rim, this.halo, this.back].forEach((m) => (m.visible = !tex));
   }
 
   setAlpha(a) {
@@ -267,12 +390,33 @@ export class Card25D {
     this.sparks.material.opacity = a;
   }
 
+  /** Sets how far the card is held above the table (0..1): drives the shadow. */
+  setLift(l) {
+    this.lift = Math.max(0, Math.min(1.5, l));
+  }
+
   update(dt, time) {
     this.u.uTime.value = time;
     const tl = this.u.uTilt.value;
-    tl.lerp(this.tiltTarget, Math.min(1, dt * 8));
+    // idle sway: a card is never a still picture
+    const sx = this.tiltTarget.x + Math.sin(time * 0.9 + this.seed) * 0.08 * this.swayAmp;
+    const sy = this.tiltTarget.y + Math.cos(time * 0.7 + this.seed * 1.3) * 0.06 * this.swayAmp;
+    tl.x += (sx - tl.x) * Math.min(1, dt * 8);
+    tl.y += (sy - tl.y) * Math.min(1, dt * 8);
     this.group.rotation.y = tl.x * 0.35;
     this.group.rotation.x = -tl.y * 0.3;
+    // the shadow drifts away from the key light and softens as the card lifts (flip arcs lift it too)
+    const L = this.lift + this.spin.position.z / (this.w * 0.5);
+    const a = this.u.uAlpha.value;
+    this.shadow.position.set(this.w * (0.04 + 0.1 * L) + tl.x * this.w * 0.05, -this.h * (0.035 + 0.08 * L) - tl.y * this.h * 0.03, -10);
+    this.shadow.scale.setScalar(1 + 0.12 * L);
+    this.shadow.material.opacity = Math.max(0.12, 0.5 - 0.22 * L) * a;
+    const pulse = 0.82 + 0.18 * Math.sin(time * 2.4 + this.seed);
+    const lite = Card25D.lite;
+    this.rim.visible = this.halo.visible = !lite && !this.masked;
+    this.sparks.visible = this.tier >= 4 && !lite;
+    this.rim.material.opacity = this.rimBase * pulse * a;
+    this.halo.material.opacity = this.haloBase * (0.85 + 0.15 * pulse) * a;
     if (this.flipT < 1) {
       this.flipT = Math.min(1, this.flipT + dt / 0.45);
       const e = 1 - Math.pow(1 - this.flipT, 3);
@@ -303,7 +447,12 @@ export class Card25D {
 
   dispose() {
     this.group.removeFromParent();
-    [this.base, this.sheen, this.info, this.back].forEach((m) => m.material.dispose());
+    [this.base, this.sheen, this.info, this.back, this.gloss].forEach((m) => m.material.dispose());
+    this.slabMat.dispose();
+    this.shadow.geometry.dispose();
+    this.shadow.material.dispose();
+    this.rim.geometry.dispose();
+    this.rim.material.dispose();
     this.charMat.dispose();
     this.char.geometry.dispose();
     this.sparks.geometry.dispose();
@@ -312,3 +461,5 @@ export class Card25D {
     this.halo.material.dispose();
   }
 }
+/** Low quality tier: rarity glows and sparkles off (set by the game loop from the stage's tier). */
+Card25D.lite = false;

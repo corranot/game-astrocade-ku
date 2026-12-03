@@ -22,7 +22,7 @@ import { CARDS, SERIES, RARITY_COLOR, MAX_TIER } from './CardCatalog.js';
 import * as P from './ProgressionStore.js';
 
 const DEFAULT_CFG = {
-  quality: { maxDpr: 2, particles: 520, fxScale: 1 },
+  quality: { maxDpr: 1.5, particles: 520, fxScale: 1 },
   pack: { ripDistance: 0.62, cardWidth: 260 },
   polish: { cardWidth: 320, brush: 0.22, revealAt: 0.8 },
   album: { cardWidth: 150 },
@@ -1086,24 +1086,24 @@ class HoloPopShop {
     if (s.tut.skip || this.mode === 'title') return null;
     if (this.cine.busy || this.stage.camFocus.k > 0.04 || this.hud.sheetOpen && !(this.mode === 'shop' && !s.tut.show && this.hud.S.querySelector('.cardgrid'))) return null;
     if (this.mode === 'pack' && this.view && !s.tut.rip) {
-      if (this.view.phase === 'rip') return { rect: () => this.view.tearRect(), text: t('g_rip') };
-      if (this.view.phase === 'peel' && this.view.next < this.view.cards.length) return { rect: () => this.view.cardRect(), text: t('g_peel') };
-      if (this.view.collectEl) return { rect: () => this.hud.rectOf(this.view.collectEl), text: t('collect') };
+      if (this.view.phase === 'rip') return { rect: () => this.view.tearRect(), text: t('g_rip'), n: 1, g: 'swipe' };
+      if (this.view.phase === 'peel' && this.view.next < this.view.cards.length) return { rect: () => this.view.cardRect(), text: t('g_peel'), n: 2, g: 'tap' };
+      if (this.view.collectEl) return { rect: () => this.hud.rectOf(this.view.collectEl), text: t('collect'), n: 3 };
       return null;
     }
     if (this.mode === 'shop' && !s.tut.sold) {
       const b = this.ui.querySelector('.hg.ok');
-      if (b && this.cu && P.spare(s, this.cu.want) > 0) return { rect: () => this.hud.rectOf(b), text: t('g_sell') };
+      if (b && this.cu && P.spare(s, this.cu.want) > 0) return { rect: () => this.hud.rectOf(b), text: t('g_sell'), n: 4 };
       return null;
     }
     if (this.mode === 'shop' && !s.tut.show && !this.cu && s.tut.sold) {
       const grid = this.hud.S.querySelector('.cardgrid .cell');
-      if (grid) return { rect: () => this.hud.rectOf(grid), text: t('a_show'), below: true }; // the sheet title sits above
-      return { rect: () => this.standRect(1), text: t('g_show') };
+      if (grid) return { rect: () => this.hud.rectOf(grid), text: t('a_show'), below: true, n: 5 }; // the sheet title sits above
+      return { rect: () => this.standRect(1), text: t('g_show'), n: 5, g: 'tap' };
     }
     if (!s.tut.polish && s.tut.show) {
-      if (this.mode === 'shop' && !this.cu) return { rect: () => this.hud.rectOf(this.hud.el('polish')), text: t('g_polish') };
-      if (this.mode === 'polish' && this.view && !this.inspectView) return { rect: () => this.view.cardRect(), text: t('g_polish'), below: true };
+      if (this.mode === 'shop' && !this.cu) return { rect: () => this.hud.rectOf(this.hud.el('polish')), text: t('g_polish'), n: 6 };
+      if (this.mode === 'polish' && this.view && !this.inspectView) return { rect: () => this.view.cardRect(), text: t('g_polish'), below: true, n: 6, g: 'rub' };
     }
     return null;
   }
@@ -1118,10 +1118,46 @@ class HoloPopShop {
     const key = st ? `${this.mode}|${st.text}` : null; // same tip on a new target still moves the spotlight
     if (key !== this.tutKey) {
       this.tutKey = key;
-      if (st) this.hud.spot(st.rect, st.text, () => this.skipTut(), !!st.below);
+      // learning by doing: each step done gets a small cheer where it happened; the last one a big one
+      const prev = this.tutPrev;
+      if (prev && st && st.n > prev.n && !this.s.tut.skip) {
+        const r = this.hud.lastSpot; // where the finished step last was on screen
+        if (r) {
+          const u = this.hud.ui.getBoundingClientRect();
+          this.hud.float(esc(t('tut_nice')), r.x + r.w / 2, r.y - 8, '#9effc8');
+          const w = this.stage.toWorld(u.left + r.x + r.w / 2, u.top + r.y + r.h / 2);
+          this.stage.burst(w.x, w.y, { n: 14, colors: ['#9effc8', '#ffe28a', '#ffffff'], speed: 260, size: 18 });
+        }
+        this.audio.chime(Math.min(6, prev.n + 1));
+      }
+      if (st) this.tutPrev = st;
+      if (st) this.hud.spot(st.rect, st.text, () => this.skipTut(), !!st.below, { n: st.n, total: 6, g: st.g });
       else this.hud.unspot();
+      if (!st && prev && this.s.tut.polish && !this.s.tut.skip && !this.tutCheered) {
+        this.tutCheered = true;
+        this.tutPrev = null;
+        setTimeout(() => {
+          this.hud.toast(t('tut_done'), '#ffe28a');
+          this.audio.play('sfx_rare', { vol: 0.7 });
+          this.haptic('success');
+        }, 1700);
+      }
     }
     this.hud.follow();
+    this.updateNudge();
+  }
+  /** After the tutorial: the one control that moves the shop forward right now breathes with a soft gold glow. */
+  updateNudge() {
+    const s = this.s;
+    let el = null;
+    if (this.mode === 'shop' && (s.tut.polish || s.tut.skip) && !this.hud.sheetOpen && !this.inspectView && !this.cine.busy) {
+      const sell = this.ui.querySelector('.hg.ok:not(.off)');
+      el = (sell && this.cu && P.spare(s, this.cu.want) > 0 && sell) || this.ui.querySelector('.duel') || (this.ui.querySelector('.tool .dot, .tab .dot') || {}).parentElement || null;
+    }
+    if (el === this.nudged) return;
+    if (this.nudged) this.nudged.classList.remove('nudge');
+    this.nudged = el;
+    if (el) el.classList.add('nudge');
   }
   skipTut() {
     Object.assign(this.s.tut, { rip: true, sold: true, show: true, polish: true, skip: true });
@@ -1186,13 +1222,15 @@ class HoloPopShop {
     this.raf = requestAnimationFrame((n) => this.frame(n));
     const rawDt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
-    const scale = this.cine.update(rawDt);
+    const scale = this.cine.update(rawDt) * this.stage.timeScale;
     const dt = rawDt * scale;
     const time = this.stage.time;
     // dim veil
     const d = this.dim.material;
     d.opacity += (this.dimTarget - d.opacity) * Math.min(1, rawDt * 8);
     this.dim.visible = d.opacity > 0.01;
+    this.stage.focus = Math.min(1, d.opacity * 2); // the room blurs behind whatever the counter is showing
+    Card25D.lite = this.stage.low;
     // visitors
     if (this.mode === 'shop' && !this.cu) {
       const s = this.s;

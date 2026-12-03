@@ -6,6 +6,8 @@
 // one pooled particle system, pooled shockwave rings and light rays, picking, adaptive resolution and camera beats.
 // THREE is the global the page's library script sets (window.THREE), read only at call time.
 import { texture } from './AssetBank.js';
+import { JuiceDirector } from './fx-juice.js';
+import { resolveToneMapping } from './render-preset.js';
 
 const BG_AR = 940 / 1672;
 const FOV = 30;
@@ -43,6 +45,25 @@ function softTex() {
   r.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = r;
   g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+/** A thin foil shard: a bright sliver that flickers as it tumbles. */
+function shardTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.translate(32, 32);
+  g.rotate(0.6);
+  const gr = g.createLinearGradient(-8, 0, 8, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,.2)');
+  gr.addColorStop(0.5, 'rgba(255,255,255,1)');
+  gr.addColorStop(1, 'rgba(255,255,255,.2)');
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(0, -26); g.lineTo(9, 0); g.lineTo(0, 26); g.lineTo(-9, 0);
+  g.closePath();
+  g.fill();
   return new THREE.CanvasTexture(c);
 }
 
@@ -158,8 +179,8 @@ export class Stage {
     this.canvas = canvas;
     const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.02;
+    r.toneMapping = resolveToneMapping(THREE, 'aces');
+    r.toneMappingExposure = 0.96;
     r.setClearColor(0x2a1240);
     this.r = r;
     this.scene = new THREE.Scene();
@@ -168,8 +189,19 @@ export class Stage {
     this.camBase = new THREE.Vector3();
     this.camFocus = { x: 0, y: 0, zoom: 1, k: 0 }; // k: 0 rest .. 1 framed
     this.shake = 0;
-    this.dprMax = Math.min(window.devicePixelRatio || 1, cfg.quality.maxDpr);
-    this.dpr = this.dprMax;
+    this.juice = new JuiceDirector({ maxTranslate: 16, maxRoll: 0.012, traumaDecay: 2.6 });
+    this.hold = 0; // hit-stop seconds left
+    this.focus = 0; // 0 sharp room .. 1 counter in focus (room blurred)
+    // quality tiers: high (DPR up to the cap, room blur, card glows, full particles) and low (DPR 1, no blur or
+    // glows, half the particles). A weak phone starts lower; slow frames step DPR down, then drop to low; steady fast
+    // frames climb back.
+    const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+    this.dprMax = Math.min(window.devicePixelRatio || 1, weak ? Math.min(1.25, cfg.quality.maxDpr) : cfg.quality.maxDpr);
+    this.dpr = weak ? 1 : this.dprMax;
+    this.low = false;
+    this.fxBase = cfg.quality.fxScale;
+    this.fastRuns = 0;
+    this.frameMs = 0; // last measured average frame time, for QA
     this.ft = [];
     this.time = 0;
     this.FW = 720;
@@ -199,8 +231,49 @@ export class Stage {
       t2.offset.set(0, 0);
       this.sill.material.map = t2;
       this.sill.material.needsUpdate = true;
+      // depth of field: one blurred copy of the painting, made once by down- and up-sampling
+      const src = t.image;
+      const small = document.createElement('canvas');
+      small.width = 72;
+      small.height = Math.round((72 * src.height) / src.width);
+      small.getContext('2d').drawImage(src, 0, 0, small.width, small.height);
+      const big = document.createElement('canvas');
+      big.width = 288;
+      big.height = Math.round((288 * src.height) / src.width);
+      const bg2 = big.getContext('2d');
+      bg2.imageSmoothingQuality = 'high';
+      bg2.drawImage(small, 0, 0, big.width, big.height);
+      const bt = new THREE.CanvasTexture(big);
+      bt.colorSpace = t.colorSpace;
+      this.blurBg.material.map = bt;
+      this.blurBg.material.needsUpdate = true;
+      const bt2 = bt.clone();
+      bt2.needsUpdate = true;
+      bt2.repeat.set(1, 1 - this.sillY);
+      this.blurSill.material.map = bt2;
+      this.blurSill.material.needsUpdate = true;
       this.bgReady = true;
     }, 1400);
+
+    const blurMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false });
+    this.blurBg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blurMat());
+    this.blurBg.renderOrder = 1;
+    this.blurBg.visible = false;
+    this.layer(1).add(this.blurBg);
+    this.blurSill = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blurMat());
+    this.blurSill.visible = false;
+    this.layer(24).add(this.blurSill);
+    // vignette: darker corners, never more than 0.12 (eye comfort)
+    const vc = document.createElement('canvas');
+    vc.width = vc.height = 128;
+    const vg = vc.getContext('2d');
+    const vr = vg.createRadialGradient(64, 64, 30, 64, 64, 92);
+    vr.addColorStop(0, 'rgba(24,4,44,0)');
+    vr.addColorStop(1, 'rgba(24,4,44,1)');
+    vg.fillStyle = vr;
+    vg.fillRect(0, 0, 128, 128);
+    this.vig = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(vc), transparent: true, opacity: 0.08, depthTest: false, depthWrite: false, toneMapped: false }));
+    this.layer(98).add(this.vig);
 
     // visitor layer
     this.visitorGroup = new THREE.Group();
@@ -220,6 +293,8 @@ export class Stage {
     this.fairySeeds = [];
     this.fx = new Particles(cfg.quality.particles, dot);
     this.layer(100).add(this.fx.points);
+    this.shards = new Particles(90, shardTex());
+    this.layer(100).add(this.shards.points);
     this.dust = new Particles(40, dot);
     this.dust.points.renderOrder = 23;
     this.layer(23).add(this.dust.points);
@@ -284,7 +359,7 @@ export class Stage {
     this.r.setPixelRatio(this.dpr);
     this.r.setSize(w, h, false);
     this.fx.mat.uniforms.scale.value = (h * this.dpr) / (2 * TAN); // world size -> device px at the play plane
-    [this.fairy, this.dust].forEach((p) => (p.mat.uniforms.scale.value = this.fx.mat.uniforms.scale.value));
+    [this.fairy, this.dust, this.shards].forEach((p) => (p.mat.uniforms.scale.value = this.fx.mat.uniforms.scale.value));
     // painting covers the frame (height-fit on tall phones, sides cropped)
     this.bgH = this.FH;
     this.bgW = Math.max(this.FW, this.FH * BG_AR);
@@ -294,6 +369,10 @@ export class Stage {
     const sh = this.bgH * (1 - this.sillY);
     this.sill.scale.set(this.bgW, sh, 1);
     this.sill.position.set(0, -this.bgH / 2 + sh / 2, 0);
+    this.blurBg.scale.copy(this.bg.scale);
+    this.blurSill.scale.copy(this.sill.scale);
+    this.blurSill.position.copy(this.sill.position);
+    this.vig.scale.set(this.FW * 1.08, this.FH * 1.08, 1);
     const wc = this.bgPos(0.53, 0.3);
     this.glow.position.set(wc.x, wc.y, 1);
     this.glow.scale.set(this.bgW * 0.7, this.FH * 0.45, 1);
@@ -362,6 +441,15 @@ export class Stage {
       this.fx.emit({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s + speed * 0.25, life: life * (0.6 + Math.random() * 0.5), size: size * (0.6 + Math.random() * 0.8), color: hex(colors ? colors[i % colors.length] : color), grav, drag: 0.93, tw: 18 });
     }
   }
+  /** Foil shards: slivers that burst out, tumble (flicker) and fall. */
+  shardBurst(x, y, { n = 40, colors = ['#ffffff'], speed = 560 } = {}) {
+    const count = Math.round(n * this.cfg.quality.fxScale);
+    for (let i = 0; i < count; i++) {
+      const a = Math.PI * (0.1 + Math.random() * 0.8);
+      const s = speed * (0.4 + Math.random() * 0.6);
+      this.shards.emit({ x: x + (Math.random() - 0.5) * 120, y, z: 60, vx: Math.cos(a) * s * 1.2, vy: Math.sin(a) * s, life: 1 + Math.random() * 0.6, size: 30 + Math.random() * 26, color: hex(colors[i % colors.length]), grav: 900, drag: 0.95, tw: 20 + Math.random() * 20 });
+    }
+  }
   /** A rising column of glints, for the polish bench and the prism box. */
   glints(x, y, w, h, n = 3, color = '#fff6d0') {
     for (let i = 0; i < n; i++) this.fx.emit({ x: x + (Math.random() - 0.5) * w, y: y + (Math.random() - 0.5) * h, z: 45, vx: 0, vy: 40 + Math.random() * 60, life: 0.7, size: 14 + Math.random() * 14, color: hex(color), drag: 0.97, tw: 25 });
@@ -381,8 +469,18 @@ export class Stage {
     this.rays.visible = true;
     this.raysOn = on;
   }
+  /** Camera trauma (0..1): a smooth harmonic shake that decays (squared, so small kicks stay gentle). */
   kick(amount = 1) {
-    this.shake = Math.min(1.2, this.shake + amount);
+    this.juice.triggerHit({ trauma: Math.min(0.9, amount * 0.8), hitStop: 0 });
+  }
+  /** An impact: shake plus a short hit-stop that freezes the world (not the effects or the camera). */
+  impact(amount = 0.5, stop = 0.06) {
+    this.kick(amount);
+    this.hold = Math.max(this.hold, Math.min(0.1, stop));
+  }
+  /** World time scale for this frame (hit-stop). */
+  get timeScale() {
+    return this.hold > 0 ? 0.03 : 1;
   }
   /** Camera beat: frames a world point; k eases in and out (driven by the cinematic queue). */
   frame(x, y, zoom) {
@@ -416,7 +514,9 @@ export class Stage {
       this.dust.emit({ x: p.x, y: p.y, z: 3, vx: (Math.random() - 0.5) * 12, vy: -6 + Math.random() * 10, life: 4 + Math.random() * 3, size: 6 + Math.random() * 7, color: [1, 0.92, 0.75], drag: 1, tw: 2 });
     }
     this.dust.update(dt);
-    this.fx.update(dt);
+    const pdt = this.hold > 0 ? rawDt : dt; // effects keep moving through a hit-stop, slow down with slow motion
+    this.fx.update(pdt);
+    this.shards.update(pdt);
     this.glow.material.opacity = 0.16 + 0.04 * Math.sin(t * 0.6);
     // rings
     this.rings.forEach((m) => {
@@ -434,7 +534,7 @@ export class Stage {
     if (this.rays.visible) {
       this.raysOn -= dt;
       this.rays.rotation.z += dt * 0.25;
-      const target = this.raysOn > 0 ? 0.65 : 0;
+      const target = this.raysOn > 0 ? 0.5 : 0;
       this.rays.material.opacity += (target - this.rays.material.opacity) * Math.min(1, dt * 5);
       if (this.raysOn <= 0 && this.rays.material.opacity < 0.02) this.rays.visible = false;
     }
@@ -442,23 +542,46 @@ export class Stage {
     const cf = this.camFocus;
     const k = cf.k;
     const z = this.dist / (1 + (cf.zoom - 1) * k);
-    this.shake = Math.max(0, this.shake - rawDt * 2.2);
-    const sh = this.shake * this.shake * 10;
-    this.cam.position.set(cf.x * k + (Math.random() - 0.5) * sh, cf.y * k + (Math.random() - 0.5) * sh, z);
-    this.cam.rotation.z = (Math.random() - 0.5) * sh * 0.002;
+    this.hold = Math.max(0, this.hold - rawDt);
+    const j = this.juice.stepFrame(rawDt);
+    this.cam.position.set(cf.x * k + j.offsetX, cf.y * k + j.offsetY, z);
+    this.cam.rotation.z = j.roll;
+    // depth of field and vignette follow the camera
+    const fv = this.focus;
+    this.blurBg.material.opacity = fv;
+    this.blurSill.material.opacity = fv;
+    this.blurBg.visible = this.blurSill.visible = fv > 0.01 && !!this.blurBg.material.map && !this.low;
+    this.vig.position.set(this.cam.position.x, this.cam.position.y, 0);
+    this.vig.material.opacity = 0.08 + 0.04 * k;
     // adaptive resolution: keep 60 fps on phones
     this.ft.push(rawDt);
     if (this.ft.length >= 90) {
       const avg = this.ft.reduce((a, b) => a + b, 0) / this.ft.length;
       this.ft.length = 0;
-      if (avg > 1 / 50 && this.dpr > 1) {
-        this.dpr = Math.max(1, this.dpr - 0.25);
-        this.resize();
-      } else if (avg < 1 / 58 && this.dpr < this.dprMax) {
-        this.dpr = Math.min(this.dprMax, this.dpr + 0.25);
-        this.resize();
+      this.frameMs = avg * 1000;
+      if (avg > 1 / 50) {
+        this.fastRuns = 0;
+        if (this.dpr > 1) {
+          this.dpr = Math.max(1, this.dpr - 0.25);
+          this.resize();
+        } else if (!this.low) this.setLow(true);
+      } else if (avg < 1 / 58) {
+        this.fastRuns++;
+        if (this.low && this.fastRuns >= 3) this.setLow(false);
+        else if (!this.low && this.dpr < this.dprMax) {
+          this.dpr = Math.min(this.dprMax, this.dpr + 0.25);
+          this.resize();
+        }
       }
     }
+  }
+
+  /** Switches the low quality tier on or off (cards read `Card25D.lite` from the game loop). */
+  setLow(on) {
+    this.low = on;
+    this.fastRuns = 0;
+    this.cfg.quality.fxScale = on ? this.fxBase * 0.5 : this.fxBase;
+    this.dust.points.visible = !on;
   }
 
   render() {

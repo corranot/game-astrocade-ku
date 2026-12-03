@@ -18,11 +18,20 @@ void main(){ vec2 uv=vec2(vUv.x, crop.x+vUv.y*(crop.y-crop.x)); vec4 c=texture2D
   col+= s*hue + .12*hue*l;
   gl_FragColor=vec4(col, c.a*alpha); }`;
 const VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+// The tear strip bends: the part already torn (left of the tear front) curls up and back around the tear line,
+// showing its silver inside; once ripped off it is fully curled and flutters away.
+const STRIP_VERT = `uniform float curl; uniform float hgt; varying vec2 vUv; varying float vF;
+void main(){ vUv=uv; vec3 p=position;
+  float f=clamp((curl*1.18-(p.x+0.5))*4.0,0.0,1.0); f=f*f*(3.0-2.0*f); vF=f;
+  float a=f*1.9; float r=p.y+0.5;
+  p.y=-0.5+r*cos(a); p.z=r*sin(a)*hgt; p.x+=f*r*0.04;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`;
+const STRIP_FRAG = SHEEN.replace('varying vec2 vUv;', 'varying vec2 vUv; varying float vF;').replace('gl_FragColor=vec4(col, c.a*alpha);', 'col=mix(col, vec3(.86,.86,.95)+s*.6, vF*.55); gl_FragColor=vec4(col, c.a*alpha);');
 
-function packMat(tint, crop) {
+function packMat(tint, crop, strip = false) {
   return new THREE.ShaderMaterial({
-    uniforms: { map: { value: null }, tint: { value: new THREE.Vector3(...tint) }, time: { value: 0 }, alpha: { value: 1 }, crop: { value: new THREE.Vector2(...crop) } },
-    vertexShader: VERT, fragmentShader: SHEEN, transparent: true, depthTest: false, depthWrite: false,
+    uniforms: { map: { value: null }, tint: { value: new THREE.Vector3(...tint) }, time: { value: 0 }, alpha: { value: 1 }, crop: { value: new THREE.Vector2(...crop) }, curl: { value: 0 }, hgt: { value: 80 } },
+    vertexShader: strip ? STRIP_VERT : VERT, fragmentShader: strip ? STRIP_FRAG : SHEEN, transparent: true, depthTest: false, depthWrite: false, side: strip ? THREE.DoubleSide : THREE.FrontSide,
   });
 }
 
@@ -49,7 +58,7 @@ export class PackOpening {
     this.ph = 450;
     const tint = SERIES[sid].tint;
     this.body = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), packMat(tint, [0, TOP]));
-    this.strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), packMat(tint, [TOP, 1]));
+    this.strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 24, 4), packMat(tint, [TOP, 1], true));
     this.body.renderOrder = 61;
     this.strip.renderOrder = 62;
     this.group.add(this.body, this.strip);
@@ -85,6 +94,7 @@ export class PackOpening {
     if (!this.strip.userData.v) {
       this.strip.scale.set(this.pw, sh, 1);
       this.strip.position.set(0, this.ph / 2 - sh / 2, 0.5);
+      this.strip.material.uniforms.hgt.value = sh;
     }
     this.halo.scale.set(this.pw * 2.2, this.ph * 1.7, 1);
     this.halo.position.set(0, 0, -2);
@@ -134,6 +144,7 @@ export class PackOpening {
         this.app.haptic('light');
       }
       this.drag.last = w.x;
+      this.lean = Math.max(-1, Math.min(1, (w.x - this.cx) / this.pw));
       if (this.prog >= this.app.cfg.pack.ripDistance) this.tear();
     } else if (this.phase === 'peel') {
       const c = this.cards[this.next - 1];
@@ -153,9 +164,14 @@ export class PackOpening {
     this.st.removePick(this.strip);
     this.strip.userData.v = { vx: 380, vy: 620, vr: -5 };
     const top = this.cy + this.ph / 2 - this.ph * (1 - TOP);
+    const tc = SERIES[this.sid].tint;
+    const tint = '#' + new THREE.Color(tc[0], tc[1], tc[2]).getHexString();
     this.st.ring(this.cx, top, 520, '#fff2c0', 0.55);
+    this.st.ring(this.cx, top, 300, tint, 0.4);
     this.st.burst(this.cx, top, { n: 40, colors: ['#ffe28a', '#ff9ad5', '#9ee7ff', '#ffffff'], speed: 520, size: 26 });
-    this.st.kick(0.5);
+    this.st.shardBurst(this.cx, top, { n: 46, colors: [tint, '#ffffff', '#ffe28a', '#9ee7ff'], speed: 620 });
+    this.st.showRays(this.cx, top + 40, 620, tint, 0.8);
+    this.st.impact(0.5, 0.06);
     this.app.audio.play('sfx_rip', { vol: 1, rate: 1.15 });
     this.app.audio.play('sfx_whoosh', { vol: 0.5 });
     this.app.haptic('medium');
@@ -298,8 +314,13 @@ export class PackOpening {
       this.group.position.set(this.cx, this.cy - (1 - e) * 200 + Math.sin(this.time * 2) * 6, 0);
       this.group.rotation.z = Math.sin(this.time * 1.3) * 0.03;
       this.group.scale.setScalar(0.6 + 0.4 * e);
-      this.strip.rotation.z = -this.prog * 0.12;
-      this.strip.position.x = this.prog * 14;
+      this.strip.rotation.z = -this.prog * 0.06;
+      this.strip.position.x = this.prog * 8;
+      this.strip.material.uniforms.curl.value = this.prog;
+      // the pack leans toward the tearing finger and eases back
+      this.leanV = (this.leanV || 0) + (((this.drag && this.lean) || 0) - (this.leanV || 0)) * Math.min(1, dt * 10);
+      this.group.rotation.y = this.leanV * 0.28;
+      this.group.rotation.x = -0.05 * Math.abs(this.leanV);
       if (Math.random() < dt * 3) this.st.glints(this.cx, this.cy, this.pw, this.ph, 1);
     } else {
       this.drop = Math.min(1, this.drop + dt / 0.6);
@@ -309,6 +330,10 @@ export class PackOpening {
         this.strip.position.x += v.vx * dt;
         this.strip.position.y += v.vy * dt;
         this.strip.rotation.z += v.vr * dt;
+        this.strip.rotation.x += dt * 7; // foil flutters as it flies
+        this.strip.rotation.y = Math.sin(this.time * 14) * 0.5;
+        const cu = this.strip.material.uniforms.curl;
+        cu.value = Math.min(1.2, cu.value + dt * 3);
         this.strip.material.uniforms.alpha.value = Math.max(0, 1 - this.drop * 1.3);
       }
       this.body.position.y = -this.ph / 2 + (this.ph * TOP) / 2 - this.drop * this.drop * 420;

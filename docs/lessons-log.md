@@ -1430,8 +1430,52 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     so walking forward does not drag a blob trail across the lens. `tests/nozzle-move.js` holds the spray by real touch
     while walking and turning and fails on any nozzle gap over 1 px or bend over 1 mm. *Rule:* first-person tool FX are
     built in a late pass after the camera, and get a moving capture, not only a still one.
+202. **Clip on x only; read contrast only on text that holds still (ui-lint fix round, 3 Dec 2026).** *Broke:* HUD
+     labels used `overflow:hidden` to stop long words spilling sideways, which also cut Hindi/Bengali/Arabic marks
+     above and below the line; white toast text sat on light orange/teal under 3:1; a moving world tag gave a false
+     contrast FAIL because it moved between measuring and the screenshot. *Worked:* `overflow-x:clip;
+     overflow-y:visible` keeps the sideways guard and frees the marks; a dark text shadow in the toast's own hue fixes
+     contrast without changing the look; ui-lint now skips contrast for text whose box moved. *Rule:* never use
+     `overflow:hidden` on a one-line label; use `overflow-x:clip`.
+203. **The `scale` property does not keep a `translateX(-50%)` centre unless `transform-origin` is `0` (Dish Stack
+     Frenzy AAA UI pass, 3 Dec 2026).** *Broke:* a toast and the load-clear card, centred with `left:50%;
+     transform:translateX(-50%)`, slid sideways while they popped (right edge fixed, left edge moving), and the card
+     grew past both screen edges at its 1.15 overshoot. A frame strip from a recorded video showed it; a single
+     screenshot never would. CSS applies `translate`, `rotate`, `scale` and then `transform` around one origin, so the
+     scale also scales the -50% shift. *Worked:* `transform-origin:0 0` on every centred element that animates `scale`
+     (toast, banner, tutorial ring); a gentler 1.04 overshoot on the wide card; motion evidence from a recorded video
+     (Playwright `recordVideo` at a 2x viewport, frames cut with ffmpeg), because swiftshader screenshots take longer
+     than the whole animation. *Rule:* a centred element that pops with `scale` gets `transform-origin:0 0`; judge
+     motion from video frame strips, not from screenshots. Also: renderModal re-renders must not replay the enter
+     animation (add the enter class only on open), and an exit animation plays on an inert copy so taps never wait.
+204. **A still frame is the test of a UI pass; glows animate opacity, never filters (Dish Stack Frenzy AAA round 2,
+     3 Dec 2026).** *Broke:* round 1 (springs, count-ups, toast queue) was correct but the before/after stills looked
+     almost the same, so the coordinator called it a polish pass, not the AAA leap asked for. The first round-2 build
+     also used a dotted "glaze speck" tile that read as a cheap grid at 2x, infinite `filter: drop-shadow` and
+     `box-shadow` animations (repaint every frame on a phone), a gameplay toast that sat on an open sheet's edge, and a
+     cheer stamp placed from the card's old position. *Worked:* a themed kit with clear tiers (glazed ceramic plates
+     for coins/trips/Fever, teak tiles with espresso icon saucers for the six menus, enamel ribbon toasts, an orange
+     glazed sheet header with pips and can/max/lock row states); idle life done only with `transform`/`opacity` (a
+     pre-drawn glow whose opacity pulses, a sheen that slides, motes on one composited layer); play toasts wait while a
+     sheet is open; coins count up when the flying coins land. *Rule:* judge a visual pass by before/after stills at
+     full size first, motion second; every looping glow is a static shadow on a pseudo-element with an animated
+     opacity; a tap on the dim outside a panel closes it on the press (armed 0.4 s after it opens) and gameplay ignores
+     presses while a panel is open; the tutorial shows a hand that does the move (tap on the target, swipe from the
+     stack to its shelf), cheers each step, and comes back as idle guidance after 6 s without a touch.
+205. **HoloPop AAA 2.5D pass (3 Dec 2026).** The cards read as flat stickers: no thickness, no shadow, one flat
+    rarity colour for the frame, specular only from tier 3. The scene broke the kit's eye-comfort defaults (exposure
+    1.02, DPR 2, hard letterbox bars over corner buttons, a 0.6 cinematic vignette) and the visitor's bubble covered
+    the inspected card. *Fix:* one key light that follows the finger drives every layer (bevelled frames that climb
+    paper, silver, gold, crystal, prism, cosmic gold; character rim light; slab edge; a laminate gloss sweep), an
+    extruded slab and a soft table shadow per card, a rarity glow rim, window parallax, idle sway; star glints drawn as
+    soft round shapes in cell space (hash-per-cell squares read as broken pixels); duel slam with hit-stop and lunge
+    impact, power pops; a curling pack strip; depth of field from one pre-blurred copy of the painting instead of a
+    post pass; kit `fx-juice` shake and `render-preset` tone mapping copied verbatim. *Rule:* a card or object in a
+    2.5D game needs thickness, a contact shadow and one consistent light before any shader detail; check the kit's
+    eye-comfort numbers (exposure, DPR, vignette, bars) on every visual pass, not only new games.
 
-202. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
+
+206. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
     (Kitty Winter Skate UI polish, 3 Dec 2026). *Broke:* `tools/ui-lint.js` reported 6 contrast FAILs on the
     floating "Letter M" tag before any change (1.18:1): the tag follows the camera, so between the DOM measure and the
     screenshot it slid off its box. A combo badge whose text colour swapped with its state (gold on navy, dark on gold)
@@ -1442,7 +1486,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     on a `position: relative` list), which ignores transforms. *Rule:* moving or state-switching text carries an
     outline; measure list overflow from layout boxes, not `scrollHeight`, while rows animate.
 
-203. **An outside tap that closes a panel on its lift lets the browser's click press what is underneath, and a wall
+207. **An outside tap that closes a panel on its lift lets the browser's click press what is underneath, and a wall
     bounce can fake a joystick error** (Kitty Winter Skate, 3 Dec 2026). *Broke:* the new tap-outside-to-close
     closed the panel on `pointerup`; the browser's following `click` then landed on the Quests button under the
     vanished backdrop and reopened the panel. The touch audit caught it only because the outside tap was aimed over a
@@ -1452,7 +1496,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     position each 100 ms so only steering is measured. *Rule:* aim outside-tap checks over a real button and assert
     nothing under it changed; measure input mapping with the world held still, so physics cannot mask or fake it.
 
-204. **A tutorial that "has" a spotlight and a hand can still fail a AAA review** (Kitty Winter Skate, 3 Dec 2026).
+208. **A tutorial that "has" a spotlight and a hand can still fail a AAA review** (Kitty Winter Skate, 3 Dec 2026).
     *Broke:* the coordinator's review of the frame strips found a spotlight too faint to isolate JUMP (edge alpha
     0.34), a demo hand resting on the button's icon and touching its neighbour, the Boost bar crowding the hint card,
     8 dark pills in the top third, a near-black halfpipe that read as a missing material and flat untextured snow. Two
