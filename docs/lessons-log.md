@@ -1701,3 +1701,24 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     renderBufferDirect probe at the gate view and list every draw with its owner; merge or cull anything static,
     far or back-facing first. A same-moment A/B (old build vs new, alternating order) is the only fair read on a
     noisy cloud host.
+
+224. **World tags step aside for messages too, not only for HUD pills** (Reel & Hatch wave 6 shots, 4 Dec 2026). *Broke:*
+    at 360x780 three stacked toasts ("Running!", "Go deeper!", "Tide Vault is filling...") sat over the "TIDE VAULT 0%"
+    world tag, so half the tag's text peeked out beside a toast. *Cause:* `tagUnderHud` hid tags only under the listed
+    HUD pills; toasts and the banner were not in the list, and ui-lint never sees a toast burst. *Fix:* the banner joins
+    the list and every live toast box is added, re-read when the toast lane moves. *Rule:* any screen message (toast,
+    banner, pop) is an obstacle for world tags; check a burst moment by eye (red-team checklist).
+
+225. **A one-off touch fail that passes on rerun is a bug, not noise** (Reel & Hatch wave 6 touch reruns, 4 Dec 2026).
+    *Broke:* three one-off fails: HOP OFF in `reuse` mode, the treadmill step in `held` at 640, and a panel close in
+    `held`. *Causes:* (a) the audit waited a fixed 600 ms for a press that, with no lift, acts through the 450 ms
+    lost-lift fallback plus a frame; (b) the tutorial's last step leaves the Rod Shop open and the treadmill loop did not
+    close it; (c) a real game bug: the queued "NEW AURA" card (and a rank-up card) started while a panel was open, and
+    `.cutting .panel.on` hid that panel and its close button for the whole beat. *Fix:* the audit polls up to 2 s,
+    closes a leftover panel the way a player does, waits out a card before walking to the treadmill,
+    and counts only cut-free time toward the Aura Roll budget (cut timers are clamped at 0.1 s a frame, so a 3 s beat
+    took 15 s of wall time at 640 px under two parallel SwiftShader runs); the game holds unsolicited cards until no panel is open; the audit
+    waits out a card before the next button. *Rule:* read the shot of every one-off fail before calling it flaky; a
+    card or beat that the player did not cause never starts over an open panel. A new import added at the top of a
+    module's import list changed the bundle's evaluation order and broke boot (`AURA_BY` undefined); add new imports at
+    the end of the list, and boot-check a build before any long run.

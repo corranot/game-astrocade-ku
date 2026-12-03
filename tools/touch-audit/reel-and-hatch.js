@@ -70,7 +70,7 @@ module.exports = async (A) => {
   const lefts = ['pCash', 'pSpeed', 'pMis', 'evChip', 'festivalHud'].filter((id) => r0[id]).map((id) => r0[id][0]); A.check(new Set(lefts).size <= 1, `left stack shares one left edge (${lefts.join(',')})`);
 
   // 4. treadmill: walk to it, step on, then compare speed gained with and without taps
-  for (let i = 0; i < 40 && !(await st()).tread; i++) { const g = await guide(); if ((await st()).panel === 'pnShop' && await tapSel('#shopList [data-act="run"]')) { await A.wait(500); continue; } if (await vis('bAct') && await G(() => { const { play: { guideTarget, PLAYER } } = window.__RH, g = guideTarget(); return !g || !g.to || Math.hypot(g.to[0] - PLAYER.pos.x, g.to[1] - PLAYER.pos.z) < 3.5; })) { await tapId('bAct'); await A.wait(400); continue; } if (g && g.hand && g.mode === 'tap' && await tapSel(g.hand)) { await A.wait(350); continue; } if ((await st()).panel === 'pnShop' && await tapSel('#shopList [data-act="run"]')) { await A.wait(500); continue; } if (!(await drive(1500))) break; }
+  for (let i = 0; i < 40 && !(await st()).tread; i++) { /* a celebration card (the free Aura Roll's NEW AURA) hides the HUD and stick for its beat; a player waits it out */ for (let k = 0; k < 30 && await vis('cut'); k++) await A.wait(250); const g = await guide(); if ((await st()).panel === 'pnShop' && await tapSel('#shopList [data-act="run"]')) { await A.wait(500); continue; } { const pn = (await st()).panel; if (pn) { /* a panel left open by the last tutorial step (the Rod Shop after the rod buy) is closed the way a player does */ await tapSel('#' + pn + ' .close'); await A.wait(500); continue; } } if (await vis('bAct') && await G(() => { const { play: { guideTarget, PLAYER } } = window.__RH, g = guideTarget(); return !g || !g.to || Math.hypot(g.to[0] - PLAYER.pos.x, g.to[1] - PLAYER.pos.z) < 3.5; })) { await tapId('bAct'); await A.wait(400); continue; } if (g && g.hand && g.mode === 'tap' && await tapSel(g.hand)) { await A.wait(350); continue; } if ((await st()).panel === 'pnShop' && await tapSel('#shopList [data-act="run"]')) { await A.wait(500); continue; } if (!(await drive(1500))) break; }
   s = await st();
   if (s.tread) {
     await A.shot('treadmill'); let a = (await st()).speed; await A.wait(3000); const idle = (await st()).speed - a;
@@ -78,9 +78,9 @@ module.exports = async (A) => {
     A.check(idle > 0 && tapped >= idle * 1.6, `treadmill: 3 s idle +${idle.toFixed(0)} speed, 3 s tapping +${tapped.toFixed(0)}`);
     for (let i = 0; i < 30 && await vis('cut'); i++) await A.wait(500); // a random Golden Run card can play here
     A.check((await st()).tread, 'tapping keeps the player on the belt'); await A.shot('treadmill-tapping'); { const r = await rects('tread'); console.log('  RECTS tread ' + JSON.stringify(r)); }
-    await tapId('bAct'); await A.wait(600); A.check(!(await st()).tread, 'HOP OFF leaves the belt by touch');
+    /* reuse mode: no lift ever comes, so the press acts through the 450 ms lost-lift fallback plus a frame; poll up to 2 s */ { const t0 = Date.now(); await tapId('bAct'); for (let i = 0; i < 20 && (await st()).tread; i++) await A.wait(100); A.check(!(await st()).tread, `HOP OFF leaves the belt by touch (${Date.now() - t0} ms)`); }
     // the free Aura Roll (the tutorial-finish reward) plays once the player is off the belt: check it, then let it close
-    { let roll = false; for (let i = 0; i < 60 && !roll; i++) { roll = (await st()).panel === 'pnSpin' || await G(() => window.__RH.core.S.rollSeen); if (!roll) await A.wait(250); }
+    { let roll = false; /* the roll waits for any card or beat by design; on a slow host a 3 s beat can take 15 s of wall time, so only cut-free time counts toward the 15 s budget (hard cap 60 s) */ for (let i = 0, w = 0; i < 60 && w < 240 && !roll; w++) { roll = (await st()).panel === 'pnSpin' || await G(() => window.__RH.core.S.rollSeen); if (!roll) { if (!(await G(() => !!window.__RH.cut.CUT.on))) i++; await A.wait(250); } }
       if (!roll) console.log('  roll blocked by ' + JSON.stringify(await G(() => { const R = window.__RH; return { rollT: R.core.S.rollT, seen: R.core.S.rollSeen, panel: R.shop.PANEL.open || '', tread: !!R.play.PLAYER.tread, chase: !!R.chase.CHASE.on, phase: R.play.GAME.phase, cut: !!R.cut.CUT.on, dream: !!R.dream.DREAM.on, due: R.roll.AROLL.due, lastTut: R.roll.AROLL.lastTut, tut: R.core.S.tut }; })));
       A.check(roll, 'the free Aura Roll plays after the tutorial, once off the belt'); if (roll) { await A.shot('aura-roll'); for (let i = 0; i < 30 && (await st()).panel === 'pnSpin'; i++) { await tapSel('#pnSpin'); await A.wait(400); } } }
   } else A.check(false, `the guide leads to the treadmill and it is mounted by touch (${JSON.stringify(s)})`);
@@ -92,7 +92,10 @@ module.exports = async (A) => {
   for (const [b, pn] of [['tGear', 'pnSet'], ['tInc', 'pnInc'], ['tFarm', 'pnFarm'], ['tCodex', 'pnCodex'], ['tRanks', 'pnRanks'], ['tGift', 'pnGift']]) {
     const locked = await G((b) => { const e = document.getElementById(b); return !e || !e.offsetWidth || e.classList.contains('lock'); }, b);
     if (locked) { console.log('  (' + b + ' locked or hidden)'); continue; }
+    /* a player waits out a celebration card (the HUD is hidden under it) before the next button */
+    for (let i = 0; i < 30 && await vis('cut'); i++) await A.wait(250);
     await tapId(b); await A.wait(500); const open = (await st()).panel; A.check(open === pn, `${b} opens ${pn} by touch (open: ${open || 'none'})`); await A.shot('panel-' + pn);
+    for (let i = 0; i < 30 && await vis('cut'); i++) await A.wait(250);
     await tapSel('#' + pn + ' .close'); await A.wait(500); A.check(!(await st()).panel, `${pn} closes by its close button by touch`);
   }
   // a tap on the dim area outside an open panel closes it, and nothing under the panel fires (cast, stick, buttons)
