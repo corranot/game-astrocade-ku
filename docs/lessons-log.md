@@ -1358,7 +1358,24 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      texts point at one threshold list, and the kit's `window.__kitCanvasBoxes` is read by the one tool. *Rule:* before
      building a shared tool, grep `tools/` and open PRs for one with the same job; thresholds live in one place.
 
-196. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
+196. **Honest-pace bots must play like a player (Sunset Carnival red-team fix round, 3 Dec 2026; follows 190).**
+    *Broke:* the 60-check touch audit passed in every mode, yet an honest hold needed ~290 s to wash and ~590 s to
+    paint, and after 20 s of spraying the deck looked unchanged. Root causes: the deck slab's rounded bevel (top at
+    y 0.068) sat above the wash planes (y 0.06), so the deck hid the reveal; a moving jet sprayed a third of a still
+    one; paint spread 0.05 every 0.2 s. The audit's `grid.finishAll()` skipped both stages, so nobody felt it.
+    *Worked:* raise the planes above the slab, give the grime real contrast, and spray at full power along a sweep.
+    `tests/pacing.test.mjs` simulates a 60 fps player with no finishAll and fails on the old tuning. The touch audit
+    now holds SPRAY and PAINT by real touch while a second-thumb probe mows rows at walking speed, and asserts the
+    game-time budget (wash 51.6 s, paint 16 s of holding). The bot must stand where a player can stand: off solid
+    rides, and facing back when the deck ends behind the target. *Rule:* a stage-skipping probe may prove that
+    buttons work, never pacing. Every hold-to-finish stage gets an honest-pace test with a time budget, and a reveal
+    is checked by eye after a few seconds of real play.
+    *Review after:* near-black grime read as a missing texture, and the clean patch ended in a hard flat cutout. Dirt
+    now tints the stone (mud brown, moss in patches and joints, fallen leaves, stains), never below ~60% of the
+    stone's own value, and the reveal edge feathers through a wet, darker band. Dirt is a colour over the surface,
+    not a void.
+
+197. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
     3 Dec 2026). *Broke:* in the final four-mode touch audit, `held` mode stalled on a VIP gift pack: the pack ignored
     any tap during its 0.32 s flip lock, and a rare card's slow-motion beat stretched that lock, so a quick third tap
     was dropped and the pack never finished. The 2x review of the same run found the first-polish spotlight still
@@ -1370,7 +1387,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
     *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
     a scroll list that cuts a row shows a fade.
-197. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
+198. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
     *Broke:* the first draft passed every audit, yet the review found: the goal pill (a bare star) showing over the
     title logo, because `unspot()` un-hid the goal even while the HUD chrome was off; title side cards with cut names
     and an empty band above Play; duel scores drawn on top of the lane cards and the Rival tag under the timer; a rank
@@ -1381,7 +1398,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     a localized empty state; labels 11-13 px with label fit at 0 issues in 8 languages; lighter dims; the best card
     stands on the counter between visitors and opens on tap. *Rule:* a dev mock never shows made-up people; review
     every shot at full size, including title and result screens, before calling a draft ready.
-198. **Scroll lists need tap-on-lift, packs owed must outlive the app, and one repo folder is one game (HoloPop red
+199. **Scroll lists need tap-on-lift, packs owed must outlive the app, and one repo folder is one game (HoloPop red
     team round, 3 Dec 2026).** *Broke:* buttons inside scroll lists acted on pointerdown, so a swipe bought a pack or
     locked a Prism card; gift packs lived only in a sheet's onClose; a `bump` keyframe animating `transform` threw the
     centred goal pill under Rank; PR 580 pulled the wish-made HoloPop into the same folder as the studio build.

@@ -71,7 +71,7 @@ export class DirtGrid {
     let removed = 0;
     for (let s = 0; s <= n; s++) {
       const t = n ? s / n : 0;
-      removed += this.sprayDisk(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, r, n > 1 ? amount / 3 : amount); // ~4 stamps overlap each point
+      removed += this.sprayDisk(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, r, amount); // a sweep cleans as fast as a still jet: one pass should peel the grime
     }
     return removed;
   }
@@ -114,4 +114,18 @@ export function combinedFraction(grids) {
   let s = 0, t = 0;
   for (const g of grids) { s += g.cleanSum; t += 255 * g.total; }
   return t ? s / t : 1;
+}
+
+/** Generic UV brush for paint grids (ellipse ru x rv in 0..1 UV units, at least half a cell). */
+export function sprayUV(grid, u, v, ru, rv, amount) {
+  u = ((u % 1) + 1) % 1; v = Math.max(0, Math.min(0.999, v));
+  const cx = u * grid.w, cy = v * grid.h, rx = Math.max(0.6, ru * grid.w), ry = Math.max(0.6, rv * grid.h);
+  for (let j = Math.max(0, Math.floor(cy - ry)); j <= Math.min(grid.h - 1, Math.ceil(cy + ry)); j++) {
+    for (let ii = Math.floor(cx - rx); ii <= Math.ceil(cx + rx); ii++) {
+      const i = ((ii % grid.w) + grid.w) % grid.w, dx = (ii + 0.5 - cx) / rx, dy = (j + 0.5 - cy) / ry, d2 = dx * dx + dy * dy;
+      if (d2 > 1) continue; const k = j * grid.w + i; if (!grid.valid[k]) continue;
+      const old = grid.cells[k], nv = Math.min(255, old + Math.round(255 * amount * (1 - d2 * 0.5)));
+      if (nv !== old) { grid.cells[k] = nv; grid.cleanSum += nv - old; grid.dirty = true; } grid.wet[k] = 255; grid.wetActive = 1;
+    }
+  }
 }
