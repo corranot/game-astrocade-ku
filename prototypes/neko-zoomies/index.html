@@ -1,12 +1,41 @@
 <!doctype html>
-<!-- PROTOTYPE - NOT FOR PRODUCTION -->
 <html>
 <head>
 <meta charset="utf-8">
+<script>
+// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
+// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
+// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
+// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
+(function () {
+  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
+  let wait = null, block = null, firing = false, timer = 0;
+  const fire = () => {
+    clearTimeout(timer); const w = wait; wait = null;
+    if (!w || !w.el.isConnected || w.el.disabled) return;
+    firing = true; try { w.el.click(); } finally { firing = false; }
+    block = { el: w.el, until: performance.now() + 10000 };
+  };
+  addEventListener('pointerdown', (e) => {
+    if (wait) fire();
+    block = null;
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
+  }, true);
+  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('click', (e) => {
+    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>NEKO ZOOMIES: The Great Toyroom Caper</title>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="modulepreload" href="https://unpkg.com/three@0.187.0/build/three.module.js">
 <link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
 <link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
 <link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
@@ -65,10 +94,21 @@ body{display:flex;align-items:center;justify-content:center}
 .purr.fever{animation:pulse .5s ease-in-out infinite}
 .purr.fever .fg{stroke:#ffcf3f;filter:drop-shadow(0 0 calc(var(--u)*10px) #ffe14d);transition:none}
 @keyframes pulse{50%{transform:scale(1.08)}}
-/* anime speed lines round the edge during MEGA ZOOMIES */
+/* anime speed lines and a soft rainbow-tinted pulse during MEGA ZOOMIES */
+.nz-pulse{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(255,255,255,0) 45%,rgba(255,128,203,.16) 100%);mix-blend-mode:screen;transition:opacity .35s}
+.nz-pulse.on{opacity:1;animation:nzpulse 1.8s ease-in-out infinite alternate}
+@keyframes nzpulse{to{filter:hue-rotate(65deg);opacity:.65}}
 .nz-lines{position:absolute;inset:-25%;pointer-events:none;opacity:0;transition:opacity .3s;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,0) 0deg 4deg,rgba(255,255,255,.85) 4.6deg 5deg,rgba(255,255,255,0) 5.6deg 9deg);-webkit-mask-image:radial-gradient(ellipse at center,transparent 44%,#000 66%);mask-image:radial-gradient(ellipse at center,transparent 44%,#000 66%)}
 .nz-lines.on{opacity:.75;animation:nzspin .42s steps(5) infinite}
 @keyframes nzspin{to{transform:rotate(9deg)}}
+/* Local share card floats above play; only the generous Share button receives input. */
+.share-card{position:absolute;z-index:9;left:50%;top:calc(var(--u)*108px);width:calc(var(--u)*184px);padding:calc(var(--u)*8px);box-sizing:border-box;border:calc(var(--u)*5px) solid #fff;border-radius:calc(var(--u)*24px);background:linear-gradient(145deg,#fffdf6,#ffe6bc);box-shadow:0 calc(var(--u)*8px) calc(var(--u)*24px) rgba(50,25,35,.32);transform:translateX(-50%);pointer-events:none;animation:sharePop .32s cubic-bezier(.2,1.5,.4,1)}
+.share-card.leaving{animation:shareFade .42s ease forwards}
+.share-card img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:calc(var(--u)*14px)}
+.share-card button{position:absolute;left:50%;bottom:calc(var(--u)*20px);transform:translateX(-50%);width:calc(var(--u)*116px);height:calc(var(--u)*96px);border:calc(var(--u)*5px) solid #fff;border-radius:calc(var(--u)*52px);background:linear-gradient(#7fe08a,#3dbb55);color:#fff;font-size:calc(var(--u)*28px);box-shadow:0 calc(var(--u)*6px) 0 #2a8a3c;pointer-events:auto;touch-action:manipulation}
+.share-card button:active{transform:translateX(-50%) scale(.94)}
+@keyframes sharePop{from{opacity:0;transform:translateX(-50%) scale(.78)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes shareFade{to{opacity:0;transform:translateX(-50%) translateY(calc(var(--u)*-18px)) scale(.94)}}
 /* controls */
 .stick{position:absolute;left:0;bottom:0;width:calc(var(--u)*340px);height:calc(var(--u)*440px);pointer-events:auto}
 .stick .base{position:absolute;width:calc(var(--u)*200px);height:calc(var(--u)*200px);margin:calc(var(--u)*-100px) 0 0 calc(var(--u)*-100px);border-radius:50%;background:rgba(255,255,255,.28);border:calc(var(--u)*5px) solid rgba(255,255,255,.75);box-sizing:border-box;box-shadow:0 0 calc(var(--u)*20px) rgba(120,60,20,.2);opacity:0}
@@ -91,7 +131,7 @@ body{display:flex;align-items:center;justify-content:center}
 .title .tap{margin-top:calc(var(--u)*18px);font-size:calc(var(--u)*34px)}
 #fail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:20}
 #fail button{height:calc(var(--u)*120px);min-width:calc(var(--u)*120px);border-radius:60px;border:0;background:#3dbb55;color:#fff;font-size:calc(var(--u)*64px);padding:0 40px;box-shadow:0 8px 0 #2a8a3c}
-@media (prefers-reduced-motion: reduce){.hud *{animation-duration:.01s!important;animation-iteration-count:1!important}.nz-lines{display:none}}
+@media (prefers-reduced-motion: reduce){.hud *{animation-duration:.01s!important;animation-iteration-count:1!important}.nz-lines{display:none}.share-card{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
@@ -110,7 +150,7 @@ body{display:flex;align-items:center;justify-content:center}
   setTimeout(retry, 12000);
 })();
 </script>
-<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.187.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" } }</script><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js" crossorigin><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" crossorigin>
 <script type="module" data-lib>import * as THREE from 'three'; window.THREE = THREE; window.dispatchEvent(new Event('three-ready'));</script>
 <script type="module" src="./game.js"></script>
 </body>

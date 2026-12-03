@@ -491,7 +491,10 @@
    "hat_wizard": "WIZARD HAT!",
    "hat_wings": "BUTTERFLY WINGS!",
    "hat_crown": "GOLDEN CROWN!",
-   "hat_jetpack": "ROCKET JETPACK!"
+   "hat_jetpack": "ROCKET JETPACK!",
+   "share": "Share",
+   "shareCombo": "x3 COMBO!",
+   "welcome": "Pounce the toys!"
   },
   "ar": {
    "title1": "NEKO ZOOMIES",
@@ -503,7 +506,10 @@
    "hat_wizard": "قبعة الساحر!",
    "hat_wings": "أجنحة الفراشة!",
    "hat_crown": "التاج الذهبي!",
-   "hat_jetpack": "حقيبة الصاروخ!"
+   "hat_jetpack": "حقيبة الصاروخ!",
+   "share": "مشاركة",
+   "shareCombo": "سلسلة x3!",
+   "welcome": "اقفز على الألعاب!"
   },
   "es": {
    "title1": "NEKO ZOOMIES",
@@ -515,7 +521,25 @@
    "hat_wizard": "¡SOMBRERO DE MAGO!",
    "hat_wings": "¡ALAS DE MARIPOSA!",
    "hat_crown": "¡CORONA DORADA!",
-   "hat_jetpack": "¡MOCHILA COHETE!"
+   "hat_jetpack": "¡MOCHILA COHETE!",
+   "share": "Compartir",
+   "shareCombo": "¡COMBO x3!",
+   "welcome": "¡Salta hacia los juguetes!"
+  },
+  "fr": {
+   "title1": "NEKO ZOOMIES",
+   "title2": "La grande bêtise des jouets",
+   "play": "JOUER!",
+   "tap": "TOUCHE POUR JOUER!",
+   "zoomies": "MÉGA ZOOMIES!",
+   "hat_shark": "CHAPEAU REQUIN!",
+   "hat_wizard": "CHAPEAU DE SORCIER!",
+   "hat_wings": "AILES DE PAPILLON!",
+   "hat_crown": "COURONNE D'OR!",
+   "hat_jetpack": "JETPACK FUSÉE!",
+   "share": "Partager",
+   "shareCombo": "COMBO x3!",
+   "welcome": "Bondis sur les jouets!"
   },
   "vi": {
    "title1": "NEKO ZOOMIES",
@@ -527,7 +551,10 @@
    "hat_wizard": "MŨ PHÙ THỦY!",
    "hat_wings": "CÁNH BƯỚM!",
    "hat_crown": "VƯƠNG MIỆN VÀNG!",
-   "hat_jetpack": "BA LÔ TÊN LỬA!"
+   "hat_jetpack": "BA LÔ TÊN LỬA!",
+   "share": "Chia sẻ",
+   "shareCombo": "COMBO x3!",
+   "welcome": "Vồ lấy đồ chơi!"
   },
   "hi": {
    "title1": "NEKO ZOOMIES",
@@ -539,7 +566,10 @@
    "hat_wizard": "जादूगर टोपी!",
    "hat_wings": "तितली के पंख!",
    "hat_crown": "सुनहरा ताज!",
-   "hat_jetpack": "रॉकेट जेटपैक!"
+   "hat_jetpack": "रॉकेट जेटपैक!",
+   "share": "शेयर करें",
+   "shareCombo": "x3 कॉम्बो!",
+   "welcome": "खिलौनों पर झपटो!"
   },
   "bn": {
    "title1": "NEKO ZOOMIES",
@@ -551,7 +581,10 @@
    "hat_wizard": "জাদুকর টুপি!",
    "hat_wings": "প্রজাপতির ডানা!",
    "hat_crown": "সোনার মুকুট!",
-   "hat_jetpack": "রকেট জেটপ্যাক!"
+   "hat_jetpack": "রকেট জেটপ্যাক!",
+   "share": "শেয়ার করুন",
+   "shareCombo": "x3 কম্বো!",
+   "welcome": "খেলনাগুলোতে ঝাঁপাও!"
   },
   "id": {
    "title1": "NEKO ZOOMIES",
@@ -563,7 +596,10 @@
    "hat_wizard": "TOPI PENYIHIR!",
    "hat_wings": "SAYAP KUPU-KUPU!",
    "hat_crown": "MAHKOTA EMAS!",
-   "hat_jetpack": "JETPACK ROKET!"
+   "hat_jetpack": "JETPACK ROKET!",
+   "share": "Bagikan",
+   "shareCombo": "KOMBO x3!",
+   "welcome": "Lompat ke mainan!"
   }
  },
  "persistent_storage_config": {

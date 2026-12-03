@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // NEKO ZOOMIES: The Great Toyroom Caper — 3D toyroom sandbox for kids: play Mochi the calico kitten, pounce and
 // swipe toys off the furniture for combos, collect glowing yarn orbs, fill the Purr-Meter for MEGA ZOOMIES, climb from
 // the rug to the cloud mobiles for golden fish, and earn five costumes. No fail states. Three.js (global THREE);
@@ -6,7 +5,9 @@
 // Sections: helpers · AudioEngine · Particles · WorldBuilder · collision · PhysicsProps · CatController · CameraRig ·
 // Orbs · Dominoes · PawPrints · Ribbon · UIManager · Game (loop, rules, save, quality) · run().
 
-const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+import { advanceWelcomePounce, mergePlayerSave } from './welcome-logic.mjs';
+
+const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1277,7 +1278,7 @@ class Ribbon {
 // ---------------------------------------------------------------- UIManager
 const HTML = `
 <canvas id="cv"></canvas>
-<div class="nz-lines" id="lines"></div>
+<div class="nz-pulse" id="pulse"></div><div class="nz-lines" id="lines"></div>
 <div class="hud" id="hud">
   <div class="top">
     <div class="stats">
@@ -1297,6 +1298,7 @@ const HTML = `
   <button class="btn swipe" id="swipeBtn" aria-label="swipe">${SVG.swipe}</button>
   <button class="btn jump" id="jumpBtn" aria-label="pounce">${SVG.paw}</button>
   <div class="title keep" id="title"><div class="t1 out" id="t1"></div><div class="t2 out" id="t2"></div><button class="play" id="playBtn"></button><div class="tap out" id="tapT"></div></div>
+  <div class="share-card" id="shareCard" hidden><img id="sharePreview" alt=""><button id="shareBtn" aria-label="Share"></button></div>
 </div>`;
 
 /** DOM HUD: yarn star counter, next-hat bar, combo banner, Purr-Meter ring, floating +N and the touch controls. */
@@ -1308,7 +1310,7 @@ class UIManager {
     this.floats = [];
     const fl = this.$('floats');
     for (let i = 0; i < 14; i++) { const d = document.createElement('div'); d.className = 'float out'; fl.appendChild(d); this.floats.push({ el: d, t: 0, x: 0, y: 0, z: 0 }); }
-    this.fi = 0; this.shown = {}; this.v3 = new THREE.Vector3();
+    this.fi = 0; this.shown = {}; this.v3 = new THREE.Vector3(); this.shareTimer = 0;
   }
   T(k) { const g = this.game, tab = g.cfg.strings[g.lang] || {}; return String(tab[k] || g.cfg.strings.en[k] || k); }
   texts() {
@@ -1335,7 +1337,7 @@ class UIManager {
   }
   purr(f, fever) {
     if (this.set('purr', Math.round(f * 100))) this.$('purrFg').style.strokeDashoffset = String(100 - clamp(f, 0, 1) * 100);
-    if (this.set('fever', fever)) { this.$('purr').classList.toggle('fever', fever); this.$('lines').classList.toggle('on', fever); }
+    if (this.set('fever', fever)) { this.$('purr').classList.toggle('fever', fever); this.$('lines').classList.toggle('on', fever); this.$('pulse').classList.toggle('on', fever); }
   }
   combo(mul) {
     const el = this.$('combo');
@@ -1352,6 +1354,14 @@ class UIManager {
   float(x, y, z, html) {
     const f = this.floats[this.fi]; this.fi = (this.fi + 1) % this.floats.length;
     f.el.innerHTML = html; f.t = 1; f.x = x; f.y = y; f.z = z;
+  }
+  showShareCard(canvas) {
+    const card = this.$('shareCard'), image = this.$('sharePreview'), button = this.$('shareBtn');
+    try { image.src = canvas.toDataURL('image/jpeg', 0.88); } catch (e) { image.removeAttribute('src'); }
+    button.textContent = this.T('share'); button.setAttribute('aria-label', this.T('share'));
+    card.hidden = false; card.classList.remove('leaving');
+    clearTimeout(this.shareTimer);
+    this.shareTimer = setTimeout(() => { card.classList.add('leaving'); setTimeout(() => { card.hidden = true; card.classList.remove('leaving'); }, 420); }, 9000);
   }
   updateFloats(dt, camera, w, h) {
     for (const f of this.floats) {
@@ -1378,9 +1388,6 @@ function run(mode) {
     if (app) { app.destroy(); app = null; }
     try { app = new Game(mode === 'edit' ? 'edit' : 'play'); window.__started = true; }
     catch (e) { console.error(e); app = null; }
-    // dev:start
-    window.__game = app && app.debug;
-    // dev:end
   };
   if (window.THREE) start(); else { pendingStart = start; window.addEventListener('three-ready', start, { once: true }); }
 }
@@ -1389,9 +1396,6 @@ function run(mode) {
 class Game {
   constructor(mode) {
     this.mode = mode; this.cfg = window.gameConfig; this.alive = true;
-    // dev:start
-    window.__liveGames = (window.__liveGames || 0) + 1;
-    // dev:end
     const cfg = this.cfg;
     this.root = document.getElementById('app') || document.body;
     this.qs = new URLSearchParams(location.search);
@@ -1399,11 +1403,12 @@ class Game {
     this.lang = detectLang(typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []);
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     // save: one slot; nothing is written until the player's own save was read
-    this.S = { v: 1, stars: 0, muted: false };
+    this.S = { v: 1, stars: 0, muted: false, introZoomiesClaimed: true };
     this.pend = { stars: 0 };
     this.loaded = false; this.saveDue = 0; this.localPrefs = {};
     this.started = mode !== 'play'; this.demo = mode === 'play';
     this.now = 0; this.purr = 0; this.fever = 0; this.combo = 0; this.comboT = 0; this.freeze = 0; this.hatN = -1;
+    this.welcomeActive = false; this.welcomeHits = 0; this.welcomeToys = []; this.welcomeHintT = 0; this.shareCanvas = null;
     this.idleT = 0; this.tilt = 0; this.lastYaw = 0; this.stepDist = 0; this.pawSide = 1; this.keyOn = -1; this.orbStreak = 0; this.orbT = 0;
     this.swipeAt = -9; this.lastTap = -9; this.moteT = 0; this.sentBoard = 0;
     this.event = null; this.eventT = cfg.events.first; this.eventN = 0;
@@ -1650,16 +1655,16 @@ class Game {
     const read = () => Promise.race([Promise.resolve().then(() => lib.getUserGameState()), new Promise((res, rej) => setTimeout(() => rej(new Error('save read timed out')), 8000))]);
     lastWrite.then(read).then((r) => {
       if (!this.alive) return;
-      const st = r && r.state, S = this.S;
-      if (st && typeof st === 'object') for (const k in S) if (typeof st[k] === typeof S[k]) S[k] = st[k];
-      S.stars = Math.max(0, Math.floor(Number(S.stars) || 0)) + this.pend.stars;
-      this.pend.stars = 0;
+      const st = r && r.state, merged = mergePlayerSave(this.S, st, this.pend.stars);
+      this.S = merged.state; this.pend.stars = 0;
+      const S = this.S;
       // a choice made before the save arrived wins over the saved one
       Object.assign(S, this.localPrefs);
       this.loaded = true;
       this.audio.setMuted(S.muted);
       this.syncHats(false); this.refreshHud();
       this.sentBoard = Math.floor(this.stars / this.cfg.score.boardEvery);
+      if (this.started && !S.introZoomiesClaimed) this.armWelcome();
     }).catch(() => { if (this.alive) setTimeout(() => this.loadSave(tries + 1), Math.min(8000, 600 * (tries + 1))); });
   }
   get stars() { return this.S.stars + this.pend.stars; }
@@ -1701,6 +1706,9 @@ class Game {
   }
   startFever() {
     const c = this.cat;
+    if (this.welcomeActive) {
+      this.welcomeActive = false; this.S.introZoomiesClaimed = true; this.saveDue = this.now + 0.5;
+    }
     // speed and jump height double (height goes with the square of take-off speed); the soft-fall height follows
     const K = this.cfg.cat, F = this.cfg.fever;
     c.C = Object.assign({}, K, { speed: K.speed * F.speedMul, accel: K.accel * F.speedMul, jump: K.jump * Math.sqrt(F.jumpMul), softFall: K.softFall * F.jumpMul });
@@ -1711,7 +1719,10 @@ class Game {
     this.shock(c.x, c.y + 0.05, c.z, 0xffe14d, 6);
     this.fx.emit(c.x, c.y + 0.6, c.z, 50, { color: CONFETTI, kind: 3, speed: 5, up: 7, life: 1.5, size: 0.26, g: 8 });
   }
-  endFever() { const c = this.cat; this.fever = 0; this.purr = 0; c.C = this.cfg.cat; c.fever = false; this.audio.fever = false; }
+  endFever() {
+    const c = this.cat; this.fever = 0; this.purr = 0; c.C = this.cfg.cat; c.fever = false; this.audio.fever = false;
+    if (this.mode === 'play' && !this.demo) this.showShareMoment(this.ui.T('shareCombo'));
+  }
   /** Works out which costumes the star total has earned, wears the newest head and back items, and feeds the HUD bar. */
   syncHats(celebrate) {
     const H = this.cfg.hats, n = this.stars, B = this.cfg.score.bonusEvery;
@@ -1736,6 +1747,7 @@ class Game {
     this.shock(c.x, c.y + 0.05, c.z, 0xff9ef0, 5);
     this.fx.emit(c.x, c.y + 1, c.z, 60, { color: CONFETTI, kind: 3, speed: 5, up: 8, life: 1.8, size: 0.28, g: 8 });
     this.fx.emit(c.x, c.y + 1, c.z, 16, { color: ['#ff6f91', '#ff9ec4'], kind: 2, speed: 2.5, up: 4, life: 1.4, size: 0.5, g: 2 });
+    if (id) this.showShareMoment(this.ui.T('hat_' + id));
     this.flushSave();
   }
   /** A toy fell off something: combo multiplier, star burst, hit-stop. */
@@ -1791,16 +1803,18 @@ class Game {
     const tapBtn = (id, fn) => on($(id), 'pointerdown', (e) => { this.gesture(); e.preventDefault(); const b = $(id); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); fn(e); });
     tapBtn('jumpBtn', () => { this.cat.jumpAt = this.now; });
     tapBtn('swipeBtn', () => this.swipe());
-    tapBtn('playBtn', () => { this.cat.jumpAt = this.now; });
+    tapBtn('playBtn', () => { if (!this.welcomeActive) this.cat.jumpAt = this.now; });
     tapBtn('muteBtn', () => this.toggleMute());
     tapBtn('camBtn', () => this.resetCamera());
+    on($('shareBtn'), 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.gesture(); this.shareMoment(); });
     // stick: floating base inside the bottom-left zone (finger or mouse drag)
     const stick = $('stick'), base = $('stickBase'), knob = $('knob');
     const restBase = () => { base.style.left = 170 * u() + 'px'; base.style.top = 250 * u() + 'px'; knob.style.transform = ''; stick.classList.remove('held'); };
     restBase(); this.restBase = restBase;
     on(stick, 'pointerdown', (e) => {
       this.gesture(); e.preventDefault();
-      if (inp.stick) return;
+      // a press with the camera finger's id means that finger's lift was lost: end the drag first
+      if (inp.cam && inp.cam.id === e.pointerId) inp.cam = null;
       const r = stick.getBoundingClientRect(), k = u();
       const cx = clamp(e.clientX - r.left, 100 * k, r.width - 60 * k), cy = clamp(e.clientY - r.top, 100 * k, r.height - 100 * k);
       inp.stick = { id: e.pointerId, cx, cy, r };
@@ -1820,10 +1834,15 @@ class Game {
     // the rest of the frame: drag = turn the camera, tap = pounce, double tap = paw swipe
     on(root, 'pointerdown', (e) => {
       this.gesture();
+      // a press with a tracked finger's id means that finger's lift was lost: release the stick, end the drag (a quick
+      // still touch still counts as its tap)
+      if (inp.stick && inp.stick.id === e.pointerId && !e.target.closest('#stick')) stickUp(e);
+      if (inp.cam && inp.cam.id === e.pointerId) { const c = inp.cam; camUp({ pointerId: c.id, clientX: c.x, clientY: c.y }, false); inp.cam = null; }
       if (e.target.closest('button') || e.target.closest('#stick')) return;
-      if (inp.cam) return;
-      inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, btn: e.button };
+      const c0 = inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, btn: e.button };
       try { root.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
+      // a tap whose lift never arrives still pounces: a finger still in place after 450 ms counts as a tap once
+      setTimeout(() => { if (inp.cam === c0 && c0.moved <= 10 * u() && c0.btn === 0) { c0.btn = -1; tapAction(c0.x, c0.y); } }, 450);
     });
     on(root, 'pointermove', (e) => {
       const c = inp.cam; if (!c || c.id !== e.pointerId) return;
@@ -1834,8 +1853,11 @@ class Game {
       const c = inp.cam; if (!c || c.id !== e.pointerId) return;
       inp.cam = null;
       if (cancel || c.moved > 10 * u() || performance.now() - c.t >= 450 || c.btn !== 0) return;
+      tapAction(e.clientX, e.clientY);
+    };
+    const tapAction = (x, y) => {
       const t = performance.now();
-      if (t - this.lastTap < 320) { this.lastTap = -9; this.swipe(); } else { this.lastTap = t; this.tapAt(e.clientX, e.clientY); }
+      if (t - this.lastTap < 320) { this.lastTap = -9; this.swipe(); } else { this.lastTap = t; this.tapAt(x, y); }
     };
     on(root, 'pointerup', (e) => camUp(e, false)); on(root, 'pointercancel', (e) => camUp(e, true)); on(root, 'lostpointercapture', (e) => camUp(e, true));
     on(root, 'contextmenu', (e) => e.preventDefault());
@@ -1866,6 +1888,122 @@ class Game {
     this.ui.$('title').classList.add('gone');
     this.cat.pounce = null; this.pounceTarget = null; this.demoT = 0; this.combo = 0; this.comboT = 0; this.idleT = 0;
     this.resetCamera();
+    if (this.loaded && !this.S.introZoomiesClaimed) this.armWelcome();
+  }
+  /** First-play-only rug setup; established saves keep the familiar start and receive no tutorial toys. */
+  armWelcome() {
+    if (!this.alive || this.mode !== 'play' || this.demo || this.S.introZoomiesClaimed || this.welcomeActive || this.welcomeToys.length) return;
+    const c = this.cat;
+    c.x = 0; c.y = 0; c.z = 4; c.vx = c.vy = c.vz = 0; c.py = 0; c.yaw = Math.PI;
+    c.grounded = true; c.lastGround = this.now; c.jumpAt = -9; c.peak = 0; c.pounce = null; c.ground = FLOOR;
+    c.squash = 0; c.squashV = 0; c.swipeT = 0;
+    this.pounceTarget = null; this.purr = 0; this.combo = 0; this.comboT = 0;
+    c.animate(0);
+    // Three bright, light balls make a clear pounce row on the rug, just ahead of Mochi.
+    this.welcomeToys = [
+      this.props.add('beach', -2.4, 0, 2.7, { yaw: 0.2 }),
+      this.props.add('beach', -1.2, 0, 2.7, { yaw: 1.1 }),
+      this.props.add('beach', 0, 0, 2.7, { yaw: 2.0 }),
+    ];
+    // Re-home existing orbs into a visible rug trail without adding or changing any yarn rewards.
+    const trail = [[0.45, 0.7, 3.55], [1.05, 0.7, 3.35], [1.65, 0.7, 3.15], [2.25, 0.7, 2.95], [2.85, 0.7, 2.75]];
+    this.orbs.list.slice(0, trail.length).forEach((o, i) => { [o.hx, o.hy, o.hz] = trail[i]; o.x = o.hx; o.y = o.hy; o.z = o.hz; o.on = true; o.t = 0; o.pop = 1; });
+    this.welcomeActive = true; this.welcomeHits = 0; this.welcomeHintT = 0.1;
+    this.ui.banner(this.ui.T('welcome'));
+    this.resetCamera();
+    this.saveDue = this.now + 2;
+  }
+  /** Successful toy pounces make a short, rising x3 combo and gently fast-track the first meter. */
+  welcomePounce(p) {
+    if (!this.welcomeActive) return;
+    const next = advanceWelcomePounce({ hits: this.welcomeHits, combo: this.combo, comboRemaining: this.comboT, purr: this.purr }, this.cfg.purr.max);
+    this.welcomeHits = next.hits; this.combo = next.combo; this.comboT = next.comboRemaining; this.purr = next.purr;
+    if (this.combo > 1) this.ui.combo(this.cfg.score.comboMul[Math.min(this.combo, this.cfg.score.comboMul.length) - 1]);
+    this.audio.clack(Math.min(1, 0.28 + this.welcomeHits * 0.18)); this.audio.chime(this.welcomeHits + 2);
+    this.fx.emit(p.x, p.y + p.k.hh + 0.45, p.z, 8, { color: ['#ffd23f', '#ffffff', '#ff9f43'], kind: 1, speed: 2.8, up: 3.8, life: 0.8, size: 0.34 });
+    if (this.purr >= this.cfg.purr.max) this.startFever();
+  }
+  /** Freeze a single mid-leap scene into a local share card. No capture or image leaves the device except on Share tap. */
+  showShareMoment(label) {
+    if (this.mode !== 'play' || this.demo || !this.started) return;
+    try {
+      const card = document.createElement('canvas'); card.width = 720; card.height = 1280;
+      const ctx = card.getContext('2d');
+      const source = document.createElement('canvas');
+      const c = this.cat, saved = { y: c.y, vy: c.vy, grounded: c.grounded, fever: c.fever, puff: c.puff, ribbonFade: this.ribbon.fade };
+      let pixels = null, pw = 0, ph = 0;
+      try {
+        // Pose just for the still: Mochi's live body, costume and rainbow ribbon are retained.
+        c.y += 1.25; c.vy = 4.5; c.grounded = false; c.fever = true; c.puff = 2.3; c.animate(0.016);
+        const tip = this.tailTip(); this.ribbon.fade = 1;
+        if (saved.ribbonFade <= 0.02) {
+          const backX = tip.x - Math.sin(c.yaw) * 1.5, backZ = tip.z - Math.cos(c.yaw) * 1.5;
+          this.ribbon.reset(backX, tip.y, backZ);
+          for (let i = 0; i < this.ribbon.n; i++) {
+            const k = i / (this.ribbon.n - 1);
+            this.ribbon.update(0, this.now, lerp(backX, tip.x, k), tip.y, lerp(backZ, tip.z, k), Math.cos(c.yaw), -Math.sin(c.yaw), true);
+          }
+        }
+        this.ribbon.update(0, this.now, tip.x, tip.y, tip.z, Math.cos(c.yaw), -Math.sin(c.yaw), true);
+        this.renderer.render(this.scene, this.camera);
+        const gl = this.renderer.getContext(); pw = gl.drawingBufferWidth; ph = gl.drawingBufferHeight;
+        const raw = new Uint8Array(pw * ph * 4); gl.readPixels(0, 0, pw, ph, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+        const topDown = new Uint8ClampedArray(raw.length), stride = pw * 4;
+        for (let y = 0; y < ph; y++) topDown.set(raw.subarray((ph - 1 - y) * stride, (ph - y) * stride), y * stride);
+        pixels = new ImageData(topDown, pw, ph);
+      } finally {
+        c.y = saved.y; c.vy = saved.vy; c.grounded = saved.grounded; c.fever = saved.fever; c.puff = saved.puff; c.animate(0);
+        this.ribbon.fade = saved.ribbonFade;
+        const restoredTip = this.tailTip(); this.ribbon.update(0, this.now, restoredTip.x, restoredTip.y, restoredTip.z, Math.cos(c.yaw), -Math.sin(c.yaw), this.fever > 0);
+      }
+      if (pixels) {
+        source.width = pw; source.height = ph; source.getContext('2d').putImageData(pixels, 0, 0);
+        ctx.drawImage(source, 0, 0, card.width, card.height);
+      } else this.drawShareFallback(ctx);
+      this.composeShareCard(ctx, label);
+      this.shareCaption = label; this.shareCanvas = card; this.ui.showShareCard(card);
+    } catch (e) {
+      // Even if a phone cannot read back its WebGL frame, the local illustrated card remains shareable.
+      try {
+        const card = document.createElement('canvas'); card.width = 720; card.height = 1280;
+        const ctx = card.getContext('2d'); this.drawShareFallback(ctx); this.composeShareCard(ctx, label);
+        this.shareCaption = label; this.shareCanvas = card; this.ui.showShareCard(card);
+      } catch (ignored) { /* sharing is optional on a host without canvas support */ }
+    }
+  }
+  drawShareFallback(ctx) {
+    const g = ctx.createLinearGradient(0, 0, 0, 1280); g.addColorStop(0, '#8bd7ff'); g.addColorStop(0.62, '#ffe4ac'); g.addColorStop(1, '#dfaa70');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 1280);
+    ctx.fillStyle = '#fff7df'; ctx.fillRect(0, 740, 720, 540);
+    ctx.fillStyle = '#ffb3c7'; ctx.beginPath(); ctx.ellipse(360, 1070, 285, 180, 0, 0, TAU); ctx.fill();
+    // Rainbow tail behind a leaping, calico Mochi.
+    const colors = ['#ff5d6c', '#ff9f43', '#ffd23f', '#7fe08a', '#3bb6ff', '#8b6cff'];
+    for (let i = 0; i < colors.length; i++) { ctx.strokeStyle = colors[i]; ctx.lineWidth = 22; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(400, 720 + i * 3); ctx.bezierCurveTo(570, 470 - i * 8, 540, 320 + i * 12, 430, 390 + i * 9); ctx.stroke(); }
+    ctx.save(); ctx.translate(350, 630); ctx.rotate(-0.23);
+    ctx.fillStyle = '#fff8ee'; ctx.beginPath(); ctx.ellipse(0, 95, 145, 185, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f5a04a'; ctx.beginPath(); ctx.ellipse(-85, 45, 68, 95, -0.35, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#5a4038'; ctx.beginPath(); ctx.ellipse(78, 20, 58, 78, 0.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff8ee'; ctx.beginPath(); ctx.arc(0, -80, 125, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f5a04a'; ctx.beginPath(); ctx.moveTo(-115, -150); ctx.lineTo(-118, -290); ctx.lineTo(-25, -205); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(36, -205); ctx.lineTo(126, -292); ctx.lineTo(116, -143); ctx.fill();
+    ctx.fillStyle = '#241826'; for (const x of [-48, 48]) { ctx.beginPath(); ctx.ellipse(x, -82, 23, 32, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 7, -94, 8, 0, TAU); ctx.fill(); ctx.fillStyle = '#241826'; }
+    ctx.fillStyle = '#ff8fb3'; ctx.beginPath(); ctx.arc(0, -38, 14, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff8ee'; ctx.beginPath(); ctx.ellipse(-120, 190, 50, 30, -0.5, 0, TAU); ctx.ellipse(125, 175, 52, 30, 0.45, 0, TAU); ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 18; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#ffd23f'; ctx.beginPath(); ctx.arc((i * 113 + 47) % 720, (i * 173 + 65) % 720, 5 + (i % 3) * 2, 0, TAU); ctx.fill(); }
+  }
+  composeShareCard(ctx, label) {
+    const top = ctx.createLinearGradient(0, 0, 0, 230); top.addColorStop(0, 'rgba(37,24,38,.62)'); top.addColorStop(1, 'rgba(37,24,38,0)'); ctx.fillStyle = top; ctx.fillRect(0, 0, 720, 240);
+    const bottom = ctx.createLinearGradient(0, 830, 0, 1280); bottom.addColorStop(0, 'rgba(37,24,38,0)'); bottom.addColorStop(1, 'rgba(37,24,38,.82)'); ctx.fillStyle = bottom; ctx.fillRect(0, 830, 720, 450);
+    ctx.textAlign = 'center'; ctx.direction = this.lang === 'ar' ? 'rtl' : 'ltr';
+    ctx.fillStyle = '#ffe27a'; ctx.font = '900 68px system-ui, sans-serif'; ctx.shadowColor = '#4a2a3a'; ctx.shadowBlur = 9; ctx.fillText('NEKO ZOOMIES', 360, 118, 650);
+    ctx.fillStyle = '#fff'; ctx.font = '900 56px system-ui, sans-serif'; ctx.fillText(label, 360, 1110, 660);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#fff8ee'; ctx.font = '800 32px system-ui, sans-serif'; ctx.fillText(this.ui.T('title2'), 360, 1174, 660);
+  }
+  shareMoment() {
+    if (!this.shareCanvas || typeof lib.share !== 'function') return;
+    try { Promise.resolve(lib.share({ title: this.ui.T('title1'), description: this.shareCaption, text: this.shareCaption })).catch(() => {}); }
+    catch (e) { /* a missing share sheet never interrupts play */ }
   }
   /** A tap pounces at the toy under the finger, or straight up when there is none. */
   tapAt(cx, cy) {
@@ -1986,6 +2124,13 @@ class Game {
     // dust motes drifting in the sunbeam
     this.moteT -= dt;
     if (this.moteT <= 0) { this.moteT = 0.22; this.fx.emit(rand(-11, -4.5), rand(0.6, 6), rand(2.5, 7.5), 1, { color: '#fff3c4', speed: 0.2, up: 0.08, life: 5, size: 0.09, g: 0.03 }); }
+    if (this.welcomeActive) {
+      this.welcomeHintT -= dt;
+      if (this.welcomeHintT <= 0) {
+        this.welcomeHintT = 0.62;
+        for (const p of this.welcomeToys) if (p.y < 1.2) this.fx.emit(p.x, p.y + p.k.hh + 0.7, p.z, 2, { color: ['#ffffff', '#ffe27a'], kind: 1, speed: 0.65, up: 1.2, life: 0.55, size: 0.24, g: 1 });
+      }
+    }
     this.fx.update(dt);
     if (this.demo) { this.rig.yaw += dt * 0.22; this.rig.dragT = 0; }
     this.rig.update(dt, c, mv.fwd && Math.hypot(c.vx, c.vz) > 1, this.now < 0.05, this.world, this.props.list);
@@ -2000,7 +2145,7 @@ class Game {
     this.ui.purr(this.fever > 0 ? this.fever / C.fever.time : this.purr / C.purr.max, this.fever > 0);
     // a kitten left alone purrs
     this.idleT = Math.hypot(mv.x, mv.z) > 0.1 || !c.grounded ? 0 : this.idleT + dt;
-    if (this.idleT > 5 && !this.demo) { this.idleT = -3; this.audio.purr(); this.fx.emit(c.x, c.y + 1.2, c.z, 3, { color: ['#ff6f91', '#ff9ec4'], kind: 2, speed: 0.6, up: 1.4, life: 1.4, size: 0.42, g: 0.5 }); }
+    if (this.idleT > 3 && !this.demo && play) { this.idleT = -4; this.ui.banner(this.ui.T('welcome'), 'star'); this.audio.purr(); this.fx.emit(c.x, c.y + 1.2, c.z, 3, { color: ['#ff6f91', '#ff9ec4'], kind: 2, speed: 0.6, up: 1.4, life: 1.4, size: 0.42, g: 0.5 }); }
     if (play && !this.demo) this.audio.music();
     if (this.saveDue && this.now >= this.saveDue) this.flushSave();
   }
@@ -2032,9 +2177,11 @@ class Game {
         if (this.now - k.last > P.cooldown) { k.last = this.now; this.gain(this.cfg.score.piano, k.m.position.x, 0.9, c.z); this.addPurr(this.cfg.purr.bat); }
       }
     }
+    const feverGlow = this.fever > 0 ? 0.12 + (0.5 + 0.5 * Math.sin(this.now * 8)) * 0.17 : 0;
     for (const k of K) {
-      if (k.t <= 0) continue;
-      k.t = Math.max(0, k.t - dt * 2.2); k.m.visible = k.t > 0; k.m.material.opacity = k.t * 0.8;
+      if (k.t > 0) k.t = Math.max(0, k.t - dt * 2.2);
+      k.m.visible = k.t > 0 || feverGlow > 0;
+      k.m.material.opacity = Math.max(k.t * 0.8, feverGlow);
     }
   }
   /** Paw prints behind a running kitten: dusty normally, golden during the fever. */
@@ -2069,7 +2216,10 @@ class Game {
     const p = this.pounceTarget; this.pounceTarget = null;
     if (p) {
       const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1, pw = this.cfg.cat.swipePower;
-      if (d < 1.6 + p.r && Math.abs(p.y - c.y) < 1.5) { p.hotT = this.now; this.props.impulse(p, dx / d * pw, 3.5, dz / d * pw); this.bat(p); }
+      if (d < 1.6 + p.r && Math.abs(p.y - c.y) < 1.5) {
+        p.hotT = this.now; this.props.impulse(p, dx / d * pw, 3.5, dz / d * pw); this.bat(p);
+        if (this.welcomeActive && this.welcomeToys.includes(p)) this.welcomePounce(p);
+      }
     }
   }
   /** The kitten shoves the toys it runs into; during the fever it sends them flying. */
@@ -2171,9 +2321,6 @@ class Game {
   }
   destroy() {
     this.alive = false;
-    // dev:start
-    window.__liveGames--;
-    // dev:end
     cancelAnimationFrame(this.raf);
     this.flushSave();
     for (const [el, ev, fn, o] of this.listeners || []) el.removeEventListener(ev, fn, o);
@@ -2191,14 +2338,3 @@ class Game {
 
 window.run = run;
 
-// dev:start
-// Outside the host (?local): stand in for it, read the config file and start.
-if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
-  const none = async () => ({});
-  const store = { state: window.__preset || null };
-  window.lib = { showGameParameters() {}, log() {}, getUserGameState: async () => (window.__saveFails ? Promise.reject(new Error('offline')) : { state: store.state }),
-    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); }, addPlayerScoreToLeaderboard: none, getTopNEntriesFromLeaderboard: none,
-    shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches, haptics: { play() {}, start() {}, stop() {} }, getAsset: () => undefined };
-  fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; run(new URLSearchParams(location.search).get('mode') || 'play'); });
-}
-// dev:end
