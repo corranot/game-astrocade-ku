@@ -1,0 +1,16 @@
+{
+ "game": "neko-zoomies",
+ "gate": "findings",
+ "commit": "fe3b06a+dirty",
+ "at": "2026-12-03T22:56:10.521Z",
+ "fail": [],
+ "warn": [],
+ "na": [
+  "framed, idle, coast: no plan.hero"
+ ],
+ "groundLumaStdev": 26.7,
+ "hudCover": 0.179,
+ "errors": [],
+ "verdict": "PASS",
+ "why": []
+}
