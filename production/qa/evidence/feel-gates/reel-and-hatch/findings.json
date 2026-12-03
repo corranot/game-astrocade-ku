@@ -1,17 +1,18 @@
 {
  "game": "reel-and-hatch",
  "gate": "findings",
- "commit": "ac8f73d+dirty",
- "at": "2026-12-03T21:30:40.762Z",
+ "commit": "07543ed+dirty",
+ "at": "2026-12-03T23:37:09.621Z",
  "fail": [],
  "warn": [
-  "hud: opaque HUD covers 29% of the play screen (> 22%)"
+  "hud: opaque HUD covers 27% of the play screen (> 22%)"
  ],
  "na": [
-  "framed, idle, coast: no plan.hero"
+  "framed, idle, coast: no plan.hero",
+  "groundband: no plan.ground"
  ],
- "groundLumaStdev": 47.5,
- "hudCover": 0.29,
+ "groundLumaStdev": 47.7,
+ "hudCover": 0.273,
  "errors": [],
  "verdict": "PASS",
  "why": []
