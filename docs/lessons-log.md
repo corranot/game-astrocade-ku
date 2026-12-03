@@ -1318,3 +1318,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
      date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
      Report: `docs/aaa-look-and-feel-stack.md`.
+
+192. **A measured clip is not a clip until the pixels agree; contrast is read inside the pill (UI lint gate, 3 Dec 2026).**
+     *Broke:* glyph metrics alone (canvas `measureText` ink box vs the overflow box) flagged a 2 px Hindi overflow
+     that looked fine at 1x; a contrast ring sampled outside small pills and called navy-on-yellow 2.7:1; a masked
+     progress ring's box read as "covering" its button label. *Worked:* confirm each clip with three shots (overflow
+     on, off, on again: ink that appears only when lifted, and is stable between the two clipped shots, is cut text);
+     take the background as the most common non-text colour inside the padded text box; ignore masked or clip-path
+     elements as occluders. Every remaining finding was real at 4x: the Arabic shadda, Hindi ो and Bengali ি cut by a
+     `line-height:1.15` + `overflow:hidden` goal pill (Sunset Carnival), Bengali/Arabic labels in Dish Stack Frenzy,
+     "Peringkat" in Kitty Winter Skate. *Rule:* `node tools/ui-lint.js prototypes/<game>/` shows 0 FAIL before a
+     draft is called ready; never put `overflow:hidden` on a single text line without line-height room for matras.
+     Report: `production/qa/evidence/ui-lint-2026-12-03/report.md`.
+

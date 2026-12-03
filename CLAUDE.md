@@ -477,6 +477,15 @@ auto-sync):
   published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping
   HUD elements, no dead bands on tall phones. Check full-size shots at 360x780 plus 2x crops of every control on every
   screen; any defect found blocks "ready" until fixed and re-checked.
+- **UI lint gate (Larisha, 3 Dec 2026, mandatory).** `node tools/ui-lint.js prototypes/<game>/` loads the game in
+  8 languages (en, id, ar, es, fr, vi, hi, bn) x 3 phones (360x640, 360x780, 412x915) and FAILs on: text cut by an
+  overflow box, ellipsis or the screen edge (glyph ink measured and confirmed by pixels, so Hindi/Bengali matras
+  count), anything painted over a text line, tap targets under 24 px, text contrast under 3:1, flat dead bands of
+  24 px or more, and canvas labels from the optional `window.__uiBoxes()` hook that overflow or overlap. It WARNs on
+  tap targets under 44 px, contrast under WCAG AA and HUD edge gaps off the 8 px grid. Zero FAIL is required before
+  a draft is called ready (it runs with, never instead of, the touch playtest audit and the 2x visual review); CI
+  runs it on every game a PR touches. `FLOW=<file>` drives it to later screens. `[STUDIO RULE]`, not an Astrocade
+  backend gate.
 - **Effective and efficient (Larisha, 29 Nov, mandatory for all work).** Fast AND thorough.
   Root cause first; fix everything known in one batch; run independent work in parallel;
   quick targeted checks each round; produce only proof that will be inspected. Verify at
