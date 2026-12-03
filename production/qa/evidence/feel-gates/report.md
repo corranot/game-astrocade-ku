@@ -1,20 +1,20 @@
 # Feel gates: per-game results
 
-Run 2026-12-03T15:53 UTC. Tools: `tools/feel-gates.js` (real CDP touch, 360x780, no game code touched). Standard: `.claude/rules/aaa-studio-standard.md`. Real-device FPS: NOT ASSESSED.
+Run 2026-12-03T16:03 UTC. Tools: `tools/feel-gates.js` (real CDP touch, 360x780, no game code touched). Standard: `.claude/rules/aaa-studio-standard.md`. Real-device FPS: NOT ASSESSED.
 
 | Game | Joystick 1:1 | Perf (4x CPU) | Tap outside closes | FTUE + guidance |
 |---|---|---|---|---|
 | aurora-heist | FAIL (13/15/24 off, worst 47.1 deg) | FAIL (p50 11.3 / p95 19.5 ms, DPR 1) | NOT ASSESSED (0/0 panels ok) | FAIL (shown) |
 | block-smash-crew | NOT ASSESSED (0/0/24 off, worst 0 deg) | PASS (p50 7.5 / p95 13.2 ms, DPR 0.6) | PASS (2/2 panels ok) | FAIL (skipWorks, guidanceAfter, neverRepeats) |
-| dish-stack-frenzy | N/A | PASS (p50 6.6 / p95 10.8 ms, DPR 1.5) | FAIL (0/8 panels ok) | PASS |
+| dish-stack-frenzy | N/A (no joystick) | PASS (p50 6.8 / p95 11.3 ms, DPR 1.5) | PASS (8/8 panels ok) | PASS |
 | frosty-heist | FAIL (23/23/24 off, worst 44.4 deg) | FAIL (p50 13.8 / p95 31.2 ms, DPR 1.5) | FAIL (0/1 panels ok) | FAIL (guidanceAfter) |
-| holopop-card-shop | N/A | PASS (p50 2.9 / p95 5.1 ms, DPR 2) | NOT ASSESSED (0/0 panels ok) | PASS |
-| jelly-bump-party | N/A | PASS (p50 4 / p95 6.9 ms, DPR 1.5) | FAIL (0/2 panels ok) | FAIL (shown) |
+| holopop-card-shop | N/A (no joystick) | PASS (p50 3 / p95 5.1 ms, DPR 1) | NOT ASSESSED (0/0 panels ok) | PASS |
+| jelly-bump-party | N/A (no joystick) | PASS (p50 4 / p95 6.9 ms, DPR 1.5) | FAIL (0/2 panels ok) | FAIL (shown) |
 | kitty-winter-skate | FAIL (8/8/24 off, worst 157.1 deg) | PASS (p50 7.9 / p95 13.9 ms, DPR 1) | PASS (4/4 panels ok) | PASS |
 | neko-zoomies | FAIL (13/17/24 off, worst 106 deg) | PASS (p50 6.2 / p95 15.9 ms, DPR 1.5) | NOT ASSESSED (0/0 panels ok) | FAIL (shown) |
 | paws-and-chaos | FAIL (11/12/24 off, worst 51.8 deg) | PASS (p50 6.9 / p95 12.3 ms, DPR 1.5) | NOT ASSESSED (0/0 panels ok) | FAIL (skipWorks, guidanceAfter, neverRepeats) |
 | reel-and-hatch | NOT ASSESSED (3/3/24 off, worst 134.1 deg) | FAIL (p50 21.1 / p95 40.3 ms, DPR 1) | NOT ASSESSED (0/0 panels ok) | FAIL (shown) |
-| sunset-carnival | FAIL (3/23/24 off, worst 45 deg) | PASS (p50 7.9 / p95 14 ms, DPR 1.2) | FAIL (0/2 panels ok) | PASS |
+| sunset-carnival | NOT ASSESSED (0/0/24 off, worst 0 deg) | PASS (p50 8 / p95 13.7 ms, DPR 1.2) | FAIL (0/2 panels ok) | PASS |
 | winter-toy-box | FAIL (6/7/24 off, worst 92.1 deg) | FAIL (p50 18.4 / p95 34.3 ms, DPR 1.5) | PASS (6/6 panels ok) | FAIL (shown) |
 
 ## Metadata (`tools/metadata-check.js`, live profile API)
@@ -42,10 +42,16 @@ Run 2026-12-03T15:53 UTC. Tools: `tools/feel-gates.js` (real CDP touch, 360x780,
 
 ## Reading notes (reviewed by hand, 3 Dec 2026)
 
-- FTUE "FAIL (shown)" means no DOM spotlight tutorial was found for a new player. Reel & Hatch shows a coach bubble ("RUN!", "TO THE PIER") but no spotlight dim and no Skip; Neko, Aurora, Winter Toy-Box and Jelly show none in the DOM. A tutorial drawn only on the canvas is checked by the touch audit.
-- Sunset Carnival joystick: all 8 angles after the camera turn are within 1 deg; the 3 misses are back-diagonals at the start spot (113, 135, 158 deg), likely wall contact near spawn. Treat as borderline; the owner thread confirms in open ground.
-- Kitty Winter Skate joystick: steer-and-carve (chase camera turns the skater), so the stick is not screen 1:1 by design; the rule says it must be.
-- Block Smash Crew and Reel & Hatch joystick NOT ASSESSED: the hero was blocked at too many angles from the start spot; add a plan `afterStart` that walks to open ground.
-- Panel gate sees DOM panels only; "NOT ASSESSED (0/0)" games draw panels on the canvas or have none, and are checked in the touch audit.
-- Perf FAILs are main-thread time at 4x CPU on software GL (a proxy). Winter Toy-Box, Aurora Heist and Frosty Heist also have no adaptive-quality tier switch. One perf run overlapped a stale gate process; the FAIL margins are far beyond that noise.
-- Real-device FPS: NOT ASSESSED.
+- Dish Stack Frenzy, HoloPop and Sunset Carnival were re-run at 16:10 UTC on main after PR 590 (Dish AAA UI pass) and
+  the Sunset/HoloPop rounds merged. Dish now passes tap-outside 8/8 (its first FAIL was the code before PR 590). Sunset
+  Menu still stays open on an outside tap.
+- FTUE "FAIL (shown)" means no DOM spotlight tutorial was found for a new player. Reel & Hatch shows a coach bubble
+  ("RUN!", "TO THE PIER") but no spotlight dim and no Skip; Neko, Aurora, Winter Toy-Box and Jelly show none in the DOM.
+  A tutorial drawn only on the canvas is checked by the touch audit.
+- Sunset Carnival joystick: one run read 3 back-diagonals off at the spawn spot with all 8 after-turn angles within
+  1 deg, the next read NOT ASSESSED (blocked). Spawn sits near walls; needs a plan `afterStart` to open ground.
+- Kitty Winter Skate joystick: steer-and-carve (the chase camera turns the skater), so the stick is not screen 1:1.
+- Block Smash Crew and Reel & Hatch joystick NOT ASSESSED: blocked at too many angles from the start spot.
+- The panel gate sees DOM panels only; "NOT ASSESSED (0/0)" games draw panels on the canvas or have none.
+- Perf FAILs are main-thread time at 4x CPU on software GL (a proxy). Winter Toy-Box, Aurora Heist and Frosty Heist
+  have no adaptive-quality tier switch. Real-device FPS: NOT ASSESSED.

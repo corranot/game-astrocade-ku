@@ -5,7 +5,10 @@ wajib sangat lancar super mulus di semua device, tetap dengan kualitas visual su
 panel terbuka & pemain tap area luar, itu artinya close panel, wajib ini"; "ftue spotlight tutorial yang fokus &
 guideline atau yang selalu membimbing pemain itu juga wajib, dan harus spesial gitu loh, super interaktif edukatif
 intuitif dll"; "pokoknya standar kurikulum studio game AAA top lah intinya"; "ilmu yang aku gak tau juga, demi super
-istimewa secara keseluruhan game"; "metadata wajib relevan supaya algonya mudah dikenali".
+istimewa secara keseluruhan game"; "metadata wajib relevan supaya algonya mudah dikenali"; "aku tuh gak suka visual game2ku generik" (23:13 WIB);
+"energi kita hanya fokus ke game2 yang masih dapet traffic aja pokoknya" (23:13 WIB); "semua game2ku yang masih
+private (kecuali jelly) harus selalu di red team sangat kritis mulai dari sekarang dan game2 baruku kedepan
+seterusnya" (23:19 WIB).
 
 This file is the one studio curriculum every game, update and review is held to. It sits on top of `CLAUDE.md`, the
 Game Quality Standard, `.claude/rules/aaa-craft-kit.md` and `.claude/rules/astrocade-backend-evidence.md`, and
@@ -79,6 +82,7 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | 5.3 | Characters never passive (idle fidgets, look-at, blinks, reactions); rigs within joint ranges, no clipping. | Pose sheet, review. | review | `[STUDIO RULE]` |
 | 5.4 | Colour-blind safe: no meaning by red/green alone (shape, icon or label too); checked with a deuteranopia/protanopia filter. | Filtered screenshot pair per screen. | review | `[INFERRED]` ([Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/basic/)) |
 | 5.5 | Eye comfort: no full-screen white flash, vignette <= 0.12, respect `prefers-reduced-motion`, no flashing above 3 per second. | Review; kit defaults. | kit, review | `[STUDIO RULE]` + `[INFERRED]` |
+| 5.6 | **No generic look.** A signature art direction per game: its own palette (not the kit default), a hero silhouette readable as a black shape, one shape language (round, angular, chunky...), one material/lighting identity. No stock or default look: no unstyled primitives, default `MeshStandardMaterial` grey, default light rig, stock or system fonts, emoji as art, template HUD chrome, or VFX copied unchanged from another game. | Five-question check on the 360x780 shots, every answer yes: (1) cover the title: can you still tell which of her games this is? (2) does the hero read as a black silhouette? (3) palette is 3-5 named colours stated in the plan, not the kit default? (4) HUD/fonts/icons styled for this game's world, no system font or emoji? (5) each VFX tinted and shaped for this game? Any "no" blocks ready. | review (coordinator 2x visual review), `threejs-aaa-graphics-builder` scorecard | `[STUDIO RULE]` |
 
 ## 6. Audio and haptics
 
@@ -124,6 +128,8 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | 10.3 | Playtest method: a fresh-eyes first-minute run (no hints from the builder), think-aloud notes, then a 10-minute run; findings logged before fixing. | `/playtest-report`. | review | `[INFERRED]` |
 | 10.4 | Measure, then judge: plays, p50 session, deep sessions and row placement on web AND app, 5+ seeds, before any claim. | Market report in `production/market/`. | `tools/market-check.js`, `tools/row-language-check.js` | `[SEEN]` sources in the playbook |
 | 10.5 | Every round writes its lesson to `docs/lessons-log.md`; a lasting one becomes a rule here or in `CLAUDE.md`. | Lessons entry per round. | review | `[STUDIO RULE]` |
+| 10.6 | **Energy only where traffic is.** Work (sweeps, fixes, updates, audits, gate runs) goes to games still getting plays: public games whose plays rose in the latest traffic snapshots or in the last 7 days of analytics, web and app; private games in development until their launch is decided. | Plays delta named with its source before work starts. | `tools/traffic/`, `tools/market-check.js` | `[STUDIO RULE]`; cut-off `[DESIGN CHOICE]` |
+| 10.7 | **Very critical red team every round.** Every private game (except Jelly Bump Party) and every new game: before each draft is called ready, a fresh-eyes reviewer who did not build the round plays it from an empty save with real touch at 360x780 and tries to break it: start flow, FTUE, every button and panel, core loop with honest pacing (real holds, no `finishAll`/teleports, game time against budget), result and next level, 8 languages, 4 finger modes, save/reload, and every line of `docs/owner-complaints-checklist.md` and this standard (5.6 generic look included). Severity P0 (broken, blocked, invisible core feedback), P1 (owner-complaint class, visual defect, wrong guidance), P2 (polish). | Report in `production/qa/evidence/<game>/redteam-<date>/` with each finding, severity and screenshot; zero open P0/P1, fixes re-checked by the red team. | review, touch audit, all gates | `[STUDIO RULE]` |
 
 ## Calibration notes for the gates
 

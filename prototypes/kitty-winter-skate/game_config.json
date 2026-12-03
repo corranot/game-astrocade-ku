@@ -4,7 +4,7 @@
     "maxSpeed": 16.5,
     "boostSpeed": 22.5,
     "ollieImpulse": 10.8,
-    "turnRate": 3.1,
+    "turnRate": 6.5,
     "railMagnetXZ": 1.6
   },
   "scoring": {

@@ -22,8 +22,11 @@ class Pool {
     this.life[i] = life; this.max[i] = life; this.size[i] = size; this.grav[i] = grav; this.rot[i] = Math.random() * 6; this.col[i].set(color);
   }
   update(dt) {
+    // idle pools cost nothing: no buffer upload and no draw call while every particle is dead
+    let alive = 0, dirty = false;
     for (let i = 0; i < this.n; i++) {
-      if (this.life[i] <= 0) { if (this.max[i] > 0) { this.max[i] = 0; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(i, this.m); } continue; }
+      if (this.life[i] <= 0) { if (this.max[i] > 0) { this.max[i] = 0; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(i, this.m); dirty = true; } continue; }
+      alive++; dirty = true;
       this.life[i] -= dt; const k = Math.max(0, this.life[i] / this.max[i]), j = i * 3;
       this.v[j + 1] += this.grav[i] * dt; const d = Math.pow(0.35, dt); this.v[j] *= d; this.v[j + 2] *= d;
       this.p[j] += this.v[j] * dt; this.p[j + 1] += this.v[j + 1] * dt; this.p[j + 2] += this.v[j + 2] * dt;
@@ -35,7 +38,8 @@ class Pool {
       this.m.compose(this.vp, this.q, this.vs); this.mesh.setMatrixAt(i, this.m);
       if (this.fade === 'color') { this.tc.copy(this.col[i]).multiplyScalar(k); this.mesh.setColorAt(i, this.tc); } else this.mesh.setColorAt(i, this.col[i]);
     }
-    this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    if (dirty) { this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; }
+    this.mesh.visible = alive > 0;
   }
   dispose() { this.mesh.parent && this.mesh.parent.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose && this.mesh.dispose(); }
 }
@@ -64,7 +68,19 @@ export class VFX {
     const cg = new T.ShapeGeometry(sh); cg.rotateX(-Math.PI / 2); cg.rotateY(Math.PI);
     this.chev = new T.InstancedMesh(cg, new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.92, depthWrite: false }), 8);
     this.chev.frustumCulled = false; this.chev.renderOrder = 2; scene.add(this.chev);
+    // board tracks: two thin cool-blue grooves pressed into the snow behind the board, narrowing away over ~5 s
+    const tn = low ? 96 : 160, tg = new T.PlaneGeometry(0.075, 0.42); tg.rotateX(-Math.PI / 2);
+    this.tracks = new T.InstancedMesh(tg, new T.MeshBasicMaterial({ color: '#b49ad6', transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), tn);
+    this.tracks.frustumCulled = false; this.trackData = []; this.trackNext = 0;
+    for (let i = 0; i < tn; i++) { this.trackData.push({ age: 99, x: 0, y: 0, z: 0, yaw: 0 }); this.tracks.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); }
+    scene.add(this.tracks);
     this.m = new T.Matrix4(); this.q = new T.Quaternion(); this.e = new T.Euler(); this.v = new T.Vector3(); this.s = new T.Vector3(); this.c = new T.Color();
+  }
+
+  /** Lays one pair of board-track marks at the board (ground riding only). */
+  track(x, y, z, yaw) {
+    const ox = Math.cos(yaw) * 0.13, oz = -Math.sin(yaw) * 0.13;
+    for (const sgn of [1, -1]) { const t = this.trackData[this.trackNext]; this.trackNext = (this.trackNext + 1) % this.trackData.length; Object.assign(t, { age: 0, x: x + ox * sgn, y: y + 0.03, z: z + oz * sgn, yaw }); }
   }
 
   ring(x, y, z, radius, color, life = 0.55) { const r = this.rings.list[this.ringNext]; this.ringNext = (this.ringNext + 1) % 8; Object.assign(r, { life, max: life, x, y, z, r: radius }); r.col.set(color); }
@@ -113,14 +129,17 @@ export class VFX {
 
   update(dt, t, cam) {
     this.snow.update(dt); this.sparks.update(dt); this.confetti.update(dt);
+    let ringsOn = 0, ringsDirty = false;
     for (let i = 0; i < 8; i++) {
       const r = this.rings.list[i];
-      if (r.life <= 0) { if (r.max > 0) { r.max = 0; this.m.makeScale(0, 0, 0); this.rings.mesh.setMatrixAt(i, this.m); } continue; }
+      if (r.life <= 0) { if (r.max > 0) { r.max = 0; this.m.makeScale(0, 0, 0); this.rings.mesh.setMatrixAt(i, this.m); ringsDirty = true; } continue; }
+      ringsOn++; ringsDirty = true;
       r.life -= dt; const k = Math.max(0, r.life / r.max), s = r.r * (1.2 - k);
       this.v.set(r.x, r.y, r.z); this.q.identity(); this.s.set(s, 1, s); this.m.compose(this.v, this.q, this.s); this.rings.mesh.setMatrixAt(i, this.m);
       this.c.copy(r.col).multiplyScalar(k * 0.9); this.rings.mesh.setColorAt(i, this.c);
     }
-    this.rings.mesh.instanceMatrix.needsUpdate = true; this.rings.mesh.instanceColor.needsUpdate = true;
+    if (ringsDirty) { this.rings.mesh.instanceMatrix.needsUpdate = true; this.rings.mesh.instanceColor.needsUpdate = true; }
+    this.rings.mesh.visible = ringsOn > 0;
     for (let i = 0; i < this.flakeData.length; i++) {
       const f = this.flakeData[i]; f[1] -= f[3] * dt; if (f[1] < -2) f[1] += 20;
       const x = cam.position.x + ((f[0] + Math.sin(t * 0.7 + f[4]) * 0.8 - cam.position.x * 0) % 40), z = cam.position.z + f[2];
@@ -128,10 +147,20 @@ export class VFX {
       this.m.compose(this.v, this.q, this.s); this.flakes.setMatrixAt(i, this.m);
     }
     this.flakes.instanceMatrix.needsUpdate = true;
+    let tracksOn = 0;
+    for (let i = 0; i < this.trackData.length; i++) {
+      const t = this.trackData[i]; if (t.age > 6) continue;
+      tracksOn++;
+      t.age += dt; const k = Math.max(0, 1 - t.age / 5.5);
+      this.e.set(0, t.yaw, 0); this.q.setFromEuler(this.e); this.v.set(t.x, t.y, t.z); this.s.set(k, 1, k > 0 ? 1 : 0);
+      this.m.compose(this.v, this.q, this.s); this.tracks.setMatrixAt(i, this.m);
+    }
+    if (tracksOn) this.tracks.instanceMatrix.needsUpdate = true;
+    this.tracks.visible = tracksOn > 0;
   }
 
   dispose() {
     for (const p of [this.snow, this.sparks, this.confetti]) p.dispose();
-    for (const im of [this.rings.mesh, this.flakes, this.chev]) { this.scene.remove(im); im.geometry.dispose(); im.material.dispose(); }
+    for (const im of [this.rings.mesh, this.flakes, this.chev, this.tracks]) { this.scene.remove(im); im.geometry.dispose(); im.material.dispose(); }
   }
 }

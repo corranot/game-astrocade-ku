@@ -73,16 +73,16 @@ async function run(dir) {
       const CR = k === '__cam' ? null : v.call(null, r[250], r[1050]) && [r[1050].__cam[0] - r[250].__cam[0], r[1050].__cam[1] - r[250].__cam[1], r[1050].__cam[2] - r[250].__cam[2]];
       const CL = k === '__cam' ? null : [l[1050].__cam[0] - l[250].__cam[0], l[1050].__cam[1] - l[250].__cam[1], l[1050].__cam[2] - l[250].__cam[2]];
       // ground plane only: a blob shadow or body under a first-person camera follows it in x/z while the camera bobs in y
-      // only near the lens (< 3 m): a third-person camera that travels rigidly with a hero 7 m away is not first person
-      const nearCam = k !== '__cam' && Math.hypot(r[1050][k][0] - r[1050].__cam[0], r[1050][k][1] - r[1050].__cam[1], r[1050][k][2] - r[1050].__cam[2]) < 3;
-      if (CR && nearCam && (Math.hypot(R1[0] - CR[0], R1[2] - CR[2]) < 0.25 * mr || Math.hypot(L1[0] - CL[0], L1[2] - CL[2]) < 0.25 * ml)) continue;
+      // only near the lens (< 4 world units): a tight follow camera also moves with its hero, but keeps it at a distance
+      const camGap = CR ? Math.hypot(r[1050][k][0] - r[1050].__cam[0], r[1050][k][1] - r[1050].__cam[1], r[1050][k][2] - r[1050].__cam[2]) : 99;
+      if (CR && camGap < 4 && (Math.hypot(R1[0] - CR[0], R1[2] - CR[2]) < 0.25 * mr || Math.hypot(L1[0] - CL[0], L1[2] - CL[2]) < 0.25 * ml)) continue;
       if (mr < 0.05 || ml < 0.05 || mr > 40 || ml > 40) continue; // (a first-person camera: travel only, the look is not moved by the stick)
       if (idle > 0.1 * Math.min(mr, ml)) continue; // moves on its own (a rival, a pet, a bobbing prop): not the hero
       const cos = (R1[0] * L1[0] + R1[1] * L1[1] + R1[2] * L1[2]) / (mr * ml); // the hero goes one way, then the opposite way
       if (cos > -0.5 || Math.max(mr, ml) / Math.min(mr, ml) > 3) continue;
       const score = Math.min(mr, ml) * -cos - 3 * idle, dep = r[1050][k][3], n = r[1050][k][4];
       // among near-equal movers, the biggest drawn group (the whole hero, not a part or a particle), then the shallowest
-      if (!best || score > best.score * 1.15 || (score > best.score * 0.85 && (n > best.n || (n === best.n && dep < best.dep)))) best = { k, score, dep, n, idle, mv: mr, mv2: ml };
+      if (!best || score > best.score * 1.15 || (score > best.score * 0.85 && (n > best.n || (n === best.n && dep < best.dep)))) best = { k, score, dep, n, idle, mv: mr, mv2: ml, camGap };
     }
     if (!best) { // nothing reverses with the thumb (a steer-and-carve control): take the drawn group that moves most under both drags
       for (const k of Object.keys(r[1050])) { if (k === '__cam' || !r[250][k] || !l[250][k] || !l[1050][k]) continue;
@@ -91,7 +91,7 @@ async function run(dir) {
         if (!best || score > best.score * 1.15 || (score > best.score * 0.85 && n > best.n)) best = { k, score, dep: r[1050][k][3], n, idle, mv: mr, mv2: ml, noReverse: true }; }
     }
     if (!best || best.score <= 0) { rep.verdict = 'NOT ASSESSED'; rep.why = 'no scene object follows the stick (check plan.stick / start flow)'; await A.shot(path.join(out, 'joystick-no-hero.jpg')); return rep; }
-    const fp = best.k === '__cam'; rep.hero = { what: fp ? 'first-person camera (gate on the ground-yaw angle: thumb up = forward)' : await A.ev((u) => { const o = window.__gates.scene.getObjectByProperty('uuid', u); return o && (o.name || o.type) + ' children:' + o.children.length; }, best.k), depth: best.dep, meshes: best.n, idleMove: +best.idle.toFixed(3), moveRight: +best.mv.toFixed(2), moveLeft: +best.mv2.toFixed(2), reversesWithThumb: !best.noReverse };
+    const fp = best.k === '__cam'; rep.hero = { what: fp ? 'first-person camera (gate on the ground-yaw angle: thumb up = forward)' : await A.ev((u) => { const o = window.__gates.scene.getObjectByProperty('uuid', u); return o && (o.name || o.type) + ' children:' + o.children.length; }, best.k), depth: best.dep, meshes: best.n, idleMove: +best.idle.toFixed(3), moveRight: +best.mv.toFixed(2), moveLeft: +best.mv2.toFixed(2), reversesWithThumb: !best.noReverse, camGap: best.camGap != null ? +(+best.camGap).toFixed(2) : null };
     const angle = async (th, phase) => {
       if (plan.beforeEach) { await A.ev(plan.beforeEach); await A.wait(300); } // small rooms: back to open floor, so the reading is the stick, not a wall
       // the last ~0.6 s of the hold: four position reads ~150 ms apart; each step's direction is projected at the
@@ -116,8 +116,8 @@ async function run(dir) {
     else { await hold(Math.PI / 2, 1200); await hold(-Math.PI / 2, 1200); } // a chase camera swings; out and back keeps the hero off the walls
     for (const th of [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4, -3 * Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4]) rep.rows.push(await angle(th, 'after camera turn'));
     await A.shot(path.join(out, 'joystick-after-turn.jpg'));
-    const dist = (x) => x.world, med = rep.rows.filter((x) => x.measured).map(dist).sort((a, b) => a - b), free = med[Math.floor(med.length * 0.75)] || 0; // first person: world travel (the camera's own projection is meaningless)
-    for (const x of rep.rows) if (x.measured && dist(x) < free * 0.65) Object.assign(x, { measured: false, why: `obstructed: ${dist(x)} vs ${free} free run` });
+    const dist = (x) => x.world, med = rep.rows.filter((x) => x.measured).map(dist).sort((a, b) => a - b), free = med[Math.floor(med.length * 0.75)] || 0; // ground travel: a wall stops the hero in the world, whatever the camera does
+    for (const x of rep.rows) if (x.measured && dist(x) < free * (plan.freeRunMin || 0.65)) Object.assign(x, { measured: false, why: `obstructed: ${dist(x)} vs ${free} free run` });
     if (fp) for (const x of rep.rows) if (x.measured) { x.thirdPersonScreenErr = x.screenErr; x.screenErr = x.yawErr; }
     const ok = rep.rows.filter((x) => x.measured), worst = ok.reduce((m, x) => Math.max(m, Math.abs(x.screenErr)), 0), over = ok.filter((x) => Math.abs(x.screenErr) > MAX_DEG);
     rep.measured = `${ok.length}/${rep.rows.length}`; rep.framesPerWindow = frames.slice().sort((a, b) => a - b)[frames.length >> 1]; rep.maxScreenErrDeg = worst; rep.maxYawErrDeg = ok.reduce((m, x) => Math.max(m, Math.abs(x.yawErr)), 0);

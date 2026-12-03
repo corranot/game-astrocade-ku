@@ -540,6 +540,25 @@ auto-sync):
   the gameplay and the intended theme row, unique against her other games, no brand words, no `craft`/`mine` in a 3D
   title, no mixed Toys signal. Only `[SEEN]` facts are gates (taxonomy, `ip`/`bigram` drops, `knn_dedup`). Gate:
   `tools/metadata-check.js`.
+- **Energy only on games that still get traffic (Larisha, 3 Dec 2026).** Her words: "energi kita hanya fokus ke
+  game2 yang masih dapet traffic aja pokoknya" (23:13 WIB). Sweeps, fixes, updates, audits and gate runs go only to
+  games that still get plays: a public game whose plays rose in the latest traffic snapshots (`tools/traffic/`,
+  measured on web and app) or in its analytics over the last 7 days. A public game with no new plays gets no work
+  unless she asks. Private games in development stay in scope until their launch is decided. It narrows, never widens,
+  the under-30-days focus. The cut-off is `[DESIGN CHOICE]`, not a backend gate.
+- **No generic visuals (Larisha, 3 Dec 2026).** Her words: "aku tuh gak suka visual game2ku generik" (23:13 WIB).
+  Every game has its own signature art direction: its own palette, hero silhouette, shape language and
+  material/lighting identity, written in the plan and kept in every update. Review rejects any stock or default look:
+  unstyled primitives, default three.js materials or lighting, stock fonts or system UI, emoji as art, template HUD
+  chrome, and effects that look like any other game's. Check: `.claude/rules/aaa-studio-standard.md` 5.6.
+- **Very critical red team every round (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua game2ku yang masih
+  private (kecuali jelly) harus selalu di red team sangat kritis mulai dari sekarang dan game2 baruku kedepan
+  seterusnya" (23:19 WIB). Every private game except Jelly Bump Party, and every new game from now on, gets a very
+  critical red team in every round before a draft is called ready, sent to the coordinator as final, or published.
+  A fresh-eyes reviewer (not the one who built the round) plays from an empty save with real touch at 360x780 and
+  tries to break it: honest pacing with real holds (no `finishAll` or teleports), every screen, every language, every
+  past complaint. Any open P0 or P1 blocks ready. The report lists each finding with severity and a screenshot, in
+  `production/qa/evidence/<game>/redteam-<date>/`. Check: `.claude/rules/aaa-studio-standard.md` 10.7.
 
 ## Three.js Game Skills
 
