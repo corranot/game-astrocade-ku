@@ -30,3 +30,5 @@ she raises something new.
 - [ ] **Tap outside closes panels.** `node tools/panel-close-check.js prototypes/<game>` PASS: every panel closes on an outside tap that reaches nothing under it.
 - [ ] **Special FTUE + guidance.** `node tools/ftue-check.js prototypes/<game>` PASS: spotlight, learn by doing, skip, never repeats, goal line or guide after.
 - [ ] **Metadata relevant.** `node tools/metadata-check.js <list_my_games.json>`: no FAIL; WARNs answered.
+- [ ] No generic look: cover the title and the game is still recognisably its own; signature palette, silhouette, shape language, styled HUD/fonts/VFX (aaa-studio-standard 5.6). (Larisha, 3 Dec 2026: "aku tuh gak suka visual game2ku generik")
+- [ ] Work only on games still getting traffic; name the plays delta and its source first (aaa-studio-standard 10.6).
