@@ -1719,6 +1719,7 @@ slightly down (pitch -0.05, the same pose some ride exits set), 35% near floor. 
 `tools/findings-check.js` FAIL `groundband` (opt-in `plan.ground`): for each listed view setup, the share of screen rows
 whose centre ray meets the floor within 6 m must stay <= `max` (Sunset 0.25); self-test fixture case added. *Rule:* a
 framing fix is checked on the views a player ends up in (after walking, after a ride, after a panel), not only the spawn.
+
 226. **World tags step aside for messages too, not only for HUD pills** (Reel & Hatch wave 6 shots, 4 Dec 2026). *Broke:*
     at 360x780 three stacked toasts ("Running!", "Go deeper!", "Tide Vault is filling...") sat over the "TIDE VAULT 0%"
     world tag, so half the tag's text peeked out beside a toast. *Cause:* `tagUnderHud` hid tags only under the listed
@@ -1739,3 +1740,13 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     card or beat that the player did not cause never starts over an open panel. A new import added at the top of a
     module's import list changed the bundle's evaluation order and broke boot (`AURA_BY` undefined); add new imports at
     the end of the list, and boot-check a build before any long run.
+
+228. **One message, a light HUD column and a camera that fills the screen** (Reel & Hatch wave 6, coordinator visual
+    review, 4 Dec 2026). *Broke:* three toasts stacked under the banner and a floater in one centre block; the left HUD
+    column (cash, speed, quest, event) took about a quarter of the screen; an empty sand band sat between the hero and
+    the controls at 360x780. *Cause:* the toast lane kept up to 3 for 2.6 s; speed and quest pills were 60 px tall for
+    two short lines; the follow camera looked straight at the hero, so the hero sat at screen centre while the controls
+    fill the bottom third. *Fix:* one toast at a time (newest replaces, 1.6 s); pills 48 px (column 200 -> 173 px);
+    the view tilts up 0.15 rad after `lookAt` (tour landing eases into the same tilt) so the hero and bridge sit just
+    above the controls. *Rule:* on a phone the hero sits in the lower half, just above the thumb controls; one
+    message on screen at a time; the info column stays under about a fifth of the screen height.

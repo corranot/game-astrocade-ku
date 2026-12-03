@@ -53,6 +53,10 @@ Add a line (with its lesson number) every time review or red team finds somethin
       beside or behind a toast; tags step aside for every message box, not only for HUD pills (226).
 - [ ] **Unsolicited cards over an open panel**: open each panel right after an event that queues a card (Aura Roll,
       rank up); the card waits until the panel closes and never hides the panel or its close button (227).
+- [ ] **One message at a time**: in a burst moment (treadmill + Golden Run) at most one toast shows, and the banner and
+      floaters do not stack with it into one centre block (228).
+- [ ] **Hero framed low, no empty band**: at 360x780 the hero and its ground sit just above the thumb controls; no empty
+      ground band between them; the info column stays under about 20% of the screen height (228).
 
 ## Report hygiene (EYE)
 
