@@ -200,11 +200,11 @@ export class Visitors {
       let seated = false, armsUp = 0, clap = g.clap > 0 ? 1 : 0;
       if (g.state === 'rideC' && coaster) {
         const k = Math.floor(g.seat / 4), j = g.seat % 4;
-        coaster.seatMatrix(k, j, R); R.multiply(new T.Matrix4().makeTranslation(0, -0.33, 0.05)).multiply(new T.Matrix4().makeScale(0.6, 0.6, 0.6)); // the blocky guests sit two to a 0.95 m bench
+        coaster.seatMatrix(k, j, R); R.multiply(new T.Matrix4().makeTranslation(0, -0.24, 0.05)).multiply(new T.Matrix4().makeScale(0.6, 0.6, 0.6)); // the blocky guests sit two to a 0.95 m bench, shoulders above the car rim
         seated = true; armsUp = coaster.sim.v > 7.5 || coaster.sim.dropped && coaster.sim.v > 6 ? 1 : 0;
       } else if (g.state === 'rideF' && ferris) {
         ferris.cabinHinge(g.cabin, v); const tl = ferris.tilt[g.cabin];
-        R.makeRotationZ(tl); R.setPosition(v.x + (g.side ? 0.36 : -0.36), v.y - 2.09, v.z - 0.1); R.multiply(new T.Matrix4().makeRotationY(Math.PI + (g.side ? -0.4 : 0.4))).multiply(new T.Matrix4().makeScale(0.85, 0.85, 0.85)); // inside the 1.46 m tub
+        R.makeRotationZ(tl); R.setPosition(v.x + (g.side ? 0.34 : -0.34), v.y - 2.21, v.z - 0.1); R.multiply(new T.Matrix4().makeRotationY(Math.PI + (g.side ? -0.4 : 0.4))).multiply(new T.Matrix4().makeScale(0.68, 0.68, 0.68)); // head and shoulders in the open band between the low tub and the roof
         seated = true; armsUp = Math.sin(t * 0.8 + i) > 0.85 ? 1 : 0;
       } else {
         const moving = !!(g.path.length && g.wait <= 0 && !(g.clap > 0)) && g.state !== 'queueC' && g.state !== 'queueF' && g.state !== 'snack' && g.state !== 'idle';

@@ -21,15 +21,19 @@ cascade · 08 coaster ride · 09 BEFORE/AFTER wipe · 10 park open · 11 shop ·
 14 Polaroid share · 15 Ferris ride · 16 vault claim · 17 menu in Arabic (RTL) · 18 weekly speedrun · 19 after
 reload (save kept). `reuse-hi-17-menu-ar.jpg` and `*-16-vault.jpg` are from the other finger modes.
 
-## Round 5: voxel guests (3 Dec 2026)
+## Round 5-6: voxel guests (3 Dec 2026)
 - The owner picked style #5 (voxel / blocky) from the character catalog. Guests are now block bodies with an 8x8 pixel
   face (eyes with pupils and a catch light, brows, blush, mouth), short-sleeve shirt caps, a belt and chunky sneakers.
   Still 5 instanced batches: 49 draw calls per frame in the bundle test, no console errors.
-- Riders: coaster guests sit at 0.6 scale (two per 0.95 m bench, sneakers inside the car), Ferris guests at 0.85 scale
-  inside the tub.
-- Shots: `r5-voxel-plaza.jpg`, `r5-voxel-coaster.jpg`, `r5-voxel-ferris.jpg`, `r5-voxel-wide.jpg`, 2x crops
-  `r5-voxel-*-2x.jpg`, and `r5-voxel-strip.jpg` (top 360x780, bottom 360x640).
-- Gates: unit 45/45; touch audit all ok in plain, stuck, held and reuse (hi) at 360x780 and plain at 360x640.
+- Riders: coaster guests sit at 0.6 scale, shoulders above the car rim (two per 0.95 m bench, sneakers inside the car).
+  The Ferris tub is lower, with corner posts up to the roof, so 0.68-scale riders show head and shoulders.
+- HUD: on screens up to 660 px tall the BOARD button steps left of the side column (360x640: BOARD 180-276 px, column
+  284-348 px). The HUD unit also follows height (`min(0.278vw, 0.1vh)`, never under 1 px), so the side column fits on
+  768x1024 and 1024x768 (it ran off the bottom before). Phone sizes are unchanged.
+- Shots: `r6-voxel-{plaza,coaster,ferris,wide}.jpg` (360x780), `-640.jpg` (360x640), 2x crops `r6-voxel-*-2x.jpg`,
+  `r6-voxel-strip.jpg` (top 360x780, bottom 360x640).
+- Gates: unit 45/45; lang-fit all ok at 360x780 and 360x640; touch audit all ok in plain, stuck, held and reuse (hi) at
+  360x780 and plain at 360x640.
 
 ## Round 4: coordinator visual review (3 Dec 2026)
 - Park open: after Open Park! the hero turns to face the revived park, and the first 7 guests stand 3.5-6 m ahead
