@@ -1613,3 +1613,9 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* a NOT ASSESSED gate is a task, not a result: give it a plan (seeded save, skip list) the same round. The red team also scans every painted asset as a contact sheet: a VIP visitor's backpack pin looked like a famous
     franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
     now takes in the tag).
+
+217. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
+    icon's idle glint and gain pop used `rotateY`, so a screenshot taken mid-flip showed the coin edge-on as a thin
+    sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
+    to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards
+    0; a 2x crop of the HUD from a mid-animation shot is part of the visual review.

@@ -34,5 +34,5 @@ Zero open findings (P0/P1/P2).
 
 ## P2 round (3 Dec 2026, ~18:30 UTC)
 
-Draft `01M8YJW6S5ZA91TK4C5EMPN6QA`. Re-run on the final code: touch audit 4 modes PASS, ui-lint 8x3 0 FAIL 0 WARN,
+Draft `01M8YJW6S5ZA91TK4C5EMPN6QA`, then `01M8YMG4HSREN8YFCJ19QZKXT9` (coordinator review: the Coins icon's rotateY glint caught it edge-on as a thin sliver in `p2-07-fever`; the glint and gain pop now tilt and shine face-on; HUD icons checked at 2x in `p2-crop2x-hud-icons.jpg` and `p2-crop2x-coin-fever.jpg`). Re-run on the final code: touch audit 4 modes PASS, ui-lint 8x3 0 FAIL 0 WARN,
 feel-gates perf/panel/ftue PASS, 34 unit tests pass. Real-device FPS still NOT ASSESSED. New shots: `p2-*.jpg`.
