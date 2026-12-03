@@ -1889,8 +1889,10 @@ export const LEVELS = [
     bg: SPRING_SKY, notes: [523, 659, 784, 1047, 1319], slow: 1.5,
     parts: [{ target: curve([[220, 900], [228, 660], [360, 560], [492, 660], [500, 900]]) }, { target: curve([[200, 860], [270, 760], [250, 660], [330, 590], [420, 600], [480, 680], [520, 780]]) }],
     cues: [[0.4, 784, 0.1, 'triangle', 0], [0.7, 880, 0.1, 'triangle', 0], [1.0, 988, 0.1, 'triangle', 0], [1.3, 1175, 0.1, 'triangle', 0], [1.6, 1319, 0.1, 'triangle', 0], [2.2, 1568, 0.4, 'triangle', 0]],
-    back(ctx) { springGarden(ctx); sticker(() => { box(ctx, 300, 930, 120, 260, 30, '#F2E3C6'); }); },
+    back(ctx) { springGarden(ctx); },
     live(ctx, S) {
+      // stepping stones lead through the arch; drawn here, not in back(), because a tall screen repeats each column's main ground colour below the picture
+      sticker(() => { for (const [x, y, rx, ry] of [[362, 950, 40, 14], [352, 1012, 48, 16], [366, 1080, 56, 18], [350, 1156, 64, 20]]) blob(ctx, x, y, rx, ry, '#F2E3C6', 0); });
       const w = S.won, arch = S.lines[0], vine = S.lines[1], grow = w >= 0 ? ease(w / 1.0) : 0;
       if (arch) sticker(() => S.part(ctx, 24, WHITE, 0));
       if (vine) { const v = upTo(vine, Math.max(0.02, grow)); sticker(() => stick(ctx, v, 10, GRASS)); for (let i = 1; i < 12; i++) { const f = i / 12; if (f > grow) break; const q = pointAt(vine, f); sticker(() => blob(ctx, q[0] + (i % 2 ? 14 : -14), q[1], 15, 8, GRASS, i % 2 ? 0.6 : -0.6)); } }
@@ -1909,7 +1911,7 @@ export const LEVELS = [
     live(ctx, S) {
       const w = S.won, g = S.stroke, open = w >= 0 ? ease((w - 0.3) / 0.5) : 0;
       const fence = () => sticker(() => { stick(ctx, [[-20, 800], [290, 800]], 14, FENCE); stick(ctx, [[-20, 860], [290, 860]], 14, FENCE); stick(ctx, [[450, 800], [740, 800]], 14, FENCE); stick(ctx, [[450, 860], [740, 860]], 14, FENCE); for (const x of [40, 160, 290, 450, 580, 700]) box(ctx, x - 10, 760, 20, 150, 6, FENCE); });
-      const sheepAt = (i) => { const go = w >= 0 ? ease((w - 0.8 - i * 0.35) / 0.6) : 0, sx = 560 + i * 70 - go * (230 + i * 40), sy = 1010 - i * 20 - go * (150 - i * 20) - Math.sin(go * Math.PI) * 120 - (w < 0 ? hop(S.t + i, 3, 10) : 0); return [go, sx, sy]; };
+      const sheepAt = (i) => { const go = w >= 0 ? ease((w - 0.8 - i * 0.35) / 0.6) : 0, sx = 520 + i * 60 - go * (210 + i * 30), sy = 1010 - i * 20 - go * (150 - i * 20) - Math.sin(go * Math.PI) * 120 - (w < 0 ? hop(S.t + i, 3, 10) : 0); return [go, sx, sy]; };
       for (let i = 0; i < 3; i++) { const [go, sx, sy] = sheepAt(i); if (go > 0.6) { ctx.save(); ctx.translate(sx, sy); ctx.scale(-0.7, 0.7); sheep(ctx, S.t + i, 'happy', 1); ctx.restore(); } }
       fence();
       if (g) { const x0 = g.reduce((a, q) => Math.min(a, q[0]), 1e9); ctx.save(); ctx.translate(x0, 0); ctx.scale(1 - open * 0.75, 1); ctx.translate(-x0, 0); sticker(() => S.part(ctx, 0, WOOD)); const [cx, cy] = centroid(g); ctx.strokeStyle = WOOD_DARK; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(cx - 50, cy - 50); ctx.lineTo(cx + 50, cy + 50); ctx.stroke(); ctx.restore(); }
@@ -1975,7 +1977,7 @@ export const LEVELS = [
       const w = S.won, tr = S.lines[0], hd = S.lines[1], pumpA = w >= 0 && w < 1.6 ? Math.sin(w * 8) * 0.35 : 0, fill = w >= 0 ? ease((w - 0.4) / 1.2) : 0, come = w >= 0 ? ease((w - 1.0) / 0.8) : 0;
       if (hd) { ctx.save(); ctx.translate(200, 636); ctx.rotate(pumpA); ctx.translate(-200, -636); sticker(() => S.part(ctx, 16, '#3F6FB8', 1)); ctx.restore(); }
       if (w >= 0 && w < 1.8) { ctx.fillStyle = '#7FC8FF'; ctx.fillRect(250, 736, 12, (tr ? tr.reduce((a, q) => Math.min(a, q[1]), 1e9) : 840) - 736 + 20); }
-      const drinkers = [[(x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(-0.6, 0.6); sheep(ctx, S.t, come >= 1 ? 'happy' : before(S), come > 0 ? 1 : 0); ctx.restore(); }, 700, 1080], [(x, y) => pig(ctx, x, y, S.t, come >= 1 ? 'happy' : before(S), 0.6, -1, 0), 760, 1020], [(x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.7, 0.7); chick(ctx, 0, 0, SUNNY, -1, come >= 1 ? 'happy' : before(S), S.t, null, come >= 1 ? 0.3 : 0); ctx.restore(); }, 660, 960]];
+      const drinkers = [[(x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(-0.6, 0.6); sheep(ctx, S.t, come >= 1 ? 'happy' : before(S), come > 0 ? 1 : 0); ctx.restore(); }, 500, 1100], [(x, y) => pig(ctx, x, y, S.t, come >= 1 ? 'happy' : before(S), 0.6, -1, 0), 640, 1020], [(x, y) => { ctx.save(); ctx.translate(x, y); ctx.scale(0.7, 0.7); chick(ctx, 0, 0, SUNNY, -1, come >= 1 ? 'happy' : before(S), S.t, null, come >= 1 ? 0.3 : 0); ctx.restore(); }, 590, 950]];
       drinkers.forEach(([draw, x0, y0], i) => { const tx = [560, 420, 270][i], ty = [1020, 1030, 1010][i], q = clamp01(come * 1.3 - i * 0.15); draw(x0 + (tx - x0) * q, y0 + (ty - y0) * q - (q > 0 && q < 1 ? hop(w, 6, 20) : 0)); });
       if (tr) { sticker(() => S.part(ctx, 0, WOOD, 0)); const ys = tr.map((q) => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys); ctx.save(); trace2(ctx, tr); ctx.clip(); ctx.fillStyle = '#5FC8F5'; ctx.fillRect(0, y1 - (y1 - y0) * fill * 0.8, 720, 300); ctx.restore(); }
       hearts(ctx, w, 2.0, 450, 680);
@@ -2053,6 +2055,7 @@ export const LEVELS = [
     },
   },
   // 40 -------- a family has nowhere warm: draw an igloo, then a snowflake; the igloo glows and the flake spins down
+  // (the drawn zigzag fades out as the flake falls, so no stray line stays in the sky)
   {
     bg: DUSK_SKY, dark: true, decor: 'snow', notes: [523, 659, 784, 1047, 1319], slow: 1.5,
     parts: [{ target: curve([[200, 900], [222, 760], [360, 680], [498, 760], [520, 900]]) }, { target: [[250, 520], [300, 450], [350, 520], [400, 450], [450, 520], [500, 450]] }],
@@ -2064,7 +2067,7 @@ export const LEVELS = [
         const [dx] = centroid(dome); sticker(() => box(ctx, dx - 50, 820, 100, 84, 46, glowA > 0 ? WARM : '#3B3A7A')); if (glowA > 0) { ctx.save(); ctx.globalAlpha = glowA * 0.45; ctx.fillStyle = '#FFE27A'; ctx.beginPath(); ctx.ellipse(dx, 860, 160, 70, 0, 0, 7); ctx.fill(); ctx.restore(); } }
       const fam = [[560, 1.0], [630, 0.7], [470, 0.6]];
       fam.forEach(([x0, k], i) => { const dx = dome ? centroid(dome)[0] : 360, tx = dx - 30 + i * 40, x = x0 + (tx - x0) * inside, y = 930 - inside * 20, shiver = w < 0 ? Math.sin(S.t * 30 + i) * 2 : 0; if (inside >= 1 && i > 0) return; ctx.save(); ctx.translate(x + shiver, y); ctx.scale(k * 0.8, k * 0.8); penguin(ctx, 0, 0, inside > 0 && inside < 1 ? Math.sin(S.t * 10) * 0.1 : 0, w >= 0); ctx.restore(); });
-      if (fl) { const [fx, fy] = centroid(fl), drop = w >= 0 ? ease((w - 0.4) / 1.4) : 0, r = Math.max(50, pathLen(fl) / 8); ctx.save(); ctx.globalAlpha = 0.35; S.part(ctx, 8, WHITE, 1); ctx.restore(); flake(ctx, fx, fy + drop * 140, r * (1 - drop * 0.3), S.t * 0.8); if (drop >= 1) S.once('sparkle', () => S.burst(fx, fy + 140, 34)); }
+      if (fl) { const [fx, fy] = centroid(fl), drop = w >= 0 ? ease((w - 0.4) / 1.4) : 0, r = Math.max(50, pathLen(fl) / 8); const ga = 0.35 * Math.max(0, 1 - drop * 4); if (ga > 0) { ctx.save(); ctx.globalAlpha = ga; S.part(ctx, 8, WHITE, 1); ctx.restore(); } flake(ctx, fx, fy + drop * 140, r * (1 - drop * 0.3), S.t * 0.8); if (drop >= 1) S.once('sparkle', () => S.burst(fx, fy + 140, 34)); }
       winterLiveWeather(ctx, S);
       hearts(ctx, w, 2.0, 560, 640);
     },
