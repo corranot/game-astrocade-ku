@@ -106,7 +106,7 @@ button.tile:active{transform:scale(.95)}
 .combo .tc{padding:calc(var(--u)*5) calc(var(--u)*12);border-radius:calc(var(--u)*12);background:rgba(58,40,28,.84);border:calc(var(--u)*2) solid #ffc83d;font-size:calc(var(--u)*15);color:#ffd977;white-space:nowrap}
 .combo .tb{padding:calc(var(--u)*4) calc(var(--u)*10);border-radius:calc(var(--u)*10);background:linear-gradient(180deg,#4fc7a8,#2a9a80);border:calc(var(--u)*2) solid #e6fff6;font-size:calc(var(--u)*13);white-space:nowrap}
 .combo.pop .tn{animation:dsf-pop .4s cubic-bezier(.3,1.6,.5,1)}
-@keyframes dsf-pop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes dsf-pop{0%{scale:.4}60%{scale:1.15}100%{scale:1}} /* the scale property keeps a centring translate intact */
 .toast{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - var(--m)*4);box-sizing:border-box;padding:calc(var(--u)*8) calc(var(--u)*14);border-radius:calc(var(--u)*14);background:linear-gradient(180deg,#ffb347,#ef7a2f);border:calc(var(--u)*2) solid #fff1c4;box-shadow:0 6px 16px rgba(40,22,10,.3);font-size:calc(var(--u)*14);line-height:1.2;text-align:center;pointer-events:none;z-index:24}
 .toast.over{z-index:32}
 .toast.cool{background:linear-gradient(180deg,#4fc7a8,#2a9a80);border-color:#e6fff6}
@@ -120,7 +120,7 @@ button.tile:active{transform:scale(.95)}
 .banner .stl{margin-inline-start:calc(var(--u)*6);font-size:calc(var(--u)*13);color:var(--ink)}
 .banner .stn{font-size:calc(var(--u)*15);color:#c4572a;font-weight:800}
 .banner .bs{font-size:calc(var(--u)*13);margin-top:calc(var(--u)*2)}
-.banner.in{animation:dsf-pop .4s cubic-bezier(.3,1.6,.5,1)}
+.banner.in{animation:dsf-pop .4s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 0}
 .ftue-layer{position:absolute;inset:0;pointer-events:none;z-index:12;background:radial-gradient(circle var(--fr,calc(var(--u)*90)) at var(--fx,50%) var(--fy,50%),transparent 80%,rgba(30,18,8,.48) 100%)}
 .ftue-ring{position:absolute;left:var(--fx,50%);top:var(--fy,50%);width:calc(var(--fr,calc(var(--u)*90))*1.7);height:calc(var(--fr,calc(var(--u)*90))*1.7);transform:translate(-50%,-50%);border-radius:50%;border:calc(var(--u)*3) solid #ffd04a;box-shadow:0 0 calc(var(--u)*14) rgba(255,208,74,.75);animation:dsf-ring 1s ease-in-out infinite alternate}
 @keyframes dsf-ring{from{scale:.94}to{scale:1.04}}
@@ -135,7 +135,11 @@ button.tile:active{transform:scale(.95)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8)}
 .modal-title{font-size:calc(var(--u)*19);color:#c4572a;line-height:1.1}
 .close-btn{height:calc(var(--u)*36);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*12);background:#6b4a33;border:calc(var(--u)*1.5) solid #e9cfa9;font-size:calc(var(--u)*13);flex:0 0 auto}
-.list{display:flex;flex-direction:column;gap:calc(var(--u)*8);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-height:0;flex:0 1 auto;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - var(--u)*24),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - var(--u)*24),transparent);padding-bottom:calc(var(--u)*16)}
+.list{display:flex;flex-direction:column;gap:calc(var(--u)*8);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;min-height:0;flex:0 1 auto;padding-bottom:calc(var(--u)*4)}
+.more-hint{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*4);height:calc(var(--u)*24);margin-top:calc(var(--u)*4);font-size:calc(var(--u)*13);color:#c4572a;line-height:1.4;animation:dsf-bob 1.1s ease-in-out infinite alternate}
+.more-hint .ico{width:calc(var(--u)*18);height:calc(var(--u)*18)}
+.more-hint.gone{visibility:hidden}
+@keyframes dsf-bob{from{transform:translateY(0)}to{transform:translateY(calc(var(--u)*3))}}
 .list.fade{padding-bottom:calc(var(--u)*20);-webkit-mask-image:linear-gradient(#000 calc(100% - var(--u)*20),transparent);mask-image:linear-gradient(#000 calc(100% - var(--u)*20),transparent)}
 .row{display:flex;align-items:center;gap:calc(var(--u)*8);padding:calc(var(--u)*8);border-radius:calc(var(--u)*12);background:#eadabe;border:calc(var(--u)*1.5) solid #dcc09a}
 .row.on{border-color:#3ab09e;background:#cfe9dc}

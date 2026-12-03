@@ -1288,3 +1288,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     stale tests, updated to the owner's open-Next wish and the stage's real height.
     *Rule:* every audit tool a game uses runs all four finger modes; for anything that completes on a lift (a stroke,
     a drag, a swipe) the reuse mode must finish it without one.
+
+189. **Two pops in the same beat collide; a CSS pop scale can undo a centring translate (Dish Stack Frenzy round 2, 3 Dec 2026).**
+    *Broke:* the "Load 1 clear!" card landed on the "Nice Stack! x3" combo pop and the coins pill; the Sets list cut its
+    last item with no sign it scrolls; a new `@keyframes` name collided with an existing one; a pop animation on
+    `transform: scale()` replaced `translateX(-50%)` and slid the card right. *Worked:* queue the second banner until
+    the combo pop ends (pending banner, combo shortened to 0.9 s), sample overlap every 40 ms across 7 languages at
+    360x780 and 360x640; an overflow-only fade plus a "Scroll for more" hint that hides at the end. *Rule:* celebratory
+    pops share one queue, never one beat; animate the individual `scale` property on centred elements; grep keyframe
+    names before adding one; every scrolling list shows that it scrolls.
+    *Round 3:* at 360x640 the cabinets touch the HUD, so the top toast slot sat on the cabinet frames; toasts now drop
+    to the drawer rim under the island (below the card, pop and tutorial card) when the wall has no room. Probe every
+    message layer against world objects at the shortest phone, not only against other HUD.
