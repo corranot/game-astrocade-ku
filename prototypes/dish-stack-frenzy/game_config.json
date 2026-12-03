@@ -1,0 +1,47 @@
+{
+  "stack": {
+    "baseSafeHeight": 4,
+    "spillAngleDeg": 26,
+    "stiffness": 30,
+    "damping": 3.2,
+    "topHeavyGain": 16,
+    "impulseScale": 22
+  },
+  "shift": {
+    "baseTrips": 5,
+    "bonusTripThreshold": 5,
+    "clearBonusCoins": 60,
+    "coinsPerTripLeft": 20
+  },
+  "score": {
+    "dishBase": 60,
+    "coinDiv": 18,
+    "multCap": 14
+  },
+  "fever": {
+    "durationSec": 8,
+    "chargePerDish": 0.07
+  },
+  "vault": {
+    "base": 250,
+    "step": 75,
+    "frenzySec": 300
+  },
+  "camera": {
+    "fov": 46
+  },
+  "quality": {
+    "exposure": 0.85,
+    "lowFps": 45
+  },
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  },
+  "capabilities": {
+    "needs": {
+      "haptics": "optional"
+    }
+  }
+}

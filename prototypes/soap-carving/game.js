@@ -963,7 +963,9 @@ function shelfTap(p) {
 function bindInput() {
   if (cv.__bound) return; cv.__bound = true;
   // a finger whose lift never arrived (the app took the gesture) must not lock out every later touch; any new finger takes over
-  cv.addEventListener('pointerdown', (e) => { if (mode !== 'play') return; if (penId !== null) { if (e.pointerId === penId) return; penId = null; up(); } penId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } down(point(e), e.pointerType !== 'mouse'); });
+  // a second pointerdown while one is held means its lift was lost; Android then reuses the same id for the next finger,
+  // so even a down with the held id is a new touch
+  cv.addEventListener('pointerdown', (e) => { if (mode !== 'play') return; if (penId !== null) { penId = null; up(); } penId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } down(point(e), e.pointerType !== 'mouse'); });
   cv.addEventListener('pointermove', (e) => { if (e.pointerId !== penId || mode !== 'play') return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (evs.length > 1) for (const c of evs) move(point(c), c.timeStamp); else move(point(e), e.timeStamp); });
   const end = (e) => { if (e.pointerId !== penId) return; penId = null; up(); startAudio(); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);

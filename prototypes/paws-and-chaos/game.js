@@ -1089,13 +1089,52 @@ class CameraRig {
   unblock(world, props) {
     const o = this.target, p = this.pos;
     const outOfToys = () => { for (const q of props || []) {
-      const cx = p.x - q.x, cy = p.y - (q.y + q.k.hh), cz = p.z - q.z, d = Math.hypot(cx, cy, cz), r = q.r + 0.35;
+      const cx = p.x - q.x, cy = p.y - (q.y + q.k.hh), cz = p.z - q.z, d = Math.hypot(cx, cy, cz), r = Math.hypot(q.r, q.k.hh) + 0.35;
       if (d < r && d > 1e-6) { p.x += cx / d * (r - d); p.y += cy / d * (r - d); p.z += cz / d * (r - d); }
     } };
     outOfToys();
     const tHit = this.cast(world, o, p), dx = p.x - o.x, dy = p.y - o.y, dz = p.z - o.z;
     if (tHit < 1) p.set(o.x + dx * tHit, o.y + dy * tHit, o.z + dz * tHit);
     outOfToys();
+  }
+  /** Fraction of the way from o to p clear of toys and plant leaves (1 = all clear), with a small margin. */
+  castSoft(world, props, o, p) {
+    const dx = p.x - o.x, dy = p.y - o.y, dz = p.z - o.z, A = dx * dx + dy * dy + dz * dz;
+    if (A < 1e-9) return 1;
+    let tHit = 1;
+    // toys as spheres round their whole shape (a block's corners too)
+    for (const q of props || []) {
+      const R = Math.hypot(q.r, q.k.hh) + 0.25, ox = o.x - q.x, oy = o.y - q.y - q.k.hh, oz = o.z - q.z, Cc = ox * ox + oy * oy + oz * oz - R * R;
+      if (Cc < 0) continue;
+      const B = 2 * (ox * dx + oy * dy + oz * dz), disc = B * B - 4 * A * Cc;
+      if (disc < 0) continue;
+      const t = (-B - Math.sqrt(disc)) / (2 * A);
+      if (t > 0 && t < tHit) tHit = t;
+    }
+    // a toy just beside the camera would fill the view: stop the camera short of it, so it stays behind the lens
+    const L = Math.sqrt(A);
+    for (const q of props || []) {
+      const qy = q.y + q.k.hh, R = Math.hypot(q.r, q.k.hh);
+      if (Math.hypot(p.x - q.x, p.y - qy, p.z - q.z) - R > 1.1) continue;
+      const tt = ((q.x - o.x) * dx + (qy - o.y) * dy + (q.z - o.z) * dz) / A, tc = tt - (R + 1.1) / L;
+      if (Math.hypot(o.x - q.x, o.y - qy, o.z - q.z) - R < 0.6) continue;
+      if (tc < tHit) tHit = Math.max(0, tc);
+    }
+    // potted plants: the leaves reach higher and wider than the pot the kitten bumps into
+    for (const pl of world.plants || []) {
+      const R = 1.15, ox = o.x - pl.x, oz = o.z - pl.z, Cc = ox * ox + oz * oz - R * R, y1 = 2.9;
+      if (Cc < 0 || (o.y > y1 && p.y > y1)) continue;
+      const A2 = dx * dx + dz * dz; if (A2 < 1e-9) continue;
+      const B = 2 * (ox * dx + oz * dz), disc = B * B - 4 * A2 * Cc;
+      if (disc < 0) continue;
+      const sq = Math.sqrt(disc), ta = (-B - sq) / (2 * A2), tb = (-B + sq) / (2 * A2);
+      if (ta < 0 || ta >= tHit) continue;
+      // inside the circle between ta and tb: is the ray under the leaf top there?
+      const ya = o.y + dy * ta, yb = o.y + dy * Math.min(tb, 1);
+      if (ya < y1) tHit = ta;
+      else if (yb < y1 && Math.abs(dy) > 1e-9) { const t = (y1 - o.y) / dy; if (t < tHit) tHit = t; }
+    }
+    return tHit;
   }
   /** Fraction of the way from o to p that is clear of every solid (1 = all clear), with a 0.3 m margin. */
   cast(world, o, p) {
@@ -1104,7 +1143,7 @@ class CameraRig {
     for (const c of world.colliders) {
       if (c.gate && world.gardenOpen) continue;
       // keep 0.3 m clear of solids; for one the kitten stands right against, test its true size
-      const near = c.cyl ? Math.hypot(o.x - c.x, o.z - c.z) < c.r + 0.3 && o.y > c.y0 - 0.3 && o.y < c.y1 + 0.3 : o.x > c.x0 - 0.3 && o.x < c.x1 + 0.3 && o.z > c.z0 - 0.3 && o.z < c.z1 + 0.3 && o.y > c.y0 - 0.3 && o.y < c.y1 + 0.3;
+      const near = c.cyl ? Math.hypot(o.x - c.x, o.z - c.z) < c.r + 0.45 && o.y > c.y0 - 0.45 && o.y < c.y1 + 0.45 : o.x > c.x0 - 0.45 && o.x < c.x1 + 0.45 && o.z > c.z0 - 0.45 && o.z < c.z1 + 0.45 && o.y > c.y0 - 0.45 && o.y < c.y1 + 0.45;
       const m = near ? 0.15 : 0.3;
       if (c.cyl) {
         // vertical cylinder: circle in x/z, slab in y
@@ -1148,7 +1187,7 @@ class CameraRig {
       // stay inside the space the kitten is in, under the ceiling
       if (cat.z > -12.2) { cand.x = clamp(cand.x, -11.6, 11.6); cand.z = clamp(cand.z, -11.6, 11.6); cand.y = Math.min(cand.y, 8.6); }
       else { cand.x = clamp(cand.x, -13.6, 13.6); cand.z = clamp(cand.z, -33.6, -12.7); }
-      const clear = world ? this.cast(world, tg, cand) * cand.distanceTo(tg) : cand.distanceTo(tg);
+      const clear = world ? Math.min(this.cast(world, tg, cand), this.castSoft(world, props, tg, cand)) * cand.distanceTo(tg) : cand.distanceTo(tg);
       if (clear > best + 0.4) { best = clear; w.copy(cand); }
       if (clear >= Math.min(dist * 0.8, 4.5)) break;
     }
@@ -1162,9 +1201,23 @@ class CameraRig {
         if (this.cast(world, tg, cand) * cand.distanceTo(tg) >= Math.min(dist * 0.7, 4)) { this.yaw += off * damp(snap ? 60 : 4, dt); break; }
       }
     }
+    // still boxed in (the kitten tucked into a corner or against a pot): look down from straight above instead
+    if (world && best < 2.5) {
+      const up = cat.z > -12.2 ? Math.min(dist * 0.85, 8.6 - tg.y) : dist * 0.85;
+      const cand = this.cand.set(tg.x + Math.sin(this.yaw) * 0.05, tg.y + up, tg.z + Math.cos(this.yaw) * 0.05);
+      const clear = Math.min(this.cast(world, tg, cand), this.castSoft(world, props, tg, cand)) * cand.distanceTo(tg);
+      if (clear > best) { best = clear; w.copy(cand); }
+    }
     this.pos.lerp(w, snap ? 1 : damp(C.follow, dt));
     if (world) this.unblock(world, props);
     this.cam.position.copy(this.pos);
+    if (world) {
+      const full = this.pos.distanceTo(tg), want = Math.max(Math.min(full, 1.5), this.castSoft(world, props, tg, this.pos) * full);
+      if (snap || !(this.softD >= 0)) this.softD = want;
+      else this.softD += (want - this.softD) * damp(want < this.softD ? 22 : 4, dt);
+      this.softD = clamp(this.softD, Math.min(full, 1.5), full);
+      if (full > 1e-6 && this.softD < full) this.cam.position.lerpVectors(tg, this.pos, this.softD / full);
+    }
     this.trauma = Math.max(0, this.trauma - dt * 1.4);
     const s = this.trauma * this.trauma * 0.25;
     this.cam.position.x += (Math.sin(this.t * 37) + Math.sin(this.t * 23.3)) * s; this.cam.position.y += (Math.sin(this.t * 31.7) + Math.sin(this.t * 19.1)) * s;
@@ -1472,8 +1525,9 @@ class UIManager {
     this.$('shareFish').textContent = String(fish);
     this.$('shareBtn').hidden = !available;
     card.hidden = false;
+    clearTimeout(this.shareT); this.shareT = setTimeout(() => this.hideShareCard(), 6000); // brief: never parks over play
   }
-  hideShareCard() { this.$('shareCard').hidden = true; }
+  hideShareCard() { clearTimeout(this.shareT); this.$('shareCard').hidden = true; }
   tutorialPaw(show) { this.$('tutorialPaw').hidden = !show; }
   positionTutorialPaw(camera, pos, w, h) {
     const b = this.$('tutorialPaw');
@@ -1796,7 +1850,8 @@ class Game {
     restBase(); this.restBase = restBase;
     on(stick, 'pointerdown', (e) => {
       this.gesture(); e.preventDefault();
-      if (inp.stick) return;
+      // a new press ends any stick finger whose lift never arrived (the same id can come back) and starts a fresh stick
+      if (inp.stick) { inp.stick = null; restBase(); }
       const r = stick.getBoundingClientRect(), k = u();
       const cx = clamp(e.clientX - r.left, 100 * k, r.width - 60 * k), cy = clamp(e.clientY - r.top, 100 * k, r.height - 100 * k);
       inp.stick = { id: e.pointerId, cx, cy, r };
@@ -1813,13 +1868,27 @@ class Game {
     };
     const stickUp = (e) => { const s = inp.stick; if (!s || s.id !== e.pointerId) return; inp.stick = null; restBase(); };
     on(stick, 'pointermove', stickMove); on(stick, 'pointerup', stickUp); on(stick, 'pointercancel', stickUp); on(stick, 'lostpointercapture', stickUp);
+    // a world tap fires once: on its lift, after 450 ms held still with no lift, or when the next press comes first
+    // (some phones lose the lift for good); a late lift after that is ignored
+    const camTap = (c, x, y) => {
+      clearTimeout(c.timer);
+      if (c.fired || c.moved > 10 * u() || c.btn !== 0) return;
+      c.fired = true; this.tapAt(x, y);
+    };
+    on(root, 'pointerdown', (e) => {
+      const c = inp.cam;
+      if (c) { camTap(c, c.x0, c.y0); if (c.id === e.pointerId) inp.cam = null; }
+      // the same id coming back means the stick finger's lift was lost: let the stick go
+      if (inp.stick && inp.stick.id === e.pointerId && !e.target.closest('#stick')) { inp.stick = null; restBase(); }
+    }, true);
     // the rest of the frame: drag = turn the camera, tap = pounce at what was tapped
     on(root, 'pointerdown', (e) => {
       if (e.target.closest('button') || e.target.closest('#stick') || e.target.closest('#ward') || e.target.closest('#langs')) { this.gesture(); return; }
       this.gesture();
       if (!$('langs').hidden) $('langs').hidden = true;
-      if (inp.cam) return;
-      inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, btn: e.button };
+      // a new press replaces any drag finger whose lift never arrived (the same id can come back) with a fresh one
+      const c = inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), moved: 0, btn: e.button, fired: false };
+      c.timer = setTimeout(() => camTap(c, c.x0, c.y0), 450);
       try { root.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
     });
     on(root, 'pointermove', (e) => {
@@ -1830,7 +1899,8 @@ class Game {
     const camUp = (e, cancel) => {
       const c = inp.cam; if (!c || c.id !== e.pointerId) return;
       inp.cam = null;
-      if (!cancel && c.moved <= 10 * u() && performance.now() - c.t < 450 && c.btn === 0) this.tapAt(e.clientX, e.clientY);
+      if (cancel) { clearTimeout(c.timer); return; }
+      camTap(c, e.clientX, e.clientY);
     };
     on(root, 'pointerup', (e) => camUp(e, false)); on(root, 'pointercancel', (e) => camUp(e, true)); on(root, 'lostpointercapture', (e) => camUp(e, true));
     on(root, 'contextmenu', (e) => e.preventDefault());
@@ -1844,7 +1914,7 @@ class Game {
       if (e.code === 'Escape' && this.wardOpen) { this.closedOnPad = true; this.setWard(false); }
     });
     on(window, 'keyup', (e) => { inp.keys[e.code] = false; });
-    on(window, 'blur', () => { inp.keys = {}; inp.cam = null; if (inp.stick) { inp.stick = null; restBase(); } });
+    on(window, 'blur', () => { inp.keys = {}; if (inp.cam) clearTimeout(inp.cam.timer); inp.cam = null; if (inp.stick) { inp.stick = null; restBase(); } });
   }
   drawLangs() {
     const L = this.ui.$('langs'); L.innerHTML = '';
@@ -2352,7 +2422,7 @@ class Game {
     else if (this.onboardingActive && this.tutorialFish && this.tutorialFish.on) goal = this.tutorialFish;
     else if (this.world.gardenOpen && !this.S.gardenSeen && c.zone === 'room') goal = { x: -7, z: -12 };
     else { let bd = 1e9; for (const f of this.quests.fish) if (f.on && f.zone === c.zone) { const d = Math.hypot(f.x - c.x, f.z - c.z) + Math.abs(f.y - c.y) * 1.5; if (d < bd) { bd = d; goal = f; } } }
-    this.quests.pointGuide(c, goal, !this.demo && this.mode === 'play' && (this.onboardingActive || L.on || this.now - this.lastFishAt > 10 || (goal && goal.x === -7)));
+    this.quests.pointGuide(c, goal, !this.demo && this.mode === 'play' && (this.onboardingActive || L.on || this.now - this.lastFishAt > 10 || this.now - this.lastInputAt > 3 || (goal && goal.x === -7)));
     if (this.onboardingActive && this.started && !this.onboardingPounceStarted) this.ui.positionTutorialPaw(this.camera, this.tutorialPawPos, this.w || 1, this.h || 1);
     this.ui.$('meowBtn').classList.toggle('hint', !!(L.on && Math.hypot(L.x - c.x, L.z - c.z) < 5));
     if (this.mode === 'play' && !this.demo) {

@@ -1,0 +1,122 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Procedural Web Audio: no files. One-shots (marimba pops, whoomp, clang, clunk, spin-up, ignition arpeggio, air horn,
+// chain clack, whee chord, brake hiss, firework whistle/boom/crackle, shutter, coin, snip) and held loops (washer hiss
+// with the reactive grime-crunch band, welder buzz, paint aerosol, ride wind, power hum) plus a gentle 4-voice
+// calliope loop. Unlocked on the first gesture; mute is instant.
+
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+
+export class Audio {
+  constructor() { this.ctx = null; this.muted = false; this.loops = {}; this.musicOn = false; this.musicT = 0; this.step = 0; }
+
+  /** Creates/resumes the context inside a user gesture. */
+  unlock() {
+    try {
+      if (!this.ctx) {
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+        this.ctx = new C(); this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(this.ctx.destination);
+        this.comp = this.ctx.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.connect(this.master);
+        const n = this.ctx.sampleRate * 1.5, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        this.noise = b;
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) { this.ctx = null; }
+  }
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.02); }
+  suspend() { try { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); } catch (e) { /* closed */ } }
+  resume() { try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { /* closed */ } }
+
+  _ok() { return this.ctx && this.ctx.state === 'running' && !this.muted; }
+  _env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
+  _tone(f, type, peak, a, dec, t0 = 0, f2) {
+    const c = this.ctx, t = c.currentTime + t0, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + dec);
+    this._env(g, t, a, peak, dec); o.connect(g); g.connect(this.comp); o.start(t); o.stop(t + a + dec + 0.05);
+  }
+  _noise(fc, q, peak, a, dec, t0 = 0, type = 'bandpass', fc2) {
+    const c = this.ctx, t = c.currentTime + t0, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; s.loop = true; f.type = type; f.frequency.setValueAtTime(fc, t); if (fc2) f.frequency.exponentialRampToValueAtTime(fc2, t + a + dec); f.Q.value = q;
+    this._env(g, t, a, peak, dec); s.connect(f); f.connect(g); g.connect(this.comp); s.start(t, Math.random()); s.stop(t + a + dec + 0.05);
+  }
+
+  /** One-shot by name; `k` is an optional index (combo step). */
+  play(name, k = 0) {
+    if (!this._ok()) return;
+    switch (name) {
+      case 'whoomp': this._noise(300, 1.2, 0.5, 0.01, 0.22, 0, 'bandpass', 1400); this._tone(90, 'sine', 0.35, 0.005, 0.15); break;
+      case 'pop': { const f = PENTA[k % PENTA.length]; this._tone(f, 'sine', 0.45, 0.004, 0.32); this._tone(f * 4, 'sine', 0.08, 0.002, 0.08); this._noise(1800, 2, 0.12, 0.002, 0.05); break; }
+      case 'chime': [0, 4, 7, 12].forEach((s, i) => this._tone(659.25 * Math.pow(2, s / 12), 'triangle', 0.22, 0.004, 0.6, i * 0.07)); break;
+      case 'fanfare': [[0, 0], [4, 0.12], [7, 0.24], [12, 0.36], [7, 0.52], [12, 0.6]].forEach(([s, d]) => { this._tone(392 * Math.pow(2, s / 12), 'sawtooth', 0.09, 0.01, 0.5, d); this._tone(392 * Math.pow(2, s / 12), 'triangle', 0.18, 0.01, 0.6, d); }); break;
+      case 'clang': this._tone(880, 'triangle', 0.3, 0.002, 0.9); this._tone(1318, 'sine', 0.18, 0.002, 1.2); this._tone(2093, 'sine', 0.08, 0.002, 0.7); this._noise(4000, 6, 0.15, 0.001, 0.06); break;
+      case 'clunk': this._tone(70, 'square', 0.4, 0.004, 0.25, 0, 40); this._noise(500, 1, 0.6, 0.002, 0.18); this._tone(55, 'sine', 0.5, 0.01, 0.6); break;
+      case 'spinup': this._tone(50, 'sawtooth', 0.12, 0.3, 1.6, 0, 220); this._tone(100, 'sine', 0.18, 0.3, 1.6, 0, 440); break;
+      case 'ignite': for (let i = 0; i < 8; i++) this._tone(PENTA[i % PENTA.length] * (i > 4 ? 2 : 1), 'triangle', 0.14, 0.004, 0.3, i * 0.07); break;
+      case 'horn': [349.23, 440, 523.25].forEach((f) => this._tone(f, 'sawtooth', 0.1, 0.04, 0.7)); break;
+      case 'clack': this._noise(2400, 8, 0.25, 0.001, 0.03); this._tone(1200, 'square', 0.05, 0.001, 0.02); break;
+      case 'whee': [523.25, 659.25, 783.99].forEach((f, i) => this._tone(f, 'triangle', 0.12, 0.05, 0.9, i * 0.03, f * 1.25)); break;
+      case 'brake': this._noise(3000, 0.7, 0.35, 0.05, 1.2, 0, 'highpass', 900); break;
+      case 'whistle': this._tone(400, 'sine', 0.08, 0.05, 0.9, 0, 1400); break;
+      case 'boom': this._tone(65, 'sine', 0.7, 0.004, 0.9, 0, 35); this._noise(200, 0.7, 0.5, 0.004, 0.6, 0, 'lowpass', 80); for (let i = 0; i < 6; i++) this._noise(5000, 3, 0.08, 0.001, 0.05, 0.4 + Math.random() * 0.6); break;
+      case 'shutter': this._noise(3000, 2, 0.4, 0.001, 0.04); this._noise(1500, 2, 0.3, 0.001, 0.05, 0.07); break;
+      case 'coin': this._tone(1318.5, 'square', 0.06, 0.002, 0.08); this._tone(1975.5, 'square', 0.06, 0.002, 0.18, 0.07); break;
+      case 'tick': this._tone(1800, 'sine', 0.1, 0.001, 0.04); break;
+      case 'snip': this._noise(6000, 4, 0.4, 0.001, 0.05); this._noise(4000, 4, 0.3, 0.001, 0.06, 0.08); break;
+      case 'rattle': for (let i = 0; i < 5; i++) this._noise(2200, 5, 0.12, 0.001, 0.03, i * 0.05); break;
+      case 'cheer': this._noise(1400, 0.8, 0.25, 0.08, 1.0); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this._tone(f, 'triangle', 0.08, 0.02, 0.5, i * 0.05)); break;
+      case 'error': this._tone(220, 'square', 0.08, 0.005, 0.15); this._tone(196, 'square', 0.08, 0.005, 0.18, 0.12); break;
+      case 'swap': this._noise(1200, 2, 0.18, 0.01, 0.2, 0, 'bandpass', 3000); break;
+      default: break;
+    }
+  }
+
+  /** Held loop on/off with a 0..1 parameter (wash: grime rate, wind: speed, hum: level). */
+  loop(name, on, param = 0) {
+    if (!this.ctx) return;
+    let L = this.loops[name];
+    if (on && !L) {
+      const c = this.ctx, g = c.createGain(); g.gain.value = 0.0001; g.connect(this.comp);
+      const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true;
+      const f = c.createBiquadFilter(); L = { g, src, f, nodes: [] };
+      if (name === 'wash') { f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.9; const f2 = c.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 750; f2.Q.value = 6; const g2 = c.createGain(); g2.gain.value = 0; src.connect(f2); f2.connect(g2); g2.connect(g); L.crunch = g2; L.cf = f2; }
+      else if (name === 'paint') { f.type = 'highpass'; f.frequency.value = 3500; }
+      else if (name === 'wind') { f.type = 'lowpass'; f.frequency.value = 600; }
+      else if (name === 'weld') { f.type = 'highpass'; f.frequency.value = 5000; const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 120; const og = c.createGain(); og.gain.value = 0.35; o.connect(og); og.connect(g); o.start(); L.nodes.push(o); L.osc = o; }
+      else if (name === 'hum') { f.type = 'lowpass'; f.frequency.value = 200; const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = 55; const og = c.createGain(); og.gain.value = 0.6; o.connect(og); og.connect(g); o.start(); L.nodes.push(o); }
+      src.connect(f); f.connect(g); src.start(); this.loops[name] = L;
+    }
+    if (!L) return;
+    const t = this.ctx.currentTime;
+    if (!on || this.muted) {
+      L.g.gain.setTargetAtTime(0.0001, t, 0.05);
+      clearTimeout(L.kill); L.kill = setTimeout(() => { try { L.src.stop(); for (const n of L.nodes) n.stop(); L.g.disconnect(); } catch (e) { /* stopped */ } if (this.loops[name] === L) delete this.loops[name]; }, 400);
+      return;
+    }
+    clearTimeout(L.kill);
+    const base = { wash: 0.22, paint: 0.14, wind: 0.05 + 0.4 * param * param, weld: 0.12, hum: 0.12 * param }[name] ?? 0.1;
+    L.g.gain.setTargetAtTime(base, t, 0.04);
+    if (name === 'wash') { L.crunch.gain.setTargetAtTime(Math.min(1.6, param * 2.2), t, 0.03); L.cf.frequency.setTargetAtTime(600 + param * 500, t, 0.05); }
+    if (name === 'wind') L.f.frequency.setTargetAtTime(500 + param * 2200, t, 0.1);
+    if (name === 'weld') { L.osc.frequency.setTargetAtTime(110 + Math.random() * 30, t, 0.01); }
+  }
+
+  /** Gentle calliope loop (C major waltz, 4 voices) while the park has power. */
+  music(on) { this.musicOn = on; }
+  update(dt) {
+    if (!this.musicOn || !this._ok()) return;
+    this.musicT -= dt; if (this.musicT > 0) return;
+    const beat = 0.36; this.musicT = beat;
+    const mel = [0, 4, 7, 12, 11, 7, 9, 7, 4, 5, 7, 4, 2, 4, 0, -1, 0, 4, 7, 12, 14, 12, 11, 9, 7, 9, 11, 12, 7, 4, 2, 0];
+    const bass = [0, 0, 0, 7, 7, 7, 5, 5, 5, 0, 0, 0, 7, 7, 2, 2];
+    const s = this.step++ % mel.length, root = 261.63;
+    const f = root * Math.pow(2, mel[s] / 12), c = this.ctx, t = c.currentTime;
+    for (const [mult, type, pk] of [[1, 'square', 0.022], [2, 'triangle', 0.03]]) {
+      const o = c.createOscillator(), g = c.createGain(), vib = c.createOscillator(), vg = c.createGain();
+      o.type = type; o.frequency.value = f * mult; vib.frequency.value = 6; vg.gain.value = f * mult * 0.006; vib.connect(vg); vg.connect(o.frequency);
+      this._env(g, t, 0.02, pk, beat * 0.9); o.connect(g); g.connect(this.comp); o.start(t); vib.start(t); o.stop(t + beat); vib.stop(t + beat);
+    }
+    if (s % 2 === 0) { const b = bass[(s / 2) % bass.length]; this._tone(root / 2 * Math.pow(2, b / 12), 'triangle', 0.06, 0.01, beat * 1.6); }
+    else { this._tone(root * Math.pow(2, (bass[((s - 1) / 2) % bass.length] + 4) / 12), 'square', 0.015, 0.005, 0.12); this._tone(root * Math.pow(2, (bass[((s - 1) / 2) % bass.length] + 7) / 12), 'square', 0.015, 0.005, 0.12); }
+  }
+  dispose() { for (const k of Object.keys(this.loops)) this.loop(k, false); try { if (this.ctx) this.ctx.close(); } catch (e) { /* closed */ } this.ctx = null; }
+}

@@ -10,6 +10,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -41,6 +45,7 @@ jobs:
           if [ "$EVENT" != workflow_dispatch ]; then
             echo "$files" | sed 's/^/  /'
             dirs=$(echo "$files" | { grep -oE '^(prototypes|tools/fixtures)/[A-Za-z0-9._-]+/' || true; } | sort -u | tr '\n' ' ')
+            echo "$files" | grep -qx 'tools/ui-lint.js' && case " $dirs " in *" tools/fixtures/ui-lint/ "*) ;; *) dirs="$dirs tools/fixtures/ui-lint/" ;; esac
           fi
           echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
           echo "games to test: ${dirs:-none}"
@@ -64,7 +69,7 @@ jobs:
     name: Each game starts as an Astrocade bundle
     needs: scope
     runs-on: ubuntu-latest # Ubuntu 26.04: needs Playwright 1.61 or newer
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         if: needs.scope.outputs.dirs != ''
@@ -90,6 +95,20 @@ jobs:
             out=$(node tools/astrocade-bundle-test.js "$d") || { echo "::error::$d bundle test crashed"; fail=1; continue; }
             echo "$d $out" | tr -d '\n'; echo
             echo "$out" | node -e 'const r = JSON.parse(require("fs").readFileSync(0, "utf8")); process.exit(r.started && !r.errors.length && !(r.fail || []).length ? 0 : 1)' || { echo "::error::$d breaks a feed rule (see fail above)"; fail=1; }
+          done
+          exit $fail
+      - name: UI lint (clipped text, overlaps, tap size, contrast, dead bands; 8 languages x 3 phones)
+        if: needs.scope.outputs.dirs != '' && (success() || failure())
+        env:
+          DIRS: ${{ needs.scope.outputs.dirs }}
+        run: |
+          sudo apt-get install -y -qq fonts-noto-core >/dev/null # Devanagari, Bengali, Arabic glyphs as phones have them
+          fail=0
+          for d in $DIRS; do
+            if [ "$d" = tools/fixtures/ui-lint/ ]; then node tools/ui-lint.js --self-test || { echo "::error::ui-lint self-test failed"; fail=1; }; continue; fi
+            [ -f "$d/index.html" ] && [ -f "$d/README.upload.md" ] || continue # games only
+            node tools/ui-lint.js "$d" "/tmp/ui-lint/$(basename "$d")" > /tmp/ui-lint.txt 2>/dev/null || { echo "::error::$d has UI defects (node tools/ui-lint.js $d)"; fail=1; }
+            grep -v '^WARN' /tmp/ui-lint.txt || true
           done
           exit $fail
       - name: Baked sprites match their drawing code

@@ -2,6 +2,37 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
+// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
+// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
+// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
+(function () {
+  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
+  let wait = null, block = null, firing = false, timer = 0;
+  const fire = () => {
+    clearTimeout(timer); const w = wait; wait = null;
+    if (!w || !w.el.isConnected || w.el.disabled) return;
+    firing = true; try { w.el.click(); } finally { firing = false; }
+    block = { el: w.el, until: performance.now() + 10000 };
+  };
+  addEventListener('pointerdown', (e) => {
+    if (wait) fire();
+    block = null;
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
+  }, true);
+  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('click', (e) => {
+    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
+</script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
@@ -104,8 +135,10 @@
       .sheet.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
       #panel.sheet{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
       .sheet:before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:radial-gradient(circle at 12px 0,var(--brass) 7px,transparent 8px) 0 0/24px 12px repeat-x}
-      .sh{text-align:center;font-weight:800;font-size:25px;color:var(--ink);line-height:1;margin:2px 0 20px;padding:0 50px}.sheet::after{content:'';position:sticky;bottom:-14px;display:block;height:28px;margin:0 -14px -14px;background:linear-gradient(rgba(255,243,214,0),var(--cream));pointer-events:none}
-      .x{position:absolute;right:6px;top:8px;width:48px;height:48px;border-radius:24px;background:#f0d79a;border:3px solid var(--brass);display:flex;align-items:center;justify-content:center}
+      .sh{text-align:center;font-weight:800;font-size:25px;color:var(--ink);line-height:1;margin:2px 0 28px;padding:0 50px}.sheet::after{content:'';position:sticky;bottom:-14px;display:block;height:28px;margin:0 -14px -14px;background:linear-gradient(rgba(255,243,214,0),var(--cream));pointer-events:none}
+      .x{position:absolute;right:10px;top:8px;width:42px;height:42px;border-radius:21px;background:#f0d79a;border:3px solid var(--brass);display:flex;align-items:center;justify-content:center;padding:0}
+      /* text label under the round close button; a label wider than the button keeps its right edge on the button's */
+      .x .xl{position:absolute;top:100%;right:50%;transform:translateX(min(50%,21px));margin-top:2px;font-size:12px;line-height:13px;font-weight:800;color:var(--ink);white-space:nowrap}
       .x .ico{width:16px;height:16px}
       .row{display:flex;align-items:center;gap:9px;padding:6px 9px;margin:0 0 6px;border-radius:14px;background:#fffaf0;border:2px solid #ecd49a;font-weight:700;font-size:16px;color:var(--ink)}
       .row.me{background:linear-gradient(#ffe9a8,#ffd267);border-color:var(--brass)}
@@ -310,6 +343,7 @@
   }, true);
   addEventListener('pointercancel', function (e) { delete downs[e.pointerId]; }, true);
 })();</script>
+<script type="importmap">{ "imports": { "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.186.1/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.186.1/three.core.min.js" } }</script><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.186.1/three.module.min.js" crossorigin><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.186.1/three.core.min.js" crossorigin>
 <script src="game.js"></script>
   </body>
 </html>

@@ -89,7 +89,7 @@ let view = 'play', wall = null, gift = null, book = null, hero = null; // 'play'
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
 let S = null, target = [], targetLen = 0, closed = false, back = null, bits = [];
-let pointerDown = false, touched = false, bound = false, press = null, finger = null, fingerAt = 0; // finger: the one pointer the game follows
+let pointerDown = false, touched = false, bound = false, press = null, finger = null, fingerAt = 0, stillAt = -1; // stillAt: the still moment already checked; finger: the one pointer the game follows
 let ac = null, lastTick = 0, timers = [];
 let quality = 0, frameTimes = [], slow = 0, fast = 0; // 0 full, 1 fewer particles, 2 also a still wall
 const cardBacks = [], cardImgs = [];
@@ -539,6 +539,7 @@ function pressTarget(p) {
   if (!S.lines.length && tour() && tour() !== 'draw' && onButton(SKIPB, p)) return 'skipTour';
   if (shareShown() && (onButton(SHAREB, p) || onPill(p))) return 'share';
   if (townOpen() && onButton(WALLB, p)) return 'toTown';
+  if (townBusy() && onButton(WALLB, p)) return 'townBusy';
   if (muteShown() && onButton(JAR, p)) return 'jar';
   if (muteShown() && onButton(MUTE, p)) return 'mute';
   if (S.won >= 0) return 'skip';
@@ -553,6 +554,7 @@ function release(p) {
   if (pr.what === 'share' && (onButton(SHAREB, p) || onPill(p))) return shareGame();
   if (pr.what === 'wall') return wallTap(p);
   if (pr.what === 'skipTour' && onButton(SKIPB, p)) { (save.ftue || (save.ftue = {})).skip = true; persist(); return; }
+  if (pr.what === 'townBusy') { townPop = 0.001; beep(392, 0.08, 'triangle', 0.05); return; } // finish the picture first: a little wiggle, nothing is lost
   if (pr.what === 'toTown' && onButton(WALLB, p)) { beep(880, 0.1, 'triangle'); buzz('tap'); return openTown(() => { view = 'play'; S.idle = 0; }); }
   if (pr.what === 'jar' && onButton(JAR, p)) { if (!(save.ftue || {}).jar) { (save.ftue || (save.ftue = {})).jar = true; persist(); } return openBook(); }
   if (pr.what === 'hero') return heroTap();
@@ -568,15 +570,17 @@ function bindInput() {
   if (bound) return; bound = true;
   cv.addEventListener('pointerdown', (e) => {
     if (mode !== 'play') return;
-    // A second finger is ignored while the first one moves. A finger whose lift never arrived (the app can swallow it,
-    // and the browser then calls every new touch non-primary) goes quiet, and the next touch takes over from it.
-    if (finger !== null && finger !== e.pointerId && !e.isPrimary && performance.now() - fingerAt < cfg.staleFinger * 1000) return;
+    // Every new touch takes over: a finger whose lift never arrived (the app can swallow it) is lifted first,
+    // so its line is judged, or waits to be carried on, as after a real lift.
+    if (finger !== null) up({ pointerId: finger, type: 'pointerup' });
     if (press && press.what === 'town') town.up();
     finger = e.pointerId; fingerAt = performance.now(); press = null;
     e.preventDefault(); startAudio(); touched = true;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
     const p = point(e), what = pressTarget(p);
-    if (what) { press = { what, p }; if (what === 'town') town.down(p); return; }
+    // buttons act on the press, so a tap whose lift is lost still works; the town itself still pans and taps on the lift
+    if (what === 'town' && town.onHud(p)) { town.tap(p); return; }
+    if (what) { press = { what, p }; if (what === 'town') town.down(p); else release(p); return; }
     pointerDown = true; S.look = p; S.mood = 'draw'; S.sadFor = 0; S.idle = 0;
     // a finger that lifts and comes back near the end of the line carries on with it
     if (S.pen && S.liftAt && dist(p, S.pen[S.pen.length - 1]) <= cfg.liftReach) S.liftAt = 0;
@@ -635,8 +639,11 @@ function mergeTown(o) {
   if (Array.isArray(o.rares)) for (const r of o.rares) if (Number.isInteger(r) && r >= 0 && r < RARES.length && !m.rares.includes(r)) m.rares.push(r);
   if (Number.isInteger(o.dd) && o.dd > m.dd && o.dd < 30000000) m.dd = o.dd;
 }
-/** The town button shows from the first friend on (also through a celebration, where the "+1" flies to it). */
-const townShown = () => mode === 'play' && view === 'play' && save.level > 0 && !S.dailyPic && (S.won >= 0 || !S.lines.length);
+/** The town button shows from the first friend on (also through a celebration, where the "+1" flies to it), and stays
+ *  in its place mid-picture, dimmed, so the HUD row never opens a hole. */
+const townShown = () => mode === 'play' && view === 'play' && save.level > 0 && !S.dailyPic;
+/** Mid-picture (a part already drawn) the button waits: a tap on it only wiggles it, never draws there. */
+const townBusy = () => townShown() && S.won < 0 && S.lines.length > 0;
 /** ...and opens only between pictures: leaving mid-picture would lose a drawn part. */
 const townOpen = () => townShown() && S.won < 0 && !S.lines.length;
 /** 'open' when today's picture of the day waits, 'done' once fixed today, null before chapter 2 is finished. */
@@ -685,6 +692,7 @@ function drawTownButton() {
   if (!townShown() && tour() !== 'town') return;
   const b = WALLB, cx = b.x + b.s / 2, cy = b.y + b.s / 2, k = 1 + Math.sin(Math.min(1, townPop) * Math.PI) * 0.18;
   g.save(); g.translate(cx, b.y + b.s); g.scale(k, k); g.translate(-cx, -b.y - b.s); // the pop grows up from the disc's foot, so it never covers its word
+  if (townBusy()) g.globalAlpha = 0.5;
   disc(b);
   box(g, b.x + 22, b.y + 44, 52, 34, 6, SUNNY);
   g.fillStyle = CORAL; g.beginPath(); g.moveTo(b.x + 14, b.y + 48); g.lineTo(cx, b.y + 18); g.lineTo(b.x + 82, b.y + 48); g.closePath(); g.fill();
@@ -692,7 +700,8 @@ function drawTownButton() {
   g.fillStyle = '#A86A3D'; g.beginPath(); g.ellipse(cx - 11, b.y + 62, 5, 9, 0.4, 0, 7); g.fill(); g.fillStyle = SKY; g.beginPath(); g.ellipse(cx + 11, b.y + 62, 5, 9, -0.4, 0, 7); g.fill();
   g.fillStyle = NAVY; g.beginPath(); g.arc(cx - 4, b.y + 62, 2, 0, 7); g.arc(cx + 4, b.y + 62, 2, 0, 7); g.fill();
   g.restore();
-  if (dailyState() === 'open' && townShown()) { g.fillStyle = SUNNY; g.beginPath(); g.arc(b.x + b.s - 10, b.y + 12, 13, 0, 7); g.fill(); g.strokeStyle = WHITE; g.lineWidth = 4; g.stroke(); }
+  // today's picture waits in the town: a small gold star on the corner (a plain dot read as a notification badge)
+  if (dailyState() === 'open' && townShown() && !townBusy()) sticker(() => star(g, b.x + b.s - 8, b.y + 12 + Math.sin(S.t * 3) * 2, 17, SUNNY, 0.2));
   tag(T('town'), b);
 }
 /** After a win that brings a new friend, a "+1 My Town" pill flies from the picture to the town button; Patch cheers. */
@@ -835,6 +844,12 @@ function update(dt) {
   if (!S.pen && S.won < 0) S.idle += dt;
   if (S.dotPop > 0) S.dotPop = Math.max(0, S.dotPop - dt * 2.5);
   if (S.pen && S.liftAt && performance.now() - S.liftAt > cfg.liftGraceMs) judge();
+  // a finger whose lift never arrives (the Android app can lose every lift) sends no more moves: a line that already
+  // fits and has stood still for a moment is judged as if lifted, so the picture never waits for a lift that will not come
+  if (S.pen && pointerDown && !S.liftAt && finger !== null && fingerAt !== stillAt && performance.now() - fingerAt > cfg.stillJudgeMs) {
+    stillAt = fingerAt; const pen = toLevel(resample(S.pen, STEP));
+    if (longEnough(pen) && passes(pen)) { finger = null; pointerDown = false; judge(); }
+  }
   if (S.sadFor > 0 && (S.sadFor -= dt) <= 0 && S.won < 0 && S.mood !== 'draw') S.mood = 'wait';
   if (S.morph) {
     const m = S.morph, k = ease(S.age(m.k) / cfg.morphSeconds);
@@ -1097,7 +1112,7 @@ function shareGame() {
   sharePending = true; nudge = -1; pill = -1; shared = true; setTimeout(() => { sharePending = false; }, 3000); // never a dead button if the sheet never answers
   beep(880, 0.08, 'triangle'); buzz('tap');
   const alive = LEVELS.filter((_, n) => drawnAll(n)).length;
-  Promise.resolve().then(() => lib.share({ text: alive >= 2 ? T('shareCount').replace('{n}', alive) : T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
+  Promise.resolve().then(() => lib.share({ title: 'Fix It Doodle: Pet Rescue', text: alive >= 2 ? T('shareCount').replace('{n}', alive) : T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
 }
 
 let bgVeiled = false;

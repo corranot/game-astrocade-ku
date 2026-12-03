@@ -1015,3 +1015,396 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     to wait); Reel & Hatch input has no same-pointer-id early return, so lesson 160's reuse bug does not apply there.
     *Rule:* every new player string is screenshotted in its longest language (es or fr) and checked for a number or
     unit left alone on a line, not only for clipping.
+164. **When lifts are lost for good, anything that acts on the lift dies: buttons, world taps and held controls**
+    (lost-lift sweep over every list_my_games game, 2 Dec 2026). Fixing the press path was not enough: DOM buttons acting
+    on click, pointerup-only tap helpers, world taps (pounce, honk, throw, place) and hold buttons that let go only on
+    their own pointerup all stayed dead or stuck. Fixes: the shared shim `tools/shims/lost-lift-tap.js` as the first
+    script (fires el.click() after 450 ms without a lift or at the next press, then drops the late real click for 10 s;
+    1.5 s was too short and a resting finger fired twice); world taps fire once on the lift, after 450 ms still, or at
+    the next press; holds also release on the next press. Audit notes: `live-play.js` MODE=reuse must install its
+    interceptor at document start (installed after load, the shim saw two downs per touch), must serve
+    `charset=utf-8` (else every non-Latin label looks garbled), and its click counter reads press-acting buttons as
+    dead, so judge those from the shots. Run SwiftShader audits at most 2 at a time; under load a lift can arrive
+    seconds late and fake double fires. Zero-defect review of the sheets also caught old defects in the same drafts
+    (dead bands, icon-only buttons, a camera inside the cat, a hint stuck in the old language, Arabic "!" at the wrong
+    end under RTL); fix them in the same publish.
+
+165. **Audit the whole account from the public profile, not game by game** (SEEN compliance audit, 2 Dec 2026).
+    `GET /v3/games?view=profile&username=Larisha` carries `capabilities`, `thumbnailUrl`, `animatedThumbnailUrl`,
+    `hasLeaderboard` and `playContextCdnUrl`; one fetch per game of that gzip gives the live code to grep. 65 games
+    audited in about a minute (`production/market/2026-12-02T1400-seen-compliance-audit/`). Grep `share` with
+    wrappers in mind (`hostLib?.share?.(`, `window.lib?.share?.(`, a local `share(` alias): a narrow regex reported
+    four false misses. A title saved through `save_draft` on a published game does NOT go live at once, whatever the
+    tool text says: `list_my_games` and the profile kept the old title (`unpublished_edits: true`) until the
+    coordinator published; live 2 Dec 14:26 UTC. A rename is a normal draft plus publish.
+
+166. **`three.module.min.js` pulls the unminified core, and slow phones cut the wrong thing first** (Dum Biryani,
+    2026-12-02). The owner analytics page showed Dum as the only cooking game missing two platform benchmarks
+    (TTFI 5.7 s against under 5 s, FPS Moderate). Root causes: Dum imported cdnjs `three.module.min.js`, which
+    imports `three.core.js` (205 kB gzip unminified), because it lacked the import-map remap the newer games
+    carry; and its adaptive quality spent three 1.2 s slow windows lowering particles before it touched
+    resolution, though fill rate is what slows a phone GPU. Fix: the import map plus modulepreload, resolution
+    first, phones start at 648p and climb on the title, lean shadows while a switch-off waits. Measured on the
+    4x-throttled profile: 122 kB less, loader 0.9 s sooner to 50%. *Rule:* every Three game that imports the
+    cdnjs module build carries the `three.core.js` → `three.core.min.js` import map (grep the served srcdoc's
+    request waterfall, `WF=1 node tools/live-load.js`, for `three.core.js`); an adaptive-quality ladder drops
+    resolution before effects. The touch audit also found that the reveal speed-up tap could land on the
+    result card's Rank pill as the card appears and open the leaderboard; result-card buttons now ignore taps for
+    450 ms after the card shows. Audit runs in parallel on 4 cores starved the 2-second masala prompts and
+    stalled every mode on both old and new builds: run SwiftShader touch audits one at a time.
+
+167. **A rename checks the cover the same round; word-for-word means spaces and symbols too (2 Dec 2026).** Mega
+    Dozer ("Crush & Mine" to "Crush & Dig") and Candy Cave Vacuum ("Candy Mine" to "Candy Cave") were renamed and
+    published with covers still showing the old words; the owner caught it ("judul di thumbnail juga harus sama").
+    Fix: an edit-only `generate_thumbnail` that keeps the art and swaps the words, reviewed full size and at card
+    size, `set_thumbnail`, then a publish. Review then rejected "CandyCave" (no space) and "Splash Master 2" (no
+    "#"): spell out spacing and symbols in the instruction and check them letter by letter. Rule in `CLAUDE.md`
+    ("The title on a cover matches the game's title"). Report:
+    `production/market/2026-12-02T1545-cover-title-check/report.md`.
+
+168. **An icon-only close button and a game missing the lost-lift shim; strict reuse audit (Dum Biryani, 2 Dec
+    2026).** Review found the Kitchen panel's close button was an X with no text (the "text on every control"
+    rule). Fix: a localized "Close" label under the round button in all 8 languages, measured on every panel (the
+    widest, French, kept 8 px from the sheet edge only after the button moved from right 6 px to 10 px; the title
+    gap grew to 28 px so the label never touches the first row). Dum was also on the sweep's "click-only" list:
+    its DOM buttons fired on click, which never comes after a lost lift. It now carries the shared
+    `tools/shims/lost-lift-tap.js` as its first script. The audit bot's `REUSE=1` mode now also swallows trusted
+    touchend and click (not only pointerup), matching what the Android app does; plain, stuck, held and strict
+    reuse all passed 12/12. *Rule:* measure a new label after the panel's open animation ends (1.5 s), or the
+    scale transform reports false overlaps and false tap misses.
+
+169. **A result card that waits for a tap is a stopping point; a Skip pill placed in game space drifts on tall
+    phones (Martabak Master, 2 Dec 2026).** Owner analytics put Martabak's median session at 77 s, under the
+    90 s significant-play threshold (`sig_threshold` 90 s, `[SEEN: backend-seen-live.md]`). A touch bot that
+    cooks perfectly needs about 40 s per customer, about 123 s for night 1's three, so the median player leaves
+    inside night 1, around the first result card `[INFERRED]` (the exact drop point is `[UNKNOWN]`: the funnel
+    logs go to `lib.log`, which we cannot read). The card waited for "Tap to continue" with no time limit. Fix
+    `[DESIGN CHOICE]`: after 6 s (`resultAutoNext` in the game's settings, 0 turns it off) the next customer steps
+    up on their own, and a timer bar under the prompt empties to show it; a tap still skips at once. The same
+    run found the first-order tutorial's Skip pill drawn at y 20 in game space, which on a 360x780 phone lands
+    140 px down, under the "Night 1 open for business" banner; it now sits at `20 - OY`, in the top bar like
+    the other pills. *Rule:* anything meant to sit in the top bar is placed relative to the screen top
+    (`-OY`), never at a fixed game-space y; and every between-rounds card in a short-session game advances on
+    its own.
+    Review then caught the pan lid of the "Lid on... cooking!" beat flying in from above the screen and across
+    the Night pill for a moment; a momentary overlap counts as a defect too. A first fix kept it below the top
+    bar but it still crossed the order card's text, so the lid now slides in from the right and out to the left
+    at pan height, fading at both ends. *Rule:* check animation paths against the HUD and every text card, not
+    only resting positions; a sideways path at the object's own height is the simplest clear route.
+
+170. **Read the play-duration chart against its benchmark before changing session length (cooking games, 2 Dec
+    2026).** The owner analytics page draws each game's play-duration buckets with the platform benchmark as a
+    dotted curve `[SEEN]`. Ice Cream (median 1:43) follows the curve within 3 points in every bucket, and a touch
+    bot found no screen in its loop that waits for the player, so it got no change. Martabak (median 1:18) sits
+    8 points over the curve at 1-2 min and 10 under at 5-10 min; night 1 takes ~2 min and its summary waited for
+    a tap. Fix `[DESIGN CHOICE]`: the summary opens the next night after 10 s with no touch (`nightAutoNext`),
+    with a timer bar under Next Night; any touch restarts the wait, so the shop, gifts, missions and album stay
+    reachable. *Rule:* find the bucket that is out of line with the benchmark and the screen where the game
+    waits at that time, then change only that screen.
+
+171. **A panel sized for live data must also fit its empty state (Martabak Master, 2 Dec 2026).** The night
+    summary's Top Chefs panel was a fixed 452 px box built for 10 leaderboard rows; with no rows yet (loading,
+    or a new player) it showed one line in a big empty band, and the coordinator's review flagged it. Fix: the
+    panel sizes to its rows, the empty or loading state shows the player's own row (rank when known, lifetime
+    points) plus the hint, and the card and buttons stay centred around it. On 360x640 the Settings label under
+    the gear touched the stall sign (label bottom 106, sign top 92); short screens now tuck the gear and label
+    up so the label ends at 84, 8 px clear. *Rule:* every list or panel is shot in its empty, loading and full
+    states at 360x780 and 360x640 before review, and every HUD label is checked against the world art below it
+    on the shortest screen.
+172. **Parallel headless audits fail on timing, and a new game must check `list_my_games` before `create_game`
+    (Kitty Winter Skate, 2 Dec 2026).** *Broke:* seven touch audits started at once on one container failed on
+    timing (a GRIND hold, a sound tap read late, a language tap counted twice); the same code passed all seven run
+    one after another. A Fresh-Eyes Bug Hunter found 8 real bugs that a full 4-mode audit had passed: GRIND's own
+    press cleared its hold, the final save was dropped on destroy, the Frost Vault paid twice a day, a clock set
+    back farmed bounties, timers ran under open menus, a long press fired twice, a stale stick ghosted, and a late
+    cloud save lost the session's coins. The new game again imported cdnjs `three.module.min.js` without the
+    `three.core.js` -> `three.core.min.js` remap (lesson 166): 574 kB transfer became 290 kB, three-ready on slow
+    4G 3.1 s -> 1.6 s. A boot-time `setGear` rebuilt the whole rig for unchanged gear (~0.5 s throttled). A scroll
+    list showed a sliver of a cut card at its bottom edge. Before uploading, `list_my_games` showed a private game
+    of the same name made by wish the same hour; the build went to a new game instead of over it. *Worked:*
+    regression tests watched failing on the old code first (4 fail -> 24/24); the RTL audit caught the stick zone
+    moving to the right side. *Rule:* run headless touch audits one at a time (or one per core) and treat a
+    failure that only appears in parallel as timing, re-run it alone before fixing code; start every new Three game
+    from an index.html that already has the core remap; skip rebuilding a rig when the gear did not change; a
+    scroll list gets a bottom fade so a partly visible row reads as "more"; call `list_my_games` before
+    `create_game` and never save over a wish-made game without the owner.
+173. **A reload check finds what a single-session audit cannot, and raw CDP touches break the held harness
+    (Kitty Winter Skate full playtest, 2 Dec 2026).** Asked whether the full playtest audit had been run, the touch
+    steps grew from 30 to 49 checks: every quest's Go, buying a hat and a jacket, the weekly score reaching
+    `lib.addPlayerScoreToLeaderboard`, and a save -> reload -> restore pass. The reload found a real defect: the
+    Rank pill showed "Go" instead of the week's rank until a new combo banked; it now reads the rank on load. In held
+    mode, the step's own two-finger `Input.dispatchTouchEvent` calls (and the reload) dropped the harness's held
+    finger, after which no touch event reached the page at all; pressing the held finger again (`A.lostLift`) after
+    them made held real again. *Rule:* every touch audit ends with a reload pass (coins, gear, streak, tutorial,
+    rank pill, one tap after reload); a held-mode failure where the page logs no pointer events is the harness, not
+    the game, and is proved by logging events before changing game code.
+
+174. **Review at 360 wide even when the app frame is 720, and the shim double-fires on redrawn buttons (tap-reuse
+    sweep wave 2, 2 Dec 2026).** Ten click-only games got the lost-lift shim and passed the four-mode audit, yet the
+    coordinator rejected all five "clean" ones on the 360-wide frames: titles cut, pills over scores, button rows
+    overflowing. The real host frame is a 720x1280 iframe scaled down (bedah.md §1), but the 360 check is the owner's
+    rule; a `--fit720 = innerWidth/720` zoom on the UI layers fixed them all with no change at 720. Two more root
+    causes: tooltip and ring positioning added up element offsets but missed the CSS translate used to push the HUD
+    to tall-phone edges (Snow tip over Retry), and a press held over 450 ms on a button whose click redraws it gives
+    the shim's click plus a late real click on the new element (Turbo shop; fixed with a game-side `oncePerPress`).
+    A label class we added (`.fs-lbl`) collided with the game's own class name. *Rule:* check every sheet at 360x780
+    before sending it; when HUD elements move by transform, position overlays from `getBoundingClientRect`, not
+    offset sums; guard buy-and-redraw buttons with one action per press; prefix any class we add to a game.
+
+175. **A red-team pass finds what a passing audit cannot: run-together numbers, per-frame layout reads and a load hook
+    the tool never sees (Kitty Winter Skate red team, 2 Dec 2026).** *Found:* a combo badge built as `x1  90` collapses
+    to "x190" in HTML; `updateGoal` reads `clientWidth/clientHeight` and writes `style.left/top` every frame and `fmt`
+    calls `toLocaleString` per frame (top game-side self-times at 4x CPU); the game never calls `__load.done()`, so
+    `tools/load-time.js` cannot report its first frame; three blocking font stylesheets load for every language.
+    *Worked:* checking launch order against `[SEEN]` gates (plays-based hold, `beta_same_creator_penalty:0.25`,
+    seasonal row timing `[UNKNOWN]`). *Rule:* never join two numbers with spaces in one text node (use separate
+    elements or a visible separator); cache viewport size on resize and write HUD text only on change; every Three
+    game calls `__load.done()` after its first drawn frame; load only the active language's font, non-blocking.
+
+176. **Make load measurable before optimising it (Kitty Winter Skate P0 round, 2 Dec 2026).** *Broke:* the game never
+    called `__load.done()`, so `tools/load-time.js` timed out and the only number was an emulator 4.1 s with no breakdown.
+    *Worked:* a stub `window.__load` in index.html plus `done()` after the first `render()`; then the timeline split
+    cleanly: three-ready 0.38 s on 4G, first picture 2.39 s (4x CPU, SwiftShader), of which world build is ~0.3 s JS
+    and the rest is compiling 34 shader programs in software GL. Plain `THREE.Points` draw square flakes; give them a
+    round texture. *Rule:* every game calls `__load.done()` after its first drawn frame; report load as three-ready /
+    first picture with the CPU and GL profile named; count `renderer.info.programs` when the first frame is slow.
+177. **Fire messages in a burst and look at the screen mid-beat (Kitty Winter Skate notification red team, 2 Dec
+    2026).** *Broke:* a 3-slot toast queue let the 4th message overwrite the biggest one (Quest clear and its Share
+    never showed), the rest arrived 9.5–14 s late, and the cinematic letterbox sat above the HUD and cut Jump/Grind in
+    half. A 49-check touch audit passed through all of it because it fires one event at a time and never shoots
+    during a beat. The fix's own re-test then found a centred toast only 180 px wide (`left:50%` + `translateX(-50%)`
+    shrinks to half the parent), which turned a merged message into a 9-line block. *Worked:* priority + merge (one
+    line per part, each part on its own timer) instead of a queue; HUD above the letterbox; `width:max-content` on
+    centred overlays. *Rule:* every game's QA fires a scripted burst (quest + bounty + record + pickup in one frame)
+    and screenshots it mid-beat at 360x780 and 360x640 in an RTL and a tall-script language; a centred absolute
+    overlay gets `width:max-content` + `max-width`.
+178. **A fresh-eyes code read finds state bugs a passing touch audit never reaches (Dish Stack Frenzy M3, 2 Dec 2026).**
+    *Found:* the first load was built before the save was read, so returning players got the tutorial rack and level-1
+    trips; a timed 2x bonus kept paying after its timer ended because the cached modifiers were only rebuilt on
+    purchases; Fever music and tint stayed on when a new load replaced a fevered one; the vault unlock counted clears per
+    session instead of lifetime; rush waves always fell back to one fixed split because the solvability check used
+    trips minus one; a second 16 h vault claim on the same day grew the streak; a reuse-mode audit caught the Fever
+    meter firing only on click. *Worked:* a bug-hunter subagent with a 20,000-load random simulation of the pure logic
+    found no stuck loads, then each bug got a regression check watched failing on an unfixed copy before the fix.
+    *Rule:* rebuild a load that nothing has touched when a late save arrives; recompute cached modifiers when any
+    timed effect ends; end every effect of a state (audio, CSS class) wherever that state object is replaced; gameplay
+    buttons in the HUD act on pointerdown, like the action buttons.
+179. **A test script's own strings and shortcuts look like game bugs (Kitty Winter Skate review, 2 Dec 2026).**
+    *Broke:* the coordinator flagged English toasts in a Bengali shot and a Coins pill stuck at 0, both made by the
+    burst script (English literals, a toast call that skipped the coin award). Real defects found in the same round:
+    hard letterbox bars still crossed the corner buttons, and `overflow:hidden` + `line-height:1` cut the Indic
+    i-vowel sign (ि) on every HUD label in hi and bn. *Worked:* drive tests through the game's own `T()` and real
+    award paths; a vignette instead of bars; room above clipped labels. *Rule:* test scripts never type player-facing
+    text and never call a display helper in place of the real game path; every clipped label is checked in hi and bn,
+    whose vowel signs rise above the em box.
+
+180. **A width-bound camera leaves dead bands; an inline span hides overflow from probes (Dish Stack Frenzy review
+    round 2, 2 Dec 2026).** *Broke:* the coordinator saw a 15 % empty floor band on a tall phone, jagged edges (MSAA
+    off below "high" quality, DPR capped at 1.2) and a HUD of 9 pills; my overflow probe had passed a clipped Spanish
+    label because an inline span reports 0 width, and Hindi/Bengali vowel signs were cut by `line-height:1`.
+    *Worked:* fit the camera's width to what the player uses (dishes, doors), not the outermost frame, then tilt until
+    the height fills; a stat row plus one row of labelled tiles; per-control 2x crops per language, read at 2x.
+    *Rule:* labels the probe or `fit()` must measure are block elements; every clipped-text check zooms the hi and bn
+    crops; antialias stays on for every quality level.
+
+
+181. **Fill height without cropping what the player reads (Dish Stack Frenzy review round 3, 2 Dec 2026).**
+    *Broke:* to kill the floor band in round 2 I let the camera crop the outer cabinets; review rejected it (cut
+    Plates and Mugs), the step 2 ring ran off screen over a label, and hiding the action bar with no stack brought the
+    band back in Fever. *Worked:* fit the camera to keep every gameplay object whole with an edge margin, then spend
+    the leftover height above the scene on wall decor instead of cropping; keep fixed bars visible and dim them when
+    idle; cap a spotlight ring by its distance to every screen edge. *Rule:* never trade a cut gameplay object for a
+    filled screen; check every bottom bar in each game state (Fever, empty stack, tutorial), not only the default.
+182. **Rebuilt buttons fire twice and shared class names move HUD pills (Sunset Carnival M1-M4, 3 Dec 2026).**
+    *Broke:* a shop button that redraws its list on the touch lift bought twice, because Chrome sends the trailing
+    click to the new button under the finger (per-element dedupe never sees it); the photo Drone toggle and the
+    Ferris Exit failed the same way. The goal pill's "pop" animation class collided with the floating world-pop
+    `.pop{position:absolute}` rule and slid the goal pill over the Menu button. A decor drag that set the piece to
+    the ground point under the finger ran away because the camera follows the piece. A paint guidance point was
+    set by hand in empty air, so the aim and chevron pointed at nothing. *Worked:* the full real-touch audit
+    (60 checks, four finger modes, en + hi) found every one; a module-wide "a click within 450 ms of a fired
+    touch lift is dropped" rule in `onTap`; drag by ground delta; guidance points snapped to the nearest real
+    vertex of each target mesh. *Rule:* one touch is one action across all buttons, not per element; animation
+    classes get unique names; drags that move the camera are relative; every guidance point is derived from the
+    mesh it points at.
+183. **Sunset Carnival draw-call gate and code-read bugs (3 Dec 2026).** *Broke:* draw calls 68 against a plan budget of
+    55 were first written down as a "documented deviation"; the coordinator ruled a measured budget miss a gate fail.
+    A read-only bug hunt then found seven bugs the 60-check touch audit could not see: one failed save read disabled
+    saving for the whole session, a speedrun's paint overwrote the saved park, quitting a run left tool loops on, a
+    lost stick finger with a different pointer id kept walking, a line-end comment swallowed an assignment, and the
+    vault dots ignored a broken streak. *Worked:* a per-vertex roughness/metalness/tint "kit" material (one draw per
+    multi-material instanced prop), hiding idle pools and empty batches, `forceSinglePass` on additive double-sided
+    beams: 68 -> 46-54 with no feature cut; measuring per-object draws (`onBeforeRender` per camera) instead of
+    guessing. *Rule:* a plan budget is a gate, never a note; run a code-reading bug hunt alongside the touch audit,
+    and test lost lifts with a different pointer id in another screen zone, not only the same id.
+184. **A toast fired inside a menu hides behind it; trigger every message from every state (Dish Stack Frenzy red team, 3 Dec 2026).**
+    *Broke:* the toast had z-index 24 and menus 30, so "Need 80 coins" and "Steady Hands Lv.2!" fired from the Upgrades
+    and Sets menus showed as a dimmed strip cut off by the panel edge: the answer to a tap was lost and the text was
+    cut. Three earlier review rounds missed it because they shot toasts only over open play. Also `hemiFever` was
+    declared but never wired, so Fever's golden-hour light never happened, and a golden dish (pale tint) read as a
+    dirty bowl. *Worked:* a notification probe that fires each toast from each state (open play, menu, wrap card,
+    empty board, locked vault) and shoots it; a fresh-eyes code read then caught the toast aligning to the hidden wrap
+    card when a menu sits over it, and an async `suspend()` race. *Rule:* a message layer sits above every panel it
+    can fire from and is placed against the panel that is visible; audit notifications by trigger x state, not by
+    screen; grep for declared-but-unused look values (colours, lights) in every review.
+
+185. **Coordinator visual review of Sunset Carnival (3 Dec 2026).** *Broke:* guests' hair shell covered their faces
+    (a sphere cap reaching below the eyes, open at the bottom) and the instance tint turned hands, neck and shoes
+    the shirt colour; guests pushed out of the player's 2.8 m ring stacked inside each other; the goal pill wrapped
+    to two lines; the decor strip cut its last card at the screen edge; the Polaroid photographed whatever wall the
+    player faced; the deck filled the lower half of every portrait shot, at a low render scale (low tier 0.65 DPR, no
+    MSAA) that made it look pixelated and moire. *Worked:* kit material tint masks per surface (skin, cloth, hair keep
+    the guest's colours, eyes and sneakers keep theirs), a hair cap that leaves the face open, guest-to-guest
+    separation, goal words on one line with the count beside the bar and a shrink-to-fit floor of 10 units, a 5x2
+    decor grid, a drone default for photos, a slight upward start pitch, painted boardwalk planks with low-frequency
+    grain, higher DPR caps with MSAA on every tier. A new 8-language fit test (`tests/lang-fit.js`) found French
+    "Lampadaire" breaking mid-word. *Rule:* review faces and characters at full size before calling a crowd done,
+    and measure every label in every language (not only English) with a script that fails on overflow.
+
+186. **A photo camera must frame the subject from every place the player can stand (Sunset Carnival, 3 Dec 2026).**
+   *Broke:* the Polaroid "drone" sat 6 m behind the player at 8 m, so a snap taken at the entrance framed only the arch
+   sign. A wood texture with two painted planks read as rainbow noise across the whole deck. *Worked:* the drone
+   orbits the park centre, not the player, and was checked from two headings before the audit. *Rule:* check a
+   camera that depends on the player's position from the real audit flow and from at least two positions. Keep
+   floor textures that cover the whole view calm: small tone steps, no saturated stripes.
+
+187. **A key moment's camera must face what the moment is about (Sunset Carnival, 3 Dec 2026).** *Broke:* after
+   Open Park! the hero still faced the entrance arch, so the new guests walked straight into the camera and the shot
+   showed a crowd and empty floor, not the revived park. At 360x640 the centred side column also rose into the hint
+   card. *Worked:* turn the hero to face the park and spawn the first guests ahead of the hero, cheering toward it.
+   Pin the side column below the hint's lowest possible edge. *Rule:* for each key moment, set the hero's pose so the
+   subject fills the frame, and run the audit at 360x640 as well as 360x780.
+188. **A drawing game must judge a finished line without its lift** (Fix It Doodle: Pet Rescue pre-publish audit, 3 Dec
+    2026). *Broke:* the draft passed plain, stuck and held touch audits, but `touch-check.js` had no `reuse` mode; once
+    added (no pointerup, touchend or click ever reaches the game, every finger has the same id) the first line drawn was
+    never judged, because a stroke ends only on a lift. Every later tap then landed one step behind: 12 of 33 checks
+    failed and chapter 1 never reached its wall. Buttons already acted on the press, so only drawing broke. *Fix:* a
+    line that already fits and has had no move for `stillJudgeMs` (450 ms) is judged as if lifted; a line that does
+    not fit still waits for a lift or the next touch. All four modes then passed the whole flow (33 steps each). The
+    same audit's 2x review found two defects all earlier rounds missed: an unbuilt building's dashed outline, drawn
+    without its name at the town's edge, read as a stray line through friends (now drawn only with its name), and a
+    plain yellow dot on My Town for the picture of the day read as a notification badge (now a small gold star).
+    `retain-shots.js` also still asserted the old Next lock ring and a Back limit that ignored tall screens; both were
+    stale tests, updated to the owner's open-Next wish and the stage's real height.
+    *Rule:* every audit tool a game uses runs all four finger modes; for anything that completes on a lift (a stroke,
+    a drag, a swipe) the reuse mode must finish it without one.
+
+189. **Two pops in the same beat collide; a CSS pop scale can undo a centring translate (Dish Stack Frenzy round 2, 3 Dec 2026).**
+    *Broke:* the "Load 1 clear!" card landed on the "Nice Stack! x3" combo pop and the coins pill; the Sets list cut its
+    last item with no sign it scrolls; a new `@keyframes` name collided with an existing one; a pop animation on
+    `transform: scale()` replaced `translateX(-50%)` and slid the card right. *Worked:* queue the second banner until
+    the combo pop ends (pending banner, combo shortened to 0.9 s), sample overlap every 40 ms across 7 languages at
+    360x780 and 360x640; an overflow-only fade plus a "Scroll for more" hint that hides at the end. *Rule:* celebratory
+    pops share one queue, never one beat; animate the individual `scale` property on centred elements; grep keyframe
+    names before adding one; every scrolling list shows that it scrolls.
+    *Round 3:* at 360x640 the cabinets touch the HUD, so the top toast slot sat on the cabinet frames; toasts now drop
+    to the drawer rim under the island (below the card, pop and tutorial card) when the wall has no room. Probe every
+    message layer against world objects at the shortest phone, not only against other HUD.
+
+190. **A touch audit that finishes stages by probe proves buttons, not pacing (Sunset Carnival red team, 3 Dec 2026).**
+    *Broke:* every finger mode passed, but the steps file wipes wash and paint with `grid.finishAll()`, so nobody had
+    measured honest play: an honest 20 s hold moved the wash 5.8% (about 290 s to finish) and the paint 2.7% (about
+    590 s), and the washed planks looked the same as dirty ones. The same review found a park sign clipped to
+    "UNSET CARNIVA" (canvas text with no fit, also on the shared Polaroid) and a ride button stuck on BOARD.
+    *Worked:* a separate pacing probe (real holds, no `finishAll`, game-time measured) plus full-size review of each
+    stage shot. *Rule:* any stage the audit skips by probe also gets an honest-pacing check with a time budget and a
+    before/after shot that shows the change; world text drawn on a canvas is measured to fit its board.
+
+191. **Research before recommending: grep our own games first, measure library sizes, check licences at the source
+     (AAA look-and-feel stack research, 3 Dec 2026).** *Worked:* a grep of all 33 prototypes showed what we already
+     do (tone mapping, tiers, tweens, compressor) so the report recommends only gaps; npm + jsDelivr gave real
+     gzip sizes (pmndrs postprocessing 117 KB, Rive wasm 377 KB, three's SMAAPass 35.6 KB, ZzFX 3.6 KB).
+     *Found:* `nidorx/matcaps` has no clear licence; MSAA is lost under `EffectComposer` without `samples:4`;
+     `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
+     date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
+     Report: `docs/aaa-look-and-feel-stack.md`.
+192. **A tall object painted into a picture's backdrop becomes a strip to the screen bottom (Fix It Doodle red team, 3 Dec
+    2026).** *Broke:* picture 30 showed a bare cream slab under the arch that ran behind the task chips to the bottom
+    edge; every earlier review read it as odd art. Cause: on tall screens the ground below the 1280-high picture repeats
+    each column's most common colour from the bottom 300 rows (`columnStrip`), so a tall shape drawn in `back()` wins the
+    vote and is stretched down. The same round found the My Town button vanishing mid-picture (a hole in the top row),
+    a drawn zigzag left in the sky after its flake fell, and farm animals cut by the right edge; all three were visible
+    only by looking at every one of the 60 pictures full size, not only the flow the touch audit walks. *Worked:* objects
+    near the ground go in `live()`; a HUD button that cannot act right now stays in place, dimmed, and swallows the tap.
+    *Rule:* a red team renders every picture/level (waiting and finished) at 360x780 and checks each full size; a helper
+    script that times out is fixed in the same round (`hero-shots.js` still waited for the old auto-advancing wall).
+
+193. **Shared craft modules must ship as plain JS ES modules (no standalone `.css`), pass upload-set banned-word checks,
+     and be enforced in CI (AAA Studio Craft Kit, 3 Dec 2026).** *Found:* `tools/astrocade-upload-set.sh` ships only
+     `index.html`, `*.js` and `*.mjs`, so a standalone shared `.css` file would silently never upload; similarly any
+     workflow word inside kit comments breaks uploads. *Worked:* implemented all 6 top-ranked adoption items from
+     `docs/aaa-look-and-feel-stack.md` as zero-dependency plain-JS modules in `tools/kit/` (`render-preset.js`,
+     `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`), build-time `tools/optimize-assets.sh`, shared automated UI gate
+     `tools/ui-lint.mjs`, and `tools/check-aaa-craft.mjs` wired into `tools/ci-checks.sh` + unconditional rule
+     `.claude/rules/aaa-craft-kit.md` + `SessionStart`/`SubagentStart` hooks + live Playwright 360x780/360x640 visual
+     verification across EN, AR RTL, HI, and BN. *Rule:* new games and polish passes copy verbatim `tools/kit/` modules
+     and pass `tools/ui-lint.mjs` instead of rebuilding lighting, juice, tactile HUD CSS, icons or SFX from scratch.
+194. **A measured clip is not a clip until the pixels agree; contrast is read inside the pill (UI lint gate, 3 Dec 2026).**
+     *Broke:* glyph metrics alone (canvas `measureText` ink box vs the overflow box) flagged a 2 px Hindi overflow
+     that looked fine at 1x; a contrast ring sampled outside small pills and called navy-on-yellow 2.7:1; a masked
+     progress ring's box read as "covering" its button label. *Worked:* confirm each clip with three shots (overflow
+     on, off, on again: ink that appears only when lifted, and is stable between the two clipped shots, is cut text);
+     take the background as the most common non-text colour inside the padded text box; ignore masked or clip-path
+     elements as occluders. Every remaining finding was real at 4x: the Arabic shadda, Hindi ो and Bengali ি cut by a
+     `line-height:1.15` + `overflow:hidden` goal pill (Sunset Carnival), Bengali/Arabic labels in Dish Stack Frenzy,
+     "Peringkat" in Kitty Winter Skate. *Rule:* `node tools/ui-lint.js prototypes/<game>/` shows 0 FAIL before a
+     draft is called ready; never put `overflow:hidden` on a single text line without line-height room for matras.
+     Report: `production/qa/evidence/ui-lint-2026-12-03/report.md`.
+
+195. **Two threads built the same gate on the same day (UI lint, 3 Dec 2026).** *Broke:* PRs 580 and 581 each
+     added a UI lint tool (`tools/ui-lint.js`, `tools/ui-lint.mjs`) with different thresholds and two rule texts; on
+     Kitty Winter Skate the `.mjs` one failed 14 times on 42 px buttons and missed the real clipped label. *Worked:*
+     one tool (`ui-lint.js`, pixel-confirmed and validated on 5 drafts), the other kept as a forwarding alias, both rule
+     texts point at one threshold list, and the kit's `window.__kitCanvasBoxes` is read by the one tool. *Rule:* before
+     building a shared tool, grep `tools/` and open PRs for one with the same job; thresholds live in one place.
+
+196. **Honest-pace bots must play like a player (Sunset Carnival red-team fix round, 3 Dec 2026; follows 190).**
+    *Broke:* the 60-check touch audit passed in every mode, yet an honest hold needed ~290 s to wash and ~590 s to
+    paint, and after 20 s of spraying the deck looked unchanged. Root causes: the deck slab's rounded bevel (top at
+    y 0.068) sat above the wash planes (y 0.06), so the deck hid the reveal; a moving jet sprayed a third of a still
+    one; paint spread 0.05 every 0.2 s. The audit's `grid.finishAll()` skipped both stages, so nobody felt it.
+    *Worked:* raise the planes above the slab, give the grime real contrast, and spray at full power along a sweep.
+    `tests/pacing.test.mjs` simulates a 60 fps player with no finishAll and fails on the old tuning. The touch audit
+    now holds SPRAY and PAINT by real touch while a second-thumb probe mows rows at walking speed, and asserts the
+    game-time budget (wash 51.6 s, paint 16 s of holding). The bot must stand where a player can stand: off solid
+    rides, and facing back when the deck ends behind the target. *Rule:* a stage-skipping probe may prove that
+    buttons work, never pacing. Every hold-to-finish stage gets an honest-pace test with a time budget, and a reveal
+    is checked by eye after a few seconds of real play.
+    *Review after:* near-black grime read as a missing texture, and the clean patch ended in a hard flat cutout. Dirt
+    now tints the stone (mud brown, moss in patches and joints, fallen leaves, stains), never below ~60% of the
+    stone's own value, and the reveal edge feathers through a wet, darker band. Dirt is a colour over the surface,
+    not a void.
+
+197. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
+    3 Dec 2026). *Broke:* in the final four-mode touch audit, `held` mode stalled on a VIP gift pack: the pack ignored
+    any tap during its 0.32 s flip lock, and a rare card's slow-motion beat stretched that lock, so a quick third tap
+    was dropped and the pack never finished. The 2x review of the same run found the first-polish spotlight still
+    ringing the Polish tab on the polish bench, because the tutorial keyed its spotlight on the tip text alone and the
+    tab step and the card step share one tip. It also found the Card Packs sheet cutting its fifth row at the sheet
+    edge with no sign that the list scrolls. *Fix:* a tap during the flip lock is queued and plays when the lock ends;
+    the spotlight key is mode plus text; sheet lists size to the screen, pack rows are compact, and a list that still
+    overflows fades at its foot. The Astrocade save also refused `aspect_ratio` as a number: it must be a
+    `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
+    *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
+    a scroll list that cuts a row shows a fade.
+198. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
+    *Broke:* the first draft passed every audit, yet the review found: the goal pill (a bare star) showing over the
+    title logo, because `unspot()` un-hid the goal even while the HUD chrome was off; title side cards with cut names
+    and an empty band above Play; duel scores drawn on top of the lane cards and the Rival tag under the timer; a rank
+    sheet whose dev mock showed invented players; small 9-11 px tool and tab labels; a heavy dim behind sheets; an
+    empty counter between visitors. *Fix:* the goal follows the chrome state; title cards spread clear of each other
+    with a feature row (Packs, Sell, Polish, Duel); scores take the lane label's place; the Rival tag sits under the
+    rival's cards and the timer sits one grid step under the goal; the rank sheet shows only real board entries, with
+    a localized empty state; labels 11-13 px with label fit at 0 issues in 8 languages; lighter dims; the best card
+    stands on the counter between visitors and opens on tap. *Rule:* a dev mock never shows made-up people; review
+    every shot at full size, including title and result screens, before calling a draft ready.
+199. **Scroll lists need tap-on-lift, packs owed must outlive the app, and one repo folder is one game (HoloPop red
+    team round, 3 Dec 2026).** *Broke:* buttons inside scroll lists acted on pointerdown, so a swipe bought a pack or
+    locked a Prism card; gift packs lived only in a sheet's onClose; a `bump` keyframe animating `transform` threw the
+    centred goal pill under Rank; PR 580 pulled the wish-made HoloPop into the same folder as the studio build.
+    *Worked:* a scroll-safe tap (fires on a still lift, or 450 ms without movement / the next press when the lift is
+    lost, cancels on 10 px scroll), `pendingPacks` in the save, keyframes on the `scale` property, title cards fitted
+    to the logo-to-feature band from DOM rects; the wish pull now lives in `prototypes/holopop-card-shop-wish/`.
+    *Rule:* buttons in a scroll list act on a still lift (with the lost-lift fallback), never on the press; any
+    reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
+    folder, never an existing game's folder.

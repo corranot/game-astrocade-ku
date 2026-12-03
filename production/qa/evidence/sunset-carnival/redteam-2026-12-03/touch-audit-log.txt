@@ -1,0 +1,250 @@
+=== plain
+  ok  tutorial spotlight shows on first start
+  ok  a new park starts at Clear Midway
+  ok  drag on the left walks forward (11.5 -> 7.5)
+  ok  tutorial step 1 done by walking
+  ok  drag on the right turns the view (0.00 -> -0.50)
+  ok  tutorial step 2 done by looking
+  ok  Hint shows the stage hint
+  ok  tutorial step 3 done by a real GRAB
+  ok  ten GRABs clear the midway -> Power Clean Plaza
+  ok  holding SPRAY cleans the stones (0.0% -> 0.6%)
+  ok  tutorial step 4 done by a real SPRAY, spotlight gone
+  ok  a clean plaza -> Repair Rides
+  ok  eight welds repair the rides -> Paint Attractions (paint)
+  ok  paint palette shows 6 swatches
+  ok  tapping a swatch picks Teal
+  ok  holding PAINT on the rails paints them
+  ok  painted rides -> Pull the Power Switch
+  ok  POWER button shows next to the tower
+  ok  the power cascade lights the park -> Board the Coaster
+  ok  BOARD starts the first-person coaster ride
+  ok  CHEER on the ride throws confetti
+  ok  a finished ride certifies the coaster -> Cut the Ribbon
+  ok  CUT shows the BEFORE | AFTER wipe
+  ok  dragging moves the wipe handle
+  ok  Open Park! opens the tycoon
+  ok  Shop opens
+  ok  buying Coaster Thrill by touch
+  ok  Close shuts the shop
+  ok  Decor enters the elevated placing camera
+  ok  PLACE buys and places the umbrella
+  ok  Turn rotates the piece
+  ok  Done leaves decor mode
+  ok  Night turns the park to night
+  ok  Day turns it back
+  ok  Photo opens the camera bar
+  ok  Photo opens on the drone view (whole park)
+  ok  Eye View switches to the eye view
+  ok  Drone switches back to the drone view
+  ok  Snap makes the Polaroid card
+  ok  Share hands the Polaroid image to lib.share
+  ok  Exit leaves photo mode
+  ok  Ride -> Ferris boards a cabin
+  ok  Exit steps off the Ferris wheel
+  ok  Vault Claim pays out and starts the 2x rush
+  ok  Sound toggles to Muted
+  ok  Muted toggles back to Sound
+  ok  Arabic switches the HUD to right-to-left
+  ok  language back to en
+  ok  Map shows the Frostbite Carnival slot
+  ok  Rank lists the weekly leaderboard
+  ok  Start Run begins a fresh speedrun park
+  ok  Quit Run returns to the saved park
+  ok  blur + hidden release held fingers
+  ok  lost stick finger (other id) was walking
+  ok  next lone touch releases a lost stick finger
+  ok  buttons still answer after blur/visibility
+  ok  progress saved through lib.saveUserGameState
+  ok  reload restores the open park, decor and upgrades
+  ok  a finished tutorial never repeats
+  ok  buttons answer after reload
+touch audit: all ok
+exit 0
+=== stuck
+  ok  tutorial spotlight shows on first start
+  ok  a new park starts at Clear Midway
+  ok  drag on the left walks forward (11.5 -> 7.3)
+  ok  tutorial step 1 done by walking
+  ok  drag on the right turns the view (0.00 -> -0.50)
+  ok  tutorial step 2 done by looking
+  ok  Hint shows the stage hint
+  ok  tutorial step 3 done by a real GRAB
+  ok  ten GRABs clear the midway -> Power Clean Plaza
+  ok  holding SPRAY cleans the stones (0.0% -> 0.6%)
+  ok  tutorial step 4 done by a real SPRAY, spotlight gone
+  ok  a clean plaza -> Repair Rides
+  ok  eight welds repair the rides -> Paint Attractions (paint)
+  ok  paint palette shows 6 swatches
+  ok  tapping a swatch picks Teal
+  ok  holding PAINT on the rails paints them
+  ok  painted rides -> Pull the Power Switch
+  ok  POWER button shows next to the tower
+  ok  the power cascade lights the park -> Board the Coaster
+  ok  BOARD starts the first-person coaster ride
+  ok  CHEER on the ride throws confetti
+  ok  a finished ride certifies the coaster -> Cut the Ribbon
+  ok  CUT shows the BEFORE | AFTER wipe
+  ok  dragging moves the wipe handle
+  ok  Open Park! opens the tycoon
+  ok  Shop opens
+  ok  buying Coaster Thrill by touch
+  ok  Close shuts the shop
+  ok  Decor enters the elevated placing camera
+  ok  PLACE buys and places the umbrella
+  ok  Turn rotates the piece
+  ok  Done leaves decor mode
+  ok  Night turns the park to night
+  ok  Day turns it back
+  ok  Photo opens the camera bar
+  ok  Photo opens on the drone view (whole park)
+  ok  Eye View switches to the eye view
+  ok  Drone switches back to the drone view
+  ok  Snap makes the Polaroid card
+  ok  Share hands the Polaroid image to lib.share
+  ok  Exit leaves photo mode
+  ok  Ride -> Ferris boards a cabin
+  ok  Exit steps off the Ferris wheel
+  ok  Vault Claim pays out and starts the 2x rush
+  ok  Sound toggles to Muted
+  ok  Muted toggles back to Sound
+  ok  Arabic switches the HUD to right-to-left
+  ok  language back to en
+  ok  Map shows the Frostbite Carnival slot
+  ok  Rank lists the weekly leaderboard
+  ok  Start Run begins a fresh speedrun park
+  ok  Quit Run returns to the saved park
+  ok  blur + hidden release held fingers
+  ok  lost stick finger (other id) was walking
+  ok  next lone touch releases a lost stick finger
+  ok  buttons still answer after blur/visibility
+  ok  progress saved through lib.saveUserGameState
+  ok  reload restores the open park, decor and upgrades
+  ok  a finished tutorial never repeats
+  ok  buttons answer after reload
+touch audit: all ok
+exit 0
+=== held
+  ok  tutorial spotlight shows on first start
+  ok  a new park starts at Clear Midway
+  ok  drag on the left walks forward (11.5 -> 7.2)
+  ok  tutorial step 1 done by walking
+  ok  drag on the right turns the view (0.00 -> -0.50)
+  ok  tutorial step 2 done by looking
+  ok  Hint shows the stage hint
+  ok  tutorial step 3 done by a real GRAB
+  ok  ten GRABs clear the midway -> Power Clean Plaza
+  ok  holding SPRAY cleans the stones (0.0% -> 0.6%)
+  ok  tutorial step 4 done by a real SPRAY, spotlight gone
+  ok  a clean plaza -> Repair Rides
+  ok  eight welds repair the rides -> Paint Attractions (paint)
+  ok  paint palette shows 6 swatches
+  ok  tapping a swatch picks Teal
+  ok  holding PAINT on the rails paints them
+  ok  painted rides -> Pull the Power Switch
+  ok  POWER button shows next to the tower
+  ok  the power cascade lights the park -> Board the Coaster
+  ok  BOARD starts the first-person coaster ride
+  ok  CHEER on the ride throws confetti
+  ok  a finished ride certifies the coaster -> Cut the Ribbon
+  ok  CUT shows the BEFORE | AFTER wipe
+  ok  dragging moves the wipe handle
+  ok  Open Park! opens the tycoon
+  ok  Shop opens
+  ok  buying Coaster Thrill by touch
+  ok  Close shuts the shop
+  ok  Decor enters the elevated placing camera
+  ok  PLACE buys and places the umbrella
+  ok  Turn rotates the piece
+  ok  Done leaves decor mode
+  ok  Night turns the park to night
+  ok  Day turns it back
+  ok  Photo opens the camera bar
+  ok  Photo opens on the drone view (whole park)
+  ok  Eye View switches to the eye view
+  ok  Drone switches back to the drone view
+  ok  Snap makes the Polaroid card
+  ok  Share hands the Polaroid image to lib.share
+  ok  Exit leaves photo mode
+  ok  Ride -> Ferris boards a cabin
+  ok  Exit steps off the Ferris wheel
+  ok  Vault Claim pays out and starts the 2x rush
+  ok  Sound toggles to Muted
+  ok  Muted toggles back to Sound
+  ok  Arabic switches the HUD to right-to-left
+  ok  language back to en
+  ok  Map shows the Frostbite Carnival slot
+  ok  Rank lists the weekly leaderboard
+  ok  Start Run begins a fresh speedrun park
+  ok  Quit Run returns to the saved park
+  ok  blur + hidden release held fingers
+  ok  buttons still answer after blur/visibility
+  ok  progress saved through lib.saveUserGameState
+  ok  reload restores the open park, decor and upgrades
+  ok  a finished tutorial never repeats
+  ok  buttons answer after reload
+touch audit: all ok
+exit 0
+=== reuse
+  ok  tutorial spotlight shows on first start
+  ok  a new park starts at Clear Midway
+  ok  drag on the left walks forward (11.5 -> 7.0)
+  ok  tutorial step 1 done by walking
+  ok  drag on the right turns the view (0.00 -> -0.50)
+  ok  tutorial step 2 done by looking
+  ok  Hint shows the stage hint
+  ok  tutorial step 3 done by a real GRAB
+  ok  ten GRABs clear the midway -> Power Clean Plaza
+  ok  holding SPRAY cleans the stones (1.0% -> 1.2%)
+  ok  tutorial step 4 done by a real SPRAY, spotlight gone
+  ok  a clean plaza -> Repair Rides
+  ok  eight welds repair the rides -> Paint Attractions (paint)
+  ok  paint palette shows 6 swatches
+  ok  tapping a swatch picks Teal
+  ok  holding PAINT on the rails paints them
+  ok  painted rides -> Pull the Power Switch
+  ok  POWER button shows next to the tower
+  ok  the power cascade lights the park -> Board the Coaster
+  ok  BOARD starts the first-person coaster ride
+  ok  CHEER on the ride throws confetti
+  ok  a finished ride certifies the coaster -> Cut the Ribbon
+  ok  CUT shows the BEFORE | AFTER wipe
+  ok  dragging moves the wipe handle
+  ok  Open Park! opens the tycoon
+  ok  Shop opens
+  ok  buying Coaster Thrill by touch
+  ok  Close shuts the shop
+  ok  Decor enters the elevated placing camera
+  ok  PLACE buys and places the umbrella
+  ok  Turn rotates the piece
+  ok  Done leaves decor mode
+  ok  Night turns the park to night
+  ok  Day turns it back
+  ok  Photo opens the camera bar
+  ok  Photo opens on the drone view (whole park)
+  ok  Eye View switches to the eye view
+  ok  Drone switches back to the drone view
+  ok  Snap makes the Polaroid card
+  ok  Share hands the Polaroid image to lib.share
+  ok  Exit leaves photo mode
+  ok  Ride -> Ferris boards a cabin
+  ok  Exit steps off the Ferris wheel
+  ok  Vault Claim pays out and starts the 2x rush
+  ok  Sound toggles to Muted
+  ok  Muted toggles back to Sound
+  ok  Arabic switches the HUD to right-to-left
+  ok  language back to en
+  ok  Map shows the Frostbite Carnival slot
+  ok  Rank lists the weekly leaderboard
+  ok  Start Run begins a fresh speedrun park
+  ok  Quit Run returns to the saved park
+  ok  blur + hidden release held fingers
+  ok  lost stick finger (other id) was walking
+  ok  next lone touch releases a lost stick finger
+  ok  buttons still answer after blur/visibility
+  ok  progress saved through lib.saveUserGameState
+  ok  reload restores the open park, decor and upgrades
+  ok  a finished tutorial never repeats
+  ok  buttons answer after reload
+touch audit: all ok
+exit 0

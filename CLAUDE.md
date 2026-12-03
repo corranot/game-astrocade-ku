@@ -97,6 +97,12 @@ How it fits the existing rules:
 - **The look is evidence.** Retained screenshots in `production/qa/evidence/`
   show the standard was met (see Coding Standards), and a 60 FPS check on a
   mobile-sized viewport is part of done.
+- **Shared AAA Studio Craft Kit & Automated UI Lint (MANDATORY, 3 Dec 2026 — `.claude/rules/aaa-craft-kit.md`).**
+  Every new game and major visual/UI/FX/audio polish pass reuses the shared plain-JS ES modules in `tools/kit/`
+  copied verbatim (`render-preset.js`, `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`, `bake.js`; byte-identical
+  enforced by `tools/ci-checks.sh` + `tools/check-aaa-craft.mjs`), optimizes raw build-time assets with
+  `tools/optimize-assets.sh`, and passes the shared UI lint gate `node tools/ui-lint.js <game>` (thresholds: "UI lint gate" below; the one tool,
+  `tools/ui-lint.mjs` only forwards to it).
 
 ## Plan Before Building (MANDATORY)
 
@@ -125,6 +131,28 @@ plan). The plan covers at least:
 Show the plan to the owner and wait for an explicit yes. A skipped or
 unanswered plan is not approval. Changes to an existing game don't need a new
 full plan unless they add a new game mode or rework the game.
+
+### Slash Commands: `/grill-me`, `/plan`, and `/goal`
+
+All three workflow commands are installed in this repository for Claude Code
+Projects, cloud threads, and local sessions (none are touched by daily
+auto-sync):
+
+- **`/grill-me`** (`.claude/skills/grill-me/SKILL.md`): explore the repo first,
+  then interview the owner one branch at a time with a `#1` recommendation until
+  every decision is locked (`READY`/`BLOCKED`). Read-only.
+- **`/plan`** (`.claude/skills/plan/SKILL.md`): research thoroughly, present a
+  detailed implementation plan (`[NEW]`/`[MODIFY]`/`[DELETE]` + verification
+  plan), and wait for explicit approval before editing code; after approval,
+  verify and deliver a Walkthrough.
+- **`/goal`** (`.claude/skills/goal/SKILL.md`): lock measurable `DONE-WHEN`
+  criteria in `production/session-state/active.md`, execute autonomously without
+  stopping early, self-audit every criterion with real proof, and stop only on
+  `COMPLETE` (`<!-- GOAL_COMPLETE -->`), verified `BLOCKED`, or `CANCELLED`.
+- Full combined protocol lives in `.claude/rules/project-commands.md` (loaded
+  automatically by cloud threads even if repo skills are skipped). When combined
+  in one message (for example `/plan /grill-me /goal`), always execute in order:
+  `/grill-me`, then `/plan` (wait for explicit approval), then `/goal`.
 
 ## Owner Preferences
 
@@ -167,6 +195,11 @@ full plan unless they add a new game mode or rework the game.
   herself. Don't generate, render, propose or set a thumbnail (no
   `generate_thumbnail`, no `set_thumbnail`, no thumbnail candidate images), even
   when a plan or prompt in the repo lists one.
+- **The title on a cover matches the game's title (Larisha, 2 Dec 2026).** Her words: "judul di thumbnail juga
+  harus sama" (22:38 WIB). Any title text written on a game's thumbnail uses the game's current title word for word
+  (a cover may show just the part before the colon, but never a different or older word). When a game is renamed,
+  its cover is checked the same round and, if it shows the old words, gets a new still cover with the exact title
+  (Astrocade `generate_thumbnail` + `set_thumbnail`, reviewed full size and at card size) before that publish.
 - **Always watch the threads.** The coordinator must actively monitor every
   project thread at all times: check the thread list on every wake, unblock or
   restart stalled threads, and never let a thread sit unnoticed.
@@ -206,6 +239,10 @@ full plan unless they add a new game mode or rework the game.
   filled only by standardcombo. The traffic snapshot records that row's creator mix every 6 h and the dashboard shows
   it (`tools/traffic/README.md`); once other creators hold a real share (standardcombo at most 70%), the coordinator
   reviews Jelly Bump Party for publish under the usual safeguards. The dashboard view refreshes at 07:30, 13:30, 19:30 and 01:30 WIB (Larisha, 30 Nov), after each snapshot. The row lives at astrocade.com/category/local_multiplayer; on 30 Nov it held 20 games, all by standardcombo (100%).
+- **Her games are only what `list_my_games` returns (Larisha, 2 Dec 2026).** Her words: "semua gameku cuma yang ada di
+  list my games mcp astrocade doang" (10:38 WIB). A sweep, fix, audit or report over "all games" covers exactly the
+  games the Astrocade MCP `list_my_games` returns. A repo folder with no live game in that list is not her game: no
+  edits, no drafts, no audits for it.
 - **Every game on the account is monitored, wish-made ones too (Larisha, 30 Nov 2026).** Her words: "yang bukan
   buatan kita itu aku bikin pake wish, harus tetep kita pantau juga, pokoknya semua game di akun aku wajib selalu di
   pantau" (18:13 WIB). Games she made herself with Astrocade's wish (Get Off My Grass! `01M8K9Y40R21NJ7WY2M6GE9SR7`,
@@ -230,8 +267,8 @@ full plan unless they add a new game mode or rework the game.
   both still after coordinator review: an urgent fix (a broken game, a serious bug, a real threat) may go sooner
   ("tapi kalo urgent ya gapapa sih", 02:01 WIB); and a game still in its test window (about the first 48 hours after
   its first publish) may get updates sooner, to boost its plays ("untuk semua game2ku yang masih di fase tes juga
-  boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` applies at once and is
-  not a publish.
+  boleh demi plays nya di boost", 02:06 WIB). A title or description saved through `save_draft` on a published game is held in the
+  draft and reaches players only with the next publish (seen 2 Dec 2026, lesson 165).
   A third exception (29 Nov 2026, "kalo udah polish banget mah gapapa langsung publish", 03:26 WIB 30 Nov): the 24 hours
   are the default, and an update that is fully polished (10/10 on every discipline) and approved by the coordinator
   may be published right away. Every other publish safeguard still applies.
@@ -241,6 +278,9 @@ full plan unless they add a new game mode or rework the game.
   publish; this replaces the 24-hour tempo rule above for public games. Private games (never published or not
   yet public) keep the earlier rules. Every other safeguard stays: full QA (the touch playtest audit included) and
   coordinator review first, verify through the MCP, never re-publish while a review is pending, thumbnails are hers.
+  Restated 2 Dec 2026, 20:29 WIB: "kalo update game yang bukan private mah langsung publish aja gak usah nunggu aku
+  dulu kelamaan". The coordinator publishes an update to a public game itself, right after its own review of the
+  sheets, without asking or waiting for her; threads keep sending draft ids and sheets to the coordinator.
 - **No publishing of private games on 2 Dec 2026 (Larisha, 2 Dec 2026).** Her words: "hari ini gak usah publish game
   yang masih private" (09:07 WIB). On 2 Dec 2026 (WIB) no game that is still private gets `publish_game`, whatever
   its score or QA state; its drafts keep being fixed, audited and saved. Public games keep the rule above. From
@@ -315,6 +355,24 @@ full plan unless they add a new game mode or rework the game.
   selalu kasih aku rekomendasi terbaik selama kita ngobrol" (06:21 WIB). Never dump neutral options and leave Larisha
   guessing: whenever discussing strategy, concepts, tradeoffs, or next steps, always lead with one clear #1
   recommendation backed by `SEEN` data and concrete reasons, then briefly note the runner-up or tradeoff.
+- **SEEN-only gates applied to every game, plan, audit and recommendation (Larisha, 2 Dec 2026, 20:50 WIB).** Read
+  `.claude/rules/astrocade-backend-evidence.md`, `docs/backend-seen-live.md`, playbook §0.1 and
+  `production/market/2026-12-02T1315-full-backend-deep-dig/report.md` before such work. Every answer opens with one #1
+  recommendation backed by a `[SEEN]` source. Checks per game, labelled:
+  - `capabilities.needs` only `"optional"` or `{}`; never `"recommended"`/`"required"` on haptics, motion, camera or
+    mic `[SEEN: 163l_g10al3p5.js mod 819997/532269, blocks playContextCdnUrl on Web]`.
+  - No `craft` or `mine` in a 3D/voxel title `[SEEN: CFG 1130303889 minecraft rubric; minecraft in hidden_theme_rows]`.
+  - Still cover (WebP) set before `publish_game` `[SEEN: set_thumbnail updates the draft only, 2026-12-02T1145-gif-thumbnails]`.
+  - `lib.saveUserGameState`, weekly leaderboard and `lib.share` `[DESIGN CHOICE]` (`[SEEN]`: 8/10 app top_picks
+    champions save + leaderboard; `weekly-leaderboard-2: tabs-default-weekly`). Not for a Toys-theme game: a
+    leaderboard removes it from Toys `[SEEN: CFG 1130303889]`.
+  - Aim for web AND app (android, ios) and `top_picks`: an Original 3D Three.js open-ended progression (sessions over
+    5 min, a reason to return D1-D7 and D8-D30) is the preferred new-game shape `[DESIGN CHOICE]`, from `[SEEN]`
+    `deep_spr_threshold_sec:300`, `retention_weight:15`, `min_plays:50000` (CFG 3478718458) and 10/10 app champions Original.
+  - New-game launch timing follows plays, not days: the previous new game first passes `>=150` plays (leaves
+    `beta`/`new`, `max_plays_for_new:150`) and ideally `>=200` (`dead_game_config plays_threshold:200`)
+    `[SEEN: CFG 3478718458, CFG 288433364]`. Day counts are `[INFERRED]`. Current hold: no new game until Mutant Lab
+    (`01M8N7Q8A4R3CYCQ0BQRCDSYZP`) passes 150-200 plays.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game
@@ -411,11 +469,31 @@ full plan unless they add a new game mode or rework the game.
   (overlays, `pointer-events`, a stuck loading screen, a canvas under a hidden layer). The report attaches a screenshot
   of each step reached by touch. No exceptions: sequels, remixes and small updates included. A review or a 10/10
   score without this audit is not approval.
+  The audit runs four finger modes (`tools/live-play.js`, `MODE=`): `plain`, `stuck` (a pointerdown that never lifts),
+  `held` (the browser holds a lost finger, so later touches are non-primary) and `reuse` (no lift reaches the game, no pointerup,
+  touchend or click, and every finger carries the same pointer id, what the Android app does after a lost lift;
+  lesson 160). Every pointerdown must end any tracked pointer and start a new press: never return early because a
+  pointer, stick or drag is still tracked or because the id matches the held one. A game with DOM buttons carries the
+  shared lost-lift tap shim (`tools/shims/lost-lift-tap.js`, first script) so a button whose lift never comes still
+  fires once; canvas buttons act on the press, not the lift.
+  Buttons inside a scroll list act on a still lift instead (a lost lift falls back after 450 ms without movement or
+  on the next press), so a swipe never buys or locks anything; a pulled live game gets its own folder (lesson 199).
+  A stage the audit finishes by probe (`finishAll`, teleports) also gets an honest-pacing check: real holds, game time
+  measured against a budget, and a before/after shot showing the change is visible (lesson 190).
 - **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).
   The visual audit that runs with the touch playtest audit must find ZERO defects before a draft is called ready or
   published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping
   HUD elements, no dead bands on tall phones. Check full-size shots at 360x780 plus 2x crops of every control on every
   screen; any defect found blocks "ready" until fixed and re-checked.
+- **UI lint gate (Larisha, 3 Dec 2026, mandatory).** `node tools/ui-lint.js prototypes/<game>/` loads the game in
+  8 languages (en, id, ar, es, fr, vi, hi, bn) x 3 phones (360x640, 360x780, 412x915) and FAILs on: text cut by an
+  overflow box, ellipsis or the screen edge (glyph ink measured and confirmed by pixels, so Hindi/Bengali matras
+  count), anything painted over a text line, tap targets under 24 px, text contrast under 3:1, flat dead bands of
+  24 px or more, and canvas labels from the optional `window.__uiBoxes()` hook that overflow or overlap. It WARNs on
+  tap targets under 44 px, contrast under WCAG AA and HUD edge gaps off the 8 px grid. Zero FAIL is required before
+  a draft is called ready (it runs with, never instead of, the touch playtest audit and the 2x visual review); CI
+  runs it on every game a PR touches. `FLOW=<file>` drives it to later screens. `[STUDIO RULE]`, not an Astrocade
+  backend gate.
 - **Effective and efficient (Larisha, 29 Nov, mandatory for all work).** Fast AND thorough.
   Root cause first; fix everything known in one batch; run independent work in parallel;
   quick targeted checks each round; produce only proof that will be inspected. Verify at

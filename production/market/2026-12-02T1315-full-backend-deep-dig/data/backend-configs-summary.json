@@ -1,0 +1,782 @@
+{
+  "capturedAt": "2026-12-02T13:06:25.442Z",
+  "deploymentId": "PROD-46722105511-1",
+  "counts": {
+    "vardata": 161,
+    "statsigConfigs": 76,
+    "statsigGates": 65
+  },
+  "keyConfigs": {
+    "97816540": {
+      "max_daily_publishes": 10
+    },
+    "227034770": {
+      "create_wish_completion_time_seconds": 1200,
+      "edit_wish_completion_time_seconds": 360,
+      "max_queue_depth": 50,
+      "retry_after_seconds": 30
+    },
+    "288433364": {
+      "min_p50_secs": 40,
+      "plays_threshold": 200
+    },
+    "338691910": {
+      "cold_game_insert_enabled": true,
+      "cold_game_insert_fraction": 0.075,
+      "cold_game_insert_min_separation": 0,
+      "cold_game_insert_protected_head": 3,
+      "cold_game_lower_play_threshold": 75,
+      "cold_game_min_p50": 40,
+      "fallback_language": "en",
+      "gbdt_creator_reduce_min_gap": 3,
+      "gbdt_enabled": false,
+      "gbdt_model_name": "production_fixed",
+      "gbdt_rank_gumbel_temperature": 0.3,
+      "gbdt_remix_family_dedup_enabled": true,
+      "gbdt_replay_reduce_enabled": true,
+      "gbdt_replay_reduce_min_gap": 3,
+      "gbdt_replay_reduce_top_clear": 3,
+      "gbdt_retriever_gumbel_temperature": 0.1,
+      "gbdt_retriever_max_candidates": 300,
+      "gbdt_serving": {
+        "endpoint_name": "gbdt-ranker",
+        "mode": "remote",
+        "timeout_ms": 150
+      },
+      "gumbel_temperature": 0.05,
+      "include_retired_games": false,
+      "min_games_for_language_filter": 50,
+      "min_plays": 150,
+      "score_feed_ctr_weight": 0.2,
+      "score_p50_weight": 1,
+      "score_spr_weight": 1,
+      "shuffle_percentage": 0.1,
+      "variant_name": "gallery-v0-hybrid"
+    },
+    "1005514169": {
+      "ranking": {
+        "game_plays_weight": 0.8,
+        "game_quality_weight": 0.7,
+        "min_game_plays": 500,
+        "name_match_weight": 0.5
+      }
+    },
+    "1244603571": {
+      "actions": {
+        "claude_agent_sdk_gcm_request_cheap": {
+          "dims": [
+            "user:claude_agent_sdk_gcm_request:cheap:week"
+          ]
+        },
+        "claude_agent_sdk_gcm_request_expensive": {
+          "dims": [
+            "user:claude_agent_sdk_gcm_request:expensive:week"
+          ]
+        },
+        "claude_agent_sdk_gcm_request_medium": {
+          "dims": [
+            "user:claude_agent_sdk_gcm_request:medium:week"
+          ]
+        },
+        "cover_photo_upload": {
+          "dims": [
+            "user:cover_photo_uploads:day"
+          ]
+        },
+        "edit_request_cheap": {
+          "dims": [
+            "user:edit_request:cheap:day"
+          ]
+        },
+        "edit_request_expensive": {
+          "dims": [
+            "user:edit_request:expensive:day",
+            "user:edit_request:expensive:week",
+            "user:ai_wallet:balance"
+          ]
+        },
+        "edit_request_medium": {
+          "dims": [
+            "user:edit_request:medium:day",
+            "user:edit_request:medium:week"
+          ]
+        },
+        "profile_picture_upload": {
+          "dims": [
+            "user:profile_picture_uploads:day"
+          ]
+        },
+        "publish_submit": {
+          "dims": [
+            "user:publishes:day"
+          ]
+        },
+        "push_newgame": {
+          "dims": [
+            "user:push:newgame:day"
+          ]
+        },
+        "pydantic_ai_codex_sub_gcm_request_cheap": {
+          "dims": [
+            "user:pydantic_ai_codex_sub_gcm_request:cheap:week"
+          ]
+        },
+        "pydantic_ai_codex_sub_gcm_request_expensive": {
+          "dims": [
+            "user:pydantic_ai_codex_sub_gcm_request:expensive:week"
+          ]
+        },
+        "pydantic_ai_codex_sub_gcm_request_medium": {
+          "dims": [
+            "user:pydantic_ai_codex_sub_gcm_request:medium:week"
+          ]
+        },
+        "republish_submit": {
+          "dims": [
+            "user:republishes:day"
+          ]
+        },
+        "soc_request_cheap": {
+          "dims": [
+            "user:soc_request:cheap:lifetime"
+          ]
+        },
+        "soc_request_expensive": {
+          "dims": [
+            "user:soc_request:expensive:lifetime"
+          ]
+        },
+        "soc_request_medium": {
+          "dims": [
+            "user:soc_request:medium:lifetime"
+          ]
+        },
+        "soc_spend_expensive": {
+          "dims": [
+            "user:ai_wallet:balance"
+          ]
+        }
+      },
+      "dimensions": {
+        "user:ai_wallet:balance": {
+          "tiers": {
+            "free": 0,
+            "internal": -1,
+            "shadowbanned": -1
+          },
+          "type": "balance",
+          "unit": "dollar_cost",
+          "window_seconds": 0
+        },
+        "user:assets:audio_music_premium:lifetime": {
+          "tiers": {
+            "free": -1,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "count",
+          "window_seconds": 0
+        },
+        "user:claude_agent_sdk_gcm_request:cheap:week": {
+          "tiers": {
+            "free": -1,
+            "internal": -1,
+            "shadowbanned": -1
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 604800
+        },
+        "user:claude_agent_sdk_gcm_request:expensive:week": {
+          "tiers": {
+            "free": 800000000,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 604800
+        },
+        "user:claude_agent_sdk_gcm_request:medium:week": {
+          "tiers": {
+            "free": 0,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 604800
+        },
+        "user:cover_photo_uploads:day": {
+          "tiers": {
+            "free": 20,
+            "internal": -1
+          },
+          "unit": "count",
+          "window_seconds": 86400
+        },
+        "user:edit_request:cheap:day": {
+          "tiers": {
+            "free": -1,
+            "internal": -1,
+            "shadowbanned": -1
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 86400
+        },
+        "user:edit_request:expensive:day": {
+          "tiers": {
+            "free": 200000000,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 86400
+        },
+        "user:edit_request:expensive:week": {
+          "tiers": {
+            "free": 500000000,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 604800
+        },
+        "user:edit_request:medium:day": {
+          "tiers": {
+            "free": 100000000,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 86400
+        },
+        "user:edit_request:medium:week": {
+          "tiers": {
+            "free": 250000000,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 604800
+        },
+        "user:profile_picture_uploads:day": {
+          "tiers": {
+            "free": 20,
+            "internal": -1
+          },
+          "unit": "count",
+          "window_seconds": 86400
+        },
+        "user:publishes:day": {
+          "tiers": {
+            "free": 2,
+            "internal": -1
+          },
+          "unit": "count",
+          "window_seconds": 86400
+        },
+        "user:push:newgame:day": {
+          "tiers": {
+            "free": 10,
+            "internal": -1
+          },
+          "unit": "count",
+          "window_seconds": 86400
+        },
+        "user:pydantic_ai_codex_sub_gcm_request:cheap:week": {
+          "tiers": {
+            "free": -1,
+            "internal": -1,
+            "shadowbanned": -1
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 604800
+        },
+        "user:pydantic_ai_codex_sub_gcm_request:expensive:week": {
+          "tiers": {
+            "free": 500000000,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 604800
+        },
+        "user:pydantic_ai_codex_sub_gcm_request:medium:week": {
+          "tiers": {
+            "free": 500000000,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "dollar_cost",
+          "window_seconds": 604800
+        },
+        "user:republishes:day": {
+          "tiers": {
+            "free": 5,
+            "internal": -1
+          },
+          "unit": "count",
+          "window_seconds": 86400
+        },
+        "user:soc_request:cheap:lifetime": {
+          "tiers": {
+            "free": -1,
+            "internal": -1,
+            "shadowbanned": -1
+          },
+          "unit": "count",
+          "window_seconds": 0
+        },
+        "user:soc_request:expensive:lifetime": {
+          "tiers": {
+            "free": 2,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "count",
+          "window_seconds": 0
+        },
+        "user:soc_request:medium:lifetime": {
+          "tiers": {
+            "free": -1,
+            "internal": -1,
+            "shadowbanned": 0
+          },
+          "unit": "count",
+          "window_seconds": 0
+        }
+      }
+    },
+    "1533132705": {
+      "enabled": true,
+      "review_on_demand_enabled": true,
+      "shadow_mode": true,
+      "trigger_24h_ratio": 0.05,
+      "trigger_48h_ratio": 0.05,
+      "trigger_min_plays": 1000
+    },
+    "1678739395": {
+      "activity_cutoff_hours": 3,
+      "batch_delay_seconds": 0.2,
+      "batch_size": 2000,
+      "max_partitions": 10
+    },
+    "1881526868": {
+      "feed_default": {
+        "creator_reduce_min_gap": 3,
+        "rank_gumbel_temperature": 0.3,
+        "remix_family_dedup_enabled": true,
+        "replay_reduce_enabled": true,
+        "replay_reduce_min_gap": 3,
+        "replay_reduce_top_clear": 3,
+        "retriever_gumbel_temperature": 0.1,
+        "retriever_max_candidates": 2500
+      },
+      "feed_enabled": true,
+      "model_name": "production_fixed",
+      "serving": {
+        "endpoint_name": "gbdt-ranker",
+        "mode": "remote",
+        "retriever_max_candidates": 300,
+        "timeout_ms": 150
+      }
+    },
+    "2308516397": {
+      "diversity_total_candidates": 30,
+      "featured_min_p50": 50,
+      "play_boost": {
+        "fall_end_plays": 10000,
+        "max_age_days": 30,
+        "max_multiplier": 1.2,
+        "peak_plays": 5000,
+        "rise_start_plays": 0
+      },
+      "premium_rows_gumbel_temperature": 0.25,
+      "theme_rows_gumbel_temperature": 0.25,
+      "update_recency_boost": {
+        "alpha": 0.12,
+        "enabled": true,
+        "half_life_days": 3,
+        "max_age_days": 30
+      }
+    },
+    "2694162980": {
+      "dimension_key": "user:ai_wallet:balance",
+      "initial_grant_micro_usd": {},
+      "min_significant_plays": 200,
+      "rate_micro_usd_per_1000_plays": 1000000,
+      "wallet_cap_micro_usd": 200000000
+    },
+    "2934266991": {
+      "category": "beta",
+      "enabled": true,
+      "lambda_cache_ttl_secs": 120,
+      "max_games_in_gallery": 20,
+      "max_plays": 150,
+      "row_label": "Beta"
+    },
+    "3360961326": {
+      "taste_stepup": true,
+      "taste_stepup_app": true
+    },
+    "3417983447": {
+      "enforce_entities": [],
+      "log_sample_rate": 1,
+      "mode": "observe"
+    },
+    "3478718458": {
+      "because_you_played_enabled": true,
+      "beta_min_day_n": 1,
+      "beta_quality_ranking_enabled": true,
+      "beta_remix_penalty": 0.9,
+      "beta_rows_gumbel_temperature": 1,
+      "beta_same_creator_penalty": 0.25,
+      "diversity": {
+        "max_top_creator_candidates": 20,
+        "min_p50": 50,
+        "num_score_candidates": 20,
+        "num_score_pool": 200,
+        "spr_groups": [
+          {
+            "num_candidates": 20,
+            "threshold_sec": 120
+          },
+          {
+            "num_candidates": 20,
+            "threshold_sec": 300
+          }
+        ],
+        "top_creator_min_p50": 60
+      },
+      "diversity_total_candidates": 30,
+      "fallback_language": "en",
+      "featured_min_p50": 50,
+      "game_jam_min_day_n": 2,
+      "game_jam_tooltip": "Community competition - you be the judge!",
+      "gbdt_creator_reduce_min_gap": 3,
+      "gbdt_enabled": false,
+      "gbdt_model_name": "production_fixed",
+      "gbdt_rank_gumbel_temperature": 1,
+      "gbdt_replay_reduce_min_gap": 3,
+      "gbdt_replay_reduce_top_clear": 3,
+      "gbdt_retriever_max_candidates": 2500,
+      "gbdt_serving": {
+        "endpoint_name": "gbdt-ranker",
+        "mode": "remote",
+        "retriever_max_candidates": 300,
+        "timeout_ms": 150
+      },
+      "gumbel_temperature": 0.1,
+      "hidden_theme_rows": [
+        "minecraft",
+        "chess"
+      ],
+      "include_retired_games": false,
+      "max_featured": 30,
+      "max_plays_for_beta": 75,
+      "max_plays_for_new": 150,
+      "max_top_picks": 60,
+      "max_trending": 30,
+      "min_games_for_language_filter": 5000,
+      "play_boost": {
+        "fall_end_plays": 10000,
+        "max_age_days": 30,
+        "max_multiplier": 1.2,
+        "peak_plays": 5000,
+        "rise_start_plays": 0
+      },
+      "premium_row_dedup_themes": [
+        "chess",
+        "merge",
+        "creative",
+        "minecraft"
+      ],
+      "premium_rows_gumbel_temperature": 0.25,
+      "row_configs": [
+        {
+          "category": "top_picks",
+          "label": "Players' Choice",
+          "size": "netflix_large"
+        },
+        {
+          "category": "featured",
+          "label": "Recommended For You",
+          "size": "netflix_small"
+        },
+        {
+          "category": "trending",
+          "label": "Trending",
+          "size": "netflix_small"
+        },
+        {
+          "category": "new",
+          "label": "New",
+          "size": "netflix_small"
+        },
+        {
+          "background_color": "#AD00FF1C",
+          "border_color": "#AD00FF",
+          "category": "beta",
+          "description": "Be the first to play and leave feedback!",
+          "label": "Community Playtests",
+          "size": "netflix_large"
+        },
+        {
+          "category": "fue_picks",
+          "label": "Start Here",
+          "size": "netflix_large"
+        },
+        {
+          "category": "because_you_played",
+          "label": "Because You Played",
+          "size": "netflix_small"
+        }
+      ],
+      "row_order": [
+        "top_picks",
+        "featured",
+        "trending",
+        "because_you_played",
+        "beta",
+        "halloween_2026"
+      ],
+      "score_gallery_ctr_weight": 0,
+      "score_p50_weight": 1,
+      "score_spr_weight": 1,
+      "theme": {
+        "min_p50": 40,
+        "min_p75": 75
+      },
+      "theme_retriever_max_candidates": 8000,
+      "theme_row_affinity_gumbel_temperature": 0.1,
+      "theme_row_cold_game_insert_enabled": true,
+      "theme_row_cold_game_insert_fraction": 0.25,
+      "theme_row_cold_game_insert_min_separation": 0,
+      "theme_row_cold_game_insert_protected_head": 1,
+      "theme_rows_gumbel_temperature": 0.05,
+      "top_picks": {
+        "deep_spr_threshold_sec": 300,
+        "deep_spr_weight": 10,
+        "knn_dedup_enabled": true,
+        "manually_added": [],
+        "manually_removed": [],
+        "min_plays": 50000,
+        "min_pool_size": 20,
+        "neighbor_model": "dedup-description",
+        "p50_weight": 0.033,
+        "p75_weight": 0.01,
+        "pool_size": 60,
+        "retention_weight": 15,
+        "selection_temperature": 0.25
+      },
+      "update_recency_boost": {
+        "alpha": 0.12,
+        "enabled": true,
+        "half_life_days": 3,
+        "max_age_days": 30
+      }
+    },
+    "3509267210": {
+      "enable_verdict_enforcement": true,
+      "enforce_from_event_date": "2026-09-09"
+    },
+    "3530317660": {
+      "cover_photo_uploads_enabled": true,
+      "openai_blocked_categories": [
+        "sexual",
+        "self-harm",
+        "self-harm/intent",
+        "self-harm/instructions",
+        "violence",
+        "violence/graphic"
+      ],
+      "openai_moderation_model": "omni-moderation-latest",
+      "openai_moderation_timeout_seconds": 5,
+      "profile_picture_uploads_enabled": true,
+      "rekognition_blocked_labels": [
+        "Explicit",
+        "Self-Harm",
+        "Death and Emaciation",
+        "Hate Symbols",
+        "Implied Nudity",
+        "Obstructed Intimate Parts"
+      ],
+      "rekognition_min_confidence": 80
+    },
+    "3870499678": {
+      "relay_api_keys": [
+        "311ede03b35816c40a3a912d303162ec"
+      ],
+      "relay_fractions": {
+        "ap-southeast-1": 1,
+        "us-west-2": 1
+      }
+    },
+    "4018258202": {
+      "debounce_time_ms": 30000
+    },
+    "4059574170": {
+      "sampling_rates": {
+        "add_game_plays": 0.01,
+        "add_score": 0.01,
+        "categorized_feed": 0.01,
+        "combined_feed": 0.01,
+        "create_named_version": 0.01,
+        "delete_game": 0.01,
+        "delete_user_state": 0.01,
+        "feed": 0.01,
+        "flush_usage": 0.01,
+        "gallery": 0.01,
+        "get_bookmarked_games": 0.01,
+        "get_game_by_id": 0.01,
+        "get_game_version_history": 0.01,
+        "get_games_created_by_user": 0.01,
+        "get_inapp_unread_count": 0.01,
+        "get_leaderboard": 0.01,
+        "get_my_wish_requests": 0.01,
+        "get_quota": 0.01,
+        "get_recently_played_games": 0.01,
+        "get_user_state": 0.01,
+        "handle_wish_request": 0.01,
+        "log_events": 0.001,
+        "playlists": 0.01,
+        "restore_game": 0.01,
+        "save_game": 0.01,
+        "set_user_state": 0.01,
+        "snapshot": 0.01,
+        "submit_game_feedback": 0.01,
+        "update_game": 0.01,
+        "update_game_review": 0.01
+      }
+    },
+    "4142972848": {
+      "gumbel_temperature": 0,
+      "max_fue_games": 30
+    },
+    "4241207897": {
+      "max_heartbeat_age_in_secs": 15
+    }
+  },
+  "curatedLanguages": {
+    "ar": 30,
+    "en": 30,
+    "es": 30,
+    "fr": 30,
+    "id": 30
+  },
+  "fueTags": [
+    "simulation",
+    "sports",
+    "creative",
+    "arcade",
+    "zen",
+    "cooking",
+    "action",
+    "puzzle",
+    "survival",
+    "rhythm",
+    "adventure",
+    "horror"
+  ],
+  "paidAds": {
+    "googleAdGroups": [
+      {
+        "id": "204077744322",
+        "flag": "ad-google-and-41-ragdoll-executions",
+        "gameIds": [
+          "01M5355XJMD0FRQ2N1ZD3FY40D"
+        ]
+      }
+    ],
+    "metaAdSetCount": 7
+  },
+  "shortsScoreVersion": "v3-score-2026-11-20a",
+  "shortsFeedFormula": "feed: 0.25 + 2.75 x percentile of feed-card taps x finishing x Share (17c); bottom 15 at 0.1; x0.3 guardrail (floor 0.1); then, by length-adjusted reach (log-odds of feed starts that play the Short's own length minus log-odds of the share of house feed starts still playing at that second, same arm x play-number cell, 15 pseudo-starts, Nov 11-18, 150+ starts): bottom quarter x0.5, hits x1.25, heavy Shorts with a length-adjusted CI below the median at 1.0, hits under the median weight raised to it; explore Shorts with 150+ starts measured the same way from 1.62; openers: top 20 house Shorts by length-adjusted reach with 800+ feed starts, at most 45 s long, at most 6 per style; added Shorts at the median 1.62, new ones in explore; dropped: never drawn; community Shorts (no ending event, so no length adjustment) keep their 19b weights (capped at the median house weight 1.62), no community openers; openers: top 20 house Shorts on the length-adjusted measure among Shorts with 600+ feed starts, at most 7 per style, 45 s or shorter, art checked by eye (toast-it swapped for as-tall-as-you-dare)",
+  "shortsRowFormula": "row: row-card taps per impression x finishing x Share, / pool median; unscored and explore at 1.0; x0.5 for the bottom quarter of length-adjusted reach (log-odds vs the house survival curve), x1.25 for length-adjusted reach hits; community Shorts keep their 19b row weights (capped at 1.08)",
+  "expVardataShipped": {
+    "beam-web": {
+      "payload": {
+        "feed": {
+          "client_settings": {
+            "hide_play_count": true
+          },
+          "history_enabled": true,
+          "i2i_ratio": 0.5,
+          "mode": "serve",
+          "num_games_to_rank": 2000,
+          "num_games_to_rerank": 100,
+          "rerank": {
+            "timeout_ms": 300
+          },
+          "served_model": "modelEntity-2-seq20260916_02",
+          "timeout_ms": 800
+        },
+        "gallery": {
+          "client_settings": {
+            "hide_play_count": true
+          },
+          "head_rows": "recommended_trending",
+          "history_enabled": true,
+          "mode": "serve",
+          "num_games_to_rank": 5000,
+          "num_games_to_rerank": 100,
+          "rerank": {
+            "timeout_ms": 300
+          },
+          "served_model": "modelEntity-1-seq20260916_02",
+          "timeout_ms": 1000
+        }
+      },
+      "value": "stream"
+    },
+    "weekly-leaderboard-2": "tabs-default-weekly",
+    "leaderboard-share-experiment": "share-to-compete-dynamic-thumbnail",
+    "share-on-replay": "copylink",
+    "top-picks-realtime-v2": "treatment",
+    "theme-affinity-ordering": "treatment",
+    "play-without-reload-mobile": "on",
+    "play-without-reload-web": "on",
+    "show-thumbnail-in-feed-experiment": "treatment",
+    "perf-improvements": {
+      "payload": {
+        "backgroundFreeze": false,
+        "powervrCanvasCpuRasterExemptGameIds": [
+          "01M3XXVCGKNC1BR7PR90TTQPET",
+          "01KTW3CWDEAB2798T8KGQCPHYB",
+          "01M44D12FT4RPW7HBCE4Z3EE21",
+          "01KSB3XGVJT9E9V5WS1CDF518N",
+          "01M28YWE6JP1MXZ01DKK1CP2C0",
+          "01KZMR555HA511YGB15CN1QVEN",
+          "01M7J9ZNRWT1JF9H3PX167PS2B",
+          "01M2CBG1SVARAV10A1EMP3ED7V",
+          "01M7CG41M3QRBGHCEH4AEX23T1",
+          "01M7B37Z2K6SHD27AB5353PJNE",
+          "01M7R8ZW6M6GRYXM7H8FSMV9VJ",
+          "01M7T85N5FENN979JPT80RMN95"
+        ]
+      },
+      "value": "on"
+    },
+    "force-update-config": {
+      "payload": {
+        "android": {
+          "minVersion": "1.4.3"
+        },
+        "ios": {
+          "minVersion": "0.0.1"
+        }
+      },
+      "value": "on"
+    },
+    "star-creator": "on",
+    "w2a-gallery-card": "card",
+    "push_heads_up": "heads_up",
+    "push_localization": "localized",
+    "recsys-gallery-gbdt-1": "gbdt",
+    "recsys-gallery-gbdt-2": "gate_row",
+    "recsys-use-gumbel-sort": "treatment",
+    "feed-on-ecs": "treatment",
+    "direct-moderated-upload": "on",
+    "comment-ranking": "on",
+    "comment_translation": "treatment",
+    "follow-feature": "on"
+  }
+}

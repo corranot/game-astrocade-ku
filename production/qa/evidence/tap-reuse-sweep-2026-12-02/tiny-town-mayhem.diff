@@ -1,0 +1,78 @@
+diff -ru '--exclude=tests' tiny.orig/index.html tiny/index.html
+--- tiny.orig/index.html	2026-12-02 03:53:13.852272166 +0000
++++ tiny/index.html	2026-12-02 05:56:24.176601035 +0000
+@@ -2,6 +2,37 @@
+ <html lang="en">
+   <head>
+     <meta charset="UTF-8" />
++<script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++</script>
+     <meta
+       name="viewport"
+       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+@@ -7235,14 +7266,17 @@
+         st.addEventListener('pointerdown', (e) => {
+           IN.any = performance.now();
+           if (typeof onFirstGesture === 'function') onFirstGesture();
++          // a press with a tracked finger's id means that finger's lift was lost: end it first (a quick still touch still
++          // counts as its world tap)
++          if (e.pointerId === IN.camId && !IN.drag && performance.now() - IN.t0 < 250) IN.taps.push([IN.cx, IN.cy]);
++          if (e.pointerId === IN.stickId && !IN.stMoved && performance.now() - IN.st0 < 250) IN.taps.push([IN.sx, IN.sy]);
++          if (e.pointerId === IN.stickId || e.pointerId === IN.camId) up({ pointerId: e.pointerId, type: 'lostlift' });
+           if (e.target.closest && e.target.closest('.hit, .panel, .big, .tog')) return;
+           const [x, y] = stagePt(e);
+           if (GAME.phase !== 'play') {
+             if (GAME.phase === 'title') startPlay();
+             return;
+           }
+-          // a finger whose lift never arrived (the app took the gesture) must not lock out later touches: a new finger takes over
+-          if (e.pointerId === IN.stickId || e.pointerId === IN.camId) return;
+           if (x <= 202.5 && y >= 480) {
+             IN.stickId = e.pointerId;
+             IN.sx = x;
+@@ -7258,8 +7292,15 @@
+             IN.camId = e.pointerId;
+             IN.cx = x;
+             IN.cy = y;
+-            IN.t0 = performance.now();
++            const t0 = (IN.t0 = performance.now()), id = e.pointerId;
+             IN.drag = false;
++            // a world tap whose lift never arrives still lands: a finger still in place after 450 ms counts as a tap once
++            setTimeout(() => {
++              if (IN.camId === id && IN.t0 === t0 && !IN.drag) {
++                IN.taps.push([IN.cx, IN.cy]);
++                IN.t0 = -1e9;
++              }
++            }, 450);
+           }
+           try {
+             st.setPointerCapture(e.pointerId);

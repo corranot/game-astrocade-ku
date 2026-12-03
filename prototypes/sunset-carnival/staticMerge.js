@@ -1,0 +1,169 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Static geometry merger: parts are added with a transform and a vertex colour under a material key; finish() merges
+// every key into one BufferGeometry (position, normal, uv, color) so a whole landmark costs one draw per material.
+
+/** Merges BufferGeometries that share position/normal/uv/color layout into one indexed geometry. */
+export function mergeGeos(list) {
+  const T = THREE; let nv = 0, ni = 0;
+  for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3);
+  const hasRM = list.length && list.every((g) => g.attributes.rm), rm = hasRM ? new Float32Array(nv * 3) : null;
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let vo = 0, io = 0;
+  for (const g of list) {
+    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color, cnt = p.count;
+    pos.set(p.array.subarray ? p.array.subarray(0, cnt * 3) : p.array, vo * 3);
+    if (n) nor.set(n.array.subarray(0, cnt * 3), vo * 3);
+    if (u) uv.set(u.array.subarray(0, cnt * 2), vo * 2);
+    if (rm) rm.set(g.attributes.rm.array.subarray(0, cnt * 3), vo * 3);
+    if (c) col.set(c.array.subarray(0, cnt * 3), vo * 3); else col.fill(1, vo * 3, (vo + cnt) * 3);
+    if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + vo; io += a.length; } else { for (let i = 0; i < cnt; i++) idx[io + i] = vo + i; io += cnt; }
+    vo += cnt;
+  }
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new T.BufferAttribute(uv, 2)); out.setAttribute('color', new T.BufferAttribute(col, 3));
+  if (rm) out.setAttribute('rm', new T.BufferAttribute(rm, 3));
+  out.setIndex(new T.BufferAttribute(idx, 1)); out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+
+/** Bakes a transform and a flat vertex colour into a copy of geo (non-indexed geos are fine). */
+export function bake(geo, m, color) {
+  const g = geo.clone(); if (m) g.applyMatrix4(m);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+  const n = g.attributes.position.count, c = new Float32Array(n * 3), C = new THREE.Color(color === undefined ? 0xffffff : color);
+  for (let i = 0; i < n; i++) { c[i * 3] = C.r; c[i * 3 + 1] = C.g; c[i * 3 + 2] = C.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
+  return g;
+}
+
+/** Per-surface [roughness, metalness] of the shared kit, written per vertex (with an instance-tint mask) so many surfaces share one draw. */
+export const KIT_RM = { matte: [0.8, 0], rubber: [0.8, 0], seat: [0.8, 0], metal: [0.3, 0.75], frame: [0.3, 0.75], gloss: [0.34, 0.05], body: [0.34, 0.05], wood: [0.82, 0], gold: [0.3, 0.75], mirror: [0.3, 0.75], skin: [0.62, 0], cloth: [0.86, 0], hair: [0.7, 0], eye: [0.18, 0], shoe: [0.55, 0] };
+
+/**
+ * One lit material for every kit surface: roughness and metalness come from the per-vertex `rm` attribute, so a
+ * prop made of gloss, metal and matte parts is a single draw. base supplies the env map; extra overrides params.
+ */
+/** Every kit material made so far (the world's day/derelict/night tint is copied into each). */
+export const KIT_MATS = [];
+export function kitMaterial(base, extra = {}) {
+  const m = base.clone(); KIT_MATS.push(m); m.roughness = 1; m.metalness = 1; m.vertexColors = true; Object.assign(m, extra);
+  m.onBeforeCompile = (sh) => {
+    // instance colour tints only the surfaces whose mask (rm.z) is 1, so a car's paint varies but its seats and brass do not
+    const cv = THREE.ShaderChunk.color_vertex.replace(/\*=\s*instanceColor\.(rgb|xyz)\s*;/, '*= mix(vec3(1.0), instanceColor.rgb, rm.z);');
+    sh.vertexShader = 'attribute vec3 rm;\nvarying vec2 vRM;\n' + sh.vertexShader.replace('#include <color_vertex>', cv).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = rm.xy;');
+    sh.fragmentShader = 'varying vec2 vRM;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * vRM.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * vRM.y;');
+  };
+  m.customProgramCacheKey = () => 'kit'; return m;
+}
+
+/** Matrix from position, Euler rotation (x, y, z) and scale (number or [x, y, z]). */
+export function M(px = 0, py = 0, pz = 0, rx = 0, ry = 0, rz = 0, s = 1) {
+  const T = THREE, m = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz));
+  const sc = Array.isArray(s) ? new T.Vector3(s[0], s[1], s[2]) : new T.Vector3(s, s, s);
+  return m.compose(new T.Vector3(px, py, pz), q, sc);
+}
+
+export class Builder {
+  constructor() { this.parts = new Map(); }
+  /** Adds geo (transformed by m, tinted color) under material key. Returns this for chaining. */
+  add(key, geo, m, color) { if (!this.parts.has(key)) this.parts.set(key, []); this.parts.get(key).push(bake(geo, m, color)); return this; }
+  /** Merges each key into one mesh using mats[key]; returns a Group (meshes named by key). */
+  finish(mats, opts = {}) {
+    const grp = new THREE.Group();
+    for (const [key, list] of this.parts) {
+      const mesh = new THREE.Mesh(mergeGeos(list), mats[key]); mesh.name = key;
+      mesh.castShadow = opts.cast !== false && !(opts.noCast || []).includes(key); mesh.receiveShadow = opts.receive !== false;
+      mesh.matrixAutoUpdate = !!opts.dynamic; mesh.updateMatrix(); if (opts.merge) mesh.userData.merge = true;
+      grp.add(mesh);
+      for (const g of list) g.dispose();
+    }
+    this.parts.clear();
+    return grp;
+  }
+  /** Folds the given lit keys into one 'kit' key (per-vertex roughness/metalness) for kitMaterial; tint keys take the instance colour. */
+  kit(keys, tint = []) {
+    const out = this.parts.get('kit') || [];
+    for (const key of keys) {
+      const list = this.parts.get(key); if (!list) continue; const rmv = KIT_RM[key] || [0.6, 0], tm = tint.includes(key) ? 1 : 0;
+      for (const g of list) { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = rmv[0]; a[i * 3 + 1] = rmv[1]; a[i * 3 + 2] = tm; } g.setAttribute('rm', new THREE.BufferAttribute(a, 3)); out.push(g); }
+      this.parts.delete(key);
+    }
+    if (out.length) this.parts.set('kit', out); return this;
+  }
+  /** Merged geometry of one key (for instancing). */
+  geometry(key) { const list = this.parts.get(key) || []; const g = mergeGeos(list); for (const x of list) x.dispose(); this.parts.delete(key); return g; }
+}
+
+/** A swept tube along points (array of [x, y, z]) with an optional per-point radius; closed loops supported. */
+export function sweep(points, radius, radial = 6, closed = false) {
+  const T = THREE, n = points.length, rings = closed ? n + 1 : n;
+  const pos = [], nor = [], uv = [], idx = [];
+  const P = (i) => points[(i + n) % n];
+  let prevN = null; let len = 0;
+  for (let i = 0; i < rings; i++) {
+    const p = P(i), a = closed ? P(i - 1) : P(Math.max(0, i - 1)), b = closed ? P(i + 1) : P(Math.min(n - 1, i + 1));
+    const t = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+    if (i > 0) len += Math.hypot(p[0] - P(i - 1)[0], p[1] - P(i - 1)[1], p[2] - P(i - 1)[2]);
+    let nrm;
+    if (!prevN) { nrm = Math.abs(t.y) < 0.9 ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0); nrm.sub(t.clone().multiplyScalar(nrm.dot(t))).normalize(); } else { nrm = prevN.clone().sub(t.clone().multiplyScalar(prevN.dot(t))).normalize(); }
+    prevN = nrm; const bin = new T.Vector3().crossVectors(t, nrm);
+    const r = typeof radius === 'function' ? radius(i % n) : radius;
+    for (let k = 0; k <= radial; k++) {
+      const ang = (k / radial) * Math.PI * 2, c = Math.cos(ang), s = Math.sin(ang);
+      const nx = nrm.x * c + bin.x * s, ny = nrm.y * c + bin.y * s, nz = nrm.z * c + bin.z * s;
+      pos.push(p[0] + nx * r, p[1] + ny * r, p[2] + nz * r); nor.push(nx, ny, nz); uv.push(len, k / radial);
+    }
+  }
+  for (let i = 0; i < rings - 1; i++) for (let k = 0; k < radial; k++) {
+    const a = i * (radial + 1) + k, b = a + radial + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.userData.length = len;
+  return g;
+}
+
+/** Rounded box via an extruded rounded rectangle (bevelled edges, never a bare cube). */
+export function roundBox(w, h, d, r = 0.06, seg = 2) {
+  const T = THREE, s = new T.Shape(), x = -w / 2 + r, y = -h / 2 + r, W = w - 2 * r, H = h - 2 * r;
+  s.moveTo(x, y - r); s.lineTo(x + W, y - r); s.quadraticCurveTo(x + W + r, y - r, x + W + r, y); s.lineTo(x + W + r, y + H);
+  s.quadraticCurveTo(x + W + r, y + H + r, x + W, y + H + r); s.lineTo(x, y + H + r); s.quadraticCurveTo(x - r, y + H + r, x - r, y + H);
+  s.lineTo(x - r, y); s.quadraticCurveTo(x - r, y - r, x, y - r);
+  const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: seg, curveSegments: 3 });
+  g.translate(0, 0, -(d - 2 * r) / 2);
+  return g;
+}
+
+/** Lathe from a [radius, y] profile (mouldings, finials, pillars, buckets). */
+export function lathe(profile, seg = 16) { return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg); }
+
+/**
+ * Draw-call pass: every mesh a Builder finished with { merge: true } (static landmarks that never move or hide) is baked
+ * into world space and merged with the others that share its material and shadow flags, so the whole park costs one
+ * draw per material. Call once after every landmark is built. Returns how many meshes were folded away.
+ */
+export function consolidateStatic(scene) {
+  const T = THREE, buckets = new Map(); scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || !o.userData.merge || !o.visible) return;
+    const k = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
+    (buckets.get(k) || buckets.set(k, []).get(k)).push(o);
+  });
+  let folded = 0;
+  for (const list of buckets.values()) {
+    if (list.length < 2) continue;
+    const geos = list.map((m) => m.geometry.clone().applyMatrix4(m.matrixWorld));
+    const mesh = new T.Mesh(mergeGeos(geos), list[0].material); mesh.name = 'merged-' + list[0].name;
+    mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    for (const g of geos) g.dispose();
+    for (const m of list) { m.parent.remove(m); m.geometry.dispose(); }
+    scene.add(mesh); folded += list.length - 1;
+  }
+  return folded;
+}

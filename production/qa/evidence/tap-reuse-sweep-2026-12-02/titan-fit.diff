@@ -1,0 +1,18 @@
+--- a/index.html
++++ b/index.html
+@@ edit (exact replacement) @@
+-  }, true);
+-})();
+-</script>
++  }, true);
++})();
++</script>
++<script>
++// The UI is laid out for a 720 px wide frame. On a narrower frame its layers are scaled by the same factor, so
++// nothing is cut off or overlaps; at 720 px and wider nothing changes.
++(function () {
++  const fit = () => { const w = innerWidth; document.documentElement.style.setProperty('--fit720', w > 0 && w < 720 ? String(w / 720) : '1'); };
++  fit(); addEventListener('resize', fit);
++})();
++</script>
++<style>#achB, #optB, #achO, #optO, #achT, #bossCue, #bossShare{zoom:var(--fit720,1)}html body #optO .p{width:min(640px,calc(100vw / var(--fit720,1) - 32px))}html body #bossCue .card{width:min(632px,calc(100vw / var(--fit720,1) - 32px))}html body #bossShare .panel{width:min(500px,calc(100vw / var(--fit720,1) - 28px))}html body #bossShare canvas{width:min(360px,calc(76vw / var(--fit720,1)));max-height:calc(52vh / var(--fit720,1))}</style>

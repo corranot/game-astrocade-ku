@@ -1,0 +1,99 @@
+diff -ru '--exclude=tests' mosq.orig/game.js mosq/game.js
+--- mosq.orig/game.js	2026-12-02 03:53:13.805637902 +0000
++++ mosq/game.js	2026-12-02 05:12:37.425630369 +0000
+@@ -387,11 +387,12 @@
+ }
+ function bindInput() {
+   const c = G.canvas;
+-  // One finger is followed by its pointerId. An extra finger is ignored while the first one moves; a finger whose lift
+-  // never arrived (the browser then calls every new touch non-primary) goes quiet, and the next touch takes over.
++  // One finger is followed by its pointerId. Every new press takes over from the tracked finger (its lift may never
++  // arrive on some phones).
+   const STALE_FINGER = 0.4; let finger = null, fingerAt = 0;
+   c.addEventListener('pointerdown', (e) => {
+-    if (finger !== null && finger !== e.pointerId && !e.isPrimary && performance.now() - fingerAt < STALE_FINGER * 1000) return; // ignore extra fingers
++    // a new press while a finger is tracked means that finger's lift was lost: end it with the game's own release
++    if (finger !== null) up({ pointerId: finger });
+     finger = e.pointerId; fingerAt = performance.now();
+     G.audio.unlock();
+     try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+@@ -468,7 +469,7 @@
+   ROOMS.forEach((r, i) => {
+     const b = document.createElement('button'); b.className = 'btn ' + (i === G.editTier ? '' : 'ghost');
+     b.textContent = String(i + 1); b.style.cssText += ';width:104px;height:96px;padding:6px 0 0;font-size:40px';
+-    b.addEventListener('pointerup', () => { G.editTier = i; buildEditTabs(); });
++    b.addEventListener('pointerdown', () => { G.editTier = i; buildEditTabs(); });
+     bar.appendChild(b);
+   });
+   G.stage.appendChild(bar);
+diff -ru '--exclude=tests' mosq.orig/index.html mosq/index.html
+--- mosq.orig/index.html	2026-12-02 03:53:13.805289844 +0000
++++ mosq/index.html	2026-12-02 05:56:24.074388756 +0000
+@@ -1,6 +1,37 @@
+ <!DOCTYPE html>
+ <html>
+ <head>
++<script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++</script>
+     <title>50 Ways to Kill an Immortal Mosquito</title>
+     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+     <link rel="preconnect" href="https://fonts.googleapis.com">
+diff -ru '--exclude=tests' mosq.orig/src/tutorial.js mosq/src/tutorial.js
+--- mosq.orig/src/tutorial.js	2026-12-02 03:53:13.805433801 +0000
++++ mosq/src/tutorial.js	2026-12-02 05:12:30.116959105 +0000
+@@ -39,9 +39,9 @@
+     skip.className = 'btn ghost small';
+     skip.textContent = 'SKIP';
+     skip.style.cssText += ';position:absolute;right:20px;top:20px;width:180px;height:96px;z-index:2';
+-    skip.addEventListener('pointerdown', (e) => e.stopPropagation());
+-    skip.addEventListener('pointerup', (e) => { e.stopPropagation(); this.onSkip(); });
+-    root.addEventListener('pointerup', () => {
++    // act on the press: a lift can be lost on some phones
++    skip.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.onSkip(); });
++    root.addEventListener('pointerdown', () => {
+       const s = TUTORIAL_STEPS[this.i];
+       if (s && s.advance === 'tap' && performance.now() - this.shownAt > 450) this.onAdvance(s.id);
+     });
+diff -ru '--exclude=tests' mosq.orig/src/ui.js mosq/src/ui.js
+--- mosq.orig/src/ui.js	2026-12-02 03:53:13.805490380 +0000
++++ mosq/src/ui.js	2026-12-02 05:12:30.116464189 +0000
+@@ -19,8 +19,8 @@
+   return e;
+ }
+ function tapBtn(e, fn) {
+-  e.addEventListener('pointerup', (ev) => { ev.stopPropagation(); fn(ev); });
+-  e.addEventListener('pointerdown', (ev) => ev.stopPropagation());
++  // act on the press: a lift can be lost on some phones
++  e.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); fn(ev); });
+   return e;
+ }
+ function button(label, cls, fn) { return tapBtn(el('button', 'btn ' + (cls || ''), label), fn); }

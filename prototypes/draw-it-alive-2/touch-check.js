@@ -2,8 +2,10 @@
 // Plays the saved upload set with real touch only (CDP touch events, no mouse), the way a phone does: the host's
 // bundle in a sandboxed srcdoc iframe, sized like the app's game area (360x780) or like the web feed (720x1280
 // scaled). The game's state is read for timing only; every action is a touch at the spot the button is drawn.
-// PLAIN=1 skips the swallowed lift; STUCK=1 also keeps a browser-held finger down for the whole run.
-// Usage: [FEED=1] [PLAIN=1] [STUCK=1] node touch-check.js <upload set folder> <shots folder>
+// PLAIN=1 skips the swallowed lift; STUCK=1 also keeps a browser-held finger down for the whole run. REUSE=1: no lift
+// ever reaches the game (no pointerup, touchend or click) and every finger carries the same pointer id, what the
+// Android app does after a lost lift (lesson 160).
+// Usage: [FEED=1] [PLAIN=1] [STUCK=1] [REUSE=1] node touch-check.js <upload set folder> <shots folder>
 const { execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -22,6 +24,7 @@ fs.writeFileSync(path.join(tmp, 'game.js'), patched);
 const bundle = execFileSync('npx', ['--yes', 'esbuild@0.24.0', path.join(tmp, 'game.js'), '--bundle', '--format=iife'], { encoding: 'utf8', maxBuffer: 64 << 20 });
 const config = fs.readFileSync(path.join(dir, 'game_config.json'), 'utf8');
 const host = `<script>
+${process.env.REUSE ? "for (const ty of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(ty, (e) => { if (!e.isTrusted) return; e.stopImmediatePropagation(); if (ty === 'pointerup' || ty === 'pointercancel') return; e.target.dispatchEvent(new PointerEvent(ty, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true })); }, true); for (const ty of ['click', 'touchend']) addEventListener(ty, (e) => { if (e.isTrusted) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);" : ''}
 window.__errs = []; addEventListener('error', (e) => __errs.push(String(e.message))); addEventListener('unhandledrejection', (e) => __errs.push('rejection: ' + (e.reason && e.reason.message || e.reason)));
 window.__g = { touchstart: 0, touchend: 0, pointerdown: 0 }; for (const t of ['touchstart', 'touchend', 'pointerdown']) document.addEventListener(t, () => __g[t]++);
 window.__calls = { save: 0, share: 0, board: [] }; window.__saved = null; window.__rects = [];
@@ -34,7 +37,7 @@ addEventListener('load', () => window.run && window.run('play'));
 </script>`;
 let page0 = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 page0 = page0.replace(/<script(?: type="module")? src="\.\/game\.js"><\/script>/, () => `<script>${bundle.replace(/<\/script/gi, '<\\/script')}</script>`).replace(/<head>/i, (m) => m + host);
-const VW = 360, VH = 780;
+const VW = 360, VH = +process.env.VH || 780; // VH=640 for the short phone
 const frame = FEED ? `width:720px;height:1280px;transform:scale(${VW / 720});transform-origin:0 0` : `width:${VW}px;height:${VH}px`;
 const outer = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"></head><body style="margin:0;overflow:hidden;background:#000"><iframe id="g" sandbox="allow-scripts allow-pointer-lock" allow="autoplay *" style="border:0;${frame}" srcdoc="${page0.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe><div id="dot" style="position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;border:3px solid rgba(255,0,60,.9);box-shadow:0 0 0 1px #fff;pointer-events:none;display:none;z-index:9"></div></body></html>`;
 
@@ -193,7 +196,7 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
   ok(!overlaps.length, 'no label overlaps ' + JSON.stringify(overlaps));
   ok(await G(() => window.__calls.save > 0), 'progress saved');
-  console.log(JSON.stringify({ mode: FEED ? 'feed 720x1280 scaled' : 'app 360x780', issues, touches: await G(() => window.__g), board: await G(() => window.__calls.board), shots: step }));
+  console.log(JSON.stringify({ mode: (FEED ? 'feed 720x1280 scaled' : `app 360x${VH}`) + (process.env.REUSE ? ' reuse' : STUCK ? ' held' : process.env.PLAIN ? ' plain' : ' stuck'), issues, touches: await G(() => window.__g), board: await G(() => window.__calls.board), shots: step }));
   await browser.close();
   process.exit(issues.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

@@ -1,0 +1,138 @@
+--- gp.orig/onboarding.js	2026-12-02 14:02:29.233336088 +0000
++++ gp.back/onboarding.js	2026-12-02 15:29:18.037905537 +0000
+@@ -23,6 +23,7 @@
+   root.querySelector('.guide-text').textContent = t.tip;
+   const close = root.querySelector('.guide-close');
+   close.textContent = '\u2713'; close.setAttribute('aria-label', t.close); close.title = t.close;
++  close.innerHTML = '<span class="gk">✓</span><span class="gl"></span>'; close.querySelector('.gl').textContent = t.close;
+ 
+   const style = document.createElement('style');
+   style.textContent = `
+@@ -33,9 +34,11 @@
+       background:linear-gradient(135deg,rgba(22,35,66,.96),rgba(43,63,105,.96));box-shadow:0 8px 0 rgba(0,0,0,.28),0 14px 35px rgba(0,0,0,.32)}
+     #first-guide .guide-text{flex:1;min-width:0;font-size:23px;line-height:1.25;font-weight:800;text-shadow:0 2px 2px rgba(0,0,0,.4)}
+     #first-guide[lang="ar"]{font-family:'Noto Naskh Arabic','Noto Sans Arabic',FreeSerif,serif;font-weight:700}
+-    #first-guide .guide-close{flex:0 0 96px;width:96px;height:96px;border:0;border-radius:24px;background:linear-gradient(#ffe066,#ffb703);
++    #first-guide .guide-close{flex:0 0 132px;width:132px;height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 8px;line-height:1.1;border:0;border-radius:24px;background:linear-gradient(#ffe066,#ffb703);
+       color:#352400;font-size:38px;font-weight:900;box-shadow:0 5px 0 #b77900;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+     #first-guide .guide-close:active{transform:translateY(3px);box-shadow:0 2px 0 #b77900}
++    #first-guide .guide-close .gk{font-size:34px}
++    #first-guide .guide-close .gl{font-size:22px;white-space:nowrap}
+     #first-guide[dir="rtl"] .guide-card{direction:rtl}
+     @media(prefers-reduced-motion:reduce){#first-guide *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+   `;
+--- gp.orig/missions.js	2026-12-02 14:02:29.234514973 +0000
++++ gp.back/missions.js	2026-12-02 15:29:18.949767501 +0000
+@@ -91,6 +91,10 @@
+  font-size:18px;display:flex;align-items:center;justify-content:center;padding:0 6px;box-sizing:border-box;box-shadow:0 2px 0 #b8860b}
+ #msn .btn.pulse i{animation:mpulse 1.2s ease-in-out infinite}
+ @keyframes mpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
++#msn .btn .lb{position:absolute;left:-8px;top:84px;width:112px;text-align:center;pointer-events:none}
++#msn .btn .lb span{display:inline-block;padding:2px 6px;border-radius:12px;background:rgba(40,38,48,.85);font-size:19px;line-height:24px;white-space:nowrap;color:#fff;font-weight:900;font-family:'Arial Rounded MT Bold','Nunito','Trebuchet MS',system-ui,sans-serif}
++#msn[lang="ar"] .btn .lb span{font-family:'Noto Naskh Arabic','Noto Sans Arabic',FreeSerif,serif;font-weight:700}
++#msn .btn:focus:not(:focus-visible){outline:none}
+ #msn .toast{position:absolute;left:110px;width:500px;top:236px;padding:16px 20px;border-radius:24px;background:linear-gradient(#ffe066,#ffb703);
+  color:#3a2400;font-size:26px;text-align:center;box-shadow:0 6px 0 #c77d00,0 10px 30px rgba(0,0,0,.3);
+  transform:translateY(-40px) scale(.8);opacity:0;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .25s}
+@@ -131,9 +135,9 @@
+ #msn .flame.hot{font-size:58px;text-shadow:0 0 18px #ff552c,0 0 28px #ffd23c}
+ #msn .bdg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 20px}
+ #msn .bdg div{aspect-ratio:1.2;border-radius:18px;background:rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;
+- font-size:40px;filter:grayscale(1);opacity:.4}
++ font-size:40px;filter:grayscale(1);opacity:.75}
+ #msn .bdg div.on{filter:none;opacity:1;background:rgba(255,210,60,.3)}
+-#msn .bdg div em{font-size:16px;font-style:normal;text-align:center;line-height:1.1;margin-top:2px;padding:0 3px;overflow-wrap:anywhere}
++#msn .bdg div em{font-size:20px;font-style:normal;text-align:center;line-height:1.1;margin-top:2px;padding:0 3px;overflow-wrap:anywhere}
+ #msn h3{margin:6px 0 0;font-size:24px}
+ #msn .go{display:block;width:100%;height:96px;border:0;border-radius:30px;background:linear-gradient(#5ce65c,#25b84a);color:#fff;
+  font:inherit;font-size:34px;box-shadow:0 7px 0 #17853a;cursor:pointer;text-shadow:0 3px 0 #17853a}
+@@ -151,12 +155,15 @@
+ 
+   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
+   const root = document.createElement('div'); root.id = 'msn';
+-  root.innerHTML = '<button class="btn" aria-label="missions"><i>\u{1F3AF}</i><b>0/3</b></button>' +
++  root.innerHTML = '<button class="btn" aria-label="missions"><i>\u{1F3AF}</i><b>0/3</b><span class="lb"><span></span></span></button>' +
+     '<div class="toast"></div><div class="shade"><div class="card"></div></div>';
+   document.body.appendChild(root);
+   root.lang = L.code || 'en'; root.dir = L.dir || 'ltr';
+   const btn = root.querySelector('.btn'), badge = btn.querySelector('b'), toast = root.querySelector('.toast');
+   btn.setAttribute('aria-label', L.open);
++  // one lasting close button: progress redraws the card every second, and a button that is replaced mid-tap loses its tap
++  const goBtn = document.createElement('button'); goBtn.className = 'go'; goBtn.textContent = L.close; goBtn.addEventListener('click', () => close());
++  btn.querySelector('.lb span').textContent = ({ en: 'Missions', id: 'Misi', es: 'Misiones', fr: 'Missions', vi: 'Nhiệm vụ', bn: 'মিশন', hi: 'मिशन', ar: 'المهام' })[L.code] || 'Missions';
+   const shade = root.querySelector('.shade'), card = root.querySelector('.card');
+   const fit = () => { root.style.transform = `scale(${innerWidth / 720},${innerHeight / 1280})`; };
+   fit(); addEventListener('resize', fit);
+@@ -202,9 +209,9 @@
+     const bdg = ACHIEVEMENTS.map((a) => `<div class="${st.ach.includes(a.id) ? 'on' : ''}">${a.icon}<em>${L.ach[a.id]}</em></div>`).join('');
+     card.innerHTML = `<h2>\u{1F3AF} ${L.title}</h2><div class="sub"><span>${all ? L.allDone : L.reset}</span>${chest}</div>${rows}` +
+       `<div class="stk"><div><span><i class="flame ${flame}">\u{1F525}</i> ${st.streak}</span>${L.streak}</div><div><span>\u2B50 ${st.best}</span>${L.best}</div></div>` +
+-      `<h3>${L.badges}</h3><div class="bdg">${bdg}</div><button class="go">${L.close}</button>`;
++      `<h3>${L.badges}</h3><div class="bdg">${bdg}</div>`;
+     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', L.title);
+-    card.querySelector('.go').addEventListener('click', close);
++    card.appendChild(goBtn);
+   }
+   function open() { window.__msnSeen = 1; if (window.__coachHide) window.__coachHide(); render(); card.setAttribute('tabindex', '-1'); shade.classList.add('on'); card.focus(); haptic('tap'); refreshButton(); }
+   function close() { shade.classList.remove('on'); haptic('tick'); btn.focus(); }
+--- gp.orig/index.html	2026-12-02 14:02:29.233552691 +0000
++++ gp.back/index.html	2026-12-02 15:29:19.665767527 +0000
+@@ -1,5 +1,36 @@
+ <!doctype html>
+ <html><head><meta charset="utf-8">
++<script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++</script>
+ <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+ <meta name="color-scheme" content="only light">
+ <meta name="description" content="Grab cool cars from the road, park them in your garage and watch coins pour in. Sneak into rival garages, steal their best rides, upgrade and rebirth!">
+@@ -1774,17 +1805,19 @@
+       // finger (isPrimary: nothing else is down) releases any stale one (owner on a phone, 2026-10-23: stick stuck,
+       // walking by itself, dead after a button).
+       var held = {};
+-      function releaseAll() { for (var k in held) if (held.hasOwnProperty(k)) wasm_exports.sac_ptr(2, k | 0, 0, 0); held = {}; }
++      function releaseAll() { for (var k in held) if (held.hasOwnProperty(k)) wasm_exports.sac_ptr(2, k | 0, held[k][0], held[k][1]); held = {}; }
+       function send(kind) {
+         return function (e) {
+           var p = pos(e), id = e.pointerId | 0;
+           if (kind === 0) {
+             // a new finger takes over: a finger the browser still holds (lift lost, every later touch non-primary) never keeps steering
+             releaseAll();
+-            held[id] = 1;
++            held[id] = p;
+             if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
+           } else if (kind === 1 && !held[id]) return;
+           if (kind === 2) { if (!held[id]) return; delete held[id]; }
++          // remember where each held finger is, so a finger ended without its lift releases where it was, not at the corner
++          if (kind === 1) held[id] = p;
+           wasm_exports.sac_ptr(kind, id, p[0], p[1]);
+         };
+       }

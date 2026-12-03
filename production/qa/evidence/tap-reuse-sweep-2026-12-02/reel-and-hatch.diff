@@ -1,0 +1,82 @@
+--- a/js/70_play.js
++++ b/js/70_play.js
+@@ snippet @@
+-it(){tapWithoutClick();const cv=$("cv");cv.addEventListener("pointerdown",e=>{DA
++it(){tapWithoutClick();const cv=$("cv");
++// lost lift: a new press ends any stick, look, pinch or cast hold whose lift never came (same finger id, or a primary press)
++addEventListener("pointerdown",e=>{const o=e.isPrimary,i=e.pointerId;INPUT.stick&&(o||INPUT.stick.id===i)&&(INPUT.stick=null),INPUT.look&&(o||INPUT.look.id===i)&&(INPUT.look=null),o?PINCH.pts.clear():PINCH.pts.delete(i),INPUT.castPointerDown&&INPUT.castPointerId!=null&&(o||INPUT.castPointerId===i)&&(castRelease(!1,!0,INPUT.castPointerId),$("bCast").classList.remove("held"))},!0);
++cv.addEventListener("pointerdown",e=>{DA
+--- a/js/70_play.js
++++ b/js/70_play.js
+@@ snippet @@
+-INPUT.act=!0)}
++INPUT.act=!0,INPUT.actHeld=!1)}
+--- a/js/90_boot.js
++++ b/js/90_boot.js
+@@ snippet @@
+-$("stage").addEventListener("pointerup",()=>{GAME.phase==="title"?startPlay():GAME.phase==="tour"&&tourSkip()}),
++(()=>{
++// title and tour tap: fires on the lift as before, or after 450 ms of a still press with no lift, or on the next press; the late lift is ignored
++let st=$("stage"),go=()=>{GAME.phase==="title"?startPlay():GAME.phase==="tour"&&tourSkip()},pd=null,dn=!1,tm=0,fire=()=>{clearTimeout(tm);let p=pd;pd=null;p&&!p.mv&&(dn=!0,go())};st.addEventListener("pointerdown",e=>{pd&&fire(),dn=!1,pd={id:e.pointerId,x:e.clientX,y:e.clientY,mv:!1},tm=setTimeout(fire,450)}),st.addEventListener("pointermove",e=>{pd&&e.pointerId===pd.id&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>24&&(pd.mv=!0,clearTimeout(tm))}),st.addEventListener("pointerup",()=>{if(dn){dn=!1;return}clearTimeout(tm),pd=null,go()})})(),
+--- a/game.js
++++ b/game.js
+@@ snippet @@
+-Init(){tapWithoutClick();let cv=$("cv");cv.addEventListener("pointerdown",e=>{DA
++Init(){tapWithoutClick();let cv=$("cv");
++// lost lift: a new press ends any stick, look, pinch or cast hold whose lift never came (same finger id, or a primary press)
++addEventListener("pointerdown",e=>{const o=e.isPrimary,i=e.pointerId;INPUT.stick&&(o||INPUT.stick.id===i)&&(INPUT.stick=null),INPUT.look&&(o||INPUT.look.id===i)&&(INPUT.look=null),o?PINCH.pts.clear():PINCH.pts.delete(i),INPUT.castPointerDown&&INPUT.castPointerId!=null&&(o||INPUT.castPointerId===i)&&(castRelease(!1,!0,INPUT.castPointerId),$("bCast").classList.remove("held"))},!0);
++cv.addEventListener("pointerdown",e=>{DA
+--- a/game.js
++++ b/game.js
+@@ snippet @@
+-INPUT.act=!0)}
++INPUT.act=!0,INPUT.actHeld=!1)}
+--- a/game.js
++++ b/game.js
+@@ snippet @@
+-$("stage").addEventListener("pointerup",()=>{GAME.phase==="title"?startPlay():GAME.phase==="tour"&&tourSkip()}),
++(()=>{
++// title and tour tap: fires on the lift as before, or after 450 ms of a still press with no lift, or on the next press; the late lift is ignored
++let st=$("stage"),go=()=>{GAME.phase==="title"?startPlay():GAME.phase==="tour"&&tourSkip()},pd=null,dn=!1,tm=0,fire=()=>{clearTimeout(tm);let p=pd;pd=null;p&&!p.mv&&(dn=!0,go())};st.addEventListener("pointerdown",e=>{pd&&fire(),dn=!1,pd={id:e.pointerId,x:e.clientX,y:e.clientY,mv:!1},tm=setTimeout(fire,450)}),st.addEventListener("pointermove",e=>{pd&&e.pointerId===pd.id&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>24&&(pd.mv=!0,clearTimeout(tm))}),st.addEventListener("pointerup",()=>{if(dn){dn=!1;return}clearTimeout(tm),pd=null,go()})})(),
+--- a/index.html
++++ b/index.html
+@@ snippet @@
+->
+-  <head>
+-    <meta charset="UTF-8" />
+-    <meta name="viewport" content="width
++>
++  <head>
++    <meta charset="UTF-8" />
++<script>
++// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
++// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
++// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
++// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
++(function () {
++  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
++  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
++  let wait = null, block = null, firing = false, timer = 0;
++  const fire = () => {
++    clearTimeout(timer); const w = wait; wait = null;
++    if (!w || !w.el.isConnected || w.el.disabled) return;
++    firing = true; try { w.el.click(); } finally { firing = false; }
++    block = { el: w.el, until: performance.now() + 10000 };
++  };
++  addEventListener('pointerdown', (e) => {
++    if (wait) fire();
++    block = null;
++    if (e.pointerType !== 'touch') return;
++    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
++    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
++  }, true);
++  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
++  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
++  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
++  addEventListener('click', (e) => {
++    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
++    e.stopImmediatePropagation(); e.preventDefault();
++  }, true);
++})();
++</script>
++    <meta name="viewport" content="width

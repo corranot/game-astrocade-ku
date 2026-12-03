@@ -18,11 +18,15 @@ for f in $(gfiles "*.js") tools/*.js tools/kit/*.js tools/fixtures/*/*.js; do
   else node --check "$f" 2>/dev/null; fi || note "FAIL syntax $f"
 done
 # shared kit files are copied into games unchanged (like an engine copied verbatim); an edited copy drifts
-for f in $(gfiles bake.js) tools/fixtures/*/bake.js; do
-  [ -f "$f" ] || continue
-  cmp -s "$f" tools/kit/bake.js || note "FAIL kit-copy $f differs from tools/kit/bake.js (copy it again)"
+for k in bake.js render-preset.js fx-juice.js hud-tactile.js audio-synth.js; do
+  for f in $(gfiles "$k") tools/fixtures/*/"$k"; do
+    [ -f "$f" ] || continue
+    cmp -s "$f" "tools/kit/$k" || note "FAIL kit-copy $f differs from tools/kit/$k (copy it again)"
+  done
 done
 node --test tools/pipeline.test.mjs >/dev/null 2>&1 || note "FAIL pipeline tests (node --test tools/pipeline.test.mjs)"
+node --test tools/kit/kit.test.mjs >/dev/null 2>&1 || note "FAIL kit tests (node --test tools/kit/kit.test.mjs)"
+bash -n tools/optimize-assets.sh >/dev/null 2>&1 || note "FAIL syntax tools/optimize-assets.sh"
 for f in $(gfiles "*.json"); do
   node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f" 2>/dev/null || note "FAIL json $f"
 done
@@ -37,7 +41,11 @@ node tools/skill-scan.mjs --self-test >/dev/null || note "FAIL skill-scan self-t
 node tools/lint-game.mjs --self-test >/dev/null || note "FAIL lint self-test (node tools/lint-game.mjs --self-test)"
 node tools/check-seen-gates.mjs --self-test >/dev/null || note "FAIL seen-gates self-test (node tools/check-seen-gates.mjs --self-test)"
 node tools/backend-watch.mjs --self-test >/dev/null || note "FAIL backend-watch self-test (node tools/backend-watch.mjs --self-test)"
+# ui-lint needs Chromium: its self-test runs in the Checks bundle job (tools/fixtures/ui-lint/)
+node tools/check-aaa-craft.mjs --self-test >/dev/null || note "FAIL aaa-craft self-test (node tools/check-aaa-craft.mjs --self-test)"
 out=$(node tools/check-seen-gates.mjs $GAMES) || note "FAIL seen-gates (node tools/check-seen-gates.mjs)"
+[ -n "$out" ] && echo "$out" | grep "^FAIL"
+out=$(node tools/check-aaa-craft.mjs $GAMES) || note "FAIL aaa-craft (node tools/check-aaa-craft.mjs)"
 [ -n "$out" ] && echo "$out" | grep "^FAIL"
 for d in $GAMES; do
   [ -d "$d" ] || continue

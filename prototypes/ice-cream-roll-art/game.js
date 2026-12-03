@@ -227,7 +227,8 @@ function startGame(mode) {
     if (mode !== 'play' || !S) return;
     Sound.unlock(cfg);
     if (e.target && e.target.closest && e.target.closest('button')) return; // buttons keep their own click (no capture)
-    if (pid !== null && e.pointerId !== pid) up({ pointerId: pid }); // a new finger replaces a stuck one (lost pointerup)
+    // a new press ends any tracked one, even with the same id (a lost pointerup)
+    if (pid !== null) up({ pointerId: pid });
     pid = e.pointerId; try { root.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
     S.idle = 0; hideHint();
     const p = scene.pick(e.clientX, e.clientY); S.at = p;

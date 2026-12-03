@@ -293,14 +293,15 @@ function startGame(mode) {
 
   // ---- HUD
   const toolEls = {};
-  $('tools').innerHTML = cfg.tools.map((t) => `<button class="tool gloss" data-t="${t.id}" aria-label="${t.id}"><span class="ic">${UI.icon(t.id)}</span><i class="cd"></i><i class="tp" hidden><b></b></i><span class="free" hidden></span><span class="lock" hidden><i class="coin"></i><b></b></span></button>`).join('');
+  const TN_W = 64; // a tool name's widest run (frame units): the 96-unit inside of a tool less 16 units (8 px) each side
+  $('tools').innerHTML = cfg.tools.map((t) => `<button class="tool gloss" data-t="${t.id}" aria-label="${t.id}"><span class="ic">${UI.icon(t.id)}</span><span class="tn"></span><i class="cd"></i><i class="tp" hidden><b></b></i><span class="free" hidden></span><span class="lock" hidden><i class="coin"></i><b></b></span></button>`).join('');
   for (const b of $('tools').querySelectorAll('.tool')) toolEls[b.dataset.t] = b;
   // the HIT button's verb follows the tool (BONK, BOOM, FIRE, SWING, PULL, CRASH); its ready pulse is tuned in the config
   const VERB = { hammer: 'vHammer', bomb: 'vBomb', rocket: 'vRocket', ball: 'vBall', hole: 'vHole', meteor: 'vMeteor' };
   root.style.setProperty('--fev-pulse', cfg.fever.pulseSec + 's');
   { const hp = cfg.hitPulse; root.style.setProperty('--wave-dur', cfg.waves.banner + 's'); root.style.setProperty('--tp-dur', cfg.toolBar.pulse + 's'); root.style.setProperty('--hp-cycle', hp.cycle + 's'); root.style.setProperty('--hp-glow', String(hp.glow)); root.style.setProperty('--hp-bright', String(hp.bright)); root.style.setProperty('--hp-dim', String(hp.dim)); }
   let hitLabel = '';
-  function labelHit() { const el = $('hit').querySelector('.hl'), t = T(VERB[sel] || 'vHammer'); if (hitLabel === t + lang) return; hitLabel = t + lang; el.textContent = t; fitText(el, 132, 30); }
+  function labelHit() { const el = $('hit').querySelector('.hl'), t = T(VERB[sel] || 'vHammer'); if (hitLabel === t + lang) return; hitLabel = t + lang; el.textContent = t; fitText(el, 132, 30); const g = $('gearL'); g.textContent = T('settings'); fitText(g, 150, 20); }
   $('stars').innerHTML = '<img class="st" alt=""><img class="st" alt=""><img class="st" alt="">';
   $('stars').querySelectorAll('img').forEach((i) => { i.src = STAR_SVG; });
   $('bar').innerHTML = `<b></b><i style="left:${cfg.stars.wreck1 * 100}%"></i><i style="left:${cfg.stars.wreck2 * 100}%"></i><span class="pct"></span>`;
@@ -327,6 +328,12 @@ function startGame(mode) {
       // fitted once per language, when it shows (a badge hidden during a language change keeps no stale size)
       if (!free.hidden && free.dataset.l !== lang) { free.dataset.l = lang; fitText(free, 100, 18); }
       el.classList.toggle('can', !owned && save.coins >= t.cost);
+    }
+    // each tool's name under its icon, all at one size: the longest name sets it (fitted once per language)
+    if (shown.tnL !== lang) {
+      shown.tnL = lang; const names = cfg.tools.map((t) => { const n = toolEls[t.id].querySelector('.tn'); n.textContent = T('tn_' + t.id); n.style.fontSize = ''; return n; });
+      const k = unit(), over = () => names.some((n) => n.scrollWidth / k > TN_W + 0.5);
+      for (let f = 18; over() && f > 18 * 0.7; ) { f = Math.max(18 * 0.7, f * 0.94); for (const n of names) n.style.fontSize = `calc(var(--u)*${f.toFixed(1)}px)`; }
     }
     shown.nt = nt ? nt.tool.id + (full ? ':1' : ':0') : '';
     labelHit();
@@ -539,7 +546,7 @@ function startGame(mode) {
   let queuedStart = false; // first input can arrive before the save read; wait for it rather than guessing a fresh slot
   let ptr = null; // the look/tap finger {id, x, y, sx, sy, cx, cy, drag, t, hold}
   let stick = null; // the walking thumb {id, bx, by, dx, dy}
-  let hitHeld = false, locked = false, usedKeys = false, lockRefused = false;
+  let hitHeld = false, hitId = null, locked = false, usedKeys = false, lockRefused = false;
   let firstTap = false; // the touch that ended the demo: its tap is the first boom
   const keys = new Set();
   const STICK_R = 80;
@@ -564,14 +571,23 @@ function startGame(mode) {
     return true;
   }
   function onDown(e) {
+    // a press with the hit button's own id, or a first finger while it is held, means its lift was lost: let go of it
+    if (hitHeld && (e.pointerId === hitId || e.isPrimary)) hitUp();
+    // a first finger while a still tap waits for its lift: that lift was lost, so the tap fires now
+    if (e.isPrimary && W) { if (ptr) ptrTap(ptr); if (stick) stickTap(stick); }
     if (mode !== 'play' || !W) return;
+    // a press with a tracked finger's own id means that finger's lift was lost: end it first, even on a button
+    if (stick && stick.id === e.pointerId) { stick = null; showStick(); }
+    if (ptr && ptr.id === e.pointerId) { ptr = null; WD.release(W); }
     if (e.target.closest && e.target.closest('button, #settings, #panel, #shop, .pill')) return; // the coins pill opens the shop, it is not a tap on the world
     Sound.unlock(cfg); $('settings').hidden = true;
     const [x, y] = toFrame(e);
     if (demo && !firstTouch()) { e.preventDefault(); return; }
     if (touchUI && e.pointerType !== 'mouse' && (!stick || stick.id !== e.pointerId) && x < 360 && y > 600 && y < STICK_Y1 + OFF) { // the walking thumb
       // shown once it moves: a still touch here is a tap
-      stick = { id: e.pointerId, bx: x, by: y, dx: 0, dy: 0, t: performance.now(), moved: false, cx: e.clientX, cy: e.clientY };
+      const st = stick = { id: e.pointerId, bx: x, by: y, dx: 0, dy: 0, t: performance.now(), moved: false, cx: e.clientX, cy: e.clientY };
+      // a still touch with no lift is a tap after TAP_WAIT; only with the hammer, so a resting thumb never throws a tool
+      setTimeout(() => { if (stick === st && sel === 'hammer') stickTap(st); }, TAP_WAIT);
       if (tipKey === 'find' || tipKey === 'tap') setTip(null);
       e.preventDefault(); return;
     }
@@ -582,9 +598,9 @@ function startGame(mode) {
       if (asked && !lockRefused) { e.preventDefault(); return; }
     }
     if (locked) { onHitDown(); e.preventDefault(); return; }
-    if (ptr && ptr.id === e.pointerId) return;
     if (ptr && W) WD.release(W); // a new finger takes over: an earlier lift the app swallowed must not lock every tap
-    ptr = { id: e.pointerId, x, y, sx: x, sy: y, cx: e.clientX, cy: e.clientY, drag: false, t: performance.now() };
+    const p = ptr = { id: e.pointerId, x, y, sx: x, sy: y, cx: e.clientX, cy: e.clientY, drag: false, t: performance.now() };
+    setTimeout(() => { if (ptr === p) ptrTap(p); }, TAP_WAIT); // a still touch whose lift never comes still taps
     if (sel === 'hammer' && (tipKey === 'find' || tipKey === 'tap')) setTip(null);
     // the hammer waits: a quick tap aims on release, a still hold after 120 ms; a drag only looks (it never swings)
     e.preventDefault();
@@ -603,7 +619,7 @@ function startGame(mode) {
     if (stick && e.pointerId === stick.id) {
       const st = stick; stick = null; showStick();
       // a quick still touch in the stick zone is a tap on what is under it (taps are the main control on phones)
-      if (!st.moved && performance.now() - st.t < 400 && W && !resultsOpen) tapWorld(st.cx, st.cy);
+      if (!st.moved && !st.done && performance.now() - st.t < 400 && W && !resultsOpen) tapWorld(st.cx, st.cy);
       firstTap = false; return;
     }
     if (locked && e.pointerType === 'mouse') { hitHeld = false; return; }
@@ -611,9 +627,13 @@ function startGame(mode) {
     const p = ptr; ptr = null;
     if (!W) return;
     WD.release(W);
-    if (!p.drag && !p.held && !resultsOpen) tapWorld(e.clientX, e.clientY);
+    if (!p.drag && !p.held && !p.done && !resultsOpen) tapWorld(e.clientX, e.clientY);
     firstTap = false;
   }
+  // a world tap fires once: on its lift, or after TAP_WAIT ms still with no lift, or when the next press comes first
+  const TAP_WAIT = 450;
+  function ptrTap(p) { if (p.drag || p.held || p.done || resultsOpen) return; p.done = true; tapWorld(p.cx, p.cy); }
+  function stickTap(st) { if (st.moved || st.done || resultsOpen) return; st.done = true; tapWorld(st.cx, st.cy); }
   /** A tap on the world: the hammer smashes a block in reach (never walks); a tool is thrown there. */
   function tapWorld(cx, cy) {
     // The tutorial's opening tap goes straight to its marked block: the nearby keg's blast could otherwise topple it early.
@@ -694,7 +714,7 @@ function startGame(mode) {
   }
   $('tools').addEventListener('click', (e) => { const b = e.target.closest('.tool'); if (!b) return; e.stopPropagation(); try { b.blur(); } catch (er) { /* fine */ } pickTool(b.dataset.t); });
   const hitBtn = $('hit');
-  hitBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); hitBtn.classList.add('down'); onHitDown(); });
+  hitBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); hitId = e.pointerId; hitBtn.classList.add('down'); onHitDown(); });
   const hitUp = () => { hitHeld = false; hitBtn.classList.remove('down'); };
   hitBtn.addEventListener('pointerup', hitUp); hitBtn.addEventListener('pointercancel', hitUp); hitBtn.addEventListener('pointerleave', hitUp);
   const onCancel = (e) => { if (stick && e.pointerId === stick.id) { stick = null; showStick(); } if (!ptr || e.pointerId !== ptr.id) return; ptr = null; if (W) WD.release(W); }; // a cancelled touch never fires a tool
@@ -1531,7 +1551,7 @@ function startGame(mode) {
   }
   scene.compile();
   // measure again with the real font (its stylesheets come without blocking the first paint: also whenever a face arrives later)
-  const onFonts = () => { if (!alive) return; wordSize.clear(); if (tipKey) setTip(tipKey); scene.redrawSigns(); hitLabel = ''; labelHit(); };
+  const onFonts = () => { if (!alive) return; wordSize.clear(); if (tipKey) setTip(tipKey); scene.redrawSigns(); hitLabel = ''; shown.tnL = ''; renderTools(); };
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(onFonts); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', onFonts); }
   renderTop(); renderTools();
   // a touch during the opening (before the game could listen) starts the game now
@@ -1569,7 +1589,7 @@ const HTML = `
   <div class="top">
     <div id="coins" class="pill coins gloss"><i class="coin"></i><b>0</b><span id="dot" class="dot" hidden>!</span></div>
     <div class="mid"><div id="stars" class="pill stars gloss"></div><div id="bar" class="bar"></div><button id="nextpill" class="nextpill out" hidden></button></div>
-    <button id="gear" class="btn ibtn" aria-label="settings">${UI.icon('gear')}</button>
+    <button id="gear" class="btn ibtn" aria-label="settings">${UI.icon('gear')}<span id="gearL" class="glab out"></span></button>
   </div>
   <div id="fever" class="fever" hidden></div>
   <div id="stickHome" class="stick home"><i></i></div>
