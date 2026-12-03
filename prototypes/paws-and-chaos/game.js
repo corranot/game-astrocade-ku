@@ -1304,7 +1304,7 @@ class QuestManager {
     pad.rotation.x = -Math.PI / 2; pad.position.copy(this.world.padPos).setY(0.03); this.scene.add(pad); this.padRing = pad; this.disposables.push(pad.geometry, pad.material);
     const gm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffc93a, emissiveIntensity: 0.6, roughness: 0.4 }); this.disposables.push(gm);
     const gg = new THREE.ConeGeometry(0.18, 0.42, 4); this.disposables.push(gg);
-    this.guide = new THREE.Mesh(gg, gm); this.guide.visible = false; this.scene.add(this.guide);
+    this.guide = new THREE.Mesh(gg, gm); this.guide.visible = false; this.guide.name = 'guide-arrow'; this.scene.add(this.guide);
   }
   spotsNear(zone, x, z, minD, maxD, avoid) {
     const S = this.world.laserSpots.filter((s) => s.zone === zone);
@@ -1402,6 +1402,7 @@ const HTML = `
 <canvas id="cv"></canvas>
 <div class="hud" id="hud">
   <div class="vig" id="vig"></div>
+  <div class="ftue-dim" id="ftueDim" hidden></div>
   <div class="top">
     <div class="hdr">
       <div class="row1">
@@ -1415,6 +1416,7 @@ const HTML = `
     </div>
     <div class="pill starbar">${SVG.star}<span class="lb" id="lbStars"></span><div class="track"><div class="fill" id="starFill"></div></div><span class="sn" id="starN"></span></div>
     <div class="tasks" id="tasks"><div class="chip" id="chip0"></div><div class="chip" id="chip1"></div></div>
+    <div class="pill ftue-card" id="ftue" hidden><span class="fs" id="ftueN"></span><span class="fi" id="ftueI"></span><span class="ft" id="ftueT"></span><button class="ftue-skip" id="ftueSkip"></button></div>
   </div>
   <div class="pill langs" id="langs" hidden></div>
   <div class="banner" id="banner"><div class="t out" id="banT"></div><div class="sub out" id="banSub"></div></div>
@@ -1543,6 +1545,25 @@ class UIManager {
   }
   hideShareCard() { clearTimeout(this.shareT); this.$('shareCard').hidden = true; }
   tutorialPaw(show) { this.$('tutorialPaw').hidden = !show; }
+  /** First-play coach card: step n of 3 with its icon and one short line; null hides it and the spotlight. */
+  ftue(stage, n) {
+    const card = this.$('ftue'), dim = this.$('ftueDim');
+    if (!stage) { card.hidden = true; dim.hidden = true; this.ftueStage = this.ftueKey = null; return; }
+    const key = stage + ':' + this.game.lang; if (this.ftueKey === key) return; // a language change re-renders
+    const first = !this.ftueStage || this.ftueStage === stage; this.ftueStage = stage; this.ftueKey = key;
+    this.$('ftueN').textContent = n + '/3'; this.$('ftueI').innerHTML = SVG[stage === 'paw' ? 'paw' : stage === 'dot' ? 'dot' : 'fish'];
+    this.$('ftueT').textContent = this.T('f_' + stage); this.$('ftueSkip').textContent = this.T('f_skip');
+    card.hidden = false; dim.hidden = false;
+    if (!first) { card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); }
+  }
+  /** Soft spotlight: the room dims except a round window on the current target, following it on screen. */
+  ftueSpot(camera, pos, w, h) {
+    const dim = this.$('ftueDim'); if (dim.hidden) return;
+    if (!pos) { dim.style.setProperty('--sx', '50%'); dim.style.setProperty('--sy', '50%'); dim.style.setProperty('--sr', '200vmax'); return; }
+    this.v3.set(pos.x, pos.y, pos.z).project(camera);
+    const x = (this.v3.x * 0.5 + 0.5) * w, y = (-this.v3.y * 0.5 + 0.5) * h, k = this.u || 1;
+    dim.style.setProperty('--sx', x.toFixed(1) + 'px'); dim.style.setProperty('--sy', y.toFixed(1) + 'px'); dim.style.setProperty('--sr', (150 * k).toFixed(1) + 'px');
+  }
   positionTutorialPaw(camera, pos, w, h) {
     const b = this.$('tutorialPaw');
     if (b.hidden) return;
@@ -1788,7 +1809,7 @@ class Game {
   tutorialPounce() {
     this.gesture();
     if (!this.onboardingActive || this.onboardingPounceStarted || !this.tutorialStack?.length) return;
-    this.onboardingPounceStarted = true; this.onboardingStage = 'dot'; this.ui.tutorialPaw(false);
+    this.onboardingPounceStarted = true; this.ftueStep('dot'); this.ui.tutorialPaw(false);
     const p = this.tutorialStack[0];
     this.action({ x: p.x, y: p.y, z: p.z, r: p.r, prop: p, tutorial: true });
     // A coyote-time edge case should never leave the promised first pounce stranded.
@@ -1802,7 +1823,7 @@ class Game {
   /** The existing tabletop tower tumbles outward, earning ordinary mischief stars. */
   knockTutorialStack() {
     if (!this.onboardingActive || this.onboardingStackKnocked) return;
-    this.onboardingStackKnocked = true; this.onboardingStage = 'dot';
+    this.onboardingStackKnocked = true; this.ftueStep('dot');
     for (const p of this.tutorialStack) this.props.impulse(p, -8.2, 5.8, 0.65);
     this.audio.clatter(1); this.rig.shake(0.16); buzz('thud');
     const L = this.quests.laser;
@@ -1813,6 +1834,17 @@ class Game {
     }
     this.quests.laserMesh.visible = true; this.onboardingLaserCue = true;
     this.refreshHud();
+  }
+  /** Skip: the player knows the game. The tutorial ends for good (saved); the tower, dot and fish stay as normal play. */
+  skipFirstPlayTutorial() {
+    if (!this.onboardingActive) return;
+    this.completeFirstPlayTutorial(); this.audio.pop();
+  }
+  /** Each finished step is praised: a sparkle, a short word over the kitten and a hop of the coach card. */
+  ftueStep(stage) {
+    if (!this.onboardingActive || this.onboardingStage === stage) return;
+    this.onboardingStage = stage; this.audio.sparkle();
+    const c = this.cat; this.ui.float(c.x, c.y + 1.4, c.z, this.T('f_nice'));
   }
   completeFirstPlayTutorial() {
     if (!this.onboardingActive) return;
@@ -1858,6 +1890,7 @@ class Game {
     tapBtn('shareBtn', () => this.share());
     tapBtn('shareClose', () => this.ui.hideShareCard());
     tapBtn('tutorialPaw', () => this.tutorialPounce());
+    tapBtn('ftueSkip', () => this.skipFirstPlayTutorial());
     // stick: floating base inside the bottom-left zone
     const stick = $('stick'), base = $('stickBase'), knob = $('knob');
     const restBase = () => { base.style.left = 170 * u() + 'px'; base.style.top = 250 * u() + 'px'; knob.style.transform = ''; };
@@ -2459,6 +2492,10 @@ class Game {
     else { let bd = 1e9; for (const f of this.quests.fish) if (f.on && f.zone === c.zone) { const d = Math.hypot(f.x - c.x, f.z - c.z) + Math.abs(f.y - c.y) * 1.5; if (d < bd) { bd = d; goal = f; } } }
     this.quests.pointGuide(c, goal, !this.demo && this.mode === 'play' && (this.onboardingActive || L.on || this.now - this.lastFishAt > 10 || this.now - this.lastInputAt > 3 || (goal && goal.x === -7)));
     if (this.onboardingActive && this.started && !this.onboardingPounceStarted) this.ui.positionTutorialPaw(this.camera, this.tutorialPawPos, this.w || 1, this.h || 1);
+    // coach card + spotlight on the current target: the paw over the tower, then the red dot, then the golden fish
+    const fs = this.mode === 'play' && this.started && !this.demo && this.onboardingActive ? this.onboardingStage : null;
+    this.ui.ftue(fs, fs === 'paw' ? 1 : fs === 'dot' ? 2 : 3);
+    if (fs) { const Lq = this.quests.laser, f = this.tutorialFish; this.ui.ftueSpot(this.camera, fs === 'paw' ? this.tutorialPawPos : fs === 'dot' && Lq.on ? Lq : f && f.on ? f : null, this.w || 1, this.h || 1); }
     this.ui.$('meowBtn').classList.toggle('hint', !!(L.on && Math.hypot(L.x - c.x, L.z - c.z) < 5));
     if (this.mode === 'play' && !this.demo) {
       this.audio.music(); this.purrT -= dt;
@@ -2571,6 +2608,7 @@ class Game {
     else if (e.type === 'laserCaught') {
       this.fx.emit(e.x, e.y + 0.5, e.z, 60, { color: ['#ff6f91', '#6ac8ff', '#ffd23f', '#7fe08a', '#b28dff', '#ffffff'], speed: 5, up: 8, life: 1.6, size: 0.32, g: 9 });
       this.audio.fanfare(); this.rig.shake(0.2); buzz('success');
+      if (this.onboardingActive) this.ftueStep('fish');
       if (!this.demo) { this.gain('laser', 1); this.ui.banner(this.T('laser')); this.giveFish(this.cfg.laser.reward, e.x, e.y + 1, e.z); this.task('dot', 1); }
       this.refreshHud();
     } else if (e.type === 'butterfly') { this.audio.sparkle(); this.ui.banner(this.T('flutter'), true); this.giveFish(this.cfg.butterfly.reward, e.x, e.y, e.z); this.fx.emit(e.x, e.y, e.z, 20, { color: ['#ff9ef0', '#7fd8ff', '#ffffff'], kind: 1, speed: 2, up: 2, life: 1, size: 0.3, g: 1 }); }

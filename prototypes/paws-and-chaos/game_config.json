@@ -314,7 +314,12 @@
    "n_pirate": "Pirate",
    "n_crown": "Crown",
    "n_propeller": "Propeller",
-   "n_wings": "Wings"
+   "n_wings": "Wings",
+   "f_paw": "Tap the paw to pounce on the tower!",
+   "f_dot": "Chase the red dot!",
+   "f_fish": "Grab the golden fish!",
+   "f_skip": "Skip",
+   "f_nice": "Nice!"
   },
   "ar": {
    "title1": "مخالب وفوضى",
@@ -373,7 +378,12 @@
    "n_pirate": "قرصان",
    "n_crown": "تاج",
    "n_propeller": "مروحة",
-   "n_wings": "أجنحة"
+   "n_wings": "أجنحة",
+   "f_paw": "اضغط على الكف لتقفز على البرج!",
+   "f_dot": "طارد النقطة الحمراء!",
+   "f_fish": "أمسك السمكة الذهبية!",
+   "f_skip": "تخطي",
+   "f_nice": "رائع!"
   },
   "es": {
    "title1": "Patitas y Caos",
@@ -432,7 +442,12 @@
    "n_pirate": "Pirata",
    "n_crown": "Corona",
    "n_propeller": "Hélice",
-   "n_wings": "Alas"
+   "n_wings": "Alas",
+   "f_paw": "¡Toca la huella para saltar a la torre!",
+   "f_dot": "¡Persigue el punto rojo!",
+   "f_fish": "¡Atrapa el pez dorado!",
+   "f_skip": "Saltar",
+   "f_nice": "¡Bien!"
   },
   "fr": {
    "title1": "Pattes & Chaos",
@@ -491,7 +506,12 @@
    "n_pirate": "Pirate",
    "n_crown": "Couronne",
    "n_propeller": "Hélice",
-   "n_wings": "Ailes"
+   "n_wings": "Ailes",
+   "f_paw": "Touche la patte pour bondir sur la tour!",
+   "f_dot": "Poursuis le point rouge!",
+   "f_fish": "Attrape le poisson doré!",
+   "f_skip": "Passer",
+   "f_nice": "Bravo!"
   },
   "vi": {
    "title1": "Mèo Con Quậy",
@@ -550,7 +570,12 @@
    "n_pirate": "Hải tặc",
    "n_crown": "Vương miện",
    "n_propeller": "Chong chóng",
-   "n_wings": "Đôi cánh"
+   "n_wings": "Đôi cánh",
+   "f_paw": "Chạm dấu chân để vồ tòa tháp!",
+   "f_dot": "Đuổi theo chấm đỏ!",
+   "f_fish": "Bắt con cá vàng!",
+   "f_skip": "Bỏ qua",
+   "f_nice": "Giỏi lắm!"
   },
   "hi": {
    "title1": "पंजे और धमाल",
@@ -609,7 +634,12 @@
    "n_pirate": "लुटेरा",
    "n_crown": "ताज",
    "n_propeller": "पंखा टोपी",
-   "n_wings": "पंख"
+   "n_wings": "पंख",
+   "f_paw": "टावर पर झपटने के लिए पंजा टैप करो!",
+   "f_dot": "लाल बिंदु का पीछा करो!",
+   "f_fish": "सुनहरी मछली पकड़ो!",
+   "f_skip": "छोड़ें",
+   "f_nice": "शाबाश!"
   },
   "bn": {
    "title1": "থাবা আর হুল্লোড়",
@@ -668,7 +698,12 @@
    "n_pirate": "জলদস্যু",
    "n_crown": "মুকুট",
    "n_propeller": "পাখা টুপি",
-   "n_wings": "ডানা"
+   "n_wings": "ডানা",
+   "f_paw": "টাওয়ারে ঝাঁপাতে থাবায় ট্যাপ করো!",
+   "f_dot": "লাল বিন্দুর পিছনে ছোটো!",
+   "f_fish": "সোনালি মাছটা ধরো!",
+   "f_skip": "এড়িয়ে যাও",
+   "f_nice": "দারুণ!"
   },
   "id": {
    "title1": "Cakar & Kacau",
@@ -727,7 +762,12 @@
    "n_pirate": "Bajak laut",
    "n_crown": "Mahkota",
    "n_propeller": "Baling",
-   "n_wings": "Sayap"
+   "n_wings": "Sayap",
+   "f_paw": "Ketuk tapak untuk menerkam menara!",
+   "f_dot": "Kejar titik merah!",
+   "f_fish": "Ambil ikan emas!",
+   "f_skip": "Lewati",
+   "f_nice": "Hebat!"
   }
  },
  "persistent_storage_config": {

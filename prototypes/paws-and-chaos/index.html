@@ -84,6 +84,20 @@ body{display:flex;align-items:center;justify-content:center}
 [dir=rtl] .starbar .fill{transform-origin:100% 50%}
 /* two little tasks: icon, label, progress, reward */
 .tasks{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
+.ftue-dim{position:absolute;inset:0;pointer-events:none;--sx:50%;--sy:50%;--sr:calc(var(--u)*150px);background:radial-gradient(circle at var(--sx) var(--sy),rgba(74,42,58,0) 0,rgba(74,42,58,0) var(--sr),rgba(74,42,58,.4) calc(var(--sr) + var(--u)*72px));animation:fdim .4s ease-out}
+@keyframes fdim{from{opacity:0}}
+.ftue-card{min-height:var(--h);box-sizing:border-box;display:flex;align-items:center;gap:var(--g);padding:calc(var(--u)*4px) calc(var(--u)*8px) calc(var(--u)*4px) calc(var(--u)*16px);animation:fpop .4s ease-out}
+.ftue-card.pop{animation:fpop .45s ease-out}
+@keyframes fpop{0%{transform:scale(.92)}55%{transform:scale(1.04)}100%{transform:none}}
+.ftue-card .fs{flex:none;width:calc(var(--u)*48px);height:calc(var(--u)*48px);border-radius:50%;background:linear-gradient(#ffe27a,#ffcf3f);box-shadow:0 calc(var(--u)*3px) 0 #e5a46a;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*22px);line-height:1;direction:ltr;font-variant-numeric:tabular-nums}
+.ftue-card .fi{flex:none;display:flex;width:calc(var(--u)*56px);height:calc(var(--u)*56px);animation:fbob 1.2s ease-in-out infinite}
+.ftue-card .fi svg{width:100%;height:100%}
+@keyframes fbob{50%{transform:translateY(calc(var(--u)*-4px)) rotate(-6deg)}}
+.ftue-card .ft{flex:1;min-width:0;font-size:calc(var(--u)*30px);line-height:1.2;overflow-wrap:anywhere}
+.hud .ftue-card .ftue-skip{flex:none;height:calc(var(--u)*88px);min-width:calc(var(--u)*120px);padding:0 calc(var(--u)*24px);border-radius:calc(var(--u)*44px);background:#fff3dc;border:calc(var(--u)*3px) solid #e5b98a;box-shadow:0 calc(var(--u)*4px) 0 #e5b98a;font-size:calc(var(--u)*26px);line-height:1;color:#784a3c}
+.hud .ftue-card .ftue-skip:active{transform:translateY(calc(var(--u)*3px));box-shadow:none}
+[lang=hi] .ftue-card .ft,[lang=bn] .ftue-card .ft{line-height:1.55}
+@media (prefers-reduced-motion: reduce){.ftue-card,.ftue-card .fi,.ftue-dim{animation:none}}
 .chip{min-width:0;height:calc(var(--u)*112px);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--u)*8px);padding:0 calc(var(--u)*16px);border-radius:calc(var(--u)*32px);background:#fffaee;border:calc(var(--u)*3px) solid #fff;box-shadow:0 calc(var(--u)*4px) 0 #e5c39e;overflow:hidden}
 .chip .ci{flex:none;width:calc(var(--u)*48px);height:calc(var(--u)*48px);border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
 .chip .ci svg{width:100%;height:100%}
