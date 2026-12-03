@@ -129,7 +129,11 @@ module.exports = async function steps(A) {
     const p = await g((i) => { const G = window.__game, v = G.props.targetPos(G.props.targets[i], new THREE.Vector3()); return [v.x, v.y, v.z]; }, i);
     const dx = p[0] - 0, dz = p[2] - 8; const d = Math.hypot(dx, dz) || 1; const k = Math.max(0, d - 4.2) / d;
     await stand(0 + dx * k, 8 + dz * k, p[0], p[1], p[2]); await A.wait(250);
-    await hold(1100);
+    // hold WELD until this part is fixed (the game needs 0.65 game-s; a slow software-GL frame rate stretches that in
+    // wall time, so wait on the game, not the clock), at most 9 s
+    const c = await center('#h-abtn'); await A.press(c[0], c[1]);
+    await A.until((i) => window.__game.props.targets[i].done, i, 9000).catch(() => {});
+    await A.lift(); await A.wait(120);
     if (i === 0) await A.shot('weld');
   }
   await A.until(() => window.__game.prog.stage === 'paint', null, 8000).catch(() => {});
