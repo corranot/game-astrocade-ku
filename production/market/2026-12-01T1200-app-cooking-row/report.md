@@ -145,3 +145,20 @@ Ice Cream: median 1:43, P75 3:32, 6.3K plays (5.1K significant), TTFI 4.0 s, 0-i
   summary is where most sessions end. The 16:27 publish (result card moves on by itself) does not touch that
   screen. Next round `[DESIGN CHOICE]`: the night summary leads straight into night 2 unless the player opens the
   shop. Measure with the next 7-day read.
+
+## 03:00 UTC 3 Dec: cooking row re-read after the 2 Dec updates
+
+`data/2026-12-03T0300/` (same script: `/v4/feed` category `cooking`, 5 fresh guests per platform and language,
+2 pages each; `rows.json` is cut to position, id and plays). `[SEEN: live /v4/feed]`
+
+| Surface | Reads | Dum Biryani | Ice Cream Roll Art | Martabak Master |
+|---|---|---|---|---|
+| App (android + ios, en + id) | 20 | 0/20 (baseline 1/20) | 0/20 (baseline 0) | 0/20 (baseline 0) |
+| Web (en + id) | 10 | 0/10 | 2/10 (#69, #81, en) | 4/10 (#73, #77 en; #84, #84 id) |
+
+App rows hold 33-42 games across arms `recsys-long-time-holdout-backtest/rebeam`, `recsys_reranker_recipes_v2`
+and `beam-ranker-v2`; none of the three games is in them. The baseline's single Dum hit (android id #35) is gone.
+On the web, Martabak appears in 4 of 10 reads (#73-84), where the 12:00 UTC 2 Dec read had it once (#83).
+`[INFERRED]` one app hit in 20 at baseline is within guest-to-guest noise, so the app result reads as "not in
+the app row before or after", not as a drop. The 2 Dec updates were about session length; their effect shows in
+the 7-day duration buckets, which are the next read.
