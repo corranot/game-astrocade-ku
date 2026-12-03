@@ -135,7 +135,9 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 
 - `tools/joystick-check.js` projects through the game's own camera: on Mow Mow Meadow its projection matched the
   game's `toScreen()` exactly, and free-running angles read 0-5 deg off while its own deterministic test reads 0.
-  Hops are ignored (ground travel only); wall slides (< 65% of free-run travel) are not measured. Small closed arenas
+  Hops are ignored (ground travel only); wall slides (< 65% of free-run travel on screen AND in the world) are not
+  measured. The hero is 2.5-30 world units from the camera: nearer is a held tool or first-person body, farther a sky
+  dome or backdrop riding with the camera; follow and chase cameras (Kitty 13, Reel 14.5, Mow 12.5) are kept. Small closed arenas
   give `NOT ASSESSED`; then add a plan `afterStart` that moves the hero to open ground.
 - `tools/panel-close-check.js` sees DOM panels only; a canvas-drawn panel is `NOT ASSESSED` there and needs the touch
   audit.

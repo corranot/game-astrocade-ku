@@ -1493,3 +1493,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     without a Skip counts only when the spotlight sits on it, and "never repeats" is judged only after the tutorial
     finished. The joystick gate took a rival that moves on its own and a blob under a first-person camera as the hero;
     both are now excluded (idle movement, camera-matched x/z travel).
+
+207. **A joystick gate must judge chase and follow cameras by distance, not by "moves with the camera"** (feel gates,
+    3 Dec 2026). *Broke:* the hero filter dropped anything whose travel matched the camera, so a tight follow camera's
+    hero (Reel & Hatch, Kitty Winter Skate) was taken for a camera prop and the gate read NOT ASSESSED or picked a far
+    sky object; pixel-only wall-slide detection also marked chase-camera angles moving away from the lens as blocked.
+    A comment pasted mid-declaration (`a = 1, // ...` then `b = 2`) turned the run into a SyntaxError that the runner
+    swallowed, so old JSONs looked like fresh results. *Fix:* the hero sits 2.5-30 world units from the lens; an angle
+    is obstructed only when screen AND world travel both fall short; a stick-driven hero covers >= 0.25 units.
+    Kitty now measures 16/24 (was 8), Reel 11/24, Sunset stays first person. *Rule:* after any gate edit, run
+    `node -e "require('./tools/<gate>.js')"` and check the evidence file's timestamp before reading a verdict.
+

@@ -15,7 +15,7 @@
 //     foreshortening; the gate is the on-screen angle, as the player sees it.
 //  3. turn the camera (the plan's "cam" drag, else 1.2 s down then 1.2 s up so a chase camera swings),
 //     then 8 more angles.
-// Rows with < 65% of the free-run on-screen travel (75th percentile) are 'obstructed' (a wall slide), not measured.
+// Rows short of 65% of the free run (75th percentile) in BOTH screen and world travel are 'obstructed' (a wall slide), not measured.
 // FAIL: 2 or more measured angles > MAX_DEG (5) off (one is allowed as a bump), with at least 6 measured; NOT ASSESSED: no hero found or < 75% of angles measurable (walls).
 // Timing (how fast the direction settles) is logged only: software GL frame times are not a phone's.
 // Usage: node tools/joystick-check.js <gameDir> [--json]   plan: tools/gates/plans/<game>.json (start, stick, radius, cam)
@@ -69,10 +69,13 @@ async function run(dir) {
       const CR = k === '__cam' ? null : v.call(null, r[250], r[1050]) && [r[1050].__cam[0] - r[250].__cam[0], r[1050].__cam[1] - r[250].__cam[1], r[1050].__cam[2] - r[250].__cam[2]];
       const CL = k === '__cam' ? null : [l[1050].__cam[0] - l[250].__cam[0], l[1050].__cam[1] - l[250].__cam[1], l[1050].__cam[2] - l[250].__cam[2]];
       // ground plane only: a blob shadow or body under a first-person camera follows it in x/z while the camera bobs in y
-      // only near the lens (< 4 world units): a tight follow camera also moves with its hero, but keeps it at a distance
+      // only near the lens (< 2.5 world units): a tight follow camera also moves with its hero, but keeps it at a distance
       const camGap = CR ? Math.hypot(r[1050][k][0] - r[1050].__cam[0], r[1050][k][1] - r[1050].__cam[1], r[1050][k][2] - r[1050].__cam[2]) : 99;
-      if (CR && camGap < 4 && (Math.hypot(R1[0] - CR[0], R1[2] - CR[2]) < 0.25 * mr || Math.hypot(L1[0] - CL[0], L1[2] - CL[2]) < 0.25 * ml)) continue;
-      if (mr < 0.05 || ml < 0.05 || mr > 40 || ml > 40) continue; // (a first-person camera: travel only, the look is not moved by the stick)
+      if (CR && camGap < 2.5) continue; // within 2.5 units of the lens: a held tool, a body or a blob under a first-person camera, never a third-person hero
+      // over 30 units away: a sky dome, snowfall volume or backdrop riding with the camera, not a hero the player steers
+      // (follow cameras sit about 5-25 units from their hero: Kitty 9.8, Reel 14.5, Mow 12.5)
+      if (CR && camGap > 30) continue;
+      if (mr < 0.25 || ml < 0.25 || mr > 40 || ml > 40) continue; // a hero the stick drives covers at least 0.25 units in 0.8 s // (a first-person camera: travel only, the look is not moved by the stick)
       if (idle > 0.1 * Math.min(mr, ml)) continue; // moves on its own (a rival, a pet, a bobbing prop): not the hero
       const cos = (R1[0] * L1[0] + R1[1] * L1[1] + R1[2] * L1[2]) / (mr * ml); // the hero goes one way, then the opposite way
       if (cos > -0.5 || Math.max(mr, ml) / Math.min(mr, ml) > 3) continue;
@@ -83,8 +86,9 @@ async function run(dir) {
     if (!best) { // nothing reverses with the thumb (a steer-and-carve control): take the drawn group that moves most under both drags
       for (const k of Object.keys(r[1050])) { if (k === '__cam' || !r[250][k] || !l[250][k] || !l[1050][k]) continue;
         const mr = d(r[250], r[1050], k), ml = d(l[250], l[1050], k), idle = d(s0, s1, k), n = r[1050][k][4], score = Math.min(mr, ml) - 3 * idle;
-        if (Math.min(mr, ml) < 0.5 || Math.max(mr, ml) > 40 || idle > 0.1 * Math.min(mr, ml)) continue;
-        if (!best || score > best.score * 1.15 || (score > best.score * 0.85 && n > best.n)) best = { k, score, dep: r[1050][k][3], n, idle, mv: mr, mv2: ml, noReverse: true }; }
+        const cg = Math.hypot(r[1050][k][0] - r[1050].__cam[0], r[1050][k][1] - r[1050].__cam[1], r[1050][k][2] - r[1050].__cam[2]);
+        if (cg < 2.5 || cg > 30 || Math.min(mr, ml) < 0.5 || Math.max(mr, ml) > 40 || idle > 0.1 * Math.min(mr, ml)) continue;
+        if (!best || score > best.score * 1.15 || (score > best.score * 0.85 && n > best.n)) best = { k, score, dep: r[1050][k][3], n, idle, mv: mr, mv2: ml, noReverse: true, camGap: cg }; }
     }
     if (!best || best.score <= 0) { rep.verdict = 'NOT ASSESSED'; rep.why = 'no scene object follows the stick (check plan.stick / start flow)'; await A.shot(path.join(out, 'joystick-no-hero.jpg')); return rep; }
     const fp = best.k === '__cam'; rep.hero = { what: fp ? 'first-person camera (gate on the ground-yaw angle: thumb up = forward)' : await A.ev((u) => { const o = window.__gates.scene.getObjectByProperty('uuid', u); return o && (o.name || o.type) + ' children:' + o.children.length; }, best.k), depth: best.dep, meshes: best.n, idleMove: +best.idle.toFixed(3), moveRight: +best.mv.toFixed(2), moveLeft: +best.mv2.toFixed(2), reversesWithThumb: !best.noReverse, camGap: best.camGap != null ? +(+best.camGap).toFixed(2) : null };
@@ -111,8 +115,11 @@ async function run(dir) {
     else { await hold(Math.PI / 2, 1200); await hold(-Math.PI / 2, 1200); } // a chase camera swings; out and back keeps the hero off the walls
     for (const th of [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4, -3 * Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4]) rep.rows.push(await angle(th, 'after camera turn'));
     await A.shot(path.join(out, 'joystick-after-turn.jpg'));
-    const dist = (x) => (fp ? x.world : x.px), med = rep.rows.filter((x) => x.measured).map(dist).sort((a, b) => a - b), free = med[Math.floor(med.length * 0.75)] || 0; // first person: world travel (the camera's own projection is meaningless)
-    for (const x of rep.rows) if (x.measured && dist(x) < free * (plan.freeRunMin || 0.65)) Object.assign(x, { measured: false, why: `obstructed: ${dist(x)} vs ${free} free run` });
+    // a wall slide cuts both screen and world travel; depth alone cuts only pixels (moving away from a chase camera)
+    // and a speed ramp alone only world travel, so an angle counts as obstructed only when both fall short
+    const p75 = (f) => { const v = rep.rows.filter((x) => x.measured && x[f] != null).map((x) => x[f]).sort((a, b) => a - b); return v[Math.floor(v.length * 0.75)] || 0; };
+    const freePx = p75('px'), freeW = p75('world'), dist = (x) => x.world, free = freeW; // first person: world travel (the camera's own projection is meaningless)
+    const fr = plan.freeRunMin || 0.65; for (const x of rep.rows) if (x.measured && x.px < freePx * fr && (x.world == null || x.world < freeW * fr)) Object.assign(x, { measured: false, why: `obstructed: ${x.px} px / ${x.world} u vs ${freePx} px / ${freeW} u free run` });
     if (fp) for (const x of rep.rows) if (x.measured) { x.thirdPersonScreenErr = x.screenErr; x.screenErr = x.yawErr; }
     const ok = rep.rows.filter((x) => x.measured), worst = ok.reduce((m, x) => Math.max(m, Math.abs(x.screenErr)), 0), over = ok.filter((x) => Math.abs(x.screenErr) > MAX_DEG);
     rep.measured = `${ok.length}/${rep.rows.length}`; rep.framesPerWindow = frames.slice().sort((a, b) => a - b)[frames.length >> 1]; rep.maxScreenErrDeg = worst; rep.maxYawErrDeg = ok.reduce((m, x) => Math.max(m, Math.abs(x.yawErr)), 0);
