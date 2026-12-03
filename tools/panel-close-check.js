@@ -8,8 +8,13 @@
 //  0.9 s and the tap's pointerdown landed on no canvas and fired no other button's click (a later click on the
 //  canvas after the panel closed on the press is a WARN 'ghost click'). A panel left open
 //  reloads the game before the next button.
+// A first-play tutorial layer (ftue|tutor|coach|spotlight|onboard) that a first tap starts is not a panel: it is
+// learn-by-doing and judged by tools/ftue-check.js, so it is left out here (a game root holding the canvas that only
+// carries an ftue state class, like Kitty's #app.ftue-on, is not such a layer).
 // Canvas-drawn panels are invisible to this gate: NOT ASSESSED for those (list them in the plan's notes).
-// Usage: node tools/panel-close-check.js <gameDir>   plan: "skipButtons": ["regex", ...] buttons never pressed
+// Usage: node tools/panel-close-check.js <gameDir>   plan: "skipButtons": ["regex", ...] buttons never pressed;
+//   "panels": [{"name": "...", "open": "<js expression>", "selector": "#optional"}] panels a game event opens (no HUD
+//   button), judged in play; "selector" names the panel element when it is a small popup under the 10% size rule
 const path = require('path'), fs = require('fs');
 const { open, startFlow, outDir } = require('./gates/common'); const { VIS } = require('./gates/dom');
 const SKIP = /share|delete|reset|quit|leave|exit|buy|purchase|sell|start|play|retry|restart|next|continue|skip|jump|boost|grab|cast|drop|shelf|pounce|swipe|meow|go$|bump|lang|en$|sound|mute|music/i;
@@ -19,8 +24,11 @@ const BUTTONS = new Function('skip', `const V = ${VIS}; const re = new RegExp(sk
     const label = ((e.id || '') + ' ' + (e.innerText || e.getAttribute('aria-label') || '')).trim().replace(/\\s+/g, ' ').slice(0, 30);
     return { label, x, y, hit: !!(h && (h === e || e.contains(h))) }; }).filter((b) => b.hit && !re.test(b.label));`);
 const BIG = new Function(`const V = ${VIS}; const A = innerWidth * innerHeight; let i = 0; const out = [];
-  for (const e of document.body.querySelectorAll('*')) { if (e.tagName === 'CANVAS' || e.tagName === 'SCRIPT') continue; const r = e.getBoundingClientRect(); const a = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+  for (const e of document.body.querySelectorAll('*')) { if (e.tagName === 'CANVAS' || e.tagName === 'SCRIPT') continue; const tl = e.closest('[id*=ftue],[class*=ftue],[id*=tutor],[class*=tutor],[id*=coach],[class*=coach],[id*=spotlight],[class*=spotlight],[id*=onboard],[class*=onboard]'); if (tl && !tl.querySelector('canvas')) continue; const r = e.getBoundingClientRect(); const a = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
     if (a >= 0.1 * A && V(e)) { if (!e.dataset.gk) e.dataset.gk = 'g' + Math.random().toString(36).slice(2, 8); out.push({ k: e.dataset.gk, a: a / A, r: [r.left, r.top, r.right, r.bottom] }); } } return out;`);
+const SEL = new Function('sel', `const V = ${VIS}; const e = document.querySelector(sel); if (!e || !V(e)) return [];
+  if (!e.dataset.gk) e.dataset.gk = 'g' + Math.random().toString(36).slice(2, 8); const r = e.getBoundingClientRect();
+  return [{ k: e.dataset.gk, a: r.width * r.height / (innerWidth * innerHeight), r: [r.left, r.top, r.right, r.bottom] }];`);
 const OUTSIDE = new Function('box', `const [l, t, r, b] = box; let best = null;
   for (let y = 12; y < innerHeight - 8; y += 16) for (let x = 12; x < innerWidth - 8; x += 16) { if (x >= l - 6 && x <= r + 6 && y >= t - 6 && y <= b + 6) continue;
     const h = document.elementFromPoint(x, y); if (h && h.closest && h.closest('button,[role=button],a,input,select,.kit-btn,.btn')) continue;
@@ -35,10 +43,15 @@ async function run(dir) {
     for (const phase of ['title', 'play']) {
       if (phase === 'play') await startFlow(A);
       const list = (await A.ev(BUTTONS, skip)).slice(0, 14);
-      for (const b of list) {
+      // plan "panels" (play phase): panels a game event opens, not a HUD button (an unlock card, a daily gift):
+      // the plan's script opens it the way the game does, then the outside tap is the same real touch as below
+      const opens = list.map((b) => ({ label: b.label, open: () => A.tap(b.x, b.y) }));
+      if (phase === 'play') for (const p of A.plan.panels || []) opens.push({ label: 'plan: ' + p.name, sel: p.selector, open: () => A.ev(new Function(`return (${p.open})`)) });
+      for (const b of opens) {
         const base = new Set((await A.ev(BIG)).map((x) => x.k));
-        await A.tap(b.x, b.y); await A.wait(900);
-        const now = (await A.ev(BIG)).filter((x) => !base.has(x.k)); if (!now.length) continue;
+        await b.open(); await A.wait(900);
+        // a plan panel may name its element ("selector"): a small popup card under the 10% size rule is still a panel
+        const now = b.sel ? await A.ev(SEL, b.sel) : (await A.ev(BIG)).filter((x) => !base.has(x.k)); if (!now.length) { if (/^plan: /.test(b.label)) rep.panels.push({ phase, button: b.label, verdict: 'FAIL', why: 'plan panel did not open' }); continue; }
         const card = now.filter((x) => x.a < 0.9).sort((a, c) => a.a - c.a)[0] || now.sort((a, c) => c.a - a.a)[0];
         const pt = await A.ev(OUTSIDE, card.r), row = { phase, button: b.label, panelArea: +card.a.toFixed(2) };
         if (!pt || pt.d < 8) { row.verdict = 'N/A'; row.why = 'full-screen page, no outside to tap'; }
