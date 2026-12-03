@@ -84,7 +84,7 @@ class DishStackApp {
     this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow];
     this.qStep = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0;
     this.canvas = root.querySelector('#cv');
-    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: this.quality !== 'low', powerPreference: 'high-performance' });
+    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     this.shadowEvery = cfg.quality.shadowEvery;
@@ -500,26 +500,49 @@ class DishStackApp {
     const pos0 = new T3.Vector3(...cfg.pos), look = this.camLook;
     this.dir.subVectors(look, pos0).normalize();
     const hudBottom = this.edit ? 0 : this.hudBottom();
-    const u = this.uiScale(), topPx = hudBottom + 6, botPx = h - (this.kitchen.k.upper && !this.edit ? 60 * u : Math.max(8, h * 0.012));
-    const yTop = 1 - (2 * topPx) / h, yBot = 1 - (2 * botPx) / h, span = yTop - yBot;
+    const u = this.uiScale(), mpx = cfg.edgePx || 8;
+    // The kitchen runs from under the HUD to the screen's bottom edge: the open door's lip may sit under the action bar,
+    // the rack's dishes may not. Every cabinet (open doors included) stays whole with an edge margin.
+    const yTop = 1 - 2 * (hudBottom + 6) / h, yDoor = 1 - 2 * (h - mpx) / h, yDish = 1 - 2 * (h - (this.edit ? mpx : 68 * u)) / h;
+    const xLim = 1 - 2 * mpx / w;
     const { xs, w: cw } = this.kitchen.cab, L = LAYOUT;
-    const pts = [];
-    for (const x of [xs[0] - cw / 2, xs[xs.length - 1] + cw / 2]) for (const y of [L.cabBottom - 0.55, L.cabTop + 0.1]) pts.push([x, y, L.cabFront]);
-    for (const x of [-2.65, 2.65]) for (const z of [L.door.z0, L.door.z1 + 0.1]) pts.push([x, 0.25, z]);
+    const pts = [], wpts = [], dpts = [];
+    const ex = xs[xs.length - 1] + cw / 2, dw = cw - 0.12, a = 1.2566, tipX = ex - 0.06 - dw * Math.cos(a), tipZ = L.cabFront + 0.04 + dw * Math.sin(a);
+    for (const sx of [-1, 1]) {
+      for (const y of [L.cabBottom - 0.55, L.cabTop + 0.1]) { pts.push([sx * ex, y, L.cabFront]); wpts.push([sx * ex, y, L.cabFront]); }
+      for (const y of [L.cabBottom, L.cabTop]) wpts.push([sx * tipX, y, tipZ]);
+      for (const z of [L.door.z0, L.door.z1 + 0.1]) pts.push([sx * 2.65, 0.25, z]);
+    }
     pts.push([0, L.islandTop + 2.3, L.stack.z]);
+    const rx = 1.5 * L.rack.dx + 0.55, zf = L.rack.z0 + 2 * L.rack.dz + 0.45;
+    for (const z of [L.rack.z0, zf]) wpts.push([-rx, L.rack.y, z], [rx, L.rack.y, z]);
+    dpts.push([-rx, L.rack.y, zf], [rx, L.rack.y, zf], [0, L.rack.y, zf]);
     const v = this.v3;
     const measure = (d) => {
       cam.position.copy(look).addScaledVector(this.dir, -d); cam.lookAt(look); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-      for (const p of pts) { v.set(p[0], p[1], p[2]).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
-      return { x0, x1, y0, y1 };
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, yd = 1e9;
+      for (const p of pts) { v.set(p[0], p[1], p[2]).project(cam); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      for (const p of wpts) { v.set(p[0], p[1], p[2]).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); }
+      for (const p of dpts) { v.set(p[0], p[1], p[2]).project(cam); yd = Math.min(yd, v.y); }
+      const sh = yTop - y1; // top-align under the HUD
+      return { x0, x1, y0, y1, sh, slack: Math.min(y0 + sh - yDoor, yd + sh - yDish) };
     };
-    let lo = 4, hi = 40;
-    for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2, m = measure(mid); if (m.x0 >= -0.97 && m.x1 <= 0.97 && m.y1 - m.y0 <= span) hi = mid; else lo = mid; }
-    const m = measure(hi);
+    const fitD = () => { let lo = 4, hi = 60; for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2, mm = measure(mid); if (mm.x0 >= -xLim && mm.x1 <= xLim && mm.slack >= 0) hi = mid; else lo = mid; } return hi; };
+    // A tall screen is width-bound and would leave empty floor: tilt the camera down (up to pitchMax degrees) and keep
+    // the tilt that leaves the least empty space under the kitchen.
+    const base = this.dir.clone(), p0 = Math.asin(-base.y), cp = Math.hypot(base.x, base.z) || 1, pmax = (cfg.pitchMax || 0) * Math.PI / 180;
+    let best = null;
+    const pmin = (cfg.pitchMin || 0) * Math.PI / 180;
+    for (let k = -12; k <= 12; k++) {
+      const p = p0 + (k < 0 ? pmin : pmax) * k / 12;
+      this.dir.set(base.x / cp * Math.cos(p), -Math.sin(p), base.z / cp * Math.cos(p));
+      const d = fitD(), mm = measure(d);
+      if (!best || mm.slack < best.m.slack - 0.004) best = { p, d, m: mm };
+    }
+    this.dir.set(base.x / cp * Math.cos(best.p), -Math.sin(best.p), base.z / cp * Math.cos(best.p));
+    const m = measure(best.d);
     this.camBase.copy(cam.position);
-    const off = ((m.y0 + m.y1) / 2 - (yTop + yBot) / 2) * h / 2;
-    this.viewOff = -off;
+    this.viewOff = (m.sh - m.slack) * h / 2; // spare height goes above the cabinets, never to empty floor
     cam.setViewOffset(w, h, 0, this.viewOff, w, h); cam.updateProjectionMatrix();
     this.baseFov = cam.fov;
   }
@@ -662,14 +685,16 @@ class DishStackApp {
     hud.innerHTML = `
 <div class="top">
   <div class="cell" id="c-coins">${svg('coin')}<div class="two"><span class="lbl" data-k="coins"></span><span class="val" id="v-coins">0</span></div></div>
-  <div class="cell" id="c-trips">${svg('plate')}<div class="two"><span class="lbl" data-k="trips"></span><span class="val" id="v-trips">5/5</span></div></div>
-  <button class="cell" id="b-kitchen">${svg('home')}<span class="one" id="t-kitchen"></span></button>
-  <button class="cell" id="b-rank">${svg('trophy')}<div class="two"><span class="lbl" data-k="rank"></span><span class="val" id="t-rank">—</span></div></button>
+  <div class="cell" id="c-trips">${svg('plate')}<div class="two"><span class="lbl" data-k="tripsLeft"></span><span class="val" id="v-trips">5</span></div></div>
   <button class="cell" id="c-fever"><span class="fill" id="f-fever"></span>${svg('spark')}<span class="one" id="t-fever"></span></button>
-  <button class="cell" id="b-up">${svg('up')}<span class="one" data-k="upgrades"></span></button>
-  <button class="cell" id="b-vault">${svg('vault')}<span class="one" id="t-vault"></span></button>
-  <button class="cell" id="b-sets">${svg('palette')}<span class="one" data-k="sets"></span></button>
-  <button class="cell" id="b-snd"><span id="i-snd">${svg('sound')}</span><span class="one" id="t-snd"></span></button>
+</div>
+<div class="nav">
+  <button class="tile" id="b-kitchen">${svg('home')}<span class="tl" id="t-kitchen"></span></button>
+  <button class="tile" id="b-up">${svg('up')}<span class="tl" data-k="upgrades"></span></button>
+  <button class="tile" id="b-sets">${svg('palette')}<span class="tl" data-k="sets"></span></button>
+  <button class="tile" id="b-vault">${svg('vault')}<span class="tl" id="t-vault"></span></button>
+  <button class="tile" id="b-rank">${svg('trophy')}<span class="tl" id="t-rank"></span></button>
+  <button class="tile" id="b-snd"><span id="i-snd">${svg('sound')}</span><span class="tl" id="t-snd"></span></button>
 </div>
 <div class="row4"><div class="goal"><span class="goal-dot"></span><span class="goal-t" id="goal"></span></div><button class="cell" id="b-lang">${svg('globe')}<span id="t-lang">EN</span></button></div>
 <div id="labels"></div>
@@ -705,8 +730,8 @@ class DishStackApp {
     this.offs.push(onTap(this.el.ftueSkip, () => this.endFtue(true)));
     // action buttons act on the press itself (no lift needed, so a lost lift or reused pointer id still works)
     const press = (el, fn) => this.on(el, 'pointerdown', (e) => { this.gesture = null; if (e.button > 0) return; this.audio.unlock(); fn(); });
-    press(this.el.shelf, () => this.shelfIt());
-    press(this.el.drop, () => this.dropAll());
+    press(this.el.shelf, () => { if (!this.shift.stack.length) this.toast(T('tapDish')); else this.shelfIt(); });
+    press(this.el.drop, () => { if (!this.shift.stack.length) this.toast(T('tapDish')); else this.dropAll(); });
     press(this.el.tray, () => this.setTray(!this.shift.trayOpen));
     press(this.el.fever, () => { if (this.shift.fever.charge >= 1) this.fever(); else this.toast(T('gStack')); });
     this.buildLabels();
@@ -731,21 +756,34 @@ class DishStackApp {
     const sb = this.project(L.stack.x, L.islandTop + 0.5, L.stack.z), edge = this.project(-0.95, L.islandTop + 0.5, L.stack.z), edgeR = this.project(0.95, L.islandTop + 0.5, L.stack.z);
     const m = 8 * u, rtl = isRTL();
     const left = rtl ? this.el.shelf : this.el.drop, right = rtl ? this.el.drop : this.el.shelf;
-    const bw = 150 * u, lx = Math.max(m, edge.x - 6 - bw), rx = Math.max(m, this.W - edgeR.x - 6 - bw);
-    left.style.left = lx + 'px'; left.style.right = 'auto'; left.style.top = sb.y + 'px';
-    right.style.right = rx + 'px'; right.style.left = 'auto'; right.style.top = sb.y + 'px';
-    left.style.maxWidth = Math.max(60, edge.x - lx - 6) + 'px'; right.style.maxWidth = Math.max(60, this.W - edgeR.x - rx - 6) + 'px';
-    const lc = (lx + edge.x - 6) / 2, rc = (edgeR.x + 6 + this.W - rx) / 2;
-    this.el.chipN.style.left = (rtl ? lc : rc) + 'px'; this.el.chipN.style.top = (sb.y + 30 * u) + 'px';
-    this.el.chipW.style.left = (rtl ? rc : lc) + 'px'; this.el.chipW.style.top = (sb.y + 30 * u) + 'px';
-    const tp = this.project(0, 0.25, L.door.z1 + 0.1);
-    this.el.tray.style.left = '50%'; this.el.tray.style.right = 'auto'; this.el.tray.style.transform = 'translate(-50%,-50%)';
-    this.el.tray.style.top = Math.min(this.H - 30 * u, tp.y + 30 * u) + 'px';
+    // Drop, Upper Tray and SHELF IT! sit in one action bar along the bottom edge; the chips sit beside the stack.
+    const by = this.H - m - 22 * u;
+    for (const el of [left, right, this.el.tray]) { el.style.top = by + 'px'; el.style.maxWidth = ''; }
+    const side = Math.max(m, (this.W - 420 * u) / 2); // wide screens keep the bar under the HUD's width
+    left.style.left = side + 'px'; left.style.right = 'auto';
+    right.style.right = side + 'px'; right.style.left = 'auto';
+    this.el.tray.style.right = 'auto'; this.el.tray.style.transform = 'translate(-50%,-50%)';
+    const lc = Math.max((m + edge.x) / 2, edge.x - 64 * u), rc = Math.min((edgeR.x + this.W - m) / 2, edgeR.x + 64 * u);
+    this.el.chipN.style.left = (rtl ? lc : rc) + 'px'; this.el.chipN.style.top = (sb.y - 12 * u) + 'px';
+    this.el.chipW.style.left = (rtl ? rc : lc) + 'px'; this.el.chipW.style.top = (sb.y - 12 * u) + 'px';
     const cb = this.project(0, L.cabBottom - 0.5, L.cabFront);
-    this.el.combo.style.top = cb.y + 'px';
-    this.el.banner.style.top = (cb.y - 10 * u) + 'px';
+    const lb = Math.max(0, ...this.cabLabels.map((el) => el.offsetTop + el.offsetHeight));
+    this.labelY = Math.max(cb.y, lb + 8 * u);
+    this.el.combo.style.top = this.labelY + 'px';
+    this.el.banner.style.top = (this.labelY - 10 * u) + 'px';
     this.el.toast.style.top = (this.hudBottom() + 8 * u) + 'px';
-    this.labelY = cb.y;
+    this.trayKey = '';
+    this.placeTray();
+  }
+
+  /** Centres Upper Tray in the bottom bar: between Drop and SHELF IT! while they show, else mid-screen. */
+  placeTray() {
+    const e = this.el; if (!e || e.tray.hidden) return;
+    const both = !e.drop.hidden && !e.shelf.hidden, key = both + '|' + this.W + '|' + getLang();
+    if (this.trayKey === key) return; this.trayKey = key;
+    let cx = this.W / 2;
+    if (both) { const a = e.drop.getBoundingClientRect(), b = e.shelf.getBoundingClientRect(), r0 = this.root.getBoundingClientRect(); const l = Math.min(a.right, b.right) - r0.left, r = Math.max(a.left, b.left) - r0.left; cx = (l + r) / 2; }
+    e.tray.style.left = cx + 'px';
   }
 
   hudBottom() {
@@ -769,9 +807,9 @@ class DishStackApp {
   refreshHud() {
     const sh = this.shift, e = this.el, s = this.s;
     this.setText(e.coins, fmt(s.coins));
-    this.setText(e.trips, `${Math.max(0, sh.trips)}/${sh.tripsMax}`);
-    this.setText(e.kitchen, T('kitchen', { n: s.activeKitchen }));
-    this.setText(e.rank, this.rank ? `#${fmt(this.rank)}` : '—');
+    this.setText(e.trips, fmt(Math.max(0, sh.trips)));
+    this.setText(e.kitchen, T('kitchen', { n: '' }).trim());
+    this.setText(e.rank, T('rank'));
     const f = sh.fever;
     const ready = !f.on && f.charge >= 1;
     this.setCls(e.fever, 'ready', ready); this.setCls(e.fever, 'on', f.on);
@@ -792,7 +830,11 @@ class DishStackApp {
     this.setText(e.goal, this.goalText(canUp, ready));
     // stack controls
     const has = sh.stack.length > 0 && sh.phase === 'play';
-    this.setHidden(e.drop, !has); this.setHidden(e.shelf, !has); this.setHidden(e.chipN, !has); this.setHidden(e.chipW, !has);
+    // the bar stays on screen; with no stack its buttons rest in a plain style and a press says what to do first
+    const bar = sh.phase === 'play' && !this.wrapOpen;
+    this.setHidden(e.drop, !bar); this.setHidden(e.shelf, !bar); this.setHidden(e.chipN, !has); this.setHidden(e.chipW, !has);
+    this.setCls(e.drop, 'idle', !has); this.setCls(e.shelf, 'idle', !has);
+    if (!has) this.setCls(e.shelf, 'go', false);
     if (has) {
       const v = stackValue(sh, this.mods, this.cfg);
       this.setText(e.chipN, `×${v.m} · ${T('pcs', { n: v.n })}`);
@@ -805,6 +847,7 @@ class DishStackApp {
       const up = sh.slots.slice(LOWER).some(Boolean);
       this.setHidden(e.tray, !up && !sh.trayOpen);
       this.setCls(e.tray, 'on', sh.trayOpen);
+      this.placeTray();
     }
     if (this.cabLabels) {
       const ci = sh.stack.length ? sh.types.indexOf(sh.stackType) : -1;
@@ -833,7 +876,7 @@ class DishStackApp {
     for (const n of this.hud.querySelectorAll('[data-k]')) { const s = T(n.dataset.k); if (n.textContent !== s) { n.textContent = s; } }
     this.el.ftueSkip.textContent = T('skip');
     this.txt.clear(); this.cls && this.cls.clear();
-    for (const n of this.hud.querySelectorAll('.one,.lbl')) this.fit(n);
+    for (const n of this.hud.querySelectorAll('.one,.lbl,.tl')) this.fit(n);
     if (this.ftue) this.setFtue(this.ftue);
     if (this.modal) this.renderModal();
     this.renderWrap();
@@ -849,6 +892,9 @@ class DishStackApp {
   showToast() {
     const t = this.toastQ.shift(); if (!t) return;
     const el = this.el.toast; el.textContent = t.msg; el.className = 'toast' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.5;
+    // a toast goes under the tutorial card when that card sits under the HUD
+    const c = this.el.ftueCard, top = this.ftue && !this.el.ftue.hidden && !c.classList.contains('bot') && c.offsetTop < this.H / 3 ? c.offsetTop + c.offsetHeight + 8 * this.uiScale() : this.hudBottom() + 8 * this.uiScale();
+    el.style.top = top + 'px';
   }
   banner(title, sub) {
     if (this.edit) return;
@@ -922,12 +968,14 @@ class DishStackApp {
       cardTop = this.labelY + 8 * u;
     } else if (this.ftue === 2) {
       const ci = Math.max(0, this.shift.types.indexOf(this.shift.stackType));
-      const c = this.kitchen.cabinetRect(ci), p = this.project(c.cx, (c.y0 + c.y1) / 2, c.z);
-      x = p.x; y = p.y; rad = 70 * u;
+      const c = this.kitchen.cabinetRect(ci), p = this.project(c.cx, (c.y0 + c.y1) / 2, c.z), pt = this.project(c.cx, c.y1, c.z);
+      // the ring hugs the cabinet and stays whole on screen; the label under it stays readable (labels sit above the dim)
+      const ringR = Math.max(24 * u, Math.min(p.y - pt.y + 6 * u, p.x - 12 * u, this.W - p.x - 12 * u));
+      x = p.x; y = p.y; rad = ringR / 0.85;
       cardTop = this.project(0, LAYOUT.rack.y, LAYOUT.rack.z0).y;
     } else {
       e.ftue.style.background = 'none';
-      cardTop = this.project(0, LAYOUT.rack.y, LAYOUT.rack.z0 + LAYOUT.rack.dz).y;
+      cardTop = this.hudBottom() + 8 * u;
     }
     const key = `${this.ftue}|${Math.round(x)}|${Math.round(y)}|${Math.round(rad)}|${Math.round(cardTop)}`;
     if (!force && this.txt.get(e.ftue) === key) return;
@@ -935,7 +983,7 @@ class DishStackApp {
     if (this.ftue !== 3) e.ftue.style.background = '';
     e.ftue.querySelector('.ftue-ring').hidden = this.ftue === 3;
     e.ftue.style.setProperty('--fx', x + 'px'); e.ftue.style.setProperty('--fy', y + 'px'); e.ftue.style.setProperty('--fr', rad + 'px');
-    const bot = this.ftue >= 2;
+    const bot = this.ftue === 2;
     e.ftueCard.classList.toggle('bot', bot);
     e.ftueCard.style.top = bot ? '' : cardTop + 'px';
   }

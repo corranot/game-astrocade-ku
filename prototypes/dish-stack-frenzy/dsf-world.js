@@ -301,6 +301,32 @@ export class Kitchen {
     S.push([new THREE.CylinderGeometry(0.11, 0.13, 0.42, 12), M(2.45, L.islandTop + 0.21, 0.7), '#6FC1B3'], [new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8), M(2.45, L.islandTop + 0.48, 0.7), '#F2EEE6']);
     S.push(box(2.0, 2.3, L.islandTop, L.islandTop + 0.1, 0.95, 1.3, '#F0C94A'), box(2.0, 2.3, L.islandTop + 0.1, L.islandTop + 0.13, 0.95, 1.3, '#3E8E5A'));
     S.push(box(3.3, 4.4, L.counterY, L.counterY + 0.06, -2.3, -1.6, shade(pal.wood, 0.1)));
+    // open wall shelf above the cabinets: a tall phone sees this wall, so it carries jars, a teapot, a plate stack,
+    // trailing herbs and a clock instead of bare tiles
+    const shY = 5.05, sz0 = L.wallZ, sz1 = L.wallZ + 0.42, wood = shade(pal.wood, 0.05);
+    S.push(box(-3.4, 3.4, shY - 0.07, shY, sz0, sz1, wood), box(-3.4, 3.4, shY - 0.1, shY - 0.07, sz1 - 0.04, sz1, shade(pal.wood, -0.15)));
+    for (const bx of [-2.9, 0, 2.9]) S.push(box(bx - 0.05, bx + 0.05, shY - 0.42, shY - 0.07, sz0, sz0 + 0.3, shade(pal.wood, -0.2)));
+    const sm = (sz0 + sz1) / 2;
+    const jar = (x, h, r, col, lid) => {
+      S.push([new THREE.CylinderGeometry(r, r, h, 14), M(x, shY + h / 2, sm), col]);
+      S.push([new THREE.CylinderGeometry(r * 1.04, r * 1.04, 0.06, 14), M(x, shY + h + 0.03, sm), lid]);
+      S.push([new THREE.SphereGeometry(r * 0.35, 10, 6), M(x, shY + h + 0.08, sm, 0, 0, 0, 1, 0.6, 1), lid]);
+    };
+    jar(-2.55, 0.42, 0.15, '#E8D8B8', '#B0703F'); jar(-2.15, 0.32, 0.13, '#D9B98A', '#B0703F'); jar(-1.8, 0.5, 0.12, '#CFE3DA', '#6B8F82');
+    for (let i = 0; i < 5; i++) S.push([new THREE.CylinderGeometry(0.3, 0.24, 0.035, 22), M(-0.9, shY + 0.02 + i * 0.045, sm), i % 2 ? '#F4EFE6' : shade(pal.accent, 0.25)]);
+    S.push([new THREE.SphereGeometry(0.24, 18, 12), M(0.35, shY + 0.22, sm, 0, 0, 0, 1, 0.85, 1), pal.accent]);
+    S.push([new THREE.CylinderGeometry(0.03, 0.05, 0.26, 8), M(0.62, shY + 0.24, sm, 0, 0, -0.9), pal.accent]);
+    S.push([new THREE.TorusGeometry(0.11, 0.025, 6, 12, Math.PI), M(0.12, shY + 0.26, sm, 0, 0, Math.PI / 2), shade(pal.accent, -0.2)]);
+    S.push([new THREE.SphereGeometry(0.06, 8, 6), M(0.35, shY + 0.43, sm), shade(pal.accent, -0.2)]);
+    // herb pot whose leaves trail over the shelf edge
+    S.push([new THREE.CylinderGeometry(0.2, 0.15, 0.3, 14), M(1.45, shY + 0.15, sm), '#C9784E']);
+    const rh = noise(4242);
+    for (let i = 0; i < 16; i++) { const a = i * 0.55, rr = 0.05 + rh() * 0.16, dn = i > 9 ? (i - 9) * 0.09 : 0; S.push([new THREE.IcosahedronGeometry(0.08 + rh() * 0.04, 0), M(1.45 + Math.cos(a) * rr, shY + 0.36 + rh() * 0.14 - dn, sm + Math.sin(a) * rr + (dn ? 0.2 : 0), rh(), rh(), rh(), 1, 0.7, 1), shade('#4E9A4A', (rh() - 0.5) * 0.3)]); }
+    jar(2.2, 0.36, 0.16, '#F0E2C8', '#7A9A6A'); jar(2.62, 0.26, 0.12, '#E6C9A6', '#7A9A6A');
+    // wall clock above the shelf
+    S.push([new THREE.CylinderGeometry(0.42, 0.42, 0.08, 28), M(0, 6.0, L.wallZ + 0.05, Math.PI / 2), shade(pal.wood, -0.1)]);
+    S.push([new THREE.CylinderGeometry(0.35, 0.35, 0.02, 28), M(0, 6.0, L.wallZ + 0.1, Math.PI / 2), '#FBF5EA']);
+    S.push(box(-0.015, 0.015, 6.0, 6.22, L.wallZ + 0.11, L.wallZ + 0.12, '#3B2A1E'), [new THREE.BoxGeometry(0.03, 0.16, 0.01), M(0.07, 5.95, L.wallZ + 0.115, 0, 0, 2.2), '#3B2A1E']);
     // window frame on the left wall
     S.push(box(-4.95, -3.25, 2.2, 2.28, L.wallZ + 0.02, L.wallZ + 0.12, '#F3EDE3'), box(-4.95, -3.25, 4.12, 4.2, L.wallZ + 0.02, L.wallZ + 0.12, '#F3EDE3'));
     S.push(box(-4.95, -4.87, 2.2, 4.2, L.wallZ + 0.02, L.wallZ + 0.12, '#F3EDE3'), box(-3.33, -3.25, 2.2, 4.2, L.wallZ + 0.02, L.wallZ + 0.12, '#F3EDE3'), box(-4.13, -4.07, 2.2, 4.2, L.wallZ + 0.02, L.wallZ + 0.1, '#F3EDE3'));

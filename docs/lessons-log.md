@@ -1197,7 +1197,25 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     award paths; a vignette instead of bars; room above clipped labels. *Rule:* test scripts never type player-facing
     text and never call a display helper in place of the real game path; every clipped label is checked in hi and bn,
     whose vowel signs rise above the em box.
-180. **Rebuilt buttons fire twice and shared class names move HUD pills (Sunset Carnival M1-M4, 3 Dec 2026).**
+
+180. **A width-bound camera leaves dead bands; an inline span hides overflow from probes (Dish Stack Frenzy review
+    round 2, 2 Dec 2026).** *Broke:* the coordinator saw a 15 % empty floor band on a tall phone, jagged edges (MSAA
+    off below "high" quality, DPR capped at 1.2) and a HUD of 9 pills; my overflow probe had passed a clipped Spanish
+    label because an inline span reports 0 width, and Hindi/Bengali vowel signs were cut by `line-height:1`.
+    *Worked:* fit the camera's width to what the player uses (dishes, doors), not the outermost frame, then tilt until
+    the height fills; a stat row plus one row of labelled tiles; per-control 2x crops per language, read at 2x.
+    *Rule:* labels the probe or `fit()` must measure are block elements; every clipped-text check zooms the hi and bn
+    crops; antialias stays on for every quality level.
+
+
+181. **Fill height without cropping what the player reads (Dish Stack Frenzy review round 3, 2 Dec 2026).**
+    *Broke:* to kill the floor band in round 2 I let the camera crop the outer cabinets; review rejected it (cut
+    Plates and Mugs), the step 2 ring ran off screen over a label, and hiding the action bar with no stack brought the
+    band back in Fever. *Worked:* fit the camera to keep every gameplay object whole with an edge margin, then spend
+    the leftover height above the scene on wall decor instead of cropping; keep fixed bars visible and dim them when
+    idle; cap a spotlight ring by its distance to every screen edge. *Rule:* never trade a cut gameplay object for a
+    filled screen; check every bottom bar in each game state (Fever, empty stack, tutorial), not only the default.
+182. **Rebuilt buttons fire twice and shared class names move HUD pills (Sunset Carnival M1-M4, 3 Dec 2026).**
     *Broke:* a shop button that redraws its list on the touch lift bought twice, because Chrome sends the trailing
     click to the new button under the finger (per-element dedupe never sees it); the photo Drone toggle and the
     Ferris Exit failed the same way. The goal pill's "pop" animation class collided with the floating world-pop
@@ -1209,7 +1227,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     vertex of each target mesh. *Rule:* one touch is one action across all buttons, not per element; animation
     classes get unique names; drags that move the camera are relative; every guidance point is derived from the
     mesh it points at.
-181. **Sunset Carnival draw-call gate and code-read bugs (3 Dec 2026).** *Broke:* draw calls 68 against a plan budget of
+183. **Sunset Carnival draw-call gate and code-read bugs (3 Dec 2026).** *Broke:* draw calls 68 against a plan budget of
     55 were first written down as a "documented deviation"; the coordinator ruled a measured budget miss a gate fail.
     A read-only bug hunt then found seven bugs the 60-check touch audit could not see: one failed save read disabled
     saving for the whole session, a speedrun's paint overwrote the saved park, quitting a run left tool loops on, a
