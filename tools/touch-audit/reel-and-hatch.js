@@ -107,8 +107,8 @@ module.exports = async (A) => {
     if (s1.panel) await tapSel('#' + s1.panel + ' .close');
   }
   await A.shot('after-outside-taps');
-  const before = await st(); let push = 0; for (const dy of [-R, R]) { await A.press(SX, SY); for (let i = 0; i < 8; i++) { await A.moveTo(SX + (i % 2 ? 2 : 0), SY + dy); await A.wait(120); } push = Math.max(push, await G(() => { const I = window.__RH.play.INPUT; return I.stick ? Math.hypot(I.fwd, I.str) : 0; })); await A.lift(); } const after = await st();
-  A.check(push > 0.5 && Math.hypot(after.x - before.x, after.z - before.z) > 0.5, `the stick still walks after the second lost lift (stick ${push.toFixed(2)}, ${before.x},${before.z} -> ${after.x},${after.z})`);
+  const before = await st(); let push = 0, walked = 0; for (const dy of [-R, R]) { const a0 = await st(); await A.press(SX, SY); for (let i = 0; i < 8; i++) { await A.moveTo(SX + (i % 2 ? 2 : 0), SY + dy); await A.wait(120); } push = Math.max(push, await G(() => { const I = window.__RH.play.INPUT; return I.stick ? Math.hypot(I.fwd, I.str) : 0; })); await A.lift(); const a1 = await st(); walked = Math.max(walked, Math.hypot(a1.x - a0.x, a1.z - a0.z)); } const after = await st();
+  A.check(push > 0.5 && walked > 0.5, `the stick still walks after the second lost lift (stick ${push.toFixed(2)}, best push ${walked.toFixed(2)} m, ${before.x},${before.z} -> ${after.x},${after.z})`); // up then down can cancel out, so each push counts on its own
   // 6. input heartbeat: the game saw every touch we made (its own last-input clock moved during the run)
   A.check(after.lastIn > before.lastIn, 'touches reach the game input clock (DATA.lastIn advanced)');
   await A.shot('end'); console.log('  final', JSON.stringify(await st()));

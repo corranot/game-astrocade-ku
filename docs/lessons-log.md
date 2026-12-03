@@ -1444,4 +1444,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     four separate ways the hero drifted from the drag direction; an 8-angle real-touch drag test measures it in
     degrees. A HUD pill added over the world needs adding to the list that hides world tags under HUD pieces.
     *Rule:* every lift-dependent state (holds, sticks, pending taps, busy flags) must clear without its lift, and the
-    reuse audit must reach the end of the tutorial, not just press buttons.
+    reuse audit must reach the end of the tutorial, not just press buttons. The 360x640 run then found two defects
+    the 780 runs never showed: the event banner sat over the festival pill, and the bite "!" was hidden at opacity 0
+    by the rule that hides world tags under HUD pieces. A control the player must tap is never a hideable world tag:
+    it moves below the HUD instead. Run every audit at 640 as well as 780 before calling a build ready.

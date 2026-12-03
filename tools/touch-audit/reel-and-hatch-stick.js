@@ -31,7 +31,7 @@ module.exports = async (A) => {
   await home(); await G(() => { window.__RH.play.CAM.yaw = 0; });
   await A.press(SX, SY); await A.moveTo(SX, SY - R); await A.wait(500); await A.moveTo(SX, SY + R); await A.wait(60);
   const rev = await G(() => { const P = window.__RH.play.PLAYER; return { vx: P.vx, vz: P.vz }; }); await A.lift();
-  A.check(Math.abs(rev.vx) < 0.05, `a 180 degree flip has no sideways drift (vx ${rev.vx.toFixed(3)})`);
+  const revErr = deg(Math.abs(Math.atan2(rev.vx, Math.abs(rev.vz)))); A.check(rev.vz > 0.5 && revErr < 3, `a 180 degree flip runs straight back, no sideways arc (vx ${rev.vx.toFixed(3)}, vz ${rev.vz.toFixed(2)}, ${revErr.toFixed(2)} deg)`);
   // frame time while walking: normal, then 4x CPU throttle
   // main-thread cost of the game's own frame callback (update + render submit), timed by wrapping requestAnimationFrame;
   // headless SwiftShader rasterises on the CPU, so the raw frame interval says little about a phone GPU
