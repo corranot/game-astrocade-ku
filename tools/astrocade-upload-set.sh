@@ -14,7 +14,8 @@ for p in "$src"/index.html "$src"/*.js "$src"/*.mjs; do # every module the game 
   # dev-only code (cheats, test hooks) sits between a line that is only "// dev:start" (or "<!-- dev:start -->")
   # and one that is only "// dev:end", and never ships. Any other use of the markers (same line, inside a string,
   # nested, reversed, left open) could cut real code, so it fails instead.
-  grep -v 'PROTOTYPE - NOT FOR PRODUCTION' "$p" | awk -v f="$p" '
+  # shared kit modules carry a second header line naming their source; it never ships either
+  grep -v -e 'PROTOTYPE - NOT FOR PRODUCTION' -e '^// (this header line is dropped from the upload set' "$p" | awk -v f="$p" '
     /dev:(start|end)/ {
       if ($0 ~ /^[ \t]*(\/\/|<!--)[ \t]*dev:start[ \t]*(-->)?[ \t\r]*$/) { if (on) { bad = "nested dev:start"; exit } on = 1; next }
       if ($0 ~ /^[ \t]*(\/\/|<!--)[ \t]*dev:end[ \t]*(-->)?[ \t\r]*$/) { if (!on) { bad = "dev:end before any dev:start"; exit } on = 0; next }

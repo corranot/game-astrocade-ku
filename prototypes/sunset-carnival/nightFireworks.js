@@ -5,6 +5,7 @@
 // level so the 3.0 s power-up cascade can light the park wave by wave.
 
 import { Particles } from './toolRig.js';
+import { GEO } from './staticMerge.js';
 
 const HUES = [[1, 0.78, 0.3], [1, 0.42, 0.45], [0.3, 0.95, 0.9], [1, 0.55, 0.9], [0.65, 0.5, 1], [0.5, 1, 0.6]];
 
@@ -17,7 +18,7 @@ export class NightLights {
     for (let i = 28; i < 100; i++) this.group[i] = 2;
     for (let i = 100; i < 148; i++) this.group[i] = 1;
     coaster.stationBulbs.forEach((p, i) => { this.pos.set(p, (148 + i) * 3); this.group[148 + i] = 3; });
-    const bg = new T.SphereGeometry(0.075, 8, 6);
+    const bg = GEO.lite ? new T.SphereGeometry(0.075, 6, 4) : new T.SphereGeometry(0.075, 8, 6);
     this.bulbs = new T.InstancedMesh(bg, new T.MeshBasicMaterial({ toneMapped: false }), this.N); this.bulbs.frustumCulled = false;
     this.col = new T.Color(); for (let i = 0; i < this.N; i++) this.bulbs.setColorAt(i, this.col.setRGB(0.2, 0.18, 0.15));
     scene.add(this.bulbs);
