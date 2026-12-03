@@ -1630,3 +1630,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     8.7-9.4 ms, p95 15.0-16.6 ms, 3/3 PASS; the remaining spikes are software-GL stalls inside `renderer.render`, not
     game JS. *Rule:* every perf run also records console errors (`WebGLProgram`, `VALIDATE_STATUS`) and a screenshot;
     any shader error voids the perf result.
+
+218. **A portrait first-person view needs a narrower vertical FOV, and a fading hint pill reads as a ghost** (Sunset
+    Carnival review, 3 Dec 2026). *Broke:* a vertical FOV of 86 deg on a 360x780 screen spent ~35% of the frame on
+    empty foreground plaza; a glass hint pill caught mid-fade floated at 10% opacity in the sky; the FTUE tap hand sat
+    inside the ring over the button label; 40 px pills and a 32 px Skip were ui-lint WARNs. *Worked:* vertical FOV
+    capped at 76 deg with idle pitch 0.2 (rides fill the frame), finer plaza tiles, the vault notice as a stack toast,
+    the hand entering from the open side of the ring, 44 px pills and Skip (ui-lint 0 FAIL, 0 WARN). *Rule:* check the
+    idle frame's ground share and any fading UI at a fixed time, and keep FTUE pointers outside the target's label.

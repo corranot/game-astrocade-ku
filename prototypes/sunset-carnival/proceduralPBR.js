@@ -55,7 +55,7 @@ export function bakeTextures(renderer) {
   const cob = []; const bump = [];
   const SC = [[236, 214, 182], [236, 214, 182], [238, 186, 128], [222, 142, 104], [230, 200, 160], [92, 170, 160]];
   const cobC = paint(S, (u, v) => {
-    const [id, e] = scaleCell(u, v, 4); const g = fbm(nA, u, v, 16, 2);
+    const [id, e] = scaleCell(u, v, 6); const g = fbm(nA, u, v, 16, 2);
     const mort = e < 0.07;
     const n = Math.floor(id * 97), pick = n % 11 === 10 ? SC[5] : SC[n % 5], rim = 0.82 + 0.18 * Math.min(1, e * 3);
     const base = mort ? [168, 118, 100] : pick.map((c) => c * rim);
