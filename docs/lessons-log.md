@@ -1462,3 +1462,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      opacity; a tap on the dim outside a panel closes it on the press (armed 0.4 s after it opens) and gameplay ignores
      presses while a panel is open; the tutorial shows a hand that does the move (tap on the target, swipe from the
      stack to its shelf), cheers each step, and comes back as idle guidance after 6 s without a touch.
+205. **HoloPop AAA 2.5D pass (3 Dec 2026).** The cards read as flat stickers: no thickness, no shadow, one flat
+    rarity colour for the frame, specular only from tier 3. The scene broke the kit's eye-comfort defaults (exposure
+    1.02, DPR 2, hard letterbox bars over corner buttons, a 0.6 cinematic vignette) and the visitor's bubble covered
+    the inspected card. *Fix:* one key light that follows the finger drives every layer (bevelled frames that climb
+    paper, silver, gold, crystal, prism, cosmic gold; character rim light; slab edge; a laminate gloss sweep), an
+    extruded slab and a soft table shadow per card, a rarity glow rim, window parallax, idle sway; star glints drawn as
+    soft round shapes in cell space (hash-per-cell squares read as broken pixels); duel slam with hit-stop and lunge
+    impact, power pops; a curling pack strip; depth of field from one pre-blurred copy of the painting instead of a
+    post pass; kit `fx-juice` shake and `render-preset` tone mapping copied verbatim. *Rule:* a card or object in a
+    2.5D game needs thickness, a contact shadow and one consistent light before any shader detail; check the kit's
+    eye-comfort numbers (exposure, DPR, vignette, bars) on every visual pass, not only new games.
