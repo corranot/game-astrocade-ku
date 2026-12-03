@@ -174,3 +174,7 @@ $RECYCLE.BIN/
 # the project root. Anchored so a reports/ folder elsewhere stays tracked.
 /reports/
 /test-results/
+
+# feel-gates runner scratch (per-game JSONs + report.md are the record)
+production/qa/evidence/feel-gates/summary.json
+production/qa/evidence/feel-gates/summary.md

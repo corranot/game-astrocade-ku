@@ -10,13 +10,13 @@
   "guidanceAfter": true,
   "neverRepeats": true
  },
- "firstStep": "1/6 Swipe across the pack to rip it 👆",
+ "firstStep": "1/6 Swipe across the pack to rip it",
  "skipButton": true,
  "lingering": null,
  "saveWritten": true,
  "guidance": {
   "sceneGuide": null,
-  "goalLine": "✂️ Swipe across the pack to rip it"
+  "goalLine": "Swipe across the pack to rip it"
  },
  "verdict": "PASS",
  "why": [],

@@ -1,0 +1,44 @@
+{
+ "holopop-card-shop": {
+  "joystick": {
+   "verdict": "N/A",
+   "why": "no movement joystick"
+  },
+  "perf": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 22
+  },
+  "panel": {
+   "verdict": "NOT ASSESSED",
+   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
+   "secs": 9
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 25
+  }
+ },
+ "dish-stack-frenzy": {
+  "joystick": {
+   "verdict": "N/A",
+   "why": "no movement joystick"
+  },
+  "perf": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 24
+  },
+  "panel": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 41
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 22
+  }
+ }
+}
