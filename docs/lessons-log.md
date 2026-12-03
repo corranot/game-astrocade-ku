@@ -1318,8 +1318,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
      date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
      Report: `docs/aaa-look-and-feel-stack.md`.
+192. **A tall object painted into a picture's backdrop becomes a strip to the screen bottom (Fix It Doodle red team, 3 Dec
+    2026).** *Broke:* picture 30 showed a bare cream slab under the arch that ran behind the task chips to the bottom
+    edge; every earlier review read it as odd art. Cause: on tall screens the ground below the 1280-high picture repeats
+    each column's most common colour from the bottom 300 rows (`columnStrip`), so a tall shape drawn in `back()` wins the
+    vote and is stretched down. The same round found the My Town button vanishing mid-picture (a hole in the top row),
+    a drawn zigzag left in the sky after its flake fell, and farm animals cut by the right edge; all three were visible
+    only by looking at every one of the 60 pictures full size, not only the flow the touch audit walks. *Worked:* objects
+    near the ground go in `live()`; a HUD button that cannot act right now stays in place, dimmed, and swallows the tap.
+    *Rule:* a red team renders every picture/level (waiting and finished) at 360x780 and checks each full size; a helper
+    script that times out is fixed in the same round (`hero-shots.js` still waited for the old auto-advancing wall).
 
-192. **A measured clip is not a clip until the pixels agree; contrast is read inside the pill (UI lint gate, 3 Dec 2026).**
+193. **A measured clip is not a clip until the pixels agree; contrast is read inside the pill (UI lint gate, 3 Dec 2026).**
      *Broke:* glyph metrics alone (canvas `measureText` ink box vs the overflow box) flagged a 2 px Hindi overflow
      that looked fine at 1x; a contrast ring sampled outside small pills and called navy-on-yellow 2.7:1; a masked
      progress ring's box read as "covering" its button label. *Worked:* confirm each clip with three shots (overflow

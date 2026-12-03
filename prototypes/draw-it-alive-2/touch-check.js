@@ -37,7 +37,7 @@ addEventListener('load', () => window.run && window.run('play'));
 </script>`;
 let page0 = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 page0 = page0.replace(/<script(?: type="module")? src="\.\/game\.js"><\/script>/, () => `<script>${bundle.replace(/<\/script/gi, '<\\/script')}</script>`).replace(/<head>/i, (m) => m + host);
-const VW = 360, VH = 780;
+const VW = 360, VH = +process.env.VH || 780; // VH=640 for the short phone
 const frame = FEED ? `width:720px;height:1280px;transform:scale(${VW / 720});transform-origin:0 0` : `width:${VW}px;height:${VH}px`;
 const outer = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"></head><body style="margin:0;overflow:hidden;background:#000"><iframe id="g" sandbox="allow-scripts allow-pointer-lock" allow="autoplay *" style="border:0;${frame}" srcdoc="${page0.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe><div id="dot" style="position:fixed;width:18px;height:18px;margin:-9px;border-radius:50%;border:3px solid rgba(255,0,60,.9);box-shadow:0 0 0 1px #fff;pointer-events:none;display:none;z-index:9"></div></body></html>`;
 
@@ -196,7 +196,7 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   ok(!errs.length, 'no page errors ' + JSON.stringify(errs));
   ok(!overlaps.length, 'no label overlaps ' + JSON.stringify(overlaps));
   ok(await G(() => window.__calls.save > 0), 'progress saved');
-  console.log(JSON.stringify({ mode: (FEED ? 'feed 720x1280 scaled' : 'app 360x780') + (process.env.REUSE ? ' reuse' : STUCK ? ' held' : process.env.PLAIN ? ' plain' : ' stuck'), issues, touches: await G(() => window.__g), board: await G(() => window.__calls.board), shots: step }));
+  console.log(JSON.stringify({ mode: (FEED ? 'feed 720x1280 scaled' : `app 360x${VH}`) + (process.env.REUSE ? ' reuse' : STUCK ? ' held' : process.env.PLAIN ? ' plain' : ' stuck'), issues, touches: await G(() => window.__g), board: await G(() => window.__calls.board), shots: step }));
   await browser.close();
   process.exit(issues.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
