@@ -89,7 +89,7 @@ let view = 'play', wall = null, gift = null, book = null, hero = null; // 'play'
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
 let S = null, target = [], targetLen = 0, closed = false, back = null, bits = [];
-let pointerDown = false, touched = false, bound = false, press = null, finger = null, fingerAt = 0; // finger: the one pointer the game follows
+let pointerDown = false, touched = false, bound = false, press = null, finger = null, fingerAt = 0, stillAt = -1; // stillAt: the still moment already checked; finger: the one pointer the game follows
 let ac = null, lastTick = 0, timers = [];
 let quality = 0, frameTimes = [], slow = 0, fast = 0; // 0 full, 1 fewer particles, 2 also a still wall
 const cardBacks = [], cardImgs = [];
@@ -694,7 +694,8 @@ function drawTownButton() {
   g.fillStyle = '#A86A3D'; g.beginPath(); g.ellipse(cx - 11, b.y + 62, 5, 9, 0.4, 0, 7); g.fill(); g.fillStyle = SKY; g.beginPath(); g.ellipse(cx + 11, b.y + 62, 5, 9, -0.4, 0, 7); g.fill();
   g.fillStyle = NAVY; g.beginPath(); g.arc(cx - 4, b.y + 62, 2, 0, 7); g.arc(cx + 4, b.y + 62, 2, 0, 7); g.fill();
   g.restore();
-  if (dailyState() === 'open' && townShown()) { g.fillStyle = SUNNY; g.beginPath(); g.arc(b.x + b.s - 10, b.y + 12, 13, 0, 7); g.fill(); g.strokeStyle = WHITE; g.lineWidth = 4; g.stroke(); }
+  // today's picture waits in the town: a small gold star on the corner (a plain dot read as a notification badge)
+  if (dailyState() === 'open' && townShown()) sticker(() => star(g, b.x + b.s - 8, b.y + 12 + Math.sin(S.t * 3) * 2, 17, SUNNY, 0.2));
   tag(T('town'), b);
 }
 /** After a win that brings a new friend, a "+1 My Town" pill flies from the picture to the town button; Patch cheers. */
@@ -837,6 +838,12 @@ function update(dt) {
   if (!S.pen && S.won < 0) S.idle += dt;
   if (S.dotPop > 0) S.dotPop = Math.max(0, S.dotPop - dt * 2.5);
   if (S.pen && S.liftAt && performance.now() - S.liftAt > cfg.liftGraceMs) judge();
+  // a finger whose lift never arrives (the Android app can lose every lift) sends no more moves: a line that already
+  // fits and has stood still for a moment is judged as if lifted, so the picture never waits for a lift that will not come
+  if (S.pen && pointerDown && !S.liftAt && finger !== null && fingerAt !== stillAt && performance.now() - fingerAt > cfg.stillJudgeMs) {
+    stillAt = fingerAt; const pen = toLevel(resample(S.pen, STEP));
+    if (longEnough(pen) && passes(pen)) { finger = null; pointerDown = false; judge(); }
+  }
   if (S.sadFor > 0 && (S.sadFor -= dt) <= 0 && S.won < 0 && S.mood !== 'draw') S.mood = 'wait';
   if (S.morph) {
     const m = S.morph, k = ease(S.age(m.k) / cfg.morphSeconds);
