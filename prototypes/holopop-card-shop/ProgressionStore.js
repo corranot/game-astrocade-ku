@@ -39,7 +39,9 @@ export function createState(opts = {}) {
     pity: { epic: 0, foil: 0 },
     chests: [0, 0, 0, 0, 0],
     prism: { card: -1, t: 0 },
-    vip: { day: 0, last: '' }, // VIP days claimed (0..7) and the calendar day of the last claim
+    vip: { day: 0, last: '' }, // VIP days claimed (0, 1, 2 ... the week repeats after day 7) and the last claim's day
+    pendingPacks: [], // gift packs owed but not opened yet (saved with the claim, so closing the app loses nothing)
+    duelSeen: false, // the first, scripted Mini-Duel has been offered
     decor: [0, 0, 0, 0],
     sales: 0,
     clashWins: 0,
@@ -69,6 +71,8 @@ export function normalizeState(raw, opts = {}) {
   out.prism = { ...base.prism, ...(raw.prism || {}) };
   out.vip = { ...base.vip, ...(raw.vip || {}) };
   out.tut = { ...base.tut, ...(raw.tut || {}) };
+  out.pendingPacks = (Array.isArray(raw.pendingPacks) ? raw.pendingPacks : []).map((x) => Math.floor(+x)).filter((x) => x >= 0 && x < SERIES.length).slice(0, 10);
+  out.duelSeen = !!raw.duelSeen;
   for (const k of ['coins', 'flakes', 'level', 'xp', 'packsOpened', 'sales', 'clashWins', 'best']) {
     out[k] = Math.max(k === 'level' ? 1 : 0, Math.floor(+out[k] || 0));
   }
@@ -203,7 +207,9 @@ export function makeCustomer(s, rng, opts = {}) {
   else want = pickOf(rng, unlocked.length ? unlocked : CARDS).id;
   const who = Math.floor(rng() * (opts.visitors || 10));
   const offer = offerFor(want, 1, opts.priceMult || 1);
-  const clash = s.packsOpened >= 2 && rng() < 0.22;
+  // the first duel is scripted once the shop reaches level 2; after that a share of visitors challenge you
+  const first = s.level >= 2 && !s.duelSeen && s.clashWins === 0;
+  const clash = first || (s.packsOpened >= 2 && rng() < (opts.clashChance ?? 0.22));
   return { who, want, offer, raised: false, clash };
 }
 
@@ -335,38 +341,65 @@ export const VIP = [
   { who: 'vip_kiki', foil: true },
   { who: 'vip_astral', card: 29, tier: 6 },
 ];
-/** The VIP day waiting today (0..6), or -1. */
+/** The VIP day waiting today (0..6, the week repeats after day 7), or -1 once today's gift is claimed. */
 export function pendingVip(s, key) {
-  if (s.vip.day >= VIP.length || s.vip.last === key) return -1;
-  return s.vip.day;
+  if (s.vip.last === key) return -1;
+  return s.vip.day % VIP.length;
+}
+/** Which VIP week the next claim belongs to (1 = the first). */
+export function vipWeek(s) {
+  return Math.floor(s.vip.day / VIP.length) + 1;
+}
+/** What a VIP day gives, for the week calendar: { pack, flakes, card, tier, foil, decor } as claimable now. */
+export function vipPreview(s, d) {
+  const r = VIP[d];
+  const out = {};
+  if (r.pack != null) out.pack = r.pack;
+  if (r.flakes) out.flakes = r.flakes;
+  if (r.card != null) {
+    if (s.owned[r.card][1] >= r.tier && s.owned[r.card][0] > 0) out.flakes = (out.flakes || 0) + 120;
+    else Object.assign(out, { card: r.card, tier: r.tier });
+  }
+  if (r.foil) out.foil = true;
+  if (r.decor != null && !s.decor[r.decor]) out.decor = r.decor;
+  if (vipWeek(s) > 1) out.coins = 40 * vipWeek(s); // repeat weeks grow a little
+  return out;
 }
 /** Claims today's VIP gift. Returns the reward description, or null. */
 export function claimVip(s, key) {
   const d = pendingVip(s, key);
   if (d < 0) return null;
   const r = VIP[d];
-  s.vip = { day: d + 1, last: key };
+  const pv = vipPreview(s, d);
+  s.vip = { day: s.vip.day + 1, last: key };
   const out = { day: d, who: r.who };
-  if (r.pack != null) out.pack = r.pack;
+  if (pv.coins) {
+    s.coins += pv.coins;
+    out.coins = pv.coins;
+  }
+  if (r.pack != null) {
+    out.pack = r.pack;
+    s.pendingPacks.push(r.pack); // owed until opened
+  }
   if (r.flakes) {
     s.flakes += r.flakes;
     out.flakes = r.flakes;
   }
-  if (r.card != null) {
+  if (pv.card != null) {
     const o = s.owned[r.card];
     o[0] += 1;
     o[1] = Math.max(o[1], r.tier);
     out.card = r.card;
+  } else if (r.card != null) {
+    s.flakes += 120; // already owned at that tier: starflakes instead
+    out.flakes = (out.flakes || 0) + 120;
   }
   if (r.foil) {
-    // instant Rainbow Foil on the best owned card below it
-    const best = CARDS.filter((c) => s.owned[c.id][0] > 0 && s.owned[c.id][1] < 5).sort((a, b) => b.power - a.power)[0];
-    if (best) {
-      s.owned[best.id][1] = 5;
-      out.card = best.id;
-    } else {
+    const id = foilBest(s);
+    if (id >= 0) out.card = id;
+    else {
       s.flakes += 150;
-      out.flakes = 150;
+      out.flakes = (out.flakes || 0) + 150;
     }
   }
   if (r.decor != null && !s.decor[r.decor]) {
@@ -377,14 +410,31 @@ export function claimVip(s, key) {
 }
 
 // ---------- score ----------
-/** Collector Power, the leaderboard score: every owned card's power times its tier, plus chests. */
+/**
+ * Collector Power, the leaderboard score: every owned card's power times its tier, plus chests, plus an uncapped
+ * part from play (every sale and duel win), so a finished album still climbs the weekly board.
+ */
 export function collectorPower(s) {
   let p = 0;
   CARDS.forEach((c) => {
     const o = s.owned[c.id];
     if (o[0] > 0) p += c.power * o[1] * 10;
   });
-  return p + s.chests.reduce((a, b) => a + b, 0) * 250;
+  return p + s.chests.reduce((a, b) => a + b, 0) * 250 + s.sales * 5 + s.clashWins * 40;
+}
+/** Instant Rainbow Foil on the best owned card below it; returns its id, or -1 when every card is already there. */
+export function foilBest(s) {
+  const best = CARDS.filter((c) => s.owned[c.id][0] > 0 && s.owned[c.id][1] < 5).sort((a, b) => b.power - a.power)[0];
+  if (!best) return -1;
+  s.owned[best.id][1] = 5;
+  return best.id;
+}
+/** Takes one owed gift pack of series sid off the list; true if it was owed. */
+export function takePendingPack(s, sid) {
+  const i = s.pendingPacks.indexOf(sid);
+  if (i < 0) return false;
+  s.pendingPacks.splice(i, 1);
+  return true;
 }
 export function uniqueOwned(s) {
   return s.owned.filter((o) => o[0] > 0).length;

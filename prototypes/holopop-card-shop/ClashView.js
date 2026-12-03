@@ -209,6 +209,9 @@ export class ClashView {
   end() {
     if (this.phase === 'end') return;
     this.phase = 'end';
+    const tm = this.ui.querySelector('#tm');
+    if (tm) tm.style.visibility = 'hidden'; // the clock is over: the result line takes the goal
+    this.app.hud.setGoal(t(this.res && this.res.win ? 'cl_win' : 'cl_lose'), this.res && this.res.win ? '🏆' : '⚔️');
     this.app.audio.playMusic('music_shop');
     this.onEnd(this.res);
   }

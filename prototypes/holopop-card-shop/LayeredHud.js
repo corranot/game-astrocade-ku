@@ -48,23 +48,64 @@ export class Hud {
     this.F = ui.querySelector('#F');
     this.goalEl = ui.querySelector('#goal');
     this.vals = { coin: -1, flake: -1, lvl: -1 };
+    window.addEventListener('pointerdown', () => Hud.flushPending(), true);
   }
 
-  /** Binds a press handler; returns the element. */
+  /**
+   * Binds a press handler; returns the element. Buttons act on the press, so a lost finger lift never swallows a
+   * tap. Inside a scrolling list a press may be the start of a scroll, so there the button acts on a lift that moved
+   * less than 10 px, or, if no lift ever comes, after 450 ms of no movement or on the next press; any movement over
+   * 10 px or a pointercancel (the browser took the gesture to scroll) drops it.
+   */
   tap(el, fn, sound = true) {
     if (!el) return el;
-    const h = (e) => {
-      if (e.button > 0 || el.classList.contains('off-hard')) return;
-      e.preventDefault();
-      e.stopPropagation();
+    const fire = (e) => {
       if (this.audio) {
         this.audio.unlock();
         if (sound) this.audio.play('sfx_tap', { vol: 0.6 });
       }
       fn(e);
     };
+    const inList = () => !!el.closest('.scroll');
+    const h = (e) => {
+      if (e.button > 0 || el.classList.contains('off-hard')) return;
+      e.stopPropagation();
+      if (!inList()) {
+        e.preventDefault();
+        fire(e);
+        return;
+      }
+      Hud.flushPending(); // a press that never lifted counts as a tap once the next press starts
+      const p = { x: e.clientX, y: e.clientY, sy: el.closest('.scroll').scrollTop, e };
+      const done = () => {
+        clearTimeout(p.timer);
+        window.removeEventListener('pointermove', mv, true);
+        window.removeEventListener('pointerup', up, true);
+        window.removeEventListener('pointercancel', cancel, true);
+        if (Hud.pending === p) Hud.pending = null;
+      };
+      const go = () => {
+        done();
+        if (el.isConnected && Math.abs(el.closest('.scroll').scrollTop - p.sy) < 10) fire(p.e);
+      };
+      const mv = (m) => {
+        if (Math.hypot(m.clientX - p.x, m.clientY - p.y) > 10) done();
+      };
+      const up = () => go();
+      const cancel = () => done();
+      p.go = go;
+      p.timer = setTimeout(go, 450);
+      window.addEventListener('pointermove', mv, true);
+      window.addEventListener('pointerup', up, true);
+      window.addEventListener('pointercancel', cancel, true);
+      Hud.pending = p;
+    };
     el.addEventListener('pointerdown', h);
     return el;
+  }
+  static flushPending() {
+    const p = Hud.pending;
+    if (p) p.go();
   }
 
   /** A button with an icon over a short label. */

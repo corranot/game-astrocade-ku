@@ -309,7 +309,7 @@ class HoloPopShop {
       { k: 'photo', icon: '📸', label: t('t_photo'), fn: () => this.sharePoster(this.bestCard()) },
     ]);
     hud.setTabs([
-      { k: 'shop', icon: '🏪', label: t('tab_shop'), fn: () => this.go('shop') },
+      { k: 'shop', icon: '🛍️', label: t('tab_shop'), fn: () => this.go('shop') },
       { k: 'packs', icon: '🎁', label: t('tab_packs'), fn: () => this.sheetPacks() },
       { k: 'album', icon: '📖', label: t('tab_album'), fn: () => this.go('album') },
       { k: 'polish', icon: '✨', label: t('tab_polish'), fn: () => this.go('polish') },
@@ -334,10 +334,15 @@ class HoloPopShop {
     const s = this.s;
     this.hud.setCounts(s.coins, s.flakes, s.level, s.xp / P.xpForLevel(s.level));
     const key = P.todayKey();
-    this.hud.dot('vip', P.pendingVip(s, key) >= 0);
-    this.hud.dot('box', s.prism.card >= 0 && P.prismProgress(s, Date.now()) >= 1);
-    this.hud.dot('album', [0, 1, 2, 3, 4].some((sid) => P.canClaimChest(s, sid)));
-    this.hud.dot('packs', s.coins >= P.packCost(0, this.cfg.economy.packMult) && this.mode === 'shop' && !this.cu);
+    // at most one red dot at a time, the most valuable thing to do next
+    const want = [
+      ['vip', P.pendingVip(s, key) >= 0],
+      ['box', s.prism.card >= 0 && P.prismProgress(s, Date.now()) >= 1],
+      ['album', [0, 1, 2, 3, 4].some((sid) => P.canClaimChest(s, sid))],
+      ['packs', s.coins >= P.packCost(0, this.cfg.economy.packMult) && this.mode === 'shop' && !this.cu],
+    ];
+    const pick = (want.find((w) => w[1]) || [''])[0];
+    want.forEach(([k]) => this.hud.dot(k, k === pick));
   }
 
   // ---------- title
@@ -363,7 +368,7 @@ class HoloPopShop {
     this.hud.tap(this.titleEl.querySelector('#play'), () => this.start());
     // the play button needs the first three card arts and the shop painting in, or a short timeout
     let n = 0;
-    const need = ['bg_shop2', 'c_toast_pup', 'c_honey_bear', 'c_volt_raptor', 'foil_pack', 'c_pudding_slime', 'c_berry_cat', 'c_acorn_fox'];
+    const need = ['bg_shop2', 'c_toast_pup', 'c_honey_bear', 'c_volt_raptor', 'foil_pack']; // the first pack's cards stream in while it is ripped
     need.forEach((k) => texture(k, () => {
       n++;
       const b = this.titleEl && this.titleEl.querySelector('#ld b');
@@ -383,6 +388,10 @@ class HoloPopShop {
     this.titleEl.querySelector('#ld').hidden = true;
     this.titleEl.querySelector('#ldt').hidden = true;
     this.titleEl.querySelector('#play').hidden = false;
+    if (!this.loadDone) {
+      this.loadDone = true;
+      try { window.__load && window.__load.done && window.__load.done(); } catch (e) { /* load timing hook only */ }
+    }
     // warm the rest of the series-1 art in the background
     CARDS.slice(0, 6).forEach((c) => texture(c.art));
   }
@@ -434,8 +443,9 @@ class HoloPopShop {
     this.standSlots.forEach((m) => (m.shadow.visible = shop));
     this.stands.forEach((c) => c && (c.group.visible = shop));
     if (mode === 'shop') {
+      if (this.s.pendingPacks.length) this.openPendingSoon();
       if (this.cu && this.visitor.here) this.renderCounter();
-      else if (!this.cu) this.hud.setGoal(t('g_wait'), '🔔');
+      else if (!this.cu) this.waitGoal();
       this.renderStandTags();
     } else if (mode === 'pack') {
       this.view = new PackOpening(this, opts.sid, opts.results, () => this.afterPack(opts));
@@ -503,9 +513,10 @@ class HoloPopShop {
       this.visitor.arrive(P.VIP[vipDay].who, () => this.renderCounter());
       return;
     }
-    this.cu = P.makeCustomer(this.s, this.rng, { visitors: 3, priceMult: this.cfg.economy.priceMult });
+    this.cu = P.makeCustomer(this.s, this.rng, { visitors: 3, priceMult: this.cfg.economy.priceMult, clashChance: this.cfg.economy.clashChance });
     if (this.s.packsOpened < 2 || !this.s.tut.sold) this.cu.clash = false;
-    const met = P.VIP.slice(0, this.s.vip.day).map((v) => v.who);
+    if (this.cu.clash) this.s.duelSeen = true;
+    const met = P.VIP.slice(0, Math.min(P.VIP.length, this.s.vip.day)).map((v) => v.who);
     const pool = ['cust_bunny', 'cust_panda', 'cust_owl', ...met];
     let who = pool[Math.floor(this.rng() * pool.length)];
     if (who === this.lastWho && pool.length > 1) who = pool[(pool.indexOf(who) + 1) % pool.length];
@@ -584,6 +595,13 @@ class HoloPopShop {
     (this.heldAll = this.heldAll || []).push(c);
   }
   /** Centre of the held card: midway between the stand labels and the haggle row, on any screen height. */
+  /** The idle goal line: a full album turns it into the Rainbow Foil chase, so the finished collector always has a goal. */
+  waitGoal() {
+    const own = CARDS.filter((c) => this.s.owned[c.id][0] > 0);
+    if (own.length < CARDS.length) return this.hud.setGoal(t('g_wait'), '🔔');
+    const top = own.filter((c) => this.s.owned[c.id][1] >= MAX_TIER).length;
+    this.hud.setGoal(`${t('tier6')} ${top}/${CARDS.length}`, '🌈');
+  }
   heldHome() {
     const top = this.stage.bgPos(0, 0.558).y - 44;
     const bottom = -this.stage.FH / 2 + (136 + 8) * 2;
@@ -659,9 +677,8 @@ class HoloPopShop {
       this.audio.play('sfx_levelup', { vol: 0.9 });
       this.haptic('success');
     } });
-    const parts = [];
-    if (r.flakes) parts.push(`+${r.flakes} ${img('icon_flake', 'fi')}`);
-    if (r.card != null) parts.push(esc(CARDS[r.card].name));
+    // every gift is listed on the sheet (the pack itself is saved as owed, so closing the app never loses it)
+    const parts = this.rewardParts(r);
     if (r.decor != null) this.syncDecor(false);
     setTimeout(() => {
       this.syncStands();
@@ -672,7 +689,25 @@ class HoloPopShop {
     this.syncCounts();
     setTimeout(() => this.visitor.leave(() => (this.visitorWait = this.cfg.economy.visitorGap)), 1600);
   }
+  /** Short labelled lines for a reward: coins, starflakes, a pack, a card and its tier, a decor piece. */
+  rewardParts(r) {
+    const parts = [];
+    if (r.coins) parts.push(`+${r.coins} ${img('icon_coin', 'fi')}`);
+    if (r.flakes) parts.push(`+${r.flakes} ${img('icon_flake', 'fi')}`);
+    if (r.pack != null && r.pack >= 0) parts.push(`${img('foil_pack', 'fi')} ${esc(t('r_pack', { s: t('s_' + SERIES[r.pack].key) }))}`);
+    if (r.card != null) parts.push(`${img(CARDS[r.card].art, 'fi')} ${esc(CARDS[r.card].name)} · ${esc(t('tier' + this.s.owned[r.card][1]))}`);
+    if (r.decor != null) parts.push(`${img(['decor_lamp', 'decor_cocoa', 'decor_register', 'decor_cloud'][r.decor], 'fi')} ${esc(t('dec_' + r.decor))}`);
+    return parts;
+  }
+  /** Opens the first owed gift pack when the shop is calm (after a reload, or a reward sheet closed another way). */
+  openPendingSoon() {
+    clearTimeout(this.pendT);
+    this.pendT = setTimeout(() => {
+      if (this.mode === 'shop' && this.s.pendingPacks.length && !this.hud.sheetOpen && !this.inspectView && !this.cine.busy) this.openFreePack(this.s.pendingPacks[0]);
+    }, 700);
+  }
   openFreePack(sid) {
+    P.takePendingPack(this.s, sid);
     const res = P.rollPack(this.s, sid, this.rng);
     const out = P.openPack(this.s, res);
     this.save();
@@ -684,11 +719,15 @@ class HoloPopShop {
     const rw = clashReward(this.s, res);
     this.s.coins += rw.coins;
     this.s.flakes += rw.flakes;
-    if (res.win) this.s.clashWins += 1;
+    const foilId = res.win && rw.foil ? P.foilBest(this.s) : -1; // the first win turns your best card Rainbow Foil
+    if (res.win) {
+      this.s.clashWins += 1;
+      this.s.pendingPacks.push(rw.pack); // owed until opened, saved now
+    }
     const lv = P.addXp(this.s, P.DEFAULTS.xpClash);
     this.save();
-    const parts = [`+${rw.coins} ${img('icon_coin', 'fi')}`, `+${rw.flakes} ${img('icon_flake', 'fi')}`];
-    if (res.win) parts.push(`🎁 ${esc(t('s_' + SERIES[rw.pack].key))}`);
+    if (foilId >= 0) this.syncStands();
+    const parts = this.rewardParts({ coins: rw.coins, flakes: rw.flakes, pack: res.win ? rw.pack : -1, card: foilId >= 0 ? foilId : null });
     const cu = this.cu;
     if (cu) cu.clash = false;
     this.view.phase = 'end';
@@ -807,8 +846,21 @@ class HoloPopShop {
     body.querySelectorAll('[data-id]').forEach((b) => this.hud.tap(b, () => this.pickStand(+b.dataset.id, slot)));
   }
   renderStandTags() {
-    [...this.hud.L.querySelectorAll('.standtag')].forEach((e) => e.remove());
+    [...this.hud.L.querySelectorAll('.standtag,.matprop')].forEach((e) => e.remove());
     if (this.mode !== 'shop') return;
+    // the Prism Box (left) and the polish pad (right) live on the mat beside the held card, once the basics are learnt
+    if (this.s.tut.polish || this.s.tut.skip) {
+      const hh = this.heldHome();
+      const cw = hh.h / 1.4;
+      [[-1, 'box', `<img src="${assetUrl('prism_box') || ''}" alt="">`, t('t_box'), () => this.sheetPrism()],
+        [1, 'pad', '<span class="pad">✨</span>', t('tab_polish'), () => this.go('polish')]].forEach(([side, k, art, label, fn]) => {
+        const sp = this.stage.toScreen(side * (cw / 2 + (360 - cw / 2) / 2), hh.y);
+        const el = this.hud.button(`matprop ${k}`, art, label, fn);
+        this.hud.L.appendChild(el);
+        el.style.left = `${sp.x}px`;
+        el.style.top = `${sp.y}px`;
+      });
+    }
     this.s.display.forEach((id, i) => {
       if (id >= 0) return;
       const p = this.standPos[i];
@@ -823,11 +875,39 @@ class HoloPopShop {
     const s = this.s;
     const key = P.todayKey();
     const pend = P.pendingVip(s, key);
-    const days = P.VIP.map((v, i) => `<div class="vday ${i < s.vip.day ? 'got' : i === pend ? 'next' : ''}">${img(v.who)}<span class="num">${esc(t('vip_day', { n: i + 1 }))}</span>${i < s.vip.day ? '<span class="ok">✓</span>' : ''}</div>`).join('');
-    const msg = pend >= 0 ? t('vip_hello') : s.vip.day >= 7 ? '⭐' : t('vip_come');
-    this.hud.sheet(t('vip_title'), `<div class="vipgrid">${days}</div><div class="vipmsg">${esc(msg)}</div>`);
+    // one row per day with its gifts, so the Day 7 Mythic Gold card is in view from the first day
+    const done = s.vip.day % P.VIP.length; // days claimed this week
+    const rows = P.VIP.map((v, i) => {
+      const pv = P.vipPreview(s, i);
+      const gifts = [];
+      if (pv.coins) gifts.push(`${img('icon_coin', 'gi')}<span class="num">${pv.coins}</span>`);
+      if (pv.pack != null) gifts.push(`${img('foil_pack', 'gi')}<span>${esc(t('r_pack', { s: t('s_' + SERIES[pv.pack].key) }))}</span>`);
+      if (pv.flakes) gifts.push(`${img('icon_flake', 'gi')}<span class="num">${pv.flakes}</span>`);
+      if (pv.card != null) gifts.push(`${img(CARDS[pv.card].art, 'gi')}<span>${esc(CARDS[pv.card].name)} · ${esc(t('tier' + pv.tier))}</span>`);
+      if (pv.foil) gifts.push(`<span>🌈 ${esc(t('tier5'))}</span>`);
+      if (pv.decor != null) gifts.push(`${img(['decor_lamp', 'decor_cocoa', 'decor_register', 'decor_cloud'][pv.decor], 'gi')}<span>${esc(t('dec_' + pv.decor))}</span>`);
+      const state = i < done ? 'got' : i === pend ? 'next' : '';
+      const mark = i < done ? '<span class="vok">✓</span>' : i === pend ? `<span class="vtoday">${esc(t('today'))}</span>` : '';
+      return `<div class="row vrow ${state} ${i === 6 ? 'big7' : ''}">${img(v.who, 'vpor')}<div class="grow"><div class="t2">${esc(t('vip_day', { n: i + 1 }))}</div><div class="gifts">${gifts.map((g) => `<span class="g">${g}</span>`).join('')}</div></div>${mark}</div>`;
+    }).join('');
+    const msg = pend >= 0 ? t('vip_hello') : t('vip_come');
+    this.hud.sheet(`${t('vip_title')} · ${t('vip_week', { n: P.vipWeek(s) })}`, `<div class="scroll vlist">${rows}</div><div class="vipmsg">${esc(msg)}</div>`);
   }
 
+  /** The Prism Box keeps a card for 12 hours with no undo, so the choice is confirmed first. */
+  confirmPrism(id) {
+    const s = this.s, c = CARDS[id];
+    const body = this.hud.sheet(t('prism_title'), `<div class="prismtop">${img(c.art, 'prismimg')}<div class="t1">${esc(c.name)}</div><div class="t2">${esc(t('prism_sure', { c: c.name }))}</div></div>
+      <div class="pairbtn"><button class="big off2" id="pno"><span class="lbl">${esc(t('cancel'))}</span></button><button class="big gold" id="pyes"><span class="i">💎</span><span class="lbl">${esc(t('prism_put'))}</span></button></div>`);
+    this.hud.tap(body.querySelector('#pno'), () => this.sheetPrism());
+    this.hud.tap(body.querySelector('#pyes'), () => {
+      if (P.putInPrism(s, id, Date.now())) {
+        this.audio.play('sfx_sparkle', { vol: 0.6 });
+        this.save();
+        this.sheetPrism();
+      }
+    });
+  }
   sheetPrism() {
     const s = this.s;
     const now = Date.now();
@@ -835,13 +915,7 @@ class HoloPopShop {
       const own = CARDS.filter((c) => s.owned[c.id][0] > 0 && s.owned[c.id][1] < MAX_TIER);
       const cells = own.map((c) => `<button class="cell" data-id="${c.id}" style="--rc:${RARITY_COLOR[c.rarity]}">${img(c.art)}<span class="cn">${esc(c.name)}</span><span class="ctier">${esc(t('tier' + s.owned[c.id][1]))}</span></button>`).join('');
       const body = this.hud.sheet(t('prism_title'), `<div class="prismtop">${img('prism_box', 'prismimg')}<div class="t2">${esc(t('prism_hint'))}</div><div class="t1">${esc(t('prism_empty'))}</div></div><div class="cardgrid scroll short">${cells}</div>`);
-      body.querySelectorAll('[data-id]').forEach((b) => this.hud.tap(b, () => {
-        if (P.putInPrism(s, +b.dataset.id, Date.now())) {
-          this.audio.play('sfx_sparkle', { vol: 0.6 });
-          this.save();
-          this.sheetPrism();
-        }
-      }));
+      body.querySelectorAll('[data-id]').forEach((b) => this.hud.tap(b, () => this.confirmPrism(+b.dataset.id)));
       return;
     }
     const k = P.prismProgress(s, now);
@@ -1107,7 +1181,7 @@ class HoloPopShop {
       const s = this.s;
       if (s.tut.sold && !s.tut.show) this.hud.setGoal(t('g_show'), '🖼️');
       else if (s.tut.show && !s.tut.polish && !s.tut.skip) this.hud.setGoal(t('g_polish'), '✨');
-      else this.hud.setGoal(t('g_wait'), '🔔');
+      else this.waitGoal();
     }
     if (this.mode === 'shop' && !this.cu && this.visitor.state === 'away' && !this.inspectView) {
       this.visitorWait -= rawDt;
@@ -1173,8 +1247,19 @@ class HoloPopShop {
     if (this.titleCards) {
       this.titleCards.forEach((c, i) => {
         // side cards sit clear of the middle one so every name reads, and inside the screen edge
-        const p = this.stage.framePos([0.17, 0.5, 0.83][i], [0.55, 0.5, 0.55][i]);
-        c.group.position.set(p.x, p.y + Math.sin(time * 1.2 + i) * 8, 0);
+        // the fan lives in the band between the logo and the feature row, scaled down on short screens
+        if (i === 0 && this.titleEl && (!this.titleBand || now - this.titleBand.t > 500)) {
+          const lg = this.titleEl.querySelector('.logo').getBoundingClientRect();
+          const ft = this.titleEl.querySelector('.feats').getBoundingClientRect();
+          const a = this.stage.toWorld(0, lg.bottom), b = this.stage.toWorld(0, ft.top);
+          const h = a.y - b.y; // world height of the free band
+          this.titleBand = { t: now, y: a.y - h * 0.55, s: Math.max(0.5, Math.min(1, (h - 36) / (270 * 1.4 + 24))) };
+        }
+        const band = this.titleBand || { y: 0, s: 1 };
+        const p = this.stage.framePos([0.5 - 0.33 * band.s, 0.5, 0.5 + 0.33 * band.s][i], 0.5);
+        p.y = band.y - (i === 1 ? 0 : 24 * band.s);
+        c.group.scale.setScalar(band.s);
+        c.group.position.set(p.x, p.y + Math.sin(time * 1.2 + i) * 8 * band.s, 0);
         c.group.rotation.z = [0.07, 0, -0.07][i];
         c.setTilt(Math.sin(time * 0.8 + i * 1.7) * 0.6, Math.cos(time * 0.6 + i) * 0.3);
         c.update(dt, time);

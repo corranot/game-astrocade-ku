@@ -103,7 +103,7 @@ test('VIP festival is cumulative: one day per calendar day, never lost', () => {
   for (let d = 2; d <= 7; d++) P.claimVip(s, 'x' + d);
   assert.equal(s.vip.day, 7);
   assert.equal(s.owned[29][1], 6, 'day 7 gives Crown Astral at Mythic Gold');
-  assert.equal(P.pendingVip(s, 'later'), -1);
+  assert.equal(P.pendingVip(s, 'later'), 0, 'after day 7 a new VIP week starts');
 });
 
 test('album chest only once per completed series', () => {
@@ -151,6 +151,51 @@ test('collector power grows with tiers', () => {
   const a = P.collectorPower(s);
   s.owned[5][1] = 4;
   assert.ok(P.collectorPower(s) > a);
+});
+
+test('VIP gift packs are saved as owed with the claim and the week repeats after day 7', () => {
+  const s = P.createState();
+  const r = P.claimVip(s, 'd1');
+  assert.equal(r.pack, 0);
+  assert.deepEqual(s.pendingPacks, [0]);
+  const back = P.normalizeState(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(back.pendingPacks, [0]); // closing the app before Collect keeps the pack
+  assert.ok(P.takePendingPack(back, 0));
+  assert.equal(P.takePendingPack(back, 0), false);
+  for (let d = 2; d <= 8; d++) assert.ok(P.claimVip(s, 'd' + d));
+  assert.equal(P.vipWeek(s), 2);
+  assert.ok(P.claimVip(s, 'd9').coins > 0); // week 2 day 2 still gives something
+});
+
+test('collector power keeps growing after the album is maxed', () => {
+  const s = P.createState();
+  s.owned = s.owned.map(() => [1, 6]);
+  s.chests = [1, 1, 1, 1, 1];
+  const a = P.collectorPower(s);
+  s.sales += 10;
+  s.clashWins += 1;
+  assert.ok(P.collectorPower(s) > a);
+});
+
+test('first duel is scripted at level 2; the rival is matched close to the hand; first win adds Rainbow Foil', () => {
+  const s = P.createState();
+  s.level = 2;
+  s.packsOpened = 3;
+  s.owned[1] = [2, 1];
+  assert.ok(P.makeCustomer(s, () => 0.99, { clashChance: 0 }).clash);
+  s.duelSeen = true;
+  assert.equal(P.makeCustomer(s, () => 0.99, { clashChance: 0 }).clash, false);
+  s.owned[10] = [1, 3];
+  s.owned[11] = [1, 2];
+  s.owned[5] = [1, 2];
+  const cl = C.createClash(s, seq([0.1, 0.5, 0.9, 0.3, 0.7]));
+  cl.foe.forEach((f, i) => {
+    const mine = C.cardPower(cl.hand[i].id, cl.hand[i].tier), foe = C.cardPower(f.id, f.tier);
+    assert.ok(foe <= mine && foe >= Math.floor(mine * 0.7) - 1, `lane ${i}: ${foe} vs ${mine}`);
+  });
+  assert.equal(C.clashReward(s, { win: true, wins: 2 }).foil, true);
+  s.clashWins = 1;
+  assert.equal(C.clashReward(s, { win: true, wins: 2 }).foil, false);
 });
 
 console.log(`ok - ${n} tests passed`);

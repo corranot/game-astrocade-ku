@@ -33,13 +33,21 @@ export function createClash(state, rng) {
     .sort((a, b) => cardPower(b.id, b.tier) - cardPower(a.id, a.tier));
   const hand = owned.slice(0, 4);
   while (hand.length < 4) hand.push({ id: Math.floor(rng() * 6), tier: 1 }); // loaner starter cards
+  // the rival is matched to your three best cards at 80-95 % of their power: close, but winnable with lane bonuses
   const lvl = state.level;
   const maxSeries = Math.min(4, Math.floor((lvl - 1) / 2));
+  const pool = [];
+  CARDS.forEach((c) => {
+    if (c.series > maxSeries || c.rarity === 'mythic') return;
+    for (let t = 1; t <= 4; t++) pool.push({ id: c.id, tier: t, p: cardPower(c.id, t) });
+  });
   const foe = [];
   for (let i = 0; i < 3; i++) {
-    const sid = Math.floor(rng() * (maxSeries + 1));
-    const id = sid * 6 + Math.floor(rng() * 4); // commons and rares only: winnable
-    foe.push({ id, tier: 1 + Math.floor(rng() * Math.min(3, 1 + lvl / 3)) });
+    const mine = hand[i] ? cardPower(hand[i].id, hand[i].tier) : 4;
+    const target = Math.max(2, Math.round(mine * (0.8 + rng() * 0.15)));
+    const close = pool.filter((x) => Math.abs(x.p - target) <= 1 && !foe.some((f) => f.id === x.id));
+    const pick = close.length ? close[Math.floor(rng() * close.length) % close.length] : pool.reduce((a, b) => (Math.abs(b.p - target) < Math.abs(a.p - target) ? b : a));
+    foe.push({ id: pick.id, tier: pick.tier });
   }
   return { lanes, hand, foe, shown: Math.floor(rng() * 3), placed: [null, null, null], order: [] };
 }
@@ -92,9 +100,10 @@ export function resolve(clash) {
   return { lanes: res, wins, win: wins >= 2 };
 }
 
-/** Rewards: a win gives a gold pack of the best unlocked series; a loss still gives coins and starflakes. */
+/** Rewards: a win gives a gold pack of the best unlocked series (the first win a Rainbow Foil too); a loss still pays. */
 export function clashReward(state, result) {
   const unlocked = [0, 1, 2, 3, 4].filter((sid) => state.level >= [1, 2, 4, 6, 8][sid]);
-  if (result.win) return { pack: unlocked[unlocked.length - 1], coins: 10 * result.wins, flakes: 8 };
+  // the first win also turns your best card Rainbow Foil (GDD: gold pack + first Rainbow Foil card)
+  if (result.win) return { pack: unlocked[unlocked.length - 1], coins: 10 * result.wins, flakes: 8, foil: state.clashWins === 0 };
   return { pack: -1, coins: 12 + 6 * result.wins, flakes: 5 + 3 * result.wins };
 }

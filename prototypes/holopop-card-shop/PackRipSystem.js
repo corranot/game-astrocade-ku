@@ -228,16 +228,37 @@ export class PackOpening {
     const tag = r.isNew ? `<span class="tagnew">${esc(t('new'))}</span>` : `<span class="tagdup">${esc(t('flakes_n', { n: r.flakes }))}</span>`;
     setTimeout(() => {
       if (this.phase === 'done') return;
-      const s = this.st.toScreen(slot.x, slot.y + (c.h * 0.36) / 2 + 6);
+      const s = this.st.toScreen(slot.x, slot.y + (c.h * 0.36) / 2);
       const el = this.app.hud.add(`<div class="rowtag">${tag}</div>`);
       el.style.left = `${s.x}px`;
-      el.style.top = `${s.y - 14}px`;
+      el.style.top = `${s.y - el.offsetHeight - 4}px`; // above the mini card, never over it
       (this.tags = this.tags || []).push(el);
     }, 380);
   }
 
   showCollect() {
     if (this.phase === 'done' || this.collectEl) return;
+    // the whole pull lines up big in the middle of the mat, tags above each card, clear of the Collect button
+    const n = this.cards.length;
+    (this.tags || []).forEach((e) => e.remove());
+    this.tags = [];
+    const gap = Math.min(0.24, 0.9 / n);
+    const s = Math.min(0.6, (gap * 720 - 16) / this.app.cfg.pack.cardWidth); // as big as the row allows
+    this.cards.forEach((c, i) => {
+      const slot = this.st.framePos(0.5 + (i - (n - 1) / 2) * gap, 0.6);
+      c.toRow = { x0: c.group.position.x, y0: c.group.position.y, x: slot.x, y: slot.y, t: 0, s, sf: c.group.scale.x };
+      c.setTilt(0, 0);
+      const r = this.results[i];
+      const tag = r.isNew ? `<span class="tagnew">${esc(t('new'))}</span>` : `<span class="tagdup">${esc(t('flakes_n', { n: r.flakes }))}</span>`;
+      setTimeout(() => {
+        if (this.phase === 'done') return;
+        const p = this.st.toScreen(slot.x, slot.y + (c.h * s) / 2);
+        const el = this.app.hud.add(`<div class="rowtag">${tag}</div>`);
+        el.style.left = `${p.x}px`;
+        el.style.top = `${p.y - el.offsetHeight - 6}px`;
+        this.tags.push(el);
+      }, 400);
+    });
     this.app.hud.setGoal(t('collect'), '📖');
     this.collectEl = this.app.hud.add(`<button class="big gold collect"><span class="i">📖</span><span class="lbl">${esc(t('collect'))}</span></button>`);
     this.app.hud.tap(this.collectEl, () => this.collect());
@@ -312,7 +333,8 @@ export class PackOpening {
         r.t = Math.min(1, r.t + dt / 0.38);
         const k = 1 - Math.pow(1 - r.t, 3);
         c.group.position.set(r.x0 + (r.x - r.x0) * k, r.y0 + (r.y - r.y0) * k, 4);
-        c.group.scale.setScalar(1 - (1 - r.s) * k);
+        const sf = r.sf ?? 1;
+        c.group.scale.setScalar(sf + (r.s - sf) * k);
         c.group.rotation.z = 0;
         c.group.renderOrder = 75 + i;
       } else if (c.rise) {

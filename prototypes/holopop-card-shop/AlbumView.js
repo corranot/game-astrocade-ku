@@ -96,7 +96,12 @@ export class AlbumView {
   }
 
   down(e, w) {
-    const hit = this.st.pick(e.clientX, e.clientY);
+    let hit = this.st.pick(e.clientX, e.clientY);
+    if (!hit || hit.kind !== 'album') {
+      // a tap while the page is still sliding in lands on where the card is going
+      const c = this.cards.find((x) => x.faceUp && Math.abs(w.x - x.home.x) < x.w / 2 && Math.abs(w.y - x.home.y) < x.h / 2);
+      if (c) hit = { kind: 'album', id: c.id };
+    }
     if (hit && hit.kind === 'album') {
       const c = this.cards.find((x) => x.id === hit.id);
       if (c) {

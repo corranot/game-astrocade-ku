@@ -38,6 +38,8 @@ function infoTexture(card) {
   c.height = H;
   const g = c.getContext('2d');
   const font = (s) => `800 ${s}px "Baloo 2","Baloo Da 2","Noto Sans",system-ui,sans-serif`;
+  const paint = () => {
+  g.clearRect(0, 0, W, H);
   // power badge
   const r = 30;
   const grd = g.createRadialGradient(40, 40, 4, 44, 44, r);
@@ -59,14 +61,19 @@ function infoTexture(card) {
   g.strokeText(String(card.power), 44, 47);
   g.fillStyle = '#fff';
   g.fillText(String(card.power), 44, 47);
-  // element badge
+  // element badge: a dark disc with the element's colour as the ring, so the glyph never sinks into its own colour
   const el = ELEMENTS[card.element];
-  g.fillStyle = el.color;
+  g.fillStyle = '#2a0c4e';
   g.beginPath();
   g.arc(W - 40, 40, 24, 0, Math.PI * 2);
   g.fill();
-  g.lineWidth = 4;
+  g.lineWidth = 5;
+  g.strokeStyle = el.color;
+  g.stroke();
+  g.lineWidth = 2;
   g.strokeStyle = '#fff';
+  g.beginPath();
+  g.arc(W - 40, 40, 27.5, 0, Math.PI * 2);
   g.stroke();
   g.font = '26px sans-serif';
   g.fillText(el.glyph, W - 40, 42);
@@ -94,7 +101,16 @@ function infoTexture(card) {
   g.font = font(20);
   g.fillStyle = '#5a1f9a';
   g.fillText(eff, W - ew / 2 - 22, H * 0.9 + 1);
+  };
+  paint();
   const t = new THREE.CanvasTexture(c);
+  // the first cards can be drawn before the web font arrives: repaint once it is in (capped, so a missing font never waits)
+  if (document.fonts && document.fonts.check && !document.fonts.check(font(28))) {
+    Promise.race([document.fonts.load(font(28)), new Promise((r) => setTimeout(r, 1500))]).then(() => {
+      paint();
+      t.needsUpdate = true;
+    }, () => {});
+  }
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   infoCache.set(card.id, t);
