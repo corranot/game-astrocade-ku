@@ -14,7 +14,7 @@ Gameplay, rules and tuning are unchanged; this pass is look, motion and sound on
 | Reward moments | Load-clear card: shine sweep, stars pop one by one with rising sparkle notes. Combo card counts its points and coins up from zero; its lines pop in staggered. Bought upgrade row flashes gold. |
 | Transitions | Menus and the shift card fade in with a spring pop and rows sliding up in a stagger; closing plays a 0.14 s fade on an inert copy (taps never wait). Re-renders do not replay the entrance. |
 | Juice | Shared kit `JuiceDirector` trauma shake (max 0.05 world units, 0.01 rad roll) on spills, Fever start and x2+ stacks. Shared kit ZzFX presets for UI tap, toast, coin tick, upgrade, error and menu whoosh. |
-| Fix found on the way | Centred elements (`translateX(-50%)`) drifted sideways while popping with `scale`; `transform-origin:0 0` fixes toast, card and tutorial ring (lessons-log 201). |
+| Fix found on the way | Centred elements (`translateX(-50%)`) drifted sideways while popping with `scale`; `transform-origin:0 0` fixes toast, card and tutorial ring (lessons-log 203). |
 
 Shared kit files `tools/kit/fx-juice.js` and `tools/kit/audio-synth.js` are copied byte-identical `[STUDIO RULE: aaa-craft-kit]`.
 Fonts stay Baloo 2 / Baloo Da 2 / Baloo Bhaijaan 2 (Latin, Vietnamese, Devanagari, Bengali, Arabic) with Noto fallbacks.

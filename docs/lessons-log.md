@@ -1408,14 +1408,36 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* buttons in a scroll list act on a still lift (with the lost-lift fallback), never on the press; any
     reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
     folder, never an existing game's folder.
-200. **Clip on x only; read contrast only on text that holds still (ui-lint fix round, 3 Dec 2026).** *Broke:* HUD
+
+200. **An effect that "comes from the tool" must be checked at the nozzle, with lookAt's axis in mind (Sunset Carnival,
+    3 Dec 2026).** *Broke:* the owner saw the pressure-washer water as a faint column rising from the bottom of the
+    screen with splashes floating at the reticle. Root cause: the jet cylinder was built along -Z, but `Object3D.lookAt`
+    points a mesh's +Z at the target, so the jet ran backwards from the nozzle through the camera. The vacuum's suction
+    cone was never positioned at all (it sat at the world origin), and paint mist left the can along the camera's view
+    axis, so it never met the reticle. Splash used the warm glow sprite and looked golden. *Worked:* one stream tube
+    rebuilt per frame along a quadratic curve from the nozzle tip (leaving along the wand) to the hit point, fanning
+    out with scrolling streaks; blue-white droplets and mist on normal blending; a wet ring at the hit; a pressure buzz
+    in the hand while spraying; the same tube as a soft colour cone for paint; the suction cone placed at the nozzle
+    and aimed at the debris. *Rule:* every tool effect gets a 2x crop at its origin and at its impact before review;
+    geometry meant for `lookAt` is built along +Z.
+
+201. **Anything glued to a camera-held tool is built after the camera moves (Sunset Carnival, 3 Dec 2026).** *Broke:* the
+    owner asked that the water jet always be straight and stay on the nozzle while walking. The jet was a curve, and
+    it was built in the game update from the tool's world matrix of the previous frame, because the camera is placed
+    in render(); walking or turning left a gap between nozzle and jet. *Worked:* tools only record their target
+    during update; `rig.lateUpdate()` runs after `camera.updateMatrixWorld()` and builds the straight jet, paint cone
+    and suction cone from this frame's nozzle. Sprites closer than ~1.7 m fade out, and spray particles live 0.2-0.3 s,
+    so walking forward does not drag a blob trail across the lens. `tests/nozzle-move.js` holds the spray by real touch
+    while walking and turning and fails on any nozzle gap over 1 px or bend over 1 mm. *Rule:* first-person tool FX are
+    built in a late pass after the camera, and get a moving capture, not only a still one.
+202. **Clip on x only; read contrast only on text that holds still (ui-lint fix round, 3 Dec 2026).** *Broke:* HUD
      labels used `overflow:hidden` to stop long words spilling sideways, which also cut Hindi/Bengali/Arabic marks
      above and below the line; white toast text sat on light orange/teal under 3:1; a moving world tag gave a false
      contrast FAIL because it moved between measuring and the screenshot. *Worked:* `overflow-x:clip;
      overflow-y:visible` keeps the sideways guard and frees the marks; a dark text shadow in the toast's own hue fixes
      contrast without changing the look; ui-lint now skips contrast for text whose box moved. *Rule:* never use
      `overflow:hidden` on a one-line label; use `overflow-x:clip`.
-201. **The `scale` property does not keep a `translateX(-50%)` centre unless `transform-origin` is `0` (Dish Stack
+203. **The `scale` property does not keep a `translateX(-50%)` centre unless `transform-origin` is `0` (Dish Stack
      Frenzy AAA UI pass, 3 Dec 2026).** *Broke:* a toast and the load-clear card, centred with `left:50%;
      transform:translateX(-50%)`, slid sideways while they popped (right edge fixed, left edge moving), and the card
      grew past both screen edges at its 1.15 overshoot. A frame strip from a recorded video showed it; a single
@@ -1426,7 +1448,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      than the whole animation. *Rule:* a centred element that pops with `scale` gets `transform-origin:0 0`; judge
      motion from video frame strips, not from screenshots. Also: renderModal re-renders must not replay the enter
      animation (add the enter class only on open), and an exit animation plays on an inert copy so taps never wait.
-202. **A still frame is the test of a UI pass; glows animate opacity, never filters (Dish Stack Frenzy AAA round 2,
+204. **A still frame is the test of a UI pass; glows animate opacity, never filters (Dish Stack Frenzy AAA round 2,
      3 Dec 2026).** *Broke:* round 1 (springs, count-ups, toast queue) was correct but the before/after stills looked
      almost the same, so the coordinator called it a polish pass, not the AAA leap asked for. The first round-2 build
      also used a dotted "glaze speck" tile that read as a cheap grid at 2x, infinite `filter: drop-shadow` and
