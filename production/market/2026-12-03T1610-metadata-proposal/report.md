@@ -1,5 +1,7 @@
 # Metadata proposal: Paws & Chaos, Fix It Doodle (3 Dec 2026)
 
+**Update 3 Dec 23:19 WIB:** Larisha OKed the new Fix It Doodle description for its next publish (her reply "iya boleh", as read by the coordinator). Paws & Chaos stays a proposal.
+
 Proposal only. Live metadata is NOT changed. A `save_draft` with a description goes live at once, even on a
 published game (MCP `save_draft` doc), so this waits for the next approved publish round of each game.
 Fix It Doodle's draft is held for Larisha's own OK.

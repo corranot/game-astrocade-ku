@@ -32,6 +32,31 @@ arcade physics (`kws-physics.js`), 3 zones, 16 quests and challenges, 18 gear it
 | `kws-audio.js` | Procedural music and effects (Web Audio) |
 | `kws-save.js` | Host save, weekly leaderboard, share, optional haptics |
 | `game.js` | App shell: loop, input, camera beats, HUD, tutorial, menus |
+| `fx-juice.js`, `hud-tactile.js` | Shared kit copies (byte-identical to `tools/kit/`): harmonic trauma camera shake, spring count-up, toast badge glyphs |
+
+## UI polish layer (3 Dec 2026)
+
+`index.html` ends its stylesheet with one polish layer: a type scale (`--fs-*`), colour and depth tokens (`--depth`,
+`--depth-dn`, `--spring`), tactile pills and buttons (light rim, lip, press sinks, release springs back), one sticker
+icon family (ink outline on every filled shape), toasts that drop in and lift out with a badge (gold with a shine for
+big rewards), menus that spring up with rows arriving one after another, and coins that fly from the hero into the
+Coins pill while the counter counts up. All motion respects `prefers-reduced-motion`. Evidence:
+`production/qa/evidence/kitty-winter-skate-ui-aaa/`.
+
+Feel and guidance rules from the same round:
+
+- Joystick 1:1: while the thumb steers on the ground, the camera holds its heading, so the board turns to exactly the
+  camera-relative drag direction (`turnRate` 6.5). Checked at 8 angles in `tests/touch-steps.js` (error < 3 degrees).
+- Adaptive quality: after a warm-up, every 1.5 s window of slow frames lowers DPR, then the shadow refresh rate, then
+  shadows; fast windows climb back (`quality` in `kws-config.js`).
+- Tap outside a panel closes it on the lift, and the click that follows is eaten so nothing underneath is pressed.
+- Tutorial: a gliding spotlight, a demo hand that acts out each move (thumb drag, double tap on Jump, tap on Grind),
+  a "Nice!" pop with a card flash, burst and cheer on each step, and a closing toast that hands over to the goal
+  line, world tag and edge arrow.
+- Lighter HUD: Sound and Language live in one Options panel; the M-E-O-W tracker shows only while a letter is the goal
+  or for 3 s after a letter is grabbed. Boost hides during the tutorial so each step teaches one control.
+- Snow surfaces use the kit's rim light (`render-preset.js`, verbatim) plus grain, drift tint and distance-faded glints
+  on bright upward faces; the halfpipe is periwinkle instead of near-black navy.
 
 ## Deviations from plan coordinates (`[DESIGN CHOICE]`)
 
