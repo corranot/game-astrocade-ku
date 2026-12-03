@@ -1318,8 +1318,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
      date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
      Report: `docs/aaa-look-and-feel-stack.md`.
+192. **A tall object painted into a picture's backdrop becomes a strip to the screen bottom (Fix It Doodle red team, 3 Dec
+    2026).** *Broke:* picture 30 showed a bare cream slab under the arch that ran behind the task chips to the bottom
+    edge; every earlier review read it as odd art. Cause: on tall screens the ground below the 1280-high picture repeats
+    each column's most common colour from the bottom 300 rows (`columnStrip`), so a tall shape drawn in `back()` wins the
+    vote and is stretched down. The same round found the My Town button vanishing mid-picture (a hole in the top row),
+    a drawn zigzag left in the sky after its flake fell, and farm animals cut by the right edge; all three were visible
+    only by looking at every one of the 60 pictures full size, not only the flow the touch audit walks. *Worked:* objects
+    near the ground go in `live()`; a HUD button that cannot act right now stays in place, dimmed, and swallows the tap.
+    *Rule:* a red team renders every picture/level (waiting and finished) at 360x780 and checks each full size; a helper
+    script that times out is fixed in the same round (`hero-shots.js` still waited for the old auto-advancing wall).
 
-192. **Shared craft modules must ship as plain JS ES modules (no standalone `.css`), pass upload-set banned-word checks,
+193. **Shared craft modules must ship as plain JS ES modules (no standalone `.css`), pass upload-set banned-word checks,
      and be enforced in CI (AAA Studio Craft Kit, 3 Dec 2026).** *Found:* `tools/astrocade-upload-set.sh` ships only
      `index.html`, `*.js` and `*.mjs`, so a standalone shared `.css` file would silently never upload; similarly any
      workflow word inside kit comments breaks uploads. *Worked:* implemented all 6 top-ranked adoption items from
@@ -1329,4 +1339,3 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `.claude/rules/aaa-craft-kit.md` + `SessionStart`/`SubagentStart` hooks + live Playwright 360x780/360x640 visual
      verification across EN, AR RTL, HI, and BN. *Rule:* new games and polish passes copy verbatim `tools/kit/` modules
      and pass `tools/ui-lint.mjs` instead of rebuilding lighting, juice, tactile HUD CSS, icons or SFX from scratch.
-

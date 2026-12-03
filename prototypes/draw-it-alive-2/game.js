@@ -539,6 +539,7 @@ function pressTarget(p) {
   if (!S.lines.length && tour() && tour() !== 'draw' && onButton(SKIPB, p)) return 'skipTour';
   if (shareShown() && (onButton(SHAREB, p) || onPill(p))) return 'share';
   if (townOpen() && onButton(WALLB, p)) return 'toTown';
+  if (townBusy() && onButton(WALLB, p)) return 'townBusy';
   if (muteShown() && onButton(JAR, p)) return 'jar';
   if (muteShown() && onButton(MUTE, p)) return 'mute';
   if (S.won >= 0) return 'skip';
@@ -553,6 +554,7 @@ function release(p) {
   if (pr.what === 'share' && (onButton(SHAREB, p) || onPill(p))) return shareGame();
   if (pr.what === 'wall') return wallTap(p);
   if (pr.what === 'skipTour' && onButton(SKIPB, p)) { (save.ftue || (save.ftue = {})).skip = true; persist(); return; }
+  if (pr.what === 'townBusy') { townPop = 0.001; beep(392, 0.08, 'triangle', 0.05); return; } // finish the picture first: a little wiggle, nothing is lost
   if (pr.what === 'toTown' && onButton(WALLB, p)) { beep(880, 0.1, 'triangle'); buzz('tap'); return openTown(() => { view = 'play'; S.idle = 0; }); }
   if (pr.what === 'jar' && onButton(JAR, p)) { if (!(save.ftue || {}).jar) { (save.ftue || (save.ftue = {})).jar = true; persist(); } return openBook(); }
   if (pr.what === 'hero') return heroTap();
@@ -637,8 +639,11 @@ function mergeTown(o) {
   if (Array.isArray(o.rares)) for (const r of o.rares) if (Number.isInteger(r) && r >= 0 && r < RARES.length && !m.rares.includes(r)) m.rares.push(r);
   if (Number.isInteger(o.dd) && o.dd > m.dd && o.dd < 30000000) m.dd = o.dd;
 }
-/** The town button shows from the first friend on (also through a celebration, where the "+1" flies to it). */
-const townShown = () => mode === 'play' && view === 'play' && save.level > 0 && !S.dailyPic && (S.won >= 0 || !S.lines.length);
+/** The town button shows from the first friend on (also through a celebration, where the "+1" flies to it), and stays
+ *  in its place mid-picture, dimmed, so the HUD row never opens a hole. */
+const townShown = () => mode === 'play' && view === 'play' && save.level > 0 && !S.dailyPic;
+/** Mid-picture (a part already drawn) the button waits: a tap on it only wiggles it, never draws there. */
+const townBusy = () => townShown() && S.won < 0 && S.lines.length > 0;
 /** ...and opens only between pictures: leaving mid-picture would lose a drawn part. */
 const townOpen = () => townShown() && S.won < 0 && !S.lines.length;
 /** 'open' when today's picture of the day waits, 'done' once fixed today, null before chapter 2 is finished. */
@@ -687,6 +692,7 @@ function drawTownButton() {
   if (!townShown() && tour() !== 'town') return;
   const b = WALLB, cx = b.x + b.s / 2, cy = b.y + b.s / 2, k = 1 + Math.sin(Math.min(1, townPop) * Math.PI) * 0.18;
   g.save(); g.translate(cx, b.y + b.s); g.scale(k, k); g.translate(-cx, -b.y - b.s); // the pop grows up from the disc's foot, so it never covers its word
+  if (townBusy()) g.globalAlpha = 0.5;
   disc(b);
   box(g, b.x + 22, b.y + 44, 52, 34, 6, SUNNY);
   g.fillStyle = CORAL; g.beginPath(); g.moveTo(b.x + 14, b.y + 48); g.lineTo(cx, b.y + 18); g.lineTo(b.x + 82, b.y + 48); g.closePath(); g.fill();
@@ -695,7 +701,7 @@ function drawTownButton() {
   g.fillStyle = NAVY; g.beginPath(); g.arc(cx - 4, b.y + 62, 2, 0, 7); g.arc(cx + 4, b.y + 62, 2, 0, 7); g.fill();
   g.restore();
   // today's picture waits in the town: a small gold star on the corner (a plain dot read as a notification badge)
-  if (dailyState() === 'open' && townShown()) sticker(() => star(g, b.x + b.s - 8, b.y + 12 + Math.sin(S.t * 3) * 2, 17, SUNNY, 0.2));
+  if (dailyState() === 'open' && townShown() && !townBusy()) sticker(() => star(g, b.x + b.s - 8, b.y + 12 + Math.sin(S.t * 3) * 2, 17, SUNNY, 0.2));
   tag(T('town'), b);
 }
 /** After a win that brings a new friend, a "+1 My Town" pill flies from the picture to the town button; Patch cheers. */
@@ -1106,7 +1112,7 @@ function shareGame() {
   sharePending = true; nudge = -1; pill = -1; shared = true; setTimeout(() => { sharePending = false; }, 3000); // never a dead button if the sheet never answers
   beep(880, 0.08, 'triangle'); buzz('tap');
   const alive = LEVELS.filter((_, n) => drawnAll(n)).length;
-  Promise.resolve().then(() => lib.share({ text: alive >= 2 ? T('shareCount').replace('{n}', alive) : T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
+  Promise.resolve().then(() => lib.share({ title: 'Fix It Doodle: Pet Rescue', text: alive >= 2 ? T('shareCount').replace('{n}', alive) : T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
 }
 
 let bgVeiled = false;
