@@ -544,7 +544,10 @@ export class Stage {
     const z = this.dist / (1 + (cf.zoom - 1) * k);
     this.hold = Math.max(0, this.hold - rawDt);
     const j = this.juice.stepFrame(rawDt);
-    this.cam.position.set(cf.x * k + j.offsetX, cf.y * k + j.offsetY, z);
+    // a framed beat never pans past the painted backdrop: the offset is clamped so the zoomed view stays inside it
+    const hh = z * TAN, hw = hh * (this.FW / this.FH);
+    const lim = (v, m) => Math.max(-Math.max(0, m), Math.min(Math.max(0, m), v));
+    this.cam.position.set(lim(cf.x * k, this.bgW / 2 - hw) + j.offsetX, lim(cf.y * k, this.bgH / 2 - hh) + j.offsetY, z);
     this.cam.rotation.z = j.roll;
     // depth of field and vignette follow the camera
     const fv = this.focus;

@@ -3,6 +3,10 @@
 // inspect, a full Mini-Clash, every tool sheet, share). Each part starts after a finger whose lift never came.
 module.exports = async (A) => {
   const G = (f, a) => A.probe(f, a);
+  // no system emoji in visible text on any screen shot (the game draws its own icons)
+  const emoji = () => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (/\p{Extended_Pictographic}/u.test(n.nodeValue) && n.parentElement && n.parentElement.getClientRects().length) out.push(n.nodeValue.trim().slice(0, 16)); } return out; };
+  const shot0 = A.shot;
+  A.shot = async (name) => { const f = await shot0(name); const e = await G(emoji); if (e.length) A.check(false, `no system emoji on screen "${name}": ${JSON.stringify(e)}`); return f; };
   const rect = (f) => G(f);
   const mid = (r) => [r.x + r.w / 2, r.y + r.h / 2];
   const boot = async (save) => {
