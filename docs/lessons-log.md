@@ -1288,3 +1288,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     stale tests, updated to the owner's open-Next wish and the stage's real height.
     *Rule:* every audit tool a game uses runs all four finger modes; for anything that completes on a lift (a stroke,
     a drag, a swipe) the reuse mode must finish it without one.
+189. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
+    3 Dec 2026). *Broke:* in the final four-mode touch audit, `held` mode stalled on a VIP gift pack: the pack ignored
+    any tap during its 0.32 s flip lock, and a rare card's slow-motion beat stretched that lock, so a quick third tap
+    was dropped and the pack never finished. The 2x review of the same run found the first-polish spotlight still
+    ringing the Polish tab on the polish bench, because the tutorial keyed its spotlight on the tip text alone and the
+    tab step and the card step share one tip. It also found the Card Packs sheet cutting its fifth row at the sheet
+    edge with no sign that the list scrolls. *Fix:* a tap during the flip lock is queued and plays when the lock ends;
+    the spotlight key is mode plus text; sheet lists size to the screen, pack rows are compact, and a list that still
+    overflows fades at its foot. The Astrocade save also refused `aspect_ratio` as a number: it must be a
+    `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
+    *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
+    a scroll list that cuts a row shows a fade.

@@ -1,0 +1,280 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// HoloPop Card Shop: the DOM HUD on an 8u grid. Top bar (coins, starflakes, shop level), the goal line, two tool
+// columns, the bottom tab bar, a per-screen layer, sheets, toasts and floating numbers, the tutorial spotlight and
+// the cinematic letterbox. Every control has an icon and a short label and acts on the press (pointerdown), so a
+// lost finger lift in the app can never swallow a tap.
+import { t } from './LocaleManager.js';
+import { assetUrl } from './AssetBank.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export { esc };
+
+/** Formats big numbers compactly (12.3K). */
+export function fmt(n) {
+  n = Math.floor(n);
+  if (n < 10000) return String(n);
+  if (n < 1e6) return (n / 1000).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '') + 'K';
+  return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+}
+
+export function img(id, cls = '') {
+  const u = assetUrl(id);
+  return u ? `<img class="${cls}" src="${u}" alt="" draggable="false">` : '';
+}
+
+export class Hud {
+  constructor(ui, audio) {
+    this.ui = ui;
+    this.audio = audio;
+    this.offs = [];
+    ui.innerHTML = `
+      <div class="lb top-bar"></div><div class="lb bot-bar"></div><div class="vig"></div>
+      <div class="layer" id="L"></div>
+      <div class="top">
+        <div class="pill" id="p-coin">${img('icon_coin', 'ico') || '<span class="ico">🪙</span>'}<span class="v num" id="v-coin">0</span></div>
+        <div class="pill" id="p-flake">${img('icon_flake', 'ico') || '<span class="ico">✨</span>'}<span class="v num" id="v-flake">0</span></div>
+        <div class="pill lvl" id="p-lvl"><span class="star num" id="v-lvl">1</span><span class="xp"><b id="v-xp"></b></span></div>
+      </div>
+      <div class="goal" id="goal"><span class="gi" id="goal-i">⭐</span><span class="lbl" id="goal-t"></span></div>
+      <div class="side l" id="side-l"></div>
+      <div class="side r" id="side-r"></div>
+      <div class="tabs" id="tabs"></div>
+      <div class="sheets" id="S"></div>
+      <div class="tut" id="T"></div>
+      <div class="fxl" id="F"></div>`;
+    this.L = ui.querySelector('#L');
+    this.S = ui.querySelector('#S');
+    this.T = ui.querySelector('#T');
+    this.F = ui.querySelector('#F');
+    this.goalEl = ui.querySelector('#goal');
+    this.vals = { coin: -1, flake: -1, lvl: -1 };
+  }
+
+  /** Binds a press handler; returns the element. */
+  tap(el, fn, sound = true) {
+    if (!el) return el;
+    const h = (e) => {
+      if (e.button > 0 || el.classList.contains('off-hard')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.audio) {
+        this.audio.unlock();
+        if (sound) this.audio.play('sfx_tap', { vol: 0.6 });
+      }
+      fn(e);
+    };
+    el.addEventListener('pointerdown', h);
+    return el;
+  }
+
+  /** A button with an icon over a short label. */
+  button(cls, icon, label, fn, extra = '') {
+    const b = document.createElement('button');
+    b.className = cls;
+    b.innerHTML = `<span class="i">${icon}</span><span class="lbl">${esc(label)}</span>${extra}`;
+    this.tap(b, fn);
+    return b;
+  }
+
+  setTools(left, right) {
+    const fill = (id, list) => {
+      const box = this.ui.querySelector(id);
+      box.innerHTML = '';
+      list.forEach((x) => {
+        const b = this.button('tool', x.icon, x.label, x.fn);
+        b.dataset.k = x.k;
+        box.appendChild(b);
+      });
+    };
+    fill('#side-l', left);
+    fill('#side-r', right);
+  }
+  setTabs(list, on) {
+    const box = this.ui.querySelector('#tabs');
+    box.innerHTML = '';
+    list.forEach((x) => {
+      const b = this.button('tab' + (x.k === on ? ' on' : ''), x.icon, x.label, x.fn);
+      b.dataset.k = x.k;
+      box.appendChild(b);
+    });
+  }
+  setTabOn(k) {
+    this.ui.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+  }
+  dot(k, on) {
+    const b = this.ui.querySelector(`[data-k="${k}"]`);
+    if (!b) return;
+    let d = b.querySelector('.dot');
+    if (on && !d) {
+      d = document.createElement('span');
+      d.className = 'dot';
+      b.appendChild(d);
+    } else if (!on && d) d.remove();
+  }
+  el(k) {
+    return this.ui.querySelector(`[data-k="${k}"]`);
+  }
+  chrome(show) {
+    ['.top', '.goal', '#side-l', '#side-r', '#tabs'].forEach((s) => {
+      this.ui.querySelector(s).style.visibility = show ? '' : 'hidden';
+    });
+  }
+  sides(show) {
+    ['#side-l', '#side-r'].forEach((s) => (this.ui.querySelector(s).style.visibility = show ? '' : 'hidden'));
+  }
+
+  setCounts(coins, flakes, level, xpFrac) {
+    const set = (k, v, el) => {
+      if (this.vals[k] === v) return;
+      const grew = this.vals[k] >= 0 && v > this.vals[k];
+      this.vals[k] = v;
+      this.ui.querySelector(el).textContent = fmt(v);
+      if (grew) {
+        const p = this.ui.querySelector(el).closest('.pill');
+        p.classList.remove('bump');
+        void p.offsetWidth;
+        p.classList.add('bump');
+      }
+    };
+    set('coin', coins, '#v-coin');
+    set('flake', flakes, '#v-flake');
+    set('lvl', level, '#v-lvl');
+    this.ui.querySelector('#v-xp').style.width = `${Math.round(Math.min(1, xpFrac) * 100)}%`;
+  }
+
+  setGoal(text, icon = '⭐') {
+    const tt = this.ui.querySelector('#goal-t');
+    if (tt.textContent === text) return;
+    tt.textContent = text;
+    this.ui.querySelector('#goal-i').textContent = icon;
+    this.goalEl.classList.remove('pop');
+    void this.goalEl.offsetWidth;
+    this.goalEl.classList.add('pop');
+  }
+
+  /** Clears the per-screen layer. */
+  clearLayer() {
+    this.L.innerHTML = '';
+  }
+  add(html, parent = this.L) {
+    const d = document.createElement('div');
+    d.innerHTML = html.trim();
+    const el = d.firstElementChild;
+    parent.appendChild(el);
+    return el;
+  }
+
+  /** Opens a sheet; returns its body. Closing calls onClose. Only one sheet at a time. */
+  sheet(title, html, { onClose, top = null, cls = '' } = {}) {
+    this.closeSheet(true);
+    const veil = this.add('<div class="veil"></div>', this.S);
+    const sh = this.add(`<div class="sheet ${cls}"><h2>${esc(title)}</h2><div class="body">${html}</div></div>`, this.S);
+    sh.style.top = top || 'calc(var(--u)*120 + env(safe-area-inset-top,0px))';
+    const close = document.createElement('button');
+    close.className = 'close';
+    close.innerHTML = `<span>✕</span><span class="lbl">${esc(t('close'))}</span>`;
+    sh.appendChild(close);
+    this.sheetClose = onClose;
+    this.tap(close, () => this.closeSheet());
+    this.tap(veil, () => this.closeSheet(), false);
+    // a list taller than the sheet fades at its foot, so the cut row reads as 'scroll for more'
+    sh.querySelectorAll('.scroll').forEach((sc) => {
+      const more = () => sc.classList.toggle('more', sc.scrollTop + sc.clientHeight < sc.scrollHeight - 4);
+      sc.addEventListener('scroll', more, { passive: true });
+      requestAnimationFrame(more);
+    });
+    sh.animate([{ transform: 'translateY(24px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    return sh.querySelector('.body');
+  }
+  closeSheet(silent) {
+    if (!this.S.children.length) return;
+    this.S.innerHTML = '';
+    const f = this.sheetClose;
+    this.sheetClose = null;
+    if (f && !silent) f();
+  }
+  get sheetOpen() {
+    return this.S.children.length > 0;
+  }
+
+  toast(text, color) {
+    const el = this.add(`<div class="toast">${esc(text)}</div>`, this.F);
+    if (color) el.style.color = color;
+    setTimeout(() => el.remove(), 1500);
+  }
+  /** Floating +number at screen point (CSS px). */
+  float(text, x, y, color = '#ffe28a') {
+    const el = this.add(`<div class="float">${text}</div>`, this.F);
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.style.color = color;
+    setTimeout(() => el.remove(), 1200);
+  }
+
+  /** Cinematic bars and vignette, 0..1. */
+  cine(k) {
+    this.ui.style.setProperty('--cine', k.toFixed(3));
+  }
+
+  // ---------- tutorial spotlight
+  /**
+   * Shows the spotlight around whatever rectFn() returns (CSS px), with a one-line tip and a Skip button.
+   * The rect is re-read every frame by follow(), so it tracks moving 3D targets.
+   */
+  spot(rectFn, text, onSkip, below = false) {
+    this.T.innerHTML = '';
+    this.spotFn = rectFn;
+    this.spotBelow = below; // tip under the hole, for a target with its own title above it
+    this.spotEl = this.add('<div class="spot"></div>', this.T);
+    this.tipEl = this.add(`<div class="tip">${esc(text)}</div>`, this.T);
+    const sk = document.createElement('button');
+    sk.className = 'skip';
+    sk.innerHTML = `<span class="lbl">${esc(t('skip'))} ⏭</span>`;
+    this.T.appendChild(sk);
+    this.tap(sk, () => onSkip && onSkip());
+    this.ui.classList.toggle('tut-below', below);
+    this.goalEl.style.visibility = 'hidden'; // the tip says the same thing while the spotlight is on
+    this.follow();
+  }
+  unspot() {
+    this.T.innerHTML = '';
+    this.spotFn = null;
+    this.ui.classList.remove('tut-below');
+    this.goalEl.style.visibility = '';
+  }
+  follow() {
+    if (!this.spotFn || !this.spotEl) return;
+    const r = this.spotFn();
+    if (!r) {
+      this.spotEl.style.opacity = '0';
+      this.tipEl.style.opacity = '0';
+      return;
+    }
+    const pad = 8;
+    const W = this.ui.clientWidth, H = this.ui.clientHeight;
+    Object.assign(this.spotEl.style, { opacity: '1', left: `${r.x - pad}px`, top: `${r.y - pad}px`, width: `${r.w + pad * 2}px`, height: `${r.h + pad * 2}px` });
+    const tip = this.tipEl;
+    tip.style.opacity = '1';
+    const th = tip.offsetHeight, tw = tip.offsetWidth;
+    // tip above the hole when there is room, else below; kept inside the screen
+    let ty = r.y - pad - th - 12;
+    if (ty < H * 0.16 || this.spotBelow) ty = r.y + r.h + pad + 12;
+    if (ty + th > H - 8) ty = Math.max(8, r.y - th - 20);
+    const tx = Math.max(8, Math.min(W - tw - 8, r.x + r.w / 2 - tw / 2));
+    tip.style.left = `${tx}px`;
+    tip.style.top = `${ty}px`;
+    const sk = this.T.querySelector('.skip');
+    // skip sits at the top edge opposite the tip so it never covers the target
+    sk.style.top = 'calc(var(--m)*2 + var(--h) + env(safe-area-inset-top,0px))'; // in the goal line's place
+    sk.style.left = '50%';
+    sk.style.transform = 'translateX(-50%)';
+  }
+
+  /** Rect of a DOM element in CSS px relative to the UI root. */
+  rectOf(el) {
+    if (!el || !el.isConnected) return null;
+    const a = el.getBoundingClientRect(), b = this.ui.getBoundingClientRect();
+    if (!a.width) return null;
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+  }
+}

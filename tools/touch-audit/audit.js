@@ -14,7 +14,7 @@ const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javasc
 const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); r.end(d); } }); });
 (async () => {
   await new Promise((r) => srv.listen(0, r)); const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: lang });
+  const ctx = await b.newContext({ viewport: { width: +(process.env.VW || 360), height: +(process.env.VH || 780) }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: lang });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e))); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errs.push(m.text()); });
   if (saveJson) await p.addInitScript((s) => { window.__saved = JSON.parse(s); }, saveJson);
   const cdp = await ctx.newCDPSession(p); let at = [0, 0], held = [];
