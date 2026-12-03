@@ -74,6 +74,8 @@ export const DEFAULT_CFG = {
     maxDprLow: 1.5,
     lowFps: 45,
     lowFpsSec: 1.5,
+    highFps: 57,
+    highFpsSec: 8,
     shadowEvery: 2,
     shadowEveryLow: 4
   }

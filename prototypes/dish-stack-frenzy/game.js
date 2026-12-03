@@ -25,7 +25,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ease = (k) => 1 - (1 - k) ** 3;
 const ICON = {
   down: '<path d="M6 9l6 6 6-6" fill="none" stroke="#c4572a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
-  coin: '<circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#fff0b0" stroke-width="2"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h4.5" stroke="#8a5a00" stroke-width="1.8" fill="none"/>',
+  coin: '<circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#fff0b0" stroke-width="2"/><circle cx="12" cy="12" r="5.8" fill="#f3b21f" stroke="#b77a06" stroke-width="1.4"/><path d="M12 8.4l1.05 2.15 2.35.35-1.7 1.65.4 2.35-2.1-1.1-2.1 1.1.4-2.35-1.7-1.65 2.35-.35z" fill="#fff6d0"/>',
   plate: '<circle cx="12" cy="12" r="9" fill="#fff4e3" stroke="#e86352" stroke-width="2.4"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#e8c9a8" stroke-width="1.5"/>',
   home: '<path d="M3 11l9-7 9 7v9H3z" fill="#f2a33a"/><rect x="9" y="13" width="6" height="7" fill="#fff4e3"/>',
   trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#ffc83d"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" stroke="#ffc83d" stroke-width="2" fill="none"/><path d="M10 14h4l1 4H9z" fill="#ffe08a"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#ffc83d"/>',
@@ -94,6 +94,7 @@ class DishStackApp {
     this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow];
     this.qStep = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0;
+    this.qTop = this.qStep; this.highT = 0; // tiers step back up toward the start tier after a long smooth run
     this.canvas = root.querySelector('#cv');
     const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
@@ -613,6 +614,12 @@ class DishStackApp {
     if (this.fpsT < 0.5) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
     if (fps < this.cfg.quality.lowFps) this.lowT += 0.5; else this.lowT = 0;
+    if (fps >= this.cfg.quality.highFps) this.highT += 0.5; else this.highT = 0;
+    if (this.highT >= this.cfg.quality.highFpsSec && this.qStep > this.qTop) {
+      this.highT = 0; this.qStep--;
+      if (this.qStep === this.qTop) { this.vfx.lite = this.quality === 'low'; this.shadowEvery = this.cfg.quality.shadowEvery; }
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep])); this.renderer.setSize(this.W, this.H, false);
+    }
     if (this.lowT >= this.cfg.quality.lowFpsSec && this.qStep < 2) {
       this.lowT = 0; this.qStep++; this.vfx.lite = true; this.shadowEvery = this.cfg.quality.shadowEveryLow;
       const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);

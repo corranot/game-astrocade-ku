@@ -9,6 +9,7 @@
 import { CARDS, ELEMENTS, EFFECTS, RARITY_COLOR } from './CardCatalog.js';
 import { makeCardUniforms, baseMaterial, sheenMaterial, charMaterial, infoMaterial, backMaterial, glossMaterial, slabMaterial } from './CardHoloShader.js';
 import { texture } from './AssetBank.js';
+import { drawIcon, hasIcon } from './HoloIcons.js';
 
 const geoCache = new Map();
 /** A plane of w x h whose `cardPos` attribute maps each corner into card space (0..1 across the card). */
@@ -111,8 +112,7 @@ function infoTexture(card) {
   g.beginPath();
   g.arc(W - 40, 40, 27.5, 0, Math.PI * 2);
   g.stroke();
-  g.font = '26px sans-serif';
-  g.fillText(el.glyph, W - 40, 42);
+  drawIcon(g, el.glyph, W - 40, 40, 32);
   // name
   g.font = font(card.name.length > 12 ? 24 : 28);
   g.lineWidth = 5;
@@ -134,9 +134,12 @@ function infoTexture(card) {
   g.beginPath();
   g.roundRect(W - ew - 22, H * 0.9 - 13, ew, 26, 13);
   g.fill();
-  g.font = font(20);
-  g.fillStyle = '#5a1f9a';
-  g.fillText(eff, W - ew / 2 - 22, H * 0.9 + 1);
+  if (hasIcon(eff)) drawIcon(g, eff, W - ew / 2 - 22, H * 0.9, 22);
+  else {
+    g.font = font(20);
+    g.fillStyle = '#5a1f9a';
+    g.fillText(eff, W - ew / 2 - 22, H * 0.9 + 1);
+  }
   };
   paint();
   const t = new THREE.CanvasTexture(c);

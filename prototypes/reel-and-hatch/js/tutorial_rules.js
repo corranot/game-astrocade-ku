@@ -8,6 +8,16 @@ export function shouldUnlockTraining({ firstRodBought, gateReached, missionsUnlo
   return Boolean(firstRodBought || gateReached || (missionsUnlocked && completedMissions >= 3));
 }
 
+// The first hatch and the first pet placing run without unlock cards in between: cards wait until the pet is placed.
+export function firstHatchBusy(tut, steps) {
+  return tut === steps.HATCH || tut === steps.PLACE;
+}
+
+// The free Aura Roll is the reward for finishing the tutorial, not a stop on the way to the rod shop.
+export function rollDueStep(steps) {
+  return steps.DONE;
+}
+
 export function canShowUnlockCard({ queued, cutActive, thumbBusy, criticalAction, panelOpen, now, lastCutAt, gap }) {
   if (!(queued > 0) || cutActive || thumbBusy || criticalAction || panelOpen) return false;
   const last = Number.isFinite(lastCutAt) ? lastCutAt : -1e9;
