@@ -1,0 +1,38 @@
+{
+ "game": "jelly-bump-party",
+ "gate": "panel-tap-outside",
+ "panels": [
+  {
+   "phase": "title",
+   "button": "bag 0",
+   "panelArea": 0.11,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "BODY",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "play",
+   "button": "bag 0",
+   "panelArea": 0.11,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "BODY",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  }
+ ],
+ "verdict": "FAIL",
+ "errors": []
+}

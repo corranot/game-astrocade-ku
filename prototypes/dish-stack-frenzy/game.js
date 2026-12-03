@@ -3,7 +3,7 @@
 // input (tap to stack, swipe up or tap the cabinet / SHELF IT! to deliver), dish animation, cinematic beats, HUD,
 // spotlight tutorial, modals (Kitchens, Upgrades, Sets, Rank, Vault), save, weekly leaderboard and share.
 
-import { DEFAULT_CFG, DISHES, KITCHENS, LANGS, SETS, UPGRADES, BOUNTIES, mergeCfg } from './dsf-config.js';
+import { DEFAULT_CFG, DISHES, KITCHENS, LANGS, MAX_LEVEL, SETS, UPGRADES, BOUNTIES, mergeCfg } from './dsf-config.js';
 import {
   LOWER, SLOTS, createShift, deliver, dishesLeft, dropStack, makeRng, rackLeft, stackHeight, stackValue, startFever, stepShift,
   tapSlot, wobbleLevel, loadStars
@@ -17,6 +17,7 @@ import { SaveBridge } from './dsf-save.js';
 import { SoundEngine } from './dsf-audio.js';
 import { DishField, Kitchen, LAYOUT, STACK_DY, slotPos } from './dsf-world.js';
 import { VFX } from './dsf-vfx.js';
+import { JuiceDirector, easeOutCubic } from './fx-juice.js';
 
 const DT = 1 / 60;
 const NF = new Intl.NumberFormat('en-US'), fmt = (n) => NF.format(Math.round(n));
@@ -24,7 +25,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ease = (k) => 1 - (1 - k) ** 3;
 const ICON = {
   down: '<path d="M6 9l6 6 6-6" fill="none" stroke="#c4572a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
-  coin: '<circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#fff0b0" stroke-width="2"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h4.5" stroke="#8a5a00" stroke-width="1.8" fill="none"/>',
+  coin: '<circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#fff0b0" stroke-width="2"/><circle cx="12" cy="12" r="5.8" fill="#f3b21f" stroke="#b77a06" stroke-width="1.4"/><path d="M12 8.4l1.05 2.15 2.35.35-1.7 1.65.4 2.35-2.1-1.1-2.1 1.1.4-2.35-1.7-1.65 2.35-.35z" fill="#fff6d0"/>',
   plate: '<circle cx="12" cy="12" r="9" fill="#fff4e3" stroke="#e86352" stroke-width="2.4"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#e8c9a8" stroke-width="1.5"/>',
   home: '<path d="M3 11l9-7 9 7v9H3z" fill="#f2a33a"/><rect x="9" y="13" width="6" height="7" fill="#fff4e3"/>',
   trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#ffc83d"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" stroke="#ffc83d" stroke-width="2" fill="none"/><path d="M10 14h4l1 4H9z" fill="#ffe08a"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#ffc83d"/>',
@@ -38,8 +39,16 @@ const ICON = {
   shelf: '<path d="M12 3l7 7h-4v6H9v-6H5z" fill="#fff"/><rect x="5" y="18" width="14" height="3" rx="1" fill="#fff"/>',
   back: '<path d="M10 5L3 12l7 7v-4h5a4 4 0 0 0 0-8h-5z" fill="#fff"/>',
   tray: '<rect x="3" y="8" width="18" height="8" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 12h8" stroke="#fff" stroke-width="2"/>',
+  alert: '<path d="M12 3l10 17H2z" fill="#fff3c4"/><path d="M12 9v5" stroke="#c44236" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.5" fill="#c44236"/>',
+  info: '<circle cx="12" cy="12" r="10" fill="#fff3c4"/><path d="M12 11v6" stroke="#c4572a" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.6" fill="#c4572a"/>',
+  hand: '<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7l-2.6-4a1.6 1.6 0 0 1 2.6-1.8z" fill="#ffd9b0" stroke="#c4572a" stroke-width="1.3"/>',
+  gem: '<path d="M6 3h12l4 6-10 12L2 9z" fill="#9fe3ff"/><path d="M2 9h20M9 3l3 6 3-6M12 9v12" stroke="#3d8ce0" stroke-width="1.3" fill="none"/>',
+  magnet: '<path d="M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0z" fill="#e86352"/><rect x="5" y="3" width="5" height="4" fill="#e9eef2"/><rect x="14" y="3" width="5" height="4" fill="#e9eef2"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2.5" fill="#b9a48c"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="#8a7660" stroke-width="2.4" fill="none"/><circle cx="12" cy="15.5" r="1.6" fill="#6b5845"/>',
   share: '<circle cx="6" cy="12" r="3" fill="#fff"/><circle cx="18" cy="6" r="3" fill="#fff"/><circle cx="18" cy="18" r="3" fill="#fff"/><path d="M8.5 10.5l7-3.5M8.5 13.5l7 3.5" stroke="#fff" stroke-width="2"/>'
 };
+const HAND = '<svg class="hand-svg" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 3.5a2.5 2.5 0 0 1 5 0V14l1-.2a2.3 2.3 0 0 1 2.7 1.5l.3-.1a2.3 2.3 0 0 1 2.8 1.6 2.3 2.3 0 0 1 3 2.1V22a8 8 0 0 1-8 8h-2.5a7 7 0 0 1-5.6-2.8L5.3 21a2.4 2.4 0 0 1 3.6-3.1L12 20.5z" fill="#fff" stroke="#3b2a1e" stroke-width="1.8" stroke-linejoin="round"/><path d="M17 14v5M20.7 15.2V19M23.5 16.8V19.5" stroke="#d8c2a4" stroke-width="1.3" stroke-linecap="round"/></svg>';
+const UP_ICON = { steady: 'hand', trips: 'plate', fever: 'spark', polish: 'gem', magnet: 'magnet' };
 const svg = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -68,6 +77,7 @@ class DishStackApp {
     const T3 = window.THREE;
     this.root = root; this.cfg = cfg; this.edit = mode === 'edit'; this.destroyed = false;
     this.offs = []; this.time = 0; this.acc = 0; this.frame = 0; this.hitStop = 0; this.slow = 1;
+    this.juice = new JuiceDirector({ maxTranslate: 0.05, maxRoll: 0.01 }); this.cnt = {}; this.toastOut = 0;
     this.views = new Array(SLOTS).fill(null); this.stackViews = []; this.fly = []; this.piles = [];
     this.gesture = null; this.modal = null; this.wrapOpen = false; this.toastQ = []; this.toastT = 0; this.bannerT = 0; this.comboT = 0;
     this.beatQ = []; this.beat = null; this.beatCool = 0; this.shiftNo = 0; this.sessionClears = 0; this.transT = 0; this.wrapT = 0;
@@ -84,6 +94,7 @@ class DishStackApp {
     this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow];
     this.qStep = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0;
+    this.qTop = this.qStep; this.highT = 0; // tiers step back up toward the start tier after a long smooth run
     this.canvas = root.querySelector('#cv');
     const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
@@ -154,7 +165,7 @@ class DishStackApp {
     this.kitchen.trayTarget = 0;
     this.shift.slots.forEach((d, i) => { if (d) this.spawnSlot(i, d, 0.04 * i); });
     if (this.shift.rush) this.toast(T('masterRush'), 'warm');
-    else if (this.shift.slots.some((d) => d && d.golden)) this.toast(T('goldenDish'));
+    else if (this.shift.slots.some((d) => d && d.golden)) this.toast(T('goldenDish'), 'gold');
     this.wrapOpen = false; this.renderWrap();
     if (this.ftue === 0 && !this.s.ftueDone && !this.edit && firstEver) this.setFtue(1);
   }
@@ -237,12 +248,14 @@ class DishStackApp {
         });
       }, k * 30);
       if (k % 2 === 0) this.vfx.puffAt(v.x, v.y, v.z, { col: '#fff6e0', a: 0.35, life: 0.5, s0: 0.2, s1: 0.6, vy: 0.2 });
+      for (let j = 1; j <= 3; j++) setTimeout(() => { if (!this.destroyed) this.vfx.glintAt(v.x, v.y + 0.1, v.z, 0.35 + 0.1 * j, '#fff4d6', 0.4); }, k * 30 + j * 90); // sparkle trail along the arc
     });
     // score, coins, weekly, stats
     this.s.coins += res.coins; this.s.weeklyScore += res.points; this.s.bestCombo = Math.max(this.s.bestCombo, res.points);
     const newBest = res.n > this.s.bestStack; if (newBest) this.s.bestStack = res.n;
-    this.flyCoins(Math.min(8, 2 + Math.floor(res.coins / 25)));
+    this.flyCoins(Math.min(12, 5 + Math.floor(res.coins / 20)));
     this.combo(res, wasFever);
+    if (res.m >= 2) this.juice.triggerHit({ trauma: Math.min(0.5, 0.15 + 0.08 * res.m), hitStop: 0 });
     const got = [...bumpDaily(this.s, 'points', res.points), ...bumpDaily(this.s, 'dishes', res.n)];
     if (res.mega) got.push(...bumpDaily(this.s, 'mega', 1));
     for (const b of got) this.toast(T('bountyDone', { c: b.coins }), 'cool');
@@ -250,7 +263,7 @@ class DishStackApp {
     if (newBest && res.n >= 5) this.toast(T('newBest'), 'cool');
     if (res.refill) { this.toast(T('rushWave', { n: this.cfg.shift.rushWaveTrips }), 'warm'); sh.slots.forEach((d, i) => { if (d && !this.views[i]) this.spawnSlot(i, d, 0.03 * i); }); }
     if (this.ftue === 2) this.setFtue(3);
-    else if (this.ftue === 3) this.endFtue(true);
+    else if (this.ftue === 3) this.endFtue(true, true);
     this.afterEnd(res.end);
     this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; });
     this.save();
@@ -274,7 +287,7 @@ class DishStackApp {
 
   onSpill(sp) {
     const b = this.stackBase();
-    this.audio.spill(); this.haptic('tap');
+    this.audio.spill(); this.haptic('tap'); this.juice.triggerHit({ trauma: 0.55, hitStop: 0 });
     this.vfx.puffAt(b.x, b.y + 0.8, b.z, { col: '#d8c3a5', a: 0.45, life: 0.7, s0: 0.4, s1: 1.4, vy: 0.3 });
     sp.dropped.forEach((d) => {
       const v = this.stackViews.pop();
@@ -310,9 +323,11 @@ class DishStackApp {
     if (startFever(this.shift, this.mods)) this.onFeverStart();
   }
   onFeverStart() {
-    this.audio.setFever(true); this.audio.fanfare(); this.root.classList.add('dsf-fever');
+    this.audio.setFever(true); this.audio.fanfare(); this.root.classList.add('dsf-fever'); this.juice.triggerHit({ trauma: 0.4, hitStop: 0 });
     const b = this.stackBase();
     this.vfx.bubbles(b.x, b.y + 0.6, b.z, 24, 3.5);
+    this.vfx.confetti(b.x, b.y + 1.2, b.z, 30, ['#ffd04a', '#ff8a5b', '#ffffff', '#ffb347', '#ff9fb3'], 3.2);
+    this.slam(T('feverReady'));
     this.queueBeat({ kind: 'fever', pri: 2, dur: 0.9, target: { x: b.x, y: b.y + 0.6, z: b.z }, fov: -3 });
     bumpDaily(this.s, 'fever', 1).forEach((bt) => this.toast(T('bountyDone', { c: bt.coins }), 'cool'));
   }
@@ -332,13 +347,15 @@ class DishStackApp {
       this.transT = this.cfg.shift.transitionSec;
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     } else if (end === 'wrap') {
-      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.renderWrap();
+      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); this.renderWrap();
+      const wb = this.el && this.el.wrap.firstElementChild; if (wb) wb.classList.add('enter');
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     }
   }
 
   nextLoad() {
     if (!this.wrapOpen) return;
+    if (this.el) this.leave(this.el.wrap);
     this.wrapOpen = false; this.renderWrap(); this.audio.ui(); this.newShift(false);
   }
 
@@ -410,7 +427,8 @@ class DishStackApp {
   timers(dt) {
     if (this.transT > 0) { this.transT -= dt; if (this.transT <= 0) this.newShift(false); }
     if (this.wrapOpen && !this.modal) { this.wrapT -= dt; if (this.wrapT <= 0) this.nextLoad(); }
-    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.el.toast.hidden = true; this.showToast(); } }
+    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.el.toast.classList.replace('in', 'out'); this.toastOut = 0.14; } }
+    else if (this.toastOut > 0) { this.toastOut -= dt; if (this.toastOut <= 0) { this.el.toast.hidden = true; this.showToast(); } }
     else if (this.toastQ.length) this.showToast();
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.el.banner.hidden = true; }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.el.combo.hidden = true; if (this.pendingBanner) { const b = this.pendingBanner; this.pendingBanner = null; this.banner(...b); } } }
@@ -573,6 +591,8 @@ class DishStackApp {
     const sway = Math.sin(this.time * 0.35) * 0.04;
     cam.position.x += sway;
     cam.lookAt(this.camLook.x + this.camOff.x, this.camLook.y + this.camOff.y, this.camLook.z + this.camOff.z);
+    const j = this.juice.stepFrame(dt); // trauma shake: tiny, decays in ~0.4 s, never moves the HUD
+    if (j.trauma > 0) { cam.position.x += j.offsetX; cam.position.y += j.offsetY; cam.rotateZ(j.roll); }
     const f = this.baseFov + fov;
     if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
   }
@@ -594,6 +614,12 @@ class DishStackApp {
     if (this.fpsT < 0.5) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
     if (fps < this.cfg.quality.lowFps) this.lowT += 0.5; else this.lowT = 0;
+    if (fps >= this.cfg.quality.highFps) this.highT += 0.5; else this.highT = 0;
+    if (this.highT >= this.cfg.quality.highFpsSec && this.qStep > this.qTop) {
+      this.highT = 0; this.qStep--;
+      if (this.qStep === this.qTop) { this.vfx.lite = this.quality === 'low'; this.shadowEvery = this.cfg.quality.shadowEvery; }
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep])); this.renderer.setSize(this.W, this.H, false);
+    }
     if (this.lowT >= this.cfg.quality.lowFpsSec && this.qStep < 2) {
       this.lowT = 0; this.qStep++; this.vfx.lite = true; this.shadowEvery = this.cfg.quality.shadowEveryLow;
       const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
@@ -616,7 +642,7 @@ class DishStackApp {
 
   /** Every press starts a new gesture: a lost lift or a reused pointer id never blocks the next touch. */
   onDown(e) {
-    this.gesture = null;
+    this.gesture = null; this.lastInput = performance.now(); if (!this.ftue && this.el && !this.el.hand.hidden) this.el.hand.hidden = true;
     this.audio.unlock();
     if (this.modal || this.wrapOpen) return;
     if (e.target && e.target.closest && e.target.closest('button,.modal,.modal-bg')) return;
@@ -716,20 +742,27 @@ class DishStackApp {
 <div class="combo" id="combo" hidden><div class="tn" id="combo-n"></div><div class="tc" id="combo-c"></div><div class="tb" id="combo-b" hidden></div></div>
 <div class="banner" id="banner" role="status" aria-live="polite" hidden><div class="bt" id="banner-t"></div><div class="bst" id="banner-st" hidden></div><div class="bs" id="banner-s"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="hand" id="hand" hidden><div class="hand-in">${HAND}<span class="hand-l" id="hand-l"></span></div></div>
 <div class="ftue-layer" id="ftue" hidden><div class="ftue-ring"></div><div class="ftue-card" id="ftue-card"><span class="st" id="ftue-st"></span><span class="tx" id="ftue-tx"></span><button class="ftue-skip" id="ftue-skip"></button></div></div>
 <div id="wrap"></div>
 <div id="modal"></div>
-<div class="sweep" id="sweep"></div>`;
+<div class="sweep" id="sweep"></div>
+<div class="slam" id="slam" hidden></div>`;
     const q = (s) => hud.querySelector(s);
     this.el = {
       coins: q('#v-coins'), trips: q('#v-trips'), kitchen: q('#t-kitchen'), rank: q('#t-rank'), fever: q('#c-fever'), feverT: q('#t-fever'), feverF: q('#f-fever'),
       up: q('#b-up'), vault: q('#t-vault'), vaultB: q('#b-vault'), snd: q('#t-snd'), sndI: q('#i-snd'), lang: q('#t-lang'), goal: q('#goal'),
       labels: q('#labels'), drop: q('#b-drop'), shelf: q('#b-shelf'), tray: q('#b-tray'), chipN: q('#chip-n'), chipW: q('#chip-w'),
       combo: q('#combo'), comboN: q('#combo-n'), comboC: q('#combo-c'), comboB: q('#combo-b'), banner: q('#banner'), bannerT: q('#banner-t'), bannerS: q('#banner-s'), bannerSt: q('#banner-st'),
-      toast: q('#toast'), ftue: q('#ftue'), ftueSt: q('#ftue-st'), ftueTx: q('#ftue-tx'), ftueSkip: q('#ftue-skip'), ftueCard: q('#ftue-card'),
-      wrap: q('#wrap'), modal: q('#modal'), sweep: q('#sweep'), top: q('.top'), row4: q('.row4')
+      toast: q('#toast'), ftue: q('#ftue'), ftueSt: q('#ftue-st'), ftueTx: q('#ftue-tx'), ftueSkip: q('#ftue-skip'), ftueCard: q('#ftue-card'), hand: q('#hand'), handL: q('#hand-l'), ftueOk: null,
+      wrap: q('#wrap'), modal: q('#modal'), sweep: q('#sweep'), slam: q('#slam'), top: q('.top'), row4: q('.row4')
     };
     if (this.edit) return;
+    // every button sinks onto its lip on the press and springs back (works with lost lifts: no :active needed)
+    this.on(hud, 'pointerdown', (e) => {
+      const b = e.target && e.target.closest && e.target.closest('button'); if (!b) return;
+      b.classList.add('prs'); clearTimeout(b.prsT); b.prsT = setTimeout(() => b.classList.remove('prs'), 110);
+    }, true);
     this.offs.push(onTap(q('#b-kitchen'), () => this.openModal('kitchens')));
     this.offs.push(onTap(q('#b-rank'), () => this.openModal('rank')));
     this.offs.push(onTap(this.el.up, () => this.openModal('upgrades')));
@@ -738,6 +771,7 @@ class DishStackApp {
     this.offs.push(onTap(q('#b-snd'), () => this.toggleMute()));
     this.offs.push(onTap(q('#b-lang'), () => this.cycleLang()));
     this.offs.push(onTap(this.el.ftueSkip, () => this.endFtue(true)));
+    this.lastInput = performance.now();
     // action buttons act on the press itself (no lift needed, so a lost lift or reused pointer id still works)
     const press = (el, fn) => this.on(el, 'pointerdown', (e) => { this.gesture = null; if (e.button > 0) return; this.audio.unlock(); fn(); });
     press(this.el.shelf, () => { if (!this.shift.stack.length) this.toast(T('tapDish')); else this.shelfIt(); });
@@ -820,8 +854,9 @@ class DishStackApp {
 
   refreshHud() {
     const sh = this.shift, e = this.el, s = this.s;
-    this.setText(e.coins, fmt(s.coins));
-    this.setText(e.trips, fmt(Math.max(0, sh.trips)));
+    this.countUp('coins', e.coins, s.coins, '#c-coins');
+    this.countUp('trips', e.trips, Math.max(0, sh.trips), '#c-trips');
+    this.setCls(this.root.querySelector('#c-trips'), 'low', sh.phase === 'play' && sh.trips <= 1 && !sh.fever.on);
     this.setText(e.kitchen, T('kitchen', { n: '' }).trim());
     // once the weekly board answers, the Rank tile shows the player's place (like the Vault tile shows its timer)
     const rk = Number(this.rank);
@@ -832,7 +867,7 @@ class DishStackApp {
     this.setText(e.feverT, f.on ? T('feverActive', { s: Math.ceil(f.t) }) : ready ? T('feverReady') : `${T('fever')} ${Math.floor(f.charge * 100)}%`);
     const fk = f.on ? f.t / f.dur : f.charge;
     const fq = Math.round(fk * 50) / 50;
-    if (this.txt.get(e.feverF) !== fq) { this.txt.set(e.feverF, fq); e.feverF.style.transform = `scaleX(${fq})`; }
+    if (this.txt.get(e.feverF) !== fq) { this.txt.set(e.feverF, fq); e.feverF.style.transform = `scaleX(${fq})`; e.fever.style.setProperty('--fk', f.on ? 1 : fq); }
     const vs = vaultStatus(s, Date.now(), this.cfg);
     const rinse = s.vault.frenzyLeft > 0;
     this.setText(e.vault, rinse ? `2x ${Math.floor(s.vault.frenzyLeft / 60)}:${String(Math.floor(s.vault.frenzyLeft % 60)).padStart(2, '0')}` : T('vault'));
@@ -843,7 +878,9 @@ class DishStackApp {
     this.setText(e.snd, s.muted ? T('muted') : T('sound'));
     this.setHtml(e.sndI, svg(s.muted ? 'mute' : 'sound'));
     this.setText(e.lang, LANG_LABEL[getLang()]);
-    this.setText(e.goal, this.goalText(canUp, ready));
+    const gt = this.goalText(canUp, ready);
+    if (this.txt.get(e.goal) !== gt && this.txt.has(e.goal)) { const g = e.goal.parentNode; g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); }
+    this.setText(e.goal, gt);
     // stack controls
     const has = sh.stack.length > 0 && sh.phase === 'play';
     // the bar stays on screen; with no stack its buttons rest in a plain style and a press says what to do first
@@ -869,7 +906,35 @@ class DishStackApp {
       const ci = sh.stack.length ? sh.types.indexOf(sh.stackType) : -1;
       this.cabLabels.forEach((el, i) => this.setCls(el, 'hot', i === ci || i === this.pulseCab));
     }
-    if (this.ftue) this.placeFtue();
+    if (this.ftue) this.placeFtue(); else this.guide();
+  }
+
+  /** HUD numbers roll to their new value (0.55 s ease-out) with a soft tick; a gain or loss bumps the pill, flips its
+   * icon and shows +N / -N on its label. */
+  countUp(key, el, to, cellSel) {
+    const c = this.cnt[key] || (this.cnt[key] = { shown: to, from: to, to, t0: 0 });
+    const now = performance.now();
+    if (to !== c.to) {
+      const d = to - c.to, at = d > 0 && key === 'coins' && this.coinLand > now ? this.coinLand : now; // coins count up as the flying coins land
+      c.from = c.shown; c.to = to; c.t0 = at;
+      const cell = this.root.querySelector(cellSel);
+      const fire = () => { if (this.destroyed) return; const k = d > 0 ? 'bump' : 'hurt'; cell.classList.remove('bump', 'hurt'); void cell.offsetWidth; cell.classList.add(k); this.delta(cell, d); };
+      if (cell) { if (at > now) setTimeout(fire, at - now); else fire(); }
+    }
+    if (c.shown !== c.to) {
+      const k = Math.max(0, Math.min(1, (now - c.t0) / 550)), v = Math.round(c.from + (c.to - c.from) * easeOutCubic(k));
+      if (v !== c.shown && key === 'coins' && now - (this.tickT || 0) > 70) { this.tickT = now; this.audio.kit('tick', 0.12, 1 + 0.4 * k); }
+      c.shown = v;
+    }
+    this.setText(el, fmt(c.shown));
+  }
+  /** The pill's small label shows the change (+N in mint, -N in coral) for a second, in place: nothing floats over
+   * the number or the tile row. */
+  delta(cell, d) {
+    const l = cell.querySelector('.lbl'); if (this.edit || !d || !l) return;
+    clearTimeout(l.dT); l.classList.remove('gain', 'loss'); void l.offsetWidth;
+    l.textContent = (d > 0 ? '+' : '−') + fmt(Math.abs(d)); l.classList.add(d > 0 ? 'gain' : 'loss');
+    l.dT = setTimeout(() => { l.classList.remove('gain', 'loss'); l.textContent = T(l.dataset.k); }, 1100);
   }
 
   goalText(canUp, ready) {
@@ -907,12 +972,22 @@ class DishStackApp {
   toast(msg, kind = '') {
     if (this.edit) return;
     const el = this.el.toast;
-    if (!el.hidden && el.textContent === msg) { this.toastT = 1.5; return; } // the same message again: keep it up
-    if (this.toastQ.length < 3 && !this.toastQ.some((x) => x.msg === msg)) this.toastQ.push({ msg, kind });
+    if (!el.hidden && el.textContent === msg && this.toastT > 0) { this.toastT = 1.6; return; } // the same message again: keep it up
+    if (this.toastQ.some((x) => x.msg === msg)) return;
+    // priority queue: warnings (warm) > rewards (cool) > hints; a higher one cuts a lower one short
+    const pri = kind === 'warm' ? 2 : kind ? 1 : 0;
+    let i = this.toastQ.findIndex((x) => x.pri < pri); if (i < 0) i = this.toastQ.length;
+    this.toastQ.splice(i, 0, { msg, kind, pri }); if (this.toastQ.length > 3) this.toastQ.length = 3;
+    if (!el.hidden && this.toastT > 0.35 && pri > (this.toastPri || 0)) this.toastT = 0.35;
   }
   showToast() {
-    const t = this.toastQ.shift(); if (!t) return;
-    const el = this.el.toast; el.textContent = t.msg; el.className = 'toast' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.5;
+    const gi = this.modal ? this.toastQ.findIndex((x) => x.kind !== 'gold') : 0; // a play toast (golden dish) waits for the sheet to close
+    if (gi < 0) return;
+    const t = this.toastQ.splice(gi, 1)[0]; if (!t) return;
+    const el = this.el.toast; this.toastPri = t.pri;
+    el.innerHTML = svg({ warm: 'alert', cool: 'spark', gold: 'coin' }[t.kind] || 'info') + `<span>${esc(t.msg)}</span>`;
+    el.className = 'toast in' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.6;
+    this.audio.kit({ cool: 'sparkle', gold: 'coin', warm: 'pop' }[t.kind] || 'tap', 0.2);
     this.placeToast();
   }
   /** A list taller than its box gets a labelled "Scroll for more" hint under it and a fade, both gone at the end. */
@@ -934,8 +1009,8 @@ class DishStackApp {
     let top;
     if (panel) {
       const r = panel.getBoundingClientRect(), r0 = this.root.getBoundingClientRect(), h = el.offsetHeight;
-      const below = r.bottom - r0.top + 8 * u;
-      top = below + h <= this.H - 8 * u ? below : Math.max(8 * u, r.top - r0.top - 8 * u - h);
+      const below = r.bottom - r0.top + 16 * u;
+      top = below + h <= this.H - 8 * u ? below : Math.max(8 * u, r.top - r0.top - 16 * u - h);
     } else {
       const c = this.el.ftueCard, card = this.ftue && !this.el.ftue.hidden && !c.classList.contains('bot');
       if (this.toastHigh) top = card && c.offsetTop < this.H / 3 ? c.offsetTop + c.offsetHeight + 8 * u : this.hudBottom() + 8 * u;
@@ -951,6 +1026,7 @@ class DishStackApp {
     e.bannerSt.hidden = !stars;
     if (stars) e.bannerSt.innerHTML = [0, 1, 2].map((i) => `<svg class="star${i < stars ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`).join('') + `<span class="stl">${esc(T('tripsLeft'))}</span><b class="stn">${fmt(Math.max(0, trips))}</b>`;
     e.banner.classList.remove('in'); void e.banner.offsetWidth; e.banner.classList.add('in'); this.bannerT = 1.4;
+    for (let i = 0; i < stars; i++) setTimeout(() => { if (!this.destroyed) this.audio.kit('sparkle', 0.25, 1 + i * 0.25); }, 150 + i * 140);
     this.placeCombo(); this.placeToast();
   }
   /** The combo pop sits under the cabinet labels, or under the banner while one shows, never behind it. */
@@ -962,7 +1038,14 @@ class DishStackApp {
     if (this.edit) return;
     const e = this.el;
     e.comboN.textContent = `${T(res.label)} ×${res.m}`;
-    e.comboC.textContent = `+${fmt(res.points)} · +${fmt(res.coins)} ${T('coins')}`;
+    e.comboC.textContent = `+0 · +0 ${T('coins')}`;
+    const t0 = performance.now(), roll = () => { // the score card counts up from zero
+      if (this.destroyed || e.combo.hidden) return;
+      const k = easeOutCubic(Math.min(1, (performance.now() - t0) / 500));
+      e.comboC.textContent = `+${fmt(res.points * k)} · +${fmt(res.coins * k)} ${T('coins')}`;
+      if (k < 1) requestAnimationFrame(roll);
+    };
+    requestAnimationFrame(roll);
     const extra = res.bonusTrip ? T('bonusTrip') : fever ? T('freeTrip') : '';
     e.comboB.textContent = extra; e.comboB.hidden = !extra;
     e.combo.hidden = false; e.combo.classList.remove('pop'); void e.combo.offsetWidth; e.combo.classList.add('pop');
@@ -976,19 +1059,31 @@ class DishStackApp {
     if (el) { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); }
     this.toast(msg);
   }
+  /** Title slam (FEVER!): drops in big, lands with a bounce and a warm screen-edge pulse, gone in 1.2 s; never takes taps. */
+  slam(msg) {
+    if (this.edit || !this.el) return;
+    const e = this.el.slam; e.textContent = msg; e.hidden = false;
+    e.style.fontSize = Math.min(44, Math.floor(560 / Math.max(1, [...msg].length))) * this.uiScale() + 'px'; // long words fit the width
+    e.classList.remove('go'); this.root.classList.remove('dsf-fpulse'); void e.offsetWidth; e.classList.add('go'); this.root.classList.add('dsf-fpulse');
+    e.style.top = Math.round(this.hudBottom() + 20 * this.uiScale()) + 'px'; // over the back shelf, clear of the HUD, labels and combo card
+    this.audio.kit('impact', 0.3, 0.8);
+    clearTimeout(this.slamT); this.slamT = setTimeout(() => { if (!this.destroyed) { e.hidden = true; this.root.classList.remove('dsf-fpulse'); } }, 1200);
+  }
   flyCoins(n) {
     if (this.edit || !this.el) return;
     const to = this.root.querySelector('#c-coins').getBoundingClientRect(), r0 = this.root.getBoundingClientRect();
     const from = this.project(LAYOUT.stack.x, LAYOUT.islandTop + 1, LAYOUT.stack.z);
+    this.coinLand = performance.now() + 760;
     for (let i = 0; i < n; i++) {
       const c = document.createElement('div'); c.className = 'coinfly'; c.innerHTML = svg('coin');
       this.hud.appendChild(c);
-      const dx = (Math.random() - 0.5) * 80;
-      const a = c.animate([
-        { transform: `translate(${from.x}px,${from.y}px) scale(.6)`, opacity: 0 },
-        { transform: `translate(${from.x + dx}px,${from.y - 60}px) scale(1.1)`, opacity: 1, offset: 0.3 },
-        { transform: `translate(${to.left - r0.left + 10}px,${to.top - r0.top + 10}px) scale(.8)`, opacity: 0.9 }
-      ], { duration: 650 + i * 60, easing: 'cubic-bezier(.5,0,.6,1)' });
+      const u = this.uiScale(), dx = ((i + 0.5) / n - 0.5) * 220 * u + (Math.random() - 0.5) * 24 * u, up = (90 + Math.random() * 50) * u;
+      const a = c.animate([ // a fountain: coins burst up and out of the stack, hang, then stream to the coin counter
+        { transform: `translate(${from.x}px,${from.y}px) scale(.5) rotate(0deg)`, opacity: 0 },
+        { transform: `translate(${from.x + dx * 0.6}px,${from.y - up}px) scale(1.25) rotate(160deg)`, opacity: 1, offset: 0.32, easing: 'cubic-bezier(.3,0,.6,1)' },
+        { transform: `translate(${from.x + dx}px,${from.y - up * 0.8}px) scale(1.1) rotate(260deg)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${to.left - r0.left + 10 * u}px,${to.top - r0.top + 10 * u}px) scale(.8) rotate(540deg)`, opacity: 0.9 }
+      ], { duration: 820 + i * 55, delay: i * 25, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'backwards' });
       a.onfinish = () => c.remove();
     }
     setTimeout(() => { if (!this.destroyed) this.audio.coins(Math.min(6, n)); }, 600);
@@ -996,12 +1091,13 @@ class DishStackApp {
 
   // ---------- tutorial ----------
   setFtue(step) {
-    this.ftue = step;
+    const prev = this.ftue; this.ftue = step;
     const e = this.el;
     e.ftue.hidden = false;
-    e.ftueSt.textContent = `${step}/3`;
+    e.ftueSt.innerHTML = `<span class="fp">${[1, 2, 3].map((i) => `<i class="${i < step ? 'ok' : i === step ? 'on' : ''}"></i>`).join('')}</span><b class="num">${step}/3</b>`;
     e.ftueTx.textContent = step === 1 ? T('ftue1') : step === 2 ? T('ftue2', { t: T(this.shift.stackType || 'plate') }) : T('ftue3');
     this.placeFtue(true);
+    if (prev && step > prev) this.ftueCheer(false);
   }
   placeFtue(force) {
     const e = this.el, u = this.uiScale();
@@ -1028,6 +1124,7 @@ class DishStackApp {
       e.ftue.style.background = 'none';
       cardTop = this.hudBottom() + 8 * u;
     }
+    this.ftueHand();
     const key = `${this.ftue}|${Math.round(x)}|${Math.round(y)}|${Math.round(rad)}|${Math.round(cardTop)}`;
     if (!force && this.txt.get(e.ftue) === key) return;
     this.txt.set(e.ftue, key);
@@ -1038,8 +1135,67 @@ class DishStackApp {
     e.ftueCard.classList.toggle('bot', bot);
     e.ftueCard.style.top = bot ? '' : cardTop + 'px';
   }
-  endFtue(save) {
-    this.ftue = 0; this.el.ftue.hidden = true;
+  /** The tutorial's hand: on step 1 it taps the next matching dish, on step 2 it swipes from the stack up to its shelf,
+   * on step 3 it taps the next dish that grows the stack. It follows its target live. */
+  ftueHand() {
+    const sh = this.shift;
+    if (this.ftue === 2) return this.handSwipe();
+    const t = sh.stack.length ? sh.stackType : this.ftue === 1 ? (sh.stackType || 'plate') : null;
+    return this.handTap(t);
+  }
+  /** Points the hand at the nearest-to-hand dish of type t (any dish when t is null); false when there is none. */
+  handTap(t) {
+    const sh = this.shift;
+    const ok = (d, j) => d && this.views[j] && j < LOWER && (!t || d.type === t || (d.type === 'gold' && t === 'plate'));
+    let best = null; // the match highest on screen, so the hand stays clear of the bottom buttons
+    sh.slots.forEach((d, j) => { if (!ok(d, j)) return; const v = this.views[j], p = this.project(v.x, v.y + 0.05, v.z); if (!best || p.y < best.y) best = p; });
+    if (!best) { this.el.hand.hidden = true; return false; }
+    const flip = best.y > this.H - 150 * this.uiScale(); // too low for the hand under the finger: it comes from above
+    this.showHand('tap' + (flip ? ' flip' : ''), best.x, best.y, 0, 0, T('hTap'));
+    return true;
+  }
+  /** The hand drags from the top of the stack to the shelf it belongs on. */
+  handSwipe() {
+    const sh = this.shift; if (!sh.stack.length) { this.el.hand.hidden = true; return false; }
+    const ci = Math.max(0, sh.types.indexOf(sh.stackType)), c = this.kitchen.cabinetRect(ci);
+    const b = this.stackBase(), a = this.project(b.x, b.y + 0.3, b.z), p = this.project(c.cx, (c.y0 + c.y1) / 2, c.z);
+    this.showHand('swipe', a.x, a.y, p.x - a.x, p.y - a.y, T('hSwipe'));
+    return true;
+  }
+  showHand(mode, x, y, dx, dy, label) {
+    const h = this.el.hand, key = `${mode}|${Math.round(x)}|${Math.round(y)}|${Math.round(dx)}|${Math.round(dy)}`;
+    if (h.hidden) h.hidden = false;
+    this.setText(this.el.handL, label);
+    if (this.txt.get(h) === key) return;
+    this.txt.set(h, key);
+    h.className = 'hand ' + mode;
+    h.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
+    h.style.setProperty('--dx', Math.round(dx) + 'px'); h.style.setProperty('--dy', Math.round(dy) + 'px');
+  }
+  /** Always-on guidance after the tutorial: 6 s without a touch in play brings the hand back on the next useful move. */
+  guide() {
+    if (this.edit || !this.el) return;
+    const sh = this.shift, idle = performance.now() - (this.lastInput || 0) > 6000;
+    if (!idle || this.modal || this.wrapOpen || sh.phase !== 'play' || !this.s.ftueDone) { if (!this.el.hand.hidden) this.el.hand.hidden = true; return; }
+    if (sh.stack.length >= 3) this.handSwipe(); else this.handTap(sh.stack.length ? sh.stackType : null);
+  }
+  /** A step done: the card pops with a check stamp, a sparkle and a chime; the last one also slams a title and confetti. */
+  ftueCheer(last) {
+    const e = this.el, c = e.ftueCard;
+    if (last) { this.slam(T('ftueDone')); this.audio.kit('upgrade', 0.25, 1.2); return; }
+    c.classList.remove('cheer'); void c.offsetWidth; c.classList.add('cheer');
+    const ok = document.createElement('div'); ok.className = 'ftue-ok';
+    ok.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#3ab09e"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(T(last ? 'ftueDone' : 'ftueNice'))}</span>`;
+    const r = c.getBoundingClientRect(), r0 = this.root.getBoundingClientRect();
+    const u = this.uiScale(); // just under a top card, just over a bottom one: never on its text or the buttons
+    ok.style.top = Math.round(c.classList.contains('bot') ? r.top - r0.top - 44 * u : r.bottom - r0.top + 8 * u) + 'px';
+    this.hud.appendChild(ok); setTimeout(() => ok.remove(), 1100);
+    const b = this.stackBase(); this.vfx.glintAt(b.x, b.y + 0.5, b.z, 0.9, '#fff4d6', 0.5);
+    this.audio.kit('upgrade', 0.25, last ? 1.2 : 1);
+  }
+  endFtue(save, done) {
+    if (done && this.ftue) { this.ftueCheer(true); const b = this.stackBase(); this.vfx.confetti(b.x, b.y + 1.2, b.z, 26, ['#ffd04a', '#3ab09e', '#ffffff', '#ff9fb3'], 3); }
+    this.ftue = 0; this.el.ftue.hidden = true; this.el.hand.hidden = true; this.lastInput = performance.now();
     if (save) { this.s.ftueDone = true; this.save(); }
   }
 
@@ -1058,6 +1214,7 @@ class DishStackApp {
     </div></div>`;
     this.placeToast();
     onTap(this.el.wrap.querySelector('#w-next'), () => this.nextLoad());
+    this.outside(this.el.wrap, () => this.nextLoad());
     const up = this.el.wrap.querySelector('#w-up');
     if (up) onTap(up, () => { if (buyUpgrade(this.s, 'trips')) { this.mods = playerMods(this.s, this.cfg); this.audio.arpeggio(); this.toast(T('upgraded', { u: T('up_trips'), n: this.s.upgrades.trips }), 'cool'); this.save(); } this.renderWrap(); });
     onTap(this.el.wrap.querySelector('#w-share'), () => this.share());
@@ -1071,17 +1228,37 @@ class DishStackApp {
   // ---------- modals ----------
   openModal(kind) {
     if (this.wrapOpen) return;
-    this.modal = kind; this.audio.ui(); this.gesture = null;
+    this.modal = kind; this.audio.ui(); this.gesture = null; this.panelAt = performance.now();
     if (kind === 'rank') { this.lb = null; this.bridge.getLeaderboard(10, (r) => { this.rank = r; }).then((list) => { this.lb = list; if (this.modal === 'rank') this.renderModal(); }); }
     this.renderModal();
+    const bg = this.el.modal.firstElementChild; if (bg) bg.classList.add('enter'); // only a fresh open animates, not a re-render
+    this.audio.kit('whoosh', 0.18, 1.3);
   }
-  closeModal() { this.modal = null; this.el.modal.innerHTML = ''; this.audio.ui(); this.placeToast(); }
+  closeModal() { this.leave(this.el.modal); this.modal = null; this.el.modal.innerHTML = ''; this.audio.ui(); this.placeToast(); }
+  /** A press on the dim outside an open panel closes it (on the press, so a lost lift still works). The dim covers the
+   * whole screen and gameplay ignores presses while a panel is open, so nothing underneath fires. Armed 0.4 s after the
+   * panel opens, so a tap that was meant for the game as the panel appeared does not skip it. */
+  outside(host, fn) {
+    const bg = host.firstElementChild; if (!bg || this.edit) return;
+    bg.addEventListener('pointerdown', (e) => {
+      if (e.target !== bg || e.button > 0 || performance.now() - (this.panelAt || 0) < 400) return;
+      e.preventDefault(); this.gesture = null; fn();
+    });
+  }
+  /** Plays a closing panel's exit (fade + shrink, 0.14 s) on an inert copy, so the real layer is free at once. */
+  leave(host) {
+    const bg = host.firstElementChild; if (!bg || this.edit) return;
+    const c = bg.cloneNode(true); c.classList.remove('enter'); c.classList.add('leave'); c.removeAttribute('id');
+    for (const n of c.querySelectorAll('[id],[data-a]')) { n.removeAttribute('id'); n.removeAttribute('data-a'); }
+    host.after(c); setTimeout(() => c.remove(), 160);
+  }
 
   renderModal() {
     const s = this.s, kind = this.modal;
     if (!kind) return;
     let title = '', body = '';
-    const row = (sw, name, sub, btn, on, extra = '') => `<div class="row${on ? ' on' : ''}">${sw}<div class="row-info"><div class="row-name">${esc(name)}</div><div class="row-sub">${sub}</div>${extra}</div>${btn}</div>`;
+    const head = { kitchens: 'home', upgrades: 'up', sets: 'palette', rank: 'trophy', vault: 'vault' }[kind];
+    const row = (sw, name, sub, btn, on, extra = '', id = '', st = '') => `<div class="row${on ? ' on' : ''}${st ? ' ' + st : ''}${id && id === this.gotRow ? ' got' : ''}">${sw}<div class="row-info"><div class="row-name">${esc(name)}</div><div class="row-sub">${sub}</div>${extra}</div>${btn}</div>`;
     if (kind === 'kitchens') {
       title = T('kitchens');
       const nk = nextKitchen(s);
@@ -1091,15 +1268,17 @@ class DishStackApp {
         if (here) btn = `<button class="rb done" disabled>${esc(T('active'))}</button>`;
         else if (own) btn = `<button class="rb eq" data-a="k-go" data-v="${k.id}">${esc(T('go'))}</button>`;
         else if (nk && nk.id === k.id) btn = `<button class="rb${s.coins >= k.cost ? '' : ' off'}" data-a="k-buy" data-v="${k.id}">${svg('coin')}<span class="num">${fmt(k.cost)}</span></button>`;
-        else btn = `<button class="rb off" disabled>${esc(T('locked'))}</button>`;
-        return row(`<span class="sw" style="--f:${k.pal.cab};--b:${k.pal.trim}"></span>`, T('k' + k.id), esc(T('k' + k.id + 't')), btn, here);
+        else btn = `<button class="rb off" disabled>${svg('lock')}${esc(T('locked'))}</button>`;
+        const st = own ? 'own' : nk && nk.id === k.id ? (s.coins >= k.cost ? 'can' : '') : 'lock';
+        return row(`<span class="sw" style="--f:${k.pal.cab};--b:${k.pal.trim}">${st === 'lock' ? svg('lock') : ''}</span>`, T('k' + k.id), esc(T('k' + k.id + 't')), btn, here, '', '', st);
       }).join('')}</div>`;
     } else if (kind === 'upgrades') {
       title = T('upgrades');
       body = `<div class="list">${UPGRADES.map((u) => {
         const lv = s.upgrades[u.id], c = upgradeCost(s, u.id);
         const btn = c === null ? `<button class="rb done" disabled>${esc(T('max'))}</button>` : `<button class="rb${s.coins >= c ? '' : ' off'}" data-a="up" data-v="${u.id}">${svg('coin')}<span class="num">${fmt(c)}</span></button>`;
-        return row(`<span class="sw" style="--f:#fff4e3;--b:#f2a33a"></span>`, `${T('up_' + u.id)} · ${T('lv', { n: lv })}`, esc(T('up_' + u.id + '_d')), btn, false, `<div class="bar"><b style="width:${lv * 20}%"></b></div>`);
+        const pips = `<div class="pips">${Array.from({ length: MAX_LEVEL }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`;
+        return row(`<span class="badge">${svg(UP_ICON[u.id] || 'up')}</span>`, `${T('up_' + u.id)} · ${T('lv', { n: lv })}`, esc(T('up_' + u.id + '_d')), btn, false, pips, 'up-' + u.id, c === null ? 'max' : s.coins >= c ? 'can' : '');
       }).join('')}</div>`;
     } else if (kind === 'sets') {
       title = T('sets');
@@ -1107,8 +1286,9 @@ class DishStackApp {
         const own = s.ownedSets.includes(st.id), on = s.equippedSet === st.id;
         const btn = on ? `<button class="rb done" disabled>${esc(T('equipped'))}</button>` : own ? `<button class="rb eq" data-a="set" data-v="${st.id}">${esc(T('equip'))}</button>`
           : `<button class="rb${s.coins >= st.cost ? '' : ' off'}" data-a="set" data-v="${st.id}">${svg('coin')}<span class="num">${fmt(st.cost)}</span></button>`;
+        const rs = own ? 'own' : s.coins >= st.cost ? 'can' : '';
         const perk = st.perk[0] === 'none' ? T('perk_none') : T('perk_' + st.perk[0], { n: st.perk[1] });
-        return row(`<span class="sw" style="--f:${st.body};--b:${st.band}"></span>`, T('set_' + st.id), esc(perk), btn, on);
+        return row(`<span class="sw" style="--f:${st.body};--b:${st.band}"></span>`, T('set_' + st.id), esc(perk), btn, on, '', '', rs);
       }).join('')}</div>`;
     } else if (kind === 'rank') {
       title = T('weeklyTitle');
@@ -1128,7 +1308,7 @@ class DishStackApp {
       const status = vs === 'locked' ? T('vaultLocked') : vs === 'ready' ? T('vaultReady') : T('vaultWait');
       const bounties = s.daily.ids.map((id) => {
         const b = BOUNTIES.find((x) => x.id === id), p = Math.min(b.target, s.daily.progress[b.stat] || 0), done = s.daily.done.includes(id);
-        return row('', T('b_' + id, { n: fmt(b.target) }), `<span class="num">${fmt(p)}/${fmt(b.target)}</span> · +${b.coins}`, `<button class="rb ${done ? 'done' : 'off'}" disabled>${done ? '✓' : `+${b.coins}`}</button>`, done, `<div class="bar"><b style="width:${(p / b.target) * 100}%"></b></div>`);
+        return row(`<span class="badge">${svg(done ? 'trophy' : 'spark')}</span>`, T('b_' + id, { n: fmt(b.target) }), `<span class="num">${fmt(p)}/${fmt(b.target)}</span> · +${b.coins}`, `<button class="rb ${done ? 'done' : 'off'}" disabled>${done ? '✓' : `+${b.coins}`}</button>`, done, `<div class="bar"><b style="width:${(p / b.target) * 100}%"></b></div>`);
       }).join('');
       body = `<div class="dots">${dots}</div>
         <div class="stat"><span>${esc(status)}</span><b class="num">${st ? esc(T('streak', { n: st })) : ''}</b></div>
@@ -1136,10 +1316,12 @@ class DishStackApp {
         ${vs === 'ready' ? `<button class="big-btn" data-a="claim">${svg('vault')}${esc(T('vaultClaim'))}</button>` : ''}
         <div class="sec">${esc(T('dailyTitle'))}</div><div class="list">${bounties}</div>`;
     }
-    this.el.modal.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog"><div class="modal-head"><div class="modal-title">${esc(title)}</div><button class="close-btn" data-a="close">${esc(T('close'))}</button></div>${body}</div></div>`;
+    this.el.modal.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog"><div class="modal-head"><span class="mh-ico">${svg(head)}</span><div class="modal-title">${esc(title)}</div><button class="close-btn" data-a="close">${esc(T('close'))}</button></div>${body}</div></div>`;
     this.listHints();
+    this.gotRow = '';
     this.placeToast();
     for (const b of this.el.modal.querySelectorAll('[data-a]')) onTap(b, () => this.modalAct(b.dataset.a, b.dataset.v));
+    this.outside(this.el.modal, () => this.closeModal());
   }
 
   modalAct(a, v) {
@@ -1154,8 +1336,8 @@ class DishStackApp {
     }
     if (a === 'up') {
       const lv = buyUpgrade(s, v);
-      if (lv) { this.mods = playerMods(s, this.cfg); this.audio.arpeggio(); this.toast(T('upgraded', { u: T('up_' + v), n: lv }), 'cool'); this.queueBeat({ kind: 'up', pri: 1, dur: 0.6, target: this.stackBase(), fov: -1 }); this.save(); }
-      else { const c = upgradeCost(s, v); if (c !== null) this.toast(T('needCoins', { n: fmt(c - s.coins) })); }
+      if (lv) { this.gotRow = 'up-' + v; this.mods = playerMods(s, this.cfg); this.audio.arpeggio(); this.audio.kit('upgrade', 0.3); this.toast(T('upgraded', { u: T('up_' + v), n: lv }), 'cool'); this.queueBeat({ kind: 'up', pri: 1, dur: 0.6, target: this.stackBase(), fov: -1 }); this.save(); }
+      else { const c = upgradeCost(s, v); if (c !== null) { this.toast(T('needCoins', { n: fmt(c - s.coins) })); this.audio.kit('error', 0.2); } }
       this.renderModal(); return;
     }
     if (a === 'set') {

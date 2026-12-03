@@ -1,0 +1,98 @@
+{
+ "game": "winter-toy-box",
+ "gate": "panel-tap-outside",
+ "panels": [
+  {
+   "phase": "title",
+   "button": "skins-open 🌈 SKINS STYLE",
+   "panelArea": 0.31,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#collection-modal",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "title",
+   "button": "pets-open 🐾 PETS CREW",
+   "panelArea": 0.2,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#collection-modal",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "title",
+   "button": "leaderboard-open 🏆 GLOBAL BES",
+   "panelArea": 0.38,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#leaderboard-modal",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "skins-open 🌈 SKINS STYLE",
+   "panelArea": 0.31,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#collection-modal",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "pets-open 🐾 PETS CREW",
+   "panelArea": 0.2,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#collection-modal",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "leaderboard-open 🏆 GLOBAL BES",
+   "panelArea": 0.38,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#leaderboard-modal",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  }
+ ],
+ "verdict": "PASS",
+ "errors": []
+}

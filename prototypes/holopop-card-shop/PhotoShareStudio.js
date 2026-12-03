@@ -6,6 +6,7 @@
 import { CARDS, RARITY_COLOR, ELEMENTS } from './CardCatalog.js';
 import { texture } from './AssetBank.js';
 import { t } from './LocaleManager.js';
+import { drawIcon } from './HoloIcons.js';
 
 const FONT = (s) => `800 ${s}px "Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Noto Sans",system-ui,sans-serif`;
 
@@ -159,6 +160,9 @@ export function drawPoster(state, id, power) {
   g.fill();
   g.font = FONT(34);
   g.fillStyle = '#ffffff';
-  g.fillText(`⭐ ${t('rank_title')}: ${power}`, W / 2, 834);
+  const line = `${t('rank_title')}: ${power}`;
+  const lw = Math.min(g.measureText(line).width, 330);
+  drawIcon(g, 'star', W / 2 - lw / 2 - 4, 832, 36);
+  g.fillText(line, W / 2 + 18, 834, 330);
   return c;
 }

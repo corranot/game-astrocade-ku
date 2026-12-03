@@ -29,11 +29,18 @@ and scripted (a duplicate for the first sale, an epic Frame Break as the 4th car
 2.5D: painted shop counter (generated art), perspective camera, cards as 5-layer mesh stacks with holo shaders per
 tier; visitors behind the window sill; living room (fairy lights, dust in the window light, breathing visitors).
 Palette: candy pinks, violets, gold.
+AAA pass (3 Dec): every card has an extruded slab (thickness), a soft table shadow and a rarity glow rim; one key
+light that follows the finger lights the bevelled frame (paper, silver, gold, crystal, prism, cosmic gold by tier),
+the character's rim, the slab edge and a laminate gloss sweep; the art window shifts against the tilt (parallax);
+cards idle-sway. The room blurs (pre-blurred painting) whenever the counter is in focus; vignette <= 0.12.
 
 ## 6. VFX
 Pooled additive particles (sparks on the tear, rarity bursts, coin bursts, glints while rubbing), shockwave rings,
 light rays behind rare reveals, card halos, sparkle orbits for Alive FX / Mythic Gold. Cinematic beats with
-letterbox, vignette, hit-stop and slow motion via a priority queue with cooldown `[STUDIO RULE]`.
+a vignette (no hard bars), hit-stop and slow motion via a priority queue with cooldown `[STUDIO RULE]`. Duel: a
+placed card lifts and slams (shake, hit-stop, dust, coaster flash); on reveal power numbers pop, the cards lunge into
+each other, the winner flares and the loser is knocked back. Pack: the strip curls along the tear, flutters off, foil
+shards burst and light pours from the opening.
 
 ## 7. Audio
 Shop and duel music loops, rip, flip, coins, bell, rub (follows finger speed), sparkle, level up, rare, win, camera,

@@ -9,6 +9,7 @@ import { CARDS, MAX_TIER, RARITY_COLOR } from './CardCatalog.js';
 import { polishCost, canPolish, polish } from './ProgressionStore.js';
 import { t } from './LocaleManager.js';
 import { esc, img } from './LayeredHud.js';
+import { iconize } from './HoloIcons.js';
 
 const MW = 64, MH = 90;
 
@@ -61,6 +62,7 @@ export class PolishBench {
       this.mctx.fillRect(0, 0, MW, MH);
       this.mtex.needsUpdate = true;
       this.nxt.setMask(this.mtex);
+      this.nxt.seed = this.cur.seed; // the same idle sway, so the two tiers stay in register
     }
     this.cov = 0;
     this.done = false;
@@ -84,10 +86,10 @@ export class PolishBench {
     const cost = polishCost(s, id);
     const can = canPolish(s, id) || (cost != null && this.app.tutPolishFree());
     this.can = can;
-    const capTop = this.st.toScreen(0, this.pos.y + this.cur.h / 2 + 64).y;
+    const capTop = 0; // placed below, once its height is known
     const max = tier >= MAX_TIER;
     const line = max ? t('a_max') : can ? t('pol_rub') : t('pol_need', { n: cost });
-    this.ui.innerHTML = `
+    this.ui.innerHTML = iconize(`
       <div class="caption" style="top:${capTop}px"><div class="cn">${esc(card.name)}</div>
         <div class="ct"><span style="color:${RARITY_COLOR[card.rarity]}">${esc(t('tier' + tier))}</span>${max ? '' : ` → <b>${esc(t('tier' + (tier + 1)))}</b>`}</div></div>
       <div class="hint polh ${can ? '' : 'need'}"><span class="lbl">${max ? '👑' : can ? '👆' : img('icon_flake', 'hi') || '✨'} ${esc(line)}${!max && cost && can ? ` <span class="cost">${img('icon_flake', 'hi') || '✨'}<span class="num">${cost}</span></span>` : ''}</span></div>
@@ -95,7 +97,7 @@ export class PolishBench {
         <button class="big blue" id="pv"><span class="i">◀</span><span class="lbl">${esc(t('prev'))}</span></button>
         <button class="big violet" id="pinsp"><span class="i">🖼️</span><span class="lbl">${esc(t('a_show'))}</span></button>
         <button class="big blue" id="pn"><span class="i">▶</span><span class="lbl">${esc(t('next'))}</span></button>
-      </div>`;
+      </div>`);
     const hud = this.app.hud;
     const step = (d) => {
       if (this.list.length < 2) return;
@@ -106,6 +108,11 @@ export class PolishBench {
     hud.tap(this.ui.querySelector('#pv'), () => step(-1));
     hud.tap(this.ui.querySelector('#pn'), () => step(1));
     hud.tap(this.ui.querySelector('#pinsp'), () => this.app.pickStand(id));
+    // the caption sits clear above the card, Frame Break heads included (they rise up to 0.24 of the card's height)
+    const capEl = this.ui.querySelector('.caption');
+    const headroom = tier + (max ? 0 : 1) >= 2 ? this.cur.h * 0.25 : 6;
+    const capFoot = this.st.toScreen(0, this.pos.y + this.cur.h / 2 + headroom).y - this.app.u * 4;
+    capEl.style.top = `${Math.max(this.app.hud.rectOf(this.app.hud.goalEl) ? this.app.hud.rectOf(this.app.hud.goalEl).y + this.app.hud.rectOf(this.app.hud.goalEl).h + this.app.u * 4 : 0, capFoot - capEl.offsetHeight)}px`;
     const b = this.st.toScreen(0, this.pos.y - this.cur.h / 2 - 16).y;
     this.ui.querySelector('.polh').style.top = `${b}px`;
     this.ui.querySelector('.polacts').style.top = `${b + this.app.u * 48}px`;

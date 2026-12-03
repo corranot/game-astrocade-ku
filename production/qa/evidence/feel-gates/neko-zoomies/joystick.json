@@ -1,0 +1,221 @@
+{
+ "game": "neko-zoomies",
+ "gate": "joystick-1to1",
+ "maxDeg": 5,
+ "rows": [
+  {
+   "deg": 0,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -22.8,
+   "yawErr": -36.2,
+   "px": 215
+  },
+  {
+   "deg": 180,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 3.1,
+   "yawErr": 6.8,
+   "px": 284
+  },
+  {
+   "deg": 23,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -28.2,
+   "yawErr": -32.9,
+   "px": 259
+  },
+  {
+   "deg": 202,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -9.2,
+   "yawErr": 6.2,
+   "px": 312
+  },
+  {
+   "deg": 45,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -33,
+   "yawErr": -23.1,
+   "px": 210
+  },
+  {
+   "deg": 225,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -15.1,
+   "yawErr": 9.7,
+   "px": 210
+  },
+  {
+   "deg": 68,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -46.1,
+   "yawErr": -46.2,
+   "px": 164,
+   "why": "obstructed: 164 px vs 260 px free run"
+  },
+  {
+   "deg": 247,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 24,
+   "yawErr": 18.9,
+   "px": 106,
+   "why": "obstructed: 106 px vs 260 px free run"
+  },
+  {
+   "deg": 90,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 58.6,
+   "yawErr": 48.8,
+   "px": 217
+  },
+  {
+   "deg": 270,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 0.1,
+   "yawErr": -0.2,
+   "px": 199
+  },
+  {
+   "deg": 113,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 55.5,
+   "yawErr": 49.9,
+   "px": 254
+  },
+  {
+   "deg": 293,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 15.1,
+   "yawErr": -5.4,
+   "px": 222
+  },
+  {
+   "deg": 135,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 25.6,
+   "yawErr": 5.2,
+   "px": 103,
+   "why": "obstructed: 103 px vs 260 px free run"
+  },
+  {
+   "deg": 315,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 17.8,
+   "yawErr": -6.3,
+   "px": 327
+  },
+  {
+   "deg": 158,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 106,
+   "yawErr": 108.2,
+   "px": 226
+  },
+  {
+   "deg": 337,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 7,
+   "yawErr": -11.5,
+   "px": 430
+  },
+  {
+   "deg": 0,
+   "phase": "after camera turn",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 0
+  },
+  {
+   "deg": 180,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 3.2,
+   "yawErr": 7,
+   "px": 260
+  },
+  {
+   "deg": 90,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 54.4,
+   "yawErr": 50.2,
+   "px": 236
+  },
+  {
+   "deg": -90,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 1.9,
+   "yawErr": 0.8,
+   "px": 189
+  },
+  {
+   "deg": 45,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": -32.7,
+   "yawErr": -18.7,
+   "px": 101,
+   "why": "obstructed: 101 px vs 260 px free run"
+  },
+  {
+   "deg": -135,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": 60.8,
+   "yawErr": 58.8,
+   "px": 75,
+   "why": "obstructed: 75 px vs 260 px free run"
+  },
+  {
+   "deg": 135,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": -49.7,
+   "yawErr": -47.6,
+   "px": 80,
+   "why": "obstructed: 80 px vs 260 px free run"
+  },
+  {
+   "deg": -45,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 14.6,
+   "yawErr": -10,
+   "px": 328
+  }
+ ],
+ "hero": {
+  "what": "Group children:5",
+  "depth": 1,
+  "meshes": 33,
+  "idleMove": 0,
+  "moveRight": 2.53,
+  "moveLeft": 2.69,
+  "reversesWithThumb": true
+ },
+ "measured": "17/24",
+ "framesPerWindow": 10,
+ "maxScreenErrDeg": 106,
+ "maxYawErrDeg": 108.2,
+ "verdict": "FAIL",
+ "anglesOver": 13,
+ "why": "13 of 17 angles off by > 5 deg (worst 106)",
+ "errors": []
+}

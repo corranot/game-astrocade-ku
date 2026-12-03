@@ -5,6 +5,7 @@
 // lost finger lift in the app can never swallow a tap.
 import { t } from './LocaleManager.js';
 import { assetUrl } from './AssetBank.js';
+import { ico, iconize, installIconDefs } from './HoloIcons.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export { esc };
@@ -25,6 +26,7 @@ export function img(id, cls = '') {
 export class Hud {
   constructor(ui, audio) {
     this.ui = ui;
+    installIconDefs();
     this.audio = audio;
     this.offs = [];
     ui.innerHTML = `
@@ -35,7 +37,7 @@ export class Hud {
         <div class="pill" id="p-flake">${img('icon_flake', 'ico') || '<span class="ico">✨</span>'}<span class="v num" id="v-flake">0</span></div>
         <div class="pill lvl" id="p-lvl"><span class="star num" id="v-lvl">1</span><span class="xp"><b id="v-xp"></b></span></div>
       </div>
-      <div class="goal" id="goal"><span class="gi" id="goal-i">⭐</span><span class="lbl" id="goal-t"></span></div>
+      <div class="goal" id="goal"><span class="gi" id="goal-i">${ico('star')}</span><span class="lbl" id="goal-t"></span></div>
       <div class="side l" id="side-l"></div>
       <div class="side r" id="side-r"></div>
       <div class="tabs" id="tabs"></div>
@@ -112,7 +114,7 @@ export class Hud {
   button(cls, icon, label, fn, extra = '') {
     const b = document.createElement('button');
     b.className = cls;
-    b.innerHTML = `<span class="i">${icon}</span><span class="lbl">${esc(label)}</span>${extra}`;
+    b.innerHTML = `<span class="i">${ico(icon)}</span><span class="lbl">${esc(label)}</span>${iconize(extra)}`;
     this.tap(b, fn);
     return b;
   }
@@ -169,8 +171,21 @@ export class Hud {
     const set = (k, v, el) => {
       if (this.vals[k] === v) return;
       const grew = this.vals[k] >= 0 && v > this.vals[k];
+      const from = this.vals[k];
       this.vals[k] = v;
-      this.ui.querySelector(el).textContent = fmt(v);
+      const node = this.ui.querySelector(el);
+      node.textContent = fmt(v);
+      if (grew && k !== 'lvl') {
+        // the number rolls up to its new value
+        const t0 = performance.now();
+        const roll = (now) => {
+          if (this.vals[k] !== v) return;
+          const q = Math.min(1, (now - t0) / 450);
+          node.textContent = fmt(Math.round(from + (v - from) * (1 - (1 - q) ** 3)));
+          if (q < 1) requestAnimationFrame(roll);
+        };
+        requestAnimationFrame(roll);
+      }
       if (grew) {
         const p = this.ui.querySelector(el).closest('.pill');
         p.classList.remove('bump');
@@ -188,7 +203,7 @@ export class Hud {
     const tt = this.ui.querySelector('#goal-t');
     if (tt.textContent === text) return;
     tt.textContent = text;
-    this.ui.querySelector('#goal-i').textContent = icon;
+    this.ui.querySelector('#goal-i').innerHTML = ico(icon);
     this.goalEl.classList.remove('pop');
     void this.goalEl.offsetWidth;
     this.goalEl.classList.add('pop');
@@ -200,7 +215,7 @@ export class Hud {
   }
   add(html, parent = this.L) {
     const d = document.createElement('div');
-    d.innerHTML = html.trim();
+    d.innerHTML = iconize(html.trim());
     const el = d.firstElementChild;
     parent.appendChild(el);
     return el;
@@ -210,12 +225,12 @@ export class Hud {
   sheet(title, html, { onClose, top = null, bottom = null, cls = '' } = {}) {
     this.closeSheet(true);
     const veil = this.add('<div class="veil"></div>', this.S);
-    const sh = this.add(`<div class="sheet ${cls}"><h2>${esc(title)}</h2><div class="body">${html}</div></div>`, this.S);
+    const sh = this.add(`<div class="sheet ${cls}"><h2>${esc(title)}</h2><div class="body">${iconize(html)}</div></div>`, this.S);
     if (bottom) sh.style.bottom = bottom; // anchored low, so the play above it stays in view
     else sh.style.top = top || 'calc(var(--u)*120 + env(safe-area-inset-top,0px))';
     const close = document.createElement('button');
     close.className = 'close';
-    close.innerHTML = `<span>✕</span><span class="lbl">${esc(t('close'))}</span>`;
+    close.innerHTML = `<span>${ico('close')}</span><span class="lbl">${esc(t('close'))}</span>`;
     sh.appendChild(close);
     this.sheetClose = onClose;
     this.tap(close, () => this.closeSheet());
@@ -264,15 +279,19 @@ export class Hud {
    * Shows the spotlight around whatever rectFn() returns (CSS px), with a one-line tip and a Skip button.
    * The rect is re-read every frame by follow(), so it tracks moving 3D targets.
    */
-  spot(rectFn, text, onSkip, below = false) {
+  spot(rectFn, text, onSkip, below = false, step = {}) {
     this.T.innerHTML = '';
     this.spotFn = rectFn;
     this.spotBelow = below; // tip under the hole, for a target with its own title above it
     this.spotEl = this.add('<div class="spot"></div>', this.T);
-    this.tipEl = this.add(`<div class="tip">${esc(text)}</div>`, this.T);
+    // the tip: which step of how many (dots fill as you go), then one short instruction
+    const dots = step.n ? `<span class="tipn"><span class="num">${step.n}/${step.total}</span>${Array.from({ length: step.total }, (_, i) => `<i class="${i < step.n - 1 ? 'did' : i === step.n - 1 ? 'now' : ''}"></i>`).join('')}</span>` : '';
+    this.tipEl = this.add(`<div class="tip">${dots}<span class="tipt">${esc(text)}</span></div>`, this.T);
+    // an animated hand shows the gesture on 3D targets: swipe to rip, tap a card, rub to polish
+    this.handEl = step.g ? this.add(`<div class="hand g-${step.g}"><span>👆</span></div>`, this.T) : null;
     const sk = document.createElement('button');
     sk.className = 'skip';
-    sk.innerHTML = `<span class="lbl">${esc(t('skip'))} ⏭</span>`;
+    sk.innerHTML = `<span class="lbl">${esc(t('skip'))}</span>${ico('skip')}`;
     this.T.appendChild(sk);
     this.tap(sk, () => onSkip && onSkip());
     this.ui.classList.toggle('tut-below', below);
@@ -291,8 +310,11 @@ export class Hud {
     if (!r) {
       this.spotEl.style.opacity = '0';
       this.tipEl.style.opacity = '0';
+      if (this.handEl) this.handEl.style.opacity = '0';
       return;
     }
+    if (this.handEl) this.handEl.style.opacity = '';
+    this.lastSpot = r;
     const pad = 8;
     const W = this.ui.clientWidth, H = this.ui.clientHeight;
     Object.assign(this.spotEl.style, { opacity: '1', left: `${r.x - pad}px`, top: `${r.y - pad}px`, width: `${r.w + pad * 2}px`, height: `${r.h + pad * 2}px` });
@@ -306,6 +328,12 @@ export class Hud {
     const tx = Math.max(8, Math.min(W - tw - 8, r.x + r.w / 2 - tw / 2));
     tip.style.left = `${tx}px`;
     tip.style.top = `${ty}px`;
+    if (this.handEl) {
+      const h = this.handEl;
+      h.style.setProperty('--sw', `${Math.round(r.w)}px`);
+      h.style.left = `${r.x + r.w / 2}px`;
+      h.style.top = `${r.y + (this.handEl.classList.contains('g-swipe') ? r.h * 0.5 : r.h * 0.55)}px`;
+    }
     const sk = this.T.querySelector('.skip');
     // skip sits at the top edge opposite the tip so it never covers the target
     sk.style.top = 'calc(var(--m)*2 + var(--h) + env(safe-area-inset-top,0px))'; // in the goal line's place

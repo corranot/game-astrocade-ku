@@ -2,6 +2,11 @@
 // Each probe records a check; a FAIL here is a defect finding, not a harness error.
 module.exports = async (A) => {
   const G = (f, a) => A.probe(f, a);
+  // every screen shot is also checked for system emoji in visible text: emoji differ per phone and read as generic,
+  // so the game draws its own icon set (round 5 red team)
+  const emoji = () => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (/\p{Extended_Pictographic}/u.test(n.nodeValue) && n.parentElement && n.parentElement.getClientRects().length) out.push(n.nodeValue.trim().slice(0, 16)); } return out; };
+  const shot0 = A.shot;
+  A.shot = async (name) => { const f = await shot0(name); const e = await G(emoji); if (e.length) A.check(false, `no system emoji on screen "${name}": ${JSON.stringify(e)}`); return f; };
   const key = await G(() => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; });
   const base = (o = {}) => Object.assign({ v: 1, coins: 2000, flakes: 400, level: 8, xp: 0, owned: Array.from({ length: 30 }, (_, i) => [i < 24 ? 2 : 0, 1 + (i % 4)]), display: [-1, -1, -1], packsOpened: 9, pity: { epic: 0, foil: 0 }, chests: [0, 0, 0, 0, 0], prism: { card: -1, t: 0 }, vip: { day: 7, last: key }, decor: [0, 0, 0, 0], sales: 9, clashWins: 1, best: 0, tut: { rip: true, sold: true, show: true, polish: true, skip: false }, lastSeen: Date.now() - 3600000 }, o);
   const boot = async (save, play = true) => {

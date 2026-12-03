@@ -1,0 +1,244 @@
+{
+ "game": "reel-and-hatch",
+ "gate": "joystick-1to1",
+ "maxDeg": 5,
+ "rows": [
+  {
+   "deg": 0,
+   "phase": "start",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 3
+  },
+  {
+   "deg": 180,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 46.4,
+   "yawErr": 67.5,
+   "px": 83,
+   "world": 3.4
+  },
+  {
+   "deg": 23,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -52.9,
+   "yawErr": -76.5,
+   "px": 89,
+   "world": 3.3
+  },
+  {
+   "deg": 202,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 146.2,
+   "yawErr": 132.5,
+   "px": 17,
+   "world": 0.55,
+   "why": "obstructed: 17 vs 77 free run"
+  },
+  {
+   "deg": 45,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -160.7,
+   "yawErr": -146.8,
+   "px": 17,
+   "world": 1.04,
+   "why": "obstructed: 17 vs 77 free run"
+  },
+  {
+   "deg": 225,
+   "phase": "start",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 0
+  },
+  {
+   "deg": 68,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -22,
+   "yawErr": -0.7,
+   "px": 50,
+   "world": 3.4,
+   "why": "obstructed: 50 vs 77 free run"
+  },
+  {
+   "deg": 247,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 84.7,
+   "yawErr": 62,
+   "px": 67,
+   "world": 2.37,
+   "why": "obstructed: 67 vs 77 free run"
+  },
+  {
+   "deg": 90,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -1.4,
+   "yawErr": -0.6,
+   "px": 35,
+   "world": 3.19,
+   "why": "obstructed: 35 vs 77 free run"
+  },
+  {
+   "deg": 270,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 61.9,
+   "yawErr": 39,
+   "px": 71,
+   "world": 2.57
+  },
+  {
+   "deg": 113,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 20.7,
+   "yawErr": -0.3,
+   "px": 52,
+   "world": 3.71,
+   "why": "obstructed: 52 vs 77 free run"
+  },
+  {
+   "deg": 293,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -10.8,
+   "yawErr": -17.3,
+   "px": 67,
+   "world": 3.29,
+   "why": "obstructed: 67 vs 77 free run"
+  },
+  {
+   "deg": 135,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 63.4,
+   "yawErr": 82.4,
+   "px": 111,
+   "world": 3.3
+  },
+  {
+   "deg": 315,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -68.6,
+   "yawErr": -56.2,
+   "px": 52,
+   "world": 2.85,
+   "why": "obstructed: 52 vs 77 free run"
+  },
+  {
+   "deg": 158,
+   "phase": "start",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 2
+  },
+  {
+   "deg": 337,
+   "phase": "start",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 0
+  },
+  {
+   "deg": 0,
+   "phase": "after camera turn",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 0
+  },
+  {
+   "deg": 180,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 46.3,
+   "yawErr": 67.4,
+   "px": 77,
+   "world": 3.19
+  },
+  {
+   "deg": 90,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": -1.2,
+   "yawErr": -0.5,
+   "px": 42,
+   "world": 3.71,
+   "why": "obstructed: 42 vs 77 free run"
+  },
+  {
+   "deg": -90,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": -0.2,
+   "yawErr": -0.1,
+   "px": 66,
+   "world": 3.29,
+   "why": "obstructed: 66 vs 77 free run"
+  },
+  {
+   "deg": 45,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": -60,
+   "yawErr": -76.6,
+   "px": 65,
+   "world": 2.08,
+   "why": "obstructed: 65 vs 77 free run"
+  },
+  {
+   "deg": -135,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": 23.8,
+   "yawErr": 35.4,
+   "px": 64,
+   "world": 3.09,
+   "why": "obstructed: 64 vs 77 free run"
+  },
+  {
+   "deg": 135,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 63.5,
+   "yawErr": 82.4,
+   "px": 104,
+   "world": 3.11
+  },
+  {
+   "deg": -45,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": -22.6,
+   "yawErr": -34.8,
+   "px": 68,
+   "world": 3.29,
+   "why": "obstructed: 68 vs 77 free run"
+  }
+ ],
+ "hero": {
+  "what": "Group children:1",
+  "depth": 1,
+  "meshes": 5,
+  "idleMove": 0,
+  "moveRight": 4.74,
+  "moveLeft": 4.32,
+  "reversesWithThumb": true,
+  "camGap": 14.55
+ },
+ "measured": "6/24",
+ "framesPerWindow": 17,
+ "maxScreenErrDeg": 63.5,
+ "maxYawErrDeg": 82.4,
+ "verdict": "FAIL",
+ "anglesOver": 6,
+ "why": "6 of 6 angles off by > 5 deg (worst 63.5)",
+ "errors": []
+}

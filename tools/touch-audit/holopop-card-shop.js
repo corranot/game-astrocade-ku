@@ -3,6 +3,10 @@
 // inspect, a full Mini-Clash, every tool sheet, share). Each part starts after a finger whose lift never came.
 module.exports = async (A) => {
   const G = (f, a) => A.probe(f, a);
+  // no system emoji in visible text on any screen shot (the game draws its own icons)
+  const emoji = () => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (/\p{Extended_Pictographic}/u.test(n.nodeValue) && n.parentElement && n.parentElement.getClientRects().length) out.push(n.nodeValue.trim().slice(0, 16)); } return out; };
+  const shot0 = A.shot;
+  A.shot = async (name) => { const f = await shot0(name); const e = await G(emoji); if (e.length) A.check(false, `no system emoji on screen "${name}": ${JSON.stringify(e)}`); return f; };
   const rect = (f) => G(f);
   const mid = (r) => [r.x + r.w / 2, r.y + r.h / 2];
   const boot = async (save) => {
@@ -193,9 +197,17 @@ module.exports = async (A) => {
     await A.until(() => !!document.querySelector('.sheet'));
     await A.wait(500);
     await A.shot('sheet-' + k);
-    await A.tapEl('.sheet .close');
-    await A.wait(300);
-    A.check(await G(() => !document.querySelector('.sheet')), `${k} sheet opens and closes by touch`);
+    if (k === 'vip' || k === 'box') {
+      // a tap outside an open panel closes it and presses nothing underneath (here: right over the Packs tab)
+      const r = await G(() => { const sh = document.querySelector('.sheet').getBoundingClientRect(); const t = document.querySelector('[data-k=packs]').getBoundingClientRect(); return [t.left + t.width / 2, Math.max(sh.bottom + 12, t.top + t.height / 2)]; });
+      await A.tap(r[0], r[1]);
+      await A.wait(700);
+      A.check(await G(() => !document.querySelector('.sheet') && window.__hp.mode === 'shop'), `${k} sheet closes on a tap outside it, nothing underneath fires`);
+    } else {
+      await A.tapEl('.sheet .close');
+      await A.wait(300);
+      A.check(await G(() => !document.querySelector('.sheet')), `${k} sheet opens and closes by touch`);
+    }
   }
   await A.tapEl('[data-k=photo]');
   await A.wait(500);

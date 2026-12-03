@@ -1,0 +1,24 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": "NOT ASSESSED",
+  "skipWorks": true,
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "1/3 Tap matching plates to stack!",
+ "skipButton": true,
+ "lingering": null,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": "Tap matching dishes to stack"
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

@@ -93,6 +93,10 @@ export class SoundEngine {
       case 'bump': this.tone(t, 140 * j, 'sine', 0.16, 0.1, null, 70); break;
       case 'boost': this.hiss(t, 0.22, 0.6, 2400, null, 0.6); this.tone(t, 220, 'sawtooth', 0.06, 0.6, null, 880); break;
       case 'ui': this.marimba(t, 1046.5 * j, 0.1); break;
+      case 'open': this.hiss(t, 0.1, 0.16, 2600, null, 0.8); this.marimba(t + 0.03, 783.99, 0.09); this.marimba(t + 0.08, 1174.66, 0.08); break; // sheet slides up
+      case 'close': this.hiss(t, 0.07, 0.12, 1800, null, 0.8); this.marimba(t + 0.02, 659.25, 0.08); break;
+      case 'toast': this.marimba(t, 1318.5, 0.07); this.marimba(t + 0.06, 1760, 0.06); break; // soft chime under the news line
+      case 'fanfare': [783.99, 1046.5, 1318.5].forEach((f, i) => this.marimba(t + 0.32 + i * 0.07, f, 0.09)); break; // after the quest jingle
       case 'buy': this.marimba(t, 783.99, 0.12); this.marimba(t + 0.08, 1174.66, 0.12); break;
       case 'grindStart': this.hiss(t, 0.2, 0.15, 4200, null, 3); break;
       case 'gate': this.marimba(t, SCALE[(n + 3) % 8] * 2, 0.14); break;
