@@ -230,6 +230,38 @@ auto-sync):
   (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
   `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
   memory gets the short form, so the repo, memory and the coordinator stay in sync.
+- **Only a private-game publish needs her OK; execute everything else directly (Larisha, 4 Dec 2026, MANDATORY).**
+  Her words: "jangan terulang lagi, yang perlu izinku cuma publish game private, selain itu aku izinkan kamu eksekusi
+  semuanya langsung" (04:33 WIB). `publish_game` on a still-private game waits for her explicit yes; all other work
+  (code, PRs, merges, drafts, gates, audits, rules, public-game updates after review and QA) runs without asking and
+  is reported to the coordinator. This replaces the "May I write...?" and approval-wait steps for this project; the
+  quality and evidence preconditions stay. Threads post a status at least every 30 minutes. Deletes and account
+  changes still need her. Full rule: `.claude/rules/owner-autonomy.md`.
+- **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
+  (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
+  evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
+  per game), finds the top 3 root causes of wasted work or lost quality, applies one fix per cause (gate check, red-team
+  line, rule, brief template, lesson), measures it the next days in `docs/knowledge/rsi-scoreboard.md` and reverts what
+  did not help. Gates are never loosened. Full rule: `.claude/rules/rsi-loop.md`.
+- **Always upgrade knowledge (Larisha, 4 Dec 2026, MANDATORY).** Her words: "selalu upgrade knowledge" (04:43 WIB).
+  Every thread reads the newest `docs/knowledge/*-digest.md` before it starts and applies the rows for its game. New
+  techniques go into a dated digest with a source, the games they apply to and an evidence label (`[INFERRED]` until
+  measured on one of our games; `[SEEN]` only for Astrocade backend facts); a technique proven on our games moves
+  into the studio standard and, where a machine can check it, a gate or a red-team checklist line. A daily scheduled
+  task (about 02:00 UTC) checks backend/live changes, researches new techniques, writes the digest, opens a PR and
+  reports to the coordinator. Full rule: `.claude/rules/knowledge-upgrade.md`.
+- **Threads work smarter, not harder (Larisha, 4 Dec 2026).** Her question: "solusi supaya semua thread kerjanya
+  efektif efisien smarter not harder apa?" (04:40 WIB). Answer, binding on every thread: self-gate the latest draft
+  (feel-gates all, ui-lint, 4-mode touch audit, red-team checklist) before "ready"; one owner per shared tool; every
+  report names its draft id and gate commit, never old evidence; root cause before fix, no noise-chasing; long runs
+  sequential in the background; status every 30 minutes. Full rule: `.claude/rules/thread-efficiency.md`.
+- **Learn from every finding so it never repeats (Larisha, 4 Dec 2026, MANDATORY).** Her words: "kamu harus selalu
+  belajar dari semua temuan supaya gak terulang lagi kedepannya" (03:26 WIB). Every defect found (coordinator review,
+  red team, audit, gate, CI, live check, her own eye) is fixed AND gets, the same round, a lessons-log entry plus a
+  guard: an automated check (`tools/findings-check.js`, `tools/ui-lint.js` or the owning gate, with a self-test case)
+  where a machine can see it, else a line in `docs/red-team-checklist.md`, which every thread runs before calling a
+  draft ready. Gates are never loosened; a shared-gate change is re-run on Sunset Carnival, Kitty Winter Skate and
+  Reel & Hatch with before/after results. Full loop: `.claude/rules/learn-from-findings.md`.
 - **Pull the live game before working on it (lesson 65, 30 Nov 2026).** Wishes and edits made on Astrocade do not
   come back to the repo by themselves. Before any change to a published game, pull it and diff it against the repo's
   upload set (`tools/astrocade-upload-set.sh`); merge what only live has before building on top.

@@ -1,0 +1,1 @@
+{"bootTimeout": 3000, "bootMs": 500, "notes": "tools/findings-check.js --self-test fixture"}
