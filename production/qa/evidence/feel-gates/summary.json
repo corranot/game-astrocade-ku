@@ -2,17 +2,17 @@
  "holopop-card-shop": {
   "joystick": {
    "verdict": "N/A",
-   "why": "no movement joystick"
+   "why": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host."
   },
   "perf": {
    "verdict": "PASS",
    "why": "",
-   "secs": 22
+   "secs": 23
   },
   "panel": {
-   "verdict": "NOT ASSESSED",
-   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
-   "secs": 9
+   "verdict": "PASS",
+   "why": "",
+   "secs": 26
   },
   "ftue": {
    "verdict": "PASS",
@@ -28,17 +28,17 @@
   "perf": {
    "verdict": "PASS",
    "why": "",
-   "secs": 24
+   "secs": 23
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 41
+   "secs": 39
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 22
+   "secs": 21
   }
  },
  "sunset-carnival": {

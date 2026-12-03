@@ -798,7 +798,7 @@ class DishStackApp {
     this.camera.updateMatrixWorld();
     this.cabLabels.forEach((el, i) => { const c = this.kitchen.cabinetRect(i), p = this.project(c.cx, c.y0 - 0.02, c.z + 0.05); el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; });
     const sb = this.project(L.stack.x, L.islandTop + 0.5, L.stack.z), edge = this.project(-0.95, L.islandTop + 0.5, L.stack.z), edgeR = this.project(0.95, L.islandTop + 0.5, L.stack.z);
-    const m = 8 * u, rtl = isRTL();
+    const m = 8, rtl = isRTL(); // edge margin on the 8 px grid at every phone size, like the HUD's --m
     const left = rtl ? this.el.shelf : this.el.drop, right = rtl ? this.el.drop : this.el.shelf;
     // Drop, Upper Tray and SHELF IT! sit in one action bar along the bottom edge; the chips sit beside the stack.
     const by = this.H - m - 22 * u;
