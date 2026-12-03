@@ -1415,3 +1415,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      overflow-y:visible` keeps the sideways guard and frees the marks; a dark text shadow in the toast's own hue fixes
      contrast without changing the look; ui-lint now skips contrast for text whose box moved. *Rule:* never use
      `overflow:hidden` on a one-line label; use `overflow-x:clip`.
+201. **The `scale` property does not keep a `translateX(-50%)` centre unless `transform-origin` is `0` (Dish Stack
+     Frenzy AAA UI pass, 3 Dec 2026).** *Broke:* a toast and the load-clear card, centred with `left:50%;
+     transform:translateX(-50%)`, slid sideways while they popped (right edge fixed, left edge moving), and the card
+     grew past both screen edges at its 1.15 overshoot. A frame strip from a recorded video showed it; a single
+     screenshot never would. CSS applies `translate`, `rotate`, `scale` and then `transform` around one origin, so the
+     scale also scales the -50% shift. *Worked:* `transform-origin:0 0` on every centred element that animates `scale`
+     (toast, banner, tutorial ring); a gentler 1.04 overshoot on the wide card; motion evidence from a recorded video
+     (Playwright `recordVideo` at a 2x viewport, frames cut with ffmpeg), because swiftshader screenshots take longer
+     than the whole animation. *Rule:* a centred element that pops with `scale` gets `transform-origin:0 0`; judge
+     motion from video frame strips, not from screenshots. Also: renderModal re-renders must not replay the enter
+     animation (add the enter class only on open), and an exit animation plays on an inert copy so taps never wait.

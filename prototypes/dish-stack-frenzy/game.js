@@ -17,6 +17,7 @@ import { SaveBridge } from './dsf-save.js';
 import { SoundEngine } from './dsf-audio.js';
 import { DishField, Kitchen, LAYOUT, STACK_DY, slotPos } from './dsf-world.js';
 import { VFX } from './dsf-vfx.js';
+import { JuiceDirector, easeOutCubic } from './fx-juice.js';
 
 const DT = 1 / 60;
 const NF = new Intl.NumberFormat('en-US'), fmt = (n) => NF.format(Math.round(n));
@@ -38,8 +39,14 @@ const ICON = {
   shelf: '<path d="M12 3l7 7h-4v6H9v-6H5z" fill="#fff"/><rect x="5" y="18" width="14" height="3" rx="1" fill="#fff"/>',
   back: '<path d="M10 5L3 12l7 7v-4h5a4 4 0 0 0 0-8h-5z" fill="#fff"/>',
   tray: '<rect x="3" y="8" width="18" height="8" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 12h8" stroke="#fff" stroke-width="2"/>',
+  alert: '<path d="M12 3l10 17H2z" fill="#fff3c4"/><path d="M12 9v5" stroke="#c44236" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.5" fill="#c44236"/>',
+  info: '<circle cx="12" cy="12" r="10" fill="#fff3c4"/><path d="M12 11v6" stroke="#c4572a" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.6" fill="#c4572a"/>',
+  hand: '<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0V12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7l-2.6-4a1.6 1.6 0 0 1 2.6-1.8z" fill="#ffd9b0" stroke="#c4572a" stroke-width="1.3"/>',
+  gem: '<path d="M6 3h12l4 6-10 12L2 9z" fill="#9fe3ff"/><path d="M2 9h20M9 3l3 6 3-6M12 9v12" stroke="#3d8ce0" stroke-width="1.3" fill="none"/>',
+  magnet: '<path d="M5 3h5v9a2 2 0 0 0 4 0V3h5v9a7 7 0 0 1-14 0z" fill="#e86352"/><rect x="5" y="3" width="5" height="4" fill="#e9eef2"/><rect x="14" y="3" width="5" height="4" fill="#e9eef2"/>',
   share: '<circle cx="6" cy="12" r="3" fill="#fff"/><circle cx="18" cy="6" r="3" fill="#fff"/><circle cx="18" cy="18" r="3" fill="#fff"/><path d="M8.5 10.5l7-3.5M8.5 13.5l7 3.5" stroke="#fff" stroke-width="2"/>'
 };
+const UP_ICON = { steady: 'hand', trips: 'plate', fever: 'spark', polish: 'gem', magnet: 'magnet' };
 const svg = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -68,6 +75,7 @@ class DishStackApp {
     const T3 = window.THREE;
     this.root = root; this.cfg = cfg; this.edit = mode === 'edit'; this.destroyed = false;
     this.offs = []; this.time = 0; this.acc = 0; this.frame = 0; this.hitStop = 0; this.slow = 1;
+    this.juice = new JuiceDirector({ maxTranslate: 0.05, maxRoll: 0.01 }); this.cnt = {}; this.toastOut = 0;
     this.views = new Array(SLOTS).fill(null); this.stackViews = []; this.fly = []; this.piles = [];
     this.gesture = null; this.modal = null; this.wrapOpen = false; this.toastQ = []; this.toastT = 0; this.bannerT = 0; this.comboT = 0;
     this.beatQ = []; this.beat = null; this.beatCool = 0; this.shiftNo = 0; this.sessionClears = 0; this.transT = 0; this.wrapT = 0;
@@ -154,7 +162,7 @@ class DishStackApp {
     this.kitchen.trayTarget = 0;
     this.shift.slots.forEach((d, i) => { if (d) this.spawnSlot(i, d, 0.04 * i); });
     if (this.shift.rush) this.toast(T('masterRush'), 'warm');
-    else if (this.shift.slots.some((d) => d && d.golden)) this.toast(T('goldenDish'));
+    else if (this.shift.slots.some((d) => d && d.golden)) this.toast(T('goldenDish'), 'gold');
     this.wrapOpen = false; this.renderWrap();
     if (this.ftue === 0 && !this.s.ftueDone && !this.edit && firstEver) this.setFtue(1);
   }
@@ -243,6 +251,7 @@ class DishStackApp {
     const newBest = res.n > this.s.bestStack; if (newBest) this.s.bestStack = res.n;
     this.flyCoins(Math.min(8, 2 + Math.floor(res.coins / 25)));
     this.combo(res, wasFever);
+    if (res.m >= 2) this.juice.triggerHit({ trauma: Math.min(0.5, 0.15 + 0.08 * res.m), hitStop: 0 });
     const got = [...bumpDaily(this.s, 'points', res.points), ...bumpDaily(this.s, 'dishes', res.n)];
     if (res.mega) got.push(...bumpDaily(this.s, 'mega', 1));
     for (const b of got) this.toast(T('bountyDone', { c: b.coins }), 'cool');
@@ -274,7 +283,7 @@ class DishStackApp {
 
   onSpill(sp) {
     const b = this.stackBase();
-    this.audio.spill(); this.haptic('tap');
+    this.audio.spill(); this.haptic('tap'); this.juice.triggerHit({ trauma: 0.55, hitStop: 0 });
     this.vfx.puffAt(b.x, b.y + 0.8, b.z, { col: '#d8c3a5', a: 0.45, life: 0.7, s0: 0.4, s1: 1.4, vy: 0.3 });
     sp.dropped.forEach((d) => {
       const v = this.stackViews.pop();
@@ -310,7 +319,7 @@ class DishStackApp {
     if (startFever(this.shift, this.mods)) this.onFeverStart();
   }
   onFeverStart() {
-    this.audio.setFever(true); this.audio.fanfare(); this.root.classList.add('dsf-fever');
+    this.audio.setFever(true); this.audio.fanfare(); this.root.classList.add('dsf-fever'); this.juice.triggerHit({ trauma: 0.4, hitStop: 0 });
     const b = this.stackBase();
     this.vfx.bubbles(b.x, b.y + 0.6, b.z, 24, 3.5);
     this.queueBeat({ kind: 'fever', pri: 2, dur: 0.9, target: { x: b.x, y: b.y + 0.6, z: b.z }, fov: -3 });
@@ -333,12 +342,14 @@ class DishStackApp {
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     } else if (end === 'wrap') {
       this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.renderWrap();
+      const wb = this.el && this.el.wrap.firstElementChild; if (wb) wb.classList.add('enter');
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     }
   }
 
   nextLoad() {
     if (!this.wrapOpen) return;
+    if (this.el) this.leave(this.el.wrap);
     this.wrapOpen = false; this.renderWrap(); this.audio.ui(); this.newShift(false);
   }
 
@@ -410,7 +421,8 @@ class DishStackApp {
   timers(dt) {
     if (this.transT > 0) { this.transT -= dt; if (this.transT <= 0) this.newShift(false); }
     if (this.wrapOpen && !this.modal) { this.wrapT -= dt; if (this.wrapT <= 0) this.nextLoad(); }
-    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.el.toast.hidden = true; this.showToast(); } }
+    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.el.toast.classList.replace('in', 'out'); this.toastOut = 0.14; } }
+    else if (this.toastOut > 0) { this.toastOut -= dt; if (this.toastOut <= 0) { this.el.toast.hidden = true; this.showToast(); } }
     else if (this.toastQ.length) this.showToast();
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.el.banner.hidden = true; }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.el.combo.hidden = true; if (this.pendingBanner) { const b = this.pendingBanner; this.pendingBanner = null; this.banner(...b); } } }
@@ -573,6 +585,8 @@ class DishStackApp {
     const sway = Math.sin(this.time * 0.35) * 0.04;
     cam.position.x += sway;
     cam.lookAt(this.camLook.x + this.camOff.x, this.camLook.y + this.camOff.y, this.camLook.z + this.camOff.z);
+    const j = this.juice.stepFrame(dt); // trauma shake: tiny, decays in ~0.4 s, never moves the HUD
+    if (j.trauma > 0) { cam.position.x += j.offsetX; cam.position.y += j.offsetY; cam.rotateZ(j.roll); }
     const f = this.baseFov + fov;
     if (Math.abs(cam.fov - f) > 1e-3) { cam.fov = f; cam.updateProjectionMatrix(); }
   }
@@ -730,6 +744,11 @@ class DishStackApp {
       wrap: q('#wrap'), modal: q('#modal'), sweep: q('#sweep'), top: q('.top'), row4: q('.row4')
     };
     if (this.edit) return;
+    // every button sinks onto its lip on the press and springs back (works with lost lifts: no :active needed)
+    this.on(hud, 'pointerdown', (e) => {
+      const b = e.target && e.target.closest && e.target.closest('button'); if (!b) return;
+      b.classList.add('prs'); clearTimeout(b.prsT); b.prsT = setTimeout(() => b.classList.remove('prs'), 110);
+    }, true);
     this.offs.push(onTap(q('#b-kitchen'), () => this.openModal('kitchens')));
     this.offs.push(onTap(q('#b-rank'), () => this.openModal('rank')));
     this.offs.push(onTap(this.el.up, () => this.openModal('upgrades')));
@@ -820,8 +839,9 @@ class DishStackApp {
 
   refreshHud() {
     const sh = this.shift, e = this.el, s = this.s;
-    this.setText(e.coins, fmt(s.coins));
-    this.setText(e.trips, fmt(Math.max(0, sh.trips)));
+    this.countUp('coins', e.coins, s.coins, '#c-coins');
+    this.countUp('trips', e.trips, Math.max(0, sh.trips), '#c-trips');
+    this.setCls(this.root.querySelector('#c-trips'), 'low', sh.phase === 'play' && sh.trips <= 1 && !sh.fever.on);
     this.setText(e.kitchen, T('kitchen', { n: '' }).trim());
     // once the weekly board answers, the Rank tile shows the player's place (like the Vault tile shows its timer)
     const rk = Number(this.rank);
@@ -843,7 +863,9 @@ class DishStackApp {
     this.setText(e.snd, s.muted ? T('muted') : T('sound'));
     this.setHtml(e.sndI, svg(s.muted ? 'mute' : 'sound'));
     this.setText(e.lang, LANG_LABEL[getLang()]);
-    this.setText(e.goal, this.goalText(canUp, ready));
+    const gt = this.goalText(canUp, ready);
+    if (this.txt.get(e.goal) !== gt && this.txt.has(e.goal)) { const g = e.goal.parentNode; g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); }
+    this.setText(e.goal, gt);
     // stack controls
     const has = sh.stack.length > 0 && sh.phase === 'play';
     // the bar stays on screen; with no stack its buttons rest in a plain style and a press says what to do first
@@ -870,6 +892,32 @@ class DishStackApp {
       this.cabLabels.forEach((el, i) => this.setCls(el, 'hot', i === ci || i === this.pulseCab));
     }
     if (this.ftue) this.placeFtue();
+  }
+
+  /** HUD numbers roll to their new value (0.55 s ease-out) with a soft tick; a gain or loss bumps the pill, flips its
+   * icon and shows +N / -N on its label. */
+  countUp(key, el, to, cellSel) {
+    const c = this.cnt[key] || (this.cnt[key] = { shown: to, from: to, to, t0: 0 });
+    const now = performance.now();
+    if (to !== c.to) {
+      const d = to - c.to; c.from = c.shown; c.to = to; c.t0 = now;
+      const cell = this.root.querySelector(cellSel);
+      if (cell) { const k = d > 0 ? 'bump' : 'hurt'; cell.classList.remove('bump', 'hurt'); void cell.offsetWidth; cell.classList.add(k); this.delta(cell, d); }
+    }
+    if (c.shown !== c.to) {
+      const k = Math.min(1, (now - c.t0) / 550), v = Math.round(c.from + (c.to - c.from) * easeOutCubic(k));
+      if (v !== c.shown && key === 'coins' && now - (this.tickT || 0) > 70) { this.tickT = now; this.audio.kit('tick', 0.12, 1 + 0.4 * k); }
+      c.shown = v;
+    }
+    this.setText(el, fmt(c.shown));
+  }
+  /** The pill's small label shows the change (+N in mint, -N in coral) for a second, in place: nothing floats over
+   * the number or the tile row. */
+  delta(cell, d) {
+    const l = cell.querySelector('.lbl'); if (this.edit || !d || !l) return;
+    clearTimeout(l.dT); l.classList.remove('gain', 'loss'); void l.offsetWidth;
+    l.textContent = (d > 0 ? '+' : '−') + fmt(Math.abs(d)); l.classList.add(d > 0 ? 'gain' : 'loss');
+    l.dT = setTimeout(() => { l.classList.remove('gain', 'loss'); l.textContent = T(l.dataset.k); }, 1100);
   }
 
   goalText(canUp, ready) {
@@ -907,12 +955,20 @@ class DishStackApp {
   toast(msg, kind = '') {
     if (this.edit) return;
     const el = this.el.toast;
-    if (!el.hidden && el.textContent === msg) { this.toastT = 1.5; return; } // the same message again: keep it up
-    if (this.toastQ.length < 3 && !this.toastQ.some((x) => x.msg === msg)) this.toastQ.push({ msg, kind });
+    if (!el.hidden && el.textContent === msg && this.toastT > 0) { this.toastT = 1.6; return; } // the same message again: keep it up
+    if (this.toastQ.some((x) => x.msg === msg)) return;
+    // priority queue: warnings (warm) > rewards (cool) > hints; a higher one cuts a lower one short
+    const pri = kind === 'warm' ? 2 : kind ? 1 : 0;
+    let i = this.toastQ.findIndex((x) => x.pri < pri); if (i < 0) i = this.toastQ.length;
+    this.toastQ.splice(i, 0, { msg, kind, pri }); if (this.toastQ.length > 3) this.toastQ.length = 3;
+    if (!el.hidden && this.toastT > 0.35 && pri > (this.toastPri || 0)) this.toastT = 0.35;
   }
   showToast() {
     const t = this.toastQ.shift(); if (!t) return;
-    const el = this.el.toast; el.textContent = t.msg; el.className = 'toast' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.5;
+    const el = this.el.toast; this.toastPri = t.pri;
+    el.innerHTML = svg({ warm: 'alert', cool: 'spark', gold: 'coin' }[t.kind] || 'info') + `<span>${esc(t.msg)}</span>`;
+    el.className = 'toast in' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.6;
+    this.audio.kit({ cool: 'sparkle', gold: 'coin', warm: 'pop' }[t.kind] || 'tap', 0.2);
     this.placeToast();
   }
   /** A list taller than its box gets a labelled "Scroll for more" hint under it and a fade, both gone at the end. */
@@ -951,6 +1007,7 @@ class DishStackApp {
     e.bannerSt.hidden = !stars;
     if (stars) e.bannerSt.innerHTML = [0, 1, 2].map((i) => `<svg class="star${i < stars ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`).join('') + `<span class="stl">${esc(T('tripsLeft'))}</span><b class="stn">${fmt(Math.max(0, trips))}</b>`;
     e.banner.classList.remove('in'); void e.banner.offsetWidth; e.banner.classList.add('in'); this.bannerT = 1.4;
+    for (let i = 0; i < stars; i++) setTimeout(() => { if (!this.destroyed) this.audio.kit('sparkle', 0.25, 1 + i * 0.25); }, 150 + i * 140);
     this.placeCombo(); this.placeToast();
   }
   /** The combo pop sits under the cabinet labels, or under the banner while one shows, never behind it. */
@@ -962,7 +1019,14 @@ class DishStackApp {
     if (this.edit) return;
     const e = this.el;
     e.comboN.textContent = `${T(res.label)} ×${res.m}`;
-    e.comboC.textContent = `+${fmt(res.points)} · +${fmt(res.coins)} ${T('coins')}`;
+    e.comboC.textContent = `+0 · +0 ${T('coins')}`;
+    const t0 = performance.now(), roll = () => { // the score card counts up from zero
+      if (this.destroyed || e.combo.hidden) return;
+      const k = easeOutCubic(Math.min(1, (performance.now() - t0) / 500));
+      e.comboC.textContent = `+${fmt(res.points * k)} · +${fmt(res.coins * k)} ${T('coins')}`;
+      if (k < 1) requestAnimationFrame(roll);
+    };
+    requestAnimationFrame(roll);
     const extra = res.bonusTrip ? T('bonusTrip') : fever ? T('freeTrip') : '';
     e.comboB.textContent = extra; e.comboB.hidden = !extra;
     e.combo.hidden = false; e.combo.classList.remove('pop'); void e.combo.offsetWidth; e.combo.classList.add('pop');
@@ -1074,14 +1138,23 @@ class DishStackApp {
     this.modal = kind; this.audio.ui(); this.gesture = null;
     if (kind === 'rank') { this.lb = null; this.bridge.getLeaderboard(10, (r) => { this.rank = r; }).then((list) => { this.lb = list; if (this.modal === 'rank') this.renderModal(); }); }
     this.renderModal();
+    const bg = this.el.modal.firstElementChild; if (bg) bg.classList.add('enter'); // only a fresh open animates, not a re-render
+    this.audio.kit('whoosh', 0.18, 1.3);
   }
-  closeModal() { this.modal = null; this.el.modal.innerHTML = ''; this.audio.ui(); this.placeToast(); }
+  closeModal() { this.leave(this.el.modal); this.modal = null; this.el.modal.innerHTML = ''; this.audio.ui(); this.placeToast(); }
+  /** Plays a closing panel's exit (fade + shrink, 0.14 s) on an inert copy, so the real layer is free at once. */
+  leave(host) {
+    const bg = host.firstElementChild; if (!bg || this.edit) return;
+    const c = bg.cloneNode(true); c.classList.remove('enter'); c.classList.add('leave'); c.removeAttribute('id');
+    for (const n of c.querySelectorAll('[id],[data-a]')) { n.removeAttribute('id'); n.removeAttribute('data-a'); }
+    host.after(c); setTimeout(() => c.remove(), 160);
+  }
 
   renderModal() {
     const s = this.s, kind = this.modal;
     if (!kind) return;
     let title = '', body = '';
-    const row = (sw, name, sub, btn, on, extra = '') => `<div class="row${on ? ' on' : ''}">${sw}<div class="row-info"><div class="row-name">${esc(name)}</div><div class="row-sub">${sub}</div>${extra}</div>${btn}</div>`;
+    const row = (sw, name, sub, btn, on, extra = '', id = '') => `<div class="row${on ? ' on' : ''}${id && id === this.gotRow ? ' got' : ''}">${sw}<div class="row-info"><div class="row-name">${esc(name)}</div><div class="row-sub">${sub}</div>${extra}</div>${btn}</div>`;
     if (kind === 'kitchens') {
       title = T('kitchens');
       const nk = nextKitchen(s);
@@ -1099,7 +1172,7 @@ class DishStackApp {
       body = `<div class="list">${UPGRADES.map((u) => {
         const lv = s.upgrades[u.id], c = upgradeCost(s, u.id);
         const btn = c === null ? `<button class="rb done" disabled>${esc(T('max'))}</button>` : `<button class="rb${s.coins >= c ? '' : ' off'}" data-a="up" data-v="${u.id}">${svg('coin')}<span class="num">${fmt(c)}</span></button>`;
-        return row(`<span class="sw" style="--f:#fff4e3;--b:#f2a33a"></span>`, `${T('up_' + u.id)} · ${T('lv', { n: lv })}`, esc(T('up_' + u.id + '_d')), btn, false, `<div class="bar"><b style="width:${lv * 20}%"></b></div>`);
+        return row(`<span class="badge">${svg(UP_ICON[u.id] || 'up')}</span>`, `${T('up_' + u.id)} · ${T('lv', { n: lv })}`, esc(T('up_' + u.id + '_d')), btn, false, `<div class="bar"><b style="width:${lv * 20}%"></b></div>`, 'up-' + u.id);
       }).join('')}</div>`;
     } else if (kind === 'sets') {
       title = T('sets');
@@ -1128,7 +1201,7 @@ class DishStackApp {
       const status = vs === 'locked' ? T('vaultLocked') : vs === 'ready' ? T('vaultReady') : T('vaultWait');
       const bounties = s.daily.ids.map((id) => {
         const b = BOUNTIES.find((x) => x.id === id), p = Math.min(b.target, s.daily.progress[b.stat] || 0), done = s.daily.done.includes(id);
-        return row('', T('b_' + id, { n: fmt(b.target) }), `<span class="num">${fmt(p)}/${fmt(b.target)}</span> · +${b.coins}`, `<button class="rb ${done ? 'done' : 'off'}" disabled>${done ? '✓' : `+${b.coins}`}</button>`, done, `<div class="bar"><b style="width:${(p / b.target) * 100}%"></b></div>`);
+        return row(`<span class="badge">${svg(done ? 'trophy' : 'spark')}</span>`, T('b_' + id, { n: fmt(b.target) }), `<span class="num">${fmt(p)}/${fmt(b.target)}</span> · +${b.coins}`, `<button class="rb ${done ? 'done' : 'off'}" disabled>${done ? '✓' : `+${b.coins}`}</button>`, done, `<div class="bar"><b style="width:${(p / b.target) * 100}%"></b></div>`);
       }).join('');
       body = `<div class="dots">${dots}</div>
         <div class="stat"><span>${esc(status)}</span><b class="num">${st ? esc(T('streak', { n: st })) : ''}</b></div>
@@ -1138,6 +1211,7 @@ class DishStackApp {
     }
     this.el.modal.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog"><div class="modal-head"><div class="modal-title">${esc(title)}</div><button class="close-btn" data-a="close">${esc(T('close'))}</button></div>${body}</div></div>`;
     this.listHints();
+    this.gotRow = '';
     this.placeToast();
     for (const b of this.el.modal.querySelectorAll('[data-a]')) onTap(b, () => this.modalAct(b.dataset.a, b.dataset.v));
   }
@@ -1154,8 +1228,8 @@ class DishStackApp {
     }
     if (a === 'up') {
       const lv = buyUpgrade(s, v);
-      if (lv) { this.mods = playerMods(s, this.cfg); this.audio.arpeggio(); this.toast(T('upgraded', { u: T('up_' + v), n: lv }), 'cool'); this.queueBeat({ kind: 'up', pri: 1, dur: 0.6, target: this.stackBase(), fov: -1 }); this.save(); }
-      else { const c = upgradeCost(s, v); if (c !== null) this.toast(T('needCoins', { n: fmt(c - s.coins) })); }
+      if (lv) { this.gotRow = 'up-' + v; this.mods = playerMods(s, this.cfg); this.audio.arpeggio(); this.audio.kit('upgrade', 0.3); this.toast(T('upgraded', { u: T('up_' + v), n: lv }), 'cool'); this.queueBeat({ kind: 'up', pri: 1, dur: 0.6, target: this.stackBase(), fov: -1 }); this.save(); }
+      else { const c = upgradeCost(s, v); if (c !== null) { this.toast(T('needCoins', { n: fmt(c - s.coins) })); this.audio.kit('error', 0.2); } }
       this.renderModal(); return;
     }
     if (a === 'set') {
