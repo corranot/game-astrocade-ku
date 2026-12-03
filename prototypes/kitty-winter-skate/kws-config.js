@@ -13,7 +13,7 @@ export const DEFAULT_CFG = {
     boostDuration: 2.2,
     boostRecharge: 5,
     boostPerTrick: 0.35,
-    turnRate: 3.1,
+    turnRate: 6.5, // fast enough that the board points where the thumb points within a few frames
     airTurnRate: 1.6,
     gravity: -26,
     apexGravity: -20,
@@ -56,10 +56,10 @@ export const DEFAULT_CFG = {
     bountyCoins: 60,
     crownDiscount: 0.5
   },
-  camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63 },
-  quality: { exposure: 0.9, maxDprHigh: 1.5, maxDprMed: 1.2, maxDprLow: 1.0, shadowRefreshFrames: 2, lowFps: 45 },
+  camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63, recenterDelay: 1.4 }, // s the camera keeps its heading after the thumb lifts
+  quality: { exposure: 0.9, maxDprHigh: 1.5, maxDprMed: 1.2, maxDprLow: 1.0, shadowRefreshFrames: 2, lowFps: 45, highFps: 57, minDpr: 0.75, warmupSec: 3, bigDropFrac: 0.66, maxSubsteps: 3, adaptWindow: 0.75 },
   // scene grade: lighter fog, blue sky-fill shadows on snow, warm sun, glow halos on pickups
-  look: { fogColor: '#cde5fb', fogNear: 115, fogFar: 235, hemiSky: '#e2f2ff', hemiGround: '#6c90c2', hemiIntensity: 1.0, sunColor: '#ffe2b8', sunIntensity: 2.6, haloOpacity: 0.55 }
+  look: { fogColor: '#f8d9e6', fogNear: 115, fogFar: 235, hemiSky: '#ffe8f2', hemiGround: '#7c6cc0', hemiIntensity: 1.0, sunColor: '#ffd4b0', sunIntensity: 2.6, haloOpacity: 0.55 }
 };
 
 /** Copies the defaults and lays the host's values over them (never writes to the host's frozen object). */
@@ -96,8 +96,8 @@ export const SURFACES = [
   { id: 'qpW', zone: 1, type: 'ramp', x0: -6.5, z0: 14, x1: -4, z1: 14, w: 5, h0: 0, h1: 2.2, prof: 'qp', col: 'coral' },
   { id: 'spineW', zone: 1, type: 'ramp', x0: 9, z0: -14, x1: 14, z1: -14, w: 10, h0: 0, h1: 1.6, prof: 'lin', col: 'ice' },
   { id: 'spineE', zone: 1, type: 'ramp', x0: 19, z0: -14, x1: 14, z1: -14, w: 10, h0: 0, h1: 1.6, prof: 'lin', col: 'ice' },
-  { id: 'hpW', zone: 1, type: 'ramp', x0: -16, z0: 14, x1: -20, z1: 14, w: 16, h0: 0, h1: 3, prof: 'qp', col: 'navy' },
-  { id: 'hpE', zone: 1, type: 'ramp', x0: -12, z0: 14, x1: -8, z1: 14, w: 16, h0: 0, h1: 3, prof: 'qp', col: 'navy' },
+  { id: 'hpW', zone: 1, type: 'ramp', x0: -16, z0: 14, x1: -20, z1: 14, w: 16, h0: 0, h1: 3, prof: 'qp', col: 'hp' },
+  { id: 'hpE', zone: 1, type: 'ramp', x0: -12, z0: 14, x1: -8, z1: 14, w: 16, h0: 0, h1: 3, prof: 'qp', col: 'hp' },
   { id: 'chalet', zone: 1, type: 'box', x0: -30, x1: -22, z0: -10, z1: -2, h: 5, col: 'chalet' },
   { id: 'kiosk', zone: 1, type: 'cyl', x: -30, z: 14, r: 1.2, h: 2.2, col: 'vault' },
   { id: 'gearStand', zone: 1, type: 'box', x0: -32, x1: -29, z0: -16, z1: -13, h: 2, col: 'coral' },

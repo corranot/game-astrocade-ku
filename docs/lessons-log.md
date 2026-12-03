@@ -1494,7 +1494,53 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     finished. The joystick gate took a rival that moves on its own and a blob under a first-person camera as the hero;
     both are now excluded (idle movement, camera-matched x/z travel).
 
-207. **A joystick gate must judge chase and follow cameras by distance, not by "moves with the camera"** (feel gates,
+
+207. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
+    (Kitty Winter Skate UI polish, 3 Dec 2026). *Broke:* `tools/ui-lint.js` reported 6 contrast FAILs on the
+    floating "Letter M" tag before any change (1.18:1): the tag follows the camera, so between the DOM measure and the
+    screenshot it slid off its box. A combo badge whose text colour swapped with its state (gold on navy, dark on gold)
+    failed the same way. The new menu entry animation also made `scrollHeight` count rows still sliding in, so a short
+    list got the scroll fade and padding. *Worked:* a thin outline shadow on moving text (light under dark text, dark
+    under light text) keeps it readable over any background and passes the check; state changes vary only the border
+    and glow, never the text colour; overflow is measured from the last row's layout box (`offsetTop + offsetHeight`
+    on a `position: relative` list), which ignores transforms. *Rule:* moving or state-switching text carries an
+    outline; measure list overflow from layout boxes, not `scrollHeight`, while rows animate.
+
+208. **An outside tap that closes a panel on its lift lets the browser's click press what is underneath, and a wall
+    bounce can fake a joystick error** (Kitty Winter Skate, 3 Dec 2026). *Broke:* the new tap-outside-to-close
+    closed the panel on `pointerup`; the browser's following `click` then landed on the Quests button under the
+    vanished backdrop and reopened the panel. The touch audit caught it only because the outside tap was aimed over a
+    HUD button. A later 8-angle joystick test showed 50-60 degree heading errors at 225 and 270 degrees: the board
+    had skated into a locked zone wall and bounced. *Worked:* after an outside close, a window capture-phase `click`
+    listener eats the one click that lands within 40 px of the tap inside 600 ms; the joystick test pins the board's
+    position each 100 ms so only steering is measured. *Rule:* aim outside-tap checks over a real button and assert
+    nothing under it changed; measure input mapping with the world held still, so physics cannot mask or fake it.
+
+209. **A tutorial that "has" a spotlight and a hand can still fail a AAA review** (Kitty Winter Skate, 3 Dec 2026).
+    *Broke:* the coordinator's review of the frame strips found a spotlight too faint to isolate JUMP (edge alpha
+    0.34), a demo hand resting on the button's icon and touching its neighbour, the Boost bar crowding the hint card,
+    8 dark pills in the top third, a near-black halfpipe that read as a missing material and flat untextured snow. Two
+    things the automated gates could not see: a flying coin crossing the Coins value also tripped ui-lint once.
+    *Worked:* a 0.58 surround dim with a soft cutout just outside the ring; the hand hovers above the button pointing
+    down at its rim while the tap ring pulses on the button; controls a step does not teach (Boost) hide during the
+    tutorial; Sound and Language move into one Options panel and the letter tracker shows only while letters are the
+    goal; kit rim light plus world-space grain, drift tint and round distance-faded glints on bright up-facing faces;
+    world coins fly under the glass pills (over them only when launched from a menu). A two-finger test that started
+    from the previous step's camera heading was made deterministic (fixed position and camera). *Rule:* review frame
+    strips as a player first: the target must be the brightest, least crowded thing on screen, and nothing a step does
+    not teach may compete with it.
+
+210. **Chase-cam games need a camera-relative stick, a camera that holds its heading after the lift, and a lite
+    shader tier** (Kitty Winter Skate r4, 3 Dec 2026). The steer-and-carve stick read 157 degrees off in the
+    joystick feel gate: input was hero-relative and the camera re-centred between drags, so the same drag pointed
+    somewhere new. Fix: project the drag through the camera at the hero's spot (2x2 solve), hold the camera heading
+    1.4 s after the lift, keep carve as a visual lean. The official gate still cannot find a chase-cam hero (it drops
+    anything that moves with the camera); excluding only objects within 2.5 m of the lens finds it. The perf gate
+    failed at 4x CPU (p95 17-18 ms) until the snow shader got a `KWS_LITE` define tier the adaptive quality floor
+    switches on, idle pools stopped uploading buffers, and substeps were capped at 3 (p95 15.3-15.8 ms). A/B one
+    shader block at a time to find the cost before cutting looks.
+
+211. **A joystick gate must judge chase and follow cameras by distance, not by "moves with the camera"** (feel gates,
     3 Dec 2026). *Broke:* the hero filter dropped anything whose travel matched the camera, so a tight follow camera's
     hero (Reel & Hatch, Kitty Winter Skate) was taken for a camera prop and the gate read NOT ASSESSED or picked a far
     sky object; pixel-only wall-slide detection also marked chase-camera angles moving away from the lens as blocked.
