@@ -1300,3 +1300,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Round 3:* at 360x640 the cabinets touch the HUD, so the top toast slot sat on the cabinet frames; toasts now drop
     to the drawer rim under the island (below the card, pop and tutorial card) when the wall has no room. Probe every
     message layer against world objects at the shortest phone, not only against other HUD.
+
+190. **An audit that finishes a stage by probe hides its pacing and its look (Sunset Carnival red team, 3 Dec 2026).**
+    *Broke:* the 60-check touch audit passed in every mode, yet an honest hold needed ~290 s to wash and ~590 s to
+    paint, and after 20 s of spraying the deck looked unchanged. Root causes: the deck slab's rounded bevel (top at
+    y 0.068) sat above the wash planes (y 0.06), so the deck hid the reveal; a moving jet sprayed a third of a still
+    one; paint spread 0.05 every 0.2 s. The audit's `grid.finishAll()` skipped both stages, so nobody felt it.
+    *Worked:* raise the planes above the slab, give the grime real contrast, and spray at full power along a sweep.
+    `tests/pacing.test.mjs` simulates a 60 fps player with no finishAll and fails on the old tuning. The touch audit
+    now holds SPRAY and PAINT by real touch while a second-thumb probe mows rows at walking speed, and asserts the
+    game-time budget (wash 51.6 s, paint 16 s of holding). The bot must stand where a player can stand: off solid
+    rides, and facing back when the deck ends behind the target. *Rule:* a stage-skipping probe may prove that
+    buttons work, never pacing. Every hold-to-finish stage gets an honest-pace test with a time budget, and a reveal
+    is checked by eye after a few seconds of real play.

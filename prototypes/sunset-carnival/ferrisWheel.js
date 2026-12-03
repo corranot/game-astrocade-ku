@@ -7,7 +7,7 @@ import { Builder, M, sweep, roundBox, lathe, mergeGeos, bake, kitMaterial } from
 import { DirtGrid } from './dirtGrid.js';
 import { DirtSurface } from './dirtSurface.js';
 
-export const FERRIS = { x: -11.5, z: -6, hub: 9.8, R: 7.2, cabins: 12 };
+export const FERRIS = { x: -13, z: -6, hub: 9.8, R: 7.2, cabins: 12 };
 export const BROKEN_CABINS = [1, 11]; // cabins hanging at -60 and -120 degrees when the wheel rests at 0
 
 export class FerrisWheel {

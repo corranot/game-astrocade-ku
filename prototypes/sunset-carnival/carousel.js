@@ -66,9 +66,12 @@ export class Carousel {
     for (const g of cg) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { let a = Math.atan2(p.getX(i), p.getZ(i)); if (a < 0) a += Math.PI * 2; uv.setXY(i, (a / (Math.PI * 2)) * 16, (7.05 - p.getY(i)) / 1.8); } }
     this.canopyGrid = new DirtGrid({ w: 64, h: 8 });
     this.paint = new DirtSurface(this.canopyGrid, { mode: 'paint', map: tex.stripe, grime: tex.grime, grimeRepeat: 4, rough: 0.6, uvScaleX: 16, uvScaleY: 1, paintColor: '#ff5a5f', dirtTint: '#8a7a6a' });
-    this.paint.material.side = T.DoubleSide;
-    this.canopy = new T.Mesh(mergeGeos(cg)); this.paint.attach(this.canopy); this.canopy.castShadow = true; this.canopy.name = 'carousel-canopy';
+    const cgeo = mergeGeos(cg);
+    this.canopy = new T.Mesh(cgeo); this.paint.attach(this.canopy); this.canopy.castShadow = true; this.canopy.name = 'carousel-canopy';
     this.spin.add(this.canopy);
+    // underside: the same shell seen from below, lit warm by its own bulbs (the sun never reaches it, so it read black)
+    this.under = new T.Mesh(cgeo, new T.MeshStandardMaterial({ map: tex.stripe, color: 0xffd2a0, emissive: 0xff9a5a, emissiveMap: tex.stripe, emissiveIntensity: 0.55, roughness: 0.7, side: T.BackSide }));
+    this.under.name = 'carousel-underside'; this.spin.add(this.under);
     // horses
     const hp = horseParts();
     this.horses = [new T.InstancedMesh(hp.body, kitMaterial(mats.gloss), 8), new T.InstancedMesh(hp.saddle, mats.gloss, 8)];

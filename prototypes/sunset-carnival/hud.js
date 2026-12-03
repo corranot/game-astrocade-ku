@@ -22,7 +22,21 @@ const P = {
   power: '<path d="M12 3v8"/><path d="M7.5 6.5a7 7 0 1 0 9 0"/>', board: '<path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M13 7v12" stroke-dasharray="2 2"/>',
   cut: '<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 18M8.5 15.5L20 6"/>', place: '<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
   cheer: '<path d="M5 11l2-7M9 10V3M15 10V3M19 11l-2-7"/><path d="M5 11c0 6 3 9 7 9s7-3 7-9"/>', launch: '<path d="M12 2c3 3 4 7 3 12h-6C8 9 9 5 12 2zM9 14l-3 4h12l-3-4M12 18v4"/>',
-  close: '<path d="M6 6l12 12M18 6L6 18"/>', sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  // decor cards: one silhouette per item, so a card says what it buys before the 3D ghost shows
+  d_umbrella: '<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 3v1M12 12v7a2 2 0 0 1-4 0"/>',
+  d_bench: '<path d="M4 6h16M4 9h16M3 13h18M6 13v6M18 13v6M6 9v4M18 9v4"/>',
+  d_cypress: '<path d="M12 2c3 4 4 9 3 14H9C8 11 9 6 12 2z"/><path d="M12 16v6"/>',
+  d_palm: '<path d="M12 21c0-5 .5-9 1-12"/><path d="M13 9c-2-3-6-3-8-1 3-1 5 0 8 1zM13 9c2-3 6-4 8-2-3 0-5 0-8 2zM13 9c-1-3 0-5 2-6-1 2-1 4-2 6z"/>',
+  d_flower_arch: '<path d="M5 21V11a7 7 0 0 1 14 0v10"/><circle cx="7" cy="8" r="1.5"/><circle cx="12" cy="4.5" r="1.5"/><circle cx="17" cy="8" r="1.5"/>',
+  d_lantern_lamp: '<path d="M12 2v3M9 5h6l1 2v7l-1 2H9l-1-2V7zM12 16v6M9 22h6"/>',
+  d_balloon_cluster: '<circle cx="8" cy="7" r="3.5"/><circle cx="16" cy="7" r="3.5"/><circle cx="12" cy="11" r="3.5"/><path d="M12 14.5V22M8 10.5l4 7M16 10.5l-4 7"/>',
+  d_cotton_cart: '<circle cx="12" cy="5.5" r="3"/><path d="M12 8.5V11M4 11h16v6H4z"/><circle cx="8" cy="19.5" r="1.8"/><circle cx="16" cy="19.5" r="1.8"/>',
+  d_golden_fountain: '<path d="M4 14h16l-2 5H6zM12 14V7M12 7c-2 0-4 2-5 5M12 7c2 0 4 2 5 5M12 3v1.5"/>',
+  d_firework_mortar: '<path d="M9 22l1-8h4l1 8zM12 11V9M12 5V3M7 7l1.5 1M17 7l-1.5 1M5 11h2M17 11h2"/>',
+  gift: '<path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12"/><path d="M12 9C10 5 6 5 7 7.5S12 9 12 9zM12 9c2-4 6-4 5-1.5S12 9 12 9z"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
+  snow: '<path d="M12 2v20M4 7l16 10M4 17L20 7M9 4l3 2 3-2M9 20l3-2 3 2"/>', sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>', mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/>',
   lang: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
   rank: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>', run: '<circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6M12 2v3"/>',
   tasks: '<path d="M4 6l2 2 3-3M4 12l2 2 3-3M4 18l2 2 3-3M12 6h8M12 12h8M12 18h8"/>', exit: '<path d="M14 4h6v16h-6M10 8l-4 4 4 4M6 12h10"/>',
@@ -50,7 +64,7 @@ export class HUD {
     </div>
   </div>
   <div class="row2" id="h-row2" hidden>
-    <div class="pill cash" id="h-rate">${ico('star')}<span class="lbl num" id="h-ratev"></span></div>
+    <div class="pill cash" id="h-rate">${ico('star')}<span class="rstack"><span class="lbl num" id="h-ratev"></span><span class="rl" data-t="s_rating"></span></span></div>
     <div class="pill rush" id="h-rush" hidden>${ico('coin')}<span class="lbl" id="h-rushv"></span></div>
     <div></div>
   </div>
@@ -74,7 +88,7 @@ export class HUD {
 <div class="pbar" id="h-pbar" hidden></div>
 <div class="edge" id="h-edge" hidden><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="rgba(14,22,38,.78)" stroke="#ffc23a" stroke-width="3"/><path d="M14 22h14M22 14l8 8-8 8" fill="none" stroke="#ffe27a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="stick" id="h-stick"><i id="h-knob"></i></div>
-<div class="ftue" id="h-ftue" hidden><div class="dim"></div><div class="fring"></div><div class="card"><span class="tx" id="h-ftx"></span><span class="st num" id="h-fst"></span><button id="h-fskip"><span class="lbl" data-t="b_skip"></span></button></div></div>
+<div class="ftue" id="h-ftue" hidden><div class="dim"></div><div class="fring"><svg class="fhand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-1c-2 0-3.3-.9-4.4-2.4L4 14.6a1.5 1.5 0 0 1 2.3-1.9L9 15z"/></svg></div><div class="card"><span class="tx" id="h-ftx"></span><span class="st num" id="h-fst"></span><button id="h-fskip"><span class="lbl" data-t="b_skip"></span></button></div></div>
 <div class="toast" id="h-toast" hidden></div>
 <div class="toast small" id="h-toast2" hidden></div>`;
     const q = (s) => ui.querySelector(s);
@@ -165,10 +179,11 @@ export class HUD {
   }
   showPalette(on) { this.el.pal.hidden = !on; }
 
-  /** Spotlight tutorial step at screen point (x, y) with radius r (px); null hides it. */
-  ftue(step, x, y, r, text, idx, total, onSkip) {
+  /** Spotlight tutorial step at screen point (x, y) with radius r (px); null hides it. Skip is bound once. */
+  ftue(step, x, y, r, text, idx, total, onSkip, glyph = '') {
     const f = this.el.ftue;
     if (!step) { f.hidden = true; return; }
+    if (f.dataset.g !== glyph) f.dataset.g = glyph; // 'drag' | 'swipe': an animated hand inside the ring shows the gesture
     f.hidden = false; f.style.setProperty('--fx', x + 'px'); f.style.setProperty('--fy', y + 'px'); f.style.setProperty('--fr', r + 'px');
     this.el.ftx.textContent = text; this.el.fst.textContent = `${idx}/${total}`;
     if (!this._skipBound) { this._skipBound = true; this.tap(this.el.fskip, () => onSkip()); }

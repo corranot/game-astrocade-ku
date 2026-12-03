@@ -35,7 +35,7 @@ float scClean; float scWet;`).replace('#include <map_fragment>', `#include <map_
   scWet = mk.g * scClean * uSheen;
   ${mode === 'paint'
     ? 'vec3 painted = uPaint * (0.78 + 0.32 * dot(diffuseColor.rgb, vec3(0.333)));\n  vec3 raw = diffuseColor.rgb * uDirtTint;\n  diffuseColor.rgb = mix(raw, painted, scClean);'
-    : 'vec3 dirt = gr * 0.9 * uDirtTint;\n  diffuseColor.rgb = mix(dirt, diffuseColor.rgb * (1.0 - scWet * 0.18), scClean);'}
+    : 'vec3 dirt = mix(gr * 0.85, diffuseColor.rgb * vec3(0.30, 0.31, 0.24), 0.3) * uDirtTint; // the stones show faintly under the grime\n  diffuseColor.rgb = mix(dirt, diffuseColor.rgb * (1.08 - scWet * 0.12), scClean);'}
 }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(${mode === 'paint' ? 'roughnessFactor' : '0.97'}, ${mode === 'paint' ? '0.28' : 'roughnessFactor'}, scClean);
 roughnessFactor = mix(roughnessFactor, 0.1, scWet);`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
