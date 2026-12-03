@@ -1690,7 +1690,19 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     noise, chase camera, FTUE, HUD motion). Note: Reel & Hatch is on three.js r161, so BatchedMesh `addInstance`
     (r166+) is not available there.
 
-223. **A noise-guarded perf gate exposes thin margins: cut the work the slow tier still draws** (Sunset Carnival perf r3,
+223. **Count draw calls before tuning pixels: one baked mesh per static instanced family** (Reel & Hatch wave 6 perf,
+    3 Dec 2026). *Broke:* the 4x-CPU perf gate read p95 19-23 ms; pixel ratio was already at its floor, and a profile
+    showed the frame was per-draw GL work, not pixels or game logic. 52 draws at the spawn view: six pier instanced
+    families plus lamps, deco pairs per sea, three farm glass walls, a rim+arrow pair, a far hut sign 800 m away and
+    a neighbour farm's creatures 45 m off. *Worked:* bake static instanced families (matrix + instance colour into
+    vertex colour, sway pivots moved with the instance) into one mesh; one shared glass mesh for all farms; rim and
+    arrow as one RGBA vertex-coloured geometry; hide far neighbour farms with hysteresis and a grow-in; draw only the
+    camera-facing side of one-sided signs. 52 -> 30 draws (hero body, eyes and mouths also one skinned draw), same picture. *Rule:* before a perf round, run a
+    renderBufferDirect probe at the gate view and list every draw with its owner; merge or cull anything static,
+    far or back-facing first. A same-moment A/B (old build vs new, alternating order) is the only fair read on a
+    noisy cloud host.
+
+224. **A noise-guarded perf gate exposes thin margins: cut the work the slow tier still draws** (Sunset Carnival perf r3,
 3 Dec 2026). *Broke:* the approved draft read p95 17.0 ms on the guarded perf gate while the reference scene was
 healthy, so the earlier PASS had been host luck. *Worked:* two cuts that keep the look: the low tier builds a coarser
 coaster (sweep every 4th point, 5-sided rails, plain-box ties, 7-segment feet), and static scenery batches are keyed by
@@ -1698,7 +1710,7 @@ material per ~22 m cell so a batch out of view is culled whole. Guarded perf the
 p50 4.8-5.3). *Rule:* judge perf only on the guarded gate, run 3x; when margin is thin, merge per area (not per
 material across the whole map) so frustum culling still works.
 
-224. **Fixing the start view is not enough: every view the player is left in must frame the rides** (Sunset Carnival
+225. **Fixing the start view is not enough: every view the player is left in must frame the rides** (Sunset Carnival
 perf r3 review, 3 Dec 2026). *Broke:* the coordinator rejected shots where ~45% of the portrait frame was empty
 near cobblestone. The default start view was fine (17% near floor); the bad shots were a walked-to spot left looking
 slightly down (pitch -0.05, the same pose some ride exits set), 35% near floor. The r2 fix only raised the start pitch.
