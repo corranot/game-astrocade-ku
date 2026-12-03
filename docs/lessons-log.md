@@ -1689,3 +1689,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     next digest. First digest: `docs/knowledge/2026-12-04-digest.md` (batching, skinned meshes, layout reads, perf
     noise, chase camera, FTUE, HUD motion). Note: Reel & Hatch is on three.js r161, so BatchedMesh `addInstance`
     (r166+) is not available there.
+
+223. **A noise-guarded perf gate exposes thin margins: cut the work the slow tier still draws** (Sunset Carnival perf r3,
+3 Dec 2026). *Broke:* the approved draft read p95 17.0 ms on the guarded perf gate while the reference scene was
+healthy, so the earlier PASS had been host luck. *Worked:* two cuts that keep the look: the low tier builds a coarser
+coaster (sweep every 4th point, 5-sided rails, plain-box ties, 7-segment feet), and static scenery batches are keyed by
+material per ~22 m cell so a batch out of view is culled whole. Guarded perf then passed 3/3 (p95 13.0-14.0, reference
+p50 4.8-5.3). *Rule:* judge perf only on the guarded gate, run 3x; when margin is thin, merge per area (not per
+material across the whole map) so frustum culling still works.
