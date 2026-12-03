@@ -24,15 +24,15 @@ module.exports = async (A) => {
   // 2. the tutorial by touch: answer what the game asks (its own hand hint, the bite, the reel), else walk to its goal
   const guide = () => G(() => { const g = window.__RH.play.guideTarget(); return g ? { tx: g.tx, hand: g.hand || '', mode: g.mode || '', to: !!g.to } : null; });
   const tapSel = async (sel) => { const c = await G((sel) => { const e = sel[0] === '#' || sel[0] === '.' ? document.querySelector(sel) : document.getElementById(sel); if (!e || !e.offsetWidth) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); if (!c) return false; await A.tap(c[0], c[1]); return true; };
-  const seen = new Set(); const waits = []; let castAt = 0, biteByBang = null, stuckTicks = 0, lastPos = '';
+  const seen = new Set(); const tutAt = []; const waits = []; let castAt = 0, biteByBang = null, stuckTicks = 0, lastPos = '';
   const t0 = Date.now();
   while (Date.now() - t0 < 300000) {
     s = await st(); if (s.tut >= s.done) break;
-    if (!seen.has(s.tut)) { seen.add(s.tut); await A.shot('tut-' + s.tut); }
+    if (!seen.has(s.tut)) { seen.add(s.tut); tutAt.push(s.tut + '@' + ((Date.now() - t0) / 1000).toFixed(1) + 's/$' + Math.round(s.cash)); await A.shot('tut-' + s.tut); }
     if (s.fish === 'wait' && !castAt) castAt = Date.now();
     if (s.fish === 'bite') {
       if (castAt) { waits.push((Date.now() - castAt) / 1000); castAt = 0; }
-      if (biteByBang === null) { await tapId('bite'); await A.wait(120); biteByBang = (await st()).fish; await A.shot('bite-tapped'); } else await tapId('bCast');
+      if (biteByBang === null) { await tapId('bite'); for (let i = 0; i < 6; i++) { await A.wait(80); biteByBang = (await st()).fish; if (biteByBang !== 'bite') break; } if (biteByBang === 'bite') console.log('  bite tap missed: ' + JSON.stringify(await G(() => { const e = document.getElementById('bite'), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); const { fish: { FISH }, play: { INPUT } } = window.__RH; return { at: [x | 0, y | 0], top: t && (t.id || t.className || t.tagName), hide: e.classList.contains('hide'), t: FISH.t, win: FISH.win, cpd: INPUT.castPointerDown, held: INPUT.castHeld }; }))); await A.shot('bite-tapped'); } else await tapId('bCast');
       continue;
     }
     if (['hook', 'reel'].includes(s.fish)) { await tapId('bCast'); await A.wait(90); continue; }
@@ -52,6 +52,7 @@ module.exports = async (A) => {
   A.check(['hook', 'reel', 'catch'].includes(biteByBang), `tapping the "!" itself hooks the bite (state after tap: ${biteByBang})`);
   A.check(waits.length > 0 && Math.max(...waits) <= 3.6, `cast-to-bite waits stay short (${waits.map((w) => w.toFixed(1)).join(', ')} s)`);
   console.log('  state', JSON.stringify(s));
+  { const ev = await G(() => (window.__ftue && window.__ftue.ev) || []); const first = {}; for (const [t, n] of ev) if (!(n in first)) first[n] = +(t / 1000).toFixed(1); console.log('  PACE ' + JSON.stringify(first) + ' steps ' + tutAt.join(' ')); }
   // 3. the HUD at 360x780: every visible piece on screen and no two overlapping (the left column, right grid, hint, controls)
   const hudCheck = async (tag) => { const r = await G(() => { const ids = ['pCash', 'pSpeed', 'pLuck', 'evChip', 'pMis', 'festivalHud', 'tGear', 'tInc', 'tFarm', 'tCodex', 'tRanks', 'tGift', 'hint', 'banner', 'offer', 'hotbar', 'bAct', 'bCast', 'stk', 'meter', 'rareShare'];
     const box = ids.map((id) => { const e = document.getElementById(id); if (!e || !e.offsetWidth) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return null; const q = e.getBoundingClientRect(); return { id, l: q.left, t: q.top, r: q.right, b: q.bottom }; }).filter(Boolean);
@@ -78,6 +79,10 @@ module.exports = async (A) => {
     for (let i = 0; i < 30 && await vis('cut'); i++) await A.wait(500); // a random Golden Run card can play here
     A.check((await st()).tread, 'tapping keeps the player on the belt'); await A.shot('treadmill-tapping'); { const r = await rects('tread'); console.log('  RECTS tread ' + JSON.stringify(r)); }
     await tapId('bAct'); await A.wait(600); A.check(!(await st()).tread, 'HOP OFF leaves the belt by touch');
+    // the free Aura Roll (the tutorial-finish reward) plays once the player is off the belt: check it, then let it close
+    { let roll = false; for (let i = 0; i < 60 && !roll; i++) { roll = (await st()).panel === 'pnSpin' || await G(() => window.__RH.core.S.rollSeen); if (!roll) await A.wait(250); }
+      if (!roll) console.log('  roll blocked by ' + JSON.stringify(await G(() => { const R = window.__RH; return { rollT: R.core.S.rollT, seen: R.core.S.rollSeen, panel: R.shop.PANEL.open || '', tread: !!R.play.PLAYER.tread, chase: !!R.chase.CHASE.on, phase: R.play.GAME.phase, cut: !!R.cut.CUT.on, dream: !!R.dream.DREAM.on, due: R.roll.AROLL.due, lastTut: R.roll.AROLL.lastTut, tut: R.core.S.tut }; })));
+      A.check(roll, 'the free Aura Roll plays after the tutorial, once off the belt'); if (roll) { await A.shot('aura-roll'); for (let i = 0; i < 30 && (await st()).panel === 'pnSpin'; i++) { await tapSel('#pnSpin'); await A.wait(400); } } }
   } else A.check(false, `the guide leads to the treadmill and it is mounted by touch (${JSON.stringify(s)})`);
 
   // 5. every HUD button opens its panel by touch and its close button shuts it, after another lost lift

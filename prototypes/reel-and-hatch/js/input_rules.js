@@ -13,6 +13,24 @@ export function shouldTapCastOnRelease(pendingCharge, charging, state) {
   return Boolean(pendingCharge && !charging && state === 'idle');
 }
 
+// A cast press whose lift never arrives (the Android app after a lost lift) releases itself after this long, through
+// the normal release path, so the meter never swings forever. It lets go at the top of the first swing: a strong
+// cast, but above the sweet spot, so holding never beats a timed release.
+export const CAST_LOST_MS = CAST_CHARGE_DELAY_MS + 1150;
+
+export function castHoldLost(heldMs, limitMs = CAST_LOST_MS) {
+  return Number.isFinite(heldMs) && heldMs >= limitMs;
+}
+
+// Once lifts are known to be lost (a new press came with the id of a stick that never lifted, as in the Android app
+// after a lost lift), a stick finger that sends no move for this long has lifted: the stick lets go so the hero
+// stops, and the same finger's next move picks it up again. Before that, a still finger keeps steering.
+export const STICK_LOST_MS = 600;
+
+export function stickLost(lastMoveAt, now, limitMs = STICK_LOST_MS) {
+  return Number.isFinite(lastMoveAt) && Number.isFinite(now) && now - lastMoveAt >= limitMs;
+}
+
 export function chargeMeterForHold(heldMs, meterSeconds = 1.15, delayMs = CAST_CHARGE_DELAY_MS) {
   if (!Number.isFinite(heldMs) || !Number.isFinite(meterSeconds) || meterSeconds <= 0) return 0;
   const turns = Math.max(0, (heldMs - delayMs) / 1000 / meterSeconds);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { CAST_CHARGE_DELAY_MS, chargeMeterForHold, chargeReleasePower, matchesCastPointer, shouldFallbackReelClick, shouldStartCastCharge, shouldTapCastOnRelease } from '../js/input_rules.js';
+import { CAST_CHARGE_DELAY_MS, CAST_LOST_MS, STICK_LOST_MS, stickLost, castHoldLost, chargeMeterForHold, chargeReleasePower, matchesCastPointer, shouldFallbackReelClick, shouldStartCastCharge, shouldTapCastOnRelease } from '../js/input_rules.js';
 
 assert.equal(shouldFallbackReelClick(true, 1, 'reel'), true, 'click fallback covers touch browsers without pointer events');
 assert.equal(shouldFallbackReelClick(true, 1, 'reel', true), false, 'a handled pointer press cannot be counted twice');
@@ -24,3 +24,12 @@ assert.equal(chargeReleasePower(CAST_CHARGE_DELAY_MS + 40, 1.15, 0.22), 0.22, 'n
 assert.ok(Math.abs(chargeReleasePower(CAST_CHARGE_DELAY_MS + 575, 1.15, 0.22) - 0.5) < 0.002, 'release uses the exact held-time power');
 
 console.log('cast hold, tap fallback, and reel de-dup rules ok');
+
+assert.equal(castHoldLost(CAST_LOST_MS - 1), false, 'a deliberate hold keeps charging');
+assert.equal(castHoldLost(CAST_LOST_MS), true, 'a hold whose lift never came releases itself');
+assert.equal(castHoldLost(NaN), false, 'no press time, no release');
+assert.equal(chargeReleasePower(CAST_LOST_MS, 1.15, 0.22), 1, 'auto release casts at full power');
+assert.ok(chargeMeterForHold(CAST_LOST_MS, 1.15) > 0.94, 'auto release is never a perfect (sweet spot .84-.94) cast');
+assert.equal(stickLost(1000, 1000 + STICK_LOST_MS - 1), false, 'a moving stick keeps steering');
+assert.equal(stickLost(1000, 1000 + STICK_LOST_MS), true, 'a stick with no moves lets go');
+assert.equal(stickLost(undefined, 5000), false, 'no move time, no release');
