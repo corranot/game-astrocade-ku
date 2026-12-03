@@ -57,7 +57,7 @@ new round.
 
 | # | What | Status (3 Dec 2026) | Cost | Expected gain | Fits budget |
 |---|---|---|---|---|---|
-| 1 | `tools/ui-lint.mjs` shared gate (above) | **IMPLEMENTED** (`tools/ui-lint.mjs`, wired in `tools/ci-checks.sh`) | 1 day | kills the most frequent blocker class | 0 KB shipped |
+| 1 | `tools/ui-lint.js` shared gate (above) | **IMPLEMENTED** (`tools/ui-lint.js`, wired in `tools/ci-checks.sh`) | 1 day | kills the most frequent blocker class | 0 KB shipped |
 | 2 | One render preset module (`tools/kit/render-preset.js`): AA, tone mapping, colour pipeline, pixel ratio, shader pre-warm, alpha-to-coverage | **IMPLEMENTED** (`tools/kit/render-preset.js`) | 1 day + per-game swap | fixes aliasing and washed-out colour everywhere at once | ~2 KB |
 | 3 | Icons rendered from the game's own 3D models (`renderModelIcon` at boot) + uniform duotone SVG icon sprite (`hud-tactile.js`); game-icons/Kenney as fallback | **IMPLEMENTED** (`tools/kit/render-preset.js` + `tools/kit/hud-tactile.js`) | 1 day | icons match the world, no "cheap clip-art" look | 0 KB of images; ~1 KB code |
 | 4 | Shared juice & audio modules: second-order spring, trauma shake, hit-stop, squash, instanced bursts, `fwidth` shockwaves, pitch-varied SFX (ZzFX), pentatonic combos, ducking, ambience | **IMPLEMENTED** (`tools/kit/fx-juice.js` + `tools/kit/audio-synth.js`) | 1 day | consistent "feel" across games | ~3 KB gzip |

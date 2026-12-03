@@ -1,6 +1,6 @@
 # AAA Studio Craft Kit & Automated UI Quality Standard (MANDATORY — ALWAYS LOADED)
 
-Owner standing rule (Larisha, 3 Dec 2026): **every new game and every major visual/UI/FX/audio polish pass uses the shared AAA Craft Kit (`tools/kit/`) and passes the automated UI lint gate (`tools/ui-lint.mjs`) by default — never rebuild shaders, juice, tactile HUD CSS, icons, or procedural SFX from scratch per game.**
+Owner standing rule (Larisha, 3 Dec 2026): **every new game and every major visual/UI/FX/audio polish pass uses the shared AAA Craft Kit (`tools/kit/`) and passes the automated UI lint gate (`tools/ui-lint.js`) by default — never rebuild shaders, juice, tactile HUD CSS, icons, or procedural SFX from scratch per game.**
 
 > **Evidence boundary:** This file defines **`[STUDIO RULE]`** and **`[DESIGN CHOICE]`** quality standards built to target **`[SEEN: Statsig CFG 2545188187, polish_level: exceptional]`** and **`[SEEN: FEED_GAME_FPS Optimal 40+]`** while respecting Astrocade's plain-JS single-bundle upload runtime. Never present studio craft choices as Astrocade backend hard gates (see `.claude/rules/astrocade-backend-evidence.md`).
 
@@ -18,9 +18,9 @@ Astrocade uploads only `index.html`, `*.js`, and `*.mjs` (`tools/astrocade-uploa
 
 ## 2. Build-Time & Automated QA Gates (`0 KB` Runtime Cost) `[STUDIO RULE]`
 
-- **Shared UI lint gate (`tools/ui-lint.mjs`):** Run `node tools/ui-lint.mjs prototypes/<game>` across `360x640`, `360x780`, `412x915` × 7 languages (`en, id, es, hi, ar, vi, bn`) before any draft is called ready. Fails on clipped DOM or Indic matra text, pairwise HUD overlaps, off-grid controls, tap targets `< 44 px`, WCAG contrast failures, monochrome dead bands `> 24 px`, and clipped canvas-drawn signs (`window.__uiBoxes` / `window.__kitCanvasBoxes`).
+- **Shared UI lint gate (`tools/ui-lint.js`, the only one; `tools/ui-lint.mjs` is an alias):** Run `node tools/ui-lint.js prototypes/<game>` across `360x640`, `360x780`, `412x915` × 8 languages (`en, id, ar, es, fr, vi, hi, bn`) before any draft is called ready. FAILs on text cut by an overflow box, ellipsis or the screen edge (Indic/Arabic marks included, confirmed by pixels), text covered by another element, tap targets `< 24 px`, contrast `< 3:1`, flat dead bands `>= 24 px`, and canvas text off its canvas, overlapping, or not fitting (`window.__uiBoxes`, `window.__kitCanvasBoxes`). WARNs on tap targets `< 44 px` (the kit's `.kit-btn` 48 px is the target), contrast under WCAG AA and HUD gaps off the 8 px grid. Thresholds live only in `CLAUDE.md` "UI lint gate".
 - **Build-time asset optimizer (`tools/optimize-assets.sh`):** Run before adding raw `.glb`/`.gltf`, `.svg`, `.png`/`.jpg`, or `.wav` assets so textures stay `<= 512 px` WebP and models stay `< 400 KB`.
-- **CI enforcement (`tools/ci-checks.sh` + `tools/check-aaa-craft.mjs`):** Every PR automatically runs `tools/kit/kit.test.mjs`, `tools/ui-lint.mjs --self-test`, `tools/check-aaa-craft.mjs`, and verifies byte-identical copies of any adopted `tools/kit/*.js` module.
+- **CI enforcement (`tools/ci-checks.sh` + `tools/check-aaa-craft.mjs`):** Every PR automatically runs `tools/kit/kit.test.mjs`, `tools/check-aaa-craft.mjs`, `tools/ui-lint.js --self-test` (Checks bundle job, needs Chromium) and `tools/ui-lint.js` on every game the PR touches, and verifies byte-identical copies of any adopted `tools/kit/*.js` module.
 
 ## 3. Non-Negotiable Craft Defaults `[DESIGN CHOICE]`
 

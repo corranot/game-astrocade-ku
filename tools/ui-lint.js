@@ -9,12 +9,14 @@
 //   FAIL tap       an interactive element is smaller than 24x24 CSS px (WCAG 2.2 SC 2.5.8 minimum)
 //   FAIL contrast  text vs the pixels around it is below 3:1 (counts a text-shadow / stroke outline)
 //   FAIL deadband  a single flat colour fills >= 24 px at the top or bottom of the screen (or the whole screen)
-//   FAIL canvas    a box from the optional window.__uiBoxes() hook: drawn text wider than its box, or two boxes overlap
+//   FAIL canvas    a window.__uiBoxes() box with text wider than it or overlapping another, or a fitCanvasText() box
+//                  (window.__kitCanvasBoxes) the text could not shrink into
 //   WARN tap-44    interactive element under 44x44 (Apple HIG; Material asks 48 dp)
 //   WARN contrast  below WCAG AA for its size (4.5:1, or 3:1 at >= 24 px / >= 18.66 px bold)
 //   WARN grid      a fixed/absolute HUD control's gap to the nearest screen edge (after safe area) is off the 8 px grid
 //
-// Canvas-drawn text is invisible to the DOM. A game can expose window.__uiBoxes = () => [{ text, x, y, w, h, textW }]
+// Canvas text is read three ways: every fillText/strokeText on an on-screen canvas (off canvas or overlapping), the
+// boxes tools/kit/hud-tactile.js fitCanvasText() records in window.__kitCanvasBoxes, and a game's own hook: window.__uiBoxes = () => [{ text, x, y, w, h, textW }]
 // (CSS px, textW from ctx.measureText) so its drawn labels and signs are checked too (lesson 190).
 //
 // Usage: node tools/ui-lint.js <game dir> [out dir]          exits 1 on any FAIL
@@ -145,6 +147,10 @@ function measure() {
       for (const [side, g] of gaps) { const off = g % 8; if (off > 1 && off < 7) out.push({ level: 'WARN', rule: 'grid', who, text: label, rect: R(r), msg: `${side} gap ${g.toFixed(1)} px is off the 8 px grid` }); }
     }
   }
+  // tools/kit/hud-tactile.js fitCanvasText() boxes: text that could not shrink into its box
+  for (const k of (Array.isArray(window.__kitCanvasBoxes) ? window.__kitCanvasBoxes : [])) {
+    if (k.width > k.maxW + 1 || k.height > k.maxH + 1) out.push({ level: 'FAIL', rule: 'canvas', who: 'kit:' + k.id, text: String(k.text).slice(0, 40), msg: `fitCanvasText ${Math.round(k.width)}x${Math.round(k.height)} in a ${Math.round(k.maxW)}x${Math.round(k.maxH)} box at ${k.fontSize}px` });
+  }
   // canvas-drawn text boxes from the game's own hook
   if (typeof window.__uiBoxes === 'function') {
     let bx = []; try { bx = window.__uiBoxes() || []; } catch (e) { out.push({ level: 'FAIL', rule: 'canvas', who: '__uiBoxes', text: '', msg: 'hook threw: ' + e.message }); }
@@ -230,7 +236,7 @@ function cutPixels({ a, b, c, clip, box }) {
 async function run(browser, base, lang, [w, h], flow, cropDir, crops, opts) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: lang });
   await ctx.addInitScript(() => {
-    const C = CanvasRenderingContext2D.prototype; window.__uilDraws = [];
+    const C = CanvasRenderingContext2D.prototype; window.__uilDraws = []; window.__kitCanvasBoxes = [];
     for (const k of ['fillText', 'strokeText']) { const f = C[k]; C[k] = function (str, x, y, mw) {
       try { const c = this.canvas; if (window.__uilDraws.length < 400 && c && c.isConnected) { const m = this.measureText(String(str)), t = this.getTransform();
         window.__uilDraws.push({ c, str: String(str), x, y, mw, t: [t.a, t.b, t.c, t.d, t.e, t.f], l: m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent, w: m.width }); } } catch (e) { }
@@ -256,7 +262,7 @@ async function run(browser, base, lang, [w, h], flow, cropDir, crops, opts) {
     tap: async (x, y) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(80); },
     probe: (f, a) => p.evaluate(f, a),
     check: async (name) => {
-      await p.evaluate(() => new Promise((ok) => { window.__uilDraws = []; requestAnimationFrame(() => requestAnimationFrame(ok)); }));
+      await p.evaluate(() => new Promise((ok) => { window.__uilDraws = []; if (Array.isArray(window.__kitCanvasBoxes)) window.__kitCanvasBoxes.length = 0; requestAnimationFrame(() => requestAnimationFrame(ok)); }));
       const m = await p.evaluate(measure);
       cover.dom += m.nDom; cover.canvas += m.nCanvas;
       const png = (await p.screenshot({ scale: 'css', type: 'png' })).toString('base64');
