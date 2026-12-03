@@ -129,13 +129,31 @@ export function sweep(points, radius, radial = 6, closed = false) {
   return g;
 }
 
+/** Geometry detail switch: low-tier phones build rounded edges and bulbs with fewer segments (same silhouette). */
+export const GEO = { lite: false };
+
+/**
+ * Low tier: a PBR material shades with the cheaper Lambert model in place (same colours, maps, bump, glow, vertex
+ * tint and shader hooks; hooks on PBR-only chunks simply do not apply). Switched before its first compile, so later
+ * colour or glow changes still land. Kit and other metal-masked materials get a soft reflection, not a mirror.
+ */
+export function toLite(m) {
+  if (!GEO.lite || !m || !m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return m;
+  m.isMeshStandardMaterial = false; m.isMeshLambertMaterial = true; m.type = 'MeshLambertMaterial';
+  if (m.defines) { delete m.defines.STANDARD; delete m.defines.PHYSICAL; }
+  m.combine = THREE.MixOperation; m.refractionRatio = 0.98;
+  m.reflectivity = !m.envMap ? 0 : (m.vertexColors && m.metalness === 1 && m.roughness === 1 ? 0.14 : Math.min(0.6, (m.metalness || 0) * 0.6 + 0.08));
+  m.needsUpdate = true; return m;
+}
+
 /** Rounded box via an extruded rounded rectangle (bevelled edges, never a bare cube). */
 export function roundBox(w, h, d, r = 0.06, seg = 2) {
+  if (GEO.lite) seg = 1;
   const T = THREE, s = new T.Shape(), x = -w / 2 + r, y = -h / 2 + r, W = w - 2 * r, H = h - 2 * r;
   s.moveTo(x, y - r); s.lineTo(x + W, y - r); s.quadraticCurveTo(x + W + r, y - r, x + W + r, y); s.lineTo(x + W + r, y + H);
   s.quadraticCurveTo(x + W + r, y + H + r, x + W, y + H + r); s.lineTo(x, y + H + r); s.quadraticCurveTo(x - r, y + H + r, x - r, y + H);
   s.lineTo(x - r, y); s.quadraticCurveTo(x - r, y - r, x, y - r);
-  const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: seg, curveSegments: 3 });
+  const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: seg, curveSegments: GEO.lite ? 1 : 3 });
   g.translate(0, 0, -(d - 2 * r) / 2);
   return g;
 }

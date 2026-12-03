@@ -1602,3 +1602,31 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      round: the perf gate now FAILs on shader/program compile errors and WebGL warnings (a tier that fails to compile
      drops scenery and still "passed"); three's "KHR_parallel_shader_compile not supported" notice on software GL is
      not a game error and is filtered.
+
+216. **A tap outside a panel closes it, and the same finger must not press what was under it (Sunset Carnival,
+    3 Dec 2026).** *Asked:* the owner made tap-outside-to-close mandatory for every panel, a 1:1 joystick, smooth
+    frames on every device, a living AAA HUD and a special FTUE. *Worked:* panels close on the outside press (so a
+    lost lift still closes them) and that finger's lift and click are swallowed in the capture phase, so a button under
+    the panel (the audit taps the Shop button's own spot) never fires. *Broke:* a first version laid a clear shield
+    element over the screen; with no lift (reuse mode) it stayed 600 ms and ate the next tap (Exit, then Ride, failed).
+    A new press must end the swallow at once and reach its own target; the closing sheet drops its `.modal` class at once
+    and fades out. The kit `ToastMerger` (verbatim `hud-tactile.js`) queues big toasts one at a time and merges small
+    ones into a short stack; cash counts up with a coin arcing into the pill. A stick test drags at 8 angles x 3
+    headings by real touch and needs 0 deg error; it must stand at the most open plaza spot, because a wall slide
+    reads as a 9-20 deg error. Headless software GL starts CSS animations late, so motion strips pause the
+    animations at fixed times instead of racing screenshots, and an effect hides on its own `animationend`, not on a
+    timer. *Rule:* outside-close uses press + a swallow of that finger's lift/click, never a covering element; joystick checks run away from colliders; motion evidence is
+    sampled at fixed animation times.
+
+217. **A perf gate that passes because shaders failed to compile is not a pass; check the console and the picture**
+    (Sunset Carnival, 3 Dec 2026). *Broke:* to cut fragment cost on low-tier phones the standard materials were
+    switched to Lambert in place (`type`/`isMeshLambertMaterial`), but each kept the `STANDARD` shader define, so
+    about 38 programs failed to link (`dfgLUT`, `roughness` undeclared) and three.js skipped those draws. The perf gate
+    then read 7-8 ms p50 "PASS 3/3" because the carousel canopy, trees and deck were simply not drawn; the red-team
+    shot showed it as an odd flat band. *Worked:* drop `defines.STANDARD`/`PHYSICAL` on the switch (0 shader errors,
+    scenery back, low tier looks the same as the PBR shot), apply the same switch to hooked materials (kit vertex
+    tint, dirt wash, sway; hooks on PBR-only chunks just do not apply) and to the finished-surface swap, and build
+    rounded edges and bulbs with fewer segments on low tier (147K to 121K triangles). Honest result at 4x CPU: p50
+    8.7-9.4 ms, p95 15.0-16.6 ms, 3/3 PASS; the remaining spikes are software-GL stalls inside `renderer.render`, not
+    game JS. *Rule:* every perf run also records console errors (`WebGLProgram`, `VALIDATE_STATUS`) and a screenshot;
+    any shader error voids the perf result.

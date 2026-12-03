@@ -5,6 +5,9 @@
 // non-blocking spotlight tutorial and modal sheets. Every control carries an icon AND a short text label.
 
 import { t } from './i18n.js';
+import { ToastMerger } from './hud-tactile.js';
+
+const RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const P = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', hint: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14M12 17.5v.5"/>',
@@ -88,19 +91,25 @@ export class HUD {
 <div class="pbar" id="h-pbar" hidden></div>
 <div class="edge" id="h-edge" hidden><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="rgba(14,22,38,.78)" stroke="#ffc23a" stroke-width="3"/><path d="M14 22h14M22 14l8 8-8 8" fill="none" stroke="#ffe27a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="stick" id="h-stick"><i id="h-knob"></i></div>
-<div class="ftue" id="h-ftue" hidden><div class="dim"></div><div class="fring"><svg class="fhand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-1c-2 0-3.3-.9-4.4-2.4L4 14.6a1.5 1.5 0 0 1 2.3-1.9L9 15z"/></svg></div><div class="card"><span class="tx" id="h-ftx"></span><span class="st num" id="h-fst"></span><button id="h-fskip"><span class="lbl" data-t="b_skip"></span></button></div></div>
+<div class="ftue" id="h-ftue" hidden><div class="dim"></div><div class="fring"><svg class="fhand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-1c-2 0-3.3-.9-4.4-2.4L4 14.6a1.5 1.5 0 0 1 2.3-1.9L9 15z"/></svg></div><div class="card"><span class="fico" id="h-fico"></span><span class="tx" id="h-ftx"></span><span class="st num" id="h-fst"></span><button id="h-fskip"><span class="lbl" data-t="b_skip"></span></button><i class="fprog"><b id="h-fpb"></b></i></div></div>
+<div class="fcele" id="h-fcele" hidden><i class="fchk">${ico('done')}</i><b class="fok"></b><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span></div>
 <div class="toast" id="h-toast" hidden></div>
-<div class="toast small" id="h-toast2" hidden></div>`;
+<div class="tstack" id="h-toast2"></div>`;
     const q = (s) => ui.querySelector(s);
     this.el = {
       menu: q('#h-menu'), goal: q('#h-goal'), gt: q('#h-gt'), gb: q('#h-gb'), gn: q('#h-gn'), hint: q('#h-hint'), cash: q('#h-cash'), cashv: q('#h-cashv'), timer: q('#h-timer'), timerv: q('#h-timerv'),
       row2: q('#h-row2'), rate: q('#h-rate'), ratev: q('#h-ratev'), rush: q('#h-rush'), rushv: q('#h-rushv'), hintp: q('#h-hintp'), side: q('#h-side'), pal: q('#h-pal'),
       xh: q('#h-xh'), xr: q('#h-xr'), act: q('#h-act'), sub: q('#h-sub'), abtn: q('#h-abtn'), ring: q('#h-ring'), aico: q('#h-aico'), alb: q('#h-alb'), dbar: q('#h-dbar'), pbar: q('#h-pbar'),
-      edge: q('#h-edge'), stick: q('#h-stick'), knob: q('#h-knob'), ftue: q('#h-ftue'), ftx: q('#h-ftx'), fst: q('#h-fst'), fskip: q('#h-fskip'), toast: q('#h-toast'), toast2: q('#h-toast2'), aura: q('.goldaura'),
+      edge: q('#h-edge'), stick: q('#h-stick'), knob: q('#h-knob'), ftue: q('#h-ftue'), ftx: q('#h-ftx'), fico: q('#h-fico'), fpb: q('#h-fpb'), fcele: q('#h-fcele'), fst: q('#h-fst'), fskip: q('#h-fskip'), toast: q('#h-toast'), toast2: q('#h-toast2'), aura: q('.goldaura'),
       shop: q('#h-shop'), decor: q('#h-decor'), night: q('#h-night'), photo: q('#h-photo'), ride: q('#h-ride'), vault: q('#h-vault'),
     };
     this.refresh();
     this.hintT = 0; this.actKey = ''; this.goalKey = '';
+    // toasts: one celebration at a time (queued, never overwritten) plus up to 3 merged small lines
+    this.tm = new ToastMerger({ maxParts: 3 }); this._cele = null; this._rows = new Map(); this._flying = 0;
+    this.cashT = null; this.cashS = 0; this._bumpT = 0; this._last = performance.now();
+    const loop = () => { if (this.disposed) return; this._tick(); this.raf = requestAnimationFrame(loop); };
+    this.raf = requestAnimationFrame(loop);
   }
   /** Re-applies every static label (after a language change). */
   refresh() { for (const n of this.ui.querySelectorAll('[data-t]')) n.textContent = t(n.getAttribute('data-t')); if (this.actKey) this.setAction(this.actKey, this.actIco, true); }
@@ -112,7 +121,7 @@ export class HUD {
     this.el.gb.style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
     this.el.gb.parentNode.parentNode.hidden = frac < 0;
     if (num !== this.el.gn.textContent) this.el.gn.textContent = num;
-    if (words !== this.el.gt.textContent || this._goalW !== this.el.gt.clientWidth) { this.el.gt.textContent = words; this.fitGoal(); }
+    if (words !== this.el.gt.textContent || this._goalW < 0) { this.el.gt.textContent = words; this.fitGoal(); }
   }
   /** Steps the goal font down from 13 to 10 units until the words fit one line. */
   fitGoal() {
@@ -121,6 +130,8 @@ export class HUD {
     for (let f = 13; f > 10 && sp.scrollWidth > sp.clientWidth + 0.5; f -= 0.5) sp.style.fontSize = (f - 0.5) * u + 'px';
     this._goalW = sp.clientWidth;
   }
+  /** The screen size changed: the goal words are fitted again on the next update. */
+  relayout() { this._goalW = -1; }
   popGoal() { const g = this.el.goal; g.classList.remove('gpop'); void g.offsetWidth; g.classList.add('gpop'); }
   /** Action button: label key + icon; hidden when key is null. */
   setAction(key, icon, show = true) {
@@ -132,37 +143,88 @@ export class HUD {
   setRing(p) { this.el.ring.style.setProperty('--p', (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'); this.el.xr.style.setProperty('--p', (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'); }
   setXH(show, hot) { this.el.xh.hidden = !show; this.el.xh.classList.toggle('hot', !!hot); }
   setRight(kind) { this.el.hint.hidden = kind !== 'hint'; this.el.cash.hidden = kind !== 'cash'; this.el.timer.hidden = kind !== 'timer'; }
-  setCash(n) { const s = fmtCash(n); if (this.el.cashv.textContent !== s) this.el.cashv.textContent = s; }
+  /** Cash target; the pill counts up (or down) to it and bumps on every gain. */
+  setCash(n) {
+    if (this.cashT === null || RM) { this.cashS = n; this._showCash(); }
+    else if (n > this.cashT + 0.5) this._bump();
+    this.cashT = n;
+  }
+  _showCash() { const s = fmtCash(this.cashS); if (this.el.cashv.textContent !== s) this.el.cashv.textContent = s; }
+  _bump() {
+    const now = performance.now(); if (now - this._bumpT < 140) return; this._bumpT = now;
+    const c = this.el.cash; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+  }
+  /** Per-frame UI life: cash count-up and the toast queue. */
+  _tick() {
+    const now = performance.now(), dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
+    if (this.cashT !== null && this.cashS !== this.cashT) {
+      const d = this.cashT - this.cashS; this.cashS = Math.abs(d) < 1 ? this.cashT : this.cashS + d * Math.min(1, dt * 9) + Math.sign(d) * Math.min(Math.abs(d), dt * 40);
+      this._showCash();
+    }
+    const r = this.tm.step(dt), cel = this.tm._celebrating; // the item object tells a new celebration from a repeat of the same words
+    if (cel !== this._cele) { this._cele = cel; if (cel) this._showBig(cel.text); else this.el.toast.hidden = true; }
+    this._renderRows(r.lines);
+  }
   setTimer(s) { if (this.el.timerv.textContent !== s) this.el.timerv.textContent = s; }
   setRating(r) { this.el.ratev.textContent = r.toFixed(1); }
   setRush(text) { this.el.rush.hidden = !text; this.el.aura.hidden = !text; if (text) this.el.rushv.textContent = text; }
   showRow2(on) { this.el.row2.hidden = !on; }
-  showSide(on) { this.el.side.hidden = !on; }
+  showSide(on) { const s = this.el.side; if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); } s.hidden = !on; }
   setNightBtn(isNight) { const b = this.el.night; b.querySelector('.ico').outerHTML = ico(isNight ? 'day' : 'night'); b.querySelector('.lbl').setAttribute('data-t', isNight ? 'b_day' : 'b_night'); b.querySelector('.lbl').textContent = t(isNight ? 'b_day' : 'b_night'); }
   setBadge(el, on) { el.classList.toggle('badge', !!on); }
 
   /** Two-line hint pill that fades after `ms`. */
   hint(text, ms = 4200) { const h = this.el.hintp; h.textContent = text; h.classList.remove('off'); clearTimeout(this.hintT); this.hintT = setTimeout(() => h.classList.add('off'), ms); }
   hideHint() { clearTimeout(this.hintT); this.el.hintp.classList.add('off'); }
+  /** Queue a toast: big ones play one at a time, small ones merge into a short stack (same words refresh, never repeat). */
   toast(text, small) {
-    const el = small ? this.el.toast2 : this.el.toast; el.hidden = false; el.textContent = text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    // with a dialog open the toast sits in the free band above (or below) it, never over its title or buttons
+    if (small) this.tm.pushPart(text, text, 2.2, 1);
+    else this.tm.pushCelebration(text, text, 1.9, 1);
+    this._tick();
+  }
+  /** Where a toast may sit with a dialog open: the free band above or below it, never over its title or buttons. */
+  _place(el, h) {
     el.style.top = '';
     const md = this.modalEl && this.modalEl.querySelector('.modal');
-    if (md) {
-      const r = md.getBoundingClientRect(), R = el.offsetParent ? el.offsetParent.getBoundingClientRect() : { top: 0, height: innerHeight }, h = el.offsetHeight, g = 8;
-      const hudB = this.el.goal ? this.el.goal.getBoundingClientRect().bottom - R.top : 0; // the top HUD row stays clear too
-      const above = r.top - R.top - hudB, below = R.top + R.height - r.bottom;
-      if (above >= h + g * 2) el.style.top = (hudB + above / 2) + 'px';
-      else if (below >= h + g * 2) el.style.top = (r.bottom - R.top + g + h / 2) + 'px';
-      else { el.hidden = true; return; } // no free band: the dialog itself shows the result
+    if (!md) return true;
+    const r = md.getBoundingClientRect(), R = this.ui.getBoundingClientRect(), g = 8;
+    const hudB = this.el.goal ? this.el.goal.getBoundingClientRect().bottom - R.top : 0; // the top HUD row stays clear too
+    const above = r.top - R.top - hudB, below = R.top + R.height - r.bottom;
+    if (above >= h + g * 2) el.style.top = (hudB + above / 2) + 'px';
+    else if (below >= h + g * 2) el.style.top = (r.bottom - R.top + g + h / 2) + 'px';
+    else return false; // no free band: the dialog itself shows the result
+    return true;
+  }
+  _showBig(text) {
+    const el = this.el.toast; el.hidden = false; el.innerHTML = `${ico('star')}<span class="tt"></span>${ico('star')}`; el.querySelector('.tt').textContent = text;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    if (!this._place(el, el.offsetHeight)) el.hidden = true;
+  }
+  _renderRows(lines) {
+    const st = this.el.toast2, want = new Set(lines);
+    for (const [k, row] of this._rows) if (!want.has(k)) { this._rows.delete(k); row.classList.add('out'); setTimeout(() => row.remove(), 220); }
+    for (const k of lines) if (!this._rows.has(k)) {
+      const row = document.createElement('div'); row.className = 'trow'; row.innerHTML = `<i class="tdot"></i><span></span>`; row.lastChild.textContent = k;
+      st.appendChild(row); this._rows.set(k, row);
     }
-    clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 1950);
+    st.hidden = !this._rows.size;
+    if (this._rows.size && !this._place(st, st.offsetHeight)) st.hidden = true;
   }
   /** Floating +$ at screen point. */
   pop(x, y, text) {
     const p = document.createElement('div'); p.className = 'pop'; p.textContent = text; p.style.left = x + 'px'; p.style.top = y + 'px';
     this.ui.appendChild(p); setTimeout(() => p.remove(), 1150);
+    // a coin arcs from the guest into the cash pill, which bumps as it lands
+    const c = this.el.cash; if (RM || c.hidden || this._flying >= 5 || !c.animate || !/^\+\$/.test(text)) return;
+    const R = this.ui.getBoundingClientRect(), b = c.querySelector('.ico').getBoundingClientRect(), tx = b.left + b.width / 2 - R.left, ty = b.top + b.height / 2 - R.top;
+    const f = document.createElement('div'); f.className = 'cfly'; f.innerHTML = ico('coin'); f.style.left = x + 'px'; f.style.top = y + 'px'; this.ui.appendChild(f); this._flying++;
+    const dx = tx - x, dy = ty - y;
+    const a = f.animate([
+      { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${dx * 0.25}px),calc(-50% + ${dy * 0.1 - 40}px)) scale(1.15)`, opacity: 1, offset: 0.3 },
+      { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.7)`, opacity: 1 },
+    ], { duration: 720, easing: 'cubic-bezier(.45,0,.75,.6)', delay: 120, fill: 'both' });
+    a.onfinish = () => { f.remove(); this._flying--; this._bump(); };
   }
   /** Edge arrow at (x, y) pointing angle (radians); hidden when null. */
   edge(x, y, a) { const e = this.el.edge; if (x === null) { e.hidden = true; return; } e.hidden = false; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.transform = `rotate(${a}rad)`; }
@@ -180,15 +242,24 @@ export class HUD {
   showPalette(on) { this.el.pal.hidden = !on; }
 
   /** Spotlight tutorial step at screen point (x, y) with radius r (px); null hides it. Skip is bound once. */
-  ftue(step, x, y, r, text, idx, total, onSkip, glyph = '') {
+  ftue(step, x, y, r, text, idx, total, onSkip, glyph = '', icon = '') {
     const f = this.el.ftue;
     if (!step) { f.hidden = true; return; }
     if (f.dataset.g !== glyph) f.dataset.g = glyph; // 'drag' | 'swipe': an animated hand inside the ring shows the gesture
     f.hidden = false; f.style.setProperty('--fx', x + 'px'); f.style.setProperty('--fy', y + 'px'); f.style.setProperty('--fr', r + 'px');
-    this.el.ftx.textContent = text; this.el.fst.textContent = `${idx}/${total}`;
+    if (this.el.ftx.textContent !== text) { this.el.ftx.textContent = text; this.el.fico.innerHTML = icon ? ico(icon) : ''; const c = f.querySelector('.card'); c.classList.remove('fin'); void c.offsetWidth; c.classList.add('fin'); }
+    this.el.fst.textContent = `${idx}/${total}`; this.el.fpb.style.width = ((idx - 1) / total * 100).toFixed(1) + '%';
+    this._fx = x; this._fy = y;
     if (!this._skipBound) { this._skipBound = true; this.tap(this.el.fskip, () => onSkip()); }
   }
 
+  /** A finished tutorial step: a check pops in the spotlight ring with a short cheer and a spark ring. */
+  ftueCelebrate(text) {
+    const c = this.el.fcele; if (this._fx === undefined) return;
+    c.style.left = this._fx + 'px'; c.style.top = this._fy + 'px'; c.querySelector('.fok').textContent = text;
+    c.hidden = false; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go');
+    if (!c._bound) { c._bound = true; c.querySelector('.fok').addEventListener('animationend', () => { c.hidden = true; }); } // ends with its own animation, however late it started
+  }
   /** Bottom sub-buttons above the action button [{icon, key, fn, id}]. */
   subButtons(list) {
     const s = this.el.sub; s.innerHTML = ''; s.hidden = !list || !list.length; this.el.act.hidden = this.el.abtn.hidden && s.hidden; if (!list) return;
@@ -203,10 +274,33 @@ export class HUD {
     this.ui.appendChild(bg); this.modalEl = bg; this.modalClose = onClose; this.ui.classList.add('mopen');
     body(bg.querySelector('.mbody'));
     this.tap(bg.querySelector('#m-close'), () => this.closeModal());
+    this.outside(bg, bg.querySelector('.modal'), () => this.closeModal());
     return () => this.closeModal();
   }
-  closeModal() { if (this.modalEl) { this.modalEl.remove(); this.modalEl = null; this.ui.classList.remove('mopen'); const f = this.modalClose; this.modalClose = null; if (f) f(); } }
+  closeModal() { if (this.modalEl) { this._fadeOut(this.modalEl); this.modalEl = null; this.ui.classList.remove('mopen'); const f = this.modalClose; this.modalClose = null; if (f) f(); } }
+  /**
+   * Tap outside a panel closes it. It closes on the press (so a finger whose lift never comes still closes it), and
+   * that same finger's lift and click are then swallowed, so nothing under the panel fires from the same tap. A new
+   * press ends the swallow at once, so the next tap always works, even when the lift never came.
+   */
+  outside(bg, inner, close) {
+    bg.addEventListener('pointerdown', (e) => {
+      if (inner.contains(e.target)) return;
+      e.stopPropagation(); e.preventDefault(); close(); this.shield(e.pointerId);
+    });
+  }
+  shield(id) {
+    const eat = (e) => { if (e.type === 'click' || e.pointerId === id) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); if (e.type === 'click') end(); } };
+    const end = () => { clearTimeout(tm); for (const t of ['pointerup', 'pointercancel', 'click']) removeEventListener(t, eat, true); removeEventListener('pointerdown', end, true); };
+    for (const t of ['pointerup', 'pointercancel', 'click']) addEventListener(t, eat, true);
+    const tm = setTimeout(end, 600); setTimeout(() => addEventListener('pointerdown', end, true), 0);
+  }
+  /** A closed dialog leaves the DOM's .modal at once (taps fall through) and plays a short exit. */
+  _fadeOut(bg) {
+    const md = bg.querySelector('.modal'); if (md) md.className = 'mgone';
+    bg.classList.add('out'); setTimeout(() => bg.remove(), RM ? 0 : 200);
+  }
   get modalOpen() { return !!this.modalEl; }
-  dispose() { for (const f of this.offs) f(); this.ui.innerHTML = ''; }
+  dispose() { this.disposed = true; cancelAnimationFrame(this.raf); for (const f of this.offs) f(); this.ui.innerHTML = ''; }
 }
 export { fmtCash };
