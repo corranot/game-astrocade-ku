@@ -696,8 +696,8 @@ class HoloPopShop {
   /** Short labelled lines for a reward: coins, starflakes, a pack, a card and its tier, a decor piece. */
   rewardParts(r) {
     const parts = [];
-    if (r.coins) parts.push(`+${r.coins} ${img('icon_coin', 'fi')}`);
-    if (r.flakes) parts.push(`+${r.flakes} ${img('icon_flake', 'fi')}`);
+    if (r.coins) parts.push(`${img('icon_coin', 'fi')} +${r.coins}`);
+    if (r.flakes) parts.push(`${img('icon_flake', 'fi')} ${esc('+' + t('r_flakes', { n: r.flakes }))}`);
     if (r.pack != null && r.pack >= 0) parts.push(`${img('foil_pack', 'fi')} ${esc(t('r_pack', { s: t('s_' + SERIES[r.pack].key) }))}`);
     if (r.card != null) parts.push(`${img(CARDS[r.card].art, 'fi')} ${esc(CARDS[r.card].name)} · ${esc(t('tier' + this.s.owned[r.card][1]))}`);
     if (r.decor != null) parts.push(`${img(['decor_lamp', 'decor_cocoa', 'decor_register', 'decor_cloud'][r.decor], 'fi')} ${esc(t('dec_' + r.decor))}`);
@@ -741,6 +741,7 @@ class HoloPopShop {
       this.stage.burst(0, 0, { n: 80, colors: ['#ffe28a', '#ff9ad5', '#9effc8', '#9ee7ff'], speed: 720, size: 30, life: 1.3 });
       this.haptic('success');
     }
+    this.dimTarget = 0.3; // both rows of the duel stay readable behind the result
     this.rewardSheet(res.win ? t('cl_win') : t('cl_lose'), parts, () => {
       this.handleLevels(lv);
       this.mode = 'shop';
@@ -748,7 +749,17 @@ class HoloPopShop {
       this.view = null;
       this.go('shop');
       if (res.win) this.openFreePack(rw.pack);
-    });
+    }, null, true);
+    // on short screens the board slides up so the score row stays clear of the result sheet
+    const sh = this.hud.S.querySelector('.sheet');
+    const pills = this.view && this.view.ui ? [...this.view.ui.querySelectorAll('.vs')] : [];
+    if (sh && pills.length) {
+      const cl = sh.querySelector('.close');
+      const top = this.hud.S.getBoundingClientRect().top + sh.offsetTop + Math.min(0, cl ? cl.offsetTop : 0); // the Close tab overhangs the sheet
+      const foot = Math.max(...pills.map((e) => e.getBoundingClientRect().bottom));
+      const d = foot + this.u * 8 - top;
+      if (d > 0) this.view.lift(d);
+    }
   }
 
   handleLevels(levels) {
@@ -774,8 +785,9 @@ class HoloPopShop {
   }
 
   // ---------- sheets
-  rewardSheet(title, parts, onClose, portrait) {
-    const body = this.hud.sheet(title, `<div class="reward">${portrait ? img(portrait, 'por') : ''}<div class="items">${parts.map((p) => `<div class="it">${p}</div>`).join('')}</div><button class="big gold" id="rok"><span class="lbl">${esc(t('collect'))}</span></button></div>`, { onClose, top: 'calc(var(--u)*200 + env(safe-area-inset-top,0px))' });
+  rewardSheet(title, parts, onClose, portrait, low = false) {
+    const where = low ? { bottom: 'calc(var(--u)*24 + env(safe-area-inset-bottom,0px))' } : { top: 'calc(var(--u)*200 + env(safe-area-inset-top,0px))' };
+    const body = this.hud.sheet(title, `<div class="reward">${portrait ? img(portrait, 'por') : ''}<div class="items">${parts.map((p) => `<div class="it">${p}</div>`).join('')}</div><button class="big gold" id="rok"><span class="lbl">${esc(t('collect'))}</span></button></div>`, { onClose, ...where });
     this.hud.tap(body.querySelector('#rok'), () => this.hud.closeSheet());
   }
 
@@ -887,7 +899,7 @@ class HoloPopShop {
       const gifts = [];
       if (pv.coins) gifts.push(`${img('icon_coin', 'gi')}<span class="num">${pv.coins}</span>`);
       if (pv.pack != null) gifts.push(`${img('foil_pack', 'gi')}<span>${esc(t('r_pack', { s: t('s_' + SERIES[pv.pack].key) }))}</span>`);
-      if (pv.flakes) gifts.push(`${img('icon_flake', 'gi')}<span class="num">${pv.flakes}</span>`);
+      if (pv.flakes) gifts.push(`${img('icon_flake', 'gi')}<span>${esc(t('r_flakes', { n: pv.flakes }))}</span>`);
       if (pv.card != null) gifts.push(`${img(CARDS[pv.card].art, 'gi')}<span>${esc(CARDS[pv.card].name)} · ${esc(t('tier' + pv.tier))}</span>`);
       if (pv.foil) gifts.push(`<span>🌈 ${esc(t('tier5'))}</span>`);
       if (pv.decor != null) gifts.push(`${img(['decor_lamp', 'decor_cocoa', 'decor_register', 'decor_cloud'][pv.decor], 'gi')}<span>${esc(t('dec_' + pv.decor))}</span>`);
