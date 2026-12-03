@@ -78,13 +78,23 @@ export function bakeTextures(renderer) {
   }), true);
   // 4. honey-oak planks with bolt heads + bump
   const wb = [];
+  // boardwalk planks: each of the 6 boards has its own tone, one is old carnival paint (teal / coral, worn through
+  // to the oak), low-frequency grain (no moire at a distance), dark gaps and paired nail heads
+  const TONE = [[214, 160, 100], [196, 140, 86], [226, 176, 112], [188, 128, 78], [208, 152, 94], [200, 146, 90]];
+  const PAINTED = { 1: [70, 170, 160], 4: [222, 104, 92] };
   out.wood = tex(paint(S, (u, v) => {
-    const plank = Math.floor(v * 6), pv = v * 6 - plank, seam = pv < 0.05 || pv > 0.95;
-    const grain = fbm(nB, u * 0.25 + plank * 0.37, pv * 0.2, 16, 3), ring = 0.5 + 0.5 * Math.sin((u * 40 + grain * 6) * (1 + plank * 0.1));
-    const bolt = (Math.abs(((u * 4 + plank * 0.5) % 1) - 0.08) < 0.012 && Math.abs(pv - 0.5) < 0.06);
-    const k = seam ? 0.45 : 0.78 + ring * 0.14 + grain * 0.14 - plank % 2 * 0.05;
-    wb.push(seam ? 30 : bolt ? 240 : 150 + ring * 40);
-    return bolt ? [120, 110, 96] : [205 * k, 150 * k, 92 * k];
+    const plank = Math.floor(v * 6), pv = v * 6 - plank, seam = pv < 0.045 || pv > 0.955;
+    const grain = fbm(nB, u * 0.25 + plank * 0.37, pv * 0.2, 16, 3), ring = 0.5 + 0.5 * Math.sin((u * 10 + grain * 1.6 + plank * 1.7) * Math.PI * 2);
+    const bu = (u * 2 + plank * 0.37) % 1, bolt = Math.abs(bu - 0.06) < 0.011 && (Math.abs(pv - 0.3) < 0.05 || Math.abs(pv - 0.7) < 0.05);
+    const edge = Math.min(pv, 1 - pv), bevel = edge < 0.1 ? 0.88 + edge * 1.2 : 1;
+    const k = (0.84 + ring * 0.1 + grain * 0.12) * bevel;
+    wb.push(seam ? 30 : bolt ? 230 : 140 + ring * 30 + grain * 30);
+    if (seam) return [58, 36, 24];
+    if (bolt) return [128, 118, 104];
+    let c = TONE[plank];
+    const pc = PAINTED[plank];
+    if (pc) { const wear = fbm(nC, u, pv * 0.3 + plank, 8, 3); if (wear < 0.6) { const m = Math.min(1, (0.6 - wear) * 8); c = c.map((x, i) => x * (1 - m) + pc[i] * m); } }
+    return [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
   }), true);
   const wc = canvas(S, S), wg = wc.getContext('2d'), wi = wg.createImageData(S, S);
   for (let i = 0; i < S * S; i++) { wi.data[i * 4] = wi.data[i * 4 + 1] = wi.data[i * 4 + 2] = wb[i]; wi.data[i * 4 + 3] = 255; }

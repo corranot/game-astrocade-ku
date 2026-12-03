@@ -1237,3 +1237,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     beams: 68 -> 46-54 with no feature cut; measuring per-object draws (`onBeforeRender` per camera) instead of
     guessing. *Rule:* a plan budget is a gate, never a note; run a code-reading bug hunt alongside the touch audit,
     and test lost lifts with a different pointer id in another screen zone, not only the same id.
+
+184. **Coordinator visual review of Sunset Carnival (3 Dec 2026).** *Broke:* guests' hair shell covered their faces
+    (a sphere cap reaching below the eyes, open at the bottom) and the instance tint turned hands, neck and shoes
+    the shirt colour; guests pushed out of the player's 2.8 m ring stacked inside each other; the goal pill wrapped
+    to two lines; the decor strip cut its last card at the screen edge; the Polaroid photographed whatever wall the
+    player faced; the deck filled the lower half of every portrait shot, at a low render scale (low tier 0.65 DPR, no
+    MSAA) that made it look pixelated and moire. *Worked:* kit material tint masks per surface (skin, cloth, hair keep
+    the guest's colours, eyes and sneakers keep theirs), a hair cap that leaves the face open, guest-to-guest
+    separation, goal words on one line with the count beside the bar and a shrink-to-fit floor of 10 units, a 5x2
+    decor grid, a drone default for photos, a slight upward start pitch, painted boardwalk planks with low-frequency
+    grain, higher DPR caps with MSAA on every tier. A new 8-language fit test (`tests/lang-fit.js`) found French
+    "Lampadaire" breaking mid-word. *Rule:* review faces and characters at full size before calling a crowd done,
+    and measure every label in every language (not only English) with a script that fails on overflow.

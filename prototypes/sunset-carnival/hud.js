@@ -42,7 +42,7 @@ export class HUD {
 <div class="safe" id="h-safe">
   <div class="top">
     <button class="hb" id="h-menu" aria-label="menu">${ico('menu')}<span class="lbl" data-t="b_menu"></span></button>
-    <div class="pill goal" id="h-goal"><div class="gt"><i class="gdot"></i><span id="h-gt"></span></div><div class="gbar"><b id="h-gb"></b></div></div>
+    <div class="pill goal" id="h-goal"><div class="gt"><i class="gdot"></i><span id="h-gt"></span></div><div class="gline"><div class="gbar"><b id="h-gb"></b></div><span class="gn num" id="h-gn"></span></div></div>
     <div id="h-right">
       <button class="hb" id="h-hint">${ico('hint')}<span class="lbl" data-t="b_hint"></span></button>
       <div class="pill cash" id="h-cash" hidden>${ico('coin')}<span class="lbl num" id="h-cashv"></span></div>
@@ -79,7 +79,7 @@ export class HUD {
 <div class="toast small" id="h-toast2" hidden></div>`;
     const q = (s) => ui.querySelector(s);
     this.el = {
-      menu: q('#h-menu'), goal: q('#h-goal'), gt: q('#h-gt'), gb: q('#h-gb'), hint: q('#h-hint'), cash: q('#h-cash'), cashv: q('#h-cashv'), timer: q('#h-timer'), timerv: q('#h-timerv'),
+      menu: q('#h-menu'), goal: q('#h-goal'), gt: q('#h-gt'), gb: q('#h-gb'), gn: q('#h-gn'), hint: q('#h-hint'), cash: q('#h-cash'), cashv: q('#h-cashv'), timer: q('#h-timer'), timerv: q('#h-timerv'),
       row2: q('#h-row2'), rate: q('#h-rate'), ratev: q('#h-ratev'), rush: q('#h-rush'), rushv: q('#h-rushv'), hintp: q('#h-hintp'), side: q('#h-side'), pal: q('#h-pal'),
       xh: q('#h-xh'), xr: q('#h-xr'), act: q('#h-act'), sub: q('#h-sub'), abtn: q('#h-abtn'), ring: q('#h-ring'), aico: q('#h-aico'), alb: q('#h-alb'), dbar: q('#h-dbar'), pbar: q('#h-pbar'),
       edge: q('#h-edge'), stick: q('#h-stick'), knob: q('#h-knob'), ftue: q('#h-ftue'), ftx: q('#h-ftx'), fst: q('#h-fst'), fskip: q('#h-fskip'), toast: q('#h-toast'), toast2: q('#h-toast2'), aura: q('.goldaura'),
@@ -92,10 +92,20 @@ export class HUD {
   refresh() { for (const n of this.ui.querySelectorAll('[data-t]')) n.textContent = t(n.getAttribute('data-t')); if (this.actKey) this.setAction(this.actKey, this.actIco, true); }
   tap(el, fn) { this.offs.push(this.onTap(el, fn)); }
 
+  /** Goal pill: the words on one line (shrunk to fit, never wrapped), the count beside the progress bar. */
   setGoal(text, frac) {
-    if (text !== this.el.gt.textContent) { this.el.gt.textContent = text; }
+    const m = frac >= 0 ? /^(.*?)\s*(\d+\s*\/\s*\d+|\d+\s*%)$/.exec(text) : null, words = m ? m[1] : text, num = m ? m[2].replace(/\s+/g, '') : '';
     this.el.gb.style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
-    this.el.gb.parentNode.hidden = frac < 0;
+    this.el.gb.parentNode.parentNode.hidden = frac < 0;
+    if (num !== this.el.gn.textContent) this.el.gn.textContent = num;
+    if (words !== this.el.gt.textContent || this._goalW !== this.el.gt.clientWidth) { this.el.gt.textContent = words; this.fitGoal(); }
+  }
+  /** Steps the goal font down from 13 to 10 units until the words fit one line. */
+  fitGoal() {
+    const sp = this.el.gt, u = Math.min(2, Math.max(1, innerWidth * 0.00278)); // the CSS --u unit
+    sp.style.fontSize = '';
+    for (let f = 13; f > 10 && sp.scrollWidth > sp.clientWidth + 0.5; f -= 0.5) sp.style.fontSize = (f - 0.5) * u + 'px';
+    this._goalW = sp.clientWidth;
   }
   popGoal() { const g = this.el.goal; g.classList.remove('gpop'); void g.offsetWidth; g.classList.add('gpop'); }
   /** Action button: label key + icon; hidden when key is null. */
@@ -174,12 +184,12 @@ export class HUD {
     this.closeModal();
     const bg = document.createElement('div'); bg.className = 'mbg';
     bg.innerHTML = `<div class="modal" role="dialog"><div class="mhead"><div class="mtitle">${t(titleKey)}</div><button class="cbtn" id="m-close">${ico('close')}<span class="lbl">${t('b_close')}</span></button></div><div class="mbody" style="display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0"></div></div>`;
-    this.ui.appendChild(bg); this.modalEl = bg; this.modalClose = onClose;
+    this.ui.appendChild(bg); this.modalEl = bg; this.modalClose = onClose; this.ui.classList.add('mopen');
     body(bg.querySelector('.mbody'));
     this.tap(bg.querySelector('#m-close'), () => this.closeModal());
     return () => this.closeModal();
   }
-  closeModal() { if (this.modalEl) { this.modalEl.remove(); this.modalEl = null; const f = this.modalClose; this.modalClose = null; if (f) f(); } }
+  closeModal() { if (this.modalEl) { this.modalEl.remove(); this.modalEl = null; this.ui.classList.remove('mopen'); const f = this.modalClose; this.modalClose = null; if (f) f(); } }
   get modalOpen() { return !!this.modalEl; }
   dispose() { for (const f of this.offs) f(); this.ui.innerHTML = ''; }
 }
