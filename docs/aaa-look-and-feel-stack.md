@@ -55,15 +55,16 @@ new round.
 
 ## Ranked adoption plan
 
-| # | What | Cost | Expected gain | Fits budget |
-|---|---|---|---|---|
-| 1 | `tools/ui-lint.js` shared gate (above) | 1 day | kills the most frequent blocker class | 0 KB shipped |
-| 2 | One render preset module (`tools/kit/render-preset.js`): AA, tone mapping, colour pipeline, pixel ratio, shader pre-warm, alpha-to-coverage | 1 day + per-game swap | fixes aliasing and washed-out colour everywhere at once | ~2 KB |
-| 3 | Icons rendered from the game's own 3D models (render-to-texture at boot) + one icon style spec; game-icons/Kenney as fallback | 1 day | icons match the world, no "cheap clip-art" look | 0 KB of images; ~1 KB code |
-| 4 | Shared juice module: second-order spring, trauma shake, hit-stop, squash, pitch-varied SFX (ZzFX) | 1 day | consistent "feel" across games | ZzFX 3.6 KB gzip |
-| 5 | Script-aware text: `Intl.Segmenter` truncation, Indic line-height, canvas text fit helper | half day | ends Hindi/Bengali clipping and broken truncation | 0 KB |
-| 6 | Procedural matcaps and toon ramps baked to tiny canvas textures | half day | rich stylised materials with no lights cost | 0 KB of images |
-| 7 | Screenshot baseline diff (`pixelmatch`) in the quick round | half day | catches unintended visual regressions between drafts | dev only |
+| # | What | Status (3 Dec 2026) | Cost | Expected gain | Fits budget |
+|---|---|---|---|---|---|
+| 1 | `tools/ui-lint.mjs` shared gate (above) | **IMPLEMENTED** (`tools/ui-lint.mjs`, wired in `tools/ci-checks.sh`) | 1 day | kills the most frequent blocker class | 0 KB shipped |
+| 2 | One render preset module (`tools/kit/render-preset.js`): AA, tone mapping, colour pipeline, pixel ratio, shader pre-warm, alpha-to-coverage | **IMPLEMENTED** (`tools/kit/render-preset.js`) | 1 day + per-game swap | fixes aliasing and washed-out colour everywhere at once | ~2 KB |
+| 3 | Icons rendered from the game's own 3D models (`renderModelIcon` at boot) + uniform duotone SVG icon sprite (`hud-tactile.js`); game-icons/Kenney as fallback | **IMPLEMENTED** (`tools/kit/render-preset.js` + `tools/kit/hud-tactile.js`) | 1 day | icons match the world, no "cheap clip-art" look | 0 KB of images; ~1 KB code |
+| 4 | Shared juice & audio modules: second-order spring, trauma shake, hit-stop, squash, instanced bursts, `fwidth` shockwaves, pitch-varied SFX (ZzFX), pentatonic combos, ducking, ambience | **IMPLEMENTED** (`tools/kit/fx-juice.js` + `tools/kit/audio-synth.js`) | 1 day | consistent "feel" across games | ~3 KB gzip |
+| 5 | Script-aware text & tactile HUD tokens: `Intl.Segmenter` truncation, Indic line-height, canvas text fit helper + `__kitCanvasBoxes`, candy buttons, 9-slice SVG | **IMPLEMENTED** (`tools/kit/hud-tactile.js`) | half day | ends Hindi/Bengali clipping and broken truncation | 0 KB deps |
+| 6 | Procedural matcaps, palette gradient atlases and toon ramps baked to tiny canvas textures | **IMPLEMENTED** (`tools/kit/render-preset.js`) | half day | rich stylised materials with no lights cost | 0 KB of images |
+| 7 | Screenshot baseline diff (`pixelmatch`) in the quick round | Pending (opt-in dev script when a game freezes visual baseline) | half day | catches unintended visual regressions between drafts | dev only |
+| + | Build-time asset optimizer & unconditional enforcement rule | **IMPLEMENTED** (`tools/optimize-assets.sh`, `tools/check-aaa-craft.mjs`, `.claude/rules/aaa-craft-kit.md`, `tools/kit/kit.test.mjs`) | — | enforces craft standard & upload-set cleanliness automatically on every PR | 0 KB shipped |
 
 Details for each follow, then the list of things researched and **not** recommended.
 
