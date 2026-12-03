@@ -21,6 +21,16 @@ cascade · 08 coaster ride · 09 BEFORE/AFTER wipe · 10 park open · 11 shop ·
 14 Polaroid share · 15 Ferris ride · 16 vault claim · 17 menu in Arabic (RTL) · 18 weekly speedrun · 19 after
 reload (save kept). `reuse-hi-17-menu-ar.jpg` and `*-16-vault.jpg` are from the other finger modes.
 
+## Round 5: voxel guests (3 Dec 2026)
+- The owner picked style #5 (voxel / blocky) from the character catalog. Guests are now block bodies with an 8x8 pixel
+  face (eyes with pupils and a catch light, brows, blush, mouth), short-sleeve shirt caps, a belt and chunky sneakers.
+  Still 5 instanced batches: 49 draw calls per frame in the bundle test, no console errors.
+- Riders: coaster guests sit at 0.6 scale (two per 0.95 m bench, sneakers inside the car), Ferris guests at 0.85 scale
+  inside the tub.
+- Shots: `r5-voxel-plaza.jpg`, `r5-voxel-coaster.jpg`, `r5-voxel-ferris.jpg`, `r5-voxel-wide.jpg`, 2x crops
+  `r5-voxel-*-2x.jpg`, and `r5-voxel-strip.jpg` (top 360x780, bottom 360x640).
+- Gates: unit 45/45; touch audit all ok in plain, stuck, held and reuse (hi) at 360x780 and plain at 360x640.
+
 ## Round 4: coordinator visual review (3 Dec 2026)
 - Park open: after Open Park! the hero turns to face the revived park, and the first 7 guests stand 3.5-6 m ahead
   and cheer toward the hero before they stroll off. Rides and guests share the frame, with no empty floor band.

@@ -1,10 +1,10 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Articulated guests in 5 instanced batches (torso, head with face, hair/cap, arms x2, legs x2): pelvis-rooted rig
+// Voxel guests in 5 instanced batches (block torso, head with a pixel face, hair, arms x2, legs x2): pelvis-rooted rig
 // with hip/shoulder swings clamped to natural ranges. State machine: enter (jump-wave under the arch, pays the ticket)
 // -> stroll / queue + ride the coaster (seated in the cars, arms up on the drops) / queue + ride a Ferris cabin /
 // snack at a stall / watch fireworks (look up and clap) -> exit. Routing walks around landmark boxes (Liang-Barsky).
 
-import { Builder, M, lathe, roundBox, kitMaterial } from './staticMerge.js';
+import { Builder, M, roundBox, kitMaterial } from './staticMerge.js';
 import { firstBlock, detour } from './economy.js';
 import { LANDMARKS } from './parks.js';
 import { FERRIS } from './ferrisWheel.js';
@@ -24,40 +24,40 @@ export class Visitors {
     // each batch is one kit draw: the tinted keys take the guest's own shirt / skin / hair / pants colour, the rest
     // (eyes, brows, mouth, sneakers) keep their true colours
     const part = (fn, tint) => { const b = new Builder(); fn(b); b.kit(['skin', 'cloth', 'hair', 'eye', 'shoe'], tint); return b.geometry('kit'); };
-    const torso = part((b) => { // t-shirt with short sleeves and a belt line
-      b.add('cloth', lathe([[0.0, 0], [0.16, 0.015], [0.19, 0.12], [0.205, 0.28], [0.2, 0.4], [0.175, 0.49], [0.13, 0.55], [0.07, 0.578], [0, 0.585]], 16), M(0, 0.6, 0, 0, 0, 0, [1, 1, 0.78]), 0xffffff);
-      for (const s of [-1, 1]) b.add('cloth', new T.SphereGeometry(0.085, 14, 10), M(s * 0.205, 1.06, 0, 0, 0, s * 0.3, [1, 1.1, 1]), 0xffffff);
-      b.add('shoe', new T.TorusGeometry(0.185, 0.018, 5, 20), M(0, 0.64, 0, Math.PI / 2, 0, 0, [1, 0.8, 1]), 0x3a2a24);
+    // voxel guests: square blocks with a pixel face (1 px = 0.06 m on the 8x8 head); faces look down -z
+    const box = (w, h, d) => roundBox(w, h, d, 0.018, 1), px = (w, h) => new T.BoxGeometry(w * 0.06, h * 0.06, 0.016);
+    const torso = part((b) => { // t-shirt block with short-sleeve caps over the shoulders and a belt
+      b.add('cloth', box(0.44, 0.5, 0.26), M(0, 0.93, 0), 0xffffff);
+      for (const s of [-1, 1]) b.add('cloth', box(0.21, 0.17, 0.27), M(s * 0.315, 1.095, 0), 0xffffff);
+      b.add('shoe', box(0.45, 0.08, 0.27), M(0, 0.66, 0), 0x3a2a24);
+      b.add('shoe', new T.BoxGeometry(0.08, 0.06, 0.02), M(0, 0.66, -0.137), 0xe8c060); // buckle
     }, ['cloth']);
-    const head = part((b) => { // pivot at the neck (y 1.18): nods turn the head, not the whole body
-      b.add('skin', new T.CylinderGeometry(0.055, 0.062, 0.12, 10), M(0, 0.02, 0), 0xffffff);
-      b.add('skin', new T.SphereGeometry(0.2, 24, 18), M(0, 0.21, 0, 0, 0, 0, [0.93, 1.06, 0.95]), 0xffffff);
-      b.add('skin', new T.SphereGeometry(0.034, 8, 6), M(0, 0.18, -0.2), 0xffffff); // nose
-      for (const s of [-1, 1]) {
-        b.add('skin', new T.SphereGeometry(0.045, 8, 6), M(s * 0.184, 0.2, 0.01, 0, 0, 0, [0.5, 1, 0.8]), 0xffffff); // ears
-        b.add('eye', new T.SphereGeometry(0.042, 10, 8), M(s * 0.074, 0.235, -0.168, 0, 0, 0, [1, 1.15, 0.6]), 0xfbfbf6); // sclera
-        b.add('eye', new T.SphereGeometry(0.026, 10, 8), M(s * 0.074, 0.232, -0.19, 0, 0, 0, [1, 1.1, 0.6]), 0x2a1a12); // iris
-        b.add('eye', new T.SphereGeometry(0.009, 6, 4), M(s * 0.068, 0.244, -0.205), 0xffffff); // catch light
-        b.add('eye', roundBox(0.07, 0.016, 0.02, 0.008, 1), M(s * 0.076, 0.3, -0.176, 0.25, 0, -s * 0.12), 0x3a2414); // brow
-        b.add('eye', new T.SphereGeometry(0.03, 8, 6), M(s * 0.125, 0.15, -0.155, 0, 0, 0, [1, 0.7, 0.5]), 0xff9a8a); // cheek blush
+    const head = part((b) => { // pivot at the neck (y 1.18): an 8x8-pixel face on the front
+      b.add('skin', box(0.48, 0.48, 0.48), M(0, 0.24, 0), 0xffffff);
+      const at = (c, r, w, h) => M(-0.24 + (c + w / 2) * 0.06, 0.48 - (r + h / 2) * 0.06, -0.246);
+      for (const [c, k] of [[1, 2], [5, 5]]) { // eyes 2x2: white outer column, dark pupil inner column, a catch light
+        b.add('eye', px(2, 2), at(c, 3, 2, 2), 0xfbfbf6);
+        b.add('eye', px(1, 2), at(k, 3, 1, 2).multiply(M(0, 0, -0.002)), 0x2a2050);
+        b.add('eye', px(0.5, 0.5), at(k + 0.25, 3.25, 0.5, 0.5).multiply(M(0, 0, -0.004)), 0xffffff);
+        b.add('eye', px(1, 1), at(c === 1 ? 1 : 6, 5, 1, 1), 0xff9a8a); // blush
       }
-      b.add('eye', new T.TorusGeometry(0.048, 0.013, 6, 12, Math.PI), M(0, 0.135, -0.178, 0.2, 0, Math.PI), 0x9a2a3a); // smile
+      b.add('eye', px(2, 1), at(3, 6, 2, 1), 0x9a3a32); // mouth
+      b.add('eye', px(2, 0.5), at(1, 2.3, 2, 0.5), 0x3a2414); b.add('eye', px(2, 0.5), at(5, 2.3, 2, 0.5), 0x3a2414); // brows
     }, ['skin']);
-    const hair = part((b) => { // top cap + back/sides: the face stays open
-      b.add('hair', new T.SphereGeometry(0.212, 24, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), M(0, 0.215, 0.006, 0, 0, 0, [0.94, 1.06, 0.96]), 0xffffff); // rounded crown
-      b.add('hair', new T.SphereGeometry(0.214, 20, 10, Math.PI / 2 - 1.15, 2.3, Math.PI * 0.2, Math.PI * 0.46), M(0, 0.21, 0.014, 0, 0, 0, [0.94, 1.06, 0.96]), 0xffffff); // back of the head, tucked behind the ears
-      b.add('hair', new T.SphereGeometry(0.09, 10, 8), M(-0.07, 0.38, -0.08, 0, 0, 0, [1.3, 0.55, 1]), 0xffffff); // fringe tuft
-      b.add('hair', new T.SphereGeometry(0.08, 10, 8), M(0.08, 0.385, -0.05, 0, 0, 0, [1.2, 0.5, 1]), 0xffffff);
+    const hair = part((b) => { // top slab, fringe rows 0-1, sideburns and the back: the face stays open
+      b.add('hair', box(0.52, 0.1, 0.52), M(0, 0.52, 0), 0xffffff);
+      b.add('hair', new T.BoxGeometry(0.5, 0.12, 0.03), M(0, 0.42, -0.245), 0xffffff);
+      for (const s of [-1, 1]) { b.add('hair', new T.BoxGeometry(0.03, 0.18, 0.5), M(s * 0.245, 0.39, 0.0), 0xffffff); b.add('hair', new T.BoxGeometry(0.06, 0.06, 0.03), M(s * 0.21, 0.33, -0.245), 0xffffff); }
+      b.add('hair', new T.BoxGeometry(0.5, 0.36, 0.03), M(0, 0.3, 0.245), 0xffffff);
     }, ['hair']);
-    const arm = part((b) => { // pivot at the shoulder, hangs down -y: bare arm + hand
-      b.add('skin', lathe([[0.0, -0.45], [0.044, -0.44], [0.05, -0.36], [0.056, -0.24], [0.06, -0.2], [0.062, -0.08], [0.064, -0.02], [0.052, 0.028], [0.028, 0.05], [0.0, 0.056]], 14), null, 0xffffff);
-      b.add('skin', new T.SphereGeometry(0.064, 16, 12), M(0, -0.5, -0.012, 0, 0, 0, [0.8, 1.06, 0.95]), 0xffffff);
-      b.add('skin', new T.SphereGeometry(0.022, 10, 8), M(0, -0.47, -0.05, 0, 0, 0, [1, 1.3, 1]), 0xffffff); // thumb
+    const arm = part((b) => { // pivot at the shoulder, hangs down -y: bare forearm block, hand a shade darker
+      b.add('skin', box(0.18, 0.46, 0.2), M(0, -0.25, 0), 0xffffff);
+      b.add('skin', box(0.185, 0.1, 0.205), M(0, -0.52, 0), 0xe6d6cc);
     }, ['skin']);
-    const leg = part((b) => { // pivot at the hip: pants + white sneaker with a dark sole
-      b.add('cloth', lathe([[0.0, -0.53], [0.062, -0.515], [0.068, -0.3], [0.078, -0.08], [0.07, 0.0], [0.04, 0.03], [0.0, 0.04]], 14), null, 0xffffff);
-      b.add('shoe', roundBox(0.12, 0.08, 0.22, 0.035, 2), M(0, -0.57, -0.04), 0xf4f1ea);
-      b.add('shoe', roundBox(0.125, 0.025, 0.23, 0.01, 1), M(0, -0.605, -0.04), 0x3a2a2a);
+    const leg = part((b) => { // pivot at the hip: pants block + chunky sneaker
+      b.add('cloth', box(0.21, 0.52, 0.24), M(0, -0.26, 0), 0xffffff);
+      b.add('shoe', box(0.22, 0.09, 0.3), M(0, -0.565, -0.03), 0xf4f1ea);
+      b.add('shoe', new T.BoxGeometry(0.225, 0.025, 0.305), M(0, -0.61, -0.03), 0x3a2a2a);
     }, ['cloth']);
     const kitM = this.kitMat = kitMaterial(mats.matte);
     const mk = (g, mat, n) => { const im = new T.InstancedMesh(g, mat, n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.count = 0; im.visible = false; scene.add(im); return im; };
@@ -200,11 +200,11 @@ export class Visitors {
       let seated = false, armsUp = 0, clap = g.clap > 0 ? 1 : 0;
       if (g.state === 'rideC' && coaster) {
         const k = Math.floor(g.seat / 4), j = g.seat % 4;
-        coaster.seatMatrix(k, j, R); R.multiply(new T.Matrix4().makeTranslation(0, -0.58, 0.05));
+        coaster.seatMatrix(k, j, R); R.multiply(new T.Matrix4().makeTranslation(0, -0.33, 0.05)).multiply(new T.Matrix4().makeScale(0.6, 0.6, 0.6)); // the blocky guests sit two to a 0.95 m bench
         seated = true; armsUp = coaster.sim.v > 7.5 || coaster.sim.dropped && coaster.sim.v > 6 ? 1 : 0;
       } else if (g.state === 'rideF' && ferris) {
         ferris.cabinHinge(g.cabin, v); const tl = ferris.tilt[g.cabin];
-        R.makeRotationZ(tl); R.setPosition(v.x + (g.side ? 0.32 : -0.32), v.y - 2.18, v.z - 0.1); R.multiply(new T.Matrix4().makeRotationY(Math.PI + (g.side ? -0.4 : 0.4)));
+        R.makeRotationZ(tl); R.setPosition(v.x + (g.side ? 0.36 : -0.36), v.y - 2.09, v.z - 0.1); R.multiply(new T.Matrix4().makeRotationY(Math.PI + (g.side ? -0.4 : 0.4))).multiply(new T.Matrix4().makeScale(0.85, 0.85, 0.85)); // inside the 1.46 m tub
         seated = true; armsUp = Math.sin(t * 0.8 + i) > 0.85 ? 1 : 0;
       } else {
         const moving = !!(g.path.length && g.wait <= 0 && !(g.clap > 0)) && g.state !== 'queueC' && g.state !== 'queueF' && g.state !== 'snack' && g.state !== 'idle';
@@ -222,9 +222,9 @@ export class Visitors {
         // shoulder: swing (x) clamped -3.0..0.9, spread (z) 0..0.5
         const rx = Math.max(-3.0, Math.min(0.9, (seated && !up ? 0.6 : sd * sw) * (1 - up) - up * (clap ? 2.6 : 2.9)));
         const rz = sd * (0.08 + (clap ? 0.05 - clapSw : up * 0.35));
-        set(this.mArm, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.23, 1.08, 0, rx, rz));
-        const lx = seated ? 1.45 : -sd * sw;
-        set(this.mLeg, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.1, 0.62, 0, Math.max(-0.7, Math.min(1.6, lx)), 0));
+        set(this.mArm, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.315, 1.12, 0, rx, rz));
+        const lx = seated ? 1.3 : -sd * sw; // straight block legs: a little under 90 deg keeps the sneakers inside the car
+        set(this.mLeg, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.11, 0.62, 0, Math.max(-0.7, Math.min(1.6, lx)), 0));
       }
     });
     this._sync();
