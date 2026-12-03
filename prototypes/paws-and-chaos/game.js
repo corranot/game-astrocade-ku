@@ -2867,9 +2867,9 @@ class Game {
       /** Screen point (CSS px) of a world point, for touch scripts. */
       screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(g.camera); return [(v.x * 0.5 + 0.5) * g.w, (-v.y * 0.5 + 0.5) * g.h, v.z]; },
       get onboarding() { return { active: g.onboardingActive, stage: g.onboardingStage }; },
-      /** Opens the share card, for audits. */
+      /** Opens the share card. */
       share() { g.showShareCard(); },
-      /** First visible thing under a CSS point, for audits: material colour, distance, camera and kitten. */
+      /** First visible thing under a CSS point: material colour, distance, camera and kitten. */
       pick(x, y) { const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(x / g.w * 2 - 1, -(y / g.h) * 2 + 1), g.camera); const h = r.intersectObjects(g.scene.children, true).find((i) => { let o = i.object; while (o) { if (!o.visible) return false; o = o.parent; } return true; });
         const c = g.camera.position; return h ? { name: h.object.name, type: h.object.type, color: h.object.material && h.object.material.color && h.object.material.color.getHexString(), dist: +h.distance.toFixed(2), at: h.point.toArray().map((v) => +v.toFixed(2)), cam: [c.x, c.y, c.z].map((v) => +v.toFixed(2)), cat: [g.cat.x, g.cat.y, g.cat.z].map((v) => +v.toFixed(2)) } : null; },
       get state() { return { demo: g.demo, started: g.started, loaded: g.loaded, fish: g.fish, total: g.total, meter: g.meter, meterMax: g.meterMax, ward: !!g.wardOpen, garden: g.world.gardenOpen, zone: g.cat.zone, tier: g.perf.tier, now: g.now, actions: g.actionN || 0 }; },
