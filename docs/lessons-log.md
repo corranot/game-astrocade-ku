@@ -1301,7 +1301,46 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     to the drawer rim under the island (below the card, pop and tutorial card) when the wall has no room. Probe every
     message layer against world objects at the shortest phone, not only against other HUD.
 
-190. **An audit that finishes a stage by probe hides its pacing and its look (Sunset Carnival red team, 3 Dec 2026).**
+190. **A touch audit that finishes stages by probe proves buttons, not pacing (Sunset Carnival red team, 3 Dec 2026).**
+    *Broke:* every finger mode passed, but the steps file wipes wash and paint with `grid.finishAll()`, so nobody had
+    measured honest play: an honest 20 s hold moved the wash 5.8% (about 290 s to finish) and the paint 2.7% (about
+    590 s), and the washed planks looked the same as dirty ones. The same review found a park sign clipped to
+    "UNSET CARNIVA" (canvas text with no fit, also on the shared Polaroid) and a ride button stuck on BOARD.
+    *Worked:* a separate pacing probe (real holds, no `finishAll`, game-time measured) plus full-size review of each
+    stage shot. *Rule:* any stage the audit skips by probe also gets an honest-pacing check with a time budget and a
+    before/after shot that shows the change; world text drawn on a canvas is measured to fit its board.
+
+191. **Research before recommending: grep our own games first, measure library sizes, check licences at the source
+     (AAA look-and-feel stack research, 3 Dec 2026).** *Worked:* a grep of all 33 prototypes showed what we already
+     do (tone mapping, tiers, tweens, compressor) so the report recommends only gaps; npm + jsDelivr gave real
+     gzip sizes (pmndrs postprocessing 117 KB, Rive wasm 377 KB, three's SMAAPass 35.6 KB, ZzFX 3.6 KB).
+     *Found:* `nidorx/matcaps` has no clear licence; MSAA is lost under `EffectComposer` without `samples:4`;
+     `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
+     date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
+     Report: `docs/aaa-look-and-feel-stack.md`.
+192. **A tall object painted into a picture's backdrop becomes a strip to the screen bottom (Fix It Doodle red team, 3 Dec
+    2026).** *Broke:* picture 30 showed a bare cream slab under the arch that ran behind the task chips to the bottom
+    edge; every earlier review read it as odd art. Cause: on tall screens the ground below the 1280-high picture repeats
+    each column's most common colour from the bottom 300 rows (`columnStrip`), so a tall shape drawn in `back()` wins the
+    vote and is stretched down. The same round found the My Town button vanishing mid-picture (a hole in the top row),
+    a drawn zigzag left in the sky after its flake fell, and farm animals cut by the right edge; all three were visible
+    only by looking at every one of the 60 pictures full size, not only the flow the touch audit walks. *Worked:* objects
+    near the ground go in `live()`; a HUD button that cannot act right now stays in place, dimmed, and swallows the tap.
+    *Rule:* a red team renders every picture/level (waiting and finished) at 360x780 and checks each full size; a helper
+    script that times out is fixed in the same round (`hero-shots.js` still waited for the old auto-advancing wall).
+
+193. **Shared craft modules must ship as plain JS ES modules (no standalone `.css`), pass upload-set banned-word checks,
+     and be enforced in CI (AAA Studio Craft Kit, 3 Dec 2026).** *Found:* `tools/astrocade-upload-set.sh` ships only
+     `index.html`, `*.js` and `*.mjs`, so a standalone shared `.css` file would silently never upload; similarly any
+     workflow word inside kit comments breaks uploads. *Worked:* implemented all 6 top-ranked adoption items from
+     `docs/aaa-look-and-feel-stack.md` as zero-dependency plain-JS modules in `tools/kit/` (`render-preset.js`,
+     `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`), build-time `tools/optimize-assets.sh`, shared automated UI gate
+     `tools/ui-lint.mjs`, and `tools/check-aaa-craft.mjs` wired into `tools/ci-checks.sh` + unconditional rule
+     `.claude/rules/aaa-craft-kit.md` + `SessionStart`/`SubagentStart` hooks + live Playwright 360x780/360x640 visual
+     verification across EN, AR RTL, HI, and BN. *Rule:* new games and polish passes copy verbatim `tools/kit/` modules
+     and pass `tools/ui-lint.mjs` instead of rebuilding lighting, juice, tactile HUD CSS, icons or SFX from scratch.
+
+194. **Honest-pace bots must play like a player (Sunset Carnival red-team fix round, 3 Dec 2026; follows 190).**
     *Broke:* the 60-check touch audit passed in every mode, yet an honest hold needed ~290 s to wash and ~590 s to
     paint, and after 20 s of spraying the deck looked unchanged. Root causes: the deck slab's rounded bevel (top at
     y 0.068) sat above the wash planes (y 0.06), so the deck hid the reveal; a moving jet sprayed a third of a still

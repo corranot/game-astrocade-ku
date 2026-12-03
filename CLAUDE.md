@@ -97,6 +97,12 @@ How it fits the existing rules:
 - **The look is evidence.** Retained screenshots in `production/qa/evidence/`
   show the standard was met (see Coding Standards), and a 60 FPS check on a
   mobile-sized viewport is part of done.
+- **Shared AAA Studio Craft Kit & Automated UI Lint (MANDATORY, 3 Dec 2026 — `.claude/rules/aaa-craft-kit.md`).**
+  Every new game and major visual/UI/FX/audio polish pass reuses the shared plain-JS ES modules in `tools/kit/`
+  copied verbatim (`render-preset.js`, `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`, `bake.js`; byte-identical
+  enforced by `tools/ci-checks.sh` + `tools/check-aaa-craft.mjs`), optimizes raw build-time assets with
+  `tools/optimize-assets.sh`, and passes the shared Playwright UI lint gate `node tools/ui-lint.mjs <game>` across
+  `360x640`, `360x780`, `412x915` × 7 languages (zero clipped/Indic-cut/overlapping/low-contrast HUD or canvas signs).
 
 ## Plan Before Building (MANDATORY)
 
@@ -470,6 +476,8 @@ auto-sync):
   pointer, stick or drag is still tracked or because the id matches the held one. A game with DOM buttons carries the
   shared lost-lift tap shim (`tools/shims/lost-lift-tap.js`, first script) so a button whose lift never comes still
   fires once; canvas buttons act on the press, not the lift.
+  A stage the audit finishes by probe (`finishAll`, teleports) also gets an honest-pacing check: real holds, game time
+  measured against a budget, and a before/after shot showing the change is visible (lesson 190).
 - **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).
   The visual audit that runs with the touch playtest audit must find ZERO defects before a draft is called ready or
   published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping
