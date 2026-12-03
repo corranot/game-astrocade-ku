@@ -1374,3 +1374,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     now tints the stone (mud brown, moss in patches and joints, fallen leaves, stains), never below ~60% of the
     stone's own value, and the reveal edge feathers through a wet, darker band. Dirt is a colour over the surface,
     not a void.
+
+197. **Clip on x only; read contrast only on text that holds still (ui-lint fix round, 3 Dec 2026).** *Broke:* HUD
+     labels used `overflow:hidden` to stop long words spilling sideways, which also cut Hindi/Bengali/Arabic marks
+     above and below the line; white toast text sat on light orange/teal under 3:1; a moving world tag gave a false
+     contrast FAIL because it moved between measuring and the screenshot. *Worked:* `overflow-x:clip;
+     overflow-y:visible` keeps the sideways guard and frees the marks; a dark text shadow in the toast's own hue fixes
+     contrast without changing the look; ui-lint now skips contrast for text whose box moved. *Rule:* never use
+     `overflow:hidden` on a one-line label; use `overflow-x:clip`.
