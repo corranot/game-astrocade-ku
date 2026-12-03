@@ -1,0 +1,23 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { detectTier, AdaptiveResolution } from '../performance.js';
+
+test('tier detection', () => {
+  assert.equal(detectTier({ deviceMemory: 4, hardwareConcurrency: 8, mobile: true }), 'low');
+  assert.equal(detectTier({ deviceMemory: 8, hardwareConcurrency: 8, mobile: false }), 'high');
+  assert.equal(detectTier({ deviceMemory: 6, hardwareConcurrency: 6, mobile: true }), 'mid');
+  assert.equal(detectTier({}, 'low'), 'low');
+});
+test('slow frames drop bloom first, then DPR to the floor; background gaps are ignored', () => {
+  const a = new AdaptiveResolution('high', 2);
+  assert.equal(a.dpr, 1.25);
+  for (let i = 0; i < 50; i++) assert.equal(a.sample(0.5), null);
+  let ev = []; for (let i = 0; i < 2000; i++) { const e = a.sample(1 / 30); if (e) ev.push(e); }
+  assert.equal(ev[0], 'bloom-off'); assert.ok(ev.includes('down')); assert.equal(a.dpr, 0.85);
+});
+test('recovery needs 12 s of fast frames and never passes the cap', () => {
+  const a = new AdaptiveResolution('mid', 1); a.dpr = 0.75;
+  for (let i = 0; i < 60 * 11; i++) a.sample(1 / 60); assert.equal(a.dpr, 0.75);
+  for (let i = 0; i < 60 * 200; i++) a.sample(1 / 60); assert.equal(a.dpr, 1);
+});

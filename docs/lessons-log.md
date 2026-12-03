@@ -1215,3 +1215,25 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     the leftover height above the scene on wall decor instead of cropping; keep fixed bars visible and dim them when
     idle; cap a spotlight ring by its distance to every screen edge. *Rule:* never trade a cut gameplay object for a
     filled screen; check every bottom bar in each game state (Fever, empty stack, tutorial), not only the default.
+182. **Rebuilt buttons fire twice and shared class names move HUD pills (Sunset Carnival M1-M4, 3 Dec 2026).**
+    *Broke:* a shop button that redraws its list on the touch lift bought twice, because Chrome sends the trailing
+    click to the new button under the finger (per-element dedupe never sees it); the photo Drone toggle and the
+    Ferris Exit failed the same way. The goal pill's "pop" animation class collided with the floating world-pop
+    `.pop{position:absolute}` rule and slid the goal pill over the Menu button. A decor drag that set the piece to
+    the ground point under the finger ran away because the camera follows the piece. A paint guidance point was
+    set by hand in empty air, so the aim and chevron pointed at nothing. *Worked:* the full real-touch audit
+    (60 checks, four finger modes, en + hi) found every one; a module-wide "a click within 450 ms of a fired
+    touch lift is dropped" rule in `onTap`; drag by ground delta; guidance points snapped to the nearest real
+    vertex of each target mesh. *Rule:* one touch is one action across all buttons, not per element; animation
+    classes get unique names; drags that move the camera are relative; every guidance point is derived from the
+    mesh it points at.
+183. **Sunset Carnival draw-call gate and code-read bugs (3 Dec 2026).** *Broke:* draw calls 68 against a plan budget of
+    55 were first written down as a "documented deviation"; the coordinator ruled a measured budget miss a gate fail.
+    A read-only bug hunt then found seven bugs the 60-check touch audit could not see: one failed save read disabled
+    saving for the whole session, a speedrun's paint overwrote the saved park, quitting a run left tool loops on, a
+    lost stick finger with a different pointer id kept walking, a line-end comment swallowed an assignment, and the
+    vault dots ignored a broken streak. *Worked:* a per-vertex roughness/metalness/tint "kit" material (one draw per
+    multi-material instanced prop), hiding idle pools and empty batches, `forceSinglePass` on additive double-sided
+    beams: 68 -> 46-54 with no feature cut; measuring per-object draws (`onBeforeRender` per camera) instead of
+    guessing. *Rule:* a plan budget is a gate, never a note; run a code-reading bug hunt alongside the touch audit,
+    and test lost lifts with a different pointer id in another screen zone, not only the same id.

@@ -1,0 +1,1076 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Sunset Carnival: Theme Park Revival. Boot (procedural textures, no downloads), first-person restoration in 7 stages
+// (clear -> wash -> repair -> paint -> power -> test ride -> grand opening), then a living tycoon park with guests,
+// decor, upgrades, night fireworks, photos, Ferris and coaster rides, a weekly speedrun, the daily vault and tasks.
+// Host entry: window.run('play' | 'edit'), window.destroy(). Saves only through lib.saveUserGameState after a read.
+
+import { t, setLang, getLang, isRTL, detectLang, LANGS, LANG_NAME } from './i18n.js';
+import { bakeTextures } from './proceduralPBR.js';
+import { consolidateStatic } from './staticMerge.js';
+import { World, createMaterials } from './world.js';
+import { Coaster } from './coasterTrack.js';
+import { FerrisWheel, FERRIS } from './ferrisWheel.js';
+import { Carousel, CAROUSEL } from './carousel.js';
+import { Stalls } from './stalls.js';
+import { Props } from './props.js';
+import { Ambient } from './ambientAnim.js';
+import { NightLights } from './nightFireworks.js';
+import { Decorations } from './decorations.js';
+import { Visitors } from './visitors.js';
+import { ToolRig, Particles } from './toolRig.js';
+import { HUD, ico, fmtCash } from './hud.js';
+import { Input, onTap } from './input.js';
+import { Audio } from './audio.js';
+import { PostFX } from './postFX.js';
+import { grab, polaroid, beforeAfter } from './photoReveal.js';
+import { DirtGrid, combinedFraction } from './dirtGrid.js';
+import { DirtSurface } from './dirtSurface.js';
+import { stepWalker, clampPitch, wrapAngle } from './playerMotion.js';
+import { Progression, STAGES, AUTO_FINISH, TOAST_OF } from './progression.js';
+import { DECOR, DECOR_BY_ID, UPGRADE_IDS, upgradeCost, buyUpgrade, buyDecor, rating, ticketFee, guestCap, rideTip, coasterSpeed, snackSpend, earn } from './economy.js';
+import { vaultStatus, claimVault, rushOn, ensureTasks, bumpTask, STREAK_CASH, streakShown } from './retention.js';
+import { encodeSpeedrunScore, decodeSpeedrunScore, fmtTime, SpeedrunTimer, recordRun, weekKey } from './speedrun.js';
+import { detectTier, AdaptiveResolution, TIERS } from './performance.js';
+import { defaultSave, mergeLateSave, canPlace, PARKS } from './parks.js';
+
+const DEFAULT_CFG = {
+  washer: { sprayPower: 4.2, sprayRadius: 0.65, range: 9.5 },
+  player: { moveSpeed: 3.5, lookSensitivity: 0.005 },
+  repair: { holdSeconds: 0.65 },
+  paint: { colors: ['#ff5a5f', '#ffb400', '#18c2b4', '#ff7ac6', '#8b5cf6', '#34d399'] },
+  quality: { tier: 'auto', bloomStrength: 0.42, bloomThreshold: 0.86 },
+};
+const COL_KEYS = ['col_coral', 'col_gold', 'col_teal', 'col_pink', 'col_violet', 'col_mint'];
+const STAR_GOLD = '#ffd86a';
+const EYE = 1.65, START = { x: 0, z: 11.5 };
+const ARCH = new THREE_V(0, 1.3, 13.5), TOWER = new THREE_V(-6.5, 1.6, 5.7), GATE = new THREE_V(11.1, 1.0, 5.4), DOCK = new THREE_V(FERRIS.x, 1.0, FERRIS.z + 3.4);
+function THREE_V(x, y, z) { return { x, y, z }; }
+const deep = (a, b) => { const o = JSON.parse(JSON.stringify(a)); if (b && typeof b === 'object') for (const k of Object.keys(b)) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] ? deep(o[k], b[k]) : b[k]; return o; };
+const haptic = (k) => { try { if (typeof lib !== 'undefined' && lib.haptics && lib.haptics.play) lib.haptics.play(k); } catch (e) { /* web: unsupported */ } };
+
+class SunsetCarnival {
+  constructor(root, cfg, mode) {
+    const T = THREE; this.root = root; this.cfg = cfg; this.edit = mode === 'edit'; this.destroyed = false; this.offs = [];
+    this.s = defaultSave(); this.readDone = false; this.dirty = false; this.saveT = 0; this.writeChain = Promise.resolve();
+    // language: saved choice wins, then the device language
+    setLang(detectLang(navigator.languages || [navigator.language || 'en']));
+    // renderer + quality tier
+    const ua = navigator.userAgent || '';
+    this.tier = detectTier({ deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency, mobile: /Mobi|Android|iPhone|iPad/i.test(ua) }, cfg.quality.tier === 'auto' ? undefined : cfg.quality.tier);
+    const TI = TIERS[this.tier];
+    this.ar = new AdaptiveResolution(this.tier, window.devicePixelRatio || 1);
+    this.canvas = root.querySelector('#cv');
+    const r = this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: this.tier !== 'low', powerPreference: 'high-performance', alpha: false, stencil: false });
+    r.setPixelRatio(this.ar.dpr); r.outputColorSpace = T.SRGBColorSpace;
+    r.shadowMap.enabled = TI.shadows; r.shadowMap.autoUpdate = false; r.shadowMap.type = T.PCFShadowMap; // PCFSoftShadowMap is removed in r187: PCFShadowMap is the soft filter now
+    this.scene = new T.Scene();
+    this.camera = new T.PerspectiveCamera(70, 1, 0.08, 420); this.scene.add(this.camera);
+    // world
+    this.tex = bakeTextures(r);
+    this.mats = createMaterials(this.tex);
+    this.world = new World(this.scene, this.mats, this.tex, cfg);
+    this.world.sun.castShadow = TI.shadows; if (TI.shadows) this.world.sun.shadow.mapSize.set(TI.shadowSize, TI.shadowSize);
+    this.coaster = new Coaster(this.scene, this.mats, this.tex);
+    this.ferris = new FerrisWheel(this.scene, this.mats, this.tex);
+    this.carousel = new Carousel(this.scene, this.mats, this.tex);
+    this.stalls = new Stalls(this.scene, this.mats);
+    this.archGrid = new DirtGrid({ w: 32, h: 16 });
+    this.archPaint = new DirtSurface(this.archGrid, { mode: 'paint', map: this.tex.rust, grime: this.tex.grime, grimeRepeat: 3, rough: 0.5, metal: 0.4, env: this.tex.env, paintColor: '#ffb400' });
+    this.world.finishArch(this.archPaint.material); this.archPaint.meshes.push(this.world.archPillars);
+    this.stationMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2, envMap: this.tex.env, color: 0x8a8378 });
+    this.coaster.finishStation(this.stationMat);
+    this.props = new Props(this.scene, this.mats, this.coaster, this.ferris, this.carousel);
+    this.ambient = new Ambient(this.scene, this.mats, this.tex);
+    this.lights = new NightLights(this.scene, this.mats, this.tex, this.world, this.ferris, this.carousel, this.coaster);
+    this.decor = new Decorations(this.scene, this.mats, this.tex);
+    this.visitors = new Visitors(this.scene, this.mats);
+    this.rig = new ToolRig(this.camera, this.mats, this.tex); this.rig.addToScene(this.scene);
+    this.fxA = new Particles(this.scene, 700, true, this.tex.glow);
+    this.fxN = new Particles(this.scene, 500, false, this.tex.drop);
+    this.paintTargets = [
+      { id: 'rails', mesh: this.coaster.rails, ds: this.coaster.railPaint, grid: this.coaster.railGrid, sx: this.coaster.track.L, sy: 1, ru: 3.2 / this.coaster.track.L, rv: 2, at: new T.Vector3(13, 6, -4) },
+      { id: 'rims', mesh: this.ferris.rims, ds: this.ferris.paint, grid: this.ferris.grid, sx: 2 * Math.PI * FERRIS.R, sy: 1.1, ru: 0.06, rv: 0.6, at: new T.Vector3(FERRIS.x, FERRIS.hub, FERRIS.z) },
+      { id: 'canopy', mesh: this.carousel.canopy, ds: this.carousel.paint, grid: this.carousel.canopyGrid, sx: 16, sy: 1, ru: 0.09, rv: 0.6, at: new T.Vector3(CAROUSEL.x, 6.2, CAROUSEL.z) },
+      { id: 'arch', mesh: this.world.archPillars, ds: this.archPaint, grid: this.archGrid, sx: 1, sy: 1, ru: 0.3, rv: 0.22, at: new T.Vector3(0, 3.5, 13.5) },
+    ];
+    // ui + input + audio + post
+    this.hud = new HUD(root.querySelector('#ui'), onTap);
+    if (this.edit) root.querySelector('#ui').classList.add('edit'); else root.querySelector('#ui').classList.remove('edit');
+    this.input = this.edit ? null : new Input(root, { actionBtn: this.hud.el.abtn, stickBase: this.hud.el.stick, stickKnob: this.hud.el.knob });
+    this.audio = new Audio();
+    this.post = new PostFX(r, this.scene, this.camera, { bloom: TI.bloom && this.ar.bloom, strength: cfg.quality.bloomStrength, threshold: cfg.quality.bloomThreshold, radius: 0.55 });
+    // state
+    this.prog = new Progression('clear'); this.player = { x: START.x, z: START.z, yaw: 0, pitch: -0.06 }; this.mode = 'walk';
+    this.revive = 0; this.reviveTarget = 0; this.night = 0; this.nightTarget = 0; this.time = 0; this.timeScale = 1; this.slowT = 0; this.shake = 0; this.fovKick = 0;
+    this.combo = 0; this.comboT = 0; this.holdT = 0; this.prevSpray = null; this.cascadeT = -1; this.beats = []; this.beatCd = 0; this.ftueStep = 0;
+    this.paintSel = 0; this.ride = null; this.run = null; this.guestT = 1; this.payT = 0; this.bootT = performance.now();
+    this._v = new T.Vector3(); this._v2 = new T.Vector3(); this._f = new T.Vector3(); this._ray = new T.Raycaster(); this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._e = new T.Euler(0, 0, 0, 'YXZ');
+    this.lights.onEvent = (k, x, z) => this._fireworkEvent(k, x, z);
+    this.visitors.onPay = (kind, g) => this._guestPay(kind, g);
+    this._wire();
+    this.applyStage(true);
+    this.merged = consolidateStatic(this.scene); // static landmarks: one draw per material
+    // paint guidance points sit on the real surface nearest the deck, so the chevron and the aim agree
+    const anchors = [[8, 2.5, 2], [FERRIS.x, FERRIS.hub - FERRIS.R, FERRIS.z + 1], [CAROUSEL.x, 4.6, CAROUSEL.z + 4], [-3.6, 2.5, 13.5]];
+    this.paintTargets.forEach((p, k) => {
+      const m = p.mesh, pos = m.geometry.attributes.position, v = new T.Vector3(), a = new T.Vector3(...anchors[k]); let bd = 1e9; m.updateWorldMatrix(true, false);
+      for (let i = 0; i < pos.count; i += 2) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); const d = v.distanceToSquared(a); if (d < bd) { bd = d; p.at.copy(v); } }
+    });
+    this.resize();
+    this.offs.push(on(window, 'resize', () => this.resize()));
+    this.offs.push(on(document, 'visibilitychange', () => { if (document.hidden) { this.audio.suspend(); this.flush(); } else this.audio.resume(); }));
+    if (this.input) this.input.onGesture = () => { this.audio.unlock(); this.hadInput = true; };
+    if (this.edit) this._editShowcase();
+    else {
+      // the derelict "before" shot for the grand-opening wipe, taken on the very first frame
+      this.render(0.016); this.before = this._aerialShot();
+      this.loadSave();
+    }
+    this.last = performance.now();
+    this.raf = requestAnimationFrame((n) => this.frame(n));
+    window.__started = true;
+  }
+
+  // ---------- save
+  loadSave() {
+    const read = async () => {
+      let raw = null, ok = false;
+      for (let a = 0; a < 2 && !ok; a++) {
+        try { if (typeof lib !== 'undefined' && lib.getUserGameState) { const res = await lib.getUserGameState(); raw = res && (res.state !== undefined ? res.state : (res.data && res.data.state !== undefined ? res.data.state : res)); } ok = true; }
+        catch (e) { if (a === 0) await new Promise((r) => setTimeout(r, 600)); }
+      }
+      if (this.destroyed) return;
+      if (!ok) { this.saveRetry = setTimeout(read, 5000); return; } // keep retrying; saves flush once a read lands
+      this.readDone = true;
+      if (raw && typeof raw === 'object' && Object.keys(raw).length) {
+        const live = this.s; live.stage = this.prog.stage;
+        const merged = mergeLateSave(live, raw);
+        const moved = STAGES.indexOf(merged.stage) !== this.prog.index;
+        this.s = merged; if (this.s.lang) setLang(this.s.lang);
+        if (moved && !this.run) { this.prog = new Progression(merged.stage); this.applyStage(true); if (this.prog.index > 0) this._toPlayerStart(); }
+        this.audio.setMuted(this.s.mute); this._langApply(); this.decor.rebuild(this.s.decor); this._applyUpgrades();
+        if (this.s.opened) this._welcomeBack();
+      }
+      ensureTasks(this.s.retention, Date.now());
+      if (this.dirty) { this.dirty = false; this.flush(); }
+    };
+    read();
+  }
+  save(now) { if (this.edit || this.run) return; this.s.stage = this.prog.stage; if (!this.readDone) { this.dirty = true; return; } clearTimeout(this.saveT); if (now) this.flush(); else this.saveT = setTimeout(() => this.flush(), 350); }
+  flush() {
+    if (this.edit || !this.readDone || this.run) return;
+    this.s.stage = this.prog.stage; const snap = JSON.parse(JSON.stringify(this.s));
+    this.writeChain = this.writeChain.then(async () => { try { if (typeof lib !== 'undefined' && lib.saveUserGameState) await lib.saveUserGameState(snap); } catch (e) { /* guest or offline */ } });
+  }
+
+  // ---------- stage visuals
+  /** Puts every system in the state of the current stage (load, speedrun reset, after the run). */
+  applyStage(instant) {
+    const i = this.prog.index, st = this.prog.stage;
+    // debris + repairs
+    this.props.setState(i > 0, i > 2);
+    // wash surfaces
+    for (const s of this.world.surfaces) { if (i > 1) { s.grid.finishAll(); s.ds.upload(true); s.ds.simplify(); } else s.ds.reset(); }
+    this.world.trimMat.color.set(i > 1 ? '#ffffff' : '#8f8a80');
+    // paint
+    this.paintTargets.forEach((p, k) => {
+      if (i > 3) { p.grid.finishAll(); p.ds.setPaint(this.s.paint[k] || '#ff5a5f'); p.ds.upload(true); p.ds.simplify(); }
+      else { p.ds.reset(); p.ds.setPaint(this.cfg.paint.colors[k] || '#ff5a5f'); }
+    });
+    this.stationMat.color.set(i > 3 ? this.s.paint[0] || '#ff5a5f' : '#8a8378');
+    // power
+    const on = i > 4 ? 1 : 0;
+    this.lights.power.arch = this.lights.power.carousel = this.lights.power.ferris = this.lights.power.station = on;
+    this.world.setPower(on); this.stalls.setPower(on); this.decor.setPower(on);
+    this.carousel.targetSpeed = on ? 0.55 : 0; this.ferris.targetSpeed = on ? 0.18 : 0;
+    if (instant) { this.carousel.speed = this.carousel.targetSpeed; this.ferris.speed = this.ferris.targetSpeed; this.carousel.lift = on; }
+    this.coaster.running = !!on; this.coaster.hold = st === 'testride'; this.coaster.speedMul = coasterSpeed(this.s.eco);
+    if (!on) { this.coaster.sim.reset(); this.coaster.sim.phase = 'idle'; }
+    this.world.powerT = on ? 10 : -1; this.world.lever.rotation.x = on ? 0.75 : -0.75; this.world.needle.rotation.z = on ? -1.8 : 2.2;
+    this.audio.music(!!on && !this.edit);
+    // ribbon
+    if (i > 6) { this.world.ribbon.visible = false; this.world.ribbonCut = 0; } else this.world.restoreRibbon();
+    this.reviveTarget = i >= 5 ? 1 : [0, 0.08, 0.16, 0.24, 0.3][i] ?? 1; if (instant) this.revive = this.reviveTarget;
+    this.nightTarget = st === 'done' && this.s.night ? 1 : 0; if (instant) this.night = this.nightTarget;
+    if (st !== 'done') this.visitors.clear();
+    this.rig.show(this.toolFor(), true);
+    this._refreshHUD(true);
+  }
+  toolFor() { if (this.mode === 'rideC' || this.mode === 'rideF' || this.mode === 'decor' || this.mode === 'photo') return 'none'; return { clear: 'vac', wash: 'wash', repair: 'weld', paint: 'paint', power: 'weld', testride: 'none', open: 'shears', done: 'none' }[this.prog.stage]; }
+  _toPlayerStart() { this.player.x = START.x; this.player.z = START.z; this.player.yaw = 0; this.player.pitch = -0.06; }
+  _applyUpgrades() { this.coaster.speedMul = coasterSpeed(this.s.eco); this.stalls.setLevel(this.s.eco.up.stalls); }
+
+  // ---------- wiring of HUD buttons
+  _wire() {
+    const H = this.hud, E = H.el;
+    H.tap(E.menu, () => this.openMenu());
+    H.tap(E.hint, () => { this.audio.play('tick'); H.hint(t(this.prog.hintKey()), 5000); });
+    H.tap(E.shop, () => this.openShop());
+    H.tap(E.decor, () => this.enterDecor());
+    H.tap(E.night, () => this.toggleNight());
+    H.tap(E.photo, () => this.enterPhoto());
+    H.tap(E.ride, () => this.openRide());
+    H.tap(E.vault, () => this.openVault());
+    this._palette();
+  }
+  _palette() {
+    const cols = this.cfg.paint.colors.map((hex, i) => ({ hex, key: COL_KEYS[i] || 'col_coral' }));
+    if (this.s.retention.gold) cols.push({ hex: STAR_GOLD, key: 'col_star' });
+    this.paintCols = cols;
+    this.hud.palette(cols, this.paintSel, (i) => { this.paintSel = i; this.audio.play('rattle'); haptic('tick'); this._palette(); });
+    if (this.rig) this.rig.setPaintColor(cols[Math.min(cols.length - 1, this.paintSel || 0)].hex);
+  }
+
+  // ---------- frame
+  frame(now) {
+    if (this.destroyed) return;
+    this.raf = requestAnimationFrame((n) => this.frame(n));
+    let dt = (now - this.last) / 1000; this.last = now;
+    const act = this.ar.sample(dt);
+    if (act === 'bloom-off') this.post.setBloom(false);
+    else if (act === 'down' || act === 'up') { this.renderer.setPixelRatio(this.ar.dpr); this.resize(); }
+    dt = Math.min(0.05, Math.max(0, dt));
+    if (this.slowT > 0) { this.slowT -= dt; this.timeScale = 0.35; } else this.timeScale += (1 - this.timeScale) * Math.min(1, dt * 6);
+    const sdt = dt * this.timeScale; this.time += sdt;
+    if (!this.edit) this.update(sdt, dt);
+    else this._editUpdate(sdt);
+    this.render(sdt);
+  }
+
+  update(dt, rdt) {
+    const I = this.input, P = this.player, cfg = this.cfg;
+    // look + move
+    const look = I.takeLook(); const sens = cfg.player.lookSensitivity * (this.mode === 'decor' ? 0 : 1);
+    if (this.mode !== 'decor') { P.yaw = wrapAngle(P.yaw - look.x * sens); P.pitch = clampPitch(P.pitch - look.y * sens); }
+    const mv = I.moveVector(); const moving = Math.hypot(mv.x, mv.y) > 0.05;
+    if (this.mode === 'walk' && !this.hud.modalOpen && this.cascadeT < 0) {
+      const res = stepWalker(P, P.yaw, mv, dt, cfg.player.moveSpeed, this.world.colliders, this.world.bounds);
+      P.x = res.x; P.z = res.z; if (moving) this.walkT = (this.walkT || 0) + dt;
+    }
+    const presses = I.takePresses(), held = I.action;
+    if (this.mode === 'walk') this._stage(dt, presses, held);
+    else if (this.mode === 'rideC') this._rideCoaster(dt, presses);
+    else if (this.mode === 'rideF') this._rideFerris(dt, presses);
+    else if (this.mode === 'decor') this._decorUpdate(dt, presses);
+    else if (this.mode === 'photo') { /* buttons drive it */ }
+    if (this.cascadeT >= 0) this._cascade(dt);
+    this._tycoon(dt);
+    this._ftue();
+    if (this.run) { this.run.timer.tick(rdt); this.hud.setTimer(fmtTime(this.run.timer.t)); }
+    // ambience blends
+    this.revive += (this.reviveTarget - this.revive) * Math.min(1, dt * (this.cascadeT >= 0 ? 1.2 : 0.8));
+    this.night += (this.nightTarget - this.night) * Math.min(1, dt * 1.4);
+    this.rig.update(dt, this.time, moving && this.mode === 'walk', this.camera.aspect);
+    this.audio.update(dt);
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
+  }
+
+  // ---------- aiming helpers
+  /** Eye position and look direction (world). */
+  _eye() { const P = this.player; this._v.set(P.x, EYE, P.z); this._f.set(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)); return this._v; }
+  /** Score of aiming at point p: cos of the angle, or -1 when out of range/cone. */
+  _aim(p, range, halfDeg) {
+    const e = this._eye(), dx = p.x - e.x, dy = p.y - e.y, dz = p.z - e.z, d = Math.hypot(dx, dy, dz);
+    if (d > range || d < 0.01) return -1;
+    const c = (dx * this._f.x + dy * this._f.y + dz * this._f.z) / d;
+    return c >= Math.cos(halfDeg * Math.PI / 180) ? c : -1;
+  }
+  _near(p, r) { return Math.hypot(this.player.x - p.x, this.player.z - p.z) < r; }
+
+  // ---------- restoration stages
+  _stage(dt, presses, held) {
+    const st = this.prog.stage, H = this.hud, T = THREE;
+    let hot = false, ring = 0, goalP = null, ground = true;
+    this.rig.firing = 0;
+    if (st === 'clear') {
+      let best = -1, bi = -1, near = null, nd = 1e9;
+      this.props.debris.forEach((d, i) => {
+        if (!d.alive || d.suck >= 0) return; d.pos.set(d.x, 0.35, d.z);
+        const c = this._aim(d.pos, 7.5, 16); if (c > best) { best = c; bi = i; }
+        const dd = Math.hypot(d.x - this.player.x, d.z - this.player.z); if (dd < nd) { nd = dd; near = d.pos; }
+      });
+      hot = bi >= 0; goalP = near;
+      this.rig.cone.visible = hot;
+      if (presses > 0) {
+        this.rig.kick = 1; this.audio.play('whoomp'); haptic('tap');
+        if (hot) {
+          const tip = this.rig.tip(this._v2);
+          this.props.grab(bi, tip);
+          const d = this.props.debris[bi];
+          this.fxN.burst(d.x, 0.3, d.z, 14, 1.6, 0.8, 0.35, [0.7, 0.62, 0.5], 0.5, 0.6);
+          setTimeout(() => this._grabbed(), 260);
+        }
+      }
+    } else if (st === 'wash') {
+      this._wash(dt, held);
+      goalP = this._dirtiest(); hot = held;
+    } else if (st === 'repair') {
+      let best = -1, bt = null, near = null, nd = 1e9;
+      for (const tg of this.props.targets) {
+        if (tg.done) continue; const p = this.props.targetPos(tg, new T.Vector3());
+        const c = this._aim(p, 8.5, 20); if (c > best) { best = c; bt = tg; }
+        const dd = Math.hypot(p.x - this.player.x, p.z - this.player.z); if (dd < nd) { nd = dd; near = p; }
+      }
+      hot = !!bt; goalP = near; ground = false;
+      if (held && bt) {
+        this.holdT += dt; ring = this.holdT / this.cfg.repair.holdSeconds; this.rig.firing = 1;
+        const p = this.props.targetPos(bt, this._v2); this._weldFx(p, dt);
+        if (this.holdT >= this.cfg.repair.holdSeconds) { this.holdT = 0; this._repaired(bt, p.clone()); }
+      } else { this.holdT = 0; this._weldFx(null, dt); }
+    } else if (st === 'paint') {
+      this._paint(dt, held); goalP = this._unpainted(); ground = false; hot = held;
+    } else if (st === 'power') {
+      goalP = TOWER; hot = this._near(TOWER, 3.2) || this._aim(TOWER, 5, 30) > 0;
+      if (presses > 0 && hot && this.cascadeT < 0) this._powerOn();
+    } else if (st === 'testride') {
+      goalP = GATE; hot = this._near(GATE, 3.2);
+      if (presses > 0 && hot) this.boardCoaster();
+    } else if (st === 'open') {
+      goalP = ARCH; hot = this._near(ARCH, 4.2) && this.player.z < 13.5;
+      if (presses > 0 && hot && !this.ribbonDone) this._cutRibbon();
+    } else {
+      // tycoon: contextual action
+      const ctx = this._context(); hot = !!ctx;
+      if (ctx) H.setAction(ctx.key, ctx.icon, true); else H.setAction(null, null, false);
+      if (presses > 0 && ctx) ctx.fn();
+      goalP = this.goalHint || null;
+    }
+    if (st !== 'done') H.setAction(this.prog.actionKey(), { clear: 'grab', wash: 'spray', repair: 'weld', paint: 'paint', power: 'power', testride: 'board', open: 'cut' }[st], st !== 'testride' && st !== 'power' && st !== 'open' ? true : hot);
+    H.setActionHot(hot); H.setRing(ring); H.setXH(st !== 'done' && st !== 'testride', hot);
+    this.goalP = goalP; this.goalGround = ground;
+  }
+
+  _grabbed() {
+    if (this.destroyed) return;
+    this.combo = Math.min(7, this.combo + 1); this.comboT = 2.2;
+    this.audio.play('pop', this.combo - 1); haptic('tap');
+    const r = this.prog.onGrab(); this.hud.popGoal();
+    if (this.ftueStep === 3) this._ftueDone(3);
+    if (this.prog.cleared === 1) this.beat('first', 0.8);
+    if (r.advanced) this._stageClear(r);
+    this._refreshHUD();
+  }
+
+  /** Spray: ray from the eye to the ground (clamped to range so it always lands), stamp a continuous line. */
+  _wash(dt, held) {
+    const cfg = this.cfg.washer, e = this._eye(), f = this._f, rig = this.rig;
+    if (!held) { this.prevSpray = null; rig.jet.visible = false; this.audio.loop('wash', false); return; }
+    rig.firing = 1;
+    let hx, hz, hy = 0.06;
+    const fy = Math.min(f.y, -0.12), tHit = (e.y - 0.06) / -fy;
+    const hd = Math.min(cfg.range, tHit * Math.hypot(f.x, f.z)), fl = Math.hypot(f.x, f.z) || 1;
+    hx = e.x + f.x / fl * hd; hz = e.z + f.z / fl * hd;
+    if (Math.hypot(hx - CAROUSEL.x, hz - CAROUSEL.z) < 4.6) hy = 0.42;
+    let removed = 0; const amt = cfg.sprayPower * dt, rr = cfg.sprayRadius;
+    const p0 = this.prevSpray || { x: hx, z: hz };
+    for (const s of this.world.surfaces) removed += s.grid.sprayLine(p0.x, p0.z, hx, hz, rr, amt);
+    this.prevSpray = { x: hx, z: hz };
+    // jet from the nozzle to the hit point + splash + mist
+    const tip = rig.tip(this._v2); const jl = Math.hypot(hx - tip.x, hy - tip.y, hz - tip.z);
+    rig.jet.visible = true; rig.jet.position.copy(tip); rig.jet.lookAt(hx, hy, hz); rig.jet.scale.set(1 + Math.sin(this.time * 40) * 0.15, 1 + Math.sin(this.time * 31) * 0.15, jl);
+    for (let k = 0; k < 3; k++) this.fxA.emit(hx + (Math.random() - 0.5) * 0.4, hy + 0.05, hz + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 2.4, 1.2 + Math.random() * 1.6, (Math.random() - 0.5) * 2.4, 0.5, 0.18, 0.75, 0.88, 1, 6, 0.5);
+    if (removed > 0) this.fxN.emit(hx, hy + 0.1, hz, (Math.random() - 0.5), 0.6, (Math.random() - 0.5), 0.9, 0.35, 0.36, 0.32, 0.26, 0.4, 1, 1.2);
+    const rate = Math.min(1, removed / (255 * 40));
+    this.audio.loop('wash', true, rate); if (rate > 0.05 && Math.random() < 0.2) haptic('tick');
+    const f2 = combinedFraction(this.world.surfaces.map((s) => s.grid));
+    if (this.ftueStep === 4 && (this.ftueHold = (this.ftueHold || 0) + dt) > 0.6) this._ftueDone(4);
+    const r = this.prog.setWash(f2);
+    if (r.advanced) {
+      this.audio.loop('wash', false); rig.jet.visible = false;
+      // golden shockwave across the rest, then cheap materials
+      const c = this._eye();
+      for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2; this.fxA.emit(c.x, 0.2, c.z, Math.cos(a) * 9, 0.4, Math.sin(a) * 9, 1.2, 0.7, 1, 0.8, 0.35, 0, 0.6); }
+      for (const s of this.world.surfaces) { s.grid.finishAll(); s.ds.upload(true); }
+      setTimeout(() => { for (const s of this.world.surfaces) s.ds.simplify(); }, 2000);
+      this.world.trimMat.color.set('#ffffff');
+      this._stageClear(r);
+    }
+    this._refreshHUD();
+  }
+  _dirtiest() {
+    let best = null, bf = 2;
+    for (const s of this.world.surfaces) { const f = s.grid.fraction(); if (f < bf && f < 0.95) { bf = f; best = s; } }
+    if (!best) return null; const d = best.def;
+    return { x: d.x0 + d.sx / 2, y: d.y, z: d.z0 + d.sz / 2 };
+  }
+
+  _weldFx(p, dt) {
+    const rig = this.rig;
+    if (!p) { rig.arc.visible = false; rig.light.intensity = 0; this.audio.loop('weld', false); return; }
+    const tip = rig.tip(this._v.clone()); const a = rig.arc.geometry.attributes.position.array;
+    for (let i = 0; i < 10; i++) { const u = i / 9, j = i === 0 || i === 9 ? 0 : 0.08; a[i * 3] = tip.x + (p.x - tip.x) * u + (Math.random() - 0.5) * j; a[i * 3 + 1] = tip.y + (p.y - tip.y) * u + (Math.random() - 0.5) * j; a[i * 3 + 2] = tip.z + (p.z - tip.z) * u + (Math.random() - 0.5) * j; }
+    rig.arc.geometry.attributes.position.needsUpdate = true; rig.arc.visible = Math.random() > 0.15;
+    rig.light.position.copy(p); rig.light.intensity = 6 + Math.random() * 8;
+    for (let k = 0; k < 3; k++) this.fxA.emit(p.x, p.y, p.z, (Math.random() - 0.5) * 4, Math.random() * 3.5, (Math.random() - 0.5) * 4, 0.6 + Math.random() * 0.4, 0.12, 1.4, 0.7, 0.25, 9.8, 0.2);
+    this.audio.loop('weld', true); if (Math.random() < 0.15) haptic('tick');
+  }
+  _repaired(tg, p) {
+    this.props.fixTarget(tg); this.audio.loop('weld', false); this.rig.arc.visible = false; this.rig.light.intensity = 0;
+    this.audio.play('clang'); haptic('tap');
+    for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; this.fxA.emit(p.x, p.y, p.z, Math.cos(a) * 4, Math.sin(a) * 4, (Math.random() - 0.5) * 2, 0.7, 0.3, 1.5, 1.2, 0.5, 0, 2); }
+    this.shake = 0.25; this.hud.popGoal(); this.beat('repair', 0.6, p);
+    const r = this.prog.onRepair(); if (r.advanced) this._stageClear(r);
+    this._refreshHUD();
+  }
+
+  /** Paint: raycast the four paintable attractions, stamp in their UV space, let wet lacquer creep a little. */
+  _paint(dt, held) {
+    const rig = this.rig;
+    if (!held) { this.audio.loop('paint', false); return; }
+    rig.firing = 1;
+    const e = this._eye(); this._ray.set(e, this._f); this._ray.far = 24;
+    const hits = this._ray.intersectObjects(this.paintTargets.map((p) => p.mesh), false);
+    const col = this.paintCols[this.paintSel] || this.paintCols[0];
+    const tip = rig.tip(this._v2); const c = new THREE.Color(col.hex);
+    for (let k = 0; k < 3; k++) this.fxN.emit(tip.x, tip.y, tip.z, this._f.x * 6 + (Math.random() - 0.5) * 1.6, this._f.y * 6 + (Math.random() - 0.5) * 1.6, this._f.z * 6 + (Math.random() - 0.5) * 1.6, 0.7, 0.16, c.r, c.g, c.b, 0, 1.6, 2.2);
+    this.audio.loop('paint', true);
+    if (hits.length && hits[0].uv) {
+      const h = hits[0], pt = this.paintTargets.find((p) => p.mesh === h.object);
+      if (pt) {
+        const k = this.paintTargets.indexOf(pt);
+        if (this.s.paint[k] !== col.hex || pt.ds.uniforms.uPaint.value.getHexString() !== col.hex.slice(1)) { pt.ds.setPaint(col.hex); this.s.paint[k] = col.hex; if (k === 0) this.stationMat.color.lerp(c, 0.5); }
+        sprayUV(pt.grid, h.uv.x / pt.sx, h.uv.y / pt.sy, pt.ru, pt.rv, 5.5 * dt);
+        if ((this._spreadT = (this._spreadT || 0) + dt) > 0.2) { this._spreadT = 0; pt.grid.spread(0.05); }
+        for (let i = 0; i < 2; i++) this.fxA.emit(h.point.x, h.point.y, h.point.z, (Math.random() - 0.5) * 1.5, Math.random() * 1.2, (Math.random() - 0.5) * 1.5, 0.5, 0.25, c.r * 1.2, c.g * 1.2, c.b * 1.2, 0, 1, 1);
+        if (k === 0) this.stationMat.color.lerp(c, dt * 0.3);
+      }
+    }
+    const f = this.paintTargets.reduce((a, p) => a + p.grid.fraction(), 0) / this.paintTargets.length;
+    const r = this.prog.setPaint(f);
+    if (r.advanced) {
+      this.audio.loop('paint', false);
+      this.paintTargets.forEach((p) => { p.grid.finishAll(); p.ds.upload(true); });
+      setTimeout(() => this.paintTargets.forEach((p) => p.ds.simplify()), 1800);
+      this.stationMat.color.set(this.s.paint[0]);
+      this._stageClear(r);
+    }
+    this._refreshHUD();
+  }
+  _unpainted() {
+    let best = null, bf = 2;
+    for (const p of this.paintTargets) { const f = p.grid.fraction(); if (f < bf && f < 0.9) { bf = f; best = p; } }
+    return best ? best.at : null;
+  }
+
+  _stageClear(r) {
+    const key = TOAST_OF[r.from];
+    this.hud.toast(t(key)); this.audio.play(r.from === 'clear' ? 'chime' : 'fanfare'); haptic('success');
+    this.beat('stage', 1.2);
+    const tool = this.toolFor();
+    if (tool !== 'none') { this.rig.show(tool); this.audio.play('swap'); setTimeout(() => !this.destroyed && this.hud.toast(t('t_tool', { n: t('tool_' + tool) }), true), 900); }
+    else this.rig.show('none');
+    if (r.to === 'wash') { this.player.pitch = Math.min(this.player.pitch, -0.32); this._ftueAdvanceToHold(); }
+    if (r.to === 'paint') this.hud.showPalette(true);
+    if (r.to === 'testride') this.coaster.hold = true;
+    if (this.run && r.from === 'power') { /* handled in _powerOn */ }
+    this.reviveTarget = this.prog.index >= 5 ? 1 : [0, 0.08, 0.16, 0.24, 0.3][this.prog.index];
+    this.save(true);
+    this.hud.hint(t(this.prog.hintKey()), 5000);
+  }
+
+  // ---------- power cascade (3.0 s, four waves)
+  _powerOn() {
+    this.cascadeT = 0; this.world.pullLever(); this.audio.play('clunk'); this.audio.play('spinup'); this.audio.loop('hum', true, 1); haptic('thud');
+    this.shake = 0.6; this.beat('power', 2.6);
+    const tp = this.world.towerPos; for (let k = 0; k < 50; k++) this.fxA.emit(tp.x, tp.y + 1.5, tp.z, (Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6, 0.8, 0.15, 1.2, 1, 0.6, 9.8, 0.3);
+    this.cascadeWave = 0;
+    if (this.run) { const sec = this.run.timer.stop(); this._runDone(sec); }
+  }
+  _cascade(dt) {
+    this.cascadeT += dt; const c = this.cascadeT, L = this.lights;
+    const ramp = (t0) => Math.max(0, Math.min(1, (c - t0) / 0.5));
+    L.power.arch = ramp(0.2); this.world.setPower(L.power.arch);
+    L.power.carousel = ramp(0.8); L.power.ferris = ramp(1.4); L.power.station = ramp(2.0);
+    this.stalls.setPower(ramp(0.8)); this.decor.setPower(ramp(0.2));
+    this.reviveTarget = Math.min(1, 0.3 + c / 3 * 0.7);
+    if (c >= 0.2 && this.cascadeWave < 1) { this.cascadeWave = 1; this.audio.play('ignite'); }
+    if (c >= 0.8 && this.cascadeWave < 2) { this.cascadeWave = 2; this.carousel.targetSpeed = 0.55; this.audio.music(true); this.audio.play('ignite'); }
+    if (c >= 1.4 && this.cascadeWave < 3) { this.cascadeWave = 3; this.ferris.targetSpeed = 0.18; this.audio.play('ignite'); }
+    if (c >= 2.0 && this.cascadeWave < 4) {
+      this.cascadeWave = 4; this.lights.beamFlare = 1; this.coaster.running = true; this.coaster.hold = false; this.coaster.dispatch(); this.audio.play('horn'); haptic('success');
+      for (const x of [-4, 4]) for (let k = 0; k < 40; k++) this.fxN.emit(x, 1.2, 12.6, (Math.random() - 0.5) * 3 - x * 0.3, 7 + Math.random() * 4, -2 - Math.random() * 3, 2.6, 0.22, ...confetti(), 4, 0.8);
+    }
+    if (c >= 3.0) {
+      this.cascadeT = -1; this.audio.loop('hum', false);
+      if (this.run) { this._endRun(); return; }
+      const r = this.prog.onPower(); this.coaster.hold = true;
+      if (r.advanced) this._stageClear(r);
+    }
+  }
+
+  // ---------- coaster ride (first person, front seat)
+  boardCoaster() {
+    if (this.mode !== 'walk') return;
+    const sim = this.coaster.sim;
+    if (sim.phase === 'ride') { this.root.querySelector('#flash').classList.remove('go'); void this.root.offsetWidth; this.root.querySelector('#flash').classList.add('go'); }
+    this.coaster.hold = true; this.coaster.running = true; sim.reset(); sim.speedMul = this.coaster.speedMul;
+    this.visitors.boardCoaster(true);
+    this.mode = 'rideC'; this.ride = { look: { yaw: 0, pitch: -0.08 }, flashed: false, cheer: 0, v: 0 }; this.player.pitch = -0.1;
+    this.rig.show('none', true); this.hud.subButtons([{ icon: 'exit', key: 'ride_exit', fn: () => this.exitRide(false) }]);
+    this.hud.setAction('a_cheer', 'cheer', true); this.hud.setXH(false); this.hud.hint(t('ride_hint'), 3500); this.hud.showPalette(false);
+    this.audio.play('tick'); haptic('tap'); this._refreshHUD();
+  }
+  _rideCoaster(dt, presses) {
+    const R = this.ride, sim = this.coaster.sim, look = this.input.takeLook();
+    R.look.yaw = Math.max(-1.6, Math.min(1.6, R.look.yaw)); // swipe deltas are folded in update(): reuse player yaw delta
+    if (presses > 0) {
+      R.cheer = 1.2; this.audio.play('cheer'); haptic('tap');
+      const p = this.camera.position; for (let k = 0; k < 40; k++) this.fxN.emit(p.x, p.y + 0.5, p.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 1.6, 0.12, ...confetti(), 6, 0.6);
+    }
+    R.cheer = Math.max(0, R.cheer - dt);
+    if (sim.phase === 'ride' && sim.s > 150 && !R.flashed) { R.flashed = true; this.root.querySelector('#flash').classList.remove('go'); void this.root.offsetWidth; this.root.querySelector('#flash').classList.add('go'); this.audio.play('shutter'); this.hud.toast(t('t_flash'), true); }
+    this.audio.loop('wind', sim.phase === 'ride', Math.min(1, sim.v / 15));
+    if (sim.phase === 'done' || (sim.phase === 'idle' && R.started)) this.exitRide(true);
+    if (sim.phase === 'ride') R.started = true;
+  }
+  exitRide(finished) {
+    if (this.mode !== 'rideC') return;
+    this.mode = 'walk'; this.audio.loop('wind', false); this.hud.subButtons(null);
+    this.player.x = GATE.x - 0.4; this.player.z = GATE.z + 0.6; this.player.yaw = Math.PI / 2; this.player.pitch = -0.05;
+    if (this.prog.stage !== 'testride' || !finished) this.coaster.hold = false;
+    if (finished) {
+      this.s.stats.rides++; this._task('ride', 1);
+      const r = this.prog.onRideDone(); if (r.advanced) { this._stageClear(r); this.coaster.hold = false; } else this.hud.toast(t('t_certified'), true);
+    }
+    this.rig.show(this.toolFor(), true); this._refreshHUD(); this.save();
+  }
+
+  // ---------- Ferris ride (a scenic cabin for one turn)
+  boardFerris() {
+    if (this.mode !== 'walk' || this.ferris.speed < 0.05) return;
+    const step = (Math.PI * 2) / FERRIS.cabins, b = ((Math.round(-this.ferris.angle / step) % 12) + 12) % 12;
+    this.mode = 'rideF'; this.ride = { cabin: b, t: 0, yaw: 0, pitch: 0.05 }; this.player.yaw = -2.33; this.player.pitch = -0.18; this.visitors.playerCabin = b; // facing the park, the wheel's legs to the side
+    this.rig.show('none', true); this.hud.subButtons([{ icon: 'exit', key: 'ride_exit', fn: () => this.exitFerris() }]);
+    this.hud.setAction(null, null, false); this.hud.setXH(false); this.audio.play('tick'); this._refreshHUD();
+  }
+  _rideFerris(dt) {
+    const R = this.ride; R.t += dt;
+    const rev = (Math.PI * 2) / Math.max(0.05, this.ferris.speed);
+    if (R.t > rev) this.exitFerris(true);
+  }
+  exitFerris(done) {
+    if (this.mode !== 'rideF') return; this.mode = 'walk'; this.visitors.playerCabin = -1; this.hud.subButtons(null);
+    this.player.x = DOCK.x; this.player.z = DOCK.z + 0.6; this.player.yaw = 0; this.player.pitch = 0;
+    if (done) { this.s.stats.ferris++; this._task('ferris', 1); }
+    this.rig.show(this.toolFor(), true); this._refreshHUD(); this.save();
+  }
+
+  // ---------- grand opening
+  _cutRibbon() {
+    this.ribbonDone = true; this.world.cutRibbon(); this.audio.play('snip'); this.rig.firing = 1; haptic('success');
+    for (const x of [-4.2, 4.2]) for (let k = 0; k < 70; k++) this.fxN.emit(x, 0.6, 13.2, (Math.random() - 0.5) * 3, 6 + Math.random() * 5, (Math.random() - 0.5) * 3, 3, 0.2, ...confetti(), 4, 0.6);
+    this.beat('ribbon', 1.6); this.hud.toast(t('t_open')); this.audio.play('fanfare');
+    setTimeout(() => {
+      if (this.destroyed) return;
+      const r = this.prog.onRibbon(); this.ribbonDone = false;
+      let before = this.before;
+      if (!before || this.beforeStale) { const keep = this.prog.stage; this.prog = new Progression('clear'); this.applyStage(true); this.render(0.016); before = this._aerialShot(); this.prog = new Progression(keep); this.applyStage(true); }
+      const after = this._aerialShot();
+      this.mode = 'reveal';
+      this.closeBA = beforeAfter(this.root.querySelector('#ui'), before, after, { before: t('ba_before'), after: t('ba_after'), drag: t('ba_drag'), open: t('b_open') }, () => {
+        this.closeBA(); this.closeBA = null; this.mode = 'walk'; this.s.opened = true; if (r.advanced) this._stageClear(r);
+        for (let i = 0; i < 4; i++) this.visitors.spawn(true);
+        this.hud.hint(t('h_tycoon'), 5000); this._refreshHUD(true); this.save(true);
+      }, onTap);
+    }, 1500);
+  }
+  _aerialShot() {
+    const T = THREE, cam = new T.PerspectiveCamera(52, 1, 0.5, 420);
+    cam.position.set(6, 26, 34); cam.lookAt(-1, 2, -4);
+    const w = Math.max(240, Math.round(this.canvas.clientWidth)), h = Math.max(320, Math.round(this.canvas.clientHeight));
+    this.world.setAmbience(this.revive, this.night);
+    return grab(this.renderer, this.scene, cam, w, h);
+  }
+
+  // ---------- tycoon
+  _context() {
+    // the nearest thing the action button can do right now
+    if (this._near(GATE, 3.2)) return { key: 'a_board', icon: 'board', fn: () => this.boardCoaster() };
+    if (this._near(DOCK, 2.8) && this.ferris.speed > 0.05) return { key: 'a_board', icon: 'ferris', fn: () => this.boardFerris() };
+    for (const m of this.decor.of('firework_mortar')) if (this._aim({ x: m.x, y: 0.6, z: m.z }, 10, 22) > 0) return { key: 'a_launch', icon: 'launch', fn: () => { this.lights.launch(m.x, m.z); this.audio.play('tick'); haptic('tap'); } };
+    return null;
+  }
+  _tycoon(dt) {
+    const st = this.prog.stage, open = st === 'done' && !this.run;
+    this.visitors.coasterOn = this.coaster.running; this.visitors.ferrisOn = this.ferris.speed > 0.05;
+    if (open) {
+      this.guestT -= dt;
+      const cap = guestCap(this.s.eco, rating(this.s.decor, this.s.eco));
+      if (this.guestT <= 0 && this.visitors.count < cap) { this.guestT = 2.4 + Math.random() * 1.6; this.visitors.spawn(true); }
+      const now = Date.now();
+      const rush = rushOn(this.s.retention, now);
+      this.hud.setRush(rush ? '2x ' + fmtTime((this.s.retention.rushUntil - now) / 1000).replace(/\.\d$/, '') : '');
+      this.hud.setCash(this.s.eco.cash);
+      this.payT += dt; if (this.payT > 20) { this.payT = 0; this.save(); }
+      if ((this._vaultT = (this._vaultT || 0) - dt) <= 0) { this._vaultT = 1; this.hud.setBadge(this.hud.el.vault, vaultStatus(this.s.retention, now).ready); }
+    }
+    // coaster riders + events
+    const ph0 = this.coaster.sim.phase;
+    const ev = this.coaster.update(dt, this.time) || {};
+    if (ph0 !== 'board' && this.coaster.sim.phase === 'board' && this.mode !== 'rideC') this.visitors.boardCoaster(false);
+    if (ev.chain && Math.random() < dt * 9 && (this.mode === 'rideC' || this._nearCoaster())) { this.audio.play('clack'); if (this.mode === 'rideC') haptic('tick'); }
+    if (ev.drop) { if (this.mode === 'rideC') { this.audio.play('whee'); haptic('success'); this.beat('drop', 1.0); } }
+    if (ev.done) { if (this.mode === 'rideC') this.audio.play('brake'); this.visitors.unloadCoaster(); }
+    this.visitors.avoid = this.mode === 'walk' ? this.player : null;
+    this.visitors.update(dt, this.time, this.coaster, this.ferris);
+    // fireworks at night
+    const auto = this.night > 0.8 && st === 'done';
+    this.lights.update(dt, this.time, auto && !this.run);
+    // fountains + candy carts puff
+    if (st === 'done' && Math.random() < 0.5) {
+      for (const f of this.decor.of('golden_fountain')) this.fxA.emit(f.x + (Math.random() - 0.5) * 0.1, 1.9, f.z + (Math.random() - 0.5) * 0.1, (Math.random() - 0.5) * 1.2, 2.2 + Math.random(), (Math.random() - 0.5) * 1.2, 1.0, 0.16, 0.7, 0.85, 1, 6, 0.2);
+    }
+  }
+  _nearCoaster() { return this.player.x > 6 || this.player.z < -6; }
+  _guestPay(kind, g) {
+    if (this.prog.stage !== 'done' || this.run) return;
+    const eco = this.s.eco, rush = rushOn(this.s.retention, Date.now());
+    const base = kind === 'ticket' ? ticketFee(eco) : kind === 'ride' ? rideTip(eco) : kind === 'ferris' ? 3 + rideTip(eco) / 2 : 2 + snackSpend(eco);
+    const a = earn(eco, base, rush); this._task('earn', a);
+    const p = this._project(g.x, 1.9, g.z);
+    if (p.on && (kind === 'ticket' || Math.random() < 0.7)) { this.hud.pop(p.x, p.y, '+$' + a); if (kind === 'ticket') this.audio.play('coin'); }
+    this.hud.setCash(eco.cash);
+  }
+  _fireworkEvent(k) {
+    if (k === 'whistle') this.audio.play('whistle');
+    if (k === 'boom') { this.audio.play('boom'); haptic('thud'); this.visitors.cheerFireworks(); this.s.stats.fireworks++; this._task('fireworks', 1); }
+  }
+  _task(id, n) {
+    if (this.prog.stage !== 'done' || this.run) return;
+    ensureTasks(this.s.retention, Date.now());
+    for (const tk of bumpTask(this.s.retention, id, n)) {
+      this.s.eco.cash += tk.cash; this.hud.toast(t('t_task', { n: tk.cash })); this.audio.play('chime'); haptic('success'); this.beat('task', 0.8);
+      const c = this._eye(); for (let i = 0; i < 40; i++) this.fxN.emit(c.x + this._f.x * 2, c.y + 0.6, c.z + this._f.z * 2, (Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3, 1.4, 0.1, ...confetti(), 5, 0.6);
+      this.save();
+    }
+  }
+  _welcomeBack() { if (vaultStatus(this.s.retention, Date.now()).ready) this.hud.hint(t('vault_ready'), 4000); }
+
+  // ---------- night
+  toggleNight() {
+    this.s.night = !this.s.night; this.nightTarget = this.s.night ? 1 : 0; this.hud.setNightBtn(this.s.night); this.audio.play('tick'); haptic('tick');
+    if (this.s.night) { this.lights.autoT = 1.6; this.beat('night', 1.4); }
+    this.save();
+  }
+
+  // ---------- decorate mode (smart elevated camera)
+  enterDecor() {
+    if (this.mode !== 'walk') return;
+    this.mode = 'decor'; this.decorSel = null; this.decorRot = 0; this.camBlend = 0; this.audio.play('tick');
+    const P = this.player; this.decorAt = { x: P.x - Math.sin(P.yaw) * 5, z: P.z - Math.cos(P.yaw) * 5 };
+    this.input.drag = true;
+    // the piece follows the finger by how far it moved on the ground (the camera follows the piece, so absolute
+    // positions would run away)
+    this.input.onDrag = (p) => {
+      if (!p) { this._dragLast = null; return; }
+      const last = this._dragLast; this._dragLast = { x: p.x, y: p.y }; if (!last || !this.decorSel) return;
+      const a = this._groundAt(last.x, last.y), b = this._groundAt(p.x, p.y); if (!a || !b) return;
+      this.decorAt.x = Math.max(-17, Math.min(17, this.decorAt.x + b.x - a.x)); this.decorAt.z = Math.max(-17, Math.min(17, this.decorAt.z + b.z - a.z));
+    };
+    const bar = this.hud.el.dbar; bar.innerHTML = ''; bar.hidden = false;
+    for (const d of DECOR) {
+      const b = document.createElement('button'); b.className = 'dc'; b.dataset.id = d.id;
+      b.innerHTML = `${ico('decor')}<span class="lbl">${t('d_' + d.id)}</span><span class="pr">$${d.price}</span>`;
+      bar.appendChild(b); this.hud.tap(b, () => { this.decorSel = d.id; this.decor.showGhost(d.id); for (const x of bar.children) x.classList.toggle('on', x.dataset.id === d.id); this.audio.play('tick'); this.hud.hint(t('place_hint'), 3000); });
+    }
+    this.hud.subButtons([{ icon: 'turn', key: 'b_rotate', fn: () => { this.decorRot += Math.PI / 4; this.audio.play('tick'); } }, { icon: 'done', key: 'b_done', fn: () => this.exitDecor() }]);
+    this.hud.setAction('a_place', 'place', true); this._refreshHUD();
+  }
+  exitDecor() {
+    if (this.mode !== 'decor') return; this.mode = 'walk'; this.input.drag = false; this.input.onDrag = null;
+    this.decor.showGhost(null); this.hud.el.dbar.hidden = true; this.hud.subButtons(null); this._refreshHUD();
+  }
+  _decorUpdate(dt, presses) {
+    const ok = !!this.decorSel && canPlace(this.decorAt.x, this.decorAt.z, DECOR_BY_ID[this.decorSel].r, this.s.decor, (tt) => DECOR_BY_ID[tt].r) && this.s.eco.cash >= DECOR_BY_ID[this.decorSel].price;
+    if (this.decorSel) this.decor.setGhost(this.decorAt.x, this.decorAt.z, this.decorRot, ok);
+    this.hud.setActionHot(ok);
+    if (presses > 0 && this.decorSel) {
+      const d = DECOR_BY_ID[this.decorSel];
+      if (!canPlace(this.decorAt.x, this.decorAt.z, d.r, this.s.decor, (tt) => DECOR_BY_ID[tt].r)) { this.hud.toast(t('t_nofree'), true); this.audio.play('error'); return; }
+      const r = buyDecor(this.s.eco, this.s.decor, d.id);
+      if (!r.ok) { this.hud.toast(r.reason === 'full' ? t('t_full') : t('t_poor', { n: r.need }), true); this.audio.play('error'); return; }
+      this.s.decor.push({ t: d.id, x: Math.round(this.decorAt.x * 10) / 10, z: Math.round(this.decorAt.z * 10) / 10, r: this.decorRot % (Math.PI * 2), c: null });
+      this.decor.rebuild(this.s.decor); this.audio.play('pop', 4); haptic('tap');
+      for (let k = 0; k < 30; k++) this.fxA.emit(this.decorAt.x, 0.3, this.decorAt.z, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.8, 0.22, 1.2, 1, 0.5, 4, 1);
+      this.hud.toast(t('t_bought', { n: t('d_' + d.id) }), true); this._task('decor', 1); this.hud.setRating(rating(this.s.decor, this.s.eco)); this.save();
+    }
+  }
+  _groundAt(sx, sy) {
+    const r = this.canvas.getBoundingClientRect(), x = ((sx - r.left) / r.width) * 2 - 1, y = -((sy - r.top) / r.height) * 2 + 1;
+    this._ray.setFromCamera({ x, y }, this.camera); const o = this._ray.ray.origin, d = this._ray.ray.direction;
+    if (d.y > -0.01) return null; const k = -o.y / d.y; return { x: o.x + d.x * k, z: o.z + d.z * k };
+  }
+
+  // ---------- photo mode
+  enterPhoto() {
+    if (this.mode !== 'walk') return;
+    this.mode = 'photo'; this.photoDrone = false; this.audio.play('tick'); this.rig.show('none', true);
+    const bar = this.hud.el.pbar; bar.hidden = false;
+    const mk = (icon, key, fn, cls) => { const b = document.createElement('button'); b.className = 'hb ' + (cls || ''); b.innerHTML = ico(icon) + `<span class="lbl">${t(key)}</span>`; bar.appendChild(b); this.hud.tap(b, fn); return b; };
+    const draw = () => {
+      bar.innerHTML = '';
+      mk(this.photoDrone ? 'eye' : 'drone', this.photoDrone ? 'b_eye' : 'b_drone', () => { this.photoDrone = !this.photoDrone; draw(); });
+      mk(this.s.night ? 'day' : 'night', this.s.night ? 'b_day' : 'b_night', () => { this.toggleNight(); draw(); });
+      mk('photo', 'b_snap', () => this.snap(), 'snap');
+      mk('exit', 'b_exit', () => this.exitPhoto());
+    };
+    draw(); this._refreshHUD();
+  }
+  exitPhoto() { if (this.mode !== 'photo') return; this.mode = 'walk'; this.hud.el.pbar.hidden = true; this.rig.show(this.toolFor(), true); this._refreshHUD(); }
+  snap() {
+    const fl = this.root.querySelector('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); this.audio.play('shutter'); haptic('tap');
+    this.render(0.016); const photo = grab(this.renderer, this.scene, this.camera, 400, 600);
+    const card = polaroid(photo, t('ph_caption'), rating(this.s.decor, this.s.eco));
+    this.s.stats.photos++; this._task('photo', 1); this.save();
+    const el = document.createElement('div'); el.className = 'pol';
+    el.innerHTML = `<div class="card"><img alt=""><div class="cap">🎡 ${t('ph_caption')} · ★ ${rating(this.s.decor, this.s.eco).toFixed(1)}</div></div><div class="btns"><button class="big" id="pol-share">${ico('share')}<span class="lbl">${t('b_share')}</span></button><button class="big off" id="pol-close">${ico('close')}<span class="lbl">${t('b_close')}</span></button></div>`;
+    el.querySelector('img').src = photo.toDataURL('image/jpeg', 0.88);
+    this.root.querySelector('#ui').appendChild(el); this.polEl = el;
+    this.hud.tap(el.querySelector('#pol-share'), () => { try { if (typeof lib !== 'undefined' && lib.share) Promise.resolve(lib.share({ image: card, title: t('ph_share_title'), text: t('ph_share_text') })).catch(() => {}); } catch (e) { /* share unavailable */ } this.audio.play('chime'); });
+    this.hud.tap(el.querySelector('#pol-close'), () => { el.remove(); this.polEl = null; });
+  }
+
+  // ---------- modals
+  openShop() {
+    this.audio.play('tick');
+    const draw = (body) => {
+      body.innerHTML = ''; const list = document.createElement('div'); list.className = 'list'; body.appendChild(list);
+      for (const id of UPGRADE_IDS) {
+        const lv = this.s.eco.up[id], cost = upgradeCost(this.s.eco, id);
+        const row = document.createElement('div'); row.className = 'row' + (cost === null ? ' done' : '');
+        row.innerHTML = `<div class="rinfo"><span class="rname">${t('up_' + id)} · ${t('lvl', { n: lv })}</span><span class="rsub">${t('up_' + id + '_d')}</span></div>`;
+        const b = document.createElement('button'); b.className = 'rb' + (cost === null ? ' ok' : this.s.eco.cash < cost ? ' off' : '');
+        b.innerHTML = cost === null ? `<span class="lbl">${t('b_max')}</span>` : `${ico('coin')}<span class="lbl num">${fmtCash(cost)}</span>`;
+        row.appendChild(b); list.appendChild(row);
+        this.hud.tap(b, () => {
+          const r = buyUpgrade(this.s.eco, id);
+          if (!r.ok) { if (r.reason === 'cash') { this.hud.toast(t('t_poor', { n: r.need }), true); this.audio.play('error'); } return; }
+          this.audio.play('fanfare'); haptic('success'); this._applyUpgrades(); this.hud.setCash(this.s.eco.cash); this.hud.setRating(rating(this.s.decor, this.s.eco));
+          this.hud.toast(t('t_bought', { n: t('up_' + id) })); this.beat('upgrade', 0.8); this.save(); draw(body);
+        });
+      }
+      const c = document.createElement('div'); c.className = 'mtxt num'; c.textContent = fmtCash(this.s.eco.cash); body.appendChild(c);
+    };
+    this.hud.modal('shop_title', draw);
+  }
+  openRide() {
+    this.audio.play('tick');
+    this.hud.modal('b_ride', (body) => {
+      const g = document.createElement('div'); g.className = 'grid2'; body.appendChild(g);
+      const mk = (icon, key, fn) => { const b = document.createElement('button'); b.className = 'big'; b.innerHTML = ico(icon) + `<span class="lbl">${t(key)}</span>`; g.appendChild(b); this.hud.tap(b, () => { this.hud.closeModal(); fn(); }); };
+      mk('ride', 'b_coaster', () => { this.player.x = GATE.x - 0.4; this.player.z = GATE.z + 0.6; this.boardCoaster(); });
+      mk('ferris', 'b_ferris', () => { this.player.x = DOCK.x; this.player.z = DOCK.z + 0.4; this.boardFerris(); });
+    });
+  }
+  openVault() {
+    this.audio.play('tick'); ensureTasks(this.s.retention, Date.now());
+    const draw = (body) => {
+      body.innerHTML = ''; const R = this.s.retention, now = Date.now(), vs = vaultStatus(R, now);
+      const shown = streakShown(R, now), keep = shown > 0;
+      const chest = document.createElement('div'); chest.className = 'chest'; chest.textContent = vs.ready ? '🎁' : '🔒'; body.appendChild(chest);
+      const dots = document.createElement('div'); dots.className = 'dots'; for (let i = 1; i <= 7; i++) { const d = document.createElement('i'); d.className = i <= shown ? 'on' : ''; d.textContent = i; dots.appendChild(d); } body.appendChild(dots);
+      const tx = document.createElement('div'); tx.className = 'mtxt';
+      tx.textContent = vs.ready ? t('vault_ready') + ' ' + t('vault_reward', { n: STREAK_CASH[keep ? R.streak % 7 : 0] }) : t('vault_wait', { t: (() => { const z = Math.ceil(vs.wait / 1000), h = Math.floor(z / 3600), m = Math.floor(z / 60) % 60, sc = z % 60, p = (n) => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(sc)}` : `${m}:${p(sc)}`; })() });
+      body.appendChild(tx);
+      const b = document.createElement('button'); b.className = 'big' + (vs.ready ? '' : ' off'); b.innerHTML = ico('vault') + `<span class="lbl">${t('b_claim')}</span>`; body.appendChild(b);
+      this.hud.tap(b, () => {
+        const res = claimVault(this.s.retention, Date.now()); if (!res) { this.audio.play('error'); return; }
+        this.s.eco.cash += res.cash; chest.textContent = '💰'; chest.classList.add('open'); this.audio.play('fanfare'); haptic('success'); this.beat('vault', 1.0);
+        const c = this._eye(); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; this.fxA.emit(c.x + this._f.x * 2, c.y, c.z + this._f.z * 2, Math.cos(a) * 3, 3 + Math.random() * 2, Math.sin(a) * 3, 1.2, 0.25, 1.4, 1.1, 0.3, 8, 0.4); }
+        this.hud.toast(t('t_rush')); if (res.gold) { this.hud.toast(t('vault_gold'), true); this._palette(); }
+        this.save(true); setTimeout(() => this.hud.modalOpen && draw(body), 700);
+      });
+      const h = document.createElement('div'); h.className = 'mtitle'; h.style.fontSize = 'calc(var(--u)*15)'; h.textContent = t('tasks_title'); body.appendChild(h);
+      const list = document.createElement('div'); list.className = 'list'; body.appendChild(list);
+      R.tasks.forEach((tk, i) => {
+        const done = R.tasksDone.includes(i), row = document.createElement('div'); row.className = 'row' + (done ? ' done' : '');
+        row.innerHTML = `<div class="rinfo"><span class="rname">${t(tk.key, { n: tk.n })}</span><span class="rsub num">${Math.min(tk.n, Math.floor(tk.prog || 0))}/${tk.n} · +$${tk.cash}</span></div><span class="rb ${done ? 'ok' : 'off'}"><span class="lbl">${done ? t('task_done') : Math.round(100 * Math.min(1, (tk.prog || 0) / tk.n)) + '%'}</span></span>`;
+        list.appendChild(row);
+      });
+    };
+    this.hud.modal('vault_title', draw);
+  }
+  openMenu() {
+    this.audio.play('tick');
+    this.hud.modal('menu_title', (body) => {
+      const g = document.createElement('div'); g.className = 'grid2'; body.appendChild(g);
+      const mk = (icon, key, fn) => { const b = document.createElement('button'); b.className = 'lang'; b.style.display = 'flex'; b.style.alignItems = 'center'; b.style.justifyContent = 'center'; b.style.gap = 'calc(var(--u)*6)'; b.innerHTML = ico(icon) + `<span class="lbl">${t(key)}</span>`; g.appendChild(b); this.hud.tap(b, fn); return b; };
+      mk(this.s.mute ? 'mute' : 'sound', this.s.mute ? 'b_mute' : 'b_sound', () => { this.s.mute = !this.s.mute; this.audio.setMuted(this.s.mute); this.save(); this.openMenu(); });
+      mk('map', 'b_map', () => this.openMap());
+      if (this.prog.stage === 'done' || this.run) mk('rank', 'b_rank', () => this.openRank());
+      if (this.prog.stage === 'done') mk('tasks', 'b_tasks', () => this.openVault());
+      if (this.run) mk('exit', 'b_quit', () => { this.hud.closeModal(); this._endRun(true); });
+      const h = document.createElement('div'); h.className = 'mtitle'; h.style.fontSize = 'calc(var(--u)*15)'; h.textContent = t('b_lang'); body.appendChild(h);
+      const lg = document.createElement('div'); lg.className = 'grid2'; body.appendChild(lg);
+      for (const l of LANGS) {
+        const b = document.createElement('button'); b.className = 'lang' + (l === getLang() ? ' on' : ''); b.innerHTML = `<span class="lbl">${LANG_NAME[l]}</span>`; b.lang = l; lg.appendChild(b);
+        this.hud.tap(b, () => { setLang(l); this.s.lang = l; this._langApply(); this.save(); this.openMenu(); });
+      }
+    });
+  }
+  openMap() {
+    this.audio.play('tick');
+    this.hud.modal('map_title', (body) => {
+      for (const p of PARKS) {
+        const d = document.createElement('div'); d.className = 'park p' + p.id;
+        d.innerHTML = `<b>${p.id === 1 ? '🎡' : '❄️'} ${t(p.key)}</b><span>${p.locked ? t('park_soon') : t('park_active')}</span>`;
+        body.appendChild(d);
+      }
+    });
+  }
+  openRank() {
+    this.audio.play('tick');
+    this.hud.modal('lb_title', (body) => {
+      const info = document.createElement('div'); info.className = 'mtxt'; info.textContent = t('lb_info'); body.appendChild(info);
+      const sr = this.s.speedrun, best = sr.weekKey === weekKey(Date.now()) && sr.bestSec > 0 ? sr.bestSec : 0;
+      const me = document.createElement('div'); me.className = 'row lb me'; me.innerHTML = `<div class="rinfo"><span class="rname">${best ? t('lb_best', { t: fmtTime(best) }) : t('lb_none')}</span></div>`; body.appendChild(me);
+      const list = document.createElement('div'); list.className = 'list'; body.appendChild(list);
+      const b = document.createElement('button'); b.className = 'big'; b.innerHTML = ico('run') + `<span class="lbl">${t('b_start')}</span>`; body.appendChild(b);
+      this.hud.tap(b, () => { this.hud.closeModal(); this.startRun(); });
+      try {
+        if (typeof lib !== 'undefined' && lib.getTopNEntriesFromLeaderboard) Promise.resolve(lib.getTopNEntriesFromLeaderboard(5)).then((res) => {
+          const rows = Array.isArray(res) ? res : (res && (res.entries || (res.data && res.data.entries))) || [];
+          if (!rows.length) { list.innerHTML = `<div class="mtxt">${t('lb_empty')}</div>`; return; }
+          rows.slice(0, 5).forEach((e, i) => { const sec = decodeSpeedrunScore(e.score); const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<div class="rinfo"><span class="rname num">#${e.rank || i + 1} ${String(e.username || '').slice(0, 16).replace(/[<>&]/g, '')}</span></div><span class="rname num">${sec ? fmtTime(sec) : '-'}</span>`; list.appendChild(r); });
+        }).catch(() => { list.innerHTML = `<div class="mtxt">${t('lb_empty')}</div>`; });
+      } catch (e) { /* leaderboard unavailable */ }
+    });
+  }
+
+  // ---------- weekly speedrun (a fresh park; the saved park is never touched)
+  startRun() {
+    if (this.mode !== 'walk' || this.run) return;
+    this.flush();
+    this.run = { timer: new SpeedrunTimer(), keep: this.prog.stage, paint: JSON.parse(JSON.stringify(this.s.paint || null)) };
+    this.prog = new Progression('clear'); this.s.night = this.s.night; this.nightTarget = 0;
+    this.applyStage(true); this._toPlayerStart(); this.visitors.clear();
+    this.run.timer.start(); this.hud.toast(t('b_run')); this.audio.play('horn'); this._refreshHUD(true);
+  }
+  _runDone(sec) {
+    const r = recordRun(this.s.speedrun, sec, Date.now());
+    this.hud.toast(t('sr_done', { t: fmtTime(sec) })); if (r.isNew) setTimeout(() => !this.destroyed && this.hud.toast(t('t_newbest'), true), 1200);
+    const score = encodeSpeedrunScore(sec);
+    try { if (score > 0 && typeof lib !== 'undefined' && lib.addPlayerScoreToLeaderboard) Promise.resolve(lib.addPlayerScoreToLeaderboard(score)).catch(() => {}); } catch (e) { /* guest */ }
+  }
+  _endRun() {
+    if (!this.run) return; const keep = this.run.keep; this.s.paint = this.run.paint; this.run = null; // the run's paint never reaches the saved park
+    for (const k of ['wash', 'weld', 'paint']) this.audio.loop(k, false);
+    const rg = this.rig; rg.jet.visible = rg.cone.visible = rg.arc.visible = false; rg.light.intensity = 0; this.input.clearAll(); this.prevSpray = null;
+    this.prog = new Progression(keep); this.cascadeT = -1; this.audio.loop('hum', false);
+    this.applyStage(true); this._toPlayerStart(); this.save(true);
+  }
+
+  // ---------- tutorial spotlight (advances on the real action, skippable, saved)
+  _ftue() {
+    if (this.edit || this.run || this.s.ftue >= 4) { if (this.ftueStep) { this.ftueStep = 0; this.hud.ftue(null); } return; }
+    const st = this.prog.stage, w = this.canvas.clientWidth, h = this.canvas.clientHeight, I = this.input;
+    let step = 0;
+    if (st === 'clear') step = this.s.ftue < 1 ? 1 : this.s.ftue < 2 ? 2 : this.s.ftue < 3 ? 3 : 0;
+    if (st === 'wash' && this.s.ftue < 4) step = 4;
+    if (st !== 'clear' && st !== 'wash') { this.s.ftue = 4; step = 0; }
+    if (step === 1 && (I.moved > 25 || this.walkT > 0.5)) { this._ftueDone(1); return; }
+    if (step === 2 && I.looked > 90) { this._ftueDone(2); return; }
+    this.ftueStep = step;
+    if (!step || this.hud.modalOpen || this.mode !== 'walk') { this.hud.ftue(null); return; }
+    const ab = this.hud.el.abtn.getBoundingClientRect(), rr = this.root.getBoundingClientRect();
+    const rtl = isRTL(), spot = step === 1 ? [w * (rtl ? 0.76 : 0.24), h * 0.72, 70] : step === 2 ? [w * (rtl ? 0.3 : 0.7), h * 0.5, 80] : [ab.left - rr.left + ab.width / 2, ab.top - rr.top + ab.height / 2, ab.width * 0.62];
+    const key = ['', 'ftue_move', 'ftue_look', 'ftue_act', 'ftue_hold'][step];
+    this.hud.ftue(step, spot[0], spot[1], spot[2], t(key), Math.min(step, 4), 4, () => { this.s.ftue = 4; this.hud.ftue(null); this.save(); });
+  }
+  _ftueDone(n) { if (this.s.ftue < n) { this.s.ftue = n; this.audio.play('tick'); this.save(); } }
+  _ftueAdvanceToHold() { if (this.s.ftue < 3) this.s.ftue = 3; }
+
+  // ---------- cinematic beats (priority + cooldown, never block input)
+  beat(name, dur, focus) {
+    const pr = { first: 1, repair: 1, task: 1, upgrade: 1, vault: 2, drop: 2, night: 2, stage: 3, ribbon: 4, power: 4 }[name] || 1;
+    if (this.beatCd > 0 && pr < 3) return;
+    this.beatCd = pr >= 3 ? 1.0 : 2.5; this.beatT = dur; this.fovKick = pr >= 3 ? 6 : 3; this.slowT = pr >= 3 ? 0.22 : 0.12;
+    this.root.querySelector('#cine').classList.add('on');
+  }
+
+  // ---------- render
+  render(dt) {
+    const T = THREE, cam = this.camera, P = this.player;
+    // shadows refresh every other frame (the park is mostly still; the train and guests stay smooth at 30 Hz shadows)
+    this._sf = (this._sf || 0) + 1; this.renderer.shadowMap.needsUpdate = this._sf % 2 === 1;
+    // world systems (shared by play and edit)
+    this.world.setAmbience(this.revive, this.night);
+    this.renderer.toneMappingExposure = (this.world.exposure || 1) * (1 + this.lights.flash * 0.12);
+    this.world.update(dt, this.time);
+    this.ferris.update(dt, this.time); this.carousel.update(dt, this.time); this.stalls.update(dt, this.time);
+    this.props.update(dt, this.time, cam); this.ambient.setMood(this.revive, this.night); this.ambient.update(dt, this.time, cam.position);
+    this.lights.night = this.night; this.post.setNight(this.night); this.decor.update(dt, this.time);
+    this.fxA.update(dt); this.fxN.update(dt);
+    if (this.beatT > 0) { this.beatT -= dt; if (this.beatT <= 0) this.root.querySelector('#cine').classList.remove('on'); }
+    this.beatCd = Math.max(0, this.beatCd - dt);
+    // camera
+    let fov = this.baseFov || 70;
+    if (this.edit) { /* set in _editUpdate */ }
+    else if (this.mode === 'rideC') {
+      const sim = this.coaster.sim; this.coaster.seatMatrix(0, 0, this._m);
+      this._m.decompose(cam.position, this._q, this._v2);
+      cam.position.add(this._v2.set(0, 0.95, 0.1).applyQuaternion(this._q));
+      cam.quaternion.copy(this._q).multiply(this._qq || (this._qq = new T.Quaternion()).setFromEuler(this._e.set(P.pitch * 0.6, P.yaw - (this.rideYaw0 ?? (this.rideYaw0 = P.yaw)), 0, 'YXZ')));
+      fov = (this.baseFov || 70) + Math.min(20, Math.max(0, sim.v - 4) * 2.0);
+    } else if (this.mode === 'rideF') {
+      this.ferris.cabinHinge(this.ride.cabin, cam.position); cam.position.y -= 1.12; cam.position.z += 2.6; // just past the A-frame legs: the cabin view is never blocked by a leg or brace
+      this._e.set(P.pitch, P.yaw, 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
+    } else if (this.mode === 'decor') {
+      this.camBlend = Math.min(1, this.camBlend + dt / 0.45); const k = ease(this.camBlend);
+      const tx = this.decorAt.x, tz = this.decorAt.z + 7.4, ty = 9.5;
+      cam.position.set(P.x + (tx - P.x) * k, EYE + (ty - EYE) * k, P.z + (tz - P.z) * k);
+      this._e.set(P.pitch + (-0.66 - P.pitch) * k, P.yaw * (1 - k), 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
+    } else if (this.mode === 'photo' && this.photoDrone) {
+      this._droneK = Math.min(1, (this._droneK || 0) + dt / 0.45);
+      cam.position.set(P.x + Math.sin(P.yaw) * 6, 8, P.z + Math.cos(P.yaw) * 6); this._e.set(-0.5 + P.pitch * 0.5, P.yaw, 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
+    } else {
+      if (this.mode !== 'rideC') this.rideYaw0 = undefined;
+      const bob = this.input && Math.hypot(this.input.moveVector().x, this.input.moveVector().y) > 0.05 ? Math.sin(this.time * 9) * 0.035 : 0;
+      cam.position.set(P.x, EYE + bob, P.z); this._e.set(P.pitch, P.yaw, 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
+    }
+    if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 1.6); const s = this.shake * this.shake * 0.12; cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s; }
+    this.fovKick = Math.max(0, this.fovKick - dt * 10);
+    const f = fov + this.fovKick; if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
+    cam.updateMatrixWorld();
+    // guidance: chevron + beacon over the goal, edge arrow from the hero toward it when off screen
+    if (!this.edit) this._guide();
+    this.post.render();
+  }
+  _guide() {
+    const g = this.mode === 'walk' && !this.hud.modalOpen ? this.goalP : null;
+    this.props.mark(g ? new THREE.Vector3(g.x, g.y ?? 0.5, g.z) : null, this.goalGround);
+    if (!g) { this.hud.edge(null); return; }
+    const p = this._project(g.x, (g.y ?? 0.5) + 0.9, g.z), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const pal = this.hud.el.pal, pr = !pal.hidden && pal.offsetParent ? pal.getBoundingClientRect() : null, rr0 = this.root.getBoundingClientRect();
+    const m = 34, top = 120, bottom = h - 290, ml = pr ? (isRTL() ? m : pr.right - rr0.left + 28) : m, mr = pr && isRTL() ? w - (pr.left - rr0.left) + 28 : m; // never over the paint palette // stays above the stick, the tutorial card and the action button
+    if (p.on && p.x > m && p.x < w - m && p.y > top && p.y < bottom) { this.hud.edge(null); return; }
+    let dx = p.x - w / 2, dy = p.y - h / 2; if (p.behind) { dx = -dx; dy = -dy; if (Math.abs(dx) < 1) dx = 1; }
+    const cx = (ml + w - mr) / 2, a = Math.atan2(dy, dx), sx = ((w - mr - ml) / 2) / Math.max(1e-3, Math.abs(Math.cos(a))), sy = ((bottom - top) / 2) / Math.max(1e-3, Math.abs(Math.sin(a)));
+    const k = Math.min(sx, sy); this.hud.edge(cx + Math.cos(a) * k, (top + bottom) / 2 + Math.sin(a) * k, a);
+  }
+  /** World -> screen pixels inside the game root. */
+  _project(x, y, z) {
+    const v = this._v2.set(x, y, z).project(this.camera), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const behind = v.z > 1; return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, on: !behind && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1, behind };
+  }
+
+  // ---------- HUD state
+  _refreshHUD(full) {
+    const H = this.hud, st = this.prog.stage, g = this.prog.goal(), done = st === 'done' && !this.run;
+    const frac = st === 'clear' ? this.prog.cleared / 10 : st === 'wash' ? Math.min(1, this.prog.wash / AUTO_FINISH) : st === 'repair' ? this.prog.repaired / 8 : st === 'paint' ? Math.min(1, this.prog.paint / AUTO_FINISH) : -1;
+    const ride = this.mode === 'rideC' || this.mode === 'rideF';
+    H.setGoal(this.run && st !== 'done' ? t(g.key, g.p) : t(g.key, g.p), frac);
+    H.setRight(this.run ? 'timer' : done ? 'cash' : 'hint');
+    H.showRow2(done && this.mode === 'walk'); H.showSide(done && this.mode === 'walk');
+    H.showPalette(st === 'paint' && this.mode === 'walk');
+    H.el.goal.parentNode.parentNode.hidden = this.mode === 'photo';
+    if (this.mode === 'photo') { H.setAction(null, null, false); H.setXH(false); }
+    if (done) { H.setCash(this.s.eco.cash); H.setRating(rating(this.s.decor, this.s.eco)); H.setNightBtn(this.s.night); }
+    if (ride) H.setXH(false);
+    if (full) H.refresh();
+  }
+  _langApply() {
+    const ui = this.root.querySelector('#ui'); ui.dir = isRTL() ? 'rtl' : 'ltr'; if (this.input) this.input.stickRight = isRTL(); document.documentElement.lang = getLang();
+    this.hud.refresh(); this._palette(); this._refreshHUD(true);
+  }
+
+  // ---------- edit-mode showcase (no input, no saves)
+  _editShowcase() {
+    this.prog = new Progression('done'); this.s.decor = [
+      { t: 'umbrella', x: -3.2, z: 8.6, r: 0, c: null }, { t: 'golden_fountain', x: 1.6, z: 7.4, r: 0, c: null }, { t: 'palm', x: -8.6, z: 12.6, r: 0, c: null },
+      { t: 'bench', x: 3.4, z: 10.6, r: 1.2, c: null }, { t: 'balloon_cluster', x: -1.2, z: 5.0, r: 0, c: null }, { t: 'flower_arch', x: -9.5, z: 3.2, r: 0.6, c: null }];
+    this.decor.rebuild(this.s.decor); this.applyStage(true);
+    this.coaster.hold = false; this.coaster.running = true; this.coaster.dispatch(); this.coaster.sim.s = 26; this.coaster.sim.phase = 'ride'; this.coaster.sim.v = 3.2;
+    for (let i = 0; i < 10; i++) this.visitors.spawn(false);
+    this.visitors.coasterOn = true; this.visitors.ferrisOn = true; this.audio.music(false);
+  }
+  _editUpdate(dt) {
+    const a = this.time * 0.06 + 0.6, cam = this.camera;
+    cam.position.set(Math.sin(a) * 25 + 1, 12 + Math.sin(this.time * 0.15) * 1.5, Math.cos(a) * 25 + 2); cam.lookAt(-1, 4.5, -4);
+    if (Math.abs(cam.fov - 60) > 0.01) { cam.fov = 60; cam.updateProjectionMatrix(); }
+    this.coaster.update(dt, this.time); this.visitors.update(dt, this.time, this.coaster, this.ferris); this.lights.update(dt, this.time, false);
+  }
+
+  resize() {
+    const w = Math.max(1, this.root.clientWidth), h = Math.max(1, this.root.clientHeight);
+    this.renderer.setPixelRatio(this.ar.dpr); this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post.resize(w, h);
+    // portrait phones: widen the vertical view so the sideways view stays near 50 degrees
+    this.baseFov = Math.max(70, Math.min(86, 2 * Math.atan(Math.tan(0.5) / Math.max(0.3, w / h)) * 180 / Math.PI));
+    this.input && (this.input.stickR = Math.min(60, w * 0.16));
+  }
+
+  destroy() {
+    if (this.destroyed) return;
+    if (!this.edit) this.flush();
+    this.destroyed = true; cancelAnimationFrame(this.raf); clearTimeout(this.saveT); clearTimeout(this.saveRetry);
+    for (const f of this.offs) f();
+    if (this.input) this.input.dispose(); this.audio.dispose(); this.post.dispose(); this.hud.dispose();
+    if (this.closeBA) this.closeBA();
+    this.root.querySelector('#ui').classList.remove('edit'); this.root.querySelector('#cine').classList.remove('on');
+    this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    this.renderer.dispose(); try { this.renderer.forceContextLoss(); } catch (e) { /* headless */ }
+  }
+}
+
+/** Generic UV brush for paint grids (ellipse ru x rv in 0..1 UV units, at least half a cell). */
+function sprayUV(grid, u, v, ru, rv, amount) {
+  u = ((u % 1) + 1) % 1; v = Math.max(0, Math.min(0.999, v));
+  const cx = u * grid.w, cy = v * grid.h, rx = Math.max(0.6, ru * grid.w), ry = Math.max(0.6, rv * grid.h);
+  for (let j = Math.max(0, Math.floor(cy - ry)); j <= Math.min(grid.h - 1, Math.ceil(cy + ry)); j++) {
+    for (let ii = Math.floor(cx - rx); ii <= Math.ceil(cx + rx); ii++) {
+      const i = ((ii % grid.w) + grid.w) % grid.w, dx = (ii + 0.5 - cx) / rx, dy = (j + 0.5 - cy) / ry, d2 = dx * dx + dy * dy;
+      if (d2 > 1) continue; const k = j * grid.w + i; if (!grid.valid[k]) continue;
+      const old = grid.cells[k], nv = Math.min(255, old + Math.round(255 * amount * (1 - d2 * 0.5)));
+      if (nv !== old) { grid.cells[k] = nv; grid.cleanSum += nv - old; grid.dirty = true; } grid.wet[k] = 255; grid.wetActive = 1;
+    }
+  }
+}
+const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const confetti = () => { const c = [[1, 0.35, 0.37], [1, 0.75, 0.2], [0.1, 0.8, 0.72], [1, 0.48, 0.78], [0.55, 0.36, 0.96], [0.2, 0.85, 0.6]][(Math.random() * 6) | 0]; return c; };
+function on(t, ty, f, o) { t.addEventListener(ty, f, o); return () => t.removeEventListener(ty, f, o); }
+
+let active = null;
+/** Host entry point: run('play') or run('edit'); safe to call more than once. */
+function run(mode) {
+  if (active) { active.destroy(); active = null; }
+  window.__runCalled = true;
+  const isEdit = mode === 'edit';
+  if (isEdit && typeof lib !== 'undefined' && lib.showGameParameters) {
+    try { lib.showGameParameters({ name: 'Sunset Carnival', params: { 'Walk Speed': { key: 'player.moveSpeed', type: 'slider', min: 2, max: 6, step: 0.1 }, 'Washer Power': { key: 'washer.sprayPower', type: 'slider', min: 2, max: 8, step: 0.1 } } }); } catch (e) { /* optional */ }
+  }
+  const go = () => {
+    if (active) { active.destroy(); active = null; }
+    const root = document.getElementById('app');
+    try {
+      const old = root.querySelector('#cv'), cv = document.createElement('canvas'); cv.id = 'cv'; old.replaceWith(cv);
+      active = new SunsetCarnival(root, deep(DEFAULT_CFG, window.gameConfig), isEdit ? 'edit' : 'play');
+    } catch (e) {
+      const at = String((e && e.stack) || '').split('\n').find((l) => /:\d+:\d+/.test(l)) || '';
+      console.warn('start failed', e); active = null;
+      if (window.__bootFail) window.__bootFail('E3 ' + ((e && e.message) || String(e)) + (at ? ' @' + at.trim().split('/').pop().replace(/\)$/, '') : ''));
+    }
+    // dev:start
+    window.__game = active;
+    // dev:end
+  };
+  if (window.THREE) go(); else window.addEventListener('three-ready', go, { once: true });
+}
+window.run = run;
+window.destroy = () => { if (active) { active.destroy(); active = null; } };
+
+// dev:start
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
+  const store = { state: window.__preset || window.__saved || null };
+  window.lib = {
+    showGameParameters() {}, log() {},
+    getUserGameState: async () => ({ state: store.state }),
+    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
+    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: 7 }),
+    getTopNEntriesFromLeaderboard: async () => ({ userRank: 7, entries: [{ rank: 1, username: 'RideQueen', score: 7712 }, { rank: 2, username: 'CoasterKid', score: 7390 }, { rank: 3, username: 'SunnyBolt', score: 7004 }] }),
+    share: async (payload) => { (window.__shares = window.__shares || []).push({ title: payload.title, text: payload.text, image: !!payload.image }); },
+    haptics: { play() {} },
+  };
+  fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; run(new URLSearchParams(location.search).get('mode') || 'play'); });
+}
+// dev:end
