@@ -56,14 +56,14 @@ export class FerrisWheel {
     this.wheel.add(hub.finish({ metal: mats.metal }, { dynamic: true }));
     // cabins: hang point at the origin, body below
     const cb = new Builder();
-    cb.add('body', roundBox(1.5, 0.9, 1.3, 0.22, 2), M(0, -1.75, 0), 0xffffff);
+    cb.add('body', roundBox(1.5, 0.62, 1.3, 0.2, 2), M(0, -1.89, 0), 0xffffff); // low tub: riders show head and shoulders
     cb.add('body', lathe([[0.0, 0.42], [0.55, 0.3], [0.78, 0.1], [0.8, 0.0]], 16), M(0, -1.08, 0, 0, 0, 0, [1, 1, 0.85]), 0xffffff);
-    cb.add('frame', roundBox(1.58, 0.1, 1.38, 0.04), M(0, -1.3, 0), 0xf6efe2);
+    cb.add('frame', roundBox(1.58, 0.1, 1.38, 0.04), M(0, -1.58, 0), 0xf6efe2);
     cb.add('frame', roundBox(1.58, 0.1, 1.38, 0.04), M(0, -2.18, 0), 0xf6efe2);
     cb.add('frame', new T.CylinderGeometry(0.05, 0.05, 0.75, 6), M(0, -0.4, 0), 0xd8b25a);
     cb.add('frame', lathe([[0.0, 0], [0.12, 0.05], [0.06, 0.16], [0, 0.2]], 8), M(0, -0.7 + 0.42, 0), 0xffc84a);
-    for (const x of [-0.72, 0.72]) for (const z of [-0.62, 0.62]) cb.add('frame', new T.CylinderGeometry(0.035, 0.035, 0.85, 5), M(x, -1.74, z), 0xf6efe2);
-    cb.add('glass', roundBox(1.46, 0.7, 1.24, 0.18, 2), M(0, -1.72, 0), 0xffffff);
+    for (const x of [-0.72, 0.72]) for (const z of [-0.62, 0.62]) cb.add('frame', new T.CylinderGeometry(0.035, 0.035, 0.56, 5), M(x, -1.33, z), 0xf6efe2); // corner posts hold the roof
+    cb.add('glass', roundBox(1.46, 0.42, 1.24, 0.16, 2), M(0, -1.86, 0), 0xffffff);
     const glass = cb.geometry('glass'); cb.kit(['body', 'frame'], ['body']); // painted tub + brass frame: one draw
     this.cabinGeo = { body: cb.geometry('kit'), glass };
     const n = F.cabins;
