@@ -1,0 +1,40 @@
+{
+ "game": "jelly-bump-party",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": false,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1.5,
+  "pr": 1.0499999999999998,
+  "shadows": false,
+  "buf": 252967
+ },
+ "after": {
+  "firstPr": 1.5,
+  "pr": 1.0499999999999998,
+  "shadows": false,
+  "buf": 252967
+ },
+ "frames": 226,
+ "mainThreadMs": {
+  "p50": 4,
+  "p95": 6.9,
+  "max": 13.4
+ },
+ "longTasks": 125,
+ "softwareGlFps": 18.8,
+ "runtimeDowngradeSeen": false,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

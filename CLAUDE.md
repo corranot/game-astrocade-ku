@@ -511,6 +511,54 @@ auto-sync):
   every brief and every reply. Each thread brief opens with ROLE naming the AAA disciplines that own the task
   (creative, art, tech art, VFX, audio, UX, QA, retention) and states its QUALITY BAR the way a AAA studio lead
   would: craft, feel, polish and the evidence that proves it. Template: `.claude/rules/aaa-expert-brief.md`.
+- **AAA studio standard: one curriculum for every game (Larisha, 3 Dec 2026, MANDATORY).** Her words: "pokoknya
+  standar kurikulum studio game AAA top lah intinya" and "ilmu yang aku gak tau juga, demi super istimewa secara
+  keseluruhan game" (21:24-21:26 WIB). Every game, update and review is held to `.claude/rules/aaa-studio-standard.md`:
+  ten pillars (controls/feel, performance, UI/UX, FTUE/guidance, visuals/VFX, audio/haptics, accessibility/i18n,
+  retention/economy, metadata, QA/telemetry), each item with a pass check, the tool that enforces it and an evidence
+  label. Run `node tools/feel-gates.js all prototypes/<game>` before a draft is called ready; anything unrun is
+  `NOT ASSESSED`. The five rules below are part of it.
+- **Joystick 1:1 (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua joystick wajib presisi 1:1 arahnya"
+  (21:18 WIB). The hero travels on screen in the direction the thumb drags, at every angle and after the camera turns:
+  no chase-camera spiral, no 4/8-way snap, no mirrored axis, no drift. Gate: `tools/joystick-check.js` (24 angles,
+  within 5 deg).
+- **Smooth on every device, visuals still AAA (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua performa fps
+  wajib sangat lancar super mulus di semua device, tetap dengan kualitas visual super istimewa AAA maksimal"
+  (21:18 WIB). Main-thread frame time at 4x CPU p50 <= 10 ms and p95 <= 16.7 ms, pixel ratio <= 2 (kit 1.5), adaptive
+  quality tiers that step down on sustained slow frames and keep the top tier AAA. Gate: `tools/perf-gate.js`; the
+  real-device read (memory `real-gpu-fps-probe`) stays the final word, `[SEEN]` Optimal band `FEED_GAME_FPS` 40+.
+- **Tap outside closes a panel (Larisha, 3 Dec 2026, MANDATORY).** Her words: "saat panel terbuka & pemain tap area
+  luar, itu artinya close panel, wajib ini" (21:19 WIB). With any panel, sheet or modal open, a tap outside it closes
+  it, and that tap never reaches the game or a button under it (no ghost click). Gate: `tools/panel-close-check.js`.
+- **Special FTUE and always-on guidance (Larisha, 3 Dec 2026, MANDATORY).** Her words: "ftue spotlight tutorial yang
+  fokus & guideline atau yang selalu membimbing pemain itu juga wajib, dan harus spesial gitu loh, super interaktif
+  edukatif intuitif dll" (21:23 WIB). On top of "FTUE is mandatory": one concept per step, learn by doing, each step
+  celebrated, skippable, saved, re-teachable from Help, and after it a goal line plus a guide from the hero to the
+  goal and stall hints. Gate: `tools/ftue-check.js`.
+- **Relevant metadata (Larisha, 3 Dec 2026, MANDATORY).** Her words: "metadata wajib relevan supaya algonya mudah
+  dikenali" (21:30 WIB). Title and description say what the game is and what the player does, in English, matching
+  the gameplay and the intended theme row, unique against her other games, no brand words, no `craft`/`mine` in a 3D
+  title, no mixed Toys signal. Only `[SEEN]` facts are gates (taxonomy, `ip`/`bigram` drops, `knn_dedup`). Gate:
+  `tools/metadata-check.js`.
+- **Energy only on games that still get traffic (Larisha, 3 Dec 2026).** Her words: "energi kita hanya fokus ke
+  game2 yang masih dapet traffic aja pokoknya" (23:13 WIB). Sweeps, fixes, updates, audits and gate runs go only to
+  games that still get plays: a public game whose plays rose in the latest traffic snapshots (`tools/traffic/`,
+  measured on web and app) or in its analytics over the last 7 days. A public game with no new plays gets no work
+  unless she asks. Private games in development stay in scope until their launch is decided. It narrows, never widens,
+  the under-30-days focus. The cut-off is `[DESIGN CHOICE]`, not a backend gate.
+- **No generic visuals (Larisha, 3 Dec 2026).** Her words: "aku tuh gak suka visual game2ku generik" (23:13 WIB).
+  Every game has its own signature art direction: its own palette, hero silhouette, shape language and
+  material/lighting identity, written in the plan and kept in every update. Review rejects any stock or default look:
+  unstyled primitives, default three.js materials or lighting, stock fonts or system UI, emoji as art, template HUD
+  chrome, and effects that look like any other game's. Check: `.claude/rules/aaa-studio-standard.md` 5.6.
+- **Very critical red team every round (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua game2ku yang masih
+  private (kecuali jelly) harus selalu di red team sangat kritis mulai dari sekarang dan game2 baruku kedepan
+  seterusnya" (23:19 WIB). Every private game except Jelly Bump Party, and every new game from now on, gets a very
+  critical red team in every round before a draft is called ready, sent to the coordinator as final, or published.
+  A fresh-eyes reviewer (not the one who built the round) plays from an empty save with real touch at 360x780 and
+  tries to break it: honest pacing with real holds (no `finishAll` or teleports), every screen, every language, every
+  past complaint. Any open P0 or P1 blocks ready. The report lists each finding with severity and a screenshot, in
+  `production/qa/evidence/<game>/redteam-<date>/`. Check: `.claude/rules/aaa-studio-standard.md` 10.7.
 
 ## Three.js Game Skills
 

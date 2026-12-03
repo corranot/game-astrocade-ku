@@ -1,0 +1,28 @@
+{
+ "game": "block-smash-crew",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": true,
+  "skipWorks": false,
+  "guidanceAfter": false,
+  "neverRepeats": false
+ },
+ "firstStep": "SWIPE TO LOOK",
+ "skipButton": false,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": null
+ },
+ "lingering": "SWIPE TO LOOK",
+ "verdict": "FAIL",
+ "why": [
+  "skipWorks",
+  "neverRepeats",
+  "guidanceAfter"
+ ],
+ "errors": []
+}

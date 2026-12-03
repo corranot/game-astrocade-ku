@@ -1,0 +1,40 @@
+{
+ "game": "paws-and-chaos",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": false,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1.5,
+  "pr": 1.125,
+  "shadows": true,
+  "buf": 355185
+ },
+ "after": {
+  "firstPr": 1.5,
+  "pr": 0.9562499999999999,
+  "shadows": false,
+  "buf": 256280
+ },
+ "frames": 242,
+ "mainThreadMs": {
+  "p50": 6.9,
+  "p95": 12.3,
+  "max": 350.5
+ },
+ "longTasks": 76,
+ "softwareGlFps": 19.9,
+ "runtimeDowngradeSeen": true,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

@@ -1,0 +1,217 @@
+{
+ "game": "mow-mow-meadow",
+ "gate": "joystick-1to1",
+ "maxDeg": 5,
+ "rows": [
+  {
+   "deg": 0,
+   "phase": "start",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 0
+  },
+  {
+   "deg": 180,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 157
+  },
+  {
+   "deg": 23,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -54.8,
+   "yawErr": -67.5,
+   "px": 24
+  },
+  {
+   "deg": 202,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -57.8,
+   "yawErr": -67.5,
+   "px": 19,
+   "why": "obstructed: 19 px vs 57 px free run"
+  },
+  {
+   "deg": 45,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 102.6,
+   "yawErr": 90,
+   "px": 14,
+   "why": "obstructed: 14 px vs 57 px free run"
+  },
+  {
+   "deg": 225,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 4.5,
+   "yawErr": 15,
+   "px": 78
+  },
+  {
+   "deg": 68,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -1.3,
+   "yawErr": 6.3,
+   "px": 60
+  },
+  {
+   "deg": 247,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 1.3,
+   "yawErr": 7.7,
+   "px": 101
+  },
+  {
+   "deg": 90,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -2,
+   "yawErr": -0.6,
+   "px": 66
+  },
+  {
+   "deg": 270,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 1.9,
+   "yawErr": 0.7,
+   "px": 111
+  },
+  {
+   "deg": 113,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 0.1,
+   "yawErr": -7,
+   "px": 57
+  },
+  {
+   "deg": 293,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 0.6,
+   "yawErr": -7,
+   "px": 104
+  },
+  {
+   "deg": 135,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -102.6,
+   "yawErr": -90,
+   "px": 17,
+   "why": "obstructed: 17 px vs 57 px free run"
+  },
+  {
+   "deg": 315,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -56.6,
+   "yawErr": -54.3,
+   "px": 20
+  },
+  {
+   "deg": 158,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -11.6,
+   "yawErr": -22.5,
+   "px": 73
+  },
+  {
+   "deg": 337,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 57.8,
+   "yawErr": 67.5,
+   "px": 23
+  },
+  {
+   "deg": 0,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -46.1,
+   "yawErr": -45,
+   "px": 49
+  },
+  {
+   "deg": 180,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -120.8,
+   "yawErr": -103.5,
+   "px": 60
+  },
+  {
+   "deg": 90,
+   "phase": "after camera turn",
+   "measured": false,
+   "why": "no travel (wall or stop)",
+   "px": 0
+  },
+  {
+   "deg": -90,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 0.2,
+   "yawErr": 0,
+   "px": 98
+  },
+  {
+   "deg": 45,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": 102.7,
+   "yawErr": 90,
+   "px": 16,
+   "why": "obstructed: 16 px vs 57 px free run"
+  },
+  {
+   "deg": -135,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 99.7,
+   "yawErr": 90,
+   "px": 20
+  },
+  {
+   "deg": 135,
+   "phase": "after camera turn",
+   "measured": false,
+   "screenErr": -102.7,
+   "yawErr": -90,
+   "px": 16,
+   "why": "obstructed: 16 px vs 57 px free run"
+  },
+  {
+   "deg": -45,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -99.6,
+   "yawErr": -90,
+   "px": 22
+  }
+ ],
+ "hero": {
+  "what": "Group children:1",
+  "depth": 1,
+  "meshes": 19,
+  "idleMove": 0,
+  "moveRight": 2.25,
+  "moveLeft": 2.4
+ },
+ "measured": "17/24",
+ "framesPerWindow": 15,
+ "maxScreenErrDeg": 120.8,
+ "maxYawErrDeg": 103.5,
+ "verdict": "NOT ASSESSED",
+ "why": "hero blocked at too many angles",
+ "errors": []
+}

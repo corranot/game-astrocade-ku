@@ -1474,8 +1474,28 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     2.5D game needs thickness, a contact shadow and one consistent light before any shader detail; check the kit's
     eye-comfort numbers (exposure, DPR, vignette, bars) on every visual pass, not only new games.
 
+206. **Feel gates need calibration on a known-good game before their FAILs are trusted** (AAA studio standard round,
+    3 Dec 2026). *Built:* shared gates that drive any game with real CDP touch and touch no game code
+    (`tools/gates/common.js` hooks three's `__THREE_DEVTOOLS__` to read the renderer, scene and camera):
+    `tools/joystick-check.js`, `tools/perf-gate.js`, `tools/panel-close-check.js`, `tools/ftue-check.js`, plus
+    `tools/metadata-check.js` on the live profile API. *Broke:* the first joystick run failed every game, including
+    Mow Mow Meadow whose own deterministic test reads 0 deg. Three causes, found one by one on Mow: the "hero" was an
+    empty camera-target helper that moved with the stick; the kart's hop (y) skewed the projected direction; and 0.6 s
+    windows at software-GL frame rates caught turn transients and fence slides. The FTUE gate matched a state class on
+    the app root (`spot`), so it read the whole HUD as the tutorial. *Fix:* the hero must draw a mesh (largest drawn
+    group among equal movers), ground travel only, local screen Jacobian at the hero (as Mow's own test), 2.6 s holds,
+    wall slides (< 65% of free-run travel) not measured, and a FAIL needs two angles off; the FTUE gate keeps the
+    innermost matching layer. Projection was proven identical to the game's own `toScreen()`. *Rule:* a new automated
+    gate is run first on a game known to pass and on one known to fail, and its numbers compared with that game's own
+    test, before any verdict goes to a game thread. Perf proxies run alone on the host (parallel runs inflate frame
+    times).
+    Later in the round: the FTUE gate also read HUD labels ("Stick Rod", "BEST BANK") as tutorial steps; now a layer
+    without a Skip counts only when the spotlight sits on it, and "never repeats" is judged only after the tutorial
+    finished. The joystick gate took a rival that moves on its own and a blob under a first-person camera as the hero;
+    both are now excluded (idle movement, camera-matched x/z travel).
 
-206. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
+
+207. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
     (Kitty Winter Skate UI polish, 3 Dec 2026). *Broke:* `tools/ui-lint.js` reported 6 contrast FAILs on the
     floating "Letter M" tag before any change (1.18:1): the tag follows the camera, so between the DOM measure and the
     screenshot it slid off its box. A combo badge whose text colour swapped with its state (gold on navy, dark on gold)
@@ -1486,7 +1506,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     on a `position: relative` list), which ignores transforms. *Rule:* moving or state-switching text carries an
     outline; measure list overflow from layout boxes, not `scrollHeight`, while rows animate.
 
-207. **An outside tap that closes a panel on its lift lets the browser's click press what is underneath, and a wall
+208. **An outside tap that closes a panel on its lift lets the browser's click press what is underneath, and a wall
     bounce can fake a joystick error** (Kitty Winter Skate, 3 Dec 2026). *Broke:* the new tap-outside-to-close
     closed the panel on `pointerup`; the browser's following `click` then landed on the Quests button under the
     vanished backdrop and reopened the panel. The touch audit caught it only because the outside tap was aimed over a
@@ -1496,7 +1516,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     position each 100 ms so only steering is measured. *Rule:* aim outside-tap checks over a real button and assert
     nothing under it changed; measure input mapping with the world held still, so physics cannot mask or fake it.
 
-208. **A tutorial that "has" a spotlight and a hand can still fail a AAA review** (Kitty Winter Skate, 3 Dec 2026).
+209. **A tutorial that "has" a spotlight and a hand can still fail a AAA review** (Kitty Winter Skate, 3 Dec 2026).
     *Broke:* the coordinator's review of the frame strips found a spotlight too faint to isolate JUMP (edge alpha
     0.34), a demo hand resting on the button's icon and touching its neighbour, the Boost bar crowding the hint card,
     8 dark pills in the top third, a near-black halfpipe that read as a missing material and flat untextured snow. Two
@@ -1509,3 +1529,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     from the previous step's camera heading was made deterministic (fixed position and camera). *Rule:* review frame
     strips as a player first: the target must be the brightest, least crowded thing on screen, and nothing a step does
     not teach may compete with it.
+
+210. **Chase-cam games need a camera-relative stick, a camera that holds its heading after the lift, and a lite
+    shader tier** (Kitty Winter Skate r4, 3 Dec 2026). The steer-and-carve stick read 157 degrees off in the
+    joystick feel gate: input was hero-relative and the camera re-centred between drags, so the same drag pointed
+    somewhere new. Fix: project the drag through the camera at the hero's spot (2x2 solve), hold the camera heading
+    1.4 s after the lift, keep carve as a visual lean. The official gate still cannot find a chase-cam hero (it drops
+    anything that moves with the camera); excluding only objects within 2.5 m of the lens finds it. The perf gate
+    failed at 4x CPU (p95 17-18 ms) until the snow shader got a `KWS_LITE` define tier the adaptive quality floor
+    switches on, idle pools stopped uploading buffers, and substeps were capped at 3 (p95 15.3-15.8 ms). A/B one
+    shader block at a time to find the cost before cutting looks.
