@@ -121,7 +121,7 @@ export class HUD {
     this.el.gb.style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
     this.el.gb.parentNode.parentNode.hidden = frac < 0;
     if (num !== this.el.gn.textContent) this.el.gn.textContent = num;
-    if (words !== this.el.gt.textContent || this._goalW !== this.el.gt.clientWidth) { this.el.gt.textContent = words; this.fitGoal(); }
+    if (words !== this.el.gt.textContent || this._goalW < 0) { this.el.gt.textContent = words; this.fitGoal(); }
   }
   /** Steps the goal font down from 13 to 10 units until the words fit one line. */
   fitGoal() {
@@ -130,6 +130,8 @@ export class HUD {
     for (let f = 13; f > 10 && sp.scrollWidth > sp.clientWidth + 0.5; f -= 0.5) sp.style.fontSize = (f - 0.5) * u + 'px';
     this._goalW = sp.clientWidth;
   }
+  /** The screen size changed: the goal words are fitted again on the next update. */
+  relayout() { this._goalW = -1; }
   popGoal() { const g = this.el.goal; g.classList.remove('gpop'); void g.offsetWidth; g.classList.add('gpop'); }
   /** Action button: label key + icon; hidden when key is null. */
   setAction(key, icon, show = true) {

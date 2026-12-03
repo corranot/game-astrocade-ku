@@ -1494,7 +1494,6 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     finished. The joystick gate took a rival that moves on its own and a blob under a first-person camera as the hero;
     both are now excluded (idle movement, camera-matched x/z travel).
 
-
 207. **A tap outside a panel closes it, and the same finger must not press what was under it (Sunset Carnival,
     3 Dec 2026).** *Asked:* the owner made tap-outside-to-close mandatory for every panel, a 1:1 joystick, smooth
     frames on every device, a living AAA HUD and a special FTUE. *Worked:* panels close on the outside press (so a

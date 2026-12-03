@@ -11,9 +11,11 @@ import { textCanvas } from './proceduralPBR.js';
 import { LANDMARKS, DECK } from './parks.js';
 
 export const PAL = {
-  derelict: { top: '#6c7885', hor: '#9aa09a', bot: '#55574f', sun: '#d8d4c8', sunI: 1.25, hs: '#b8c4cc', hg: '#4b4a3d', hI: 0.85, fog: '#9da6a4', fn: 26, ff: 95, exp: 0.72, tint: '#8f8a80', grass: '#6d6a48' },
-  revived: { top: '#2e7ec9', hor: '#ffbc75', bot: '#7a5a48', sun: '#ffd39c', sunI: 2.1, hs: '#a8d8ff', hg: '#7a4d3a', hI: 1.05, fog: '#f5cda0', fn: 42, ff: 145, exp: 1.06, tint: '#ffffff', grass: '#7cc45a' },
-  night: { top: '#080e28', hor: '#2c2a66', bot: '#0d0a1c', sun: '#8fb0ff', sunI: 0.75, hs: '#4c5ca8', hg: '#1b1430', hI: 0.8, fog: '#121838', fn: 38, ff: 140, exp: 1.12, tint: '#c8c4e8', grass: '#3a5a3c' },
+  // signature look: a faded sepia postcard (derelict) that warms into a golden-hour tin-toy park: cobalt-teal sky over a
+  // hot apricot horizon, coral haze, plum shade and a low raking western sun; night goes indigo-violet, never grey
+  derelict: { top: '#7a6a80', hor: '#c9a08a', bot: '#5a4446', sun: '#e6c8a6', sunI: 1.25, hs: '#c6b0bf', hg: '#54403e', hI: 0.85, fog: '#b39488', fn: 26, ff: 95, exp: 0.74, tint: '#a39286', grass: '#7a7350' },
+  revived: { top: '#2a5f9e', hor: '#ff9f5e', bot: '#8c4a52', sun: '#ffc27e', sunI: 2.2, hs: '#9ed0e0', hg: '#8c4b5c', hI: 1.0, fog: '#f6b48e', fn: 42, ff: 145, exp: 1.0, tint: '#ffffff', grass: '#79b862' },
+  night: { top: '#0b0a2e', hor: '#3d2468', bot: '#120a22', sun: '#9fb0ff', sunI: 0.75, hs: '#5a5cb0', hg: '#1f1236', hI: 0.8, fog: '#1c1440', fn: 38, ff: 140, exp: 1.12, tint: '#cfc4ea', grass: '#3a5a3c' },
 };
 export const SUN_DIR = [-0.82, 0.17, -0.55];
 
@@ -96,7 +98,7 @@ export class World {
 
   _lights() {
     const T = THREE;
-    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(18, 22, 14); this.sun.target.position.set(0, 0, -2);
+    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(-26, 13, 3); // low western sun: long raking shadows across the deck this.sun.target.position.set(0, 0, -2);
     const sc = this.sun.shadow.camera; sc.left = -21; sc.right = 21; sc.top = 21; sc.bottom = -21; sc.near = 4; sc.far = 70;
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 3;
     this.hemi = new T.HemisphereLight(0xffffff, 0x444444, 1);
@@ -154,12 +156,13 @@ export class World {
     const lake = new T.CircleGeometry(LAKE.r, 40); lake.rotateX(-Math.PI / 2); b.add('water', lake, M(LAKE.x, 0.06, LAKE.z), 0xffffff);
     // trees: rounded broadleaf crowns (3 jittered lumps) and tiered pines
     const lump = (r, det) => { const g = new T.IcosahedronGeometry(r, det); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3 + p.getZ(i) * 3.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.9, p.getZ(i) * k); } g.computeVertexNormals(); return g; };
+    const LD = this.cfg && this.cfg.lite ? 0 : 1; // low-tier phones: lighter far trees (the fog hides the facets)
     const greens = [0x4f8a3c, 0x5d9a44, 0x3f7a3a, 0x6aa04a, 0x7fae4e, 0x8a9a3a];
     const tree = (x, z, sc, pine) => {
       const c = greens[(rnd() * greens.length) | 0], ry = rnd() * 6.28;
       b.add('hill', new T.CylinderGeometry(0.16, 0.26, 1.8, 6), M(x, 0.9 * sc, z, 0, ry, 0, [sc, sc, sc]), 0x6b4a32);
-      if (pine) for (let k = 0; k < 3; k++) b.add('hill', new T.ConeGeometry(1.5 - k * 0.38, 1.9, 8), M(x, (1.9 + k * 1.05) * sc, z, 0, ry + k, 0, [sc, sc, sc]), c);
-      else { b.add('hill', lump(1.35, 1), M(x, 2.6 * sc, z, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.95, 1), M(x + 0.8 * sc, 2.2 * sc, z + 0.3 * sc, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.9, 1), M(x - 0.6 * sc, 3.3 * sc, z - 0.4 * sc, 0, ry, 0, [sc, sc, sc]), c); }
+      if (pine) for (let k = 0; k < 3; k++) b.add('hill', new T.ConeGeometry(1.5 - k * 0.38, 1.9, LD ? 8 : 6), M(x, (1.9 + k * 1.05) * sc, z, 0, ry + k, 0, [sc, sc, sc]), c);
+      else { b.add('hill', lump(1.35, LD), M(x, 2.6 * sc, z, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.95, LD), M(x + 0.8 * sc, 2.2 * sc, z + 0.3 * sc, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.9, LD), M(x - 0.6 * sc, 3.3 * sc, z - 0.4 * sc, 0, ry, 0, [sc, sc, sc]), c); }
     };
     for (let k = 0; k < 22; k++) {
       const a = rnd() * Math.PI * 2, r = 26 + rnd() * 62, cx = Math.cos(a) * r, cz = Math.sin(a) * r, n = 4 + ((rnd() * 7) | 0), pine = rnd() < 0.35;
@@ -362,8 +365,8 @@ export class World {
     const c = (k) => new T.Color(A[k]).lerp(new T.Color(B[k]), revive).lerp(new T.Color(N[k]), night);
     const n = (k) => (A[k] + (B[k] - A[k]) * revive) * (1 - night) + N[k] * night;
     const u = this.skyMat.uniforms; u.uTop.value.copy(c('top')); u.uHor.value.copy(c('hor')); u.uBot.value.copy(c('bot')); u.uNight.value = night; u.uRevive.value = revive;
-    u.uSunCol.value.set('#c8c4b8').lerp(new T.Color('#ffcf8a'), revive);
-    u.uCloud.value.set('#9aa0a0').lerp(new T.Color('#ffe2c4'), revive);
+    u.uSunCol.value.set('#d8c2ae').lerp(new T.Color('#ffcf8a'), revive);
+    u.uCloud.value.set('#b5a39c').lerp(new T.Color('#ffe2c4'), revive);
     this.sun.color.copy(c('sun')); this.sun.intensity = n('sunI');
     this.hemi.color.copy(c('hs')); this.hemi.groundColor.copy(c('hg')); this.hemi.intensity = n('hI');
     this.scene.fog.color.copy(c('fog')); this.scene.fog.near = n('fn'); this.scene.fog.far = n('ff');
@@ -372,7 +375,7 @@ export class World {
     this.trimMat && this.trimMat.color.copy(tint);
     this.mats.grass.color.copy(c('grass'));
     this.mats.wood.emissiveIntensity = night * (0.22 + 0.18 * revive); // string-light glow keeps the night deck readable
-    this.hillMat.color.set('#7a7a70').lerp(new T.Color('#ffffff'), revive).lerp(new T.Color('#3a4060'), night);
+    this.hillMat.color.set('#8a7a70').lerp(new T.Color('#ffffff'), revive).lerp(new T.Color('#3a4060'), night);
     this.shaftMat.opacity = revive * (1 - night) * 0.55; this.shafts.visible = this.shaftMat.opacity > 0.005;
     for (const s of this.surfaces || []) s.ds.uniforms.uDirtTint.value.copy(tint);
   }

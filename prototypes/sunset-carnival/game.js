@@ -72,7 +72,7 @@ class SunsetCarnival {
     // world
     this.tex = bakeTextures(r);
     this.mats = createMaterials(this.tex);
-    this.world = new World(this.scene, this.mats, this.tex, cfg);
+    this.world = new World(this.scene, this.mats, this.tex, Object.assign({}, cfg, { lite: this.tier === 'low' }));
     this.world.sun.castShadow = TI.shadows; if (TI.shadows) this.world.sun.shadow.mapSize.set(TI.shadowSize, TI.shadowSize);
     this.coaster = new Coaster(this.scene, this.mats, this.tex);
     this.ferris = new FerrisWheel(this.scene, this.mats, this.tex);
@@ -901,7 +901,7 @@ class SunsetCarnival {
   _ftue() {
     // 11 spotlight steps over the core loop: walk, look, GRAB, SPRAY, WELD, PAINT, POWER, BOARD, then Shop, Decor, Vault
     if (this.edit || this.run || this.s.ftue >= FTUE_N) { if (this.ftueStep) { this.ftueStep = 0; this.hud.ftue(null); } return; }
-    const st = this.prog.stage, w = this.canvas.clientWidth, h = this.canvas.clientHeight, I = this.input, f = this.s.ftue;
+    const st = this.prog.stage, w = this._cw, h = this._ch, I = this.input, f = this.s.ftue;
     const first = { clear: 1, wash: 4, repair: 5, paint: 6, power: 7, testride: 8, open: 9, done: 9 }[st] || 9;
     if (f < first - 1) this.s.ftue = first - 1; // a stage already past: its steps are done
     const last = { clear: 3, wash: 4, repair: 5, paint: 6, power: 7, testride: 8, open: 8, done: FTUE_N }[st] || 0;
@@ -953,8 +953,11 @@ class SunsetCarnival {
     this.world.setAmbience(this.revive, this.night);
     this.renderer.toneMappingExposure = (this.world.exposure || 1) * (1 + this.lights.flash * 0.12);
     this.world.update(dt, this.time);
-    this.ferris.update(dt, this.time); this.carousel.update(dt, this.time); this.stalls.update(dt, this.time);
-    this.props.update(dt, this.time, cam); this.ambient.setMood(this.revive, this.night); this.ambient.update(dt, this.time, cam.position);
+    this.ferris.update(dt, this.time); this.carousel.update(dt, this.time);
+    // background life (flags, gulls, stall details) runs at half rate once frames are at the slowest step, never the rides or the hero
+    const half = this.ar.shadowEvery >= 4, odd = (this._sf & 1) === 1; this._bgDt = (this._bgDt || 0) + dt;
+    if (!half || odd) { this.stalls.update(this._bgDt, this.time); this.ambient.setMood(this.revive, this.night); this.ambient.update(this._bgDt, this.time, cam.position); this._bgDt = 0; }
+    this.props.update(dt, this.time, cam);
     this.lights.night = this.night; this.post.setNight(this.night); this.decor.update(dt, this.time);
     this.fxA.update(dt); this.fxN.update(dt);
     if (this.beatT > 0) { this.beatT -= dt; if (this.beatT <= 0) this.root.querySelector('#cine').classList.remove('on'); }
@@ -1001,8 +1004,8 @@ class SunsetCarnival {
     const g = this.mode === 'walk' && !this.hud.modalOpen ? this.goalP : null;
     this.props.mark(g ? new THREE.Vector3(g.x, g.y ?? 0.5, g.z) : null, this.goalGround);
     if (!g) { this.hud.edge(null); return; }
-    const p = this._project(g.x, (g.y ?? 0.5) + 0.9, g.z), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    const pal = this.hud.el.pal, pr = !pal.hidden && pal.offsetParent ? pal.getBoundingClientRect() : null, rr0 = this.root.getBoundingClientRect();
+    const p = this._project(g.x, (g.y ?? 0.5) + 0.9, g.z), w = this._cw, h = this._ch;
+    const pal = this.hud.el.pal, pr = !pal.hidden && pal.offsetParent ? pal.getBoundingClientRect() : null, rr0 = pr ? this.root.getBoundingClientRect() : null;
     const m = 34, top = 120, bottom = h - 290, ml = pr ? (isRTL() ? m : pr.right - rr0.left + 28) : m, mr = pr && isRTL() ? w - (pr.left - rr0.left) + 28 : m; // never over the paint palette // stays above the stick, the tutorial card and the action button
     if (p.on && p.x > m && p.x < w - m && p.y > top && p.y < bottom) { this.hud.edge(null); return; }
     let dx = p.x - w / 2, dy = p.y - h / 2; if (p.behind) { dx = -dx; dy = -dy; if (Math.abs(dx) < 1) dx = 1; }
@@ -1011,7 +1014,7 @@ class SunsetCarnival {
   }
   /** World -> screen pixels inside the game root. */
   _project(x, y, z) {
-    const v = this._v2.set(x, y, z).project(this.camera), w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const v = this._v2.set(x, y, z).project(this.camera), w = this._cw, h = this._ch;
     const behind = v.z > 1; return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, on: !behind && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1, behind };
   }
 
@@ -1060,6 +1063,8 @@ class SunsetCarnival {
     // portrait phones: widen the vertical view so the sideways view stays near 50 degrees
     this.baseFov = Math.max(70, Math.min(86, 2 * Math.atan(Math.tan(0.5) / Math.max(0.3, w / h)) * 180 / Math.PI));
     this.input && (this.input.stickR = Math.min(60, w * 0.16));
+    this._cw = this.canvas.clientWidth || w; this._ch = this.canvas.clientHeight || h; // per-frame code reads these, never the DOM (no forced layout)
+    this.hud.relayout && this.hud.relayout();
   }
 
   destroy() {
