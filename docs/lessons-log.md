@@ -1675,4 +1675,11 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     their small, full room while a direct check (`tools/touch-audit/stick-dir.js`: real touch, the kitten's own
     velocity projected through the game camera, furniture out of the way, 24 angles incl. after a camera turn)
     read 0.4 deg worst: when a gate and a direct measurement disagree, report both and hand the gate case to its
-    owner instead of tuning the game or the plan until the gate goes green.
+    owner instead of tuning the game or the plan until the gate goes green. Own 2x review of the final shots found two
+    more: a share card that opened the moment the tutorial ended covered the kitten (now 3 s later, after the
+    celebration, and the daily gift waits for it), and a kitten standing with its back to a wall got a steep 3-4 m
+    close shot looking down the wall. The camera swung round only when every look (high ones too) was cut under
+    2.2 m, and it eased per frame, so it stalled half-turned at the threshold. Fix: swing when the usual low look is
+    cut (`camera.swingBelow`), pick the smallest turn that gives the low look its full distance, and ease to it as a
+    goal (never while the thumb steers, so the stick stays 1:1). *Rule:* test camera framing with the hero placed
+    against each wall and corner, not only along the audit's path.

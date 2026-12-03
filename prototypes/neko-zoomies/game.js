@@ -2447,6 +2447,7 @@ class Game {
     const cp = this.camera.position, c = this.cat, P = this.cfg.perf;
     const kx = c.x - cp.x, ky = c.y + 0.4 - cp.y, kz = c.z - cp.z, kd = Math.hypot(kx, ky, kz) || 1;
     const px = x - cp.x, py = y - cp.y, pz = z - cp.z, along = (px * kx + py * ky + pz * kz) / kd;
+    if (along > 0 && Math.hypot(px, py, pz) < P.lensNear + r) return true; // right beside the lens, whatever its depth
     if (!(along > 0 && along < kd - r - 0.3)) return false;
     if (Math.hypot(px, py, pz) < P.ghostNear) return true;
     const v = this._gv || (this._gv = new THREE.Vector3());

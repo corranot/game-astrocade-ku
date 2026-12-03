@@ -40,10 +40,14 @@ module.exports = async (A) => {
   A.check(!(await G(() => window.__game.onboarding.active)), 'fetching the golden fish ends the tutorial');
   A.check(!(await card()), 'the coach card is gone after the tutorial');
   await A.shot('ftue-done');
-  // a new look unlocked by the tutorial's fish opens its share card: close it by touch (Close), as a player would
+  // a moment the tutorial's fish unlock (the garden) opens its share card 3 s after the tutorial, after the daily
+  // gift card: wait for both, then close the share card by touch (Close), as a player would
+  await A.wait(3500); await A.until(() => document.getElementById('daily').hidden, null, 9000).catch(() => {}); await A.wait(600);
   if (await G(() => !document.getElementById('shareCard').hidden)) {
-    await A.lostLift(180, 88); await A.tapEl('#shareClose'); await A.wait(600);
-    A.check(await G(() => document.getElementById('shareCard').hidden), 'the new-look share card closes by its Close button');
+    await A.shot('unlock-card');
+    // the lost finger rests on the card's picture (a press outside would itself close the card)
+    await A.lostLift(180, 300); await A.tapEl('#shareClose'); await A.wait(600);
+    A.check(await G(() => document.getElementById('shareCard').hidden), 'the unlock share card closes by its Close button');
   }
   await A.until(() => document.getElementById('daily').hidden, null, 9000).catch(() => {}); // the daily gift card plays out
   await A.lostLift(180, 88); const y0 = await G(() => window.__game.cat.y); await A.tapEl('#jumpBtn');

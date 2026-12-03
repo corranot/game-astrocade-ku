@@ -1214,26 +1214,35 @@ class CameraRig {
     this.target.y = lerp(this.target.y, cat.y + 1.0, snap ? 1 : damp(cat.grounded ? 5 : 2.2, dt));
     // the wanted spot behind the kitten; if walls or furniture cut the view short, look from higher up instead
     const w = this.want, tg = this.target;
-    let best = -1;
+    let best = -1, baseClear = -1;
     for (const pc of [pitch, pitch + 0.3, pitch + 0.6, 0.95, 1.15]) {
       const cand = this.cand.set(tg.x + Math.sin(this.yaw) * Math.cos(pc) * dist, tg.y + Math.sin(pc) * dist, tg.z + Math.cos(this.yaw) * Math.cos(pc) * dist);
       // stay inside the space the kitten is in, under the ceiling
       if (cat.z > -12.2) { fitRay(cand, tg, -11.6, 11.6, -11.6, 11.6, 8.6); }
       else fitRay(cand, tg, -13.6, 13.6, -33.6, -12.7, 99);
       const clear = world ? Math.min(this.cast(world, tg, cand), this.castSoft(world, props, tg, cand)) * cand.distanceTo(tg) : cand.distanceTo(tg);
+      if (baseClear < 0) baseClear = clear;
       if (clear > best + 0.4) { best = clear; w.copy(cand); }
       if (clear >= Math.min(dist * 0.8, 4.5)) break;
     }
     // boxed in behind (a wall or the treehouse hut right at the kitten's back): swing round to the nearest clear side
+    // (also when the usual low look is cut under swingBelow: a wall at the back otherwise leaves a steep close shot
+    // looking down the wall at the kitten)
     // never while the player steers: a camera that swings under the thumb bends the 1:1 stick
-    if (world && best < 2.2 && this.dragT > 1 && !this.steering) {
+    if (world && this.yawGoal === undefined && (best < 2.2 || baseClear < C.swingBelow) && this.dragT > 1 && !this.steering) {
+      // the smallest turn that gives the usual low look its full distance (else the clearest one), eased all the way
+      // round so it never stalls half-turned at the edge of the threshold
+      let pick = null, pickClear = best + 1;
       for (const off of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) {
-        const yw = this.yaw + off, pc = pitch + 0.3;
-        const cand = this.cand.set(tg.x + Math.sin(yw) * Math.cos(pc) * dist, tg.y + Math.sin(pc) * dist, tg.z + Math.cos(yw) * Math.cos(pc) * dist);
+        const yw = this.yaw + off;
+        const cand = this.cand.set(tg.x + Math.sin(yw) * Math.cos(pitch) * dist, tg.y + Math.sin(pitch) * dist, tg.z + Math.cos(yw) * Math.cos(pitch) * dist);
         if (cat.z > -12.2) { fitRay(cand, tg, -11.6, 11.6, -11.6, 11.6, 8.6); }
         else fitRay(cand, tg, -13.6, 13.6, -33.6, -12.7, 99);
-        if (this.cast(world, tg, cand) * cand.distanceTo(tg) >= Math.min(dist * 0.7, 4)) { this.yaw += off * damp(snap ? 60 : 4, dt); break; }
+        const clear = Math.min(this.cast(world, tg, cand), this.castSoft(world, props, tg, cand)) * cand.distanceTo(tg);
+        if (clear >= Math.min(dist * 0.8, 4.5)) { pick = off; break; }
+        if (clear > pickClear) { pickClear = clear; pick = off; }
       }
+      if (pick !== null) { if (snap) this.yaw += pick; else if (this.yawGoal === undefined) this.yawGoal = this.yaw + pick; }
     }
     // still boxed in (the kitten tucked into a corner or against a pot): look down from straight above instead
     if (world && best < 2.5) {
@@ -1567,10 +1576,10 @@ class UIManager {
     this.$('sharePreview').src = imageUrl;
     this.$('shareFish').textContent = String(fish);
     this.$('shareBtn').hidden = !available;
-    card.hidden = false; this.$('shareScrim').hidden = false;
+    card.hidden = false; this.$('shareScrim').hidden = false; this.$('banner').style.visibility = 'hidden'; // one message at a time
     clearTimeout(this.shareT); this.shareT = setTimeout(() => this.hideShareCard(), 6000); // brief: never parks over play
   }
-  hideShareCard() { clearTimeout(this.shareT); this.$('shareCard').hidden = true; this.$('shareScrim').hidden = true; }
+  hideShareCard() { clearTimeout(this.shareT); this.$('shareCard').hidden = true; this.$('shareScrim').hidden = true; this.$('banner').style.visibility = ''; }
   tutorialPaw(show) { this.$('tutorialPaw').hidden = !show; }
   /** First-play coach card: step n of 3 with its icon and one short line; null hides it and the spotlight. */
   ftue(stage, n) {
@@ -1752,7 +1761,9 @@ class Game {
     this.fit();
     // prewarm every program now, hidden effects included, so none compiles mid-play
     const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+    for (const p of this.props.list) this.ghost(p, true); // the see-through toy materials too
     this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
+    for (const p of this.props.list) this.ghost(p, false);
     this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
@@ -2277,6 +2288,8 @@ class Game {
   }
   showShareCard() {
     if (this.giftAnim) { this.shareAfterGift = true; return; } // the gift celebration plays first
+    // the tutorial's last step and its celebration play first: a card that would open on top of them waits 3 s
+    if (this.tutorialEndAt != null && this.now - this.tutorialEndAt < 3) { this.shareDueAt = this.tutorialEndAt + 3; return; }
     if (!this.ui.$('daily').hidden) { this.ui.afterDaily = () => { if (this.alive) this.showShareCard(); }; return; }
     const card = this.makeSharePortrait(); this.shareCanvas = card;
     let url = '';
@@ -2626,6 +2639,7 @@ class Game {
       if (this.purrT <= 0) { if (c.grounded && Math.hypot(c.vx, c.vz) < 0.25 && !this.wardOpen) this.audio.purr(); this.purrT = rand(9, 15); }
     }
     this.updateRetain(dt);
+    if (this.shareDueAt && this.now >= this.shareDueAt) { this.shareDueAt = 0; this.showShareCard(); }
     const G = this.quests.guide;
     const gk = !G.visible ? null : goal === L ? 'g_dot' : goal && goal.x === -7 && goal.z === -12 ? 'g_garden' : goal && goal.value !== undefined ? 'g_fish' : null;
     this.ui.guideLabel(this.camera, gk && { x: G.position.x, y: G.position.y + 0.55, z: G.position.z }, gk && this.T(gk), this.w || 1, this.h || 1);
@@ -2815,6 +2829,9 @@ class Game {
     // the camera keeps out of toys (CameraRig.unblock); one still around the lens is skipped rather than cut open
     const cp = this.camera.position;
     for (const p of this.props.list) p.mesh.visible = Math.hypot(p.x - cp.x, p.y + p.k.hh - cp.y, p.z - cp.z) > p.r + 0.12;
+    // a toy between the lens and the kitten, or low in the frame over the controls, turns see-through (the tutorial
+    // tower stays solid while it is the target)
+    for (const p of this.props.list) this.ghost(p, p.mesh.visible && !(this.onboardingActive && this.onboardingStage === 'paw' && this.tutorialStack && this.tutorialStack.includes(p)) && this.inTheWay(p.x, p.y + p.k.hh, p.z, p.r));
     if (this.wardOpen) {
       const c = this.cat, mp = this.world.mirrorPos;
       this.mirrorCam.position.set(mp.x - 0.1, c.y + 1.0, clamp(c.z, mp.z - 1, mp.z + 1));
@@ -2825,6 +2842,30 @@ class Game {
     }
     if (this.shadowEvery) this.renderer.shadowMap.needsUpdate = (this._shF = (this._shF || 0) + 1) % this.shadowEvery === 0;
     this.renderer.render(this.scene, this.camera);
+  }
+  /** True when a thing at (x, y, z) of radius r sits between the camera and the kitten and is either near the lens
+   *  or low on screen, where the stick and buttons are. */
+  inTheWay(x, y, z, r) {
+    const cp = this.camera.position, c = this.cat, P = this.cfg.perf;
+    const kx = c.x - cp.x, ky = c.y + 0.4 - cp.y, kz = c.z - cp.z, kd = Math.hypot(kx, ky, kz) || 1;
+    const px = x - cp.x, py = y - cp.y, pz = z - cp.z, along = (px * kx + py * ky + pz * kz) / kd;
+    if (along > 0 && Math.hypot(px, py, pz) < P.lensNear + r) return true; // right beside the lens, whatever its depth
+    if (!(along > 0 && along < kd - r - 0.3)) return false;
+    if (Math.hypot(px, py, pz) < P.ghostNear) return true;
+    const v = this._gv || (this._gv = new THREE.Vector3());
+    return v.set(x, y, z).project(this.camera).y < P.ghostBandY;
+  }
+  /** Swaps a toy to see-through twins of its materials (cached per material) or back. */
+  ghost(p, on) {
+    if (!!p.ghosted === on) return; p.ghosted = on;
+    const G = this.ghostMats || (this.ghostMats = new Map()), op = this.cfg.perf.ghostOpacity;
+    p.mesh.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.userData.solid) o.userData.solid = o.material;
+      const m = o.userData.solid;
+      if (on && !G.has(m)) { const g2 = m.clone(); g2.transparent = true; g2.opacity = op; g2.depthWrite = false; G.set(m, g2); this.world.disposables.push(g2); }
+      o.material = on ? G.get(m) : m;
+    });
   }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
   tunePerf(raw) {
@@ -2863,7 +2904,7 @@ class Game {
   makeDebug() {
     const g = this;
     return {
-      get S() { return g.S; }, get cat() { return g.cat; }, get props() { return g.props.list; }, get quests() { return g.quests; }, get world() { return g.world; },
+      get S() { return g.S; }, get cat() { return g.cat; }, get rig() { return g.rig; }, get props() { return g.props.list; }, get quests() { return g.quests; }, get world() { return g.world; },
       /** Screen point (CSS px) of a world point, for touch scripts. */
       screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(g.camera); return [(v.x * 0.5 + 0.5) * g.w, (-v.y * 0.5 + 0.5) * g.h, v.z]; },
       get onboarding() { return { active: g.onboardingActive, stage: g.onboardingStage }; },

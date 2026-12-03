@@ -41,10 +41,15 @@
   "fov": 62,
   "follow": 6,
   "dragSpeed": 0.0065,
-  "autoAlign": 0.55
+  "autoAlign": 0.55,
+  "swingBelow": 3.5
  },
  "perf": {
-  "shadowMinR": 0.15
+  "shadowMinR": 0.15,
+  "ghostNear": 5,
+  "lensNear": 2.4,
+  "ghostOpacity": 0.22,
+  "ghostBandY": -0.25
  },
  "meow": {
   "radius": 4.6,

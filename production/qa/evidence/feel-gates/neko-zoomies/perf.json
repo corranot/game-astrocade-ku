@@ -25,14 +25,14 @@
   "shadows": true,
   "buf": 256280
  },
- "frames": 154,
+ "frames": 174,
  "mainThreadMs": {
-  "p50": 7.4,
-  "p95": 14.3,
-  "max": 18.8
+  "p50": 6.3,
+  "p95": 13.7,
+  "max": 20.7
  },
- "longTasks": 153,
- "softwareGlFps": 12.4,
+ "longTasks": 172,
+ "softwareGlFps": 13.9,
  "runtimeDowngradeSeen": false,
  "glErrors": [],
  "verdict": "PASS",
