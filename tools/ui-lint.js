@@ -20,6 +20,7 @@
 // Usage: node tools/ui-lint.js <game dir> [out dir]          exits 1 on any FAIL
 //        node tools/ui-lint.js --self-test                   runs tools/fixtures/ui-lint/*.html
 // Env:   LANGS=en,id,ar,es,fr,vi,hi,bn  SIZES=360x640,360x780,412x915  WAIT=7000 (ms after load)  PAR=3 (parallel pages)
+//        HOST=1: Astrocade host stub (window.lib, gameConfig, run('play')); for a pulled game with no local start
 //        FLOW=<file.js>: module.exports = async (A) => { await A.tap(180, 600); await A.check('play'); }
 //        Default flow: check 'start' after WAIT, tap the centre once, wait 2.5 s, check 'tap'.
 // Output: <out>/findings.json, <out>/summary.md, and a 2x crop JPG of every distinct FAIL (<out>/crops/).
@@ -235,6 +236,18 @@ async function run(browser, base, lang, [w, h], flow, cropDir, crops, opts) {
         window.__uilDraws.push({ c, str: String(str), x, y, mw, t: [t.a, t.b, t.c, t.d, t.e, t.f], l: m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent, w: m.width }); } } catch (e) { }
       return f.apply(this, arguments); }; }
   });
+  // host stub: a game made by the Astrocade editor (window.run + window.lib, assets in asset_map.json) has no local
+  // start. HOST=1 gives it a lib whose getAsset reads asset_map.json, empty saves,
+  // no-op calls for the rest, window.gameConfig from game_config.json, then calls window.run('play') after load.
+  if (opts.host) await ctx.addInitScript(() => {
+    if (window !== top) return;
+    const get = (f) => { try { const x = new XMLHttpRequest(); x.open('GET', '/' + f, false); x.send(); return x.status === 200 ? JSON.parse(x.responseText) : {}; } catch (e) { return {}; } };
+    const assets = get('asset_map.json'); window.gameConfig = window.gameConfig || get('game_config.json');
+    const known = { getAsset: (id) => assets[id] || null, getAssets: () => assets, getUserGameState: async () => ({ state: null }), loadUserGameState: async () => null,
+      saveUserGameState: async () => ({ success: true }), getLeaderboard: async () => ({ entries: [] }), getLeaderboardEntries: async () => [], log: () => {} };
+    window.lib = new Proxy(known, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' ? () => Promise.resolve(null) : undefined) });
+    addEventListener('load', () => setTimeout(() => { if (typeof window.run === 'function') window.run('play'); }, 300));
+  });
   const p = await ctx.newPage(), blank = await ctx.newPage(), errs = [], found = [];
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
   const tag = `${lang} ${w}x${h}`, cover = { dom: 0, canvas: 0 };
@@ -289,6 +302,7 @@ const defaultFlow = async (A) => { await A.check('start'); await A.tap(A.size[0]
 
 /** Lints one served folder over langs x sizes. Returns all findings. */
 async function lint(dir, out, opts = {}) {
+  opts = { host: process.env.HOST === '1', ...opts };
   const langs = opts.langs || LANGS, sizes = opts.sizes || SIZES, page = opts.page || 'index.html?local';
   const flow = opts.flow || (process.env.FLOW ? require(path.resolve(process.env.FLOW)) : defaultFlow);
   const cropDir = path.join(out, 'crops'); fs.mkdirSync(cropDir, { recursive: true });
