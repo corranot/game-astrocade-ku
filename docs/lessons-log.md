@@ -1701,3 +1701,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     renderBufferDirect probe at the gate view and list every draw with its owner; merge or cull anything static,
     far or back-facing first. A same-moment A/B (old build vs new, alternating order) is the only fair read on a
     noisy cloud host.
+
+224. **Measure each step through the camera of that moment** (joystick gate, Kitty Winter Skate / Reel & Hatch,
+    3 Dec 2026). *Broke:* `tools/joystick-check.js` read the hero's early steps (300-750 ms) but projected them through
+    the camera as it was after the 2.6 s hold. A chase camera travels with a fast hero (Kitty cruises 10.5 u/s, ~20 m
+    per hold), so those steps were seen from another distance and pitch: diagonals bent 10-20 deg, the same angles every
+    run, on games that read 0-3 deg frame by frame through the live camera. Moving the spawn, tightening the camera and
+    adding friction did not change it; only measuring differently did. Rows that slid along a rail but kept the
+    thumb's direction were also thrown out as "obstructed", leaving games NOT ASSESSED. *Worked:* each sample measures
+    the step since the previous sample right away, through the live camera (local screen Jacobian for the direction,
+    chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
+    row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
+    player sees must sample the view at the moment it judges, never reconstruct it later from positions.
