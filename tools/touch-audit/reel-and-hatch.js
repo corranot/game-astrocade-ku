@@ -95,6 +95,18 @@ module.exports = async (A) => {
     await tapId(b); await A.wait(500); const open = (await st()).panel; A.check(open === pn, `${b} opens ${pn} by touch (open: ${open || 'none'})`); await A.shot('panel-' + pn);
     await tapSel('#' + pn + ' .close'); await A.wait(500); A.check(!(await st()).panel, `${pn} closes by its close button by touch`);
   }
+  // a tap on the dim area outside an open panel closes it, and nothing under the panel fires (cast, stick, buttons)
+  for (const [b, pn] of [['tGear', 'pnSet'], ['tFarm', 'pnFarm'], ['tGift', 'pnGift']]) {
+    if (!(await vis(b))) continue; await tapId(b); await A.wait(500); if ((await st()).panel !== pn) continue;
+    const vh = P.viewportSize().height; let pt = null;
+    for (const [x, y] of [[340, vh - 20], [180, vh - 12], [20, vh - 20], [340, 12]]) if (await G(([x, y, pn]) => document.elementFromPoint(x, y) === document.getElementById(pn), [x, y, pn])) { pt = [x, y]; break; }
+    if (!pt) { A.check(false, `${pn}: found a dim area outside the panel to tap`); continue; }
+    const s0 = await st(); await A.tap(pt[0], pt[1]); await A.wait(500); const s1 = await st();
+    const under = await G(() => ({ stick: !!window.__RH.play.INPUT.stick, cast: !!window.__RH.play.INPUT.castPointerDown }));
+    A.check(!s1.panel && s1.fish === 'idle' && s1.fish === s0.fish && !under.stick && !under.cast, `tap outside ${pn} at ${pt} closes it and fires nothing under it (panel ${s1.panel || 'none'}, fish ${s1.fish}, stick ${under.stick}, cast ${under.cast})`);
+    if (s1.panel) await tapSel('#' + s1.panel + ' .close');
+  }
+  await A.shot('after-outside-taps');
   const before = await st(); let push = 0; for (const dy of [-R, R]) { await A.press(SX, SY); for (let i = 0; i < 8; i++) { await A.moveTo(SX + (i % 2 ? 2 : 0), SY + dy); await A.wait(120); } push = Math.max(push, await G(() => { const I = window.__RH.play.INPUT; return I.stick ? Math.hypot(I.fwd, I.str) : 0; })); await A.lift(); } const after = await st();
   A.check(push > 0.5 && Math.hypot(after.x - before.x, after.z - before.z) > 0.5, `the stick still walks after the second lost lift (stick ${push.toFixed(2)}, ${before.x},${before.z} -> ${after.x},${after.z})`);
   // 6. input heartbeat: the game saw every touch we made (its own last-input clock moved during the run)
