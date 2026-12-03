@@ -32,3 +32,4 @@ she raises something new.
 - [ ] **Metadata relevant.** `node tools/metadata-check.js <list_my_games.json>`: no FAIL; WARNs answered.
 - [ ] No generic look: cover the title and the game is still recognisably its own; signature palette, silhouette, shape language, styled HUD/fonts/VFX (aaa-studio-standard 5.6). (Larisha, 3 Dec 2026: "aku tuh gak suka visual game2ku generik")
 - [ ] Work only on games still getting traffic; name the plays delta and its source first (aaa-studio-standard 10.6).
+- [ ] Private game (not Jelly) or new game: very critical red team this round, zero open P0/P1 (aaa-studio-standard 10.7).

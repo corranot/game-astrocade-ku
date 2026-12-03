@@ -551,6 +551,14 @@ auto-sync):
   material/lighting identity, written in the plan and kept in every update. Review rejects any stock or default look:
   unstyled primitives, default three.js materials or lighting, stock fonts or system UI, emoji as art, template HUD
   chrome, and effects that look like any other game's. Check: `.claude/rules/aaa-studio-standard.md` 5.6.
+- **Very critical red team every round (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua game2ku yang masih
+  private (kecuali jelly) harus selalu di red team sangat kritis mulai dari sekarang dan game2 baruku kedepan
+  seterusnya" (23:19 WIB). Every private game except Jelly Bump Party, and every new game from now on, gets a very
+  critical red team in every round before a draft is called ready, sent to the coordinator as final, or published.
+  A fresh-eyes reviewer (not the one who built the round) plays from an empty save with real touch at 360x780 and
+  tries to break it: honest pacing with real holds (no `finishAll` or teleports), every screen, every language, every
+  past complaint. Any open P0 or P1 blocks ready. The report lists each finding with severity and a screenshot, in
+  `production/qa/evidence/<game>/redteam-<date>/`. Check: `.claude/rules/aaa-studio-standard.md` 10.7.
 
 ## Three.js Game Skills
 
