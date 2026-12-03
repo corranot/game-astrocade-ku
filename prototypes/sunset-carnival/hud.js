@@ -137,8 +137,9 @@ export class HUD {
     const md = this.modalEl && this.modalEl.querySelector('.modal');
     if (md) {
       const r = md.getBoundingClientRect(), R = el.offsetParent ? el.offsetParent.getBoundingClientRect() : { top: 0, height: innerHeight }, h = el.offsetHeight, g = 8;
-      const above = r.top - R.top, below = R.top + R.height - r.bottom;
-      if (above >= h + g * 2) el.style.top = (above - g - h / 2) + 'px';
+      const hudB = this.el.goal ? this.el.goal.getBoundingClientRect().bottom - R.top : 0; // the top HUD row stays clear too
+      const above = r.top - R.top - hudB, below = R.top + R.height - r.bottom;
+      if (above >= h + g * 2) el.style.top = (hudB + above / 2) + 'px';
       else if (below >= h + g * 2) el.style.top = (r.bottom - R.top + g + h / 2) + 'px';
       else { el.hidden = true; return; } // no free band: the dialog itself shows the result
     }
