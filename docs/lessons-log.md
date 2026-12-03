@@ -1680,3 +1680,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `.claude/rules/thread-efficiency.md`: self-gate on the latest draft before "ready", one owner per shared tool,
     draft id + gate commit in every report, root cause before fix, long runs sequential in the background, a status
     at least every 30 minutes.
+
+222. **Always upgrade knowledge** (owner rule, 4 Dec 2026, 04:43 WIB: "selalu upgrade knowledge"). *Broke:* threads
+    re-learned the same three.js perf, camera and FTUE techniques each round, and research results lived only in chat.
+    *Worked:* `.claude/rules/knowledge-upgrade.md`: every thread reads the newest `docs/knowledge/*-digest.md` first;
+    each technique carries a source, the games it applies to and an evidence label (`[INFERRED]` until measured on our
+    games); proven ones move into the studio standard and a gate or checklist line; a daily scheduled task writes the
+    next digest. First digest: `docs/knowledge/2026-12-04-digest.md` (batching, skinned meshes, layout reads, perf
+    noise, chase camera, FTUE, HUD motion). Note: Reel & Hatch is on three.js r161, so BatchedMesh `addInstance`
+    (r166+) is not available there.

@@ -237,6 +237,13 @@ auto-sync):
   is reported to the coordinator. This replaces the "May I write...?" and approval-wait steps for this project; the
   quality and evidence preconditions stay. Threads post a status at least every 30 minutes. Deletes and account
   changes still need her. Full rule: `.claude/rules/owner-autonomy.md`.
+- **Always upgrade knowledge (Larisha, 4 Dec 2026, MANDATORY).** Her words: "selalu upgrade knowledge" (04:43 WIB).
+  Every thread reads the newest `docs/knowledge/*-digest.md` before it starts and applies the rows for its game. New
+  techniques go into a dated digest with a source, the games they apply to and an evidence label (`[INFERRED]` until
+  measured on one of our games; `[SEEN]` only for Astrocade backend facts); a technique proven on our games moves
+  into the studio standard and, where a machine can check it, a gate or a red-team checklist line. A daily scheduled
+  task (about 02:00 UTC) checks backend/live changes, researches new techniques, writes the digest, opens a PR and
+  reports to the coordinator. Full rule: `.claude/rules/knowledge-upgrade.md`.
 - **Threads work smarter, not harder (Larisha, 4 Dec 2026).** Her question: "solusi supaya semua thread kerjanya
   efektif efisien smarter not harder apa?" (04:40 WIB). Answer, binding on every thread: self-gate the latest draft
   (feel-gates all, ui-lint, 4-mode touch audit, red-team checklist) before "ready"; one owner per shared tool; every
