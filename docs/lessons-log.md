@@ -1260,3 +1260,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     grain, higher DPR caps with MSAA on every tier. A new 8-language fit test (`tests/lang-fit.js`) found French
     "Lampadaire" breaking mid-word. *Rule:* review faces and characters at full size before calling a crowd done,
     and measure every label in every language (not only English) with a script that fails on overflow.
+
+186. **A photo camera must frame the subject from every place the player can stand (Sunset Carnival, 3 Dec 2026).**
+   *Broke:* the Polaroid "drone" sat 6 m behind the player at 8 m, so a snap taken at the entrance framed only the arch
+   sign. A wood texture with two painted planks read as rainbow noise across the whole deck. *Worked:* the drone
+   orbits the park centre, not the player, and was checked from two headings before the audit. *Rule:* check a
+   camera that depends on the player's position from the real audit flow and from at least two positions. Keep
+   floor textures that cover the whole view calm: small tone steps, no saturated stripes.

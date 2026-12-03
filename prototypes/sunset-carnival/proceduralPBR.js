@@ -78,22 +78,19 @@ export function bakeTextures(renderer) {
   }), true);
   // 4. honey-oak planks with bolt heads + bump
   const wb = [];
-  // boardwalk planks: each of the 6 boards has its own tone, one is old carnival paint (teal / coral, worn through
-  // to the oak), low-frequency grain (no moire at a distance), dark gaps and paired nail heads
-  const TONE = [[214, 160, 100], [196, 140, 86], [226, 176, 112], [188, 128, 78], [208, 152, 94], [200, 146, 90]];
-  const PAINTED = { 1: [70, 170, 160], 4: [222, 104, 92] };
+  // boardwalk planks: calm warm oak, each of the 6 boards a small tone step from its neighbours, soft low-frequency
+  // grain (no moire at a distance), thin dark gaps and paired nail heads
+  const TONE = [[212, 156, 98], [204, 148, 92], [218, 162, 102], [200, 144, 88], [210, 154, 96], [206, 150, 94]];
   out.wood = tex(paint(S, (u, v) => {
     const plank = Math.floor(v * 6), pv = v * 6 - plank, seam = pv < 0.045 || pv > 0.955;
-    const grain = fbm(nB, u * 0.25 + plank * 0.37, pv * 0.2, 16, 3), ring = 0.5 + 0.5 * Math.sin((u * 10 + grain * 1.6 + plank * 1.7) * Math.PI * 2);
+    const grain = fbm(nB, u * 0.25 + plank * 0.37, pv * 0.2, 16, 3), ring = 0.5 + 0.5 * Math.sin((u * 4 + grain * 1.2 + plank * 1.7) * Math.PI * 2);
     const bu = (u * 2 + plank * 0.37) % 1, bolt = Math.abs(bu - 0.06) < 0.011 && (Math.abs(pv - 0.3) < 0.05 || Math.abs(pv - 0.7) < 0.05);
     const edge = Math.min(pv, 1 - pv), bevel = edge < 0.1 ? 0.88 + edge * 1.2 : 1;
-    const k = (0.84 + ring * 0.1 + grain * 0.12) * bevel;
-    wb.push(seam ? 30 : bolt ? 230 : 140 + ring * 30 + grain * 30);
+    const k = (0.9 + ring * 0.05 + grain * 0.07) * bevel;
+    wb.push(seam ? 40 : bolt ? 210 : 150 + ring * 14 + grain * 16);
     if (seam) return [58, 36, 24];
     if (bolt) return [128, 118, 104];
-    let c = TONE[plank];
-    const pc = PAINTED[plank];
-    if (pc) { const wear = fbm(nC, u, pv * 0.3 + plank, 8, 3); if (wear < 0.6) { const m = Math.min(1, (0.6 - wear) * 8); c = c.map((x, i) => x * (1 - m) + pc[i] * m); } }
+    const c = TONE[plank];
     return [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
   }), true);
   const wc = canvas(S, S), wg = wc.getContext('2d'), wi = wg.createImageData(S, S);
