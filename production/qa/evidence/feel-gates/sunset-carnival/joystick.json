@@ -6,187 +6,257 @@
   {
    "deg": 0,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 117712,
+   "world": 1.04,
+   "thirdPersonScreenErr": 180
   },
   {
    "deg": 180,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 17111
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 211586,
+   "world": 1.34,
+   "thirdPersonScreenErr": -180
   },
   {
    "deg": 23,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": 67.5,
+   "yawErr": 67.5,
+   "px": 311,
+   "world": 0.89,
+   "thirdPersonScreenErr": 67.5
   },
   {
    "deg": 202,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 89074
+   "measured": true,
+   "screenErr": 0.4,
+   "yawErr": 0.4,
+   "px": 12,
+   "world": 1,
+   "thirdPersonScreenErr": -96.7
   },
   {
    "deg": 45,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": -0.7,
+   "yawErr": -0.7,
+   "px": 63797,
+   "world": 1.34,
+   "thirdPersonScreenErr": 133.2
   },
   {
    "deg": 225,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 17,
+   "world": 1.34,
+   "thirdPersonScreenErr": 51.8
   },
   {
    "deg": 68,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": -52.9,
+   "yawErr": -52.9,
+   "px": 50152,
+   "world": 0.95,
+   "thirdPersonScreenErr": 112
   },
   {
    "deg": 247,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 15,
+   "world": 1.35,
+   "thirdPersonScreenErr": -154.7
   },
   {
    "deg": 90,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 314
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 11,
+   "world": 1.35,
+   "thirdPersonScreenErr": -27.4
   },
   {
    "deg": 270,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 15,
+   "world": 1.35,
+   "thirdPersonScreenErr": 0
   },
   {
    "deg": 113,
    "phase": "start",
    "measured": false,
    "why": "no travel (wall or stop)",
-   "px": 0
+   "px": 3
   },
   {
    "deg": 293,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": 0.9,
+   "yawErr": 0.9,
+   "px": 7,
+   "world": 1.36,
+   "thirdPersonScreenErr": -25.5
   },
   {
    "deg": 135,
    "phase": "start",
    "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "screenErr": -135,
+   "yawErr": 45,
+   "px": 111115,
+   "world": 0.78,
+   "why": "obstructed: 0.78 vs 1.35 free run"
   },
   {
    "deg": 315,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 447
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 16,
+   "world": 1.02,
+   "thirdPersonScreenErr": 128.2
   },
   {
    "deg": 158,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 5265
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 39,
+   "world": 1.34,
+   "thirdPersonScreenErr": 84.4
   },
   {
    "deg": 337,
    "phase": "start",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 1347
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 26,
+   "world": 1.37,
+   "thirdPersonScreenErr": 96.4
   },
   {
    "deg": 0,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 2893
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 392028,
+   "world": 1.2,
+   "thirdPersonScreenErr": 0
   },
   {
    "deg": 180,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 3199
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 268568,
+   "world": 1.34,
+   "thirdPersonScreenErr": 0
   },
   {
    "deg": 90,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 561
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 12,
+   "world": 1.35,
+   "thirdPersonScreenErr": -180
   },
   {
    "deg": -90,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 433
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 11,
+   "world": 1.35,
+   "thirdPersonScreenErr": 0
   },
   {
    "deg": 45,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": -0.7,
+   "yawErr": -0.7,
+   "px": 20,
+   "world": 1.36,
+   "thirdPersonScreenErr": 52
   },
   {
    "deg": -135,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 11,
+   "world": 1.02,
+   "thirdPersonScreenErr": -128.2
   },
   {
    "deg": 135,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 2899
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 17,
+   "world": 1.02,
+   "thirdPersonScreenErr": 128.2
   },
   {
    "deg": -45,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 873
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 6,
+   "world": 1.02,
+   "thirdPersonScreenErr": -51.8
   }
  ],
  "hero": {
-  "what": "Mesh children:0",
-  "depth": 1,
-  "meshes": 1,
+  "what": "first-person camera (gate on the ground-yaw angle: thumb up = forward)",
+  "depth": 9,
+  "meshes": 0,
   "idleMove": 0,
-  "moveRight": 2.7,
-  "moveLeft": 2.7,
-  "reversesWithThumb": true
+  "moveRight": 0.85,
+  "moveLeft": 1.18,
+  "reversesWithThumb": true,
+  "camGap": 99
  },
- "measured": "0/24",
- "framesPerWindow": 8,
- "maxScreenErrDeg": 0,
- "maxYawErrDeg": 0,
- "verdict": "NOT ASSESSED",
- "anglesOver": 0,
- "why": "hero blocked at too many angles",
+ "measured": "22/24",
+ "framesPerWindow": 12,
+ "maxScreenErrDeg": 67.5,
+ "maxYawErrDeg": 67.5,
+ "verdict": "FAIL",
+ "anglesOver": 2,
+ "why": "2 of 22 angles off by > 5 deg (worst 67.5)",
  "errors": []
 }
