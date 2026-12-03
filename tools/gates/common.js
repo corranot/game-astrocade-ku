@@ -62,9 +62,13 @@ async function open(dir, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: opts.dpr || 1, isMobile: true, hasTouch: true });
   const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p), errs = [];
   p.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));
+  // GL trouble the game survives silently (a tier whose shader fails to compile draws nothing): shader/program compile
+  // errors from three.js and Chrome's WebGL warnings. Cloud software-GL notices (readback stalls, the swiftshader
+  // fallback notice) are not the game's and are left out.
+  const gl = []; p.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && /shader|program|webgl|GL_INVALID|GL_OUT_OF|compile|link/i.test(t) && !/GPU stall|fallback to software|swiftshader|ReadPixels|extension not supported/i.test(t)) gl.push(t.replace(/\s+/g, ' ').slice(0, 240)); });
   const touch = (type, x, y, id = 1) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y, id, radiusX: 6, radiusY: 6, force: 1 }] });
   const A = {
-    p, cdp, plan, errs, dir, name: path.basename(dir),
+    p, cdp, plan, errs, gl, dir, name: path.basename(dir),
     wait: (ms) => p.waitForTimeout(ms),
     ev: (fn, a) => p.evaluate(fn, a),
     tap: async (x, y) => { await touch('touchStart', x, y); await p.waitForTimeout(70); await touch('touchEnd', x, y); },

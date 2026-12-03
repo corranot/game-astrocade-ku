@@ -8,7 +8,7 @@
    "phase": "start",
    "measured": false,
    "why": "no travel (wall or stop)",
-   "px": 0
+   "px": 1
   },
   {
    "deg": 180,
@@ -16,15 +16,18 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 157
+   "px": 134,
+   "world": 1.35
   },
   {
    "deg": 23,
    "phase": "start",
-   "measured": true,
+   "measured": false,
    "screenErr": -54.8,
    "yawErr": -67.5,
-   "px": 24
+   "px": 20,
+   "world": 0.31,
+   "why": "obstructed: 20 px / 0.31 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": 202,
@@ -32,8 +35,9 @@
    "measured": false,
    "screenErr": -57.8,
    "yawErr": -67.5,
-   "px": 19,
-   "why": "obstructed: 19 px vs 57 px free run"
+   "px": 16,
+   "world": 0.26,
+   "why": "obstructed: 16 px / 0.26 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": 45,
@@ -41,8 +45,9 @@
    "measured": false,
    "screenErr": 102.6,
    "yawErr": 90,
-   "px": 14,
-   "why": "obstructed: 14 px vs 57 px free run"
+   "px": 11,
+   "world": 0.18,
+   "why": "obstructed: 11 px / 0.18 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": 225,
@@ -50,55 +55,62 @@
    "measured": true,
    "screenErr": 4.5,
    "yawErr": 15,
-   "px": 78
+   "px": 61,
+   "world": 1.06
   },
   {
    "deg": 68,
    "phase": "start",
    "measured": true,
-   "screenErr": -1.3,
-   "yawErr": 6.3,
-   "px": 60
+   "screenErr": -1.2,
+   "yawErr": 6.8,
+   "px": 61,
+   "world": 1.44
   },
   {
    "deg": 247,
    "phase": "start",
    "measured": true,
-   "screenErr": 1.3,
+   "screenErr": 2.1,
    "yawErr": 7.7,
-   "px": 101
+   "px": 100,
+   "world": 1.62
   },
   {
    "deg": 90,
    "phase": "start",
    "measured": true,
-   "screenErr": -2,
+   "screenErr": -1.9,
    "yawErr": -0.6,
-   "px": 66
+   "px": 67,
+   "world": 1.64
   },
   {
    "deg": 270,
    "phase": "start",
    "measured": true,
-   "screenErr": 1.9,
-   "yawErr": 0.7,
-   "px": 111
+   "screenErr": 1.4,
+   "yawErr": 0.6,
+   "px": 103,
+   "world": 1.65
   },
   {
    "deg": 113,
    "phase": "start",
    "measured": true,
-   "screenErr": 0.1,
-   "yawErr": -7,
-   "px": 57
+   "screenErr": -0.9,
+   "yawErr": -7.6,
+   "px": 70,
+   "world": 1.7
   },
   {
    "deg": 293,
    "phase": "start",
    "measured": true,
-   "screenErr": 0.6,
+   "screenErr": 0.3,
    "yawErr": -7,
-   "px": 104
+   "px": 98,
+   "world": 1.5
   },
   {
    "deg": 135,
@@ -106,16 +118,19 @@
    "measured": false,
    "screenErr": -102.6,
    "yawErr": -90,
-   "px": 17,
-   "why": "obstructed: 17 px vs 57 px free run"
+   "px": 14,
+   "world": 0.23,
+   "why": "obstructed: 14 px / 0.23 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": 315,
    "phase": "start",
-   "measured": true,
-   "screenErr": -56.6,
-   "yawErr": -54.3,
-   "px": 20
+   "measured": false,
+   "screenErr": -99.7,
+   "yawErr": -90,
+   "px": 15,
+   "world": 0.23,
+   "why": "obstructed: 15 px / 0.23 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": 158,
@@ -123,31 +138,37 @@
    "measured": true,
    "screenErr": -11.6,
    "yawErr": -22.5,
-   "px": 73
+   "px": 62,
+   "world": 1.09
   },
   {
    "deg": 337,
    "phase": "start",
-   "measured": true,
-   "screenErr": 57.8,
+   "measured": false,
+   "screenErr": 57.9,
    "yawErr": 67.5,
-   "px": 23
+   "px": 25,
+   "world": 0.39,
+   "why": "obstructed: 25 px / 0.39 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": 0,
    "phase": "after camera turn",
-   "measured": true,
-   "screenErr": -46.1,
-   "yawErr": -45,
-   "px": 49
+   "measured": false,
+   "screenErr": 41,
+   "yawErr": 45.1,
+   "px": 29,
+   "world": 0.56,
+   "why": "obstructed: 29 px / 0.56 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": 180,
    "phase": "after camera turn",
    "measured": true,
-   "screenErr": -120.8,
-   "yawErr": -103.5,
-   "px": 60
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 52,
+   "world": 1.02
   },
   {
    "deg": 90,
@@ -160,26 +181,30 @@
    "deg": -90,
    "phase": "after camera turn",
    "measured": true,
-   "screenErr": 0.2,
-   "yawErr": 0,
-   "px": 98
+   "screenErr": 1,
+   "yawErr": 0.6,
+   "px": 93,
+   "world": 1.5
   },
   {
    "deg": 45,
    "phase": "after camera turn",
    "measured": false,
-   "screenErr": 102.7,
+   "screenErr": 102.8,
    "yawErr": 90,
    "px": 16,
-   "why": "obstructed: 16 px vs 57 px free run"
+   "world": 0.27,
+   "why": "obstructed: 16 px / 0.27 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": -135,
    "phase": "after camera turn",
-   "measured": true,
+   "measured": false,
    "screenErr": 99.7,
    "yawErr": 90,
-   "px": 20
+   "px": 17,
+   "world": 0.31,
+   "why": "obstructed: 17 px / 0.31 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": 135,
@@ -187,16 +212,19 @@
    "measured": false,
    "screenErr": -102.7,
    "yawErr": -90,
-   "px": 16,
-   "why": "obstructed: 16 px vs 57 px free run"
+   "px": 14,
+   "world": 0.3,
+   "why": "obstructed: 14 px / 0.3 u vs 70 px / 1.5 u free run"
   },
   {
    "deg": -45,
    "phase": "after camera turn",
-   "measured": true,
-   "screenErr": -99.6,
+   "measured": false,
+   "screenErr": -99.7,
    "yawErr": -90,
-   "px": 22
+   "px": 19,
+   "world": 0.4,
+   "why": "obstructed: 19 px / 0.4 u vs 70 px / 1.5 u free run"
   }
  ],
  "hero": {
@@ -204,14 +232,17 @@
   "depth": 1,
   "meshes": 19,
   "idleMove": 0,
-  "moveRight": 2.25,
-  "moveLeft": 2.4
+  "moveRight": 2.2,
+  "moveLeft": 2.25,
+  "reversesWithThumb": true,
+  "camGap": 12.51
  },
- "measured": "17/24",
- "framesPerWindow": 15,
- "maxScreenErrDeg": 120.8,
- "maxYawErrDeg": 103.5,
+ "measured": "11/24",
+ "framesPerWindow": 12,
+ "maxScreenErrDeg": 11.6,
+ "maxYawErrDeg": 22.5,
  "verdict": "NOT ASSESSED",
+ "anglesOver": 1,
  "why": "hero blocked at too many angles",
  "errors": []
 }

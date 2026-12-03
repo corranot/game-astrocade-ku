@@ -212,6 +212,13 @@ module.exports = async function steps(A) {
   await A.shot('shop');
   await tapSel('.modal .cbtn');
   A.check(await g(() => !document.querySelector('.modal')), 'Close shuts the shop');
+  // tap outside a panel closes it, and the same tap never presses what lies under it (here: the Shop button itself)
+  const shopAt = await center('#h-shop');
+  await tapSel('#h-shop'); A.check(await g(() => !!document.querySelector('.modal')), 'Shop opens again');
+  await A.tap(shopAt[0], shopAt[1]); await A.wait(W);
+  A.check(await g(() => !document.querySelector('.modal') && window.__game.mode === 'walk'), 'tap outside the shop closes it and opens nothing under it');
+  await tapSel('#h-menu'); await A.tap(180, 700); await A.wait(W);
+  A.check(await g(() => !document.querySelector('.modal')), 'tap outside the menu closes it');
 
   await stand(0, 9, 0, 0, 5);
   await tapSel('#h-decor');
@@ -249,7 +256,8 @@ module.exports = async function steps(A) {
   await A.shot('polaroid');
   await tapSel('#pol-share');
   A.check(await g(() => (window.__shares || []).length > 0 && window.__shares[0].image), 'Share hands the Polaroid image to lib.share');
-  await tapSel('#pol-close');
+  await A.tap(30, 60); await A.wait(W);
+  A.check(await g(() => !document.querySelector('.pol') && !document.querySelector('.modal')), 'tap outside the Polaroid card closes it');
   await tapSel('#h-pbar .hb:nth-child(4)');
   A.check(await g(() => window.__game.mode === 'walk'), 'Exit leaves photo mode');
 
@@ -261,6 +269,7 @@ module.exports = async function steps(A) {
   A.check(await g(() => window.__game.mode === 'walk'), 'Exit steps off the Ferris wheel');
 
   await tapSel('#h-vault');
+  await A.until(() => !!document.querySelector('.modal .big'), null, 3000).catch(() => {}); // a lost lift opens it via the 450 ms shim: wait on the sheet, not the clock
   A.check(await g(() => window.__game.s.ftue >= 11), 'tutorial Vault step done by opening the Vault: all 11 steps finished');
   await tapSel('.modal .big');
   A.check(await g(() => window.__game.s.retention.streak >= 1 && window.__game.s.retention.rushUntil > Date.now()), 'Vault Claim pays out and starts the 2x rush');

@@ -8,6 +8,8 @@
 //  - DPR cap: renderer pixel ratio <= 2 on a 3x screen (kit target 1.5).
 //  - adaptive quality: a tier drop seen at runtime (pixel ratio, shadow map, drawing-buffer size) under the slow
 //    run, OR adaptive code in the game (frame-time monitor + tier switch). None = FAIL.
+//  - no GL trouble: any shader/program compile error or WebGL warning on the console during the run = FAIL (a
+//    quality tier whose shader fails drops scenery silently; Sunset Carnival low tier, 3 Dec 2026).
 // Real-device FPS is NOT ASSESSED here (software GL frame rate is not a phone GPU); see memory real-gpu-fps-probe.
 // Usage: node tools/perf-gate.js <gameDir> [seconds=12]
 const path = require('path'), fs = require('fs');
@@ -40,6 +42,7 @@ async function run(dir, secs = 12) {
     rep.runtimeDowngradeSeen = !!drop;
     const fails = [];
     if (!s.length) fails.push('no frames measured');
+    rep.glErrors = [...new Set(A.gl)].slice(0, 5); if (A.gl.length) fails.push(`${A.gl.length} shader/program compile error(s) or WebGL warning(s) in the run (a tier that fails to compile drops what it draws): ${rep.glErrors[0]}`);
     if (rep.mainThreadMs.p50 > P50) fails.push(`main thread p50 ${rep.mainThreadMs.p50} ms > ${P50}`);
     if (rep.mainThreadMs.p95 > P95) fails.push(`main thread p95 ${rep.mainThreadMs.p95} ms > ${P95}`);
     const pr = Math.max(rep.before ? Math.max(rep.before.pr, rep.before.firstPr || 0) : 0, rep.after ? rep.after.pr : 0); if (pr > DPR_MAX) fails.push(`pixel ratio ${pr} on a 3x screen (cap <= ${DPR_MAX}, kit 1.5)`);
