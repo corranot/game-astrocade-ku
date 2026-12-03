@@ -1466,6 +1466,12 @@ class UIManager {
       const u = this.u || 1, max = 660 * u;
       if (el.scrollWidth > max) el.style.fontSize = Math.max(base * 0.6, base * max / el.scrollWidth) * u + 'px';
     }
+    // round action-button words shrink to fit their button instead of losing letters to the ellipsis
+    for (const id of ['lbMeow', 'lbJump']) {
+      const el = this.$(id); el.style.fontSize = '';
+      const room = el.parentElement.clientWidth * 0.84, need = el.scrollWidth;
+      if (need > room && room > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * room / need * 0.97 + 'px';
+    }
   }
   set(id, k, v) { if (this.shown[id + k] === v) return false; this.shown[id + k] = v; return true; }
   fish(n, bump) {
@@ -1533,6 +1539,7 @@ class UIManager {
     t.classList.remove('go'); void t.offsetWidth; t.classList.add('go');
     s.textContent = sub || ''; s.classList.remove('go'); if (sub) { void s.offsetWidth; s.classList.add('go'); }
     this.banUntil = performance.now() + (sub ? 2200 : 1700);
+    this.banEnd = this.banUntil;
     this.fitTitle();
   }
   showShareCard(imageUrl, fish, available) {
@@ -1554,15 +1561,29 @@ class UIManager {
     this.$('ftueN').textContent = n + '/3'; this.$('ftueI').innerHTML = SVG[stage === 'paw' ? 'paw' : stage === 'dot' ? 'dot' : 'fish'];
     this.$('ftueT').textContent = this.T('f_' + stage); this.$('ftueSkip').textContent = this.T('f_skip');
     card.hidden = false; dim.hidden = false;
-    if (!first) { card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop'); }
+    // a finished step is praised right in the card ("Nice!" with a pink flash) before the next line shows
+    clearTimeout(this.ftueNiceT); card.classList.remove('nice');
+    if (!first) {
+      const t = this.$('ftueT'), next = t.textContent; t.textContent = this.T('f_nice'); card.classList.add('nice');
+      card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+      this.ftueNiceT = setTimeout(() => { if (this.ftueKey === key) { t.textContent = next; card.classList.remove('nice'); } }, 800);
+    }
   }
   /** Soft spotlight: the room dims except a round window on the current target, following it on screen. */
   ftueSpot(camera, pos, w, h) {
     const dim = this.$('ftueDim'); if (dim.hidden) return;
-    if (!pos) { dim.style.setProperty('--sx', '50%'); dim.style.setProperty('--sy', '50%'); dim.style.setProperty('--sr', '200vmax'); return; }
+    if (!pos) { this.spotAt(dim, w / 2, h / 2, '200vmax', w, h); return; }
     this.v3.set(pos.x, pos.y, pos.z).project(camera);
     const x = (this.v3.x * 0.5 + 0.5) * w, y = (-this.v3.y * 0.5 + 0.5) * h, k = this.u || 1;
-    dim.style.setProperty('--sx', x.toFixed(1) + 'px'); dim.style.setProperty('--sy', y.toFixed(1) + 'px'); dim.style.setProperty('--sr', (150 * k).toFixed(1) + 'px');
+    this.spotAt(dim, x, y, 150 * k, w, h);
+  }
+  /** Moves the spotlight hole with a compositor-only transform; the gradient repaints only when its radius changes. */
+  spotAt(dim, x, y, r, w, h) {
+    const rs = typeof r === 'string' ? r : Math.round(r) + 'px';
+    if (this.spotR !== rs) { this.spotR = rs; dim.style.setProperty('--sr', rs); }
+    if (Math.abs(x - (this.spotX ?? -1e9)) < 0.5 && Math.abs(y - (this.spotY ?? -1e9)) < 0.5) return;
+    this.spotX = x; this.spotY = y;
+    dim.style.transform = `translate3d(${(x - 1.5 * w).toFixed(1)}px,${(y - 1.5 * h).toFixed(1)}px,0)`;
   }
   positionTutorialPaw(camera, pos, w, h) {
     const b = this.$('tutorialPaw');
@@ -1576,7 +1597,7 @@ class UIManager {
   /** Floating "+N" with an icon at a world point. */
   float(x, y, z, html) {
     const f = this.floats[this.fi]; this.fi = (this.fi + 1) % this.floats.length;
-    f.el.innerHTML = html; f.t = 1; f.x = x; f.y = y; f.z = z;
+    f.el.innerHTML = html; f.t = 1; f.x = x; f.y = y; f.z = z; f.bw = f.el.offsetWidth; f.bh = f.el.offsetHeight;
     this.banUntil = Math.max(this.banUntil || 0, performance.now() + 1000); // the guide word steps aside for the +N
   }
   /** Bottom screen line (CSS px from the frame top) of the top HUD column. */
@@ -1603,15 +1624,26 @@ class UIManager {
     this.signTop = top; return clear;
   }
   updateFloats(dt, camera, w, h) {
-    let floor = -1;
-    for (const f of this.floats) {
+    let floor = -1; const placed = this.placed || (this.placed = []); placed.length = 0;
+    // older words first; a newer one that would sit on top of an older one steps down below it, so none overlap
+    const order = this.fOrder || (this.fOrder = this.floats.slice()); order.sort((a, b) => a.t - b.t);
+    // the world-anchored paw button is an obstacle too: a +N never hides under it
+    const paw = this.$('tutorialPaw');
+    // and so is a banner line still on screen
+    if (performance.now() < (this.banEnd || 0) && this.floats.some((f) => f.t > 0)) { const t = this.$('banT'); if (t.textContent) { const a = t.getBoundingClientRect(), r = this.root.getBoundingClientRect(); placed.push([a.left - r.left + a.width / 2, a.top - r.top + a.height / 2, a.width / 2 + 4, a.height / 2 + 4]); } }
+    if (!paw.hidden && this.floats.some((f) => f.t > 0)) { const a = paw.getBoundingClientRect(), r = this.root.getBoundingClientRect(); placed.push([a.left - r.left + a.width / 2, a.top - r.top + a.height / 2, a.width / 2, a.height / 2]); }
+    for (const f of order) {
       if (f.t <= 0) continue;
       f.t -= dt;
       if (f.t <= 0) { f.el.style.opacity = '0'; continue; }
       this.v3.set(f.x, f.y + (1 - f.t) * 1.4, f.z).project(camera);
       if (this.v3.z > 1) { f.el.style.opacity = '0'; continue; }
       if (floor < 0) floor = this.hudFloor();
-      const sx = (this.v3.x * 0.5 + 0.5) * w, sy = Math.max(floor, (-this.v3.y * 0.5 + 0.5) * h), sc = f.t > 0.85 ? 1 + (f.t - 0.85) * 3 : 1;
+      const sx = (this.v3.x * 0.5 + 0.5) * w, sc = f.t > 0.85 ? 1 + (f.t - 0.85) * 3 : 1;
+      let sy = Math.max(floor, (-this.v3.y * 0.5 + 0.5) * h);
+      const hw = (f.bw || 40) * sc / 2 + 2, hh = (f.bh || 24) * sc / 2 + 2;
+      for (let pass = 0, moved = true; moved && pass < 4; pass++) { moved = false; for (const p of placed) if (Math.abs(sx - p[0]) < hw + p[2] && Math.abs(sy - p[1]) < hh + p[3]) { sy = p[1] + hh + p[3]; moved = true; } }
+      placed.push([sx, sy, hw, hh]);
       f.el.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-50%) scale(${sc})`;
       f.el.style.opacity = String(Math.min(1, f.t * 3));
     }
@@ -1823,7 +1855,7 @@ class Game {
   /** The existing tabletop tower tumbles outward, earning ordinary mischief stars. */
   knockTutorialStack() {
     if (!this.onboardingActive || this.onboardingStackKnocked) return;
-    this.onboardingStackKnocked = true; this.ftueStep('dot');
+    this.onboardingStackKnocked = true; this.onboardingPounceStarted = true; this.ftueStep('dot'); this.ui.tutorialPaw(false); // the tower is down: the paw button's job is done
     for (const p of this.tutorialStack) this.props.impulse(p, -8.2, 5.8, 0.65);
     this.audio.clatter(1); this.rig.shake(0.16); buzz('thud');
     const L = this.quests.laser;
@@ -1840,11 +1872,11 @@ class Game {
     if (!this.onboardingActive) return;
     this.completeFirstPlayTutorial(); this.audio.pop();
   }
-  /** Each finished step is praised: a sparkle, a short word over the kitten and a hop of the coach card. */
+  /** Each finished step is praised: a sparkle sound and burst over the kitten, and "Nice!" in the hopping coach card. */
   ftueStep(stage) {
     if (!this.onboardingActive || this.onboardingStage === stage) return;
     this.onboardingStage = stage; this.audio.sparkle();
-    const c = this.cat; this.ui.float(c.x, c.y + 1.4, c.z, this.T('f_nice'));
+    const c = this.cat; this.fx.emit(c.x, c.y + 1.2, c.z, 14, { color: ['#ffd23f', '#ff9ec4', '#ffffff'], kind: 1, speed: 2.4, up: 3, life: 0.8, size: 0.3 });
   }
   completeFirstPlayTutorial() {
     if (!this.onboardingActive) return;
@@ -2533,7 +2565,7 @@ class Game {
       if (d < 1.6 + p.r && Math.abs(p.y - c.y) < 1.5) {
         this.props.impulse(p, dx / d * this.cfg.cat.swipePower, 3.5, dz / d * this.cfg.cat.swipePower);
         this.mischief(1, p.x, p.y + 0.6, p.z, true);
-        if (tg.tutorial) this.knockTutorialStack();
+        if (tg.tutorial || (this.onboardingActive && this.tutorialStack?.includes(p))) this.knockTutorialStack(); // a free pounce on the tower counts too
       }
     }
   }

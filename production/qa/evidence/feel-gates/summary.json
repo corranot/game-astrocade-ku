@@ -1,0 +1,24 @@
+{
+ "neko-zoomies": {
+  "joystick": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 85
+  },
+  "perf": {
+   "verdict": "FAIL",
+   "why": "main thread p95 27.5 ms > 16.7",
+   "secs": 26
+  },
+  "panel": {
+   "verdict": "FAIL",
+   "why": "camBtn camera: stays open",
+   "secs": 22
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 33
+  }
+ }
+}

@@ -1294,6 +1294,7 @@ const HTML = `
 <canvas id="cv"></canvas>
 <div class="nz-pulse" id="pulse"></div><div class="nz-lines" id="lines"></div>
 <div class="hud" id="hud">
+  <div class="ftue-dim" id="ftueDim" hidden></div>
   <div class="top">
     <div class="stats">
       <div class="pill starpill" id="starPill">${SVG.yarn}<span id="starN">0</span></div>
@@ -1305,6 +1306,7 @@ const HTML = `
       <button class="pill icon" id="muteBtn" aria-label="sound">${SVG.sound}</button>
     </div>
   </div>
+  <div class="pill ftue-card" id="ftue" hidden><span class="fs" id="ftueN"></span><span class="fi" id="ftueI"></span><span class="ft" id="ftueT"></span><button class="ftue-skip" id="ftueSkip"></button></div>
   <div class="banner" id="banner"><div class="ico" id="banI"></div><div class="t out" id="banT"></div></div>
   <div id="floats"></div>
   <div class="purr" id="purr"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg" id="purrFg" pathLength="100"/></svg><div class="face">${SVG.face}</div></div>
@@ -1363,6 +1365,46 @@ class UIManager {
     t.textContent = text || ''; i.innerHTML = icon ? SVG[icon] : '';
     for (const el of [t, i]) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
     this.fitTitle();
+  }
+  /** First-play coach card: step n of 3, its icon and one short line; null hides it and the spotlight. */
+  ftue(stage, n) {
+    const card = this.$('ftue'), dim = this.$('ftueDim');
+    if (!stage) { card.hidden = true; dim.hidden = true; this.ftueStage = this.ftueKey = null; return; }
+    const key = stage + ':' + this.game.lang; if (this.ftueKey === key) return; // a language change re-renders
+    const first = !this.ftueStage || this.ftueStage === stage; this.ftueStage = stage; this.ftueKey = key;
+    this.$('ftueN').textContent = n + '/3'; this.$('ftueI').innerHTML = SVG[stage === 'run' ? 'yarn' : stage === 'pounce' ? 'paw' : 'face'];
+    this.$('ftueT').textContent = this.T('f_' + stage); this.$('ftueSkip').textContent = this.T('f_skip');
+    card.hidden = false; dim.hidden = false;
+    // a finished step is praised right in the card ("Nice!" with a pink flash) before the next line shows
+    clearTimeout(this.ftueNiceT); card.classList.remove('nice');
+    if (!first) {
+      const t = this.$('ftueT'), next = t.textContent; t.textContent = this.T('f_nice'); card.classList.add('nice');
+      card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+      this.ftueNiceT = setTimeout(() => { if (this.ftueKey === key) { t.textContent = next; card.classList.remove('nice'); } }, 800);
+    }
+  }
+  /** Soft spotlight: the toyroom dims except a round window on the current target (a world point or a HUD element). */
+  ftueSpot(camera, pos, w, h, el, alt) {
+    const dim = this.$('ftueDim'); if (dim.hidden) return;
+    const k = w / 720 || 1;
+    let x, y, r = 150 * k;
+    if (el) { if (this.spotElW !== w) { this.spotElW = w; this.spotEl = [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2, el.offsetWidth * 0.75]; } [x, y, r] = this.spotEl; }
+    else if (pos) {
+      this.v3.set(pos.x, pos.y, pos.z).project(camera);
+      // a target behind the camera or off screen: light Mochi instead, the arrow at her feet shows the way
+      if ((this.v3.z > 1 || Math.abs(this.v3.x) > 0.95 || Math.abs(this.v3.y) > 0.95) && alt) this.v3.set(alt.x, alt.y + 0.5, alt.z).project(camera);
+      x = (this.v3.x * 0.5 + 0.5) * w; y = (-this.v3.y * 0.5 + 0.5) * h;
+    }
+    else { this.spotAt(dim, w / 2, h / 2, '200vmax', w, h); return; }
+    this.spotAt(dim, x, y, r, w, h);
+  }
+  /** Moves the spotlight hole with a compositor-only transform; the gradient repaints only when its radius changes. */
+  spotAt(dim, x, y, r, w, h) {
+    const rs = typeof r === 'string' ? r : Math.round(r) + 'px';
+    if (this.spotR !== rs) { this.spotR = rs; dim.style.setProperty('--sr', rs); }
+    if (Math.abs(x - (this.spotX ?? -1e9)) < 0.5 && Math.abs(y - (this.spotY ?? -1e9)) < 0.5) return;
+    this.spotX = x; this.spotY = y;
+    dim.style.transform = `translate3d(${(x - 1.5 * w).toFixed(1)}px,${(y - 1.5 * h).toFixed(1)}px,0)`;
   }
   /** Floating "+N" at a world point. */
   float(x, y, z, html) {
@@ -1425,7 +1467,8 @@ class Game {
     this.loaded = false; this.saveDue = 0; this.localPrefs = {};
     this.started = mode !== 'play'; this.demo = mode === 'play';
     this.now = 0; this.purr = 0; this.fever = 0; this.combo = 0; this.comboT = 0; this.freeze = 0; this.hatN = -1;
-    this.welcomeActive = false; this.welcomeHits = 0; this.welcomeToys = []; this.welcomeHintT = 0; this.shareCanvas = null;
+    this.welcomeActive = false; this.welcomeHits = 0; this.welcomeToys = []; this.welcomeOrbs = []; this.welcomeHintT = 0; this.shareCanvas = null;
+    this.ftueStage = null; this.stillT = 0;
     this.idleT = 0; this.tilt = 0; this.lastYaw = 0; this.stepDist = 0; this.pawSide = 1; this.keyOn = -1; this.orbStreak = 0; this.orbT = 0;
     this.swipeAt = -9; this.lastTap = -9; this.moteT = 0; this.sentBoard = 0;
     this.event = null; this.eventT = cfg.events.first; this.eventN = 0;
@@ -1446,6 +1489,9 @@ class Game {
     this.fx = new Particles(this.scene, 520);
     this.disposables = [];
     this.rings = [];
+    // guide arrow: a little yarn-pink cone that floats beside Mochi and points at the next yarn when the kitten stalls
+    const gg = new THREE.ConeGeometry(0.2, 0.46, 12), gm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xff6fa8, emissiveIntensity: 0.55, roughness: 0.4 });
+    this.disposables.push(gg, gm); this.guide = new THREE.Mesh(gg, gm); this.guide.name = 'guide-arrow'; this.guide.visible = false; this.scene.add(this.guide);
     const rg = new THREE.RingGeometry(0.82, 1, 40); this.disposables.push(rg);
     for (let i = 0; i < 6; i++) {
       const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
@@ -1724,7 +1770,7 @@ class Game {
   startFever() {
     const c = this.cat;
     if (this.welcomeActive) {
-      this.welcomeActive = false; this.S.introZoomiesClaimed = true; this.saveDue = this.now + 0.5;
+      this.welcomeActive = false; this.ftueStage = null; this.S.introZoomiesClaimed = true; this.saveDue = this.now + 0.5;
     }
     // speed and jump height double (height goes with the square of take-off speed); the soft-fall height follows
     const K = this.cfg.cat, F = this.cfg.fever;
@@ -1819,6 +1865,7 @@ class Game {
     // buttons act on the finger going down, so they also work while another finger holds the stick
     const tapBtn = (id, fn) => on($(id), 'pointerdown', (e) => { this.gesture(); e.preventDefault(); const b = $(id); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); fn(e); });
     tapBtn('jumpBtn', () => { this.cat.jumpAt = this.now; });
+    tapBtn('ftueSkip', () => this.skipWelcome());
     tapBtn('swipeBtn', () => this.swipe());
     tapBtn('playBtn', () => { if (!this.welcomeActive) this.cat.jumpAt = this.now; });
     tapBtn('muteBtn', () => this.toggleMute());
@@ -1924,9 +1971,9 @@ class Game {
     ];
     // Re-home existing orbs into a visible rug trail without adding or changing any yarn rewards.
     const trail = [[0.45, 0.7, 3.55], [1.05, 0.7, 3.35], [1.65, 0.7, 3.15], [2.25, 0.7, 2.95], [2.85, 0.7, 2.75]];
-    this.orbs.list.slice(0, trail.length).forEach((o, i) => { [o.hx, o.hy, o.hz] = trail[i]; o.x = o.hx; o.y = o.hy; o.z = o.hz; o.on = true; o.t = 0; o.pop = 1; });
-    this.welcomeActive = true; this.welcomeHits = 0; this.welcomeHintT = 0.1;
-    this.ui.banner(this.ui.T('welcome'));
+    this.welcomeOrbs = this.orbs.list.slice(0, trail.length);
+    this.welcomeOrbs.forEach((o, i) => { [o.hx, o.hy, o.hz] = trail[i]; o.x = o.hx; o.y = o.hy; o.z = o.hz; o.on = true; o.t = 0; o.pop = 1; });
+    this.welcomeActive = true; this.welcomeHits = 0; this.welcomeHintT = 0.1; this.ftueStage = 'run';
     this.resetCamera();
     this.saveDue = this.now + 2;
   }
@@ -1935,10 +1982,22 @@ class Game {
     if (!this.welcomeActive) return;
     const next = advanceWelcomePounce({ hits: this.welcomeHits, combo: this.combo, comboRemaining: this.comboT, purr: this.purr }, this.cfg.purr.max);
     this.welcomeHits = next.hits; this.combo = next.combo; this.comboT = next.comboRemaining; this.purr = next.purr;
+    this.ftueStep('purr');
     if (this.combo > 1) this.ui.combo(this.cfg.score.comboMul[Math.min(this.combo, this.cfg.score.comboMul.length) - 1]);
     this.audio.clack(Math.min(1, 0.28 + this.welcomeHits * 0.18)); this.audio.chime(this.welcomeHits + 2);
     this.fx.emit(p.x, p.y + p.k.hh + 0.45, p.z, 8, { color: ['#ffd23f', '#ffffff', '#ff9f43'], kind: 1, speed: 2.8, up: 3.8, life: 0.8, size: 0.34 });
     if (this.purr >= this.cfg.purr.max) this.startFever();
+  }
+  /** Each finished step is praised: a sparkle sound and burst over Mochi, and "Nice!" in the hopping coach card. */
+  ftueStep(stage) {
+    if (!this.welcomeActive || this.ftueStage === stage || this.ftueStage === 'purr') return;
+    this.ftueStage = stage; this.audio.sparkle();
+    const c = this.cat; this.fx.emit(c.x, c.y + 1.2, c.z, 14, { color: ['#ff7ac8', '#ffe27a', '#ffffff'], kind: 1, speed: 2.4, up: 3, life: 0.8, size: 0.3 });
+  }
+  /** Skip: the player knows the game. The tutorial ends for good (saved); the toys and yarn stay as normal play. */
+  skipWelcome() {
+    if (!this.welcomeActive) return;
+    this.welcomeActive = false; this.ftueStage = null; this.S.introZoomiesClaimed = true; this.saveDue = this.now + 0.3; this.audio.pop();
   }
   /** Freeze a single mid-leap scene into a local share card. No capture or image leaves the device except on Share tap. */
   showShareMoment(label) {
@@ -2168,12 +2227,16 @@ class Game {
         for (const p of this.welcomeToys) if (p.y < 1.2) this.fx.emit(p.x, p.y + p.k.hh + 0.7, p.z, 2, { color: ['#ffffff', '#ffe27a'], kind: 1, speed: 0.65, up: 1.2, life: 0.55, size: 0.24, g: 1 });
       }
     }
+    // step 1 is done once Mochi has really run a couple of metres from the rug start
+    if (this.welcomeActive && this.ftueStage === 'run' && Math.hypot(c.x, c.z - 4) > 1.8) this.ftueStep('pounce');
     this.fx.update(dt);
     if (this.demo) { this.rig.yaw += dt * 0.22; this.rig.dragT = 0; }
     this.rig.steering = !this.demo && Math.hypot(mv.x, mv.z) > 0.1;
     this.rig.update(dt, c, mv.fwd && Math.hypot(c.vx, c.vz) > 1, this.now < 0.05, this.world, this.props.list);
     // wider view during the fever, and a small lean into turns
-    const cam = this.camera, fov = this.fever > 0 ? C.camera.fovFever : C.camera.fov;
+    // taller-than-9:16 phones keep the 9:16 side-to-side view: the vertical FOV opens up instead of the sides cropping
+    const cam = this.camera, f0 = this.fever > 0 ? C.camera.fovFever : C.camera.fov, ka = Math.max(1, 9 / 16 / (cam.aspect || 9 / 16));
+    const fov = ka > 1 ? 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * ka) * 180 / Math.PI : f0;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = lerp(cam.fov, fov, damp(4, dt)); cam.updateProjectionMatrix(); }
     const turn = angDiff(this.lastYaw, c.yaw) / dt; this.lastYaw = c.yaw;
     this.tilt = lerp(this.tilt, this.reduced || this.demo ? 0 : clamp(-turn * 0.008, -C.camera.tilt, C.camera.tilt), damp(4, dt));
@@ -2181,9 +2244,26 @@ class Game {
     this.sun.position.set(c.x - 9, 15, c.z + 6); this.sun.target.position.set(c.x, 0, c.z);
     this.ui.updateFloats(dt, cam, this.w || 1, this.h || 1);
     this.ui.purr(this.fever > 0 ? this.fever / C.fever.time : this.purr / C.purr.max, this.fever > 0);
+    // coach card + spotlight on the current target: the yarn trail, then a ball to pounce, then the Purr-Meter
+    const fs = play && this.started && !this.demo && this.welcomeActive ? this.ftueStage : null;
+    this.ui.ftue(fs, fs === 'run' ? 1 : fs === 'pounce' ? 2 : 3);
+    const near = (list, ok) => { let b = null, bd = 1e9; for (const o of list) if (ok(o)) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd) { bd = d; b = o; } } return b; };
+    const yarn = near(fs === 'run' ? this.welcomeOrbs : this.orbs.list, (o) => o.on && o.hy < 1.2 && Math.hypot(o.x - c.x, o.z - c.z) < 12);
+    const ball = fs === 'pounce' || fs === 'purr' ? near(this.welcomeToys, (p) => p.y < 1.2) : null;
+    if (fs) this.ui.ftueSpot(cam, fs === 'run' ? yarn : ball && { x: ball.x, y: ball.y + ball.k.hh, z: ball.z }, this.w || 1, this.h || 1, fs === 'purr' ? this.ui.$('purr') : null, c);
+    // always-on guidance: the arrow at Mochi points at the next yarn during step 1 and whenever the kitten stands still
+    this.stillT = Math.hypot(mv.x, mv.z) > 0.1 || !c.grounded ? 0 : this.stillT + dt;
+    const goal = fs === 'pounce' || fs === 'purr' ? ball : yarn, G = this.guide;
+    const gd = goal ? Math.hypot(goal.x - c.x, goal.z - c.z) : 0;
+    G.visible = !!goal && play && this.started && !this.demo && this.fever <= 0 && gd > 1.6 && (!!fs || this.stillT > 1.5);
+    if (G.visible) {
+      const nx = (goal.x - c.x) / gd, nz = (goal.z - c.z) / gd, bob = this.reduced ? 0 : Math.sin(this.now * 5) * 0.06;
+      G.position.set(c.x + nx * 1.25, c.y + 0.45 + bob, c.z + nz * 1.25);
+      G.rotation.set(0, 0, 0); G.rotateY(Math.atan2(nx, nz)); G.rotateX(Math.PI / 2);
+    }
     // a kitten left alone purrs
     this.idleT = Math.hypot(mv.x, mv.z) > 0.1 || !c.grounded ? 0 : this.idleT + dt;
-    if (this.idleT > 3 && !this.demo && play) { this.idleT = -4; this.ui.banner(this.ui.T('welcome'), 'star'); this.audio.purr(); this.fx.emit(c.x, c.y + 1.2, c.z, 3, { color: ['#ff6f91', '#ff9ec4'], kind: 2, speed: 0.6, up: 1.4, life: 1.4, size: 0.42, g: 0.5 }); }
+    if (this.idleT > 3 && !this.demo && play && !this.welcomeActive) { this.idleT = -4; this.ui.banner(this.ui.T('welcome'), 'star'); this.audio.purr(); this.fx.emit(c.x, c.y + 1.2, c.z, 3, { color: ['#ff6f91', '#ff9ec4'], kind: 2, speed: 0.6, up: 1.4, life: 1.4, size: 0.42, g: 0.5 }); }
     if (play && !this.demo) this.audio.music();
     if (this.saveDue && this.now >= this.saveDue) this.flushSave();
   }

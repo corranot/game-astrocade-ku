@@ -17,7 +17,7 @@
  "saveWritten": true,
  "guidance": {
   "sceneGuide": "guide-arrow",
-  "goalLine": "Done! 8/8 +2 Fish Catch the dot 0/1 +2 Fish"
+  "goalLine": "Get stars 3/8 +2 Fish Catch the dot 0/1 +2 Fish"
  },
  "verdict": "PASS",
  "why": [],

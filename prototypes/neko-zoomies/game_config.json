@@ -494,7 +494,12 @@
    "hat_jetpack": "ROCKET JETPACK!",
    "share": "Share",
    "shareCombo": "x3 COMBO!",
-   "welcome": "Pounce the toys!"
+   "welcome": "Pounce the toys!",
+   "f_run": "Drag to run to the yarn",
+   "f_pounce": "Tap a ball to pounce",
+   "f_purr": "Pounce to fill Purr!",
+   "f_skip": "Skip",
+   "f_nice": "Nice!"
   },
   "ar": {
    "title1": "NEKO ZOOMIES",
@@ -509,7 +514,12 @@
    "hat_jetpack": "حقيبة الصاروخ!",
    "share": "مشاركة",
    "shareCombo": "سلسلة x3!",
-   "welcome": "اقفز على الألعاب!"
+   "welcome": "اقفز على الألعاب!",
+   "f_run": "اسحب لتركض نحو الصوف",
+   "f_pounce": "انقر على كرة لتنقض",
+   "f_purr": "انقض لتملأ الخرخرة!",
+   "f_skip": "تخطٍّ",
+   "f_nice": "رائع!"
   },
   "es": {
    "title1": "NEKO ZOOMIES",
@@ -524,7 +534,12 @@
    "hat_jetpack": "¡MOCHILA COHETE!",
    "share": "Compartir",
    "shareCombo": "¡COMBO x3!",
-   "welcome": "¡Salta hacia los juguetes!"
+   "welcome": "¡Salta hacia los juguetes!",
+   "f_run": "Arrastra para correr a la lana",
+   "f_pounce": "Toca una pelota para saltar",
+   "f_purr": "¡Salta para llenar el ronroneo!",
+   "f_skip": "Saltar",
+   "f_nice": "¡Bien!"
   },
   "fr": {
    "title1": "NEKO ZOOMIES",
@@ -539,7 +554,12 @@
    "hat_jetpack": "JETPACK FUSÉE!",
    "share": "Partager",
    "shareCombo": "COMBO x3!",
-   "welcome": "Bondis sur les jouets!"
+   "welcome": "Bondis sur les jouets!",
+   "f_run": "Glisse pour courir vers la laine",
+   "f_pounce": "Touche une balle pour bondir",
+   "f_purr": "Bondis pour remplir le ronron !",
+   "f_skip": "Passer",
+   "f_nice": "Bravo !"
   },
   "vi": {
    "title1": "NEKO ZOOMIES",
@@ -554,7 +574,12 @@
    "hat_jetpack": "BA LÔ TÊN LỬA!",
    "share": "Chia sẻ",
    "shareCombo": "COMBO x3!",
-   "welcome": "Vồ lấy đồ chơi!"
+   "welcome": "Vồ lấy đồ chơi!",
+   "f_run": "Kéo để chạy tới cuộn len",
+   "f_pounce": "Chạm quả bóng để vồ",
+   "f_purr": "Vồ để đầy thanh Rừ!",
+   "f_skip": "Bỏ qua",
+   "f_nice": "Giỏi lắm!"
   },
   "hi": {
    "title1": "NEKO ZOOMIES",
@@ -569,7 +594,12 @@
    "hat_jetpack": "रॉकेट जेटपैक!",
    "share": "शेयर करें",
    "shareCombo": "x3 कॉम्बो!",
-   "welcome": "खिलौनों पर झपटो!"
+   "welcome": "खिलौनों पर झपटो!",
+   "f_run": "ऊन तक दौड़ने को खींचें",
+   "f_pounce": "झपटने को गेंद छुएँ",
+   "f_purr": "झपटो, घुरघुर भरो!",
+   "f_skip": "छोड़ें",
+   "f_nice": "शाबाश!"
   },
   "bn": {
    "title1": "NEKO ZOOMIES",
@@ -584,7 +614,12 @@
    "hat_jetpack": "রকেট জেটপ্যাক!",
    "share": "শেয়ার করুন",
    "shareCombo": "x3 কম্বো!",
-   "welcome": "খেলনাগুলোতে ঝাঁপাও!"
+   "welcome": "খেলনাগুলোতে ঝাঁপাও!",
+   "f_run": "উলের দিকে দৌড়াতে টানো",
+   "f_pounce": "ঝাঁপাতে বলে ছোঁও",
+   "f_purr": "ঝাঁপিয়ে গরগর ভরাও!",
+   "f_skip": "বাদ দাও",
+   "f_nice": "দারুণ!"
   },
   "id": {
    "title1": "NEKO ZOOMIES",
@@ -599,7 +634,12 @@
    "hat_jetpack": "JETPACK ROKET!",
    "share": "Bagikan",
    "shareCombo": "KOMBO x3!",
-   "welcome": "Lompat ke mainan!"
+   "welcome": "Lompat ke mainan!",
+   "f_run": "Geser untuk lari ke benang",
+   "f_pounce": "Ketuk bola untuk menerkam",
+   "f_purr": "Terkam untuk isi Dengkur!",
+   "f_skip": "Lewati",
+   "f_nice": "Hebat!"
   }
  },
  "persistent_storage_config": {

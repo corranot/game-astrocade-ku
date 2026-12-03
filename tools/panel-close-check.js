@@ -8,6 +8,8 @@
 //  0.9 s and the tap's pointerdown landed on no canvas and fired no other button's click (a later click on the
 //  canvas after the panel closed on the press is a WARN 'ghost click'). A panel left open
 //  reloads the game before the next button.
+// A first-play tutorial layer (ftue|tutor|coach|spotlight|onboard) that a first tap starts is not a panel: it is
+// learn-by-doing and judged by tools/ftue-check.js, so it is left out here.
 // Canvas-drawn panels are invisible to this gate: NOT ASSESSED for those (list them in the plan's notes).
 // Usage: node tools/panel-close-check.js <gameDir>   plan: "skipButtons": ["regex", ...] buttons never pressed
 const path = require('path'), fs = require('fs');
@@ -19,7 +21,7 @@ const BUTTONS = new Function('skip', `const V = ${VIS}; const re = new RegExp(sk
     const label = ((e.id || '') + ' ' + (e.innerText || e.getAttribute('aria-label') || '')).trim().replace(/\\s+/g, ' ').slice(0, 30);
     return { label, x, y, hit: !!(h && (h === e || e.contains(h))) }; }).filter((b) => b.hit && !re.test(b.label));`);
 const BIG = new Function(`const V = ${VIS}; const A = innerWidth * innerHeight; let i = 0; const out = [];
-  for (const e of document.body.querySelectorAll('*')) { if (e.tagName === 'CANVAS' || e.tagName === 'SCRIPT') continue; const r = e.getBoundingClientRect(); const a = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+  for (const e of document.body.querySelectorAll('*')) { if (e.tagName === 'CANVAS' || e.tagName === 'SCRIPT' || e.closest('[id*=ftue],[class*=ftue],[id*=tutor],[class*=tutor],[id*=coach],[class*=coach],[id*=spotlight],[class*=spotlight],[id*=onboard],[class*=onboard]')) continue; const r = e.getBoundingClientRect(); const a = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
     if (a >= 0.1 * A && V(e)) { if (!e.dataset.gk) e.dataset.gk = 'g' + Math.random().toString(36).slice(2, 8); out.push({ k: e.dataset.gk, a: a / A, r: [r.left, r.top, r.right, r.bottom] }); } } return out;`);
 const OUTSIDE = new Function('box', `const [l, t, r, b] = box; let best = null;
   for (let y = 12; y < innerHeight - 8; y += 16) for (let x = 12; x < innerWidth - 8; x += 16) { if (x >= l - 6 && x <= r + 6 && y >= t - 6 && y <= b + 6) continue;

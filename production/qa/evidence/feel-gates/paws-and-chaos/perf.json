@@ -15,9 +15,9 @@
  },
  "before": {
   "firstPr": 1.5,
-  "pr": 1.125,
-  "shadows": true,
-  "buf": 355185
+  "pr": 0.9562499999999999,
+  "shadows": false,
+  "buf": 256280
  },
  "after": {
   "firstPr": 1.5,
@@ -25,16 +25,18 @@
   "shadows": false,
   "buf": 256280
  },
- "frames": 242,
+ "frames": 244,
  "mainThreadMs": {
-  "p50": 6.9,
-  "p95": 12.3,
-  "max": 350.5
+  "p50": 9.2,
+  "p95": 18.2,
+  "max": 37.3
  },
- "longTasks": 76,
- "softwareGlFps": 19.9,
- "runtimeDowngradeSeen": true,
- "verdict": "PASS",
- "why": [],
+ "longTasks": 85,
+ "softwareGlFps": 20,
+ "runtimeDowngradeSeen": false,
+ "verdict": "FAIL",
+ "why": [
+  "main thread p95 18.2 ms > 16.7"
+ ],
  "errors": []
 }
