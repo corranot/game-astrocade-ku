@@ -13,7 +13,7 @@ export const DEFAULT_CFG = {
     boostDuration: 2.2,
     boostRecharge: 5,
     boostPerTrick: 0.35,
-    turnRate: 3.1,
+    turnRate: 6.5, // fast enough that the board points where the thumb points within a few frames
     airTurnRate: 1.6,
     gravity: -26,
     apexGravity: -20,
@@ -57,7 +57,7 @@ export const DEFAULT_CFG = {
     crownDiscount: 0.5
   },
   camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63 },
-  quality: { exposure: 0.9, maxDprHigh: 1.5, maxDprMed: 1.2, maxDprLow: 1.0, shadowRefreshFrames: 2, lowFps: 45 },
+  quality: { exposure: 0.9, maxDprHigh: 1.5, maxDprMed: 1.2, maxDprLow: 1.0, shadowRefreshFrames: 2, lowFps: 45, highFps: 57, minDpr: 0.75, warmupSec: 3 },
   // scene grade: lighter fog, blue sky-fill shadows on snow, warm sun, glow halos on pickups
   look: { fogColor: '#cde5fb', fogNear: 115, fogFar: 235, hemiSky: '#e2f2ff', hemiGround: '#6c90c2', hemiIntensity: 1.0, sunColor: '#ffe2b8', sunIntensity: 2.6, haloOpacity: 0.55 }
 };

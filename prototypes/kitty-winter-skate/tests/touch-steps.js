@@ -101,6 +101,33 @@ module.exports = async function steps(A) {
   A.check(!!(sh && sh.title && sh.text && !('image' in sh)), 'Share calls lib.share with title and text, no image');
   await A.tapEl('#m-close'); await A.wait(W);
 
+  // 9b. a tap outside an open panel closes it and presses nothing underneath (aimed over the Quests pill)
+  for (const [btn, kind] of [['#btn-quests', 'quests'], ['#btn-gear', 'gear'], ['#btn-rank', 'rank']]) {
+    await A.tapEl(btn); await A.wait(900);
+    const pt = await g(() => { const m = document.querySelector('.modal').getBoundingClientRect(), q = document.querySelector('#btn-quests').getBoundingClientRect(); return [q.left + q.width / 2, Math.min(q.top + q.height / 2, m.top / 2)]; });
+    const before = await g(() => [window.__game.s.muted, window.__game.langNow(), window.__game.pinned]);
+    await A.tap(pt[0], pt[1]); await A.wait(W);
+    A.check(await g((b) => window.__game.modalKind === null && JSON.stringify([window.__game.s.muted, window.__game.langNow(), window.__game.pinned]) === JSON.stringify(b), before), 'tap outside ' + kind + ' closes it and triggers nothing under it');
+  }
+
+  // 9c. joystick 1:1: 8 drag directions; the board turns to exactly the camera-relative drag direction and the
+  // camera keeps its heading while the thumb steers
+  const errs = [];
+  for (let a = 0; a < 8; a++) {
+    const ang = a * Math.PI / 4, ddx = Math.round(Math.sin(ang) * 50), ddy = Math.round(-Math.cos(ang) * 50);
+    await g(() => { const G = window.__game, k = G.sk; Object.assign(k, { x: -10, y: 0, z: -22, yaw: 0, speed: 0, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); G.camYaw = 0; });
+    await A.wait(200);
+    await A.press(sx, 620);
+    for (let i = 1; i <= 5; i++) { await A.moveTo(sx + ddx * i / 5, 620 + ddy * i / 5); await A.wait(30); }
+    // keep the board on open ice so a wall bounce never masks the steering under test
+    for (let i = 0; i < 7; i++) { await A.wait(100); await g(() => Object.assign(window.__game.sk, { x: -10, y: 0, z: -22, vy: 0, mode: 'GROUND' })); }
+    const r = await g(([dx, dy]) => { const G = window.__game, w = (v) => Math.atan2(Math.sin(v), Math.cos(v)); return { err: w(G.sk.yaw - (G.camYaw - Math.atan2(dx, -dy))) * 180 / Math.PI, cam: G.camYaw * 180 / Math.PI }; }, [ddx, ddy]);
+    await A.lift(); await A.wait(300);
+    errs.push(Math.abs(r.err).toFixed(1));
+    A.check(Math.abs(r.err) < 3 && Math.abs(r.cam) < 0.5, `joystick ${a * 45} deg: heading error ${r.err.toFixed(1)} deg, camera turned ${r.cam.toFixed(1)} deg`);
+  }
+  console.log('  joystick 8-angle heading errors (deg): ' + errs.join(', '));
+
   // 10. Frost Vault: armed yesterday -> button shows -> claim pays and starts Frenzy
   await g(() => { const s = window.__game.s, y = Date.now() - 864e5; s.vault.armed = true; s.vault.armedAt = y; const d = new Date(y); s.vault.armedDate = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; });
   await A.wait(300);

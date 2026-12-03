@@ -1408,3 +1408,23 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* buttons in a scroll list act on a still lift (with the lost-lift fallback), never on the press; any
     reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
     folder, never an existing game's folder.
+200. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
+    (Kitty Winter Skate UI polish, 3 Dec 2026). *Broke:* `tools/ui-lint.js` reported 6 contrast FAILs on the
+    floating "Letter M" tag before any change (1.18:1): the tag follows the camera, so between the DOM measure and the
+    screenshot it slid off its box. A combo badge whose text colour swapped with its state (gold on navy, dark on gold)
+    failed the same way. The new menu entry animation also made `scrollHeight` count rows still sliding in, so a short
+    list got the scroll fade and padding. *Worked:* a thin outline shadow on moving text (light under dark text, dark
+    under light text) keeps it readable over any background and passes the check; state changes vary only the border
+    and glow, never the text colour; overflow is measured from the last row's layout box (`offsetTop + offsetHeight`
+    on a `position: relative` list), which ignores transforms. *Rule:* moving or state-switching text carries an
+    outline; measure list overflow from layout boxes, not `scrollHeight`, while rows animate.
+
+201. **An outside tap that closes a panel on its lift lets the browser's click press what is underneath, and a wall
+    bounce can fake a joystick error** (Kitty Winter Skate, 3 Dec 2026). *Broke:* the new tap-outside-to-close
+    closed the panel on `pointerup`; the browser's following `click` then landed on the Quests button under the
+    vanished backdrop and reopened the panel. The touch audit caught it only because the outside tap was aimed over a
+    HUD button. A later 8-angle joystick test showed 50-60 degree heading errors at 225 and 270 degrees: the board
+    had skated into a locked zone wall and bounced. *Worked:* after an outside close, a window capture-phase `click`
+    listener eats the one click that lands within 40 px of the tap inside 600 ms; the joystick test pins the board's
+    position each 100 ms so only steering is measured. *Rule:* aim outside-tap checks over a real button and assert
+    nothing under it changed; measure input mapping with the world held still, so physics cannot mask or fake it.
