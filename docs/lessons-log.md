@@ -1719,3 +1719,50 @@ slightly down (pitch -0.05, the same pose some ride exits set), 35% near floor. 
 `tools/findings-check.js` FAIL `groundband` (opt-in `plan.ground`): for each listed view setup, the share of screen rows
 whose centre ray meets the floor within 6 m must stay <= `max` (Sunset 0.25); self-test fixture case added. *Rule:* a
 framing fix is checked on the views a player ends up in (after walking, after a ride, after a panel), not only the spawn.
+
+226. **A tutorial step must be reachable by the real thumb, and its targets must stay in reach** (Paws & Chaos and
+    NEKO ZOOMIES feel round, 3 Dec 2026). NEKO's first-play balls sat to the left while its yarn trail led right, so
+    the "run to the yarn" step carried the kitten away and the "tap a ball" step pointed off screen; a batted ball then
+    rolled 5-7 m away. Fix: the trail runs behind the ball row, tutorial bats are half strength and any toy pounced
+    fills the first Purr-Meter. A spotlight whose target leaves the screen falls back to the hero, with the guide
+    arrow showing the way. Praise lives inside the coach card (a world float collided with +N floats in ui-lint), and
+    floats step around banners and the paw button. The spotlight hole moves by transform only (a radial-gradient
+    repaint every frame costs main-thread time). Touch-audit step files must keep lost-lift points off live buttons:
+    a stray pointerdown at (300, 120) landed on Skip and ended the tutorial in stuck mode. ui-lint without `HOST=1`
+    reads a game that needs the host stub as one flat colour (a false "dead band"). panel-close-check now ignores a
+    tutorial layer a first tap starts (learn-by-doing is ftue-check's job). Perf on a slower container: compare
+    against the previous build in the same container before blaming the change. Round 2 (coordinator review): near-camera props
+    and yarn balls covered the joystick; anything between the lens and the hero now fades (ghost material) or shrinks,
+    the same rule that stops the camera passing through blocks. Every HUD button got a text pill, and the mute and
+    language pills show their state. A share card pinned to a corner overlapped the quest row: centre it over a scrim,
+    close on an outside press in the capture phase. A start tap on PLAY must only start the game, and a second tap
+    on where PLAY was (the title still fading) must not pounce: ignore world presses for 600 ms after start.
+    *Rule:* in the touch audit a lost-lift press can itself start the game, so every later step must tolerate the
+    title being gone already. The shared joystick gate (main's first-settled-window version) failed both games in
+    their small, full room while a direct check (`tools/touch-audit/stick-dir.js`: real touch, the kitten's own
+    velocity projected through the game camera, furniture out of the way, 24 angles incl. after a camera turn)
+    read 0.4 deg worst: when a gate and a direct measurement disagree, report both and hand the gate case to its
+    owner instead of tuning the game or the plan until the gate goes green. Own 2x review of the final shots found two
+    more: a share card that opened the moment the tutorial ended covered the kitten (now 3 s later, after the
+    celebration, and the daily gift waits for it), and a kitten standing with its back to a wall got a steep 3-4 m
+    close shot looking down the wall. The camera swung round only when every look (high ones too) was cut under
+    2.2 m, and it eased per frame, so it stalled half-turned at the threshold. Fix: swing when the usual low look is
+    cut (`camera.swingBelow`), pick the smallest turn that gives the low look its full distance, and ease to it as a
+    goal (never while the thumb steers, so the stick stays 1:1). *Rule:* test camera framing with the hero placed
+    against each wall and corner, not only along the audit's path.
+
+227. **A faded occluder is still a blob, a fading title still reads as a ghost, and a gate that cannot see a panel is
+    not a pass** (Paws & Chaos and NEKO ZOOMIES coordinator review, 3 Dec 2026). Toys between the lens and the hero
+    were swapped to 22% see-through materials; over the joystick that read as a blurry brown smudge, and a golden fish
+    with its glow right by the lens was a bright blob behind Jump. Now they are hidden outright: their meshes move to
+    layer 1, which the camera, the shadow cameras and the tap raycaster never see (tutorial targets excepted). NEKO's
+    MEGA ZOOMIES title was white with a thin outline and faded over its last 0.4 s, so a shot in that window read as
+    ghost text; it now has a solid yellow fill, a thicker ink outline and a 0.15 s lift-out, and the audit shoots it
+    at full opacity. The panel gate saw no panel in either game (their cards open from game events, and their
+    language and share buttons are skipped by name), so it said NOT ASSESSED: plans can now list `panels` with the
+    script that opens each one and, for a small popup, its `selector`. NEKO's share card did not close on an outside
+    tap at all; it now does, and that press is swallowed. Re-running the gate on Sunset Carnival, Kitty Winter Skate
+    and Reel & Hatch caught a bug in this branch's earlier tutorial-layer filter: Kitty's `#app.ftue-on` matched it, so
+    every panel was skipped on the title screen; the filter now skips only tutorial layers that hold no canvas.
+    *Rule:* hide an occluder fully or not at all; shoot titles at their peak; a gate result of NOT ASSESSED gets a
+    plan hook, not a shrug.
