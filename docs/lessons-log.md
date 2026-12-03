@@ -1673,3 +1673,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     a finding is closed only when the fix, the lesson and the guard (automated, else a checklist line) are merged;
     gates are never loosened, a game that legitimately differs sets a documented plan value; WebGL canvases read back
     blank without `preserveDrawingBuffer`, so pixel checks decode a real screenshot.
+
+221. **Smarter, not harder: the coordinator reviews only self-gated work** (owner question, 4 Dec 2026, 04:40 WIB).
+    *Broke:* the coordinator caught defects a gate would have caught, two threads edited the same gate, reports
+    relayed stale evidence files, perf was "fixed" against host noise, and threads went quiet for an hour. *Worked:*
+    `.claude/rules/thread-efficiency.md`: self-gate on the latest draft before "ready", one owner per shared tool,
+    draft id + gate commit in every report, root cause before fix, long runs sequential in the background, a status
+    at least every 30 minutes.
