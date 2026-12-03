@@ -1256,3 +1256,6 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     360x780 and 360x640; an overflow-only fade plus a "Scroll for more" hint that hides at the end. *Rule:* celebratory
     pops share one queue, never one beat; animate the individual `scale` property on centred elements; grep keyframe
     names before adding one; every scrolling list shows that it scrolls.
+    *Round 3:* at 360x640 the cabinets touch the HUD, so the top toast slot sat on the cabinet frames; toasts now drop
+    to the drawer rim under the island (below the card, pop and tutorial card) when the wall has no room. Probe every
+    message layer against world objects at the shortest phone, not only against other HUD.

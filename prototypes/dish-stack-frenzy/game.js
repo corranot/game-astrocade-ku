@@ -781,7 +781,11 @@ class DishStackApp {
     this.labelY = Math.max(cb.y, lb + 8 * u);
     this.el.combo.style.top = this.labelY + 'px';
     this.el.banner.style.top = this.labelY + 'px'; // 8 px under the cabinet labels, never over them
-    this.el.toast.style.top = (this.hudBottom() + 8 * u) + 'px';
+    // Toasts sit under the HUD when the wall above the cabinets has room; on short screens the cabinets touch the HUD,
+    // so they drop to the drawer's back rim, under the island (and under the load-clear card when it shows).
+    const ct = this.project(0, L.cabTop + 0.06, L.cabFront).y, th = this.el.toast.offsetHeight || 38 * u;
+    this.toastHigh = this.hudBottom() + 8 * u + th + 4 * u <= ct;
+    this.toastLowY = this.project(0, L.islandTop, L.islandFront).y + 4 * u;
     this.trayKey = '';
     this.placeTray();
   }
@@ -933,8 +937,10 @@ class DishStackApp {
       const below = r.bottom - r0.top + 8 * u;
       top = below + h <= this.H - 8 * u ? below : Math.max(8 * u, r.top - r0.top - 8 * u - h);
     } else {
-      const c = this.el.ftueCard;
-      top = this.ftue && !this.el.ftue.hidden && !c.classList.contains('bot') && c.offsetTop < this.H / 3 ? c.offsetTop + c.offsetHeight + 8 * u : this.hudBottom() + 8 * u;
+      const c = this.el.ftueCard, card = this.ftue && !this.el.ftue.hidden && !c.classList.contains('bot');
+      if (this.toastHigh) top = card && c.offsetTop < this.H / 3 ? c.offsetTop + c.offsetHeight + 8 * u : this.hudBottom() + 8 * u;
+      else top = Math.max(this.toastLowY, ...[this.el.banner, this.el.combo].map((b) => b.hidden ? 0 : b.offsetTop + b.offsetHeight + 8 * u),
+        card && c.offsetTop < this.toastLowY ? c.offsetTop + c.offsetHeight + 8 * u : 0);
     }
     el.style.top = top + 'px';
   }
@@ -945,7 +951,7 @@ class DishStackApp {
     e.bannerSt.hidden = !stars;
     if (stars) e.bannerSt.innerHTML = [0, 1, 2].map((i) => `<svg class="star${i < stars ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`).join('') + `<span class="stl">${esc(T('tripsLeft'))}</span><b class="stn">${fmt(Math.max(0, trips))}</b>`;
     e.banner.classList.remove('in'); void e.banner.offsetWidth; e.banner.classList.add('in'); this.bannerT = 1.4;
-    this.placeCombo();
+    this.placeCombo(); this.placeToast();
   }
   /** The combo pop sits under the cabinet labels, or under the banner while one shows, never behind it. */
   placeCombo() {
@@ -961,7 +967,7 @@ class DishStackApp {
     e.comboB.textContent = extra; e.comboB.hidden = !extra;
     e.combo.hidden = false; e.combo.classList.remove('pop'); void e.combo.offsetWidth; e.combo.classList.add('pop');
     this.comboT = 1.2;
-    this.placeCombo();
+    this.placeCombo(); this.placeToast();
   }
   hintCab(type, msg) {
     const ci = this.shift.types.indexOf(type);
