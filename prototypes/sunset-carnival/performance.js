@@ -2,9 +2,9 @@
 // Pure device tier detection and hysteretic adaptive resolution (DPR steps, bloom dropped before resolution).
 
 export const TIERS = {
-  high: { dprCap: 1.25, dprMin: 0.85, shadows: true, shadowSize: 1024, bloom: true },
-  mid: { dprCap: 1.0, dprMin: 0.75, shadows: true, shadowSize: 512, bloom: false },
-  low: { dprCap: 0.9, dprMin: 0.65, shadows: false, shadowSize: 0, bloom: false },
+  high: { dprCap: 2.0, dprMin: 1.1, shadows: true, shadowSize: 1024, bloom: true },
+  mid: { dprCap: 1.5, dprMin: 0.9, shadows: true, shadowSize: 512, bloom: false },
+  low: { dprCap: 1.2, dprMin: 0.8, shadows: false, shadowSize: 0, bloom: false },
 };
 
 /** Picks a tier from navigator-like hints. `forced` ('high'|'mid'|'low') wins. */

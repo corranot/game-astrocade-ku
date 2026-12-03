@@ -60,7 +60,7 @@ class SunsetCarnival {
     const TI = TIERS[this.tier];
     this.ar = new AdaptiveResolution(this.tier, window.devicePixelRatio || 1);
     this.canvas = root.querySelector('#cv');
-    const r = this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: this.tier !== 'low', powerPreference: 'high-performance', alpha: false, stencil: false });
+    const r = this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false });
     r.setPixelRatio(this.ar.dpr); r.outputColorSpace = T.SRGBColorSpace;
     r.shadowMap.enabled = TI.shadows; r.shadowMap.autoUpdate = false; r.shadowMap.type = T.PCFShadowMap; // PCFSoftShadowMap is removed in r187: PCFShadowMap is the soft filter now
     this.scene = new T.Scene();
@@ -100,7 +100,7 @@ class SunsetCarnival {
     this.audio = new Audio();
     this.post = new PostFX(r, this.scene, this.camera, { bloom: TI.bloom && this.ar.bloom, strength: cfg.quality.bloomStrength, threshold: cfg.quality.bloomThreshold, radius: 0.55 });
     // state
-    this.prog = new Progression('clear'); this.player = { x: START.x, z: START.z, yaw: 0, pitch: -0.06 }; this.mode = 'walk';
+    this.prog = new Progression('clear'); this.player = { x: START.x, z: START.z, yaw: 0, pitch: 0.12 }; this.mode = 'walk';
     this.revive = 0; this.reviveTarget = 0; this.night = 0; this.nightTarget = 0; this.time = 0; this.timeScale = 1; this.slowT = 0; this.shake = 0; this.fovKick = 0;
     this.combo = 0; this.comboT = 0; this.holdT = 0; this.prevSpray = null; this.cascadeT = -1; this.beats = []; this.beatCd = 0; this.ftueStep = 0;
     this.paintSel = 0; this.ride = null; this.run = null; this.guestT = 1; this.payT = 0; this.bootT = performance.now();
@@ -197,7 +197,7 @@ class SunsetCarnival {
     this._refreshHUD(true);
   }
   toolFor() { if (this.mode === 'rideC' || this.mode === 'rideF' || this.mode === 'decor' || this.mode === 'photo') return 'none'; return { clear: 'vac', wash: 'wash', repair: 'weld', paint: 'paint', power: 'weld', testride: 'none', open: 'shears', done: 'none' }[this.prog.stage]; }
-  _toPlayerStart() { this.player.x = START.x; this.player.z = START.z; this.player.yaw = 0; this.player.pitch = -0.06; }
+  _toPlayerStart() { this.player.x = START.x; this.player.z = START.z; this.player.yaw = 0; this.player.pitch = 0.12; } // a little up: the rides fill the portrait frame, not the deck
   _applyUpgrades() { this.coaster.speedMul = coasterSpeed(this.s.eco); this.stalls.setLevel(this.s.eco.up.stalls); }
 
   // ---------- wiring of HUD buttons
@@ -704,7 +704,7 @@ class SunsetCarnival {
   // ---------- photo mode
   enterPhoto() {
     if (this.mode !== 'walk') return;
-    this.mode = 'photo'; this.photoDrone = false; this.audio.play('tick'); this.rig.show('none', true);
+    this.mode = 'photo'; this.photoDrone = true; // starts on the drone: the whole park fits the Polaroid this.audio.play('tick'); this.rig.show('none', true);
     const bar = this.hud.el.pbar; bar.hidden = false;
     const mk = (icon, key, fn, cls) => { const b = document.createElement('button'); b.className = 'hb ' + (cls || ''); b.innerHTML = ico(icon) + `<span class="lbl">${t(key)}</span>`; bar.appendChild(b); this.hud.tap(b, fn); return b; };
     const draw = () => {
