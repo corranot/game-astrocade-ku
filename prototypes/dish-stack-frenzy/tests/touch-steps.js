@@ -9,6 +9,8 @@ module.exports = async function steps(A) {
   const slotXY = (i) => g((i) => { const G = window.__game, v = G.views[i]; if (!v) return null; const p = G.project(v.x, v.y + 0.08, v.z); return [p.x, p.y]; }, i);
   const tapSlot = async (i) => { const p = await slotXY(i); if (!p) return false; await A.tap(p[0], p[1]); await A.wait(260); return true; };
   const cabXY = (ci) => g((ci) => { const G = window.__game, c = G.kitchen.cabinetRect(ci), p = G.project(c.cx, (c.y0 + c.y1) / 2, c.z); return [p.x, p.y]; }, ci);
+  // a point on the dim outside the open panel (below it, else above it), over the play area
+  const outsideXY = (sel) => g((sel) => { const p = document.querySelector(sel + ' .modal').getBoundingClientRect(), H = innerHeight; const y = H - p.bottom > 40 ? Math.round((p.bottom + H) / 2) : Math.max(8, Math.round(p.top / 2)); return [Math.round(innerWidth / 2), y]; }, sel);
   const stackN = () => g(() => window.__game.shift.stack.length);
   const trips = () => g(() => window.__game.shift.trips);
 
@@ -96,7 +98,7 @@ module.exports = async function steps(A) {
   await A.wait(700);
   await A.shot('load-end');
   const wrap = await g(() => window.__game.wrapOpen);
-  if (wrap) { await A.tapEl('#w-next'); await A.wait(W); }
+  if (wrap) { await A.wait(500); const o = await outsideXY('#wrap'); await A.tap(o[0], o[1]); await A.wait(W); A.check(await g(() => !window.__game.wrapOpen), 'a tap outside the wrap card moves on to the next load'); }
   await A.until(() => window.__game.shiftNo > 1 && window.__game.shift.phase === 'play', null, 8000).catch(() => {});
   A.check(await g(() => window.__game.shiftNo > 1 && window.__game.s.weeklyScore > 0), 'the load ends and the next load starts');
   await A.shot('next-load');
@@ -123,7 +125,11 @@ module.exports = async function steps(A) {
   const c1 = await g(() => window.__game.s.coins);
   await A.tapEl('[data-a="claim"]'); await A.wait(W);
   A.check((await g(() => window.__game.s.coins)) > c1, 'the vault claim pays out by touch');
-  await A.tapEl('.close-btn'); await A.wait(W);
+  const before = await g(() => [window.__game.shift.stack.length, window.__game.s.coins, window.__game.shift.slots.filter(Boolean).length].join());
+  const o = await outsideXY('#modal'); await A.wait(500); await A.tap(o[0], o[1]); await A.wait(W);
+  A.check(await g(() => !window.__game.modal), 'a tap outside an open panel closes it');
+  A.check((await g(() => [window.__game.shift.stack.length, window.__game.s.coins, window.__game.shift.slots.filter(Boolean).length].join())) === before, 'that tap does not reach the dishes or buttons under the panel');
+  await A.shot('outside-closed');
 
   await A.tapEl('#b-rank'); await A.wait(1200);
   A.check(await g(() => window.__game.modal === 'rank'), 'Rank opens');
