@@ -21,7 +21,13 @@ export const UPGRADE_IDS = ['coaster', 'stalls', 'vip'];
 export function newEconomy() { return { cash: START_CASH, earned: 0, up: { coaster: 0, stalls: 0, vip: 0 } }; }
 
 /** Next price of an upgrade, or null when maxed. */
-export function upgradeCost(eco, id) { const lv = eco.up[id] | 0; return lv < 3 ? UPGRADES[id][lv] : null; }
+export const MAX_LEVEL = 25;
+/** Next price of an upgrade, or null when maxed. Past level 3 each level costs 1.55x the last (an open-ended sink). */
+export function upgradeCost(eco, id) {
+  const lv = eco.up[id] | 0; if (lv >= MAX_LEVEL) return null;
+  return lv < 3 ? UPGRADES[id][lv] : Math.round((UPGRADES[id][2] * Math.pow(1.55, lv - 2)) / 10) * 10;
+}
+/** Cost of the first three levels of every upgrade. */
 export const TOTAL_UPGRADE_COST = Object.values(UPGRADES).flat().reduce((a, b) => a + b, 0);
 
 /** Buys the next level; returns {ok, reason}. */
@@ -41,22 +47,22 @@ export function buyDecor(eco, decorList, id) {
   eco.cash -= d.price; return { ok: true, cost: d.price };
 }
 
-/** 1..5 stars from decor count, variety and upgrades. */
+/** 2..5 stars from decor count, variety and upgrades. */
 export function rating(decorList, eco) {
   const unique = new Set(decorList.map((d) => d.t)).size;
   const lv = UPGRADE_IDS.reduce((a, k) => a + (eco.up[k] | 0), 0);
-  const r = 1 + decorList.length * 0.2 + unique * 0.35 + lv * 0.18;
-  return Math.round(Math.max(1, Math.min(5, r)) * 10) / 10;
+  const r = 2 + decorList.length * 0.2 + unique * 0.35 + lv * 0.18; // a restored, open park starts at 2 stars
+  return Math.round(Math.max(2, Math.min(5, r)) * 10) / 10;
 }
 
 /** Entry fee 12 -> 27 with VIP level. */
-export function ticketFee(eco) { return [12, 17, 22, 27][eco.up.vip | 0]; }
+export function ticketFee(eco) { const v = eco.up.vip | 0; return v <= 3 ? [12, 17, 22, 27][v] : 27 + 4 * (v - 3); }
 /** Active guest cap 6 -> 20. */
-export function guestCap(eco, ratingStars = 1) { return Math.min(20, [6, 10, 15, 20][eco.up.vip | 0] + Math.floor((ratingStars - 1) * 0.5)); }
+export function guestCap(eco, ratingStars = 1) { return Math.min(20, [6, 10, 15, 20][Math.min(3, eco.up.vip | 0)] + Math.floor((ratingStars - 2) * 0.5)); }
 /** Extra tip per coaster rider. */
 export function rideTip(eco) { return 4 + 8 * (eco.up.coaster | 0); }
 /** Coaster speed multiplier. */
-export function coasterSpeed(eco) { return 1 + 0.06 * (eco.up.coaster | 0); }
+export function coasterSpeed(eco) { return 1 + 0.06 * Math.min(5, eco.up.coaster | 0); }
 /** Snack spend per stall visit. */
 export function snackSpend(eco) { return (eco.up.stalls | 0) ? 3 + 4 * eco.up.stalls : 0; }
 
@@ -64,6 +70,16 @@ export function snackSpend(eco) { return (eco.up.stalls | 0) ? 3 + 4 * eco.up.st
 export function earn(eco, amount, rush) {
   const a = Math.round(amount * (rush ? 2 : 1));
   eco.cash += a; eco.earned += a; return a;
+}
+
+/**
+ * Earnings while the park ran without the player: a share of the live guest rate (a guest every ~3.2 s paying the
+ * ticket), for at most capHours. secs is the time away; under minSecs pays nothing.
+ */
+export function offlineEarnings(eco, secs, cfg = { share: 0.25, capHours: 8, minSecs: 120, guestEvery: 3.2 }) {
+  if (!(secs >= cfg.minSecs)) return 0;
+  const s = Math.min(secs, cfg.capHours * 3600);
+  return Math.round((s / cfg.guestEvery) * (ticketFee(eco) + snackSpend(eco) * 0.5) * cfg.share);
 }
 
 /**

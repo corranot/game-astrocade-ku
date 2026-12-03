@@ -21,6 +21,31 @@ cascade · 08 coaster ride · 09 BEFORE/AFTER wipe · 10 park open · 11 shop ·
 14 Polaroid share · 15 Ferris ride · 16 vault claim · 17 menu in Arabic (RTL) · 18 weekly speedrun · 19 after
 reload (save kept). `reuse-hi-17-menu-ar.jpg` and `*-16-vault.jpg` are from the other finger modes.
 
+## Red-team fix round (3 Dec 2026)
+Report: `production/qa/evidence/sunset-carnival/redteam-2026-12-03/report.md`. Shots `rt-*.jpg` (360x780 and 360x640).
+
+| Gate (red-team round) | Result |
+|---|---|
+| Unit tests (49, incl. new `pacing.test.mjs`, economy sink + offline tests) | 49/49 pass |
+| Touch audit 360x780, honest holds (no finishAll) | plain 73/73, stuck 73/73, held 71/71, reuse 73/73 (hi); 360x640 plain 73/73 — `audit-rt-*.log` |
+| Honest pace (game-s, SwiftShader) | wash 51.5-51.6 s; paint 16.2-16.3 s of holding + ~24 s walking |
+| `tests/lang-fit.js` at 780 and 640 | all ok, 8 languages |
+| `tools/ui-lint.js` (8 langs x 360x640/360x780/412x915) | 0 FAIL (goal pill clip fixed), 21 WARN tap-44 on 40 px HUD buttons |
+| Bundle test | 0 errors, 0 console.error, 49 draw calls |
+| `tools/ci-checks.sh` | all checks passed |
+- P0 wash reveal: the wash planes sat under the deck slab bevel (y 0.06 < 0.068) and were hidden; now y 0.09, with
+  dark moss grime over bright cream stone (`rt-wash-*`). P0 grind: the sweep sprays at full power, paint flows along
+  the ride; honest pace in the touch audit is wash 51.6 game-s and paint 16 s of holding plus walking, and
+  `tests/pacing.test.mjs` (no finishAll) keeps both in 30-70 s. P0 sign: "SUNSET CARNIVAL" is measured to fit.
+  P0 ride: CHEER and "Cheer on the ride!" for the whole coaster ride, "Enjoy the view" on the Ferris wheel.
+- P1: unique decor icons; the walk ring sits above the card at 640 with an animated drag hand; FTUE covers 11 steps
+  (walk, look, GRAB, SPRAY, WELD, PAINT, POWER, BOARD, Shop, Decor, Vault), each finished by the real action;
+  upgrades go to level 25 (1.55x cost per level past 3) and a "While you were away" card pays 25% of the guest
+  rate for up to 8 h; the opening crowd stands 8-11 m out and the rating starts at 2 stars with a label; the vault
+  hides Claim after a claim, tasks show progress bars, SVG lock/gift; dark pill toasts; shop row icons; tree
+  clusters, a pastel hill town, a lake with a lighthouse; warm carousel underside; the Ferris wheel moved 1.5 m
+  west so the cabin view clears the carousel canopy.
+
 ## Round 5-6: voxel guests (3 Dec 2026)
 - The owner picked style #5 (voxel / blocky) from the character catalog. Guests are now block bodies with an 8x8 pixel
   face (eyes with pupils and a catch light, brows, blush, mouth), short-sleeve shirt caps, a belt and chunky sneakers.

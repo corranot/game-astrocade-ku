@@ -68,8 +68,8 @@ export function bakeTextures(renderer) {
   out.grime = tex(paint(S, (u, v) => {
     const g = fbm(nB, u, v, 6, 4), m = fbm(nC, u, v, 3, 3), streak = 0.5 + 0.5 * Math.sin(u * 80 + fbm(nA, u, v, 8, 2) * 9);
     const moss = Math.max(0, m - 0.52) * 3;
-    const l = 40 + g * 70 + streak * 14;
-    return [l * (0.95 - moss * 0.3) + 8, l * (0.92 + moss * 0.25) + 6, l * (0.8 - moss * 0.2)];
+    const l = 36 + g * 62 + streak * 5; // blotchy soot and moss, faint drips: reads as grime on stone, not as planks
+    return [l * (0.9 - moss * 0.35) + 6, l * (0.92 + moss * 0.3) + 8, l * (0.72 - moss * 0.2)];
   }), true);
   // 3. carnival stripe awning canvas: coral/cream with a fine weave
   out.stripe = tex(paint(S, (u, v, x, y) => {

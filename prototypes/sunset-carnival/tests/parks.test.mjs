@@ -13,8 +13,8 @@ test('save v1 keeps the World 2 slot and old saves without new fields load', () 
   assert.equal(PARKS[1].locked, true);
 });
 test('garbage is cleaned and numbers are clamped', () => {
-  const s = sanitizeSave({ stage: 'x', eco: { cash: 'NaN', up: { vip: 9 } }, decor: [{ t: 'bench', x: 999, z: 0 }, { t: 'rocket' }], paint: ['#zzz'] });
-  assert.equal(s.stage, 'clear'); assert.equal(s.eco.up.vip, 3); assert.equal(s.decor.length, 1); assert.equal(s.decor[0].x, DECK.x1);
+  const s = sanitizeSave({ stage: 'x', eco: { cash: 'NaN', up: { vip: 99 } }, decor: [{ t: 'bench', x: 999, z: 0 }, { t: 'rocket' }], paint: ['#zzz'] });
+  assert.equal(s.stage, 'clear'); assert.equal(s.eco.up.vip, 25); assert.equal(s.decor.length, 1); assert.equal(s.decor[0].x, DECK.x1);
   assert.equal(sanitizeSave(null).stage, 'clear'); assert.equal(sanitizeSave('x').v, 1);
 });
 test('late read merge keeps the further park and the richer numbers', () => {
