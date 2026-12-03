@@ -1580,3 +1580,25 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     CPU p50 from 15.7 to 12.8 ms on SwiftShader, where raster back-pressure inflates render time. A cached tap rect
     looked free but risks stale hit points; event-rate work is not worth caching. *Rule:* name the commit a gate ran
     on, test the joystick by on-screen angle, and judge perf on windows of 200+ frames, not 8.
+
+214. **A joystick gate must judge chase and follow cameras by distance, not by "moves with the camera"** (feel gates,
+    3 Dec 2026). *Broke:* the hero filter dropped anything whose travel matched the camera, so a tight follow camera's
+    hero (Reel & Hatch, Kitty Winter Skate) was taken for a camera prop and the gate read NOT ASSESSED or picked a far
+    sky object; pixel-only wall-slide detection also marked chase-camera angles moving away from the lens as blocked.
+    A comment pasted mid-declaration (`a = 1, // ...` then `b = 2`) turned the run into a SyntaxError that the runner
+    swallowed, so old JSONs looked like fresh results. *Fix:* the hero sits 2.5-30 world units from the lens; an angle
+    is obstructed only when screen AND world travel both fall short; a stick-driven hero covers >= 0.25 units.
+    Kitty now measures 16/24 (was 8), Reel 11/24, Sunset stays first person. *Rule:* after any gate edit, run
+    `node -e "require('./tools/<gate>.js')"` and check the evidence file's timestamp before reading a verdict.
+
+215. **A direction gate must read the hold before the hero reaches a wall, not after** (feel gates, 3 Dec 2026).
+     What broke: Sunset Carnival failed the joystick gate at 2 back-diagonals although fresh drags from the spawn read
+     0.00 deg. Each 2.6 s hold walks the hero ~7 u, the back rail is 3.5 u from the spawn, and the angles ran back to
+     back, so the reading (last 0.6 s) was a slide along the rail. A return hold alone did not fix it: from the spawn
+     the hold still reached the rail. What worked: read the FIRST settled window (3 steps in a row within 3 deg, so a
+     turn-to-face vehicle is past its turn) and steer the hero back to the start spot between angles. Sunset 24/24
+     within 1 deg, Kitty PASS, Reel keeps its real foreshortening FAIL. Also: a first-person camera's own screen
+     projection is meaningless, so "no travel" and "obstructed" use world travel only there. Coordinator ask the same
+     round: the perf gate now FAILs on shader/program compile errors and WebGL warnings (a tier that fails to compile
+     drops scenery and still "passed"); three's "KHR_parallel_shader_compile not supported" notice on software GL is
+     not a game error and is filtered.
