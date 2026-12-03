@@ -2766,6 +2766,9 @@ class Game {
     const g = this;
     return {
       get S() { return g.S; }, get cat() { return g.cat; }, get props() { return g.props.list; }, get quests() { return g.quests; }, get world() { return g.world; },
+      /** Screen point (CSS px) of a world point, for touch scripts. */
+      screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(g.camera); return [(v.x * 0.5 + 0.5) * g.w, (-v.y * 0.5 + 0.5) * g.h, v.z]; },
+      get onboarding() { return { active: g.onboardingActive, stage: g.onboardingStage }; },
       get state() { return { demo: g.demo, started: g.started, loaded: g.loaded, fish: g.fish, total: g.total, meter: g.meter, meterMax: g.meterMax, ward: !!g.wardOpen, garden: g.world.gardenOpen, zone: g.cat.zone, tier: g.perf.tier, now: g.now }; },
       tp(x, y, z) { const c = g.cat; c.x = x; c.y = y; c.z = z; c.vx = c.vy = c.vz = 0; c.py = y; },
       give(n) { g.giveFish(n, g.cat.x, g.cat.y + 1, g.cat.z); },

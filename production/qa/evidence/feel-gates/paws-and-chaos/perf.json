@@ -25,18 +25,16 @@
   "shadows": false,
   "buf": 256280
  },
- "frames": 244,
+ "frames": 245,
  "mainThreadMs": {
-  "p50": 9.2,
-  "p95": 18.2,
-  "max": 37.3
+  "p50": 9.1,
+  "p95": 16.7,
+  "max": 32.9
  },
- "longTasks": 85,
- "softwareGlFps": 20,
+ "longTasks": 86,
+ "softwareGlFps": 20.1,
  "runtimeDowngradeSeen": false,
- "verdict": "FAIL",
- "why": [
-  "main thread p95 18.2 ms > 16.7"
- ],
+ "verdict": "PASS",
+ "why": [],
  "errors": []
 }

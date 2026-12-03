@@ -17,26 +17,26 @@
   "firstPr": 1.5,
   "pr": 1.125,
   "shadows": true,
-  "buf": 291600
+  "buf": 355185
  },
  "after": {
   "firstPr": 1.5,
   "pr": 0.9562499999999999,
   "shadows": false,
-  "buf": 210528
+  "buf": 256280
  },
- "frames": 169,
+ "frames": 150,
  "mainThreadMs": {
-  "p50": 9,
-  "p95": 20.2,
-  "max": 286.8
+  "p50": 9.1,
+  "p95": 21.9,
+  "max": 300.2
  },
- "longTasks": 152,
- "softwareGlFps": 13.6,
+ "longTasks": 146,
+ "softwareGlFps": 12,
  "runtimeDowngradeSeen": true,
  "verdict": "FAIL",
  "why": [
-  "main thread p95 20.2 ms > 16.7"
+  "main thread p95 21.9 ms > 16.7"
  ],
  "errors": []
 }

@@ -1969,8 +1969,9 @@ class Game {
       this.props.add('beach', -1.2, 0, 2.7, { yaw: 1.1 }),
       this.props.add('beach', 0, 0, 2.7, { yaw: 2.0 }),
     ];
-    // Re-home existing orbs into a visible rug trail without adding or changing any yarn rewards.
-    const trail = [[0.45, 0.7, 3.55], [1.05, 0.7, 3.35], [1.65, 0.7, 3.15], [2.25, 0.7, 2.95], [2.85, 0.7, 2.75]];
+    // Re-home existing orbs into a visible rug trail without adding or changing any yarn rewards. The trail runs behind
+    // the ball row, so step 1 (run to the yarn) ends with the three balls right in front of Mochi for step 2.
+    const trail = [[-0.6, 0.7, 4.5], [-1.2, 0.7, 4.6], [-1.8, 0.7, 4.6], [-2.4, 0.7, 4.5], [-3.0, 0.7, 4.4]];
     this.welcomeOrbs = this.orbs.list.slice(0, trail.length);
     this.welcomeOrbs.forEach((o, i) => { [o.hx, o.hy, o.hz] = trail[i]; o.x = o.hx; o.y = o.hy; o.z = o.hz; o.on = true; o.t = 0; o.pop = 1; });
     this.welcomeActive = true; this.welcomeHits = 0; this.welcomeHintT = 0.1; this.ftueStage = 'run';
@@ -2333,10 +2334,11 @@ class Game {
     // a pounce that lands next to a toy bats it
     const p = this.pounceTarget; this.pounceTarget = null;
     if (p) {
-      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1, pw = this.cfg.cat.swipePower;
+      // during the first-play tutorial a batted toy rolls only half as far, so the next pounce is still close by
+      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1, pw = this.cfg.cat.swipePower * (this.welcomeActive ? 0.5 : 1);
       if (d < 1.6 + p.r && Math.abs(p.y - c.y) < 1.5) {
         p.hotT = this.now; this.props.impulse(p, dx / d * pw, 3.5, dz / d * pw); this.bat(p);
-        if (this.welcomeActive && this.welcomeToys.includes(p)) this.welcomePounce(p);
+        if (this.welcomeActive) this.welcomePounce(p); // any toy pounced counts toward the first Purr-Meter
       }
     }
   }

@@ -1539,3 +1539,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     failed at 4x CPU (p95 17-18 ms) until the snow shader got a `KWS_LITE` define tier the adaptive quality floor
     switches on, idle pools stopped uploading buffers, and substeps were capped at 3 (p95 15.3-15.8 ms). A/B one
     shader block at a time to find the cost before cutting looks.
+
+211. **A tutorial step must be reachable by the real thumb, and its targets must stay in reach** (Paws & Chaos and
+    NEKO ZOOMIES feel round, 3 Dec 2026). NEKO's first-play balls sat to the left while its yarn trail led right, so
+    the "run to the yarn" step carried the kitten away and the "tap a ball" step pointed off screen; a batted ball then
+    rolled 5-7 m away. Fix: the trail runs behind the ball row, tutorial bats are half strength and any toy pounced
+    fills the first Purr-Meter. A spotlight whose target leaves the screen falls back to the hero, with the guide
+    arrow showing the way. Praise lives inside the coach card (a world float collided with +N floats in ui-lint), and
+    floats step around banners and the paw button. The spotlight hole moves by transform only (a radial-gradient
+    repaint every frame costs main-thread time). Touch-audit step files must keep lost-lift points off live buttons:
+    a stray pointerdown at (300, 120) landed on Skip and ended the tutorial in stuck mode. ui-lint without `HOST=1`
+    reads a game that needs the host stub as one flat colour (a false "dead band"). panel-close-check now ignores a
+    tutorial layer a first tap starts (learn-by-doing is ftue-check's job). Perf on a slower container: compare
+    against the previous build in the same container before blaming the change.
