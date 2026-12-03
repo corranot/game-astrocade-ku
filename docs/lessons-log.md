@@ -1375,7 +1375,41 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     stone's own value, and the reveal edge feathers through a wet, darker band. Dirt is a colour over the surface,
     not a void.
 
-197. **An effect that "comes from the tool" must be checked at the nozzle, with lookAt's axis in mind (Sunset Carnival,
+197. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
+    3 Dec 2026). *Broke:* in the final four-mode touch audit, `held` mode stalled on a VIP gift pack: the pack ignored
+    any tap during its 0.32 s flip lock, and a rare card's slow-motion beat stretched that lock, so a quick third tap
+    was dropped and the pack never finished. The 2x review of the same run found the first-polish spotlight still
+    ringing the Polish tab on the polish bench, because the tutorial keyed its spotlight on the tip text alone and the
+    tab step and the card step share one tip. It also found the Card Packs sheet cutting its fifth row at the sheet
+    edge with no sign that the list scrolls. *Fix:* a tap during the flip lock is queued and plays when the lock ends;
+    the spotlight key is mode plus text; sheet lists size to the screen, pack rows are compact, and a list that still
+    overflows fades at its foot. The Astrocade save also refused `aspect_ratio` as a number: it must be a
+    `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
+    *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
+    a scroll list that cuts a row shows a fade.
+198. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
+    *Broke:* the first draft passed every audit, yet the review found: the goal pill (a bare star) showing over the
+    title logo, because `unspot()` un-hid the goal even while the HUD chrome was off; title side cards with cut names
+    and an empty band above Play; duel scores drawn on top of the lane cards and the Rival tag under the timer; a rank
+    sheet whose dev mock showed invented players; small 9-11 px tool and tab labels; a heavy dim behind sheets; an
+    empty counter between visitors. *Fix:* the goal follows the chrome state; title cards spread clear of each other
+    with a feature row (Packs, Sell, Polish, Duel); scores take the lane label's place; the Rival tag sits under the
+    rival's cards and the timer sits one grid step under the goal; the rank sheet shows only real board entries, with
+    a localized empty state; labels 11-13 px with label fit at 0 issues in 8 languages; lighter dims; the best card
+    stands on the counter between visitors and opens on tap. *Rule:* a dev mock never shows made-up people; review
+    every shot at full size, including title and result screens, before calling a draft ready.
+199. **Scroll lists need tap-on-lift, packs owed must outlive the app, and one repo folder is one game (HoloPop red
+    team round, 3 Dec 2026).** *Broke:* buttons inside scroll lists acted on pointerdown, so a swipe bought a pack or
+    locked a Prism card; gift packs lived only in a sheet's onClose; a `bump` keyframe animating `transform` threw the
+    centred goal pill under Rank; PR 580 pulled the wish-made HoloPop into the same folder as the studio build.
+    *Worked:* a scroll-safe tap (fires on a still lift, or 450 ms without movement / the next press when the lift is
+    lost, cancels on 10 px scroll), `pendingPacks` in the save, keyframes on the `scale` property, title cards fitted
+    to the logo-to-feature band from DOM rects; the wish pull now lives in `prototypes/holopop-card-shop-wish/`.
+    *Rule:* buttons in a scroll list act on a still lift (with the lost-lift fallback), never on the press; any
+    reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
+    folder, never an existing game's folder.
+
+200. **An effect that "comes from the tool" must be checked at the nozzle, with lookAt's axis in mind (Sunset Carnival,
     3 Dec 2026).** *Broke:* the owner saw the pressure-washer water as a faint column rising from the bottom of the
     screen with splashes floating at the reticle. Root cause: the jet cylinder was built along -Z, but `Object3D.lookAt`
     points a mesh's +Z at the target, so the jet ran backwards from the nozzle through the camera. The vacuum's suction
@@ -1387,7 +1421,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     and aimed at the debris. *Rule:* every tool effect gets a 2x crop at its origin and at its impact before review;
     geometry meant for `lookAt` is built along +Z.
 
-198. **Anything glued to a camera-held tool is built after the camera moves (Sunset Carnival, 3 Dec 2026).** *Broke:* the
+201. **Anything glued to a camera-held tool is built after the camera moves (Sunset Carnival, 3 Dec 2026).** *Broke:* the
     owner asked that the water jet always be straight and stay on the nozzle while walking. The jet was a curve, and
     it was built in the game update from the tool's world matrix of the previous frame, because the camera is placed
     in render(); walking or turning left a gap between nozzle and jet. *Worked:* tools only record their target
