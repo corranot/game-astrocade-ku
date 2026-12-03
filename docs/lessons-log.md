@@ -1408,7 +1408,30 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* buttons in a scroll list act on a still lift (with the lost-lift fallback), never on the press; any
     reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
     folder, never an existing game's folder.
-200. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
+
+200. **An effect that "comes from the tool" must be checked at the nozzle, with lookAt's axis in mind (Sunset Carnival,
+    3 Dec 2026).** *Broke:* the owner saw the pressure-washer water as a faint column rising from the bottom of the
+    screen with splashes floating at the reticle. Root cause: the jet cylinder was built along -Z, but `Object3D.lookAt`
+    points a mesh's +Z at the target, so the jet ran backwards from the nozzle through the camera. The vacuum's suction
+    cone was never positioned at all (it sat at the world origin), and paint mist left the can along the camera's view
+    axis, so it never met the reticle. Splash used the warm glow sprite and looked golden. *Worked:* one stream tube
+    rebuilt per frame along a quadratic curve from the nozzle tip (leaving along the wand) to the hit point, fanning
+    out with scrolling streaks; blue-white droplets and mist on normal blending; a wet ring at the hit; a pressure buzz
+    in the hand while spraying; the same tube as a soft colour cone for paint; the suction cone placed at the nozzle
+    and aimed at the debris. *Rule:* every tool effect gets a 2x crop at its origin and at its impact before review;
+    geometry meant for `lookAt` is built along +Z.
+
+201. **Anything glued to a camera-held tool is built after the camera moves (Sunset Carnival, 3 Dec 2026).** *Broke:* the
+    owner asked that the water jet always be straight and stay on the nozzle while walking. The jet was a curve, and
+    it was built in the game update from the tool's world matrix of the previous frame, because the camera is placed
+    in render(); walking or turning left a gap between nozzle and jet. *Worked:* tools only record their target
+    during update; `rig.lateUpdate()` runs after `camera.updateMatrixWorld()` and builds the straight jet, paint cone
+    and suction cone from this frame's nozzle. Sprites closer than ~1.7 m fade out, and spray particles live 0.2-0.3 s,
+    so walking forward does not drag a blob trail across the lens. `tests/nozzle-move.js` holds the spray by real touch
+    while walking and turning and fails on any nozzle gap over 1 px or bend over 1 mm. *Rule:* first-person tool FX are
+    built in a late pass after the camera, and get a moving capture, not only a still one.
+
+202. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
     (Kitty Winter Skate UI polish, 3 Dec 2026). *Broke:* `tools/ui-lint.js` reported 6 contrast FAILs on the
     floating "Letter M" tag before any change (1.18:1): the tag follows the camera, so between the DOM measure and the
     screenshot it slid off its box. A combo badge whose text colour swapped with its state (gold on navy, dark on gold)
@@ -1419,7 +1442,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     on a `position: relative` list), which ignores transforms. *Rule:* moving or state-switching text carries an
     outline; measure list overflow from layout boxes, not `scrollHeight`, while rows animate.
 
-201. **An outside tap that closes a panel on its lift lets the browser's click press what is underneath, and a wall
+203. **An outside tap that closes a panel on its lift lets the browser's click press what is underneath, and a wall
     bounce can fake a joystick error** (Kitty Winter Skate, 3 Dec 2026). *Broke:* the new tap-outside-to-close
     closed the panel on `pointerup`; the browser's following `click` then landed on the Quests button under the
     vanished backdrop and reopened the panel. The touch audit caught it only because the outside tap was aimed over a
