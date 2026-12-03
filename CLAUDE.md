@@ -237,6 +237,12 @@ auto-sync):
   is reported to the coordinator. This replaces the "May I write...?" and approval-wait steps for this project; the
   quality and evidence preconditions stay. Threads post a status at least every 30 minutes. Deletes and account
   changes still need her. Full rule: `.claude/rules/owner-autonomy.md`.
+- **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
+  (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
+  evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
+  per game), finds the top 3 root causes of wasted work or lost quality, applies one fix per cause (gate check, red-team
+  line, rule, brief template, lesson), measures it the next days in `docs/knowledge/rsi-scoreboard.md` and reverts what
+  did not help. Gates are never loosened. Full rule: `.claude/rules/rsi-loop.md`.
 - **Always upgrade knowledge (Larisha, 4 Dec 2026, MANDATORY).** Her words: "selalu upgrade knowledge" (04:43 WIB).
   Every thread reads the newest `docs/knowledge/*-digest.md` before it starts and applies the rows for its game. New
   techniques go into a dated digest with a source, the games they apply to and an evidence label (`[INFERRED]` until
