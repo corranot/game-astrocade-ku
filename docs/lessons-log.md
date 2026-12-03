@@ -1300,3 +1300,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Round 3:* at 360x640 the cabinets touch the HUD, so the top toast slot sat on the cabinet frames; toasts now drop
     to the drawer rim under the island (below the card, pop and tutorial card) when the wall has no room. Probe every
     message layer against world objects at the shortest phone, not only against other HUD.
+
+190. **A touch audit that finishes stages by probe proves buttons, not pacing (Sunset Carnival red team, 3 Dec 2026).**
+    *Broke:* every finger mode passed, but the steps file wipes wash and paint with `grid.finishAll()`, so nobody had
+    measured honest play: an honest 20 s hold moved the wash 5.8% (about 290 s to finish) and the paint 2.7% (about
+    590 s), and the washed planks looked the same as dirty ones. The same review found a park sign clipped to
+    "UNSET CARNIVA" (canvas text with no fit, also on the shared Polaroid) and a ride button stuck on BOARD.
+    *Worked:* a separate pacing probe (real holds, no `finishAll`, game-time measured) plus full-size review of each
+    stage shot. *Rule:* any stage the audit skips by probe also gets an honest-pacing check with a time budget and a
+    before/after shot that shows the change; world text drawn on a canvas is measured to fit its board.
