@@ -66,9 +66,11 @@ async function open(dir, opts = {}) {
   // errors from three.js and Chrome's WebGL warnings. Cloud software-GL notices (readback stalls, the swiftshader
   // fallback notice) are not the game's and are left out.
   const gl = []; p.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && /shader|program|webgl|GL_INVALID|GL_OUT_OF|compile|link/i.test(t) && !/GPU stall|fallback to software|swiftshader|ReadPixels|extension not supported/i.test(t)) gl.push(t.replace(/\s+/g, ' ').slice(0, 240)); });
+  // every console error (findings gate: zero errors in play, aaa-studio-standard 10.2), same software-GL noise filter
+  const cerr = []; p.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '') && !/GPU stall|fallback to software|swiftshader|ReadPixels|extension not supported/i.test(t)) cerr.push(t.replace(/\s+/g, ' ').slice(0, 200)); });
   const touch = (type, x, y, id = 1) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y, id, radiusX: 6, radiusY: 6, force: 1 }] });
   const A = {
-    p, cdp, plan, errs, gl, dir, name: path.basename(dir),
+    p, cdp, plan, errs, gl, cerr, dir, name: path.basename(dir),
     wait: (ms) => p.waitForTimeout(ms),
     ev: (fn, a) => p.evaluate(fn, a),
     tap: async (x, y) => { await touch('touchStart', x, y); await p.waitForTimeout(70); await touch('touchEnd', x, y); },

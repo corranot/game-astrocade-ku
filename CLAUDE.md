@@ -230,6 +230,20 @@ auto-sync):
   (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
   `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
   memory gets the short form, so the repo, memory and the coordinator stay in sync.
+- **Only a private-game publish needs her OK; execute everything else directly (Larisha, 4 Dec 2026, MANDATORY).**
+  Her words: "jangan terulang lagi, yang perlu izinku cuma publish game private, selain itu aku izinkan kamu eksekusi
+  semuanya langsung" (04:33 WIB). `publish_game` on a still-private game waits for her explicit yes; all other work
+  (code, PRs, merges, drafts, gates, audits, rules, public-game updates after review and QA) runs without asking and
+  is reported to the coordinator. This replaces the "May I write...?" and approval-wait steps for this project; the
+  quality and evidence preconditions stay. Threads post a status at least every 30 minutes. Deletes and account
+  changes still need her. Full rule: `.claude/rules/owner-autonomy.md`.
+- **Learn from every finding so it never repeats (Larisha, 4 Dec 2026, MANDATORY).** Her words: "kamu harus selalu
+  belajar dari semua temuan supaya gak terulang lagi kedepannya" (03:26 WIB). Every defect found (coordinator review,
+  red team, audit, gate, CI, live check, her own eye) is fixed AND gets, the same round, a lessons-log entry plus a
+  guard: an automated check (`tools/findings-check.js`, `tools/ui-lint.js` or the owning gate, with a self-test case)
+  where a machine can see it, else a line in `docs/red-team-checklist.md`, which every thread runs before calling a
+  draft ready. Gates are never loosened; a shared-gate change is re-run on Sunset Carnival, Kitty Winter Skate and
+  Reel & Hatch with before/after results. Full loop: `.claude/rules/learn-from-findings.md`.
 - **Pull the live game before working on it (lesson 65, 30 Nov 2026).** Wishes and edits made on Astrocade do not
   come back to the repo by themselves. Before any change to a published game, pull it and diff it against the repo's
   upload set (`tools/astrocade-upload-set.sh`); merge what only live has before building on top.

@@ -1651,3 +1651,25 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     Treadmill floaters summed into one label instead of one per stride. *Rule:* run a gate exactly as its own
     `require.main` line expects; a see-through dither must stop at the hero's feet; a gate that judges motion must
     project each sample with the camera of that sample (fix owned by the gates thread).
+
+220. **Every finding becomes a check, or it comes back** (owner rule, 4 Dec 2026, 03:26 WIB: "kamu harus selalu
+    belajar dari semua temuan supaya gak terulang lagi kedepannya"). *Broke:* the same defect classes kept coming
+    back in review across games and rounds (ghost text from a fading pill, the FTUE hand over a label, HUD icons
+    flipped edge-on by a looping rotateY, a start tap that also started play, a hero gliding long after the lift, a
+    perf "pass" on a build whose shaders failed, status relayed from an older run), because each was fixed only in
+    the game where it was seen. *Worked:* `tools/findings-check.js` (in `tools/feel-gates.js all`) now runs the
+    machine-visible ones on every game: boot, console errors, buttons without text, ghost text, edge-on icons, hand
+    over label, hero framed, idle drift, coast after lift (FAIL) and empty foreground, heavy HUD, symbol-only buttons
+    (WARN), every result stamped with its commit. A fixture (`tools/fixtures/findings/`) proves each DOM check fires
+    (`--self-test`). The ones only an eye can judge (aliasing, cut edges, primitive faces, garish textures, brand
+    lookalikes, VFX off tool tips, toggles with no state, near-camera props over controls, test scripts injecting
+    English) are lines in `docs/red-team-checklist.md`. First runs: Sunset Carnival PASS, Kitty Winter Skate FAIL coast
+    (still gliding 1.6 s after the lift, 12 units on top of 25 held), Reel & Hatch PASS (no `plan.hero` yet, so
+    framed/idle/coast NOT ASSESSED). An early read that Reel's start tap never left the title came from a build older
+    than wave 6 plus checked-in evidence from 15:56: re-run on the current main before believing any gate file.
+    Same night, perf verdicts flipped on host noise alone (Sunset FAIL then PASS, Reel p50 11 then 15.9 ms, no code
+    change): the perf gate now runs a fixed reference scene (`tools/fixtures/perf-ref`) right before and after the game
+    and reports NOT ASSESSED when the reference itself is over budget or 1.5x its healthy p50 while the game fails. *Rule:* `.claude/rules/learn-from-findings.md`:
+    a finding is closed only when the fix, the lesson and the guard (automated, else a checklist line) are merged;
+    gates are never loosened, a game that legitimately differs sets a documented plan value; WebGL canvases read back
+    blank without `preserveDrawingBuffer`, so pixel checks decode a real screenshot.
