@@ -1,0 +1,1 @@
+{"bootTimeout": 30000, "bootMs": 1500, "notes": "perf-gate noise reference: fixed scene + fixed JS load; never edit"}

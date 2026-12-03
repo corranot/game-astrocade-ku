@@ -1,1 +1,1 @@
-{ "start": [[305, 601, 800, "ftue-skip"]], "stick": [90, 600], "radius": 60, "ftue": "#ftue" }
+{"start": [[305, 601, 800, "ftue-skip"]], "stick": [90, 600], "radius": 60, "ftue": "#ftue", "hero": "(() => { const p = window.__game.skater.root.position; return [p.x, p.y, p.z]; })()"}
