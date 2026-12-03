@@ -1554,3 +1554,16 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     animations at fixed times instead of racing screenshots, and an effect hides on its own `animationend`, not on a
     timer. *Rule:* outside-close uses press + a swallow of that finger's lift/click, never a covering element; joystick checks run away from colliders; motion evidence is
     sampled at fixed animation times.
+
+212. **A perf gate that passes because shaders failed to compile is not a pass; check the console and the picture**
+    (Sunset Carnival, 3 Dec 2026). *Broke:* to cut fragment cost on low-tier phones the standard materials were
+    switched to Lambert in place (`type`/`isMeshLambertMaterial`), but each kept the `STANDARD` shader define, so
+    about 38 programs failed to link (`dfgLUT`, `roughness` undeclared) and three.js skipped those draws. The perf gate
+    then read 7-8 ms p50 "PASS 3/3" because the carousel canopy, trees and deck were simply not drawn; the red-team
+    shot showed it as an odd flat band. *Worked:* drop `defines.STANDARD`/`PHYSICAL` on the switch (0 shader errors,
+    scenery back, low tier looks the same as the PBR shot), apply the same switch to hooked materials (kit vertex
+    tint, dirt wash, sway; hooks on PBR-only chunks just do not apply) and to the finished-surface swap, and build
+    rounded edges and bulbs with fewer segments on low tier (147K to 121K triangles). Honest result at 4x CPU: p50
+    8.7-9.4 ms, p95 15.0-16.6 ms, 3/3 PASS; the remaining spikes are software-GL stalls inside `renderer.render`, not
+    game JS. *Rule:* every perf run also records console errors (`WebGLProgram`, `VALIDATE_STATUS`) and a screenshot;
+    any shader error voids the perf result.

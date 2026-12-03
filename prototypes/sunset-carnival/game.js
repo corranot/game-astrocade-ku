@@ -6,7 +6,7 @@
 
 import { t, setLang, getLang, isRTL, detectLang, LANGS, LANG_NAME } from './i18n.js';
 import { bakeTextures } from './proceduralPBR.js';
-import { consolidateStatic } from './staticMerge.js';
+import { consolidateStatic, GEO, toLite } from './staticMerge.js';
 import { World, createMaterials } from './world.js';
 import { Coaster } from './coasterTrack.js';
 import { FerrisWheel, FERRIS } from './ferrisWheel.js';
@@ -72,6 +72,7 @@ class SunsetCarnival {
     // world
     this.tex = bakeTextures(r);
     this.mats = createMaterials(this.tex);
+    GEO.lite = this.tier === 'low';
     this.world = new World(this.scene, this.mats, this.tex, Object.assign({}, cfg, { lite: this.tier === 'low' }));
     this.world.sun.castShadow = TI.shadows; if (TI.shadows) this.world.sun.shadow.mapSize.set(TI.shadowSize, TI.shadowSize);
     this.coaster = new Coaster(this.scene, this.mats, this.tex);
@@ -114,6 +115,7 @@ class SunsetCarnival {
     this._wire();
     this.applyStage(true);
     this.merged = consolidateStatic(this.scene); // static landmarks: one draw per material
+    if (this.tier === 'low') this._liteShading();
     // paint guidance points sit on the real surface nearest the deck, so the chevron and the aim agree
     const anchors = [[8, 2.5, 2], [FERRIS.x, FERRIS.hub - FERRIS.R, FERRIS.z + 1], [CAROUSEL.x, 4.6, CAROUSEL.z + 4], [-3.6, 2.5, 13.5]];
     this.paintTargets.forEach((p, k) => {
@@ -1054,6 +1056,16 @@ class SunsetCarnival {
     cam.position.set(Math.sin(a) * 25 + 1, 12 + Math.sin(this.time * 0.15) * 1.5, Math.cos(a) * 25 + 2); cam.lookAt(-1, 4.5, -4);
     if (Math.abs(cam.fov - 60) > 0.01) { cam.fov = 60; cam.updateProjectionMatrix(); }
     this.coaster.update(dt, this.time); this.visitors.update(dt, this.time, this.coaster, this.ferris); this.lights.update(dt, this.time, false);
+  }
+
+  /**
+   * Low-tier phones: plain PBR surfaces shade with the cheaper Lambert model (same colours, maps, bump, glow and
+   * reflections, no specular lobe). Each material is switched in place before its first compile, so every later
+   * colour or glow change the game makes still lands; materials with custom shader hooks keep their own model.
+   */
+  _liteShading() {
+    const done = new Set();
+    this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (!done.has(m)) { done.add(m); toLite(m); } });
   }
 
   resize() {

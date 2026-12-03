@@ -98,7 +98,7 @@ export class World {
 
   _lights() {
     const T = THREE;
-    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(-26, 13, 3); // low western sun: long raking shadows across the deck this.sun.target.position.set(0, 0, -2);
+    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(-26, 13, 3); this.sun.target.position.set(0, 0, -2); // low western sun: long raking shadows across the deck
     const sc = this.sun.shadow.camera; sc.left = -21; sc.right = 21; sc.top = 21; sc.bottom = -21; sc.near = 4; sc.far = 70;
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 3;
     this.hemi = new T.HemisphereLight(0xffffff, 0x444444, 1);
