@@ -47,3 +47,14 @@ export function chargeReleasePower(heldMs, meterSeconds = 1.15, minPower = 0.22,
 export function shouldFallbackReelClick(touch, detail, state, pointerHandled = false) {
   return Boolean(touch && detail > 0 && state === 'reel' && !pointerHandled);
 }
+
+// Joystick 1:1 on screen: the camera looks down at the ground, so a ground move along the camera's right and forward
+// axes shows on screen through a tilted basis (forward is foreshortened). Given the screen-space images of one unit
+// of ground-right (rsx, rsy) and ground-forward (fsx, fsy) at the hero (x right, y up, square units), return the ground
+// mix [right, forward] whose on-screen direction is exactly the thumb's (str right, fwd up), at the thumb's strength.
+export function screenStickToGround(str, fwd, rsx, rsy, fsx, fsy) {
+  const m = Math.hypot(str, fwd), det = rsx * fsy - fsx * rsy;
+  if (!(m > 1e-6) || !Number.isFinite(det) || Math.abs(det) < 1e-9) return [str, fwd];
+  const a = (str * fsy - fsx * fwd) / det, b = (rsx * fwd - str * rsy) / det, n = Math.hypot(a, b);
+  return n > 1e-9 ? [a / n * m, b / n * m] : [str, fwd];
+}

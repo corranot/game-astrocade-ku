@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { CAST_CHARGE_DELAY_MS, CAST_LOST_MS, STICK_LOST_MS, stickLost, castHoldLost, chargeMeterForHold, chargeReleasePower, matchesCastPointer, shouldFallbackReelClick, shouldStartCastCharge, shouldTapCastOnRelease } from '../js/input_rules.js';
+import { CAST_CHARGE_DELAY_MS, CAST_LOST_MS, STICK_LOST_MS, stickLost, screenStickToGround, castHoldLost, chargeMeterForHold, chargeReleasePower, matchesCastPointer, shouldFallbackReelClick, shouldStartCastCharge, shouldTapCastOnRelease } from '../js/input_rules.js';
 
 assert.equal(shouldFallbackReelClick(true, 1, 'reel'), true, 'click fallback covers touch browsers without pointer events');
 assert.equal(shouldFallbackReelClick(true, 1, 'reel', true), false, 'a handled pointer press cannot be counted twice');
@@ -33,3 +33,12 @@ assert.ok(chargeMeterForHold(CAST_LOST_MS, 1.15) > 0.94, 'auto release is never 
 assert.equal(stickLost(1000, 1000 + STICK_LOST_MS - 1), false, 'a moving stick keeps steering');
 assert.equal(stickLost(1000, 1000 + STICK_LOST_MS), true, 'a stick with no moves lets go');
 assert.equal(stickLost(undefined, 5000), false, 'no move time, no release');
+
+// a pitched camera squashes ground-forward on screen to 0.5: a 45 deg thumb needs more forward on the ground
+const sg = screenStickToGround(Math.SQRT1_2, Math.SQRT1_2, 1, 0, 0, 0.5);
+assert.ok(Math.abs(Math.atan2(sg[0] * 1 + sg[1] * 0, sg[0] * 0 + sg[1] * 0.5) - Math.PI / 4) < 1e-9, 'screen direction matches the thumb');
+assert.ok(Math.abs(Math.hypot(sg[0], sg[1]) - 1) < 1e-9, 'thumb strength is kept');
+assert.deepEqual(screenStickToGround(1, 0, 1, 0, 0, 0.5).map((v) => +v.toFixed(9)), [1, 0], 'straight right stays right');
+assert.deepEqual(screenStickToGround(0, -0.6, 1, 0, 0, 0.5).map((v) => +v.toFixed(9)), [0, -0.6], 'straight back stays back at the same strength');
+assert.deepEqual(screenStickToGround(0, 0, 1, 0, 0, 0.5), [0, 0], 'no thumb, no move');
+assert.deepEqual(screenStickToGround(0.3, 0.4, 1, 0, 2, 0), [0.3, 0.4], 'a degenerate view falls back to the plain mix');

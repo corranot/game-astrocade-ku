@@ -1,6 +1,6 @@
 // Reel & Hatch joystick and frame-time audit (run through reel-and-hatch.sh with STEPS=reel-and-hatch-stick.js).
 // 1:1 check: for 8 stick angles under 3 camera yaws, a real touch drag on the stick must move the hero in exactly the
-// screen direction of the drag, relative to the camera (velocity and position-delta angle error under 3 degrees),
+// screen direction of the drag, as seen through the camera (on-screen velocity and path angle error under 3 degrees),
 // with no curve while turning. Frame time: rAF intervals while walking, normal and with 4x CPU throttling.
 module.exports = async (A) => {
   const G = (f, a) => A.probe(f, a);
@@ -17,10 +17,14 @@ module.exports = async (A) => {
       await A.press(SX, SY); for (let k = 1; k <= 4; k++) { await A.moveTo(SX + Math.sin(th) * R * k / 4, SY - Math.cos(th) * R * k / 4); await A.wait(30); }
       await A.wait(250); const p0 = await G(() => { const P = window.__RH.play.PLAYER; return [P.pos.x, P.pos.z]; });
       for (let k = 0; k < 4; k++) { await A.moveTo(SX + Math.sin(th) * R + (k % 2), SY - Math.cos(th) * R); await A.wait(80); }
-      const r = await G(() => { const { play: { PLAYER: P, CAM } } = window.__RH; return { vx: P.vx, vz: P.vz, x: P.pos.x, z: P.pos.z, yaw: CAM.yaw }; });
+      // on-screen angles (y down) of the hero's velocity and of its path, projected at its feet through the live camera,
+      // against the thumb's own screen angle: what the player sees, perspective included
+      const r = await G((p0) => { const { play: { PLAYER: P, CAM } } = window.__RH, c = CAM.cam, V = c.position.constructor, y = P.pos.y;
+        const pr = (x, z) => { const v = new V(x, y, z).project(c); return [v.x * c.aspect, -v.y]; }, ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+        const L = Math.hypot(P.vx, P.vz) || 1, k = 0.05 / L, h = pr(P.pos.x, P.pos.z);
+        return { scrV: ang(h, pr(P.pos.x + P.vx * k, P.pos.z + P.vz * k)), scrP: ang(pr(p0[0], p0[1]), h), x: P.pos.x, z: P.pos.z }; }, p0);
       await A.lift(); await A.wait(200);
-      const yw = r.yaw, f = Math.cos(th), s = Math.sin(th), wx = -Math.sin(yw) * f + Math.cos(yw) * s, wz = -Math.cos(yw) * f - Math.sin(yw) * s;
-      const want = Math.atan2(wx, wz), ev = Math.abs(deg(wrap(Math.atan2(r.vx, r.vz) - want))), ep = Math.abs(deg(wrap(Math.atan2(r.x - p0[0], r.z - p0[1]) - want)));
+      const want = Math.atan2(-Math.cos(th), Math.sin(th)), ev = Math.abs(deg(wrap(r.scrV - want))), ep = Math.abs(deg(wrap(r.scrP - want)));
       const moved = Math.hypot(r.x - p0[0], r.z - p0[1]); worst = Math.max(worst, ev, ep);
       rows.push(`cam ${camYaw} ang ${i * 45}: vel ${ev.toFixed(2)} deg, path ${ep.toFixed(2)} deg, moved ${moved.toFixed(2)} m`);
       A.check(moved > 0.3 && ev < 3 && ep < 3, `stick ${i * 45} deg at camera ${camYaw}: hero goes 1:1 (vel err ${ev.toFixed(2)}, path err ${ep.toFixed(2)}, moved ${moved.toFixed(2)} m)`);
