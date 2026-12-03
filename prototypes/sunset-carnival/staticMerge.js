@@ -170,7 +170,9 @@ export function consolidateStatic(scene) {
   const T = THREE, buckets = new Map(); scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.userData.merge || !o.visible) return;
-    const k = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
+    // one batch per material per ~22 m cell: a batch out of view is culled whole instead of skinning the far side of the park
+    const e = o.matrixWorld.elements, cell = Math.floor(e[12] / 22) + ':' + Math.floor(e[14] / 22);
+    const k = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + '@' + cell;
     (buckets.get(k) || buckets.set(k, []).get(k)).push(o);
   });
   let folded = 0;
