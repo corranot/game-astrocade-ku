@@ -1408,3 +1408,19 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     *Rule:* buttons in a scroll list act on a still lift (with the lost-lift fallback), never on the press; any
     reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
     folder, never an existing game's folder.
+
+200. **A reuse-mode audit finds what three finger modes cannot, and one stuck flag can freeze a whole FTUE** (Reel &
+    Hatch Wave 6, 3 Dec 2026). *Broke:* with no lift ever reaching the game (Android after a lost lift), a tap on CAST
+    became an endless charge, the joystick walked the hero forever, and the action button acted through the shim's
+    click but left its pending tap flag set; that flag read as "thumb busy", so the Golden Run never ended and unlock
+    cards and the Aura Roll never showed. Plain, stuck and held audits all passed. *Fix:* a cast hold releases itself
+    at the top of the first swing; once lifts are proven lost (a new press with the id of a stick that never lifted),
+    a silent stick lets go after 600 ms and resumes on the next move; the click path clears the pending tap. *Worked:*
+    logging time-to-first beats from the game's own FTUE event log in every audit run (first hatch 31.8 s to about
+    24 s, tutorial end 92.7 s to about 68 s by holding unlock cards during the first hatch and moving the free roll to
+    the tutorial finish). Joystick "feel" code (lane snap, turn-rate limit, latched camera yaw, velocity blending) was
+    four separate ways the hero drifted from the drag direction; an 8-angle real-touch drag test measures it in
+    degrees. A HUD pill added over the world needs adding to the list that hides world tags under HUD pieces.
+    *Rule:* every lift-dependent state (holds, sticks, pending taps, busy flags) must clear without its lift, and the
+    reuse audit must reach the end of the tutorial, not just press buttons.
+
