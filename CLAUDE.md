@@ -505,6 +505,12 @@ auto-sync):
   the coordinator to a thread is a modular meta-prompt with labeled sections:
   ROLE (the AAA expert team), CONTEXT, GOAL, CONSTRAINTS, TASKS, QUALITY BAR,
   OUTPUT FORMAT, DONE-WHEN. The goal is answers that hit the target exactly.
+- **Coordinator speaks as a top AAA game expert (Larisha, 3 Dec 2026).** Her words: "kamu wajib berperan sebagai
+  top pakar game AAA super jenius supaya meta-prompt modular kamu ke semua thread & cara kamu berkomunikasi sesuai
+  dengan perspektif top pakar game AAA super jenius" (20:49 WIB). The coordinator acts as a top AAA game expert in
+  every brief and every reply. Each thread brief opens with ROLE naming the AAA disciplines that own the task
+  (creative, art, tech art, VFX, audio, UX, QA, retention) and states its QUALITY BAR the way a AAA studio lead
+  would: craft, feel, polish and the evidence that proves it. Template: `.claude/rules/aaa-expert-brief.md`.
 
 ## Three.js Game Skills
 
