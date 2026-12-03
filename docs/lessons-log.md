@@ -1318,3 +1318,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
      date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
      Report: `docs/aaa-look-and-feel-stack.md`.
+192. **A green four-mode audit does not test gestures the flow never makes** (HoloPop Card Shop Studio red team, 3 Dec
+    2026). *Broke:* the build passed plain, stuck, held and reuse (17/17 each), yet red-team probes found that buttons
+    acting on the press also fire inside scroll lists (a swipe bought a pack, locked a card in the Prism Box for 12 h,
+    placed a stand card), and that a VIP gift pack is lost when the app closes before Collect, because the claim is saved
+    and the pack is only rolled when the sheet closes. The 2x review also found a goal pill cut under the Rank button in
+    three languages that the label-fit test passed, because it measured the label alone. *Worked:* a separate probe
+    file (`tools/touch-audit/holopop-redteam.js`) that scrolls every list, reloads mid-reward, skips the tutorial,
+    crosses a level, opens a chest and loads a finished collector. *Rule:* act-on-press is for single buttons only; in a
+    scroll list fire on a still lift (or the lost-lift fallback). Save any granted reward as pending in the same write
+    as the claim. Measure labels against their neighbours, not alone.
