@@ -23,4 +23,5 @@ she raises something new.
 - [ ] **Hero always framed.** After camera changes, cinematics and at the far corners of the level.
 - [ ] **No clipping.** No body part, hat, passenger or prop passes through another; no text cut off.
 - [ ] **Goal is clear at first sight.** A first-time player sees what to do without reading a wall of text.
+- [ ] **UI lint clean.** `node tools/ui-lint.js prototypes/<game>/` shows 0 FAIL (8 languages x 3 phones).
 - [ ] **Checked on the real draft.** The exact uploaded build was pulled back and run, not only local files.
