@@ -1,24 +1,80 @@
 {
- "neko-zoomies": {
+ "holopop-card-shop": {
   "joystick": {
-   "verdict": "PASS",
-   "why": "",
-   "secs": 85
+   "verdict": "N/A",
+   "why": "no movement joystick"
   },
   "perf": {
-   "verdict": "FAIL",
-   "why": "main thread p95 27.5 ms > 16.7",
-   "secs": 26
+   "verdict": "PASS",
+   "why": "",
+   "secs": 22
   },
   "panel": {
-   "verdict": "FAIL",
-   "why": "camBtn camera: stays open",
-   "secs": 22
+   "verdict": "NOT ASSESSED",
+   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
+   "secs": 9
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 33
+   "secs": 25
+  }
+ },
+ "dish-stack-frenzy": {
+  "joystick": {
+   "verdict": "N/A",
+   "why": "no movement joystick"
+  },
+  "perf": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 24
+  },
+  "panel": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 41
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 22
+  }
+ },
+ "neko-zoomies": {
+  "joystick": {
+   "verdict": "PASS",
+   "why": ""
+  },
+  "perf": {
+   "verdict": "FAIL",
+   "why": "main thread p95 21.9 ms > 16.7 (slow container; runtime tier drop seen)"
+  },
+  "panel": {
+   "verdict": "NOT ASSESSED",
+   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)"
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": ""
+  }
+ },
+ "paws-and-chaos": {
+  "joystick": {
+   "verdict": "PASS",
+   "why": ""
+  },
+  "perf": {
+   "verdict": "PASS",
+   "why": ""
+  },
+  "panel": {
+   "verdict": "NOT ASSESSED",
+   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)"
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": ""
   }
  }
 }

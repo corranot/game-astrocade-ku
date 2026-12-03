@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
-import { canShowUnlockCard, hotbarSlotForKind, shouldUnlockTraining } from '../js/tutorial_rules.js';
+import { canShowUnlockCard, firstHatchBusy, hotbarSlotForKind, rollDueStep, shouldUnlockTraining } from '../js/tutorial_rules.js';
+
+const STEPS = { BRIDGE: 0, CAST: 1, HOME: 2, HATCH: 3, PLACE: 4, UPGRADE: 5, SPEED: 6, DONE: 7 };
+assert.equal(firstHatchBusy(STEPS.HATCH, STEPS), true, 'no unlock card while the first egg hatches');
+assert.equal(firstHatchBusy(STEPS.PLACE, STEPS), true, 'no unlock card while the first pet is placed');
+for (const t of [STEPS.BRIDGE, STEPS.CAST, STEPS.HOME, STEPS.UPGRADE, STEPS.SPEED, STEPS.DONE]) assert.equal(firstHatchBusy(t, STEPS), false, `cards may show at step ${t}`);
+assert.equal(rollDueStep(STEPS), STEPS.DONE, 'the free Aura Roll waits for the tutorial finish');
 
 const ready = {
   queued: 1,

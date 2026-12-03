@@ -11,6 +11,7 @@ import { CARDS, ELEMENTS } from './CardCatalog.js';
 import { CLASH_SECONDS, createClash, place, autoFill, resolve } from './MiniClashEngine.js';
 import { t } from './LocaleManager.js';
 import { esc } from './LayeredHud.js';
+import { iconize, ico } from './HoloIcons.js';
 
 function coasterTex(color) {
   const c = document.createElement('canvas');
@@ -110,12 +111,12 @@ export class ClashView {
     const g = this.app.hud.rectOf(this.app.hud.goalEl);
     const timerY = Math.max(y(0.13), g ? g.y + g.h + u * 8 : 0);
     const foeY = this.st.toScreen(0, this.foe[0].home.y - this.foe[0].h / 2).y + u * 8;
-    this.ui.innerHTML = `
+    this.ui.innerHTML = iconize(`
       <div class="timer" id="tm" style="top:${timerY}px"><span class="i">⏱</span><span class="num" id="tmv">${Math.ceil(this.left)}</span></div>
       <div class="sidel foe" style="top:${foeY}px"><span class="lbl">${esc(t('foe'))}</span></div>
       <div class="sidel you" style="top:${y(0.69)}px"><span class="lbl">${esc(t('you'))}</span></div>
       ${labels}
-      <div class="nums" id="nums"></div>`;
+      <div class="nums" id="nums"></div>`);
     this.tmv = this.ui.querySelector('#tmv');
   }
 

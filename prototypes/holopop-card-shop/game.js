@@ -7,6 +7,7 @@
 import { t, setLang, detectLang } from './LocaleManager.js';
 import { Stage } from './Scene25DManager.js';
 import { Hud, img, esc, fmt } from './LayeredHud.js';
+import { ico } from './HoloIcons.js';
 import { AsmrAudio } from './AsmrAudioEngine.js';
 import { Cinematics } from './CinematicBeats.js';
 import { Card25D } from './Card25DEntity.js';
@@ -325,7 +326,7 @@ class HoloPopShop {
     this.audio.setMuted(this.s.mute);
     const b = this.hud.el('sound');
     if (b) {
-      b.querySelector('.i').textContent = this.s.mute ? '🔇' : '🔊';
+      b.querySelector('.i').innerHTML = ico(this.s.mute ? 'soundOff' : 'soundOn');
       b.querySelector('.lbl').textContent = t(this.s.mute ? 't_mute' : 't_sound');
     }
     this.save();
@@ -541,10 +542,10 @@ class HoloPopShop {
       const v = P.VIP[this.cu.vip];
       const pre = (this.vipPre = this.vipPre || {});
       if (!pre[v.who] && assetUrl(v.who)) (pre[v.who] = new Image()).src = assetUrl(v.who); // the gift sheet's portrait is ready when it opens
-      const el = hud.add(`<div class="bubble in vipcard"><div class="tag">${esc(t('vip_hello'))}</div><div class="vipbig">🎁</div><div class="tag">${esc(t('vip_day', { n: this.cu.vip + 1 }))}</div></div>`);
+      const el = hud.add(`<div class="bubble in vipcard"><div class="tag">${esc(t('vip_hello'))}</div><div class="vipbig">${ico('gift')}</div><div class="tag">${esc(t('vip_day', { n: this.cu.vip + 1 }))}</div></div>`);
       this.placeBubble(el, sp);
       const row = hud.add('<div class="haggle"></div>');
-      row.appendChild(hud.button('hg gift', '🎁', t('vip_claim'), () => this.claimVip()));
+      row.appendChild(hud.button('hg gift', 'gift', t('vip_claim'), () => this.claimVip()));
       hud.setGoal(t('vip_hello'), '🎉');
       if (this.s.packsOpened > 0) {
         this.holdCard(this.bestCard()); // the counter shows off your best card to the VIP
@@ -869,7 +870,7 @@ class HoloPopShop {
       const hh = this.heldHome();
       const cw = hh.h / 1.4;
       [[-1, 'box', `<img src="${assetUrl('prism_box') || ''}" alt="">`, t('t_box'), () => this.sheetPrism()],
-        [1, 'pad', '<span class="pad">✨</span>', t('tab_polish'), () => this.go('polish')]].forEach(([side, k, art, label, fn]) => {
+        [1, 'pad', `<span class="pad">${ico('sparkle')}</span>`, t('tab_polish'), () => this.go('polish')]].forEach(([side, k, art, label, fn]) => {
         if (k === 'pad' && this.hud.L.querySelector('.duel')) return; // the duel offer takes that corner of the mat
         const sp = this.stage.toScreen(side * (cw / 2 + (360 - cw / 2) / 2), hh.y);
         const el = this.hud.button(`matprop ${k}`, art, label, fn);
@@ -1309,12 +1310,13 @@ class HoloPopShop {
           const ft = this.titleEl.querySelector('.feats').getBoundingClientRect();
           const a = this.stage.toWorld(0, lg.bottom), b = this.stage.toWorld(0, ft.top);
           const h = a.y - b.y; // world height of the free band
-          this.titleBand = { t: now, y: a.y - h * 0.55, s: Math.max(0.5, Math.min(1, (h - 36) / (270 * 1.4 + 24))) };
+          const fit = (h - 36) / (270 * 1.4 + 24); // a tall phone has room for a bigger hero card, so the band never reads empty
+          this.titleBand = { t: now, y: a.y - h * 0.52, s: Math.max(0.5, Math.min(1, fit)), m: Math.max(0.5, Math.min(1.24, fit)) };
         }
         const band = this.titleBand || { y: 0, s: 1 };
         const p = this.stage.framePos([0.5 - 0.33 * band.s, 0.5, 0.5 + 0.33 * band.s][i], 0.5);
         p.y = band.y - (i === 1 ? 0 : 24 * band.s);
-        c.group.scale.setScalar(band.s);
+        c.group.scale.setScalar(i === 1 ? band.m || band.s : band.s);
         c.group.position.set(p.x, p.y + Math.sin(time * 1.2 + i) * 8 * band.s, 0);
         c.group.rotation.z = [0.07, 0, -0.07][i];
         c.setTilt(Math.sin(time * 0.8 + i * 1.7) * 0.6, Math.cos(time * 0.6 + i) * 0.3);

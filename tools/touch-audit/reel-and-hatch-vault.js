@@ -7,17 +7,18 @@ module.exports = async (A) => {
   await G(() => window.__rh());
   const vis = (id) => G((id) => { const e = document.getElementById(id); if (!e || !e.offsetWidth) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, id);
   const calm = async () => { for (let i = 0; i < 30 && await vis('cut'); i++) await A.wait(500); }; // unlock and Golden Run cards finish first
-  const SX = 90, SY = 690, R = 46;
+  const SX = 90, SY = A.page.viewportSize().height - 90, R = 46;
   const stickDir = () => G(() => { const { play: { guideTarget, PLAYER, CAM, NAV } } = window.__RH; const g = guideTarget(); if (!g || !g.to) return null; if (Math.hypot(g.to[0] - PLAYER.pos.x, g.to[1] - PLAYER.pos.z) < 0.8) return null; const r = NAV.route, last = r && r[r.length - 1]; let w = g.to; if (last && Math.hypot(last[0] - g.to[0], last[1] - g.to[1]) < 1.5) w = r.find((q, i) => i > 0 && Math.hypot(q[0] - PLAYER.pos.x, q[1] - PLAYER.pos.z) > 0.7) || g.to; const dx = w[0] - PLAYER.pos.x, dz = w[1] - PLAYER.pos.z, d = Math.hypot(dx, dz) || 1; const y = CAM.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y); return [(dx * rx + dz * rz) / d, -(dx * fx + dz * fz) / d]; });
   const st = () => G(() => { const { core: { S }, play: { PLAYER, currentSpot, guideTarget }, shop: { PANEL } } = window.__RH; const sp = currentSpot(), g = guideTarget(); return { vault: S.vault, hand: S.hand.length, panel: PANEL.open || '', spot: sp && sp.id, label: sp && sp.label, guide: g && g.tx, x: +PLAYER.pos.x.toFixed(1), z: +PLAYER.pos.z.toFixed(1) }; });
   await A.tapEl('#tap'); await A.wait(400);
   await A.until(() => !window.__RH.intro.TOUR.on, null, 8000).catch(() => {});
   await A.lostLift(180, 300);
   // a returning player: tutorial done, everything unlocked, an empty hand, the first vault started 3 h ago (full)
-  await G(() => { const { core: { S }, play: { TUT } } = window.__RH; S.tut = TUT.DONE; S.unl = 0xffff; S.hand = []; S.vault = { n: 0, at: Date.now() - 3 * 3600e3 }; });
+  await G(() => { const { core: { S }, play: { TUT } } = window.__RH; S.tut = TUT.DONE; S.unl = 0xffff; S.hand = []; S.vault = { n: 0, at: Date.now() - 3 * 3600e3 }; S.dreamSeen = true; const R = window.__RH; if (R.dream.DREAM.on) R.dream.DREAM.on = false; }); // the Golden Run sprint is not this test's subject
   await A.wait(600); await calm();
   let s = await st(); A.check(s.guide === 'OPEN THE TIDE VAULT', `a full vault leads the guide (guide "${s.guide}")`);
-  for (let i = 0; i < 40; i++) { if ((await st()).spot === 'vault') break; await calm(); let d = await stickDir(); if (!d) break; await A.press(SX, SY); const t0 = Date.now(); while (Date.now() - t0 < 1200) { d = await stickDir(); if (!d) break; await A.moveTo(SX + d[0] * R, SY + d[1] * R); await A.wait(120); } await A.lift(); }
+  // a lost lift keeps the stick up to 600 ms: count the arrival only once the hero has stopped there
+  for (let i = 0; i < 40; i++) { if ((await st()).spot === 'vault') { await A.wait(800); if ((await st()).spot === 'vault') break; } await calm(); let d = await stickDir(); if (!d) break; await A.press(SX, SY); const t0 = Date.now(); while (Date.now() - t0 < 1200) { d = await stickDir(); if (!d) break; await A.moveTo(SX + d[0] * R, SY + d[1] * R); await A.wait(120); } await A.lift(); }
   await A.wait(500); await calm(); s = await st();
   A.check(s.spot === 'vault' && s.label === 'Open', `walked to the vault by touch; button says "${s.label}" (at ${s.x},${s.z})`);
   await A.shot('vault-full');
