@@ -1374,3 +1374,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     now tints the stone (mud brown, moss in patches and joints, fallen leaves, stains), never below ~60% of the
     stone's own value, and the reveal edge feathers through a wet, darker band. Dirt is a colour over the surface,
     not a void.
+
+197. **An effect that "comes from the tool" must be checked at the nozzle, with lookAt's axis in mind (Sunset Carnival,
+    3 Dec 2026).** *Broke:* the owner saw the pressure-washer water as a faint column rising from the bottom of the
+    screen with splashes floating at the reticle. Root cause: the jet cylinder was built along -Z, but `Object3D.lookAt`
+    points a mesh's +Z at the target, so the jet ran backwards from the nozzle through the camera. The vacuum's suction
+    cone was never positioned at all (it sat at the world origin), and paint mist left the can along the camera's view
+    axis, so it never met the reticle. Splash used the warm glow sprite and looked golden. *Worked:* one stream tube
+    rebuilt per frame along a quadratic curve from the nozzle tip (leaving along the wand) to the hit point, fanning
+    out with scrolling streaks; blue-white droplets and mist on normal blending; a wet ring at the hit; a pressure buzz
+    in the hand while spraying; the same tube as a soft colour cone for paint; the suction cone placed at the nozzle
+    and aimed at the debris. *Rule:* every tool effect gets a 2x crop at its origin and at its impact before review;
+    geometry meant for `lookAt` is built along +Z.

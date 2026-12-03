@@ -286,6 +286,7 @@ class SunsetCarnival {
     const st = this.prog.stage, H = this.hud, T = THREE;
     let hot = false, ring = 0, goalP = null, ground = true;
     this.rig.firing = 0;
+    if (st !== 'clear') this.rig.cone.visible = false;
     if (st === 'clear') {
       let best = -1, bi = -1, near = null, nd = 1e9;
       this.props.debris.forEach((d, i) => {
@@ -294,7 +295,7 @@ class SunsetCarnival {
         const dd = Math.hypot(d.x - this.player.x, d.z - this.player.z); if (dd < nd) { nd = dd; near = d.pos; }
       });
       hot = bi >= 0; goalP = near;
-      this.rig.cone.visible = hot;
+      this.rig.setSuction(hot ? this.props.debris[bi].pos : null, this.time);
       if (presses > 0) {
         this.rig.kick = 1; this.audio.play('whoomp'); haptic('tap');
         if (hot) {
@@ -359,7 +360,7 @@ class SunsetCarnival {
   /** Spray: ray from the eye to the ground (clamped to range so it always lands), stamp a continuous line. */
   _wash(dt, held) {
     const cfg = this.cfg.washer, e = this._eye(), f = this._f, rig = this.rig;
-    if (!held) { this.prevSpray = null; rig.jet.visible = false; this.audio.loop('wash', false); return; }
+    if (!held) { this.prevSpray = null; rig.hideStream(); this.audio.loop('wash', false); return; }
     rig.firing = 1;
     let hx, hz, hy = 0.09;
     const fy = Math.min(f.y, -0.12), tHit = (e.y - 0.06) / -fy;
@@ -371,17 +372,20 @@ class SunsetCarnival {
     for (const s of this.world.surfaces) removed += s.grid.sprayLine(p0.x, p0.z, hx, hz, rr, amt);
     this.prevSpray = { x: hx, z: hz };
     // jet from the nozzle to the hit point + splash + mist
-    const tip = rig.tip(this._v2); const jl = Math.hypot(hx - tip.x, hy - tip.y, hz - tip.z);
-    rig.jet.visible = true; rig.jet.position.copy(tip); rig.jet.lookAt(hx, hy, hz); rig.jet.scale.set(1 + Math.sin(this.time * 40) * 0.15, 1 + Math.sin(this.time * 31) * 0.15, jl);
-    for (let k = 0; k < 3; k++) this.fxA.emit(hx + (Math.random() - 0.5) * 0.4, hy + 0.05, hz + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 2.4, 1.2 + Math.random() * 1.6, (Math.random() - 0.5) * 2.4, 0.5, 0.18, 0.75, 0.88, 1, 6, 0.5);
-    if (removed > 0) this.fxN.emit(hx, hy + 0.1, hz, (Math.random() - 0.5), 0.6, (Math.random() - 0.5), 0.9, 0.35, 0.36, 0.32, 0.26, 0.4, 1, 1.2);
+    rig.setStream(hx, hy, hz, this.time);
+    const tip = rig.tip(this._v2), nd = rig.nozzleDir(this._v3 || (this._v3 = new THREE.Vector3()));
+    this.fxN.emit(tip.x, tip.y, tip.z, nd.x * 2 + (Math.random() - 0.5) * 0.4, nd.y * 2 + (Math.random() - 0.5) * 0.4, nd.z * 2 + (Math.random() - 0.5) * 0.4, 0.18, 0.03, 0.9, 0.97, 1, 0, 3, 3); // nozzle mist
+    for (let k = 0; k < 2; k++) { const sp = rig.streamAt(0.25 + Math.random() * 0.7, this._v4 || (this._v4 = new THREE.Vector3())); this.fxN.emit(sp.x, sp.y, sp.z, (Math.random() - 0.5) * 0.6, Math.random() * 0.3, (Math.random() - 0.5) * 0.6, 0.35, 0.04, 0.88, 0.96, 1, 6, 1); } // droplets shed along the stream
+    for (let k = 0; k < 4; k++) this.fxN.emit(hx + (Math.random() - 0.5) * 0.3, hy + 0.04, hz + (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 2.6, 1.0 + Math.random() * 1.8, (Math.random() - 0.5) * 2.6, 0.45, 0.07, 0.86, 0.95, 1, 7, 0.4); // splash droplets bounce off the stone
+    this.fxN.emit(hx, hy + 0.08, hz, (Math.random() - 0.5) * 0.5, 0.35, (Math.random() - 0.5) * 0.5, 0.6, 0.14, 0.9, 0.96, 1, 0, 1.5, 1.6); // spray mist hanging over the hit
+    if (removed > 0) for (let k = 0; k < 2; k++) this.fxN.emit(hx + (Math.random() - 0.5) * 0.5, hy + 0.04, hz + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 1.8, 0.8 + Math.random() * 1.2, (Math.random() - 0.5) * 1.8, 0.5, 0.06, 0.48, 0.38, 0.24, 7, 0.4); // muddy droplets kicked off the stone
     const rate = Math.min(1, removed / (255 * 40));
     this.audio.loop('wash', true, rate); if (rate > 0.05 && Math.random() < 0.2) haptic('tick');
     const f2 = combinedFraction(this.world.surfaces.map((s) => s.grid));
     if (this.ftueStep === 4 && (this.ftueHold = (this.ftueHold || 0) + dt) > 0.6) this._ftueDone(4);
     const r = this.prog.setWash(f2);
     if (r.advanced) {
-      this.audio.loop('wash', false); rig.jet.visible = false;
+      this.audio.loop('wash', false); rig.hideStream();
       // golden shockwave across the rest, then cheap materials
       const c = this._eye();
       for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2; this.fxA.emit(c.x, 0.2, c.z, Math.cos(a) * 9, 0.4, Math.sin(a) * 9, 1.2, 0.7, 1, 0.8, 0.35, 0, 0.6); }
@@ -421,13 +425,18 @@ class SunsetCarnival {
   /** Paint: raycast the four paintable attractions, stamp in their UV space, let wet lacquer creep a little. */
   _paint(dt, held) {
     const rig = this.rig;
-    if (!held) { this.audio.loop('paint', false); return; }
+    if (!held) { this.audio.loop('paint', false); rig.hideStream(); return; }
     rig.firing = 1;
     const e = this._eye(); this._ray.set(e, this._f); this._ray.far = 24;
     const hits = this._ray.intersectObjects(this.paintTargets.map((p) => p.mesh), false);
     const col = this.paintCols[this.paintSel] || this.paintCols[0];
     const tip = rig.tip(this._v2); const c = new THREE.Color(col.hex);
-    for (let k = 0; k < 3; k++) this.fxN.emit(tip.x, tip.y, tip.z, this._f.x * 6 + (Math.random() - 0.5) * 1.6, this._f.y * 6 + (Math.random() - 0.5) * 1.6, this._f.z * 6 + (Math.random() - 0.5) * 1.6, 0.7, 0.16, c.r, c.g, c.b, 0, 1.6, 2.2);
+    this._v3b = this._v3b || new THREE.Vector3(); this._v4b = this._v4b || new THREE.Vector3();
+    // the mist leaves the can's nozzle and travels to where the reticle lands (or 6 m ahead when it hits nothing)
+    const aim = hits.length ? hits[0].point : this._v4b.copy(e).addScaledVector(this._f, 6), pd = this._v3b.copy(aim).sub(tip), pl = pd.length() || 1; pd.multiplyScalar(1 / pl);
+    rig.setStream(aim.x, aim.y, aim.z, this.time, col.hex);
+    const sp = Math.min(10, pl * 1.5);
+    for (let k = 0; k < 4; k++) { const r0 = Math.random() * sp * Math.min(dt, 0.1); this.fxN.emit(tip.x + pd.x * r0, tip.y + pd.y * r0, tip.z + pd.z * r0, pd.x * sp + (Math.random() - 0.5) * 0.8, pd.y * sp + (Math.random() - 0.5) * 0.8, pd.z * sp + (Math.random() - 0.5) * 0.8, 0.75, 0.025, c.r, c.g, c.b, 0, 0.5, 4); } // a cone of mist widening from the nozzle (spawned along one frame of travel so slow frames leave no gap)
     this.audio.loop('paint', true);
     if (hits.length && hits[0].uv) {
       const h = hits[0], pt = this.paintTargets.find((p) => p.mesh === h.object);
@@ -881,7 +890,7 @@ class SunsetCarnival {
   _endRun() {
     if (!this.run) return; const keep = this.run.keep; this.s.paint = this.run.paint; this.run = null; // the run's paint never reaches the saved park
     for (const k of ['wash', 'weld', 'paint']) this.audio.loop(k, false);
-    const rg = this.rig; rg.jet.visible = rg.cone.visible = rg.arc.visible = false; rg.light.intensity = 0; this.input.clearAll(); this.prevSpray = null;
+    const rg = this.rig; rg.hideStream(); rg.jet.visible = rg.cone.visible = rg.arc.visible = false; rg.light.intensity = 0; this.input.clearAll(); this.prevSpray = null;
     this.prog = new Progression(keep); this.cascadeT = -1; this.audio.loop('hum', false);
     this.applyStage(true); this._toPlayerStart(); this.save(true);
   }

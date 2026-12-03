@@ -106,16 +106,77 @@ export class ToolRig {
       b.add('metal', new T.CylinderGeometry(0.012, 0.012, 0.03, 10), M(0, 0, -0.03, Math.PI / 2, 0, 0), 0xffffff);
     });
     // effects attached to the world: washer jet, suction cone, weld arc + light
-    this.jet = new T.Mesh(new T.CylinderGeometry(0.06, 0.018, 1, 10, 1, true), new T.MeshBasicMaterial({ map: tex.drop, color: 0xcfefff, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    this.jet.geometry.translate(0, 0.5, 0); this.jet.geometry.rotateX(-Math.PI / 2); this.jet.frustumCulled = false; this.jet.visible = false;
+    // water stream: a tube rebuilt each frame along a curve from the nozzle tip to the hit point (leaves along the wand)
+    const sc = document.createElement('canvas'); sc.width = 32; sc.height = 128; const sg = sc.getContext('2d');
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 32; x++) {
+      const edge = Math.sin((x + 0.5) / 32 * Math.PI), streak = 0.55 + 0.45 * Math.sin(x * 1.9 + Math.sin(y * 0.21 + x) * 2.2) * Math.sin(y * 0.33 + x * 0.7);
+      sg.fillStyle = `rgba(255,255,255,${(edge * edge * (0.35 + 0.65 * streak)).toFixed(3)})`; sg.fillRect(x, y, 1, 1);
+    }
+    this.jetTex = new T.CanvasTexture(sc); this.jetTex.wrapS = this.jetTex.wrapT = T.RepeatWrapping; this.jetTex.repeat.set(1, 3);
+    this.JR = 8; this.JL = 18;
+    const jg = new T.BufferGeometry(), jn = (this.JR + 1) * (this.JL + 1), jp = new Float32Array(jn * 3), juv = new Float32Array(jn * 2), ji = [];
+    for (let l = 0; l <= this.JL; l++) for (let r = 0; r <= this.JR; r++) { const i = l * (this.JR + 1) + r; juv[i * 2] = r / this.JR; juv[i * 2 + 1] = l / this.JL; }
+    for (let l = 0; l < this.JL; l++) for (let r = 0; r < this.JR; r++) { const a = l * (this.JR + 1) + r, b = a + this.JR + 1; ji.push(a, b, a + 1, b, b + 1, a + 1); }
+    jg.setAttribute('position', new T.BufferAttribute(jp, 3).setUsage(T.DynamicDrawUsage)); jg.setAttribute('uv', new T.BufferAttribute(juv, 2)); jg.setIndex(ji);
+    this.jet = new T.Mesh(jg, new T.MeshBasicMaterial({ map: this.jetTex, color: 0xd8f2ff, transparent: true, opacity: 0.62, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }));
+    this.jet.frustumCulled = false; this.jet.visible = false; this.jet.renderOrder = 6;
+    // paint mist: the same tube shape, drawn as a soft cone of colour from the can's nozzle
+    this.mist = new T.Mesh(jg, new T.MeshBasicMaterial({ map: this.jetTex, color: 0xff5a5f, transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide }));
+    this.mist.frustumCulled = false; this.mist.visible = false; this.mist.renderOrder = 6;
+    // wet ring where the stream lands
+    this.splash = new T.Mesh(new T.RingGeometry(0.18, 0.42, 24), new T.MeshBasicMaterial({ map: tex.drop, color: 0xbfe6ff, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    this.splash.geometry.rotateX(-Math.PI / 2); this.splash.frustumCulled = false; this.splash.visible = false;
+    this._c0 = new T.Vector3(); this._c1 = new T.Vector3(); this._c2 = new T.Vector3(); this._tn = new T.Vector3(); this._bx = new T.Vector3(); this._by = new T.Vector3(); this._pt = new T.Vector3();
     this.cone = new T.Mesh(new T.ConeGeometry(0.5, 1, 18, 1, true), new T.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false, forceSinglePass: true }));
-    this.cone.geometry.translate(0, -0.5, 0); this.cone.geometry.rotateX(Math.PI / 2); this.cone.frustumCulled = false; this.cone.visible = false;
+    this.cone.geometry.translate(0, -0.5, 0); this.cone.geometry.rotateX(-Math.PI / 2); this.cone.frustumCulled = false; this.cone.visible = false; // apex at the nozzle, mouth along +Z (lookAt)
     const ag = new T.BufferGeometry(); ag.setAttribute('position', new T.BufferAttribute(new Float32Array(10 * 3), 3));
     this.arc = new T.Line(ag, new T.LineBasicMaterial({ color: 0xbfefff, toneMapped: false })); this.arc.frustumCulled = false; this.arc.visible = false;
     this.light = new T.PointLight(0x9fd8ff, 0, 7, 2);
     this.show('vac', true);
   }
-  addToScene(scene) { scene.add(this.jet, this.cone, this.arc, this.light); }
+  addToScene(scene) { scene.add(this.jet, this.mist, this.splash, this.cone, this.arc, this.light); }
+
+  /** Direction the active tool's nozzle points (world, into out). */
+  nozzleDir(out) {
+    const g = this.tools[this.current]; if (!g) return out.set(0, 0, -1);
+    return out.set(0, 0, -1).transformDirection(g.matrixWorld);
+  }
+  /** Point on the stream at u in 0..1 (quadratic curve: leaves along the nozzle, lands on the hit point). */
+  streamAt(u, out) {
+    const a = this._c0, b = this._c1, c = this._c2, v = 1 - u;
+    return out.set(a.x * v * v + 2 * b.x * v * u + c.x * u * u, a.y * v * v + 2 * b.y * v * u + c.y * u * u, a.z * v * v + 2 * b.z * v * u + c.z * u * u);
+  }
+  /** Shows the water stream from the nozzle tip to the hit point (x, y, z); time t scrolls the flow. */
+  setStream(x, y, z, t, paintHex) {
+    const paint = !!paintHex;
+    const tip = this.tip(this._c0), d = this.nozzleDir(this._tn), len = Math.hypot(x - tip.x, y - tip.y, z - tip.z);
+    d.lerp(this._c1.set(x - tip.x, y - tip.y, z - tip.z).normalize(), 0.5).normalize(); // half nozzle axis, half aim: a gentle bend, never a hook
+    this._c1.copy(tip).addScaledVector(d, len * 0.4); this._c2.set(x, y, z);
+    const pos = this.jet.geometry.attributes.position.array, R = this.JR, up = this._by, side = this._bx, p = this._pt, tan = this._tn;
+    for (let l = 0; l <= this.JL; l++) {
+      const u = l / this.JL; this.streamAt(u, p);
+      const v = 1 - u; tan.set(2 * v * (this._c1.x - this._c0.x) + 2 * u * (this._c2.x - this._c1.x), 2 * v * (this._c1.y - this._c0.y) + 2 * u * (this._c2.y - this._c1.y), 2 * v * (this._c1.z - this._c0.z) + 2 * u * (this._c2.z - this._c1.z)).normalize();
+      side.set(0, 1, 0).cross(tan); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize(); up.crossVectors(tan, side);
+      const rad = paint ? (0.008 + 0.2 * u) * (1 + Math.sin(t * 37 + u * 9) * 0.1) : (0.014 + 0.08 * u * u) * (1 + Math.sin(t * 47 + u * 13) * 0.12); // tight at the nozzle, fans out as it travels
+      for (let r = 0; r <= R; r++) {
+        const a = r / R * Math.PI * 2, cs = Math.cos(a) * rad, sn = Math.sin(a) * rad, i = (l * (R + 1) + r) * 3;
+        pos[i] = p.x + side.x * cs + up.x * sn; pos[i + 1] = p.y + side.y * cs + up.y * sn; pos[i + 2] = p.z + side.z * cs + up.z * sn;
+      }
+    }
+    this.jet.geometry.attributes.position.needsUpdate = true; this.jetTex.offset.y = -t * 6;
+    if (paint) { this.mist.visible = true; this.mist.material.color.set(paintHex); this.jet.visible = false; this.splash.visible = false; return; }
+    this.jet.visible = true; this.mist.visible = false;
+    this.splash.visible = true; this.splash.position.set(x, y + 0.02, z);
+    const k = 1 + Math.sin(t * 23) * 0.12; this.splash.scale.set(k, 1, k); this.splash.material.opacity = 0.32 + Math.sin(t * 31) * 0.08;
+  }
+  /** Suction cone from the vacuum nozzle to point p (or hidden when p is null). */
+  setSuction(p, t) {
+    if (!p) { this.cone.visible = false; return; }
+    const tip = this.tip(this._pt), d = Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z);
+    this.cone.visible = true; this.cone.position.copy(tip); this.cone.lookAt(p.x, p.y, p.z);
+    const w = Math.min(0.6, 0.15 + d * 0.06) * (1 + Math.sin(t * 18) * 0.06); this.cone.scale.set(w, w, d);
+  }
+  hideStream() { this.jet.visible = false; this.splash.visible = false; this.mist.visible = false; }
 
   /** Animated spin-swap to another tool ('none' hides the rig). */
   show(name, instant) {
@@ -145,7 +206,9 @@ export class ToolRig {
       const k = this.swapT; swapY = -Math.sin(k * Math.PI) * 0.35; swapR = k * Math.PI * 2;
       if (k >= 0.5 && this.pending) { for (const n of TOOLS) this.tools[n].visible = n === this.pending; this.current = this.pending; this.pending = null; }
     }
-    this.pivot.position.set(x, -0.31 + breath + walk + swapY - this.kick * 0.02, z + this.kick * 0.06);
+    const vib = this.current === 'wash' || this.current === 'paint' ? this.firing : 0; // pressure buzz in the hand while spraying
+    const jx = vib * Math.sin(t * 71) * 0.0035, jy = vib * Math.sin(t * 63 + 1.3) * 0.0035;
+    this.pivot.position.set(x + jx, -0.31 + breath + walk + swapY - this.kick * 0.02 + jy, z + this.kick * 0.06 + vib * 0.012);
     this.pivot.rotation.set(0.02 + this.kick * 0.25 + Math.abs(walk) * 0.5, 0.3, swapR * 0.15);
     const sh = this.tools.shears;
     if (sh.visible) sh.rotation.z = (0.25 + Math.max(0, Math.sin(t * 10)) * 0.25 * this.firing) * 0.2;
