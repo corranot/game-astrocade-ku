@@ -898,6 +898,8 @@ class CatController {
       const ctl = this.grounded ? 1 : C.airControl, a = C.accel * ctl * dt;
       const tvx = ix * C.speed, tvz = iz * C.speed;
       this.vx += clamp(tvx - this.vx, -a, a); this.vz += clamp(tvz - this.vz, -a, a);
+      // on the ground the kitten heads where the stick points at once (1:1); only its speed eases in
+      if (this.grounded && want > 0.1) { const sp = Math.hypot(this.vx, this.vz); this.vx = ix / want * sp; this.vz = iz / want * sp; }
       if (want > 0.1) this.yaw = this.turn(this.yaw, Math.atan2(ix, iz), dt * 12);
     }
     if (this.pounce) this.yaw = this.turn(this.yaw, Math.atan2(this.vx, this.vz), dt * 14);
@@ -1011,6 +1013,17 @@ class CatController {
 
 // ---------------------------------------------------------------- CameraRig
 /** Damped third-person follow with drag orbit, gentle auto-align and height-aware pitch. */
+// ---------------------------------------------------------------- camera bounds
+/** Pull a camera spot toward the look target until it is inside the box. Shortening along the line, instead of
+ *  clamping each axis, keeps the camera's heading, so a wall never turns the view under the player's thumb. */
+function fitRay(c, t, x0, x1, z0, z1, y1) {
+  let k = 1; const dx = c.x - t.x, dy = c.y - t.y, dz = c.z - t.z;
+  if (t.x + dx > x1 && dx > 0) k = Math.min(k, (x1 - t.x) / dx); if (t.x + dx < x0 && dx < 0) k = Math.min(k, (x0 - t.x) / dx);
+  if (t.z + dz > z1 && dz > 0) k = Math.min(k, (z1 - t.z) / dz); if (t.z + dz < z0 && dz < 0) k = Math.min(k, (z0 - t.z) / dz);
+  if (t.y + dy > y1 && dy > 0) k = Math.min(k, (y1 - t.y) / dy);
+  k = Math.max(k, 0.05); c.set(t.x + dx * k, t.y + dy * k, t.z + dz * k); return c;
+}
+
 class CameraRig {
   constructor(camera, cfg) {
     this.cam = camera; this.C = cfg.camera; this.yaw = 0; this.pitch = this.C.pitch; this.dist = this.C.dist;
@@ -1080,21 +1093,22 @@ class CameraRig {
     for (const pc of [pitch, pitch + 0.3, pitch + 0.6, 0.95, 1.15]) {
       const cand = this.cand.set(tg.x + Math.sin(this.yaw) * Math.cos(pc) * dist, tg.y + Math.sin(pc) * dist, tg.z + Math.cos(this.yaw) * Math.cos(pc) * dist);
       // stay inside the space the kitten is in, under the ceiling
-      { cand.x = clamp(cand.x, -11.6, 11.6); cand.z = clamp(cand.z, -11.6, 11.6); cand.y = Math.min(cand.y, C.maxY); }
+      { fitRay(cand, tg, -11.6, 11.6, -11.6, 11.6, C.maxY); }
       const clear = world ? this.cast(world, tg, cand) * cand.distanceTo(tg) : cand.distanceTo(tg);
       if (clear > best + 0.4) { best = clear; w.copy(cand); }
       if (clear >= Math.min(dist * 0.8, 4.5)) break;
     }
     // boxed in behind (a wall or the treehouse hut right at the kitten's back): swing round to the nearest clear side
-    if (world && best < 2.2 && this.dragT > 1) {
+    // never while the player steers: a camera that swings under the thumb bends the 1:1 stick
+    if (world && best < 2.2 && this.dragT > 1 && !this.steering) {
       for (const off of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) {
         const yw = this.yaw + off, pc = pitch + 0.3;
         const cand = this.cand.set(tg.x + Math.sin(yw) * Math.cos(pc) * dist, tg.y + Math.sin(pc) * dist, tg.z + Math.cos(yw) * Math.cos(pc) * dist);
-        { cand.x = clamp(cand.x, -11.6, 11.6); cand.z = clamp(cand.z, -11.6, 11.6); cand.y = Math.min(cand.y, C.maxY); }
+        { fitRay(cand, tg, -11.6, 11.6, -11.6, 11.6, C.maxY); }
         if (this.cast(world, tg, cand) * cand.distanceTo(tg) >= Math.min(dist * 0.7, 4)) { this.yaw += off * damp(snap ? 60 : 4, dt); break; }
       }
     }
-    this.pos.lerp(w, snap ? 1 : damp(C.follow, dt));
+    this.pos.lerp(w, snap ? 1 : damp(this.steering ? Math.max(C.follow, 14) : C.follow, dt)); // steering: the view travels with the hero, never turns behind it
     if (world) this.unblock(world, props);
     this.cam.position.copy(this.pos);
     this.trauma = Math.max(0, this.trauma - dt * 1.4);
@@ -1388,6 +1402,9 @@ function run(mode) {
     if (app) { app.destroy(); app = null; }
     try { app = new Game(mode === 'edit' ? 'edit' : 'play'); window.__started = true; }
     catch (e) { console.error(e); app = null; }
+    // dev:start
+    window.__game = app;
+    // dev:end
   };
   if (window.THREE) start(); else { pendingStart = start; window.addEventListener('three-ready', start, { once: true }); }
 }
@@ -2069,8 +2086,28 @@ class Game {
     let ix = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), iy = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
     if (s && s.vx !== undefined) { ix = s.vx; iy = -s.vy; }
     const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
-    const yaw = this.rig.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    return { x: fx * iy + rx * ix, z: fz * iy + rz * ix, fwd: Math.abs(iy) >= Math.abs(ix) && m > 0.2 };
+    if (m < 1e-3) return { x: 0, z: 0, fwd: false };
+    // 1:1 stick: the kitten moves on screen exactly the way the thumb points. The thumb's screen direction is cast
+    // from the kitten's own spot on screen onto the ground it stands on, through the camera that draws this frame,
+    // so camera yaw, tilt and perspective never bend it. No chase-camera auto-swing while steering (fwd false).
+    const d = this.screenToGround(ix / m, -iy / m);
+    return { x: d.x * Math.min(m, 1), z: d.z * Math.min(m, 1), fwd: false };
+  }
+  /** Ground direction (unit x/z) that the camera shows as screen direction (sx, sy), y down, at the kitten. */
+  screenToGround(sx, sy) {
+    const c = this.cat, cam = this.camera, v = this._sgA || (this._sgA = new THREE.Vector3()), w = this._sgB || (this._sgB = new THREE.Vector3()), o = this._sgC || (this._sgC = new THREE.Vector3());
+    cam.updateMatrixWorld(); cam.getWorldPosition(o);
+    v.set(c.x, c.y, c.z).project(cam);
+    // a small equal-pixel step: NDC x spans the drawn width, y its height (the canvas as shown, not cam.aspect)
+    const el = this.renderer.domElement, e = 0.02, ar = (el.clientWidth / el.clientHeight) || cam.aspect || 1;
+    w.set(v.x + sx * e / ar, v.y - sy * e, v.z).unproject(cam).sub(o);
+    const t = (c.y - o.y) / w.y;
+    let dx, dz;
+    if (t > 0 && isFinite(t)) { dx = o.x + w.x * t - c.x; dz = o.z + w.z * t - c.z; }
+    if (!(dx * dx + dz * dz > 1e-10)) { // camera level with the kitten: fall back to the camera's ground basis
+      const yaw = this.rig.yaw; dx = Math.cos(yaw) * sx + Math.sin(yaw) * sy; dz = -Math.sin(yaw) * sx + Math.cos(yaw) * sy;
+    }
+    const L = Math.hypot(dx, dz); return { x: dx / L, z: dz / L };
   }
   /** Attract show before the first touch: Mochi trots between yarn orbs and bats nearby toys by itself. */
   demoThink(dt) {
@@ -2133,6 +2170,7 @@ class Game {
     }
     this.fx.update(dt);
     if (this.demo) { this.rig.yaw += dt * 0.22; this.rig.dragT = 0; }
+    this.rig.steering = !this.demo && Math.hypot(mv.x, mv.z) > 0.1;
     this.rig.update(dt, c, mv.fwd && Math.hypot(c.vx, c.vz) > 1, this.now < 0.05, this.world, this.props.list);
     // wider view during the fever, and a small lean into turns
     const cam = this.camera, fov = this.fever > 0 ? C.camera.fovFever : C.camera.fov;
