@@ -237,6 +237,11 @@ auto-sync):
   is reported to the coordinator. This replaces the "May I write...?" and approval-wait steps for this project; the
   quality and evidence preconditions stay. Threads post a status at least every 30 minutes. Deletes and account
   changes still need her. Full rule: `.claude/rules/owner-autonomy.md`.
+- **Threads work smarter, not harder (Larisha, 4 Dec 2026).** Her question: "solusi supaya semua thread kerjanya
+  efektif efisien smarter not harder apa?" (04:40 WIB). Answer, binding on every thread: self-gate the latest draft
+  (feel-gates all, ui-lint, 4-mode touch audit, red-team checklist) before "ready"; one owner per shared tool; every
+  report names its draft id and gate commit, never old evidence; root cause before fix, no noise-chasing; long runs
+  sequential in the background; status every 30 minutes. Full rule: `.claude/rules/thread-efficiency.md`.
 - **Learn from every finding so it never repeats (Larisha, 4 Dec 2026, MANDATORY).** Her words: "kamu harus selalu
   belajar dari semua temuan supaya gak terulang lagi kedepannya" (03:26 WIB). Every defect found (coordinator review,
   red team, audit, gate, CI, live check, her own eye) is fixed AND gets, the same round, a lessons-log entry plus a
