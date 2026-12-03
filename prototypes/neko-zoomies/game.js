@@ -1443,6 +1443,7 @@ class UIManager {
     clearTimeout(this.shareTimer);
     this.shareTimer = setTimeout(() => { card.classList.add('leaving'); setTimeout(() => { card.hidden = true; card.classList.remove('leaving'); }, 420); }, 9000);
   }
+  hideShareCard() { clearTimeout(this.shareTimer); const card = this.$('shareCard'); card.hidden = true; card.classList.remove('leaving'); }
   updateFloats(dt, camera, w, h) {
     for (const f of this.floats) {
       if (f.t <= 0) continue;
@@ -1546,9 +1547,7 @@ class Game {
     this.fit();
     // prewarm every program now, hidden effects included, so none compiles mid-play
     const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
-    for (const p of this.props.list) this.ghost(p, true);
     this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
-    for (const p of this.props.list) this.ghost(p, false);
     this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
@@ -1901,6 +1900,14 @@ class Game {
     const u = () => (this.w || 720) / 720; // fit() keeps this.w; a rect read on every pointermove forced a layout
     this.listeners = [];
     const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); this.listeners.push([el, ev, fn, o]); };
+    // with the share card open, a press outside it only closes it: swallowed here, first of all listeners, so it never
+    // steers, pounces or hits a button under it (and its click is eaten too)
+    on(root, 'pointerdown', (e) => {
+      const card = $('shareCard');
+      if (card.hidden || card.contains(e.target)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); this.gesture(); this.swallowAt = performance.now(); this.ui.hideShareCard();
+    }, true);
+    on(root, 'click', (e) => { if (performance.now() - (this.swallowAt || -1e9) < 700) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     // buttons act on the finger going down, so they also work while another finger holds the stick
     const tapBtn = (id, fn) => on($(id), 'pointerdown', (e) => { this.gesture(); e.preventDefault(); const b = $(id); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); fn(e); });
     tapBtn('jumpBtn', () => { this.cat.jumpAt = this.now; });
@@ -2435,7 +2442,7 @@ class Game {
     const cp = this.camera.position;
     for (const p of this.props.list) {
       p.mesh.visible = Math.hypot(p.x - cp.x, p.y + p.k.hh - cp.y, p.z - cp.z) > p.r + 0.12;
-      this.ghost(p, p.mesh.visible && !(this.ftueStage === 'pounce' && this.welcomeToys.includes(p)) && this.inTheWay(p.x, p.y + p.k.hh, p.z, p.r));
+      this.ghost(p, p.mesh.visible && !(this.welcomeActive && this.welcomeToys.includes(p)) && this.inTheWay(p.x, p.y + p.k.hh, p.z, p.r));
     }
     if (this.shadowEvery) this.renderer.shadowMap.needsUpdate = (this._shF = (this._shF || 0) + 1) % this.shadowEvery === 0;
     if (this.lowShadow && this.renderer.shadowMap.needsUpdate) { const c = this.cat, R2 = this.cfg.perf.lowShadowR ** 2; for (const p of this.props.list) if (p.shadowMesh) p.shadowMesh.castShadow = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 < R2; }
@@ -2453,17 +2460,12 @@ class Game {
     const v = this._gv || (this._gv = new THREE.Vector3());
     return v.set(x, y, z).project(this.camera).y < P.ghostBandY;
   }
-  /** Swaps a toy to see-through twins of its materials (cached per material) or back. */
+  /** Hides a toy that sits between the camera and the kitten (mesh and shadow), or shows it again. A half-faded toy
+   *  over the controls reads as a blur blob, so it goes fully clear: layer 1 is never rendered (the camera, the shadow
+   *  cameras and the tap raycaster all use layer 0). */
   ghost(p, on) {
     if (!!p.ghosted === on) return; p.ghosted = on;
-    const G = this.ghostMats || (this.ghostMats = new Map()), op = this.cfg.perf.ghostOpacity;
-    p.mesh.traverse((o) => {
-      if (!o.isMesh) return;
-      if (!o.userData.solid) o.userData.solid = o.material;
-      const m = o.userData.solid;
-      if (on && !G.has(m)) { const g2 = m.clone(); g2.transparent = true; g2.opacity = op; g2.depthWrite = false; G.set(m, g2); this.disposables.push(g2); }
-      o.material = on ? G.get(m) : m;
-    });
+    p.mesh.traverse((o) => { o.layers.set(on ? 1 : 0); });
   }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
   tunePerf(raw) {
@@ -2507,6 +2509,8 @@ class Game {
       give(n) { g.gain(n); }, addPurr(n) { g.addPurr(n); }, eventNow(kind) { if (g.event) g.endEvent(); g.startEvent(kind); }, swipe() { g.swipe(); },
       info() { return { geometries: g.renderer.info.memory.geometries, textures: g.renderer.info.memory.textures, calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles }; },
       setYaw(y) { g.rig.yaw = y; g.rig.dragT = 0; },
+      /** Opens the share card the way a combo or a new hat does. */
+      share() { g.showShareMoment(g.ui.T('shareCombo')); },
       screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(g.camera); return [(v.x * 0.5 + 0.5) * g.w, (-v.y * 0.5 + 0.5) * g.h, v.z]; },
       /** Share of the 3D picture that is nearly white (every channel above 240 of 255). */
       glare() {

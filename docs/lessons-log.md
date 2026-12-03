@@ -1733,3 +1733,19 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     cut (`camera.swingBelow`), pick the smallest turn that gives the low look its full distance, and ease to it as a
     goal (never while the thumb steers, so the stick stays 1:1). *Rule:* test camera framing with the hero placed
     against each wall and corner, not only along the audit's path.
+
+225. **A faded occluder is still a blob, a fading title still reads as a ghost, and a gate that cannot see a panel is
+    not a pass** (Paws & Chaos and NEKO ZOOMIES coordinator review, 3 Dec 2026). Toys between the lens and the hero
+    were swapped to 22% see-through materials; over the joystick that read as a blurry brown smudge, and a golden fish
+    with its glow right by the lens was a bright blob behind Jump. Now they are hidden outright: their meshes move to
+    layer 1, which the camera, the shadow cameras and the tap raycaster never see (tutorial targets excepted). NEKO's
+    MEGA ZOOMIES title was white with a thin outline and faded over its last 0.4 s, so a shot in that window read as
+    ghost text; it now has a solid yellow fill, a thicker ink outline and a 0.15 s lift-out, and the audit shoots it
+    at full opacity. The panel gate saw no panel in either game (their cards open from game events, and their
+    language and share buttons are skipped by name), so it said NOT ASSESSED: plans can now list `panels` with the
+    script that opens each one and, for a small popup, its `selector`. NEKO's share card did not close on an outside
+    tap at all; it now does, and that press is swallowed. Re-running the gate on Sunset Carnival, Kitty Winter Skate
+    and Reel & Hatch caught a bug in this branch's earlier tutorial-layer filter: Kitty's `#app.ftue-on` matched it, so
+    every panel was skipped on the title screen; the filter now skips only tutorial layers that hold no canvas.
+    *Rule:* hide an occluder fully or not at all; shoot titles at their peak; a gate result of NOT ASSESSED gets a
+    plan hook, not a shrug.

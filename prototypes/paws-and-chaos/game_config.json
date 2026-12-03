@@ -48,7 +48,6 @@
   "shadowMinR": 0.15,
   "ghostNear": 5,
   "lensNear": 2.4,
-  "ghostOpacity": 0.22,
   "ghostBandY": -0.25
  },
  "meow": {

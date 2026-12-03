@@ -48,6 +48,8 @@ module.exports = async (A) => {
   A.check(await G(() => window.__game.welcomeHits) >= 1, 'a tap on a ball pounces it (welcome hits ' + (await G(() => window.__game.welcomeHits)) + ')');
   A.check(await G(() => window.__game.fever > 0 || window.__game.S.introZoomiesClaimed), 'the full Purr-Meter starts MEGA ZOOMIES and ends the tutorial');
   A.check(!(await card()), 'the coach card is gone after the tutorial');
+  // the shot reads the MEGA ZOOMIES title at its peak (fully opaque), not in its 0.15 s lift-out
+  await A.until(() => getComputedStyle(document.getElementById('banT')).opacity === '1', null, 2500).catch(() => {});
   await A.shot('zoomies');
   // HUD buttons by touch
   await A.lostLift(40, 330); const y0 = await G(() => window.__game.cat.y); await A.tapEl('#jumpBtn'); await A.wait(160);
@@ -65,6 +67,13 @@ module.exports = async (A) => {
   await A.lostLift(180, 300); await A.tapEl('#playBtn'); await A.wait(1500);
   A.check(!(await card()), 'a returning player gets no tutorial');
   await A.shot('return');
+  // the share card (a combo or a new hat opens it): a tap outside it closes it and reaches nothing under it, here
+  // the stick (the lost finger goes down first: a press outside an open card is itself a tap outside)
+  await A.lostLift(40, 330); await G(() => window.__game.debug.share()); await A.wait(600);
+  A.check(await G(() => !document.getElementById('shareCard').hidden), 'the share card opens');
+  await A.shot('share-card');
+  await A.tap(80, 610); await A.wait(500);
+  A.check(await G(() => document.getElementById('shareCard').hidden && !window.__game.input.stick), 'a tap outside closes the share card and grabs no stick');
   await A.page.addInitScript(() => { window.__seedSave = null; }); await A.page.reload(); await boot();
   await A.tapEl('#playBtn'); await A.wait(1000); await A.lostLift(40, 330);
   await A.tapEl('#ftueSkip'); await A.wait(800);

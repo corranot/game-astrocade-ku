@@ -61,7 +61,6 @@
   "shadowMinR": 0.25,
   "ghostNear": 5,
   "lensNear": 2.4,
-  "ghostOpacity": 0.22,
   "catShadowMinR": 0.09,
   "ghostBandY": -0.25,
   "lowShadowR": 8

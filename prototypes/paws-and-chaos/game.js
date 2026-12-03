@@ -1761,9 +1761,7 @@ class Game {
     this.fit();
     // prewarm every program now, hidden effects included, so none compiles mid-play
     const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
-    for (const p of this.props.list) this.ghost(p, true); // the see-through toy materials too
     this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
-    for (const p of this.props.list) this.ghost(p, false);
     this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
@@ -2832,6 +2830,12 @@ class Game {
     // a toy between the lens and the kitten, or low in the frame over the controls, turns see-through (the tutorial
     // tower stays solid while it is the target)
     for (const p of this.props.list) this.ghost(p, p.mesh.visible && !(this.onboardingActive && this.onboardingStage === 'paw' && this.tutorialStack && this.tutorialStack.includes(p)) && this.inTheWay(p.x, p.y + p.k.hh, p.z, p.r));
+    // a fish (and its glow) right by the lens is a bright blob over the controls: hidden the same way (never the
+    // tutorial's golden fish while that step points at it)
+    for (const f of this.quests.fish) {
+      const q = f.g.position, h = f.on && !(this.onboardingActive && this.onboardingStage === 'fish') && this.inTheWay(q.x, q.y, q.z, 0.45);
+      if (!!f.hid !== h) { f.hid = h; f.g.traverse((o) => { o.layers.set(h ? 1 : 0); }); }
+    }
     if (this.wardOpen) {
       const c = this.cat, mp = this.world.mirrorPos;
       this.mirrorCam.position.set(mp.x - 0.1, c.y + 1.0, clamp(c.z, mp.z - 1, mp.z + 1));
@@ -2855,17 +2859,12 @@ class Game {
     const v = this._gv || (this._gv = new THREE.Vector3());
     return v.set(x, y, z).project(this.camera).y < P.ghostBandY;
   }
-  /** Swaps a toy to see-through twins of its materials (cached per material) or back. */
+  /** Hides a toy that sits between the camera and the kitten (mesh and shadow), or shows it again. A half-faded toy
+   *  over the controls reads as a blur blob, so it goes fully clear: layer 1 is never rendered (the camera, the shadow
+   *  cameras and the tap raycaster all use layer 0). */
   ghost(p, on) {
     if (!!p.ghosted === on) return; p.ghosted = on;
-    const G = this.ghostMats || (this.ghostMats = new Map()), op = this.cfg.perf.ghostOpacity;
-    p.mesh.traverse((o) => {
-      if (!o.isMesh) return;
-      if (!o.userData.solid) o.userData.solid = o.material;
-      const m = o.userData.solid;
-      if (on && !G.has(m)) { const g2 = m.clone(); g2.transparent = true; g2.opacity = op; g2.depthWrite = false; G.set(m, g2); this.world.disposables.push(g2); }
-      o.material = on ? G.get(m) : m;
-    });
+    p.mesh.traverse((o) => { o.layers.set(on ? 1 : 0); });
   }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
   tunePerf(raw) {
