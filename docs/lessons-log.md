@@ -1664,8 +1664,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     (`--self-test`). The ones only an eye can judge (aliasing, cut edges, primitive faces, garish textures, brand
     lookalikes, VFX off tool tips, toggles with no state, near-camera props over controls, test scripts injecting
     English) are lines in `docs/red-team-checklist.md`. First runs: Sunset Carnival PASS, Kitty Winter Skate FAIL coast
-    (still gliding 1.6 s after the lift, 10 units on top of 28 held), Reel & Hatch's plan start tap never leaves the
-    title in the harness (its FTUE gate reads "no tutorial" for the same reason). *Rule:* `.claude/rules/learn-from-findings.md`:
+    (still gliding 1.6 s after the lift, 12 units on top of 25 held), Reel & Hatch PASS (no `plan.hero` yet, so
+    framed/idle/coast NOT ASSESSED). An early read that Reel's start tap never left the title came from a build older
+    than wave 6 plus checked-in evidence from 15:56: re-run on the current main before believing any gate file.
+    Same night, perf verdicts flipped on host noise alone (Sunset FAIL then PASS, Reel p50 11 then 15.9 ms, no code
+    change): the perf gate now runs a fixed reference scene (`tools/fixtures/perf-ref`) right before and after the game
+    and reports NOT ASSESSED when the reference itself is over budget or 1.5x its healthy p50 while the game fails. *Rule:* `.claude/rules/learn-from-findings.md`:
     a finding is closed only when the fix, the lesson and the guard (automated, else a checklist line) are merged;
     gates are never loosened, a game that legitimately differs sets a documented plan value; WebGL canvases read back
     blank without `preserveDrawingBuffer`, so pixel checks decode a real screenshot.
