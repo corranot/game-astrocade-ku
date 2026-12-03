@@ -1911,6 +1911,38 @@ class Game {
     if (!this.onboardingActive) return;
     this.completeFirstPlayTutorial(); this.audio.pop();
   }
+  /** Tutorial step 2: once the kitten has landed, a red dot with furniture between them (the tower table) moves to open
+   *  floor in plain reach, so "chase the red dot" never asks a new player to path around a table. The golden fish moves
+   *  with it. Checked about twice a second; only floor spots 2.5-5 m away with a clear straight line qualify. */
+  reseatTutorialDot(c) {
+    const L = this.quests.laser;
+    if (!this.onboardingActive || this.onboardingStage !== 'dot' || !L.on || !c.grounded || this.now < (this.dotSeatAt || 0)) return;
+    this.dotSeatAt = this.now + 0.5;
+    const W = this.world, hit = (x, z) => W.colliders.some((k) => (k.y1 == null || k.y1 > 0.35) && (k.cyl ? Math.hypot(x - k.x, z - k.z) < k.r + 0.3 : x > k.x0 - 0.3 && x < k.x1 + 0.3 && z > k.z0 - 0.3 && z < k.z1 + 0.3));
+    const clear = (x0, z0, x1, z1) => { for (let i = 1; i <= 12; i++) { const t = i / 12; if (hit(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)) return false; } return true; };
+    // up on a table or shelf for over 1.5 s: the dot hops up beside the kitten, on the same top, where it can be caught
+    if (c.y > 0.3) {
+      this.dotTopT = (this.dotTopT || 0) + 0.5; if (this.dotTopT < 1.5 || Math.abs(L.y - c.y) < 0.3) return;
+      const top = W.colliders.find((k) => !k.cyl && Math.abs(k.y1 - c.y) < 0.05 && c.x > k.x0 - 0.2 && c.x < k.x1 + 0.2 && c.z > k.z0 - 0.2 && c.z < k.z1 + 0.2);
+      if (!top) return;
+      const mx = (top.x0 + top.x1) / 2, mz = (top.z0 + top.z1) / 2, dx = mx - c.x, dz = mz - c.z, dl = Math.hypot(dx, dz) || 1;
+      const x = clamp(c.x + dx / dl * 1.2, top.x0 + 0.4, top.x1 - 0.4), z = clamp(c.z + dz / dl * 1.2, top.z0 + 0.4, top.z1 - 0.4);
+      Object.assign(L, { x, y: top.y1 + 0.04, z, from: null, to: null, mt: 0 });
+      const f = this.tutorialFish; if (f && f.on) { f.x = x + 0.15; f.y = top.y1 + 0.45; f.z = z; f.g.position.set(f.x, f.y, f.z); }
+      return;
+    }
+    this.dotTopT = 0;
+    if (Math.abs(L.y) < 0.3 && clear(c.x, c.z, L.x, L.z)) return;
+    let best = null, bd = 1e9;
+    for (const p of W.laserSpots) {
+      if (p.zone !== 'room' || p.y !== 0) continue;
+      const d = Math.hypot(p.x - c.x, p.z - c.z); if (d < 2.5 || d > 5 || !clear(c.x, c.z, p.x, p.z)) continue;
+      if (Math.abs(d - 3.5) < bd) { bd = Math.abs(d - 3.5); best = p; }
+    }
+    if (!best) return;
+    Object.assign(L, { x: best.x, y: 0.04, z: best.z, from: null, to: null, mt: 0 });
+    const f = this.tutorialFish; if (f && f.on) { f.x = L.x + 0.15; f.y = 0.45; f.z = L.z; f.g.position.set(f.x, f.y, f.z); }
+  }
   /** Each finished step is praised: a sparkle sound and burst over the kitten, and "Nice!" in the hopping coach card. */
   ftueStep(stage) {
     if (!this.onboardingActive || this.onboardingStage === stage) return;
@@ -2381,7 +2413,8 @@ class Game {
         const g = RT.takeDaily(R, r, RT.ymdOf(new Date()));
         if (g) { this.dailyPay = g; this.dailyAt = this.now + (this.tutorialEndAt && this.now - this.tutorialEndAt < 2 ? 1.8 : 0.6); this.saveDue = this.now + 0.3; }
       }
-      if (this.dailyPay && this.now >= this.dailyAt) {
+      // one card at a time: the daily gift waits while a share card (a new look) is open
+      if (this.dailyPay && this.now >= this.dailyAt && this.ui.$('shareCard').hidden) {
         const g = this.dailyPay; this.dailyPay = null;
         this.ui.daily(g, RT.dailyNext(R, r)); this.beat(1.2, 0);
         this.giveFish(g.fish, c.x, c.y + 1.4, c.z); this.audio.fanfare(); buzz('success'); this.cat.meow();
@@ -2545,6 +2578,7 @@ class Game {
     this.props.update(dt, c, this.world.gardenOpen);
     this.handleProps();
     if (this.onboardingLaserCue) { qev.push({ type: 'laserOn' }); this.onboardingLaserCue = false; }
+    this.reseatTutorialDot(c);
     this.quests.update(dt, c, qev, this.demo);
     for (const e of qev) this.onQuest(e);
     this.updateWorld(dt);

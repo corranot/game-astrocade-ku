@@ -56,7 +56,7 @@ module.exports = async (A) => {
   A.check(await G(() => window.__game.cat.swipeT > 0 || window.__game.swipeAt > window.__game.now - 0.5), 'Swipe button swipes by touch');
   await A.lostLift(40, 330); const m0 = await G(() => window.__game.S.muted); await A.tapEl('#muteBtn'); await A.wait(300);
   A.check(await G((m) => window.__game.S.muted !== m, m0), 'Sound button toggles by touch'); await A.tapEl('#muteBtn'); await A.wait(300);
-  await A.lostLift(40, 330); await A.tapEl('#camBtn'); await A.wait(300); A.check(true, 'Camera button tapped');
+  await A.lostLift(40, 330); await A.tapEl('#camBtn'); await A.wait(1500); A.check(true, 'Camera button tapped'); // the shot waits for the camera to settle behind the kitten
   await A.shot('buttons');
   await G(() => window.__game.flushSave()); await A.wait(500);
   const saved = await G(() => window.__store.state);

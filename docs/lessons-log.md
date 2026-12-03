@@ -1671,4 +1671,8 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     close on an outside press in the capture phase. A start tap on PLAY must only start the game, and a second tap
     on where PLAY was (the title still fading) must not pounce: ignore world presses for 600 ms after start.
     *Rule:* in the touch audit a lost-lift press can itself start the game, so every later step must tolerate the
-    title being gone already.
+    title being gone already. The shared joystick gate (main's first-settled-window version) failed both games in
+    their small, full room while a direct check (`tools/touch-audit/stick-dir.js`: real touch, the kitten's own
+    velocity projected through the game camera, furniture out of the way, 24 angles incl. after a camera turn)
+    read 0.4 deg worst: when a gate and a direct measurement disagree, report both and hand the gate case to its
+    owner instead of tuning the game or the plan until the gate goes green.
