@@ -1603,7 +1603,6 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      drops scenery and still "passed"); three's "KHR_parallel_shader_compile not supported" notice on software GL is
      not a game error and is filtered.
 
-<<<<<<< HEAD
 216. **A tap outside a panel closes it, and the same finger must not press what was under it (Sunset Carnival,
     3 Dec 2026).** *Asked:* the owner made tap-outside-to-close mandatory for every panel, a 1:1 joystick, smooth
     frames on every device, a living AAA HUD and a special FTUE. *Worked:* panels close on the outside press (so a
@@ -1720,8 +1719,8 @@ slightly down (pitch -0.05, the same pose some ride exits set), 35% near floor. 
 `tools/findings-check.js` FAIL `groundband` (opt-in `plan.ground`): for each listed view setup, the share of screen rows
 whose centre ray meets the floor within 6 m must stay <= `max` (Sunset 0.25); self-test fixture case added. *Rule:* a
 framing fix is checked on the views a player ends up in (after walking, after a ride, after a panel), not only the spawn.
-=======
-216. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
+
+226. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
     P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
     mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
     the gate failed at once: the veil closed the sheet on the press and the following click landed on the tab under it.
@@ -1732,9 +1731,8 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
     now takes in the tag).
 
-217. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
+227. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
     icon's idle glint and gain pop used `rotateY`, so a screenshot taken mid-flip showed the coin edge-on as a thin
     sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
     to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards
     0; a 2x crop of the HUD from a mid-animation shot is part of the visual review.
->>>>>>> c5a29763f7d8391d046f5898bda311340c1dcf04
