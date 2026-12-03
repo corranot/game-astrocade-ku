@@ -1247,3 +1247,12 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     card when a menu sits over it, and an async `suspend()` race. *Rule:* a message layer sits above every panel it
     can fire from and is placed against the panel that is visible; audit notifications by trigger x state, not by
     screen; grep for declared-but-unused look values (colours, lights) in every review.
+
+185. **Two pops in the same beat collide; a CSS pop scale can undo a centring translate (Dish Stack Frenzy round 2, 3 Dec 2026).**
+    *Broke:* the "Load 1 clear!" card landed on the "Nice Stack! x3" combo pop and the coins pill; the Sets list cut its
+    last item with no sign it scrolls; a new `@keyframes` name collided with an existing one; a pop animation on
+    `transform: scale()` replaced `translateX(-50%)` and slid the card right. *Worked:* queue the second banner until
+    the combo pop ends (pending banner, combo shortened to 0.9 s), sample overlap every 40 ms across 7 languages at
+    360x780 and 360x640; an overflow-only fade plus a "Scroll for more" hint that hides at the end. *Rule:* celebratory
+    pops share one queue, never one beat; animate the individual `scale` property on centred elements; grep keyframe
+    names before adding one; every scrolling list shows that it scrolls.
