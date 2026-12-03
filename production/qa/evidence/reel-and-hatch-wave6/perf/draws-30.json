@@ -1,0 +1,302 @@
+[
+{
+"p": "Mesh:16<Scene:9",
+"m": "ShaderMaterial#11",
+"v": 325,
+"pos": [
+0,
+7.1,
+71.5
+]
+},
+{
+"p": "Mesh:15<Scene:9",
+"m": "ShaderMaterial#10",
+"v": 4,
+"pos": [
+0,
+0,
+71.5
+]
+},
+{
+"p": "SkinnedMesh:287<Group:251<Group:273<Scene:9",
+"m": "MeshStandardMaterial#6",
+"v": 2784,
+"pos": [
+0,
+1.1,
+59
+]
+},
+{
+"p": "SkinnedMesh:275<Group:251<Group:273<Scene:9",
+"m": "MeshStandardMaterial#9",
+"v": 5244,
+"pos": [
+0,
+1.1,
+59
+]
+},
+{
+"p": "Mesh:661<Scene:9",
+"m": "MeshToonMaterial#13",
+"v": 165,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:762<Group:760<Group:759<Group:288",
+"m": "MeshToonMaterial#14",
+"v": 96,
+"pos": [
+-0.4,
+1.7,
+58.8
+]
+},
+{
+"p": "Mesh:761<Group:760<Group:759<Group:288",
+"m": "MeshToonMaterial#14",
+"v": 636,
+"pos": [
+-0.4,
+1.7,
+58.8
+]
+},
+{
+"p": "staticBatch:1195<Scene:9",
+"m": "MeshToonMaterial#14",
+"v": 876,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:182<Scene:9",
+"m": "MeshToonMaterial#14",
+"v": 552,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:25<Scene:9",
+"m": "MeshBasicMaterial#15",
+"v": 24,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:111<Group:110<Scene:9",
+"m": "MeshBasicMaterial#50",
+"v": 24,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:127<Scene:9",
+"m": "MeshBasicMaterial#53",
+"v": 63,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:139<Group:137<Scene:9",
+"m": "MeshBasicMaterial#57",
+"v": 8,
+"pos": [
+-9.2,
+7.2,
+45.4
+]
+},
+{
+"p": "Mesh:99<Scene:9",
+"m": "MeshToonMaterial#80",
+"v": 5238,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "staticBatch:1194<Scene:9",
+"m": "MeshToonMaterial#80",
+"v": 20538,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:26<Scene:9",
+"m": "MeshToonMaterial#80",
+"v": 95036,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:124<Scene:9",
+"m": "MeshToonMaterial#81",
+"v": 1644,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:183<Scene:9",
+"m": "MeshToonMaterial#92",
+"v": 1746,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:206<Group:203<Scene:9",
+"m": "MeshToonMaterial#107",
+"v": 221,
+"pos": [
+-7.2,
+2.5,
+33.5
+]
+},
+{
+"p": "Mesh:112<Group:110<Scene:9",
+"m": "MeshBasicMaterial#51",
+"v": 63,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Points:175<Scene:9",
+"m": "ShaderMaterial#85",
+"v": 600,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:17<Scene:9",
+"m": "MeshBasicMaterial#12",
+"v": 46800,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:29<Group:27<Scene:9",
+"m": "MeshBasicMaterial#16",
+"v": 4,
+"pos": [
+0,
+5.7,
+-3.5
+]
+},
+{
+"p": "Mesh:210<Scene:9",
+"m": "MeshBasicMaterial#110",
+"v": 82,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:212<Scene:9",
+"m": "MeshBasicMaterial#112",
+"v": 99,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:162<Scene:9",
+"m": "MeshBasicMaterial#71",
+"v": 8,
+"pos": [
+-11.1,
+5.9,
+27
+]
+},
+{
+"p": "Mesh:205<Group:203<Scene:9",
+"m": "MeshToonMaterial#106",
+"v": 124,
+"pos": [
+-7.2,
+2.1,
+33.5
+]
+},
+{
+"p": "Mesh:207<Group:203<Scene:9",
+"m": "MeshBasicMaterial#108",
+"v": 299,
+"pos": [
+-7.2,
+2.1,
+33.5
+]
+},
+{
+"p": "Mesh:176<Scene:9",
+"m": "MeshBasicMaterial#86",
+"v": 12,
+"pos": [
+0,
+0,
+0
+]
+},
+{
+"p": "Mesh:178<Scene:9",
+"m": "ShaderMaterial#88",
+"v": 110,
+"pos": [
+0,
+0,
+0
+]
+}
+]
