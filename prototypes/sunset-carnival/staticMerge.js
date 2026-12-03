@@ -153,7 +153,7 @@ export function roundBox(w, h, d, r = 0.06, seg = 2) {
   s.moveTo(x, y - r); s.lineTo(x + W, y - r); s.quadraticCurveTo(x + W + r, y - r, x + W + r, y); s.lineTo(x + W + r, y + H);
   s.quadraticCurveTo(x + W + r, y + H + r, x + W, y + H + r); s.lineTo(x, y + H + r); s.quadraticCurveTo(x - r, y + H + r, x - r, y + H);
   s.lineTo(x - r, y); s.quadraticCurveTo(x - r, y - r, x, y - r);
-  const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: seg, curveSegments: GEO.lite ? 2 : 3 });
+  const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: seg, curveSegments: GEO.lite ? 1 : 3 });
   g.translate(0, 0, -(d - 2 * r) / 2);
   return g;
 }

@@ -1061,7 +1061,7 @@ class SunsetCarnival {
   /**
    * Low-tier phones: plain PBR surfaces shade with the cheaper Lambert model (same colours, maps, bump, glow and
    * reflections, no specular lobe). Each material is switched in place before its first compile, so every later
-   * colour or glow change the game makes still lands; materials with custom shader hooks keep their own model.
+   * colour or glow change the game makes still lands; hooked materials keep their hooks (see toLite).
    */
   _liteShading() {
     const done = new Set();
