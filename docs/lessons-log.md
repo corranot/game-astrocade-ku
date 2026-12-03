@@ -1260,3 +1260,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     grain, higher DPR caps with MSAA on every tier. A new 8-language fit test (`tests/lang-fit.js`) found French
     "Lampadaire" breaking mid-word. *Rule:* review faces and characters at full size before calling a crowd done,
     and measure every label in every language (not only English) with a script that fails on overflow.
+
+186. **A drawing game must judge a finished line without its lift** (Fix It Doodle: Pet Rescue pre-publish audit, 3 Dec
+    2026). *Broke:* the draft passed plain, stuck and held touch audits, but `touch-check.js` had no `reuse` mode; once
+    added (no pointerup, touchend or click ever reaches the game, every finger has the same id) the first line drawn was
+    never judged, because a stroke ends only on a lift. Every later tap then landed one step behind: 12 of 33 checks
+    failed and chapter 1 never reached its wall. Buttons already acted on the press, so only drawing broke. *Fix:* a
+    line that already fits and has had no move for `stillJudgeMs` (450 ms) is judged as if lifted; a line that does
+    not fit still waits for a lift or the next touch. All four modes then passed the whole flow (33 steps each). The
+    same audit's 2x review found two defects all earlier rounds missed: an unbuilt building's dashed outline, drawn
+    without its name at the town's edge, read as a stray line through friends (now drawn only with its name), and a
+    plain yellow dot on My Town for the picture of the day read as a notification badge (now a small gold star).
+    `retain-shots.js` also still asserted the old Next lock ring and a Back limit that ignored tall screens; both were
+    stale tests, updated to the owner's open-Next wish and the stage's real height.
+    *Rule:* every audit tool a game uses runs all four finger modes; for anything that completes on a lift (a stroke,
+    a drag, a swipe) the reuse mode must finish it without one.
