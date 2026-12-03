@@ -125,7 +125,7 @@ function measure() {
     if (!seenOwner.has(el)) { seenOwner.add(el);
       const col = rgba(s.color), sh = [...(s.textShadow || '').matchAll(/rgba?\([^)]+\)/g)].map((x) => rgba(x[0]));
       const stroke = parseFloat(s.webkitTextStrokeWidth) > 0 ? rgba(s.webkitTextStrokeColor) : null;
-      if (col && col[3] > 0) texts.push({ who, text: label, rect: R({ left: lines[0].left - 3, right: lines[0].right + 3, top: lines[0].top - 2, bottom: lines[0].bottom + 2 }), color: col, alpha: col[3] * o, outline: [...sh, stroke].filter((c) => c && c[3] >= 0.5), size: fsz, bold: +s.fontWeight >= 700 });
+      if (col && col[3] > 0) texts.push({ tid: (el.dataset.uilT = String(texts.length)), at: [lines[0].left, lines[0].top], who, text: label, rect: R({ left: lines[0].left - 3, right: lines[0].right + 3, top: lines[0].top - 2, bottom: lines[0].bottom + 2 }), color: col, alpha: col[3] * o, outline: [...sh, stroke].filter((c) => c && c[3] >= 0.5), size: fsz, bold: +s.fontWeight >= 700 });
     }
   }
   // tap targets and grid
@@ -266,7 +266,10 @@ async function run(browser, base, lang, [w, h], flow, cropDir, crops, opts) {
       const m = await p.evaluate(measure);
       cover.dom += m.nDom; cover.canvas += m.nCanvas;
       const png = (await p.screenshot({ scale: 'css', type: 'png' })).toString('base64');
-      const px = await blank.evaluate(pixels, { png, texts: m.texts, vw: m.vw, vh: m.vh });
+      // text that moved between the measure and the shot (world-anchored tags, tweens) is not sampled for contrast
+      const still = await p.evaluate((ts) => ts.map((t) => { const e = document.querySelector(`[data-uil-t="${t.tid}"]`); if (!e) return false;
+        const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getClientRects()[0]; return !!r && Math.abs(r.left - t.at[0]) < 1.5 && Math.abs(r.top - t.at[1]) < 1.5; }), m.texts);
+      const px = await blank.evaluate(pixels, { png, texts: m.texts.filter((t, i) => still[i]), vw: m.vw, vh: m.vh });
       // a measured clip is confirmed by pixels: shots with the clipper's overflow on, off, on again; ink that only
       // appears with overflow visible, outside the clip box, is cut text (the 3rd shot rejects animation noise)
       for (const f of m.out.filter((q) => q.cid)) {
