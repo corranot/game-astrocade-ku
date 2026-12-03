@@ -1,0 +1,7 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:linear-gradient(135deg,#1b2a4a,#3a1d5c 50%,#0f4a46)}canvas{display:block;width:360px;height:300px}</style>
+<body data-expect="clip overlap"><canvas width=720 height=600></canvas><script>
+const g = document.querySelector('canvas').getContext('2d');
+(function f() { g.clearRect(0, 0, 720, 600); g.font = '700 48px sans-serif'; g.fillStyle = '#fff';
+  g.fillText('SUNSET CARNIVAL', 520, 100); g.fillText('Level 3', 40, 300); g.fillText('Coins 50', 60, 310); requestAnimationFrame(f); })();
+</script></body>

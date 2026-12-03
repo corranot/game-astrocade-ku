@@ -430,6 +430,7 @@ class HoloPopShop {
       this.inspectView.dispose();
       this.inspectView = null;
     }
+    this.ui.classList.remove('insp');
     this.view = null;
     this.hud.clearLayer();
     this.mode = mode;
@@ -479,6 +480,7 @@ class HoloPopShop {
     if (this.view && this.view.group) this.view.group.visible = false;
     this.inspectView = new InspectView(this, id);
     this.hud.sides(false); // the Back button takes the tool column's corner
+    this.ui.classList.add('insp');
     this.dimTarget = 0.8;
   }
   closeInspect() {
@@ -489,6 +491,7 @@ class HoloPopShop {
     if (this.view && this.view.group) this.view.group.visible = true;
     if (this.view && this.view.build) this.view.build();
     this.hud.sides(this.mode === 'shop');
+    this.ui.classList.remove('insp');
     this.dimTarget = this.mode === 'shop' ? 0 : 0.55;
   }
 
@@ -559,6 +562,7 @@ class HoloPopShop {
     row.appendChild(hud.button('hg up' + (this.cu.raised || !can ? ' off' : ''), '💬', t('h_more'), () => this.doRaise()));
     row.appendChild(hud.button('hg sw', '🔄', t('h_swap'), () => this.doSwap()));
     if (this.cu.clash && can) {
+      hud.L.querySelectorAll('.matprop.pad').forEach((e) => e.remove()); // the duel offer takes the pad's corner
       const d = hud.add(`<button class="duel"><span class="i">⚔️</span><span class="lbl">${esc(t('duel'))}</span></button>`);
       hud.tap(d, () => this.go('clash'));
     }
@@ -854,6 +858,7 @@ class HoloPopShop {
       const cw = hh.h / 1.4;
       [[-1, 'box', `<img src="${assetUrl('prism_box') || ''}" alt="">`, t('t_box'), () => this.sheetPrism()],
         [1, 'pad', '<span class="pad">✨</span>', t('tab_polish'), () => this.go('polish')]].forEach(([side, k, art, label, fn]) => {
+        if (k === 'pad' && this.hud.L.querySelector('.duel')) return; // the duel offer takes that corner of the mat
         const sp = this.stage.toScreen(side * (cw / 2 + (360 - cw / 2) / 2), hh.y);
         const el = this.hud.button(`matprop ${k}`, art, label, fn);
         this.hud.L.appendChild(el);
@@ -1179,6 +1184,7 @@ class HoloPopShop {
     // visitors
     if (this.mode === 'shop' && !this.cu) {
       const s = this.s;
+      if ((s.tut.polish || s.tut.skip) && !this.inspectView && !this.hud.L.querySelector('.matprop.pad')) this.renderStandTags(); // the pad comes back once a duel offer has gone
       if (s.tut.sold && !s.tut.show) this.hud.setGoal(t('g_show'), '🖼️');
       else if (s.tut.show && !s.tut.polish && !s.tut.skip) this.hud.setGoal(t('g_polish'), '✨');
       else this.waitGoal();

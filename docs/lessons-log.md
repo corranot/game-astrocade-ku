@@ -1339,7 +1339,26 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `.claude/rules/aaa-craft-kit.md` + `SessionStart`/`SubagentStart` hooks + live Playwright 360x780/360x640 visual
      verification across EN, AR RTL, HI, and BN. *Rule:* new games and polish passes copy verbatim `tools/kit/` modules
      and pass `tools/ui-lint.mjs` instead of rebuilding lighting, juice, tactile HUD CSS, icons or SFX from scratch.
-194. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
+194. **A measured clip is not a clip until the pixels agree; contrast is read inside the pill (UI lint gate, 3 Dec 2026).**
+     *Broke:* glyph metrics alone (canvas `measureText` ink box vs the overflow box) flagged a 2 px Hindi overflow
+     that looked fine at 1x; a contrast ring sampled outside small pills and called navy-on-yellow 2.7:1; a masked
+     progress ring's box read as "covering" its button label. *Worked:* confirm each clip with three shots (overflow
+     on, off, on again: ink that appears only when lifted, and is stable between the two clipped shots, is cut text);
+     take the background as the most common non-text colour inside the padded text box; ignore masked or clip-path
+     elements as occluders. Every remaining finding was real at 4x: the Arabic shadda, Hindi ो and Bengali ি cut by a
+     `line-height:1.15` + `overflow:hidden` goal pill (Sunset Carnival), Bengali/Arabic labels in Dish Stack Frenzy,
+     "Peringkat" in Kitty Winter Skate. *Rule:* `node tools/ui-lint.js prototypes/<game>/` shows 0 FAIL before a
+     draft is called ready; never put `overflow:hidden` on a single text line without line-height room for matras.
+     Report: `production/qa/evidence/ui-lint-2026-12-03/report.md`.
+
+195. **Two threads built the same gate on the same day (UI lint, 3 Dec 2026).** *Broke:* PRs 580 and 581 each
+     added a UI lint tool (`tools/ui-lint.js`, `tools/ui-lint.mjs`) with different thresholds and two rule texts; on
+     Kitty Winter Skate the `.mjs` one failed 14 times on 42 px buttons and missed the real clipped label. *Worked:*
+     one tool (`ui-lint.js`, pixel-confirmed and validated on 5 drafts), the other kept as a forwarding alias, both rule
+     texts point at one threshold list, and the kit's `window.__kitCanvasBoxes` is read by the one tool. *Rule:* before
+     building a shared tool, grep `tools/` and open PRs for one with the same job; thresholds live in one place.
+
+196. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
     3 Dec 2026). *Broke:* in the final four-mode touch audit, `held` mode stalled on a VIP gift pack: the pack ignored
     any tap during its 0.32 s flip lock, and a rare card's slow-motion beat stretched that lock, so a quick third tap
     was dropped and the pack never finished. The 2x review of the same run found the first-polish spotlight still
@@ -1351,7 +1370,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
     *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
     a scroll list that cuts a row shows a fade.
-195. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
+197. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
     *Broke:* the first draft passed every audit, yet the review found: the goal pill (a bare star) showing over the
     title logo, because `unspot()` un-hid the goal even while the HUD chrome was off; title side cards with cut names
     and an empty band above Play; duel scores drawn on top of the lane cards and the Rival tag under the timer; a rank
@@ -1362,3 +1381,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     a localized empty state; labels 11-13 px with label fit at 0 issues in 8 languages; lighter dims; the best card
     stands on the counter between visitors and opens on tap. *Rule:* a dev mock never shows made-up people; review
     every shot at full size, including title and result screens, before calling a draft ready.
+198. **Scroll lists need tap-on-lift, packs owed must outlive the app, and one repo folder is one game (HoloPop red
+    team round, 3 Dec 2026).** *Broke:* buttons inside scroll lists acted on pointerdown, so a swipe bought a pack or
+    locked a Prism card; gift packs lived only in a sheet's onClose; a `bump` keyframe animating `transform` threw the
+    centred goal pill under Rank; PR 580 pulled the wish-made HoloPop into the same folder as the studio build.
+    *Worked:* a scroll-safe tap (fires on a still lift, or 450 ms without movement / the next press when the lift is
+    lost, cancels on 10 px scroll), `pendingPacks` in the save, keyframes on the `scale` property, title cards fitted
+    to the logo-to-feature band from DOM rects; the wish pull now lives in `prototypes/holopop-card-shop-wish/`.
+    *Rule:* buttons in a scroll list act on a still lift (with the lost-lift fallback), never on the press; any
+    reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
+    folder, never an existing game's folder.
