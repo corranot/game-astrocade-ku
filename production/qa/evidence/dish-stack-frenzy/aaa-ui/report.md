@@ -25,7 +25,7 @@ Fonts stay Baloo 2 / Baloo Da 2 / Baloo Bhaijaan 2 (Latin, Vietnamese, Devanagar
 | `node tools/ui-lint.js prototypes/dish-stack-frenzy/` (8 langs x 3 phones) | 0 FAIL, 42 WARN (tap-44 on 36-41 px secondary buttons, goal-line AA contrast 3.76:1, 9 px bar gap at 412x915; all pre-existing) |
 | Touch audit 360x780 (`tools/touch-audit/audit.js` + `tests/touch-steps.js`) | plain, stuck, held, reuse: 30/30 each, 0 page errors |
 | Touch audit 360x640 | plain, reuse: 30/30 each |
-| Pulled draft (byte sizes match the upload set) | reuse audit on the pulled files: see PR |
+| Pulled draft `01M8Y3JVZX14G7H3REF54JCM37` | file sizes match the upload set byte for byte; `tools/astrocade-bundle-test.js` on the pulled files: started, 0 errors, 230 KB bundle, 20 draw calls, leaderboard + share detected (the touch audit needs the dev hooks the upload strips, so it runs on the repo copy) |
 | `bash tools/ci-checks.sh`, `node tools/check-aaa-craft.mjs`, logic tests | pass |
 | Load (`tools/load-time.js`, 3 runs) | 4G: first drawn frame 1.17-1.36 s (before 1.21-1.35 s); slow 4G 2.34-2.42 s |
 | Upload set | 268 KB (13 files); kit modules preloaded |
