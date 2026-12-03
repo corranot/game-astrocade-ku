@@ -25,6 +25,9 @@ reload (save kept). `reuse-hi-17-menu-ar.jpg` and `*-16-vault.jpg` are from the 
 - Park open: after Open Park! the hero turns to face the revived park, and the first 7 guests stand 3.5-6 m ahead
   and cheer toward the hero before they stroll off. Rides and guests share the frame, with no empty floor band.
   Checked at 360x780 and 360x640.
+- Toast: the toast beside an open dialog sits in the band between the top HUD row and the dialog (or below the
+  dialog), never over the goal pill. Strip at 640 and 780: `r4-toast-strip.jpg`. Audit after it: 640 plain 60/60;
+  780 plain 60/60, stuck 60/60, held 58/58, reuse 60/60 (hi).
 - 360x640: the side buttons start below the lowest edge a 3-line hint can reach, so the hint never touches Shop.
   An open dialog also hides the action button, so no BOARD shows through under the vault.
 
