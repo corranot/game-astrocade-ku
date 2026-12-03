@@ -1386,3 +1386,13 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     in the hand while spraying; the same tube as a soft colour cone for paint; the suction cone placed at the nozzle
     and aimed at the debris. *Rule:* every tool effect gets a 2x crop at its origin and at its impact before review;
     geometry meant for `lookAt` is built along +Z.
+
+198. **Anything glued to a camera-held tool is built after the camera moves (Sunset Carnival, 3 Dec 2026).** *Broke:* the
+    owner asked that the water jet always be straight and stay on the nozzle while walking. The jet was a curve, and
+    it was built in the game update from the tool's world matrix of the previous frame, because the camera is placed
+    in render(); walking or turning left a gap between nozzle and jet. *Worked:* tools only record their target
+    during update; `rig.lateUpdate()` runs after `camera.updateMatrixWorld()` and builds the straight jet, paint cone
+    and suction cone from this frame's nozzle. Sprites closer than ~1.7 m fade out, and spray particles live 0.2-0.3 s,
+    so walking forward does not drag a blob trail across the lens. `tests/nozzle-move.js` holds the spray by real touch
+    while walking and turning and fails on any nozzle gap over 1 px or bend over 1 mm. *Rule:* first-person tool FX are
+    built in a late pass after the camera, and get a moving capture, not only a still one.

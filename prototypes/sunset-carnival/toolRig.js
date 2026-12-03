@@ -18,7 +18,7 @@ export class Particles {
     g.setAttribute('alpha', new T.BufferAttribute(this.alpha, 1).setUsage(T.DynamicDrawUsage));
     this.mat = new T.ShaderMaterial({
       uniforms: { uTex: { value: tex }, uScale: { value: 400 } }, transparent: true, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending, toneMapped: false,
-      vertexShader: 'attribute float size; attribute float alpha; varying vec3 vC; varying float vA; uniform float uScale; void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }',
+      vertexShader: 'attribute float size; attribute float alpha; varying vec3 vC; varying float vA; uniform float uScale; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); vA = alpha * smoothstep(0.5, 1.7, -mv.z); gl_PointSize = size * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform sampler2D uTex; varying vec3 vC; varying float vA; void main(){ vec4 t = texture2D(uTex, gl_PointCoord); if (t.a * vA < 0.01) discard; gl_FragColor = vec4(vC * t.rgb, t.a * vA); }',
       vertexColors: true,
     });
@@ -146,37 +146,48 @@ export class ToolRig {
     const a = this._c0, b = this._c1, c = this._c2, v = 1 - u;
     return out.set(a.x * v * v + 2 * b.x * v * u + c.x * u * u, a.y * v * v + 2 * b.y * v * u + c.y * u * u, a.z * v * v + 2 * b.z * v * u + c.z * u * u);
   }
-  /** Shows the water stream from the nozzle tip to the hit point (x, y, z); time t scrolls the flow. */
-  setStream(x, y, z, t, paintHex) {
-    const paint = !!paintHex;
-    const tip = this.tip(this._c0), d = this.nozzleDir(this._tn), len = Math.hypot(x - tip.x, y - tip.y, z - tip.z);
-    d.lerp(this._c1.set(x - tip.x, y - tip.y, z - tip.z).normalize(), 0.5).normalize(); // half nozzle axis, half aim: a gentle bend, never a hook
-    this._c1.copy(tip).addScaledVector(d, len * 0.4); this._c2.set(x, y, z);
+  /** Asks for the water stream (or a paint cone when paintHex is set) from the nozzle to (x, y, z) this frame. The
+   *  geometry is built in lateUpdate(), after the camera has moved, so the stream never lags behind the nozzle. */
+  setStream(x, y, z, t, paintHex) { this._s = this._s || {}; Object.assign(this._s, { on: true, x, y, z, t, paint: paintHex || null }); }
+  /** Builds the stream as a straight tube from the nozzle tip to the target, fanning out as it travels. */
+  _buildStream() {
+    const S = this._s, paint = !!S.paint, x = S.x, y = S.y, z = S.z, t = S.t;
+    const tip = this.tip(this._c0); this._c2.set(x, y, z); this._c1.copy(tip).lerp(this._c2, 0.5); // straight: the curve's control sits on the line
     const pos = this.jet.geometry.attributes.position.array, R = this.JR, up = this._by, side = this._bx, p = this._pt, tan = this._tn;
+    tan.copy(this._c2).sub(tip).normalize();
+    side.set(0, 1, 0).cross(tan); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize(); up.crossVectors(tan, side);
     for (let l = 0; l <= this.JL; l++) {
-      const u = l / this.JL; this.streamAt(u, p);
-      const v = 1 - u; tan.set(2 * v * (this._c1.x - this._c0.x) + 2 * u * (this._c2.x - this._c1.x), 2 * v * (this._c1.y - this._c0.y) + 2 * u * (this._c2.y - this._c1.y), 2 * v * (this._c1.z - this._c0.z) + 2 * u * (this._c2.z - this._c1.z)).normalize();
-      side.set(0, 1, 0).cross(tan); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize(); up.crossVectors(tan, side);
-      const rad = paint ? (0.008 + 0.2 * u) * (1 + Math.sin(t * 37 + u * 9) * 0.1) : (0.014 + 0.08 * u * u) * (1 + Math.sin(t * 47 + u * 13) * 0.12); // tight at the nozzle, fans out as it travels
+      const u = l / this.JL; p.copy(tip).lerp(this._c2, u);
+      const rad = paint ? (0.008 + 0.2 * u) * (1 + Math.sin(t * 37 + u * 9) * 0.1) : (0.014 + 0.07 * u * u) * (1 + Math.sin(t * 47 + u * 13) * 0.1); // tight at the nozzle, fans out as it travels
       for (let r = 0; r <= R; r++) {
         const a = r / R * Math.PI * 2, cs = Math.cos(a) * rad, sn = Math.sin(a) * rad, i = (l * (R + 1) + r) * 3;
         pos[i] = p.x + side.x * cs + up.x * sn; pos[i + 1] = p.y + side.y * cs + up.y * sn; pos[i + 2] = p.z + side.z * cs + up.z * sn;
       }
     }
-    this.jet.geometry.attributes.position.needsUpdate = true; this.jetTex.offset.y = -t * 6;
-    if (paint) { this.mist.visible = true; this.mist.material.color.set(paintHex); this.jet.visible = false; this.splash.visible = false; return; }
+    this.jet.geometry.attributes.position.needsUpdate = true; this.jet.geometry.computeBoundingSphere(); this.jetTex.offset.y = -t * 6;
+    if (paint) { this.mist.visible = true; this.mist.material.color.set(S.paint); this.jet.visible = false; this.splash.visible = false; return; }
     this.jet.visible = true; this.mist.visible = false;
     this.splash.visible = true; this.splash.position.set(x, y + 0.02, z);
     const k = 1 + Math.sin(t * 23) * 0.12; this.splash.scale.set(k, 1, k); this.splash.material.opacity = 0.32 + Math.sin(t * 31) * 0.08;
   }
-  /** Suction cone from the vacuum nozzle to point p (or hidden when p is null). */
+  /** Rebuilds the nozzle effects from this frame's camera and tool pose; call after the camera's world matrix updates. */
+  lateUpdate() {
+    this.pivot.updateWorldMatrix(true, true);
+    if (this._s && this._s.on) this._buildStream();
+    if (this._suck && this._suck.on) this._buildSuction();
+  }
+  /** Asks for the suction cone from the vacuum nozzle to point p this frame (null hides it); built in lateUpdate(). */
   setSuction(p, t) {
-    if (!p) { this.cone.visible = false; return; }
-    const tip = this.tip(this._pt), d = Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z);
+    this._suck = this._suck || { p: new THREE.Vector3() };
+    if (!p) { this._suck.on = false; this.cone.visible = false; return; }
+    this._suck.on = true; this._suck.p.copy(p); this._suck.t = t;
+  }
+  _buildSuction() {
+    const p = this._suck.p, t = this._suck.t, tip = this.tip(this._pt), d = Math.hypot(p.x - tip.x, p.y - tip.y, p.z - tip.z);
     this.cone.visible = true; this.cone.position.copy(tip); this.cone.lookAt(p.x, p.y, p.z);
     const w = Math.min(0.6, 0.15 + d * 0.06) * (1 + Math.sin(t * 18) * 0.06); this.cone.scale.set(w, w, d);
   }
-  hideStream() { this.jet.visible = false; this.splash.visible = false; this.mist.visible = false; }
+  hideStream() { if (this._s) this._s.on = false; this.jet.visible = false; this.splash.visible = false; this.mist.visible = false; }
 
   /** Animated spin-swap to another tool ('none' hides the rig). */
   show(name, instant) {
