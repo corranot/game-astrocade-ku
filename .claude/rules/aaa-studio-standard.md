@@ -17,7 +17,7 @@ checked by the coordinator's 2x visual review and the touch playtest audit, and 
 is. Labels follow the evidence rule: `[SEEN]` (backend/runtime fact + source), `[STUDIO RULE]` (owner policy),
 `[DESIGN CHOICE]`, `[INFERRED]` (craft knowledge, never an Astrocade gate), `[UNKNOWN]`.
 
-Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<game>` (plans in
+Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<game>` (joystick, perf, panel, ftue, findings) (plans in
 `tools/gates/plans/<game>.json`), plus `node tools/ui-lint.js prototypes/<game>/` and
 `node tools/metadata-check.js <list_my_games.json>`. Evidence lands in `production/qa/evidence/feel-gates/<game>/`.
 
@@ -130,6 +130,7 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | 10.5 | Every round writes its lesson to `docs/lessons-log.md`; a lasting one becomes a rule here or in `CLAUDE.md`. | Lessons entry per round. | review | `[STUDIO RULE]` |
 | 10.6 | **Energy only where traffic is.** Work (sweeps, fixes, updates, audits, gate runs) goes to games still getting plays: public games whose plays rose in the latest traffic snapshots or in the last 7 days of analytics, web and app; private games in development until their launch is decided. | Plays delta named with its source before work starts. | `tools/traffic/`, `tools/market-check.js` | `[STUDIO RULE]`; cut-off `[DESIGN CHOICE]` |
 | 10.7 | **Very critical red team every round.** Every private game (except Jelly Bump Party) and every new game: before each draft is called ready, a fresh-eyes reviewer who did not build the round plays it from an empty save with real touch at 360x780 and tries to break it: start flow, FTUE, every button and panel, core loop with honest pacing (real holds, no `finishAll`/teleports, game time against budget), result and next level, 8 languages, 4 finger modes, save/reload, and every line of `docs/owner-complaints-checklist.md` and this standard (5.6 generic look included). Severity P0 (broken, blocked, invisible core feedback), P1 (owner-complaint class, visual defect, wrong guidance), P2 (polish). | Report in `production/qa/evidence/<game>/redteam-<date>/` with each finding, severity and screenshot; zero open P0/P1, fixes re-checked by the red team. | review, touch audit, all gates | `[STUDIO RULE]` |
+| 10.8 | **Every finding becomes a check.** Each defect found in review, red team, audit or live gets a lessons-log entry and an automated check (`tools/findings-check.js`, ui-lint or the owning gate, with a self-test case) or a `docs/red-team-checklist.md` line, the same round; gates are never loosened. | `tools/findings-check.js` PASS; red-team checklist run; the round's findings each name their lesson and guard. | `tools/findings-check.js`, `.claude/rules/learn-from-findings.md` | `[STUDIO RULE]` |
 
 ## Calibration notes for the gates
 

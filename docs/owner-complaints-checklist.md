@@ -33,3 +33,4 @@ she raises something new.
 - [ ] No generic look: cover the title and the game is still recognisably its own; signature palette, silhouette, shape language, styled HUD/fonts/VFX (aaa-studio-standard 5.6). (Larisha, 3 Dec 2026: "aku tuh gak suka visual game2ku generik")
 - [ ] Work only on games still getting traffic; name the plays delta and its source first (aaa-studio-standard 10.6).
 - [ ] Private game (not Jelly) or new game: very critical red team this round, zero open P0/P1 (aaa-studio-standard 10.7).
+- [ ] **No finding repeats.** `node tools/findings-check.js prototypes/<game>` PASS and every line of `docs/red-team-checklist.md` checked; a new finding gets a lesson plus a check the same round (`.claude/rules/learn-from-findings.md`). (Larisha, 4 Dec 2026: "kamu harus selalu belajar dari semua temuan supaya gak terulang lagi kedepannya")

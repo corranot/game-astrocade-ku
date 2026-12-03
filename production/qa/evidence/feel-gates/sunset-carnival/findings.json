@@ -1,0 +1,44 @@
+{
+ "game": "sunset-carnival",
+ "gate": "findings",
+ "commit": "ac8f73d+dirty",
+ "at": "2026-12-03T21:12:12.101Z",
+ "fail": [],
+ "warn": [],
+ "na": [
+  "framed: first-person camera"
+ ],
+ "groundLumaStdev": 39.8,
+ "hudCover": 0.117,
+ "hero": {
+  "start": {
+   "world": [
+    0.1999999999999993,
+    1.6,
+    8.2
+   ],
+   "dist": 0.05,
+   "sx": 180,
+   "sy": -2074,
+   "behind": true
+  },
+  "after2s": {
+   "world": [
+    0.1999999999999993,
+    1.6,
+    8.2
+   ],
+   "dist": 0.05,
+   "sx": 180,
+   "sy": -2074,
+   "behind": true
+  }
+ },
+ "idleDrift": 0,
+ "coastMs": 0,
+ "heldTravel": 5.75,
+ "travelAfterLift": 0,
+ "errors": [],
+ "verdict": "PASS",
+ "why": []
+}

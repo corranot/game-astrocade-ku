@@ -1652,8 +1652,58 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `require.main` line expects; a see-through dither must stop at the hero's feet; a gate that judges motion must
     project each sample with the camera of that sample (fix owned by the gates thread).
 
+220. **Every finding becomes a check, or it comes back** (owner rule, 4 Dec 2026, 03:26 WIB: "kamu harus selalu
+    belajar dari semua temuan supaya gak terulang lagi kedepannya"). *Broke:* the same defect classes kept coming
+    back in review across games and rounds (ghost text from a fading pill, the FTUE hand over a label, HUD icons
+    flipped edge-on by a looping rotateY, a start tap that also started play, a hero gliding long after the lift, a
+    perf "pass" on a build whose shaders failed, status relayed from an older run), because each was fixed only in
+    the game where it was seen. *Worked:* `tools/findings-check.js` (in `tools/feel-gates.js all`) now runs the
+    machine-visible ones on every game: boot, console errors, buttons without text, ghost text, edge-on icons, hand
+    over label, hero framed, idle drift, coast after lift (FAIL) and empty foreground, heavy HUD, symbol-only buttons
+    (WARN), every result stamped with its commit. A fixture (`tools/fixtures/findings/`) proves each DOM check fires
+    (`--self-test`). The ones only an eye can judge (aliasing, cut edges, primitive faces, garish textures, brand
+    lookalikes, VFX off tool tips, toggles with no state, near-camera props over controls, test scripts injecting
+    English) are lines in `docs/red-team-checklist.md`. First runs: Sunset Carnival PASS, Kitty Winter Skate FAIL coast
+    (still gliding 1.6 s after the lift, 12 units on top of 25 held), Reel & Hatch PASS (no `plan.hero` yet, so
+    framed/idle/coast NOT ASSESSED). An early read that Reel's start tap never left the title came from a build older
+    than wave 6 plus checked-in evidence from 15:56: re-run on the current main before believing any gate file.
+    Same night, perf verdicts flipped on host noise alone (Sunset FAIL then PASS, Reel p50 11 then 15.9 ms, no code
+    change): the perf gate now runs a fixed reference scene (`tools/fixtures/perf-ref`) right before and after the game
+    and reports NOT ASSESSED when the reference itself is over budget or 1.5x its healthy p50 while the game fails. *Rule:* `.claude/rules/learn-from-findings.md`:
+    a finding is closed only when the fix, the lesson and the guard (automated, else a checklist line) are merged;
+    gates are never loosened, a game that legitimately differs sets a documented plan value; WebGL canvases read back
+    blank without `preserveDrawingBuffer`, so pixel checks decode a real screenshot.
 
-221. **A tutorial step must be reachable by the real thumb, and its targets must stay in reach** (Paws & Chaos and
+221. **Smarter, not harder: the coordinator reviews only self-gated work** (owner question, 4 Dec 2026, 04:40 WIB).
+    *Broke:* the coordinator caught defects a gate would have caught, two threads edited the same gate, reports
+    relayed stale evidence files, perf was "fixed" against host noise, and threads went quiet for an hour. *Worked:*
+    `.claude/rules/thread-efficiency.md`: self-gate on the latest draft before "ready", one owner per shared tool,
+    draft id + gate commit in every report, root cause before fix, long runs sequential in the background, a status
+    at least every 30 minutes.
+
+222. **Always upgrade knowledge** (owner rule, 4 Dec 2026, 04:43 WIB: "selalu upgrade knowledge"). *Broke:* threads
+    re-learned the same three.js perf, camera and FTUE techniques each round, and research results lived only in chat.
+    *Worked:* `.claude/rules/knowledge-upgrade.md`: every thread reads the newest `docs/knowledge/*-digest.md` first;
+    each technique carries a source, the games it applies to and an evidence label (`[INFERRED]` until measured on our
+    games); proven ones move into the studio standard and a gate or checklist line; a daily scheduled task writes the
+    next digest. First digest: `docs/knowledge/2026-12-04-digest.md` (batching, skinned meshes, layout reads, perf
+    noise, chase camera, FTUE, HUD motion). Note: Reel & Hatch is on three.js r161, so BatchedMesh `addInstance`
+    (r166+) is not available there.
+
+223. **Count draw calls before tuning pixels: one baked mesh per static instanced family** (Reel & Hatch wave 6 perf,
+    3 Dec 2026). *Broke:* the 4x-CPU perf gate read p95 19-23 ms; pixel ratio was already at its floor, and a profile
+    showed the frame was per-draw GL work, not pixels or game logic. 52 draws at the spawn view: six pier instanced
+    families plus lamps, deco pairs per sea, three farm glass walls, a rim+arrow pair, a far hut sign 800 m away and
+    a neighbour farm's creatures 45 m off. *Worked:* bake static instanced families (matrix + instance colour into
+    vertex colour, sway pivots moved with the instance) into one mesh; one shared glass mesh for all farms; rim and
+    arrow as one RGBA vertex-coloured geometry; hide far neighbour farms with hysteresis and a grow-in; draw only the
+    camera-facing side of one-sided signs. 52 -> 30 draws (hero body, eyes and mouths also one skinned draw), same picture. *Rule:* before a perf round, run a
+    renderBufferDirect probe at the gate view and list every draw with its owner; merge or cull anything static,
+    far or back-facing first. A same-moment A/B (old build vs new, alternating order) is the only fair read on a
+    noisy cloud host.
+
+
+224. **A tutorial step must be reachable by the real thumb, and its targets must stay in reach** (Paws & Chaos and
     NEKO ZOOMIES feel round, 3 Dec 2026). NEKO's first-play balls sat to the left while its yarn trail led right, so
     the "run to the yarn" step carried the kitten away and the "tap a ball" step pointed off screen; a batted ball then
     rolled 5-7 m away. Fix: the trail runs behind the ball row, tutorial bats are half strength and any toy pounced
