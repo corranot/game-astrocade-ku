@@ -23,6 +23,7 @@ const NF = new Intl.NumberFormat('en-US'), fmt = (n) => NF.format(Math.round(n))
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ease = (k) => 1 - (1 - k) ** 3;
 const ICON = {
+  down: '<path d="M6 9l6 6 6-6" fill="none" stroke="#c4572a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
   coin: '<circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#fff0b0" stroke-width="2"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h4.5" stroke="#8a5a00" stroke-width="1.8" fill="none"/>',
   plate: '<circle cx="12" cy="12" r="9" fill="#fff4e3" stroke="#e86352" stroke-width="2.4"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#e8c9a8" stroke-width="1.5"/>',
   home: '<path d="M3 11l9-7 9 7v9H3z" fill="#f2a33a"/><rect x="9" y="13" width="6" height="7" fill="#fff4e3"/>',
@@ -321,7 +322,8 @@ class DishStackApp {
       const sh = this.shift, bonus = sh.clearCoins;
       this.s.coins += bonus; this.s.shiftsCleared++; this.sessionClears++;
       bumpDaily(this.s, 'loads', 1).forEach((bt) => this.toast(T('bountyDone', { c: bt.coins }), 'cool'));
-      this.banner(T('shiftClear', { n: this.shiftNo }), T('shiftClearSub', { c: bonus }), loadStars(sh.trips, this.cfg), sh.trips);
+      const bn = [T('shiftClear', { n: this.shiftNo }), T('shiftClearSub', { c: bonus }), loadStars(sh.trips, this.cfg), sh.trips];
+      if (this.comboT > 0) { this.pendingBanner = bn; this.comboT = Math.min(this.comboT, 0.9); } else this.banner(...bn); // stack pop first, then the clear card
       this.audio.arpeggio(); this.audio.coins(8); this.flyCoins(6);
       const r = LAYOUT.rack;
       for (let i = 0; i < 6; i++) this.vfx.puffAt((i - 2.5) * 0.8, r.y + 0.3, r.z0 + 0.8, { vy: 1.1, life: 1.3, s0: 0.4, s1: 1.6, a: 0.35 });
@@ -411,7 +413,7 @@ class DishStackApp {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.el.toast.hidden = true; this.showToast(); } }
     else if (this.toastQ.length) this.showToast();
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.el.banner.hidden = true; }
-    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.el.combo.hidden = true; }
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.el.combo.hidden = true; if (this.pendingBanner) { const b = this.pendingBanner; this.pendingBanner = null; this.banner(...b); } } }
     if (this.pulseT > 0) { this.pulseT -= dt; if (this.pulseT <= 0) this.pulseCab = -1; }
     this.weekT -= dt;
     if (this.weekT <= 0) { this.weekT = 30; rollWeek(this.s, Date.now()); if (ensureDaily(this.s, Date.now())) this.save(); }
@@ -778,8 +780,12 @@ class DishStackApp {
     const lb = Math.max(0, ...this.cabLabels.map((el) => el.offsetTop + el.offsetHeight));
     this.labelY = Math.max(cb.y, lb + 8 * u);
     this.el.combo.style.top = this.labelY + 'px';
-    this.el.banner.style.top = (this.labelY - 10 * u) + 'px';
-    this.el.toast.style.top = (this.hudBottom() + 8 * u) + 'px';
+    this.el.banner.style.top = this.labelY + 'px'; // 8 px under the cabinet labels, never over them
+    // Toasts sit under the HUD when the wall above the cabinets has room; on short screens the cabinets touch the HUD,
+    // so they drop to the drawer's back rim, under the island (and under the load-clear card when it shows).
+    const ct = this.project(0, L.cabTop + 0.06, L.cabFront).y, th = this.el.toast.offsetHeight || 38 * u;
+    this.toastHigh = this.hudBottom() + 8 * u + th + 4 * u <= ct;
+    this.toastLowY = this.project(0, L.islandTop, L.islandFront).y + 4 * u;
     this.trayKey = '';
     this.placeTray();
   }
@@ -909,6 +915,16 @@ class DishStackApp {
     const el = this.el.toast; el.textContent = t.msg; el.className = 'toast' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.5;
     this.placeToast();
   }
+  /** A list taller than its box gets a labelled "Scroll for more" hint under it and a fade, both gone at the end. */
+  listHints() {
+    for (const l of this.el.modal.querySelectorAll('.list')) {
+      if (l.scrollHeight <= l.clientHeight + 4) { l.classList.remove('fade'); continue; }
+      const h = document.createElement('div'); h.className = 'more-hint'; h.innerHTML = `${svg('down')}<span>${esc(T('scrollMore'))}</span>`;
+      l.after(h); l.classList.add('fade');
+      const upd = () => { const end = l.scrollTop + l.clientHeight >= l.scrollHeight - 4; h.classList.toggle('gone', end); l.classList.toggle('fade', !end); };
+      l.addEventListener('scroll', upd, { passive: true }); upd();
+    }
+  }
   /** A toast sits under the HUD (or under a top tutorial card); while a menu or card is open it sits over the dim, just
    * below that panel (or above it when there is no room), never behind it. */
   placeToast() {
@@ -921,8 +937,10 @@ class DishStackApp {
       const below = r.bottom - r0.top + 8 * u;
       top = below + h <= this.H - 8 * u ? below : Math.max(8 * u, r.top - r0.top - 8 * u - h);
     } else {
-      const c = this.el.ftueCard;
-      top = this.ftue && !this.el.ftue.hidden && !c.classList.contains('bot') && c.offsetTop < this.H / 3 ? c.offsetTop + c.offsetHeight + 8 * u : this.hudBottom() + 8 * u;
+      const c = this.el.ftueCard, card = this.ftue && !this.el.ftue.hidden && !c.classList.contains('bot');
+      if (this.toastHigh) top = card && c.offsetTop < this.H / 3 ? c.offsetTop + c.offsetHeight + 8 * u : this.hudBottom() + 8 * u;
+      else top = Math.max(this.toastLowY, ...[this.el.banner, this.el.combo].map((b) => b.hidden ? 0 : b.offsetTop + b.offsetHeight + 8 * u),
+        card && c.offsetTop < this.toastLowY ? c.offsetTop + c.offsetHeight + 8 * u : 0);
     }
     el.style.top = top + 'px';
   }
@@ -933,7 +951,7 @@ class DishStackApp {
     e.bannerSt.hidden = !stars;
     if (stars) e.bannerSt.innerHTML = [0, 1, 2].map((i) => `<svg class="star${i < stars ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`).join('') + `<span class="stl">${esc(T('tripsLeft'))}</span><b class="stn">${fmt(Math.max(0, trips))}</b>`;
     e.banner.classList.remove('in'); void e.banner.offsetWidth; e.banner.classList.add('in'); this.bannerT = 1.4;
-    this.placeCombo();
+    this.placeCombo(); this.placeToast();
   }
   /** The combo pop sits under the cabinet labels, or under the banner while one shows, never behind it. */
   placeCombo() {
@@ -949,7 +967,7 @@ class DishStackApp {
     e.comboB.textContent = extra; e.comboB.hidden = !extra;
     e.combo.hidden = false; e.combo.classList.remove('pop'); void e.combo.offsetWidth; e.combo.classList.add('pop');
     this.comboT = 1.2;
-    this.placeCombo();
+    this.placeCombo(); this.placeToast();
   }
   hintCab(type, msg) {
     const ci = this.shift.types.indexOf(type);
@@ -1119,6 +1137,7 @@ class DishStackApp {
         <div class="sec">${esc(T('dailyTitle'))}</div><div class="list">${bounties}</div>`;
     }
     this.el.modal.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog"><div class="modal-head"><div class="modal-title">${esc(title)}</div><button class="close-btn" data-a="close">${esc(T('close'))}</button></div>${body}</div></div>`;
+    this.listHints();
     this.placeToast();
     for (const b of this.el.modal.querySelectorAll('[data-a]')) onTap(b, () => this.modalAct(b.dataset.a, b.dataset.v));
   }

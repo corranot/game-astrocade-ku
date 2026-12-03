@@ -1288,7 +1288,58 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     stale tests, updated to the owner's open-Next wish and the stage's real height.
     *Rule:* every audit tool a game uses runs all four finger modes; for anything that completes on a lift (a stroke,
     a drag, a swipe) the reuse mode must finish it without one.
-189. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
+
+189. **Two pops in the same beat collide; a CSS pop scale can undo a centring translate (Dish Stack Frenzy round 2, 3 Dec 2026).**
+    *Broke:* the "Load 1 clear!" card landed on the "Nice Stack! x3" combo pop and the coins pill; the Sets list cut its
+    last item with no sign it scrolls; a new `@keyframes` name collided with an existing one; a pop animation on
+    `transform: scale()` replaced `translateX(-50%)` and slid the card right. *Worked:* queue the second banner until
+    the combo pop ends (pending banner, combo shortened to 0.9 s), sample overlap every 40 ms across 7 languages at
+    360x780 and 360x640; an overflow-only fade plus a "Scroll for more" hint that hides at the end. *Rule:* celebratory
+    pops share one queue, never one beat; animate the individual `scale` property on centred elements; grep keyframe
+    names before adding one; every scrolling list shows that it scrolls.
+    *Round 3:* at 360x640 the cabinets touch the HUD, so the top toast slot sat on the cabinet frames; toasts now drop
+    to the drawer rim under the island (below the card, pop and tutorial card) when the wall has no room. Probe every
+    message layer against world objects at the shortest phone, not only against other HUD.
+
+190. **A touch audit that finishes stages by probe proves buttons, not pacing (Sunset Carnival red team, 3 Dec 2026).**
+    *Broke:* every finger mode passed, but the steps file wipes wash and paint with `grid.finishAll()`, so nobody had
+    measured honest play: an honest 20 s hold moved the wash 5.8% (about 290 s to finish) and the paint 2.7% (about
+    590 s), and the washed planks looked the same as dirty ones. The same review found a park sign clipped to
+    "UNSET CARNIVA" (canvas text with no fit, also on the shared Polaroid) and a ride button stuck on BOARD.
+    *Worked:* a separate pacing probe (real holds, no `finishAll`, game-time measured) plus full-size review of each
+    stage shot. *Rule:* any stage the audit skips by probe also gets an honest-pacing check with a time budget and a
+    before/after shot that shows the change; world text drawn on a canvas is measured to fit its board.
+
+191. **Research before recommending: grep our own games first, measure library sizes, check licences at the source
+     (AAA look-and-feel stack research, 3 Dec 2026).** *Worked:* a grep of all 33 prototypes showed what we already
+     do (tone mapping, tiers, tweens, compressor) so the report recommends only gaps; npm + jsDelivr gave real
+     gzip sizes (pmndrs postprocessing 117 KB, Rive wasm 377 KB, three's SMAAPass 35.6 KB, ZzFX 3.6 KB).
+     *Found:* `nidorx/matcaps` has no clear licence; MSAA is lost under `EffectComposer` without `samples:4`;
+     `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
+     date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
+     Report: `docs/aaa-look-and-feel-stack.md`.
+192. **A tall object painted into a picture's backdrop becomes a strip to the screen bottom (Fix It Doodle red team, 3 Dec
+    2026).** *Broke:* picture 30 showed a bare cream slab under the arch that ran behind the task chips to the bottom
+    edge; every earlier review read it as odd art. Cause: on tall screens the ground below the 1280-high picture repeats
+    each column's most common colour from the bottom 300 rows (`columnStrip`), so a tall shape drawn in `back()` wins the
+    vote and is stretched down. The same round found the My Town button vanishing mid-picture (a hole in the top row),
+    a drawn zigzag left in the sky after its flake fell, and farm animals cut by the right edge; all three were visible
+    only by looking at every one of the 60 pictures full size, not only the flow the touch audit walks. *Worked:* objects
+    near the ground go in `live()`; a HUD button that cannot act right now stays in place, dimmed, and swallows the tap.
+    *Rule:* a red team renders every picture/level (waiting and finished) at 360x780 and checks each full size; a helper
+    script that times out is fixed in the same round (`hero-shots.js` still waited for the old auto-advancing wall).
+
+193. **Shared craft modules must ship as plain JS ES modules (no standalone `.css`), pass upload-set banned-word checks,
+     and be enforced in CI (AAA Studio Craft Kit, 3 Dec 2026).** *Found:* `tools/astrocade-upload-set.sh` ships only
+     `index.html`, `*.js` and `*.mjs`, so a standalone shared `.css` file would silently never upload; similarly any
+     workflow word inside kit comments breaks uploads. *Worked:* implemented all 6 top-ranked adoption items from
+     `docs/aaa-look-and-feel-stack.md` as zero-dependency plain-JS modules in `tools/kit/` (`render-preset.js`,
+     `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`), build-time `tools/optimize-assets.sh`, shared automated UI gate
+     `tools/ui-lint.mjs`, and `tools/check-aaa-craft.mjs` wired into `tools/ci-checks.sh` + unconditional rule
+     `.claude/rules/aaa-craft-kit.md` + `SessionStart`/`SubagentStart` hooks + live Playwright 360x780/360x640 visual
+     verification across EN, AR RTL, HI, and BN. *Rule:* new games and polish passes copy verbatim `tools/kit/` modules
+     and pass `tools/ui-lint.mjs` instead of rebuilding lighting, juice, tactile HUD CSS, icons or SFX from scratch.
+194. **A tap during a card flip must be kept, and one tip text must not hide a new target** (HoloPop Card Shop Studio,
     3 Dec 2026). *Broke:* in the final four-mode touch audit, `held` mode stalled on a VIP gift pack: the pack ignored
     any tap during its 0.32 s flip lock, and a rare card's slow-motion beat stretched that lock, so a quick third tap
     was dropped and the pack never finished. The 2x review of the same run found the first-polish spotlight still
@@ -1300,7 +1351,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
     *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
     a scroll list that cuts a row shows a fade.
-190. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
+195. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
     *Broke:* the first draft passed every audit, yet the review found: the goal pill (a bare star) showing over the
     title logo, because `unspot()` un-hid the goal even while the HUD chrome was off; title side cards with cut names
     and an empty band above Play; duel scores drawn on top of the lane cards and the Rival tag under the timer; a rank

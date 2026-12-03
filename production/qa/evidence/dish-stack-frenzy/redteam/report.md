@@ -4,7 +4,7 @@ Game `01M8WATJ9SFS7MNGB9XRKRMQ8K` (private, 0 plays, `review_status: not_ready`)
 `01M8WH4H36DF6Z411ND1MG3YTR` (2 Dec 23:23 UTC) `[SEEN: Astrocade MCP list_versions / list_my_games, 3 Dec 00:25 UTC]`.
 Code: `prototypes/dish-stack-frenzy/` at `8db8521` (PRs 556, 561, 562). Played fresh at 360x780 with real CDP touch
 (`tools/touch-audit/audit.js` + `tests/touch-steps.js`, plain: 30/30) plus two red-team probes (notifications end to
-end, stack feel frame by frame). Shots: `/mnt/project-files/dish-stack-frenzy/redteam/before/` (sheets in this folder).
+end, stack feel frame by frame). Shots: `before/`.
 
 Labels follow `.claude/rules/astrocade-backend-evidence.md`: `[SEEN]` + source, `[STUDIO RULE]`, `[DESIGN CHOICE]`,
 `[INFERRED]`, `[UNKNOWN]`.
@@ -42,7 +42,9 @@ game in the private queue behind Kitty Winter Skate: launch it only after the ga
 inside the tutorial (`dsf-logic.js FIRST`), which serves `min_p50_secs:40` `[SEEN: CFG 288433364]`. The risk is
 minute 3+: a load is generated solvable in `trips - 1` at the safe height (`makeWave`), a 12-dish load holds about 4
 of each type, and a spill needs a 7th dish of one type (`safeHeight + 2`). In practice a Kitchen 1 load needs ~3
-trips out of 5, spills almost never happen and "Wobbly!" never bites (feel probe: 5 mugs = "Wobbly!", no spill).
+trips out of 5. Correction after the fix round: a 5+ stack that is *held* does spill on the wobble angle (a probe
+holding 5 bowls saw the top bowl fall back again and again), so the risk exists, but only for players who wait; a
+quick 5-stack never spills.
 The "Frenzy" has no pressure, so loads start to feel the same `[INFERRED]`. That hits `min_p75:75` and
 `deep_spr_threshold_sec:300` `[SEEN: CFG 3478718458]` more than the 40 s gate. Fix now (cheap): make trips left legible
 as a 1–3 star "perfect load" on the clear banner (trips left already pay `coinsPerTripLeft:20`). Fix later (data):
@@ -147,3 +149,17 @@ Checks after the fixes (repo `8db8521` + this diff):
 
 Not done (P2, next update): trips/spill retune from real plays, Settings tile, bounty names in toasts and reward-chip
 styling, colour-blind dish cues. No publish, no thumbnail.
+
+## 7. Coordinator review fixes (round 2) — draft below
+
+| Finding (coordinator) | Fix | Proof |
+|---|---|---|
+| "Load 1 clear!" card and the "Nice Stack! ×3" pop + coins pill on screen together | The clear card waits until the stack pop ends (pop shortened to ≤0.9 s); the card sits 8 px under the cabinet labels and grows downward (`transform-origin` top). Its pop animation used `transform: scale`, which wiped the centring `translateX(-50%)` and slid the card right for 0.4 s; it now uses the `scale` property | probe samples the whole animation every 40 ms: 0 overlaps with labels or pop, never off screen, 7 languages at 360x780 + hi at 360x640 (`after/r2-clear-7lang.jpg`, `after/r2-clear-sheet.jpg`) |
+| Sets list: last item cut with no scroll sign | Any menu list taller than its box gets a fade and a labelled bobbing hint "Scroll for more" (7 languages), hidden at the end of the list | `after/r2-sets-7lang.jpg`; probe: hint shows at top, hides at end, 7 languages, 360x780 + 360x640 |
+
+## 8. Round 3 (coordinator review of r2-clear-sheet)
+- Finding: at 360x640 the toast slot under the HUD sat on the middle cabinet frame (hi "सुनहरा बर्तन 2.5x!"). At that height the cabinets touch the HUD, so the wall has no free band.
+- Fix [DESIGN CHOICE]: when the wall above the cabinets cannot fit a toast, toasts drop to the drawer's back rim under the island. They also sit below the clear card, the combo pop and a top tutorial card while those show. At 360x780 nothing changes.
+- Proof: a probe fired toasts at start, during play and during the clear card, in 7 languages at 360x640 and 360x780. It found 0 overlaps with cabinets, labels, HUD, card or pop. Shots: after/r3-toast-640-7lang.jpg, after/r3-toast-card-640-7lang.jpg.
+- Audit: plain, stuck, held and reuse all ok; regress all ok; bundle started with 0 errors and 20 draw calls; unit tests 34/34; ci-checks pass.
+- Draft 01M8WSHXA3MPZEKDDJYG6M75Z7 was pulled back and matches the repo byte for byte. Not published; no thumbnail.
