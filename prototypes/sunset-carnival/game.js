@@ -762,6 +762,7 @@ class SunsetCarnival {
     this.root.querySelector('#ui').appendChild(el); this.polEl = el;
     this.hud.tap(el.querySelector('#pol-share'), () => { try { if (typeof lib !== 'undefined' && lib.share) Promise.resolve(lib.share({ image: card, title: t('ph_share_title'), text: t('ph_share_text') })).catch(() => {}); } catch (e) { /* share unavailable */ } this.audio.play('chime'); });
     this.hud.tap(el.querySelector('#pol-close'), () => { el.remove(); this.polEl = null; });
+    this.hud.outside(el, { contains: (n) => !!(n.closest && n.closest('.card,.btns')) }, () => { el.remove(); this.polEl = null; });
   }
 
   // ---------- modals
@@ -921,9 +922,17 @@ class SunsetCarnival {
     if (!spot) { this.hud.ftue(null); return; }
     E.ftue.classList.toggle('sidecard', step >= 9);
     const key = ['', 'ftue_move', 'ftue_look', 'ftue_act', 'ftue_hold', 'ftue_weld', 'ftue_paint', 'ftue_power', 'ftue_board', 'ftue_shop', 'ftue_decor', 'ftue_vault'][step];
-    this.hud.ftue(step, spot[0], spot[1], spot[2], t(key), step, FTUE_N, () => { this.s.ftue = 99; this.hud.ftue(null); this.save(); }, step === 1 ? 'drag' : step === 2 ? 'swipe' : '');
+    const glyph = step === 1 ? 'drag' : step === 2 ? 'swipe' : [4, 5, 6].includes(step) ? 'hold' : 'tap';
+    const icon = ['', 'map', 'eye', 'grab', 'spray', 'weld', 'paint', 'power', 'board', 'shop', 'decor', 'vault'][step];
+    this.hud.ftue(step, spot[0], spot[1], spot[2], t(key), step, FTUE_N, () => { this.s.ftue = 99; this.hud.ftue(null); this.save(); }, glyph, icon);
   }
-  _ftueDone(n) { if (this.s.ftue < n) { this.s.ftue = n; this.audio.play('tick'); this.save(); } }
+  /** A tutorial step done by the real action: a check and a short cheer in the ring, a chime, and at the end a toast. */
+  _ftueDone(n) {
+    if (this.s.ftue >= n) return;
+    const shown = this.ftueStep === n && !this.hud.el.ftue.hidden; this.s.ftue = n; this.save();
+    if (shown) { this.hud.ftueCelebrate(t('ftue_ok')); this.audio.play('chime'); haptic('tap'); } else this.audio.play('tick');
+    if (n === FTUE_N) setTimeout(() => !this.destroyed && this.hud.toast(t('ftue_fin')), 900);
+  }
   _ftueHit(n) { if (this.s.ftue === n - 1) this._ftueDone(n); }
   _ftueAdvanceToHold() { if (this.s.ftue < 3) this.s.ftue = 3; }
 
@@ -939,7 +948,7 @@ class SunsetCarnival {
   render(dt) {
     const T = THREE, cam = this.camera, P = this.player;
     // shadows refresh every other frame (the park is mostly still; the train and guests stay smooth at 30 Hz shadows)
-    this._sf = (this._sf || 0) + 1; this.renderer.shadowMap.needsUpdate = this._sf % 2 === 1;
+    this._sf = (this._sf || 0) + 1; this.renderer.shadowMap.needsUpdate = this._sf % this.ar.shadowEvery === 1;
     // world systems (shared by play and edit)
     this.world.setAmbience(this.revive, this.night);
     this.renderer.toneMappingExposure = (this.world.exposure || 1) * (1 + this.lights.flash * 0.12);

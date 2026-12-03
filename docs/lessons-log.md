@@ -1430,3 +1430,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     so walking forward does not drag a blob trail across the lens. `tests/nozzle-move.js` holds the spray by real touch
     while walking and turning and fails on any nozzle gap over 1 px or bend over 1 mm. *Rule:* first-person tool FX are
     built in a late pass after the camera, and get a moving capture, not only a still one.
+
+202. **A tap outside a panel closes it, and the same finger must not press what was under it (Sunset Carnival,
+    3 Dec 2026).** *Asked:* the owner made tap-outside-to-close mandatory for every panel, a 1:1 joystick, smooth
+    frames on every device, a living AAA HUD and a special FTUE. *Worked:* panels close on the outside press (so a
+    lost lift still closes them) and that finger's lift and click are swallowed in the capture phase, so a button under
+    the panel (the audit taps the Shop button's own spot) never fires. *Broke:* a first version laid a clear shield
+    element over the screen; with no lift (reuse mode) it stayed 600 ms and ate the next tap (Exit, then Ride, failed).
+    A new press must end the swallow at once and reach its own target; the closing sheet drops its `.modal` class at once
+    and fades out. The kit `ToastMerger` (verbatim `hud-tactile.js`) queues big toasts one at a time and merges small
+    ones into a short stack; cash counts up with a coin arcing into the pill. A stick test drags at 8 angles x 3
+    headings by real touch and needs 0 deg error; it must stand at the most open plaza spot, because a wall slide
+    reads as a 9-20 deg error. Headless software GL starts CSS animations late, so motion strips pause the
+    animations at fixed times instead of racing screenshots, and an effect hides on its own `animationend`, not on a
+    timer. *Rule:* outside-close uses press + a swallow of that finger's lift/click, never a covering element; joystick checks run away from colliders; motion evidence is
+    sampled at fixed animation times.
