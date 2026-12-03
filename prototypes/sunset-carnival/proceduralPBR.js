@@ -78,13 +78,20 @@ export function bakeTextures(renderer) {
   }), true);
   // 4. honey-oak planks with bolt heads + bump
   const wb = [];
+  // boardwalk planks: calm warm oak, each of the 6 boards a small tone step from its neighbours, soft low-frequency
+  // grain (no moire at a distance), thin dark gaps and paired nail heads
+  const TONE = [[212, 156, 98], [204, 148, 92], [218, 162, 102], [200, 144, 88], [210, 154, 96], [206, 150, 94]];
   out.wood = tex(paint(S, (u, v) => {
-    const plank = Math.floor(v * 6), pv = v * 6 - plank, seam = pv < 0.05 || pv > 0.95;
-    const grain = fbm(nB, u * 0.25 + plank * 0.37, pv * 0.2, 16, 3), ring = 0.5 + 0.5 * Math.sin((u * 40 + grain * 6) * (1 + plank * 0.1));
-    const bolt = (Math.abs(((u * 4 + plank * 0.5) % 1) - 0.08) < 0.012 && Math.abs(pv - 0.5) < 0.06);
-    const k = seam ? 0.45 : 0.78 + ring * 0.14 + grain * 0.14 - plank % 2 * 0.05;
-    wb.push(seam ? 30 : bolt ? 240 : 150 + ring * 40);
-    return bolt ? [120, 110, 96] : [205 * k, 150 * k, 92 * k];
+    const plank = Math.floor(v * 6), pv = v * 6 - plank, seam = pv < 0.045 || pv > 0.955;
+    const grain = fbm(nB, u * 0.25 + plank * 0.37, pv * 0.2, 16, 3), ring = 0.5 + 0.5 * Math.sin((u * 4 + grain * 1.2 + plank * 1.7) * Math.PI * 2);
+    const bu = (u * 2 + plank * 0.37) % 1, bolt = Math.abs(bu - 0.06) < 0.011 && (Math.abs(pv - 0.3) < 0.05 || Math.abs(pv - 0.7) < 0.05);
+    const edge = Math.min(pv, 1 - pv), bevel = edge < 0.1 ? 0.88 + edge * 1.2 : 1;
+    const k = (0.9 + ring * 0.05 + grain * 0.07) * bevel;
+    wb.push(seam ? 40 : bolt ? 210 : 150 + ring * 14 + grain * 16);
+    if (seam) return [58, 36, 24];
+    if (bolt) return [128, 118, 104];
+    const c = TONE[plank];
+    return [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
   }), true);
   const wc = canvas(S, S), wg = wc.getContext('2d'), wi = wg.createImageData(S, S);
   for (let i = 0; i < S * S; i++) { wi.data[i * 4] = wi.data[i * 4 + 1] = wi.data[i * 4 + 2] = wb[i]; wi.data[i * 4 + 3] = 255; }

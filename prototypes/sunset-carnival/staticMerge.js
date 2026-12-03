@@ -41,7 +41,7 @@ export function bake(geo, m, color) {
 }
 
 /** Per-surface [roughness, metalness] of the shared kit, written per vertex (with an instance-tint mask) so many surfaces share one draw. */
-export const KIT_RM = { matte: [0.8, 0], rubber: [0.8, 0], seat: [0.8, 0], metal: [0.3, 0.75], frame: [0.3, 0.75], gloss: [0.34, 0.05], body: [0.34, 0.05], wood: [0.82, 0], gold: [0.3, 0.75], mirror: [0.3, 0.75] };
+export const KIT_RM = { matte: [0.8, 0], rubber: [0.8, 0], seat: [0.8, 0], metal: [0.3, 0.75], frame: [0.3, 0.75], gloss: [0.34, 0.05], body: [0.34, 0.05], wood: [0.82, 0], gold: [0.3, 0.75], mirror: [0.3, 0.75], skin: [0.62, 0], cloth: [0.86, 0], hair: [0.7, 0], eye: [0.18, 0], shoe: [0.55, 0] };
 
 /**
  * One lit material for every kit surface: roughness and metalness come from the per-vertex `rm` attribute, so a

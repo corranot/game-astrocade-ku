@@ -77,11 +77,11 @@ const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
     await finished(page);
     await page.evaluate(() => { const g = window.__game; g.save.level = 5; g.openWall(0, 5, true); }); await page.waitForTimeout(6000); await shot(page, `${tagName}-06-wall-next-ring`);
     const pr = await page.evaluate(() => window.__game.wallProgress());
-    ok(pr > 0.1 && pr < 0.6, `${tagName}: the ring is part way while the pictures play (${pr.toFixed(2)})`);
+    ok(pr >= 1, `${tagName}: Next is open while the pictures play, never locked (ring ${pr.toFixed(2)})`); // owner's wish, lesson 159
     await page.evaluate(() => { const g = window.__game; g.save.stickers = [0, 1, 2, 3, 4, 5, 6, 8, 12, 13, 24]; g.newLevel(7); g.openBook(); }); await page.waitForTimeout(300); await shot(page, `${tagName}-07-book`);
     const bk = await page.evaluate(() => { const g = window.__game, B = g.BACK, L = g.LANGB, P = [0, 1, 2, 3, 4].map((i) => g.panelAt(i));
       const low = Math.max(...P.map((q) => q.y + q.h + 10)), top = Math.min(...P.map((q) => q.y - 26)); // panels with their shadow below and count pill above
-      return { gap: B.y - low, s: B.s, centred: B.x + B.s / 2 === 360, langGap: top - (L.y + L.h + 6), wordEnd: B.y + B.s + 18 + 23, rows: P[3].y - 26 - (P[0].y + P[0].h + 10) }; });
+      return { gap: B.y - low, s: B.s, centred: B.x + B.s / 2 === 360, langGap: top - (L.y + L.h + 6), wordEnd: B.y + B.s + 18 + 23 - (g.OY || 0), rows: P[3].y - 26 - (P[0].y + P[0].h + 10) }; });
     ok(bk.gap >= 24 && bk.s >= 96 && bk.centred && bk.langGap >= 16 && bk.rows >= 8 && bk.wordEnd <= 1280 - 40, `${tagName}: Back has its own row, centred, ${bk.s} px, ${bk.gap} px under the panels; language pill ${bk.langGap} px above them; rows ${bk.rows} px apart`);
     await page.evaluate(() => { const g = window.__game; g.save.ftue = {}; g.newLevel(7); }); await page.waitForTimeout(900); await shot(page, `${tagName}-08-hint-jar`);
     await page.evaluate(() => { const g = window.__game; g.save.ftue = { jar: true }; g.newLevel(8); }); await page.waitForTimeout(900); await shot(page, `${tagName}-09-hint-wall`);

@@ -179,8 +179,11 @@ module.exports = async function steps(A) {
 
   await tapSel('#h-photo');
   A.check(await g(() => window.__game.mode === 'photo'), 'Photo opens the camera bar');
+  A.check(await g(() => window.__game.photoDrone), 'Photo opens on the drone view (whole park)');
   await tapSel('#h-pbar .hb:nth-child(1)');
-  A.check(await g(() => window.__game.photoDrone), 'Drone switches to the drone view');
+  A.check(await g(() => !window.__game.photoDrone), 'Eye View switches to the eye view');
+  await tapSel('#h-pbar .hb:nth-child(1)');
+  A.check(await g(() => window.__game.photoDrone), 'Drone switches back to the drone view');
   await tapSel('#h-pbar .snap');
   A.check(await g(() => !!document.querySelector('.pol')), 'Snap makes the Polaroid card');
   await A.shot('polaroid');

@@ -224,10 +224,12 @@ function building(ctx, c, x, base, grow, ghost, night, t) {
   const [wall, roof, door] = BUILDINGS[c % BUILDINGS.length], w = 240, h = 220;
   ctx.save(); ctx.translate(x, base);
   if (ghost) {
+    // a goal's dashed outline shows only with its name: an unnamed edge of it reads as a stray line through friends
+    if (x < -40 || x > W + 40) { ctx.restore(); return; }
     ctx.globalAlpha = 0.55; ctx.setLineDash([18, 14]); ctx.lineWidth = 6; ctx.strokeStyle = WHITE;
     ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -h); ctx.lineTo(-w / 2 - 20, -h); ctx.lineTo(0, -h - 100); ctx.lineTo(w / 2 + 20, -h); ctx.lineTo(w / 2, -h); ctx.lineTo(w / 2, 0); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 1; ctx.restore();
-    if (x > -40 && x < W + 40) label(ui.T('bld' + c), x, base - h - 60, NAVY, 28, 220);
+    label(ui.T('bld' + c), x, base - h - 60, NAVY, 28, 220);
     return;
   }
   const sy = grow < 1 ? (grow < 0.7 ? grow / 0.7 * 1.1 : 1.1 - (grow - 0.7) / 0.3 * 0.1) : 1;

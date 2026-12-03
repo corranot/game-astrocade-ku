@@ -1248,7 +1248,48 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     can fire from and is placed against the panel that is visible; audit notifications by trigger x state, not by
     screen; grep for declared-but-unused look values (colours, lights) in every review.
 
-185. **Two pops in the same beat collide; a CSS pop scale can undo a centring translate (Dish Stack Frenzy round 2, 3 Dec 2026).**
+185. **Coordinator visual review of Sunset Carnival (3 Dec 2026).** *Broke:* guests' hair shell covered their faces
+    (a sphere cap reaching below the eyes, open at the bottom) and the instance tint turned hands, neck and shoes
+    the shirt colour; guests pushed out of the player's 2.8 m ring stacked inside each other; the goal pill wrapped
+    to two lines; the decor strip cut its last card at the screen edge; the Polaroid photographed whatever wall the
+    player faced; the deck filled the lower half of every portrait shot, at a low render scale (low tier 0.65 DPR, no
+    MSAA) that made it look pixelated and moire. *Worked:* kit material tint masks per surface (skin, cloth, hair keep
+    the guest's colours, eyes and sneakers keep theirs), a hair cap that leaves the face open, guest-to-guest
+    separation, goal words on one line with the count beside the bar and a shrink-to-fit floor of 10 units, a 5x2
+    decor grid, a drone default for photos, a slight upward start pitch, painted boardwalk planks with low-frequency
+    grain, higher DPR caps with MSAA on every tier. A new 8-language fit test (`tests/lang-fit.js`) found French
+    "Lampadaire" breaking mid-word. *Rule:* review faces and characters at full size before calling a crowd done,
+    and measure every label in every language (not only English) with a script that fails on overflow.
+
+186. **A photo camera must frame the subject from every place the player can stand (Sunset Carnival, 3 Dec 2026).**
+   *Broke:* the Polaroid "drone" sat 6 m behind the player at 8 m, so a snap taken at the entrance framed only the arch
+   sign. A wood texture with two painted planks read as rainbow noise across the whole deck. *Worked:* the drone
+   orbits the park centre, not the player, and was checked from two headings before the audit. *Rule:* check a
+   camera that depends on the player's position from the real audit flow and from at least two positions. Keep
+   floor textures that cover the whole view calm: small tone steps, no saturated stripes.
+
+187. **A key moment's camera must face what the moment is about (Sunset Carnival, 3 Dec 2026).** *Broke:* after
+   Open Park! the hero still faced the entrance arch, so the new guests walked straight into the camera and the shot
+   showed a crowd and empty floor, not the revived park. At 360x640 the centred side column also rose into the hint
+   card. *Worked:* turn the hero to face the park and spawn the first guests ahead of the hero, cheering toward it.
+   Pin the side column below the hint's lowest possible edge. *Rule:* for each key moment, set the hero's pose so the
+   subject fills the frame, and run the audit at 360x640 as well as 360x780.
+188. **A drawing game must judge a finished line without its lift** (Fix It Doodle: Pet Rescue pre-publish audit, 3 Dec
+    2026). *Broke:* the draft passed plain, stuck and held touch audits, but `touch-check.js` had no `reuse` mode; once
+    added (no pointerup, touchend or click ever reaches the game, every finger has the same id) the first line drawn was
+    never judged, because a stroke ends only on a lift. Every later tap then landed one step behind: 12 of 33 checks
+    failed and chapter 1 never reached its wall. Buttons already acted on the press, so only drawing broke. *Fix:* a
+    line that already fits and has had no move for `stillJudgeMs` (450 ms) is judged as if lifted; a line that does
+    not fit still waits for a lift or the next touch. All four modes then passed the whole flow (33 steps each). The
+    same audit's 2x review found two defects all earlier rounds missed: an unbuilt building's dashed outline, drawn
+    without its name at the town's edge, read as a stray line through friends (now drawn only with its name), and a
+    plain yellow dot on My Town for the picture of the day read as a notification badge (now a small gold star).
+    `retain-shots.js` also still asserted the old Next lock ring and a Back limit that ignored tall screens; both were
+    stale tests, updated to the owner's open-Next wish and the stage's real height.
+    *Rule:* every audit tool a game uses runs all four finger modes; for anything that completes on a lift (a stroke,
+    a drag, a swipe) the reuse mode must finish it without one.
+
+189. **Two pops in the same beat collide; a CSS pop scale can undo a centring translate (Dish Stack Frenzy round 2, 3 Dec 2026).**
     *Broke:* the "Load 1 clear!" card landed on the "Nice Stack! x3" combo pop and the coins pill; the Sets list cut its
     last item with no sign it scrolls; a new `@keyframes` name collided with an existing one; a pop animation on
     `transform: scale()` replaced `translateX(-50%)` and slid the card right. *Worked:* queue the second banner until
