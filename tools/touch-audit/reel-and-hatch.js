@@ -11,7 +11,7 @@ module.exports = async (A) => {
   const vis = (id) => G((id) => { const e = document.getElementById(id); if (!e || !e.offsetWidth) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, id);
   const tapId = async (id) => { const c = await vis(id); if (!c) return false; await A.tap(c[0], c[1]); return true; };
   // the stick: thumb down in the lower left, pushed toward the guide target for ms milliseconds
-  const SX = 90, SY = 690, R = 46;
+  const SX = 90, SY = A.page.viewportSize().height - 90, R = 46;
   const stickDir = () => G(() => { const { play: { guideTarget, PLAYER, CAM, NAV } } = window.__RH; const g = guideTarget(); if (!g || !g.to) return null; if (Math.hypot(g.to[0] - PLAYER.pos.x, g.to[1] - PLAYER.pos.z) < 0.6) return null; const r = NAV.route, last = r && r[r.length - 1]; let w = g.to; if (last && Math.hypot(last[0] - g.to[0], last[1] - g.to[1]) < 1.5) w = r.find((q, i) => i > 0 && Math.hypot(q[0] - PLAYER.pos.x, q[1] - PLAYER.pos.z) > 0.7) || g.to; const dx = w[0] - PLAYER.pos.x, dz = w[1] - PLAYER.pos.z, d = Math.hypot(dx, dz) || 1; const y = CAM.yaw, fx = -Math.sin(y), fz = -Math.cos(y), rx = Math.cos(y), rz = -Math.sin(y); const f = (dx * fx + dz * fz) / d, s = (dx * rx + dz * rz) / d; return [s, -f]; });
   const drive = async (ms) => { let d = await stickDir(); if (!d) return false; await A.press(SX, SY); const t0 = Date.now(); while (Date.now() - t0 < ms) { d = await stickDir(); if (!d) break; await A.moveTo(SX + d[0] * R, SY + d[1] * R); await A.wait(120); } await A.lift(); return true; };
 
