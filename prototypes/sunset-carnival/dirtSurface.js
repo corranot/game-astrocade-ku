@@ -25,17 +25,39 @@ export class DirtSurface {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMaskUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMaskUv = uv / vec2(' + (o.uvScaleX || 1).toFixed(4) + ', ' + (o.uvScaleY || 1).toFixed(4) + ');');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vMaskUv; uniform sampler2D uMask; uniform sampler2D uGrime; uniform float uGrimeRep; uniform vec3 uPaint; uniform float uSheen; uniform vec3 uDirtTint;
-float scClean; float scWet;`).replace('#include <map_fragment>', `#include <map_fragment>
+float scClean; float scWet;
+float scH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float scVn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(scH(i), scH(i + vec2(1.0, 0.0)), f.x), mix(scH(i + vec2(0.0, 1.0)), scH(i + vec2(1.0, 1.0)), f.x), f.y); }`).replace('#include <map_fragment>', `#include <map_fragment>
 {
   vec2 mk = texture2D(uMask, vMaskUv).rg;
   vec3 gr = texture2D(uGrime, vMaskUv * uGrimeRep).rgb;
   float n = dot(gr, vec3(0.333));
   float th = 0.18 + n * 0.62;              // organic threshold from the grime's own pattern
-  scClean = smoothstep(th - 0.06, th + 0.06, mk.r);
-  scWet = mk.g * scClean * uSheen;
+  ${mode === 'paint' ? `scClean = smoothstep(th - 0.06, th + 0.06, mk.r);
+  scWet = mk.g * scClean * uSheen;` : `vec3 gr2 = texture2D(uGrime, vMaskUv * uGrimeRep * 3.7 + 0.31).rgb;  // fine detail: leaves, soft edge jitter
+  vec3 grL = texture2D(uGrime, vMaskUv * uGrimeRep * 0.31 + 0.17).rgb; // broad patches: moss vs mud
+  float nn = clamp((sqrt(n) - 0.14) * 4.5, 0.0, 1.0);
+  float n2 = clamp((sqrt(dot(gr2, vec3(0.333))) - 0.14) * 4.5, 0.0, 1.0);
+  float nL = clamp((sqrt(dot(grL, vec3(0.333))) - 0.14) * 4.5, 0.0, 1.0);
+  th += (n2 - 0.5) * 0.08;
+  scClean = smoothstep(th - 0.15, th + 0.15, mk.r);  // soft, feathered reveal edge
+  float scEdge = 4.0 * scClean * (1.0 - scClean);    // damp band where the water front is
+  scWet = max(mk.g * scClean * uSheen, scEdge * 0.85);`}
   ${mode === 'paint'
     ? 'vec3 painted = uPaint * (0.78 + 0.32 * dot(diffuseColor.rgb, vec3(0.333)));\n  vec3 raw = diffuseColor.rgb * uDirtTint;\n  diffuseColor.rgb = mix(raw, painted, scClean);'
-    : 'vec3 dirt = mix(gr * 0.85, diffuseColor.rgb * vec3(0.30, 0.31, 0.24), 0.3) * uDirtTint; // the stones show faintly under the grime\n  diffuseColor.rgb = mix(dirt, diffuseColor.rgb * (1.08 - scWet * 0.12), scClean);'}
+    : `vec2 wm = vMaskUv * uGrimeRep * 3.5;                                   // roughly metres across the slab
+  float lum = dot(diffuseColor.rgb, vec3(0.333));
+  float patchN = scVn(wm * 0.32) * 0.65 + scVn(wm * 0.9) * 0.35;
+  float mossM = max(smoothstep(0.56, 0.72, patchN), (1.0 - smoothstep(0.04, 0.12, lum)) * 0.8); // moss patches + mortar joints
+  float stain = scVn(wm * 1.7 + 5.3);
+  vec3 tint = mix(vec3(0.86, 0.66, 0.42), vec3(0.50, 0.72, 0.26), mossM);  // mud brown / moss green, stones read through
+  vec3 dirt = diffuseColor.rgb * tint * (0.74 + 0.4 * stain + 0.2 * nn); // stains: darker blotches, never black
+  vec2 lc = wm * 2.4, ci = floor(lc); float lr = scH(ci);                 // fallen leaves, one chance per cell
+  vec2 ld = lc - ci - 0.25 - 0.5 * vec2(scH(ci + 3.1), scH(ci + 7.7)); float la = lr * 6.283;
+  ld = mat2(cos(la), -sin(la), sin(la), cos(la)) * ld;
+  float leaf = step(0.55, lr) * (1.0 - smoothstep(0.7, 1.0, length(ld / vec2(0.24, 0.11))));
+  dirt = mix(dirt, mix(vec3(0.95, 0.40, 0.08), vec3(0.88, 0.62, 0.12), scH(ci + 1.3)) * 0.85, leaf) * uDirtTint;
+  diffuseColor.rgb = mix(dirt, diffuseColor.rgb, scClean) * (1.0 - scWet * 0.22); // wet stone is a touch darker`}
 }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(${mode === 'paint' ? 'roughnessFactor' : '0.97'}, ${mode === 'paint' ? '0.28' : 'roughnessFactor'}, scClean);
 roughnessFactor = mix(roughnessFactor, 0.1, scWet);`).replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>

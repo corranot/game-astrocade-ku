@@ -1351,7 +1351,14 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      draft is called ready; never put `overflow:hidden` on a single text line without line-height room for matras.
      Report: `production/qa/evidence/ui-lint-2026-12-03/report.md`.
 
-195. **Honest-pace bots must play like a player (Sunset Carnival red-team fix round, 3 Dec 2026; follows 190).**
+195. **Two threads built the same gate on the same day (UI lint, 3 Dec 2026).** *Broke:* PRs 580 and 581 each
+     added a UI lint tool (`tools/ui-lint.js`, `tools/ui-lint.mjs`) with different thresholds and two rule texts; on
+     Kitty Winter Skate the `.mjs` one failed 14 times on 42 px buttons and missed the real clipped label. *Worked:*
+     one tool (`ui-lint.js`, pixel-confirmed and validated on 5 drafts), the other kept as a forwarding alias, both rule
+     texts point at one threshold list, and the kit's `window.__kitCanvasBoxes` is read by the one tool. *Rule:* before
+     building a shared tool, grep `tools/` and open PRs for one with the same job; thresholds live in one place.
+
+196. **Honest-pace bots must play like a player (Sunset Carnival red-team fix round, 3 Dec 2026; follows 190).**
     *Broke:* the 60-check touch audit passed in every mode, yet an honest hold needed ~290 s to wash and ~590 s to
     paint, and after 20 s of spraying the deck looked unchanged. Root causes: the deck slab's rounded bevel (top at
     y 0.068) sat above the wash planes (y 0.06), so the deck hid the reveal; a moving jet sprayed a third of a still
@@ -1363,3 +1370,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     rides, and facing back when the deck ends behind the target. *Rule:* a stage-skipping probe may prove that
     buttons work, never pacing. Every hold-to-finish stage gets an honest-pace test with a time budget, and a reveal
     is checked by eye after a few seconds of real play.
+    *Review after:* near-black grime read as a missing texture, and the clean patch ended in a hard flat cutout. Dirt
+    now tints the stone (mud brown, moss in patches and joints, fallen leaves, stains), never below ~60% of the
+    stone's own value, and the reveal edge feathers through a wet, darker band. Dirt is a colour over the surface,
+    not a void.

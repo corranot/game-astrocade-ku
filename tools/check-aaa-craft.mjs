@@ -5,7 +5,7 @@
 //   2. .claude/rules/aaa-craft-kit.md exists with NO paths: frontmatter (loaded unconditionally everywhere) and
 //      labels [SEEN] vs [STUDIO RULE]/[DESIGN CHOICE] cleanly.
 //   3. .claude/settings.json hooks enforce AAA Craft Kit alongside SEEN-only backend gates.
-//   4. Core docs (CLAUDE.md, ASTROCADE.md, PR template) reference the kit and tools/ui-lint.mjs.
+//   4. Core docs (CLAUDE.md, ASTROCADE.md, PR template) reference the kit and tools/ui-lint.js.
 //   5. Any changed game copying a tools/kit/*.js file keeps it byte-identical to tools/kit/.
 //
 // Usage: node tools/check-aaa-craft.mjs [--self-test] [prototypes/<game>/...]
@@ -52,7 +52,7 @@ export function checkCraftRuleFile(text) {
   if (/^---\s*\n[\s\S]*?^paths:/m.test(text)) {
     fails.push('.claude/rules/aaa-craft-kit.md must NOT have paths: frontmatter (must load unconditionally)');
   }
-  for (const needle of ['tools/kit/render-preset.js', 'tools/kit/fx-juice.js', 'tools/kit/hud-tactile.js', 'tools/kit/audio-synth.js', 'tools/ui-lint.mjs', '[STUDIO RULE]']) {
+  for (const needle of ['tools/kit/render-preset.js', 'tools/kit/fx-juice.js', 'tools/kit/hud-tactile.js', 'tools/kit/audio-synth.js', 'tools/ui-lint.js', '[STUDIO RULE]']) {
     if (!text.includes(needle)) fails.push(`.claude/rules/aaa-craft-kit.md missing reference to ${needle}`);
   }
   return fails;
@@ -81,7 +81,7 @@ function runSelfTest() {
 
   // 2. Rule checker rejects paths: frontmatter and missing kit file references.
   assert.ok(checkCraftRuleFile('---\npaths:\n  - "prototypes/**"\n---\n[STUDIO RULE]').length >= 2);
-  const goodRule = '# Rule\n[STUDIO RULE] tools/kit/render-preset.js tools/kit/fx-juice.js tools/kit/hud-tactile.js tools/kit/audio-synth.js tools/ui-lint.mjs';
+  const goodRule = '# Rule\n[STUDIO RULE] tools/kit/render-preset.js tools/kit/fx-juice.js tools/kit/hud-tactile.js tools/kit/audio-synth.js tools/ui-lint.js';
   assert.deepEqual(checkCraftRuleFile(goodRule), []);
 
   // 3. Hook checker rejects missing SessionStart / SubagentStart references.
@@ -105,7 +105,7 @@ function runRepoChecks(gameDirs) {
     if (src) fails.push(...checkKitModuleSource(rel, src));
   }
 
-  for (const tool of ['tools/ui-lint.mjs', 'tools/optimize-assets.sh']) {
+  for (const tool of ['tools/ui-lint.js', 'tools/optimize-assets.sh']) {
     if (!fs.existsSync(path.join(ROOT, tool))) fails.push(`missing required tool: ${tool}`);
   }
 
@@ -127,7 +127,7 @@ function runRepoChecks(gameDirs) {
     if (lineCount > 150) fails.push(`ASTROCADE.md exceeds 150-line budget (${lineCount} lines)`);
   }
   const prTpl = read('.github/PULL_REQUEST_TEMPLATE.md');
-  if (prTpl && !/ui-lint\.mjs|aaa-craft-kit\.md/.test(prTpl)) {
+  if (prTpl && !/ui-lint\.m?js|aaa-craft-kit\.md/.test(prTpl)) {
     fails.push('.github/PULL_REQUEST_TEMPLATE.md must include AAA Craft Kit / ui-lint check');
   }
 

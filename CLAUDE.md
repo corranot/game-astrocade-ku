@@ -101,8 +101,8 @@ How it fits the existing rules:
   Every new game and major visual/UI/FX/audio polish pass reuses the shared plain-JS ES modules in `tools/kit/`
   copied verbatim (`render-preset.js`, `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`, `bake.js`; byte-identical
   enforced by `tools/ci-checks.sh` + `tools/check-aaa-craft.mjs`), optimizes raw build-time assets with
-  `tools/optimize-assets.sh`, and passes the shared Playwright UI lint gate `node tools/ui-lint.mjs <game>` across
-  `360x640`, `360x780`, `412x915` × 7 languages (zero clipped/Indic-cut/overlapping/low-contrast HUD or canvas signs).
+  `tools/optimize-assets.sh`, and passes the shared UI lint gate `node tools/ui-lint.js <game>` (thresholds: "UI lint gate" below; the one tool,
+  `tools/ui-lint.mjs` only forwards to it).
 
 ## Plan Before Building (MANDATORY)
 
