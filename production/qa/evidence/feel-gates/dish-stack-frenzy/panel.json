@@ -1,0 +1,128 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "panel-tap-outside",
+ "panels": [
+  {
+   "phase": "title",
+   "button": "b-up Upgrades",
+   "panelArea": 0.38,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "title",
+   "button": "b-sets Sets",
+   "panelArea": 0.52,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "title",
+   "button": "b-vault Vault",
+   "panelArea": 0.23,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "title",
+   "button": "b-rank Rank",
+   "panelArea": 0.35,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "play",
+   "button": "b-up Upgrades",
+   "panelArea": 0.38,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "play",
+   "button": "b-sets Sets",
+   "panelArea": 0.52,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "play",
+   "button": "b-vault Vault",
+   "panelArea": 0.23,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "play",
+   "button": "b-rank Rank",
+   "panelArea": 0.35,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  }
+ ],
+ "verdict": "FAIL",
+ "errors": []
+}

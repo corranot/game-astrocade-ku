@@ -1,0 +1,24 @@
+{
+ "game": "sunset-carnival",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": true,
+  "skipWorks": true,
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "Drag on the left to walk 1/11",
+ "skipButton": true,
+ "lingering": null,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": "Clear Midway 0/10"
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

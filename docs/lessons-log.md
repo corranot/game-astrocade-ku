@@ -1473,3 +1473,23 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     post pass; kit `fx-juice` shake and `render-preset` tone mapping copied verbatim. *Rule:* a card or object in a
     2.5D game needs thickness, a contact shadow and one consistent light before any shader detail; check the kit's
     eye-comfort numbers (exposure, DPR, vignette, bars) on every visual pass, not only new games.
+
+206. **Feel gates need calibration on a known-good game before their FAILs are trusted** (AAA studio standard round,
+    3 Dec 2026). *Built:* shared gates that drive any game with real CDP touch and touch no game code
+    (`tools/gates/common.js` hooks three's `__THREE_DEVTOOLS__` to read the renderer, scene and camera):
+    `tools/joystick-check.js`, `tools/perf-gate.js`, `tools/panel-close-check.js`, `tools/ftue-check.js`, plus
+    `tools/metadata-check.js` on the live profile API. *Broke:* the first joystick run failed every game, including
+    Mow Mow Meadow whose own deterministic test reads 0 deg. Three causes, found one by one on Mow: the "hero" was an
+    empty camera-target helper that moved with the stick; the kart's hop (y) skewed the projected direction; and 0.6 s
+    windows at software-GL frame rates caught turn transients and fence slides. The FTUE gate matched a state class on
+    the app root (`spot`), so it read the whole HUD as the tutorial. *Fix:* the hero must draw a mesh (largest drawn
+    group among equal movers), ground travel only, local screen Jacobian at the hero (as Mow's own test), 2.6 s holds,
+    wall slides (< 65% of free-run travel) not measured, and a FAIL needs two angles off; the FTUE gate keeps the
+    innermost matching layer. Projection was proven identical to the game's own `toScreen()`. *Rule:* a new automated
+    gate is run first on a game known to pass and on one known to fail, and its numbers compared with that game's own
+    test, before any verdict goes to a game thread. Perf proxies run alone on the host (parallel runs inflate frame
+    times).
+    Later in the round: the FTUE gate also read HUD labels ("Stick Rod", "BEST BANK") as tutorial steps; now a layer
+    without a Skip counts only when the spotlight sits on it, and "never repeats" is judged only after the tutorial
+    finished. The joystick gate took a rival that moves on its own and a blob under a first-person camera as the hero;
+    both are now excluded (idle movement, camera-matched x/z travel).

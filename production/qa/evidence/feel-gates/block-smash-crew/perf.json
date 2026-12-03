@@ -1,0 +1,40 @@
+{
+ "game": "block-smash-crew",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": false,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 0.6,
+  "pr": 0.6,
+  "shadows": true,
+  "buf": 101088
+ },
+ "after": {
+  "firstPr": 0.6,
+  "pr": 0.6,
+  "shadows": true,
+  "buf": 101088
+ },
+ "frames": 425,
+ "mainThreadMs": {
+  "p50": 7.5,
+  "p95": 13.2,
+  "max": 25.3
+ },
+ "longTasks": 2,
+ "softwareGlFps": 35,
+ "runtimeDowngradeSeen": false,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

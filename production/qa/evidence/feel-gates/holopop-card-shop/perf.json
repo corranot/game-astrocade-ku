@@ -1,0 +1,40 @@
+{
+ "game": "holopop-card-shop",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 2,
+  "pr": 1.75,
+  "shadows": false,
+  "buf": 859950
+ },
+ "after": {
+  "firstPr": 2,
+  "pr": 1.25,
+  "shadows": false,
+  "buf": 438750
+ },
+ "frames": 220,
+ "mainThreadMs": {
+  "p50": 2.9,
+  "p95": 5.1,
+  "max": 36.5
+ },
+ "longTasks": 140,
+ "softwareGlFps": 18.3,
+ "runtimeDowngradeSeen": true,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

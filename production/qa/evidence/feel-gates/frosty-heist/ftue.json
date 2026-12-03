@@ -1,0 +1,26 @@
+{
+ "game": "frosty-heist",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": true,
+  "skipWorks": true,
+  "guidanceAfter": false,
+  "neverRepeats": "NOT ASSESSED"
+ },
+ "firstStep": "Pine Pip",
+ "skipButton": false,
+ "lingering": "Pine Pip",
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": null
+ },
+ "verdict": "FAIL",
+ "why": [
+  "guidanceAfter"
+ ],
+ "errors": []
+}

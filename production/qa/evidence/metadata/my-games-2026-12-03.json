@@ -1,0 +1,21 @@
+{ "source": "Astrocade MCP list_my_games, 2026-12-03 14:20 UTC; games created in the last 30 days (ULID time) plus every private game",
+  "games": [
+ {"game_id":"01M8XPNP3XRXS0KX0ENW3JBHX7","title":"HoloPop Card Shop Studio","visibility":"private"},
+ {"game_id":"01M8WHVSTR3R6PCPZWEMDFQ7QK","title":"Sunset Carnival: Theme Park Revival","visibility":"private"},
+ {"game_id":"01M8WATJ9SFS7MNGB9XRKRMQ8K","title":"Dish Stack Frenzy: Cozy Kitchen","visibility":"private"},
+ {"game_id":"01M8W2AYB7QBS1SPEAWCQZH0F6","title":"Kitty Winter Skate: 3D Snow Park","visibility":"private"},
+ {"game_id":"01M8RFB452KEYRZKG8FV9AAENM","title":"Fix It Doodle: Pet Rescue","visibility":"public"},
+ {"game_id":"01M86DW148VER9R37N1CN95PEH","title":"NEKO ZOOMIES: The Great Toyroom Caper","visibility":"public"},
+ {"game_id":"01M864715VW2G1XCCDYA262YEZ","title":"Paws & Chaos: Sunbeam Kingdom","visibility":"public"},
+ {"game_id":"01M7YWVX1JHRJH2KJ0P7HRXCY9","title":"Block Smash Crew: Smash & Destroy Buildings","visibility":"public"},
+ {"game_id":"01M7YNER3F86YMCHGKYP3EZXYR","title":"Jelly Bump Party: 1-4 Player Sumo","visibility":"private"},
+ {"game_id":"01M7Y5W8MM2NWA5KPRQN4GNRC8","title":"Ice Cream Roll Art: DIY ASMR Maker","visibility":"public"},
+ {"game_id":"01M7XNBZ4G6HXCWJ8QW902Q4ES","title":"Soap Carving: Satisfying ASMR","visibility":"public"},
+ {"game_id":"01M7S3R108GQ3T2VKX5P9412MT","title":"Draw It Alive: Draw the Missing Part","visibility":"public"},
+ {"game_id":"01M7KYFYEV5SHEP0X8YKQCG2NP","title":"Pin & Bloom: Water Puzzle","visibility":"public"},
+ {"game_id":"01M7C5BWPZGS45D5RKJ1JWNDV7","title":"Rub It Away","visibility":"public"},
+ {"game_id":"01M7ACXJ0KBPKPRNKHJDM29W6R","title":"Winter Toy-Box: Snowball Arena","visibility":"public"},
+ {"game_id":"01M7A4D2P3GTM28T5AK1D2AFX1","title":"Aurora Heist: Egg Snatcher","visibility":"public"},
+ {"game_id":"01M7A427YW89MNWHDZK8X8V3GR","title":"Frosty Heist","visibility":"public"},
+ {"game_id":"01M6H8H0CNN2WGAA3VE9GEAFF9","title":"Reel & Hatch","visibility":"public"}
+]}

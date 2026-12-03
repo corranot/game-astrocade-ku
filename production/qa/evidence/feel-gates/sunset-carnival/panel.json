@@ -1,0 +1,38 @@
+{
+ "game": "sunset-carnival",
+ "gate": "panel-tap-outside",
+ "panels": [
+  {
+   "phase": "title",
+   "button": "h-menu Menu",
+   "panelArea": 0.21,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  },
+  {
+   "phase": "play",
+   "button": "h-menu Menu",
+   "panelArea": 0.21,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  }
+ ],
+ "verdict": "FAIL",
+ "errors": []
+}

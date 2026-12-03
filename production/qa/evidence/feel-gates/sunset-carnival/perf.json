@@ -1,0 +1,40 @@
+{
+ "game": "sunset-carnival",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1.2,
+  "pr": 0.9,
+  "shadows": false,
+  "buf": 227448
+ },
+ "after": {
+  "firstPr": 1.2,
+  "pr": 0.8,
+  "shadows": false,
+  "buf": 179712
+ },
+ "frames": 98,
+ "mainThreadMs": {
+  "p50": 7.9,
+  "p95": 14,
+  "max": 24.9
+ },
+ "longTasks": 97,
+ "softwareGlFps": 7.8,
+ "runtimeDowngradeSeen": true,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

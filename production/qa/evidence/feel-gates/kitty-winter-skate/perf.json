@@ -1,0 +1,40 @@
+{
+ "game": "kitty-winter-skate",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1,
+  "pr": 0.75,
+  "shadows": true,
+  "buf": 157950
+ },
+ "after": {
+  "firstPr": 1,
+  "pr": 0.75,
+  "shadows": true,
+  "buf": 157950
+ },
+ "frames": 202,
+ "mainThreadMs": {
+  "p50": 7.9,
+  "p95": 13.9,
+  "max": 51.8
+ },
+ "longTasks": 176,
+ "softwareGlFps": 16.3,
+ "runtimeDowngradeSeen": false,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

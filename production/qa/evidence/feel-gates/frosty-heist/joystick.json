@@ -1,0 +1,241 @@
+{
+ "game": "frosty-heist",
+ "gate": "joystick-1to1",
+ "maxDeg": 5,
+ "rows": [
+  {
+   "deg": 0,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -12.4,
+   "yawErr": -15.9,
+   "px": 32,
+   "world": 1.74
+  },
+  {
+   "deg": 180,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 13.5,
+   "yawErr": 17.6,
+   "px": 27,
+   "world": 1.44
+  },
+  {
+   "deg": 23,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -21.1,
+   "yawErr": -20.7,
+   "px": 28,
+   "world": 1.52
+  },
+  {
+   "deg": 202,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 12.7,
+   "yawErr": 21.5,
+   "px": 21,
+   "world": 1.23
+  },
+  {
+   "deg": 45,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -44.4,
+   "yawErr": -44.2,
+   "px": 78,
+   "world": 6.53
+  },
+  {
+   "deg": 225,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 13.4,
+   "yawErr": 22,
+   "px": 33,
+   "world": 2.53
+  },
+  {
+   "deg": 68,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 10.3,
+   "yawErr": 11.5,
+   "px": 38,
+   "world": 2.62
+  },
+  {
+   "deg": 247,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 15,
+   "yawErr": 18.6,
+   "px": 27,
+   "world": 2.52
+  },
+  {
+   "deg": 90,
+   "phase": "start",
+   "measured": false,
+   "screenErr": 24.4,
+   "yawErr": 18.1,
+   "px": 16,
+   "world": 1.1,
+   "why": "obstructed: 16 vs 28 free run"
+  },
+  {
+   "deg": 270,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -14.5,
+   "yawErr": -13,
+   "px": 23,
+   "world": 2.19
+  },
+  {
+   "deg": 113,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 29.6,
+   "yawErr": 21.1,
+   "px": 20,
+   "world": 1.28
+  },
+  {
+   "deg": 293,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -13.7,
+   "yawErr": -17.8,
+   "px": 25,
+   "world": 1.65
+  },
+  {
+   "deg": 135,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 26.3,
+   "yawErr": 20.7,
+   "px": 26,
+   "world": 1.47
+  },
+  {
+   "deg": 315,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -11.6,
+   "yawErr": -20.3,
+   "px": 23,
+   "world": 1.44
+  },
+  {
+   "deg": 158,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 18.9,
+   "yawErr": 17.7,
+   "px": 27,
+   "world": 3.07
+  },
+  {
+   "deg": 337,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -12.6,
+   "yawErr": -20.6,
+   "px": 22,
+   "world": 1.26
+  },
+  {
+   "deg": 0,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -9.7,
+   "yawErr": -12.4,
+   "px": 24,
+   "world": 2.15
+  },
+  {
+   "deg": 180,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 14.2,
+   "yawErr": 18.4,
+   "px": 28,
+   "world": 1.48
+  },
+  {
+   "deg": 90,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -25,
+   "yawErr": -18,
+   "px": 20,
+   "world": 1.43
+  },
+  {
+   "deg": -90,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 14.4,
+   "yawErr": 13.3,
+   "px": 28,
+   "world": 1.81
+  },
+  {
+   "deg": 45,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -26.5,
+   "yawErr": -20.9,
+   "px": 26,
+   "world": 1.46
+  },
+  {
+   "deg": -135,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 13.1,
+   "yawErr": 21.6,
+   "px": 23,
+   "world": 1.46
+  },
+  {
+   "deg": 135,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 26.6,
+   "yawErr": 20.9,
+   "px": 25,
+   "world": 2.58
+  },
+  {
+   "deg": -45,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -13.1,
+   "yawErr": -20.7,
+   "px": 36,
+   "world": 2.6
+  }
+ ],
+ "hero": {
+  "what": "Mesh children:1",
+  "depth": 1,
+  "meshes": 2,
+  "idleMove": 0,
+  "moveRight": 1.17,
+  "moveLeft": 0.73,
+  "reversesWithThumb": true
+ },
+ "measured": "23/24",
+ "framesPerWindow": 8,
+ "maxScreenErrDeg": 44.4,
+ "maxYawErrDeg": 44.2,
+ "verdict": "FAIL",
+ "anglesOver": 23,
+ "why": "23 of 23 angles off by > 5 deg (worst 44.4)",
+ "errors": []
+}
