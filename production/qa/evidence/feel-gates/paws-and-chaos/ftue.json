@@ -1,0 +1,28 @@
+{
+ "game": "paws-and-chaos",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": true,
+  "skipWorks": false,
+  "guidanceAfter": false,
+  "neverRepeats": false
+ },
+ "firstStep": "TAP THE PAW!",
+ "skipButton": false,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": null
+ },
+ "lingering": "TAP THE PAW!",
+ "verdict": "FAIL",
+ "why": [
+  "skipWorks",
+  "neverRepeats",
+  "guidanceAfter"
+ ],
+ "errors": []
+}

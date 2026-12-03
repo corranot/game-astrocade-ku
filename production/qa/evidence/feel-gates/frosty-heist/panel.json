@@ -1,0 +1,23 @@
+{
+ "game": "frosty-heist",
+ "gate": "panel-tap-outside",
+ "panels": [
+  {
+   "phase": "title",
+   "button": "helpBtn ?",
+   "panelArea": 0.4,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "BODY",
+   "closed": false,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "FAIL",
+   "why": "stays open"
+  }
+ ],
+ "verdict": "FAIL",
+ "errors": []
+}

@@ -1,0 +1,40 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": true,
+  "buf": 631800
+ },
+ "after": {
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": true,
+  "buf": 631800
+ },
+ "frames": 85,
+ "mainThreadMs": {
+  "p50": 6.6,
+  "p95": 10.8,
+  "max": 19.2
+ },
+ "longTasks": 84,
+ "softwareGlFps": 7,
+ "runtimeDowngradeSeen": false,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

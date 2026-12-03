@@ -1,0 +1,221 @@
+{
+ "source": "GET astrocade-api-prod.com/v3/games?view=profile&username=Larisha (live) + list_my_games",
+ "at": "2026-12-03T14:32:23.014Z",
+ "games": [
+  {
+   "id": "01M8XPNP3XRXS0KX0ENW3JBHX7",
+   "title": "HoloPop Card Shop Studio",
+   "visibility": "private",
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "description": "NOT ASSESSED: a private draft description is not exposed (list_versions gives save notes only)"
+   }
+  },
+  {
+   "id": "01M8WHVSTR3R6PCPZWEMDFQ7QK",
+   "title": "Sunset Carnival: Theme Park Revival",
+   "visibility": "private",
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "description": "NOT ASSESSED: a private draft description is not exposed (list_versions gives save notes only)"
+   }
+  },
+  {
+   "id": "01M8WATJ9SFS7MNGB9XRKRMQ8K",
+   "title": "Dish Stack Frenzy: Cozy Kitchen",
+   "visibility": "private",
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "description": "NOT ASSESSED: a private draft description is not exposed (list_versions gives save notes only)"
+   }
+  },
+  {
+   "id": "01M8W2AYB7QBS1SPEAWCQZH0F6",
+   "title": "Kitty Winter Skate: 3D Snow Park",
+   "visibility": "private",
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "description": "NOT ASSESSED: a private draft description is not exposed (list_versions gives save notes only)"
+   }
+  },
+  {
+   "id": "01M8RFB452KEYRZKG8FV9AAENM",
+   "title": "Fix It Doodle: Pet Rescue",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "WARN",
+   "fails": [],
+   "warns": [
+    "[SEEN theme-taxonomy toys def.; effect INFERRED] mixed signal: described as a no-fail toy but has a leaderboard (a leaderboard rules out Toys)"
+   ],
+   "info": {
+    "titleNounsInDescription": "0/1"
+   }
+  },
+  {
+   "id": "01M86DW148VER9R37N1CN95PEH",
+   "title": "NEKO ZOOMIES: The Great Toyroom Caper",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "1/2"
+   }
+  },
+  {
+   "id": "01M864715VW2G1XCCDYA262YEZ",
+   "title": "Paws & Chaos: Sunbeam Kingdom",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "WARN",
+   "fails": [],
+   "warns": [
+    "[SEEN theme-taxonomy toys def.; effect INFERRED] mixed signal: described as a no-fail toy but has a leaderboard (a leaderboard rules out Toys)"
+   ],
+   "info": {
+    "titleNounsInDescription": "0/2"
+   }
+  },
+  {
+   "id": "01M7YWVX1JHRJH2KJ0P7HRXCY9",
+   "title": "Block Smash Crew: Smash & Destroy Buildings",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "1/3"
+   }
+  },
+  {
+   "id": "01M7YNER3F86YMCHGKYP3EZXYR",
+   "title": "Jelly Bump Party: 1-4 Player Sumo",
+   "visibility": "private",
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "description": "NOT ASSESSED: a private draft description is not exposed (list_versions gives save notes only)"
+   }
+  },
+  {
+   "id": "01M7Y5W8MM2NWA5KPRQN4GNRC8",
+   "title": "Ice Cream Roll Art: DIY ASMR Maker",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "2/2"
+   }
+  },
+  {
+   "id": "01M7XNBZ4G6HXCWJ8QW902Q4ES",
+   "title": "Soap Carving: Satisfying ASMR",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "1/2"
+   }
+  },
+  {
+   "id": "01M7S3R108GQ3T2VKX5P9412MT",
+   "title": "Draw It Alive: Draw the Missing Part",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "2/2"
+   }
+  },
+  {
+   "id": "01M7KYFYEV5SHEP0X8YKQCG2NP",
+   "title": "Pin & Bloom: Water Puzzle",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "0/1"
+   }
+  },
+  {
+   "id": "01M7C5BWPZGS45D5RKJ1JWNDV7",
+   "title": "Rub It Away",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "1/1"
+   }
+  },
+  {
+   "id": "01M7ACXJ0KBPKPRNKHJDM29W6R",
+   "title": "Winter Toy-Box: Snowball Arena",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "1/1"
+   }
+  },
+  {
+   "id": "01M7A4D2P3GTM28T5AK1D2AFX1",
+   "title": "Aurora Heist: Egg Snatcher",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "0/2"
+   }
+  },
+  {
+   "id": "01M7A427YW89MNWHDZK8X8V3GR",
+   "title": "Frosty Heist",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "1/2"
+   }
+  },
+  {
+   "id": "01M6H8H0CNN2WGAA3VE9GEAFF9",
+   "title": "Reel & Hatch",
+   "visibility": "public",
+   "leaderboard": true,
+   "verdict": "PASS",
+   "fails": [],
+   "warns": [],
+   "info": {
+    "titleNounsInDescription": "2/2"
+   }
+  }
+ ]
+}
