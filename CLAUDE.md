@@ -97,6 +97,12 @@ How it fits the existing rules:
 - **The look is evidence.** Retained screenshots in `production/qa/evidence/`
   show the standard was met (see Coding Standards), and a 60 FPS check on a
   mobile-sized viewport is part of done.
+- **Shared AAA Studio Craft Kit & Automated UI Lint (MANDATORY, 3 Dec 2026 — `.claude/rules/aaa-craft-kit.md`).**
+  Every new game and major visual/UI/FX/audio polish pass reuses the shared plain-JS ES modules in `tools/kit/`
+  copied verbatim (`render-preset.js`, `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`, `bake.js`; byte-identical
+  enforced by `tools/ci-checks.sh` + `tools/check-aaa-craft.mjs`), optimizes raw build-time assets with
+  `tools/optimize-assets.sh`, and passes the shared Playwright UI lint gate `node tools/ui-lint.mjs <game>` across
+  `360x640`, `360x780`, `412x915` × 7 languages (zero clipped/Indic-cut/overlapping/low-contrast HUD or canvas signs).
 
 ## Plan Before Building (MANDATORY)
 
