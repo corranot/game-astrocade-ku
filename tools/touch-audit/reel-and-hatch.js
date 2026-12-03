@@ -30,9 +30,9 @@ module.exports = async (A) => {
     s = await st(); if (s.tut >= s.done) break;
     if (!seen.has(s.tut)) { seen.add(s.tut); tutAt.push(s.tut + '@' + ((Date.now() - t0) / 1000).toFixed(1) + 's/$' + Math.round(s.cash)); await A.shot('tut-' + s.tut); }
     if (s.fish === 'wait' && !castAt) castAt = Date.now();
-    if (s.fish === 'bite') {
+    if (s.fish === 'bite') { // the "!" shows on the frame after the bite starts, so the tap waits for it
       if (castAt) { waits.push((Date.now() - castAt) / 1000); castAt = 0; }
-      if (biteByBang === null) { await tapId('bite'); for (let i = 0; i < 6; i++) { await A.wait(80); biteByBang = (await st()).fish; if (biteByBang !== 'bite') break; } if (biteByBang === 'bite') console.log('  bite tap missed: ' + JSON.stringify(await G(() => { const e = document.getElementById('bite'), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); const { fish: { FISH }, play: { INPUT } } = window.__RH; return { at: [x | 0, y | 0], top: t && (t.id || t.className || t.tagName), hide: e.classList.contains('hide'), t: FISH.t, win: FISH.win, cpd: INPUT.castPointerDown, held: INPUT.castHeld }; }))); await A.shot('bite-tapped'); } else await tapId('bCast');
+      if (biteByBang === null) { for (let i = 0; i < 8 && !(await tapId('bite')); i++) await A.wait(40); for (let i = 0; i < 6; i++) { await A.wait(80); biteByBang = (await st()).fish; if (biteByBang !== 'bite') break; } if (biteByBang === 'bite') console.log('  bite tap missed: ' + JSON.stringify(await G(() => { const e = document.getElementById('bite'), r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); const { fish: { FISH }, play: { INPUT } } = window.__RH; return { at: [x | 0, y | 0], top: t && (t.id || t.className || t.tagName), hide: e.classList.contains('hide'), t: FISH.t, win: FISH.win, cpd: INPUT.castPointerDown, held: INPUT.castHeld }; }))); await A.shot('bite-tapped'); } else await tapId('bCast');
       continue;
     }
     if (['hook', 'reel'].includes(s.fish)) { await tapId('bCast'); await A.wait(90); continue; }
