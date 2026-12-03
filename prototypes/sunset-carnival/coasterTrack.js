@@ -4,7 +4,7 @@
 // headlights). The train rides the pure RideSim from coasterRide.js.
 
 import { buildTrack, frameAt, pylonSpots, RideSim, CAR_GAP, CARS } from './coasterRide.js';
-import { Builder, M, sweep, roundBox, lathe, mergeGeos, bake, kitMaterial } from './staticMerge.js';
+import { Builder, M, sweep, roundBox, lathe, mergeGeos, bake, kitMaterial, GEO } from './staticMerge.js';
 import { DirtGrid } from './dirtGrid.js';
 import { DirtSurface } from './dirtSurface.js';
 
@@ -17,7 +17,7 @@ export class Coaster {
     this.group = new T.Group(); scene.add(this.group);
     this.f = {}; this._m = new T.Matrix4(); this._q = new T.Quaternion();
     // --- rails + spine, sampled every 3rd point, one geometry with uv.x = metres along the loop
-    const step = 3, lp = [], rp = [], sp = [];
+    const step = GEO.lite ? 4 : 3, lp = [], rp = [], sp = []; // low tier: a coarser sweep (the rails stay round)
     for (let i = 0; i < t.N; i += step) {
       const f = frameAt(t, i * t.ds, {});
       lp.push([f.x - f.rx * GAUGE, f.y - f.ry * GAUGE, f.z - f.rz * GAUGE]);
@@ -25,7 +25,7 @@ export class Coaster {
       sp.push([f.x - f.ux * 0.32, f.y - f.uy * 0.32, f.z - f.uz * 0.32]);
     }
     const L = t.L;
-    const geos = [sweep(lp, 0.08, 6, true), sweep(rp, 0.08, 6, true), sweep(sp, 0.14, 6, true)];
+    const rs = GEO.lite ? 5 : 6, geos = [sweep(lp, 0.08, rs, true), sweep(rp, 0.08, rs, true), sweep(sp, 0.14, rs, true)];
     for (const g of geos) { g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); }
     const railGeo = mergeGeos(geos);
     this.railGrid = new DirtGrid({ w: 256, h: 1 });
@@ -34,7 +34,7 @@ export class Coaster {
     this.group.add(this.rails);
     // --- cross-ties every ~1.1 m (instanced, bevelled)
     const tieStep = Math.max(1, Math.round(1.1 / t.ds)), nTies = Math.floor(t.N / tieStep);
-    const tieGeo = bake(roundBox(0.16, 0.1, 1.15, 0.03, 1), null, 0xffffff);
+    const tieGeo = bake(GEO.lite ? new T.BoxGeometry(0.16, 0.1, 1.15) : roundBox(0.16, 0.1, 1.15, 0.03, 1), null, 0xffffff); // 180 ties: plain blocks on low tier
     this.ties = new T.InstancedMesh(tieGeo, mats.wood, nTies); this.ties.castShadow = true;
     const m = new T.Matrix4(), basis = new T.Matrix4();
     for (let k = 0; k < nTies; k++) {
@@ -60,7 +60,7 @@ export class Coaster {
       this.legs.setColorAt(k, new T.Color(0xf2efe8));
     });
     this.group.add(this.legs);
-    const footGeo = bake(lathe([[0.42, 0], [0.42, 0.18], [0.3, 0.26], [0.16, 0.32]], 10), null, 0xd8d0c0);
+    const footGeo = bake(lathe([[0.42, 0], [0.42, 0.18], [0.3, 0.26], [0.16, 0.32]], GEO.lite ? 7 : 10), null, 0xd8d0c0);
     this.foots = new T.InstancedMesh(footGeo, mats.matte, foots.length); this.foots.receiveShadow = true;
     foots.forEach((p, k) => { m.makeTranslation(p[0], 0, p[2]); this.foots.setMatrixAt(k, m); });
     this.group.add(this.foots);
