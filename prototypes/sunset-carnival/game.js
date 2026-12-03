@@ -35,7 +35,7 @@ import { defaultSave, mergeLateSave, canPlace, PARKS } from './parks.js';
 
 const DEFAULT_CFG = {
   washer: { sprayPower: 10, sprayRadius: 1.2, range: 9.5 },
-  player: { moveSpeed: 3.5, lookSensitivity: 0.005 },
+  player: { moveSpeed: 3.5, lookSensitivity: 0.005, idleLevelSec: 2.5, idlePitch: 0.2, idleLevelRate: 1.2 },
   repair: { holdSeconds: 0.65 },
   paint: { colors: ['#ff5a5f', '#ffb400', '#18c2b4', '#ff7ac6', '#8b5cf6', '#34d399'], flowStep: 0.05, flowRate: 1 },
   quality: { tier: 'auto', bloomStrength: 0.42, bloomThreshold: 0.86 },
@@ -249,6 +249,10 @@ class SunsetCarnival {
     const look = I.takeLook(); const sens = cfg.player.lookSensitivity * (this.mode === 'decor' ? 0 : 1);
     if (this.mode !== 'decor') { P.yaw = wrapAngle(P.yaw - look.x * sens); P.pitch = clampPitch(P.pitch - look.y * sens); }
     const mv = I.moveVector(); const moving = Math.hypot(mv.x, mv.y) > 0.05;
+    // open park, hands off: ease a downward look back up so the rides (not the plaza floor) fill the portrait frame
+    this.idleT = (look.x || look.y || moving) ? 0 : (this.idleT || 0) + rdt;
+    const pc = cfg.player, lv = pc.idlePitch ?? 0.2;
+    if (this.mode === 'walk' && this.prog.stage === 'done' && !this.hud.modalOpen && this.idleT > (pc.idleLevelSec ?? 2.5) && P.pitch < lv) P.pitch = Math.min(lv, P.pitch + (pc.idleLevelRate ?? 1.2) * rdt * (lv - P.pitch + 0.05));
     if (this.mode === 'walk' && !this.hud.modalOpen && this.cascadeT < 0) {
       const res = stepWalker(P, P.yaw, mv, dt, cfg.player.moveSpeed, this.world.colliders, this.world.bounds);
       P.x = res.x; P.z = res.z; if (moving) this.walkT = (this.walkT || 0) + dt;

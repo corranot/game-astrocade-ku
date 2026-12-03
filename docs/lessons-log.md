@@ -1697,3 +1697,13 @@ coaster (sweep every 4th point, 5-sided rails, plain-box ties, 7-segment feet), 
 material per ~22 m cell so a batch out of view is culled whole. Guarded perf then passed 3/3 (p95 13.0-14.0, reference
 p50 4.8-5.3). *Rule:* judge perf only on the guarded gate, run 3x; when margin is thin, merge per area (not per
 material across the whole map) so frustum culling still works.
+
+224. **Fixing the start view is not enough: every view the player is left in must frame the rides** (Sunset Carnival
+perf r3 review, 3 Dec 2026). *Broke:* the coordinator rejected shots where ~45% of the portrait frame was empty
+near cobblestone. The default start view was fine (17% near floor); the bad shots were a walked-to spot left looking
+slightly down (pitch -0.05, the same pose some ride exits set), 35% near floor. The r2 fix only raised the start pitch.
+*Worked:* in the open park, after 2.5 s with no look or move input the camera eases back up to the framing pitch
+(tuning in `game_config.json`), so any idle view settles with the rides filling the frame. *Guard:*
+`tools/findings-check.js` FAIL `groundband` (opt-in `plan.ground`): for each listed view setup, the share of screen rows
+whose centre ray meets the floor within 6 m must stay <= `max` (Sunset 0.25); self-test fixture case added. *Rule:* a
+framing fix is checked on the views a player ends up in (after walking, after a ride, after a panel), not only the spawn.
