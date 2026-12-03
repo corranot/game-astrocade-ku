@@ -1237,8 +1237,18 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     beams: 68 -> 46-54 with no feature cut; measuring per-object draws (`onBeforeRender` per camera) instead of
     guessing. *Rule:* a plan budget is a gate, never a note; run a code-reading bug hunt alongside the touch audit,
     and test lost lifts with a different pointer id in another screen zone, not only the same id.
+184. **A toast fired inside a menu hides behind it; trigger every message from every state (Dish Stack Frenzy red team, 3 Dec 2026).**
+    *Broke:* the toast had z-index 24 and menus 30, so "Need 80 coins" and "Steady Hands Lv.2!" fired from the Upgrades
+    and Sets menus showed as a dimmed strip cut off by the panel edge: the answer to a tap was lost and the text was
+    cut. Three earlier review rounds missed it because they shot toasts only over open play. Also `hemiFever` was
+    declared but never wired, so Fever's golden-hour light never happened, and a golden dish (pale tint) read as a
+    dirty bowl. *Worked:* a notification probe that fires each toast from each state (open play, menu, wrap card,
+    empty board, locked vault) and shoots it; a fresh-eyes code read then caught the toast aligning to the hidden wrap
+    card when a menu sits over it, and an async `suspend()` race. *Rule:* a message layer sits above every panel it
+    can fire from and is placed against the panel that is visible; audit notifications by trigger x state, not by
+    screen; grep for declared-but-unused look values (colours, lights) in every review.
 
-184. **Coordinator visual review of Sunset Carnival (3 Dec 2026).** *Broke:* guests' hair shell covered their faces
+185. **Coordinator visual review of Sunset Carnival (3 Dec 2026).** *Broke:* guests' hair shell covered their faces
     (a sphere cap reaching below the eyes, open at the bottom) and the instance tint turned hands, neck and shoes
     the shirt colour; guests pushed out of the player's 2.8 m ring stacked inside each other; the goal pill wrapped
     to two lines; the decor strip cut its last card at the screen edge; the Polaroid photographed whatever wall the

@@ -177,7 +177,7 @@ export class DishField {
       this.by[type] = { body, band, handle, list: [] };
     }
     this.dummy = new THREE.Object3D();
-    this.white = new THREE.Color(1, 1, 1); this.goldTint = new THREE.Color(1.0, 0.86, 0.5);
+    this.white = new THREE.Color(1, 1, 1); this.goldTint = new THREE.Color('#FFC13B'); // saturated gold: reads as a 2.5x treasure at phone size
   }
 
   /** A new dish view (kept until release()). */
