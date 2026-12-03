@@ -1409,7 +1409,29 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     reward owed is written to the save before its sheet opens; a pulled live game gets its own `-wish` or `-live`
     folder, never an existing game's folder.
 
-200. **A reuse-mode audit finds what three finger modes cannot, and one stuck flag can freeze a whole FTUE** (Reel &
+200. **An effect that "comes from the tool" must be checked at the nozzle, with lookAt's axis in mind (Sunset Carnival,
+    3 Dec 2026).** *Broke:* the owner saw the pressure-washer water as a faint column rising from the bottom of the
+    screen with splashes floating at the reticle. Root cause: the jet cylinder was built along -Z, but `Object3D.lookAt`
+    points a mesh's +Z at the target, so the jet ran backwards from the nozzle through the camera. The vacuum's suction
+    cone was never positioned at all (it sat at the world origin), and paint mist left the can along the camera's view
+    axis, so it never met the reticle. Splash used the warm glow sprite and looked golden. *Worked:* one stream tube
+    rebuilt per frame along a quadratic curve from the nozzle tip (leaving along the wand) to the hit point, fanning
+    out with scrolling streaks; blue-white droplets and mist on normal blending; a wet ring at the hit; a pressure buzz
+    in the hand while spraying; the same tube as a soft colour cone for paint; the suction cone placed at the nozzle
+    and aimed at the debris. *Rule:* every tool effect gets a 2x crop at its origin and at its impact before review;
+    geometry meant for `lookAt` is built along +Z.
+
+201. **Anything glued to a camera-held tool is built after the camera moves (Sunset Carnival, 3 Dec 2026).** *Broke:* the
+    owner asked that the water jet always be straight and stay on the nozzle while walking. The jet was a curve, and
+    it was built in the game update from the tool's world matrix of the previous frame, because the camera is placed
+    in render(); walking or turning left a gap between nozzle and jet. *Worked:* tools only record their target
+    during update; `rig.lateUpdate()` runs after `camera.updateMatrixWorld()` and builds the straight jet, paint cone
+    and suction cone from this frame's nozzle. Sprites closer than ~1.7 m fade out, and spray particles live 0.2-0.3 s,
+    so walking forward does not drag a blob trail across the lens. `tests/nozzle-move.js` holds the spray by real touch
+    while walking and turning and fails on any nozzle gap over 1 px or bend over 1 mm. *Rule:* first-person tool FX are
+    built in a late pass after the camera, and get a moving capture, not only a still one.
+
+202. **A reuse-mode audit finds what three finger modes cannot, and one stuck flag can freeze a whole FTUE** (Reel &
     Hatch Wave 6, 3 Dec 2026). *Broke:* with no lift ever reaching the game (Android after a lost lift), a tap on CAST
     became an endless charge, the joystick walked the hero forever, and the action button acted through the shim's
     click but left its pending tap flag set; that flag read as "thumb busy", so the Golden Run never ended and unlock
@@ -1423,4 +1445,3 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     degrees. A HUD pill added over the world needs adding to the list that hides world tags under HUD pieces.
     *Rule:* every lift-dependent state (holds, sticks, pending taps, busy flags) must clear without its lift, and the
     reuse audit must reach the end of the tutorial, not just press buttons.
-
