@@ -44,6 +44,7 @@ const DEFAULT_CFG = {
 const COL_KEYS = ['col_coral', 'col_gold', 'col_teal', 'col_pink', 'col_violet', 'col_mint'];
 const STAR_GOLD = '#ffd86a';
 const EYE = 1.65, START = { x: 0, z: 11.5 };
+const OPEN_CROWD = [[-1.7, 8.5], [0.2, 8.0], [1.9, 8.6], [-3.1, 7.3], [3.2, 7.2], [-0.9, 6.6], [1.1, 6.3]]; // the opening crowd, 3.5-6 m ahead of the hero
 const ARCH = new THREE_V(0, 1.3, 13.5), TOWER = new THREE_V(-6.5, 1.6, 5.7), GATE = new THREE_V(11.1, 1.0, 5.4), DOCK = new THREE_V(FERRIS.x, 1.0, FERRIS.z + 3.4);
 function THREE_V(x, y, z) { return { x, y, z }; }
 const deep = (a, b) => { const o = JSON.parse(JSON.stringify(a)); if (b && typeof b === 'object') for (const k of Object.keys(b)) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && o[k] ? deep(o[k], b[k]) : b[k]; return o; };
@@ -569,7 +570,10 @@ class SunsetCarnival {
       const after = this._aerialShot();
       this.mode = 'reveal';
       this.closeBA = beforeAfter(this.root.querySelector('#ui'), before, after, { before: t('ba_before'), after: t('ba_after'), drag: t('ba_drag'), open: t('b_open') }, () => {
-        this.closeBA(); this.closeBA = null; this.mode = 'walk'; this.s.opened = true; if (r.advanced) this._stageClear(r);
+        this.closeBA(); this.closeBA = null; this.mode = 'walk'; this.s.opened = true;
+        Object.assign(this.player, { x: START.x, z: START.z + 1, yaw: 0, pitch: 0.12 }); // face the revived park: guests stream in past the hero, rides fill the frame
+        if (r.advanced) this._stageClear(r);
+        OPEN_CROWD.forEach(([x, z], i) => this.visitors.spawnAt(x, z, 3.2 + i * 0.15)); // the first guests turn and cheer for the hero, then stroll off
         for (let i = 0; i < 4; i++) this.visitors.spawn(true);
         this.hud.hint(t('h_tycoon'), 5000); this._refreshHUD(true); this.save(true);
       }, onTap);

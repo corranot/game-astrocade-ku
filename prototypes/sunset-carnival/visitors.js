@@ -69,6 +69,12 @@ export class Visitors {
 
   get count() { return this.list.length; }
 
+  /** Adds an already-paid guest at (x, z) who turns to the hero (+z) and cheers for `cheer` s, then strolls off. */
+  spawnAt(x, z, cheer = 0) {
+    const g = this.spawn(false); if (!g) return null;
+    g.x = x; g.z = z; g.yaw = Math.PI; g.path.length = 0; g.clap = cheer; g.jump = cheer ? 0.8 : 0; this._next(g); return g;
+  }
+
   /** Adds one guest at the entrance (returns it). */
   spawn(atGate = true) {
     if (this.list.length >= MAXG) return null;

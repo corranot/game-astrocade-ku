@@ -1267,3 +1267,10 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
    orbits the park centre, not the player, and was checked from two headings before the audit. *Rule:* check a
    camera that depends on the player's position from the real audit flow and from at least two positions. Keep
    floor textures that cover the whole view calm: small tone steps, no saturated stripes.
+
+187. **A key moment's camera must face what the moment is about (Sunset Carnival, 3 Dec 2026).** *Broke:* after
+   Open Park! the hero still faced the entrance arch, so the new guests walked straight into the camera and the shot
+   showed a crowd and empty floor, not the revived park. At 360x640 the centred side column also rose into the hint
+   card. *Worked:* turn the hero to face the park and spawn the first guests ahead of the hero, cheering toward it.
+   Pin the side column below the hint's lowest possible edge. *Rule:* for each key moment, set the hero's pose so the
+   subject fills the frame, and run the audit at 360x640 as well as 360x780.
