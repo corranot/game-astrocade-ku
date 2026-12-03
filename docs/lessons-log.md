@@ -1689,3 +1689,15 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     next digest. First digest: `docs/knowledge/2026-12-04-digest.md` (batching, skinned meshes, layout reads, perf
     noise, chase camera, FTUE, HUD motion). Note: Reel & Hatch is on three.js r161, so BatchedMesh `addInstance`
     (r166+) is not available there.
+
+223. **Count draw calls before tuning pixels: one baked mesh per static instanced family** (Reel & Hatch wave 6 perf,
+    3 Dec 2026). *Broke:* the 4x-CPU perf gate read p95 19-23 ms; pixel ratio was already at its floor, and a profile
+    showed the frame was per-draw GL work, not pixels or game logic. 52 draws at the spawn view: six pier instanced
+    families plus lamps, deco pairs per sea, three farm glass walls, a rim+arrow pair, a far hut sign 800 m away and
+    a neighbour farm's creatures 45 m off. *Worked:* bake static instanced families (matrix + instance colour into
+    vertex colour, sway pivots moved with the instance) into one mesh; one shared glass mesh for all farms; rim and
+    arrow as one RGBA vertex-coloured geometry; hide far neighbour farms with hysteresis and a grow-in; draw only the
+    camera-facing side of one-sided signs. 52 -> 30 draws (hero body, eyes and mouths also one skinned draw), same picture. *Rule:* before a perf round, run a
+    renderBufferDirect probe at the gate view and list every draw with its owner; merge or cull anything static,
+    far or back-facing first. A same-moment A/B (old build vs new, alternating order) is the only fair read on a
+    noisy cloud host.
