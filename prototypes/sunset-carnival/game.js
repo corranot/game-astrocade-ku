@@ -105,7 +105,7 @@ class SunsetCarnival {
     this.audio = new Audio();
     this.post = new PostFX(r, this.scene, this.camera, { bloom: TI.bloom && this.ar.bloom, strength: cfg.quality.bloomStrength, threshold: cfg.quality.bloomThreshold, radius: 0.55 });
     // state
-    this.prog = new Progression('clear'); this.player = { x: START.x, z: START.z, yaw: 0, pitch: 0.12 }; this.mode = 'walk';
+    this.prog = new Progression('clear'); this.player = { x: START.x, z: START.z, yaw: 0, pitch: 0.2 }; this.mode = 'walk';
     this.revive = 0; this.reviveTarget = 0; this.night = 0; this.nightTarget = 0; this.time = 0; this.timeScale = 1; this.slowT = 0; this.shake = 0; this.fovKick = 0;
     this.combo = 0; this.comboT = 0; this.holdT = 0; this.prevSpray = null; this.cascadeT = -1; this.beats = []; this.beatCd = 0; this.ftueStep = 0;
     this.paintSel = 0; this.ride = null; this.run = null; this.guestT = 1; this.payT = 0; this.bootT = performance.now();
@@ -203,7 +203,7 @@ class SunsetCarnival {
     this._refreshHUD(true);
   }
   toolFor() { if (this.mode === 'rideC' || this.mode === 'rideF' || this.mode === 'decor' || this.mode === 'photo') return 'none'; return { clear: 'vac', wash: 'wash', repair: 'weld', paint: 'paint', power: 'weld', testride: 'none', open: 'shears', done: 'none' }[this.prog.stage]; }
-  _toPlayerStart() { this.player.x = START.x; this.player.z = START.z; this.player.yaw = 0; this.player.pitch = 0.12; } // a little up: the rides fill the portrait frame, not the deck
+  _toPlayerStart() { this.player.x = START.x; this.player.z = START.z; this.player.yaw = 0; this.player.pitch = 0.2; } // a little up: the rides fill the portrait frame, not the deck
   _applyUpgrades() { this.coaster.speedMul = coasterSpeed(this.s.eco); this.stalls.setLevel(this.s.eco.up.stalls); }
 
   // ---------- wiring of HUD buttons
@@ -588,7 +588,7 @@ class SunsetCarnival {
       this.mode = 'reveal';
       this.closeBA = beforeAfter(this.root.querySelector('#ui'), before, after, { before: t('ba_before'), after: t('ba_after'), drag: t('ba_drag'), open: t('b_open') }, () => {
         this.closeBA(); this.closeBA = null; this.mode = 'walk'; this.s.opened = true;
-        Object.assign(this.player, { x: START.x, z: START.z + 1, yaw: 0, pitch: 0.12 }); // face the revived park: guests stream in past the hero, rides fill the frame
+        Object.assign(this.player, { x: START.x, z: START.z + 1, yaw: 0, pitch: 0.2 }); // face the revived park: guests stream in past the hero, rides fill the frame
         if (r.advanced) this._stageClear(r);
         OPEN_CROWD.forEach(([x, z], i) => this.visitors.spawnAt(x, z, 3.2 + i * 0.15)); // the first guests turn and cheer for the hero, then stroll off
         for (let i = 0; i < 4; i++) this.visitors.spawn(true);
@@ -677,7 +677,7 @@ class SunsetCarnival {
       }, () => { this.s.eco.cash += n; this.hud.setCash(this.s.eco.cash); this.audio.play('fanfare'); haptic('success'); this.beat('vault', 1.0); this.save(true); });
       return;
     }
-    if (vaultStatus(this.s.retention, Date.now()).ready) this.hud.hint(t('vault_ready'), 4000);
+    if (vaultStatus(this.s.retention, Date.now()).ready) this.hud.toast(t('vault_title') + ': ' + t('vault_ready'), true); // a solid toast in the stack, never a floating pill in the sky
   }
 
   // ---------- night
@@ -1073,7 +1073,7 @@ class SunsetCarnival {
     this.renderer.setPixelRatio(this.ar.dpr); this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post.resize(w, h);
     // portrait phones: widen the vertical view so the sideways view stays near 50 degrees
-    this.baseFov = Math.max(70, Math.min(86, 2 * Math.atan(Math.tan(0.5) / Math.max(0.3, w / h)) * 180 / Math.PI));
+    this.baseFov = Math.max(70, Math.min(76, 2 * Math.atan(Math.tan(0.5) / Math.max(0.3, w / h)) * 180 / Math.PI));
     this.input && (this.input.stickR = Math.min(60, w * 0.16));
     this._cw = this.canvas.clientWidth || w; this._ch = this.canvas.clientHeight || h; // per-frame code reads these, never the DOM (no forced layout)
     this.hud.relayout && this.hud.relayout();

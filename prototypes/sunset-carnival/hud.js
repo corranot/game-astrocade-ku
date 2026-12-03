@@ -246,6 +246,7 @@ export class HUD {
     const f = this.el.ftue;
     if (!step) { f.hidden = true; return; }
     if (f.dataset.g !== glyph) f.dataset.g = glyph; // 'drag' | 'swipe': an animated hand inside the ring shows the gesture
+    const hs = x < (this.ui.clientWidth || 360) / 2 ? 'r' : 'l'; if (f.dataset.hs !== hs) f.dataset.hs = hs; // tap/hold hand comes in from the open side, never over the button's label
     f.hidden = false; f.style.setProperty('--fx', x + 'px'); f.style.setProperty('--fy', y + 'px'); f.style.setProperty('--fr', r + 'px');
     if (this.el.ftx.textContent !== text) { this.el.ftx.textContent = text; this.el.fico.innerHTML = icon ? ico(icon) : ''; const c = f.querySelector('.card'); c.classList.remove('fin'); void c.offsetWidth; c.classList.add('fin'); }
     this.el.fst.textContent = `${idx}/${total}`; this.el.fpb.style.width = ((idx - 1) / total * 100).toFixed(1) + '%';
