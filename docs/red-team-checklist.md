@@ -137,8 +137,8 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Animated cover**: a cover called animated must have a live `thumbnailUrl` ending `.gif`, or `.webp` outside
       `/assets/images/` (web card rule, live chunk 12m5940c_ay_-.js); MCP covers are always stills (4 Dec 2026).
 - [ ] **Cover title == game title**: every word of the title on a cover matches the game's current title in
-      `list_my_games` word for word, subtitle after the colon included; a generated cover that drops, shortens or
-      rewords any part of it is rejected before `set_thumbnail` (coordinator review, 4 Dec 2026).
+      `list_my_games` word for word, subtitle after the colon and punctuation (the colon itself) included; a generated cover that drops,
+      shortens or rewords any part of it, or loses the colon, is rejected before `set_thumbnail` (coordinator review, 4 Dec 2026).
 
 ## Report hygiene (EYE)
 
