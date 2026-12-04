@@ -77,6 +77,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
       render, never after it; a shot with the 3D view missing behind the HUD is a defect (243).
 - [ ] **Light tier removes passes**: on a CPU-throttled 10x run the game boots in its light tier (no shadow map, no
       MSAA, DPR <= 1) and one slow second at runtime turns the shadow pass off; the potato perf gate is run (245).
+- [ ] **Light boot is light before frame one**: on the light tier, painted canvases of 256x256 or more are uploaded at
+      half size, flat-shaded parts share the smooth program, and no loop interleaves style writes with layout reads
+      (count `renderer.info.programs` at the first frame; lessons drop-in 2026-12-04-paws-neko-potato-boot).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 

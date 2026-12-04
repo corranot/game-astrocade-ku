@@ -260,9 +260,12 @@ function rrect(g, x, y, w, h, r) {
   g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 
+/** Light tier: big painted textures are drawn at half size (a quarter of the upload and mip work on a slow phone). */
+let TEX_K = 1;
 function canvasTex(w, h, draw, repeat) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
+  const k = w * h >= 65536 ? TEX_K : 1, cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+  const g = cv.getContext('2d'); if (k !== 1) g.scale(k, k);
+  draw(g, w, h);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
@@ -1368,11 +1371,10 @@ class UIManager {
   }
   /** Long titles shrink to fit the frame. */
   fitTitle() {
-    for (const [id, base] of [['t1', 88], ['t2', 44], ['banT', 72]]) {
-      const el = this.$(id); el.style.fontSize = '';
-      const u = this.root.getBoundingClientRect().width / 720 || 1, max = 660 * u;
-      if (el.scrollWidth > max) el.style.fontSize = Math.max(base * 0.5, base * max / el.scrollWidth) * u + 'px';
-    }
+    // all writes, then all reads, then all writes: one layout instead of one per line (a slow phone paid ~170 ms at boot)
+    const L = [['t1', 88], ['t2', 44], ['banT', 72]].map(([id, base]) => { const el = this.$(id); el.style.fontSize = ''; return [el, base]; });
+    const u = (this.game.w || this.root.getBoundingClientRect().width) / 720 || 1, max = 660 * u;
+    for (const x of L.map(([el, base]) => [el, base, el.scrollWidth])) if (x[2] > max) x[0].style.fontSize = Math.max(x[1] * 0.5, x[1] * max / x[2]) * u + 'px';
   }
   set(id, v) { if (this.shown[id] === v) return false; this.shown[id] = v; return true; }
   /** Restarts a CSS animation class without forcing a layout (removed now, added next frame). */
@@ -1513,6 +1515,7 @@ class Game {
     this.audio = new AudioEngine();
     // a low-end phone gets the light tier from the first frame: no MSAA, no shadow pass, 1x pixels, half the particles
     this.potato = cpuBenchMs() > this.cfg.perf.potatoMs;
+    TEX_K = this.potato ? 0.5 : 1;
     this.setupRenderer();
     const pre = new Set(this.scene.children); this.trims = [];
     this.world = new WorldBuilder(this.scene, cfg); this.world.build();
@@ -1565,7 +1568,7 @@ class Game {
     document.addEventListener('visibilitychange', this.onVis);
     this.fit();
     // light tier: surface detail that costs a slow GPU most per pixel (bump lookups, anisotropic taps) is dropped
-    if (this.potato) this.lighten();
+    if (this.potato) { this.lighten(); this.setLambert(); }
     // prewarm every program now, hidden effects included, so none compiles mid-play
     const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
     this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
@@ -2497,6 +2500,36 @@ class Game {
   ghost(p, on) {
     if (!!p.ghosted === on) return; p.ghosted = on;
     p.mesh.traverse((o) => { o.layers.set(on ? 1 : 0); });
+  }
+  /**
+   * Potato floor tier (boot only): every standard (PBR) material becomes a Lambert twin with the same colours, maps,
+   * vertex colours, emissive and flags, so a weak phone builds simpler shaders and pays less per pixel. Colour objects
+   * are shared; fields that held a PBR material (rig colour sets, pools) are pointed at its twin so tints keep working.
+   */
+  setLambert() {
+    const T3 = THREE, twins = new Map();
+    const KEYS = ['name', 'color', 'emissive', 'emissiveIntensity', 'emissiveMap', 'map', 'alphaMap', 'aoMap', 'aoMapIntensity', 'lightMap', 'normalMap', 'vertexColors', 'transparent', 'opacity', 'side', 'shadowSide', 'depthWrite', 'depthTest', 'blending', 'alphaTest', 'alphaToCoverage', 'fog', 'flatShading', 'toneMapped', 'visible', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'colorWrite', 'premultipliedAlpha', 'userData', 'onBeforeCompile', 'customProgramCacheKey'];
+    const twin = (m) => {
+      if (!m || !m.isMaterial || m.type !== 'MeshStandardMaterial') return m;
+      let t = twins.get(m);
+      if (!t) { t = new T3.MeshLambertMaterial(); for (const k of KEYS) if (m[k] !== undefined) t[k] = m[k]; t.defines = Object.assign({}, m.defines); delete t.defines.STANDARD; t.flatShading = false; twins.set(m, t); }
+      return t;
+    };
+    // a flat-shaded part keeps its facets as baked face normals, so it shares the smooth program (one program fewer to link)
+    const facets = new Map(), flat = (geo) => { let f = facets.get(geo); if (!f) { f = geo.index ? geo.toNonIndexed() : geo.clone(); f.computeVertexNormals(); facets.set(geo, f); } return f; };
+    this.scene.traverse((o) => { if (!o.material) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && [].concat(o.material).some((m) => m.flatShading && m.type === 'MeshStandardMaterial')) o.geometry = flat(o.geometry);
+      o.material = Array.isArray(o.material) ? o.material.map(twin) : twin(o.material); });
+    // fields that keep a material for later tints: the game, its systems, and their plain material sets, two levels deep
+    const seen = new Set();
+    const fix = (h, depth) => {
+      if (!h || typeof h !== 'object' || seen.has(h) || h.isObject3D || h.isWebGLRenderer || h.nodeType || ArrayBuffer.isView(h)) return; seen.add(h);
+      for (const k of Object.keys(h)) { const v = h[k];
+        if (v && v.isMaterial) h[k] = twin(v);
+        else if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (v[i] && v[i].isMaterial) v[i] = twin(v[i]); else if (depth) fix(v[i], depth - 1); }
+        else if (depth && v && typeof v === 'object' && !v.isMaterial && !v.isTexture && !v.isBufferGeometry) fix(v, depth - 1); }
+    };
+    fix(this, 2);
+    this.lambert = true;
   }
   /** Light tier surface pass: drops the per-pixel detail a slow GPU pays most for (bump lookups, anisotropic taps) and the room's tiniest trims. */
   lighten() {
