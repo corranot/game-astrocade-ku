@@ -346,7 +346,7 @@ class HoloPopShop {
   }
   syncCounts() {
     const s = this.s;
-    this.hud.setCounts(s.coins, s.flakes, s.level, s.xp / P.xpForLevel(s.level));
+    this.hud.setCounts(s.coins, s.flakes, s.level, s.xp / P.xpForLevel(s.level), s.xp, P.xpForLevel(s.level));
     const key = P.todayKey();
     // at most one red dot at a time, the most valuable thing to do next
     const want = [

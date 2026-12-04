@@ -92,7 +92,8 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 @keyframes bump{0%{scale:1}40%{scale:1.14}100%{scale:1}}
 .lvl{position:relative;display:flex;align-items:center;gap:calc(var(--u)*6)}
 .lvl .star{width:calc(var(--u)*28);height:calc(var(--u)*28);flex:0 0 auto;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#fff6c0,#ffc23a 55%,#e08a10);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);font-size:calc(var(--u)*13);color:#6a2a00}
-.lvl .xp{flex:1;height:calc(var(--u)*10);border-radius:calc(var(--u)*5);background:rgba(255,255,255,.18);overflow:hidden}
+.lvl .xp{flex:1;position:relative;height:calc(var(--u)*18);border-radius:calc(var(--u)*9);background:rgba(20,8,48,.55);box-shadow:inset 0 0 0 calc(var(--u)*1.5) rgba(255,214,110,.55);overflow:hidden}
+.lvl .xpn{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:calc(var(--u)*11);line-height:1;color:#fff;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*2.5) #3a0f5c;direction:ltr;white-space:nowrap}
 .lvl .xp b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .3s}
 [dir=rtl] .lvl .xp b{margin-inline-start:auto}
 /* goal line: what to do now */

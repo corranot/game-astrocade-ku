@@ -34,7 +34,7 @@ export class Hud {
       <div class="layer" id="L"></div>
       <div class="top">
         <div class="pill res"><span class="rv" id="p-coin">${img('icon_coin', 'ico') || '<span class="ico">🪙</span>'}<span class="v num" id="v-coin">0</span></span><span class="rv" id="p-flake">${img('icon_flake', 'ico') || '<span class="ico">✨</span>'}<span class="v num" id="v-flake">0</span></span></div>
-        <div class="pill lvl" id="p-lvl"><span class="star num" id="v-lvl">1</span><span class="xp"><b id="v-xp"></b></span></div>
+        <div class="pill lvl" id="p-lvl"><span class="star num" id="v-lvl">1</span><span class="xp"><b id="v-xp"></b><i class="xpn num" id="v-xpn"></i></span></div>
       </div>
       <div class="goal" id="goal"><span class="gi" id="goal-i">${ico('star')}</span><span class="lbl" id="goal-t"></span></div>
       <div class="side l" id="side-l"></div>
@@ -167,7 +167,8 @@ export class Hud {
     ['#side-l', '#side-r'].forEach((s) => (this.ui.querySelector(s).style.visibility = show ? '' : 'hidden'));
   }
 
-  setCounts(coins, flakes, level, xpFrac) {
+  /** Updates the top-bar numbers; xp/need (when given) are printed on the level bar so it never reads as empty. */
+  setCounts(coins, flakes, level, xpFrac, xp = null, need = null) {
     const set = (k, v, el) => {
       if (this.vals[k] === v) return;
       const grew = this.vals[k] >= 0 && v > this.vals[k];
@@ -196,7 +197,13 @@ export class Hud {
     set('coin', coins, '#v-coin');
     set('flake', flakes, '#v-flake');
     set('lvl', level, '#v-lvl');
-    this.ui.querySelector('#v-xp').style.width = `${Math.round(Math.min(1, xpFrac) * 100)}%`;
+    // a sliver always shows, so a fresh level reads as a bar to fill, not an empty grey slot
+    this.ui.querySelector('#v-xp').style.width = `${Math.max(6, Math.round(Math.min(1, xpFrac) * 100))}%`;
+    if (xp != null && need != null) {
+      // the bar sits in the narrowest pill: the number shrinks as it grows so it never clips
+      const n = this.ui.querySelector('#v-xpn'), s = `${fmt(Math.floor(xp))}/${fmt(need)}`;
+      if (n.textContent !== s) { n.textContent = s; n.style.fontSize = `calc(var(--u)*${s.length <= 5 ? 11 : s.length <= 7 ? 9.5 : 8})`; }
+    }
   }
 
   setGoal(text, icon = '⭐') {

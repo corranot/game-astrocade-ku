@@ -170,7 +170,7 @@ class DishStackApp {
     } else this.hud.classList.add('edit');
     window.__started = true;
     this.last = performance.now();
-    this.setAniso(); this.prewarm(); this.present();
+    this.setLambert(this.qStep >= 2); this.setAniso(); this.prewarm(); this.present();
     const sp = document.getElementById('splash'); if (sp) sp.remove(); // the static splash painted before any script ran
     try { if (window.__load && window.__load.done) window.__load.done(); } catch (e) { /* load probe */ }
     this.raf = requestAnimationFrame((t) => this.loop(t));
@@ -410,6 +410,7 @@ class DishStackApp {
     if (this.shift && this.shift.fever.on) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); }
     this.kitchen.dispose();
     this.kitchen = new Kitchen(this.scene, id, this.quality);
+    if (this.lambert) this.setLambert(true); // the new kitchen joins the current tier's materials
     this.shift = null; this.shiftNo = 0;
     this.newShift(false);
     this.buildLabels(); this.resize();
@@ -568,6 +569,67 @@ class DishStackApp {
    * (hidden under the splash) with a shadow refresh, then the real first frame redraws the shadows clean. Without it the
    * first shadow refresh after the tray is dealt compiled 5 shaders mid-play (potato gate hitch).
    */
+  /**
+   * Lite tiers draw with Lambert twins of every PBR material (same colours, maps, vertex and instance colours, emissive,
+   * flags): a weak phone builds far simpler shaders, so its first frame comes sooner and its frames cost less. Every
+   * holder field is pointed at the twin too, so pulses, tints and set swaps keep working. false restores the PBR look.
+   */
+  setLambert(on) {
+    const T3 = window.THREE, map = this.matTwin || (this.matTwin = new Map());
+    const KEYS = ['name', 'color', 'emissive', 'emissiveIntensity', 'emissiveMap', 'map', 'alphaMap', 'aoMap', 'aoMapIntensity', 'lightMap', 'normalMap', 'bumpMap', 'vertexColors', 'transparent', 'opacity', 'side', 'shadowSide', 'depthWrite', 'depthTest', 'blending', 'alphaTest', 'alphaToCoverage', 'forceSinglePass', 'fog', 'flatShading', 'toneMapped', 'visible', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'colorWrite', 'premultipliedAlpha', 'dithering', 'userData', 'onBeforeCompile', 'customProgramCacheKey'];
+    const pbr = (m) => m.type === 'MeshStandardMaterial' || m.type === 'MeshPhysicalMaterial';
+    const twin = (m) => {
+      if (!m || !m.isMaterial) return m;
+      if (on) {
+        if (!pbr(m)) return m;
+        let t = map.get(m);
+        if (!t) {
+          t = new T3.MeshLambertMaterial();
+          for (const k of KEYS) if (m[k] !== undefined) t[k] = m[k]; // colour objects are shared, so a tint on either shows
+          t.defines = Object.assign({}, m.defines); delete t.defines.STANDARD; delete t.defines.PHYSICAL; // PBR-only defines would pull PBR chunks into the Lambert shader
+          if (m.metalness > 0.2) t.color = m.color.clone().multiplyScalar(1 - 0.6 * m.metalness); // metal has little diffuse: keep steel and gold from washing out pale
+          map.set(m, t); map.set(t, m);
+        }
+        return t;
+      }
+      if (m.type !== 'MeshLambertMaterial' || !map.has(m)) return m;
+      const o = map.get(m);
+      if (o.map !== m.map) { o.map = m.map; o.needsUpdate = true; } // a dish set swapped while on the lite tier
+      return o;
+    };
+    this.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material = twin(o.material); });
+    for (const h of [this.kitchen, this.dishes, this.vfx]) for (const k of Object.keys(h || {})) { const v = h[k]; if (v && v.isMaterial) h[k] = twin(v); }
+    this.lambert = on;
+  }
+
+  /**
+   * Tier change: the lite tiers switch to Lambert at once (their shaders were built at boot). Back to PBR only once its
+   * shaders are built off the main thread (KHR_parallel_shader_compile): a stand-in group with the PBR materials is
+   * compiled against the live lights, then the swap is free. A GPU without parallel compile keeps the Lambert look
+   * rather than stall the game for a mid-play compile.
+   */
+  wantLambert(on) {
+    if (on === !!this.lambert) return;
+    if (on) { this.setLambert(true); return; }
+    if (this.pbrReady) { this.setLambert(false); return; }
+    const r = this.renderer;
+    if (this.pbrWarm || !r.compileAsync || !r.extensions.has('KHR_parallel_shader_compile')) return;
+    const T3 = window.THREE, g = new T3.Group(), seen = new Set();
+    this.scene.traverse((o) => {
+      const m = o.material, pm = m && this.matTwin && this.matTwin.get(m);
+      if (!pm || m.type !== 'MeshLambertMaterial' || seen.has(pm)) return;
+      seen.add(pm);
+      const s = o.isInstancedMesh ? new T3.InstancedMesh(o.geometry, pm, 1) : new T3.Mesh(o.geometry, pm);
+      if (o.isInstancedMesh && o.instanceColor) s.instanceColor = new T3.InstancedBufferAttribute(new Float32Array(3).fill(1), 3);
+      s.castShadow = o.castShadow; s.receiveShadow = o.receiveShadow; s.frustumCulled = false; g.add(s);
+    });
+    this.pbrWarm = r.compileAsync(g, this.camera, this.scene).catch(() => {}).then(() => {
+      this.pbrReady = true;
+      for (const s of g.children) if (s.isInstancedMesh) s.dispose();
+      if (!this.destroyed && this.qStep < 2) this.setLambert(false);
+    });
+  }
+
   prewarm() {
     const empty = [];
     this.scene.traverse((o) => { if (o.isInstancedMesh && o.count === 0) { empty.push(o); o.count = 1; } });
@@ -695,14 +757,14 @@ class DishStackApp {
       if (this.qStep === this.qTop) { this.vfx.lite = this.quality === 'low'; this.shadowEvery = this.cfg.quality.shadowEvery; }
       else this.shadowEvery = this.cfg.quality.shadowEveryLow;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep])); this.renderer.setSize(this.W, this.H, false);
-      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso();
+      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso(); this.wantLambert(this.qStep >= 2);
     }
     // the floor tier (DPR 1, rare shadow refresh) is there for phones still slow on the low tier
     if (this.lowT >= this.cfg.quality.lowFpsSec && this.qStep < this.dprSteps.length - 1) {
       this.lowT = 0; this.qStep++; this.vfx.lite = true; this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? this.cfg.quality.shadowEveryMin : this.cfg.quality.shadowEveryLow;
       const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
       this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.W, this.H, false);
-      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso();
+      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso(); this.wantLambert(this.qStep >= 2);
     }
   }
 
@@ -1236,7 +1298,7 @@ class DishStackApp {
     this.setText(this.el.handL, label);
     if (this.txt.get(h) === key) return;
     this.txt.set(h, key);
-    h.className = 'hand ' + mode; this.handXY = [x, y];
+    h.className = 'hand ' + mode + (x > this.W * 0.55 ? ' lsd' : ''); this.handXY = [x, y];
     h.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
     h.style.setProperty('--dx', Math.round(dx) + 'px'); h.style.setProperty('--dy', Math.round(dy) + 'px');
   }

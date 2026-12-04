@@ -32,7 +32,7 @@ const path = require('path'), fs = require('fs'), cp = require('child_process');
 const { open, outDir, ROOT } = require('./gates/common'); const { VIS } = require('./gates/dom');
 
 // in-page: DOM checks at one moment (labels, ghost text, edge-on icons, hand over label, HUD cover)
-const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: [], fade: [], edge: [], hand: [], stroke: [], img: [], hudCover: 0 };
+const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: [], fade: [], edge: [], hand: [], stroke: [], img: [], dupe: [], hudCover: 0 };
   const txt = (e) => (e.innerText || '').replace(/\\s+/g, ' ').trim(), who = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/)[0] : '');
   const opa = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
   const big = (r) => r.width * r.height > 0.8 * innerWidth * innerHeight;
@@ -43,7 +43,7 @@ const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: 
   for (let n; (n = tw.nextNode());) { const s = n.textContent.trim(); if (!s || !/[\\p{L}\\p{N}]/u.test(s)) continue; const e = n.parentElement; if (!e || /^(SCRIPT|STYLE)$/.test(e.tagName)) continue;
     const r = document.createRange(); r.selectNodeContents(n); const rc = r.getBoundingClientRect(); if (rc.width < 2 || rc.height < 2 || rc.bottom < 0 || rc.top > innerHeight) continue;
     let hidden = false; for (let p = e; p && p.nodeType === 1; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || p.hidden) { hidden = true; break; } } if (hidden) continue;
-    texts.push({ e, s: s.slice(0, 30), r: rc, o: opa(e) }); }
+    texts.push({ e, s: s.slice(0, 30), full: s, r: rc, o: opa(e) }); }
   // stroked text: a stroke draws every glyph contour, so on a see-through fill (gradient text) or painted over the fill
   // the joins of overlapping contours show as lines inside the letters (HoloPop title, docs/lessons/2026-12-04-no-stroke-see-through-fill.md)
   for (const t of texts) { if (t.o < 0.5) continue; const cs = getComputedStyle(t.e), w = parseFloat(cs.webkitTextStrokeWidth) || 0; if (w <= 0) continue;
@@ -51,6 +51,11 @@ const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: 
     if (fa < 0.99 || !/^stroke/.test(cs.paintOrder || '')) out.stroke.push(who(t.e) + ' "' + t.s + '"' + (fa < 0.99 ? ' (see-through fill)' : ' (stroke over fill)')); }
   // broken images: a visible <img> that finished loading with no pixels shows the broken-image glyph (docs/lessons/2026-12-04-broken-img-empty-src.md)
   for (const i of document.querySelectorAll('img')) if (V(i) && i.complete && !i.naturalWidth && getComputedStyle(i).visibility !== 'hidden') out.img.push(who(i) + ' ' + (i.getAttribute('src') || '(empty src)').slice(0, 40));
+  // the tutorial card and the goal line saying the same thing twice (Dish FTUE, docs/lessons/2026-12-04-ftue-goal-said-twice.md)
+  const words = (s) => new Set((s.toLowerCase().match(/[\\p{L}\\p{N}]+/gu) || [])), TUT = '[class*=ftue],[id*=ftue],[class*=tutor],[class*=coach]';
+  const tut = texts.filter((t) => t.o >= 0.5 && t.e.closest(TUT)), goals = texts.filter((t) => t.o >= 0.5 && !t.e.closest(TUT) && t.e.closest('[id*=goal],[class*=goal]'));
+  for (const a of tut) for (const b of goals) { const A = words(a.full), B = words(b.full); if (A.size < 3 || B.size < 3) continue; let n = 0; for (const w of A) if (B.has(w)) n++;
+    if (n / (A.size + B.size - n) >= 0.5) out.dupe.push('"' + a.s + '" / "' + b.s + '"'); }
   out.fade = texts.filter((t) => t.o >= 0.05 && t.o <= 0.5).map((t) => who(t.e) + ' "' + t.s + '" @' + t.o.toFixed(2));
   // icons: live transform chain, x scale vs y scale
   for (const i of document.querySelectorAll('svg,img,[class*=icon],[class*=Icon]')) { if (!V(i)) continue; if (i.tagName.toLowerCase() === 'svg' && i.closest('svg') !== i) continue;
@@ -123,6 +128,7 @@ async function run(dir) {
     const edge = Object.entries(edgeN).filter(([, n]) => n >= 2).map(([k, n]) => `${k} (${n}/8)`); if (edge.length) F('edgeon', 'icon(s) turned edge-on by a live transform: ' + edge.slice(0, 4).join(', '));
     const strk = uniq(boot.stroke.concat(pre.stroke, playB.stroke)); if (strk.length) F('stroke', 'text stroke shows inside the letters (use paint-order: stroke fill on an opaque fill, or drop-shadows): ' + strk.slice(0, 4).join(', '));
     const bimg = uniq(boot.img.concat(pre.img, playB.img)); if (bimg.length) F('brokenimg', 'broken image(s) on screen: ' + bimg.slice(0, 4).join(', '));
+    if (pre.dupe.length) F('dupe', 'tutorial card and goal line say the same thing at once (hide the goal line while the card shows): ' + uniq(pre.dupe).slice(0, 2).join(', '));
     if (pre.hand.length) F('hand', 'tutorial hand covers a label: ' + uniq(pre.hand).slice(0, 3).join(', '));
     rep.hudCover = playB.hudCover; if (playB.hudCover > 0.22) W('hud', `opaque HUD covers ${Math.round(playB.hudCover * 100)}% of the play screen (> 22%)`);
     if (rep.groundLumaStdev != null && rep.groundLumaStdev < 14) W('ground', `bottom 40% of the idle frame is low detail (luma stdev ${rep.groundLumaStdev} < 14): check the idle camera / foreground`);
@@ -166,7 +172,7 @@ async function run(dir) {
 // self-test: a fixture with one of each DOM defect must FAIL exactly those checks
 async function selfTest() {
   const d = path.join(__dirname, 'fixtures/findings'), r = await run(d); const got = new Set(r.fail.map((f) => f.split(':')[0]));
-  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'stroke', 'brokenimg', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
+  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'stroke', 'brokenimg', 'dupe', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
   // the fixture plan has one start tap: it must run (findings once read start from the gate's emptied plan)
   const pl = JSON.parse(fs.readFileSync(path.join(__dirname, 'gates/plans/findings.json'), 'utf8')), wantTaps = (pl.start || []).length;
   if (r.startTaps !== wantTaps) { console.log(`FAIL self-test: ${r.startTaps} of ${wantTaps} plan start taps ran`); process.exit(1); }
