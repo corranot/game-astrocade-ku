@@ -118,6 +118,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Moving rides cull**: an InstancedMesh that animates (rides, trains, cabins) has a fixed bounding sphere
       over its whole path instead of `frustumCulled = false`, so it is not drawn while the camera looks away
       (Sunset, 4 Dec; see docs/lessons/2026-12-04-sunset-play-gaps.md).
+- [ ] **Raised-arm poses**: render every character's arms-up / cheer pose from the front and a 3/4 view; hands go up
+      and slightly in front of the head, never behind it, and the shoulder clamp matches the rig's facing axis
+      (Sunset, 4 Dec; docs/lessons/2026-12-04-sunset-arms-up-pose.md).
 
 ## Gate blind spots (EYE, RSI 4 Dec 2026)
 
