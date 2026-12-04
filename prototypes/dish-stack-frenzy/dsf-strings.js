@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Every player-facing string in 7 languages (en, ar RTL, es, vi, hi, bn, id). T(key, vars) fills {name} slots.
+// Every player-facing string in 8 languages (en, ar RTL, es, fr, vi, hi, bn, id). T(key, vars) fills {name} slots.
 
 import { LANGS } from './dsf-config.js';
 
@@ -311,9 +311,53 @@ const ID = {
   ready: 'Siap!', unlockFor: 'Buka {n}'
 };
 
-export const STRINGS = { en: EN, ar: AR, es: ES, vi: VI, hi: HI, bn: BN, id: ID };
+const FR = {
+  wrapRec: 'Meilleure pile : {n}. Encore {d} pour battre ton record !', wrapRecNew: 'Nouvelle pile record : {n} !', wrapTmr: 'Demain : cadeau du jour {n}, +{c} pièces',
+  wrapLeftN: 'Il reste {n} plats : fais des piles plus hautes !',
+  wrapLeft: 'Il reste {n} plats : presque !', wrapTip: 'Les grandes piles économisent des trajets : empile 4+ pareils, puis range.', wrapEarn: 'Il manque {n} pièces : finis des services et des missions.',
+  menu: 'Menu',
+  title: 'Dish Stack Frenzy', coins: 'Pièces', trips: 'Trajets', tripsLeft: 'Trajets restants', kitchen: 'Cuisine {n}', fever: 'Fièvre', feverReady: 'FIÈVRE !',
+  feverActive: 'Fièvre {s}s', shelfIt: 'RANGE !', drop: 'Poser', upperTray: 'Bac du haut', kitchens: 'Cuisines', upgrades: 'Améliorations',
+  sets: 'Services', rank: 'Classement', vault: 'Coffre', sound: 'Son', muted: 'Muet', reset: 'Réinitialiser', resetConfirm: 'Touche encore pour effacer', close: 'Fermer', skip: 'Passer', share: 'Partager',
+  buy: 'Acheter', equip: 'Utiliser', equipped: 'Utilisé', locked: 'Verrouillé', max: 'Max', open: 'Ouvrir', active: 'Ici', go: 'Aller', lv: 'Niv.{n}',
+  shiftClear: 'Service {n} terminé !', shiftClearSub: '+{c} pièces', shiftWrap: 'Égouttoir vidé à {p}% !', wrapSub: '+{c} pièces gagnées',
+  nextLoad: 'Service suivant', bonusTrip: '+1 trajet bonus !', freeTrip: 'Trajet gratuit !', wobbleWarn: 'Ça vacille !', safe: 'Stable', softSpill: 'Oups ! Renversé !',
+  stack: 'Pile !', niceStack: 'Belle pile !', greatStack: 'Super pile !', megaStack: 'Méga pile !', legendStack: 'Pile légendaire !',
+  plate: 'Assiettes', bowl: 'Bols', mug: 'Tasses', platter: 'Plats', crystal: 'Cristal', espresso: 'Expresso', gold: 'Assiette dorée',
+  need: "Range d'abord les {t} !", tapDish: "Touche d'abord un plat", full: 'Pile pleine ! Range-la !', pcs: '{n} pcs',
+  k1: 'Studio ensoleillé', k2: 'Ferme familiale', k3: 'Bistrot de verre', k4: 'Chef du penthouse',
+  k1t: 'Assiettes, bols, tasses', k2t: 'Bac du haut + plats', k3t: 'Cristal + expresso', k4t: 'Assiettes dorées + rush',
+  up_steady: 'Mains sûres', up_steady_d: '+1 pile stable', up_trips: 'Trajets en plus', up_trips_d: 'Plus de trajets par service',
+  up_fever: 'Chargeur étincelle', up_fever_d: 'Fièvre plus rapide et longue', up_polish: 'Vernis porcelaine', up_polish_d: '+18% pièces',
+  up_magnet: 'Étagère aimantée', up_magnet_d: 'Attire un plat en plus',
+  set_classic: 'Crème classique', set_cobalt: 'Bleu cobalt', set_mint: 'Menthe mouchetée', set_terracotta: 'Soleil terracotta',
+  set_terrazzo: 'Terrazzo pop', set_sakura: 'Rose sakura', set_checker: 'Bistrot à carreaux', set_jade: 'Céramique jade',
+  set_copper: 'Cuivre artisan', set_midnight: 'Minuit étoilé', set_prism: 'Prisme de cristal', set_royal: 'Feuille d’or royale',
+  perk_score: '+{n}% score', perk_coins: '+{n}% pièces', perk_fever: '+{n}% fièvre', perk_steady: '+{n}% stabilité', perk_all: '+{n}% tout', perk_none: 'Service de départ',
+  ftueNice: 'Bien !', ftueDone: "C'est ça !", hTap: 'Touche', hSwipe: 'Glisse vers le haut',
+  ftue1: 'Touche les assiettes pareilles pour empiler !', ftue2: "Glisse vers le haut ou touche l'étagère {t} !", ftue3: 'Empile 5+ plats pour un MÉGA bonus et un trajet bonus !',
+  b_mega: 'Range {n} méga piles (5+)', b_loads: 'Termine {n} services', b_fever: 'Lance la fièvre {n} fois', b_points: 'Gagne {n} points',
+  b_dishes: 'Range {n} plats', dailyTitle: 'Missions du jour', weeklyTitle: 'Classement de la semaine', yourRank: 'Ton rang',
+  weekScore: 'Cette semaine', noRank: 'Range des piles pour être classé !', best: 'Meilleure pile', you: 'Toi',
+  vaultTitle: 'Coffre du jour', vaultLocked: 'Termine 2 services pour ouvrir', vaultWait: 'Prêt demain !', vaultReady: 'Coffre prêt !',
+  vaultClaim: 'Prendre', vaultPreview: 'Suivant : +{c} pièces et 2x pendant 5 min !', vaultGot: '+{c} pièces ! 2x doré !', streak: 'Série jour {n}',
+  frenzy: '2x {t}',
+  tipStack: 'Assiettes, bols ou tasses : choisis un type', tipShelf: 'Ta pile est prête : range-la pour des pièces',
+  gStack: 'Touche les plats pareils pour empiler', gShelf: "Glisse vers le haut ou touche l'étagère {t}", gFever: 'Touche FIÈVRE ! pour des trajets gratuits',
+  scrollMore: 'Fais défiler pour plus', gKitchen: '{k} : {c}/{n} pièces', gUpgrade: 'Touche Améliorations pour dépenser', gFree: 'Empile haut, range vite !', gTray: 'Touche Bac du haut pour plus de plats',
+  gWrap: 'Touche Service suivant', gFeverOn: 'Fièvre ! Trajets gratuits, rien ne vacille !',
+  lgStack: 'Objectif : empile {n} {d} (+{c})', lgMega: 'Objectif : une pile de 5 (+{c})', lgTrips: 'Objectif : finir avec {n} trajets restants (+{c})', lgCombo: 'Objectif : range {n} piles de 3+ (+{c})', goalDone: 'Objectif atteint ! +{c} pièces',
+  shareAsk: 'Montre ta pile !', later: 'Plus tard',
+  shareHead: '{n} plats empilés !', shareBeat: 'Tu peux faire mieux ?',
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: "Ma tour : {n} plats et {s} pts dans Dish Stack Frenzy ! Tu bats mon rang de la semaine ?",
+  kitchenUnlocked: '{k} ouverte !', upgraded: '{u} Niv.{n} !', setOn: '{s} activé !', needCoins: 'Il faut {n} pièces', bountyDone: 'Mission réussie ! +{c}',
+  rushWave: 'Vague rush ! +{n} trajets', masterRush: 'Service rush du chef !', goldenDish: 'Plat doré 2,5x !', lang: 'Langue', newBest: 'Nouvelle meilleure pile !',
+  ready: 'Prêt !', unlockFor: 'Ouvrir pour {n}'
+};
+
+export const STRINGS = { en: EN, ar: AR, es: ES, fr: FR, vi: VI, hi: HI, bn: BN, id: ID };
 /** Short code shown on the language pill. */
-export const LANG_LABEL = { en: 'EN', ar: 'AR', es: 'ES', vi: 'VI', hi: 'HI', bn: 'BN', id: 'ID' };
+export const LANG_LABEL = { en: 'EN', ar: 'AR', es: 'ES', fr: 'FR', vi: 'VI', hi: 'HI', bn: 'BN', id: 'ID' };
 
 let lang = 'en';
 /** Sets the current language (unknown codes fall back to English). */
