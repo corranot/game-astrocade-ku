@@ -162,8 +162,32 @@ export function toLite(m) {
 }
 
 /** Rounded box via an extruded rounded rectangle (bevelled edges, never a bare cube). */
+const RB = new Map(); // one extruded template per bevel setting; every size is re-placed from it (see roundBox)
 export function roundBox(w, h, d, r = 0.06, seg = 2) {
   if (GEO.lite) seg = 1;
+  // Each vertex coordinate of the extruded box is +-half size + k * r with k fixed by the template (the outline,
+  // bevel and earcut triangulation of a convex outline do not change with size), so a 10x20x30 r=1 template is
+  // extruded once and each box only re-places its vertices: extruding + triangulating every box cost ~5% of boot.
+  // UVs follow from the placed vertices by three's own rule (below).
+  if (!(r > 0) || w <= 2 * r || h <= 2 * r || d <= 2 * r) return roundBoxRaw(w, h, d, r, seg);
+  const key = seg + (GEO.lite ? 'L' : ''); let t = RB.get(key);
+  if (!t) RB.set(key, t = { g: roundBoxRaw(10, 20, 30, 1, seg), half: [5, 10, 15] });
+  const P = t.g.attributes.position.array, n = P.length / 3, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), half = [w / 2, h / 2, d / 2];
+  for (let i = 0; i < n * 3; i++) { const c = i % 3, v = P[i], s = v < 0 ? -1 : 1; pos[i] = s * (half[c] - (t.half[c] - s * v) * r); }
+  // three's own UV rule: caps take (x, y); each wall quad (6 vertices: a b d, b c d) takes x or y by its a-b edge, and
+  // 1 - z before the centring translate
+  const caps = t.g.groups[0].count, zo = (d - 2 * r) / 2;
+  for (let i = 0; i < caps; i++) { uv[i * 2] = pos[i * 3]; uv[i * 2 + 1] = pos[i * 3 + 1]; }
+  for (let q = caps; q + 5 < n; q += 6) {
+    const a = q * 3, b = (q + 1) * 3, useX = Math.abs(pos[a + 1] - pos[b + 1]) < Math.abs(pos[a] - pos[b]);
+    for (let i = q; i < q + 6; i++) { uv[i * 2] = useX ? pos[i * 3] : pos[i * 3 + 1]; uv[i * 2 + 1] = 1 - (pos[i * 3 + 2] + zo); }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', t.g.attributes.normal.clone()); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  for (const gr of t.g.groups) out.addGroup(gr.start, gr.count, gr.materialIndex);
+  return out;
+}
+function roundBoxRaw(w, h, d, r, seg) {
   const T = THREE, s = new T.Shape(), x = -w / 2 + r, y = -h / 2 + r, W = w - 2 * r, H = h - 2 * r;
   s.moveTo(x, y - r); s.lineTo(x + W, y - r); s.quadraticCurveTo(x + W + r, y - r, x + W + r, y); s.lineTo(x + W + r, y + H);
   s.quadraticCurveTo(x + W + r, y + H + r, x + W, y + H + r); s.lineTo(x, y + H + r); s.quadraticCurveTo(x - r, y + H + r, x - r, y + H);
