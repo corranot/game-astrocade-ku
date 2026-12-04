@@ -2,24 +2,42 @@
  "holopop-card-shop": {
   "joystick": {
    "verdict": "N/A",
-   "why": "no movement joystick"
+   "why": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host. HUD cover (findings bar 22%): 21.5% in the VIP-claim state after the 4 Dec cuts (one-row top bar with coins+Starflakes in one pill and VIP + More on the right, no side tools, open tab only as a narrow pill, Decor/Rank/Photo/Sound in the More sheet, mat labels on their pads, one Showcase label per empty row, slimmer bubble and Claim). ftue: the tutorial layer is #T (its id does not name it)."
   },
   "perf": {
-   "verdict": "FAIL",
-   "why": "potato cold load: title at 2791 ms > 2000",
-   "secs": 64,
-   "at": "2026-12-04T00:45:47.819Z",
-   "commit": "f6a4608"
+   "verdict": "PASS",
+   "why": "",
+   "secs": 66,
+   "at": "2026-12-04T04:05:57.412Z",
+   "commit": "048d3d06"
   },
   "panel": {
-   "verdict": "NOT ASSESSED",
-   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
-   "secs": 9
+   "verdict": "PASS",
+   "why": "",
+   "secs": 20,
+   "at": "2026-12-04T04:07:19.587Z",
+   "commit": "048d3d06"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 25
+   "secs": 42,
+   "at": "2026-12-04T04:08:02.245Z",
+   "commit": "048d3d06"
+  },
+  "findings": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 15,
+   "at": "2026-12-04T04:08:16.780Z",
+   "commit": "048d3d06"
+  },
+  "guidance": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 38,
+   "at": "2026-12-04T04:08:55.126Z",
+   "commit": "048d3d06"
   }
  },
  "dish-stack-frenzy": {
@@ -28,21 +46,39 @@
    "why": "no movement joystick"
   },
   "perf": {
-   "verdict": "FAIL",
-   "why": "53 hitch(es): frame gap > 100 ms after the first 3 s; potato cold load: title at 2497 ms > 2000; potato cold load: interactive at null ms > 5000",
-   "secs": 75,
-   "at": "2026-12-04T00:47:03.318Z",
-   "commit": "f6a4608"
+   "verdict": "PASS",
+   "why": "",
+   "secs": 63,
+   "at": "2026-12-04T04:07:00.031Z",
+   "commit": "048d3d06"
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 41
+   "secs": 20,
+   "at": "2026-12-04T04:07:20.193Z",
+   "commit": "048d3d06"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 22
+   "secs": 36,
+   "at": "2026-12-04T04:07:56.110Z",
+   "commit": "048d3d06"
+  },
+  "findings": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 13,
+   "at": "2026-12-04T04:08:15.557Z",
+   "commit": "048d3d06"
+  },
+  "guidance": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 31,
+   "at": "2026-12-04T04:08:47.445Z",
+   "commit": "048d3d06"
   }
  },
  "sunset-carnival": {
@@ -50,93 +86,50 @@
    "verdict": "PASS",
    "why": "",
    "secs": 35
+  }
+ },
+ "reel-and-hatch": {
+  "guidance": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 61,
+   "at": "2026-12-04T11:06:49.836Z",
+   "commit": "e9369cd"
+  },
+  "joystick": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 359,
+   "at": "2026-12-04T11:01:46.861Z",
+   "commit": "e9369cd"
   },
   "perf": {
    "verdict": "FAIL",
-   "why": "potato main thread p50 16.9 ms > 16.7; potato main thread p95 28.4 ms > 25; 28 hitch(es): frame gap > 100 ms after the first 3 s; potato cold load: title at 5189 ms > 2000; potato cold load: interactive at null ms > 5000",
-   "secs": 83,
-   "at": "2026-12-04T00:39:17.802Z",
-   "commit": "f6a4608"
-  }
- },
- "kitty-winter-skate": {
-  "perf": {
-   "verdict": "FAIL",
-   "why": "potato main thread p50 18.4 ms > 16.7; potato main thread p95 40.9 ms > 25; potato cold load: title at 4541 ms > 2000; potato cold load: interactive at 13326 ms > 5000; host too noisy to judge play: reference p50 8.9/9.2 ms, p95 15.4/16.2 ms, hitches 0/1 (healthy ~8); re-run; unverified: 9 hitch(es): frame gap > 100 ms after the first 3 s",
-   "secs": 75,
-   "at": "2026-12-04T00:40:33.034Z",
-   "commit": "f6a4608"
-  }
- },
- "reel-and-hatch": {
-  "perf": {
-   "verdict": "FAIL",
-   "why": "potato main thread p50 20.7 ms > 16.7; potato main thread p95 33.1 ms > 25; 4 hitch(es): frame gap > 100 ms after the first 3 s; potato cold load: interactive at null ms > 5000",
-   "secs": 109,
-   "at": "2026-12-04T00:42:22.003Z",
-   "commit": "f6a4608"
-  }
- },
- "paws-and-chaos": {
-  "perf": {
-   "verdict": "FAIL",
-   "why": "1 hitch(es): frame gap > 100 ms after the first 3 s; draw calls p95 158 > 150; potato cold load: title at 2878 ms > 2000; potato cold load: interactive at 6656 ms > 5000",
-   "secs": 68,
-   "at": "2026-12-04T00:43:29.926Z",
-   "commit": "f6a4608"
-  }
- },
- "neko-zoomies": {
-  "perf": {
-   "verdict": "FAIL",
-   "why": "4 hitch(es): frame gap > 100 ms after the first 3 s; potato cold load: title at 2892 ms > 2000; potato cold load: interactive at 11402 ms > 5000",
-   "secs": 73,
-   "at": "2026-12-04T00:44:43.350Z",
-   "commit": "f6a4608"
-  }
- },
- "reel-and-hatch": {
+   "why": "potato cold load: interactive at null ms > 5000; host too noisy to judge play: reference p50 10/13 ms, p95 14.3/23.5 ms, hitches 0/0 (healthy ~8); re-run; unverified: potato main thread p50 23.7 ms > 16.7; unverified: potato main thread p95 44.9 ms > 25; unverified: 20 hitch(es): frame gap > 100 ms after the first 3 s",
+   "secs": 112,
+   "at": "2026-12-04T11:03:39.148Z",
+   "commit": "e9369cd"
+  },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 39,
-   "at": "2026-12-04T01:22:52.457Z",
-   "commit": "0d12870"
+   "secs": 40,
+   "at": "2026-12-04T11:04:18.949Z",
+   "commit": "e9369cd"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
    "secs": 47,
-   "at": "2026-12-04T01:23:39.242Z",
-   "commit": "0d12870"
+   "at": "2026-12-04T11:05:06.339Z",
+   "commit": "e9369cd"
   },
   "findings": {
    "verdict": "PASS",
    "why": "",
-   "secs": 39,
-   "at": "2026-12-04T01:24:18.119Z",
-   "commit": "0d12870"
-  },
-  "perf": {
-   "verdict": "PASS",
-   "why": "",
-   "secs": 80,
-   "at": "2026-12-04T01:22:13.343Z",
-   "commit": "0d12870"
-  },
-  "joystick": {
-   "verdict": "PASS",
-   "why": "",
-   "secs": 315,
-   "at": "2026-12-04T01:20:53.163Z",
-   "commit": "0d12870"
-  },
-  "guidance": {
-   "verdict": "FAIL",
-   "why": "goal; stuckHint",
-   "secs": 47,
-   "at": "2026-12-04T01:25:05.378Z",
-   "commit": "0d12870"
+   "secs": 43,
+   "at": "2026-12-04T11:05:48.931Z",
+   "commit": "e9369cd"
   }
  }
 }

@@ -1,17 +1,56 @@
 {
  "game": "reel-and-hatch",
  "gate": "findings",
- "commit": "288e845+dirty",
- "at": "2026-12-04T02:04:54.022Z",
+ "commit": "e9369cd+dirty",
+ "at": "2026-12-04T11:05:11.591Z",
  "startTaps": 2,
  "fail": [],
  "warn": [],
  "na": [
-  "framed, idle, coast: no plan.hero",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 22.8,
- "hudCover": 0.141,
+ "groundLumaStdev": 21.8,
+ "hudCover": 0.13,
+ "hero": {
+  "start": {
+   "world": [
+    0,
+    1.115702479338843,
+    59
+   ],
+   "dist": 12.38,
+   "sx": 180,
+   "sy": 483,
+   "behind": false
+  },
+  "after2s": {
+   "world": [
+    0,
+    1.115702479338843,
+    59
+   ],
+   "dist": 12.38,
+   "sx": 180,
+   "sy": 483,
+   "behind": false
+  }
+ },
+ "idleDrift": 0,
+ "coastMs": 195,
+ "heldTravel": 10.77,
+ "travelAfterLift": 0.25,
+ "heroDraw": [
+  {
+   "when": "after start",
+   "drawn": 2,
+   "median": 1.12
+  },
+  {
+   "when": "after a walk",
+   "drawn": 2,
+   "median": 1.13
+  }
+ ],
  "errors": [],
  "verdict": "PASS",
  "why": []

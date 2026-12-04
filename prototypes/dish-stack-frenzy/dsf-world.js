@@ -11,6 +11,8 @@ const T = () => window.THREE;
 const V2 = (a) => a.map(([x, y]) => new (T().Vector2)(x, y));
 
 /** Rack and stage geometry in world units (1 unit = 0.25 m). */
+/** Texture filtering shared by every canvas texture; the game lowers it on its floor quality tier. */
+export const TEX = { aniso: 4 };
 export const LAYOUT = {
   counterY: 1.65, wallZ: -2.6, cabFront: -1.75, cabBottom: 2.4, cabTop: 3.95,
   islandTop: 1.64, islandFront: 2.0, islandBack: 0.3,
@@ -72,7 +74,7 @@ function canvasTex(w, h, paint, repeat) {
   c.width = w; c.height = h;
   paint(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = TEX.aniso;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
 }

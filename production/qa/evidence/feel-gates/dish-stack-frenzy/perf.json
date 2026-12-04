@@ -30,67 +30,63 @@
   "adaptive": true
  },
  "before": {
-  "firstPr": 1.5,
-  "pr": 1.5,
+  "firstPr": 0.75,
+  "pr": 0.75,
   "shadows": true,
-  "buf": 631800
+  "buf": 157950
  },
  "after": {
-  "firstPr": 1.5,
-  "pr": 1.5,
+  "firstPr": 0.75,
+  "pr": 0.75,
   "shadows": true,
-  "buf": 631800
+  "buf": 157950
  },
- "frames": 110,
+ "frames": 262,
  "mainThreadMs": {
-  "p50": 9.5,
-  "p95": 20.9,
-  "max": 29.8
+  "p50": 11.2,
+  "p95": 21.4,
+  "max": 41
  },
- "longTasks": 110,
- "softwareGlFps": 9.1,
- "hitches": 53,
+ "longTasks": 48,
+ "softwareGlFps": 21.8,
+ "hitches": 0,
  "gpu": {
-  "callsP95": 26,
-  "trisP95": 28756,
-  "bufEnd": 631800
+  "callsP95": 21,
+  "trisP95": 15786,
+  "bufEnd": 157950
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "FAIL",
- "why": [
-  "53 hitch(es): frame gap > 100 ms after the first 3 s",
-  "potato cold load: title at 2497 ms > 2000",
-  "potato cold load: interactive at null ms > 5000"
- ],
+ "verdict": "PASS",
+ "why": [],
  "errors": [],
  "reference": {
   "before": {
    "hitches": 0,
-   "p50": 7.4,
-   "p95": 10.8,
-   "max": 21.1
+   "p50": 9.2,
+   "p95": 12.7,
+   "max": 26.2
   },
   "after": {
    "hitches": 0,
-   "p50": 6.9,
-   "p95": 9.7,
-   "max": 21.3
+   "p50": 8.7,
+   "p95": 15,
+   "max": 25.4
   },
   "healthyP50": 8,
-  "hostSlowdown": 0.93
+  "hostSlowdown": 1.15
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 1864,
-  "firstFrameMs": 1864,
-  "ttiMs": 2194
+  "titleMs": 1914,
+  "firstFrameMs": 1914,
+  "ttiMs": 2318
  },
  "load": {
-  "kB": 297,
-  "titleMs": 2497,
-  "firstFrameMs": 2497,
-  "ttiMs": null
+  "kB": 302,
+  "titleMs": 792,
+  "firstFrameMs": 2628,
+  "ttiMs": 4729
  },
- "verdictRaw": "FAIL"
+ "verdictRaw": "PASS"
 }

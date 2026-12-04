@@ -1,0 +1,76 @@
+{
+ "game": "reel-and-hatch",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": true,
+  "stuckHint": true,
+  "hintAnimated": true,
+  "hintNonBlocking": true,
+  "goalStill": true,
+  "hintClears": true,
+  "failSolution": true
+ },
+ "info": {
+  "goalAtStart": "GO TO THE PIER!",
+  "hintsBefore": 1,
+  "hintAfterMs": 6094,
+  "hint": [
+   {
+    "kind": "dom",
+    "cx": 180,
+    "cy": 364,
+    "cls": "stall on l1",
+    "text": "TO THE PIER",
+    "area": 0.014,
+    "intercepts": false,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   }
+  ],
+  "hintLater": [
+   {
+    "kind": "dom",
+    "cx": 180,
+    "cy": 365,
+    "cls": "stall on l2",
+    "text": "TO THE PIER",
+    "area": 0.023,
+    "intercepts": false,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   }
+  ],
+  "escalates": true,
+  "afterAction": [
+   {
+    "kind": "dom",
+    "cx": 180,
+    "cy": 688,
+    "cls": "hint pop",
+    "text": "! TO THE PIER",
+    "area": 0.012,
+    "intercepts": false,
+    "animated": false,
+    "hand": false,
+    "spot": false
+   }
+  ],
+  "failScreen": {
+   "buttons": [
+    "TRY AGAIN"
+   ],
+   "cta": [
+    "TRY AGAIN"
+   ],
+   "help": [
+    "Train Speed on the treadmill, then run home"
+   ],
+   "restated": []
+  }
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}
