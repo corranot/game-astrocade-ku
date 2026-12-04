@@ -14,3 +14,17 @@
   title chunk cannot download ahead of game.js.
 - Rule: every game with a fail state names it in its guidance plan (`fail` expression through the real code path),
   and a game without a guidance plan is NOT ASSESSED, never trusted as PASS or FAIL.
+
+## r7 follow-up (same day)
+
+- Reuse-mode "HOP OFF 2.8 s" flake: instrumented 3 runs (bAct pointerdown -> shim click at +450 ms -> promptTick ->
+  treadOff) all acted in 700-760 ms. The failing run exceeded the audit's 2 s wall budget because the main thread
+  stalled on a 1.6x slow host (the shim's 450 ms timer cannot fire during a long task); no input was lost.
+- HUD cover 23-26% when standing still: the new stuck helper added a second card with the same words as the hint card,
+  and the Lucky pill showed on the pier while standing. Fix: the stuck helper pulses the existing hint card when it
+  already names the goal; Lucky hides while standing still. Rule: a new overlay that repeats on-screen text reuses
+  that element instead of adding another; re-run the HUD cover check after any new HUD element.
+- Correction after more runs: the Hop off miss also hit held mode, and its diagnostic showed `cut: true, hit: cv`. A
+  short action beat had started between the audit's "no beat" check and its tap, so the press landed on the canvas
+  under the hidden HUD and was lost. That is a real game defect (beats must never block input). Fix: during an action
+  beat, a press on the action button's spot still triggers the action. Red-team line "Beats never eat a tap".
