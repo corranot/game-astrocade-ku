@@ -1,17 +1,17 @@
 {
  "game": "paws-and-chaos",
  "gate": "findings",
- "commit": "fe3b06a+dirty",
- "at": "2026-12-03T22:55:58.233Z",
+ "commit": "e421c30+dirty",
+ "at": "2026-12-04T03:41:39.168Z",
+ "startTaps": 1,
  "fail": [],
- "warn": [
-  "hud: opaque HUD covers 24% of the play screen (> 22%)"
- ],
+ "warn": [],
  "na": [
-  "framed, idle, coast: no plan.hero"
+  "framed, idle, coast: no plan.hero",
+  "groundband: no plan.ground"
  ],
- "groundLumaStdev": 22.3,
- "hudCover": 0.241,
+ "groundLumaStdev": 18.6,
+ "hudCover": 0.192,
  "errors": [],
  "verdict": "PASS",
  "why": []
