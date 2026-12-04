@@ -1809,7 +1809,17 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
     row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
     player sees must sample the view at the moment it judges, never reconstruct it later from positions.
-232. **Review shots must show the top quality tier, and per-pixel patterns beat vertex-colour checkers** (Kitty Winter
+232. **A goal line is not a stuck detector; skip must not remove the help** (player-guidance audit, 4 Dec 2026).
+    *Broke:* on the 4 private games a player who stopped touching for 12 s got no new help in 3 of 4 (HoloPop,
+    Sunset, Kitty); HoloPop's Skip on step 1 left the pack screen with no hand at all; Dish's out-of-trips card only
+    said "Tap Next Load"; Kitty's bail says only "Oops!". *Root cause:* the FTUE rule and gate checked that guidance
+    exists after the tutorial (a goal line or a trail), not that help reacts when the player is stuck or fails.
+    *What worked:* Dish's idle hand (6 s, small, animated, taps pass, gone on the next move). *Rule:* every private game
+    (not Jelly) and every new game has a stuck detector that escalates and clears on action, and every fail state
+    names the fix (`.claude/rules/player-guidance.md`); guarded by `tools/guidance-check.js` (self-test fixtures
+    `tools/fixtures/guidance/`) and the red-team "Guidance and retention" lines.
+
+233. **Review shots must show the top quality tier, and per-pixel patterns beat vertex-colour checkers** (Kitty Winter
     Skate r5, 3 Dec 2026). The r4 shots came from software GL, where the adaptive tier had already dropped to the lite
     snow (no sheen, glints or grain), so the coordinator judged a look players on good phones never see; the shot
     script now pins the top tier, and the lite tier is checked separately. The plaza checker was painted in ground vertex
@@ -1818,12 +1828,12 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     is crisp at every distance with no texture. A blocky hash grain (`floor(p * 6)`) reads as pixels on a phone; use
     smooth value noise. Pickups get a screen-size cap against the hero (projected size ratio), not only a near-camera
     fade, and snow tracks skip stone floors.
-    Red team the same round (lesson 232 cont.): a camera that only fades props still loses the hero behind walls, so the
+    Red team the same round (lesson 233 cont.): a camera that only fades props still loses the hero behind walls, so the
     chase cam walks the sight line over the physics height field and cranes up; tutorial shortcuts that complete a step
     for the player (auto-grind near a rail) break "advance only on the real action"; ambient riders must be routed on
     paths checked against the physics layout, or they clip through ramps.
 
-233. **Prove every goal spot is reachable with the game's own physics, and never leave a stuck player alone** (Kitty
+234. **Prove every goal spot is reachable with the game's own physics, and never leave a stuck player alone** (Kitty
     Winter Skate r5, 4 Dec 2026). Letter W of the MEOW quest floated 4.6 m over the halfpipe floor, where the qp walls
     send a rider straight up and back down, so the first quest could never finish; two bowl coins hung 3.5 m over the
     floor. Nobody saw it because no check rode the park. `tests/reach.test.mjs` now flood-fills the ground from the
