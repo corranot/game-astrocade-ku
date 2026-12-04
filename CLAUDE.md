@@ -250,6 +250,13 @@ auto-sync):
   minutes means stop and report one recommendation; on a noisy cloud host never poll perf, the real-phone check
   decides; pre-check inputs (exact title with punctuation) before any generate step; two rounds without progress means
   decide, not loop; a report is result + proof + one next step. Full rule: `.claude/rules/thread-efficiency.md` 8.
+- **One game at a time, finished, then the next (Larisha, 4 Dec 2026, MANDATORY).** Her words: "bisa gak kita kalo
+  kerja jangan paralel, fokus 1 game dulu sampe tuntas, ambil pelajarannya, baru lanjut ke game selanjutnya dengan
+  knowledge terbaru" (20:57 WIB). Game work is not run in parallel: one game is active at a time and is finished
+  (draft passes every gate, coordinator review, publish or her greenlight request) before the next starts. Its
+  lessons are written the same round (`.claude/rules/learn-from-findings.md`) and the next game's brief starts from
+  them and the newest digest. Urgent fixes on a live game may interrupt; studio tooling (gates, rules, daily RSI) is
+  not game work. Full rule: `.claude/rules/thread-efficiency.md` 9.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays

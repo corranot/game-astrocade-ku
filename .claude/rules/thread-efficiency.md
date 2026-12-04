@@ -35,4 +35,13 @@ answer; the coordinator holds every thread to them. `[STUDIO RULE]`.
      the source, e.g. the game's exact current title including punctuation, so nothing is generated twice.
    - **Two rounds with no progress:** decide (take the recommendation, or drop the item) instead of a third round.
    - **A report is result + proof + one next step.** No narration of the path taken.
-
+9. **One game at a time, finished, then the next** (Larisha, 4 Dec 2026, 20:57 WIB: "jangan paralel, fokus 1 game dulu
+   sampe tuntas, ambil pelajarannya, baru lanjut ke game selanjutnya dengan knowledge terbaru").
+   - The coordinator keeps **one active game**; other games wait in a queue (ordered by expected plays). Threads for
+     queued games stay paused.
+   - **Finished** means: latest draft passes the self-gate (item 1), coordinator review done, and published (public
+     game) or sent to her for a private-game greenlight. Waiting only on her greenlight frees the slot.
+   - **Close-out before the next game:** the finished game's findings become lessons and guards
+     (`.claude/rules/learn-from-findings.md`, "Close-out"), and the next game's brief names them plus the newest digest.
+   - Exceptions: an urgent fix on a live game (broken, serious bug) may interrupt, then work returns to the active
+     game; studio tooling (gate owners, the daily RSI task) is not game work and keeps running.
