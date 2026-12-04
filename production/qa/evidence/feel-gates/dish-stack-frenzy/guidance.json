@@ -1,0 +1,75 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": true,
+  "stuckHint": true,
+  "hintAnimated": true,
+  "hintNonBlocking": true,
+  "goalStill": true,
+  "hintClears": true,
+  "failSolution": false
+ },
+ "info": {
+  "goalAtStart": "Tap matching dishes to stack",
+  "hintsBefore": 2,
+  "hintAfterMs": 4152,
+  "hint": [
+   {
+    "kind": "dom",
+    "cx": 292,
+    "cy": 652,
+    "cls": "hand-in",
+    "text": "Tap",
+    "area": 0.015,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   }
+  ],
+  "hintLater": [
+   {
+    "kind": "dom",
+    "cx": 84,
+    "cy": 652,
+    "cls": "hand-in",
+    "text": "Tap",
+    "area": 0.015,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   }
+  ],
+  "escalates": false,
+  "actionAt": "hint centre 292,652",
+  "afterAction": [],
+  "failScreen": {
+   "buttons": [
+    "Fever 0%",
+    "Kitchen",
+    "Upgrades",
+    "Sets",
+    "Vault",
+    "Rank",
+    "Sound",
+    "EN",
+    "Next Load",
+    "Share"
+   ],
+   "cta": [
+    "Next Load"
+   ],
+   "help": [],
+   "restated": [
+    "Tap Next Load"
+   ]
+  }
+ },
+ "verdict": "FAIL",
+ "why": [
+  "failSolution"
+ ],
+ "errors": []
+}

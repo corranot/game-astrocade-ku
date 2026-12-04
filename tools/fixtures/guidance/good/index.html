@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- guidance-check self-test: good guidance (goal line, animated non-blocking idle hint that escalates and clears, fail screen with a solution) -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body { margin: 0; height: 100vh; background: #234; font: 16px sans-serif; color: #fff; }
+#goal { position: absolute; left: 16px; right: 16px; top: 16px; padding: 12px; background: #fc6; color: #222; border-radius: 12px; }
+.idle-hint { position: absolute; left: 140px; top: 460px; width: 80px; height: 80px; pointer-events: none; animation: bob 0.8s ease-in-out infinite alternate; }
+.idle-hint .hand { width: 48px; height: 48px; border-radius: 50%; background: #fff; }
+.hint-spot { position: absolute; left: 100px; top: 420px; width: 160px; height: 160px; border-radius: 50%; box-shadow: 0 0 0 900px rgba(0,0,0,.4); pointer-events: none; animation: bob 1s infinite alternate; }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+#fail { position: absolute; left: 24px; right: 24px; top: 240px; padding: 16px; background: #fff; color: #222; border-radius: 16px; }
+#fail button { width: 160px; height: 48px; }
+</style></head>
+<body>
+<div id="goal">Tap the blue plates</div>
+<script>
+let last = performance.now(), hint = null, spot = null;
+addEventListener('pointerdown', () => { last = performance.now(); if (hint) { hint.remove(); hint = null; } if (spot) { spot.remove(); spot = null; } });
+setInterval(() => { const idle = performance.now() - last;
+  if (idle > 4500 && !hint) { hint = document.createElement('div'); hint.className = 'idle-hint'; hint.innerHTML = '<div class="hand"></div><span>Tap here</span>'; document.body.appendChild(hint); }
+  if (idle > 9000 && !spot) { spot = document.createElement('div'); spot.className = 'hint-spot'; document.body.appendChild(spot); } }, 200);
+window.failNow = () => { const f = document.createElement('div'); f.id = 'fail'; f.innerHTML = '<p>Out of trips! Stack fewer dishes before you deliver.</p><p>Tap Try again</p><button>Try again</button>'; document.body.appendChild(f); };
+</script>
+</body></html>
