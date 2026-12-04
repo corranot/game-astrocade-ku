@@ -34,3 +34,4 @@ she raises something new.
 - [ ] Work only on games still getting traffic; name the plays delta and its source first (aaa-studio-standard 10.6).
 - [ ] Private game (not Jelly) or new game: very critical red team this round, zero open P0/P1 (aaa-studio-standard 10.7).
 - [ ] **No finding repeats.** `node tools/findings-check.js prototypes/<game>` PASS and every line of `docs/red-team-checklist.md` checked; a new finding gets a lesson plus a check the same round (`.claude/rules/learn-from-findings.md`). (Larisha, 4 Dec 2026: "kamu harus selalu belajar dari semua temuan supaya gak terulang lagi kedepannya")
+- No full-screen colour tint or edge glow for a game mode (Fever etc.); show it on the HUD control instead (Larisha 4 Dec: "aku gak suka layar jadi kuning gitu kalo fever").

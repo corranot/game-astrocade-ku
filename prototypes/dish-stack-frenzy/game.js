@@ -157,8 +157,6 @@ class DishStackApp {
     sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
     this.fill = new T3.DirectionalLight('#C9E4F5', 0.35 * 2.4); this.fill.position.set(6, 5, 8);
     this.scene.add(this.hemi, sun, sun.target, this.fill);
-    this.hemiBase = new T3.Color('#FFF5E4'); this.hemiFever = new T3.Color('#FFCF7A'); this.feverK = 0;
-    this.sunBase = new T3.Color('#FFF3DC'); this.sunFever = new T3.Color('#FFC46B');
 
     this.kitchen = new Kitchen(this.scene, this.s.activeKitchen, this.quality);
     this.dishes = new DishField(this.scene, this.s.equippedSet);
@@ -452,12 +450,7 @@ class DishStackApp {
     } else if (this.edit) this.demo(gdt);
     this.timers(dt);
     this.animate(gdt);
-    // Sparkle Fever: the kitchen warms to golden hour and eases back when it ends
-    const fk = this.shift && this.shift.fever.on ? 1 : 0;
-    if (Math.abs(fk - this.feverK) > 1e-3) {
-      this.feverK += (fk - this.feverK) * Math.min(1, dt * 3);
-      this.hemi.color.copy(this.hemiBase).lerp(this.hemiFever, this.feverK); this.sun.color.copy(this.sunBase).lerp(this.sunFever, this.feverK);
-    }
+    // Sparkle Fever keeps the kitchen's normal light: no screen tint (owner, 4 Dec); the HUD Fever pill shows it
     this.kitchen.update(gdt);
     this.vfx.ambient(gdt, true, () => this.gleamPos());
     this.camUpdate(dt);

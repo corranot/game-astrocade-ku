@@ -13,3 +13,6 @@
 - **Reset follow-up:** the first reset called `location.reload()` and she got an error on her phone right after the
   second tap; the host frame does not allow a reload. Rule: never reload or navigate the page from game code; a reset
   rebuilds state, scene and FTUE in place. Red-team line added.
+- **Fever tint:** she disliked the whole screen turning yellow in Fever (edge glow overlay + warm light lerp). Rule: a
+  mode state is shown on its HUD control (glowing pill, countdown) and in effects at the action, never as a
+  full-screen colour wash. Owner-complaints line added.
