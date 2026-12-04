@@ -6,7 +6,7 @@
 
 import { t, setLang, getLang, isRTL, detectLang, LANGS, LANG_NAME } from './i18n.js';
 import { bakeTextures } from './proceduralPBR.js';
-import { consolidateStatic, GEO, toLite } from './staticMerge.js';
+import { consolidateStatic, GEO, toLite, shareMaterials, mergeUnpinned, KIT_MATS } from './staticMerge.js';
 import { World, createMaterials } from './world.js';
 import { Coaster } from './coasterTrack.js';
 import { FerrisWheel, FERRIS } from './ferrisWheel.js';
@@ -117,7 +117,7 @@ class SunsetCarnival {
     this.applyStage(true);
     this.world._amR = -1; // materials made after the World: the next frame tints them
     this.merged = consolidateStatic(this.scene, { whole: this.tier === 'low' }); // static landmarks: one draw per material
-    if (this.tier === 'low') this._liteShading();
+    if (this.tier === 'low') { this._liteShading(); const held = this._held(); this.shared = shareMaterials(this.scene, held.mats, new Set([...KIT_MATS, ...this.mats.tinted].filter((m) => m !== this.mats.wood))); this.lowMerged = mergeUnpinned(this.scene, held.objs); }
     // paint guidance points sit on the real surface nearest the deck, so the chevron and the aim agree
     const anchors = [[8, 2.5, 2], [FERRIS.x, FERRIS.hub - FERRIS.R, FERRIS.z + 1], [CAROUSEL.x, 4.6, CAROUSEL.z + 4], [-3.6, 2.5, 13.5]];
     this.paintTargets.forEach((p, k) => {
@@ -1091,6 +1091,28 @@ class SunsetCarnival {
    * reflections, no specular lobe). Each material is switched in place before its first compile, so every later
    * colour or glow change the game makes still lands; hooked materials keep their hooks (see toLite).
    */
+  /** What the game keeps a handle on: `mats` it may recolour at runtime, `objs` it may move, hide or swap. */
+  _held() {
+    // meshes whose own material is recoloured or swapped through the mesh (grep: \.material\.(color|opacity), \.material = )
+    const LIVE_MESH = /^(ghostRing|meshes|beacon|signs|mist|splash|jet|paintCan|ribbon|ribbonHalves|arc)$/;
+    // material fields the game recolours (grep: Mat\.(color|emissive|opacity), mats.tinted, world.setAmbience)
+    const LIVE_MAT = /^(trimMat|stationMat|ghostMat|lampMat|glowMat|dMat|signMat|hillMat|shaftMat|beamMat|tinted|matte|metal|gloss|wood|stripe|stone|grass)$/;
+    const live = new Set(KIT_MATS), objs = new Set(), seen = new Set();
+    const walk = (v, d, key) => {
+      if (!v || typeof v !== 'object' || d > 4) return;
+      // a module's root group sits still in the scene; anything else held may move (rotors, cars, broken parts)
+      if (v.isObject3D) { if (!v.isScene && !(key === 'group' && v.parent === this.scene)) objs.add(v); if (LIVE_MESH.test(key)) for (const m of [].concat(v.material)) if (m) live.add(m); return; }
+      if (seen.has(v)) return; seen.add(v);
+      if (v.isMaterial) { if (LIVE_MAT.test(key)) { live.add(v); v.userData.liveKey = key; } else seen.delete(v); return; }
+      if (v.isBufferGeometry || v.isTexture || ArrayBuffer.isView(v) || (typeof Node !== 'undefined' && v instanceof Node)) return;
+      if (Array.isArray(v)) { for (const x of v) walk(x, d + 1, key); return; }
+      if (v instanceof Map || v instanceof Set) { for (const x of v.values()) walk(x, d + 1, key); return; }
+      for (const k in v) walk(v[k], d + 1, k);
+    };
+    for (const k in this) if (k !== 'scene' && k !== 'renderer' && k !== 'camera') walk(this[k], 0, k);
+    objs.add(this.camera);
+    return { mats: live, objs };
+  }
   _liteShading() {
     const done = new Set();
     this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (!done.has(m)) { done.add(m); toLite(m); } });

@@ -201,3 +201,102 @@ export function consolidateStatic(scene, opts = {}) {
   }
   return folded;
 }
+
+/**
+ * Low tier: folds each constant Lambert material's colour into its geometry's vertex colours and points the mesh at
+ * one shared white material per shading variant (env map, emissive, side...). Three.js re-uploads every uniform when
+ * the material changes between draws, so ~50 near-identical materials cost far more per frame than their draws.
+ * `live`: materials the game changes at runtime (paint, power, ambience tint); they are left alone.
+ * `tinted`: materials whose colour is the park-wide ambience tint (KIT_MATS, world tinted kit): they share by shading
+ * variant without baking their colour, and the shared one joins KIT_MATS so the ambience keeps tinting it.
+ * Returns the number of meshes moved onto a shared material.
+ */
+export function shareMaterials(scene, live, tinted = new Set()) {
+  const T = THREE, shared = new Map(), geos = new Map(), base = T.Material.prototype, WHITE = new T.Color(1, 1, 1); let n = 0;
+  const own = (m, k) => Object.prototype.hasOwnProperty.call(m, k);
+  scene.traverse((o) => {
+    const m = o.material, g = o.geometry;
+    if (!o.isMesh || !m || Array.isArray(m) || (live.has(m) && !tinted.has(m)) || m.type !== 'MeshLambertMaterial' || m.transparent || m.alphaTest) return;
+    if (m.map || m.emissiveMap || m.alphaMap || m.lightMap || m.aoMap || m.bumpMap || m.normalMap) return;
+    const kit = own(m, 'customProgramCacheKey') && m.customProgramCacheKey() === 'kit';
+    if (kit ? !tinted.has(m) || !g.attributes.color || !g.attributes.rm : own(m, 'onBeforeCompile') || m.customProgramCacheKey !== base.customProgramCacheKey) return;
+    if (!g || !g.attributes.position || g.morphAttributes.position) return;
+    const tn = tinted.has(m), vc = !!m.vertexColors && !!g.attributes.color, C = tn ? WHITE : m.color, ck = C.getHex() + (vc ? 'v' : '');
+    let per = geos.get(g); if (!per) geos.set(g, per = { orig: g.attributes.color ? g.attributes.color.array.slice() : null, by: new Map() });
+    let ng = per.by.get(ck);
+    if (!ng) {
+      ng = per.by.size ? g.clone() : g; const cnt = g.attributes.position.count, col = new Float32Array(cnt * 3);
+      for (let i = 0; i < cnt; i++) { const s = vc && per.orig ? per.orig : null, o3 = i * 3, si = s ? i * (s.length / cnt) : 0; col[o3] = (s ? s[si] : 1) * C.r; col[o3 + 1] = (s ? s[si + 1] : 1) * C.g; col[o3 + 2] = (s ? s[si + 2] : 1) * C.b; }
+      ng.setAttribute('color', new T.BufferAttribute(col, 3)); per.by.set(ck, ng);
+    }
+    const key = [kit ? 'K' : tn ? 'T' : '', m.envMap ? m.envMap.uuid : '', m.reflectivity, m.combine, m.emissive.getHex(), m.emissiveIntensity, m.side, m.flatShading, m.fog, m.wireframe, m.depthWrite, m.depthTest, m.polygonOffset, m.toneMapped].join('|');
+    let sm = shared.get(key);
+    // a kit material is already vertex-coloured and tinted: the first one met becomes the shared one (a clone would lose
+    // its shader hook); others get a copy (white, or the tint and a place in KIT_MATS), so meshes made later keep theirs
+    if (!sm) {
+      if (kit) sm = m; else { sm = toLite(m.clone()); sm.vertexColors = true; sm.needsUpdate = true; if (tn) KIT_MATS.push(sm); else sm.color.setRGB(1, 1, 1); }
+      shared.set(key, sm);
+    }
+    o.geometry = ng; o.material = sm; n++;
+  });
+  return n;
+}
+
+/** World-space copy of geo under matrix m: position, normal, uv, rm kept; colour = own colour (stride-aware) x tint. */
+function bakeKeep(geo, m, tint) {
+  const T = THREE, p = geo.attributes.position, n = p.count, out = new T.BufferGeometry();
+  const pos = new Float32Array(n * 3), e = m.elements, nm = new T.Matrix3().getNormalMatrix(m).elements, nA = geo.attributes.normal;
+  const nor = new Float32Array(n * 3), col = new Float32Array(n * 3), c = geo.attributes.color;
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), o = i * 3;
+    pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    if (nA) { const a = nA.getX(i), b = nA.getY(i), d = nA.getZ(i), u = nm[0] * a + nm[3] * b + nm[6] * d, v = nm[1] * a + nm[4] * b + nm[7] * d, w = nm[2] * a + nm[5] * b + nm[8] * d, l = Math.hypot(u, v, w) || 1; nor[o] = u / l; nor[o + 1] = v / l; nor[o + 2] = w / l; }
+    col[o] = (c ? c.getX(i) : 1) * tint.r; col[o + 1] = (c ? c.getY(i) : 1) * tint.g; col[o + 2] = (c ? c.getZ(i) : 1) * tint.b;
+  }
+  out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3)); out.setAttribute('color', new T.BufferAttribute(col, 3));
+  if (geo.attributes.uv) out.setAttribute('uv', geo.attributes.uv);
+  if (geo.attributes.rm) out.setAttribute('rm', geo.attributes.rm);
+  if (geo.index) out.setIndex(geo.index);
+  return out;
+}
+
+/**
+ * Low tier: merges visible, opaque meshes (instanced ones expanded) that share a material and sit under the same
+ * held container: the nearest ancestor the game keeps a handle on (`pinned`: it may move, spin or hide it), or the
+ * scene. The merged mesh goes under that container in its local space, so spinning a rotor or hiding a stall extra
+ * still moves or hides everything that was in it. Meshes the game holds themselves stay as they are, unless flagged
+ * `userData.still` (built once, never touched again). Run after shareMaterials. Returns the number of draws removed.
+ */
+export function mergeUnpinned(scene, pinned) {
+  const T = THREE, buckets = new Map(), base = T.Object3D.prototype; scene.updateMatrixWorld(true);
+  const held = (x) => pinned.has(x) && !x.userData.still;
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || !o.visible || held(o) || Array.isArray(o.material) || o.material.transparent || o.userData.noMerge) return;
+    let box = scene;
+    for (let x = o.parent; x && x !== scene; x = x.parent) { if (!x.visible) return; if (held(x)) { box = x; break; } }
+    const g = o.geometry, m = o.material;
+    if (!g.attributes.position || g.morphAttributes.position || g.groups.length > 1 || o.onBeforeRender !== base.onBeforeRender) return;
+    if (m.vertexColors && !g.attributes.color) return;
+    if (o.isInstancedMesh && o.instanceColor && m.customProgramCacheKey && m.customProgramCacheKey() === 'kit') return; // masked instance tint
+    const k = box.uuid + m.uuid; (buckets.get(k) || buckets.set(k, { box, mat: m, list: [] }).get(k)).list.push(o);
+  });
+  let saved = 0; const im = new T.Matrix4(), wm = new T.Matrix4(), inv = new T.Matrix4(), tc = new T.Color(), white = new T.Color(1, 1, 1);
+  for (const { box, mat, list } of buckets.values()) {
+    if (list.length < 2 && !(list[0].isInstancedMesh && list[0].count > 1)) continue;
+    const rm = list.every((o) => o.geometry.attributes.rm), uv = list.every((o) => o.geometry.attributes.uv);
+    if (mat.customProgramCacheKey && mat.customProgramCacheKey() === 'kit' && !rm) continue;
+    if (mat.map && !uv) continue;
+    inv.copy(box.matrixWorld).invert(); const parts = [];
+    for (const o of list) {
+      const local = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      if (!o.isInstancedMesh) { parts.push(bakeKeep(o.geometry, local, white)); continue; }
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); wm.multiplyMatrices(local, im); if (o.instanceColor) o.getColorAt(i, tc); else tc.copy(white); parts.push(bakeKeep(o.geometry, wm, tc)); }
+    }
+    const geo = mergeGeos(parts); if (!rm) geo.deleteAttribute('rm');
+    if (!mat.vertexColors) { mat.vertexColors = true; mat.needsUpdate = true; } // the colours baked above carry each part's tint
+    const mesh = new T.Mesh(geo, mat); mesh.name = 'lowmerge'; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    for (const o of list) o.parent.remove(o);
+    box.add(mesh); saved += list.length - 1;
+  }
+  return saved;
+}
