@@ -136,8 +136,8 @@ class DishStackApp {
     // mid-play (a mid-play DPR, material or texture switch reallocates buffers or builds shaders: a visible hitch), and
     // the canvas always draws at the screen's full pixel ratio (capped at 2) so the kitchen stays sharp. Frame cost is
     // kept down by draw calls and particle counts, never by resolution.
-    // A phone draws the 3D scene at DPR 1.5 at most (a 720p-class panel at 2x fills 44% fewer pixels, the cost a low-end
-    // GPU feels most); the HUD is DOM and stays at the screen's native sharpness. A desktop keeps 2.
+    // Phones draw the 3D scene at the screen's pixel ratio up to 2 as well: at 1.5 the kitchen read soft next to the
+    // native HUD (owner, 5 Dec: "never blurry"); at DPR >= 1.75 MSAA is off, which pays for most of the extra pixels.
     this.qStep = this.qTop; this.dprCap = coarse || this.quality === 'low' ? cfg.quality.maxDprTouch : cfg.quality.maxDprHigh;
     this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
     this.canvas = root.querySelector('#cv');
@@ -175,6 +175,9 @@ class DishStackApp {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.refit());
     this.newShift(true);
     this.on(window, 'resize', () => this.resize());
+    // the app's web view can change the game's size (system bars, a card growing to full screen) without a window
+    // resize event: a canvas buffer left at the old size is stretched, which reads as a sudden blur. Watch the box itself.
+    if (typeof ResizeObserver === 'function') { this.ro = new ResizeObserver(() => { if (this.root.clientWidth !== this.W || this.root.clientHeight !== this.H) this.resize(); }); this.ro.observe(this.root); }
     this.on(document, 'visibilitychange', () => { this.audio.setHidden(document.hidden); if (document.hidden && !this.edit) this.bridge.flush(this.s); });
     if (!this.edit) {
       this.bindInput();
@@ -473,8 +476,13 @@ class DishStackApp {
     this.vfx.update(gdt, this.camera);
     this.dishes.sync();
     this.audio.update(dt);
-    if (++this.frame % this.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;
-    this.present();
+    // under an open panel the kitchen sits behind a dim and nothing moves in it that the player reads: draw it every
+    // other frame without a shadow pass, so a weak phone keeps its frame budget for the panel's own animations
+    const f = ++this.frame, idle = this.modal && (f & 1);
+    if (!idle) {
+      if (!this.modal && f % this.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;
+      this.present();
+    }
     if (!this.edit) this.refreshHud();
   }
 
@@ -744,6 +752,7 @@ class DishStackApp {
     this.fpsT += dt; this.fpsN++;
     if (this.fpsT < 0.5) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
+    if (Math.min(window.devicePixelRatio || 1, this.dprCap) !== this.dpr) this.resize(); // a moved window or zoom changed the pixel ratio: stay sharp
     if (fps < this.cfg.quality.lowFps) this.lowT += 0.5; else this.lowT = 0;
     if (fps >= this.cfg.quality.highFps) this.highT += 0.5; else this.highT = 0;
     if (this.lowT >= this.cfg.quality.lowFpsSec && !this.vfx.lite) { this.lowT = 0; this.vfx.lite = true; }
@@ -1752,7 +1761,7 @@ class DishStackApp {
   destroy() {
     if (this.destroyed) return;
     if (!this.edit) this.bridge.flush(this.s);
-    this.destroyed = true; cancelAnimationFrame(this.raf);
+    this.destroyed = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect();
     for (const off of this.offs) off();
     this.bridge.dispose(); this.audio.dispose();
     this.dishes.dispose(); this.vfx.dispose(); this.kitchen.dispose();

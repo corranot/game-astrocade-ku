@@ -389,7 +389,7 @@ export class Kitchen {
       // tinted interior (back + side walls) in a deep shade of the cabinet's dish colour, so each cabinet reads as a
       // lit volume with depth behind the glass instead of an empty outline
       const inner = mix(col, cabCol, 0.45);
-      S.push(box(x - hw + 0.08, x + hw - 0.08, L.cabBottom, L.cabTop, L.wallZ, L.wallZ + 0.04, shade(inner, -0.18)));
+      S.push(box(x - hw + 0.1, x + hw - 0.1, L.cabBottom, L.cabTop, L.wallZ, L.wallZ + 0.04, shade(inner, -0.18))); // ends tucked into the side walls
       S.push(box(x - hw + 0.08, x - hw + 0.11, L.cabBottom, L.cabTop, L.wallZ, L.cabFront - 0.05, shade(inner, -0.3)), box(x + hw - 0.11, x + hw - 0.08, L.cabBottom, L.cabTop, L.wallZ, L.cabFront - 0.05, shade(inner, -0.3)));
       S.push(box(x - hw + 0.11, x + hw - 0.11, 3.12, 3.16, L.wallZ, L.cabFront - 0.05, shade(inner, -0.05)));
       S.push(box(x - hw + 0.11, x + hw - 0.11, L.cabBottom + 0.02, L.cabBottom + 0.035, L.wallZ, L.cabFront - 0.05, shade(inner, -0.12)));
@@ -457,12 +457,14 @@ export class Kitchen {
 
     // steel: dishwasher tub, open door, lower rack wires, upper tray rails
     const St = [], steel = '#B9C0C6', dark = '#5D666E';
-    St.push(box(oL, oR, oB, oT, L.islandBack + 0.02, L.islandBack + 0.08, dark), box(oL, oL + 0.06, oB, oT, L.islandBack, L.islandFront, '#7C858C'), box(oR - 0.06, oR, oB, oT, L.islandBack, L.islandFront, '#7C858C'));
+    St.push(box(oL, oR, oB, oT - 0.01, L.islandBack + 0.02, L.islandBack + 0.08, dark), box(oL, oL + 0.06, oB, oT, L.islandBack, L.islandFront, '#7C858C'), box(oR - 0.06, oR, oB, oT, L.islandBack, L.islandFront, '#7C858C'));
     // floor and ceiling strips run between the side walls, never over them (shared front faces flicker)
     St.push(box(oL + 0.06, oR - 0.06, oB, oB + 0.04, L.islandBack, L.islandFront, '#6C757C'), box(oL + 0.06, oR - 0.06, oT - 0.04, oT, L.islandBack, L.islandFront, '#6C757C'));
     const D = L.door;
-    St.push(box(-2.6, 2.6, D.y - 0.12, D.y, D.z0, D.z1, steel), box(-2.6, 2.6, D.y - 0.3, D.y - 0.12, D.z1 - 0.12, D.z1, '#A3ABB2'));
-    St.push(box(-1.0, 1.0, D.y - 0.36, D.y - 0.3, D.z1 - 0.1, D.z1 + 0.02, '#D8DDE2'));
+    // the door's front lip runs a little below the floor (never on its plane: a shared plane flickers on phone GPUs) and
+    // the handle sits on the lip's face, clear of the floor
+    St.push(box(-2.6, 2.6, D.y - 0.12, D.y, D.z0, D.z1, steel), box(-2.6, 2.6, D.y - 0.32, D.y - 0.12, D.z1 - 0.12, D.z1, '#A3ABB2'));
+    St.push(box(-1.0, 1.0, D.y - 0.25, D.y - 0.19, D.z1 - 0.06, D.z1 + 0.03, '#D8DDE2'));
     // the front rail sits a little further out and lower than the back one, so the front row of dishes shows whole
     // above it instead of reading as cut by the tray edge (owner, 4 Dec)
     const rk = L.rack, rx0 = -2.45, rx1 = 2.45, rz0 = rk.z0 - 0.42, rz1 = rk.z0 + 2 * rk.dz + RACK_FRONT;
@@ -526,6 +528,7 @@ export class Kitchen {
     const shaftT = this.keep(canvasTex(64, 256, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,240,210,0.55)'); gr.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); const gx = g.createLinearGradient(0, 0, W, 0); gx.addColorStop(0, 'rgba(0,0,0,1)'); gx.addColorStop(0.5, 'rgba(0,0,0,0)'); gx.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = gx; g.fillRect(0, 0, W, H); }));
     this.shaft = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(1.7, 6.5)), this.keep(new THREE.MeshBasicMaterial({ map: shaftT, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending })));
     this.shaft.position.set(-2.9, 2.3, -0.3); this.shaft.rotation.set(-0.5, 0.35, 0.62); this.group.add(this.shaft);
+    this.shaft.visible = quality !== 'low'; // a weak GPU pays for every blended pixel: the light shaft is the one blend it can skip unseen
 
     this.dummy = new THREE.Object3D(); this.col = new THREE.Color(); this.t = 0;
     this.trayK = 0; this.trayTarget = 0;

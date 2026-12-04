@@ -5,7 +5,7 @@
   {
    "phase": "title",
    "button": "b-up Upgrades",
-   "panelArea": 0.38,
+   "panelArea": 0.51,
    "outsideTap": [
     12,
     12
@@ -21,7 +21,7 @@
   {
    "phase": "title",
    "button": "b-menu Menu",
-   "panelArea": 0.16,
+   "panelArea": 0.25,
    "outsideTap": [
     12,
     12
@@ -37,7 +37,7 @@
   {
    "phase": "play",
    "button": "b-up Upgrades",
-   "panelArea": 0.38,
+   "panelArea": 0.51,
    "outsideTap": [
     12,
     12
@@ -53,7 +53,7 @@
   {
    "phase": "play",
    "button": "b-menu Menu",
-   "panelArea": 0.16,
+   "panelArea": 0.25,
    "outsideTap": [
     12,
     12

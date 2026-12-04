@@ -319,7 +319,19 @@ auto-sync):
   - **No z-fighting.** "z-fighting": no two visible surfaces share a plane. Camera near/far sit tight around the scene
     (near about a quarter of the camera distance, never 0.1-0.3), decals and bands that hug a surface get a depth bias
     (`polygonOffset`), and touching boxes are tucked into each other instead of sharing a face. Objects rest a few mm
-    above their floor, never on its exact plane.
+    above their floor, never on its exact plane. A box that stands on the floor (a door lip, a plinth) runs a little
+    below it, and a handle or trim sits clear of it. Checked by machine, not by eye: a scan of every camera-facing
+    triangle for a same-facing coplanar overlap (Dish `tests/coplanar.js`, every level and open/shut state) (Larisha,
+    5 Dec: "ada kedip2 z-fighting dibagian bawah tray").
+  - **Always sharp, never a sudden blur.** "yang tiba2 suka ngeblur itu juga masalah": the 3D scene draws at the
+    screen's pixel ratio up to 2 on phones too (MSAA off at 1.75+ pays for the pixels), the canvas buffer follows its box
+    through a `ResizeObserver` (the app can resize the view with no window resize event, and a stretched buffer is a
+    blur), and a pixel-ratio change is picked up; frame cost is cut elsewhere, never by resolution.
+  - **An open panel sits on a clean dim.** "saat panel terbuka, ada bulet2 gak jelas dibagian atas": HUD pills, round
+    buttons, world labels and ambient overlays behind a panel fade out fully (opacity 0), never half-visible blobs.
+  - **Very smooth on low-spec phones.** "keseluruhan game ini sangat lancar & sangat smooth & sangat responsif ... di
+    semua device spek rendah": every round that touches render or input checks frame time on the low tier (potato
+    profile) and the press-to-feedback time, and cuts work that runs every frame without being seen.
   - **Nothing pokes through.** "yang nembus": every object pair is checked, not only the one she saw: objects in their
     container, stacked copies of each type (the step clears the shape's own nesting depth), shelves, pads and props.
     Guard: a unit test per container and per stack step.

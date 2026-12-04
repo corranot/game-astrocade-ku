@@ -190,3 +190,6 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] Session-end card in its fullest state (every optional line on: chef or flavour line, record, next unlock bar, tomorrow) at 360x640 and 360x780: Play Again and Share whole (ui-lint FLOW) (lessons 2026-12-04-dish-retention-wrap, 2026-12-05-dish-redteam-wrap-share).
 - [ ] Share sheet preview shows the play scene it brags about (dishes, stack), not an empty corner (lesson 2026-12-05-dish-redteam-wrap-share).
 - [ ] Every round object (plates, cups, wheels...) has a smooth silhouette at 2x crop, and bands/decals follow the body with a clean edge, on the outside surface (lesson 2026-12-05-dish-shapes).
+- [ ] Z-fight scan (`tests/coplanar.js` or the game's equivalent) passes in every level and open/shut state; nothing stands exactly on the floor plane (lesson 2026-12-05-dish-zfight-blur-panel).
+- [ ] The 3D scene is as sharp as the HUD on a phone (DPR up to 2) and stays sharp after the view resizes (rotate, system bars, feed card to full screen) (lesson 2026-12-05-dish-zfight-blur-panel).
+- [ ] With any panel open, the area outside it is a clean dim: no faded HUD icons, rings or labels showing through (lesson 2026-12-05-dish-zfight-blur-panel).
