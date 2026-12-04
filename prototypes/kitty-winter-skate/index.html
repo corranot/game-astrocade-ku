@@ -345,6 +345,17 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 #boot b{font-family:system-ui,sans-serif;font-size:34px;line-height:1.1;color:#fff;text-align:center;paint-order:stroke fill;-webkit-text-stroke:6px #7a5cc8;letter-spacing:.5px}
 #boot i{width:46px;height:46px;border-radius:50%;border:5px solid rgba(122,92,200,.25);border-top-color:#7a5cc8;animation:kws-bootspin 1s linear infinite}
 @keyframes kws-bootspin{to{rotate:360deg}}
+/* compact chips: the four side controls are small icon-over-label tiles, so the top HUD is light and the goal gets the width */
+.top-bar{grid-template-columns:calc(var(--u)*64) 1fr calc(var(--u)*64)}
+.top-bar .pill,.top-bar .hud-btn{height:calc(var(--u)*48);flex-direction:column;justify-content:center;gap:calc(var(--u)*2);padding:calc(var(--u)*4) calc(var(--u)*4);border-radius:calc(var(--u)*12);--panel-t:rgba(104,80,190,.74);--panel-b:rgba(58,42,128,.8)}
+.top-bar .stack{flex:0 0 auto;width:100%;align-items:center;gap:calc(var(--u)*1)}
+.top-bar .hud-btn .lbl,.top-bar .stack .lbl{flex:0 0 auto;width:100%;text-align:center;font-size:var(--fs-xs);overflow:hidden}
+.top-bar .pill .ico,.top-bar .hud-btn .ico{width:calc(var(--u)*20);height:calc(var(--u)*20);flex:0 0 calc(var(--u)*20)}
+.top-bar #p-coins{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;column-gap:calc(var(--u)*3)}
+.top-bar #p-coins .ico{width:calc(var(--u)*16);height:calc(var(--u)*16);flex-basis:calc(var(--u)*16)}
+.top-bar #p-coins .stack{display:contents}
+.top-bar #p-coins .val{order:1;font-size:var(--fs-m)}
+.top-bar #p-coins .lbl{order:2;flex:0 0 100%}
 </style>
 </head>
 <body>

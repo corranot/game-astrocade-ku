@@ -14,7 +14,7 @@ import {
 import { LANG_LABEL, T, detectLang, isRTL, setLang } from './kws-strings.js';
 import { SaveBridge } from './kws-save.js';
 import { SoundEngine } from './kws-audio.js';
-import { GhostSkaters, SnowPark, prebakeGround } from './kws-world.js';
+import { GhostSkaters, SnowPark, groundYAt, prebakeGround } from './kws-world.js';
 import { Skater } from './kws-chibi.js';
 import { VFX } from './kws-vfx.js';
 import { JuiceDirector, SecondOrderSpring, prefersReducedMotion } from './fx-juice.js';
@@ -132,7 +132,16 @@ class KittySkateApp {
     this.ghosts = new GhostSkaters(this.scene, this.W);
     this.sk = createSkater(SPAWN);
     this.skater = new Skater(this.scene, this.s.equipped);
+    { // contact shadow under the skater for tiers without sun shadows: fourteen stacked faint discs in one mesh (darker in the
+      // middle), instanced like the board tracks with the same material type, so it shares their shader (none to compile); it shrinks and fades with height
+      const g = new T3.BufferGeometry(), p = [], n = 24;
+      for (let q = 0; q < 14; q++) { const r = 0.88 - q * 0.055; for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; p.push(0, 0, 0, Math.cos(a1) * r, 0, Math.sin(a1) * r, Math.cos(a0) * r, 0, Math.sin(a0) * r); } }
+      g.setAttribute('position', new T3.Float32BufferAttribute(p, 3));
+      this.blob = new T3.InstancedMesh(g, new T3.MeshBasicMaterial({ color: '#3a246e', transparent: true, opacity: 0.04, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 1);
+      this.blob.frustumCulled = false; this.blobM = new T3.Matrix4(); this.blob.visible = false; this.scene.add(this.blob);
+    }
     this.vfx = new VFX(this.scene, this.quality);
+    this.vfx.groundY = groundYAt;
     this.audio = new SoundEngine();
     this.mods = playerMods(this.s);
     this.v3 = new T3.Vector3(); this.camPos = new T3.Vector3(SPAWN.x, SPAWN.y + 5, SPAWN.z - 9); this.camLook = new T3.Vector3(SPAWN.x, SPAWN.y + 1, SPAWN.z + 3);
@@ -583,6 +592,10 @@ class KittySkateApp {
     const turn = wrapA(sk.yaw - this.prevYaw) / DT;
     const pushing = !!(this.stick || this.keys.w || this.keys.arrowup) && sk.speed < this.cfg.skate.baseCruiseSpeed * this.mods.speed - 0.3;
     this.skater.update(sk, dt, { turn, pushing, frenzy });
+    if (!this.sun.castShadow && sk.mode !== 'GRIND') {
+      const gy = sampleGround(this.W, sk.x, sk.z, sk.y + 0.3, this._bg || (this._bg = {})).y, h = Math.max(0, sk.y - gy), k = Math.max(0.35, 1 - h / 4);
+      this.blob.setMatrixAt(0, this.blobM.makeScale(k, 1, k).setPosition(sk.x, gy + 0.04, sk.z)); this.blob.instanceMatrix.needsUpdate = true; this.blob.material.opacity = 0.04 * k; this.blob.visible = true;
+    } else this.blob.visible = false;
     this.ghosts.update(dt, this.time);
     const s = this.s;
     if (!this.padStates || this.frame % 10 === 0) this.padStates = UNLOCK_PADS.map((p) => (s.zonesUnlocked.includes(p.zone) ? 'open' : zoneOffer(s, this.cfg, p.zone).can ? 'ready' : 'locked'));
@@ -634,9 +647,9 @@ class KittySkateApp {
       else if (!this.liteSnow) { this.liteSnow = true; this.park.setLiteSnow(true); log('lite-snow'); }
     } else if (fps > Q.highFps && ++this.fastN >= 3 && this.dprCap < this.dprMax - 0.01) {
       this.fastN = 0; this.dprCap = Math.min(this.dprMax, this.dprCap + 0.1); this.resize(); log('scale-up');
-    } else if (fps > Q.highFps && this.fastN >= 3 && this.potato && !this.sun.castShadow) {
-      this.fastN = 0; this.potato = false; this.setLambert(false); this.sun.castShadow = true; this.liteSnow = false; this.park.setLiteSnow(false); log('shadow-on'); // the probe guessed low: full look back
     }
+    // a phone that booted at the floor tier keeps its floor shaders for the session (it still wins back render scale):
+    // switching to PBR, sun shadows and full snow mid-play compiles a dozen shaders at once, a visible freeze
   }
 
   resize() {
