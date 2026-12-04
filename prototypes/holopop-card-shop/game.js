@@ -33,6 +33,7 @@ const DEFAULT_CFG = {
   economy: { priceMult: 1, packMult: 1, visitorGap: 1.6, clashChance: 0.22 },
   audio: { music: 0.42, sfx: 0.8 },
   cooldown: 3.5,
+  dragDwellMs: 450, // a dragged card held over its drop place this long drops itself
   help: { popMs: 6000, handMs: 12000, spotMs: 22000, afterSkipMs: 1200 }, // stuck help steps (ms with no touch)
 };
 const DECOR = [ // fx: fraction of the visible frame, or bx: of the painting; fy: of the painting (counter edge 0.56, sill 0.47)
@@ -1130,8 +1131,8 @@ class HoloPopShop {
       return null;
     }
     if (this.mode === 'shop' && !s.tut.sold) {
-      const b = this.ui.querySelector('.hg.ok');
-      if (b && this.cu && P.spare(s, this.cu.want) > 0) return { rect: () => this.hud.rectOf(b), text: t('g_sell'), n: 4 };
+      // learn the gesture: the hand drags the card up to the visitor (the Sell button still works too)
+      if (this.cu && this.cu.vip == null && P.spare(s, this.cu.want) > 0 && this.held && !this.held.leaving) return { rect: () => this.sellPath(), text: t('g_drag_sell'), n: 4, g: 'drag' };
       return null;
     }
     if (this.mode === 'shop' && !s.tut.show && !this.cu && s.tut.sold) {
@@ -1233,6 +1234,7 @@ class HoloPopShop {
     }
     if (this.mode === 'polish' && v && v.cardRect) return { rect: () => v.cardRect(), text: t('g_polish'), g: 'rub' };
     if (this.mode === 'clash' && v && v.phase === 'place') return v.goEl ? dom(v.goEl) : { rect: () => v.handRect(), text: goal(), g: 'tap' };
+    if (this.mode === 'shop' && this.cu && this.cu.vip == null && P.spare(this.s, this.cu.want) > 0 && this.heldRect()) return { rect: () => this.sellPath(), text: t('g_drag_sell'), g: 'drag' };
     if (this.mode === 'shop') return dom(this.nudged || this.ui.querySelector('.hg.ok:not(.off)') || this.hud.el('packs'));
     return null;
   }
@@ -1242,6 +1244,100 @@ class HoloPopShop {
     this.hud.unspot();
     this.tutKey = null;
     this.helpUsed = false; // the Skip press itself is not the move: the hand still shows it
+  }
+
+  // ---------- drag the counter card: up onto the visitor to sell, onto a stand to show it off
+  /** Where the held card can go now: the visitor while it wants this card, the stands between visitors. */
+  dropZones() {
+    const c = this.drag && this.drag.c, cu = this.cu, st = this.stage;
+    if (!c || c !== this.held) return [];
+    if (cu && cu.vip == null && !this.heldFeatured && this.visitor.here && P.spare(this.s, cu.want) > 0) {
+      const v = this.visitor, hw = v.hgt * v.ar * 0.42;
+      const a = st.toScreen(v.x - hw, v.home.y + v.hgt), b = st.toScreen(v.x + hw, v.home.y + v.hgt * 0.3);
+      return [{ key: 'sell', label: t('drop_sell'), r: { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y } }];
+    }
+    if (!cu && this.heldFeatured) return this.standPos.map((_, i) => ({ key: i, label: t('drop_show'), r: this.standRect(i) }));
+    return [];
+  }
+  moveDrag(e, w) {
+    const d = this.drag, c = d.c, u = this.ui.getBoundingClientRect();
+    const dx = w.x - d.w0.x, dy = w.y - d.w0.y;
+    if (!d.moved && Math.hypot(dx, dy) < 10) return;
+    if (!d.moved) {
+      d.moved = true;
+      d.zones = this.dropZones();
+      // each place the card can go lights up, labelled, while the card is in the hand
+      d.els = d.zones.map((z) => {
+        const el = this.hud.add(`<div class="dropz"><span class="lbl">${esc(z.label)}</span></div>`, this.hud.T); // above the tutorial dim
+        Object.assign(el.style, { left: `${z.r.x - 6}px`, top: `${z.r.y - 6}px`, width: `${z.r.w + 12}px`, height: `${z.r.h + 12}px` });
+        return el;
+      });
+      this.audio.play('sfx_whoosh', { vol: 0.35, rate: 1.4 });
+      this.ui.classList.add('dragging'); // the tutorial hand steps aside while the real finger does the move
+    }
+    c.dx = dx;
+    c.dy = dy;
+    // the foil leans into the move, so the holo sheen slides under the finger
+    const vx = w.x - d.px;
+    d.px = w.x;
+    c.setTilt(Math.max(-1, Math.min(1, vx / 14)), Math.max(-1, Math.min(1, dy / 260)));
+    if (Math.random() < 0.35) this.stage.glints(this.heldHome().x + dx, this.heldHome().y + dy, c.w * 0.6, c.h * 0.6, 1);
+    const x = e.clientX - u.left, y = e.clientY - u.top;
+    const hit = d.zones.findIndex((z) => x > z.r.x - 20 && x < z.r.x + z.r.w + 20 && y > z.r.y - 20 && y < z.r.y + z.r.h + 20);
+    const tgt = hit >= 0 ? d.zones[hit].key : null;
+    if (tgt !== d.tgt) {
+      d.tgt = tgt;
+      d.tgtAt = performance.now();
+      d.els.forEach((el, i) => el.classList.toggle('hot', i === hit));
+      if (tgt != null) {
+        this.audio.tick(990);
+        this.haptic('medium');
+      }
+    }
+  }
+  /**
+   * Ends a card drag. `lift` is a real finger lift: dropped on a lit place, the card is sold or shown off; lifted
+   * without moving, it was a tap (the featured card opens for a closer look). Returns true when that tap opened it.
+   */
+  endDrag(lift) {
+    const d = this.drag;
+    if (!d) return false;
+    if (!d.moved && !lift && this.heldFeatured && !this.cu && d.c === this.held) lift = true; // a lost lift after a still press was a tap
+    this.drag = null;
+    (d.els || []).forEach((el) => el.remove());
+    this.ui.classList.remove('dragging');
+    const c = d.c;
+    if (d.moved && lift && d.tgt != null && c === this.held) {
+      c.press = 1;
+      if (d.tgt === 'sell') this.doSell(); // the card flies on from where it was dropped
+      else {
+        this.pickStand(c.id, d.tgt);
+        c.dx = 0;
+        c.dy = 0;
+      }
+      return false;
+    }
+    if (!d.moved && this.heldFeatured && !this.cu && c === this.held) {
+      this.inspect(c.id, 'shop');
+      return true;
+    }
+    if (d.moved) this.audio.play('sfx_whoosh', { vol: 0.25, rate: 0.9 }); // springs back to the counter
+    return false;
+  }
+  /** The card and the visitor in one rect: the drag tutorial lights the whole path, the hand runs up it. */
+  sellPath() {
+    const r = this.heldRect(), v = this.visitor;
+    if (!r || !v.here) return r;
+    const hw = v.hgt * v.ar * 0.42, a = this.stage.toScreen(v.x - hw, v.home.y + v.hgt * 0.95);
+    const x = Math.min(r.x, a.x), y = Math.min(r.y, a.y), x2 = Math.max(r.x + r.w, this.stage.toScreen(v.x + hw, 0).x);
+    return { x, y, w: x2 - x, h: r.y + r.h - y, cardH: r.h, cardX: r.x + r.w / 2 };
+  }
+  /** The held card's rect on screen. */
+  heldRect() {
+    const c = this.held, h = this.heldHome();
+    if (!c || c.leaving) return null;
+    const a = this.stage.toScreen(h.x - c.w / 2, h.y + c.h / 2), b = this.stage.toScreen(h.x + c.w / 2, h.y - c.h / 2);
+    return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
   }
 
   // ---------- input
@@ -1268,11 +1364,16 @@ class HoloPopShop {
           this.sheetStand(hit.slot);
           return;
         }
-        if (this.held) this.held.press = 1;
-        // between visitors the counter shows your best card; tap it to look closer
-        if (this.held && this.heldFeatured && !this.cu) {
-          const w = this.stage.toWorld(e.clientX, e.clientY), h = this.heldHome(), c = this.held;
-          if (Math.abs(w.x - h.x) < c.w / 2 && Math.abs(w.y - h.y) < c.h / 2) this.inspect(c.id, 'shop');
+        // a drag the browser never lifted ends here: held over a lit place it drops there, a still one was a tap
+        // (look closer), any other goes home
+        if (this.drag && this.endDrag(this.drag.tgt != null)) return;
+        const c = this.held, h = this.heldHome();
+        if (c && !c.leaving && Math.abs(w.x - h.x) < c.w / 2 + 12 && Math.abs(w.y - h.y) < c.h / 2 + 12) {
+          c.press = 1;
+          this.drag = { c, w0: w, px: w.x, moved: false, tgt: null, zones: null };
+          try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* the finger may already be gone */ } // moves over the bubble still reach the drag
+          this.audio.tick(620);
+          this.haptic('light');
         }
       }
     });
@@ -1280,6 +1381,7 @@ class HoloPopShop {
       const w = this.stage.toWorld(e.clientX, e.clientY);
       const v = this.inspectView || this.view;
       if (v && v.move) v.move(e, w);
+      else if (this.drag) this.moveDrag(e, w);
       else if (this.mode === 'shop') {
         if (this.held) this.held.setTilt((w.x - this.heldHome().x) / 300, (w.y - this.heldHome().y) / 400);
         this.visitor.lookX = Math.max(-14, Math.min(14, (w.x - this.visitor.home.x) * 0.03));
@@ -1288,6 +1390,7 @@ class HoloPopShop {
     const up = (e) => {
       const v = this.inspectView || this.view;
       if (v && v.up) v.up(e);
+      else if (this.drag && e.type !== 'lostpointercapture') this.endDrag(e.type === 'pointerup'); // a lost capture is not a lift: the drag goes on
     };
     on('pointerup', up);
     on('pointercancel', up);
@@ -1327,6 +1430,8 @@ class HoloPopShop {
       this.holdCard(this.bestCard());
       this.heldFeatured = true;
     }
+    // a card held still over a lit place for a moment drops itself (a phone that loses the lift still sells)
+    if (this.drag && this.drag.tgt != null && now - this.drag.tgtAt > this.cfg.dragDwellMs) this.endDrag(true);
     // held card
     (this.heldAll || []).forEach((c) => {
       const h = this.heldHome();
@@ -1338,7 +1443,8 @@ class HoloPopShop {
         L.t = Math.min(1, L.t + dt / 0.6);
         const k = L.t * L.t;
         const to = L.to || { x: h.x, y: h.y - 400 };
-        c.group.position.set(h.x + (to.x - h.x) * k, h.y + (to.y - h.y) * k + Math.sin(L.t * Math.PI) * 80, 0);
+        const fx = h.x + (c.dx || 0), fy = h.y + (c.dy || 0); // from where it was let go
+        c.group.position.set(fx + (to.x - fx) * k, fy + (to.y - fy) * k + Math.sin(L.t * Math.PI) * 80, 0);
         c.group.scale.setScalar(1 - 0.7 * k);
         c.setAlpha(1 - Math.max(0, L.t - 0.6) / 0.4);
         if (L.t >= 1) {
@@ -1346,8 +1452,15 @@ class HoloPopShop {
           c.dead = true;
         }
       } else {
-        c.group.position.set(h.x, h.y - (1 - e) * 220 + Math.sin(time * 1.5) * 5, 0);
-        c.group.scale.setScalar((0.7 + 0.3 * e) * (1 - c.press * 0.05));
+        // a dragged card rides the finger; let go, it springs back to the counter
+        if (!this.drag || this.drag.c !== c) {
+          const k = Math.exp(-rawDt * 14);
+          c.dx = (c.dx || 0) * k;
+          c.dy = (c.dy || 0) * k;
+        }
+        const lift = this.drag && this.drag.c === c && this.drag.moved ? (this.drag.tgt != null ? 1.12 : 1.06) : 1;
+        c.group.position.set(h.x + (c.dx || 0), h.y + (c.dy || 0) - (1 - e) * 220 + Math.sin(time * 1.5) * 5, 0);
+        c.group.scale.setScalar((0.7 + 0.3 * e) * (1 - c.press * 0.05) * lift);
         // the showpiece card steps aside while a camera beat frames something else
         c.group.visible = this.mode === 'shop' && !this.inspectView && !(this.heldFeatured && c === this.held && this.cine.busy);
         if (Math.random() < dt * (c.tier >= 3 ? 6 : 2)) this.stage.glints(h.x, h.y, c.w, c.h, 1);
