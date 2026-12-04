@@ -28,3 +28,10 @@
   short action beat had started between the audit's "no beat" check and its tap, so the press landed on the canvas
   under the hidden HUD and was lost. That is a real game defect (beats must never block input). Fix: during an action
   beat, a press on the action button's spot still triggers the action. Red-team line "Beats never eat a tap".
+
+## r7 addendum: messages stacked at the tutorial's end
+
+- What broke: one reuse touch run read the resting HUD at 23% (max 22%). The resting HUD sits near 21%, and the Tide
+  Vault toast fired on the very frame the tutorial ended, on top of the tutorial's own cards.
+- Fix: the vault starts silently and is named 20 s later, once no card, beat or panel is open (one message at a time).
+- Guard: red-team line "One message at the tutorial's end".
