@@ -316,6 +316,20 @@ auto-sync):
     inside that object's own visual radius, never a different one "because it fits better", and no invisible hitbox is
     larger than what it covers. Pointer coordinates map through the canvas rect in CSS px; feedback shows on the press;
     `touch-action` is set so there is no tap delay. Guard: Dish `tests/ghost-steps.js` steps 10-11, all 4 finger modes.
+  - **No z-fighting.** "z-fighting": no two visible surfaces share a plane. Camera near/far sit tight around the scene
+    (near about a quarter of the camera distance, never 0.1-0.3), decals and bands that hug a surface get a depth bias
+    (`polygonOffset`), and touching boxes are tucked into each other instead of sharing a face. Objects rest a few mm
+    above their floor, never on its exact plane.
+  - **Nothing pokes through.** "yang nembus": every object pair is checked, not only the one she saw: objects in their
+    container, stacked copies of each type (the step clears the shape's own nesting depth), shelves, pads and props.
+    Guard: a unit test per container and per stack step.
+  - **The tap area is the item's full shape.** "area tap barang full bentuk": a world tap hits the front-most item whose
+    drawn shape (rim, body, handle) is under the finger (raycast the mesh, instanced included), so an edge tap counts; a
+    touch in a gap falls back to the nearest item within its own visual radius, never a neighbour's area.
+  - **Taps are instant under fast tapping.** "tap super responsif di tap super fast, pemain jago kesel kalo tap delay":
+    gameplay acts on `pointerdown`, with no debounce, throttle or time window on any tap (one action per press is
+    kept by a press counter, not a timer), no animation lock that eats the next tap, and multi-touch works. The 0.3 s
+    guard applies only to a panel that opens by itself. Check: a 10 taps/s burst drops nothing.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays

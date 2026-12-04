@@ -58,7 +58,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
  * click), or on click (mouse, keyboard, and the lost-lift shim when no lift ever comes); the second of the pair is
  * dropped. Returns an unbind function.
  */
-let lastTap = -1e9, pressSeq = 0, firedSeq = -1, keySeq = -1, panelGuardAt = -1e9;
+let pressSeq = 0, firedSeq = -1, keySeq = -1, panelGuardAt = -1e9;
 // One action per press: every pointerdown or key press starts a new press, and only the first tap handler of a press
 // fires. A long press (the lost-lift shim's click at 450 ms, then the real lift or click) and a button re-rendered under
 // the finger (a buy row) would otherwise fire twice. Registered after the shim, so its click for the previous press
@@ -78,7 +78,7 @@ function onTap(el, fn) {
     down = null;
     const own = downSeq === pressSeq || (keySeq === pressSeq && e && e.type === 'click' && !e.detail);
     if (!own || firedSeq === pressSeq) return;
-    const t = performance.now(); if (t - lastTap < 450) return; firedSeq = pressSeq; lastTap = t; fn(e);
+    firedSeq = pressSeq; fn(e); // no time window: fast taps on different presses all count
   };
   const pd = (e) => { if (performance.now() - panelGuardAt < PANEL_GUARD_MS) { down = null; downSeq = -1; return; } down = e.pointerId; downSeq = pressSeq; };
   const pu = (e) => {
@@ -152,7 +152,7 @@ class DishStackApp {
     r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     this.shadowEvery = 1; // shadows refresh every frame: an even cost per frame, no spike every Nth frame (a 512 map)
     this.scene = new T3.Scene(); this.scene.background = new T3.Color('#C4B295');
-    this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 60);
+    this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 1, 40); this.ray = new T3.Raycaster(); this.ndc = new T3.Vector2();
     this.hemi = new T3.HemisphereLight('#FFF5E4', '#B8A898', 0.95 * 2.2);
     const sun = this.sun = new T3.DirectionalLight('#FFF3DC', 1.15 * 2.4); sun.position.set(-5, 11, 6); sun.castShadow = true;
     sun.shadow.mapSize.set(512, 512); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 2, far: 30 });
@@ -235,9 +235,9 @@ class DishStackApp {
     v.tx = this.p3.x; v.ty = this.p3.y; v.tz = this.p3.z; v.trx = tilt; v.trz = 0;
     if (snap) { v.x = v.tx; v.y = v.ty; v.z = v.tz; v.rx = v.trx; v.rz = 0; }
   }
-  stackBase() { const L = LAYOUT; return { x: L.stack.x, y: L.islandTop + 0.21, z: L.stack.z }; }
+  stackBase() { const L = LAYOUT; return { x: L.stack.x, y: L.islandTop + 0.214, z: L.stack.z }; }
   /** Height of stack dish k (sum of the dishes below it). */
-  stackH(k) { let h = 0; for (let i = 0; i < k; i++) h += STACK_DY[this.stackViews[i].type] * (this.stackViews[i].type === 'espresso' && i % 2 ? 0.6 : 1); return h; }
+  stackH(k) { let h = 0; for (let i = 0; i < k; i++) h += STACK_DY[this.stackViews[i].type]; return h; }
 
   arc(v, to, dur, h, onLand) { v.anim = { fx: v.x, fy: v.y, fz: v.z, frx: v.rx, to, t: 0, dur, h, onLand }; }
 
@@ -327,14 +327,16 @@ class DishStackApp {
     return true;
   }
 
+  /** Where shelved dish k sits in cabinet ci: just above the shelf or the liner (4 mm), never sunk into it or sharing
+   * its plane (z-fighting). */
   pilePos(ci, k, type) {
     const c = this.kitchen.cabinetRect(ci), L = LAYOUT, tall = type === 'mug' || type === 'crystal';
     const kk = k % 6;
     if (tall) {
       const shelf = kk < 3 ? 0 : 1, col = kk % 3;
-      return { x: c.cx + (col - 1) * 0.48, y: (shelf ? 3.16 : L.cabBottom + 0.02), z: L.wallZ + 0.42, rx: 0 };
+      return { x: c.cx + (col - 1) * 0.48, y: (shelf ? 3.164 : L.cabBottom + 0.039), z: L.wallZ + 0.42, rx: 0 };
     }
-    return { x: c.cx, y: L.cabBottom + 0.03 + kk * STACK_DY[type] * 0.9, z: L.wallZ + 0.42, rx: 0 };
+    return { x: c.cx, y: L.cabBottom + 0.039 + kk * STACK_DY[type] * (type === 'espresso' ? 1 : 0.9), z: L.wallZ + 0.42, rx: 0 };
   }
   trimPile(ci) {
     const pile = this.piles[ci];
@@ -690,6 +692,8 @@ class DishStackApp {
     }
     this.dir.set(base.x / cp * Math.cos(best.p), -Math.sin(best.p), base.z / cp * Math.cos(best.p));
     const m = measure(best.d);
+    // tight near/far around the kitchen: depth precision on phone GPUs is what keeps close surfaces from z-fighting
+    cam.near = Math.max(0.5, best.d * 0.25); cam.far = best.d + 30;
     this.camBase.copy(cam.position);
     this.viewOff = (m.sh - m.slack) * h / 2; // spare height goes above the cabinets, never to empty floor
     cam.setViewOffset(w, h, 0, this.viewOff, w, h); cam.updateProjectionMatrix();
@@ -816,10 +820,15 @@ class DishStackApp {
     }
     return -1;
   }
-  /** The dish under the finger, 1:1: the nearest dish to the touch point, within its own visual radius. Never a
-   * different dish because it would match the stack (that made taps land on a dish the player did not touch). */
+  /** The dish under the finger, 1:1: the front-most dish whose drawn shape (rim, body, handle) is under the touch. A
+   * touch in the gap between dishes falls back to the nearest dish within its own visual radius. Never a different dish
+   * because it would match the stack (that made taps land on a dish the player did not touch). */
   hitSlot(x, y) {
     const sh = this.shift, R = this.cfg.input.hitRadius * this.uiScale();
+    this.camera.updateMatrixWorld();
+    this.ndc.set(x / this.W * 2 - 1, 1 - y / this.H * 2); this.ray.setFromCamera(this.ndc, this.camera);
+    const hit = this.dishes.pick(this.ray, (v) => { const i = this.views.indexOf(v); return i >= 0 && !!sh.slots[i]; });
+    if (hit) return this.views.indexOf(hit);
     let best = -1, bd = 1e9;
     for (let i = 0; i < SLOTS; i++) {
       const v = this.views[i];
@@ -929,13 +938,19 @@ class DishStackApp {
     this.placeTray();
   }
 
-  /** Centres Upper Tray in the bottom bar: between Drop and SHELF IT! while they show, else mid-screen. */
+  /** Places Upper Tray in the bottom bar: between Drop and SHELF IT! while both show, on the free side while one shows,
+   * else mid-screen. */
   placeTray() {
     const e = this.el; if (!e || e.tray.hidden) return;
-    const both = !e.drop.hidden && !e.shelf.hidden, key = both + '|' + this.W + '|' + getLang();
+    const both = !e.drop.hidden && !e.shelf.hidden, key = both + '|' + e.drop.hidden + '|' + e.shelf.hidden + '|' + this.W + '|' + getLang();
     if (this.trayKey === key) return; this.trayKey = key;
     let cx = this.W / 2;
     if (both) { const a = e.drop.getBoundingClientRect(), b = e.shelf.getBoundingClientRect(), r0 = this.root.getBoundingClientRect(); const l = Math.min(a.right, b.right) - r0.left, r = Math.max(a.left, b.left) - r0.left; cx = (l + r) / 2; }
+    else if (!e.drop.hidden || !e.shelf.hidden) {
+      // only one of the pair shows: Upper Tray takes the free side of the bar, never over the button that shows
+      const r0 = this.root.getBoundingClientRect(), b = (e.shelf.hidden ? e.drop : e.shelf).getBoundingClientRect(), m = 8;
+      cx = e.shelf.hidden ? (b.right - r0.left + this.W - m) / 2 : (m + b.left - r0.left) / 2;
+    }
     e.tray.style.left = cx + 'px';
   }
 

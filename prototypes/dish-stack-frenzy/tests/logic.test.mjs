@@ -473,3 +473,18 @@ test('every dish type rests inside the rack walls and above its floor in every s
   // Assert
   assert.deepEqual(bad, []);
 });
+
+test('a stacked dish never pokes through the one below it (cross-sections clear at every stack step)', async () => {
+  const { PROF, STACK_DY } = await import('../dsf-world.js');
+  const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  for (const type of Object.keys(STACK_DY)) {
+    const P = PROF[type === 'platter' || type === 'gold' ? 'plate' : type], dy = STACK_DY[type];
+    const ymax = Math.max(...P.map((p) => p[1])), rmax = Math.max(...P.map((p) => p[0]));
+    const tall = type === 'mug' || type === 'crystal'; // cabinet piles stand tall ones side by side
+    for (const step of tall ? [dy] : [dy, type === 'espresso' ? dy : dy * 0.9]) { // the stack, and the cabinet pile
+      let clash = 0;
+      for (let x = 0.002; x < rmax; x += 0.004) for (let y = step; y < ymax + step; y += 0.003) if (inside(P, x, y - step) && inside(P, x, y)) clash++;
+      assert.equal(clash, 0, `${type} at step ${step.toFixed(3)} overlaps the dish below`);
+    }
+  }
+});

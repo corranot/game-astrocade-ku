@@ -115,6 +115,10 @@ Add a line (with its lesson number) every time review or red team finds somethin
       nothing on it is pressed (no Share, buy or Next). Tap 10 px off an object toward its neighbour: that exact object
       is taken. AUTO for Dish: `tests/ghost-steps.js` steps 10-11 (lesson: 2026-12-04-dish-popup-ghost-tap).
 - [ ] **Objects sit inside their container.** Fill every rack, tray, shelf and slot with each object type and size: none pokes through a floor or wall, and the front row shows whole above its rail (Dish rack clip, 4 Dec 2026, `docs/lessons/2026-12-04-dish-rack-clip.md`).
+- [ ] **No z-fighting.** Orbit or wait through every camera beat in every theme at 360x780: no flicker where surfaces meet (bands on dishes, panels, rails, props, floors under objects) (Dish z-fight, 4 Dec 2026, `docs/lessons/2026-12-04-dish-zfight-tap.md`).
+- [ ] **Stacks never clip.** Stack 10 of each item type (and shelve them): no item pokes into the one below it.
+- [ ] **Full-shape, instant taps.** Tap each item on its rim and handle, not only its centre: it is picked. Tap 10 times a second on items and action buttons: every tap acts, none waits for an animation; two fingers both act.
+- [ ] **Bottom bar in every state.** With the stack empty, half-full and full, in every kitchen (one with the upper tray): no action button sits over another (Dish Upper Tray over SHELF IT!, 4 Dec 2026).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 

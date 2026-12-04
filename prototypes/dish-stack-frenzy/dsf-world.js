@@ -89,7 +89,7 @@ function mix(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i
 function noise(seed) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 
 // ---------- dish profiles (x = radius, y = height); first half outer, second half inner ----------
-const PROF = {
+export const PROF = {
   plate: [[0, 0.012], [0.17, 0.012], [0.19, 0], [0.22, 0.012], [0.32, 0.03], [0.4, 0.06], [0.43, 0.075], [0.425, 0.09], [0.4, 0.085], [0.31, 0.05], [0.22, 0.036], [0, 0.036]],
   bowl: [[0, 0], [0.12, 0], [0.13, 0.02], [0.2, 0.05], [0.29, 0.13], [0.35, 0.24], [0.37, 0.29], [0.35, 0.29], [0.33, 0.24], [0.27, 0.14], [0.18, 0.07], [0, 0.05]],
   mug: [[0, 0], [0.18, 0], [0.2, 0.02], [0.205, 0.2], [0.212, 0.38], [0.22, 0.42], [0.2, 0.42], [0.19, 0.38], [0.185, 0.2], [0.18, 0.06], [0, 0.05]],
@@ -104,7 +104,9 @@ const BAND = {
   espresso: [[0.12, 0.06], [0.14, 0.17], [0.15, 0.2]]
 };
 /** Height a dish adds when stacked, and how it sits in the rack (tilt toward the camera). */
-export const STACK_DY = { plate: 0.1, bowl: 0.13, mug: 0.43, platter: 0.1, crystal: 0.4, espresso: 0.1, gold: 0.1 };
+// every step clears the dish's own nesting depth (min dy where two copies' cross-sections stop overlapping: plate .034,
+// bowl .064, mug .398, crystal .542, espresso .2), so a stacked dish never pokes through the one below it
+export const STACK_DY = { plate: 0.1, bowl: 0.13, mug: 0.43, platter: 0.1, crystal: 0.56, espresso: 0.21, gold: 0.1 };
 const RACK_TILT = { plate: 0.55, bowl: 0.32, mug: 0.12, platter: 0.5, crystal: 0.1, espresso: 0.18, gold: 0.55 };
 
 /**
@@ -206,7 +208,8 @@ export class DishField {
     this.scene = scene; this.views = []; this.meshes = [];
     this.tex = paintSet(SETS.find((s) => s.id === setId) || SETS[0]);
     this.matBody = new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide });
-    this.matBand = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.05, side: THREE.DoubleSide });
+    // the rim band hugs the body: a depth bias draws it on top instead of flickering with the glaze (z-fighting)
+    this.matBand = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
     this.matCrystal = new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
     this.matGold = new THREE.MeshStandardMaterial({ color: '#D9A73A', roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide });
     this.by = {};
@@ -220,7 +223,7 @@ export class DishField {
       const parts = [body, band];
       let handle = null;
       if (h) { handle = new THREE.InstancedMesh(h, bodyMat, CAP); handle.castShadow = true; parts.push(handle); }
-      for (const m of parts) { m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); this.meshes.push(m); }
+      for (const m of parts) { m.userData.dishType = type; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); this.meshes.push(m); }
       this.by[type] = { body, band, handle, list: [] };
     }
     this.dummy = new THREE.Object3D();
@@ -260,6 +263,22 @@ export class DishField {
       for (const m of [b.body, b.band, b.handle]) if (m) { m.count = n; m.instanceMatrix.needsUpdate = true; }
       if (b.body.instanceColor) b.body.instanceColor.needsUpdate = true;
     }
+  }
+
+  /**
+   * The front-most dish whose visible surface (body, rim band or handle) is under the ray, among views keep(v) accepts:
+   * the tap area is the dish's whole drawn shape, and a dish in front always wins over one behind it.
+   */
+  pick(ray, keep) {
+    const hits = this.hits || (this.hits = []);
+    hits.length = 0;
+    for (const t of TYPES) {
+      const b = this.by[t];
+      for (const m of [b.body, b.band, b.handle]) if (m && m.count) { m.boundingSphere = null; m.boundingBox = null; ray.intersectObject(m, false, hits); }
+    }
+    hits.sort((a, c) => a.distance - c.distance);
+    for (const h of hits) { const v = this.by[h.object.userData.dishType].list[h.instanceId]; if (v && keep(v)) return v; }
+    return null;
   }
 
   dispose() {
@@ -341,7 +360,10 @@ export class Kitchen {
     const iL = -2.95, iR = 2.95, oL = -2.55, oR = 2.55, oB = 0.25, oT = 1.38;
     S.push(box(iL, iR, L.islandTop - 0.14, L.islandTop, L.islandBack - 0.06, L.islandFront + 0.08, pal.counter));
     S.push(box(iL, oL, 0, L.islandTop - 0.14, L.islandBack, L.islandFront, cabCol), box(oR, iR, 0, L.islandTop - 0.14, L.islandBack, L.islandFront, cabCol));
-    S.push(box(oL, oR, oT, L.islandTop - 0.14, L.islandBack, L.islandFront, cabCol), box(oL, oR, 0, oB, L.islandBack, L.islandFront, shade(cabCol, -0.25)));
+    // the panels above and below the opening tuck 1 cm into the side columns and 3 mm behind their faces: no two faces
+    // share a plane, so nothing flickers where they meet (z-fighting)
+    const eL = oL - 0.01, eR = oR + 0.01, eB = L.islandBack + 0.003, eF = L.islandFront - 0.003;
+    S.push(box(eL, eR, oT, L.islandTop - 0.14, eB, eF, cabCol), box(eL, eR, 0, oB, eB, eF, shade(cabCol, -0.25)));
     // stack tray: walnut pedestal + linen pad
     const tr = L.stack;
     S.push([new THREE.CylinderGeometry(0.62, 0.7, 0.12, 28), M(tr.x, L.islandTop + 0.06, tr.z), '#7A5234']);
@@ -349,7 +371,7 @@ export class Kitchen {
     S.push([new THREE.CylinderGeometry(0.74, 0.74, 0.02, 32), M(tr.x, L.islandTop + 0.2, tr.z), '#E9DFCC']);
     // props: herb pot and soap bottle on the island, basil and board on the counter
     const prop = (x, z, y0) => {
-      S.push([new THREE.CylinderGeometry(0.22, 0.17, 0.32, 16), M(x, y0 + 0.16, z), pal.accent]);
+      S.push([new THREE.CylinderGeometry(0.22, 0.17, 0.3, 16), M(x, y0 + 0.15, z), pal.accent]); // top 2.5 cm under the rim's top
       S.push([new THREE.CylinderGeometry(0.23, 0.23, 0.05, 16), M(x, y0 + 0.3, z), shade(pal.accent, -0.2)]);
       const r = noise(Math.round(x * 100 + 999));
       for (let i = 0; i < 9; i++) { const a = i * 0.7, rr = 0.06 + r() * 0.12; S.push([new THREE.IcosahedronGeometry(0.09 + r() * 0.05, 0), M(x + Math.cos(a) * rr, y0 + 0.42 + r() * 0.2, z + Math.sin(a) * rr, r(), r(), r(), 1, 0.7, 1), shade('#4E9A4A', (r() - 0.5) * 0.3)]); }
@@ -392,7 +414,8 @@ export class Kitchen {
     // steel: dishwasher tub, open door, lower rack wires, upper tray rails
     const St = [], steel = '#B9C0C6', dark = '#5D666E';
     St.push(box(oL, oR, oB, oT, L.islandBack + 0.02, L.islandBack + 0.08, dark), box(oL, oL + 0.06, oB, oT, L.islandBack, L.islandFront, '#7C858C'), box(oR - 0.06, oR, oB, oT, L.islandBack, L.islandFront, '#7C858C'));
-    St.push(box(oL, oR, oB, oB + 0.04, L.islandBack, L.islandFront, '#6C757C'), box(oL, oR, oT - 0.04, oT, L.islandBack, L.islandFront, '#6C757C'));
+    // floor and ceiling strips run between the side walls, never over them (shared front faces flicker)
+    St.push(box(oL + 0.06, oR - 0.06, oB, oB + 0.04, L.islandBack, L.islandFront, '#6C757C'), box(oL + 0.06, oR - 0.06, oT - 0.04, oT, L.islandBack, L.islandFront, '#6C757C'));
     const D = L.door;
     St.push(box(-2.6, 2.6, D.y - 0.12, D.y, D.z0, D.z1, steel), box(-2.6, 2.6, D.y - 0.3, D.y - 0.12, D.z1 - 0.12, D.z1, '#A3ABB2'));
     St.push(box(-1.0, 1.0, D.y - 0.36, D.y - 0.3, D.z1 - 0.1, D.z1 + 0.02, '#D8DDE2'));
@@ -422,7 +445,7 @@ export class Kitchen {
       U.push(box(-2.3, 2.3, u.y - 0.05, u.y - 0.02, -0.5, 0.5, '#D4D9DE'));
       U.push(box(-2.3, 2.3, u.y - 0.05, u.y + 0.16, -0.52, -0.48, '#DDE1E5'), box(-2.3, 2.3, u.y - 0.05, u.y + 0.06, 0.48, 0.52, '#DDE1E5')); // low front rail: the front dishes show whole
       for (const x of [-2.3, 2.3]) U.push(box(x - 0.02, x + 0.02, u.y - 0.05, u.y + 0.16, -0.5, 0.5, '#DDE1E5'));
-      for (let i = 0; i <= 10; i++) { const x = -2.3 + 4.6 * i / 10; U.push(box(x - 0.01, x + 0.01, u.y - 0.06, u.y - 0.03, -0.5, 0.5, '#C9CED3')); }
+      for (let i = 0; i <= 10; i++) { const x = -2.3 + 4.6 * i / 10; U.push(box(x - 0.01, x + 0.01, u.y - 0.06, u.y - 0.03, -0.49, 0.49, '#C9CED3')); }
       U.push(box(-0.5, 0.5, u.y + 0.02, u.y + 0.1, 0.52, 0.6, '#F2B544'));
       const tray = new THREE.Mesh(this.keep(merge(U)), this.matSteel); tray.castShadow = true;
       tray.position.z = u.zClosed; this.group.add(tray); this.tray = tray;
