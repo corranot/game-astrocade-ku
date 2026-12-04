@@ -93,6 +93,11 @@ Add a line (with its lesson number) every time review or red team finds somethin
       at zero progress; an empty grey slot reads as broken (same lesson).
 - [ ] Text on a flashing, pulsing or glowing surface keeps contrast >= 3:1 at the animation's brightest frame, not only at rest (Kitty goal flash, 2026-12-04-kitty-goal-flash-contrast).
 
+- [ ] **One action per press (no ghost touch)**: hold every menu, buy and Next button about 1 s before lifting; it
+      fires once (a buy adds one level, a toggle flips once). Put a finger down on the play area, switch apps and come
+      back, move the finger: nothing is delivered or fired. AUTO for Dish Stack: `tests/ghost-steps.js` in all 4 modes
+      (lesson: 2026-12-04-dish-ghost-long-press).
+
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
 - [ ] **Stuck help escalates**: stop touching for 30 s in play; the help grows (pulse, then a demonstrating hand, then a
