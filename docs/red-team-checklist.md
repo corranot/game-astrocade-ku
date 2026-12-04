@@ -174,3 +174,5 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] No `location.reload`/navigation in game code; a reset or restart rebuilds in place (lesson 2026-12-04-dish-blur-adaptive-tier).
 - [ ] Every `lib` API without a permission prompt is used (log, shouldUseTouchControls, haptics.play/start/stop, llm with timeout+fallback, save/load/delete, leaderboard, share, showGameParameters; getAsset/animation when the game has assets): `grep -oh 'lib\.[a-zA-Z.]*' *.js | sort -u` (Larisha 4 Dec).
 - [ ] Arabic: long labels overflow to the left under `unicode-bidi: plaintext`; check every HUD label in ar at 360x640 (ui-lint ar) (lesson 2026-12-04-dish-rtl-text-only-share).
+- [ ] Notice burst: fire every toast, banner, combo and slam at once at 360x640 and 360x780; no two overlap, none under the HUD or a panel, each readable >= 1 s (lesson 2026-12-04-dish-notices-share-pacing).
+- [ ] Pacing: honest bot from an empty save, 10 min in 30 s rows; first action < 5 s and a new hook or escalation in every window (lesson 2026-12-04-dish-notices-share-pacing).

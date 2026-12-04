@@ -61,7 +61,8 @@ export function makeWave(kitchen, n, safe, trips, rnd) {
 export function createShift(opts) {
   const cfg = opts.cfg || DEFAULT_CFG, k = KITCHENS.find((x) => x.id === opts.kitchen) || KITCHENS[0];
   const mods = opts.mods, rnd = opts.rnd;
-  const rush = k.rush && opts.no % cfg.shift.masterRushEvery === 0;
+  // every 3rd load is a two-wave rush in every kitchen (kitchen 4 from its first), so the first minutes escalate
+  const rush = (k.rush || opts.no >= cfg.shift.masterRushEvery) && opts.no % cfg.shift.masterRushEvery === 0;
   const cap = k.upper ? SLOTS : LOWER;
   const sh = {
     kitchen: k.id, kmult: k.mult, types: k.types.slice(), upper: k.upper, no: opts.no, rush,

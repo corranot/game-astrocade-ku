@@ -1,0 +1,530 @@
+[0-30s]
+  0.0 start:coins 0
+  1.4 ftue:2
+  4.8 combo:niceStack x3 n4
+  4.8 ftue:3
+  4.8 end
+  9.7 combo:niceStack x2 n3
+  9.7 ftueEnd
+  9.7 slam:You've got it!
+  9.7 end
+  14.5 combo:niceStack x2 n3
+  14.5 end
+  18.1 combo:stack x1.5 n2
+  18.1 end:clear
+  18.1 beat:clear
+  18.9 newLoad:2
+  18.9 toast:Golden dish 2.5x!
+  18.9 goal
+  18.9 toast:Goal: a 5-dish stack (+30)
+  18.9 modal:upgrades
+  19.2 banner:Load 1 clear!
+  19.9 toast:Steady Hands Lv.2!
+  19.9 beat:up
+  28.2 combo:greatStack x4.5 n5
+  28.2 beat:mega
+  28.2 toast:Goal done! +30 coins
+  28.2 toast:New best stack!
+  28.2 end
+  28.6 goalDone:mega
+[30-60s]
+  30.0 fever
+  30.0 slam:FEVER!
+  30.0 beat:fever
+  33.2 combo:niceStack x2 n3
+  33.2 end
+  38.3 combo:niceStack x2 n3
+  38.3 end
+  41.1 combo:stack x1 n1
+  41.1 end:clear
+  41.1 beat:clear
+  41.1 toast:Next: +250 coins & 5-min 2x Rinse!
+  42.1 newLoad:3
+  42.1 toast:Master Rush load!
+  42.1 goal
+  42.1 toast:Goal: clear with 1 trips left (+35)
+  42.1 modal:share
+  42.5 banner:Load 2 clear!
+  49.8 combo:greatStack x4.5 n5
+  49.8 beat:mega
+  49.8 end
+  54.7 combo:niceStack x2 n3
+  54.7 end
+  58.4 combo:stack x1.5 n2
+  58.4 toast:Rush wave! +4 trips
+  58.4 end
+[60-90s]
+  64.3 combo:niceStack x3 n4
+  64.3 end
+  66.0 fever
+  66.0 slam:FEVER!
+  66.0 beat:fever
+  66.0 toast:Bounty done! +120
+  69.0 combo:niceStack x2 n3
+  69.0 toast:Bounty done! +220
+  69.0 end
+  73.8 combo:niceStack x2 n3
+  73.8 end:clear
+  73.8 toast:Goal done! +35 coins
+  73.8 beat:clear
+  74.0 goalDone:trips
+  74.7 newLoad:4
+  74.7 toast:Golden dish 2.5x!
+  74.7 goal
+  74.7 toast:Goal: stack 4 Plates (+40)
+  74.7 modal:kitchens
+  75.0 banner:Load 3 clear!
+  75.7 kitchen:2
+  75.7 newLoad:1
+  75.7 goal
+  75.7 beat:kitchen
+  75.7 toast:Family Farmhouse open!
+  82.0 combo:niceStack x3 n4
+  82.0 end
+  87.9 combo:niceStack x3 n4
+  87.9 end
+[90-120s]
+  92.7 combo:niceStack x2 n3
+  92.7 end
+  95.2 combo:stack x1 n1
+  95.2 end
+  99.9 combo:stack x1.5 n2
+  99.9 end:wrap
+  103.1 newLoad:2
+  103.1 toast:Golden dish 2.5x!
+  103.1 goal
+  103.1 toast:Goal: a 5-dish stack (+30)
+  103.1 modal:kitchens
+  104.5 kitchen:3
+  104.5 newLoad:1
+  104.5 goal
+  104.6 beat:kitchen
+  104.6 toast:Glass Bistro open!
+  110.7 combo:niceStack x3 n4
+  110.7 toast:Bounty done! +150
+  110.7 end
+  114.5 combo:niceStack x3 n4
+  114.5 end
+  119.3 combo:niceStack x2 n3
+  119.3 end
+[120-150s]
+  121.9 combo:stack x1 n1
+  121.9 end
+  126.4 combo:stack x1.5 n2
+  126.4 end:wrap
+  129.6 newLoad:2
+  129.6 toast:Golden dish 2.5x!
+  129.6 goal
+  129.6 toast:Goal: a 5-dish stack (+30)
+  136.3 combo:greatStack x4.5 n5
+  136.3 beat:mega
+  136.3 toast:Goal done! +30 coins
+  136.3 end
+  136.7 goalDone:mega
+  137.9 fever
+  137.9 slam:FEVER!
+  137.9 beat:fever
+  142.1 combo:niceStack x3 n4
+  142.1 end
+  145.7 combo:stack x1.5 n2
+  145.7 end
+  148.2 combo:stack x1 n1
+  148.2 end
+  148.8 end
+[150-180s]
+  152.0 combo:stack x1.5 n2
+  152.0 end
+  154.7 combo:stack x1 n1
+  154.7 end
+  157.4 combo:stack x1 n1
+  157.4 end:clear
+  157.4 beat:clear
+  158.3 newLoad:3
+  158.3 toast:Master Rush load!
+  158.3 goal
+  158.3 toast:Goal: clear with 1 trips left (+35)
+  158.3 modal:share
+  158.9 banner:Load 2 clear!
+  163.7 combo:niceStack x2 n3
+  163.7 end
+  167.4 combo:niceStack x2 n3
+  167.4 end
+  171.0 combo:stack x1.5 n2
+  171.0 end
+  174.7 combo:stack x1.5 n2
+  174.7 toast:Rush wave! +4 trips
+  174.7 end
+  179.5 combo:niceStack x2 n3
+  179.5 end
+[180-210s]
+  181.1 fever
+  181.1 slam:FEVER!
+  181.2 beat:fever
+  184.4 combo:niceStack x2 n3
+  184.4 end
+  187.1 combo:stack x1.5 n2
+  187.1 end
+  190.6 combo:stack x1.5 n2
+  190.6 end:clear
+  190.6 toast:Goal done! +35 coins
+  190.6 beat:clear
+  191.0 goalDone:trips
+  191.5 newLoad:4
+  191.5 toast:Golden dish 2.5x!
+  191.5 goal
+  191.5 toast:Goal: stack 4 Espresso (+40)
+  191.9 banner:Load 3 clear!
+  195.7 combo:megaStack x6 n6
+  195.7 beat:mega
+  195.7 toast:Goal done! +40 coins
+  195.7 toast:New best stack!
+  195.7 end
+  196.2 goalDone:stack
+  200.8 combo:niceStack x2 n3
+  200.8 end
+  204.5 combo:stack x1.5 n2
+  204.5 end
+  207.2 combo:stack x1 n1
+  207.2 end
+[210-240s]
+  211.9 combo:stack x1.5 n2
+  211.9 end
+  213.4 fever
+  213.4 slam:FEVER!
+  213.4 beat:fever
+  214.4 combo:stack x1 n1
+  214.4 end
+  217.0 combo:stack x1 n1
+  217.0 end:clear
+  217.0 beat:clear
+  217.8 newLoad:5
+  217.8 toast:Golden dish 2.5x!
+  217.8 goal
+  217.8 toast:Goal: shelf 2 stacks of 3+ (+45)
+  217.8 modal:share
+  218.2 banner:Load 4 clear!
+  224.4 combo:niceStack x3 n4
+  224.4 end
+  230.5 combo:niceStack x3 n4
+  230.5 toast:Goal done! +45 coins
+  230.5 end
+  230.7 goalDone:combo
+  233.2 combo:stack x1.5 n2
+  233.2 end
+  237.1 combo:stack x1.5 n2
+  237.1 end
+[240-270s]
+  241.8 combo:niceStack x2 n3
+  241.8 end:wrap
+  245.0 newLoad:6
+  245.0 toast:Master Rush load!
+  245.0 goal
+  245.0 toast:Goal: a 5-dish stack (+50)
+  245.0 modal:kitchens
+  246.4 kitchen:4
+  246.5 newLoad:1
+  246.5 goal
+  246.5 beat:kitchen
+  246.5 toast:Penthouse Chef open!
+  252.7 combo:niceStack x3 n4
+  252.7 end
+  257.1 combo:niceStack x2 n3
+  257.1 end
+  261.9 combo:niceStack x2 n3
+  261.9 end
+  264.3 combo:stack x1 n1
+  264.3 end
+  266.7 combo:stack x1 n1
+  266.7 end:wrap
+[270-300s]
+  270.0 newLoad:2
+  270.0 toast:Golden dish 2.5x!
+  270.0 goal
+  270.0 toast:Goal: a 5-dish stack (+30)
+  271.5 fever
+  271.5 slam:FEVER!
+  271.5 beat:fever
+  276.7 combo:greatStack x4.5 n5
+  276.7 beat:mega
+  276.7 toast:Goal done! +30 coins
+  276.7 end
+  277.2 goalDone:mega
+  282.8 combo:niceStack x3 n4
+  282.8 end
+  283.5 end
+  286.5 combo:stack x1.5 n2
+  286.5 end
+  289.0 combo:stack x1 n1
+  289.0 end
+  293.6 combo:stack x1.5 n2
+  293.6 end
+  296.1 combo:stack x1 n1
+  296.1 end
+  298.6 combo:stack x1 n1
+  298.6 end:clear
+  298.6 beat:clear
+  299.4 newLoad:3
+  299.4 toast:Master Rush load!
+  299.4 goal
+  299.4 toast:Goal: clear with 1 trips left (+35)
+  299.7 banner:Load 2 clear!
+[300-330s]
+  301.3 fever
+  301.3 slam:FEVER!
+  301.3 beat:fever
+  304.9 combo:niceStack x3 n4
+  304.9 end
+  308.5 combo:stack x1.5 n2
+  308.6 end
+  312.2 combo:stack x1.5 n2
+  312.2 end
+  312.8 end
+  315.7 combo:stack x1.5 n2
+  315.7 toast:Rush wave! +4 trips
+  315.7 end
+  320.5 combo:niceStack x2 n3
+  320.5 end
+  325.2 combo:niceStack x2 n3
+  325.2 end
+  328.8 combo:stack x1.5 n2
+  328.8 end
+[330-360s]
+  332.3 combo:stack x1.5 n2
+  332.3 end:clear
+  332.3 toast:Goal done! +35 coins
+  332.3 beat:clear
+  332.7 goalDone:trips
+  333.2 newLoad:4
+  333.2 toast:Golden dish 2.5x!
+  333.2 goal
+  333.2 toast:Goal: stack 4 Bowls (+40)
+  333.2 modal:share
+  333.6 banner:Load 3 clear!
+  338.6 combo:niceStack x2 n3
+  338.6 end
+  340.3 fever
+  340.3 slam:FEVER!
+  340.3 beat:fever
+  343.4 combo:niceStack x2 n3
+  343.4 end
+  347.1 combo:stack x1.5 n2
+  347.1 end
+  350.6 combo:stack x1.5 n2
+  350.6 end
+  351.1 end
+  353.2 combo:stack x1 n1
+  353.2 end
+  355.9 combo:stack x1 n1
+  355.9 end
+[360-390s]
+  360.7 combo:stack x1.5 n2
+  360.7 end
+  363.1 combo:stack x1 n1
+  363.1 end:wrap
+  366.3 newLoad:5
+  366.3 toast:Golden dish 2.5x!
+  366.3 goal
+  366.3 toast:Goal: shelf 2 stacks of 3+ (+45)
+  371.9 combo:niceStack x3 n4
+  371.9 end
+  373.5 fever
+  373.5 slam:FEVER!
+  373.5 beat:fever
+  376.7 combo:niceStack x2 n3
+  376.7 toast:Goal done! +45 coins
+  376.7 end
+  377.2 goalDone:combo
+  380.5 combo:stack x1.5 n2
+  380.5 end
+  384.3 combo:stack x1.5 n2
+  384.3 end
+  385.2 end
+  387.2 combo:stack x1 n1
+  387.3 end
+[390-420s]
+  391.8 combo:stack x1.5 n2
+  391.8 end
+  394.4 combo:stack x1 n1
+  394.4 end
+  397.0 combo:stack x1 n1
+  397.0 end:clear
+  397.0 beat:clear
+  398.1 newLoad:6
+  398.1 toast:Master Rush load!
+  398.1 goal
+  398.1 toast:Goal: a 5-dish stack (+50)
+  398.5 banner:Load 5 clear!
+  400.6 combo:stack x1.5 n2
+  400.6 end
+  405.3 combo:niceStack x2 n3
+  405.3 end
+  406.7 fever
+  406.7 slam:FEVER!
+  406.7 beat:fever
+  408.8 combo:stack x1.5 n2
+  408.8 end
+  412.5 combo:stack x1.5 n2
+  412.5 end
+  415.2 combo:stack x1 n1
+  415.2 toast:Rush wave! +4 trips
+  415.2 end
+  417.6 end
+[420-450s]
+  420.1 combo:niceStack x2 n3
+  420.1 end
+  423.8 combo:stack x1.5 n2
+  423.8 end
+  427.5 combo:stack x1.5 n2
+  427.5 end
+  431.2 combo:stack x1.5 n2
+  431.2 end
+  433.7 combo:stack x1 n1
+  433.7 end:clear
+  433.7 beat:clear
+  434.6 newLoad:7
+  434.6 toast:Golden dish 2.5x!
+  434.6 goal
+  434.6 toast:Goal: clear with 1 trips left (+55)
+  434.9 banner:Load 6 clear!
+  436.3 fever
+  436.3 slam:FEVER!
+  436.3 beat:fever
+  439.8 combo:niceStack x3 n4
+  439.8 end
+  444.8 combo:niceStack x2 n3
+  444.8 end
+  448.1 end
+  449.6 combo:niceStack x2 n3
+  449.6 end
+[450-480s]
+  452.1 combo:stack x1 n1
+  452.1 end
+  454.7 combo:stack x1 n1
+  454.7 end
+  459.4 combo:stack x1.5 n2
+  459.4 end
+  461.9 combo:stack x1 n1
+  461.9 end:wrap
+  465.1 newLoad:8
+  465.1 toast:Golden dish 2.5x!
+  465.1 goal
+  465.1 toast:Goal: stack 5 Bowls (+60)
+  470.8 combo:niceStack x3 n4
+  470.8 end
+  472.5 fever
+  472.5 slam:FEVER!
+  472.5 beat:fever
+  475.3 combo:niceStack x2 n3
+  475.3 end
+  479.3 combo:stack x1.5 n2
+  479.3 end
+[480-510s]
+  483.0 combo:stack x1.5 n2
+  483.0 end
+  484.6 end
+  485.6 combo:stack x1 n1
+  485.6 end
+  490.4 combo:stack x1.5 n2
+  490.4 end
+  494.1 combo:stack x1.5 n2
+  494.1 end:clear
+  494.1 beat:clear
+  494.9 newLoad:9
+  494.9 toast:Master Rush load!
+  494.9 goal
+  494.9 toast:Goal: shelf 3 stacks of 3+ (+65)
+  494.9 modal:share
+  495.3 banner:Load 8 clear!
+  500.2 combo:niceStack x2 n3
+  500.2 end
+  504.2 combo:stack x1.5 n2
+  504.2 end
+  505.8 fever
+  505.8 slam:FEVER!
+  505.8 beat:fever
+  507.9 combo:stack x1.5 n2
+  507.9 end
+[510-540s]
+  511.6 combo:stack x1.5 n2
+  511.6 end
+  514.1 combo:stack x1 n1
+  514.1 toast:Rush wave! +4 trips
+  514.1 end
+  516.8 end
+  518.6 combo:niceStack x2 n3
+  518.6 end
+  522.3 combo:stack x1.5 n2
+  522.3 end
+  526.0 combo:stack x1.5 n2
+  526.0 end
+  529.7 combo:stack x1.5 n2
+  529.7 end
+  532.2 combo:stack x1 n1
+  532.2 end:clear
+  532.2 beat:clear
+  533.1 newLoad:10
+  533.1 toast:Golden dish 2.5x!
+  533.1 goal
+  533.1 toast:Goal: a 5-dish stack (+70)
+  533.6 banner:Load 9 clear!
+  535.4 fever
+  535.4 slam:FEVER!
+  535.4 beat:fever
+  539.7 combo:greatStack x4.5 n5
+  539.7 beat:mega
+  539.7 toast:Goal done! +70 coins
+  539.7 end
+  539.9 goalDone:mega
+[540-570s]
+  544.9 combo:niceStack x2 n3
+  544.9 end
+  548.0 end
+  548.5 combo:stack x1.5 n2
+  548.5 end
+  552.1 combo:stack x1.5 n2
+  552.1 end
+  557.1 combo:stack x1.5 n2
+  557.1 end
+  559.9 combo:stack x1 n1
+  559.9 end
+  562.6 combo:stack x1 n1
+  562.6 end:clear
+  562.6 beat:clear
+  563.5 newLoad:11
+  563.5 toast:Golden dish 2.5x!
+  563.5 goal
+  563.5 toast:Goal: clear with 2 trips left (+75)
+  563.7 banner:Load 10 clear!
+  569.8 combo:greatStack x4.5 n5
+  569.8 beat:mega
+  569.8 end
+[570-600s]
+  571.6 fever
+  571.6 slam:FEVER!
+  571.6 beat:fever
+  574.6 combo:niceStack x2 n3
+  574.6 end
+  579.5 combo:niceStack x2 n3
+  579.5 end
+  582.0 combo:stack x1 n1
+  582.0 end
+  582.7 end
+  586.7 combo:stack x1.5 n2
+  586.7 end
+  589.2 combo:stack x1 n1
+  589.2 end
+  591.8 combo:stack x1 n1
+  591.8 end:clear
+  591.8 toast:Goal done! +75 coins
+  591.8 beat:clear
+  592.2 goalDone:trips
+  592.7 newLoad:12
+  592.7 toast:Master Rush load!
+  592.7 goal
+  592.7 toast:Goal: stack 3 Plates (+80)
+  593.0 banner:Load 11 clear!
+  596.8 combo:niceStack x2 n3
+  596.8 toast:Goal done! +80 coins
+  596.8 end
+  597.3 goalDone:stack
+taps 328 shelves 136 firstTap 0.659 errs 0

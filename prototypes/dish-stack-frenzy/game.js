@@ -205,7 +205,7 @@ class DishStackApp {
 
   // ---------- shifts and dish views ----------
   newShift(first) {
-    this.shiftNo++; this.hideShareChip();
+    this.shiftNo++;
     const firstEver = first && !this.s.ftueDone && this.s.activeKitchen === 1;
     const charge = this.shift ? (this.shift.fever.on ? 0 : this.shift.fever.charge) : 0;
     if (this.shift && this.shift.fever.on) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); }
@@ -217,7 +217,9 @@ class DishStackApp {
     this.shift.slots.forEach((d, i) => { if (d) this.spawnSlot(i, d, 0.04 * i); });
     if (this.shift.rush) this.toast(T('masterRush'), 'warm');
     else if (this.shift.slots.some((d) => d && d.golden)) this.toast(T('goldenDish'), 'gold');
+    this.pickLoadGoal();
     this.wrapOpen = false; this.renderWrap();
+    this.pumpSheets(); // peak-moment and unlock sheets open at the load break, never under a tapping thumb
     if (this.ftue === 0 && !this.s.ftueDone && !this.edit && firstEver) this.setFtue(1);
   }
   spawnSlot(i, d, delay) {
@@ -311,6 +313,7 @@ class DishStackApp {
     if (res.mega) got.push(...bumpDaily(this.s, 'mega', 1));
     for (const b of got) this.toast(T('bountyDone', { c: b.coins }), 'cool');
     if (res.mega) this.queueBeat({ kind: 'mega', pri: 3, dur: 1.1, target: { x: cab.cx, y: 3.1, z: cab.z }, stop: 0.08, box: true });
+    this.checkLoadGoal(res, '');
     if (newBest && res.n >= 5) { this.toast(T('newBest'), 'cool'); this.offerShare('best', res.n); }
     else if (res.mega) this.offerShare('mega', res.n);
     if (res.refill) { this.toast(T('rushWave', { n: this.cfg.shift.rushWaveTrips }), 'warm'); sh.slots.forEach((d, i) => { if (d && !this.views[i]) this.spawnSlot(i, d, 0.03 * i); }); }
@@ -385,6 +388,7 @@ class DishStackApp {
   }
 
   afterEnd(end) {
+    if (end) { this.checkLoadGoal(null, end); this.offerMeta(); }
     if (end === 'clear') {
       const sh = this.shift, bonus = sh.clearCoins;
       this.s.coins += bonus; this.s.shiftsCleared++; this.sessionClears++;
@@ -399,7 +403,7 @@ class DishStackApp {
       this.transT = this.cfg.shift.transitionSec;
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     } else if (end === 'wrap') {
-      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); this.chefLine = ''; this.hideShareChip(); this.wrapFresh = true; this.renderWrap(); this.wrapFresh = false; this.askChef();
+      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); this.parkToast(); this.chefLine = ''; this.pendingShare = null; this.wrapFresh = true; this.renderWrap(); this.wrapFresh = false; this.askChef();
       const wb = this.el && this.el.wrap.firstElementChild; if (wb) wb.classList.add('enter');
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     }
@@ -478,7 +482,7 @@ class DishStackApp {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) { this.el.toast.classList.replace('in', 'out'); this.toastOut = 0.14; } }
     else if (this.toastOut > 0) { this.toastOut -= dt; if (this.toastOut <= 0) { this.el.toast.hidden = true; this.showToast(); } }
     else if (this.toastQ.length) this.showToast();
-    if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.el.banner.hidden = true; }
+    if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) { this.el.banner.hidden = true; this.placeToast(); } }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.el.combo.hidden = true; if (this.pendingBanner) { const b = this.pendingBanner; this.pendingBanner = null; this.banner(...b); } } }
     if (this.pulseT > 0) { this.pulseT -= dt; if (this.pulseT <= 0) this.pulseCab = -1; }
     this.weekT -= dt;
@@ -845,7 +849,6 @@ class DishStackApp {
 <button class="act" id="b-drop" hidden>${svg('back')}<span data-k="drop"></span></button>
 <button class="act" id="b-shelf" hidden>${svg('shelf')}<span data-k="shelfIt"></span></button>
 <button class="act" id="b-tray" hidden>${svg('tray')}<span data-k="upperTray"></span></button>
-<button class="act sharechip" id="b-sharechip" hidden>${svg('share')}<span data-k="share"></span><b class="sc-n"></b></button>
 <div class="chip" id="chip-n" hidden></div>
 <div class="chip" id="chip-w" hidden></div>
 <div class="combo" id="combo" hidden><div class="tn" id="combo-n"></div><div class="tc" id="combo-c"></div><div class="tb" id="combo-b" hidden></div></div>
@@ -862,7 +865,7 @@ class DishStackApp {
     this.el = {
       coins: q('#v-coins'), trips: q('#v-trips'), fever: q('#c-fever'), feverT: q('#t-fever'), feverF: q('#f-fever'),
       up: q('#b-up'), menu: q('#b-menu'), goal: q('#goal'),
-      labels: q('#labels'), drop: q('#b-drop'), shelf: q('#b-shelf'), tray: q('#b-tray'), chipN: q('#chip-n'), shareChip: q('#b-sharechip'), chipW: q('#chip-w'),
+      labels: q('#labels'), drop: q('#b-drop'), shelf: q('#b-shelf'), tray: q('#b-tray'), chipN: q('#chip-n'), chipW: q('#chip-w'),
       combo: q('#combo'), comboN: q('#combo-n'), comboC: q('#combo-c'), comboB: q('#combo-b'), banner: q('#banner'), bannerT: q('#banner-t'), bannerS: q('#banner-s'), bannerSt: q('#banner-st'),
       toast: q('#toast'), ftue: q('#ftue'), ftueSt: q('#ftue-st'), ftueTx: q('#ftue-tx'), ftueSkip: q('#ftue-skip'), ftueCard: q('#ftue-card'), hand: q('#hand'), handL: q('#hand-l'), gspot: q('#gspot'), gspotT: q('#gspot-t'), ftueOk: null,
       wrap: q('#wrap'), modal: q('#modal'), sweep: q('#sweep'), slam: q('#slam'), top: q('.top'), row4: q('.row4')
@@ -876,7 +879,6 @@ class DishStackApp {
     this.offs.push(onTap(this.el.up, () => this.openModal('upgrades')));
     this.offs.push(onTap(this.el.menu, () => this.openModal('menu')));
     this.offs.push(onTap(this.el.ftueSkip, () => this.endFtue(true)));
-    this.offs.push(onTap(this.el.shareChip, () => { const a = this.shareAsk || {}; this.share(a.moment, a.n); }));
     this.lastInput = performance.now();
     // action buttons act on the press itself (no lift needed, so a lost lift or reused pointer id still works)
     const press = (el, fn) => this.on(el, 'pointerdown', (e) => { this.gesture = null; if (e.button > 0) return; this.audio.unlock(); fn(); });
@@ -963,6 +965,7 @@ class DishStackApp {
 
   refreshHud() {
     const sh = this.shift, e = this.el, s = this.s;
+    this.root.classList.toggle('panel-open', !!this.modal || this.wrapOpen); // the HUD behind a sheet fades back
     this.countUp('coins', e.coins, s.coins, '#c-coins');
     this.countUp('trips', e.trips, Math.max(0, sh.trips), '#c-trips');
     this.setCls(this.root.querySelector('#c-trips'), 'low', sh.phase === 'play' && sh.trips <= 1 && !sh.fever.on);
@@ -1047,6 +1050,7 @@ class DishStackApp {
     if (ready) return T('gFever');
     if (sh.stack.length) return T('gShelf', { t: T(sh.stackType) });
     if (this.kitchen.k.upper && !sh.trayOpen && sh.slots.slice(LOWER).some(Boolean) && !sh.slots.slice(0, LOWER).some(Boolean)) return T('gTray');
+    if (this.lgoal && !this.lgoal.done) return this.goalLine();
     if (canUp && s.shiftsCleared >= 1) return T('gUpgrade');
     const nk = nextKitchen(s);
     if (nk && s.shiftsCleared >= 1) return T('gKitchen', { k: T('k' + nk.id), c: fmt(Math.min(s.coins, nk.cost)), n: fmt(nk.cost) });
@@ -1126,14 +1130,14 @@ class DishStackApp {
     // priority queue: warnings (warm) > rewards (cool) > hints; a higher one cuts a lower one short
     const pri = kind === 'warm' ? 2 : kind ? 1 : 0;
     let i = this.toastQ.findIndex((x) => x.pri < pri); if (i < 0) i = this.toastQ.length;
-    this.toastQ.splice(i, 0, { msg, kind, pri }); if (this.toastQ.length > 3) this.toastQ.length = 3;
-    if (!el.hidden && this.toastT > 0.35 && pri > (this.toastPri || 0)) this.toastT = 0.35;
+    this.toastQ.splice(i, 0, { msg, kind, pri, at: performance.now() }); if (this.toastQ.length > 4) this.toastQ.length = 4;
+    if (!el.hidden && this.toastT > 0.6 && pri > (this.toastPri || 0)) this.toastT = 0.6; // a toast stays readable for >= 1 s
   }
   showToast() {
-    const gi = this.modal ? this.toastQ.findIndex((x) => x.kind !== 'gold') : 0; // a play toast (golden dish) waits for the sheet to close
+    const open = this.modal || this.wrapOpen, gi = open ? this.toastQ.findIndex((x) => x.at >= (this.panelAt || 0)) : 0; // play toasts wait for an open sheet; the sheet's own feedback shows
     if (gi < 0) return;
     const t = this.toastQ.splice(gi, 1)[0]; if (!t) return;
-    const el = this.el.toast; this.toastPri = t.pri;
+    const el = this.el.toast; this.toastPri = t.pri; this.toastCur = t;
     el.innerHTML = svg({ warm: 'alert', cool: 'spark', gold: 'coin' }[t.kind] || 'info') + `<span>${esc(t.msg)}</span>`;
     el.className = 'toast in' + (t.kind ? ' ' + t.kind : ''); el.hidden = false; this.toastT = 1.6;
     this.audio.kit({ cool: 'sparkle', gold: 'coin', warm: 'pop' }[t.kind] || 'tap', 0.2);
@@ -1166,7 +1170,30 @@ class DishStackApp {
       else top = Math.max(this.toastLowY, ...[this.el.banner, this.el.combo].map((b) => b.hidden ? 0 : b.offsetTop + b.offsetHeight + 8 * u),
         card && c.offsetTop < this.toastLowY ? c.offsetTop + c.offsetHeight + 8 * u : 0);
     }
-    el.style.top = top + 'px';
+    el.style.top = this.freeY(el, top) + 'px';
+  }
+  /** A play toast still showing when a sheet opens goes back to the queue and returns after the sheet closes. */
+  parkToast() {
+    const el = this.el && this.el.toast, t = this.toastCur;
+    if (!el || el.hidden || !t || this.toastT <= 0.2) return;
+    this.toastQ.unshift({ ...t, at: 0 }); el.hidden = true; this.toastT = 0; this.toastOut = 0;
+  }
+  /** One notice manager: moves a notice (toast) down past anything it would cover or hide under (HUD, labels, banner,
+   * combo pop, title slam, tutorial card, hand, action bar), or up when there is no room below. */
+  freeY(el, top) {
+    if (!el.offsetHeight) return top;
+    const u = this.uiScale(), r0 = this.root.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth, x0 = this.W / 2 - w / 2, x1 = x0 + w;
+    const bl = [];
+    for (const n of this.hud.querySelectorAll('.top,.row4,#labels>*,#banner,#combo,#slam,#ftue-card,#gspot,#hand,#b-drop,#b-shelf,#b-tray,#chip-n,#chip-w,#wrap .modal,#modal .modal')) {
+      if (n === el || n.hidden || n.closest('[hidden]')) continue; const r = n.getBoundingClientRect(); if (!r.width || r.right - r0.left < x0 || r.left - r0.left > x1) continue;
+      bl.push([r.top - r0.top, r.bottom - r0.top]);
+    }
+    const hit = (y) => bl.find(([a, b]) => y < b + 4 * u && y + h > a - 4 * u);
+    let y = top, b;
+    for (let i = 0; i < 12 && (b = hit(y)); i++) y = b[1] + 8 * u;
+    if (y + h <= this.H - 8 * u) return y;
+    y = top; for (let i = 0; i < 12 && (b = hit(y)); i++) y = b[0] - 8 * u - h;
+    return Math.max(8 * u, y);
   }
   /** Banner over the play area; with stars (1-3) it also shows a star row labelled with the trips left. */
   banner(title, sub, stars = 0, trips = 0) {
@@ -1406,23 +1433,71 @@ class DishStackApp {
     const text = T('shareText', { n, s: fmt(this.s.weeklyScore) }), title = (head ? head + ' ' : '') + T('shareHead', { n });
     let image = null; try { image = this.shareCard(n, head); } catch (e) { /* the share still goes out with the game's cover */ }
     this.bridge.shareMoment({ image, title: title.slice(0, 48), description: text.slice(0, 120), text: text.slice(0, 140) });
-    this.audio.kit('sparkle', 0.3); this.hideShareChip();
+    this.audio.kit('sparkle', 0.3);
   }
 
-  /** At a peak moment a Share chip springs in on the wall under the HUD for 6 s; it never covers a control or the goal. */
+  /** Every load from the 2nd has one small goal with a coin reward, rotating kinds and growing with the load number,
+   * so each 20-30 s brings a fresh mini-target. Shown in the goal line; a toast and coins when done. */
+  pickLoadGoal() {
+    this.lgoal = null;
+    if (this.edit || this.shiftNo < 2 || !this.s.ftueDone) return;
+    const sh = this.shift, no = this.shiftNo, c = Math.min(80, 20 + 5 * no), kind = ['stack', 'combo', 'mega', 'trips'][no % 4];
+    const cnt = {}; for (const d of sh.slots) if (d && d.type !== 'gold') cnt[d.type] = (cnt[d.type] || 0) + 1;
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    const g = { kind, c, got: 0, done: false };
+    if (kind === 'stack') { g.t = top; g.n = Math.min(cnt[top] || 3, 3 + Math.floor(no / 4), this.mods.safeHeight + 1); }
+    else if (kind === 'combo') g.n = Math.min(4, 2 + Math.floor(no / 6));
+    else if (kind === 'trips') g.n = no < 8 ? 1 : 2;
+    this.lgoal = g; this.toast(this.goalLine(), 'cool');
+  }
+  goalLine() {
+    const g = this.lgoal; if (!g) return '';
+    return g.kind === 'stack' ? T('lgStack', { n: g.n, d: T(g.t), c: g.c }) : g.kind === 'mega' ? T('lgMega', { c: g.c })
+      : g.kind === 'trips' ? T('lgTrips', { n: g.n, c: g.c }) : T('lgCombo', { n: g.n, c: g.c });
+  }
+  /** Checks the load goal after a shelf (res) or at the load's end (end). */
+  checkLoadGoal(res, end) {
+    const g = this.lgoal; if (!g || g.done) return;
+    let ok = false;
+    if (res && g.kind === 'stack') ok = res.type === g.t && res.n >= g.n;
+    else if (res && g.kind === 'mega') ok = res.n >= 5;
+    else if (res && g.kind === 'combo' && res.n >= 3) ok = ++g.got >= g.n;
+    else if (end === 'clear' && g.kind === 'trips') ok = this.shift.trips >= g.n;
+    if (!ok) return;
+    g.done = true; this.s.coins += g.c; this.flyCoins(5); this.audio.kit('sparkle', 0.3, 1.2);
+    this.toast(T('goalDone', { c: g.c }), 'cool'); this.save();
+  }
+  /** Big moments of the meta game also come to the player: the first time a new kitchen (or an upgrade) is affordable
+   * in a session, its sheet opens once after the load, and Close leaves it at that. */
+  offerMeta() {
+    if (this.edit || this.ftue) return;
+    const nk = nextKitchen(this.s), seen = this.metaSeen || (this.metaSeen = new Set());
+    if (nk && this.s.coins >= nk.cost && !seen.has('k' + nk.id)) { seen.add('k' + nk.id); this.pendingSheet = 'kitchens'; return; }
+    if (!seen.has('up') && UPGRADES.some((u) => { const c = upgradeCost(this.s, u.id); return c !== null && this.s.coins >= c; })) { seen.add('up'); this.pendingSheet = 'upgrades'; }
+  }
+
+  /** At a peak moment (new best stack, mega stack, Sparkle Fever over) a Share sheet opens once the celebration has
+   * played: a preview of the card, one big Share button and a clear Later. Never shares by itself; Later, X or a tap
+   * outside closes it. It opens at the next load break (never mid-tap); mega and fever prompts wait 90 s after the
+   * last prompt so it never nags. */
   offerShare(moment, n) {
     if (this.edit || !this.el || this.ftue) return;
-    const el = this.el.shareChip, u = this.uiScale(), m = 8;
-    this.shareAsk = { moment, n };
-    el.querySelector('.sc-n').textContent = String(n);
-    const th = this.el.toast.offsetHeight || 38 * u, ct = this.project(0, LAYOUT.cabTop + 0.06, LAYOUT.cabFront).y;
-    let y = this.hudBottom() + 8 * u + (this.toastHigh ? th + 8 * u : 0) + 22 * u;
-    if (y + 22 * u > ct) y = this.hudBottom() + 8 * u + 22 * u;
-    el.style.top = y + 'px'; el.style.right = m + 'px';
-    el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
-    clearTimeout(this.shareChipT); this.shareChipT = setTimeout(() => this.hideShareChip(), 6000);
+    const now = performance.now();
+    if (moment !== 'best' && now - (this.shareAskAt || -1e9) < 90000) return;
+    this.pendingShare = { moment, n, at: now };
   }
-  hideShareChip() { clearTimeout(this.shareChipT); if (this.el && this.el.shareChip) this.el.shareChip.hidden = true; }
+  pumpShare() {
+    const p = this.pendingShare; if (!p) return;
+    if (this.wrapOpen) { this.pendingShare = null; return; } // the end card carries its own big Share button
+    if (this.modal || this.ftue || (this.shift && this.shift.stack.length)) return;
+    this.pendingShare = null; this.shareAskAt = performance.now(); this.shareAsk = p; this.openModal('share');
+  }
+  pumpSheets() {
+    this.pumpShare();
+    const k = this.pendingSheet; if (!k || this.pendingShare) return;
+    if (this.wrapOpen || this.modal || this.ftue || (this.shift && this.shift.stack.length)) return;
+    this.pendingSheet = null; this.openModal(k);
+  }
 
   /** 720x1080 share card: title, a ribbon with the moment, a live shot of the kitchen under sun rays and sparkles, the
    * stack and this week's score, and a "beat it" line. The band y 940-1041 stays clear for the preview's PLAY button.
@@ -1464,6 +1539,7 @@ class DishStackApp {
   openModal(kind) {
     if (this.wrapOpen) return;
     this.modal = kind; this.audio.ui(); this.gesture = null; this.panelAt = performance.now();
+    this.parkToast();
     if (kind === 'rank') { this.lb = null; this.bridge.getLeaderboard(10, (r) => { this.rank = r; }).then((list) => { this.lb = list; if (this.modal === 'rank') this.renderModal(); }); }
     this.renderModal();
     const bg = this.el.modal.firstElementChild; if (bg) bg.classList.add('enter'); // only a fresh open animates, not a re-render
@@ -1492,9 +1568,14 @@ class DishStackApp {
     const s = this.s, kind = this.modal;
     if (!kind) return;
     let title = '', body = '';
-    const head = { kitchens: 'home', upgrades: 'up', sets: 'palette', rank: 'trophy', vault: 'vault', menu: 'menu' }[kind];
+    const head = { kitchens: 'home', upgrades: 'up', sets: 'palette', rank: 'trophy', vault: 'vault', menu: 'menu', share: 'share' }[kind];
     const row = (sw, name, sub, btn, on, extra = '', id = '', st = '') => `<div class="row${on ? ' on' : ''}${st ? ' ' + st : ''}${id && id === this.gotRow ? ' got' : ''}">${sw}<div class="row-info"><div class="row-name">${esc(name)}</div><div class="row-sub">${sub}</div>${extra}</div>${btn}</div>`;
-    if (kind === 'menu') {
+    if (kind === 'share') {
+      const a = this.shareAsk || {}, n = Math.max(1, a.n || s.bestStack), head = a.moment === 'best' ? T('newBest') : a.moment === 'mega' ? T('megaStack') : '';
+      title = T('shareAsk');
+      let src = ''; try { src = this.shareCard(n, head).toDataURL('image/jpeg', 0.8); } catch (e) { /* the sheet still works without a preview */ }
+      body = `${src ? `<img class="share-prev" src="${src}" alt="">` : ''}<button class="big-btn alt brag" data-a="share-go">${svg('share')}<span>${esc(T('share'))}</span></button><button class="big-btn later" data-a="close">${esc(T('later'))}</button>`;
+    } else if (kind === 'menu') {
       title = T('menu'); this.menuKey = this.menuState();
       const [vt, vr, rt] = this.menuKey.split('|');
       const tile = (id, ico, label, a, hi) => `<button class="tile${hi ? ' hi' : ''}" id="${id}" data-a="${a}">${ico}<span class="tl">${esc(label)}</span></button>`;
@@ -1574,6 +1655,7 @@ class DishStackApp {
   modalAct(a, v) {
     const s = this.s;
     if (a === 'close') return this.closeModal();
+    if (a === 'share-go') { const p = this.shareAsk || {}; this.closeModal(); return this.share(p.moment, p.n); }
     if (a === 'm-snd') return this.toggleMute();
     if (a === 'm-lang') return this.cycleLang();
     if (a === 'm-reset') return this.resetProgress();

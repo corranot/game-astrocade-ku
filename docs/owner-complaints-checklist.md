@@ -37,3 +37,4 @@ she raises something new.
 - No full-screen colour tint or edge glow for a game mode (Fever etc.); show it on the HUD control instead (Larisha 4 Dec: "aku gak suka layar jadi kuning gitu kalo fever").
 - Share must send a card image (title, live scene, key numbers), not text only (Larisha 4 Dec: "kalo share kenapa gak ada kartunya?").
 - [ ] RTL languages flip only the text, never the layout: action bar, chips, icons and card composition stay as in English (lesson 2026-12-04-dish-rtl-text-only-share).
+- [ ] Share at peaks is a dismissible sheet (preview, Share, Later), never only a small chip, never auto-share (lesson 2026-12-04-dish-notices-share-pacing).
