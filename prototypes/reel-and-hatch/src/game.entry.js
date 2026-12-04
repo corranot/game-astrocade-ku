@@ -3,8 +3,10 @@ import "../boot/loadstr.js";import "../boot/loader.js";import "../boot/stage.js"
 const langSource=window.__GAME_LANG__;
 const langP=loadLangPack(Array.isArray(langSource)?langSource:[langSource||navigator.language||"en"]);
 const THREE_URL="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.161.0/three.module.min.js";
-window.__THREE_URL=THREE_URL;
-const threeP=window.__THREE__?Promise.resolve(window.__THREE__):import(THREE_URL).then(m=>m.default||m);
+/* three.js comes from the URL the page already preloads, so the module is fetched once */
+const THREE_SRC=(document.querySelector('link[rel="modulepreload"][href*="three.module"]')||{}).href||THREE_URL;
+window.__THREE_URL=THREE_SRC;
+const threeP=window.__THREE__?Promise.resolve(window.__THREE__):import(THREE_SRC).then(m=>m.default||m);
 let bootRun=null;window.__runQ=[];
 async function run(mode){if(bootRun)return bootRun(mode);return new Promise(resolve=>window.__runQ.push([mode,resolve]))}
 window.run=run;

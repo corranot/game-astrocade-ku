@@ -99,6 +99,12 @@ Add a line (with its lesson number) every time review or red team finds somethin
       decor), not only during the first steps (232).
 - [ ] **Every fail says why and how**: out of moves/trips/time, a lost duel, a bail: one line naming the fix, plus a
       big retry/continue button (232).
+- [ ] **One message at the tutorial's end**: finish the tutorial and watch 20 s; no toast lands on top of the
+      tutorial's own cards (Reel 4 Dec: the vault toast stacked and pushed the resting HUD over 22%).
+- [ ] **Beats never eat a tap**: tap the action button just as a short beat (cinematic card) starts; the action still
+      happens (Reel 4 Dec: Hop off was lost under an action beat).
+- [ ] **Guidance plan exists**: the game has `tools/gates/guidance-plans/<game>.json` naming its goal line and, when it
+      can fail, a `fail` expression through the real code path; without a plan the gate result is NOT ASSESSED (reel 4 Dec).
 - [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first
       5 min, a next unlock with a progress bar is always on the main screen, and the session-end screen shows the next
       tease, tomorrow's gift and the streak (232).
@@ -123,6 +129,14 @@ Add a line (with its lesson number) every time review or red team finds somethin
       Look for a per-second sawtooth in the potato per-frame timing.
 - [ ] **Hero drawn where he stands** (Reel 4 Dec 2026, lesson reel-hero-skin-matrix): in play shots after a walk the hero's body is on screen at his spot, not only his aura or rod; the game's plan sets `heroMesh` so findings `herodraw` checks it.
 - [ ] **Calm HUD <= 22%** (Reel 4 Dec 2026, lesson reel-hud-diet): standing still with every unlock and during a timed boost, opaque HUD covers at most 22% and only one message sits mid-screen.
+
+## Covers
+
+- [ ] **Animated cover**: a cover called animated must have a live `thumbnailUrl` ending `.gif`, or `.webp` outside
+      `/assets/images/` (web card rule, live chunk 12m5940c_ay_-.js); MCP covers are always stills (4 Dec 2026).
+- [ ] **Cover title == game title**: every word of the title on a cover matches the game's current title in
+      `list_my_games` word for word, subtitle after the colon included; a generated cover that drops, shortens or
+      rewords any part of it is rejected before `set_thumbnail` (coordinator review, 4 Dec 2026).
 
 ## Report hygiene (EYE)
 

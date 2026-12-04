@@ -9,8 +9,8 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 105,
-   "world": 2.78,
+   "px": 112,
+   "world": 2.99,
    "settledBy": 750,
    "startGap": 0
   },
@@ -20,21 +20,21 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 101,
-   "world": 2.68,
+   "px": 108,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 0.76
+   "startGap": 0.99
   },
   {
    "deg": 23,
    "phase": "start",
    "measured": true,
-   "screenErr": 1.6,
-   "yawErr": 21.8,
-   "px": 81,
-   "world": 2.57,
+   "screenErr": 1.4,
+   "yawErr": 21.5,
+   "px": 102,
+   "world": 3.29,
    "settledBy": 750,
-   "startGap": 0.63
+   "startGap": 0.26
   },
   {
    "deg": 202,
@@ -42,21 +42,21 @@
    "measured": true,
    "screenErr": 1.6,
    "yawErr": 21.7,
-   "px": 78,
-   "world": 2.78,
+   "px": 84,
+   "world": 2.99,
    "settledBy": 750,
-   "startGap": 1.02
+   "startGap": 1.04
   },
   {
    "deg": 45,
    "phase": "start",
    "measured": true,
-   "screenErr": 1.7,
-   "yawErr": 21.6,
-   "px": 69,
-   "world": 2.88,
+   "screenErr": 2.2,
+   "yawErr": 22,
+   "px": 72,
+   "world": 3.09,
    "settledBy": 750,
-   "startGap": 1.21
+   "startGap": 0.83
   },
   {
    "deg": 225,
@@ -64,77 +64,76 @@
    "measured": true,
    "screenErr": 2.2,
    "yawErr": 21.9,
-   "px": 51,
-   "world": 2.57,
+   "px": 59,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 1.16
+   "startGap": 0.83
   },
   {
    "deg": 68,
    "phase": "start",
    "measured": true,
-   "screenErr": 1.5,
-   "yawErr": 12.5,
-   "px": 62,
-   "world": 3.19,
+   "screenErr": 0.5,
+   "yawErr": 12,
+   "px": 57,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 0.74
+   "startGap": 0.9
   },
   {
    "deg": 247,
    "phase": "start",
    "measured": true,
    "screenErr": 1.5,
-   "yawErr": 12.4,
-   "px": 43,
-   "world": 2.57,
+   "yawErr": 12.5,
+   "px": 49,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 0.38
+   "startGap": 1.01
   },
   {
    "deg": 90,
    "phase": "start",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
-   "px": 49,
-   "world": 2.57,
+   "screenErr": -0.6,
+   "yawErr": -0.3,
+   "px": 67,
+   "world": 3.7,
    "settledBy": 750,
-   "startGap": 0.37
+   "startGap": 1.41
   },
   {
    "deg": 270,
    "phase": "start",
    "measured": true,
-   "screenErr": 0.5,
-   "yawErr": 0.2,
-   "px": 40,
-   "world": 2.57,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 52,
+   "world": 3.19,
    "settledBy": 750,
-   "startGap": 0.15
+   "startGap": 1.21
   },
   {
    "deg": 113,
    "phase": "start",
    "measured": true,
-   "screenErr": -1.6,
-   "yawErr": -12.8,
-   "px": 56,
-   "world": 2.88,
+   "screenErr": -1.5,
+   "yawErr": -12.5,
+   "px": 60,
+   "world": 3.09,
    "settledBy": 750,
-   "startGap": 0.76,
-   "retryOf": "obstructed: 4 px / 0.11 u vs 81 px / 3.09 u free run"
+   "startGap": 0.54
   },
   {
    "deg": 293,
    "phase": "start",
    "measured": true,
-   "screenErr": -0.9,
-   "yawErr": -12.2,
-   "px": 42,
-   "world": 2.57,
+   "screenErr": -0.8,
+   "yawErr": -12.1,
+   "px": 57,
+   "world": 3.29,
    "settledBy": 750,
-   "startGap": 0.51
+   "startGap": 1.17
   },
   {
    "deg": 135,
@@ -142,21 +141,21 @@
    "measured": true,
    "screenErr": -2.2,
    "yawErr": -22,
-   "px": 61,
-   "world": 2.57,
+   "px": 67,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 0.57
+   "startGap": 0.91
   },
   {
    "deg": 315,
    "phase": "start",
    "measured": true,
-   "screenErr": -1.7,
-   "yawErr": -21.5,
-   "px": 51,
-   "world": 2.57,
+   "screenErr": -2.1,
+   "yawErr": -21.8,
+   "px": 59,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 1.04
+   "startGap": 1.28
   },
   {
    "deg": 158,
@@ -167,26 +166,30 @@
    "px": 95,
    "world": 3.09,
    "settledBy": 750,
-   "startGap": 1.1
+   "startGap": 1.49
   },
   {
    "deg": 337,
    "phase": "start",
    "measured": true,
-   "screenErr": -1.3,
-   "yawErr": -21.2,
-   "px": 101,
-   "world": 3.5,
+   "screenErr": -1.6,
+   "yawErr": -21.7,
+   "px": 78,
+   "world": 2.78,
    "settledBy": 750,
-   "startGap": 0.92
+   "startGap": 0.41
   },
   {
    "deg": 0,
    "phase": "after camera turn",
-   "measured": false,
-   "why": "no travel (wall or stop)",
-   "px": 0,
-   "retryOf": "no travel (wall or stop)"
+   "measured": true,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 110,
+   "world": 2.92,
+   "settledBy": 750,
+   "startGap": 1.29,
+   "retryOf": "obstructed: 4 px / 0.24 u vs 84 px / 3.09 u free run"
   },
   {
    "deg": 180,
@@ -194,32 +197,32 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 120,
-   "world": 3.19,
+   "px": 109,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 0.72
+   "startGap": 0.89
   },
   {
    "deg": 90,
    "phase": "after camera turn",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
-   "px": 57,
-   "world": 3.09,
+   "screenErr": 0.2,
+   "yawErr": 0.2,
+   "px": 54,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 1.14
+   "startGap": 0.45
   },
   {
    "deg": -90,
    "phase": "after camera turn",
    "measured": true,
-   "screenErr": 1,
-   "yawErr": 0.5,
-   "px": 52,
-   "world": 3.19,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 46,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 0.39
+   "startGap": 1.38
   },
   {
    "deg": 45,
@@ -227,10 +230,10 @@
    "measured": true,
    "screenErr": 2.2,
    "yawErr": 22,
-   "px": 73,
-   "world": 3.19,
+   "px": 65,
+   "world": 2.78,
    "settledBy": 750,
-   "startGap": 0.51
+   "startGap": 0.77
   },
   {
    "deg": -135,
@@ -238,10 +241,10 @@
    "measured": true,
    "screenErr": 2.2,
    "yawErr": 21.9,
-   "px": 59,
-   "world": 2.88,
+   "px": 63,
+   "world": 3.09,
    "settledBy": 750,
-   "startGap": 0.9
+   "startGap": 0.91
   },
   {
    "deg": 135,
@@ -252,32 +255,32 @@
    "px": 69,
    "world": 2.99,
    "settledBy": 750,
-   "startGap": 0.77
+   "startGap": 1.03
   },
   {
    "deg": -45,
    "phase": "after camera turn",
    "measured": true,
    "screenErr": -2.1,
-   "yawErr": -21.8,
-   "px": 61,
-   "world": 2.99,
+   "yawErr": -21.7,
+   "px": 62,
+   "world": 2.98,
    "settledBy": 750,
-   "startGap": 0.75
+   "startGap": 0.73
   }
  ],
  "hero": {
-  "what": "Group children:1",
+  "what": "hero children:1",
   "depth": 1,
   "meshes": 6,
   "idleMove": 0,
-  "moveRight": 4.94,
-  "moveLeft": 5.35,
+  "moveRight": 5.04,
+  "moveLeft": 5.15,
   "reversesWithThumb": true,
   "camGap": 12.45
  },
- "measured": "23/24",
- "framesPerWindow": 25,
+ "measured": "24/24",
+ "framesPerWindow": 24,
  "maxScreenErrDeg": 2.2,
  "maxYawErrDeg": 22,
  "verdict": "PASS",
