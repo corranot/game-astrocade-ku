@@ -21,15 +21,18 @@ const GATE_IN = [0, 17.5], GATE = [0, 12.2], COASTER_Q = [10.6, 5.4], FERRIS_Q =
 /**
  * Shoulder angles for one arm (side sd = -1 left, +1 right). The guest faces -z and the arm hangs down -y, so a
  * positive x rotation lifts the arm forward. Raised arms (cheer, coaster drop) go up and a little in front of the
- * head (about 2.95 rad, 11 deg forward of vertical; 2.85 while clapping) in an open V that clears the face, never
- * past vertical toward the back. Shoulder range: forward
- * flexion up to 3.0 rad, backward extension at most 0.9 rad; spread (z) 0..0.5 outward.
+ * head (about 2.95 rad, 11 deg forward of vertical; 2.85 while clapping) in a wide V (about 33 deg out to the side) so
+ * the hands frame the head and never cover the face; never past vertical toward the back. Shoulder range: forward
+ * flexion up to 3.0 rad, backward extension at most 0.9 rad; spread (z) 0..0.6 outward.
  * @returns {[number, number]} [rx, rz]
  */
+/** Head pitch while cheering: a little up (positive x tips the face up), toward the raised hands, never down under them. */
+export const CHEER_HEAD_PITCH = 0.18;
+
 export function armPose(sd, up, clap, clapSw, seated, sw) {
   const rest = seated && !up ? 0.6 : sd * sw;
   const rx = Math.max(-0.9, Math.min(3.0, rest * (1 - up) + up * (clap ? 2.85 : 2.95)));
-  const rz = sd * (0.08 + (clap ? 0.05 - clapSw : up * 0.42));
+  const rz = sd * (0.08 + (clap ? 0.42 - clapSw * 0.5 : up * 0.5)); // the cheer waves the V open and shut a little, never across the face
   return [rx, rz];
 }
 
@@ -230,7 +233,7 @@ export class Visitors {
         g.moving = moving;
       }
       g.armsUp += ((clap || armsUp ? 1 : 0) - g.armsUp) * 0.2;
-      set(this.mTorso, i, L.identity()); set(this.mHead, i, limb(0, 1.18, 0, clap ? -0.35 : (Math.sin(t * 0.7 + i) * 0.08), Math.sin(t * 0.43 + i * 1.7) * 0.06)); set(this.mHair, i, L);
+      set(this.mTorso, i, L.identity()); set(this.mHead, i, limb(0, 1.18, 0, clap ? CHEER_HEAD_PITCH : (Math.sin(t * 0.7 + i) * 0.08), Math.sin(t * 0.43 + i * 1.7) * 0.06)); set(this.mHair, i, L);
       const sw = g.moving ? Math.sin(g.phase * 7) * 0.45 : 0;
       for (const sd of [-1, 1]) {
         const up = g.armsUp, clapSw = clap ? Math.sin(t * 16) * 0.25 : 0;
