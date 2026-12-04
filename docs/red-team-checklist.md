@@ -78,6 +78,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
       FTUE ends, after each camera beat eases back, and after each panel closes; the hero and the goal are framed in
       each (225; RSI 4 Dec 2026).
 - [ ] Floor tier (potato, sun shadows off) still grounded and detailed: every grounded object (hero, props, trees) has a contact shadow, and the snow/ground by the lens has surface detail, no flat band (lesson drop-in `docs/lessons/2026-12-04-kitty-floor-tier-grounding.md`).
+- [ ] Text on a flashing, pulsing or glowing surface keeps contrast >= 3:1 at the animation's brightest frame, not only at rest (Kitty goal flash, 2026-12-04-kitty-goal-flash-contrast).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
