@@ -72,6 +72,7 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | 4.3 | Skippable, saved, never repeats; re-teachable from Help. | Skip hides it within 1 s; reloaded save shows no tutorial. | `tools/ftue-check.js` | `[STUDIO RULE]` |
 | 4.4 | Always-on guidance after the FTUE: one goal line that says what to do now, a guide arrow or trail from the hero to the goal, contextual hints when the player stalls (about 8-12 s idle). | A goal line or a scene guide object is present after the tutorial. | `tools/ftue-check.js` | `[STUDIO RULE]` + `[INFERRED]` (stall timer) |
 | 4.5 | Onboarding psychology: first reward inside 10 s, first meaningful choice inside 60 s, never a wall of text, never fail in the first minute. | Touch playtest audit timeline. | touch audit, review | `[DESIGN CHOICE]` (myth list in the evidence rule: these are not backend gates) |
+| 4.6 | **Stuck detector, solutions, hook map** (Larisha, 4 Dec 2026): goal line always visible; idle 6-12 s brings an animated, non-blocking hint that escalates and clears on action; every fail state shows why, the fix and a retry; first 10 s to D30 hook map in the plan. Scope: private games except Jelly, and every new game. | Goal, stuck hint within 12 s, animated, non-blocking, goal still visible, clears on action, fail screen with a solution. | `tools/guidance-check.js`, `docs/player-guidance-retention-standard.md` | `[STUDIO RULE]` |
 
 ## 5. Visuals, animation and VFX
 

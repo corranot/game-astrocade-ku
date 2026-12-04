@@ -1,22 +1,8 @@
-# Reel & Hatch wave 6 review round, draft 01M8Z5AZH2A5KT86AECPFE7K43
+# Reel & Hatch wave 6 final, draft 01M8Z6HC1WZREQ9E9Y8EEPX3V0
 
-Run 2026-12-03T23:56:01Z, game.js md5 5c2fc06fe950; the draft was pulled back and matches the build.
-
-Guarded perf gate (PR 606 reference), alone, 3 runs, main-thread ms at 4x CPU:
-- run 1: PASS p50 8.7 p95 14.6; reference p50 4.4, host slowdown 0.89
-- run 2: PASS p50 9.9 p95 16.3; reference p50 4.8, host slowdown 0.92
-- run 3: PASS p50 8.4 p95 14.7; reference p50 4.6, host slowdown 0.87
-
-Touch matrix (8 runs):
-```
-held-640-1 EXIT 0
-reuse-780-1 EXIT 0
-held-640-2 EXIT 0
-reuse-780-2 EXIT 0
-held-640-3 EXIT 0
-reuse-780-3 EXIT 0
-plain-780 EXIT 0
-stuck-780 EXIT 0
-```
-
-ui-lint 0 FAIL / 0 WARN, feel-gates panel/ftue/findings PASS (build before the one-line tier-order change, which touches no layout). Unit tests 23/23.
+Gates on main 4585528 + this branch (game.js md5 eb18104b805b):
+- guarded perf 3/3 PASS (p50/p95 6.9/11.2, 7.7/13.5, 8.9/14.2; host 0.81-0.89)
+- perf at CPU 6x / DPR 2.5: PASS x2 (6.3/10.2, 7.5/11.3)
+- joystick 3/3 PASS; panel, findings PASS; ftue 1 FAIL (neverRepeats, 'done before skip' while a card hid the tutorial) then PASS
+- touch 8/8 ok; ui-lint 0 FAIL / 0 WARN
+- cold load Fast 3G, CPU 6x, 360x780 DPR 2.5: title 12.2-12.8 s, interactive 14.0-14.4 s (old live: 11.4 / 13.3 s)

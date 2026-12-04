@@ -85,16 +85,19 @@ const luma = async (A) => { const b64 = (await A.p.screenshot({ type: 'png' })).
     const m = s / n; return +Math.sqrt(Math.max(0, s2 / n - m * m)).toFixed(1); }, 'data:image/png;base64,' + b64); };
 
 async function run(dir) {
-  let A = await open(dir, { plan: { start: [] }, dpr: 1 }); const name = A.name, out = outDir('findings', name), full = A.plan;
-  const rep = { game: name, gate: 'findings', commit: commit(), at: new Date().toISOString(), fail: [], warn: [], na: [] }, F = (k, m) => rep.fail.push(k + ': ' + m), W = (k, m) => rep.warn.push(k + ': ' + m);
+  let A = await open(dir, { plan: { start: [] }, dpr: 1 }); const name = A.name, out = outDir('findings', name);
+  // the full plan from disk: open() above was given start [] so it boots untouched, and A.plan carries that empty
+  // list; reading start taps from A.plan ran none, so games with a Play tap were judged on their title (4 Dec 2026)
+  const pf = path.join(__dirname, 'gates/plans', name + '.json'), full = Object.assign({}, A.plan, fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf, 'utf8')) : {});
+  const rep = { game: name, gate: 'findings', commit: commit(), at: new Date().toISOString(), startTaps: 0, fail: [], warn: [], na: [] }, F = (k, m) => rep.fail.push(k + ': ' + m), W = (k, m) => rep.warn.push(k + ': ' + m);
   try {
     // boot: perspective render seen before any tap (open() logs it otherwise)
     if (A.errs.includes('no perspective render seen')) F('boot', 'no perspective render seen (the game did not boot; any other gate run on this build is void)');
     // FTUE stage: start taps that are not tutorial skips, then the DOM checks (hand over label lives here)
-    for (const [x, y, w] of (full.start || []).filter((s) => !s[3])) { await A.tap(x, y); await A.wait(w || 1200); }
+    for (const [x, y, w] of (full.start || []).filter((s) => !s[3])) { await A.tap(x, y); rep.startTaps++; await A.wait(w || 1200); }
     await A.wait(1500); const pre = await A.ev(DOMCHK); await A.shot(path.join(out, 'findings-1-ftue.jpg'));
     // the rest of the start flow (skips), ready and afterStart, as common.startFlow does
-    for (const [x, y, w] of (full.start || []).filter((s) => s[3])) { await A.tap(x, y); await A.wait(w || 1200); }
+    for (const [x, y, w] of (full.start || []).filter((s) => s[3])) { await A.tap(x, y); rep.startTaps++; await A.wait(w || 1200); }
     if (full.ready) await A.p.waitForFunction(full.ready, null, { timeout: 30000 }).catch(() => F('boot', 'plan.ready never true'));
     if (full.afterStart) { await A.ev(full.afterStart); await A.wait(500); }
     // idle: hero must stay put with no input (start tap leaked into play / drift)
@@ -154,6 +157,9 @@ async function run(dir) {
 async function selfTest() {
   const d = path.join(__dirname, 'fixtures/findings'), r = await run(d); const got = new Set(r.fail.map((f) => f.split(':')[0]));
   const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
+  // the fixture plan has one start tap: it must run (findings once read start from the gate's emptied plan)
+  const pl = JSON.parse(fs.readFileSync(path.join(__dirname, 'gates/plans/findings.json'), 'utf8')), wantTaps = (pl.start || []).length;
+  if (r.startTaps !== wantTaps) { console.log(`FAIL self-test: ${r.startTaps} of ${wantTaps} plan start taps ran`); process.exit(1); }
   console.log(JSON.stringify(r.fail, null, 1)); if (miss.length || extra.length) { console.log(`FAIL self-test: missing [${miss}] unexpected [${extra}]`); process.exit(1); } console.log('findings self-test OK');
 }
 module.exports = { run };
