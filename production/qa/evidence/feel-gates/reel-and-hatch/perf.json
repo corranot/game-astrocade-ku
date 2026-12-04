@@ -30,67 +30,68 @@
   "adaptive": true
  },
  "before": {
-  "firstPr": 1,
+  "firstPr": 1.7767653758542141,
   "pr": 0.7995444191343963,
   "shadows": false,
   "buf": 226746
  },
  "after": {
-  "firstPr": 1,
+  "firstPr": 1.7767653758542141,
   "pr": 0.7995444191343963,
   "shadows": false,
   "buf": 226746
  },
- "frames": 162,
+ "frames": 139,
  "mainThreadMs": {
-  "p50": 20.2,
-  "p95": 39.2,
-  "max": 79.5
+  "p50": 23.7,
+  "p95": 44.9,
+  "max": 77.5
  },
- "longTasks": 161,
- "softwareGlFps": 13.1,
- "hitches": 6,
+ "longTasks": 138,
+ "softwareGlFps": 11.2,
+ "hitches": 20,
  "gpu": {
-  "callsP95": 46,
-  "trisP95": 101698,
+  "callsP95": 47,
+  "trisP95": 105698,
   "bufEnd": 226746
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
  "verdict": "FAIL",
  "why": [
-  "potato main thread p50 20.2 ms > 16.7",
-  "potato main thread p95 39.2 ms > 25",
-  "6 hitch(es): frame gap > 100 ms after the first 3 s",
-  "potato cold load: interactive at null ms > 5000"
+  "potato cold load: interactive at null ms > 5000",
+  "host too noisy to judge play: reference p50 10/13 ms, p95 14.3/23.5 ms, hitches 0/0 (healthy ~8); re-run",
+  "unverified: potato main thread p50 23.7 ms > 16.7",
+  "unverified: potato main thread p95 44.9 ms > 25",
+  "unverified: 20 hitch(es): frame gap > 100 ms after the first 3 s"
  ],
  "errors": [],
  "reference": {
   "before": {
    "hitches": 0,
-   "p50": 9.6,
-   "p95": 13.7,
-   "max": 21
+   "p50": 10,
+   "p95": 14.3,
+   "max": 23.8
   },
   "after": {
    "hitches": 0,
-   "p50": 9.2,
-   "p95": 12.1,
-   "max": 19.9
+   "p50": 13,
+   "p95": 23.5,
+   "max": 33.3
   },
   "healthyP50": 8,
-  "hostSlowdown": 1.2
+  "hostSlowdown": 1.63
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 1948,
-  "firstFrameMs": 1948,
-  "ttiMs": 2318
+  "titleMs": 2216,
+  "firstFrameMs": 2216,
+  "ttiMs": 2970
  },
  "load": {
-  "kB": 713,
-  "titleMs": 888,
-  "firstFrameMs": 8161,
+  "kB": 581,
+  "titleMs": 1024,
+  "firstFrameMs": 8844,
   "ttiMs": null
  },
  "verdictRaw": "FAIL"
