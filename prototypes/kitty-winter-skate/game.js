@@ -147,7 +147,10 @@ class KittySkateApp {
     if (this.bootMs > cfg.quality.potatoBootMs) {
       this.potato = true; this.dprCap = cfg.quality.minDpr; this.sun.castShadow = false; this.shadowEvery = 4;
       this.liteSnow = true; this.park.setLiteSnow(true); (this.qLog = []).push({ t: 0, k: 'probe-floor', boot: Math.round(this.bootMs) });
+      this.setLambert(true);
     }
+    const sg = this.skater.setGear.bind(this.skater); // new gear brings new materials: keep them on the current tier
+    this.skater.setGear = (eq) => { sg(eq); if (this.lambert) this.setLambert(true); };
     this.resize();
     this.on(window, 'resize', () => this.resize());
     // fonts arrive after the first picture: re-fit the pill labels once they swap in
@@ -164,6 +167,36 @@ class KittySkateApp {
     const go = () => { if (this.destroyed || this.raf) return; this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.loop(t)); };
     const par = this.renderer.compileAsync && this.renderer.extensions.has('KHR_parallel_shader_compile');
     if (par) { this.renderer.compileAsync(this.scene, this.camera).catch(() => {}).then(go); setTimeout(go, 4000); } else { this.renderer.compile(this.scene, this.camera); go(); }
+  }
+
+  /**
+   * Potato floor tier: every standard (PBR) material becomes a Lambert one with the same colours, vertex gradients,
+   * emissive glow, rim hooks and flags, so a weak phone's GPU builds simpler shaders (a faster first frame and cheaper
+   * frames); false restores the PBR materials when a fast window wins the full look back. Every field that held an old
+   * material is pointed at its twin, so pulses and fades keep working.
+   */
+  setLambert(on) {
+    const T3 = window.THREE, map = this.matTwin || (this.matTwin = new Map());
+    const KEYS = ['name', 'color', 'emissive', 'emissiveIntensity', 'emissiveMap', 'map', 'alphaMap', 'aoMap', 'aoMapIntensity', 'lightMap', 'normalMap', 'bumpMap', 'vertexColors', 'transparent', 'opacity', 'side', 'shadowSide', 'depthWrite', 'depthTest', 'blending', 'alphaTest', 'alphaToCoverage', 'forceSinglePass', 'fog', 'flatShading', 'toneMapped', 'visible', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'colorWrite', 'premultipliedAlpha', 'dithering', 'userData', 'onBeforeCompile', 'customProgramCacheKey'];
+    const twin = (m) => {
+      if (!m || (on ? m.type !== 'MeshStandardMaterial' : m.type !== 'MeshLambertMaterial')) return m;
+      let t = map.get(m);
+      if (!t) {
+        t = on ? new T3.MeshLambertMaterial() : null;
+        if (!t) return m;
+        for (const k of KEYS) if (m[k] !== undefined) t[k] = m[k]; // colours are shared objects, so a tint on either shows
+        t.defines = Object.assign({}, m.defines); delete t.defines.STANDARD; delete t.defines.PHYSICAL; // PBR-only defines would pull PBR chunks into the Lambert shader
+        map.set(m, t); map.set(t, m);
+      }
+      return t;
+    };
+    this.scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material = twin(o.material); });
+    for (const holder of [this, this.park, this.skater, this.vfx, this.ghosts]) for (const k of Object.keys(holder || {})) {
+      const v = holder[k];
+      if (v && v.isMaterial) holder[k] = twin(v);
+      else if (Array.isArray(v) && v.length && v[0] && v[0].isMaterial) holder[k] = v.map(twin);
+    }
+    this.lambert = on;
   }
 
   /**
@@ -602,7 +635,7 @@ class KittySkateApp {
     } else if (fps > Q.highFps && ++this.fastN >= 3 && this.dprCap < this.dprMax - 0.01) {
       this.fastN = 0; this.dprCap = Math.min(this.dprMax, this.dprCap + 0.1); this.resize(); log('scale-up');
     } else if (fps > Q.highFps && this.fastN >= 3 && this.potato && !this.sun.castShadow) {
-      this.fastN = 0; this.potato = false; this.sun.castShadow = true; this.liteSnow = false; this.park.setLiteSnow(false); log('shadow-on'); // the probe guessed low: full look back
+      this.fastN = 0; this.potato = false; this.setLambert(false); this.sun.castShadow = true; this.liteSnow = false; this.park.setLiteSnow(false); log('shadow-on'); // the probe guessed low: full look back
     }
   }
 
