@@ -1,0 +1,23 @@
+{
+ "game": "paws-and-chaos",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": false,
+  "stuckHint": false,
+  "failSolution": "NOT ASSESSED",
+  "hintClears": "no hint",
+  "goalStill": "no hint",
+  "hintNonBlocking": "no hint",
+  "hintAnimated": "no hint"
+ },
+ "info": {
+  "goalAtStart": null,
+  "hintsBefore": 2
+ },
+ "verdict": "FAIL",
+ "why": [
+  "goal",
+  "stuckHint"
+ ],
+ "errors": []
+}
