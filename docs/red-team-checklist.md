@@ -193,3 +193,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] Z-fight scan (`tests/coplanar.js` or the game's equivalent) passes in every level and open/shut state; nothing stands exactly on the floor plane (lesson 2026-12-05-dish-zfight-blur-panel).
 - [ ] The 3D scene is as sharp as the HUD on a phone (DPR up to 2) and stays sharp after the view resizes (rotate, system bars, feed card to full screen) (lesson 2026-12-05-dish-zfight-blur-panel).
 - [ ] With any panel open, the area outside it is a clean dim: no faded HUD icons, rings or labels showing through (lesson 2026-12-05-dish-zfight-blur-panel).
+- [ ] Title test: cover the screen, read only the title, then play 30 s. Every noun and verb of the title is on screen and nothing in it promises a different game (lesson 2026-12-05-kitty-title-dish-standard).
+- [ ] Rail stripes, letters and spine copings: no two pieces overlap with the same surface (the game's z-fight scan covers the whole world, all zones open) (lesson 2026-12-05-kitty-title-dish-standard).
+- After Settings/Menu "Reset progress", the HUD, goal line and tutorial are VISIBLE (not just reset in state): no panel
+  class or dim left behind; music and SFX buses back at 100% (Kitty red team 5 Dec, lesson 2026-12-05-kitty-title-dish-standard).
+- The 0.3 s panel guard arms only for sheets that open by themselves; a sheet the player tapped open takes the next tap
+  at once, also in `reuse` finger mode (Kitty 5 Dec).

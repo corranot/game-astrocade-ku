@@ -18,9 +18,13 @@ export class SoundEngine {
     if (!AC) return;
     try {
       const c = this.ctx = new AC();
-      this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(c.destination);
-      this.music = c.createGain(); this.music.gain.value = 0.42; this.music.connect(this.master);
-      this.sfx = c.createGain(); this.sfx.gain.value = 0.9; this.sfx.connect(this.master);
+      // Buses at full volume; loudness kept safe by a glue compressor and a brick-wall limiter on the master.
+      this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4;
+      this.lim = c.createDynamicsCompressor(); this.lim.threshold.value = -1; this.lim.ratio.value = 20; this.lim.attack.value = 0.002;
+      this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 1;
+      this.comp.connect(this.lim); this.lim.connect(this.master); this.master.connect(c.destination);
+      this.music = c.createGain(); this.music.gain.value = 1; this.music.connect(this.comp);
+      this.sfx = c.createGain(); this.sfx.gain.value = 1; this.sfx.connect(this.comp);
       const len = c.sampleRate, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.noise = buf;
@@ -33,7 +37,7 @@ export class SoundEngine {
     } catch (e) { this.ctx = null; }
   }
 
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.05); }
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.05); }
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
   resume() { if (this.ctx && !this.muted && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
 

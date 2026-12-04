@@ -1,0 +1,449 @@
+{
+ "game": "kitty-winter-skate",
+ "gate": "ghost-touch",
+ "buttons": [
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#btn-gear",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "#m-close",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "#tab-hats",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "#tab-jackets",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "#tab-decks",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "On",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "Buy 120",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#btn-quests",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-quests"
+   ],
+   "button": "#m-close",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-quests"
+   ],
+   "button": "Go",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#btn-opts",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-opts"
+   ],
+   "button": "#m-close",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-opts"
+   ],
+   "button": "#m-rank",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-opts"
+   ],
+   "button": "#btn-snd",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-opts"
+   ],
+   "button": "#btn-lang",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#btn-grind",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#btn-jump",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#btn-skip",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#btn-skip"
+   ],
+   "button": "#btn-boost",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#btn-gear",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "#m-close",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "#tab-hats",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "#tab-jackets",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "#tab-decks",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "On",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-gear"
+   ],
+   "button": "Buy 120",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#btn-quests",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-quests"
+   ],
+   "button": "#m-close",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-quests"
+   ],
+   "button": "Go",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#btn-opts",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-opts"
+   ],
+   "button": "#m-close",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-opts"
+   ],
+   "button": "#m-rank",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-opts"
+   ],
+   "button": "#btn-snd",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#btn-opts"
+   ],
+   "button": "#btn-lang",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#btn-boost",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#btn-grind",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#btn-jump",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  }
+ ],
+ "verdict": "PASS",
+ "why": "",
+ "errors": []
+}

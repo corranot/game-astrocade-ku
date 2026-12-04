@@ -21,13 +21,13 @@ const inp = (o = {}) => ({ dx: 0, dz: 1, mag: 0, back: false, jump: false, grind
 const mods = playerMods(createState(0));
 const run = (W, sk, n, f) => { const ev = []; for (let i = 0; i < n; i++) { step(W, sk, f(i, sk), cfg, mods, 1 / 60); ev.push(...sk.events); sk.events.length = 0; } return ev; };
 
-test('content counts match the plan: 16 quests, 18 items, 4 letters, 5 bags, 7 languages', () => {
+test('content counts match the plan: 16 quests, 18 items, 4 letters, 5 bags, 8 languages', () => {
   assert.equal(QUESTS.length, 16);
   assert.equal(new Set(QUESTS.map((q) => q.id)).size, 16);
   for (const cat of Object.keys(ITEMS)) assert.equal(ITEMS[cat].length, 6);
   assert.equal(LETTERS.map((l) => l.l).join(''), 'MEOW');
   assert.equal(BAGS.length, 5);
-  assert.deepEqual(LANGS, ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id']);
+  assert.deepEqual(LANGS, ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id']);
 });
 
 test('every language has every English key, and every quest, item and bounty has a string', () => {
@@ -36,7 +36,7 @@ test('every language has every English key, and every quest, item and bounty has
   for (const q of QUESTS) { assert.ok(STRINGS.en[q.id]); assert.ok(STRINGS.en[q.id + '_h']); }
   for (const cat of Object.keys(ITEMS)) for (const it of ITEMS[cat]) assert.ok(STRINGS.en['i_' + it.id], it.id);
   setLang('ar'); assert.ok(isRTL()); assert.equal(T('coinsPlus', { n: 5 }), STRINGS.ar.coinsPlus.replace('{n}', '5')); setLang('en');
-  assert.equal(detectLang(['bn-BD']), 'bn'); assert.equal(detectLang(['fr-FR']), 'en');
+  assert.equal(detectLang(['bn-BD']), 'bn'); assert.equal(detectLang(['fr-FR']), 'fr'); assert.equal(detectLang(['de-DE']), 'en');
 });
 
 test('spawn sits on flat open snow with clear ground all around, and rolling forward travels freely', () => {
