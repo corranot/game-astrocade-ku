@@ -234,7 +234,7 @@ export class Hud {
     sh.appendChild(close);
     this.sheetClose = onClose;
     this.tap(close, () => this.closeSheet());
-    this.tap(veil, () => this.closeSheet(), false);
+    this.tap(veil, () => { this.closeSheet(); this.catchClick(); }, false);
     // a list taller than the sheet fades at its foot, so the cut row reads as 'scroll for more'
     sh.querySelectorAll('.scroll').forEach((sc) => {
       const more = () => sc.classList.toggle('more', sc.scrollTop + sc.clientHeight < sc.scrollHeight - 4);
@@ -243,6 +243,16 @@ export class Hud {
     });
     sh.animate([{ transform: 'translateY(24px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,1.4,.5,1)' });
     return sh.querySelector('.body');
+  }
+  /**
+   * An outside tap closes on the press, so the browser's click that follows would land on whatever was under the veil
+   * (a tab, a world button). A clear catcher holds that spot for 450 ms, so the click hits nothing.
+   */
+  catchClick() {
+    const c = document.createElement('div');
+    c.className = 'catcher';
+    this.ui.appendChild(c);
+    setTimeout(() => c.remove(), 450);
   }
   closeSheet(silent) {
     if (!this.S.children.length) return;
@@ -256,6 +266,8 @@ export class Hud {
   }
 
   toast(text, color) {
+    // one message at a time: a new toast replaces the one still fading, so they never stack
+    this.F.querySelectorAll('.toast').forEach((e) => e.remove());
     const el = this.add(`<div class="toast">${esc(text)}</div>`, this.F);
     if (color) el.style.color = color;
     setTimeout(() => el.remove(), 1500);
@@ -286,7 +298,8 @@ export class Hud {
     this.spotEl = this.add('<div class="spot"></div>', this.T);
     // the tip: which step of how many (dots fill as you go), then one short instruction
     const dots = step.n ? `<span class="tipn"><span class="num">${step.n}/${step.total}</span>${Array.from({ length: step.total }, (_, i) => `<i class="${i < step.n - 1 ? 'did' : i === step.n - 1 ? 'now' : ''}"></i>`).join('')}</span>` : '';
-    this.tipEl = this.add(`<div class="tip">${dots}<span class="tipt">${esc(text)}</span></div>`, this.T);
+    const cheer = step.cheer ? `<span class="tipc">${ico('sparkle')}<span class="lbl">${esc(step.cheer)}</span></span>` : '';
+    this.tipEl = this.add(`<div class="tip">${cheer}${dots}<span class="tipt">${esc(text)}</span></div>`, this.T);
     // an animated hand shows the gesture on 3D targets: swipe to rip, tap a card, rub to polish
     this.handEl = step.g ? this.add(`<div class="hand g-${step.g}"><span>👆</span></div>`, this.T) : null;
     const sk = document.createElement('button');
@@ -332,7 +345,7 @@ export class Hud {
       const h = this.handEl;
       h.style.setProperty('--sw', `${Math.round(r.w)}px`);
       h.style.left = `${r.x + r.w / 2}px`;
-      h.style.top = `${r.y + (this.handEl.classList.contains('g-swipe') ? r.h * 0.5 : r.h * 0.55)}px`;
+      h.style.top = `${r.y + (this.handEl.classList.contains('g-swipe') ? r.h * 0.5 : r.h * 0.35)}px`; // tap hand sits in the upper target so it never covers a label under it
     }
     const sk = this.T.querySelector('.skip');
     // skip sits at the top edge opposite the tip so it never covers the target
