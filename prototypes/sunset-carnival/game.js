@@ -115,7 +115,8 @@ class SunsetCarnival {
     this.visitors.onPay = (kind, g) => this._guestPay(kind, g);
     this._wire();
     this.applyStage(true);
-    this.merged = consolidateStatic(this.scene); // static landmarks: one draw per material
+    this.world._amR = -1; // materials made after the World: the next frame tints them
+    this.merged = consolidateStatic(this.scene, { whole: this.tier === 'low' }); // static landmarks: one draw per material
     if (this.tier === 'low') this._liteShading();
     // paint guidance points sit on the real surface nearest the deck, so the chevron and the aim agree
     const anchors = [[8, 2.5, 2], [FERRIS.x, FERRIS.hub - FERRIS.R, FERRIS.z + 1], [CAROUSEL.x, 4.6, CAROUSEL.z + 4], [-3.6, 2.5, 13.5]];

@@ -361,6 +361,9 @@ export class World {
 
   /** Ambience blend: revive 0..1 (derelict -> sunset), night 0..1. */
   setAmbience(revive, night) {
+    // called every frame: nothing to do (and nothing to allocate) while the blend holds still
+    if (Math.abs(revive - (this._amR ?? -1)) < 1e-4 && Math.abs(night - (this._amN ?? -1)) < 1e-4) return;
+    this._amR = revive; this._amN = night;
     const T = THREE; this.revive = revive; this.night = night;
     const A = PAL.derelict, B = PAL.revived, N = PAL.night;
     const c = (k) => new T.Color(A[k]).lerp(new T.Color(B[k]), revive).lerp(new T.Color(N[k]), night);

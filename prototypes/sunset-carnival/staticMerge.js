@@ -179,13 +179,14 @@ export function lathe(profile, seg = 16) { return new THREE.LatheGeometry(profil
  * into world space and merged with the others that share its material and shadow flags, so the whole park costs one
  * draw per material. Call once after every landmark is built. Returns how many meshes were folded away.
  */
-export function consolidateStatic(scene) {
+export function consolidateStatic(scene, opts = {}) {
   const T = THREE, buckets = new Map(); scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.userData.merge || !o.visible) return;
     // one batch per material per ~22 m cell: a batch out of view is culled whole instead of drawing the far side of the park
-    const e = o.matrixWorld.elements, cell = Math.floor(e[12] / 22) + ':' + Math.floor(e[14] / 22);
-    const k = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + '@' + cell;
+    // opts.whole (low tier, no shadows): one batch per material for the whole park, fewest draws
+    const e = o.matrixWorld.elements, cell = opts.whole ? '' : Math.floor(e[12] / 22) + ':' + Math.floor(e[14] / 22);
+    const k = o.material.uuid + (opts.whole ? '' : (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '')) + '@' + cell;
     (buckets.get(k) || buckets.set(k, []).get(k)).push(o);
   });
   let folded = 0;
