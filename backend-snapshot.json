@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-04T01:39:14.929Z",
+  "capturedAt": "2026-12-04T01:59:33.351Z",
   "counts": {
     "vardata": 158,
     "statsigConfigs": 74,
     "statsigGates": 65
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "control",
+    "ad-e2e-tiny-planet-chopper": "feed",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "agentic-gcm": "pydantic_ai",
@@ -51,7 +51,6 @@
       "value": "stream"
     },
     "block-user": "on",
-    "cache-game-assets": "control",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -106,14 +105,13 @@
     "game-audio-layer": "on",
     "game-screenshots": "treatment",
     "gcm2-sandbox-lowest-minimums": "on",
-    "gesture-logging-v2": "control",
+    "gesture-logging-v2": "on",
     "gpt-56-luna-fast-edit": "on",
     "hide-usernames-on-mobile-gallery-experiment": "control",
     "homepage-feed-variants-experiment": "gallery-v0-hybrid",
     "include-technical-details-in-history": "on",
     "leaderboard-share-experiment": "share-to-compete-dynamic-thumbnail",
-    "leaderboard-share-prompt-app": "hidden",
-    "leaderboard-share-prompt-web": "control",
+    "leaderboard-share-prompt-app": "control",
     "memory-recycle": "deferred",
     "meta-conversions-enabled": "on",
     "nav-bar-redesign": "treatment",
@@ -141,10 +139,10 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_global_holdout": "on",
+    "push_global_holdout": "holdout",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
-    "push_new_player_v2": "missed_you",
+    "push_new_player_v2": "dont_tap",
     "ranked_feed_list_cache": "treatment",
     "recsys-gallery-gbdt-1": "gbdt",
     "recsys-gallery-gbdt-2": "gate_row",
@@ -174,11 +172,11 @@
     "theme-affinity-ordering": "treatment",
     "top-picks-realtime-v2": "treatment",
     "use-feed-path": "treatment",
-    "w2a-game-chip": "control",
+    "w2a-gallery-card": "card",
     "watchdog-after-inject": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "on",
+    "webview-seam-recycle": "control",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -6981,13 +6979,23 @@
                 "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
                 "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
                 "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz",
-                "plays": 1982284,
+                "plays": 2053551,
                 "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
                 "title": "41 Ragdoll Executions",
                 "username": "psgame_studio"
+              },
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/98b71d23e0162441ef98fd33f02ea5b0/moderated/01M7XXFXMNGPDGTC1A95AEP6AG.jpg",
+                "gameId": "01M7P2XE2EFWJ5BQR1ZFD15R77",
+                "ownerId": "e8f1e370-f031-7038-970c-ade910c067cb",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M7P2XE2EFWJ5BQR1ZFD15R77/01M7SW866DNXDKGSSFJWE35NBF/1795091077539/context/play.json.gz",
+                "plays": 21802,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_1c3f5372-08f2-48f6-8c22-489bee168fe5.webp",
+                "title": "ASMR: Ultimate Big Machines",
+                "username": "happy_cactus"
               }
             ],
-            "name": "And 41 Ragdoll Executions"
+            "name": "AND Ragdoll Executions & Big Machines"
           }
         },
         "metaAdSets": {
