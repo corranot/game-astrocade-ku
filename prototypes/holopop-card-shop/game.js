@@ -306,11 +306,9 @@ class HoloPopShop {
   // ---------- chrome
   buildChrome() {
     const hud = this.hud;
-    // a light HUD: VIP (the week's event) on the side and More in the top bar; Decor, Rank, Photo and Sound live in the More sheet, and the
+    // a light HUD: VIP (the week's event) and More in the top bar; Decor, Rank, Photo and Sound live in the More sheet, and the
     // Prism Box sits on the mat beside the held card
-    hud.setTools([
-      { k: 'vip', icon: '🎉', label: t('t_vip'), fn: () => this.sheetVip() },
-    ], []);
+    hud.setTools([], []);
     hud.setTabs([
       { k: 'shop', icon: '🛍️', label: t('tab_shop'), fn: () => this.go('shop') },
       { k: 'packs', icon: '🎁', label: t('tab_packs'), fn: () => this.sheetPacks() },
@@ -318,9 +316,12 @@ class HoloPopShop {
       { k: 'polish', icon: '✨', label: t('tab_polish'), fn: () => this.go('polish') },
     ], 'shop');
     // More closes the top bar on the right, where Sound used to sit
+    // VIP (the week's event, with its ready dot) and More close the top bar on the right: one row of chrome, nothing on the sides
+    const vip = hud.button('pill snd', '🎉', t('t_vip'), () => this.sheetVip());
+    vip.dataset.k = 'vip';
     const more = hud.button('pill snd', 'more', t('t_more'), () => this.sheetMore());
     more.dataset.k = 'more';
-    this.ui.querySelector('.top').appendChild(more);
+    this.ui.querySelector('.top').append(vip, more);
   }
   /** The More sheet: Decor, Rank, Photo and Sound as big labelled tiles. */
   sheetMore() {
@@ -555,7 +556,7 @@ class HoloPopShop {
       const v = P.VIP[this.cu.vip];
       const pre = (this.vipPre = this.vipPre || {});
       if (!pre[v.who] && assetUrl(v.who)) (pre[v.who] = new Image()).src = assetUrl(v.who); // the gift sheet's portrait is ready when it opens
-      const el = hud.add(`<div class="bubble in vipcard"><div class="tag">${esc(t('vip_hello'))}</div><div class="vipbig">${ico('gift')}</div><div class="tag">${esc(t('vip_day', { n: this.cu.vip + 1 }))}</div></div>`);
+      const el = hud.add(`<div class="bubble in vipcard"><div class="vipbig">${ico('gift')}</div><div class="tag">${esc(t('vip_day', { n: this.cu.vip + 1 }))}</div></div>`);
       this.placeBubble(el, sp);
       const row = hud.add('<div class="haggle"></div>');
       row.appendChild(hud.button('hg gift', 'gift', t('vip_claim'), () => this.claimVip()));
@@ -911,11 +912,15 @@ class HoloPopShop {
         el.style.top = `${sp.y}px`;
       });
     }
+    const empty = this.s.display.map((id, i) => (id < 0 ? i : -1)).filter((i) => i >= 0);
+    const showTag = empty.length === this.s.display.length ? empty[Math.floor(empty.length / 2)] : empty[0]; // one "Showcase" label per row of empty stands
     this.s.display.forEach((id, i) => {
-      // an empty stand says what it is for; a filled one names its card in readable type under it
+      // an empty stand says what it is for (one label for the row); a filled one names its card in readable type under it
+      if (id < 0 && i !== showTag) return;
       const p = this.standPos[i];
       const sp = this.stage.toScreen(p.x, p.y - this.cfg.showcase.cardWidth * 0.7 - 4);
       const el = this.hud.add(`<div class="standtag${id >= 0 ? ' named' : ''}"><span class="lbl">${esc(id >= 0 ? CARDS[id].name : t('a_show'))}</span></div>`);
+      el.dataset.i = i;
       el.style.left = `${sp.x}px`;
       el.style.top = `${sp.y}px`;
     });
@@ -1146,7 +1151,7 @@ class HoloPopShop {
     const a = this.stage.toScreen(p.x - w / 2, p.y + h / 2), b = this.stage.toScreen(p.x + w / 2, p.y - h / 2);
     const r = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
     // the spotlight takes in the stand's name tag too, so its ring never cuts through the label
-    const q = this.hud.rectOf(this.hud.L.querySelectorAll('.standtag')[i]);
+    const tg = this.hud.L.querySelector(`.standtag[data-i="${i}"]`), q = tg && this.hud.rectOf(tg);
     if (!q) return r;
     const x = Math.min(r.x, q.x), y = Math.min(r.y, q.y);
     return { x, y, w: Math.max(r.x + r.w, q.x + q.w) - x, h: Math.max(r.y + r.h, q.y + q.h) - y };
@@ -1191,7 +1196,7 @@ class HoloPopShop {
     let el = null;
     if (this.mode === 'shop' && (s.tut.polish || s.tut.skip) && !this.hud.sheetOpen && !this.inspectView && !this.cine.busy) {
       const sell = this.ui.querySelector('.hg.ok:not(.off)');
-      el = (sell && this.cu && P.spare(s, this.cu.want) > 0 && sell) || this.ui.querySelector('.duel') || (this.ui.querySelector('.tool .dot, .tab .dot') || {}).parentElement || null;
+      el = (sell && this.cu && P.spare(s, this.cu.want) > 0 && sell) || this.ui.querySelector('.duel') || (this.ui.querySelector('.pill .dot, .tool .dot, .tab .dot') || {}).parentElement || null;
     }
     if (el === this.nudged) return;
     if (this.nudged) this.nudged.classList.remove('nudge');

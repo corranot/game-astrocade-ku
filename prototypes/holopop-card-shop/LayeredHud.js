@@ -33,8 +33,7 @@ export class Hud {
       <div class="lb top-bar"></div><div class="lb bot-bar"></div><div class="vig"></div>
       <div class="layer" id="L"></div>
       <div class="top">
-        <div class="pill" id="p-coin">${img('icon_coin', 'ico') || '<span class="ico">🪙</span>'}<span class="v num" id="v-coin">0</span></div>
-        <div class="pill" id="p-flake">${img('icon_flake', 'ico') || '<span class="ico">✨</span>'}<span class="v num" id="v-flake">0</span></div>
+        <div class="pill res"><span class="rv" id="p-coin">${img('icon_coin', 'ico') || '<span class="ico">🪙</span>'}<span class="v num" id="v-coin">0</span></span><span class="rv" id="p-flake">${img('icon_flake', 'ico') || '<span class="ico">✨</span>'}<span class="v num" id="v-flake">0</span></span></div>
         <div class="pill lvl" id="p-lvl"><span class="star num" id="v-lvl">1</span><span class="xp"><b id="v-xp"></b></span></div>
       </div>
       <div class="goal" id="goal"><span class="gi" id="goal-i">${ico('star')}</span><span class="lbl" id="goal-t"></span></div>
