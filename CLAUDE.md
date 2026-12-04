@@ -607,6 +607,16 @@ auto-sync):
   tries to break it: honest pacing with real holds (no `finishAll` or teleports), every screen, every language, every
   past complaint. Any open P0 or P1 blocks ready. The report lists each finding with severity and a screenshot, in
   `production/qa/evidence/<game>/redteam-<date>/`. Check: `.claude/rules/aaa-studio-standard.md` 10.7.
+- **Always guide the player and keep them playing (Larisha, 4 Dec 2026, MANDATORY).** Her words: "pemain harus selalu
+  dikasih solusi, dipermudah, dipandu, dibimbing, dll dengan super jelas, super animatif, super menarik, untuk semua
+  game2ku yang masih private (kecuali jelly) mulai dari sekarang dan game2 baruku kedepan seterusnya ... supaya pemain
+  gak pernah kebingungan & boring lalu meninggalkan game" (06:58 WIB). Every private game except Jelly Bump Party, and
+  every new game: a goal line always says what to do now; a stuck detector brings an animated, labelled, non-blocking
+  hint that escalates and leaves when the player acts; every fail state shows a solution and a retry; every action has
+  juicy feedback; a hook map (first 10 s to D30) in every plan keeps something new coming and a next goal in reach;
+  engagement stays ethical (no fake timers, guilt or pay pressure). Gate: `node tools/guidance-check.js
+  prototypes/<game>` (in `tools/feel-gates.js all`). Full rule: `.claude/rules/player-guidance.md`, standard:
+  `docs/player-guidance-retention-standard.md`.
 
 ## Three.js Game Skills
 
