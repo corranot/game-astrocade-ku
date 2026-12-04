@@ -5,6 +5,7 @@ import { LANGS } from './dsf-config.js';
 
 const EN = {
   wrapRec: 'Best stack: {n}. {d} more beats your record!', wrapRecNew: 'New record stack: {n}!', wrapTmr: 'Tomorrow: Day {n} gift, +{c} coins',
+  wrapLeftN: '{n} dishes left: stack bigger next time!',
   wrapLeft: '{n} dishes left: so close!', wrapTip: 'Bigger stacks save trips: stack 4+ of a kind, then shelf.', wrapEarn: 'Need {n} more coins: clear loads and daily tasks.',
   menu: 'Menu',
   title: 'Dish Stack Frenzy', coins: 'Coins', trips: 'Trips', tripsLeft: 'Trips left', kitchen: 'Kitchen {n}', fever: 'Fever', feverReady: 'FEVER!',
@@ -48,6 +49,7 @@ const EN = {
 
 const AR = {
   wrapRec: 'أفضل رصّة: {n}. {d} أكثر لتكسر رقمك!', wrapRecNew: 'رصّة قياسية جديدة: {n}!', wrapTmr: 'غدًا: هدية اليوم {n}، +{c} عملة',
+  wrapLeftN: 'بقي {n} أطباق: ارصص أكثر المرة القادمة!',
   wrapLeft: 'بقي {n} أطباق: قريب جدًا!', wrapTip: 'الرصّات الأكبر توفّر الرحلات: رصّ 4+ من نوع واحد ثم إلى الرف.', wrapEarn: 'تحتاج {n} عملة أخرى: أنهِ الحمولات والمهام اليومية.',
   menu: 'القائمة',
   title: 'جنون رصّ الأطباق', coins: 'عملات', trips: 'رحلات', tripsLeft: 'الرحلات', kitchen: 'مطبخ {n}', fever: 'حماس', feverReady: 'حماس!',
@@ -91,6 +93,7 @@ const AR = {
 
 const ES = {
   wrapRec: 'Mejor pila: {n}. ¡{d} más y superas tu récord!', wrapRecNew: '¡Nuevo récord de pila: {n}!', wrapTmr: 'Mañana: regalo día {n}, +{c} monedas',
+  wrapLeftN: 'Quedan {n} platos: ¡apila más la próxima!',
   wrapLeft: '¡Quedan {n} platos: casi!', wrapTip: 'Pilas más altas ahorran viajes: apila 4+ iguales y al estante.', wrapEarn: 'Faltan {n} monedas: termina cargas y tareas diarias.',
   menu: 'Menú',
   title: 'Dish Stack Frenzy', coins: 'Monedas', trips: 'Viajes', tripsLeft: 'Te quedan', kitchen: 'Cocina {n}', fever: 'Fiebre', feverReady: '¡FIEBRE!',
@@ -134,6 +137,7 @@ const ES = {
 
 const VI = {
   wrapRec: 'Chồng cao nhất: {n}. Thêm {d} là phá kỷ lục!', wrapRecNew: 'Kỷ lục mới: chồng {n}!', wrapTmr: 'Ngày mai: quà ngày {n}, +{c} xu',
+  wrapLeftN: 'Còn {n} món: lần sau xếp cao hơn!',
   wrapLeft: 'Còn {n} món: suýt nữa!', wrapTip: 'Chồng cao tiết kiệm lượt: xếp 4+ món giống nhau rồi cất.', wrapEarn: 'Cần thêm {n} xu: dọn mẻ và làm nhiệm vụ ngày.',
   menu: 'Menu',
   title: 'Dish Stack Frenzy', coins: 'Xu', trips: 'Lượt', tripsLeft: 'Lượt còn lại', kitchen: 'Bếp {n}', fever: 'Sốt', feverReady: 'SỐT!',
@@ -177,6 +181,7 @@ const VI = {
 
 const HI = {
   wrapRec: 'सबसे ऊँचा ढेर: {n}. {d} और, रिकॉर्ड टूटेगा!', wrapRecNew: 'नया रिकॉर्ड ढेर: {n}!', wrapTmr: 'कल: दिन {n} का तोहफ़ा, +{c} सिक्के',
+  wrapLeftN: '{n} बर्तन बाकी: अगली बार बड़ा ढेर!',
   wrapLeft: '{n} बर्तन बाकी: बस थोड़ा!', wrapTip: 'बड़े ढेर फेरे बचाते हैं: 4+ एक जैसे जमाओ, फिर शेल्फ में।', wrapEarn: '{n} सिक्के और चाहिए: लोड पूरे करो और रोज़ के काम।',
   menu: 'मेनू',
   title: 'डिश स्टैक फ्रेंज़ी', coins: 'सिक्के', trips: 'फेरे', tripsLeft: 'बचे फेरे', kitchen: 'रसोई {n}', fever: 'फीवर', feverReady: 'फीवर!',
@@ -220,6 +225,7 @@ const HI = {
 
 const BN = {
   wrapRec: 'সেরা স্তূপ: {n}। আর {d}টা হলে রেকর্ড ভাঙবে!', wrapRecNew: 'নতুন রেকর্ড স্তূপ: {n}!', wrapTmr: 'কাল: দিন {n}-এর উপহার, +{c} কয়েন',
+  wrapLeftN: 'আর {n}টা থালা: পরের বার বড় স্তূপ!',
   wrapLeft: 'আর {n}টা থালা: প্রায় হয়ে গেছে!', wrapTip: 'বড় স্তূপ ট্রিপ বাঁচায়: একই রকম 4+ সাজাও, তারপর তাকে।', wrapEarn: 'আরও {n} কয়েন লাগবে: লোড শেষ করো আর রোজের কাজ।',
   menu: 'মেনু',
   title: 'ডিশ স্ট্যাক ফ্রেঞ্জি', coins: 'কয়েন', trips: 'ট্রিপ', tripsLeft: 'বাকি ট্রিপ', kitchen: 'রান্নাঘর {n}', fever: 'ফিভার', feverReady: 'ফিভার!',
@@ -263,6 +269,7 @@ const BN = {
 
 const ID = {
   wrapRec: 'Tumpukan terbaik: {n}. {d} lagi pecahkan rekormu!', wrapRecNew: 'Rekor tumpukan baru: {n}!', wrapTmr: 'Besok: hadiah hari ke-{n}, +{c} koin',
+  wrapLeftN: 'Tinggal {n} piring: tumpuk lebih banyak nanti!',
   wrapLeft: 'Tinggal {n} piring: hampir!', wrapTip: 'Tumpukan besar hemat trip: tumpuk 4+ yang sama, lalu ke rak.', wrapEarn: 'Kurang {n} koin: selesaikan muatan dan tugas harian.',
   menu: 'Menu',
   title: 'Dish Stack Frenzy', coins: 'Koin', trips: 'Trip', tripsLeft: 'Sisa trip', kitchen: 'Dapur {n}', fever: 'Demam', feverReady: 'DEMAM!',
