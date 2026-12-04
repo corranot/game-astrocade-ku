@@ -219,6 +219,7 @@ class DishStackApp {
     else if (this.shift.slots.some((d) => d && d.golden)) this.toast(T('goldenDish'), 'gold');
     this.pickLoadGoal();
     this.wrapOpen = false; this.renderWrap();
+    this.pumpSheets(); // peak-moment and unlock sheets open at the load break, never under a tapping thumb
     if (this.ftue === 0 && !this.s.ftueDone && !this.edit && firstEver) this.setFtue(1);
   }
   spawnSlot(i, d, delay) {
@@ -482,7 +483,6 @@ class DishStackApp {
     else if (this.toastOut > 0) { this.toastOut -= dt; if (this.toastOut <= 0) { this.el.toast.hidden = true; this.showToast(); } }
     else if (this.toastQ.length) this.showToast();
     if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) { this.el.banner.hidden = true; this.placeToast(); } }
-    this.pumpSheets();
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.el.combo.hidden = true; if (this.pendingBanner) { const b = this.pendingBanner; this.pendingBanner = null; this.banner(...b); } } }
     if (this.pulseT > 0) { this.pulseT -= dt; if (this.pulseT <= 0) this.pulseCab = -1; }
     this.weekT -= dt;
@@ -1478,7 +1478,8 @@ class DishStackApp {
 
   /** At a peak moment (new best stack, mega stack, Sparkle Fever over) a Share sheet opens once the celebration has
    * played: a preview of the card, one big Share button and a clear Later. Never shares by itself; Later, X or a tap
-   * outside closes it. Mega and fever prompts wait 90 s after the last prompt so it never nags. */
+   * outside closes it. It opens at the next load break (never mid-tap); mega and fever prompts wait 90 s after the
+   * last prompt so it never nags. */
   offerShare(moment, n) {
     if (this.edit || !this.el || this.ftue) return;
     const now = performance.now();
@@ -1488,13 +1489,13 @@ class DishStackApp {
   pumpShare() {
     const p = this.pendingShare; if (!p) return;
     if (this.wrapOpen) { this.pendingShare = null; return; } // the end card carries its own big Share button
-    if (this.modal || this.ftue || this.comboT > 0 || this.bannerT > 0 || this.transT > 0 || performance.now() - p.at < 900 || (this.shift && this.shift.stack.length)) return;
+    if (this.modal || this.ftue || (this.shift && this.shift.stack.length)) return;
     this.pendingShare = null; this.shareAskAt = performance.now(); this.shareAsk = p; this.openModal('share');
   }
   pumpSheets() {
     this.pumpShare();
     const k = this.pendingSheet; if (!k || this.pendingShare) return;
-    if (this.wrapOpen || this.modal || this.ftue || this.comboT > 0 || this.bannerT > 0 || this.transT > 0 || (this.shift && this.shift.stack.length)) return;
+    if (this.wrapOpen || this.modal || this.ftue || (this.shift && this.shift.stack.length)) return;
     this.pendingSheet = null; this.openModal(k);
   }
 
