@@ -1810,6 +1810,16 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
     player sees must sample the view at the moment it judges, never reconstruct it later from positions.
 
+232. **A gate that boots the game untouched must still read the plan's start taps** (findings-check, 4 Dec 2026).
+    *Broke:* `tools/findings-check.js` opened the game with `plan: { start: [] }` (so `open()` leaves it untouched) and
+    then read its start taps from that same emptied plan, so no start tap ever ran. Every game whose plan starts with a
+    tap (HoloPop's Play, Sunset, Kitty, Reel, Paws, NEKO) was judged on its title screen: HoloPop's HUD read 30% when the
+    shop itself is 49%, and Reel/Paws read WARNs on their title while their play view is clean. *Fix:* read the full
+    plan from `tools/gates/plans/<game>.json`, count the taps (`startTaps` in the report). *Guard:* the self-test
+    fixture plan has a start tap and the self-test FAILs unless it ran (watched failing on the old line first).
+    *Rule:* a gate that overrides a plan key for `open()` reads every other plan key from the file, never from the
+    overridden plan; each gate report says how many start taps ran.
+
 233. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
     P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
     mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
