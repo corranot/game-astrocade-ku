@@ -6,6 +6,7 @@
 // Orbs · Dominoes · PawPrints · Ribbon · UIManager · Game (loop, rules, save, quality) · run().
 
 import { advanceWelcomePounce, mergePlayerSave } from './welcome-logic.mjs';
+import { fillDefaults } from './config-defaults.js';
 
 const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const TAU = Math.PI * 2;
@@ -1479,7 +1480,7 @@ function run(mode) {
     pendingStart = null;
     if (app) { app.destroy(); app = null; }
     try { app = new Game(mode === 'edit' ? 'edit' : 'play'); window.__started = true; }
-    catch (e) { console.error(e); app = null; }
+    catch (e) { console.error('NEKO ZOOMIES could not start: ' + String((e && (e.stack || e.message)) || e)); app = null; }
     // dev:start
     window.__game = app;
     // dev:end
@@ -1490,7 +1491,10 @@ function run(mode) {
 /** The whole session: loop, input, rules, save, quality. */
 class Game {
   constructor(mode) {
-    this.mode = mode; this.cfg = window.gameConfig; this.alive = true;
+    this.mode = mode; this.alive = true;
+    // a saved config may predate newer settings: fill what it lacks (in edit mode into gameConfig itself, so it is saved)
+    const raw = window.gameConfig && typeof window.gameConfig === 'object' ? window.gameConfig : {};
+    this.cfg = fillDefaults(mode === 'edit' ? raw : JSON.parse(JSON.stringify(raw)));
     const cfg = this.cfg;
     this.root = document.getElementById('app') || document.body;
     this.qs = new URLSearchParams(location.search);
@@ -2521,12 +2525,16 @@ class Game {
       o.material = Array.isArray(o.material) ? o.material.map(twin) : twin(o.material); });
     // fields that keep a material for later tints: the game, its systems, and their plain material sets, two levels deep
     const seen = new Set();
+    // only plain game data is walked: never a window (the listener list holds one, and its parent frames are
+    // cross-origin, so even reading a property throws), a DOM node, an event target or a typed array
+    const plain = (h) => { try { return !!h && typeof h === 'object' && !(typeof Window !== 'undefined' && h instanceof Window) && !(typeof EventTarget !== 'undefined' && h instanceof EventTarget) && !h.nodeType && !ArrayBuffer.isView(h); } catch (e) { return false; } };
+    const isMat = (v) => { try { return plain(v) && !!v.isMaterial; } catch (e) { return false; } };
     const fix = (h, depth) => {
-      if (!h || typeof h !== 'object' || seen.has(h) || h.isObject3D || h.isWebGLRenderer || h.nodeType || ArrayBuffer.isView(h)) return; seen.add(h);
-      for (const k of Object.keys(h)) { const v = h[k];
-        if (v && v.isMaterial) h[k] = twin(v);
-        else if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (v[i] && v[i].isMaterial) v[i] = twin(v[i]); else if (depth) fix(v[i], depth - 1); }
-        else if (depth && v && typeof v === 'object' && !v.isMaterial && !v.isTexture && !v.isBufferGeometry) fix(v, depth - 1); }
+      if (!plain(h) || seen.has(h) || h.isObject3D || h.isWebGLRenderer) return; seen.add(h);
+      for (const k of Object.keys(h)) { let v; try { v = h[k]; } catch (e) { continue; }
+        if (isMat(v)) h[k] = twin(v);
+        else if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (isMat(v[i])) v[i] = twin(v[i]); else if (depth) fix(v[i], depth - 1); }
+        else if (depth && plain(v) && !v.isTexture && !v.isBufferGeometry) fix(v, depth - 1); }
     };
     fix(this, 2);
     this.lambert = true;

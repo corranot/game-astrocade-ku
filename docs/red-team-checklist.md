@@ -80,6 +80,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Light boot is light before frame one**: on the light tier, painted canvases of 256x256 or more are uploaded at
       half size, flat-shaded parts share the smooth program, and no loop interleaves style writes with layout reads
       (count `renderer.info.programs` at the first frame; lessons drop-in 2026-12-04-paws-neko-potato-boot).
+- [ ] **Every tier starts in the host frame**: boot the light tier (force the potato bench) inside a sandboxed,
+      cross-origin iframe with zero console errors; no runtime code walks objects that may hold a window
+      (lessons drop-in 2026-12-04-sandbox-window-walk).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 

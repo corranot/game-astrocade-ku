@@ -1706,7 +1706,7 @@ function run(mode) {
     pendingStart = null;
     if (app) { app.destroy(); app = null; }
     try { app = new Game(mode === 'edit' ? 'edit' : 'play'); window.__started = true; }
-    catch (e) { console.error(e); app = null; }
+    catch (e) { console.error(String((e && (e.stack || e.message)) || e)); app = null; }
     // dev:start
     window.__game = app && app.debug;
     // dev:end
@@ -2901,12 +2901,25 @@ class Game {
       o.material = Array.isArray(o.material) ? o.material.map(twin) : twin(o.material); });
     // fields that keep a material for later tints: the game, its systems, and their plain material sets, two levels deep
     const seen = new Set();
+    // only the game's own objects are walked: windows (a cross-origin parent throws on any read), DOM nodes and other
+    // host objects are skipped, and any property that cannot be read is left alone
+    const walkable = (h) => {
+      try {
+        if (!h || typeof h !== 'object' || seen.has(h)) return false;
+        if (typeof Window !== 'undefined' && h instanceof Window) return false;
+        return !(h.isObject3D || h.isWebGLRenderer || h.nodeType || ArrayBuffer.isView(h) || h instanceof EventTarget);
+      } catch (e) { return false; }
+    };
     const fix = (h, depth) => {
-      if (!h || typeof h !== 'object' || seen.has(h) || h.isObject3D || h.isWebGLRenderer || h.nodeType || ArrayBuffer.isView(h)) return; seen.add(h);
-      for (const k of Object.keys(h)) { const v = h[k];
-        if (v && v.isMaterial) h[k] = twin(v);
-        else if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (v[i] && v[i].isMaterial) v[i] = twin(v[i]); else if (depth) fix(v[i], depth - 1); }
-        else if (depth && v && typeof v === 'object' && !v.isMaterial && !v.isTexture && !v.isBufferGeometry) fix(v, depth - 1); }
+      if (!walkable(h)) return; seen.add(h);
+      for (const k of Object.keys(h)) {
+        try {
+          const v = h[k];
+          if (v && v.isMaterial) h[k] = twin(v);
+          else if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (v[i] && v[i].isMaterial) v[i] = twin(v[i]); else if (depth) fix(v[i], depth - 1); }
+          else if (depth && v && typeof v === 'object' && !v.isMaterial && !v.isTexture && !v.isBufferGeometry) fix(v, depth - 1);
+        } catch (e) { /* a host object we cannot read: not one of ours */ }
+      }
     };
     fix(this, 2);
     this.lambert = true;
