@@ -172,3 +172,4 @@ Add a line (with its lesson number) every time review or red team finds somethin
       latest message is read before relaying it. Old numbers were relayed twice on 4 Dec.
 - [ ] Sharp from the first frame on a weak phone: no boot below native DPR, no resolution/material swap mid-play (lesson 2026-12-04-dish-blur-adaptive-tier).
 - [ ] No `location.reload`/navigation in game code; a reset or restart rebuilds in place (lesson 2026-12-04-dish-blur-adaptive-tier).
+- [ ] Every `lib` API without a permission prompt is used (log, shouldUseTouchControls, haptics.play/start/stop, llm with timeout+fallback, save/load/delete, leaderboard, share, showGameParameters; getAsset/animation when the game has assets): `grep -oh 'lib\.[a-zA-Z.]*' *.js | sort -u` (Larisha 4 Dec).

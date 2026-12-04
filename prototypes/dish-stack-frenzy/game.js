@@ -122,7 +122,7 @@ class DishStackApp {
     ensureDaily(this.s, Date.now()); rollWeek(this.s, Date.now());
     this.mods = playerMods(this.s, cfg);
 
-    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+    const coarse = typeof lib !== 'undefined' && typeof lib.shouldUseTouchControls === 'function' ? !!lib.shouldUseTouchControls() : typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
     this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow, cfg.quality.maxDprMin];
     this.qTop = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0; this.highT = 0;
@@ -177,6 +177,7 @@ class DishStackApp {
       this.bridge.loadInto(() => this.s, (m) => this.adoptSave(m));
     } else this.hud.classList.add('edit');
     window.__started = true;
+    try { if (typeof lib !== 'undefined' && lib.log) lib.log('ready: ' + (this.edit ? 'edit' : 'play') + ', ' + this.quality); } catch (e) { /* optional */ }
     this.last = performance.now();
     this.setLambert(this.qStep >= 2); this.setAniso(); this.prewarm(); this.present();
     const sp = document.getElementById('splash'); if (sp) sp.remove(); // the static splash painted before any script ran
@@ -397,7 +398,7 @@ class DishStackApp {
       this.transT = this.cfg.shift.transitionSec;
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     } else if (end === 'wrap') {
-      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); this.renderWrap();
+      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); this.chefLine = ''; this.renderWrap(); this.askChef();
       const wb = this.el && this.el.wrap.firstElementChild; if (wb) wb.classList.add('enter');
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     }
@@ -993,6 +994,7 @@ class DishStackApp {
       this.setCls(e.chipW, 'w1', wl === 1); this.setCls(e.chipW, 'w2', wl === 2);
       this.setCls(e.shelf, 'go', this.ftue === 2 || wl > 0 || sh.fever.on);
     }
+    this.rumble(has && bar && !sh.fever.on && stackHeight(sh) > this.mods.safeHeight && wobbleLevel(sh, this.cfg) === 2);
     if (this.kitchen.k.upper) {
       const up = sh.slots.slice(LOWER).some(Boolean);
       this.setHidden(e.tray, !up && !sh.trayOpen);
@@ -1064,6 +1066,30 @@ class DishStackApp {
     const cur = getLang(), next = LANGS[(LANGS.indexOf(cur) + 1) % LANGS.length];
     this.s.lang = next; setLang(next); this.audio.ui(); this.applyLang(); this.save();
   }
+  /** One short, warm chef remark on the shift card, written for this run's numbers in the player's language. Optional:
+   * the card is complete without it, so any failure or a slow reply (5 s) just leaves it out. */
+  askChef() {
+    if (typeof lib === 'undefined' || typeof lib.llm !== 'function' || this.edit) return;
+    const sh = this.shift, id = this.shiftNo, name = { en: 'English', ar: 'Arabic', es: 'Spanish', vi: 'Vietnamese', hi: 'Hindi', bn: 'Bengali', id: 'Indonesian' }[getLang()] || 'English';
+    const facts = `Shift ${id}, ${Math.round((1 - dishesLeft(sh) / Math.max(1, sh.total)) * 100)}% of the dishes put away, ${dishesLeft(sh)} left, +${sh.coins} coins, best stack ever ${this.s.bestStack}.`;
+    const ask = lib.llm({ messages: [{ role: 'user', content: facts }],
+      systemPrompt: `You are the cheerful head chef of a cozy kitchen game where the player stacks dishes from a dishwasher onto shelves. Reply in ${name} with one short encouraging remark about this shift, at most 8 words, no emoji, no quotes.`,
+      config: { temperature: 0.9, maxOutputTokens: 40 } });
+    Promise.race([ask, new Promise((r) => setTimeout(() => r(null), 5000))]).then((res) => {
+      const t = res && typeof res.text === 'string' ? res.text.replace(/["\u201c\u201d]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+      if (t && this.wrapOpen && this.shiftNo === id) { this.chefLine = t; this.renderWrap(); }
+    }).catch(() => {});
+  }
+
+  /** Low rumble only while the stack is about to spill (coral wobble); stops the moment it is safe or gone. */
+  rumble(on) {
+    if (typeof lib === 'undefined' || !lib.haptics) return;
+    const now = performance.now();
+    if (on && (!this.rumbling || now - this.rumbleAt > 4000)) { this.rumbleAt = now; lib.haptics.start({ intensity: 0.35, sharpness: 0.3 }); }
+    else if (!on && this.rumbling) lib.haptics.stop();
+    this.rumbling = on;
+  }
+
   /** First tap arms (3 s); the second wipes the save and restarts in place as a brand-new player (tutorial again,
    * sound on, current language kept). No page reload: the host frame may block it. */
   resetProgress() {
@@ -1342,6 +1368,7 @@ class DishStackApp {
     const left = dishesLeft(sh);
     this.el.wrap.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog">
       <div class="modal-title">${esc(T('shiftWrap', { p: pct }))}</div>
+      ${this.chefLine ? `<div class="wrap-chef">${esc(this.chefLine)}</div>` : ''}
       <div class="stat"><span>${esc(T('coins'))}</span><b class="num">+${fmt(sh.coins)}</b></div>
       <div class="stat"><span>${esc(T('weekScore'))}</span><b class="num">${fmt(this.s.weeklyScore)}</b></div>
       ${left ? `<div class="wrap-hint"><b>${esc(T('wrapLeft', { n: left }))}</b><span>${esc(T('wrapTip'))}</span></div>` : ''}
@@ -1553,6 +1580,7 @@ function run(mode) {
       const why = 'E3 ' + ((e && e.message) || String(e)) + (at ? ' @' + at.trim().split('/').pop().replace(/\)$/, '') : '');
       console.warn('start failed', e);
       activeGame = null;
+      try { if (typeof lib !== 'undefined' && lib.log) lib.log('start failed: ' + why); } catch (e2) { /* optional */ }
       if (window.__bootFail) window.__bootFail(why);
     }
     // dev:start

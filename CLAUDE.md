@@ -266,6 +266,12 @@ auto-sync):
 - **Default volume is 100% (Larisha, 4 Dec 2026).** Her words: "volume wajib 100%" (21:30 WIB). Every game starts with
   music and SFX at full volume (bus gains 1.0, not muted), also after a progress reset; loudness is kept safe by a
   limiter on the master, not by lowering the default. A saved mute choice of the player is kept.
+- **Every game uses every Astrocade `lib` API that needs no permission (Larisha, 4 Dec 2026).** Her words: "semua lib
+  sdk astrocade wajib ada, kecuali yang perlu permision" (21:46 WIB). Every game wires in the full `lib` list from
+  `get_game_dev_guide`: `showGameParameters`, `log`, `get/save/deleteUserGameState`, leaderboard add/top-N, `share`,
+  `shouldUseTouchControls`, `haptics.play/start/stop`, `llm` (optional flavour with a timeout and a fallback, never
+  game logic), and `getAsset`/`getAnimationPlayer`/`preloadAnimation` whenever the game has assets or animations.
+  Not used unless the game's design asks for them: APIs behind a permission prompt (`motion`, `camera`, `mic`).
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
