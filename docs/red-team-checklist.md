@@ -26,6 +26,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 | edgeon | HUD icons flipped edge-on by a looping rotateY animation | 220 |
 | hand | FTUE hand covering the target's label | 218 |
 | framed | hero out of frame after the FTUE | 220 |
+| readable | hero buried in its own aura or effect during the FTUE (only glow, ring, motes on the first step) | ftue-first-step-review |
+| twice | the same goal said twice beside one control (bubble + chip); one says it, the other goes quiet | ftue-first-step-review |
+| meaning | a HUD bar whose text alone does not say what it is (an item name needs its icon) | ftue-first-step-review |
 | idle | start tap also triggering gameplay; drift with no input | 220 |
 | coast | hero gliding long after the thumb lifts (an ice game sets `coastMs` in its plan, with the reason) | 220 |
 | ground (WARN) | low idle camera, bottom ~40% empty ground | 218 |
