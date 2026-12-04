@@ -10,7 +10,9 @@ perspective. caveman and ponytail stay at `ultra` (with leanrea).
   audio, UX, QA, retention), each judging from its own craft.
 - **CONTEXT**: game, id, live state, relevant `[SEEN]` facts with sources, and the
   rows of the newest `docs/knowledge/*-digest.md` that apply to this game (by section
-  number), so known techniques are not re-discovered.
+  number), so known techniques are not re-discovered, and the close-out lesson of the
+  last finished game (`docs/lessons/*-closeout.md`); one active game at a time
+  (`.claude/rules/thread-efficiency.md` 9).
 - **GOAL**: one outcome, judged by its effect on plays (web and app).
 - **CONSTRAINTS**: owner rules that apply, evidence labels, publish rules.
 - **TASKS**: numbered, smallest set that fully reaches the goal.
