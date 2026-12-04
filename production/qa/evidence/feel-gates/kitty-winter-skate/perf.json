@@ -41,15 +41,15 @@
   "shadows": true,
   "buf": 157950
  },
- "frames": 193,
+ "frames": 232,
  "mainThreadMs": {
-  "p50": 14.5,
-  "p95": 25.1,
-  "max": 34.1
+  "p50": 10.3,
+  "p95": 20.1,
+  "max": 44.5
  },
- "longTasks": 188,
- "softwareGlFps": 15.7,
- "hitches": 1,
+ "longTasks": 122,
+ "softwareGlFps": 18.9,
+ "hitches": 0,
  "gpu": {
   "callsP95": 40,
   "trisP95": 141100,
@@ -57,40 +57,36 @@
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "FAIL",
- "why": [
-  "potato main thread p95 25.1 ms > 25",
-  "1 hitch(es): frame gap > 100 ms after the first 3 s",
-  "potato cold load: interactive at 5923 ms > 5000"
- ],
+ "verdict": "PASS",
+ "why": [],
  "errors": [],
  "reference": {
   "before": {
    "hitches": 0,
-   "p50": 8.9,
-   "p95": 12.5,
-   "max": 25.2
+   "p50": 7.3,
+   "p95": 10.3,
+   "max": 17.4
   },
   "after": {
    "hitches": 0,
-   "p50": 8.7,
-   "p95": 13.3,
-   "max": 18.1
+   "p50": 6.4,
+   "p95": 9.1,
+   "max": 16.9
   },
   "healthyP50": 8,
-  "hostSlowdown": 1.11
+  "hostSlowdown": 0.91
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 1909,
-  "firstFrameMs": 1909,
-  "ttiMs": 2477
+  "titleMs": 1882,
+  "firstFrameMs": 1882,
+  "ttiMs": 2213
  },
  "load": {
-  "kB": 318,
-  "titleMs": 408,
-  "firstFrameMs": 3569,
-  "ttiMs": 5923
+  "kB": 319,
+  "titleMs": 396,
+  "firstFrameMs": 3434,
+  "ttiMs": 4236
  },
- "verdictRaw": "FAIL"
+ "verdictRaw": "PASS"
 }
