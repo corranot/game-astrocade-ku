@@ -33,15 +33,23 @@ class Mesher {
    */
   put(g, m, col) {
     const T = window.THREE, pa = g.attributes.position.array, na = g.attributes.normal.array, ia = g.index ? g.index.array : null;
-    const v = this._v || (this._v = new T.Vector3()), w = this._w || (this._w = new T.Vector3()), nm = this._nm || (this._nm = new T.Matrix3());
+    const nm = this._nm || (this._nm = new T.Matrix3());
     if (m) nm.getNormalMatrix(m);
+    // the matrix maths inlined (Vector3.applyMatrix4 / applyMatrix3 + normalize): this runs for every vertex of the park
+    const e = m ? m.elements : null, q = nm.elements, P = this.p, Nn = this.n, Cc = this.c;
     const fn = typeof col === 'function', cnt = ia ? ia.length : pa.length / 3;
     for (let k = 0; k < cnt; k++) {
       const i = (ia ? ia[k] : k) * 3;
-      v.set(pa[i], pa[i + 1], pa[i + 2]); w.set(na[i], na[i + 1], na[i + 2]);
-      if (m) { v.applyMatrix4(m); w.applyMatrix3(nm).normalize(); }
-      this.p.push(v.x, v.y, v.z); this.n.push(w.x, w.y, w.z);
-      const c = fn ? col(v.x, v.y, v.z, w.x, w.y, w.z) : col; this.c.push(c.r, c.g, c.b);
+      let x = pa[i], y = pa[i + 1], z = pa[i + 2], nx = na[i], ny = na[i + 1], nz = na[i + 2];
+      if (e) {
+        const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+        const X = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w, Y = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w, Z = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+        x = X; y = Y; z = Z;
+        const a = q[0] * nx + q[3] * ny + q[6] * nz, b = q[1] * nx + q[4] * ny + q[7] * nz, c = q[2] * nx + q[5] * ny + q[8] * nz, l = Math.sqrt(a * a + b * b + c * c) || 1;
+        nx = a / l; ny = b / l; nz = c / l;
+      }
+      P.push(x, y, z); Nn.push(nx, ny, nz);
+      const c = fn ? col(x, y, z, nx, ny, nz) : col; Cc.push(c.r, c.g, c.b);
     }
   }
   build() {
@@ -101,13 +109,13 @@ function rampMesh(ms, s) {
   if (hh > 0.8 && ice) {
     // rounded steel coping with a bright top highlight
     const e = at(hi, 0, hh), ry = Math.atan2(ux, uz);
-    ms.geo(new T.CylinderGeometry(0.22, 0.22, s.w + 0.1, 18), M(e[0], e[1] + 0.06, e[2], 0, ry, Math.PI / 2), (x, y, z, nx, ny) => (ny > 0.55 ? C('#ffffff') : ny > -0.2 ? C('#ffe3cc') : C('#7d6bb8')));
+    ms.put(shape(T.CylinderGeometry, 0.22, 0.22, s.w + 0.1, 18), M(e[0], e[1] + 0.06, e[2], 0, ry, Math.PI / 2), (x, y, z, nx, ny) => (ny > 0.55 ? C('#ffffff') : ny > -0.2 ? C('#ffe3cc') : C('#7d6bb8')));
     // warm rim light along the coping: the last band of riding surface under the lip glows (glow material, reads at distance)
     const ia = hi ? steps - 1 : 1, ta = ia / steps, tb = hi ? 1 : 0, ha = hs[ia], io = hi ? -1 : 1;
     const off = (p) => [p[0] + ux * io * 0.025, p[1] + 0.012, p[2] + uz * io * 0.025];
     const q = [off(at(ta, -hw + lip, ha)), off(at(ta, hw - lip, ha)), off(at(tb, hw - lip, hh)), off(at(tb, -hw + lip, hh))];
     (ms.rim || (ms.rim = [])).push(hi ? q : [q[1], q[0], q[3], q[2]]);
-  } else if (hh > 0.8) { const e = at(hi, 0, hh); ms.geo(new T.CylinderGeometry(0.09, 0.09, s.w, 8), M(e[0], e[1], e[2], 0, Math.atan2(ux, uz), Math.PI / 2), cope); }
+  } else if (hh > 0.8) { const e = at(hi, 0, hh); ms.put(shape(T.CylinderGeometry, 0.09, 0.09, s.w, 8), M(e[0], e[1], e[2], 0, Math.atan2(ux, uz), Math.PI / 2), cope); }
 }
 
 function boxMesh(ms, x0, x1, z0, z1, y0, y1, col, topCol) {
@@ -136,18 +144,18 @@ function railMesh(ms, r) {
     for (let i = 0; i <= posts; i++) {
       const t = i / posts, p = a.map((v, j) => v + (b[j] - v) * t);
       if (k > 0 && i === 0) continue;
-      ms.geo(new T.CylinderGeometry(0.07, 0.09, p[1], 8), M(p[0], p[1] / 2 - 0.1, p[2]), C(PAL.navy));
-      ms.geo(new T.CylinderGeometry(0.22, 0.26, 0.08, 10), M(p[0], 0.04, p[2]), C(PAL.navy));
+      ms.put(shape(T.CylinderGeometry, 0.07, 0.09, p[1], 8), M(p[0], p[1] / 2 - 0.1, p[2]), C(PAL.navy));
+      ms.put(shape(T.CylinderGeometry, 0.22, 0.26, 0.08, 10), M(p[0], 0.04, p[2]), C(PAL.navy));
     }
   }
 }
 
 function pineGeo(ms, x, y, z, s) {
   const T = window.THREE;
-  ms.geo(new T.CylinderGeometry(0.18 * s, 0.26 * s, 1.2 * s, 7), M(x, y + 0.6 * s, z), C(PAL.trunk));
+  ms.put(shape(T.CylinderGeometry, 0.18 * s, 0.26 * s, 1.2 * s, 7), M(x, y + 0.6 * s, z), C(PAL.trunk));
   for (let i = 0; i < 3; i++) {
     const r = (1.5 - i * 0.38) * s, h = (1.7 - i * 0.25) * s, cy = y + (1.3 + i * 1.0) * s;
-    ms.geo(new T.ConeGeometry(r, h, 9), M(x, cy + h / 2, z), (px, py, pz, nx, ny) => (ny > 0.55 && py > cy + h * 0.25 ? C(PAL.white) : C(i % 2 ? PAL.pine2 : PAL.pine)));
+    ms.put(shape(T.ConeGeometry, r, h, 9), M(x, cy + h / 2, z), (px, py, pz, nx, ny) => (ny > 0.55 && py > cy + h * 0.25 ? C(PAL.white) : C(i % 2 ? PAL.pine2 : PAL.pine)));
   }
 }
 
@@ -158,8 +166,8 @@ function houseMesh(ms) {
   boxMesh(ms, -7.2, 7.2, -34.2, -25.8, 4.0, 4.2, PAL.white);
   for (let i = -2; i <= 2; i++) { boxMesh(ms, i * 2.6 - 0.7, i * 2.6 + 0.7, -25.95, -25.85, 1.4, 2.8, PAL.window); boxMesh(ms, i * 2.6 - 0.8, i * 2.6 + 0.8, -25.9, -25.75, 1.3, 1.4, PAL.white); }
   boxMesh(ms, -1, 1, -25.9, -25.7, 0, 1.2, PAL.coral);
-  ms.geo(new T.CylinderGeometry(0.5, 0.5, 2.2, 10), M(5.5, 5.3, -32.5), C(PAL.roof)); // chimney
-  ms.geo(new T.CylinderGeometry(0.6, 0.6, 0.25, 10), M(5.5, 6.5, -32.5), C(PAL.white));
+  ms.put(shape(T.CylinderGeometry, 0.5, 0.5, 2.2, 10), M(5.5, 5.3, -32.5), C(PAL.roof)); // chimney
+  ms.put(shape(T.CylinderGeometry, 0.6, 0.6, 0.25, 10), M(5.5, 6.5, -32.5), C(PAL.white));
   // the rooftop start deck (the first screen a player sees): a lilac border, a painted launch lane with chevrons,
   // a vent and soft snow drifts in the corners, so it never reads as one empty slab
   const y = 4.212, lil = C('#c9b3ea'), cor = C(PAL.coral), lane = C('#ffd0c2');
@@ -172,7 +180,7 @@ function houseMesh(ms) {
     ms.quad([0, y + 0.003, z + 1.0], [1.3, y + 0.003, z], [1.3, y + 0.003, z + 0.45], [0, y + 0.003, z + 1.45], cor);
   }
   boxMesh(ms, -6.1, -4.9, -33.3, -32.1, 4.2, 4.75, '#8f86b8', '#d9d4ee');
-  for (const [x, z, r] of [[-6.1, -26.7, 1.1], [6.0, -27.0, 0.9], [-5.8, -30.2, 0.7]]) ms.geo(new T.SphereGeometry(r, 14, 8), M(x, 4.2, z, 0, 0, 0, 1, 0.32, 1), C(PAL.white));
+  for (const [x, z, r] of [[-6.1, -26.7, 1.1], [6.0, -27.0, 0.9], [-5.8, -30.2, 0.7]]) ms.put(shape(T.SphereGeometry, r, 14, 8), M(x, 4.2, z, 0, 0, 0, 1, 0.32, 1), C(PAL.white));
 }
 
 function chaletMesh(ms) {
@@ -189,41 +197,41 @@ function chaletMesh(ms) {
   // gear stand booth
   boxMesh(ms, -32, -29, -16, -13, 0, 2, PAL.coral, PAL.white);
   boxMesh(ms, -32.2, -28.8, -16.2, -12.8, 3.1, 3.3, PAL.gold);
-  for (const [x, z] of [[-32, -16], [-29, -16], [-32, -13], [-29, -13]]) ms.geo(new T.CylinderGeometry(0.08, 0.08, 1.2, 6), M(x, 2.6, z), C(PAL.navy));
+  for (const [x, z] of [[-32, -16], [-29, -16], [-32, -13], [-29, -13]]) ms.put(shape(T.CylinderGeometry, 0.08, 0.08, 1.2, 6), M(x, 2.6, z), C(PAL.navy));
   // cocoa counter
   boxMesh(ms, -21.2, -18.8, -17, -15, 0, 1.0, PAL.wood, PAL.white);
 }
 
 function globeBase(ms) {
   const T = window.THREE;
-  ms.geo(new T.CylinderGeometry(4, 4.2, 2, 32), M(0, 1, 14), (x, y, z, nx, ny) => (ny > 0.5 ? C(PAL.gold) : (Math.sin(Math.atan2(z - 14, x) * 12) > 0 ? C(PAL.teal) : C(PAL.teal2))));
-  ms.geo(new T.TorusGeometry(4.05, 0.16, 8, 40), M(0, 2, 14, Math.PI / 2), C(PAL.gold));
+  ms.put(shape(T.CylinderGeometry, 4, 4.2, 2, 32), M(0, 1, 14), (x, y, z, nx, ny) => (ny > 0.5 ? C(PAL.gold) : (Math.sin(Math.atan2(z - 14, x) * 12) > 0 ? C(PAL.teal) : C(PAL.teal2))));
+  ms.put(shape(T.TorusGeometry, 4.05, 0.16, 8, 40), M(0, 2, 14, Math.PI / 2), C(PAL.gold));
   // little skating kitty statue on a snowy island inside the globe
-  ms.geo(new T.SphereGeometry(1.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0, 2, 14, 0, 0, 0, 1, 0.45, 1), C(PAL.white));
-  ms.geo(new T.ConeGeometry(0.7, 2.2, 9), M(-0.8, 3.4, 14.4), C(PAL.pine)); ms.geo(new T.ConeGeometry(0.5, 1.6, 9), M(0.9, 3.1, 13.6), C(PAL.pine2));
-  ms.geo(new T.SphereGeometry(0.42, 14, 10), M(0.3, 3.1, 14.8), C('#ffd9bf'));
-  ms.geo(new T.ConeGeometry(0.14, 0.3, 6), M(0.12, 3.5, 14.8, 0, 0, 0.3), C(PAL.coral)); ms.geo(new T.ConeGeometry(0.14, 0.3, 6), M(0.48, 3.5, 14.8, 0, 0, -0.3), C(PAL.coral));
+  ms.put(shape(T.SphereGeometry, 1.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0, 2, 14, 0, 0, 0, 1, 0.45, 1), C(PAL.white));
+  ms.put(shape(T.ConeGeometry, 0.7, 2.2, 9), M(-0.8, 3.4, 14.4), C(PAL.pine)); ms.put(shape(T.ConeGeometry, 0.5, 1.6, 9), M(0.9, 3.1, 13.6), C(PAL.pine2));
+  ms.put(shape(T.SphereGeometry, 0.42, 14, 10), M(0.3, 3.1, 14.8), C('#ffd9bf'));
+  ms.put(shape(T.ConeGeometry, 0.14, 0.3, 6), M(0.12, 3.5, 14.8, 0, 0, 0.3), C(PAL.coral)); ms.put(shape(T.ConeGeometry, 0.14, 0.3, 6), M(0.48, 3.5, 14.8, 0, 0, -0.3), C(PAL.coral));
 }
 
 function craneMesh(ms) {
   const T = window.THREE;
   for (let y = 0; y < 14; y += 1.4) {
-    ms.geo(new T.BoxGeometry(2.4, 0.18, 2.4), M(61, y + 0.7, 9), C(PAL.gold));
-    for (const [dx, dz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) ms.geo(new T.BoxGeometry(0.22, 1.4, 0.22), M(61 + dx, y + 0.7, 9 + dz), C(PAL.coral));
+    ms.put(shape(T.BoxGeometry, 2.4, 0.18, 2.4), M(61, y + 0.7, 9), C(PAL.gold));
+    for (const [dx, dz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) ms.put(shape(T.BoxGeometry, 0.22, 1.4, 0.22), M(61 + dx, y + 0.7, 9 + dz), C(PAL.coral));
   }
-  ms.geo(new T.BoxGeometry(3, 2, 3), M(61, 15, 9), C(PAL.navy));
-  ms.geo(new T.BoxGeometry(2.2, 1.4, 0.1), M(61, 15.2, 10.55), C(PAL.window));
-  ms.geo(new T.BoxGeometry(22, 0.5, 0.6), M(52, 16.4, 9, 0, 0, 0), C(PAL.gold));
-  ms.geo(new T.CylinderGeometry(0.03, 0.03, 5.5, 4), M(46, 13.6, 9), C(PAL.navy));
-  ms.geo(new T.BoxGeometry(1.2, 1.2, 1.2), M(46, 10.6, 9), C(PAL.coral)); // hanging gift crate
+  ms.put(shape(T.BoxGeometry, 3, 2, 3), M(61, 15, 9), C(PAL.navy));
+  ms.put(shape(T.BoxGeometry, 2.2, 1.4, 0.1), M(61, 15.2, 10.55), C(PAL.window));
+  ms.put(shape(T.BoxGeometry, 22, 0.5, 0.6), M(52, 16.4, 9, 0, 0, 0), C(PAL.gold));
+  ms.put(shape(T.CylinderGeometry, 0.03, 0.03, 5.5, 4), M(46, 13.6, 9), C(PAL.navy));
+  ms.put(shape(T.BoxGeometry, 1.2, 1.2, 1.2), M(46, 10.6, 9), C(PAL.coral)); // hanging gift crate
 }
 
 function megaSupports(ms) {
   const T = window.THREE;
-  for (let z = 44; z <= 56; z += 4) { const h = 9.5 * (58 - z) / 16; ms.geo(new T.BoxGeometry(0.3, h, 0.3), M(-3.6, h / 2, z), C(PAL.navy)); ms.geo(new T.BoxGeometry(0.3, h, 0.3), M(3.6, h / 2, z), C(PAL.navy)); }
-  ms.geo(new T.BoxGeometry(7.6, 0.6, 0.4), M(0, 9.3, 41.8), C(PAL.gold));
+  for (let z = 44; z <= 56; z += 4) { const h = 9.5 * (58 - z) / 16; ms.put(shape(T.BoxGeometry, 0.3, h, 0.3), M(-3.6, h / 2, z), C(PAL.navy)); ms.put(shape(T.BoxGeometry, 0.3, h, 0.3), M(3.6, h / 2, z), C(PAL.navy)); }
+  ms.put(shape(T.BoxGeometry, 7.6, 0.6, 0.4), M(0, 9.3, 41.8), C(PAL.gold));
   // flags on top
-  for (const x of [-3.4, 3.4]) { ms.geo(new T.CylinderGeometry(0.05, 0.05, 2.4, 6), M(x, 10.7, 42.2), C(PAL.white)); ms.geo(new T.BoxGeometry(0.02, 0.6, 0.9), M(x, 11.6, 42.65), C(x < 0 ? PAL.pink : PAL.gold)); }
+  for (const x of [-3.4, 3.4]) { ms.put(shape(T.CylinderGeometry, 0.05, 0.05, 2.4, 6), M(x, 10.7, 42.2), C(PAL.white)); ms.put(shape(T.BoxGeometry, 0.02, 0.6, 0.9), M(x, 11.6, 42.65), C(x < 0 ? PAL.pink : PAL.gold)); }
 }
 
 function soccerMesh(ms) {
@@ -233,8 +241,26 @@ function soccerMesh(ms) {
   ms.quad([p.x1 - 0.25, 0.03, p.z0], [p.x1 - 0.25, 0.03, p.z1], [p.x1, 0.03, p.z1], [p.x1, 0.03, p.z0], line);
   ms.quad([p.x0, 0.03, p.z0], [p.x1, 0.03, p.z0], [p.x1, 0.03, p.z0 + 0.25], [p.x0, 0.03, p.z0 + 0.25], line);
   ms.quad([p.x0, 0.03, (p.z0 + p.z1) / 2 - 0.12], [p.x1, 0.03, (p.z0 + p.z1) / 2 - 0.12], [p.x1, 0.03, (p.z0 + p.z1) / 2 + 0.12], [p.x0, 0.03, (p.z0 + p.z1) / 2 + 0.12], line);
-  for (const x of [g.x0, g.x1]) ms.geo(new T.CylinderGeometry(0.15, 0.15, 2.6, 8), M(x, 1.3, g.z0), C(PAL.white));
-  ms.geo(new T.CylinderGeometry(0.15, 0.15, g.x1 - g.x0, 8), M((g.x0 + g.x1) / 2, 2.6, g.z0, 0, 0, Math.PI / 2), C(PAL.coral));
+  for (const x of [g.x0, g.x1]) ms.put(shape(T.CylinderGeometry, 0.15, 0.15, 2.6, 8), M(x, 1.3, g.z0), C(PAL.white));
+  ms.put(shape(T.CylinderGeometry, 0.15, 0.15, g.x1 - g.x0, 8), M((g.x0 + g.x1) / 2, 2.6, g.z0, 0, 0, Math.PI / 2), C(PAL.coral));
+}
+
+/** One shared geometry per shape and size: the park reuses the same few shapes hundreds of times (Mesher.put leaves it untouched). */
+const SHAPES = new WeakMap();
+function shape(Ctor, ...args) {
+  let byArgs = SHAPES.get(Ctor); if (!byArgs) SHAPES.set(Ctor, (byArgs = new Map()));
+  const k = args.join(','); let g = byArgs.get(k); if (!g) byArgs.set(k, (g = new Ctor(...args))); return g;
+}
+
+/** Decor spots per zone (lamp, snowman, gift stack, bench by index % 4); the ground bake shades the snow under them. */
+const DECOR = { 1: [[-6, -12], [12, 2], [-12, -18], [26, -12], [-40, -30], [-44, 18], [-10, 32 - 8], [30 - 6, 22], [-50, -50], [40 - 60, -44], [16, -40], [-26, 20], [-36, -8]], 2: [[34, -6], [56, -6], [36, 24], [48, 4], [62, -30], [40, -40], [56, 30]], 3: [[-4, 34], [8, 40], [-26, 32], [12, 62], [-34, 52], [26, 40], [-40, 60]] };
+/** Pine spots [x, z, scale]: a ring outside the park and clusters inside it. */
+function pineSpots() {
+  const spots = [];
+  for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = 70 + hash(i, 9) * 9; spots.push([Math.cos(a) * r, Math.sin(a) * r, 1.1 + hash(i, 8) * 0.8]); }
+  const clusters = [[-44, -40], [-48, 36], [-20, -44], [36, -46], [60, 40], [-56, -6], [20, 38 - 10], [-40, 50], [12, -50], [64, -50]];
+  clusters.forEach(([cx, cz], k) => { for (let j = 0; j < 5; j++) spots.push([cx + (hash(k, j) - 0.5) * 8, cz + (hash(j, k) - 0.5) * 8, 0.8 + hash(k + j, 3) * 0.7]); });
+  return spots;
 }
 
 /** The whole park. */
@@ -253,32 +279,50 @@ export function prebakeGround() {
   const snowA = linHex(PAL.snow), snowB = linHex(PAL.snow2), plaza = linHex('#ffe9de'), ice = linHex('#8fe8da'), water = linHex('#4fd0c8'), edge = linHex('#eaf6ff');
   const deep = linHex('#62d6cb'), shallow = linHex('#c8f6ee');
   W.locked = {};
+  const dips = W.surfs.filter((q) => q.type === 'dish' || q.type === 'trough'); // only dips go below 0, so only they need sampling
   for (let i = 0; i < cnt; i++) {
     const x = X[i] = Math.fround((i % G1) * S / N - S / 2), z = Z[i] = Math.fround(Math.floor(i / G1) * S / N - S / 2), ax = Math.abs(x), az = Math.abs(z);
     let h;
-    if (ax <= 66 && az <= 66) { sampleGround(W, x, z, -50, out, 0); h = Math.min(0, out.y); }
+    if (ax <= 66 && az <= 66) { h = 0; for (let k = 0; k < dips.length; k++) { const q = dips[k]; if (x >= q.bx0 && x <= q.bx1 && z >= q.bz0 && z <= q.bz1) { sampleGround(W, x, z, -50, out, 0); h = Math.min(0, out.y); break; } } }
     else h = -0.4 - Math.min(1, (Math.max(ax, az) - 66) / 4) * 1.4 + hash(x, z) * 0.2;
     y[i] = h - 0.001;
     let r, g, b; const f = 0.5 + 0.5 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2);
     r = snowA[0] + (snowB[0] - snowA[0]) * f; g = snowA[1] + (snowB[1] - snowA[1]) * f; b = snowA[2] + (snowB[2] - snowA[2]) * f;
-    const set = (c) => { r = c[0]; g = c[1]; b = c[2]; };
-    if (Math.hypot(x, z - 2) < 22.6 && z > -16.8) set(plaza); // the stones and curb are drawn per pixel in snowSurface (crisp at any distance)
-    if (x > 7 && x < 21 && z > -20 && z < -8) set(ice);
-    if (h < -0.05) { if (h < -3.6) set(deep); else { const k = Math.min(1, -h / 4.5); r = ice[0] + (shallow[0] - ice[0]) * k; g = ice[1] + (shallow[1] - ice[1]) * k; b = ice[2] + (shallow[2] - ice[2]) * k; } }
-    if (x > 44 && x < 51 && z > -24 && z < -16) set(water);
-    if (ax > 66 || az > 66) set(edge);
+    let c = null; // an override colour (no closure per vertex: this loop runs 22,801 times on the boot path)
+    if (x * x + (z - 2) * (z - 2) < 22.6 * 22.6 && z > -16.8) c = plaza; // the stones and curb are drawn per pixel in snowSurface (crisp at any distance)
+    if (x > 7 && x < 21 && z > -20 && z < -8) c = ice;
+    if (h < -0.05) { if (h < -3.6) c = deep; else { c = null; const k = Math.min(1, -h / 4.5); r = ice[0] + (shallow[0] - ice[0]) * k; g = ice[1] + (shallow[1] - ice[1]) * k; b = ice[2] + (shallow[2] - ice[2]) * k; } }
+    if (x > 44 && x < 51 && z > -24 && z < -16) c = water;
+    if (ax > 66 || az > 66) c = edge;
+    if (c) { r = c[0]; g = c[1]; b = c[2]; }
+    if (r > 0.8 && g > 0.8 && b > 0.8) { // open snow: wind-carved drifts (soft lilac troughs a few metres apart), baked so every tier has them
+      const w = 0.5 + 0.5 * Math.sin(x * 0.62 + z * 0.38 + Math.sin(z * 0.19 + x * 0.07) * 2.4), k = 1 - 0.2 * w * w * (0.6 + 0.4 * hash(Math.floor(x / 3), Math.floor(z / 3)));
+      r *= k * 0.97; g *= k * 0.95; b *= Math.min(1, k * 1.02);
+    }
     col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
   }
+  // contact shade: a soft cool pool of shadow on the snow under each prop and pine, so nothing floats when sun shadows are off
+  const shade = linHex('#a493d6'), pool = (px, pz, R, a) => {
+    const i0 = Math.max(0, Math.floor((px - R + S / 2) * N / S)), i1 = Math.min(N, Math.ceil((px + R + S / 2) * N / S));
+    const j0 = Math.max(0, Math.floor((pz - R + S / 2) * N / S)), j1 = Math.min(N, Math.ceil((pz + R + S / 2) * N / S));
+    for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) {
+      const i = ii + G1 * j, d = Math.sqrt((X[i] - px) * (X[i] - px) + (Z[i] - pz) * (Z[i] - pz)) / R; if (d >= 1) continue;
+      const t = a * (1 - d * d) * (1 - d * d);
+      for (let c = 0; c < 3; c++) col[i * 3 + c] *= 1 - t + t * shade[c];
+    }
+  };
+  for (const zone of [1, 2, 3]) DECOR[zone].forEach(([px, pz], n) => pool(px, pz, [1.2, 1.9, 1.8, 2.2][n % 4], [0.45, 0.6, 0.55, 0.45][n % 4]));
+  for (const [px, pz, sc] of pineSpots()) pool(px, pz, 2.4 * sc, 0.5);
   const face = (a, bb, c) => { // (pC - pB) x (pA - pB), added to all three corners
     const ux = X[c] - X[bb], uy = y[c] - y[bb], uz = Z[c] - Z[bb], vx = X[a] - X[bb], vy = y[a] - y[bb], vz = Z[a] - Z[bb];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    for (const k of [a, bb, c]) { nor[k * 3] += nx; nor[k * 3 + 1] += ny; nor[k * 3 + 2] += nz; }
+    nor[a * 3] += nx; nor[a * 3 + 1] += ny; nor[a * 3 + 2] += nz; nor[bb * 3] += nx; nor[bb * 3 + 1] += ny; nor[bb * 3 + 2] += nz; nor[c * 3] += nx; nor[c * 3 + 1] += ny; nor[c * 3 + 2] += nz;
   };
   for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
     const a = ix + G1 * iz, bb = ix + G1 * (iz + 1), c = ix + 1 + G1 * (iz + 1), d = ix + 1 + G1 * iz;
     face(a, bb, d); face(bb, c, d);
   }
-  for (let i = 0; i < cnt; i++) { const l = Math.hypot(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]) || 1; nor[i * 3] /= l; nor[i * 3 + 1] /= l; nor[i * 3 + 2] /= l; }
+  for (let i = 0; i < cnt; i++) { const l = Math.sqrt(nor[i * 3] * nor[i * 3] + nor[i * 3 + 1] * nor[i * 3 + 1] + nor[i * 3 + 2] * nor[i * 3 + 2]) || 1; nor[i * 3] /= l; nor[i * 3 + 1] /= l; nor[i * 3 + 2] /= l; }
   const pos = new Float32Array(cnt * 3), idx = new Uint16Array(N * N * 6);
   for (let i = 0; i < cnt; i++) { pos[i * 3] = X[i]; pos[i * 3 + 1] = y[i]; pos[i * 3 + 2] = Z[i]; }
   for (let iz = 0, k = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++, k += 6) {
@@ -286,6 +330,12 @@ export function prebakeGround() {
     idx[k] = a; idx[k + 1] = bb; idx[k + 2] = d; idx[k + 3] = bb; idx[k + 4] = c; idx[k + 5] = d; // PlaneGeometry's winding
   }
   return (GROUND = { y, col, nor, pos, idx });
+}
+
+/** Baked ground height at (x, z), nearest grid vertex (0 off the grid); cheap enough for per-frame effects. */
+export function groundYAt(x, z) {
+  const B = prebakeGround(), N = 150, S = 156, ix = Math.round((x + S / 2) * N / S), iz = Math.round((z + S / 2) * N / S);
+  return ix < 0 || iz < 0 || ix > N || iz > N ? 0 : B.y[ix + (N + 1) * iz];
 }
 
 export class SnowPark {
@@ -390,6 +440,10 @@ export class SnowPark {
           float kwsGrain = kwsVN(vKwsWp.xz * 2.3 + 17.0); // smooth fine grain (a blocky hash read as pixels)
           float kwsDrift = 0.5 + 0.5 * sin(vKwsWp.x * 0.33 + sin(vKwsWp.z * 0.21) * 2.2);
           gl_FragColor.rgb *= 1.0 - kwsMask * (0.10 * kwsN + 0.05 * kwsRip * kwsNear + 0.045 * kwsGrain * kwsNear + 0.05 * kwsDrift);
+          #else
+          // floor tier: wind ripples only (two sines, no noise), so the snow by the lens still has a crafted surface
+          float kwsRipL = 0.5 + 0.5 * sin(dot(vKwsWp.xz, vec2(1.9, 1.1)) + 2.2 * sin(vKwsWp.z * 0.37 + vKwsWp.x * 0.11));
+          gl_FragColor.rgb *= 1.0 - kwsMask * kwsNear * 0.09 * kwsRipL * kwsRipL;
           #endif
           #ifndef KWS_LITE
           // plaza of snow-dusted stones: running bond with rounded corners, lilac grout and a curb ring, antialiased with
@@ -455,9 +509,9 @@ export class SnowPark {
   fence(ms) {
     const T = window.THREE;
     for (let i = -66; i <= 66; i += 3) for (const [x, z] of [[i, -66.5], [i, 66.5], [-66.5, i], [66.5, i]]) {
-      ms.geo(new T.CylinderGeometry(0.14, 0.14, 1.4, 6), M(x, 0.7, z), C(i % 6 ? PAL.coral : PAL.gold));
+      ms.put(shape(T.CylinderGeometry, 0.14, 0.14, 1.4, 6), M(x, 0.7, z), C(i % 6 ? PAL.coral : PAL.gold));
     }
-    for (const [x, z, ry] of [[0, -66.5, 0], [0, 66.5, 0], [-66.5, 0, Math.PI / 2], [66.5, 0, Math.PI / 2]]) ms.geo(new T.BoxGeometry(133, 0.18, 0.18), M(x, 1.25, z, 0, ry), C(PAL.white));
+    for (const [x, z, ry] of [[0, -66.5, 0], [0, 66.5, 0], [-66.5, 0, Math.PI / 2], [66.5, 0, Math.PI / 2]]) ms.put(shape(T.BoxGeometry, 133, 0.18, 0.18), M(x, 1.25, z, 0, ry), C(PAL.white));
   }
 
   /** Benches, lamps, gift boxes and snowmen so no area looks empty. */
@@ -483,40 +537,37 @@ export class SnowPark {
 
   decor(ms, zone) {
     const T = window.THREE;
-    const spots = { 1: [[-6, -12], [12, 2], [-12, -18], [26, -12], [-40, -30], [-44, 18], [-10, 32 - 8], [30 - 6, 22], [-50, -50], [40 - 60, -44], [16, -40], [-26, 20], [-36, -8]], 2: [[34, -6], [56, -6], [36, 24], [48, 4], [62, -30], [40, -40], [56, 30]], 3: [[-4, 34], [8, 40], [-26, 32], [12, 62], [-34, 52], [26, 40], [-40, 60]] }[zone];
+    const spots = DECOR[zone];
     spots.forEach(([x, z], i) => {
       const k = i % 4;
       if (k === 0) { // lamp post with warm globe
-        ms.geo(new T.CylinderGeometry(0.1, 0.14, 3.6, 8), M(x, 1.8, z), C(PAL.navy));
-        ms.geo(new T.SphereGeometry(0.34, 12, 8), M(x, 3.8, z), C(PAL.window));
+        ms.put(shape(T.CylinderGeometry, 0.1, 0.14, 3.6, 8), M(x, 1.8, z), C(PAL.navy));
+        ms.put(shape(T.SphereGeometry, 0.34, 12, 8), M(x, 3.8, z), C(PAL.window));
       } else if (k === 1) { // snowman
-        ms.geo(new T.SphereGeometry(0.8, 14, 10), M(x, 0.7, z), C(PAL.white)); ms.geo(new T.SphereGeometry(0.55, 14, 10), M(x, 1.75, z), C(PAL.white));
-        ms.geo(new T.ConeGeometry(0.08, 0.4, 6), M(x, 1.8, z + 0.6, Math.PI / 2), C('#ff8f3a')); ms.geo(new T.TorusGeometry(0.42, 0.1, 6, 16), M(x, 1.35, z, Math.PI / 2), C(PAL.coral));
-        ms.geo(new T.CylinderGeometry(0.32, 0.32, 0.5, 10), M(x, 2.45, z), C(PAL.navy));
+        ms.put(shape(T.SphereGeometry, 0.8, 14, 10), M(x, 0.7, z), C(PAL.white)); ms.put(shape(T.SphereGeometry, 0.55, 14, 10), M(x, 1.75, z), C(PAL.white));
+        ms.put(shape(T.ConeGeometry, 0.08, 0.4, 6), M(x, 1.8, z + 0.6, Math.PI / 2), C('#ff8f3a')); ms.put(shape(T.TorusGeometry, 0.42, 0.1, 6, 16), M(x, 1.35, z, Math.PI / 2), C(PAL.coral));
+        ms.put(shape(T.CylinderGeometry, 0.32, 0.32, 0.5, 10), M(x, 2.45, z), C(PAL.navy));
       } else if (k === 2) { // gift stack
-        ms.geo(new T.BoxGeometry(1.2, 1, 1.2), M(x, 0.5, z, 0, 0.3), C(PAL.violet)); ms.geo(new T.BoxGeometry(0.8, 0.7, 0.8), M(x + 0.1, 1.35, z, 0, 0.9), C(PAL.gold));
-        ms.geo(new T.BoxGeometry(1.25, 0.16, 0.2), M(x, 1.02, z, 0, 0.3), C(PAL.white));
+        ms.put(shape(T.BoxGeometry, 1.2, 1, 1.2), M(x, 0.5, z, 0, 0.3), C(PAL.violet)); ms.put(shape(T.BoxGeometry, 0.8, 0.7, 0.8), M(x + 0.1, 1.35, z, 0, 0.9), C(PAL.gold));
+        ms.put(shape(T.BoxGeometry, 1.25, 0.16, 0.2), M(x, 1.02, z, 0, 0.3), C(PAL.white));
       } else { // bench
-        ms.geo(new T.BoxGeometry(2.4, 0.16, 0.7), M(x, 0.55, z, 0, 0.5), C(PAL.wood)); ms.geo(new T.BoxGeometry(2.4, 0.6, 0.12), M(x - 0.15, 0.9, z + 0.28, 0, 0.5), C(PAL.wood));
-        ms.geo(new T.BoxGeometry(2.4, 0.08, 0.6), M(x, 0.67, z, 0, 0.5), C(PAL.white));
+        ms.put(shape(T.BoxGeometry, 2.4, 0.16, 0.7), M(x, 0.55, z, 0, 0.5), C(PAL.wood)); ms.put(shape(T.BoxGeometry, 2.4, 0.6, 0.12), M(x - 0.15, 0.9, z + 0.28, 0, 0.5), C(PAL.wood));
+        ms.put(shape(T.BoxGeometry, 2.4, 0.08, 0.6), M(x, 0.67, z, 0, 0.5), C(PAL.white));
       }
     });
   }
 
   waterfallRock(ms) {
     const T = window.THREE;
-    ms.geo(new T.DodecahedronGeometry(5, 0), M(47.5, 2, -30, 0, 0.4, 0, 1.8, 1.4, 0.8), (x, y) => (y > 4.5 ? C(PAL.white) : C('#7d9bb8')));
-    ms.geo(new T.DodecahedronGeometry(2.4, 0), M(40, 0.6, -27, 0.3, 0.2), C('#8eaac4'));
-    ms.geo(new T.DodecahedronGeometry(2.4, 0), M(55, 0.6, -27, 0.1, 1.2), C('#8eaac4'));
+    ms.put(shape(T.DodecahedronGeometry, 5, 0), M(47.5, 2, -30, 0, 0.4, 0, 1.8, 1.4, 0.8), (x, y) => (y > 4.5 ? C(PAL.white) : C('#7d9bb8')));
+    ms.put(shape(T.DodecahedronGeometry, 2.4, 0), M(40, 0.6, -27, 0.3, 0.2), C('#8eaac4'));
+    ms.put(shape(T.DodecahedronGeometry, 2.4, 0), M(55, 0.6, -27, 0.1, 1.2), C('#8eaac4'));
   }
 
   buildPines(quality) {
     const T = window.THREE, ms = new Mesher(); pineGeo(ms, 0, 0, 0, 1);
     const g = ms.build(); this.keep(g);
-    const spots = [];
-    for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2, r = 70 + hash(i, 9) * 9; spots.push([Math.cos(a) * r, Math.sin(a) * r, 1.1 + hash(i, 8) * 0.8]); }
-    const clusters = [[-44, -40], [-48, 36], [-20, -44], [36, -46], [60, 40], [-56, -6], [20, 38 - 10], [-40, 50], [12, -50], [64, -50]];
-    clusters.forEach(([cx, cz], k) => { for (let j = 0; j < 5; j++) spots.push([cx + (hash(k, j) - 0.5) * 8, cz + (hash(j, k) - 0.5) * 8, 0.8 + hash(k + j, 3) * 0.7]); });
+    const spots = pineSpots();
     const n = quality === 'low' ? Math.min(spots.length, 70) : spots.length;
     const mat = this.keep(this.mat.clone());
     mat.onBeforeCompile = (sh) => {
@@ -537,26 +588,26 @@ export class SnowPark {
     this.coinMesh = this.add(new T.InstancedMesh(cg, cm, this.coins.length)); this.coinMesh.frustumCulled = false;
     // bags
     const bm = new Mesher();
-    bm.geo(new T.SphereGeometry(0.62, 16, 12), M(0, 0.55, 0, 0, 0, 0, 1, 0.95, 0.9), C(PAL.coral));
-    bm.geo(new T.CylinderGeometry(0.16, 0.3, 0.3, 10), M(0, 1.15, 0), C(PAL.coral2));
-    bm.geo(new T.TorusGeometry(0.24, 0.07, 6, 16), M(0, 1.02, 0, Math.PI / 2), C(PAL.gold));
-    bm.geo(new T.OctahedronGeometry(0.28, 0), M(0, 0.6, 0.56, 0, 0, 0, 1, 1, 0.3), C(PAL.white));
+    bm.put(shape(T.SphereGeometry, 0.62, 16, 12), M(0, 0.55, 0, 0, 0, 0, 1, 0.95, 0.9), C(PAL.coral));
+    bm.put(shape(T.CylinderGeometry, 0.16, 0.3, 0.3, 10), M(0, 1.15, 0), C(PAL.coral2));
+    bm.put(shape(T.TorusGeometry, 0.24, 0.07, 6, 16), M(0, 1.02, 0, Math.PI / 2), C(PAL.gold));
+    bm.put(shape(T.OctahedronGeometry, 0.28, 0), M(0, 0.6, 0.56, 0, 0, 0, 1, 1, 0.3), C(PAL.white));
     this.bagMesh = this.add(new T.InstancedMesh(this.keep(bm.build()), this.glow, BAGS.length)); this.bagMesh.frustumCulled = false;
     // gates (time trial)
     const gm = new Mesher();
-    gm.geo(new T.TorusGeometry(2.4, 0.16, 8, 28, Math.PI), M(0, 0, 0), C('#3fe6ff'));
-    gm.geo(new T.CylinderGeometry(0.2, 0.26, 0.3, 10), M(2.4, 0.15, 0), C(PAL.navy)); gm.geo(new T.CylinderGeometry(0.2, 0.26, 0.3, 10), M(-2.4, 0.15, 0), C(PAL.navy));
+    gm.put(shape(T.TorusGeometry, 2.4, 0.16, 8, 28, Math.PI), M(0, 0, 0), C('#3fe6ff'));
+    gm.put(shape(T.CylinderGeometry, 0.2, 0.26, 0.3, 10), M(2.4, 0.15, 0), C(PAL.navy)); gm.put(shape(T.CylinderGeometry, 0.2, 0.26, 0.3, 10), M(-2.4, 0.15, 0), C(PAL.navy));
     this.gateMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, emissive: '#2fd8ff', emissiveIntensity: 0.6, roughness: 0.3 }));
     this.gateMesh = this.add(new T.InstancedMesh(this.keep(gm.build()), this.gateMat, GATES.length));
     // letters M E O W
     const lm = this.keep(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.5, emissive: '#ffae1a', emissiveIntensity: 0.5 }));
     this.letters = LETTERS.map((L) => {
-      const ms = new Mesher(), gold = C('#ffd23f'), bar = (x, y, w, h, rz = 0) => ms.geo(new T.BoxGeometry(w, h, 0.32), M(x, y, 0, 0, 0, rz), gold);
+      const ms = new Mesher(), gold = C('#ffd23f'), bar = (x, y, w, h, rz = 0) => ms.put(shape(T.BoxGeometry, w, h, 0.32), M(x, y, 0, 0, 0, rz), gold);
       if (L.l === 'M') { bar(-0.6, 0, 0.3, 1.6); bar(0.6, 0, 0.3, 1.6); bar(-0.28, 0.25, 0.28, 1.0, 0.5); bar(0.28, 0.25, 0.28, 1.0, -0.5); }
       if (L.l === 'E') { bar(-0.45, 0, 0.3, 1.6); bar(0, 0.65, 1.0, 0.3); bar(-0.05, 0, 0.8, 0.28); bar(0, -0.65, 1.0, 0.3); }
-      if (L.l === 'O') ms.geo(new T.TorusGeometry(0.62, 0.17, 10, 28), M(0, 0, 0, 0, 0, 0, 0.85, 1.1, 1), gold);
+      if (L.l === 'O') ms.put(shape(T.TorusGeometry, 0.62, 0.17, 10, 28), M(0, 0, 0, 0, 0, 0, 0.85, 1.1, 1), gold);
       if (L.l === 'W') { bar(-0.62, 0.05, 0.28, 1.6, -0.22); bar(0.62, 0.05, 0.28, 1.6, 0.22); bar(-0.2, -0.1, 0.26, 1.2, 0.35); bar(0.2, -0.1, 0.26, 1.2, -0.35); }
-      ms.geo(new T.TorusGeometry(1.05, 0.05, 6, 32), M(0, 0, 0), C('#fff3b0'));
+      ms.put(shape(T.TorusGeometry, 1.05, 0.05, 6, 32), M(0, 0, 0), C('#fff3b0'));
       const mesh = new T.Mesh(this.keep(ms.build()), lm); mesh.position.set(L.x, L.y, L.z); this.add(mesh);
       mesh.add(this.halo('#ffd65a', 3.6)); // soft gold glow so letters pop against the snow and sky
       return { ...L, mesh, taken: false };
@@ -574,28 +625,28 @@ export class SnowPark {
     this.globePts = this.add(new T.Points(sg, this.keep(new T.PointsMaterial({ color: '#ffffff', size: 0.2, map: this.dotTex(), alphaTest: 0.05, transparent: true, opacity: 0.95, depthWrite: false }))));
     // vault crystal on the kiosk
     const vm = new Mesher();
-    vm.geo(new T.CylinderGeometry(1.2, 1.4, 2.2, 12), M(0, 1.1, 0), (x, y, z, nx, ny) => (ny > 0.5 ? C(PAL.white) : C(PAL.navy)));
+    vm.put(shape(T.CylinderGeometry, 1.2, 1.4, 2.2, 12), M(0, 1.1, 0), (x, y, z, nx, ny) => (ny > 0.5 ? C(PAL.white) : C(PAL.navy)));
     this.vaultBase = this.add(new T.Mesh(this.keep(vm.build()), this.mat)); this.vaultBase.position.set(VAULT_POS.x, 0, VAULT_POS.z); this.vaultBase.castShadow = true;
     this.crystalMat = this.keep(new T.MeshStandardMaterial({ color: '#b9a6ff', emissive: '#7a5cf0', emissiveIntensity: 0.5, roughness: 0.15, metalness: 0.3, flatShading: true }));
     this.crystal = this.add(new T.Mesh(this.keep(new T.OctahedronGeometry(0.9, 0)), this.crystalMat)); this.crystal.position.set(VAULT_POS.x, 3.4, VAULT_POS.z); this.crystal.scale.set(0.8, 1.3, 0.8);
     // unlock pads (instanced: one per zone)
     const pg = new Mesher();
-    pg.geo(new T.CylinderGeometry(2.4, 2.6, 0.18, 32), M(0, 0.09, 0), (x, y, z, nx, ny) => (ny > 0.5 ? C('#ffd54f') : C('#c98a00')));
-    pg.geo(new T.TorusGeometry(2.2, 0.12, 6, 32), M(0, 0.2, 0, Math.PI / 2), C('#fff3b0'));
-    for (let i = 0; i < 3; i++) pg.geo(new T.ConeGeometry(0.4, 0.7, 4), M(0, 0.2, -0.9 + i * 0.8, Math.PI / 2, 0, 0, 1, 1, 0.3), C('#ff8f3a'));
+    pg.put(shape(T.CylinderGeometry, 2.4, 2.6, 0.18, 32), M(0, 0.09, 0), (x, y, z, nx, ny) => (ny > 0.5 ? C('#ffd54f') : C('#c98a00')));
+    pg.put(shape(T.TorusGeometry, 2.2, 0.12, 6, 32), M(0, 0.2, 0, Math.PI / 2), C('#fff3b0'));
+    for (let i = 0; i < 3; i++) pg.put(shape(T.ConeGeometry, 0.4, 0.7, 4), M(0, 0.2, -0.9 + i * 0.8, Math.PI / 2, 0, 0, 1, 1, 0.3), C('#ff8f3a'));
     this.padMesh = this.add(new T.InstancedMesh(this.keep(pg.build()), this.glow, UNLOCK_PADS.length));
     UNLOCK_PADS.forEach((p, i) => this.padMesh.setMatrixAt(i, M(p.x, 0, p.z, 0, p.zone === 2 ? Math.PI / 2 : 0)));
     // turbo pads (zone 3)
     const tg = new Mesher();
-    tg.geo(new T.BoxGeometry(3.4, 0.08, 3.4), M(0, 0.04, 0), C('#2fd8ff'));
-    for (let i = 0; i < 3; i++) tg.geo(new T.ConeGeometry(0.7, 1, 3), M(0, 0.1, 1 - i * 0.9, -Math.PI / 2, 0, 0, 1, 1, 0.12), C(PAL.white));
+    tg.put(shape(T.BoxGeometry, 3.4, 0.08, 3.4), M(0, 0.04, 0), C('#2fd8ff'));
+    for (let i = 0; i < 3; i++) tg.put(shape(T.ConeGeometry, 0.7, 1, 3), M(0, 0.1, 1 - i * 0.9, -Math.PI / 2, 0, 0, 1, 1, 0.12), C(PAL.white));
     this.turboMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, emissive: '#2fd8ff', emissiveIntensity: 0.7 }));
     this.turbo = new T.InstancedMesh(this.keep(tg.build()), this.turboMat, TURBO_PADS.length);
     TURBO_PADS.forEach((p, i) => { const y = p.z < 58 ? 9.5 * (58 - p.z) / 16 + 0.02 : 0; this.turbo.setMatrixAt(i, M(p.x, y, p.z, p.z < 58 ? -Math.atan(9.5 / 16) : 0, Math.PI)); });
     this.add(this.turbo, 3);
     // aurora ring + sky ribbons
     const rm = new Mesher();
-    rm.geo(new T.TorusGeometry(RING.r, 0.35, 12, 48), M(0, 0, 0), (x, y) => C(['#ff5f8f', '#ffca28', '#2fe0a0', '#4fb8ff', '#a77bff'][Math.floor((Math.atan2(y, x) + Math.PI) / (Math.PI * 2) * 5) % 5]));
+    rm.put(shape(T.TorusGeometry, RING.r, 0.35, 12, 48), M(0, 0, 0), (x, y) => C(['#ff5f8f', '#ffca28', '#2fe0a0', '#4fb8ff', '#a77bff'][Math.floor((Math.atan2(y, x) + Math.PI) / (Math.PI * 2) * 5) % 5]));
     this.ring = this.add(new T.Mesh(this.keep(rm.build()), this.keep(new T.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 0.3 }))), 3);
     this.ring.position.set(RING.x, RING.y, RING.z);
     const ag = this.keep(new T.PlaneGeometry(90, 14, 40, 1));
@@ -617,7 +668,7 @@ export class SnowPark {
     this.fall.position.set(47.5, 3, -26.2);
     // soccer ball + net
     const ballG = new Mesher();
-    ballG.geo(new T.SphereGeometry(SOCCER.ball.r, 24, 16), M(), (x, y, z) => (Math.abs(y) < 0.18 || Math.abs(x) < 0.16 ? C(PAL.coral) : Math.abs(z) < 0.16 ? C(PAL.gold) : C('#eaf8ff')));
+    ballG.put(shape(T.SphereGeometry, SOCCER.ball.r, 24, 16), M(), (x, y, z) => (Math.abs(y) < 0.18 || Math.abs(x) < 0.16 ? C(PAL.coral) : Math.abs(z) < 0.16 ? C(PAL.gold) : C('#eaf8ff')));
     this.ballMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, transparent: true, opacity: 1 }));
     this.ball = this.add(new T.Mesh(this.keep(ballG.build()), this.ballMat), 3); this.ball.castShadow = true;
     this.ballState = { x: SOCCER.ball.x, z: SOCCER.ball.z, vx: 0, vz: 0, spinX: 0, spinZ: 0 };
@@ -626,10 +677,10 @@ export class SnowPark {
     this.net.position.set((g.x0 + g.x1) / 2, 1.3, (g.z0 + g.z1) / 2);
     // cocoa tray
     const cm = new Mesher();
-    cm.geo(new T.CylinderGeometry(0.5, 0.5, 0.06, 16), M(0, 0, 0), C(PAL.gold));
-    cm.geo(new T.CylinderGeometry(0.2, 0.17, 0.36, 12), M(0, 0.2, 0), C(PAL.white));
-    cm.geo(new T.CylinderGeometry(0.17, 0.17, 0.02, 12), M(0, 0.37, 0), C('#7a4526'));
-    cm.geo(new T.SphereGeometry(0.09, 8, 6), M(0.05, 0.42, 0), C(PAL.white));
+    cm.put(shape(T.CylinderGeometry, 0.5, 0.5, 0.06, 16), M(0, 0, 0), C(PAL.gold));
+    cm.put(shape(T.CylinderGeometry, 0.2, 0.17, 0.36, 12), M(0, 0.2, 0), C(PAL.white));
+    cm.put(shape(T.CylinderGeometry, 0.17, 0.17, 0.02, 12), M(0, 0.37, 0), C('#7a4526'));
+    cm.put(shape(T.SphereGeometry, 0.09, 8, 6), M(0.05, 0.42, 0), C(PAL.white));
     this.cocoa = this.add(new T.Mesh(this.keep(cm.build()), this.mat)); this.cocoa.position.set(COCOA.pick.x, 1.05, COCOA.pick.z);
     this.setLocked(2, true); this.setLocked(3, true);
   }
@@ -750,18 +801,18 @@ export class GhostSkaters {
     const T = window.THREE; this.W = W; this.scene = scene;
     const body = new Mesher(), coat = new Mesher(), skin = C('#ffd9bf'), white = C('#ffffff');
     // coat (tinted per instance)
-    coat.geo(new T.CapsuleGeometry(0.3, 0.35, 6, 12), M(0, 0.95, 0), white);
-    coat.geo(new T.CapsuleGeometry(0.09, 0.32, 4, 8), M(0.36, 0.95, 0.04, 0, 0, 1.1), white); coat.geo(new T.CapsuleGeometry(0.09, 0.32, 4, 8), M(-0.36, 0.95, 0.04, 0, 0, -1.1), white);
-    coat.geo(new T.SphereGeometry(0.16, 10, 8), M(0, 1.92, 0), white); // helmet pom
+    coat.put(shape(T.CapsuleGeometry, 0.3, 0.35, 6, 12), M(0, 0.95, 0), white);
+    coat.put(shape(T.CapsuleGeometry, 0.09, 0.32, 4, 8), M(0.36, 0.95, 0.04, 0, 0, 1.1), white); coat.put(shape(T.CapsuleGeometry, 0.09, 0.32, 4, 8), M(-0.36, 0.95, 0.04, 0, 0, -1.1), white);
+    coat.put(shape(T.SphereGeometry, 0.16, 10, 8), M(0, 1.92, 0), white); // helmet pom
     // head, ears, legs, board
-    body.geo(new T.SphereGeometry(0.42, 16, 12), M(0, 1.55, 0, 0, 0, 0, 1, 0.95, 0.95), skin);
-    body.geo(new T.SphereGeometry(0.44, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), M(0, 1.6, -0.02), C(PAL.navy));
-    body.geo(new T.ConeGeometry(0.13, 0.26, 6), M(0.24, 2.02, 0, 0, 0, -0.35), C(PAL.coral)); body.geo(new T.ConeGeometry(0.13, 0.26, 6), M(-0.24, 2.02, 0, 0, 0, 0.35), C(PAL.coral));
-    body.geo(new T.SphereGeometry(0.06, 8, 6), M(0.14, 1.6, 0.38), C('#2a1a12')); body.geo(new T.SphereGeometry(0.06, 8, 6), M(-0.14, 1.6, 0.38), C('#2a1a12'));
-    body.geo(new T.CapsuleGeometry(0.1, 0.4, 4, 8), M(0.14, 0.42, 0, 0.2), C(PAL.navy)); body.geo(new T.CapsuleGeometry(0.1, 0.4, 4, 8), M(-0.14, 0.42, 0, -0.2), C(PAL.navy));
-    body.geo(new T.BoxGeometry(0.42, 0.05, 1.3), M(0, 0.12, 0), C(PAL.teal2));
-    body.geo(new T.BoxGeometry(0.3, 0.04, 0.3), M(0, 0.06, 0.4), C(PAL.metal)); body.geo(new T.BoxGeometry(0.3, 0.04, 0.3), M(0, 0.06, -0.4), C(PAL.metal));
-    for (const [x, z] of [[0.16, 0.42], [-0.16, 0.42], [0.16, -0.42], [-0.16, -0.42]]) body.geo(new T.CylinderGeometry(0.06, 0.06, 0.06, 8), M(x, 0.04, z, 0, 0, Math.PI / 2), C(PAL.gold));
+    body.put(shape(T.SphereGeometry, 0.42, 16, 12), M(0, 1.55, 0, 0, 0, 0, 1, 0.95, 0.95), skin);
+    body.put(shape(T.SphereGeometry, 0.44, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), M(0, 1.6, -0.02), C(PAL.navy));
+    body.put(shape(T.ConeGeometry, 0.13, 0.26, 6), M(0.24, 2.02, 0, 0, 0, -0.35), C(PAL.coral)); body.put(shape(T.ConeGeometry, 0.13, 0.26, 6), M(-0.24, 2.02, 0, 0, 0, 0.35), C(PAL.coral));
+    body.put(shape(T.SphereGeometry, 0.06, 8, 6), M(0.14, 1.6, 0.38), C('#2a1a12')); body.put(shape(T.SphereGeometry, 0.06, 8, 6), M(-0.14, 1.6, 0.38), C('#2a1a12'));
+    body.put(shape(T.CapsuleGeometry, 0.1, 0.4, 4, 8), M(0.14, 0.42, 0, 0.2), C(PAL.navy)); body.put(shape(T.CapsuleGeometry, 0.1, 0.4, 4, 8), M(-0.14, 0.42, 0, -0.2), C(PAL.navy));
+    body.put(shape(T.BoxGeometry, 0.42, 0.05, 1.3), M(0, 0.12, 0), C(PAL.teal2));
+    body.put(shape(T.BoxGeometry, 0.3, 0.04, 0.3), M(0, 0.06, 0.4), C(PAL.metal)); body.put(shape(T.BoxGeometry, 0.3, 0.04, 0.3), M(0, 0.06, -0.4), C(PAL.metal));
+    for (const [x, z] of [[0.16, 0.42], [-0.16, 0.42], [0.16, -0.42], [-0.16, -0.42]]) body.put(shape(T.CylinderGeometry, 0.06, 0.06, 0.06, 8), M(x, 0.04, z, 0, 0, Math.PI / 2), C(PAL.gold));
     this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
     this.coatMesh = new T.InstancedMesh(coat.build(), this.mat, 4); this.bodyMesh = new T.InstancedMesh(body.build(), this.mat, 4);
     for (let i = 0; i < 4; i++) this.coatMesh.setColorAt(i, C(TINTS[i]));
