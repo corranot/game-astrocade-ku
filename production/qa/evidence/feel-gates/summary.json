@@ -87,5 +87,49 @@
    "why": "",
    "secs": 35
   }
+ },
+ "reel-and-hatch": {
+  "guidance": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 61,
+   "at": "2026-12-04T11:06:49.836Z",
+   "commit": "e9369cd"
+  },
+  "joystick": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 359,
+   "at": "2026-12-04T11:01:46.861Z",
+   "commit": "e9369cd"
+  },
+  "perf": {
+   "verdict": "FAIL",
+   "why": "potato cold load: interactive at null ms > 5000; host too noisy to judge play: reference p50 10/13 ms, p95 14.3/23.5 ms, hitches 0/0 (healthy ~8); re-run; unverified: potato main thread p50 23.7 ms > 16.7; unverified: potato main thread p95 44.9 ms > 25; unverified: 20 hitch(es): frame gap > 100 ms after the first 3 s",
+   "secs": 112,
+   "at": "2026-12-04T11:03:39.148Z",
+   "commit": "e9369cd"
+  },
+  "panel": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 40,
+   "at": "2026-12-04T11:04:18.949Z",
+   "commit": "e9369cd"
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 47,
+   "at": "2026-12-04T11:05:06.339Z",
+   "commit": "e9369cd"
+  },
+  "findings": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 43,
+   "at": "2026-12-04T11:05:48.931Z",
+   "commit": "e9369cd"
+  }
  }
 }
