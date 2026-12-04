@@ -1,6 +1,6 @@
-| Game | joystick | perf | panel | ftue | findings | guidance |
-|---|---|---|---|---|---|---|
-| dish-stack-frenzy | N/A | PASS | PASS | PASS | PASS | PASS |
-| holopop-card-shop | N/A | PASS | PASS | PASS | PASS | PASS |
-| reel-and-hatch | PASS | FAIL | PASS | PASS | PASS | PASS |
-| sunset-carnival | - | - | - | PASS | - | - |
+| Game | joystick | perf | panel | ftue | findings | guidance | ghost | visible |
+|---|---|---|---|---|---|---|---|---|
+| dish-stack-frenzy | N/A | FAIL | PASS | PASS | PASS | PASS | PASS | - |
+| holopop-card-shop | N/A | PASS | PASS | PASS | PASS | PASS | - | - |
+| reel-and-hatch | PASS | FAIL | PASS | PASS | PASS | PASS | - | - |
+| sunset-carnival | - | - | - | PASS | - | - | - | - |

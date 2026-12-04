@@ -126,6 +126,7 @@ jobs:
             [ "$d" = tools/fixtures/ftue-bad/ ] && continue # run once, with ftue-good
             if [ "$d" = tools/fixtures/ftue-good/ ]; then node tools/ftue-check.js --self-test || { echo "::error::ftue-check self-test failed"; fail=1; }; continue; fi
             if [ "$d" = tools/fixtures/guidance/ ]; then node tools/guidance-check.js --self-test || { echo "::error::guidance-check self-test failed"; fail=1; }; continue; fi
+            if [ "$d" = tools/fixtures/ghost/ ]; then node tools/ghost-check.js --self-test || { echo "::error::ghost-check self-test failed"; fail=1; }; continue; fi
             [ -f "$d/index.html" ] && [ -f "$d/README.upload.md" ] || continue # games only
             node tools/ui-lint.js "$d" "/tmp/ui-lint/$(basename "$d")" > /tmp/ui-lint.txt 2>/dev/null || { echo "::error::$d has UI defects (node tools/ui-lint.js $d)"; fail=1; }
             grep -v '^WARN' /tmp/ui-lint.txt || true

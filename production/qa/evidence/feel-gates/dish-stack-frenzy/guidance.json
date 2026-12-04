@@ -13,15 +13,15 @@
  "info": {
   "goalAtStart": "Tap matching dishes to stack",
   "hintsBefore": 1,
-  "hintAfterMs": 4088,
+  "hintAfterMs": 4081,
   "hint": [
    {
     "kind": "dom",
     "cx": 286,
-    "cy": 640,
+    "cy": 629,
     "cls": "hand-in",
     "text": "Tap",
-    "area": 0.012,
+    "area": 0.008,
     "intercepts": false,
     "animated": true,
     "hand": true,
@@ -43,11 +43,11 @@
    },
    {
     "kind": "dom",
-    "cx": 116,
+    "cx": 139,
     "cy": 478,
     "cls": "gspot-t gs-t guide-tip",
-    "text": "Tap matching dishes to stack",
-    "area": 0.032,
+    "text": "Plates, bowls or mugs: pick one kind",
+    "area": 0.038,
     "intercepts": false,
     "animated": false,
     "hand": false,
@@ -56,10 +56,10 @@
    {
     "kind": "dom",
     "cx": 78,
-    "cy": 640,
+    "cy": 629,
     "cls": "hand-in",
     "text": "Tap",
-    "area": 0.01,
+    "area": 0.007,
     "intercepts": false,
     "animated": true,
     "hand": true,
@@ -67,7 +67,7 @@
    }
   ],
   "escalates": true,
-  "actionAt": "hint centre 286,640",
+  "actionAt": "hint centre 286,629",
   "afterAction": [],
   "failScreen": {
    "buttons": [

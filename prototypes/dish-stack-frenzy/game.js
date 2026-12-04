@@ -122,13 +122,15 @@ class DishStackApp {
     ensureDaily(this.s, Date.now()); rollWeek(this.s, Date.now());
     this.mods = playerMods(this.s, cfg);
 
-    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+    const coarse = typeof lib !== 'undefined' && typeof lib.shouldUseTouchControls === 'function' ? !!lib.shouldUseTouchControls() : typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
     this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow, cfg.quality.maxDprMin];
     this.qTop = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0; this.highT = 0;
-    // boot on the floor tier (DPR 1) and climb to the device's top tier after smooth frames: a slow phone is
-    // interactive at once instead of stepping down from a sharp start (potato gate: 12.8 s to interactive at DPR 1.5)
-    this.qStep = this.dprSteps.length - 1;
+    // One fixed look from the first frame to the last: the device's tier is chosen once at boot and never switches
+    // mid-play (a mid-play DPR, material or texture switch reallocates buffers or builds shaders: a visible hitch), and
+    // the canvas always draws at the screen's full pixel ratio (capped at 2) so the kitchen stays sharp. Frame cost is
+    // kept down by draw calls and particle counts, never by resolution.
+    this.qStep = this.qTop; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas = root.querySelector('#cv');
     root.classList.toggle('lite', this.qStep >= 2);
     TEX.aniso = this.qStep >= this.dprSteps.length - 1 ? 1 : cfg.quality.aniso; // before the kitchen paints its textures
@@ -146,7 +148,7 @@ class DishStackApp {
     this.blitScene.add(this.blitAA, this.blitFx);
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
-    this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? cfg.quality.shadowEveryMin : this.qStep === this.qTop ? cfg.quality.shadowEvery : cfg.quality.shadowEveryLow;
+    this.shadowEvery = 1; // shadows refresh every frame: an even cost per frame, no spike every Nth frame (a 512 map)
     this.scene = new T3.Scene(); this.scene.background = new T3.Color('#C4B295');
     this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 60);
     this.hemi = new T3.HemisphereLight('#FFF5E4', '#B8A898', 0.95 * 2.2);
@@ -155,8 +157,6 @@ class DishStackApp {
     sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
     this.fill = new T3.DirectionalLight('#C9E4F5', 0.35 * 2.4); this.fill.position.set(6, 5, 8);
     this.scene.add(this.hemi, sun, sun.target, this.fill);
-    this.hemiBase = new T3.Color('#FFF5E4'); this.hemiFever = new T3.Color('#FFCF7A'); this.feverK = 0;
-    this.sunBase = new T3.Color('#FFF3DC'); this.sunFever = new T3.Color('#FFC46B');
 
     this.kitchen = new Kitchen(this.scene, this.s.activeKitchen, this.quality);
     this.dishes = new DishField(this.scene, this.s.equippedSet);
@@ -167,6 +167,8 @@ class DishStackApp {
 
     this.buildHud();
     this.resize();
+    // labels fitted before their web font arrived (Hindi, Bengali, Arabic) are fitted again once it has
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.refit());
     this.newShift(true);
     this.on(window, 'resize', () => this.resize());
     this.on(document, 'visibilitychange', () => { this.audio.setHidden(document.hidden); if (document.hidden && !this.edit) this.bridge.flush(this.s); });
@@ -175,6 +177,7 @@ class DishStackApp {
       this.bridge.loadInto(() => this.s, (m) => this.adoptSave(m));
     } else this.hud.classList.add('edit');
     window.__started = true;
+    try { if (typeof lib !== 'undefined' && lib.log) lib.log('ready: ' + (this.edit ? 'edit' : 'play') + ', ' + this.quality); } catch (e) { /* optional */ }
     this.last = performance.now();
     this.setLambert(this.qStep >= 2); this.setAniso(); this.prewarm(); this.present();
     const sp = document.getElementById('splash'); if (sp) sp.remove(); // the static splash painted before any script ran
@@ -202,7 +205,7 @@ class DishStackApp {
 
   // ---------- shifts and dish views ----------
   newShift(first) {
-    this.shiftNo++;
+    this.shiftNo++; this.hideShareChip();
     const firstEver = first && !this.s.ftueDone && this.s.activeKitchen === 1;
     const charge = this.shift ? (this.shift.fever.on ? 0 : this.shift.fever.charge) : 0;
     if (this.shift && this.shift.fever.on) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); }
@@ -308,7 +311,8 @@ class DishStackApp {
     if (res.mega) got.push(...bumpDaily(this.s, 'mega', 1));
     for (const b of got) this.toast(T('bountyDone', { c: b.coins }), 'cool');
     if (res.mega) this.queueBeat({ kind: 'mega', pri: 3, dur: 1.1, target: { x: cab.cx, y: 3.1, z: cab.z }, stop: 0.08, box: true });
-    if (newBest && res.n >= 5) this.toast(T('newBest'), 'cool');
+    if (newBest && res.n >= 5) { this.toast(T('newBest'), 'cool'); this.offerShare('best', res.n); }
+    else if (res.mega) this.offerShare('mega', res.n);
     if (res.refill) { this.toast(T('rushWave', { n: this.cfg.shift.rushWaveTrips }), 'warm'); sh.slots.forEach((d, i) => { if (d && !this.views[i]) this.spawnSlot(i, d, 0.03 * i); }); }
     if (this.ftue === 2) this.setFtue(3);
     else if (this.ftue === 3) this.endFtue(true, true);
@@ -395,7 +399,7 @@ class DishStackApp {
       this.transT = this.cfg.shift.transitionSec;
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     } else if (end === 'wrap') {
-      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); this.renderWrap();
+      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); this.chefLine = ''; this.hideShareChip(); this.wrapFresh = true; this.renderWrap(); this.wrapFresh = false; this.askChef();
       const wb = this.el && this.el.wrap.firstElementChild; if (wb) wb.classList.add('enter');
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     }
@@ -448,12 +452,7 @@ class DishStackApp {
     } else if (this.edit) this.demo(gdt);
     this.timers(dt);
     this.animate(gdt);
-    // Sparkle Fever: the kitchen warms to golden hour and eases back when it ends
-    const fk = this.shift && this.shift.fever.on ? 1 : 0;
-    if (Math.abs(fk - this.feverK) > 1e-3) {
-      this.feverK += (fk - this.feverK) * Math.min(1, dt * 3);
-      this.hemi.color.copy(this.hemiBase).lerp(this.hemiFever, this.feverK); this.sun.color.copy(this.sunBase).lerp(this.sunFever, this.feverK);
-    }
+    // Sparkle Fever keeps the kitchen's normal light: no screen tint (owner, 4 Dec); the HUD Fever pill shows it
     this.kitchen.update(gdt);
     this.vfx.ambient(gdt, true, () => this.gleamPos());
     this.camUpdate(dt);
@@ -469,7 +468,7 @@ class DishStackApp {
     const sh = this.shift, ev = stepShift(sh, DT, this.mods, this.ev, this.cfg);
     if (ev.spill) this.onSpill(ev.spill);
     if (ev.feverStart) this.onFeverStart();
-    if (ev.feverEnd) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); this.afterEnd(ev.end); }
+    if (ev.feverEnd) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); this.afterEnd(ev.end); if (!ev.end) this.offerShare('', this.s.bestStack); }
     if (sh.stack.length && Math.abs(sh.a) > 16) this.audio.rattle();
   }
 
@@ -604,34 +603,6 @@ class DishStackApp {
   }
 
   /**
-   * Tier change: the lite tiers switch to Lambert at once (their shaders were built at boot). Back to PBR only once its
-   * shaders are built off the main thread (KHR_parallel_shader_compile): a stand-in group with the PBR materials is
-   * compiled against the live lights, then the swap is free. A GPU without parallel compile keeps the Lambert look
-   * rather than stall the game for a mid-play compile.
-   */
-  wantLambert(on) {
-    if (on === !!this.lambert) return;
-    if (on) { this.setLambert(true); return; }
-    if (this.pbrReady) { this.setLambert(false); return; }
-    const r = this.renderer;
-    if (this.pbrWarm || !r.compileAsync || !r.extensions.has('KHR_parallel_shader_compile')) return;
-    const T3 = window.THREE, g = new T3.Group(), seen = new Set();
-    this.scene.traverse((o) => {
-      const m = o.material, pm = m && this.matTwin && this.matTwin.get(m);
-      if (!pm || m.type !== 'MeshLambertMaterial' || seen.has(pm)) return;
-      seen.add(pm);
-      const s = o.isInstancedMesh ? new T3.InstancedMesh(o.geometry, pm, 1) : new T3.Mesh(o.geometry, pm);
-      if (o.isInstancedMesh && o.instanceColor) s.instanceColor = new T3.InstancedBufferAttribute(new Float32Array(3).fill(1), 3);
-      s.castShadow = o.castShadow; s.receiveShadow = o.receiveShadow; s.frustumCulled = false; g.add(s);
-    });
-    this.pbrWarm = r.compileAsync(g, this.camera, this.scene).catch(() => {}).then(() => {
-      this.pbrReady = true;
-      for (const s of g.children) if (s.isInstancedMesh) s.dispose();
-      if (!this.destroyed && this.qStep < 2) this.setLambert(false);
-    });
-  }
-
-  /**
    * Builds every shader, shadow-depth ones included, before the first frame: each empty instanced batch draws one
    * (hidden under the splash) with a shadow refresh, then the real first frame redraws the shadows clean. Without it the
    * first shadow refresh after the tray is dealt compiled 5 shaders mid-play (potato gate hitch).
@@ -646,22 +617,25 @@ class DishStackApp {
 
   /** Draws the scene into the offscreen target (4x MSAA above the floor tier, none on it), then blits it to the screen. */
   present() {
-    const r = this.renderer, v = r.getDrawingBufferSize(this.dbs), rt = this.rt, n = this.qStep >= this.dprSteps.length - 1 ? 0 : this.cfg.quality.msaa;
+    const r = this.renderer, v = r.getDrawingBufferSize(this.dbs), rt = this.rt, n = this.dpr >= 1.75 ? 0 : this.cfg.quality.msaa; // a 2x screen is sharp without MSAA (a plain blit, no FXAA blur)
     if (rt.samples !== n) { rt.dispose(); rt.samples = n; }
     if (rt.width !== v.x || rt.height !== v.y) rt.setSize(v.x, v.y);
     r.setRenderTarget(rt); r.render(this.scene, this.camera);
-    this.blitAA.visible = n > 0; this.blitFx.visible = n === 0; this.blitFx.material.uniforms.px.value.set(1 / v.x, 1 / v.y);
+    this.blitAA.visible = true; this.blitFx.visible = false; this.blitFx.material.uniforms.px.value.set(1 / v.x, 1 / v.y);
     r.setRenderTarget(null); r.render(this.blitScene, this.blitCam);
   }
 
   // ---------- camera ----------
+  /** Re-fits every HUD text the game wrote (after a font load or a resize). */
+  refit() { if (this.el) for (const el of this.txt.keys()) if (el.nodeType === 1 && el.isConnected) this.fit(el); }
   resize() {
     const w = Math.max(1, this.root.clientWidth), h = Math.max(1, this.root.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
-    this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false);
     this.W = w; this.H = h;
     this.fitCamera();
     this.layoutWorldUi();
+    this.refit();
   }
 
   /** Frames cabinets, stack and rack between the HUD and the bottom edge at any aspect. */
@@ -681,7 +655,7 @@ class DishStackApp {
     const ex = xs[xs.length - 1] + cw / 2, dw = cw - 0.12, a = 1.2566, tipX = ex - 0.06 - dw * Math.cos(a), tipZ = L.cabFront + 0.04 + dw * Math.sin(a);
     for (const sx of [-1, 1]) {
       for (const y of [L.cabBottom - 0.55, L.cabTop + 0.1]) { pts.push([sx * ex, y, L.cabFront]); wpts.push([sx * ex, y, L.cabFront]); }
-      for (const y of [L.cabBottom, L.cabTop]) wpts.push([sx * tipX, y, tipZ]);
+      // open door tips may run off the side edge: framing the bodies, not the swung-out doors, draws the play larger
       for (const z of [L.door.z0, L.door.z1 + 0.1]) pts.push([sx * 2.65, 0.25, z]);
     }
     pts.push([0, L.islandTop + 2.3, L.stack.z]);
@@ -752,26 +726,18 @@ class DishStackApp {
   }
   setBox(on) { for (const id of ['#lbox-t', '#lbox-b']) this.root.querySelector(id).classList.toggle('on', on); }
 
+  /**
+   * Frame-rate watch with hitch-free knobs only: sustained slow frames thin the particles (vfx.lite) and come back
+   * after smooth seconds. Resolution, materials and textures never change mid-play (each change would itself stutter).
+   */
   perf(dt) {
     this.fpsT += dt; this.fpsN++;
     if (this.fpsT < 0.5) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
     if (fps < this.cfg.quality.lowFps) this.lowT += 0.5; else this.lowT = 0;
     if (fps >= this.cfg.quality.highFps) this.highT += 0.5; else this.highT = 0;
-    if (this.highT >= (this.qStep >= 2 ? this.cfg.quality.bootClimbSec : this.cfg.quality.highFpsSec) && this.qStep > this.qTop) {
-      this.highT = 0; this.qStep--;
-      if (this.qStep === this.qTop) { this.vfx.lite = this.quality === 'low'; this.shadowEvery = this.cfg.quality.shadowEvery; }
-      else this.shadowEvery = this.cfg.quality.shadowEveryLow;
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep])); this.renderer.setSize(this.W, this.H, false);
-      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso(); this.wantLambert(this.qStep >= 2);
-    }
-    // the floor tier (DPR 1, rare shadow refresh) is there for phones still slow on the low tier
-    if (this.lowT >= this.cfg.quality.lowFpsSec && this.qStep < this.dprSteps.length - 1) {
-      this.lowT = 0; this.qStep++; this.vfx.lite = true; this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? this.cfg.quality.shadowEveryMin : this.cfg.quality.shadowEveryLow;
-      const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
-      this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.W, this.H, false);
-      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso(); this.wantLambert(this.qStep >= 2);
-    }
+    if (this.lowT >= this.cfg.quality.lowFpsSec && !this.vfx.lite) { this.lowT = 0; this.vfx.lite = true; }
+    if (this.highT >= this.cfg.quality.highFpsSec && this.vfx.lite && this.quality !== 'low') { this.highT = 0; this.vfx.lite = false; }
   }
 
   haptic(kind) { this.bridge.haptic(kind); }
@@ -863,7 +829,7 @@ class DishStackApp {
     if (best >= 0 && bestM >= 0 && bestM !== best && bdM <= bd + this.cfg.input.forgiveness * this.uiScale()) return bestM;
     return best;
   }
-  uiScale() { return clamp(Math.min(this.W / 360, this.H / 780), 1, 2); }
+  uiScale() { return clamp(Math.min(this.W / 360, this.H / 780) * 1.15, 1.15, 2.3); } // matches index.html --u (UI 15% larger on phones)
 
   // ---------- HUD ----------
   buildHud() {
@@ -879,6 +845,7 @@ class DishStackApp {
 <button class="act" id="b-drop" hidden>${svg('back')}<span data-k="drop"></span></button>
 <button class="act" id="b-shelf" hidden>${svg('shelf')}<span data-k="shelfIt"></span></button>
 <button class="act" id="b-tray" hidden>${svg('tray')}<span data-k="upperTray"></span></button>
+<button class="act sharechip" id="b-sharechip" hidden>${svg('share')}<span data-k="share"></span><b class="sc-n"></b></button>
 <div class="chip" id="chip-n" hidden></div>
 <div class="chip" id="chip-w" hidden></div>
 <div class="combo" id="combo" hidden><div class="tn" id="combo-n"></div><div class="tc" id="combo-c"></div><div class="tb" id="combo-b" hidden></div></div>
@@ -895,7 +862,7 @@ class DishStackApp {
     this.el = {
       coins: q('#v-coins'), trips: q('#v-trips'), fever: q('#c-fever'), feverT: q('#t-fever'), feverF: q('#f-fever'),
       up: q('#b-up'), menu: q('#b-menu'), goal: q('#goal'),
-      labels: q('#labels'), drop: q('#b-drop'), shelf: q('#b-shelf'), tray: q('#b-tray'), chipN: q('#chip-n'), chipW: q('#chip-w'),
+      labels: q('#labels'), drop: q('#b-drop'), shelf: q('#b-shelf'), tray: q('#b-tray'), chipN: q('#chip-n'), shareChip: q('#b-sharechip'), chipW: q('#chip-w'),
       combo: q('#combo'), comboN: q('#combo-n'), comboC: q('#combo-c'), comboB: q('#combo-b'), banner: q('#banner'), bannerT: q('#banner-t'), bannerS: q('#banner-s'), bannerSt: q('#banner-st'),
       toast: q('#toast'), ftue: q('#ftue'), ftueSt: q('#ftue-st'), ftueTx: q('#ftue-tx'), ftueSkip: q('#ftue-skip'), ftueCard: q('#ftue-card'), hand: q('#hand'), handL: q('#hand-l'), gspot: q('#gspot'), gspotT: q('#gspot-t'), ftueOk: null,
       wrap: q('#wrap'), modal: q('#modal'), sweep: q('#sweep'), slam: q('#slam'), top: q('.top'), row4: q('.row4')
@@ -909,6 +876,7 @@ class DishStackApp {
     this.offs.push(onTap(this.el.up, () => this.openModal('upgrades')));
     this.offs.push(onTap(this.el.menu, () => this.openModal('menu')));
     this.offs.push(onTap(this.el.ftueSkip, () => this.endFtue(true)));
+    this.offs.push(onTap(this.el.shareChip, () => { const a = this.shareAsk || {}; this.share(a.moment, a.n); }));
     this.lastInput = performance.now();
     // action buttons act on the press itself (no lift needed, so a lost lift or reused pointer id still works)
     const press = (el, fn) => this.on(el, 'pointerdown', (e) => { this.gesture = null; if (e.button > 0) return; this.audio.unlock(); fn(); });
@@ -936,8 +904,9 @@ class DishStackApp {
     this.camera.updateMatrixWorld();
     this.cabLabels.forEach((el, i) => { const c = this.kitchen.cabinetRect(i), p = this.project(c.cx, c.y0 - 0.02, c.z + 0.05); el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; });
     const sb = this.project(L.stack.x, L.islandTop + 0.5, L.stack.z), edge = this.project(-0.95, L.islandTop + 0.5, L.stack.z), edgeR = this.project(0.95, L.islandTop + 0.5, L.stack.z);
-    const m = 8, rtl = isRTL(); // edge margin on the 8 px grid at every phone size, like the HUD's --m
-    const left = rtl ? this.el.shelf : this.el.drop, right = rtl ? this.el.drop : this.el.shelf;
+    const m = 8; // edge margin on the 8 px grid at every phone size, like the HUD's --m
+    // one layout for every language: Arabic flips only its text, never the controls (owner, 4 Dec)
+    const left = this.el.drop, right = this.el.shelf;
     // Drop, Upper Tray and SHELF IT! sit in one action bar along the bottom edge; the chips sit beside the stack.
     const by = this.H - m - 22 * u;
     for (const el of [left, right, this.el.tray]) { el.style.top = by + 'px'; el.style.maxWidth = ''; }
@@ -946,8 +915,8 @@ class DishStackApp {
     right.style.right = side + 'px'; right.style.left = 'auto';
     this.el.tray.style.right = 'auto'; this.el.tray.style.transform = 'translate(-50%,-50%)';
     const lc = Math.max((m + edge.x) / 2, edge.x - 64 * u), rc = Math.min((edgeR.x + this.W - m) / 2, edgeR.x + 64 * u);
-    this.el.chipN.style.left = (rtl ? lc : rc) + 'px'; this.el.chipN.style.top = (sb.y - 12 * u) + 'px';
-    this.el.chipW.style.left = (rtl ? rc : lc) + 'px'; this.el.chipW.style.top = (sb.y - 12 * u) + 'px';
+    this.el.chipN.style.left = rc + 'px'; this.el.chipN.style.top = (sb.y - 12 * u) + 'px';
+    this.el.chipW.style.left = lc + 'px'; this.el.chipW.style.top = (sb.y - 12 * u) + 'px';
     const cb = this.project(0, L.cabBottom - 0.5, L.cabFront);
     const lb = Math.max(0, ...this.cabLabels.map((el) => el.offsetTop + el.offsetHeight));
     this.labelY = Math.max(cb.y, lb + 8 * u);
@@ -1029,6 +998,7 @@ class DishStackApp {
       this.setCls(e.chipW, 'w1', wl === 1); this.setCls(e.chipW, 'w2', wl === 2);
       this.setCls(e.shelf, 'go', this.ftue === 2 || wl > 0 || sh.fever.on);
     }
+    this.rumble(has && bar && !sh.fever.on && stackHeight(sh) > this.mods.safeHeight && wobbleLevel(sh, this.cfg) === 2);
     if (this.kitchen.k.upper) {
       const up = sh.slots.slice(LOWER).some(Boolean);
       this.setHidden(e.tray, !up && !sh.trayOpen);
@@ -1085,7 +1055,7 @@ class DishStackApp {
 
   applyLang() {
     if (this.edit || !this.el) return;
-    this.root.dir = isRTL() ? 'rtl' : 'ltr';
+    this.root.dir = 'ltr'; this.root.classList.toggle('txt-rtl', isRTL()); // RTL text, LTR layout
     document.documentElement.lang = getLang();
     for (const n of this.hud.querySelectorAll('[data-k]')) { const s = T(n.dataset.k); if (n.textContent !== s) { n.textContent = s; } }
     this.el.ftueSkip.textContent = T('skip');
@@ -1100,6 +1070,46 @@ class DishStackApp {
     const cur = getLang(), next = LANGS[(LANGS.indexOf(cur) + 1) % LANGS.length];
     this.s.lang = next; setLang(next); this.audio.ui(); this.applyLang(); this.save();
   }
+  /** One short, warm chef remark on the shift card, written for this run's numbers in the player's language. Optional:
+   * the card is complete without it, so any failure or a slow reply (5 s) just leaves it out. */
+  askChef() {
+    if (typeof lib === 'undefined' || typeof lib.llm !== 'function' || this.edit) return;
+    const sh = this.shift, id = this.shiftNo, name = { en: 'English', ar: 'Arabic', es: 'Spanish', vi: 'Vietnamese', hi: 'Hindi', bn: 'Bengali', id: 'Indonesian' }[getLang()] || 'English';
+    const facts = `Shift ${id}, ${Math.round((1 - dishesLeft(sh) / Math.max(1, sh.total)) * 100)}% of the dishes put away, ${dishesLeft(sh)} left, +${sh.coins} coins, best stack ever ${this.s.bestStack}.`;
+    const ask = lib.llm({ messages: [{ role: 'user', content: facts }],
+      systemPrompt: `You are the cheerful head chef of a cozy kitchen game where the player stacks dishes from a dishwasher onto shelves. Reply in ${name} with one short encouraging remark about this shift, at most 8 words, no emoji, no quotes.`,
+      config: { temperature: 0.9, maxOutputTokens: 40 } });
+    Promise.race([ask, new Promise((r) => setTimeout(() => r(null), 5000))]).then((res) => {
+      const t = res && typeof res.text === 'string' ? res.text.replace(/["\u201c\u201d]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+      if (t && this.wrapOpen && this.shiftNo === id) { this.chefLine = t; this.renderWrap(); }
+    }).catch(() => {});
+  }
+
+  /** Low rumble only while the stack is about to spill (coral wobble); stops the moment it is safe or gone. */
+  rumble(on) {
+    if (typeof lib === 'undefined' || !lib.haptics) return;
+    const now = performance.now();
+    if (on && (!this.rumbling || now - this.rumbleAt > 4000)) { this.rumbleAt = now; lib.haptics.start({ intensity: 0.35, sharpness: 0.3 }); }
+    else if (!on && this.rumbling) lib.haptics.stop();
+    this.rumbling = on;
+  }
+
+  /** First tap arms (3 s); the second wipes the save and restarts in place as a brand-new player (tutorial again,
+   * sound on, current language kept). No page reload: the host frame may block it. */
+  resetProgress() {
+    if (!this.resetArmed) { this.resetArmed = true; this.renderModal(); clearTimeout(this.resetT); this.resetT = setTimeout(() => { this.resetArmed = false; if (this.modal === 'menu') this.renderModal(); }, 3000); return; }
+    clearTimeout(this.resetT); this.resetArmed = false;
+    const prevSet = this.s.equippedSet, lang = this.s.lang;
+    this.closeModal(); this.endFtue(false); this.wrapOpen = false; this.renderWrap();
+    if (this.shift && this.shift.fever.on) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); }
+    this.s = createState(); this.s.lang = lang; ensureDaily(this.s, Date.now()); rollWeek(this.s, Date.now());
+    this.rank = null; this.audio.setMuted(false); this.mods = playerMods(this.s, this.cfg);
+    if (this.s.equippedSet !== prevSet) this.dishes.setSet(this.s.equippedSet);
+    this.switchKitchen(1, false); // fresh kitchen: shelves and piles cleared
+    this.shiftNo = 0; this.newShift(true); // first-ever shift: the tutorial starts
+    this.bridge.reset(this.s);
+  }
+
   toggleMute() { this.s.muted = !this.s.muted; this.audio.unlock(); this.audio.setMuted(this.s.muted); this.save(); if (this.modal === 'menu') this.renderModal(); }
   /** Labels of the Menu sheet's tiles that change while it is open (vault timer, weekly place, sound, language). */
   menuState() {
@@ -1362,14 +1372,16 @@ class DishStackApp {
     const left = dishesLeft(sh);
     this.el.wrap.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog">
       <div class="modal-title">${esc(T('shiftWrap', { p: pct }))}</div>
+      ${this.chefLine ? `<div class="wrap-chef">${esc(this.chefLine)}</div>` : ''}
       <div class="stat"><span>${esc(T('coins'))}</span><b class="num">+${fmt(sh.coins)}</b></div>
       <div class="stat"><span>${esc(T('weekScore'))}</span><b class="num">${fmt(this.s.weeklyScore)}</b></div>
       ${left ? `<div class="wrap-hint"><b>${esc(T('wrapLeft', { n: left }))}</b><span>${esc(T('wrapTip'))}</span></div>` : ''}
       ${tripC !== null ? `<div class="wrap-up${can ? ' can' : ''}"><button class="big-btn alt${can ? '' : ' off'}" id="w-up">${svg('up')}<span>${esc(T('up_trips'))}</span><span class="cost">${svg('coin')}<span class="num">${fmt(tripC)}</span></span></button>${can ? '' : `<div class="wrap-earn">${esc(T('wrapEarn', { n: fmt(tripC - this.s.coins) }))}</div>`}</div>` : ''}
       <button class="big-btn" id="w-next">${esc(T('nextLoad'))}</button>
-      <div class="btns"><button class="big-btn alt" id="w-share">${svg('share')}${esc(T('share'))}</button></div>
+      <button class="big-btn alt brag" id="w-share">${svg('share')}<span>${esc(T('share'))}</span><span class="brag-n">${svg('plate')}<span class="num">${Math.max(1, this.s.bestStack)}</span></span></button>
     </div></div>`;
     this.placeToast();
+    if (this.wrapFresh) { const bg = this.el.wrap.firstElementChild; bg.classList.add('enter'); for (const b of bg.querySelectorAll('.stat .num')) this.rollNum(b); }
     onTap(this.el.wrap.querySelector('#w-next'), () => this.nextLoad());
     this.outside(this.el.wrap, () => this.nextLoad());
     const up = this.el.wrap.querySelector('#w-up');
@@ -1377,9 +1389,75 @@ class DishStackApp {
     onTap(this.el.wrap.querySelector('#w-share'), () => this.share());
   }
 
-  share() {
-    this.bridge.shareMoment(T('shareTitle'), T('shareText', { n: Math.max(1, this.s.bestStack), s: fmt(this.s.weeklyScore) }));
-    this.audio.ui();
+  /** Counts a number label up from 0 to its value in 0.6 s (eased), keeping its prefix and formatting. */
+  rollNum(el) {
+    const txt = el.textContent, to = Number(txt.replace(/[^0-9]/g, '')), pre = txt.startsWith('+') ? '+' : '';
+    if (!to) return; const t0 = performance.now();
+    const step = (t) => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = pre + fmt(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); else el.textContent = txt; };
+    el.textContent = pre + '0'; requestAnimationFrame(step);
+  }
+
+  /** Shares a card. `moment` is the peak that offered it: 'best' (new best stack), 'mega' (mega stack), 'fever' (Sparkle
+   * Fever just ended), or none (the wrap card); `n` is the stack it brags about. */
+  share(moment = '', n = 0) {
+    n = Math.max(1, n || this.s.bestStack);
+    const head = moment === 'best' ? T('newBest') : moment === 'mega' ? T('megaStack') : '';
+    const text = T('shareText', { n, s: fmt(this.s.weeklyScore) }), title = (head ? head + ' ' : '') + T('shareHead', { n });
+    let image = null; try { image = this.shareCard(n, head); } catch (e) { /* the share still goes out with the game's cover */ }
+    this.bridge.shareMoment({ image, title: title.slice(0, 48), description: text.slice(0, 120), text: text.slice(0, 140) });
+    this.audio.kit('sparkle', 0.3); this.hideShareChip();
+  }
+
+  /** At a peak moment a Share chip springs in on the wall under the HUD for 6 s; it never covers a control or the goal. */
+  offerShare(moment, n) {
+    if (this.edit || !this.el || this.ftue) return;
+    const el = this.el.shareChip, u = this.uiScale(), m = 8;
+    this.shareAsk = { moment, n };
+    el.querySelector('.sc-n').textContent = String(n);
+    const th = this.el.toast.offsetHeight || 38 * u, ct = this.project(0, LAYOUT.cabTop + 0.06, LAYOUT.cabFront).y;
+    let y = this.hudBottom() + 8 * u + (this.toastHigh ? th + 8 * u : 0) + 22 * u;
+    if (y + 22 * u > ct) y = this.hudBottom() + 8 * u + 22 * u;
+    el.style.top = y + 'px'; el.style.right = m + 'px';
+    el.hidden = false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+    clearTimeout(this.shareChipT); this.shareChipT = setTimeout(() => this.hideShareChip(), 6000);
+  }
+  hideShareChip() { clearTimeout(this.shareChipT); if (this.el && this.el.shareChip) this.el.shareChip.hidden = true; }
+
+  /** 720x1080 share card: title, a ribbon with the moment, a live shot of the kitchen under sun rays and sparkles, the
+   * stack and this week's score, and a "beat it" line. The band y 940-1041 stays clear for the preview's PLAY button.
+   * Rendered and copied in one task so the WebGL frame is not blank. Arabic only runs its text right-to-left. */
+  shareCard(n, head = '') {
+    const W = 720, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), rtl = isRTL(), font = (w, px) => `${w} ${px}px "Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Noto Sans",sans-serif`;
+    const fitText = (t, x, y, maxW, w, px, fill, stroke) => { let p = px; c.font = font(w, p); while (c.measureText(t).width > maxW && p > 18) c.font = font(w, --p); if (stroke) { c.lineWidth = Math.max(4, p / 6); c.strokeStyle = stroke; c.lineJoin = 'round'; c.strokeText(t, x, y); } c.fillStyle = fill; c.fillText(t, x, y); };
+    const round = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    const star = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * 0.32 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); };
+    c.direction = rtl ? 'rtl' : 'ltr'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ff9f43'); g.addColorStop(0.45, '#ffc977'); g.addColorStop(1, '#f3d9b0'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // sun rays from behind the frame, then a warm glow
+    const cx = W / 2, cy = 420; c.save(); c.globalAlpha = 0.22; c.fillStyle = '#fff6d8';
+    for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, 900, a, a + Math.PI / 18); c.closePath(); c.fill(); }
+    c.restore(); const rg = c.createRadialGradient(cx, cy, 60, cx, cy, 460); rg.addColorStop(0, 'rgba(255,248,214,.75)'); rg.addColorStop(1, 'rgba(255,248,214,0)'); c.fillStyle = rg; c.fillRect(0, 0, W, H);
+    fitText(T('title'), W / 2, 70, W - 80, 800, 62, '#fff', '#a8461b');
+    // the kitchen, rendered now and cover-cropped into a framed shot with a drop shadow
+    this.present(); const src = this.renderer.domElement, fx = 52, fy = 168, fw = 616, fh = 480;
+    const s = Math.max(fw / src.width, fh / src.height), sw = fw / s, sh = fh / s, sx = (src.width - sw) / 2, sy = Math.max(0, (src.height - sh) * 0.9);
+    c.save(); c.shadowColor = 'rgba(90,40,10,.45)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.fillStyle = '#fff4e3'; round(fx - 10, fy - 10, fw + 20, fh + 20, 44); c.fill(); c.restore();
+    c.save(); round(fx, fy, fw, fh, 36); c.clip(); c.drawImage(src, sx, sy, sw, sh, fx, fy, fw, fh); c.restore();
+    // ribbon across the top of the frame: the moment (new best, mega) or the stack it brags about
+    const ry = 150, rw = 560, rx = (W - rw) / 2;
+    c.fillStyle = '#9c2f1c'; for (const sx2 of [rx - 34, rx + rw - 26]) { c.beginPath(); c.moveTo(sx2, ry + 12); c.lineTo(sx2 + 60, ry + 12); c.lineTo(sx2 + 60, ry + 82); c.lineTo(sx2, ry + 82); c.lineTo(sx2 + (sx2 < rx ? 18 : 42), ry + 47); c.closePath(); c.fill(); }
+    c.fillStyle = '#e0503f'; round(rx, ry, rw, 72, 14); c.fill(); c.fillStyle = 'rgba(255,255,255,.22)'; round(rx + 8, ry + 6, rw - 16, 22, 10); c.fill();
+    fitText(head || T('shareHead', { n }), W / 2, ry + 38, rw - 60, 800, 44, '#fff', '#7a2213');
+    // sparkles around the frame
+    for (const [x, y, r] of [[60, 190, 22], [662, 236, 28], [36, 600, 18], [690, 560, 20], [140, 690, 14], [600, 120, 16]]) star(x, y, r, '#fffbe6');
+    // two stat pills: the stack (big) and this week's score
+    const pill = (x, w, label, val, big) => { c.fillStyle = '#4a2a16'; round(x, 710, w, 172, 32); c.fill(); c.fillStyle = big ? '#fff1b8' : '#fff4e3'; round(x, 700, w, 172, 32); c.fill();
+      fitText(label, x + w / 2, 742, w - 40, 700, 30, '#7a4a2a'); fitText(val, x + w / 2, 816, w - 40, 800, big ? 86 : 64, '#c4572a', big ? '#fff' : ''); };
+    pill(40, 300, T('best'), String(n), true); pill(380, 300, T('weekScore'), fmt(this.s.weeklyScore));
+    fitText(T('shareBeat'), W / 2, 912, W - 120, 800, 40, '#fff', '#a8461b');
+    return cv;
   }
 
   // ---------- modals ----------
@@ -1426,7 +1504,8 @@ class DishStackApp {
         tile('b-vault', svg('vault'), vt, 'm-vault', vr === '1'),
         tile('b-rank', svg('trophy'), rt, 'm-rank'),
         tile('b-snd', `<span id="i-snd">${svg(s.muted ? 'mute' : 'sound')}</span>`, s.muted ? T('muted') : T('sound'), 'm-snd'),
-        tile('b-lang', svg('globe'), `${T('lang')} ${LANG_LABEL[getLang()]}`, 'm-lang')].join('')}</div>`;
+        tile('b-lang', svg('globe'), `${T('lang')} ${LANG_LABEL[getLang()]}`, 'm-lang'),
+        tile('b-reset', svg('back'), this.resetArmed ? T('resetConfirm') : T('reset'), 'm-reset', this.resetArmed).replace('class="tile', 'class="tile wide')].join('')}</div>`;
     } else if (kind === 'kitchens') {
       title = T('kitchens');
       const nk = nextKitchen(s);
@@ -1497,6 +1576,7 @@ class DishStackApp {
     if (a === 'close') return this.closeModal();
     if (a === 'm-snd') return this.toggleMute();
     if (a === 'm-lang') return this.cycleLang();
+    if (a === 'm-reset') return this.resetProgress();
     if (a.startsWith('m-')) { this.modal = null; this.openModal(a.slice(2)); return; } // the sheet swaps in place
     if (a === 'k-go') { this.closeModal(); this.switchKitchen(Number(v)); return; }
     if (a === 'k-buy') {
@@ -1571,6 +1651,7 @@ function run(mode) {
       const why = 'E3 ' + ((e && e.message) || String(e)) + (at ? ' @' + at.trim().split('/').pop().replace(/\)$/, '') : '');
       console.warn('start failed', e);
       activeGame = null;
+      try { if (typeof lib !== 'undefined' && lib.log) lib.log('start failed: ' + why); } catch (e2) { /* optional */ }
       if (window.__bootFail) window.__bootFail(why);
     }
     // dev:start

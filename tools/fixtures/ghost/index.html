@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script>
+// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
+// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
+// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
+// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
+(function () {
+  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
+  let wait = null, block = null, firing = false, timer = 0;
+  const fire = () => {
+    clearTimeout(timer); const w = wait; wait = null;
+    if (!w || !w.el.isConnected || w.el.disabled) return;
+    firing = true; try { w.el.click(); } finally { firing = false; }
+    block = { el: w.el, until: performance.now() + 10000 };
+  };
+  addEventListener('pointerdown', (e) => {
+    if (wait) fire();
+    block = null;
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
+  }, true);
+  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('click', (e) => {
+    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ghost-check fixture</title>
+<style>body{margin:0;font:16px sans-serif}button{display:block;width:200px;height:60px;margin:40px auto;font-size:18px}</style>
+</head><body>
+<!-- Fixture for tools/ghost-check.js --self-test: "bad" is the old time-debounced tap (fires on the lost-lift shim's
+     click at 450 ms and again on the late lift); "good" fires once per press. Never edit to make the gate pass. -->
+<div id="rows"></div>
+<script>
+let lastTap = -1e9, pressSeq = 0, firedSeq = -1;
+addEventListener('pointerdown', () => { pressSeq++; }, true);
+function onTap(el, fn, perPress) {
+  let down = null;
+  const fire = (e) => { down = null; if (perPress && firedSeq === pressSeq) return; const t = performance.now(); if (t - lastTap < 450) return; if (perPress) firedSeq = pressSeq; lastTap = t; fn(e); };
+  el.addEventListener('pointerdown', (e) => { down = e.pointerId; });
+  el.addEventListener('pointerup', (e) => { if (down === null || e.pointerId !== down) return; fire(e); });
+  el.addEventListener('click', fire);
+}
+// like a shop list: a buy re-renders the rows, so the button under the finger is a new element
+const n = { bad: 0, good: 0 }, rows = document.getElementById('rows');
+function render() {
+  rows.innerHTML = `<button id="bad">bad ${n.bad}</button><button id="good">good ${n.good}</button>`;
+  onTap(rows.querySelector('#bad'), () => { n.bad++; render(); }, false);
+  onTap(rows.querySelector('#good'), () => { n.good++; render(); }, true);
+}
+render();
+</script></body></html>

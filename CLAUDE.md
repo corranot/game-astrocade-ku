@@ -263,6 +263,15 @@ auto-sync):
   cloud perf polling. One game = one thread that works on its own; the coordinator reviews only the final shots and
   publishes. One end report: what changed + one link to try. Target: a playable draft in 1-2 h per game. This changes
   when gates run, never their thresholds.
+- **Default volume is 100% (Larisha, 4 Dec 2026).** Her words: "volume wajib 100%" (21:30 WIB). Every game starts with
+  music and SFX at full volume (bus gains 1.0, not muted), also after a progress reset; loudness is kept safe by a
+  limiter on the master, not by lowering the default. A saved mute choice of the player is kept.
+- **Every game uses every Astrocade `lib` API that needs no permission (Larisha, 4 Dec 2026).** Her words: "semua lib
+  sdk astrocade wajib ada, kecuali yang perlu permision" (21:46 WIB). Every game wires in the full `lib` list from
+  `get_game_dev_guide`: `showGameParameters`, `log`, `get/save/deleteUserGameState`, leaderboard add/top-N, `share`,
+  `shouldUseTouchControls`, `haptics.play/start/stop`, `llm` (optional flavour with a timeout and a fallback, never
+  game logic), and `getAsset`/`getAnimationPlayer`/`preloadAnimation` whenever the game has assets or animations.
+  Not used unless the game's design asks for them: APIs behind a permission prompt (`motion`, `camera`, `mic`).
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
@@ -470,10 +479,12 @@ auto-sync):
   bundle test, a short smoke run and screenshots). Run the full playtest only
   before a publish or when a change touches gameplay pacing. Run independent
   steps in parallel.
-- **Share cards use the live thumbnail.** An in-game share calls `lib.share` with a
-  title and text but no `image`. The host's share card then shows the game's
-  current thumbnail, so a new thumbnail appears there with no game update. Pass an
-  image only when the owner asks for a custom card.
+- **Share sends a card (Larisha, 4 Dec 2026; replaces "share cards use the live thumbnail").** Her words: "kalo
+  share kenapa gak ada kartunya?" (21:58 WIB). An in-game share calls `lib.share` with a 720x1080 `image` (game title,
+  a live render of the play scene, the player's key numbers with labels in the player's language, the band
+  x 79-641 / y 940-1041 kept clear for the preview's PLAY button), plus a short `title` (<= 48), `description`
+  (<= 120) and `text` (<= 140). The WebGL frame is rendered and copied in the same task so it is not blank; if the
+  card fails, the share still goes out without it.
 - **Guidance points from the hero to the goal.** Every guide line, trail or arrow
   starts at the player's character and points toward the current goal, updating
   live as the character moves. An off-screen edge arrow also points from the

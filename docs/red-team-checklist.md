@@ -108,8 +108,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 
 - [ ] **One action per press (no ghost touch)**: hold every menu, buy and Next button about 1 s before lifting; it
       fires once (a buy adds one level, a toggle flips once). Put a finger down on the play area, switch apps and come
-      back, move the finger: nothing is delivered or fired. AUTO for Dish Stack: `tests/ghost-steps.js` in all 4 modes
-      (lesson: 2026-12-04-dish-ghost-long-press).
+      back, move the finger: nothing is delivered or fired. AUTO: `node tools/ghost-check.js prototypes/<game>` (in
+      `feel-gates.js all`: every DOM button and one panel level, long press vs tap); Dish Stack also runs
+      `tests/ghost-steps.js` in all 4 modes (two fingers, pause mid-swipe) (lesson: 2026-12-04-dish-ghost-long-press).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
@@ -169,3 +170,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
 
 - [ ] **No stale status**: every number in a report comes from this round's run (commit named), and the thread's
       latest message is read before relaying it. Old numbers were relayed twice on 4 Dec.
+- [ ] Sharp from the first frame on a weak phone: no boot below native DPR, no resolution/material swap mid-play (lesson 2026-12-04-dish-blur-adaptive-tier).
+- [ ] No `location.reload`/navigation in game code; a reset or restart rebuilds in place (lesson 2026-12-04-dish-blur-adaptive-tier).
+- [ ] Every `lib` API without a permission prompt is used (log, shouldUseTouchControls, haptics.play/start/stop, llm with timeout+fallback, save/load/delete, leaderboard, share, showGameParameters; getAsset/animation when the game has assets): `grep -oh 'lib\.[a-zA-Z.]*' *.js | sort -u` (Larisha 4 Dec).
+- [ ] Arabic: long labels overflow to the left under `unicode-bidi: plaintext`; check every HUD label in ar at 360x640 (ui-lint ar) (lesson 2026-12-04-dish-rtl-text-only-share).

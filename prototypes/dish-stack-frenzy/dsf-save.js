@@ -86,6 +86,19 @@ export class SaveBridge {
     });
   }
 
+  /** Wipes the host save after any pending write and stores the fresh state; the game keeps running. */
+  reset(fresh) {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = null; this.dirty = false; this.readDone = true; this.lastSubmitted = -1;
+    const snap = JSON.parse(JSON.stringify(fresh));
+    this.writeChain = this.writeChain.then(async () => {
+      if (typeof lib === 'undefined') return;
+      try { if (lib.deleteUserGameState) await lib.deleteUserGameState(); } catch (e) { /* the fresh write below still replaces it */ }
+      try { if (lib.saveUserGameState) await lib.saveUserGameState(snap); } catch (e) { /* offline: best effort */ }
+    });
+    return this.writeChain;
+  }
+
   /** Submits the current ISO-week combo score (gated on readDone + 3s throttle unless force=true; reads userRank/isOwn). */
   submitScore(weeklyScore, onRank, force = false) {
     const score = Math.max(0, Math.floor(Number(weeklyScore) || 0));
@@ -129,10 +142,12 @@ export class SaveBridge {
   }
 
   /** Opens host share sheet using the game's live thumbnail (intentionally passes no image parameter). */
-  shareMoment(title, text) {
+  /** Opens the host share sheet with an optional card image, title, description and message. */
+  shareMoment(opts) {
     try {
       if (typeof lib !== 'undefined' && lib.share) {
-        Promise.resolve(lib.share({ title, text })).catch(() => {});
+        const o = {}; for (const k of ['image', 'title', 'description', 'text']) if (opts[k]) o[k] = opts[k];
+        Promise.resolve(lib.share(o)).catch(() => {});
         return true;
       }
     } catch (e) { /* host share unavailable */ }
