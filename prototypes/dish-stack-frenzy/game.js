@@ -450,8 +450,12 @@ class DishStackApp {
     if (!this.edit && !this.modal) {
       this.acc += gdt;
       let n = 0;
-      while (this.acc >= DT && n++ < 4) { this.acc -= DT; this.tick(); }
+      // fixed 60 Hz rules; the stack's sway is drawn between the last two steps so it glides on a 90/120 Hz screen
+      // instead of moving on every other frame (the stutter seen on phones with fast screens)
+      while (this.acc >= DT && n++ < 4) { this.acc -= DT; this.prevA = this.shift.a; this.tick(); }
       if (this.acc > DT) this.acc = 0;
+      const sa = this.shift ? this.shift.a : 0, pa = this.prevA === undefined ? sa : this.prevA;
+      this.drawA = pa + (sa - pa) * (this.acc / DT);
       const fz = this.s.vault.frenzyLeft > 0;
       tickFrenzy(this.s, gdt);
       if (fz && this.s.vault.frenzyLeft <= 0) { this.mods = playerMods(this.s, this.cfg); this.save(); }
@@ -495,7 +499,7 @@ class DishStackApp {
 
   /** Moves every dish view: arcs, rack slots (tray slide), stack with wobble, pop-in and landing squash. */
   animate(dt) {
-    const sh = this.shift, b = this.stackBase(), a = (sh.a * Math.PI) / 180;
+    const sh = this.shift, b = this.stackBase(), a = ((this.drawA === undefined || this.modal || this.edit ? sh.a : this.drawA) * Math.PI) / 180;
     for (const v of this.dishes.views) {
       if (v.pop !== undefined && v.pop < 1) { v.pop += dt * 3.2; v.s = v.pop <= 0 ? 0 : ease(Math.min(1, v.pop)) * (1 + 0.15 * Math.sin(Math.min(1, v.pop) * Math.PI)); if (v.pop >= 1) v.s = 1; }
       if (v.land > 0) { v.land -= dt; const k = v.land / 0.2; v.sy = 1 - 0.14 * Math.sin(k * Math.PI); } else if (!v.anim) v.sy += (1 - v.sy) * Math.min(1, dt * 12);
@@ -542,9 +546,10 @@ class DishStackApp {
   }
 
   gleamPos() {
-    const vs = this.views.filter(Boolean);
-    if (!vs.length) return null;
-    const v = vs[Math.floor(Math.random() * vs.length)];
+    // no array per call: pick a random filled slot by walking from a random start
+    const n = this.views.length; if (!n) return null;
+    let v = null; for (let k = 0, i0 = Math.floor(Math.random() * n); k < n && !v; k++) v = this.views[(i0 + k) % n];
+    if (!v) return null;
     return { x: v.x + 0.25, y: v.y + 0.12, z: v.z };
   }
 
