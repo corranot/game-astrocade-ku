@@ -107,6 +107,8 @@ Add a line (with its lesson number) every time review or red team finds somethin
       (227, 231, 232, 233, 235, FTUE gate one-argument bug).
 
 - [ ] **No once-a-second spike** (Reel 4 Dec 2026): world tags, timers and HUD counters that tick update a text node
+- [ ] **Hero drawn where he stands** (Reel 4 Dec 2026, lesson reel-hero-skin-matrix): in play shots after a walk the hero's body is on screen at his spot, not only his aura or rod; the game's plan sets `heroMesh` so findings `herodraw` checks it.
+- [ ] **Calm HUD <= 22%** (Reel 4 Dec 2026, lesson reel-hud-diet): standing still with every unlock and during a timed boost, opaque HUD covers at most 22% and only one message sits mid-screen.
       or a transform, never `innerHTML`, and read sizes from a ResizeObserver cache, not `offsetWidth` in the frame loop.
       Look for a per-second sawtooth in the potato per-frame timing.
 
