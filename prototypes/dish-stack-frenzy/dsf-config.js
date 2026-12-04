@@ -73,7 +73,7 @@ export const DEFAULT_CFG = {
   quality: {
     exposure: 0.85,
     maxDprHigh: 2, // desktop
-    maxDprTouch: 1.5, // phones and the low tier: 3D scene at 1.5x at most (the HUD stays native)
+    maxDprTouch: 2, // phones: the 3D scene draws at the screen's sharpness up to 2x (owner: never blurry, 5 Dec)
     lowFps: 45,
     lowFpsSec: 1.5,
     highFps: 57,
