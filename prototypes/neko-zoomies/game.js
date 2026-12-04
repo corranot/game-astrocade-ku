@@ -2148,8 +2148,13 @@ class Game {
   }
   pounceAt(p) {
     if (this.mode !== 'play') return false;
-    const c = this.cat, d = Math.max(0.3, Math.hypot(p.x - c.x, p.z - c.z));
-    if (!c.pounceTo(p.x - (p.x - c.x) * 0.25 / d, Math.max(p.y, c.y - 1), p.z - (p.z - c.z) * 0.25 / d, this.now)) return false;
+    const c = this.cat;
+    // lead a toy that is still rolling (a ball batted a moment ago): aim where it will be when the leap lands, so a
+    // tap on a moving ball still catches it
+    const T = clamp(Math.hypot(p.x - c.x, p.z - c.z) / 7.5, 0.32, 0.62) + 0.1;
+    const ax = p.x + clamp((p.vx || 0) * T, -2.5, 2.5), az = p.z + clamp((p.vz || 0) * T, -2.5, 2.5);
+    const d = Math.max(0.3, Math.hypot(ax - c.x, az - c.z));
+    if (!c.pounceTo(ax - (ax - c.x) * 0.25 / d, Math.max(p.y, c.y - 1), az - (az - c.z) * 0.25 / d, this.now)) return false;
     this.pounceTarget = p; this.onJump();
     return true;
   }
@@ -2187,8 +2192,9 @@ class Game {
     // hit-stop: the world holds still for a few hundredths of a second on a knock
     if (this.freeze > 0) { this.freeze -= Math.max(raw, 0.001); dt = 0; }
     if (dt > 0) this.update(dt);
-    this.render();
+    // a quality step resizes the canvas, which clears it: step before drawing so no frame is presented blank
     this.tunePerf(raw);
+    this.render();
   }
   readMove() {
     const k = this.input.keys, s = this.input.stick;

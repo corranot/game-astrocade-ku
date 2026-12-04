@@ -25,14 +25,14 @@
   "shadows": true,
   "buf": 256280
  },
- "frames": 209,
+ "frames": 339,
  "mainThreadMs": {
-  "p50": 7.6,
-  "p95": 13.7,
-  "max": 20.4
+  "p50": 4.1,
+  "p95": 6.5,
+  "max": 14.7
  },
- "longTasks": 153,
- "softwareGlFps": 17.2,
+ "longTasks": 11,
+ "softwareGlFps": 27.7,
  "runtimeDowngradeSeen": false,
  "glErrors": [],
  "verdict": "PASS",
@@ -40,16 +40,16 @@
  "errors": [],
  "reference": {
   "before": {
-   "p50": 3.9,
-   "p95": 6.7,
-   "max": 10.6
+   "p50": 2.9,
+   "p95": 3.6,
+   "max": 6
   },
   "after": {
-   "p50": 3.8,
-   "p95": 6.4,
-   "max": 14.5
+   "p50": 2.6,
+   "p95": 3.7,
+   "max": 6.4
   },
   "healthyP50": 5.3,
-  "hostSlowdown": 0.74
+  "hostSlowdown": 0.55
  }
 }

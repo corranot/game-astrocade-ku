@@ -1766,3 +1766,20 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     every panel was skipped on the title screen; the filter now skips only tutorial layers that hold no canvas.
     *Rule:* hide an occluder fully or not at all; shoot titles at their peak; a gate result of NOT ASSESSED gets a
     plan hook, not a shrug.
+
+228. **A quality step that resizes the canvas after the frame is drawn presents one blank frame** (NEKO ZOOMIES and
+   Paws & Chaos, 4 Dec 2026). *Broke:* a 360x780 shot of the NEKO share card showed the whole 3D room gone (bare page
+   colour behind the HUD). *Root cause:* the frame loop called `render()` and then `tunePerf()`; a tier drop calls
+   `setPixelRatio` + `setSize`, which clears the canvas, so that frame is presented empty. The share capture's
+   `readPixels` stall makes the long frame that triggers the drop, so the blank lands exactly on a key moment; a slow
+   phone sees the same white blink on every tier step. *Fix:* step quality first, then draw (both games). *Rule:* any
+   code that resizes the renderer runs before that frame's render, never after it. Guard: red-team checklist line.
+
+
+229. **A tap-to-pounce must lead a toy that is still rolling** (NEKO ZOOMIES, 4 Dec 2026). *Broke:* the 4-mode touch
+   audit failed now and then on "the full Purr-Meter starts MEGA ZOOMIES": the third tutorial pounce leapt but counted
+   no hit. *Root cause:* `pounceAt` aimed at where the ball was at the tap; the previous pounce had batted it, so it
+   rolled on and the kitten landed beside its old spot (more than 1.6 m away), a miss the player also sees as a dead
+   tap. Seen in DBG logs: `pounce` set, `welcomeHits` unchanged. *Fix:* aim at the toy's position after the leap time
+   (velocity times flight time, clamped). *Rule:* a tap on a moving target aims where it will be; an intermittent audit
+   FAIL is a bug to reproduce with DBG logs, not a flake to rerun.

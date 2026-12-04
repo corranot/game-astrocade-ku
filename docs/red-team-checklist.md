@@ -60,6 +60,8 @@ Add a line (with its lesson number) every time review or red team finds somethin
       plan's `panels` so `tools/panel-close-check.js` judges it (227).
 - [ ] **A card at a key moment never covers the hero's celebration**: share/unlock/daily cards wait for the beat and
       for each other, one card at a time (226).
+- [ ] **No blank frame on a quality step**: adaptive quality (`setPixelRatio`/`setSize`) runs before the frame's
+      render, never after it; a shot with the 3D view missing behind the HUD is a defect (228).
 
 ## Report hygiene (EYE)
 

@@ -2520,8 +2520,9 @@ class Game {
     const dt = Math.min(Math.max(raw, 0), 0.05) * this.speed * (this.slowT > 0 ? 0.4 : 1);
     this.slowT -= Math.min(Math.max(raw, 0), 0.05);
     if (dt > 0) this.update(dt);
-    this.render();
+    // a quality step resizes the canvas, which clears it: step before drawing so no frame is presented blank
     this.tunePerf(raw);
+    this.render();
   }
   readMove() {
     const k = this.input.keys, s = this.input.stick;
