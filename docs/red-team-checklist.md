@@ -124,6 +124,10 @@ Add a line (with its lesson number) every time review or red team finds somethin
       or a transform, never `innerHTML`, and read sizes from a ResizeObserver cache, not `offsetWidth` in the frame loop.
       Look for a per-second sawtooth in the potato per-frame timing.
 - [ ] **Hero drawn where he stands** (Reel 4 Dec 2026, lesson reel-hero-skin-matrix): in play shots after a walk the hero's body is on screen at his spot, not only his aura or rod; the game's plan sets `heroMesh` so findings `herodraw` checks it.
+- [ ] **Hero never clipped or hidden** (Kitty 4 Dec 2026, lesson kitty-clip-and-sightline): steer into every prop
+      type (lamp, tree, bench, rock, wall) and push for a second: the hero slides along it, never inside it, and stays
+      visible on screen (props on the sight line dissolve or the lens slides in, no camera roll, FOV widening <= 6 deg).
+      AUTO for games whose plan lists `visible.visit`: `node tools/hero-visible-check.js prototypes/<game>`.
 - [ ] **Calm HUD <= 22%** (Reel 4 Dec 2026, lesson reel-hud-diet): standing still with every unlock and during a timed boost, opaque HUD covers at most 22% and only one message sits mid-screen.
 
 ## Covers
