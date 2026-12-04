@@ -2004,3 +2004,346 @@ framing fix is checked on the views a player ends up in (after walking, after a 
    *Fix:* the paw, Pounce and Jump buttons ignore presses in the first 600 ms after the start, like world taps.
    *Rule:* every gameplay control, DOM or canvas, shares the same start guard; the 4-mode touch audit (stuck mode) is
    the check. The NEKO audit script also learned to tap only balls on screen (it once tapped x = -28 px).
+
+251. **An animated WebP cover never animates when Astrocade hosts it under /assets/images/** (thumbnail thread, 4 Dec 2026).
+    *Broke:* the owner asked for animated WebP covers on every game; the MCP cover route always lands at
+    `/assets/images/thumbnail_<uuid>.webp`, and the web card plays a `.webp` only outside `/assets/images/`
+    (live chunk `12m5940c_ay_-.js`). An animated WebP reference upload is refused (`invalid_request`).
+    *Worked:* checking the live card rule and one cheap generate_thumbnail test before making 42 covers.
+    *Guard:* red-team checklist line "Animated cover". *Rule:* before promising an animated cover, check the final
+    `thumbnailUrl` against the card rule; report: `production/market/2026-12-04T1050-animated-webp-cover-check/`.
+
+252. **On a slow phone, boot low and climb; never start sharp and step down** (Dish, potato perf gate, 4 Dec 2026).
+    *Broke:* Dish started at DPR 1.5-2 with MSAA and frequent shadow refreshes and stepped down only after 1.5 s of slow
+    frames per tier: 12.8 s to interactive, 53 frame gaps over 100 ms. Software-GL frame time tracked the drawing
+    buffer size (DPR 1.5 -> 1 cut the cold load from ~12 s to ~4.5 s); CSS loops and MSAA mattered less. *Fix:* boot on
+    the DPR 1 floor tier, climb after 2 s of smooth frames (top steps still wait 8 s), stop decorative CSS loops on low
+    tiers, refresh the floor tier's shadow map every 24th frame: interactive 4.4 s, 0 gaps, p95 19.9 ms at 10x.
+    *Guard:* the potato perf gate. *Rule:* adaptive quality starts at the cheapest tier and earns its way up.
+
+253. **An image with an empty source is a broken-image glyph on the player's screen** (HoloPop recheck, 4 Dec 2026).
+    *Broke:* the Prism Box mat prop rendered `<img src="">` when its art key was missing, which shows a broken-image
+    icon. *Fix:* an icon fallback when the art is missing, and every `img()` hides itself on `onerror`. *Rule:* every
+    runtime image has a fallback; never emit an `<img>` without a real source.
+
+254. **A card that opens between press and lift must not swallow the tap** (Reel & Hatch, 4 Dec 2026).
+    *Broke:* one plain-mode touch audit run failed "HOP OFF leaves the belt by touch": the Golden Run ran out on the
+    belt and its "GOLDEN RUN OVER!" card hid the HUD after the press but before the lift, so the lift check
+    (`elementFromPoint` over the button) saw the card and dropped the tap. Three reruns passed, which hid it. *Worked:*
+    the action button's lift also counts while a card is showing (`html.cutting`). *Guard:*
+    `STEPS=reel-and-hatch-hopcut.js` presses HOP OFF, opens a card, lifts: FAIL on the old code, PASS on the fix. *Rule:*
+    a one-off touch fail is a bug (lesson 229): read the failing shot for what was on screen and reproduce it on purpose.
+
+255. **Cover title keeps the game title's punctuation, colon included** (still-WebP cover rollout, 4 Dec 2026).
+    *Broke:* round 2 prompts split "Main: Subtitle" into a main line and a banner, and the designer dropped the colon
+    (Candy Cave Vacuum B, Grab and Park A, Dum Biryani A, Paint Peekaboo B, Martabak Master); the coordinator rejected them.
+    The designer also invented a chef character on Martabak. *Worked:* the prompt spells the main part with its colon
+    visible ("main part \"AMBULANCE RUSH:\" with the colon visible at its end") and forbids extra characters/text; the
+    regenerated covers kept the colon. *Rule:* cover title text matches the `list_my_games` title character for
+    character, punctuation included; check the colon on the sheet at full size before `set_thumbnail`. Guard:
+    `docs/red-team-checklist.md` "Cover title == game title" (punctuation now named there).
+
+256. Cover title must carry the full game title, subtitle included
+
+    - **What broke:** batch 1 of the still-WebP cover rollout (4 Dec 2026) asked the thumbnail designer for only the part
+    of the title before the colon. Five new covers (Splash Master #1, Blueprint Builder, Hero Bridge Royale,
+    Tiptoe & Hatch, 3D Date Stylist) dropped the subtitle their old covers showed and were published that way.
+    - **Root cause:** the prompt template named a short title, and the designer also strips subtitles on its own when
+    asked for a "huge, clean" title.
+    - **What worked:** prompts that spell the full title, main line plus a smaller subtitle banner, and say "so the full
+    title reads exactly ...".
+    - **Rule:** the cover's title text equals the `list_my_games` title word for word, subtitle included; check it on the
+    sheet before `set_thumbnail`. Guard: `docs/red-team-checklist.md` "Cover title == game title".
+
+257. **The lowest quality tier must actually be lower** (Dish Stack Frenzy recheck, 4 Dec 2026). *Broke:* the guarded
+    perf gate read 10.8 fps at 4x CPU; the adaptive monitor had stepped down to its last tier, but that tier still ran
+    DPR 1.5 and shadows every 4th frame, so "stepping down" had no room left. *Fix:* a floor tier (DPR 1, shadow map
+    every 8th frame), and a step up from a lower tier restores the low-tier cadence: 19.4 fps, p50 3.2 ms, PASS.
+    *Rule:* the adaptive ladder ends at a tier that is cheap enough for the slowest phone; read the tier the gate ended
+    on, not only the verdict.
+
+258. Dish lite tiers draw with Lambert twins; PBR returns only after an off-thread compile
+
+    - **What broke:** Dish Stack Frenzy's potato cold load reached interactive in 4.3-5.4 s (limit 5.0): software GL spent
+    about 0.9 s building 29 shader programs at boot, 13 of them PBR.
+    - **What worked:** lite tiers (DPR <= low, boot included) twin every Standard/Physical material to Lambert (copy
+    colours, maps, vertex and instance colours, flags, hooks; drop the STANDARD/PHYSICAL defines, per the Kitty lesson;
+    metal twins get a darker colour so steel and gold do not wash out pale). Holder fields point at the twin so set swaps
+    and pulses keep working, and a new kitchen joins the current tier.
+    - **Never a mid-play compile:** climbing out of the lite tiers swaps back to PBR only after `compileAsync` of stand-in
+    meshes with the PBR materials has finished under `KHR_parallel_shader_compile`; a GPU without it keeps the Lambert
+    look.
+    - **Rule:** a cheaper tier's shaders must not cost a hitch when the game leaves that tier; build the next tier's
+    programs off the main thread first, or stay.
+
+259. **The first tutorial frame is the game's first impression: one message, a readable hero** (Reel & Hatch, 4 Dec 2026).
+    *Broke:* the coordinator's review of Reel's first FTUE step found the hero buried in the borrowed top aura's bolts,
+    spiral and shell during the opening Golden Run, a navy dim that turned pale sand grey, "Go to the pier!" beside the
+    stick with a "TO THE PIER" chip right under it, and a "STICK ROD" bar with no sign of what it was. All gates passed:
+    none of them looks at readability or repetition. *Worked:* the Golden Run shows only the aura's glow, ring, halo and
+    motes; the spotlight dim is lighter (0.20 near, 0.34 at the edges); the goal chip goes quiet while the bubble says
+    the goal; the rod plate hides during a coach step and otherwise carries the rod icon. *Rule:* review the first FTUE
+    frame at 360x780 full size before calling a draft ready; red-team lines "readable", "twice", "meaning".
+
+260. FTUE card and goal line said the same thing; meters looked empty
+
+    - **What broke (coordinator review, 4 Dec):** Dish Stack Frenzy's first FTUE step showed the goal chip "Tap matching
+    dishes to stack" and the FTUE card "Tap matching plates to stack!" at once; the hand's "Tap" label sat under the
+    fingertip; the soft spotlight edge washed the scene grey; the top HUD read as 6 panels in 2 rows. HoloPop's level
+    pill showed an empty grey bar with no number.
+    - **Root cause:** each layer was built alone (goal line, tutorial card, hand label, HUD tiles) and checked alone; no
+    check looked at what the player reads at the same moment. A bar at 0% has no visible fill.
+    - **What worked:** hide the goal line while the FTUE card shows (the card carries the step); hand label absolutely
+    beside the wrist, on the side away from the screen edge; a sharp cutout (transparent to 2 px before the radius) with
+    a lighter 0.3 dim; Upgrades/Menu as round icon buttons with a nameplate label (labels stay: every control has text);
+    the level bar always shows a sliver and "xp/need".
+    - **Also:** the stuck-help bubble after the FTUE repeated the goal line word for word; it now gives advice (pick one
+    kind; the stack is ready to shelve) in all 7 languages.
+    - **Rule:** at each FTUE step and each hint, one message on screen; a hint adds advice, never repeats the goal. Every
+    meter shows a fill and its number.
+    - **Guard:** `tools/findings-check.js` check `dupe` (tutorial text vs goal text, word overlap >= 0.5, fixture case);
+    red-team lines "FTUE step reads once and clearly" and "No empty meters".
+
+261. **A heavy HUD is cut by moving chrome, never by dropping labels** (HoloPop + Dish recheck, 4 Dec 2026). *Broke:*
+    findings-check read HUD cover 29% (Dish) and 49% (HoloPop shop) against the 22% bar. *Fix:* Dish's 6-tile nav row
+    became one Menu tile beside a kept Upgrades tile (20.5%); HoloPop's tool pills moved into a More sheet, the tab
+    bar lost its plate, coins and Starflakes share one pill, VIP joined More in the one top row, and the bubble, Claim
+    and open tab got slimmer (21.5%). Documenting 32% as "core-loop content" was rejected by the coordinator: the bar
+    is the bar. Every moved control keeps its text label, the FTUE and guidance still point at visible buttons, and
+    the touch audits walk the new menu path. *Rule:* compact by grouping rarely used controls behind one labelled
+    button and merging counters into one row; never document a WARN instead of cutting; the tutorial and touch steps are updated in the same change.
+
+262. **A two-line clip box needs Indic line height** (Dish Stack Frenzy goal line, ui-lint, 4 Dec 2026).
+    *Broke:* the goal line beside Upgrades and Menu wraps to two lines at line-height 1.3 inside a 40 u clip box; Hindi
+    and Bengali vowel marks reach above and below the Latin line box, so ui-lint cut them by 2 px. *Worked:* line-height
+    1.5 for `:lang(hi)` and `:lang(bn)` on that line (two lines still fit 40 u). *Rule:* any text box that clips at N lines
+    sets line-height >= 1.5 for hi/bn; ui-lint already catches it, so run it in all 8 languages before ready.
+
+263. Kitty Winter Skate: the kitty skated through props and props hid her from the camera
+
+    - What broke (owner, 4 Dec 2026): the kitty passed through lamps, trees, benches and rocks, and props between the lens
+    and the kitty hid her.
+    - Root cause: physics knew only the height field (ramps, walls, boxes) and zone bounds; decorative props (lamps,
+    snowmen, gift stacks, benches, pines, the waterfall rock, posts) had no collider, and the skater was a point with no
+    body radius. The camera's sight-line check walked the height field only, so the same props never cleared.
+    - Fix: every drawn prop registers a solid (`W.solids`, circles and boxes sized to the mesh); the skater has a 0.45 m
+    body that is pushed out and slides along (inward speed removed), with a lead-edge check on walls. World shaders
+    dissolve pixels on the lens-to-kitty segment (screen dither, same programs); a lens inside a solid slides in along
+    the arm (in fast, out slow). Comfort: no camera roll, FOV widening capped at 6 deg, shake translate 0.3.
+    - Guard: `tools/hero-visible-check.js` (in `tools/feel-gates.js` as `visible`) steers by real touch into each prop in
+    the plan's `visible.visit` and measures hero pixels actually shown (>= 98% of frames), horizontal-ray penetration
+    (zero), roll and FOV. Red-team line "Hero never clipped or hidden".
+    - Rule: a prop that is drawn is solid unless the design says it is not; visibility is judged on rendered pixels, not on
+    a collider list.
+
+264. Floor tiers lose grounding and surface detail: bake them back
+
+    - **What broke:** on Kitty Winter Skate's potato tier (sun shadows off, lite snow shader) the coordinator's review
+    found the snowman and skater floating, the lower 40% of the screen as flat snow (dead band), and a heavy top HUD
+    (five big panels).
+    - **Root cause:** contact grounding and snow detail lived only in real-time shadows and the full snow shader; the
+    floor tier switched both off and nothing replaced them. The HUD used 96 px two-line pills for four small controls.
+    - **What worked:** contact shade baked into the ground vertex colours under every prop and pine (zero runtime cost),
+    a blob shadow under the skater only when sun shadows are off, baked wind drifts, a two-sine ripple in the lite snow
+    path, world-fixed twinkling glints (one Points draw), and 64 px icon-over-label chips.
+    - **Rule:** every quality tier must keep grounding (a contact shadow for each grounded object) and surface detail
+    near the lens; review a floor-tier shot, not only the top tier.
+
+    ## Boot and frame cost found the same round
+
+    - The world build ran Vector3 maths and array allocation per vertex (Mesher.put, chibi merges, `norm4` with a Map,
+    spread and sort per skinned vertex) and rebuilt the same decor shapes per spot: inlining the maths, sharing shapes
+    and sampling the ground only inside dips cut the park build from ~0.95 s to ~0.55 s at 10x CPU (same geometry,
+    checksummed).
+    - Splitting the ground into 25 culled tiles cut triangles 141k to 121k but raised main-thread p95: at 10x CPU each
+    extra draw call costs more than the triangles it saves. Reverted.
+    - A floor-tier phone that won back the full look mid-play compiled a dozen shaders at once (a freeze); the floor
+    shaders now stay for the session.
+
+265. Kitty Winter Skate: goal flash pushed MEOW letters under 3:1 contrast on slow CI
+
+    - What broke: CI ui-lint (PR 634, fr 360x640) failed contrast on the MEOW letters and the 0/4 count inside the goal pill
+    (2.0-2.8:1). It did not reproduce locally: the slow runner caught the goal's flash animation, whose
+    `filter: brightness(1.35)` lightened the purple behind the text.
+    - Root cause: the resting contrast was only about 3.0:1 (yellow #ffe066 and pale #d9ecfa on #8a66ec), so any brightening
+    animation dropped it under the gate.
+    - Fix: darker goal top (#6f4fd6), white unlit letters, flash peak brightness 1.15. Resting contrast is now about 4:1 and
+    stays over 3:1 at the flash peak.
+    - Rule: text on an animated (flash, pulse, glow) surface must clear 3:1 at the animation's brightest frame, not only at rest.
+    Red-team checklist line added.
+
+266. Lambert floor tier: strip PBR defines from material twins
+
+    - **What broke:** Kitty Winter Skate's potato floor tier swapped every `MeshStandardMaterial` for a
+    `MeshLambertMaterial` twin. The first version copied `defines` wholesale, so the Lambert program got
+    `STANDARD`, which pulls PBR-only chunks into the Lambert shader: the world rendered as a flat fill and the
+    skater, ramps and trees vanished, with no console error in the gate.
+    - **Root cause:** `MeshStandardMaterial.defines = { STANDARD: '' }` (Physical adds `PHYSICAL`); they are type
+    markers, not user data.
+    - **What worked:** copy colours, maps, flags and hooks (`onBeforeCompile`, `customProgramCacheKey`), copy
+    `defines` minus `STANDARD`/`PHYSICAL`. Look stays the same at 360x780 (vertex gradients and emissive kept).
+    - **Rule:** when twinning a three.js material across types, never carry the source type's marker defines.
+    Render a std-vs-twin shot pair before trusting a tier swap; "no errors" is not "renders".
+
+267. Kitty Winter Skate r5: a "regression" that was host noise
+
+    - What happened: r5 (d2cbd36) failed the potato perf gate 0/3 and looked like a regression against cdac3dc, which had passed 3/3 earlier in the day.
+    - Check: same-period A/B, alternating old/new, 3 runs each (4 Dec 2026 ~05:00 UTC, host slowdown 1.15-1.25):
+
+    | build | first frame ms | interactive ms | p50 / p95 ms | hitches | calls p95 | tris p95 |
+    |---|---|---|---|---|---|---|
+    | cdac3dc | 4155 / 4214 / 4200 | 5842 / 6146 / 5229 | 14.7-17.4 / 26.0-32.4 | 4 / 9 / 2 | 40-41 | 141k |
+    | d2cbd36 | 3616 / 3872 / 4075 | 5489 / 5815 / 6810 | 15.8-16.1 / 27.2-36.8 | 1 / 1 / 4 | 42-43 | 141k |
+
+    - Root cause: the host, not the review fixes. Both builds fail the same way in the same period; r5 adds 2 draw calls and reaches its first frame about 0.3 s sooner.
+    - Rule: never compare a perf run with one from another hour. Before calling a regression, run old and new alternating in the same period and compare those.
+
+268. **Fewer shader programs and no layout reads per frame: the lighter boot that keeps the look** (Kitty Winter Skate r5, potato gate, 4 Dec 2026). *Broke:* the first 3D frame still compiled 18 visible programs (46 in all), so interactive sat at 5.3-6.4 s; a flat-shaded crystal compiled its own program mid-play (a >100 ms hitch); the FTUE, combo pill and pointer handlers called `getBoundingClientRect` every frame (style recalcs at 10x CPU). *Worked:* unify programs without changing a pixel: white vertex colours, white `instanceColor` and baked face normals in place of `flatShading` make standard materials share one program (46 to 36, visible 18 to 14; before/after shots 0.8-2.2% pixel diff, all of it hero pose); cache layout rects on resize and refresh them every 15-30 frames; rewrite the mesh merger to read typed arrays straight; bake the ground heights in plain JS at bundle eval, while three.js is still downloading. *Rule:* before adding a material flag (`flatShading`, vertex colours on only some meshes), check it does not split the program set; count programs at the first frame and during play (`renderer.info.programs`), and never read layout inside the frame loop.
+
+269. **Find what the slow frames do before cutting: MSAA, anisotropy and a late shadow compile** (Dish Stack Frenzy, potato
+    perf gate, 4 Dec 2026).
+    *Broke:* Dish failed the potato gate 3/3 at its DPR 1 floor (p95 27-32 ms, 9-11 frame gaps over 100 ms, one 7.6 s
+    interactive). Probes showed three causes: context MSAA (`antialias: true`, about a fifth of each software-GL frame and
+    impossible to drop without a new context), 4x anisotropic filtering on every canvas texture (about a fifth more), and
+    5 shadow-depth shaders compiled mid-play at the first shadow refresh after the tray was dealt (frame 24, ~2 s in).
+    *Worked:* context without MSAA; every tier draws into one offscreen target (4x MSAA above the floor, none on it, light
+    FXAA in the blit, same scene shaders on every tier); anisotropy 1 on the floor tier, 4 above; floor DPR 0.75; one
+    extra shadow refresh on frame 2 so the depth shaders compile at boot. *Rule:* before cutting quality, probe the slow
+    frames (renderer.info.programs before/after, shadow flag, render ms, per-texture filtering); a tier that must shed
+    MSAA renders through a target; every caster's depth shader compiles before the first second of play.
+
+270. **No text stroke on a see-through fill** (HoloPop title, Larisha's eye, 4 Dec 2026). *Broke:* the "HoloPop" logo
+    showed thin lines inside the H, o and P. *Cause:* `-webkit-text-stroke` on gradient text (`color: transparent`,
+    `background-clip: text`); Baloo 2's glyphs are built from overlapping contours, and a stroke draws every contour,
+    so the joins show through the transparent fill. Strokes with `paint-order: stroke fill` on an opaque fill hide
+    them. *Fix:* the outline is four 2u drop-shadows around the glyph alpha, no stroke. *Guard:* findings-check FAILs
+    any visible text with a stroke that is not stroke-first under an opaque fill. *Rule:* outline gradient text with
+    drop-shadows; any stroke on text is `paint-order: stroke fill` with an opaque colour.
+
+271. **One target, a timebox, then decide** (studio process, 4 Dec 2026).
+    *Broke:* a thread polled perf on a noisy cloud host for about 2 hours, a cover was regenerated because its title was not checked against the game's exact title first, and the Reel & Hatch boot fix looped without progress. *Worked:* one measurable target and a timebox per brief; stop after 30 minutes stuck with one recommendation; the real-phone check decides perf on a noisy host; pre-check inputs before generating. *Rule:* `.claude/rules/thread-efficiency.md` 8; two rounds without progress means decide, not loop.
+
+272. **A slow phone pays for texture uploads and serial layout reads before its first frame** (Paws & Chaos and NEKO ZOOMIES, potato gate, 4 Dec 2026). *Broke:* interactive sat at 5.2-7.5 s on a 1.5-2.8x busy host; the first commit after the first 3D frame waited ~0.5-0.9 s on the GPU (program links plus uploads of 512x512 and 1024x320 painted canvases), and `fitTitle` reset and re-measured three title lines one at a time (three forced layouts, ~170 ms at 10x CPU). *Worked:* at the potato tier the PBR materials get Lambert twins (NEKO ~0.7 s sooner, interleaved A/B), flat-shaded parts get baked face normals so they share the smooth program, painted canvases of 256x256 or more are drawn at half size (`canvasTex` scales its context, so draw code is unchanged), and text fitting batches all writes, then all reads, then all writes. *Rule:* on a light tier, shrink generated textures and program variants before the first frame; never interleave style writes and layout reads in a loop; judge cold load against the reference run on the same host, never a single run.
+
+273. Reel & Hatch: stuck helper, fail fix card, boot order (4 Dec 2026)
+
+    - What broke: the guidance gate read FAIL on Reel; the game had an always-on hint but no stuck detector, and the
+    lost-egg card ("EGG LOST! Into the sea!") gave no fix and no retry. The gate had no guidance plan for Reel, so its
+    goal check also missed the coach bubble and mission pill.
+    - Fix: `#stall` helper (8 s idle pulses the current goal, 18 s grows with a bobbing hand, any touch/key/move clears
+    it); the lost-egg card says "Train Speed on the treadmill, then run home" with a TRY AGAIN button; plan
+    `tools/gates/guidance-plans/reel-and-hatch.json` (goal selector, real fail via `window.__rhFail`). Gate 7/7 PASS.
+    - Boot: the harness fetched three.js twice (game.js imported the CDN URL, the page preload was rewritten); the entry
+    now imports the URL the page preloads. Ghost fishers, creature/monster/card shader warm-up and hotbar art moved
+    after the title. Potato title-ready 10.9 s -> 9.1 s; TTI <= 5 s is still FAIL.
+    - [SEEN 2026-12-04, draft play page]: Astrocade runs the game in a sandboxed `srcdoc` iframe (no same-origin) with
+    game.js inlined as one classic script; the other uploaded js files are not served, so a lazy chunk or a separate
+    title chunk cannot download ahead of game.js.
+    - Rule: every game with a fail state names it in its guidance plan (`fail` expression through the real code path),
+    and a game without a guidance plan is NOT ASSESSED, never trusted as PASS or FAIL.
+
+    ## r7 follow-up (same day)
+
+    - Reuse-mode "HOP OFF 2.8 s" flake: instrumented 3 runs (bAct pointerdown -> shim click at +450 ms -> promptTick ->
+    treadOff) all acted in 700-760 ms. The failing run exceeded the audit's 2 s wall budget because the main thread
+    stalled on a 1.6x slow host (the shim's 450 ms timer cannot fire during a long task); no input was lost.
+    - HUD cover 23-26% when standing still: the new stuck helper added a second card with the same words as the hint card,
+    and the Lucky pill showed on the pier while standing. Fix: the stuck helper pulses the existing hint card when it
+    already names the goal; Lucky hides while standing still. Rule: a new overlay that repeats on-screen text reuses
+    that element instead of adding another; re-run the HUD cover check after any new HUD element.
+    - Correction after more runs: the Hop off miss also hit held mode, and its diagnostic showed `cut: true, hit: cv`. A
+    short action beat had started between the audit's "no beat" check and its tap, so the press landed on the canvas
+    under the hidden HUD and was lost. That is a real game defect (beats must never block input). Fix: during an action
+    beat, a press on the action button's spot still triggers the action. Red-team line "Beats never eat a tap".
+
+    ## r7 addendum: messages stacked at the tutorial's end
+
+    - What broke: one reuse touch run read the resting HUD at 23% (max 22%). The resting HUD sits near 21%, and the Tide
+    Vault toast fired on the very frame the tutorial ended, on top of the tutorial's own cards.
+    - Fix: the vault starts silently and is named 20 s later, once no card, beat or panel is open (one message at a time).
+    - Guard: red-team line "One message at the tutorial's end".
+
+274. **A hand-rolled matrix pass skipped SkinnedMesh.updateMatrixWorld: the hero vanished and every gate passed** (Reel & Hatch, 4 Dec 2026).
+    *Broke:* the potato round replaced three.js's per-frame `scene.updateMatrixWorld` with a visible-only walk (`visMat`). It recomputed `matrixWorld` but not what `SkinnedMesh.updateMatrixWorld` adds (`bindMatrixInverse` for `bindMode: "attached"`). Once the hero walked, his skin was drawn ~11 units from the rig: only the aura dome stayed on the treadmill. findings, joystick, FTUE and the touch audit all passed because they read the game's position (`PLAYER.pos`), never the drawn mesh; the coordinator's eye caught it. *Worked:* `visMat` refreshes `bindMatrixInverse` for attached skins (and the camera's view matrix, as before); a new findings check `herodraw` samples the hero's skinned vertices (`getVertexPosition` + `matrixWorld`, what the GPU draws) after the start flow and after a walk and FAILs when they sit > 2.5 units from the hero root. It FAILs the broken build (11.03) and passes the fix (1.12); self-test fixture added.
+    *Rule:* replacing a three.js engine pass means repeating every subclass override it skipped (SkinnedMesh, Camera, LOD); a gate that judges the hero must look at the drawn mesh, not the game's position. Every game with a third-person hero sets `heroMesh` in its gate plan.
+
+275. **A calm HUD at 35% with three labels stacked mid-screen** (Reel & Hatch r4 review, 4 Dec 2026).
+    *Broke:* the context HUD hid itself while walking, so the findings shot (taken while moving) read 14% and passed, but standing still or on the treadmill every row showed: cash, speed, quest, festival, Lucky and a 2x2 tile grid, plus a Golden Run banner, a toast and a world tag stacked in the middle and the hint, plate, HOP OFF and a dimmed CAST around the stick. *Worked:* speed lives inside the cash pill, the festival is a one-line chip, tiles are one 46 px labelled column, Lucky shows by the water, the belt counts as busy (menus wait), Golden Run uses the top event chip, tags step aside from toasts by a wide band, the action button takes the cast slot when there is no cast, a plate yields to a hint. Cover 38.5% -> 11.8% on the belt, 21.8% standing by a station (findings DOMCHK metric).
+    *Rule:* measure HUD cover in the calm state (standing still, every unlock), not only while moving; the Reel touch audit now checks <= 22% standing still after the tutorial and on the treadmill. One message owns the middle of the screen at a time.
+
+276. **An animated title line can pass ui-lint by luck of the animation phase** (Reel & Hatch, 4 Dec 2026).
+    *Broke:* the HATCH logo line (squash-bounce up 6 px and scale 1.1 plus a 7 px letter wave) reached into the REEL line; ui-lint caught it in vi at 360x640 on one run after many clean runs, because it only fails when the snapshot lands on the bounce peak. *Worked:* 14 px margin above the bouncing line, ui-lint 0 FAIL. *Rule:* leave room for the full travel of any looping title animation (sum of translate, scale growth and wave), not for its rest pose; a ui-lint FAIL that appears "randomly" on an animated element is real.
+
+277. **World tags with countdowns rewrote innerHTML on the same tick and forced a layout each: potato spike once a second** (Reel & Hatch, 4 Dec 2026).
+    *Broke:* potato play p95 36.8 ms with 5 gaps > 100 ms. Per-system timing at 10x showed `nbUpdate`/`farmUpdate` spikes of 13-25 ms once a second: every egg tag's countdown changed on the same second, each rewrite was `innerHTML` (HTML parse + style invalidation) and the own-farm tag then read `offsetWidth` right after style writes (one forced layout per tag). *Worked:* a shared `tagSet` that builds the tag once and then only sets the countdown text node, tag sizes read from the existing ResizeObserver cache (`_w`/`_h`), colour set only when it changes; plus a visible-only matrix walk and the hero's look-only pose once per frame. Gate p95 36.8 -> 32.6 ms, gaps 5 -> 2 (same host class). Guard: `prototypes/reel-and-hatch/tests/tag_textnode.test.mjs`.
+    *Rule:* per-frame or per-second DOM updates write a text node or a transform, never `innerHTML`; never read `offsetWidth`/`getBoundingClientRect` inside a frame loop after a style write (use a ResizeObserver cache); timers that tick together are a once-a-second spike on the potato.
+
+278. **A gate result must say what it could not see** (daily RSI loop, 4 Dec 2026).
+    *Broke:* in 24 h six findings were gates that passed or said NOT ASSESSED on things they never drove (event-opened panels, canvas tutorials, gestures the flow never makes, skipped start taps, a one-argument helper bug), and three framing defects reached coordinator review. Backend: CFG 3478718458 dropped the `featured` row and `featured_min_p50`; feed CFG 1881526868 left the guest payload. *Worked:* red-team lines "Gate blind spots" and "every view the player is left in"; brief CONTEXT names digest rows; playbook §0.1 marked the removed keys. *Rule:* every gate result lists its blind spots and they are checked by eye; a removed backend key is marked gone or `[UNKNOWN]`, never kept as a target.
+
+279. **The findings gate now boots every game in the host's cross-origin frame** (4 Dec 2026, after the Paws & Chaos / NEKO ZOOMIES light-tier crash, drop-in 2026-12-04-sandbox-window-walk). *Broke:* every gate served the game same-origin and top-level, so a walk that read a property of the host's parent window could not fail there. *Worked:* `tools/findings-check.js` `sandbox` loads the game in a sandboxed iframe on another origin with the CPU 10x slower (adaptive tiers step down as on a slow phone), then runs each `plan.sandboxTiers` expression in the frame and needs zero errors and a live loop after each. It reproduces the old Paws build's `SecurityError` at boot and passes the fixed one; Dish Stack (PBR, Lambert, climb, floor) and HoloPop pass. *Rule:* a game with tier-only code paths lists them in `sandboxTiers`, so each one is booted in the host's frame before a draft is called ready.
+
+280. **A light-tier walker crashed the game in the host's sandboxed frame** (Paws & Chaos and NEKO ZOOMIES, 4 Dec 2026). *Broke:* `setLambert` re-pointed material fields by walking the game object two levels deep; one field held a listener list with `window`, so the walk read `isMaterial` on the host's cross-origin parent frame and threw `SecurityError` at start, on phones in the light tier only. Every gate runs the game same-origin, so all gates passed; Larisha's own play found it and an Astrocade wish patched it before publish. *Worked:* walk only plain game objects (skip `Window`, `EventTarget`, DOM nodes, typed arrays; wrap each read in try/catch); a check that loads the game inside a sandboxed, cross-origin iframe at the light tier reproduces the old crash and passes the fix. *Rule:* never walk arbitrary object graphs at runtime; when a tier-only code path is added, boot that tier inside a sandboxed cross-origin iframe before calling the draft ready.
+
+281. **Skipping the tutorial skips the dim, not the help; hints must be visible to the gate** (guidance-check on
+    HoloPop + Dish, 4 Dec 2026). *Broke:* HoloPop: after Skip on step 1 nothing guided the pack rip, and the Skip press
+    itself counted as "move done", so the early hand never came; no mode had a stuck detector; a lost duel gave no
+    reason. Dish: the out-of-trips card had no fix and hid the trips upgrade until affordable; the idle hand never
+    escalated. Both games' new hands and spotlights were 0x0 anchor boxes, so the gate could not see them. *Fix:*
+    HoloPop: stuck help in every mode (6 s goal pop + control pulse, 12 s hand, 22 s spotlight + one sentence; right
+    after a skip the hand is up at once and the spotlight comes at 12 s), Skip resets the "move used" flag, a duel loss
+    names the lost lane and the card that wins it plus one Try again. Dish: "N dishes left", one how-to line, Extra
+    Trips always shown with how to earn it, a spotlight + tip after 15 s idle. The visible parts carry `hint|guide`
+    classes, the tip is clamped on screen and the loss line wraps. Both PASS guidance-check with escalation. *Rule:*
+    every guide element that has a size carries a `hint|hand|guide` class (an anchor box of 0x0 is invisible to the
+    gate); every tip is clamped inside the screen; check the fail screen by eye at 360x780.
+
+282. Stale sweep drafts sit unpublished when a worker hits a usage limit
+
+    - What broke: the 2 Dec lost-lift sweep saved fixes for Paint Peekaboo, Grab and Park and Prop Heist, then its workers hit the weekly limit; the drafts sat unreviewed for 2 days while players kept the dead-tap build. `unpublished_edits` also stays true after a publish (Ambulance Rush), so the flag alone misleads.
+    - What worked: list_versions shows exactly which saves follow the published version; capture the live host shell and drop the draft files into it to audit a live-only game in all 4 finger modes.
+    - Rule: a sweep that stops early lists every saved-but-unpublished draft in its report and memory; the coordinator checks list_versions (not only `unpublished_edits`) when it audits pending updates.
+
+283. **Paint a static title before any script runs** (HoloPop + Dish, potato perf gate, 4 Dec 2026). *Broke:* both
+    games showed nothing until three.js and the bundle had run: title at 2.7-2.9 s on the potato profile (budget 2 s).
+    *Fix:* a splash in `index.html` (the game's own logo or name and a CSS loading bar, game palette, no script) that
+    the game's HUD replaces (HoloPop) or removes after the first rendered frame (Dish): title at 0.4 / 0.8 s. *Guard:*
+    the potato perf gate's title budget. *Rule:* every game's first paint is plain HTML/CSS in `index.html`.
+
+284. Sunset Carnival: cheering guests raised their arms behind the head
+
+    - **What broke (Larisha, 4 Dec 2026):** when guests raised both arms (cheering, coaster drops), the arms went too
+    far back and the pose looked wrong.
+    - **Root cause:** the guests face -z and the arm hangs down -y, so a positive x rotation lifts the arm forward. The
+    cheer used rx = -2.9 (and the shoulder clamp allowed -3.0 to 0.9), so raised arms swung up past vertical and ended
+    behind the head. The clamp itself had the joint range backwards: it allowed a 172 deg backward swing and capped
+    forward flexion at 0.9 rad.
+    - **Fix:** `armPose()` in visitors.js. Raised arms go up about 11 deg in front of vertical (17 deg while clapping),
+    in an open V that clears the face. Shoulder range: forward flexion up to 3.0 rad, backward extension at most 0.9 rad.
+    - **Guard:** `prototypes/sunset-carnival/tests/armPose.test.mjs` checks that raised arms point up and in front, and
+    that no pose leaves the shoulder range. Red-team line: "Raised-arm poses" (render front and 3/4 views; a hand
+    must never end behind the head).
+    - **Rule:** clamp a joint range against the rig's facing axis and check it with a test. A clamp that is merely
+    symmetric-looking can hide a reversed range.
+
+285. **Measure a boot idea on the potato cold load before building it: three "obvious" cuts were slower or noise** (Sunset Carnival, 4 Dec 2026).
+    *Broke:* cold-load interactive stayed 5.0-6.4 s (budget 5.0). Timeline at 10x: game code runs at ~1.95 s (it arrives with three.js, so nothing can overlap the download), the park builds in ~1.6 s, shader compile + first picture + software-GL shader finish ~1.6 s. Revealing the park a few shaders per frame was ~1 s slower (each extra frame pays a ~30 ms commit/readback), deferring far scenery and hiding point lights changed nothing, stripping low-tier textures gave only ~0.25 s, and pre-drawing shaders mid-build with an all-seeing camera added 14-50 mismatched programs (programs are only final after the low-tier merge) and was slower. *Worked:* an in-game reach test (`tests/reach-live.js`) that walks to every quest target with real touch around the game's own colliders: 21/21 now, and it fails on the build before the far-joint fix (joint at x 20.4 out of reach).
+    *Rule:* time each boot phase with `performance.now()` marks under the potato cold load and A/B new ideas over at least 3 interleaved runs before committing them; programs warmed before the scene is final must match its final cache keys or they cost more than they save.
+
+286. Sunset Carnival: random 100-133 ms play gaps on the potato gate are host jitter, not game work
+
+    - **What broke:** the potato perf gate's play phase sometimes reported 1-2 gaps over 100 ms and p95 near 29 ms.
+    - **Root cause (Chrome trace + CPU profile + per-frame WebGL counters, 10x CPU):** the gap frames had no GC
+    (scavenges <= 7 ms in total), no layout, toast or save work, and no shader compile (40 programs, unchanged).
+    Both the frame's JS (25-34 ms vs 13-15) and the wait for the software-GL readback (50-70 ms vs ~32) doubled
+    in the same frame. That is host preemption multiplied by the 10x throttle. The fixed reference showed the same
+    thing (a 150 ms gap at 9 ms of main-thread work). A few small canvas textures and about 10 geometries upload
+    on first sight during play, but the gaps did not line up with them.
+    - **What helped:** fewer triangles in view gives more headroom (hiding 72k of 97k triangles: max frame 34-51 ms
+    down to 23-27 ms). The rides (carousel horses, ferris cabins, coaster train and lap bars) had
+    `frustumCulled = false` and were drawn every frame. They now cull against one fixed sphere over their whole path.
+    - **Result:** the official gate ran 3/3 with play PASS (last run: p50 14.2, p95 18.8, 0 gaps, reference healthy,
+    hostSlowdown 1.13). The cold load still FAILs (5150-5657 ms > 5000).
+    - **Rule:** before cutting work, check whether the reference hitched in the same run and whether the gap frame
+    doubled both JS and GPU time. If both doubled, re-run instead of micro-cutting. The guard is a red-team line
+    ("Moving rides cull").
