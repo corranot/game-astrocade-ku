@@ -1963,3 +1963,12 @@ framing fix is checked on the views a player ends up in (after walking, after a 
    hidden and coarser orbs); at runtime one second under 24 FPS steps straight to that tier and it turns the shadow pass
    off (casters off, one clearing pass, no recompile). Paws calls p95 165 -> 72, NEKO tris 93k -> 79k, cold title
    0.5 s. *Rule:* the light tier is reachable both at boot and at runtime and removes whole passes, not just pixels.
+
+246. **A second tap where PLAY was must not reach the button that replaces it** (Paws & Chaos, stuck-mode touch audit,
+   4 Dec 2026). *Broke:* 1 of 4 stuck-mode runs at 360x780 found the tutorial already on step 2 a second after PLAY,
+   the kitten on the table and the tower down. *Root cause:* a press anywhere on the title starts the game; the tutorial
+   paw button then appears over the tower, which sits where PLAY was, so the next tap (PLAY, while the title fades)
+   fired the paw button. World taps already ignored the first 600 ms after start; the gameplay buttons did not.
+   *Fix:* the paw, Pounce and Jump buttons ignore presses in the first 600 ms after the start, like world taps.
+   *Rule:* every gameplay control, DOM or canvas, shares the same start guard; the 4-mode touch audit (stuck mode) is
+   the check. The NEKO audit script also learned to tap only balls on screen (it once tapped x = -28 px).

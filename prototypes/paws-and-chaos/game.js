@@ -2014,15 +2014,17 @@ class Game {
     }, true);
     on(root, 'click', (e) => { if (performance.now() - (this.swallowAt || -1e9) < 700) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     const tapBtn = (id, fn) => on($(id), 'pointerdown', (e) => { this.gesture(); e.preventDefault(); const b = $(id); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); fn(e); });
-    tapBtn('jumpBtn', () => { this.cat.jumpAt = this.now; });
-    tapBtn('meowBtn', () => this.action(null));
+    // the start press or a quick second tap where PLAY was (the title still fading) never jumps, pounces or plays step 1
+    const settled = () => performance.now() - (this.startedWall || 0) >= 600;
+    tapBtn('jumpBtn', () => { if (settled()) this.cat.jumpAt = this.now; });
+    tapBtn('meowBtn', () => { if (settled()) this.action(null); });
     tapBtn('playBtn', () => {}); // PLAY only starts the game (tapBtn's gesture()); it never also pounces
     tapBtn('muteBtn', () => { this.S.muted = !this.S.muted; if (!this.loaded) this.localPrefs.muted = this.S.muted; this.audio.setMuted(this.S.muted); this.refreshHud(); this.saveDue = this.now + 0.5; });
     tapBtn('langBtn', () => { const L = $('langs'); L.hidden = !L.hidden; if (!L.hidden) this.drawLangs(); });
     tapBtn('wardX', () => { this.closedOnPad = true; this.setWard(false); });
     tapBtn('shareBtn', () => this.share());
     tapBtn('shareClose', () => this.ui.hideShareCard());
-    tapBtn('tutorialPaw', () => this.tutorialPounce());
+    tapBtn('tutorialPaw', () => { if (settled()) this.tutorialPounce(); });
     tapBtn('ftueSkip', () => this.skipFirstPlayTutorial());
     // stick: floating base inside the bottom-left zone
     const stick = $('stick'), base = $('stickBase'), knob = $('knob');
