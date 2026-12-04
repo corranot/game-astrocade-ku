@@ -1,8 +1,8 @@
 {
  "game": "dish-stack-frenzy",
  "gate": "findings",
- "commit": "3003baa+dirty",
- "at": "2026-12-04T18:10:45.570Z",
+ "commit": "520451e+dirty",
+ "at": "2026-12-04T18:48:31.334Z",
  "startTaps": 1,
  "fail": [],
  "warn": [],
@@ -17,22 +17,22 @@
   "tiers": [
    {
     "name": "boot",
-    "frames": 22,
+    "frames": 29,
     "err": null
    },
    {
     "name": "pbr",
-    "frames": 20,
+    "frames": 23,
     "err": null
    },
    {
     "name": "lambert",
-    "frames": 21,
+    "frames": 23,
     "err": null
    },
    {
     "name": "low",
-    "frames": 22,
+    "frames": 24,
     "err": null
    }
   ],

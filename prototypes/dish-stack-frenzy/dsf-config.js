@@ -57,6 +57,9 @@ export const DEFAULT_CFG = {
   input: {
     guideSpotMs: 15000, // idle this long in play: the guide hand gets a soft spotlight and one sentence
     swipeDy: 36,
+    tapSlop: 10, // px: a press that moves further is a swipe and picks nothing
+    tapHoldMs: 220, // a still press with no lift (lost lift) taps after this
+    flickV: 0.5, // px/ms: a quick flick up of half swipeDy also shelves
     hitRadius: 27 // px at 360 wide: a dish's own visual radius; the nearest dish to the touch wins, never another one
   },
   camera: {

@@ -381,6 +381,17 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 @keyframes dsf-gspot{from{transform:scale(.94)}to{transform:scale(1.06)}}
 .wrap-hint{display:flex;flex-direction:column;gap:calc(var(--u)*4);margin:calc(var(--u)*8) 0;padding:calc(var(--u)*8) calc(var(--u)*12);border-radius:calc(var(--u)*12);background:rgba(58,176,158,.14);border:calc(var(--u)*1.5) solid rgba(58,176,158,.6);color:var(--ink);font-size:calc(var(--u)*13);line-height:1.45;text-align:center}
 .wrap-hint b{color:#b5452f;font-size:calc(var(--u)*14)}
+.wrap-stats{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*8)}
+.wrap-stats .stat{flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;line-height:1.3}
+@media (max-height:700px){.wrap-hint span,.wrap-tmr{display:none}.wrap-hint{margin:calc(var(--u)*6) 0;padding:calc(var(--u)*6) calc(var(--u)*10)}}
+.wrap-rec{margin:calc(var(--u)*6) 0 0;font-weight:800;font-size:calc(var(--u)*14);line-height:1.45;text-align:center;color:#8a4a12}
+.wrap-rec.new{color:#b5452f;animation:dsf-op 1.2s ease-in-out infinite alternate}
+.wrap-bar{display:flex;flex-direction:column;gap:calc(var(--u)*4);margin:calc(var(--u)*8) 0 0;font-size:calc(var(--u)*13);line-height:1.45;text-align:center;color:var(--ink)}
+.wrap-bar i{display:block;height:calc(var(--u)*10);border-radius:calc(var(--u)*6);background:rgba(90,60,30,.16);overflow:hidden}
+.wrap-bar b{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffb53a,#ffd04a);transform-origin:left;animation:dsf-bar .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dsf-bar{from{transform:scaleX(0)}}
+.wrap-tmr{margin:calc(var(--u)*6) 0 0;font-size:calc(var(--u)*12.5);line-height:1.45;text-align:center;color:#1d6258;font-weight:700}
+@media (prefers-reduced-motion:reduce){.wrap-bar b,.wrap-rec.new{animation:none}}
 .wrap-up{display:flex;flex-direction:column;align-items:stretch;gap:calc(var(--u)*4);margin-bottom:calc(var(--u)*8)}
 .wrap-up #w-up{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8)}
 .wrap-up #w-up.off{filter:saturate(.55) brightness(.95)}

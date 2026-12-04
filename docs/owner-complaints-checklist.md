@@ -40,3 +40,4 @@ she raises something new.
 - [ ] Share at peaks is a dismissible sheet (preview, Share, Later), never only a small chip, never auto-share (lesson 2026-12-04-dish-notices-share-pacing).
 - [ ] A tap comes only from the player's thumb and lands 1:1: no sheet or card that appears mid-tap takes the press, no world tap picks a neighbour (Larisha 4 Dec: "masih ada yang tiba2 suka ke tap sendiri"; lesson 2026-12-04-dish-popup-ghost-tap).
 - [ ] The cover is built from a real in-game render and matches the gameplay a player sees first (Larisha 4 Dec: "thumbnail nya juga kok gak mirip sama gameplay nya sih?").
+- [ ] Swipe and slide never misread: a swipe from an item picks nothing, one tap moves one item, nothing pokes through a tray (Larisha 4 Dec: "ghost touch di espresso, nembus di upper tray, swipe & slide harus lancar tanpa kesalahan").

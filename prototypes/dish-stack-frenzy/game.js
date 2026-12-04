@@ -15,7 +15,9 @@ import {
 import { LANG_LABEL, T, detectLang, getLang, isRTL, setLang } from './dsf-strings.js';
 import { SaveBridge } from './dsf-save.js';
 import { SoundEngine } from './dsf-audio.js';
-import { DishField, Kitchen, LAYOUT, STACK_DY, TEX, restPos } from './dsf-world.js';
+import { DishField, Kitchen, LAYOUT, PROF, STACK_DY, TEX, restPos } from './dsf-world.js';
+/** Outer radius of each dish type (world units), for a tap fallback no larger than the dish itself. */
+const DISH_R = Object.fromEntries(Object.entries(PROF).map(([k, P]) => [k, Math.max(...P.map((p) => p[0]))]));
 import { VFX } from './dsf-vfx.js';
 import { JuiceDirector, easeOutCubic } from './fx-juice.js';
 
@@ -307,7 +309,7 @@ class DishStackApp {
     });
     // score, coins, weekly, stats
     this.s.coins += res.coins; this.s.weeklyScore += res.points; this.s.bestCombo = Math.max(this.s.bestCombo, res.points);
-    const newBest = res.n > this.s.bestStack; if (newBest) this.s.bestStack = res.n;
+    const newBest = res.n > this.s.bestStack; if (newBest) { this.s.bestStack = res.n; sh.newRec = true; } sh.bestN = Math.max(sh.bestN || 0, res.n);
     this.flyCoins(Math.min(12, 5 + Math.floor(res.coins / 20)));
     this.combo(res, wasFever);
     if (res.m >= 2) this.juice.triggerHit({ trauma: Math.min(0.5, 0.15 + 0.08 * res.m), hitStop: 0 });
@@ -755,34 +757,65 @@ class DishStackApp {
     const root = this.root;
     this.on(root, 'pointerdown', (e) => this.onDown(e));
     this.on(root, 'pointermove', (e) => this.onMove(e));
-    const up = (e) => { if (this.gesture && e.pointerId === this.gesture.id) this.gesture = null; };
-    this.on(root, 'pointerup', up); this.on(root, 'pointercancel', up);
-    this.on(window, 'blur', () => { this.gesture = null; });
-    // an app pause or resume ends any finger the game was following, so a move after resume is never a stale swipe
-    this.on(document, 'visibilitychange', () => { this.gesture = null; });
-    this.on(window, 'pagehide', () => { this.gesture = null; });
+    this.on(root, 'pointerup', (e) => this.onUp(e));
+    this.on(root, 'pointercancel', (e) => { if (this.gesture && e.pointerId === this.gesture.id) this.dropGesture(); });
+    // an app pause or resume ends any finger the game was following, so a move after resume is never a stale swipe and
+    // a press left pending never taps by itself
+    const lose = () => this.dropGesture();
+    this.on(window, 'blur', lose); this.on(document, 'visibilitychange', lose); this.on(window, 'pagehide', lose);
     this.on(window, 'keydown', (e) => this.onKey(e));
   }
 
-  /** Every press starts a new gesture: a lost lift or a reused pointer id never blocks the next touch. */
+  /**
+   * Tap vs swipe, one gesture per press. A press on a dish or cabinet is a tap only while the finger stays within
+   * tapSlop px: it fires on the lift, or after tapHoldMs still (a lost lift on Android), or when the next press starts
+   * (fast tapping never waits). Moving past tapSlop makes it a swipe: nothing under the finger is picked. A swipe up past
+   * swipeDy, or a quick upward flick (flickV px/ms) on the lift, shelves the stack. Every press starts a new gesture.
+   */
   onDown(e) {
+    this.flushTap(); // the previous press, still pending, was a tap
     this.gesture = null; this.lastInput = performance.now(); if (!this.ftue && this.el && !this.el.hand.hidden) this.el.hand.hidden = true;
     this.audio.unlock();
     if (this.modal || this.wrapOpen) return;
     if (e.target && e.target.closest && e.target.closest('button,.modal,.modal-bg')) return;
-    const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    this.gesture = { id: e.pointerId, x, y, done: false };
+    const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
+    const g = this.gesture = { id: e.pointerId, x, y, t, lx: x, ly: y, lt: t, px: x, py: y, pt: t, done: false, moved: false, tap: null };
     if (this.shift.phase !== 'play') return;
     const cab = this.hitCabinet(x, y);
-    if (cab >= 0) { this.gesture.done = true; this.shelfIt(cab); return; }
-    const i = this.hitSlot(x, y);
-    if (i >= 0) this.tapDish(i);
+    if (cab >= 0) g.tap = { cab };
+    else { const i = this.hitSlot(x, y); if (i >= 0) { g.tap = { slot: i }; const v = this.views[i]; if (v) v.sy = 0.92; } } // press feedback at once
+    if (g.tap) g.timer = setTimeout(() => { if (this.gesture === g) this.flushTap(); }, this.cfg.input.tapHoldMs);
   }
+  /** Fires the pending tap of the current gesture, once, if the finger never moved past tapSlop. */
+  flushTap() {
+    const g = this.gesture;
+    if (!g || !g.tap || g.moved || g.done) return;
+    const tap = g.tap; g.tap = null; clearTimeout(g.timer);
+    if (this.shift.phase !== 'play' || this.modal || this.wrapOpen) return;
+    if (tap.cab !== undefined) { g.done = true; this.shelfIt(tap.cab); }
+    else if (this.shift.slots[tap.slot]) this.tapDish(tap.slot);
+  }
+  dropGesture() { const g = this.gesture; if (g) { clearTimeout(g.timer); this.gesture = null; } }
   onMove(e) {
     const g = this.gesture;
-    if (!g || g.done || e.pointerId !== g.id) return;
-    const r = this.root.getBoundingClientRect(), y = e.clientY - r.top;
+    if (!g || e.pointerId !== g.id) return;
+    const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
+    g.px = g.lx; g.py = g.ly; g.pt = g.lt; g.lx = x; g.ly = y; g.lt = t;
+    if (!g.moved && Math.hypot(x - g.x, y - g.y) > this.cfg.input.tapSlop) { g.moved = true; g.tap = null; clearTimeout(g.timer); }
+    if (g.done) return;
     if (y - g.y <= -this.cfg.input.swipeDy) { g.done = true; if (this.shift.stack.length) this.shelfIt(); }
+  }
+  onUp(e) {
+    const g = this.gesture;
+    if (!g || e.pointerId !== g.id) return;
+    if (g.tap) { this.flushTap(); this.gesture = null; return; }
+    if (!g.done && g.moved && this.shift.phase === 'play') {
+      // velocity-aware: a short quick flick up counts as the swipe
+      // speed over the last tracked move (the lift's own point can be stale on some touch stacks)
+      const vy = (g.ly - g.py) / Math.max(8, g.lt - g.pt), fresh = performance.now() - g.lt < 120;
+      if (fresh && g.ly - g.y <= -this.cfg.input.swipeDy * 0.5 && vy <= -this.cfg.input.flickV && this.shift.stack.length) this.shelfIt();
+    }
+    this.gesture = null;
   }
   onKey(e) {
     if (this.edit) return;
@@ -833,8 +866,10 @@ class DishStackApp {
     for (let i = 0; i < SLOTS; i++) {
       const v = this.views[i];
       if (!v || !sh.slots[i]) continue;
-      const p = this.project(v.x, v.y + 0.08, v.z), d = Math.hypot(p.x - x, p.y - y);
-      if (d <= R && d < bd) { bd = d; best = i; }
+      // the fallback circle is the dish's own drawn radius (small cups get a small circle), capped by hitRadius
+      const k = v.type === 'platter' || v.type === 'gold' ? 'plate' : v.type, wr = (DISH_R[k] || 0.3) * (v.type === 'platter' ? 1.18 : 1);
+      const p = this.project(v.x, v.y + 0.08, v.z), q = this.project(v.x + wr, v.y + 0.08, v.z), d = Math.hypot(p.x - x, p.y - y);
+      if (d <= Math.min(R, Math.abs(q.x - p.x) + 4) && d < bd) { bd = d; best = i; }
     }
     return best;
   }
@@ -886,7 +921,7 @@ class DishStackApp {
     this.offs.push(onTap(this.el.ftueSkip, () => this.endFtue(true)));
     this.lastInput = performance.now();
     // action buttons act on the press itself (no lift needed, so a lost lift or reused pointer id still works)
-    const press = (el, fn) => this.on(el, 'pointerdown', (e) => { this.gesture = null; if (e.button > 0) return; this.audio.unlock(); fn(); });
+    const press = (el, fn) => this.on(el, 'pointerdown', (e) => { this.flushTap(); this.dropGesture(); if (e.button > 0) return; this.audio.unlock(); fn(); });
     press(this.el.shelf, () => { if (!this.shift.stack.length) this.toast(T('tapDish')); else this.shelfIt(); });
     press(this.el.drop, () => { if (!this.shift.stack.length) this.toast(T('tapDish')); else this.dropAll(); });
     press(this.el.tray, () => this.setTray(!this.shift.trayOpen));
@@ -1411,8 +1446,9 @@ class DishStackApp {
     this.el.wrap.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog">
       <div class="modal-title">${esc(T('shiftWrap', { p: pct }))}</div>
       ${this.chefLine ? `<div class="wrap-chef">${esc(this.chefLine)}</div>` : ''}
-      <div class="stat"><span>${esc(T('coins'))}</span><b class="num">+${fmt(sh.coins)}</b></div>
-      <div class="stat"><span>${esc(T('weekScore'))}</span><b class="num">${fmt(this.s.weeklyScore)}</b></div>
+      <div class="wrap-stats"><div class="stat"><span>${esc(T('coins'))}</span><b class="num">+${fmt(sh.coins)}</b></div>
+      <div class="stat"><span>${esc(T('weekScore'))}</span><b class="num">${fmt(this.s.weeklyScore)}</b></div></div>
+      ${this.wrapMeta()}
       ${left ? `<div class="wrap-hint"><b>${esc(T('wrapLeft', { n: left }))}</b><span>${esc(T('wrapTip'))}</span></div>` : ''}
       ${tripC !== null ? `<div class="wrap-up${can ? ' can' : ''}"><button class="big-btn alt${can ? '' : ' off'}" id="w-up">${svg('up')}<span>${esc(T('up_trips'))}</span><span class="cost">${svg('coin')}<span class="num">${fmt(tripC)}</span></span></button>${can ? '' : `<div class="wrap-earn">${esc(T('wrapEarn', { n: fmt(tripC - this.s.coins) }))}</div>`}</div>` : ''}
       <button class="big-btn" id="w-next">${esc(T('nextLoad'))}</button>
@@ -1427,6 +1463,17 @@ class DishStackApp {
     onTap(this.el.wrap.querySelector('#w-share'), () => this.share());
   }
 
+  /** Session-end pull (owner rule: always one more step in view): how close this load came to the record stack, the
+   * next kitchen as a filling bar, and tomorrow's gift once today's is claimed. Honest numbers only. */
+  wrapMeta() {
+    const sh = this.shift, s = this.s, n = sh.bestN || 0, out = [];
+    if (n) out.push(`<div class="wrap-rec${sh.newRec ? ' new' : ''}">${esc(sh.newRec ? T('wrapRecNew', { n }) : T('wrapRec', { n, d: Math.max(1, s.bestStack + 1 - n) }))}</div>`);
+    const nk = nextKitchen(s);
+    if (nk) { const c = Math.min(s.coins, nk.cost), k = Math.round(c / nk.cost * 100);
+      out.push(`<div class="wrap-bar"><span>${esc(T('gKitchen', { k: T('k' + nk.id), c: fmt(c), n: fmt(nk.cost) }))}</span><i><b style="width:${k}%"></b></i></div>`); }
+    if (vaultStatus(s, Date.now(), this.cfg) === 'wait' && s.vault.streak) out.push(`<div class="wrap-tmr">${esc(T('wrapTmr', { n: s.vault.streak + 1, c: fmt(vaultReward(s.vault.streak + 1, this.cfg)) }))}</div>`);
+    return out.join('');
+  }
   /** Counts a number label up from 0 to its value in 0.6 s (eased), keeping its prefix and formatting. */
   rollNum(el) {
     const txt = el.textContent, to = Number(txt.replace(/[^0-9]/g, '')), pre = txt.startsWith('+') ? '+' : '';

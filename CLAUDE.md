@@ -327,9 +327,23 @@ auto-sync):
     drawn shape (rim, body, handle) is under the finger (raycast the mesh, instanced included), so an edge tap counts; a
     touch in a gap falls back to the nearest item within its own visual radius, never a neighbour's area.
   - **Taps are instant under fast tapping.** "tap super responsif di tap super fast, pemain jago kesel kalo tap delay":
-    gameplay acts on `pointerdown`, with no debounce, throttle or time window on any tap (one action per press is
-    kept by a press counter, not a timer), no animation lock that eats the next tap, and multi-touch works. The 0.3 s
-    guard applies only to a panel that opens by itself. Check: a 10 taps/s burst drops nothing.
+    no debounce, throttle or time window on any tap (one action per press is kept by a press counter, not a timer), no
+    animation lock that eats the next tap, and multi-touch works. The 0.3 s guard applies only to a panel that opens by
+    itself. Check: a 10 taps/s burst drops nothing. Where a press can start a swipe, a world tap fires on the lift, on
+    the next press, or after about 0.22 s held still (a lost lift), whichever comes first; with no swipe on that spot it
+    may act on `pointerdown`.
+  - **Swipe and slide are exact (Larisha, 4 Dec 2026).** "ghost touch di espresso, nembus di upper tray, swipe & slide
+    harus lancar tanpa kesalahan": a finger that moves more than about 10 px is a swipe and picks nothing it passed
+    over; a swipe acts on distance or on a quick flick (velocity from the last moves, not the lift's own point); one
+    tap moves only the touched item, never a second one by itself. Lesson `docs/lessons/2026-12-04-dish-espresso-tray-swipe.md`.
+- **Always one more step in view: retention by stage (Larisha, 4 Dec 2026, all games).** Her "ok" (01:38 WIB 5 Dec) to
+  the coordinator's plan. Every game carries, ethically (no fake timers, paywalls or tricks): 0-10 s instant play
+  with a guaranteed first win and juicy feedback; 1-3 min frequent small rewards (coins, combos, new items) and a
+  progress bar that is visibly nearly full; 3-10 min a short goal per level or load, a gentle ramp and the next unlock
+  in view; session end a score card with an honest "N more to your record", a big Play Again and Share; return a
+  daily gift, a streak, daily missions and a weekly leaderboard (not on a Toys game). The session-end card fits
+  360x640 with its buttons whole (ui-lint FLOW on that card). Dish evidence:
+  `production/qa/evidence/dish-stack-frenzy/retention-2026-12-04/`.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays

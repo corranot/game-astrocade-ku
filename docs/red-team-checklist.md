@@ -185,3 +185,6 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] Arabic: long labels overflow to the left under `unicode-bidi: plaintext`; check every HUD label in ar at 360x640 (ui-lint ar) (lesson 2026-12-04-dish-rtl-text-only-share).
 - [ ] Notice burst: fire every toast, banner, combo and slam at once at 360x640 and 360x780; no two overlap, none under the HUD or a panel, each readable >= 1 s (lesson 2026-12-04-dish-notices-share-pacing).
 - [ ] Pacing: honest bot from an empty save, 10 min in 30 s rows; first action < 5 s and a new hook or escalation in every window (lesson 2026-12-04-dish-notices-share-pacing).
+- [ ] Swipe starting on an item picks nothing; a tap moves only the touched item; a quick flick does the swipe action (lesson 2026-12-04-dish-espresso-tray-swipe).
+- [ ] Every tray, shelf or drawer, open and closed: the tallest item below never pokes through its floor, and closed it stays inside its housing (lesson 2026-12-04-dish-espresso-tray-swipe).
+- [ ] Session-end card in its fullest state at 360x640: record line, next unlock bar, Play Again and Share all whole (ui-lint FLOW) (lesson 2026-12-04-dish-retention-wrap).

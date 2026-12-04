@@ -70,22 +70,22 @@
    "verdict": "PASS",
    "why": "",
    "secs": 32,
-   "at": "2026-12-04T18:11:11.685Z",
-   "commit": "3003baa"
+   "at": "2026-12-04T18:48:57.789Z",
+   "commit": "520451e"
   },
   "guidance": {
    "verdict": "PASS",
    "why": "",
    "secs": 31,
-   "at": "2026-12-04T13:42:16.078Z",
-   "commit": "d950a09"
+   "at": "2026-12-04T18:59:46.005Z",
+   "commit": "520451e"
   },
   "ghost": {
    "verdict": "PASS",
    "why": "",
-   "secs": 481,
-   "at": "2026-12-04T18:09:13.707Z",
-   "commit": "3003baa"
+   "secs": 462,
+   "at": "2026-12-04T18:48:25.411Z",
+   "commit": "520451e"
   }
  },
  "sunset-carnival": {
