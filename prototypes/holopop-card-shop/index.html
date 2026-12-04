@@ -104,8 +104,11 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .tool .lbl{font-size:calc(var(--u)*11);max-width:calc(var(--btn) - var(--u)*6)}
 .dot{position:absolute;top:calc(var(--u)*-3);right:calc(var(--u)*-3);width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;background:#ff3d6e;border:calc(var(--u)*2) solid #fff}
 /* bottom tab bar */
-.tabs{position:absolute;left:0;right:0;bottom:0;padding:var(--u) var(--m) calc(var(--m) + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,1fr);gap:var(--g);background:linear-gradient(180deg,rgba(60,20,110,.0),rgba(40,12,80,.92) 30%,rgba(26,8,56,.98));}
-.tab{height:calc(var(--u)*56);border-radius:calc(var(--u)*16);display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:calc(var(--u)*1.5) solid rgba(255,255,255,.14);position:relative}
+.tabs{position:absolute;left:0;right:0;bottom:0;padding:var(--u) var(--m) calc(var(--m) + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,1fr);gap:var(--g)} /* no full-width slab: the four tabs float over the counter */
+.moregrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g);padding:calc(var(--u)*4) 0}
+.moregrid .tool{width:auto;height:calc(var(--u)*72)}
+.moregrid .tool .i{font-size:calc(var(--u)*28)}.moregrid .tool .lbl{font-size:calc(var(--u)*13);max-width:calc(100% - var(--u)*8)}
+.tab{height:calc(var(--u)*48);border-radius:calc(var(--u)*16);display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border:calc(var(--u)*1.5) solid rgba(255,255,255,.14);position:relative}
 .tab .i{font-size:calc(var(--u)*22);line-height:1}
 .tab .lbl{font-size:calc(var(--u)*13);max-width:calc(100% - var(--u)*8)}
 .tab.on{--bgc:linear-gradient(180deg,#ff6fb6,#a23ad6);border-color:#ffd6f0;box-shadow:0 0 calc(var(--u)*12) rgba(255,95,168,.6)}
@@ -115,7 +118,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .hg .i{font-size:calc(var(--u)*20);line-height:1}.hg .lbl{font-size:calc(var(--u)*12)}
 .hg.ok{--bgc:linear-gradient(180deg,#78f2a0,#1f9e5a)}.hg.up{--bgc:linear-gradient(180deg,#ffe27a,#e09a10)}.hg.sw{--bgc:linear-gradient(180deg,#86dcff,#2f74d0)}
 .hg.off{filter:grayscale(.85) brightness(.85)}
-.hg.gift{grid-column:1/4;--bgc:linear-gradient(180deg,#78f2a0,#1f9e5a)}
+.hg.gift{grid-column:1/4;justify-self:center;width:calc(var(--u)*200);--bgc:linear-gradient(180deg,#78f2a0,#1f9e5a)}
 .duel{position:absolute;right:var(--m);bottom:calc(var(--u)*144 + env(safe-area-inset-bottom,0px));width:var(--btn);height:var(--btn);border-radius:calc(var(--u)*16);--bgc:linear-gradient(180deg,#ff9a7a,#d63a5a);border:calc(var(--u)*2) solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 calc(var(--u)*14) rgba(255,120,90,.8)}
 .duel .i{font-size:calc(var(--u)*22);line-height:1}.duel .lbl{font-size:calc(var(--u)*10)}
 /* customer bubble */
@@ -172,7 +175,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 /* title */
 .title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:calc(var(--u)*72 + env(safe-area-inset-bottom,0px));gap:calc(var(--u)*16);pointer-events:auto;background:radial-gradient(ellipse at 50% 30%,rgba(255,170,230,.0),rgba(20,4,44,.35) 70%)}
 .logo{position:absolute;top:calc(var(--u)*56);left:0;right:0;text-align:center;line-height:.95;transform:rotate(-3deg)}
-.logo .a{font-size:calc(var(--u)*64);background:linear-gradient(180deg,#fff6ff 10%,#ff9ad5 45%,#c27bff 70%,#7fd3ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:calc(var(--u)*2) #5a1f9a;filter:drop-shadow(0 calc(var(--u)*5) 0 #3a0f6a) drop-shadow(0 0 calc(var(--u)*14) rgba(255,150,230,.9));letter-spacing:calc(var(--u)*1)}
+.logo .a{font-size:calc(var(--u)*64);background:linear-gradient(180deg,#fff6ff 10%,#ff9ad5 45%,#c27bff 70%,#7fd3ff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(calc(var(--u)*2) 0 0 #5a1f9a) drop-shadow(calc(-1*var(--u)*2) 0 0 #5a1f9a) drop-shadow(0 calc(var(--u)*2) 0 #5a1f9a) drop-shadow(0 calc(-1*var(--u)*2) 0 #5a1f9a) drop-shadow(0 calc(var(--u)*5) 0 #3a0f6a) drop-shadow(0 0 calc(var(--u)*14) rgba(255,150,230,.9));letter-spacing:calc(var(--u)*1)}
 .logo .b{display:inline-block;margin-top:calc(var(--u)*4);font-size:calc(var(--u)*26);padding:calc(var(--u)*2) calc(var(--u)*16);border-radius:calc(var(--u)*18);background:linear-gradient(180deg,#ffe27a,#ff9f1c);color:#6a2a00;border:calc(var(--u)*2) solid #fff;box-shadow:0 calc(var(--u)*4) 0 #7a3fd6}
 .play{height:calc(var(--u)*72);min-width:calc(var(--u)*200);border-radius:calc(var(--u)*36);font-size:calc(var(--u)*28);--bgc:linear-gradient(180deg,#e8559c,#a3155a);border:calc(var(--u)*3) solid #fff;box-shadow:0 calc(var(--u)*6) 0 #7a1f5a,0 0 calc(var(--u)*24) rgba(255,120,200,.8);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*10);animation:breathe 1.6s ease-in-out infinite}
 html:lang(hi) .lbl,html:lang(bn) .lbl{overflow:visible;line-height:1.45}
@@ -290,7 +293,9 @@ html:lang(hi) .lbl,html:lang(bn) .lbl{overflow:visible;line-height:1.45}
 .tool:active,.tab:active,.big:active,.hg:active,.close:active,.duel:active{transform:none;translate:0 calc(var(--u)*3);box-shadow:inset 0 calc(var(--u)*2) 0 rgba(255,255,255,.3),0 calc(var(--u)*1) 0 var(--lip,rgba(10,0,30,.5)),0 calc(var(--u)*3) calc(var(--u)*6) rgba(20,0,40,.3)}
 .big.gobtn:active{transform:translate(-50%,-50%)}.big.collect:active{transform:translateX(-50%)}
 .pill,.tool,.tab{background:linear-gradient(180deg,rgba(78,34,130,.88),rgba(30,10,62,.9));box-shadow:inset 0 calc(var(--u)*1.5) 0 rgba(255,255,255,.24),inset 0 calc(var(--u)*-2) 0 rgba(0,0,0,.28),0 calc(var(--u)*3) 0 rgba(12,0,32,.55),0 calc(var(--u)*6) calc(var(--u)*12) rgba(10,0,30,.3)}
-.tab{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03))}
+.tab:not(.on){background:none;border-color:transparent;box-shadow:none} /* only the open tab is a pill; the rest are icon + label */
+.tab:not(.on) .lbl{text-shadow:0 0 calc(var(--u)*3) #1e0640,0 calc(var(--u)*1.5) 0 #1e0640,0 0 calc(var(--u)*6) rgba(30,6,64,.9)}
+.tab:not(.on) .i{filter:drop-shadow(0 calc(var(--u)*2) calc(var(--u)*2) rgba(20,0,40,.6))}
 .tab.on{box-shadow:inset 0 calc(var(--u)*2) 0 rgba(255,255,255,.45),0 calc(var(--u)*3) 0 #5a1a8a,0 0 calc(var(--u)*14) rgba(255,95,168,.65)}
 .tab.on .i{animation:bob 1.8s ease-in-out infinite}
 @keyframes bob{50%{translate:0 calc(var(--u)*-2)}}
@@ -341,7 +346,22 @@ html:lang(hi) .lbl,html:lang(bn) .lbl{overflow:visible;line-height:1.45}
 .nudge{animation:nudge 1.5s ease-in-out infinite}
 @keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(255,211,92,0),0 calc(var(--u)*3) 0 rgba(12,0,32,.5)}50%{box-shadow:0 0 0 calc(var(--u)*4) rgba(255,211,92,.85),0 0 calc(var(--u)*18) rgba(255,211,92,.7)}}
 .duel.nudge{animation:duelglow 1.4s ease-in-out infinite,nudge 1.5s ease-in-out infinite}
-@media (prefers-reduced-motion: reduce){.hand,.hand span,.hand::after,.nudge{animation:none!important}}
+.cl-hint{display:flex;align-items:center;gap:calc(var(--u)*8);margin:0 0 calc(var(--u)*8);padding:calc(var(--u)*8) calc(var(--u)*12);border-radius:calc(var(--u)*14);background:rgba(255,226,138,.16);border:calc(var(--u)*1.5) solid rgba(255,226,138,.7);font-size:calc(var(--u)*13);line-height:1.45;text-align:start}
+.cl-hint .lbl{white-space:normal;overflow:visible;text-overflow:clip;min-width:0;flex:1 1 auto}
+.cl-hint .i{font-size:calc(var(--u)*22);flex:0 0 auto}
+.cl-again{margin-top:calc(var(--u)*8);width:100%}
+/* stuck help (no touch for a while): goal pops, the next control pulses, then a hand, then a soft spotlight + one line */
+.guide-help{z-index:6}
+.goal.hint-pop{animation:hintpop 1.6s cubic-bezier(.3,1.6,.5,1) infinite}
+@keyframes hintpop{0%,60%,100%{scale:1}20%{scale:1.1}40%{scale:.98}}
+.hint-nudge{animation:hintnudge 1s ease-in-out infinite!important}
+@keyframes hintnudge{0%,100%{filter:brightness(1) drop-shadow(0 0 0 rgba(255,226,138,0))}50%{filter:brightness(1.18) drop-shadow(0 0 calc(var(--u)*12) rgba(255,226,138,.95))}}
+.hint-spot{position:absolute;border-radius:calc(var(--u)*20);box-shadow:0 0 0 200vmax rgba(20,4,44,.34),0 0 calc(var(--u)*18) rgba(255,226,138,.9),inset 0 0 0 calc(var(--u)*3) #ffe28a;pointer-events:none;animation:hintspot 1.4s ease-in-out infinite alternate}
+@keyframes hintspot{from{opacity:.75}to{opacity:1}}
+.hint-tip{position:absolute;max-width:calc(100% - var(--m)*4);box-sizing:border-box;padding:calc(var(--u)*8) calc(var(--u)*14);border-radius:calc(var(--u)*16);background:linear-gradient(180deg,#fff,#ffe9fb);border:calc(var(--u)*2) solid #ff9ad5;color:#4a1670;font-size:calc(var(--u)*14);line-height:1.45;text-align:center;box-shadow:0 calc(var(--u)*4) 0 #b0479a,0 calc(var(--u)*8) calc(var(--u)*16) rgba(20,0,40,.35);pointer-events:none;animation:hinttip .35s cubic-bezier(.3,1.6,.5,1)}
+.hint-tip .lbl{text-shadow:none}
+@keyframes hinttip{from{opacity:0;translate:0 calc(var(--u)*8)}to{opacity:1;translate:0 0}}
+@media (prefers-reduced-motion: reduce){.hand,.hand span,.hand::after,.nudge,.hint-pop,.hint-nudge,.hint-spot{animation:none!important}}
 @media (prefers-reduced-motion: reduce){.dot,.tab.on .i,.duel,.goal.pop::after,.toast::after{animation:none!important}}
 
 .reward .it img.fi{width:calc(var(--u)*22);height:calc(var(--u)*22)}

@@ -44,7 +44,7 @@
    "skip": false
   }
  },
- "notes": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host.",
+ "notes": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host. HUD cover (findings WARN hud > 22%): after the light-HUD pass (4 Dec 2026: no tab slab, only the open tab is a pill, Decor/Rank/Photo/Sound in the More sheet, Prism only on the mat, narrower Claim) the shop reads ~32% in a VIP-claim state. The rest is core-loop content, not chrome: the visitor's speech bubble (what they want) and the sell/haggle bar (Sell, Ask more, Swap) are the shop's gameplay itself, plus the three counters, the goal line and the two mat props. Documented, not a gate change: findings still WARNs.",
  "skipButtons": [
   "^Polish$",
   "^Album$",

@@ -4,6 +4,8 @@
 import { LANGS } from './dsf-config.js';
 
 const EN = {
+  wrapLeft: '{n} dishes left: so close!', wrapTip: 'Bigger stacks save trips: stack 4+ of a kind, then shelf.', wrapEarn: 'Need {n} more coins: clear loads and daily tasks.',
+  menu: 'Menu',
   title: 'Dish Stack Frenzy', coins: 'Coins', trips: 'Trips', tripsLeft: 'Trips left', kitchen: 'Kitchen {n}', fever: 'Fever', feverReady: 'FEVER!',
   feverActive: 'Fever {s}s', shelfIt: 'SHELF IT!', drop: 'Drop', upperTray: 'Upper Tray', kitchens: 'Kitchens', upgrades: 'Upgrades',
   sets: 'Sets', rank: 'Rank', vault: 'Vault', sound: 'Sound', muted: 'Muted', close: 'Close', skip: 'Skip', share: 'Share',
@@ -40,6 +42,8 @@ const EN = {
 };
 
 const AR = {
+  wrapLeft: 'بقي {n} أطباق: قريب جدًا!', wrapTip: 'الرصّات الأكبر توفّر الرحلات: رصّ 4+ من نوع واحد ثم إلى الرف.', wrapEarn: 'تحتاج {n} عملة أخرى: أنهِ الحمولات والمهام اليومية.',
+  menu: 'القائمة',
   title: 'جنون رصّ الأطباق', coins: 'عملات', trips: 'رحلات', tripsLeft: 'الرحلات المتبقية', kitchen: 'مطبخ {n}', fever: 'حماس', feverReady: 'حماس!',
   feverActive: 'حماس {s}ث', shelfIt: 'إلى الرف!', drop: 'إرجاع', upperTray: 'الرف العلوي', kitchens: 'المطابخ', upgrades: 'ترقيات',
   sets: 'أطقم', rank: 'الترتيب', vault: 'الخزنة', sound: 'الصوت', muted: 'صامت', close: 'إغلاق', skip: 'تخطٍّ', share: 'مشاركة',
@@ -76,6 +80,8 @@ const AR = {
 };
 
 const ES = {
+  wrapLeft: '¡Quedan {n} platos: casi!', wrapTip: 'Pilas más altas ahorran viajes: apila 4+ iguales y al estante.', wrapEarn: 'Faltan {n} monedas: termina cargas y tareas diarias.',
+  menu: 'Menú',
   title: 'Dish Stack Frenzy', coins: 'Monedas', trips: 'Viajes', tripsLeft: 'Te quedan', kitchen: 'Cocina {n}', fever: 'Fiebre', feverReady: '¡FIEBRE!',
   feverActive: 'Fiebre {s}s', shelfIt: '¡AL ESTANTE!', drop: 'Soltar', upperTray: 'Bandeja alta', kitchens: 'Cocinas', upgrades: 'Mejoras',
   sets: 'Vajillas', rank: 'Ranking', vault: 'Cofre', sound: 'Sonido', muted: 'Silencio', close: 'Cerrar', skip: 'Saltar', share: 'Compartir',
@@ -112,6 +118,8 @@ const ES = {
 };
 
 const VI = {
+  wrapLeft: 'Còn {n} món: suýt nữa!', wrapTip: 'Chồng cao tiết kiệm lượt: xếp 4+ món giống nhau rồi cất.', wrapEarn: 'Cần thêm {n} xu: dọn mẻ và làm nhiệm vụ ngày.',
+  menu: 'Menu',
   title: 'Dish Stack Frenzy', coins: 'Xu', trips: 'Lượt', tripsLeft: 'Lượt còn lại', kitchen: 'Bếp {n}', fever: 'Sốt', feverReady: 'SỐT!',
   feverActive: 'Sốt {s}s', shelfIt: 'CẤT LÊN!', drop: 'Bỏ lại', upperTray: 'Khay trên', kitchens: 'Nhà bếp', upgrades: 'Nâng cấp',
   sets: 'Bộ đĩa', rank: 'Hạng', vault: 'Rương', sound: 'Âm thanh', muted: 'Tắt tiếng', close: 'Đóng', skip: 'Bỏ qua', share: 'Chia sẻ',
@@ -148,6 +156,8 @@ const VI = {
 };
 
 const HI = {
+  wrapLeft: '{n} बर्तन बाकी: बस थोड़ा!', wrapTip: 'बड़े ढेर फेरे बचाते हैं: 4+ एक जैसे जमाओ, फिर शेल्फ में।', wrapEarn: '{n} सिक्के और चाहिए: लोड पूरे करो और रोज़ के काम।',
+  menu: 'मेनू',
   title: 'डिश स्टैक फ्रेंज़ी', coins: 'सिक्के', trips: 'फेरे', tripsLeft: 'बचे फेरे', kitchen: 'रसोई {n}', fever: 'फीवर', feverReady: 'फीवर!',
   feverActive: 'फीवर {s}s', shelfIt: 'शेल्फ में!', drop: 'वापस', upperTray: 'ऊपरी ट्रे', kitchens: 'रसोइयाँ', upgrades: 'अपग्रेड',
   sets: 'सेट', rank: 'रैंक', vault: 'तिजोरी', sound: 'आवाज़', muted: 'म्यूट', close: 'बंद', skip: 'छोड़ें', share: 'शेयर',
@@ -184,6 +194,8 @@ const HI = {
 };
 
 const BN = {
+  wrapLeft: 'আর {n}টা থালা: প্রায় হয়ে গেছে!', wrapTip: 'বড় স্তূপ ট্রিপ বাঁচায়: একই রকম 4+ সাজাও, তারপর তাকে।', wrapEarn: 'আরও {n} কয়েন লাগবে: লোড শেষ করো আর রোজের কাজ।',
+  menu: 'মেনু',
   title: 'ডিশ স্ট্যাক ফ্রেঞ্জি', coins: 'কয়েন', trips: 'ট্রিপ', tripsLeft: 'বাকি ট্রিপ', kitchen: 'রান্নাঘর {n}', fever: 'ফিভার', feverReady: 'ফিভার!',
   feverActive: 'ফিভার {s}s', shelfIt: 'তাকে রাখো!', drop: 'ফেরত', upperTray: 'উপরের ট্রে', kitchens: 'রান্নাঘর', upgrades: 'আপগ্রেড',
   sets: 'সেট', rank: 'র‍্যাঙ্ক', vault: 'সিন্দুক', sound: 'শব্দ', muted: 'নীরব', close: 'বন্ধ', skip: 'বাদ দাও', share: 'শেয়ার',
@@ -220,6 +232,8 @@ const BN = {
 };
 
 const ID = {
+  wrapLeft: 'Tinggal {n} piring: hampir!', wrapTip: 'Tumpukan besar hemat trip: tumpuk 4+ yang sama, lalu ke rak.', wrapEarn: 'Kurang {n} koin: selesaikan muatan dan tugas harian.',
+  menu: 'Menu',
   title: 'Dish Stack Frenzy', coins: 'Koin', trips: 'Trip', tripsLeft: 'Sisa trip', kitchen: 'Dapur {n}', fever: 'Demam', feverReady: 'DEMAM!',
   feverActive: 'Demam {s}d', shelfIt: 'KE RAK!', drop: 'Taruh', upperTray: 'Rak Atas', kitchens: 'Dapur', upgrades: 'Upgrade',
   sets: 'Set', rank: 'Peringkat', vault: 'Brankas', sound: 'Suara', muted: 'Senyap', close: 'Tutup', skip: 'Lewati', share: 'Bagikan',

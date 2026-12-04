@@ -20,7 +20,7 @@ export function fmt(n) {
 
 export function img(id, cls = '') {
   const u = assetUrl(id);
-  return u ? `<img class="${cls}" src="${u}" alt="" draggable="false">` : '';
+  return u ? `<img class="${cls}" src="${u}" alt="" draggable="false" onerror="this.style.visibility='hidden'">` : ''; // a failed load never shows a broken-image frame
 }
 
 export class Hud {
@@ -43,6 +43,7 @@ export class Hud {
       <div class="tabs" id="tabs"></div>
       <div class="sheets" id="S"></div>
       <div class="tut" id="T"></div>
+      <div class="tut guide-help" id="GH"></div>
       <div class="fxl" id="F"></div>`;
     this.L = ui.querySelector('#L');
     this.S = ui.querySelector('#S');
@@ -352,6 +353,40 @@ export class Hud {
     sk.style.top = 'calc(var(--m)*2 + var(--h) + env(safe-area-inset-top,0px))'; // in the goal line's place
     sk.style.left = '50%';
     sk.style.transform = 'translateX(-50%)';
+  }
+
+  /**
+   * Stuck help, never blocking a tap: level 1 pops the goal line and pulses the nudged control, level 2 adds an
+   * animated hand doing the move on the target (swipe, tap or rub), level 3 adds a soft spotlight and one sentence.
+   * Level 0 clears it all. `rect` is a function returning the target's rect (it follows moving targets).
+   */
+  idleHelp(level, rect = null, text = '', g = 'tap', nudged = null) {
+    const box = this.ui.querySelector('#GH');
+    const r = level >= 2 && rect ? rect() : null;
+    const lv = r ? level : Math.min(level, 1);
+    this.goalEl.classList.toggle('hint-pop', lv >= 1);
+    if (this.helpNudged && this.helpNudged !== nudged) this.helpNudged.classList.remove('hint-nudge');
+    this.helpNudged = lv >= 1 ? nudged : null;
+    if (nudged) nudged.classList.toggle('hint-nudge', lv >= 1);
+    const key = lv >= 2 ? `${lv}|${g}|${text}` : '';
+    if (key !== this.helpKey) {
+      this.helpKey = key;
+      box.innerHTML = lv >= 2 ? `${lv >= 3 ? '<div class="hint-spot"></div>' : ''}<div class="hand hint-hand g-${g}"><span class="hint-finger">👆</span></div>${lv >= 3 && text ? `<div class="hint-tip"><span class="lbl">${esc(text)}</span></div>` : ''}` : '';
+      box.innerHTML = iconize(box.innerHTML);
+    }
+    if (!r) return;
+    const h = box.querySelector('.hint-hand'), sp = box.querySelector('.hint-spot'), tip = box.querySelector('.hint-tip');
+    h.style.setProperty('--sw', `${Math.round(r.w)}px`);
+    h.style.left = `${r.x + r.w / 2}px`;
+    h.style.top = `${r.y + (g === 'swipe' ? r.h * 0.5 : r.h * 0.35)}px`;
+    if (sp) Object.assign(sp.style, { left: `${r.x - 10}px`, top: `${r.y - 10}px`, width: `${r.w + 20}px`, height: `${r.h + 20}px` });
+    if (tip) {
+      const H = this.ui.clientHeight, W = this.ui.clientWidth, th = tip.offsetHeight, tw = tip.offsetWidth;
+      let ty = r.y - th - 24;
+      if (ty < H * 0.16) ty = Math.min(H - th - 8, r.y + r.h + 24);
+      tip.style.left = `${Math.max(8, Math.min(W - tw - 8, r.x + r.w / 2 - tw / 2))}px`;
+      tip.style.top = `${ty}px`;
+    }
   }
 
   /** Rect of a DOM element in CSS px relative to the UI root. */

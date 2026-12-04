@@ -55,6 +55,7 @@ export const DEFAULT_CFG = {
     hoursAlt: 16
   },
   input: {
+    guideSpotMs: 15000, // idle this long in play: the guide hand gets a soft spotlight and one sentence
     swipeDy: 36,
     hitRadius: 27,
     forgiveness: 18
@@ -72,12 +73,14 @@ export const DEFAULT_CFG = {
     maxDprHigh: 2,
     maxDprMed: 1.75,
     maxDprLow: 1.5,
+    maxDprMin: 1, // floor tier for phones still slow at the low tier: native-ish resolution, rarer shadow refresh
     lowFps: 45,
     lowFpsSec: 1.5,
     highFps: 57,
     highFpsSec: 8,
     shadowEvery: 2,
-    shadowEveryLow: 4
+    shadowEveryLow: 4,
+    shadowEveryMin: 8
   }
 };
 
