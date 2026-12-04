@@ -70,7 +70,8 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .one{flex:1;min-width:0;text-align:start;overflow:hidden;line-height:1.4;position:relative;z-index:1}
 .val,.num{direction:ltr;unicode-bidi:isolate}
 .fill{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#f08f9e,#ffd04a);opacity:.55}
-[dir="rtl"] .fill{transform-origin:100% 50%}
+/* Arabic: each text runs right-to-left inside an unchanged LTR layout */
+.txt-rtl{text-align:left}.txt-rtl *{unicode-bidi:plaintext}.txt-rtl .one,.txt-rtl .two{text-align:left}
 #c-fever.ready{background:linear-gradient(180deg,#ff8a5b,#e0503f);border-color:#fff0b8;animation:dsf-pulse .7s infinite alternate}
 #c-fever.on{background:linear-gradient(180deg,#ffcf4a,#f29a1f);border-color:#fff6d0;color:#4a2a00}
 #c-fever.on .one{color:#4a2a00}
@@ -258,6 +259,26 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .badge .ico{width:calc(var(--u)*20);height:calc(var(--u)*20)}
 .row.on .badge{border-color:#3ab09e;box-shadow:0 calc(var(--u)*2) 0 #2a8a78}
 .coinfly{filter:drop-shadow(0 calc(var(--u)*2) 0 rgba(120,70,0,.6))}
+/* ---- alive pass: share at peak moments, wrap card entrance, idle life on every control ---- */
+.sharechip{transform:translateY(-50%);height:calc(var(--u)*44);background:linear-gradient(180deg,#4fc7a8,#2a9a80);border:calc(var(--u)*2) solid #d8fff2;--lip:#1d6e5b;font-size:calc(var(--u)*14);z-index:14}
+.sharechip .sc-n{min-width:calc(var(--u)*24);height:calc(var(--u)*24);padding:0 calc(var(--u)*6);box-sizing:border-box;border-radius:calc(var(--u)*12);background:#fff4e3;color:#c4572a;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*14);font-variant-numeric:tabular-nums;direction:ltr}
+.sharechip.in{animation:dsf-chipin .45s var(--spring) both,dsf-breathe 1.2s .45s ease-in-out infinite alternate}
+@keyframes dsf-chipin{0%{opacity:0;translate:calc(var(--u)*40) 0;scale:.6}100%{opacity:1;translate:0 0;scale:1}}
+@keyframes dsf-breathe{from{scale:1;filter:none}to{scale:1.06;filter:brightness(1.08)}}
+.big-btn.brag{position:relative;overflow:hidden;width:100%;margin-top:calc(var(--u)*8);animation:dsf-breathe 1.1s ease-in-out infinite alternate}
+.big-btn.brag::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);transform:translateX(-120%);animation:dsf-sheen 2.6s .6s ease-in-out infinite}
+.brag-n{display:flex;align-items:center;gap:calc(var(--u)*3);height:calc(var(--u)*28);padding:0 calc(var(--u)*8);border-radius:calc(var(--u)*14);background:rgba(0,0,0,.18);direction:ltr}
+.brag-n .ico{width:calc(var(--u)*18);height:calc(var(--u)*18)}
+#w-next{animation:dsf-nextglow 1.4s ease-in-out infinite alternate}
+@keyframes dsf-nextglow{from{filter:none}to{filter:brightness(1.1) saturate(1.1)}}
+.modal-bg.enter .modal>*{animation:dsf-row .34s var(--spring) backwards}
+.modal-bg.enter .modal>:nth-child(2){animation-delay:.05s}.modal-bg.enter .modal>:nth-child(3){animation-delay:.1s}.modal-bg.enter .modal>:nth-child(4){animation-delay:.15s}.modal-bg.enter .modal>:nth-child(5){animation-delay:.2s}.modal-bg.enter .modal>:nth-child(n+6){animation-delay:.25s}
+.modal-bg.enter .menu-grid .tile{animation:dsf-tilein .38s var(--spring) backwards}
+.modal-bg.enter .menu-grid .tile:nth-child(2){animation-delay:.04s}.modal-bg.enter .menu-grid .tile:nth-child(3){animation-delay:.08s}.modal-bg.enter .menu-grid .tile:nth-child(4){animation-delay:.12s}.modal-bg.enter .menu-grid .tile:nth-child(5){animation-delay:.16s}.modal-bg.enter .menu-grid .tile:nth-child(n+6){animation-delay:.2s}
+@keyframes dsf-tilein{0%{opacity:0;scale:.7}100%{opacity:1;scale:1}}
+#b-up .ico,#b-menu .ico{animation:dsf-glint 5s 2s ease-in-out infinite}#b-menu .ico{animation-delay:3.4s}
+#wrap .modal{padding-top:calc(var(--u)*16)}
+.lite .sharechip.in,.lite .big-btn.brag,.lite .big-btn.brag::after,.lite #w-next,.lite #b-up .ico,.lite #b-menu .ico{animation:none!important}
 @media (prefers-reduced-motion:reduce){*,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 <style>
