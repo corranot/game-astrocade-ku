@@ -1,0 +1,22 @@
+{
+ "game": "kitty-winter-skate",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": true,
+  "stuckHint": false,
+  "failSolution": "N/A",
+  "hintClears": "no hint",
+  "goalStill": "no hint",
+  "hintNonBlocking": "no hint",
+  "hintAnimated": "no hint"
+ },
+ "info": {
+  "goalAtStart": "Grab letter M",
+  "hintsBefore": 4
+ },
+ "verdict": "FAIL",
+ "why": [
+  "stuckHint"
+ ],
+ "errors": []
+}

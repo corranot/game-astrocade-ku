@@ -70,9 +70,21 @@ Add a line (with its lesson number) every time review or red team finds somethin
       ground band between them; the info column stays under about 20% of the screen height (230).
 - [ ] **Fail and stuck screens read fully**: force each fail/loss/out-of-moves screen and idle 25 s on each mode; the
       fix line wraps (no cut text), every hint tip sits inside the screen, and the hand/spotlight point at a visible
-      control (238).
+      control (239).
 - [ ] **Title and logo text clean at 2x**: crop every title/logo at 2x; no lines inside letters, no fallback font, no
-      broken-image icon anywhere on the screen (237, 239).
+      broken-image icon anywhere on the screen (238, 240).
+
+## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
+
+- [ ] **Stuck help escalates**: stop touching for 30 s in play; the help grows (pulse, then a demonstrating hand, then a
+      spotlight with one line of advice) and never covers the goal line or blocks a tap (232).
+- [ ] **Hints after the tutorial too**: the stuck hint works on a returning save, in every mode (shop, duel, ride,
+      decor), not only during the first steps (232).
+- [ ] **Every fail says why and how**: out of moves/trips/time, a lost duel, a bail: one line naming the fix, plus a
+      big retry/continue button (232).
+- [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first
+      5 min, a next unlock with a progress bar is always on the main screen, and the session-end screen shows the next
+      tease, tomorrow's gift and the streak (232).
 
 ## Report hygiene (EYE)
 

@@ -45,11 +45,11 @@ const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: 
     let hidden = false; for (let p = e; p && p.nodeType === 1; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || p.hidden) { hidden = true; break; } } if (hidden) continue;
     texts.push({ e, s: s.slice(0, 30), r: rc, o: opa(e) }); }
   // stroked text: a stroke draws every glyph contour, so on a see-through fill (gradient text) or painted over the fill
-  // the joins of overlapping contours show as lines inside the letters (HoloPop title, lesson 239)
+  // the joins of overlapping contours show as lines inside the letters (HoloPop title, lesson 240)
   for (const t of texts) { if (t.o < 0.5) continue; const cs = getComputedStyle(t.e), w = parseFloat(cs.webkitTextStrokeWidth) || 0; if (w <= 0) continue;
     const al = (v) => { const c = (v || '').match(/[\\d.]+/g); return c ? (c.length > 3 ? +c[3] : 1) : 1; }, fa = Math.min(al(cs.color), al(cs.webkitTextFillColor));
     if (fa < 0.99 || !/^stroke/.test(cs.paintOrder || '')) out.stroke.push(who(t.e) + ' "' + t.s + '"' + (fa < 0.99 ? ' (see-through fill)' : ' (stroke over fill)')); }
-  // broken images: a visible <img> that finished loading with no pixels shows the broken-image glyph (lesson 237)
+  // broken images: a visible <img> that finished loading with no pixels shows the broken-image glyph (lesson 238)
   for (const i of document.querySelectorAll('img')) if (V(i) && i.complete && !i.naturalWidth && getComputedStyle(i).visibility !== 'hidden') out.img.push(who(i) + ' ' + (i.getAttribute('src') || '(empty src)').slice(0, 40));
   out.fade = texts.filter((t) => t.o >= 0.05 && t.o <= 0.5).map((t) => who(t.e) + ' "' + t.s + '" @' + t.o.toFixed(2));
   // icons: live transform chain, x scale vs y scale

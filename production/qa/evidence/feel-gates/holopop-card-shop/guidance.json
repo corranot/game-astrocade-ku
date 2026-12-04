@@ -1,0 +1,22 @@
+{
+ "game": "holopop-card-shop",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": true,
+  "stuckHint": false,
+  "failSolution": "NOT ASSESSED",
+  "hintClears": "no hint",
+  "goalStill": "no hint",
+  "hintNonBlocking": "no hint",
+  "hintAnimated": "no hint"
+ },
+ "info": {
+  "goalAtStart": "Swipe across the pack to rip it",
+  "hintsBefore": 0
+ },
+ "verdict": "FAIL",
+ "why": [
+  "stuckHint"
+ ],
+ "errors": []
+}

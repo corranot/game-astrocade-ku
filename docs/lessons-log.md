@@ -1810,7 +1810,17 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
     player sees must sample the view at the moment it judges, never reconstruct it later from positions.
 
-232. **A gate that boots the game untouched must still read the plan's start taps** (findings-check, 4 Dec 2026).
+232. **A goal line is not a stuck detector; skip must not remove the help** (player-guidance audit, 4 Dec 2026).
+    *Broke:* on the 4 private games a player who stopped touching for 12 s got no new help in 3 of 4 (HoloPop,
+    Sunset, Kitty); HoloPop's Skip on step 1 left the pack screen with no hand at all; Dish's out-of-trips card only
+    said "Tap Next Load"; Kitty's bail says only "Oops!". *Root cause:* the FTUE rule and gate checked that guidance
+    exists after the tutorial (a goal line or a trail), not that help reacts when the player is stuck or fails.
+    *What worked:* Dish's idle hand (6 s, small, animated, taps pass, gone on the next move). *Rule:* every private game
+    (not Jelly) and every new game has a stuck detector that escalates and clears on action, and every fail state
+    names the fix (`.claude/rules/player-guidance.md`); guarded by `tools/guidance-check.js` (self-test fixtures
+    `tools/fixtures/guidance/`) and the red-team "Guidance and retention" lines.
+
+233. **A gate that boots the game untouched must still read the plan's start taps** (findings-check, 4 Dec 2026).
     *Broke:* `tools/findings-check.js` opened the game with `plan: { start: [] }` (so `open()` leaves it untouched) and
     then read its start taps from that same emptied plan, so no start tap ever ran. Every game whose plan starts with a
     tap (HoloPop's Play, Sunset, Kitty, Reel, Paws, NEKO) was judged on its title screen: HoloPop's HUD read 30% when the
@@ -1820,7 +1830,7 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     *Rule:* a gate that overrides a plan key for `open()` reads every other plan key from the file, never from the
     overridden plan; each gate report says how many start taps ran.
 
-233. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
+234. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
     P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
     mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
     the gate failed at once: the veil closed the sheet on the press and the following click landed on the tab under it.
@@ -1831,20 +1841,20 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
     now takes in the tag).
 
-234. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
+235. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
     icon's idle glint and gain pop used `rotateY`, so a screenshot taken mid-flip showed the coin edge-on as a thin
     sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
     to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards
     0; a 2x crop of the HUD from a mid-animation shot is part of the visual review.
 
-235. **The lowest quality tier must actually be lower** (Dish Stack Frenzy recheck, 4 Dec 2026). *Broke:* the guarded
+236. **The lowest quality tier must actually be lower** (Dish Stack Frenzy recheck, 4 Dec 2026). *Broke:* the guarded
     perf gate read 10.8 fps at 4x CPU; the adaptive monitor had stepped down to its last tier, but that tier still ran
     DPR 1.5 and shadows every 4th frame, so "stepping down" had no room left. *Fix:* a floor tier (DPR 1, shadow map
     every 8th frame), and a step up from a lower tier restores the low-tier cadence: 19.4 fps, p50 3.2 ms, PASS.
     *Rule:* the adaptive ladder ends at a tier that is cheap enough for the slowest phone; read the tier the gate ended
     on, not only the verdict.
 
-236. **A heavy HUD is cut by moving chrome, never by dropping labels** (HoloPop + Dish recheck, 4 Dec 2026). *Broke:*
+237. **A heavy HUD is cut by moving chrome, never by dropping labels** (HoloPop + Dish recheck, 4 Dec 2026). *Broke:*
     findings-check read HUD cover 29% (Dish) and 49% (HoloPop shop) against the 22% bar. *Fix:* Dish's 6-tile nav row
     became one Menu tile beside a kept Upgrades tile (20.5%); HoloPop's tool pills moved into a More sheet, the tab
     bar lost its plate, coins and Starflakes share one pill, VIP joined More in the one top row, and the bubble, Claim
@@ -1853,12 +1863,12 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     the touch audits walk the new menu path. *Rule:* compact by grouping rarely used controls behind one labelled
     button and merging counters into one row; never document a WARN instead of cutting; the tutorial and touch steps are updated in the same change.
 
-237. **An image with an empty source is a broken-image glyph on the player's screen** (HoloPop recheck, 4 Dec 2026).
+238. **An image with an empty source is a broken-image glyph on the player's screen** (HoloPop recheck, 4 Dec 2026).
     *Broke:* the Prism Box mat prop rendered `<img src="">` when its art key was missing, which shows a broken-image
     icon. *Fix:* an icon fallback when the art is missing, and every `img()` hides itself on `onerror`. *Rule:* every
     runtime image has a fallback; never emit an `<img>` without a real source.
 
-238. **Skipping the tutorial skips the dim, not the help; hints must be visible to the gate** (guidance-check on
+239. **Skipping the tutorial skips the dim, not the help; hints must be visible to the gate** (guidance-check on
     HoloPop + Dish, 4 Dec 2026). *Broke:* HoloPop: after Skip on step 1 nothing guided the pack rip, and the Skip press
     itself counted as "move done", so the early hand never came; no mode had a stuck detector; a lost duel gave no
     reason. Dish: the out-of-trips card had no fix and hid the trips upgrade until affordable; the idle hand never
@@ -1871,7 +1881,7 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     every guide element that has a size carries a `hint|hand|guide` class (an anchor box of 0x0 is invisible to the
     gate); every tip is clamped inside the screen; check the fail screen by eye at 360x780.
 
-239. **No text stroke on a see-through fill** (HoloPop title, Larisha's eye, 4 Dec 2026). *Broke:* the "HoloPop" logo
+240. **No text stroke on a see-through fill** (HoloPop title, Larisha's eye, 4 Dec 2026). *Broke:* the "HoloPop" logo
     showed thin lines inside the H, o and P. *Cause:* `-webkit-text-stroke` on gradient text (`color: transparent`,
     `background-clip: text`); Baloo 2's glyphs are built from overlapping contours, and a stroke draws every contour,
     so the joins show through the transparent fill. Strokes with `paint-order: stroke fill` on an opaque fill hide
