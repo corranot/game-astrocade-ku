@@ -4,10 +4,11 @@ Owner question (Larisha, 4 Dec 2026, 04:40 WIB): "solusi supaya semua thread ker
 harder apa?" (how do all threads work effectively and efficiently, smarter not harder?). These habits are the
 answer; the coordinator holds every thread to them. `[STUDIO RULE]`.
 
-1. **Self-gate before "ready".** A thread calls a draft ready only after it ran, on the LATEST draft, and attached:
+1. **Self-gate before "ready".** A thread calls a draft ready (for publish) only after it ran, ONCE, on the LATEST draft, and attached:
    `node tools/feel-gates.js all prototypes/<game>` (joystick, perf, panel, ftue, findings), `node tools/ui-lint.js
    prototypes/<game>/`, the 4-mode real-touch audit (`plain`, `stuck`, `held`, `reuse`) and `docs/red-team-checklist.md`.
-   The coordinator reviews only work that passed; anything unrun is `NOT ASSESSED` and is not ready.
+   The coordinator reviews only work that passed; anything unrun is `NOT ASSESSED` and is not ready. Between fixes,
+   run only the gates item 10 names for what changed; the full suite runs once, right before publish.
 2. **One owner per shared tool.** Each shared gate or tool (`tools/gates/`, `tools/*-check.js`, `tools/ui-lint.js`,
    kit modules) has one owning thread at a time, named by the coordinator. Other threads send evidence and asks to the
    owner through the coordinator instead of editing it; changes follow `.claude/rules/learn-from-findings.md`
@@ -45,3 +46,28 @@ answer; the coordinator holds every thread to them. `[STUDIO RULE]`.
      (`.claude/rules/learn-from-findings.md`, "Close-out"), and the next game's brief names them plus the newest digest.
    - Exceptions: an urgent fix on a live game (broken, serious bug) may interrupt, then work returns to the active
      game; studio tooling (gate owners, the daily RSI task) is not game work and keeps running.
+10. **SATSET: fast by default** (Larisha, 4 Dec 2026, 21:14 WIB: "aku mau workflow kita satset", I want our workflow
+    fast). This changes WHEN gates run, never their thresholds; no gate is loosened or skipped before publish.
+    - **Tiered QA.** A fix runs only the gates for what it touched (table below). The full suite (item 1) runs ONCE,
+      right before publish (private: before her greenlight request).
+    - **FPS and feel are decided on her phone.** Larisha plays the draft about 1 minute on her real phone; that read
+      is the perf and feel verdict. No cloud perf polling: run `perf` at most once per round (only when render, assets
+      or load changed) and at the final full suite; a noisy host result is `NOT ASSESSED`, never a re-run loop.
+    - **One game = one thread, autonomous.** The thread builds, self-gates and saves drafts without waiting on the
+      coordinator. The coordinator reviews only the final shots and does the publish (private game: her OK).
+    - **One report at the end:** what changed (<= 5 lines) + one link to try (draft id / play link). No step reports;
+      blockers and failures still go out at once (item 6).
+    - **Target: a playable draft in 1-2 h per game.** Past 2 h without a playable draft: stop and report one
+      recommendation (item 8).
+
+    | Change type | Gates to run (per fix) |
+    |---|---|
+    | Text, labels, i18n strings, HUD/CSS layout | `ui-lint` (+ `panel` if a panel changed) |
+    | Input, touch, buttons, panels | 4-mode touch audit (`tools/live-play.js`) + `panel` |
+    | Movement, joystick, camera | `joystick` + `visible` |
+    | FTUE, hints, goal line, fail screen | `ftue` + `guidance` |
+    | Render, VFX, models, assets, load path | `perf` (once) + 360x780 shots with 2x crops |
+    | Audio only | none (listen pass in her phone play) |
+    | Logic or bug fix in one system | `findings` + the gate owning that system |
+    | Metadata (title, description) | `tools/metadata-check.js` |
+    | **Right before publish** | **full suite once:** `feel-gates.js all` + `ui-lint` + 4-mode touch audit + red team (private/new only) |
