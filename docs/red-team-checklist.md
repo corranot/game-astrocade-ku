@@ -2,6 +2,8 @@
 
 Every game thread runs this before a draft is called ready, sent to the coordinator as final, or published, on top of
 `docs/owner-complaints-checklist.md` and `.claude/rules/aaa-studio-standard.md` 10.7. Rule: `.claude/rules/learn-from-findings.md`.
+Scope: unpublished games only (private games except Jelly Bump Party, and new games); a published game and its
+updates get no red team (Larisha, 4 Dec 2026), but the self-gate and touch audit still use these lines.
 Each line is a defect already found once. `AUTO` lines are checked by a tool (run it and attach the result);
 `EYE` lines need a person/agent looking at full-size 360x780 shots plus 2x crops, because no tool can judge them yet.
 Add a line (with its lesson number) every time review or red team finds something new.
@@ -99,6 +101,10 @@ Add a line (with its lesson number) every time review or red team finds somethin
       decor), not only during the first steps (232).
 - [ ] **Every fail says why and how**: out of moves/trips/time, a lost duel, a bail: one line naming the fix, plus a
       big retry/continue button (232).
+- [ ] **One message at the tutorial's end**: finish the tutorial and watch 20 s; no toast lands on top of the
+      tutorial's own cards (Reel 4 Dec: the vault toast stacked and pushed the resting HUD over 22%).
+- [ ] **Beats never eat a tap**: tap the action button just as a short beat (cinematic card) starts; the action still
+      happens (Reel 4 Dec: Hop off was lost under an action beat).
 - [ ] **Guidance plan exists**: the game has `tools/gates/guidance-plans/<game>.json` naming its goal line and, when it
       can fail, a `fail` expression through the real code path; without a plan the gate result is NOT ASSESSED (reel 4 Dec).
 - [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first

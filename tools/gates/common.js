@@ -93,4 +93,4 @@ async function startFlow(A) {
 }
 
 const outDir = (gate, name) => { const d = path.join(ROOT, 'production/qa/evidence/feel-gates', name); fs.mkdirSync(d, { recursive: true }); return d; };
-module.exports = { open, startFlow, outDir, ROOT, HOST, loadPlan };
+module.exports = { open, startFlow, outDir, ROOT, HOST, loadPlan, serve };
