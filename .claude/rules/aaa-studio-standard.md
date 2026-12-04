@@ -17,7 +17,7 @@ checked by the coordinator's 2x visual review and the touch playtest audit, and 
 is. Labels follow the evidence rule: `[SEEN]` (backend/runtime fact + source), `[STUDIO RULE]` (owner policy),
 `[DESIGN CHOICE]`, `[INFERRED]` (craft knowledge, never an Astrocade gate), `[UNKNOWN]`.
 
-Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<game>` (joystick, perf, panel, ftue, findings) (plans in
+Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<game>` (joystick, perf, panel, ftue, findings, guidance, ghost) (plans in
 `tools/gates/plans/<game>.json`), plus `node tools/ui-lint.js prototypes/<game>/` and
 `node tools/metadata-check.js <list_my_games.json>`. Evidence lands in `production/qa/evidence/feel-gates/<game>/`.
 
@@ -62,6 +62,7 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | 3.3 | Tap targets >= 48 px (kit `.kit-btn`), never < 24 px. | ui-lint FAIL < 24, WARN < 44. | `tools/ui-lint.js` | `[STUDIO RULE]` |
 | 3.4 | Readability and visual hierarchy: 60-30-10 value split (calm backdrop, mid play surface, brightest hero/targets/VFX); the goal reads at first sight; text contrast >= 3:1 (AA 4.5:1 for body text). | `checkValueHierarchy()`, contrast in ui-lint. | kit `render-preset.js`, `tools/ui-lint.js` | `[DESIGN CHOICE]` |
 | 3.5 | One message at a time (merged toasts, priority queue), no toast over a control or the goal line. | Shots of a burst moment. | kit `ToastMerger`, review | `[DESIGN CHOICE]` |
+| 3.6 | **No ghost touch** (Larisha, 4 Dec 2026). One press does one action: a long press (late lift after the lost-lift shim) or a button re-rendered under the finger never fires twice; a pause/resume drops any followed finger. | On every DOM button and one panel level deep, a long press acts no more often than a short tap. | `tools/ghost-check.js` (`feel-gates.js ghost`) | `[STUDIO RULE]` |
 
 ## 4. FTUE and always-on guidance
 

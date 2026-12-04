@@ -1,0 +1,200 @@
+{
+  "gate": "ghost-touch",
+  "verdict": "FAIL",
+  "why": "#b-up > 80: long press acts 2x vs tap 1x; #b-up > 100: long press acts 2x vs tap 1x; #b-up > 90: long press acts 2x vs tap 1x; #b-up > 110: long press acts 2x vs tap 1x; #b-up > 140: long press acts 2x vs tap 1x; #b-menu > #b-snd: long press acts 2x vs tap 1x; #b-up > 80: long press acts 2x vs tap 1x; #b-up > 100: long press acts 2x vs tap 1x; #b-up > 90: long press acts 2x vs tap 1x; #b-up > 110: long press acts 2x vs tap 1x; #b-up > 140: long press acts 2x vs tap 1x; #b-menu > #b-snd: long press acts 2x vs tap 1x",
+  "note": "tools/ghost-check.js on the Dish build before PR 652 (game.js from 317482f^): proves the gate fails the old bug",
+  "buttons": [
+    {
+      "phase": "title",
+      "path": [
+        "#b-up"
+      ],
+      "button": "80",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "title",
+      "path": [
+        "#b-up"
+      ],
+      "button": "100",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "title",
+      "path": [
+        "#b-up"
+      ],
+      "button": "90",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "title",
+      "path": [
+        "#b-up"
+      ],
+      "button": "110",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "title",
+      "path": [
+        "#b-up"
+      ],
+      "button": "140",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "title",
+      "path": [
+        "#b-menu"
+      ],
+      "button": "#b-snd",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "play",
+      "path": [
+        "#b-up"
+      ],
+      "button": "80",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "play",
+      "path": [
+        "#b-up"
+      ],
+      "button": "100",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "play",
+      "path": [
+        "#b-up"
+      ],
+      "button": "90",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "play",
+      "path": [
+        "#b-up"
+      ],
+      "button": "110",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "play",
+      "path": [
+        "#b-up"
+      ],
+      "button": "140",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    },
+    {
+      "phase": "play",
+      "path": [
+        "#b-menu"
+      ],
+      "button": "#b-snd",
+      "tap": [
+        "pointerup"
+      ],
+      "long": [
+        "click",
+        "click"
+      ],
+      "verdict": "FAIL",
+      "why": "long press acts 2x vs tap 1x"
+    }
+  ]
+}

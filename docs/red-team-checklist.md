@@ -105,8 +105,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 
 - [ ] **One action per press (no ghost touch)**: hold every menu, buy and Next button about 1 s before lifting; it
       fires once (a buy adds one level, a toggle flips once). Put a finger down on the play area, switch apps and come
-      back, move the finger: nothing is delivered or fired. AUTO for Dish Stack: `tests/ghost-steps.js` in all 4 modes
-      (lesson: 2026-12-04-dish-ghost-long-press).
+      back, move the finger: nothing is delivered or fired. AUTO: `node tools/ghost-check.js prototypes/<game>` (in
+      `feel-gates.js all`: every DOM button and one panel level, long press vs tap); Dish Stack also runs
+      `tests/ghost-steps.js` in all 4 modes (two fingers, pause mid-swipe) (lesson: 2026-12-04-dish-ghost-long-press).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 

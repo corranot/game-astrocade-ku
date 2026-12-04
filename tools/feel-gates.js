@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Runs the feel gates over games and writes one summary (production/qa/evidence/feel-gates/summary.json + .md).
 // Usage: node tools/feel-gates.js <gate,gate,...|all> <gameDir> [gameDir ...]
-//   gates: joystick (only games whose plan names a stick), perf, panel, ftue, findings (tools/findings-check.js), guidance (tools/guidance-check.js), visible (tools/hero-visible-check.js, only games whose plan has visible.visit). PAR=n games at once (perf always 1).
+//   gates: joystick (only games whose plan names a stick), perf, panel, ftue, findings (tools/findings-check.js), guidance (tools/guidance-check.js), ghost (tools/ghost-check.js), visible (tools/hero-visible-check.js, only games whose plan has visible.visit). PAR=n games at once (perf always 1).
 const path = require('path'), fs = require('fs'); const { outDir, ROOT } = require('./gates/common');
-const G = { joystick: require('./joystick-check'), perf: require('./perf-gate'), panel: require('./panel-close-check'), ftue: require('./ftue-check'), findings: require('./findings-check'), guidance: require('./guidance-check'), visible: require('./hero-visible-check') };
+const G = { joystick: require('./joystick-check'), perf: require('./perf-gate'), panel: require('./panel-close-check'), ftue: require('./ftue-check'), findings: require('./findings-check'), guidance: require('./guidance-check'), ghost: require('./ghost-check'), visible: require('./hero-visible-check') };
 const [list, ...dirs] = process.argv.slice(2), gates = list === 'all' ? Object.keys(G) : list.split(',');
 const sumF = path.join(ROOT, 'production/qa/evidence/feel-gates/summary.json'), sum = fs.existsSync(sumF) ? JSON.parse(fs.readFileSync(sumF, 'utf8')) : {};
 const commit = () => { try { return require('child_process').execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(); } catch (e) { return 'unknown'; } }; // stale results (lesson 213)

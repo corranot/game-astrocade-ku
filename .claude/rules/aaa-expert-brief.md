@@ -11,12 +11,15 @@ perspective. caveman and ponytail stay at `ultra` (with leanrea).
 - **CONTEXT**: game, id, live state, relevant `[SEEN]` facts with sources, and the
   rows of the newest `docs/knowledge/*-digest.md` that apply to this game (by section
   number), so known techniques are not re-discovered.
+  It also names the lessons of the game finished just before (`.claude/rules/learn-from-findings.md`, "One game at a
+  time"): one game at a time, each starting from the last one's root causes and checks.
 - **GOAL**: one outcome, judged by its effect on plays (web and app).
 - **CONSTRAINTS**: owner rules that apply, evidence labels, publish rules.
 - **TASKS**: numbered, smallest set that fully reaches the goal.
 - **QUALITY BAR**: stated like a AAA studio lead, concrete and checkable:
   - Craft: no primitive look, no visual defect at 360x780 and 2x crops.
-  - Feel: input response, juice, hit-stop, audio on every interaction.
+  - Feel: input response, juice, hit-stop, audio on every interaction; a long press does what a tap does, once
+    (`tools/ghost-check.js`).
   - Polish: HUD on the 8 px grid, labels fit in all languages, `tools/ui-lint.js` zero FAIL.
   - Evidence: real-touch audit (4 modes), screenshots, load time, 60 FPS check.
 - **OUTPUT FORMAT / REPORT**: result + proof + one next step, and where files go.

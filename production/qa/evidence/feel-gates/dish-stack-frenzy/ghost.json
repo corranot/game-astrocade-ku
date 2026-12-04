@@ -1,0 +1,441 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "ghost-touch",
+ "buttons": [
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#c-fever",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#b-up",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-up"
+   ],
+   "button": "Close",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-up"
+   ],
+   "button": "80",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-up"
+   ],
+   "button": "100",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-up"
+   ],
+   "button": "90",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-up"
+   ],
+   "button": "110",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-up"
+   ],
+   "button": "140",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#b-menu",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "Close",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-kitchen",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-sets",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-vault",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-rank",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-snd",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#b-shelf",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#ftue-skip",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#c-fever",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#b-up",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-up"
+   ],
+   "button": "Close",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-up"
+   ],
+   "button": "80",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-up"
+   ],
+   "button": "100",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-up"
+   ],
+   "button": "90",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-up"
+   ],
+   "button": "110",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-up"
+   ],
+   "button": "140",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#b-menu",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "Close",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-kitchen",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-sets",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-vault",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-rank",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#b-menu"
+   ],
+   "button": "#b-snd",
+   "tap": [
+    "pointerup"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#b-shelf",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  }
+ ],
+ "verdict": "PASS",
+ "why": "",
+ "errors": []
+}

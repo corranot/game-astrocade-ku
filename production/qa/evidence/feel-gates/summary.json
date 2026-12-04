@@ -43,42 +43,49 @@
  "dish-stack-frenzy": {
   "joystick": {
    "verdict": "N/A",
-   "why": "no movement joystick"
+   "why": "sandboxTiers: findings-check forces PBR, Lambert, the climb back to the top tier and the floor tier inside the host frame."
   },
   "perf": {
-   "verdict": "PASS",
-   "why": "",
-   "secs": 63,
-   "at": "2026-12-04T04:07:00.031Z",
-   "commit": "048d3d06"
+   "verdict": "FAIL",
+   "why": "potato main thread p95 37.7 ms > 25; potato cold load: interactive at 5909 ms > 5000; host too noisy to judge play: reference p50 10.8/10.4 ms, p95 22.8/21.5 ms, hitches 1/0 (healthy ~8); re-run; unverified: 2 hitch(es): frame gap > 100 ms after the first 3 s",
+   "secs": 67,
+   "at": "2026-12-04T13:45:35.838Z",
+   "commit": "36abbb9"
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
    "secs": 20,
-   "at": "2026-12-04T04:07:20.193Z",
-   "commit": "048d3d06"
+   "at": "2026-12-04T13:40:35.885Z",
+   "commit": "d950a09"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
    "secs": 36,
-   "at": "2026-12-04T04:07:56.110Z",
-   "commit": "048d3d06"
+   "at": "2026-12-04T13:41:11.441Z",
+   "commit": "d950a09"
   },
   "findings": {
    "verdict": "PASS",
    "why": "",
-   "secs": 13,
-   "at": "2026-12-04T04:08:15.557Z",
-   "commit": "048d3d06"
+   "secs": 34,
+   "at": "2026-12-04T13:41:45.414Z",
+   "commit": "d950a09"
   },
   "guidance": {
    "verdict": "PASS",
    "why": "",
    "secs": 31,
-   "at": "2026-12-04T04:08:47.445Z",
-   "commit": "048d3d06"
+   "at": "2026-12-04T13:42:16.078Z",
+   "commit": "d950a09"
+  },
+  "ghost": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 478,
+   "at": "2026-12-04T14:07:15.142Z",
+   "commit": "6be5a84"
   }
  },
  "sunset-carnival": {

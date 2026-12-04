@@ -1,17 +1,49 @@
 {
  "game": "dish-stack-frenzy",
  "gate": "findings",
- "commit": "048d3d06+dirty",
- "at": "2026-12-04T04:08:08.524Z",
+ "commit": "d950a09+dirty",
+ "at": "2026-12-04T13:41:17.429Z",
  "startTaps": 1,
  "fail": [],
  "warn": [],
  "na": [
   "framed, idle, coast: no plan.hero",
+  "herodraw: no plan.heroMesh",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 45.9,
- "hudCover": 0.205,
+ "groundLumaStdev": 40.4,
+ "hudCover": 0.199,
+ "sandbox": {
+  "tiers": [
+   {
+    "name": "boot",
+    "frames": 30,
+    "err": null
+   },
+   {
+    "name": "pbr",
+    "frames": 30,
+    "err": null
+   },
+   {
+    "name": "lambert",
+    "frames": 32,
+    "err": null
+   },
+   {
+    "name": "climb",
+    "frames": 29,
+    "err": null
+   },
+   {
+    "name": "floor",
+    "frames": 31,
+    "err": null
+   }
+  ],
+  "errs": [],
+  "crossOrigin": true
+ },
  "errors": [],
  "verdict": "PASS",
  "why": []
