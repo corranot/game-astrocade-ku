@@ -801,6 +801,7 @@ class DishStackApp {
     if (!g || e.pointerId !== g.id) return;
     const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
     g.px = g.lx; g.py = g.ly; g.pt = g.lt; g.lx = x; g.ly = y; g.lt = t;
+    if (g.timer && Math.hypot(x - g.x, y - g.y) > 3) { clearTimeout(g.timer); g.timer = 0; } // a moving finger is never a still hold
     if (!g.moved && Math.hypot(x - g.x, y - g.y) > this.cfg.input.tapSlop) { g.moved = true; g.tap = null; clearTimeout(g.timer); }
     if (g.done) return;
     if (y - g.y <= -this.cfg.input.swipeDy) { g.done = true; if (this.shift.stack.length) this.shelfIt(); }
@@ -1449,7 +1450,7 @@ class DishStackApp {
       <div class="wrap-stats"><div class="stat"><span>${esc(T('coins'))}</span><b class="num">+${fmt(sh.coins)}</b></div>
       <div class="stat"><span>${esc(T('weekScore'))}</span><b class="num">${fmt(this.s.weeklyScore)}</b></div></div>
       ${this.wrapMeta()}
-      ${left ? `<div class="wrap-hint"><b>${esc(T('wrapLeft', { n: left }))}</b><span>${esc(T('wrapTip'))}</span></div>` : ''}
+      ${left ? `<div class="wrap-hint"><b>${esc(left <= Math.max(3, sh.total * 0.2) ? T('wrapLeft', { n: left }) : T('wrapLeftN', { n: left }))}</b><span>${esc(T('wrapTip'))}</span></div>` : ''}
       ${tripC !== null ? `<div class="wrap-up${can ? ' can' : ''}"><button class="big-btn alt${can ? '' : ' off'}" id="w-up">${svg('up')}<span>${esc(T('up_trips'))}</span><span class="cost">${svg('coin')}<span class="num">${fmt(tripC)}</span></span></button>${can ? '' : `<div class="wrap-earn">${esc(T('wrapEarn', { n: fmt(tripC - this.s.coins) }))}</div>`}</div>` : ''}
       <button class="big-btn" id="w-next">${esc(T('nextLoad'))}</button>
       <button class="big-btn alt brag" id="w-share">${svg('share')}<span>${esc(T('share'))}</span><span class="brag-n">${svg('plate')}<span class="num">${Math.max(1, this.s.bestStack)}</span></span></button>
@@ -1471,7 +1472,7 @@ class DishStackApp {
     const nk = nextKitchen(s);
     if (nk) { const c = Math.min(s.coins, nk.cost), k = Math.round(c / nk.cost * 100);
       out.push(`<div class="wrap-bar"><span>${esc(T('gKitchen', { k: T('k' + nk.id), c: fmt(c), n: fmt(nk.cost) }))}</span><i><b style="width:${k}%"></b></i></div>`); }
-    if (vaultStatus(s, Date.now(), this.cfg) === 'wait' && s.vault.streak) out.push(`<div class="wrap-tmr">${esc(T('wrapTmr', { n: s.vault.streak + 1, c: fmt(vaultReward(s.vault.streak + 1, this.cfg)) }))}</div>`);
+    if (!this.chefLine && vaultStatus(s, Date.now(), this.cfg) === 'wait' && s.vault.streak) out.push(`<div class="wrap-tmr">${esc(T('wrapTmr', { n: s.vault.streak + 1, c: fmt(vaultReward(s.vault.streak + 1, this.cfg)) }))}</div>`);
     return out.join('');
   }
   /** Counts a number label up from 0 to its value in 0.6 s (eased), keeping its prefix and formatting. */
@@ -1575,7 +1576,10 @@ class DishStackApp {
     fitText(T('title'), W / 2, 70, W - 80, 800, 62, '#fff', '#a8461b');
     // the kitchen, rendered now and cover-cropped into a framed shot with a drop shadow
     this.present(); const src = this.renderer.domElement, fx = 52, fy = 168, fw = 616, fh = 480;
-    const s = Math.max(fw / src.width, fh / src.height), sw = fw / s, sh = fh / s, sx = (src.width - sw) / 2, sy = Math.max(0, (src.height - sh) * 0.9);
+    const s = Math.max(fw / src.width, fh / src.height), sw = fw / s, sh = fh / s, sx = (src.width - sw) / 2,
+      // framed on the counter stack (what the card brags about), not the bottom of the screen
+      b0 = this.stackBase(), pb = this.project(b0.x, b0.y + 0.3, b0.z), k = src.height / Math.max(1, this.H),
+      sy = Math.min(Math.max(0, src.height - sh), Math.max(0, pb.y * k - sh * 0.3));
     c.save(); c.shadowColor = 'rgba(90,40,10,.45)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.fillStyle = '#fff4e3'; round(fx - 10, fy - 10, fw + 20, fh + 20, 44); c.fill(); c.restore();
     c.save(); round(fx, fy, fw, fh, 36); c.clip(); c.drawImage(src, sx, sy, sw, sh, fx, fy, fw, fh); c.restore();
     // ribbon across the top of the frame: the moment (new best, mega) or the stack it brags about
@@ -1664,7 +1668,7 @@ class DishStackApp {
         const lv = s.upgrades[u.id], c = upgradeCost(s, u.id);
         const btn = c === null ? `<button class="rb done" disabled>${esc(T('max'))}</button>` : `<button class="rb${s.coins >= c ? '' : ' off'}" data-a="up" data-v="${u.id}">${svg('coin')}<span class="num">${fmt(c)}</span></button>`;
         const pips = `<div class="pips">${Array.from({ length: MAX_LEVEL }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`;
-        return row(`<span class="badge">${svg(UP_ICON[u.id] || 'up')}</span>`, `${T('up_' + u.id)} · ${T('lv', { n: lv })}`, esc(T('up_' + u.id + '_d')), btn, false, pips, 'up-' + u.id, c === null ? 'max' : s.coins >= c ? 'can' : '');
+        return row(`<span class="badge">${svg(UP_ICON[u.id] || 'up')}</span>`, `${T('up_' + u.id)}\u00a0·\u00a0${T('lv', { n: lv })}`, esc(T('up_' + u.id + '_d')), btn, false, pips, 'up-' + u.id, c === null ? 'max' : s.coins >= c ? 'can' : '');
       }).join('')}</div>`;
     } else if (kind === 'sets') {
       title = T('sets');
