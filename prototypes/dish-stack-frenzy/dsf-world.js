@@ -18,7 +18,9 @@ export const LAYOUT = {
   islandTop: 1.64, islandFront: 2.0, islandBack: 0.3,
   stack: { x: 0, y: 1.85, z: 1.25 },
   rack: { y: 0.46, z0: 2.55, dz: 0.78, dx: 1.18 },
-  upper: { y: 1.02, zClosed: 1.62, zOpen: 3.02, dx: 1.1 },
+  // the tray rises by `lift` as it slides out: open, it clears the tallest lower dish; closed, its tallest dish stays
+  // under the countertop and inside the island front
+  upper: { y: 1.0, lift: 0.12, zClosed: 1.48, zOpen: 3.02, dx: 1.1 },
   door: { y: 0.3, z0: 2.0, z1: 4.75 }
 };
 
@@ -29,7 +31,7 @@ export function cabinetXs(n) { return n === 3 ? { xs: [-2.2, 0, 2.2], w: 1.95 } 
 export function slotPos(i, trayK, out) {
   const L = LAYOUT;
   if (i < LOWER) { out.x = ((i % 4) - 1.5) * L.rack.dx; out.y = L.rack.y; out.z = L.rack.z0 + Math.floor(i / 4) * L.rack.dz; }
-  else { out.x = ((i - LOWER) - 1.5) * L.upper.dx; out.y = L.upper.y + 0.06; out.z = L.upper.zClosed + (L.upper.zOpen - L.upper.zClosed) * trayK; }
+  else { out.x = ((i - LOWER) - 1.5) * L.upper.dx; out.y = L.upper.y + 0.06 + L.upper.lift * trayK; out.z = L.upper.zClosed + (L.upper.zOpen - L.upper.zClosed) * trayK; }
   return out;
 }
 
@@ -149,7 +151,7 @@ export function rackBox(i, trayK) {
   const L = LAYOUT;
   // inner faces: the wall rails are 0.05 (lower) and 0.04 (upper) thick around the lines the rack is built on
   if (i < LOWER) { const rk = L.rack; return { x0: -2.425, x1: 2.425, y0: L.door.y + 0.06, z0: rk.z0 - 0.395, z1: rk.z0 + 2 * rk.dz + RACK_FRONT - 0.025 }; }
-  const u = L.upper, z = u.zClosed + (u.zOpen - u.zClosed) * trayK; return { x0: -2.28, x1: 2.28, y0: u.y - 0.02, z0: z - 0.48, z1: z + 0.48 };
+  const u = L.upper, z = u.zClosed + (u.zOpen - u.zClosed) * trayK; return { x0: -2.28, x1: 2.28, y0: u.y - 0.02 + u.lift * trayK, z0: z - 0.48, z1: z + 0.48 };
 }
 
 function dishGeometry(type) {
@@ -520,6 +522,7 @@ export class Kitchen {
     if (this.tray) {
       this.trayK += (this.trayTarget - this.trayK) * Math.min(1, dt * 12);
       this.tray.position.z = L.upper.zClosed + (L.upper.zOpen - L.upper.zClosed) * this.trayK;
+      this.tray.position.y = L.upper.lift * this.trayK;
     }
     this.shaft.material.opacity = 0.26 + 0.05 * Math.sin(this.t * 0.7);
   }

@@ -199,12 +199,12 @@ test('upper tray: a tap on a closed tray opens it; dishes there stack once open'
   assert.equal(tapSlot(sh, 12, mods, never).kind, 'add');
 });
 
-test('espresso cups nest: one tap takes two, and two count as one height unit', () => {
+test('a tap moves only the touched espresso cup (no second cup comes along), and a cup counts half a height unit', () => {
   const mods = mods0(), sh = createShift({ kitchen: 3, no: 1, mods, rnd: makeRng(5) });
   sh.slots = sh.slots.map((d, i) => (i < 12 ? { type: 'espresso', golden: false } : null));
   const r = tapSlot(sh, 0, mods, never);
-  assert.equal(r.moved.length, 2);
-  assert.equal(stackHeight(sh), 1);
+  assert.deepEqual(r.moved, [0]);
+  assert.equal(stackHeight(sh), 0.5);
 });
 
 test('crystal scores 1.8x and wobbles more; gold chef plates are wild and pay 2.5x coins', () => {
@@ -486,5 +486,24 @@ test('a stacked dish never pokes through the one below it (cross-sections clear 
       for (let x = 0.002; x < rmax; x += 0.004) for (let y = step; y < ymax + step; y += 0.003) if (inside(P, x, y - step) && inside(P, x, y)) clash++;
       assert.equal(clash, 0, `${type} at step ${step.toFixed(3)} overlaps the dish below`);
     }
+  }
+});
+
+test('the upper tray clears every lower dish (open and closed) and, closed, sits inside the island', async () => {
+  const { LAYOUT, dishBox, restPos, slotPos } = await import('../dsf-world.js');
+  const u = LAYOUT.upper, types = Object.keys(DISHES);
+  for (const trayK of [0, 1]) {
+    const z = u.zClosed + (u.zOpen - u.zClosed) * trayK, tz0 = z - 0.52, tz1 = z + 0.6, bottom = u.y - 0.06 + u.lift * trayK;
+    for (const type of types) for (let i = 0; i < LOWER; i++) {
+      const b = dishBox(type, i, 0), c = slotPos(i, 0, { x: 0, y: 0, z: 0 }), p = restPos(type, i, 0, { x: 0, y: 0, z: 0 });
+      const y1 = b.y1 + (p.y - c.y), z0 = b.z0 + (p.z - c.z), z1 = b.z1 + (p.z - c.z);
+      if (z1 < tz0 || z0 > tz1) continue; // not under the tray
+      assert.ok(y1 < bottom - 0.01, `${type} in lower slot ${i} reaches ${y1.toFixed(3)}, tray bottom ${bottom} (trayK ${trayK})`);
+    }
+  }
+  for (const type of types) for (let i = LOWER; i < SLOTS; i++) {
+    const b = dishBox(type, i, 0), c = slotPos(i, 0, { x: 0, y: 0, z: 0 }), p = restPos(type, i, 0, { x: 0, y: 0, z: 0 });
+    assert.ok(b.z1 + (p.z - c.z) < LAYOUT.islandFront - 0.01, `${type} in upper slot ${i} sticks out of the closed island`);
+    assert.ok(b.y1 + (p.y - c.y) < LAYOUT.islandTop - 0.01, `${type} in upper slot ${i} pokes through the countertop when closed`);
   }
 });

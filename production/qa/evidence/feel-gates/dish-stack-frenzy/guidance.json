@@ -13,15 +13,15 @@
  "info": {
   "goalAtStart": "Tap matching dishes to stack",
   "hintsBefore": 1,
-  "hintAfterMs": 4081,
+  "hintAfterMs": 4098,
   "hint": [
    {
     "kind": "dom",
-    "cx": 286,
-    "cy": 629,
+    "cx": 287,
+    "cy": 623,
     "cls": "hand-in",
     "text": "Tap",
-    "area": 0.008,
+    "area": 0.011,
     "intercepts": false,
     "animated": true,
     "hand": true,
@@ -32,10 +32,10 @@
    {
     "kind": "dom",
     "cx": 79,
-    "cy": 610,
+    "cy": 599,
     "cls": "gs-ring guide-ring",
     "text": "",
-    "area": 0.071,
+    "area": 0.091,
     "intercepts": false,
     "animated": true,
     "hand": false,
@@ -43,11 +43,11 @@
    },
    {
     "kind": "dom",
-    "cx": 139,
-    "cy": 478,
+    "cx": 158,
+    "cy": 447,
     "cls": "gspot-t gs-t guide-tip",
     "text": "Plates, bowls or mugs: pick one kind",
-    "area": 0.038,
+    "area": 0.05,
     "intercepts": false,
     "animated": false,
     "hand": false,
@@ -56,10 +56,10 @@
    {
     "kind": "dom",
     "cx": 78,
-    "cy": 629,
+    "cy": 621,
     "cls": "hand-in",
     "text": "Tap",
-    "area": 0.007,
+    "area": 0.009,
     "intercepts": false,
     "animated": true,
     "hand": true,
@@ -67,7 +67,7 @@
    }
   ],
   "escalates": true,
-  "actionAt": "hint centre 286,629",
+  "actionAt": "hint centre 287,623",
   "afterAction": [],
   "failScreen": {
    "buttons": [
@@ -76,12 +76,13 @@
     "Menu",
     "Extra Trips 100",
     "Next Load",
-    "Share"
+    "Share 1"
    ],
    "cta": [
     "Next Load"
    ],
    "help": [
+    "Family Farmhouse: 0/320 coins",
     "Bigger stacks save trips: stack 4+ of a kind, then shelf.",
     "Need 100 more coins: clear loads and daily tasks."
    ],

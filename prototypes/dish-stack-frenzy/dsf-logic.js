@@ -147,9 +147,8 @@ export function tapSlot(sh, i, mods, rnd, cfg = DEFAULT_CFG) {
   const room = sh.fever.on ? cfg.stack.feverSafeHeight : cfg.stack.maxStack;
   if (stackHeight(sh) + DISHES[d.type].weight > room + 1e-9) { res.kind = 'full'; return res; }
   push(sh, i, mods, cfg); res.moved.push(i); res.kind = 'add';
-  // espresso cups nest: a second one comes along; the Magnet Shelf may pull one more matching dish
+  // only the touched dish moves (a second cup coming along read as a ghost touch); the Magnet Shelf upgrade may pull one
   const extra = [];
-  if (d.type === 'espresso') extra.push(1);
   if (mods.magnet > 0 && rnd() < mods.magnet) extra.push(1);
   for (let k = 0; k < extra.length; k++) {
     const j = nearestMatch(sh, i, res.moved);
