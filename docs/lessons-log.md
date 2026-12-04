@@ -1702,7 +1702,103 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     far or back-facing first. A same-moment A/B (old build vs new, alternating order) is the only fair read on a
     noisy cloud host.
 
-224. **Measure each step through the camera of that moment** (joystick gate, Kitty Winter Skate / Reel & Hatch,
+224. **A noise-guarded perf gate exposes thin margins: cut the work the slow tier still draws** (Sunset Carnival perf r3,
+3 Dec 2026). *Broke:* the approved draft read p95 17.0 ms on the guarded perf gate while the reference scene was
+healthy, so the earlier PASS had been host luck. *Worked:* two cuts that keep the look: the low tier builds a coarser
+coaster (sweep every 4th point, 5-sided rails, plain-box ties, 7-segment feet), and static scenery batches are keyed by
+material per ~22 m cell so a batch out of view is culled whole. Guarded perf then passed 3/3 (p95 13.0-14.0, reference
+p50 4.8-5.3). *Rule:* judge perf only on the guarded gate, run 3x; when margin is thin, merge per area (not per
+material across the whole map) so frustum culling still works.
+
+225. **Fixing the start view is not enough: every view the player is left in must frame the rides** (Sunset Carnival
+perf r3 review, 3 Dec 2026). *Broke:* the coordinator rejected shots where ~45% of the portrait frame was empty
+near cobblestone. The default start view was fine (17% near floor); the bad shots were a walked-to spot left looking
+slightly down (pitch -0.05, the same pose some ride exits set), 35% near floor. The r2 fix only raised the start pitch.
+*Worked:* in the open park, after 2.5 s with no look or move input the camera eases back up to the framing pitch
+(tuning in `game_config.json`), so any idle view settles with the rides filling the frame. *Guard:*
+`tools/findings-check.js` FAIL `groundband` (opt-in `plan.ground`): for each listed view setup, the share of screen rows
+whose centre ray meets the floor within 6 m must stay <= `max` (Sunset 0.25); self-test fixture case added. *Rule:* a
+framing fix is checked on the views a player ends up in (after walking, after a ride, after a panel), not only the spawn.
+
+226. **A tutorial step must be reachable by the real thumb, and its targets must stay in reach** (Paws & Chaos and
+    NEKO ZOOMIES feel round, 3 Dec 2026). NEKO's first-play balls sat to the left while its yarn trail led right, so
+    the "run to the yarn" step carried the kitten away and the "tap a ball" step pointed off screen; a batted ball then
+    rolled 5-7 m away. Fix: the trail runs behind the ball row, tutorial bats are half strength and any toy pounced
+    fills the first Purr-Meter. A spotlight whose target leaves the screen falls back to the hero, with the guide
+    arrow showing the way. Praise lives inside the coach card (a world float collided with +N floats in ui-lint), and
+    floats step around banners and the paw button. The spotlight hole moves by transform only (a radial-gradient
+    repaint every frame costs main-thread time). Touch-audit step files must keep lost-lift points off live buttons:
+    a stray pointerdown at (300, 120) landed on Skip and ended the tutorial in stuck mode. ui-lint without `HOST=1`
+    reads a game that needs the host stub as one flat colour (a false "dead band"). panel-close-check now ignores a
+    tutorial layer a first tap starts (learn-by-doing is ftue-check's job). Perf on a slower container: compare
+    against the previous build in the same container before blaming the change. Round 2 (coordinator review): near-camera props
+    and yarn balls covered the joystick; anything between the lens and the hero now fades (ghost material) or shrinks,
+    the same rule that stops the camera passing through blocks. Every HUD button got a text pill, and the mute and
+    language pills show their state. A share card pinned to a corner overlapped the quest row: centre it over a scrim,
+    close on an outside press in the capture phase. A start tap on PLAY must only start the game, and a second tap
+    on where PLAY was (the title still fading) must not pounce: ignore world presses for 600 ms after start.
+    *Rule:* in the touch audit a lost-lift press can itself start the game, so every later step must tolerate the
+    title being gone already. The shared joystick gate (main's first-settled-window version) failed both games in
+    their small, full room while a direct check (`tools/touch-audit/stick-dir.js`: real touch, the kitten's own
+    velocity projected through the game camera, furniture out of the way, 24 angles incl. after a camera turn)
+    read 0.4 deg worst: when a gate and a direct measurement disagree, report both and hand the gate case to its
+    owner instead of tuning the game or the plan until the gate goes green. Own 2x review of the final shots found two
+    more: a share card that opened the moment the tutorial ended covered the kitten (now 3 s later, after the
+    celebration, and the daily gift waits for it), and a kitten standing with its back to a wall got a steep 3-4 m
+    close shot looking down the wall. The camera swung round only when every look (high ones too) was cut under
+    2.2 m, and it eased per frame, so it stalled half-turned at the threshold. Fix: swing when the usual low look is
+    cut (`camera.swingBelow`), pick the smallest turn that gives the low look its full distance, and ease to it as a
+    goal (never while the thumb steers, so the stick stays 1:1). *Rule:* test camera framing with the hero placed
+    against each wall and corner, not only along the audit's path.
+
+227. **A faded occluder is still a blob, a fading title still reads as a ghost, and a gate that cannot see a panel is
+    not a pass** (Paws & Chaos and NEKO ZOOMIES coordinator review, 3 Dec 2026). Toys between the lens and the hero
+    were swapped to 22% see-through materials; over the joystick that read as a blurry brown smudge, and a golden fish
+    with its glow right by the lens was a bright blob behind Jump. Now they are hidden outright: their meshes move to
+    layer 1, which the camera, the shadow cameras and the tap raycaster never see (tutorial targets excepted). NEKO's
+    MEGA ZOOMIES title was white with a thin outline and faded over its last 0.4 s, so a shot in that window read as
+    ghost text; it now has a solid yellow fill, a thicker ink outline and a 0.15 s lift-out, and the audit shoots it
+    at full opacity. The panel gate saw no panel in either game (their cards open from game events, and their
+    language and share buttons are skipped by name), so it said NOT ASSESSED: plans can now list `panels` with the
+    script that opens each one and, for a small popup, its `selector`. NEKO's share card did not close on an outside
+    tap at all; it now does, and that press is swallowed. Re-running the gate on Sunset Carnival, Kitty Winter Skate
+    and Reel & Hatch caught a bug in this branch's earlier tutorial-layer filter: Kitty's `#app.ftue-on` matched it, so
+    every panel was skipped on the title screen; the filter now skips only tutorial layers that hold no canvas.
+    *Rule:* hide an occluder fully or not at all; shoot titles at their peak; a gate result of NOT ASSESSED gets a
+    plan hook, not a shrug.
+
+228. **World tags step aside for messages too, not only for HUD pills** (Reel & Hatch wave 6 shots, 4 Dec 2026). *Broke:*
+    at 360x780 three stacked toasts ("Running!", "Go deeper!", "Tide Vault is filling...") sat over the "TIDE VAULT 0%"
+    world tag, so half the tag's text peeked out beside a toast. *Cause:* `tagUnderHud` hid tags only under the listed
+    HUD pills; toasts and the banner were not in the list, and ui-lint never sees a toast burst. *Fix:* the banner joins
+    the list and every live toast box is added, re-read when the toast lane moves. *Rule:* any screen message (toast,
+    banner, pop) is an obstacle for world tags; check a burst moment by eye (red-team checklist).
+
+229. **A one-off touch fail that passes on rerun is a bug, not noise** (Reel & Hatch wave 6 touch reruns, 4 Dec 2026).
+    *Broke:* three one-off fails: HOP OFF in `reuse` mode, the treadmill step in `held` at 640, and a panel close in
+    `held`. *Causes:* (a) the audit waited a fixed 600 ms for a press that, with no lift, acts through the 450 ms
+    lost-lift fallback plus a frame; (b) the tutorial's last step leaves the Rod Shop open and the treadmill loop did not
+    close it; (c) a real game bug: the queued "NEW AURA" card (and a rank-up card) started while a panel was open, and
+    `.cutting .panel.on` hid that panel and its close button for the whole beat. *Fix:* the audit polls up to 2 s,
+    closes a leftover panel the way a player does, waits out a card before walking to the treadmill,
+    and counts only cut-free time toward the Aura Roll budget (cut timers are clamped at 0.1 s a frame, so a 3 s beat
+    took 15 s of wall time at 640 px under two parallel SwiftShader runs); the game holds unsolicited cards until no panel is open; the audit
+    waits out a card before the next button. *Rule:* read the shot of every one-off fail before calling it flaky; a
+    card or beat that the player did not cause never starts over an open panel. A new import added at the top of a
+    module's import list changed the bundle's evaluation order and broke boot (`AURA_BY` undefined); add new imports at
+    the end of the list, and boot-check a build before any long run.
+
+230. **One message, a light HUD column and a camera that fills the screen** (Reel & Hatch wave 6, coordinator visual
+    review, 4 Dec 2026). *Broke:* three toasts stacked under the banner and a floater in one centre block; the left HUD
+    column (cash, speed, quest, event) took about a quarter of the screen; an empty sand band sat between the hero and
+    the controls at 360x780. *Cause:* the toast lane kept up to 3 for 2.6 s; speed and quest pills were 60 px tall for
+    two short lines; the follow camera looked straight at the hero, so the hero sat at screen centre while the controls
+    fill the bottom third. *Fix:* one toast at a time (newest replaces, 1.6 s); pills 48 px (column 200 -> 173 px);
+    the view tilts up 0.15 rad after `lookAt` (tour landing eases into the same tilt) so the hero and bridge sit just
+    above the controls. *Rule:* on a phone the hero sits in the lower half, just above the thumb controls; one
+    message on screen at a time; the info column stays under about a fifth of the screen height.
+
+231. **Measure each step through the camera of that moment** (joystick gate, Kitty Winter Skate / Reel & Hatch,
     3 Dec 2026). *Broke:* `tools/joystick-check.js` read the hero's early steps (300-750 ms) but projected them through
     the camera as it was after the 2.6 s hold. A chase camera travels with a fast hero (Kitty cruises 10.5 u/s, ~20 m
     per hold), so those steps were seen from another distance and pitch: diagonals bent 10-20 deg, the same angles every

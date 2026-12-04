@@ -17,6 +17,10 @@
 //                    into play, or drift (coordinator lesson, joystick gate)
 //   FAIL coast       after a 1.2 s stick hold and a lift, the hero still moves after plan.coastMs (default 600 ms)
 //                    (coordinator lesson: hero must stop quickly after thumb lift; an ice game sets its own coastMs)
+//   FAIL groundband  plan.ground only: in each plan.ground.views setup (a JS expression run in the page, then waitMs),
+//                    the share of screen rows whose centre ray meets the floor (y = floorY, default 0) nearer than
+//                    near m (default 6) is above max: an oversized empty foreground fills the portrait frame
+//                    (coordinator review, Sunset Carnival perf r3, lesson 218). Geometry only (camera matrices).
 //   WARN ground      the bottom 40% of the idle frame is low detail (luma stdev < 14): oversized empty foreground
 //                    from a low idle camera (lesson 218); also check the shot by eye
 //   WARN hud         visible opaque HUD panels cover > 22% of the play screen (heavy HUD)
@@ -64,6 +68,14 @@ const SCREEN = (src) => { const T = window.__gates, v = (0, eval)(src); if (!T.c
   const p = { x: v[0], y: v[1], z: v[2] }, e = c.matrixWorldInverse.elements, q = c.projectionMatrix.elements;
   const vx = e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12], vy = e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13], vz = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14];
   const cx = q[0] * vx + q[8] * vz, cy = q[5] * vy + q[9] * vz, w = -vz; return { world: v, dist: +d.toFixed(2), sx: Math.round((cx / w + 1) / 2 * innerWidth), sy: Math.round((1 - cy / w) / 2 * innerHeight), behind: w <= 0 }; };
+// share of screen rows (centre column) whose view ray hits the floor plane nearer than `near` metres
+const GROUNDBAND = ([floorY, near]) => { const c = window.__gates.cam; if (!c) return null; c.updateMatrixWorld(); const pi = c.projectionMatrixInverse.elements, m = c.matrixWorld.elements;
+  const ox = m[12], oy = m[13], oz = m[14], N = 200; let hit = 0;
+  for (let i = 0; i < N; i++) { const ny = 1 - 2 * (i + 0.5) / N; // NDC (0, ny, 1) -> view space -> world direction
+    const vx = pi[8] + pi[4] * ny + pi[12], vy = pi[9] + pi[5] * ny + pi[13], vz = pi[10] + pi[6] * ny + pi[14], vw = pi[11] + pi[7] * ny + pi[15];
+    const px = vx / vw, py = vy / vw, pz = vz / vw, dx = m[0] * px + m[4] * py + m[8] * pz, dy = m[1] * px + m[5] * py + m[9] * pz, dz = m[2] * px + m[6] * py + m[10] * pz;
+    if (dy >= 0) continue; const t = (floorY - oy) / dy, l = Math.hypot(dx, dy, dz); if (t * l < near) hit++; }
+  return +(hit / N).toFixed(3); };
 const commit = () => { try { return cp.execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim() + (cp.execSync('git status --porcelain', { cwd: ROOT }).toString().trim() ? '+dirty' : ''); } catch (e) { return 'unknown'; } };
 // luma stdev of the bottom 40% of the screen (a WebGL canvas without preserveDrawingBuffer reads back blank, so the
 // real screenshot is decoded in the page)
@@ -123,6 +135,13 @@ async function run(dir) {
         else if (last > lim) F('coast', `hero still moving ${Math.round(last)} ms after the thumb lifted (limit ${lim} ms; ${rep.travelAfterLift} units after the lift vs ${rep.heldTravel} during the 1.2 s hold)`);
       }
     }
+    // ground band: opt-in per game, each listed view after its setup and wait
+    const gp = full.ground;
+    if (!gp) rep.na.push('groundband: no plan.ground');
+    else { rep.groundBand = [];
+      for (const [i, v] of (gp.views || []).entries()) { await A.ev(v.setup); await A.wait(v.waitMs || 800); const r = await A.ev(GROUNDBAND, [gp.floorY || 0, gp.near || 6]);
+        rep.groundBand.push({ view: v.name || 'view' + i, share: r }); await A.shot(path.join(out, `findings-ground-${v.name || i}.jpg`));
+        if (r == null) F('groundband', `${v.name || i}: no camera`); else if (r > (gp.max || 0.25)) F('groundband', `${v.name || i}: near floor fills ${Math.round(r * 100)}% of the frame height (max ${Math.round((gp.max || 0.25) * 100)}%): raise/tilt the idle camera`); } }
     const errs = [...new Set(A.errs.filter((e) => e !== 'no perspective render seen').concat(await A.ev(() => window.__errs).catch(() => []), A.gl, A.cerr))];
     rep.errors = errs.slice(0, 8); if (errs.length) F('console', `${errs.length} error(s) during the run: ${errs[0]}`);
   } catch (e) { rep.na.push('harness: ' + String(e.message).slice(0, 200)); }
@@ -134,7 +153,7 @@ async function run(dir) {
 // self-test: a fixture with one of each DOM defect must FAIL exactly those checks
 async function selfTest() {
   const d = path.join(__dirname, 'fixtures/findings'), r = await run(d); const got = new Set(r.fail.map((f) => f.split(':')[0]));
-  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
+  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
   console.log(JSON.stringify(r.fail, null, 1)); if (miss.length || extra.length) { console.log(`FAIL self-test: missing [${miss}] unexpected [${extra}]`); process.exit(1); } console.log('findings self-test OK');
 }
 module.exports = { run };

@@ -9,11 +9,11 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 730008,
-   "world": 1.36,
+   "px": 136104,
+   "world": 1.71,
    "settledBy": 750,
    "startGap": 0,
-   "thirdPersonScreenErr": 180
+   "thirdPersonScreenErr": 0
   },
   {
    "deg": 180,
@@ -21,11 +21,11 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 184210,
-   "world": 1.34,
+   "px": 337669,
+   "world": 1.67,
    "settledBy": 750,
-   "startGap": 0.1,
-   "thirdPersonScreenErr": -180
+   "startGap": 0.66,
+   "thirdPersonScreenErr": 0
   },
   {
    "deg": 23,
@@ -33,23 +33,23 @@
    "measured": true,
    "screenErr": -0.4,
    "yawErr": -0.4,
-   "px": 162,
-   "world": 1.37,
+   "px": 49,
+   "world": 1.71,
    "settledBy": 750,
-   "startGap": 0.21,
-   "thirdPersonScreenErr": -22
+   "startGap": 0.72,
+   "thirdPersonScreenErr": -20.7
   },
   {
    "deg": 202,
    "phase": "start",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
-   "px": 2,
-   "world": 1.35,
+   "screenErr": 0.4,
+   "yawErr": 0.4,
+   "px": 179,
+   "world": 1.67,
    "settledBy": 750,
-   "startGap": 0.76,
-   "thirdPersonScreenErr": -142.4
+   "startGap": 0.64,
+   "thirdPersonScreenErr": 157.9
   },
   {
    "deg": 45,
@@ -57,23 +57,23 @@
    "measured": true,
    "screenErr": -0.7,
    "yawErr": -0.7,
-   "px": 148,
-   "world": 1.37,
+   "px": 47,
+   "world": 1.71,
    "settledBy": 750,
-   "startGap": 0.11,
-   "thirdPersonScreenErr": 135.1
+   "startGap": 0.22,
+   "thirdPersonScreenErr": 133.1
   },
   {
    "deg": 225,
    "phase": "start",
    "measured": true,
-   "screenErr": 0.7,
-   "yawErr": 0.7,
-   "px": 18,
-   "world": 1.34,
-   "settledBy": 750,
-   "startGap": 0.61,
-   "thirdPersonScreenErr": -43.5
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 0,
+   "world": 1.68,
+   "settledBy": 1350,
+   "startGap": 0.76,
+   "thirdPersonScreenErr": 90.1
   },
   {
    "deg": 68,
@@ -81,23 +81,23 @@
    "measured": true,
    "screenErr": -0.9,
    "yawErr": -0.9,
-   "px": 367,
-   "world": 1.36,
+   "px": 19,
+   "world": 1.7,
    "settledBy": 750,
-   "startGap": 0.24,
-   "thirdPersonScreenErr": 113.3
+   "startGap": 0.73,
+   "thirdPersonScreenErr": 111.5
   },
   {
    "deg": 247,
    "phase": "start",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
-   "px": 0,
-   "world": 1.18,
+   "screenErr": 1,
+   "yawErr": 1,
+   "px": 65,
+   "world": 1.35,
    "settledBy": 750,
-   "startGap": 0.06,
-   "thirdPersonScreenErr": -75.4
+   "startGap": 0.96,
+   "thirdPersonScreenErr": -69.1
   },
   {
    "deg": 90,
@@ -105,35 +105,35 @@
    "measured": true,
    "screenErr": -1,
    "yawErr": -1,
-   "px": 21,
-   "world": 1.35,
+   "px": 1,
+   "world": 1.69,
    "settledBy": 750,
-   "startGap": 0.67,
-   "thirdPersonScreenErr": 34.1
+   "startGap": 0.2,
+   "thirdPersonScreenErr": 68.7
   },
   {
    "deg": 270,
    "phase": "start",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
-   "px": 0,
-   "world": 1.35,
+   "screenErr": 1,
+   "yawErr": 1,
+   "px": 6,
+   "world": 1.69,
    "settledBy": 750,
-   "startGap": 0.83,
-   "thirdPersonScreenErr": 83.3
+   "startGap": 0.93,
+   "thirdPersonScreenErr": 83.2
   },
   {
    "deg": 113,
    "phase": "start",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
-   "px": 362,
-   "world": 1.35,
+   "screenErr": -1,
+   "yawErr": -1,
+   "px": 0,
+   "world": 1.69,
    "settledBy": 750,
-   "startGap": 0.13,
-   "thirdPersonScreenErr": -112.6
+   "startGap": 0.66,
+   "thirdPersonScreenErr": -83.5
   },
   {
    "deg": 293,
@@ -141,23 +141,23 @@
    "measured": true,
    "screenErr": 0.9,
    "yawErr": 0.9,
-   "px": 1,
-   "world": 1.36,
+   "px": 93,
+   "world": 1.7,
    "settledBy": 750,
-   "startGap": 0.12,
-   "thirdPersonScreenErr": -131
+   "startGap": 0.82,
+   "thirdPersonScreenErr": 67
   },
   {
    "deg": 135,
    "phase": "start",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
-   "px": 118,
-   "world": 1.35,
+   "screenErr": -0.7,
+   "yawErr": -0.7,
+   "px": 66,
+   "world": 1.68,
    "settledBy": 750,
-   "startGap": 0.06,
-   "thirdPersonScreenErr": -135.5
+   "startGap": 0.26,
+   "thirdPersonScreenErr": -136
   },
   {
    "deg": 315,
@@ -166,10 +166,10 @@
    "screenErr": 0.7,
    "yawErr": 0.7,
    "px": 1,
-   "world": 1.36,
+   "world": 1.71,
    "settledBy": 750,
-   "startGap": 0.26,
-   "thirdPersonScreenErr": -114.5
+   "startGap": 0.88,
+   "thirdPersonScreenErr": -143.5
   },
   {
    "deg": 158,
@@ -177,23 +177,23 @@
    "measured": true,
    "screenErr": -0.4,
    "yawErr": -0.4,
-   "px": 173,
-   "world": 1.34,
+   "px": 2,
+   "world": 1.67,
    "settledBy": 750,
-   "startGap": 0.17,
-   "thirdPersonScreenErr": 23
+   "startGap": 0.69,
+   "thirdPersonScreenErr": -132.5
   },
   {
    "deg": 337,
    "phase": "start",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
+   "screenErr": 0.4,
+   "yawErr": 0.4,
    "px": 2,
-   "world": 1.36,
+   "world": 1.71,
    "settledBy": 750,
-   "startGap": 0.19,
-   "thirdPersonScreenErr": -30.5
+   "startGap": 0.88,
+   "thirdPersonScreenErr": -134.1
   },
   {
    "deg": 0,
@@ -201,10 +201,10 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 476,
-   "world": 1.37,
+   "px": 557021,
+   "world": 1.71,
    "settledBy": 750,
-   "startGap": 0.02,
+   "startGap": 0.66,
    "thirdPersonScreenErr": 0
   },
   {
@@ -213,11 +213,11 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 166574,
-   "world": 1.35,
+   "px": 834,
+   "world": 1.67,
    "settledBy": 750,
-   "startGap": 0.54,
-   "thirdPersonScreenErr": 0
+   "startGap": 0.93,
+   "thirdPersonScreenErr": -180
   },
   {
    "deg": 90,
@@ -225,23 +225,23 @@
    "measured": true,
    "screenErr": -1,
    "yawErr": -1,
-   "px": 145,
-   "world": 1.35,
+   "px": 12,
+   "world": 1.69,
    "settledBy": 750,
-   "startGap": 0.1,
-   "thirdPersonScreenErr": -90.2
+   "startGap": 0.2,
+   "thirdPersonScreenErr": -94.7
   },
   {
    "deg": -90,
    "phase": "after camera turn",
    "measured": true,
-   "screenErr": 0,
-   "yawErr": 0,
-   "px": 0,
-   "world": 1.35,
+   "screenErr": 1,
+   "yawErr": 1,
+   "px": 67,
+   "world": 1.69,
    "settledBy": 750,
-   "startGap": 0.64,
-   "thirdPersonScreenErr": 62.2
+   "startGap": 0.78,
+   "thirdPersonScreenErr": 89.4
   },
   {
    "deg": 45,
@@ -249,11 +249,11 @@
    "measured": true,
    "screenErr": -0.7,
    "yawErr": -0.7,
-   "px": 10149,
-   "world": 1.36,
+   "px": 22,
+   "world": 1.71,
    "settledBy": 750,
-   "startGap": 0.25,
-   "thirdPersonScreenErr": 135.7
+   "startGap": 0.19,
+   "thirdPersonScreenErr": 132.2
   },
   {
    "deg": -135,
@@ -261,11 +261,11 @@
    "measured": true,
    "screenErr": 0.7,
    "yawErr": 0.7,
-   "px": 1,
-   "world": 1.34,
+   "px": 311,
+   "world": 1.68,
    "settledBy": 750,
-   "startGap": 0.72,
-   "thirdPersonScreenErr": -23.4
+   "startGap": 1.02,
+   "thirdPersonScreenErr": -44.1
   },
   {
    "deg": 135,
@@ -273,23 +273,23 @@
    "measured": true,
    "screenErr": -0.7,
    "yawErr": -0.7,
-   "px": 19,
-   "world": 1.34,
+   "px": 6,
+   "world": 1.68,
    "settledBy": 750,
-   "startGap": 0.78,
-   "thirdPersonScreenErr": 47.3
+   "startGap": 0.26,
+   "thirdPersonScreenErr": 36.9
   },
   {
    "deg": -45,
    "phase": "after camera turn",
    "measured": true,
-   "screenErr": 0.7,
-   "yawErr": 0.7,
-   "px": 1,
-   "world": 1.71,
+   "screenErr": 0,
+   "yawErr": 0,
+   "px": 0,
+   "world": 1.88,
    "settledBy": 750,
-   "startGap": 0.62,
-   "thirdPersonScreenErr": -89.5
+   "startGap": 0.88,
+   "thirdPersonScreenErr": 68.1
   }
  ],
  "hero": {
@@ -297,13 +297,13 @@
   "depth": 9,
   "meshes": 0,
   "idleMove": 0,
-  "moveRight": 0.86,
-  "moveLeft": 1.18,
+  "moveRight": 1.54,
+  "moveLeft": 1.51,
   "reversesWithThumb": true,
   "camGap": 99
  },
  "measured": "24/24",
- "framesPerWindow": 12,
+ "framesPerWindow": 10,
  "maxScreenErrDeg": 1,
  "maxYawErrDeg": 1,
  "verdict": "PASS",
