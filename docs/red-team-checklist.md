@@ -68,7 +68,6 @@ Add a line (with its lesson number) every time review or red team finds somethin
       floaters do not stack with it into one centre block (230).
 - [ ] **Hero framed low, no empty band**: at 360x780 the hero and its ground sit just above the thumb controls; no empty
       ground band between them; the info column stays under about 20% of the screen height (230).
-
 - [ ] **Fail and stuck screens read fully**: force each fail/loss/out-of-moves screen and idle 25 s on each mode; the
       fix line wraps (no cut text), every hint tip sits inside the screen, and the hand/spotlight point at a visible
       control (238).

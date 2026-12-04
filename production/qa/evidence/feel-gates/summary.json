@@ -7,17 +7,30 @@
   "perf": {
    "verdict": "PASS",
    "why": "",
-   "secs": 23
+   "secs": 55,
+   "at": "2026-12-04T00:04:30.506Z",
+   "commit": "d0950a05"
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 26
+   "secs": 25,
+   "at": "2026-12-03T23:45:07.271Z",
+   "commit": "75dca29"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 25
+   "secs": 24,
+   "at": "2026-12-03T23:45:42.886Z",
+   "commit": "75dca29"
+  },
+  "findings": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 11,
+   "at": "2026-12-03T23:45:53.989Z",
+   "commit": "75dca29"
   }
  },
  "dish-stack-frenzy": {
@@ -28,17 +41,30 @@
   "perf": {
    "verdict": "PASS",
    "why": "",
-   "secs": 23
+   "secs": 54,
+   "at": "2026-12-03T23:47:34.537Z",
+   "commit": "75dca29"
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 39
+   "secs": 36,
+   "at": "2026-12-03T23:45:18.861Z",
+   "commit": "75dca29"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 21
+   "secs": 20,
+   "at": "2026-12-03T23:45:38.390Z",
+   "commit": "75dca29"
+  },
+  "findings": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 12,
+   "at": "2026-12-03T23:45:55.025Z",
+   "commit": "75dca29"
   }
  },
  "sunset-carnival": {
