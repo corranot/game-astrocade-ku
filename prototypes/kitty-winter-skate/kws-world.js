@@ -238,21 +238,54 @@ function soccerMesh(ms) {
 }
 
 /** The whole park. */
-let GROUND_Y = null;
+let GROUND = null;
+/** sRGB hex to the linear rgb that `new THREE.Color(hex)` gives (same formula), so the bake needs no three.js. */
+const linHex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { const c = v / 255; return c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4); }); };
+
 /**
- * Computes the ground grid heights (the same 151x151 vertices and rule as buildGround) in plain JS, so a boot can run
- * it while three.js is still downloading. Safe to call more than once; buildGround falls back to sampling without it.
+ * Bakes the ground grid (the same 151x151 vertices and rules as buildGround) in plain JS: heights, vertex colours and
+ * smooth normals (computeVertexNormals' area-weighted sum). A boot runs it while three.js is still downloading.
  */
 export function prebakeGround() {
-  if (GROUND_Y) return GROUND_Y;
-  const N = 150, S = 156, W = makeWorld(), out = {}, y = new Float32Array((N + 1) * (N + 1));
+  if (GROUND) return GROUND;
+  const N = 150, S = 156, G1 = N + 1, cnt = G1 * G1, W = makeWorld(), out = {};
+  const y = new Float32Array(cnt), col = new Float32Array(cnt * 3), nor = new Float32Array(cnt * 3), X = new Float32Array(cnt), Z = new Float32Array(cnt);
+  const snowA = linHex(PAL.snow), snowB = linHex(PAL.snow2), plaza = linHex('#ffe9de'), ice = linHex('#8fe8da'), water = linHex('#4fd0c8'), edge = linHex('#eaf6ff');
+  const deep = linHex('#62d6cb'), shallow = linHex('#c8f6ee');
   W.locked = {};
-  for (let i = 0; i < y.length; i++) {
-    const x = Math.fround((i % (N + 1)) * S / N - S / 2), z = Math.fround(Math.floor(i / (N + 1)) * S / N - S / 2), ax = Math.abs(x), az = Math.abs(z);
-    if (ax <= 66 && az <= 66) { sampleGround(W, x, z, -50, out, 0); y[i] = Math.min(0, out.y); }
-    else y[i] = -0.4 - Math.min(1, (Math.max(ax, az) - 66) / 4) * 1.4 + hash(x, z) * 0.2;
+  for (let i = 0; i < cnt; i++) {
+    const x = X[i] = Math.fround((i % G1) * S / N - S / 2), z = Z[i] = Math.fround(Math.floor(i / G1) * S / N - S / 2), ax = Math.abs(x), az = Math.abs(z);
+    let h;
+    if (ax <= 66 && az <= 66) { sampleGround(W, x, z, -50, out, 0); h = Math.min(0, out.y); }
+    else h = -0.4 - Math.min(1, (Math.max(ax, az) - 66) / 4) * 1.4 + hash(x, z) * 0.2;
+    y[i] = h - 0.001;
+    let r, g, b; const f = 0.5 + 0.5 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2);
+    r = snowA[0] + (snowB[0] - snowA[0]) * f; g = snowA[1] + (snowB[1] - snowA[1]) * f; b = snowA[2] + (snowB[2] - snowA[2]) * f;
+    const set = (c) => { r = c[0]; g = c[1]; b = c[2]; };
+    if (Math.hypot(x, z - 2) < 22.6 && z > -16.8) set(plaza); // the stones and curb are drawn per pixel in snowSurface (crisp at any distance)
+    if (x > 7 && x < 21 && z > -20 && z < -8) set(ice);
+    if (h < -0.05) { if (h < -3.6) set(deep); else { const k = Math.min(1, -h / 4.5); r = ice[0] + (shallow[0] - ice[0]) * k; g = ice[1] + (shallow[1] - ice[1]) * k; b = ice[2] + (shallow[2] - ice[2]) * k; } }
+    if (x > 44 && x < 51 && z > -24 && z < -16) set(water);
+    if (ax > 66 || az > 66) set(edge);
+    col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
   }
-  return (GROUND_Y = y);
+  const face = (a, bb, c) => { // (pC - pB) x (pA - pB), added to all three corners
+    const ux = X[c] - X[bb], uy = y[c] - y[bb], uz = Z[c] - Z[bb], vx = X[a] - X[bb], vy = y[a] - y[bb], vz = Z[a] - Z[bb];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const k of [a, bb, c]) { nor[k * 3] += nx; nor[k * 3 + 1] += ny; nor[k * 3 + 2] += nz; }
+  };
+  for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
+    const a = ix + G1 * iz, bb = ix + G1 * (iz + 1), c = ix + 1 + G1 * (iz + 1), d = ix + 1 + G1 * iz;
+    face(a, bb, d); face(bb, c, d);
+  }
+  for (let i = 0; i < cnt; i++) { const l = Math.hypot(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]) || 1; nor[i * 3] /= l; nor[i * 3 + 1] /= l; nor[i * 3 + 2] /= l; }
+  const pos = new Float32Array(cnt * 3), idx = new Uint16Array(N * N * 6);
+  for (let i = 0; i < cnt; i++) { pos[i * 3] = X[i]; pos[i * 3 + 1] = y[i]; pos[i * 3 + 2] = Z[i]; }
+  for (let iz = 0, k = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++, k += 6) {
+    const a = ix + G1 * iz, bb = ix + G1 * (iz + 1), c = ix + 1 + G1 * (iz + 1), d = ix + 1 + G1 * iz;
+    idx[k] = a; idx[k + 1] = bb; idx[k + 2] = d; idx[k + 3] = bb; idx[k + 4] = c; idx[k + 5] = d; // PlaneGeometry's winding
+  }
+  return (GROUND = { y, col, nor, pos, idx });
 }
 
 export class SnowPark {
@@ -401,25 +434,9 @@ export class SnowPark {
   }
 
   buildGround() {
-    const T = window.THREE, N = 150, S = 156, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
-    const P = g.attributes.position, col = new Float32Array(P.count * 3);
-    const snowA = C(PAL.snow), snowB = C(PAL.snow2), plaza = C('#ffe9de'), ice = C('#8fe8da'), water = C('#4fd0c8'), edge = C('#eaf6ff');
-    const deep = C('#62d6cb'), shallow = C('#c8f6ee'), c = new T.Color(); // one scratch colour: no allocation per vertex
-    const H = prebakeGround(); // usually already done while three.js downloaded
-    for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i), z = P.getZ(i), ax = Math.abs(x), az = Math.abs(z);
-      const y = H[i];
-      P.setY(i, y - 0.001);
-      c.copy(snowA).lerp(snowB, 0.5 + 0.5 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2));
-      const pd = Math.hypot(x, z - 2);
-      if (pd < 22.6 && z > -16.8) c.copy(plaza); // the stones and curb are drawn per pixel in snowSurface (crisp at any distance)
-      if (x > 7 && x < 21 && z > -20 && z < -8) c.copy(ice);
-      if (y < -0.05) { if (y < -3.6) c.copy(deep); else c.copy(ice).lerp(shallow, Math.min(1, -y / 4.5)); }
-      if (x > 44 && x < 51 && z > -24 && z < -16) c.copy(water);
-      if (ax > 66 || az > 66) c.copy(edge);
-      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    }
-    g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
+    const T = window.THREE, g = new T.BufferGeometry(), B = prebakeGround(); // usually already baked while three.js downloaded
+    g.setIndex(new T.BufferAttribute(B.idx, 1)); g.setAttribute('position', new T.BufferAttribute(B.pos, 3));
+    g.setAttribute('color', new T.BufferAttribute(B.col, 3)); g.setAttribute('normal', new T.BufferAttribute(B.nor, 3));
     const m = new T.Mesh(g, this.mat); m.receiveShadow = true; this.add(m); this.keep(g); this.ground = m;
   }
 
