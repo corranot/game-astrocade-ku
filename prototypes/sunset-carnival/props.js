@@ -7,13 +7,8 @@ import { Builder, M, sweep, roundBox, lathe, kitMaterial } from './staticMerge.j
 import { frameAt } from './coasterRide.js';
 import { BROKEN_CABINS } from './ferrisWheel.js';
 
-/** Debris spots on the front plaza [x, z, yaw, type]. Types: 0 crate, 1 pole, 2 bucket, 3 cable. */
-export const DEBRIS = [
-  [-2.4, 10.2, 0.4, 0], [2.9, 9.3, 1.9, 1], [-3.7, 6.9, 2.6, 2], [1.1, 7.3, 0.9, 3], [3.9, 4.7, 2.2, 0],
-  [-1.3, 4.1, 0.3, 2], [4.3, 11.6, 1.2, 3], [-4.2, 11.8, 2.9, 1], [0.3, 3.2, 1.5, 0], [-0.6, 8.4, 0.8, 2],
-];
-/** Arc-length spots of the 4 cracked coaster joints (all within reach of the deck). */
-export const JOINT_S = [11, 168, 176, 188];
+import { DEBRIS, JOINT_S } from './parks.js';
+export { DEBRIS, JOINT_S };
 
 function debrisKinds() {
   const T = THREE, kinds = [];
