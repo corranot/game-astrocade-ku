@@ -1,10 +1,26 @@
 {
  "game": "holopop-card-shop",
  "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
  "budget": {
-  "p50": 10,
-  "p95": 16.7,
-  "dprMax": 2
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
  },
  "realDeviceFps": "NOT ASSESSED",
  "code": {
@@ -25,16 +41,54 @@
   "shadows": false,
   "buf": 280800
  },
- "frames": 342,
+ "frames": 409,
  "mainThreadMs": {
-  "p50": 4.4,
-  "p95": 7.5,
-  "max": 19.7
+  "p50": 4.1,
+  "p95": 7.3,
+  "max": 13.3
  },
- "longTasks": 3,
- "softwareGlFps": 28.4,
+ "longTasks": 1,
+ "softwareGlFps": 34,
+ "hitches": 0,
+ "gpu": {
+  "callsP95": 12,
+  "trisP95": 208,
+  "bufEnd": 280800
+ },
  "runtimeDowngradeSeen": false,
- "verdict": "PASS",
- "why": [],
- "errors": []
+ "glErrors": [],
+ "verdict": "FAIL",
+ "why": [
+  "potato cold load: title at 2791 ms > 2000"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 6.8,
+   "p95": 9.6,
+   "max": 14.2
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 7.1,
+   "p95": 11.4,
+   "max": 16.1
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 0.89
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 1765,
+  "firstFrameMs": 1765,
+  "ttiMs": 2113
+ },
+ "load": {
+  "kB": 387,
+  "titleMs": 2791,
+  "firstFrameMs": 2791,
+  "ttiMs": 4013
+ },
+ "verdictRaw": "PASS"
 }
