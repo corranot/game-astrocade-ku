@@ -69,17 +69,17 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Hero framed low, no empty band**: at 360x780 the hero and its ground sit just above the thumb controls; no empty
       ground band between them; the info column stays under about 20% of the screen height (230).
 
-## Guidance and retention (EYE, lesson 231; AUTO part: `tools/guidance-check.js`)
+## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
 - [ ] **Stuck help escalates**: stop touching for 30 s in play; the help grows (pulse, then a demonstrating hand, then a
-      spotlight with one line of advice) and never covers the goal line or blocks a tap (231).
+      spotlight with one line of advice) and never covers the goal line or blocks a tap (232).
 - [ ] **Hints after the tutorial too**: the stuck hint works on a returning save, in every mode (shop, duel, ride,
-      decor), not only during the first steps (231).
+      decor), not only during the first steps (232).
 - [ ] **Every fail says why and how**: out of moves/trips/time, a lost duel, a bail: one line naming the fix, plus a
-      big retry/continue button (231).
+      big retry/continue button (232).
 - [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first
       5 min, a next unlock with a progress bar is always on the main screen, and the session-end screen shows the next
-      tease, tomorrow's gift and the streak (231).
+      tease, tomorrow's gift and the streak (232).
 
 ## Report hygiene (EYE)
 

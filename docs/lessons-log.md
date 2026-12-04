@@ -1798,7 +1798,19 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     above the controls. *Rule:* on a phone the hero sits in the lower half, just above the thumb controls; one
     message on screen at a time; the info column stays under about a fifth of the screen height.
 
-231. **A goal line is not a stuck detector; skip must not remove the help** (player-guidance audit, 4 Dec 2026).
+231. **Measure each step through the camera of that moment** (joystick gate, Kitty Winter Skate / Reel & Hatch,
+    3 Dec 2026). *Broke:* `tools/joystick-check.js` read the hero's early steps (300-750 ms) but projected them through
+    the camera as it was after the 2.6 s hold. A chase camera travels with a fast hero (Kitty cruises 10.5 u/s, ~20 m
+    per hold), so those steps were seen from another distance and pitch: diagonals bent 10-20 deg, the same angles every
+    run, on games that read 0-3 deg frame by frame through the live camera. Moving the spawn, tightening the camera and
+    adding friction did not change it; only measuring differently did. Rows that slid along a rail but kept the
+    thumb's direction were also thrown out as "obstructed", leaving games NOT ASSESSED. *Worked:* each sample measures
+    the step since the previous sample right away, through the live camera (local screen Jacobian for the direction,
+    chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
+    row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
+    player sees must sample the view at the moment it judges, never reconstruct it later from positions.
+
+232. **A goal line is not a stuck detector; skip must not remove the help** (player-guidance audit, 4 Dec 2026).
     *Broke:* on the 4 private games a player who stopped touching for 12 s got no new help in 3 of 4 (HoloPop,
     Sunset, Kitty); HoloPop's Skip on step 1 left the pack screen with no hand at all; Dish's out-of-trips card only
     said "Tap Next Load"; Kitty's bail says only "Oops!". *Root cause:* the FTUE rule and gate checked that guidance
