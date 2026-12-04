@@ -60,6 +60,14 @@ Add a line (with its lesson number) every time review or red team finds somethin
       plan's `panels` so `tools/panel-close-check.js` judges it (227).
 - [ ] **A card at a key moment never covers the hero's celebration**: share/unlock/daily cards wait for the beat and
       for each other, one card at a time (226).
+- [ ] **World tags beside messages**: with 3 toasts and the banner up, no world tag (zone name, %, price) peeks out
+      beside or behind a toast; tags step aside for every message box, not only for HUD pills (228).
+- [ ] **Unsolicited cards over an open panel**: open each panel right after an event that queues a card (Aura Roll,
+      rank up); the card waits until the panel closes and never hides the panel or its close button (229).
+- [ ] **One message at a time**: in a burst moment (treadmill + Golden Run) at most one toast shows, and the banner and
+      floaters do not stack with it into one centre block (230).
+- [ ] **Hero framed low, no empty band**: at 360x780 the hero and its ground sit just above the thumb controls; no empty
+      ground band between them; the info column stays under about 20% of the screen height (230).
 
 ## Report hygiene (EYE)
 
