@@ -67,6 +67,10 @@ class SunsetCarnival {
     this.canvas = root.querySelector('#cv');
     const r = this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: this.tier !== 'low', /* low tier: MSAA off, fill is its bottleneck */ powerPreference: 'high-performance', alpha: false, stencil: false });
     r.setPixelRatio(this.ar.dpr); r.outputColorSpace = T.SRGBColorSpace;
+    // three's per-program error check reads the info logs synchronously (a GPU round trip per shader) on the first
+    // picture; the boot programs are checked once right after the first picture instead (_checkPrograms, when the GPU
+    // is already being waited on), then three's own check is back on for programs made later
+    r.debug.checkShaderErrors = false;
     r.shadowMap.enabled = TI.shadows; r.shadowMap.autoUpdate = false; r.shadowMap.type = T.PCFShadowMap; // PCFSoftShadowMap is removed in r187: PCFShadowMap is the soft filter now
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(70, 1, 0.08, 420); this.scene.add(this.camera);
@@ -140,6 +144,15 @@ class SunsetCarnival {
     const t0 = performance.now(), ca = r.compileAsync ? r.compileAsync(this.scene, this.camera).then(() => { this.compileMs = Math.round(performance.now() - t0); }) : null;
     Promise.race([Promise.all([ca, this.tex.ready]), new Promise((k) => setTimeout(k, 2500))]).catch(() => {}).then(start); // textures bake in a worker meanwhile
     window.__started = true;
+  }
+
+  /** Reports any shader program that failed to link (three's own synchronous check is off, see the renderer setup). */
+  _checkPrograms() {
+    const r = this.renderer, gl = r.getContext(), seen = this._progSeen || (this._progSeen = new WeakSet());
+    for (const p of r.info.programs || []) {
+      if (seen.has(p) || !p.program) continue; seen.add(p);
+      if (!gl.getProgramParameter(p.program, gl.LINK_STATUS)) console.error('shader program failed: ' + p.name + ' ' + (gl.getProgramInfoLog(p.program) || '').slice(0, 300));
+    }
   }
 
   // ---------- save
@@ -248,6 +261,7 @@ class SunsetCarnival {
     if (!this.edit) this.update(sdt, dt);
     else this._editUpdate(sdt);
     this.render(sdt);
+    if (!this._progChecked) { this._progChecked = true; this._checkPrograms(); this.renderer.debug.checkShaderErrors = true; }
   }
 
   update(dt, rdt) {
