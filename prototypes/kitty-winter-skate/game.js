@@ -126,6 +126,7 @@ class KittySkateApp {
     this.scene.add(sun, sun.target);
 
     // world
+    const bootT0 = performance.now();
     this.W = makeWorld();
     this.park = new SnowPark(this.scene, this.W, this.quality, L.haloOpacity);
     this.ghosts = new GhostSkaters(this.scene, this.W);
@@ -139,6 +140,13 @@ class KittySkateApp {
 
     this.buildHud();
     this.applyState(false);
+    this.bootMs = performance.now() - bootT0; // CPU probe: building the world is fixed work, so its time says how fast this phone is
+    // a slow phone (the world took longer than potatoBootMs to build) starts at the floor tier, so its first seconds are
+    // already smooth instead of stepping down after a slow warm-up; a fast window later wins shadows back (adaptQuality)
+    if (this.bootMs > cfg.quality.potatoBootMs) {
+      this.potato = true; this.dprCap = cfg.quality.minDpr; this.sun.castShadow = false; this.shadowEvery = 4;
+      this.liteSnow = true; this.park.setLiteSnow(true); this.resize(); (this.qLog = []).push({ t: 0, k: 'probe-floor', boot: Math.round(this.bootMs) });
+    }
     this.resize();
     this.on(window, 'resize', () => this.resize());
     // fonts arrive after the first picture: re-fit the pill labels once they swap in
@@ -149,8 +157,12 @@ class KittySkateApp {
       this.bridge.loadInto(() => this.s, (m) => { this.s = m; this.applyState(true); this.welcomeBack(); if (m.weeklyScore > 0) this.bridge.getLeaderboard(1, (r) => this.setRank(r, true)).catch(() => {}); }); // the Rank pill shows the saved week's rank, not Go
     } else this.hud.classList.add('edit');
     window.__started = true;
-    this.last = performance.now();
-    this.raf = requestAnimationFrame((t) => this.loop(t));
+    // where the driver compiles shaders in parallel, they compile before the first picture (no long first frames);
+    // without that extension compileAsync only adds main-thread work, so the first frame compiles them; a driver that
+    // never reports back still starts after 4 s
+    const go = () => { if (this.destroyed || this.raf) return; this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.loop(t)); };
+    const par = this.renderer.compileAsync && this.renderer.extensions.has('KHR_parallel_shader_compile');
+    if (par) { this.renderer.compileAsync(this.scene, this.camera).catch(() => {}).then(go); setTimeout(go, 4000); } else go();
   }
 
   on(el, ev, fn, opt) { el.addEventListener(ev, fn, opt); this.offs.push(() => el.removeEventListener(ev, fn, opt)); }
@@ -443,7 +455,7 @@ class KittySkateApp {
     this.on(window, 'keyup', (ev) => { this.keys[ev.key.toLowerCase()] = false; });
   }
 
-  stickR() { return Math.max(36, this.root.clientWidth * 0.12); }
+  stickR() { return Math.max(36, this.vw * 0.12); } // vw/vh are cached on resize: a clientWidth read per step forced a layout per frame
   endStick() { if (this.stick) this.stickEndT = this.time; this.stick = null; this.el.stick.hidden = true; }
 
   /** Builds this step's input from stick, keys and button presses. */
@@ -461,7 +473,7 @@ class KittySkateApp {
     if (this.stick && m > 0.05) {
       const c = this.camera, h = this.sk, P = this._pj || (this._pj = [0, 1, 2].map(() => new window.THREE.Vector3()));
       c.updateMatrixWorld(); P[0].set(h.x, h.y, h.z).project(c); P[1].set(h.x + rx, h.y, h.z + rz).project(c); P[2].set(h.x + fx, h.y, h.z + fz).project(c);
-      const W2 = this.root.clientWidth, H2 = this.root.clientHeight, ax = (P[1].x - P[0].x) * W2, ay = (P[0].y - P[1].y) * H2, bx = (P[2].x - P[0].x) * W2, by = (P[0].y - P[2].y) * H2, det = ax * by - ay * bx;
+      const W2 = this.vw, H2 = this.vh, ax = (P[1].x - P[0].x) * W2, ay = (P[0].y - P[1].y) * H2, bx = (P[2].x - P[0].x) * W2, by = (P[0].y - P[2].y) * H2, det = ax * by - ay * bx;
       if (P[0].z < 1 && Math.abs(det) > 1e-6) { const a = (sx * by - sy * bx) / det, bb = (ax * sy - ay * sx) / det; wx = rx * a + fx * bb; wz = rz * a + fz * bb; }
     }
     const wl = Math.hypot(wx, wz) || 1;
@@ -536,7 +548,10 @@ class KittySkateApp {
     if (!this.edit) { this.updateGoal(); this.updateHud(now); }
     if (this.frame < 3 || this.frame % (this.shadowEvery || this.cfg.quality.shadowRefreshFrames) === 0) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
-    if (this.frame === 1 && window.__load && window.__load.done) window.__load.done(); // first picture is on screen
+    if (this.frame === 1) { // first picture is on screen: the boot splash fades out
+      if (window.__load && window.__load.done) window.__load.done();
+      const b = document.getElementById('boot'); if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 400); }
+    }
   }
 
   respawn() {
@@ -568,6 +583,8 @@ class KittySkateApp {
       else if (!this.liteSnow) { this.liteSnow = true; this.park.setLiteSnow(true); log('lite-snow'); }
     } else if (fps > Q.highFps && ++this.fastN >= 3 && this.dprCap < this.dprMax - 0.01) {
       this.fastN = 0; this.dprCap = Math.min(this.dprMax, this.dprCap + 0.1); this.resize(); log('scale-up');
+    } else if (fps > Q.highFps && this.fastN >= 3 && this.potato && !this.sun.castShadow) {
+      this.fastN = 0; this.potato = false; this.sun.castShadow = true; this.liteSnow = false; this.park.setLiteSnow(false); log('shadow-on'); // the probe guessed low: full look back
     }
   }
 

@@ -41,9 +41,6 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js">
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js">
-<link rel="modulepreload" href="./fx-juice.js">
-<link rel="modulepreload" href="./hud-tactile.js">
-<link rel="modulepreload" href="./render-preset.js">
 <link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
 <link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
 <link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
@@ -342,9 +339,16 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 @keyframes kws-ipulse{from{scale:.94}to{scale:1.06}}
 @keyframes kws-say{0%,100%{scale:1}50%{scale:1.06}}
 @media (prefers-reduced-motion:reduce){.hint-stick::before,.hint-say,.hint-spot::before{animation:none}}
+/* boot splash: painted from the HTML alone, so the first picture is up before three.js and the world arrive */
+#boot{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(120% 70% at 50% 30%,#fff4f9 0%,#f9cfe2 45%,#b9b2ef 100%);transition:opacity .35s;pointer-events:none}
+#boot.out{opacity:0}
+#boot b{font-family:system-ui,sans-serif;font-size:34px;line-height:1.1;color:#fff;text-align:center;paint-order:stroke fill;-webkit-text-stroke:6px #7a5cc8;letter-spacing:.5px}
+#boot i{width:46px;height:46px;border-radius:50%;border:5px solid rgba(122,92,200,.25);border-top-color:#7a5cc8;animation:kws-bootspin 1s linear infinite}
+@keyframes kws-bootspin{to{rotate:360deg}}
 </style>
 </head>
 <body>
+<div id="boot" aria-hidden="true"><b>Kitty Winter<br>Skate</b><i></i></div>
 <div id="app">
   <canvas id="cv"></canvas>
   <div class="vig"></div>

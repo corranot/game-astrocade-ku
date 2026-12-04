@@ -378,6 +378,7 @@ export class SnowPark {
     const T = window.THREE, N = 150, S = 156, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
     const P = g.attributes.position, col = new Float32Array(P.count * 3), out = {};
     const snowA = C(PAL.snow), snowB = C(PAL.snow2), plaza = C('#ffe9de'), ice = C('#8fe8da'), water = C('#4fd0c8'), edge = C('#eaf6ff');
+    const deep = C('#62d6cb'), shallow = C('#c8f6ee'), c = new T.Color(); // one scratch colour: no allocation per vertex
     const saved = this.W.locked; this.W.locked = {};
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), z = P.getZ(i), ax = Math.abs(x), az = Math.abs(z);
@@ -385,13 +386,13 @@ export class SnowPark {
       if (ax <= 66 && az <= 66) { sampleGround(this.W, x, z, -50, out, 0); y = Math.min(0, out.y); }
       else y = -0.4 - Math.min(1, (Math.max(ax, az) - 66) / 4) * 1.4 + hash(x, z) * 0.2;
       P.setY(i, y - 0.001);
-      let c = snowA.clone().lerp(snowB, 0.5 + 0.5 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2));
+      c.copy(snowA).lerp(snowB, 0.5 + 0.5 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2));
       const pd = Math.hypot(x, z - 2);
-      if (pd < 22.6 && z > -16.8) c = plaza; // the stones and curb are drawn per pixel in snowSurface (crisp at any distance)
-      if (x > 7 && x < 21 && z > -20 && z < -8) c = ice;
-      if (y < -0.05) c = y < -3.6 ? C('#62d6cb') : ice.clone().lerp(C('#c8f6ee'), Math.min(1, -y / 4.5));
-      if (x > 44 && x < 51 && z > -24 && z < -16) c = water;
-      if (ax > 66 || az > 66) c = edge;
+      if (pd < 22.6 && z > -16.8) c.copy(plaza); // the stones and curb are drawn per pixel in snowSurface (crisp at any distance)
+      if (x > 7 && x < 21 && z > -20 && z < -8) c.copy(ice);
+      if (y < -0.05) { if (y < -3.6) c.copy(deep); else c.copy(ice).lerp(shallow, Math.min(1, -y / 4.5)); }
+      if (x > 44 && x < 51 && z > -24 && z < -16) c.copy(water);
+      if (ax > 66 || az > 66) c.copy(edge);
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     this.W.locked = saved;
@@ -401,25 +402,7 @@ export class SnowPark {
 
   buildZones() {
     const T = window.THREE;
-    for (const zone of [1, 2, 3]) {
-      const ms = new Mesher();
-      for (const s of SURFACES) {
-        if (s.zone !== zone) continue;
-        if (s.type === 'ramp') rampMesh(ms, s);
-        else if (s.type === 'box' && !['roof', 'chalet', 'gearStand'].includes(s.id)) boxMesh(ms, s.x0, s.x1, s.z0, s.z1, 0, s.h, PAL[s.col] || PAL.teal, PAL.white);
-      }
-      for (const r of RAILS) if (r.zone === zone) railMesh(ms, r);
-      if (zone === 1) { houseMesh(ms); chaletMesh(ms); globeBase(ms); this.fence(ms); this.decor(ms, 1); }
-      if (zone === 2) { craneMesh(ms); this.decor(ms, 2); this.waterfallRock(ms); }
-      if (zone === 3) { megaSupports(ms); soccerMesh(ms); boxMesh(ms, -12, -6, 60, 64, 0, 3.5, PAL.chalet, PAL.white); this.decor(ms, 3); }
-      const mesh = new T.Mesh(ms.build(), this.mat); mesh.castShadow = true; mesh.receiveShadow = true; this.keep(mesh.geometry);
-      this.add(mesh, zone); this['zone' + zone] = mesh;
-      if (ms.rim) {
-        const rm = new Mesher(), warm = C('#ffe0c2'); for (const q of ms.rim) rm.quad(q[0], q[1], q[2], q[3], warm);
-        this.rimMat = this.rimMat || this.keep(new T.MeshBasicMaterial({ vertexColors: true }));
-        this.add(new T.Mesh(this.keep(rm.build()), this.rimMat), zone);
-      }
-    }
+    for (const zone of [1, 2, 3]) this.buildZone(zone);
     // frosted barrier on the edge of each locked zone
     const bg = new Mesher(), frost = C('#bfeaff');
     for (let z = -66; z < 28; z += 4) bg.quad([28.5, 0, z], [28.5, 0, z + 4], [28.5, 3 + (z % 8 ? 0.4 : 0), z + 4], [28.5, 3 + (z % 8 ? 0.4 : 0), z], frost);
@@ -437,6 +420,26 @@ export class SnowPark {
   }
 
   /** Benches, lamps, gift boxes and snowmen so no area looks empty. */
+  buildZone(zone) {
+    const T = window.THREE, ms = new Mesher();
+    for (const s of SURFACES) {
+      if (s.zone !== zone) continue;
+      if (s.type === 'ramp') rampMesh(ms, s);
+      else if (s.type === 'box' && !['roof', 'chalet', 'gearStand'].includes(s.id)) boxMesh(ms, s.x0, s.x1, s.z0, s.z1, 0, s.h, PAL[s.col] || PAL.teal, PAL.white);
+    }
+    for (const r of RAILS) if (r.zone === zone) railMesh(ms, r);
+    if (zone === 1) { houseMesh(ms); chaletMesh(ms); globeBase(ms); this.fence(ms); this.decor(ms, 1); }
+    if (zone === 2) { craneMesh(ms); this.decor(ms, 2); this.waterfallRock(ms); }
+    if (zone === 3) { megaSupports(ms); soccerMesh(ms); boxMesh(ms, -12, -6, 60, 64, 0, 3.5, PAL.chalet, PAL.white); this.decor(ms, 3); }
+    const mesh = new T.Mesh(ms.build(), this.mat); mesh.castShadow = true; mesh.receiveShadow = true; this.keep(mesh.geometry);
+    this.add(mesh, zone); this['zone' + zone] = mesh;
+    if (ms.rim) {
+      const rm = new Mesher(), warm = C('#ffe0c2'); for (const q of ms.rim) rm.quad(q[0], q[1], q[2], q[3], warm);
+      this.rimMat = this.rimMat || this.keep(new T.MeshBasicMaterial({ vertexColors: true }));
+      this.add(new T.Mesh(this.keep(rm.build()), this.rimMat), zone);
+    }
+  }
+
   decor(ms, zone) {
     const T = window.THREE;
     const spots = { 1: [[-6, -12], [12, 2], [-12, -18], [26, -12], [-40, -30], [-44, 18], [-10, 32 - 8], [30 - 6, 22], [-50, -50], [40 - 60, -44], [16, -40], [-26, 20], [-36, -8]], 2: [[34, -6], [56, -6], [36, 24], [48, 4], [62, -30], [40, -40], [56, 30]], 3: [[-4, 34], [8, 40], [-26, 32], [12, 62], [-34, 52], [26, 40], [-40, 60]] }[zone];

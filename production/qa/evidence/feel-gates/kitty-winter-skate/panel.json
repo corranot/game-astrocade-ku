@@ -4,6 +4,22 @@
  "panels": [
   {
    "phase": "title",
+   "button": "btn-gear Gear",
+   "panelArea": 0.41,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "title",
    "button": "btn-quests Quests",
    "panelArea": 0.51,
    "outsideTap": [
@@ -20,8 +36,24 @@
   },
   {
    "phase": "title",
+   "button": "btn-opts Menu",
+   "panelArea": 0.17,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
    "button": "btn-gear Gear",
-   "panelArea": 0.43,
+   "panelArea": 0.41,
    "outsideTap": [
     12,
     12
@@ -52,8 +84,8 @@
   },
   {
    "phase": "play",
-   "button": "btn-gear Gear",
-   "panelArea": 0.43,
+   "button": "btn-opts Menu",
+   "panelArea": 0.17,
    "outsideTap": [
     12,
     12
