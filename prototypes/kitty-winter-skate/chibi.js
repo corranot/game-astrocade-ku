@@ -76,13 +76,19 @@ const limitOf = (name) => LIMITS[name.replace(/[LR]$/, '')];
 
 /** Clamps every bone to its range of motion (right-side bones mirror y and z). */
 export function clampToLimits(c) {
-  for (const k in c.bones) {
-    const L = limitOf(k); if (!L) continue;
-    const r = c.bones[k].rotation, m = k.endsWith('R') ? -1 : 1;
-    const cl = (v, [a, b], f) => { const lo = f > 0 ? a : -b, hi = f > 0 ? b : -a; return Math.max(lo, Math.min(hi, v)); };
-    r.x = cl(r.x, L.x, 1); r.y = cl(r.y, L.y, m); r.z = cl(r.z, L.z, m);
+  let list = LIMIT_LISTS.get(c.bones); // built once per rig: no string, closure or iterator garbage each frame
+  if (!list) {
+    list = [];
+    for (const k in c.bones) { const L = limitOf(k); if (L) list.push({ r: c.bones[k].rotation, L, m: k.endsWith('R') ? -1 : 1 }); }
+    LIMIT_LISTS.set(c.bones, list);
+  }
+  for (let i = 0; i < list.length; i++) {
+    const { r, L, m } = list[i];
+    r.x = clampAxis(r.x, L.x, 1); r.y = clampAxis(r.y, L.y, m); r.z = clampAxis(r.z, L.z, m);
   }
 }
+const LIMIT_LISTS = new WeakMap();
+const clampAxis = (v, l, f) => { const lo = f > 0 ? l[0] : -l[1], hi = f > 0 ? l[1] : -l[0]; return Math.max(lo, Math.min(hi, v)); };
 
 const HEAD = { cy: 0.2, rx: 0.3, ry: 0.29, rz: 0.275 }; // head ellipsoid, relative to the head bone
 

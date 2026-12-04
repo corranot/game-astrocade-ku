@@ -29,7 +29,22 @@ export function makeWorld(surfaces = SURFACES, rails = RAILS) {
     }
     return { ...r, idx: i, segs, len: acc };
   });
-  return { surfs, rails: rl, locked: { 2: true, 3: true } };
+  return { surfs: oneShape(surfs), rails: rl, locked: { 2: true, 3: true } };
+}
+
+/**
+ * Rebuilds the surfaces with one hidden class: every key in the same order, numbers stored as doubles. Mixed shapes made
+ * every `s.bx0` read in sampleGround megamorphic, and V8 boxes a double read that way (about 20 kB of garbage a frame).
+ */
+function oneShape(list) {
+  const keys = [], num = {};
+  for (const o of list) for (const k of Object.keys(o)) { if (!keys.includes(k)) keys.push(k); if (typeof o[k] === 'number') num[k] = true; }
+  return list.map((o) => {
+    const n = {};
+    for (const k of keys) n[k] = num[k] ? 0.5 : null; // 0.5 fixes the field as a double before the real value lands
+    for (const k of keys) if (k in o) n[k] = o[k];
+    return n;
+  });
 }
 
 /** Height and slope of one ramp profile at t in [0,1]: writes [h, dh/dt] into out. */

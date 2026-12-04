@@ -5,7 +5,7 @@
 // THREE is read from window only inside functions.
 
 import { BAGS, COCOA, GATES, LETTERS, RAILS, RING, SOCCER, SURFACES, TURBO_PADS, UNLOCK_PADS, VAULT_POS, coinSpots } from './kws-config.js';
-import { rampProfile, sampleGround } from './kws-physics.js';
+import { makeWorld, rampProfile, sampleGround } from './kws-physics.js';
 import { addStylizedSurface } from './render-preset.js';
 
 const PAL = {
@@ -24,18 +24,25 @@ class Mesher {
     for (const v of [a, b, c]) { this.p.push(v[0], v[1], v[2]); this.n.push(nx, ny, nz); this.c.push(col.r, col.g, col.b); }
   }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
-  /** Adds a THREE geometry with a matrix and a colour (or a function (x,y,z,nx,ny,nz) -> Color). */
-  geo(g, m, col) {
-    const T = window.THREE, ng = g.index ? g.toNonIndexed() : g;
-    if (m) ng.applyMatrix4(m);
-    const P = ng.attributes.position, N = ng.attributes.normal;
-    for (let i = 0; i < P.count; i++) {
-      this.p.push(P.getX(i), P.getY(i), P.getZ(i)); this.n.push(N.getX(i), N.getY(i), N.getZ(i));
-      const c = typeof col === 'function' ? col(P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i)) : col;
-      this.c.push(c.r, c.g, c.b);
+  /** Adds a THREE geometry with a matrix and a colour (or a function (x,y,z,nx,ny,nz) -> Color), then frees it. */
+  geo(g, m, col) { this.put(g, m, col); g.dispose(); }
+  /**
+   * Adds a geometry (indexed or not) moved by `m`, reading its arrays directly: no non-indexed copy and no transformed
+   * copy per call (the world build runs before the first picture, so it is boot time on slow phones). `g` is untouched,
+   * so one shape can be reused many times.
+   */
+  put(g, m, col) {
+    const T = window.THREE, pa = g.attributes.position.array, na = g.attributes.normal.array, ia = g.index ? g.index.array : null;
+    const v = this._v || (this._v = new T.Vector3()), w = this._w || (this._w = new T.Vector3()), nm = this._nm || (this._nm = new T.Matrix3());
+    if (m) nm.getNormalMatrix(m);
+    const fn = typeof col === 'function', cnt = ia ? ia.length : pa.length / 3;
+    for (let k = 0; k < cnt; k++) {
+      const i = (ia ? ia[k] : k) * 3;
+      v.set(pa[i], pa[i + 1], pa[i + 2]); w.set(na[i], na[i + 1], na[i + 2]);
+      if (m) { v.applyMatrix4(m); w.applyMatrix3(nm).normalize(); }
+      this.p.push(v.x, v.y, v.z); this.n.push(w.x, w.y, w.z);
+      const c = fn ? col(v.x, v.y, v.z, w.x, w.y, w.z) : col; this.c.push(c.r, c.g, c.b);
     }
-    if (ng !== g) ng.dispose();
-    g.dispose(); void T;
   }
   build() {
     const T = window.THREE, g = new T.BufferGeometry();
@@ -116,12 +123,14 @@ function railMesh(ms, r) {
   const T = window.THREE, cols = RAIL_COLS[r.col].map(C);
   for (let k = 0; k < r.pts.length - 1; k++) {
     const a = r.pts[k], b = r.pts[k + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(len / 0.5));
+    const tube = new T.CylinderGeometry(0.11, 0.11, len / n + 0.01, 10, 1, true); // one stripe shape per rail piece
     for (let i = 0; i < n; i++) {
       const t0 = i / n, t1 = (i + 1) / n, p0 = a.map((v, j) => v + (b[j] - v) * t0), p1 = a.map((v, j) => v + (b[j] - v) * t1);
       const mid = p0.map((v, j) => (v + p1[j]) / 2), dir = new T.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).normalize();
       const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir), m = new T.Matrix4().compose(new T.Vector3(mid[0], mid[1] - 0.06, mid[2]), q, new T.Vector3(1, 1, 1));
-      ms.geo(new T.CylinderGeometry(0.11, 0.11, len / n + 0.01, 10, 1, true), m, cols[(i + k * 7) % cols.length]);
+      ms.put(tube, m, cols[(i + k * 7) % cols.length]);
     }
+    tube.dispose();
     // posts
     const posts = Math.max(2, Math.round(len / 4));
     for (let i = 0; i <= posts; i++) {
@@ -229,6 +238,23 @@ function soccerMesh(ms) {
 }
 
 /** The whole park. */
+let GROUND_Y = null;
+/**
+ * Computes the ground grid heights (the same 151x151 vertices and rule as buildGround) in plain JS, so a boot can run
+ * it while three.js is still downloading. Safe to call more than once; buildGround falls back to sampling without it.
+ */
+export function prebakeGround() {
+  if (GROUND_Y) return GROUND_Y;
+  const N = 150, S = 156, W = makeWorld(), out = {}, y = new Float32Array((N + 1) * (N + 1));
+  W.locked = {};
+  for (let i = 0; i < y.length; i++) {
+    const x = Math.fround((i % (N + 1)) * S / N - S / 2), z = Math.fround(Math.floor(i / (N + 1)) * S / N - S / 2), ax = Math.abs(x), az = Math.abs(z);
+    if (ax <= 66 && az <= 66) { sampleGround(W, x, z, -50, out, 0); y[i] = Math.min(0, out.y); }
+    else y[i] = -0.4 - Math.min(1, (Math.max(ax, az) - 66) / 4) * 1.4 + hash(x, z) * 0.2;
+  }
+  return (GROUND_Y = y);
+}
+
 export class SnowPark {
   constructor(scene, W, quality, haloOpacity = 0.55) {
     this.haloOpacity = haloOpacity;
@@ -376,15 +402,13 @@ export class SnowPark {
 
   buildGround() {
     const T = window.THREE, N = 150, S = 156, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
-    const P = g.attributes.position, col = new Float32Array(P.count * 3), out = {};
+    const P = g.attributes.position, col = new Float32Array(P.count * 3);
     const snowA = C(PAL.snow), snowB = C(PAL.snow2), plaza = C('#ffe9de'), ice = C('#8fe8da'), water = C('#4fd0c8'), edge = C('#eaf6ff');
     const deep = C('#62d6cb'), shallow = C('#c8f6ee'), c = new T.Color(); // one scratch colour: no allocation per vertex
-    const saved = this.W.locked; this.W.locked = {};
+    const H = prebakeGround(); // usually already done while three.js downloaded
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), z = P.getZ(i), ax = Math.abs(x), az = Math.abs(z);
-      let y = 0;
-      if (ax <= 66 && az <= 66) { sampleGround(this.W, x, z, -50, out, 0); y = Math.min(0, out.y); }
-      else y = -0.4 - Math.min(1, (Math.max(ax, az) - 66) / 4) * 1.4 + hash(x, z) * 0.2;
+      const y = H[i];
       P.setY(i, y - 0.001);
       c.copy(snowA).lerp(snowB, 0.5 + 0.5 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2));
       const pd = Math.hypot(x, z - 2);
@@ -395,7 +419,6 @@ export class SnowPark {
       if (ax > 66 || az > 66) c.copy(edge);
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
-    this.W.locked = saved;
     g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
     const m = new T.Mesh(g, this.mat); m.receiveShadow = true; this.add(m); this.keep(g); this.ground = m;
   }
@@ -407,7 +430,8 @@ export class SnowPark {
     const bg = new Mesher(), frost = C('#bfeaff');
     for (let z = -66; z < 28; z += 4) bg.quad([28.5, 0, z], [28.5, 0, z + 4], [28.5, 3 + (z % 8 ? 0.4 : 0), z + 4], [28.5, 3 + (z % 8 ? 0.4 : 0), z], frost);
     for (let x = -66; x < 28.5; x += 4) bg.quad([x, 0, 28.5], [x + 4, 0, 28.5], [x + 4, 3, 28.5], [x, 3, 28.5], frost);
-    this.barrierMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: T.DoubleSide, roughness: 0.2, emissive: new T.Color('#7fd8ff'), emissiveIntensity: 0.25, depthWrite: false }));
+    // forceSinglePass: a transparent DoubleSide material otherwise draws twice and rebuilds its program lookup every frame
+    this.barrierMat = this.keep(new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: T.DoubleSide, forceSinglePass: true, roughness: 0.2, emissive: new T.Color('#7fd8ff'), emissiveIntensity: 0.25, depthWrite: false }));
     this.barrier = this.add(new T.Mesh(bg.build(), this.barrierMat)); this.keep(this.barrier.geometry);
   }
 
@@ -560,7 +584,7 @@ export class SnowPark {
     const ag = this.keep(new T.PlaneGeometry(90, 14, 40, 1));
     this.auroraU = { uTime: { value: 0 } };
     this.aurora = this.add(new T.Mesh(ag, this.keep(new T.ShaderMaterial({
-      transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: this.auroraU, fog: false,
+      transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true, blending: T.AdditiveBlending, uniforms: this.auroraU, fog: false,
       vertexShader: 'uniform float uTime; varying vec2 vu; void main(){ vu = uv; vec3 p = position; p.z += sin(p.x*0.08 + uTime*0.4)*6.0; p.y += sin(p.x*0.05 + uTime*0.3)*2.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.0); }',
       fragmentShader: 'uniform float uTime; varying vec2 vu; void main(){ float a = smoothstep(0.0,0.5,vu.y)*smoothstep(1.0,0.5,vu.y); vec3 c = mix(vec3(0.2,1.0,0.7), vec3(0.6,0.4,1.0), vu.x + 0.2*sin(uTime*0.5)); gl_FragColor = vec4(c, a*0.16); }'
     }))));
@@ -638,7 +662,7 @@ export class SnowPark {
     this.ring.rotation.z = t * 0.5;
     this.fallU.uTime.value = t; this.auroraU.uTime.value = t; if (this.windU) this.windU.value = t;
     this.turboMat.emissiveIntensity = 0.5 + 0.4 * Math.sin(t * 7);
-    for (const z of [2, 3]) for (const o of this.zoneObjs[z]) if (o.userData.pop !== undefined) {
+    for (let z = 2; z <= 3; z++) for (const o of this.zoneObjs[z]) if (o.userData.pop !== undefined) {
       o.userData.pop += dt; const k = Math.min(1, o.userData.pop / 0.9), el = 1 + Math.sin(k * Math.PI * 2.5) * (1 - k) * 0.35;
       o.scale.y = Math.max(0.01, k * el); if (k >= 1) { o.scale.y = 1; delete o.userData.pop; }
     }
@@ -654,7 +678,7 @@ export class SnowPark {
   /** 0..1 scale for a small pickup by its distance to the lens: shrinks away inside 3.5 m so nothing clips the camera. */
   nearFade(x, y, z, size = 0.84, frac = 0.45) {
     const c = this.camP; if (!c) return 1;
-    const d = Math.hypot(x - c.x, y - c.y, z - c.z), k = Math.min(1, Math.max(0, (d - 1.5) / 2));
+    const ex = x - c.x, ey = y - c.y, ez = z - c.z, d = Math.sqrt(ex * ex + ey * ey + ez * ez), k = Math.min(1, Math.max(0, (d - 1.5) / 2));
     // never larger on screen than the kitty: cap a pickup's projected size at a fraction of the hero's height (1.7 m): coins and bags under half, letters just under
     const cap = this.heroD ? Math.min(1, (frac * 1.7 / this.heroD) / (size / Math.max(d, 0.1))) : 1;
     return Math.min(k * k * (3 - 2 * k), cap);

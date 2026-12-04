@@ -1868,3 +1868,15 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     (three.js is 187 kB), and the first frame compiles about 30 shader programs, so under 5 s needs a lighter boot,
     not micro-cuts. *Rule:* measure the cold load with a trace (long tasks, GPU waits) before cutting, and check every
     boot change for a thrown error first (a missing `const T` here blanked the game).
+
+237. **Fewer shader programs and no layout reads per frame: the lighter boot that keeps the look** (Kitty Winter
+    Skate r5, potato gate, 4 Dec 2026). *Broke:* the first 3D frame still compiled 18 visible programs (46 in all), so
+    interactive sat at 5.3-6.4 s; a flat-shaded crystal compiled its own program mid-play (a >100 ms hitch); the FTUE,
+    combo pill and pointer handlers called `getBoundingClientRect` every frame (style recalcs at 10x CPU). *Worked:*
+    unify programs without changing a pixel: white vertex colours, white `instanceColor` and baked face normals in
+    place of `flatShading` make standard materials share one program (46 to 36, visible 18 to 14; before/after shots
+    0.8-2.2% pixel diff, all of it hero pose); cache layout rects on resize and refresh them every 15-30 frames;
+    rewrite the mesh merger to read typed arrays straight; bake the ground heights in plain JS at bundle eval, while
+    three.js is still downloading. *Rule:* before adding a material flag (`flatShading`, vertex colours on only some
+    meshes), check it does not split the program set; count programs at the first frame and during play
+    (`renderer.info.programs`), and never read layout inside the frame loop.

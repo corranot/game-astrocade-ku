@@ -14,7 +14,7 @@ import {
 import { LANG_LABEL, T, detectLang, isRTL, setLang } from './kws-strings.js';
 import { SaveBridge } from './kws-save.js';
 import { SoundEngine } from './kws-audio.js';
-import { GhostSkaters, SnowPark } from './kws-world.js';
+import { GhostSkaters, SnowPark, prebakeGround } from './kws-world.js';
 import { Skater } from './kws-chibi.js';
 import { VFX } from './kws-vfx.js';
 import { JuiceDirector, SecondOrderSpring, prefersReducedMotion } from './fx-juice.js';
@@ -140,6 +140,7 @@ class KittySkateApp {
 
     this.buildHud();
     this.applyState(false);
+    this.unifyPrograms();
     this.bootMs = performance.now() - bootT0; // CPU probe: building the world is fixed work, so its time says how fast this phone is
     // a slow phone (the world took longer than potatoBootMs to build) starts at the floor tier, so its first seconds are
     // already smooth instead of stepping down after a slow warm-up; a fast window later wins shadows back (adaptQuality)
@@ -163,6 +164,23 @@ class KittySkateApp {
     const go = () => { if (this.destroyed || this.raf) return; this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.loop(t)); };
     const par = this.renderer.compileAsync && this.renderer.extensions.has('KHR_parallel_shader_compile');
     if (par) { this.renderer.compileAsync(this.scene, this.camera).catch(() => {}).then(go); setTimeout(go, 4000); } else go();
+  }
+
+  /**
+   * Fewer shader programs, same look: a standard material without vertex colours gets white ones, and an instanced
+   * mesh without instance colours gets white ones, so these meshes share the programs of their coloured siblings
+   * (white times the material colour is the material colour); flat-shaded ones get their face normals baked into the
+   * geometry. Each program costs a compile, on the first frame or, worse, mid-play when the object first comes into view.
+   */
+  unifyPrograms() {
+    const T3 = window.THREE, base = T3.Material.prototype.onBeforeCompile;
+    this.scene.traverse((o) => {
+      const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || m.type !== 'MeshStandardMaterial' || m.onBeforeCompile !== base) return;
+      let g = o.geometry;
+      if (m.flatShading) { g = o.geometry = (g.index ? g.toNonIndexed() : g.clone()); g.deleteAttribute('normal'); g.computeVertexNormals(); m.flatShading = false; m.needsUpdate = true; } // face normals baked: same facets
+      if (!m.vertexColors && !g.attributes.color) { g.setAttribute('color', new T3.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); m.vertexColors = true; m.needsUpdate = true; }
+      if (o.isInstancedMesh && !o.instanceColor && m.vertexColors) o.instanceColor = new T3.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3).fill(1), 3);
+    });
   }
 
   on(el, ev, fn, opt) { el.addEventListener(ev, fn, opt); this.offs.push(() => el.removeEventListener(ev, fn, opt)); }
@@ -404,7 +422,7 @@ class KittySkateApp {
       // same finger id, or a stick that has not moved for a while (a lost finger in held mode) ends on any new press
       if (this.stick && (ev.pointerId === this.stick.id || this.time - this.stick.lastMove > 1.2)) this.endStick();
       if (this.modalKind || ev.target.closest('button') || this.edit) return;
-      const rc = R.getBoundingClientRect(), x = ev.clientX - rc.left, y = ev.clientY - rc.top;
+      const rc = this.rootRc, x = ev.clientX - rc.left, y = ev.clientY - rc.top; // cached on resize: no forced layout per touch
       const joy = isRTL() ? x > rc.width * 0.45 : x < rc.width * 0.55;
       if (joy) {
         this.endStick();
@@ -414,7 +432,7 @@ class KittySkateApp {
     };
     const mv = (ev) => {
       const st = this.stick; if (!st || ev.pointerId !== st.id) return;
-      const rc = R.getBoundingClientRect(); st.x = ev.clientX - rc.left; st.y = ev.clientY - rc.top; st.lastMove = this.time;
+      const rc = this.rootRc; st.x = ev.clientX - rc.left; st.y = ev.clientY - rc.top; st.lastMove = this.time;
       const R0 = this.stickR(), dx = st.x - st.x0, dy = st.y - st.y0, d = Math.hypot(dx, dy), k = d > R0 ? R0 / d : 1;
       e.knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
     };
@@ -589,6 +607,7 @@ class KittySkateApp {
   }
 
   resize() {
+    this.ftueLay = null; this.rootRc = this.root.getBoundingClientRect();
     const w = this.vw = this.root.clientWidth || 360, h = this.vh = this.root.clientHeight || 780;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprCap));
     this.renderer.setSize(w, h, false);
@@ -633,8 +652,8 @@ class KittySkateApp {
     // lift the lens until the line clears every solid (a crane-up over the wall, at most 14 m, looking down at her)
     const hx = sk.x, hy = sk.y + 0.5, hz = sk.z, cg2 = this._cg2 || (this._cg2 = {});
     let lift = 0;
-    const uL = Math.hypot(this.camPos.x - hx, this.camPos.z - hz) || 1, ux = (this.camPos.x - hx) / uL, uz = (this.camPos.z - hz) / uL;
-    const nS = Math.min(60, Math.ceil(Math.hypot(this.camPos.x - hx, this.camPos.z - hz) / 0.2));
+    const cdx = this.camPos.x - hx, cdz = this.camPos.z - hz, cL = Math.sqrt(cdx * cdx + cdz * cdz), uL = cL || 1, ux = cdx / uL, uz = cdz / uL;
+    const nS = Math.min(60, Math.ceil(cL / 0.2));
     for (let i = 1; i <= nS; i++) {
       const f = i / nS, x = hx + (this.camPos.x - hx) * f, y = hy + (this.camPos.y - hy) * f, z = hz + (this.camPos.z - hz) * f;
       // also sample 0.3 m toward the lens: coping pipes and lips overhang their ramp's footprint
@@ -914,7 +933,8 @@ class KittySkateApp {
       const ex = clamp(hx + Math.cos(ang) * r, 28, w - 28);
       let ey = clamp(hy + Math.sin(ang) * r, h * 0.2, h - 140);
       if (!e.combo.hidden) { // keep the arrow off the trick and score pills
-        const cr = e.combo.getBoundingClientRect(), rr = this.root.getBoundingClientRect(), t0 = cr.top - rr.top - 26, t1 = cr.bottom - rr.top + 26;
+        if (!this.comboRc || this.frame - this.comboRcF >= 15) { this.comboRc = e.combo.getBoundingClientRect(); this.comboRcF = this.frame; } // a layout read 4 times a second, not every frame
+        const cr = this.comboRc, rr = this.rootRc, t0 = cr.top - rr.top - 26, t1 = cr.bottom - rr.top + 26;
         if (ex > cr.left - rr.left - 26 && ex < cr.right - rr.left + 26 && ey > t0 && ey < t1) ey = t1 + 30 < h - 140 ? t1 + 4 : t0 - 4;
       }
       e.edge.style.left = ex + 'px'; e.edge.style.top = ey + 'px'; e.edge.style.transform = `rotate(${ang}rad)`;
@@ -937,13 +957,19 @@ class KittySkateApp {
     if (this.frame % 6 && this.ftueSt === st) return;
     if (this.ftueSt === undefined) requestAnimationFrame(() => this.el.ftue.classList.add('glide'));
     this.ftueSt = st;
-    const rc = this.root.getBoundingClientRect();
+    // layout reads force a style pass, so the button and card boxes are read twice a second, not every 6th frame
+    let L = this.ftueLay;
+    if (!L || L.st !== st || this.frame - L.f >= 30) {
+      const rc = this.root.getBoundingClientRect(), bb = st > 0 ? (st === 1 ? e.jump : e.grind).getBoundingClientRect() : null;
+      L = this.ftueLay = { st, f: this.frame, rc, b: bb && { left: bb.left - rc.left, top: bb.top - rc.top, width: bb.width, height: bb.height }, cardTop: e.ftue.querySelector('.ftue-card').getBoundingClientRect().top - rc.top };
+    }
+    const rc = L.rc;
     let fx, fy;
     if (st === 0) { this.v3.set(this.sk.x, this.sk.y + 1, this.sk.z).project(this.camera); fx = (this.v3.x * 0.5 + 0.5) * rc.width; fy = (-this.v3.y * 0.5 + 0.5) * rc.height; }
-    else { const b = (st === 1 ? e.jump : e.grind).getBoundingClientRect(); fx = b.left + b.width / 2 - rc.left; fy = b.top + b.height / 2 - rc.top; }
+    else { fx = L.b.left + L.b.width / 2; fy = L.b.top + L.b.height / 2; }
     let fs = ['calc(var(--u)*120)', 'calc(var(--u)*92)', 'calc(var(--u)*74)'][st];
     if (st === 0) { // short phones: shrink the hero ring so it ends 8 px above the hint card instead of under it
-      const u = Math.min(2, Math.max(1, rc.width * 0.0027)), top = e.ftue.querySelector('.ftue-card').getBoundingClientRect().top - rc.top;
+      const u = Math.min(2, Math.max(1, rc.width * 0.0027)), top = L.cardTop;
       if (top > fy) fs = Math.max(56, Math.min(120 * u, 2 * (top - 8 - fy))).toFixed(0) + 'px';
     }
     e.ftue.style.setProperty('--fs', fs); e.ftue.style.setProperty('--fx', fx.toFixed(0) + 'px'); e.ftue.style.setProperty('--fy', fy.toFixed(0) + 'px');
@@ -951,11 +977,11 @@ class KittySkateApp {
     let hx = fx, hy = fy;
     let tdy = 0, ts = '';
     if (st > 0) { // the hand hovers above the button and points down at its rim; the tap ring pulses on the button itself
-      const b = (st === 1 ? e.jump : e.grind).getBoundingClientRect(); hx = b.left + b.width * 0.5 - rc.left; hy = b.top - 4 - rc.top;
+      const b = L.b; hx = b.left + b.width * 0.5; hy = b.top - 4;
       tdy = b.height / 2 + 4; ts = (b.width * 0.9).toFixed(0) + 'px';
     }
     e.ftue.style.setProperty('--tdy', tdy.toFixed(0) + 'px'); if (ts) e.ftue.style.setProperty('--ts', ts); else e.ftue.style.removeProperty('--ts');
-    if (st === 0) { const ct = e.ftue.querySelector('.ftue-card').getBoundingClientRect().top - rc.top; hx = rc.width * 0.24; hy = Math.max(fy + 40, ct - 24); }
+    if (st === 0) { hx = rc.width * 0.24; hy = Math.max(fy + 40, L.cardTop - 24); }
     e.ftue.style.setProperty('--hx', hx.toFixed(0) + 'px'); e.ftue.style.setProperty('--hy', hy.toFixed(0) + 'px');
     e.ftue.dataset.a = ['drag', 'double', 'tap'][st];
     this.setT(e.ftue.querySelector('.st'), T('step', { n: st + 1 }));
@@ -1245,6 +1271,8 @@ function run(mode) {
 }
 
 window.run = run;
+// the ground heights need no three.js: bake them now, often while three.js is still downloading
+try { prebakeGround(); } catch (e) { console.warn('ground prebake', e); }
 window.destroy = () => { if (activeGame) { activeGame.destroy(); activeGame = null; } };
 
 // dev:start
