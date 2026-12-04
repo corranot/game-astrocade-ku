@@ -89,6 +89,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
       the spotlight has a sharp edge and the dim outside keeps the scene readable (lesson 2026-12-04-ftue-goal-said-twice).
 - [ ] **No empty meters**: every progress bar on the HUD shows a visible fill and its number (for example 5/70), even
       at zero progress; an empty grey slot reads as broken (same lesson).
+- [ ] Text on a flashing, pulsing or glowing surface keeps contrast >= 3:1 at the animation's brightest frame, not only at rest (Kitty goal flash, 2026-12-04-kitty-goal-flash-contrast).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
