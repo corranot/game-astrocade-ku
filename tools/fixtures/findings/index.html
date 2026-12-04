@@ -25,5 +25,7 @@ button { position: absolute; width: 96px; height: 48px; font-size: 16px; }
 <div class="ftue-card" style="position:absolute;left:16px;top:440px">Tap matching plates to stack!</div>
 <div class="goal" style="position:absolute;left:16px;top:500px">Tap matching dishes to stack</div>
 <img class="broken" src="missing-art.webp" alt="">
-<script>console.error('fixture: deliberate console error');</script>
+<script>console.error('fixture: deliberate console error');
+// sandbox: a light-tier walk that reads every window field, the host's cross-origin parent included (Paws/NEKO, 4 Dec 2026)
+window.fixtureLite = () => setTimeout(() => { for (const k of ['self', 'parent']) if (window[k].isMaterial) break; });</script>
 </body></html>
