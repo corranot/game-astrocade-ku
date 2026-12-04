@@ -1767,7 +1767,50 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     *Rule:* hide an occluder fully or not at all; shoot titles at their peak; a gate result of NOT ASSESSED gets a
     plan hook, not a shrug.
 
-230. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
+228. **World tags step aside for messages too, not only for HUD pills** (Reel & Hatch wave 6 shots, 4 Dec 2026). *Broke:*
+    at 360x780 three stacked toasts ("Running!", "Go deeper!", "Tide Vault is filling...") sat over the "TIDE VAULT 0%"
+    world tag, so half the tag's text peeked out beside a toast. *Cause:* `tagUnderHud` hid tags only under the listed
+    HUD pills; toasts and the banner were not in the list, and ui-lint never sees a toast burst. *Fix:* the banner joins
+    the list and every live toast box is added, re-read when the toast lane moves. *Rule:* any screen message (toast,
+    banner, pop) is an obstacle for world tags; check a burst moment by eye (red-team checklist).
+
+229. **A one-off touch fail that passes on rerun is a bug, not noise** (Reel & Hatch wave 6 touch reruns, 4 Dec 2026).
+    *Broke:* three one-off fails: HOP OFF in `reuse` mode, the treadmill step in `held` at 640, and a panel close in
+    `held`. *Causes:* (a) the audit waited a fixed 600 ms for a press that, with no lift, acts through the 450 ms
+    lost-lift fallback plus a frame; (b) the tutorial's last step leaves the Rod Shop open and the treadmill loop did not
+    close it; (c) a real game bug: the queued "NEW AURA" card (and a rank-up card) started while a panel was open, and
+    `.cutting .panel.on` hid that panel and its close button for the whole beat. *Fix:* the audit polls up to 2 s,
+    closes a leftover panel the way a player does, waits out a card before walking to the treadmill,
+    and counts only cut-free time toward the Aura Roll budget (cut timers are clamped at 0.1 s a frame, so a 3 s beat
+    took 15 s of wall time at 640 px under two parallel SwiftShader runs); the game holds unsolicited cards until no panel is open; the audit
+    waits out a card before the next button. *Rule:* read the shot of every one-off fail before calling it flaky; a
+    card or beat that the player did not cause never starts over an open panel. A new import added at the top of a
+    module's import list changed the bundle's evaluation order and broke boot (`AURA_BY` undefined); add new imports at
+    the end of the list, and boot-check a build before any long run.
+
+230. **One message, a light HUD column and a camera that fills the screen** (Reel & Hatch wave 6, coordinator visual
+    review, 4 Dec 2026). *Broke:* three toasts stacked under the banner and a floater in one centre block; the left HUD
+    column (cash, speed, quest, event) took about a quarter of the screen; an empty sand band sat between the hero and
+    the controls at 360x780. *Cause:* the toast lane kept up to 3 for 2.6 s; speed and quest pills were 60 px tall for
+    two short lines; the follow camera looked straight at the hero, so the hero sat at screen centre while the controls
+    fill the bottom third. *Fix:* one toast at a time (newest replaces, 1.6 s); pills 48 px (column 200 -> 173 px);
+    the view tilts up 0.15 rad after `lookAt` (tour landing eases into the same tilt) so the hero and bridge sit just
+    above the controls. *Rule:* on a phone the hero sits in the lower half, just above the thumb controls; one
+    message on screen at a time; the info column stays under about a fifth of the screen height.
+
+231. **Measure each step through the camera of that moment** (joystick gate, Kitty Winter Skate / Reel & Hatch,
+    3 Dec 2026). *Broke:* `tools/joystick-check.js` read the hero's early steps (300-750 ms) but projected them through
+    the camera as it was after the 2.6 s hold. A chase camera travels with a fast hero (Kitty cruises 10.5 u/s, ~20 m
+    per hold), so those steps were seen from another distance and pitch: diagonals bent 10-20 deg, the same angles every
+    run, on games that read 0-3 deg frame by frame through the live camera. Moving the spawn, tightening the camera and
+    adding friction did not change it; only measuring differently did. Rows that slid along a rail but kept the
+    thumb's direction were also thrown out as "obstructed", leaving games NOT ASSESSED. *Worked:* each sample measures
+    the step since the previous sample right away, through the live camera (local screen Jacobian for the direction,
+    chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
+    row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
+    player sees must sample the view at the moment it judges, never reconstruct it later from positions.
+
+233. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
     P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
     mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
     the gate failed at once: the veil closed the sheet on the press and the following click landed on the tab under it.
@@ -1778,8 +1821,49 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
     now takes in the tag).
 
-231. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
+234. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
     icon's idle glint and gain pop used `rotateY`, so a screenshot taken mid-flip showed the coin edge-on as a thin
     sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
     to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards
     0; a 2x crop of the HUD from a mid-animation shot is part of the visual review.
+
+235. **The lowest quality tier must actually be lower** (Dish Stack Frenzy recheck, 4 Dec 2026). *Broke:* the guarded
+    perf gate read 10.8 fps at 4x CPU; the adaptive monitor had stepped down to its last tier, but that tier still ran
+    DPR 1.5 and shadows every 4th frame, so "stepping down" had no room left. *Fix:* a floor tier (DPR 1, shadow map
+    every 8th frame), and a step up from a lower tier restores the low-tier cadence: 19.4 fps, p50 3.2 ms, PASS.
+    *Rule:* the adaptive ladder ends at a tier that is cheap enough for the slowest phone; read the tier the gate ended
+    on, not only the verdict.
+
+236. **A heavy HUD is cut by moving chrome, never by dropping labels** (HoloPop + Dish recheck, 4 Dec 2026). *Broke:*
+    findings-check read HUD cover 29% (Dish) and 49% (HoloPop shop) against the 22% bar. *Fix:* Dish's 6-tile nav row
+    became one Menu tile beside a kept Upgrades tile (20.5%); HoloPop's tool pills moved into a More sheet and the tab
+    bar lost its plate (31.6%, the rest is core-loop content: the customer's bubble and sell bar, documented in the
+    plan notes). Every moved control keeps its text label, the FTUE and guidance still point at visible buttons, and
+    the touch audits walk the new menu path. *Rule:* compact by grouping rarely used controls behind one labelled
+    button; the tutorial and touch steps are updated in the same change.
+
+237. **An image with an empty source is a broken-image glyph on the player's screen** (HoloPop recheck, 4 Dec 2026).
+    *Broke:* the Prism Box mat prop rendered `<img src="">` when its art key was missing, which shows a broken-image
+    icon. *Fix:* an icon fallback when the art is missing, and every `img()` hides itself on `onerror`. *Rule:* every
+    runtime image has a fallback; never emit an `<img>` without a real source.
+
+238. **Skipping the tutorial skips the dim, not the help; hints must be visible to the gate** (guidance-check on
+    HoloPop + Dish, 4 Dec 2026). *Broke:* HoloPop: after Skip on step 1 nothing guided the pack rip, and the Skip press
+    itself counted as "move done", so the early hand never came; no mode had a stuck detector; a lost duel gave no
+    reason. Dish: the out-of-trips card had no fix and hid the trips upgrade until affordable; the idle hand never
+    escalated. Both games' new hands and spotlights were 0x0 anchor boxes, so the gate could not see them. *Fix:*
+    HoloPop: stuck help in every mode (6 s goal pop + control pulse, 12 s hand, 22 s spotlight + one sentence; right
+    after a skip the hand is up at once and the spotlight comes at 12 s), Skip resets the "move used" flag, a duel loss
+    names the lost lane and the card that wins it plus one Try again. Dish: "N dishes left", one how-to line, Extra
+    Trips always shown with how to earn it, a spotlight + tip after 15 s idle. The visible parts carry `hint|guide`
+    classes, the tip is clamped on screen and the loss line wraps. Both PASS guidance-check with escalation. *Rule:*
+    every guide element that has a size carries a `hint|hand|guide` class (an anchor box of 0x0 is invisible to the
+    gate); every tip is clamped inside the screen; check the fail screen by eye at 360x780.
+
+239. **No text stroke on a see-through fill** (HoloPop title, Larisha's eye, 4 Dec 2026). *Broke:* the "HoloPop" logo
+    showed thin lines inside the H, o and P. *Cause:* `-webkit-text-stroke` on gradient text (`color: transparent`,
+    `background-clip: text`); Baloo 2's glyphs are built from overlapping contours, and a stroke draws every contour,
+    so the joins show through the transparent fill. Strokes with `paint-order: stroke fill` on an opaque fill hide
+    them. *Fix:* the outline is four 2u drop-shadows around the glyph alpha, no stroke. *Guard:* findings-check FAILs
+    any visible text with a stroke that is not stroke-first under an opaque fill. *Rule:* outline gradient text with
+    drop-shadows; any stroke on text is `paint-order: stroke fill` with an opaque colour.

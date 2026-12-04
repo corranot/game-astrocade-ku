@@ -15,30 +15,41 @@
  },
  "before": {
   "firstPr": 1,
-  "pr": 1.0666666666666667,
+  "pr": 0.7999999999999999,
   "shadows": false,
-  "buf": 404352
+  "buf": 227448
  },
  "after": {
   "firstPr": 1,
-  "pr": 1.0666666666666667,
+  "pr": 0.7999999999999999,
   "shadows": false,
-  "buf": 404352
+  "buf": 227448
  },
- "frames": 160,
+ "frames": 248,
  "mainThreadMs": {
-  "p50": 12.3,
-  "p95": 21.2,
-  "max": 49.9
+  "p50": 8.4,
+  "p95": 14.7,
+  "max": 30.1
  },
- "longTasks": 161,
- "softwareGlFps": 12.9,
+ "longTasks": 90,
+ "softwareGlFps": 20.1,
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "FAIL",
- "why": [
-  "main thread p50 12.3 ms > 10",
-  "main thread p95 21.2 ms > 16.7"
- ],
- "errors": []
+ "verdict": "PASS",
+ "why": [],
+ "errors": [],
+ "reference": {
+  "before": {
+   "p50": 4.6,
+   "p95": 8.1,
+   "max": 13
+  },
+  "after": {
+   "p50": 4.6,
+   "p95": 7.8,
+   "max": 10.1
+  },
+  "healthyP50": 5.3,
+  "hostSlowdown": 0.87
+ }
 }
