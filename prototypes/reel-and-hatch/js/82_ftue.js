@@ -21,4 +21,6 @@ function stallTick(){const el=STALL.el||(STALL.el=$("stall"));if(!el)return;cons
 busy=GAME.phase!=="play"||CUT.on||FISH.st!=="idle"||PLAYER.tread||hyp(PLAYER.vx,PLAYER.vz)>.4||!!document.querySelector(".panel.on,.card.on"),
 lvl=busy?0:idle>=18?2:idle>=8?1:0;
 if(lvl){const say=GUIDE.hint||FTUE.say||($("vMis")&&$("vMis").textContent)||TX("To the pier!");say!==STALL.say&&(STALL.say=say,(STALL.tx||(STALL.tx=$("stallTx"))).textContent=say)}
-lvl!==STALL.lvl&&(STALL.lvl=lvl,el.className=lvl?"on l"+lvl:"")}
+/* when the hint card already says the goal, that card itself pulses (no second card with the same words) */
+const h=$("hint"),useHint=!!(lvl&&GUIDE.hint&&h&&!h.classList.contains("hide")&&!h.classList.contains("quiet"));
+const k=lvl+(useHint?"h":"");k!==STALL.lvl&&(STALL.lvl=k,el.className=lvl&&!useHint?"on l"+lvl:"",h&&(h.classList.toggle("stall",useHint),h.classList.toggle("l2",useHint&&lvl===2)))}
