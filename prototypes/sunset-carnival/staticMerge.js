@@ -247,21 +247,38 @@ export function shareMaterials(scene, live, tinted = new Set()) {
   return n;
 }
 
-/** World-space copy of geo under matrix m: position, normal, uv, rm kept; colour = own colour (stride-aware) x tint. */
-function bakeKeep(geo, m, tint) {
-  const T = THREE, p = geo.attributes.position, n = p.count, out = new T.BufferGeometry();
-  const pos = new Float32Array(n * 3), e = m.elements, nm = new T.Matrix3().getNormalMatrix(m).elements, nA = geo.attributes.normal;
-  const nor = new Float32Array(n * 3), col = new Float32Array(n * 3), c = geo.attributes.color;
-  for (let i = 0; i < n; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), o = i * 3;
-    pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
-    if (nA) { const a = nA.getX(i), b = nA.getY(i), d = nA.getZ(i), u = nm[0] * a + nm[3] * b + nm[6] * d, v = nm[1] * a + nm[4] * b + nm[7] * d, w = nm[2] * a + nm[5] * b + nm[8] * d, l = Math.hypot(u, v, w) || 1; nor[o] = u / l; nor[o + 1] = v / l; nor[o + 2] = w / l; }
-    col[o] = (c ? c.getX(i) : 1) * tint.r; col[o + 1] = (c ? c.getY(i) : 1) * tint.g; col[o + 2] = (c ? c.getZ(i) : 1) * tint.b;
+/** Plain array of a 1..4-wide attribute (interleaved data copied out once). */
+const flatArr = (A) => (A.isInterleavedBufferAttribute ? Float32Array.from({ length: A.count * A.itemSize }, (_, k) => A.getComponent(k / A.itemSize | 0, k % A.itemSize)) : A.array);
+
+/**
+ * Bakes [geometry, matrix, tint] parts straight into one merged geometry (position, normal, colour = own colour x
+ * tint, plus uv / rm when every part has them): one pass and one copy, where baking each part and merging after
+ * copied every vertex twice.
+ */
+export function mergeBaked(parts, withRM, withUV) {
+  const T = THREE; let nv = 0, ni = 0;
+  for (const [g] of parts) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
+  const uv = withUV ? new Float32Array(nv * 2) : null, rm = withRM ? new Float32Array(nv * 3) : null, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const n3 = new T.Matrix3(); let vo = 0, io = 0;
+  for (const [g, m, t] of parts) {
+    const A = g.attributes, n = A.position.count, pa = flatArr(A.position), na = A.normal ? flatArr(A.normal) : null, c = A.color, ca = c ? flatArr(c) : null, cs = c ? c.itemSize : 0;
+    const e = m.elements, nm = n3.getNormalMatrix(m).elements, tr = t.r, tg = t.g, tb = t.b;
+    for (let i = 0; i < n; i++) {
+      const s = i * 3, o = (vo + i) * 3, x = pa[s], y = pa[s + 1], z = pa[s + 2];
+      pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      if (na) { const a = na[s], b = na[s + 1], d = na[s + 2], u = nm[0] * a + nm[3] * b + nm[6] * d, v = nm[1] * a + nm[4] * b + nm[7] * d, w = nm[2] * a + nm[5] * b + nm[8] * d, l = Math.hypot(u, v, w) || 1; nor[o] = u / l; nor[o + 1] = v / l; nor[o + 2] = w / l; }
+      if (ca) { const k = i * cs; col[o] = ca[k] * tr; col[o + 1] = ca[k + 1] * tg; col[o + 2] = ca[k + 2] * tb; } else { col[o] = tr; col[o + 1] = tg; col[o + 2] = tb; }
+    }
+    if (uv) uv.set(flatArr(A.uv).subarray(0, n * 2), vo * 2);
+    if (rm) rm.set(flatArr(A.rm).subarray(0, n * 3), vo * 3);
+    if (g.index) { const a = g.index.array, L = g.index.count; for (let i = 0; i < L; i++) idx[io + i] = a[i] + vo; io += L; } else { for (let i = 0; i < n; i++) idx[io + i] = vo + i; io += n; }
+    vo += n;
   }
+  const out = new T.BufferGeometry();
   out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3)); out.setAttribute('color', new T.BufferAttribute(col, 3));
-  if (geo.attributes.uv) out.setAttribute('uv', geo.attributes.uv);
-  if (geo.attributes.rm) out.setAttribute('rm', geo.attributes.rm);
-  if (geo.index) out.setIndex(geo.index);
+  if (uv) out.setAttribute('uv', new T.BufferAttribute(uv, 2)); if (rm) out.setAttribute('rm', new T.BufferAttribute(rm, 3));
+  out.setIndex(new T.BufferAttribute(idx, 1)); out.computeBoundingSphere(); out.computeBoundingBox();
   return out;
 }
 
@@ -285,7 +302,7 @@ export function mergeUnpinned(scene, pinned) {
     if (o.isInstancedMesh && o.instanceColor && m.customProgramCacheKey && m.customProgramCacheKey() === 'kit') return; // masked instance tint
     const k = box.uuid + m.uuid; (buckets.get(k) || buckets.set(k, { box, mat: m, list: [] }).get(k)).list.push(o);
   });
-  let saved = 0; const im = new T.Matrix4(), wm = new T.Matrix4(), inv = new T.Matrix4(), tc = new T.Color(), white = new T.Color(1, 1, 1);
+  let saved = 0; const im = new T.Matrix4(), inv = new T.Matrix4(), white = new T.Color(1, 1, 1);
   for (const { box, mat, list } of buckets.values()) {
     if (list.length < 2 && !(list[0].isInstancedMesh && list[0].count > 1)) continue;
     const rm = list.every((o) => o.geometry.attributes.rm), uv = list.every((o) => o.geometry.attributes.uv);
@@ -294,10 +311,10 @@ export function mergeUnpinned(scene, pinned) {
     inv.copy(box.matrixWorld).invert(); const parts = [];
     for (const o of list) {
       const local = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      if (!o.isInstancedMesh) { parts.push(bakeKeep(o.geometry, local, white)); continue; }
-      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); wm.multiplyMatrices(local, im); if (o.instanceColor) o.getColorAt(i, tc); else tc.copy(white); parts.push(bakeKeep(o.geometry, wm, tc)); }
+      if (!o.isInstancedMesh) { parts.push([o.geometry, local, white]); continue; }
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); const w = new T.Matrix4().multiplyMatrices(local, im), c = new T.Color(1, 1, 1); if (o.instanceColor) o.getColorAt(i, c); parts.push([o.geometry, w, c]); }
     }
-    const geo = mergeGeos(parts); if (!rm) geo.deleteAttribute('rm');
+    const geo = mergeBaked(parts, rm, uv);
     if (!mat.vertexColors) { mat.vertexColors = true; mat.needsUpdate = true; } // the colours baked above carry each part's tint
     const mesh = new T.Mesh(geo, mat); mesh.name = 'lowmerge'; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     for (const o of list) o.parent.remove(o);
