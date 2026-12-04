@@ -126,9 +126,11 @@ class DishStackApp {
     this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow, cfg.quality.maxDprMin];
     this.qTop = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0; this.highT = 0;
-    // boot on the floor tier (DPR 1) and climb to the device's top tier after smooth frames: a slow phone is
-    // interactive at once instead of stepping down from a sharp start (potato gate: 12.8 s to interactive at DPR 1.5)
-    this.qStep = this.dprSteps.length - 1;
+    // One fixed look from the first frame to the last: the device's tier is chosen once at boot and never switches
+    // mid-play (a mid-play DPR, material or texture switch reallocates buffers or builds shaders: a visible hitch), and
+    // the canvas always draws at the screen's full pixel ratio (capped at 2) so the kitchen stays sharp. Frame cost is
+    // kept down by draw calls and particle counts, never by resolution.
+    this.qStep = this.qTop; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas = root.querySelector('#cv');
     root.classList.toggle('lite', this.qStep >= 2);
     TEX.aniso = this.qStep >= this.dprSteps.length - 1 ? 1 : cfg.quality.aniso; // before the kitchen paints its textures
@@ -146,7 +148,7 @@ class DishStackApp {
     this.blitScene.add(this.blitAA, this.blitFx);
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
-    this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? cfg.quality.shadowEveryMin : this.qStep === this.qTop ? cfg.quality.shadowEvery : cfg.quality.shadowEveryLow;
+    this.shadowEvery = 1; // shadows refresh every frame: an even cost per frame, no spike every Nth frame (a 512 map)
     this.scene = new T3.Scene(); this.scene.background = new T3.Color('#C4B295');
     this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 60);
     this.hemi = new T3.HemisphereLight('#FFF5E4', '#B8A898', 0.95 * 2.2);
@@ -167,6 +169,8 @@ class DishStackApp {
 
     this.buildHud();
     this.resize();
+    // labels fitted before their web font arrived (Hindi, Bengali, Arabic) are fitted again once it has
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.refit());
     this.newShift(true);
     this.on(window, 'resize', () => this.resize());
     this.on(document, 'visibilitychange', () => { this.audio.setHidden(document.hidden); if (document.hidden && !this.edit) this.bridge.flush(this.s); });
@@ -604,34 +608,6 @@ class DishStackApp {
   }
 
   /**
-   * Tier change: the lite tiers switch to Lambert at once (their shaders were built at boot). Back to PBR only once its
-   * shaders are built off the main thread (KHR_parallel_shader_compile): a stand-in group with the PBR materials is
-   * compiled against the live lights, then the swap is free. A GPU without parallel compile keeps the Lambert look
-   * rather than stall the game for a mid-play compile.
-   */
-  wantLambert(on) {
-    if (on === !!this.lambert) return;
-    if (on) { this.setLambert(true); return; }
-    if (this.pbrReady) { this.setLambert(false); return; }
-    const r = this.renderer;
-    if (this.pbrWarm || !r.compileAsync || !r.extensions.has('KHR_parallel_shader_compile')) return;
-    const T3 = window.THREE, g = new T3.Group(), seen = new Set();
-    this.scene.traverse((o) => {
-      const m = o.material, pm = m && this.matTwin && this.matTwin.get(m);
-      if (!pm || m.type !== 'MeshLambertMaterial' || seen.has(pm)) return;
-      seen.add(pm);
-      const s = o.isInstancedMesh ? new T3.InstancedMesh(o.geometry, pm, 1) : new T3.Mesh(o.geometry, pm);
-      if (o.isInstancedMesh && o.instanceColor) s.instanceColor = new T3.InstancedBufferAttribute(new Float32Array(3).fill(1), 3);
-      s.castShadow = o.castShadow; s.receiveShadow = o.receiveShadow; s.frustumCulled = false; g.add(s);
-    });
-    this.pbrWarm = r.compileAsync(g, this.camera, this.scene).catch(() => {}).then(() => {
-      this.pbrReady = true;
-      for (const s of g.children) if (s.isInstancedMesh) s.dispose();
-      if (!this.destroyed && this.qStep < 2) this.setLambert(false);
-    });
-  }
-
-  /**
    * Builds every shader, shadow-depth ones included, before the first frame: each empty instanced batch draws one
    * (hidden under the splash) with a shadow refresh, then the real first frame redraws the shadows clean. Without it the
    * first shadow refresh after the tray is dealt compiled 5 shaders mid-play (potato gate hitch).
@@ -646,22 +622,25 @@ class DishStackApp {
 
   /** Draws the scene into the offscreen target (4x MSAA above the floor tier, none on it), then blits it to the screen. */
   present() {
-    const r = this.renderer, v = r.getDrawingBufferSize(this.dbs), rt = this.rt, n = this.qStep >= this.dprSteps.length - 1 ? 0 : this.cfg.quality.msaa;
+    const r = this.renderer, v = r.getDrawingBufferSize(this.dbs), rt = this.rt, n = this.dpr >= 1.75 ? 0 : this.cfg.quality.msaa; // a 2x screen is sharp without MSAA (a plain blit, no FXAA blur)
     if (rt.samples !== n) { rt.dispose(); rt.samples = n; }
     if (rt.width !== v.x || rt.height !== v.y) rt.setSize(v.x, v.y);
     r.setRenderTarget(rt); r.render(this.scene, this.camera);
-    this.blitAA.visible = n > 0; this.blitFx.visible = n === 0; this.blitFx.material.uniforms.px.value.set(1 / v.x, 1 / v.y);
+    this.blitAA.visible = true; this.blitFx.visible = false; this.blitFx.material.uniforms.px.value.set(1 / v.x, 1 / v.y);
     r.setRenderTarget(null); r.render(this.blitScene, this.blitCam);
   }
 
   // ---------- camera ----------
+  /** Re-fits every HUD text the game wrote (after a font load or a resize). */
+  refit() { if (this.el) for (const el of this.txt.keys()) if (el.nodeType === 1 && el.isConnected) this.fit(el); }
   resize() {
     const w = Math.max(1, this.root.clientWidth), h = Math.max(1, this.root.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
-    this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false);
     this.W = w; this.H = h;
     this.fitCamera();
     this.layoutWorldUi();
+    this.refit();
   }
 
   /** Frames cabinets, stack and rack between the HUD and the bottom edge at any aspect. */
@@ -681,7 +660,7 @@ class DishStackApp {
     const ex = xs[xs.length - 1] + cw / 2, dw = cw - 0.12, a = 1.2566, tipX = ex - 0.06 - dw * Math.cos(a), tipZ = L.cabFront + 0.04 + dw * Math.sin(a);
     for (const sx of [-1, 1]) {
       for (const y of [L.cabBottom - 0.55, L.cabTop + 0.1]) { pts.push([sx * ex, y, L.cabFront]); wpts.push([sx * ex, y, L.cabFront]); }
-      for (const y of [L.cabBottom, L.cabTop]) wpts.push([sx * tipX, y, tipZ]);
+      // open door tips may run off the side edge: framing the bodies, not the swung-out doors, draws the play larger
       for (const z of [L.door.z0, L.door.z1 + 0.1]) pts.push([sx * 2.65, 0.25, z]);
     }
     pts.push([0, L.islandTop + 2.3, L.stack.z]);
@@ -752,26 +731,18 @@ class DishStackApp {
   }
   setBox(on) { for (const id of ['#lbox-t', '#lbox-b']) this.root.querySelector(id).classList.toggle('on', on); }
 
+  /**
+   * Frame-rate watch with hitch-free knobs only: sustained slow frames thin the particles (vfx.lite) and come back
+   * after smooth seconds. Resolution, materials and textures never change mid-play (each change would itself stutter).
+   */
   perf(dt) {
     this.fpsT += dt; this.fpsN++;
     if (this.fpsT < 0.5) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
     if (fps < this.cfg.quality.lowFps) this.lowT += 0.5; else this.lowT = 0;
     if (fps >= this.cfg.quality.highFps) this.highT += 0.5; else this.highT = 0;
-    if (this.highT >= (this.qStep >= 2 ? this.cfg.quality.bootClimbSec : this.cfg.quality.highFpsSec) && this.qStep > this.qTop) {
-      this.highT = 0; this.qStep--;
-      if (this.qStep === this.qTop) { this.vfx.lite = this.quality === 'low'; this.shadowEvery = this.cfg.quality.shadowEvery; }
-      else this.shadowEvery = this.cfg.quality.shadowEveryLow;
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep])); this.renderer.setSize(this.W, this.H, false);
-      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso(); this.wantLambert(this.qStep >= 2);
-    }
-    // the floor tier (DPR 1, rare shadow refresh) is there for phones still slow on the low tier
-    if (this.lowT >= this.cfg.quality.lowFpsSec && this.qStep < this.dprSteps.length - 1) {
-      this.lowT = 0; this.qStep++; this.vfx.lite = true; this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? this.cfg.quality.shadowEveryMin : this.cfg.quality.shadowEveryLow;
-      const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
-      this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.W, this.H, false);
-      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso(); this.wantLambert(this.qStep >= 2);
-    }
+    if (this.lowT >= this.cfg.quality.lowFpsSec && !this.vfx.lite) { this.lowT = 0; this.vfx.lite = true; }
+    if (this.highT >= this.cfg.quality.highFpsSec && this.vfx.lite && this.quality !== 'low') { this.highT = 0; this.vfx.lite = false; }
   }
 
   haptic(kind) { this.bridge.haptic(kind); }
@@ -863,7 +834,7 @@ class DishStackApp {
     if (best >= 0 && bestM >= 0 && bestM !== best && bdM <= bd + this.cfg.input.forgiveness * this.uiScale()) return bestM;
     return best;
   }
-  uiScale() { return clamp(Math.min(this.W / 360, this.H / 780), 1, 2); }
+  uiScale() { return clamp(Math.min(this.W / 360, this.H / 780) * 1.15, 1.15, 2.3); } // matches index.html --u (UI 15% larger on phones)
 
   // ---------- HUD ----------
   buildHud() {
@@ -1100,6 +1071,14 @@ class DishStackApp {
     const cur = getLang(), next = LANGS[(LANGS.indexOf(cur) + 1) % LANGS.length];
     this.s.lang = next; setLang(next); this.audio.ui(); this.applyLang(); this.save();
   }
+  /** First tap arms (3 s), second tap wipes the save and reloads as a brand-new player (FTUE again, sound on). */
+  resetProgress() {
+    if (!this.resetArmed) { this.resetArmed = true; this.renderModal(); clearTimeout(this.resetT); this.resetT = setTimeout(() => { this.resetArmed = false; if (this.modal === 'menu') this.renderModal(); }, 3000); return; }
+    clearTimeout(this.resetT); this.resetArmed = false; // the bridge stops all saves of the old state
+    try { localStorage.clear(); sessionStorage.clear(); } catch (e) { /* storage blocked */ }
+    this.bridge.reset(createState()).then(() => location.reload());
+  }
+
   toggleMute() { this.s.muted = !this.s.muted; this.audio.unlock(); this.audio.setMuted(this.s.muted); this.save(); if (this.modal === 'menu') this.renderModal(); }
   /** Labels of the Menu sheet's tiles that change while it is open (vault timer, weekly place, sound, language). */
   menuState() {
@@ -1426,7 +1405,8 @@ class DishStackApp {
         tile('b-vault', svg('vault'), vt, 'm-vault', vr === '1'),
         tile('b-rank', svg('trophy'), rt, 'm-rank'),
         tile('b-snd', `<span id="i-snd">${svg(s.muted ? 'mute' : 'sound')}</span>`, s.muted ? T('muted') : T('sound'), 'm-snd'),
-        tile('b-lang', svg('globe'), `${T('lang')} ${LANG_LABEL[getLang()]}`, 'm-lang')].join('')}</div>`;
+        tile('b-lang', svg('globe'), `${T('lang')} ${LANG_LABEL[getLang()]}`, 'm-lang'),
+        tile('b-reset', svg('back'), this.resetArmed ? T('resetConfirm') : T('reset'), 'm-reset', this.resetArmed).replace('class="tile', 'class="tile wide')].join('')}</div>`;
     } else if (kind === 'kitchens') {
       title = T('kitchens');
       const nk = nextKitchen(s);
@@ -1497,6 +1477,7 @@ class DishStackApp {
     if (a === 'close') return this.closeModal();
     if (a === 'm-snd') return this.toggleMute();
     if (a === 'm-lang') return this.cycleLang();
+    if (a === 'm-reset') return this.resetProgress();
     if (a.startsWith('m-')) { this.modal = null; this.openModal(a.slice(2)); return; } // the sheet swaps in place
     if (a === 'k-go') { this.closeModal(); this.switchKitchen(Number(v)); return; }
     if (a === 'k-buy') {

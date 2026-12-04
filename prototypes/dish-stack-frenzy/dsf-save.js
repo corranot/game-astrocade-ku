@@ -86,6 +86,18 @@ export class SaveBridge {
     });
   }
 
+  /** Wipes the host save: stops further writes, waits for pending ones, deletes, then stores a fresh state. */
+  async reset(fresh) {
+    this.destroyed = true; if (this.saveTimer) clearTimeout(this.saveTimer); this.saveTimer = null;
+    await this.writeChain.catch(() => {});
+    try {
+      if (typeof lib !== 'undefined') {
+        if (lib.deleteUserGameState) await lib.deleteUserGameState();
+        if (lib.saveUserGameState) await lib.saveUserGameState(JSON.parse(JSON.stringify(fresh)));
+      }
+    } catch (e) { /* offline: the fresh write is best effort */ }
+  }
+
   /** Submits the current ISO-week combo score (gated on readDone + 3s throttle unless force=true; reads userRank/isOwn). */
   submitScore(weeklyScore, onRank, force = false) {
     const score = Math.max(0, Math.floor(Number(weeklyScore) || 0));

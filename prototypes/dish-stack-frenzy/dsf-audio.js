@@ -21,17 +21,17 @@ export class SoundEngine {
     try { this.ctx = new AC(); } catch (e) { this.ctx = null; return; }
     const c = this.ctx;
     this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4;
-    this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.9;
-    this.music = c.createGain(); this.music.gain.value = 0.34;
-    this.sfx = c.createGain(); this.sfx.gain.value = 0.75;
-    this.music.connect(this.comp); this.sfx.connect(this.comp); this.comp.connect(this.master); this.master.connect(c.destination);
+    this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 1;
+    this.music = c.createGain(); this.music.gain.value = 1;
+    this.sfx = c.createGain(); this.sfx.gain.value = 1; // default volume is 100% for music and SFX
+    this.music.connect(this.comp); this.sfx.connect(this.comp); this.lim = c.createDynamicsCompressor(); this.lim.threshold.value = -1; this.lim.ratio.value = 20; this.lim.attack.value = 0.002; this.comp.connect(this.lim); this.lim.connect(this.master); this.master.connect(c.destination);
     const len = c.sampleRate * 0.5, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
     let s = 7; for (let i = 0; i < len; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
     this.noiseBuf = buf; this.nextT = c.currentTime + 0.1;
     if (c.state === 'suspended') c.resume().catch(() => {});
   }
 
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.05); }
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.05); }
   setFever(on) { this.fever = on; }
   /** Silences everything while the page is hidden (another app, a closed tab) and picks up again when it returns. */
   setHidden(h) {

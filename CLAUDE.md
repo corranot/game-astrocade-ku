@@ -255,6 +255,9 @@ auto-sync):
   another, not in parallel: one game to done (ready to publish), its lessons written to
   `.claude/rules/learn-from-findings.md` ("One game at a time"), then the next game starts from them. Order set 4 Dec:
   Dish Stack Frenzy, then Kitty Winter Skate.
+- **Default volume is 100% (Larisha, 4 Dec 2026).** Her words: "volume wajib 100%" (21:30 WIB). Every game starts with
+  music and SFX at full volume (bus gains 1.0, not muted), also after a progress reset; loudness is kept safe by a
+  limiter on the master, not by lowering the default. A saved mute choice of the player is kept.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
