@@ -95,6 +95,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
       corners included; a game with placed targets has a reachability unit test (243).
 - [ ] **Phone profile boot**: first frame and tier measured with a mobile UA, `deviceMemory`, DPR 2.75 and 6x CPU,
       not the desktop default; a phone never starts on the top tier (244).
+- [ ] **Moving rides cull**: an InstancedMesh that animates (rides, trains, cabins) has a fixed bounding sphere
+      over its whole path instead of `frustumCulled = false`, so it is not drawn while the camera looks away
+      (Sunset, 4 Dec; see docs/lessons/2026-12-04-sunset-play-gaps.md).
 
 ## Gate blind spots (EYE, RSI 4 Dec 2026)
 
