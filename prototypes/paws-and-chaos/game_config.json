@@ -45,6 +45,7 @@
   "swingBelow": 3.5
  },
  "perf": {
+  "potatoMs": 8,
   "shadowMinR": 0.15,
   "ghostNear": 5,
   "lensNear": 2.4,

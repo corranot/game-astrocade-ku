@@ -1965,3 +1965,42 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     with "Drag here to walk") and 26 s (the stage hint), cleared by any input; toasts with a chime at 25/50/75% of
     each restoration stage that do not fire for progress loaded from a save; "Need $N" now adds how to earn.
     `tools/guidance-check.js` FAIL -> PASS.
+
+247. **A quality step that resizes the canvas after the frame is drawn presents one blank frame** (NEKO ZOOMIES and
+   Paws & Chaos, 4 Dec 2026). *Broke:* a 360x780 shot of the NEKO share card showed the whole 3D room gone (bare page
+   colour behind the HUD). *Root cause:* the frame loop called `render()` and then `tunePerf()`; a tier drop calls
+   `setPixelRatio` + `setSize`, which clears the canvas, so that frame is presented empty. The share capture's
+   `readPixels` stall makes the long frame that triggers the drop, so the blank lands exactly on a key moment; a slow
+   phone sees the same white blink on every tier step. *Fix:* step quality first, then draw (both games). *Rule:* any
+   code that resizes the renderer runs before that frame's render, never after it. Guard: red-team checklist line.
+
+
+248. **A tap-to-pounce must lead a toy that is still rolling** (NEKO ZOOMIES, 4 Dec 2026). *Broke:* the 4-mode touch
+   audit failed now and then on "the full Purr-Meter starts MEGA ZOOMIES": the third tutorial pounce leapt but counted
+   no hit. *Root cause:* `pounceAt` aimed at where the ball was at the tap; the previous pounce had batted it, so it
+   rolled on and the kitten landed beside its old spot (more than 1.6 m away), a miss the player also sees as a dead
+   tap. Seen in DBG logs: `pounce` set, `welcomeHits` unchanged. *Second cause (reuse mode):* a tap on a ball while the kitten was
+   still airborne from the previous (lost-lift) tap fell back to a plain jump, so the pounce was dropped. *Fix:* aim at
+   the toy's position after the leap time (velocity times flight time, clamped), and queue a pounce tapped mid-air until
+   the landing (0.9 s), per standard 1.5 "taps during an animation are queued, never dropped". *Rule:* a tap on a moving target aims where it will be; an intermittent audit
+   FAIL is a bug to reproduce with DBG logs, not a flake to rerun.
+
+249. **A slow phone needs a light tier at boot and a runtime tier that drops the shadow pass** (Paws & Chaos and
+   NEKO ZOOMIES potato gate, 4 Dec 2026). *Broke:* both FAILed the potato gate (PR 615): Paws 158-165 draw calls p95,
+   NEKO interactive at 11.4 s and frame gaps. *Root cause:* the only runtime steps were DPR and a smaller shadow map
+   redrawn every other frame, so the shadow pass (half the draw calls) and per-pixel bump and anisotropic taps on the
+   floor and rug (the software-GL frame went 67 -> 34 ms without them) stayed on; a phone that is slow from the first
+   second paid the full tier while the monitor waited for two slow seconds. *Fix:* a 3-run CPU micro-benchmark at boot
+   picks the light tier (no MSAA, no shadow map, DPR 0.75, half particles, no bump, anisotropy 1, NEKO's tiniest trims
+   hidden and coarser orbs); at runtime one second under 24 FPS steps straight to that tier and it turns the shadow pass
+   off (casters off, one clearing pass, no recompile). Paws calls p95 165 -> 72, NEKO tris 93k -> 79k, cold title
+   0.5 s. *Rule:* the light tier is reachable both at boot and at runtime and removes whole passes, not just pixels.
+
+250. **A second tap where PLAY was must not reach the button that replaces it** (Paws & Chaos, stuck-mode touch audit,
+   4 Dec 2026). *Broke:* 1 of 4 stuck-mode runs at 360x780 found the tutorial already on step 2 a second after PLAY,
+   the kitten on the table and the tower down. *Root cause:* a press anywhere on the title starts the game; the tutorial
+   paw button then appears over the tower, which sits where PLAY was, so the next tap (PLAY, while the title fades)
+   fired the paw button. World taps already ignored the first 600 ms after start; the gameplay buttons did not.
+   *Fix:* the paw, Pounce and Jump buttons ignore presses in the first 600 ms after the start, like world taps.
+   *Rule:* every gameplay control, DOM or canvas, shares the same start guard; the 4-mode touch audit (stuck mode) is
+   the check. The NEKO audit script also learned to tap only balls on screen (it once tapped x = -28 px).
