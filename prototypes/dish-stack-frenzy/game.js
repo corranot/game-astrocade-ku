@@ -15,7 +15,7 @@ import {
 import { LANG_LABEL, T, detectLang, getLang, isRTL, setLang } from './dsf-strings.js';
 import { SaveBridge } from './dsf-save.js';
 import { SoundEngine } from './dsf-audio.js';
-import { DishField, Kitchen, LAYOUT, STACK_DY, slotPos } from './dsf-world.js';
+import { DishField, Kitchen, LAYOUT, STACK_DY, TEX, slotPos } from './dsf-world.js';
 import { VFX } from './dsf-vfx.js';
 import { JuiceDirector, easeOutCubic } from './fx-juice.js';
 
@@ -73,6 +73,31 @@ function onTap(el, fn) {
   return () => { el.removeEventListener('pointerdown', pd); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pc); el.removeEventListener('click', fire); };
 }
 
+// Blit shaders: a full-screen triangle pair and a light FXAA (written for this game after the public FXAA 3.11 idea:
+// blur along the local edge direction, keep the result only when it stays inside the neighbourhood's luma range).
+const BLIT_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const FXAA_FS = `uniform sampler2D tSrc; uniform vec2 px; varying vec2 vUv;
+vec3 at(vec2 o) { return texture2D(tSrc, vUv + o).rgb; }
+float lu(vec3 c) { return sqrt(dot(c, vec3(0.299, 0.587, 0.114))); }
+void main() {
+  vec3 m = at(vec2(0.0)), nw = at(-px), ne = at(vec2(px.x, -px.y)), sw = at(vec2(-px.x, px.y)), se = at(px);
+  float lm = lu(m), a = lu(nw), b = lu(ne), c = lu(sw), d = lu(se);
+  float lo = min(lm, min(min(a, b), min(c, d))), hi = max(lm, max(max(a, b), max(c, d)));
+  vec3 col = m;
+  if (hi - lo > 0.04) {
+    vec2 dir = vec2(-((a + b) - (c + d)), (a + c) - (b + d));
+    float red = max((a + b + c + d) * 0.03125, 0.0078125);
+    dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + red), -8.0, 8.0) * px;
+    vec3 p = 0.5 * (at(dir * -0.1667) + at(dir * 0.1667));
+    vec3 q = p * 0.5 + 0.25 * (at(dir * -0.5) + at(dir * 0.5));
+    float lq = lu(q);
+    col = lq < lo || lq > hi ? p : q;
+  }
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 class DishStackApp {
   constructor(root, cfg, mode) {
     const T3 = window.THREE;
@@ -100,7 +125,19 @@ class DishStackApp {
     this.qStep = this.dprSteps.length - 1;
     this.canvas = root.querySelector('#cv');
     root.classList.toggle('lite', this.qStep >= 2);
-    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    TEX.aniso = this.qStep >= this.dprSteps.length - 1 ? 1 : cfg.quality.aniso; // before the kitchen paints its textures
+    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+    // MSAA lives in an offscreen target, not the context, so the floor tier drops it with no new context and no new
+    // shaders (every tier draws through the same target, then one blit applies tone mapping on the way to the screen).
+    // On the potato profile the context MSAA cost about a fifth of each software-GL frame.
+    const hdr = r.extensions.has('EXT_color_buffer_half_float') || r.extensions.has('EXT_color_buffer_float');
+    this.rt = new T3.WebGLRenderTarget(1, 1, { type: hdr ? T3.HalfFloatType : T3.UnsignedByteType, samples: 0 });
+    this.blitScene = new T3.Scene(); this.blitCam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.dbs = new T3.Vector2();
+    const quad = new T3.PlaneGeometry(2, 2);
+    this.blitAA = new T3.Mesh(quad, new T3.MeshBasicMaterial({ map: this.rt.texture, depthTest: false, depthWrite: false }));
+    // the floor tier has no MSAA, so its blit smooths edges with a light FXAA (5 + 4 taps on a 3/4-size image)
+    this.blitFx = new T3.Mesh(quad, new T3.ShaderMaterial({ uniforms: { tSrc: { value: this.rt.texture }, px: { value: new T3.Vector2() } }, depthTest: false, depthWrite: false, vertexShader: BLIT_VS, fragmentShader: FXAA_FS }));
+    this.blitScene.add(this.blitAA, this.blitFx);
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? cfg.quality.shadowEveryMin : this.qStep === this.qTop ? cfg.quality.shadowEvery : cfg.quality.shadowEveryLow;
@@ -133,7 +170,7 @@ class DishStackApp {
     } else this.hud.classList.add('edit');
     window.__started = true;
     this.last = performance.now();
-    this.renderer.render(this.scene, this.camera);
+    this.setAniso(); this.prewarm(); this.present();
     const sp = document.getElementById('splash'); if (sp) sp.remove(); // the static splash painted before any script ran
     try { if (window.__load && window.__load.done) window.__load.done(); } catch (e) { /* load probe */ }
     this.raf = requestAnimationFrame((t) => this.loop(t));
@@ -417,7 +454,7 @@ class DishStackApp {
     this.dishes.sync();
     this.audio.update(dt);
     if (++this.frame % this.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;
-    this.renderer.render(this.scene, this.camera);
+    this.present();
     if (!this.edit) this.refreshHud();
   }
 
@@ -514,6 +551,39 @@ class DishStackApp {
       this.shelfIt(); this.demoStep = 0; this.demoT = 1.5;
       if (rackLeft(sh) < 4 || sh.trips < 1) { this.transT = 0.9; }
     }
+  }
+
+  /**
+   * Floor tier: plain trilinear filtering (anisotropic taps cost about a fifth of a software-GL frame on the potato
+   * profile); other tiers: 4x anisotropic. Textures made later (a new kitchen) read TEX.aniso when they are built.
+   */
+  setAniso() {
+    const a = this.qStep >= this.dprSteps.length - 1 ? 1 : this.cfg.quality.aniso;
+    TEX.aniso = a;
+    this.scene.traverse((o) => { const m = o.material; if (m && m.map && m.map.anisotropy !== a) { m.map.anisotropy = a; m.map.needsUpdate = true; } });
+  }
+
+  /**
+   * Builds every shader, shadow-depth ones included, before the first frame: each empty instanced batch draws one
+   * (hidden under the splash) with a shadow refresh, then the real first frame redraws the shadows clean. Without it the
+   * first shadow refresh after the tray is dealt compiled 5 shaders mid-play (potato gate hitch).
+   */
+  prewarm() {
+    const empty = [];
+    this.scene.traverse((o) => { if (o.isInstancedMesh && o.count === 0) { empty.push(o); o.count = 1; } });
+    this.renderer.shadowMap.needsUpdate = true; this.present();
+    for (const o of empty) o.count = 0;
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  /** Draws the scene into the offscreen target (4x MSAA above the floor tier, none on it), then blits it to the screen. */
+  present() {
+    const r = this.renderer, v = r.getDrawingBufferSize(this.dbs), rt = this.rt, n = this.qStep >= this.dprSteps.length - 1 ? 0 : this.cfg.quality.msaa;
+    if (rt.samples !== n) { rt.dispose(); rt.samples = n; }
+    if (rt.width !== v.x || rt.height !== v.y) rt.setSize(v.x, v.y);
+    r.setRenderTarget(rt); r.render(this.scene, this.camera);
+    this.blitAA.visible = n > 0; this.blitFx.visible = n === 0; this.blitFx.material.uniforms.px.value.set(1 / v.x, 1 / v.y);
+    r.setRenderTarget(null); r.render(this.blitScene, this.blitCam);
   }
 
   // ---------- camera ----------
@@ -625,14 +695,14 @@ class DishStackApp {
       if (this.qStep === this.qTop) { this.vfx.lite = this.quality === 'low'; this.shadowEvery = this.cfg.quality.shadowEvery; }
       else this.shadowEvery = this.cfg.quality.shadowEveryLow;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep])); this.renderer.setSize(this.W, this.H, false);
-      this.root.classList.toggle('lite', this.qStep >= 2);
+      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso();
     }
     // the floor tier (DPR 1, rare shadow refresh) is there for phones still slow on the low tier
     if (this.lowT >= this.cfg.quality.lowFpsSec && this.qStep < this.dprSteps.length - 1) {
       this.lowT = 0; this.qStep++; this.vfx.lite = true; this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? this.cfg.quality.shadowEveryMin : this.cfg.quality.shadowEveryLow;
       const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
       this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.W, this.H, false);
-      this.root.classList.toggle('lite', this.qStep >= 2);
+      this.root.classList.toggle('lite', this.qStep >= 2); this.setAniso();
     }
   }
 
@@ -1394,7 +1464,7 @@ class DishStackApp {
     this.hud.innerHTML = ''; this.hud.classList.remove('edit');
     this.root.classList.remove('dsf-fever', 'dsf-rinse');
     for (const id of ['#lbox-t', '#lbox-b']) this.root.querySelector(id).classList.remove('on');
-    this.renderer.dispose();
+    this.rt.dispose(); this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { /* headless context */ }
   }
 }
