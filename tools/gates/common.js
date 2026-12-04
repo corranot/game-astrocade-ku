@@ -16,7 +16,7 @@ const T = window.__gates = { renderers: [], scenes: [], cam: null, scene: null, 
 const dt = new EventTarget(); window.__THREE_DEVTOOLS__ = dt;
 dt.addEventListener('observe', (e) => { const o = e.detail; if (!o) return;
   if (o.isWebGLRenderer || (o.domElement && typeof o.render === 'function' && typeof o.setPixelRatio === 'function')) { T.renderers.push(o); const r = o.render;
-    o.render = function (scene, camera) { if (camera && camera.isPerspectiveCamera && scene && scene.isScene) { if (!T.scene || T.scene === scene || scene.children.length >= T.scene.children.length) { T.scene = scene; T.cam = camera; T.renderer = this; if (T.firstPr == null) T.firstPr = this.getPixelRatio(); } } return r.apply(this, arguments); }; }
+    o.render = function (scene, camera) { if (camera && camera.isPerspectiveCamera && scene && scene.isScene) { if (!T.scene || T.scene === scene || scene.children.length >= T.scene.children.length) { T.scene = scene; T.cam = camera; T.renderer = this; if (T.firstPr == null) { T.firstPr = this.getPixelRatio(); T.firstAt = performance.now(); } } } return r.apply(this, arguments); }; }
   else if (o.isScene) T.scenes.push(o); });
 // rAF: main-thread time of all callbacks run for one frame
 const raf = window.requestAnimationFrame.bind(window); let cur = null;
@@ -55,11 +55,12 @@ function serve(dir, plan) {
   return new Promise((ok) => srv.listen(0, () => ok(srv)));
 }
 
-/** Opens the game at 360x780 with real touch; returns helpers. opts: { dpr } */
+/** Opens the game at 360x780 with real touch; returns helpers. opts: { dpr, init (script run before the page, e.g. GL counters) } */
 async function open(dir, opts = {}) {
   dir = path.resolve(dir); const plan = Object.assign(loadPlan(dir), opts.plan || {}), srv = await serve(dir, plan);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: opts.dpr || 1, isMobile: true, hasTouch: true });
+  if (opts.init) await ctx.addInitScript(opts.init);
   const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p), errs = [];
   p.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));
   // GL trouble the game survives silently (a tier whose shader fails to compile draws nothing): shader/program compile
@@ -92,4 +93,4 @@ async function startFlow(A) {
 }
 
 const outDir = (gate, name) => { const d = path.join(ROOT, 'production/qa/evidence/feel-gates', name); fs.mkdirSync(d, { recursive: true }); return d; };
-module.exports = { open, startFlow, outDir, ROOT };
+module.exports = { open, startFlow, outDir, ROOT, HOST, loadPlan };
