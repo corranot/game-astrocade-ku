@@ -8,7 +8,9 @@ perspective. caveman and ponytail stay at `ultra` (with leanrea).
 
 - **ROLE**: the AAA disciplines that own the task (creative, art, tech art, VFX,
   audio, UX, QA, retention), each judging from its own craft.
-- **CONTEXT**: game, id, live state, relevant `[SEEN]` facts with sources.
+- **CONTEXT**: game, id, live state, relevant `[SEEN]` facts with sources, and the
+  rows of the newest `docs/knowledge/*-digest.md` that apply to this game (by section
+  number), so known techniques are not re-discovered.
 - **GOAL**: one outcome, judged by its effect on plays (web and app).
 - **CONSTRAINTS**: owner rules that apply, evidence labels, publish rules.
 - **TASKS**: numbered, smallest set that fully reaches the goal.

@@ -68,6 +68,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
       floaters do not stack with it into one centre block (230).
 - [ ] **Hero framed low, no empty band**: at 360x780 the hero and its ground sit just above the thumb controls; no empty
       ground band between them; the info column stays under about 20% of the screen height (230).
+- [ ] **Every view the player is left in frames the play**: shoot not only the start view but the view after the
+      FTUE ends, after each camera beat eases back, and after each panel closes; the hero and the goal are framed in
+      each (225; RSI 4 Dec 2026).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
@@ -80,6 +83,13 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first
       5 min, a next unlock with a progress bar is always on the main screen, and the session-end screen shows the next
       tease, tomorrow's gift and the streak (232).
+
+## Gate blind spots (EYE, RSI 4 Dec 2026)
+
+- [ ] **Name what each gate could not see**: for every gate PASS or NOT ASSESSED, write one line on what it did not
+      drive or could not see (a panel opened by a game event, a canvas-only tutorial, a gesture the flow never makes,
+      start taps it skipped) and check that part by eye with a shot. Six gate blind spots in 24 h on 3-4 Dec
+      (227, 231, 232, 233, 235, FTUE gate one-argument bug).
 
 ## Report hygiene (EYE)
 
