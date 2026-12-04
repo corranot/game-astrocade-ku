@@ -24,3 +24,7 @@
   and the Lucky pill showed on the pier while standing. Fix: the stuck helper pulses the existing hint card when it
   already names the goal; Lucky hides while standing still. Rule: a new overlay that repeats on-screen text reuses
   that element instead of adding another; re-run the HUD cover check after any new HUD element.
+- Correction after more runs: the Hop off miss also hit held mode, and its diagnostic showed `cut: true, hit: cv`. A
+  short action beat had started between the audit's "no beat" check and its tap, so the press landed on the canvas
+  under the hidden HUD and was lost. That is a real game defect (beats must never block input). Fix: during an action
+  beat, a press on the action button's spot still triggers the action. Red-team line "Beats never eat a tap".
