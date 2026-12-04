@@ -1809,3 +1809,14 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
     row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
     player sees must sample the view at the moment it judges, never reconstruct it later from positions.
+
+232. **Judge FPS on a potato phone, not a mid-tier one** (perf gate, Sunset Carnival, 4 Dec 2026). *Broke:* the perf
+    gate (4x CPU, DPR 3 screen, play only) passed Sunset Carnival (p50 4.4 / p95 8.1 ms) while Larisha's real phone
+    showed lag and a slow boot. The gate modelled a mid-tier phone, measured only steady main-thread time, and never
+    timed the cold load or counted frame gaps and GPU work. *Worked:* a potato profile as the default (10x CPU from
+    Lighthouse's low-end multiplier, DPR 2, Slow 4G, feed-shaped bundled load) with stricter budgets, frame-gap
+    hitches, draw calls / triangles / drawing buffer as a GPU proxy, and cold time-to-title / time-to-interactive.
+    The same Sunset build then reads FAIL: 7 gaps > 100 ms, title 5.0 s, interactive 17.7 s (reference 2.3 s).
+    *Rule:* perf budgets are set on the weakest phone a player brings, and a gate that passes what the owner sees
+    lagging is itself a finding (`.claude/rules/potato-perf.md`).
+

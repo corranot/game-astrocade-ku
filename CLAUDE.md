@@ -572,9 +572,14 @@ auto-sync):
   within 5 deg).
 - **Smooth on every device, visuals still AAA (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua performa fps
   wajib sangat lancar super mulus di semua device, tetap dengan kualitas visual super istimewa AAA maksimal"
-  (21:18 WIB). Main-thread frame time at 4x CPU p50 <= 10 ms and p95 <= 16.7 ms, pixel ratio <= 2 (kit 1.5), adaptive
+  (21:18 WIB). Main-thread frame time on the potato profile (10x CPU, 4 Dec 2026) p50 <= 16.7 ms and p95 <= 25 ms, pixel ratio <= 2 (kit 1.5), adaptive
   quality tiers that step down on sustained slow frames and keep the top tier AAA. Gate: `tools/perf-gate.js`; the
   real-device read (memory `real-gpu-fps-probe`) stays the final word, `[SEEN]` Optimal band `FEED_GAME_FPS` 40+.
+- **Potato phone is the FPS reference (Larisha, 4 Dec 2026, MANDATORY).** Her words: "acuan fps pake hp kentang aja"
+  (07:19 WIB). Every perf judgement uses a low-end Android phone, not a mid-tier one: `tools/perf-gate.js` defaults to
+  10x CPU, DPR 2 at 360x780 and Slow 4G, with budgets title <= 2 s, interactive <= 5 s, main thread p50 <= 16.7 ms and
+  p95 <= 25 ms, no gap > 100 ms, draw calls <= 150, triangles <= 200k, buffer <= DPR 1.5. Budgets are never loosened.
+  Full rule: `.claude/rules/potato-perf.md`.
 - **Tap outside closes a panel (Larisha, 3 Dec 2026, MANDATORY).** Her words: "saat panel terbuka & pemain tap area
   luar, itu artinya close panel, wajib ini" (21:19 WIB). With any panel, sheet or modal open, a tap outside it closes
   it, and that tap never reaches the game or a button under it (no ghost click). Gate: `tools/panel-close-check.js`.

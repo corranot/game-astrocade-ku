@@ -47,11 +47,11 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | # | Requirement | Pass check | Enforced by | Label |
 |---|---|---|---|---|
 | 2.1 | Stay in the platform's Optimal FPS band and above: `FEED_GAME_FPS` logs `fps`, `fpsMin`, `fpsStd`, `fpsP50`-`P99`; Optimal is 40+. | Real-device read of the draft: median frame <= 16.7 ms and < 5% frames > 20 ms. | memory `real-gpu-fps-probe` (Chrome on her ChromeOS) | `[SEEN: FEED_GAME_FPS, playbook §0.1]`; 60 FPS target `[STUDIO RULE]` |
-| 2.2 | Main-thread budget on a slow phone: all rAF work for one frame at 4x CPU throttle p50 <= 10 ms, p95 <= 16.7 ms. | Measured over 12 s of real play with the stick moving. | `tools/perf-gate.js` | `[STUDIO RULE]` |
-| 2.3 | DPR cap: renderer pixel ratio <= 2 on a 3x screen (kit target 1.5). | Pixel ratio read at the first render and after the run. | `tools/perf-gate.js` | `[STUDIO RULE]` |
+| 2.2 | **Potato phone is the reference** (Larisha, 4 Dec 2026): main-thread time per frame at 10x CPU (low-end Android) p50 <= 16.7 ms, p95 <= 25 ms, zero gaps > 100 ms after 3 s; draw calls p95 <= 150, triangles p95 <= 200k, drawing buffer <= 360x780 at DPR 1.5 by the end. | Measured over 12 s of real play with the stick moving, DPR 2 screen. | `tools/perf-gate.js` (`.claude/rules/potato-perf.md`) | `[STUDIO RULE]` |
+| 2.3 | DPR cap: renderer pixel ratio <= 2 (kit target 1.5); on the potato's DPR 2 screen the drawing buffer must come down to DPR 1.5 or less by the end of the run. | Pixel ratio and drawing buffer read at the first render and after the run. | `tools/perf-gate.js` | `[STUDIO RULE]` |
 | 2.4 | Adaptive quality: a frame-time monitor steps tiers down on sustained slow frames (DPR, shadows, bloom, particle counts, draw distance) and back up with hysteresis; visuals at the top tier stay AAA. | Runtime tier drop seen under the slow run, or the code has a frame-time monitor + tier switch. | `tools/perf-gate.js`, kit `AdaptiveQuality` | `[STUDIO RULE]` |
 | 2.5 | No hitches: shaders pre-warmed (`compileAsync` with everything visible), pooled effects, no per-frame allocation, instanced meshes, shared materials. | Long tasks counted by the perf gate; no frame > 50 ms after the first second of play. | `tools/perf-gate.js` (long tasks), `threejs-debug-profiler` | `[INFERRED]` ([Android vitals: slow and frozen frames](https://developer.android.com/topic/performance/vitals/render)) |
-| 2.6 | Very fast first load: playable first frame within ~2 s on mid-range 4G. | Load time reported with every build. | `tools/load-time.js` | `[STUDIO RULE]` |
+| 2.6 | Very fast first load, on the potato: title <= 2 s and interactive <= 5 s on Slow 4G (150 ms, 1.6 Mbps) at 10x CPU, bundled as the feed serves it. | Cold load in the perf gate; `tools/load-time.js` for the timeline. | `tools/perf-gate.js` | `[STUDIO RULE]` |
 
 ## 3. UI / UX
 
