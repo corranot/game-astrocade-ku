@@ -12,6 +12,8 @@ Add a line (with its lesson number) every time review or red team finds somethin
       stamped with the commit it ran on. A result from another commit, or from a build that did not boot, is void.
 - [ ] `node tools/ui-lint.js prototypes/<game>/`: 0 FAIL in 8 languages x 3 phones.
 - [ ] `node tools/metadata-check.js <list_my_games.json>`: no FAIL.
+- [ ] Potato perf gate (`node tools/perf-gate.js prototypes/<game>`): 0 hitches; a hitch mid-play is usually a
+      shader program compiled on first view (a `flatShading` or vertex-colour flag that splits the program set) (237).
 
 ## What `tools/findings-check.js` guards (AUTO)
 

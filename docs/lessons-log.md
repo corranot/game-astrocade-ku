@@ -1816,7 +1816,6 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
     row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
     player sees must sample the view at the moment it judges, never reconstruct it later from positions.
-
 232. **A goal line is not a stuck detector; skip must not remove the help** (player-guidance audit, 4 Dec 2026).
     *Broke:* on the 4 private games a player who stopped touching for 12 s got no new help in 3 of 4 (HoloPop,
     Sunset, Kitty); HoloPop's Skip on step 1 left the pack screen with no hand at all; Dish's out-of-trips card only
@@ -1877,3 +1876,43 @@ framing fix is checked on the views a player ends up in (after walking, after a 
 
 237. **Drop-in lesson files plus `pr-keeper.yml` eliminate concurrent `DIRTY` PR storms and `automerge` races** (GitHub autonomy & RSI, 4 Dec 2026).
     *Broke:* 4 of 6 open PRs (`#615`, `#602`, `#585`, `#582`) turned `DIRTY` because 40 parallel PRs in 13 hours all appended to the same tail of `docs/lessons-log.md`; `checks.yml` `automerge` also failed twice in 24 h on GitHub's transient post-`ready` `not mergeable` race while re-downloading Playwright Chromium (~250 MB) on every game PR. *Worked:* drop-in `docs/lessons/YYYY-MM-DD-<slug>.md` rolled up daily by `tools/lessons-merge.mjs --rollup`, automatic `pr-keeper.yml` (`BEHIND` native update + deterministic append-only conflict renumbering via `SYNC_TOKEN` + merged orphan branch cleanup), Playwright cache + `automerge` retry/`--auto` in `checks.yml`, and automated 24 h telemetry via `tools/github-rsi.mjs` + `rsi-daily.yml`. *Rule:* parallel threads drop new lessons in `docs/lessons/` instead of editing the tail of `docs/lessons-log.md`; `pr-keeper.yml` and `rsi-daily.yml` keep GitHub self-healing without weakening `Ruleset 28565636`.
+
+238. **Review shots must show the top quality tier, and per-pixel patterns beat vertex-colour checkers** (Kitty Winter
+    Skate r5, 3 Dec 2026). The r4 shots came from software GL, where the adaptive tier had already dropped to the lite
+    snow (no sheen, glints or grain), so the coordinator judged a look players on good phones never see; the shot
+    script now pins the top tier, and the lite tier is checked separately. The plaza checker was painted in ground vertex
+    colours at about 1 m per vertex, so 2 m tiles came out blurry and stair-stepped; a few lines in the existing snow
+    shader (running-bond stones, rounded corners, grout and curb antialiased with `fwidth`, blended to the mean far away)
+    is crisp at every distance with no texture. A blocky hash grain (`floor(p * 6)`) reads as pixels on a phone; use
+    smooth value noise. Pickups get a screen-size cap against the hero (projected size ratio), not only a near-camera
+    fade, and snow tracks skip stone floors.
+    Red team the same round (lesson 234 cont.): a camera that only fades props still loses the hero behind walls, so the
+    chase cam walks the sight line over the physics height field and cranes up; tutorial shortcuts that complete a step
+    for the player (auto-grind near a rail) break "advance only on the real action"; ambient riders must be routed on
+    paths checked against the physics layout, or they clip through ramps.
+
+239. **Prove every goal spot is reachable with the game's own physics, and never leave a stuck player alone** (Kitty
+    Winter Skate r5, 4 Dec 2026). Letter W of the MEOW quest floated 4.6 m over the halfpipe floor, where the qp walls
+    send a rider straight up and back down, so the first quest could never finish; two bowl coins hung 3.5 m over the
+    floor. Nobody saw it because no check rode the park. `tests/reach.test.mjs` now flood-fills the ground from the
+    spawn with the real ground sampler and runs real `step()` launches over every ramp and bowl (three speeds, boost,
+    ollie) against each pickup's own radius; it failed on W and coin 43 before the move and passes after. Guidance:
+    the floating stick was invisible until touched and sat 28 px off the thumb; a resting stick ring now shows where
+    to drag, and a player who stops touching gets an escalating hint (7 s pulsing stick + "Drag here to skate", 14 s a
+    thumb drags toward the goal, 24 s a ring marks the goal), cleared by any press. A bail now says how to land it, and
+    three bails in a row save the next landing. *Rule:* every collectible a quest needs gets a physics reachability
+    test; a hint that only exists while the player is already doing well is not guidance.
+
+240. **On a potato phone the load budget is mostly bytes and the first shader compile, so paint early and start light**
+    (Kitty Winter Skate r5, potato gate, 4 Dec 2026). *Broke:* title at 4.1 s and interactive at 9.3 s on 10x CPU +
+    Slow 4G. Nothing was painted until the first 3D frame; a weak phone started at the full tier and needed 3 s of
+    warm-up before the adaptive drop; stick input read `clientWidth` every step (a forced layout per frame); unused kit
+    modulepreloads spent 21 kB of the bundled feed load. *Worked:* a boot splash painted from the HTML alone (title
+    0.3-0.4 s); a CPU probe (the world build is fixed work, > 1000 ms means a potato) starts at the floor tier, and a
+    fast window wins shadows back; cached viewport sizes; `compileAsync` only where `KHR_parallel_shader_compile`
+    exists (elsewhere it only added 260 ms of main-thread work). Interactive fell to 5.7-6.4 s. *Did not work:* building
+    the locked zones in per-frame slices (steps of 20-40 ms at 10x made frames over 50 ms, so interactive got later)
+    and a coarser ground (lost in the run-to-run noise). *Still open:* the network floor alone is about 2 s for 317 kB
+    (three.js is 187 kB), and the first frame compiles about 30 shader programs, so under 5 s needs a lighter boot,
+    not micro-cuts. *Rule:* measure the cold load with a trace (long tasks, GPU waits) before cutting, and check every
+    boot change for a thrown error first (a missing `const T` here blanked the game).

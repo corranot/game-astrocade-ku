@@ -53,13 +53,13 @@ export class VFX {
     this.confetti = new Pool(scene, new T.BoxGeometry(0.16, 0.02, 0.1), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, side: T.DoubleSide }), low ? 80 : 140);
     // shockwave rings (additive, fade by colour)
     const rg = new T.RingGeometry(0.85, 1, 40); rg.rotateX(-Math.PI / 2);
-    this.rings = { mesh: new T.InstancedMesh(rg, new T.MeshBasicMaterial({ color: '#ffffff', blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide }), 8), list: [] };
+    this.rings = { mesh: new T.InstancedMesh(rg, new T.MeshBasicMaterial({ color: '#ffffff', blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true }), 8), list: [] };
     this.rings.mesh.frustumCulled = false;
     for (let i = 0; i < 8; i++) { this.rings.list.push({ life: 0, max: 1, x: 0, y: 0, z: 0, r: 1, col: new T.Color() }); this.rings.mesh.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); this.rings.mesh.setColorAt(i, new T.Color(0, 0, 0)); }
     scene.add(this.rings.mesh); this.ringNext = 0;
     // falling snow around the camera
     const fn = low ? 54 : 90;
-    this.flakes = new T.InstancedMesh(new T.CircleGeometry(0.055, 6), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide }), fn);
+    this.flakes = new T.InstancedMesh(new T.CircleGeometry(0.055, 6), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide, forceSinglePass: true }), fn);
     this.flakes.frustumCulled = false; this.flakeData = [];
     for (let i = 0; i < fn; i++) this.flakeData.push([Math.random() * 40 - 20, Math.random() * 18, Math.random() * 40 - 20, 0.6 + Math.random() * 0.8, Math.random() * 6]);
     scene.add(this.flakes);
