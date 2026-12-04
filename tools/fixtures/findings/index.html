@@ -10,6 +10,9 @@ button { position: absolute; width: 96px; height: 48px; font-size: 16px; }
 .hint-pill { position: absolute; left: 40px; top: 120px; opacity: 0.2; padding: 8px 16px; background: #000; }
 .icon { position: absolute; left: 260px; top: 16px; width: 48px; height: 48px; background: #f80; animation: flip 1s linear infinite alternate; }
 @keyframes flip { from { transform: rotateY(76deg); } to { transform: rotateY(88deg); } }
+.logo { position: absolute; left: 40px; top: 200px; font-size: 40px; color: transparent; background: linear-gradient(#fff, #f9c); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 2px #519; }
+.ok-stroke { position: absolute; left: 40px; top: 260px; font-size: 20px; color: #fff; -webkit-text-stroke: 2px #519; paint-order: stroke fill; }
+.broken { position: absolute; left: 260px; top: 200px; width: 48px; height: 48px; }
 </style></head>
 <body>
 <button id="empty"></button>
@@ -17,5 +20,12 @@ button { position: absolute; width: 96px; height: 48px; font-size: 16px; }
 <div class="ftue-hand"></div>
 <div class="hint-pill">Drag to move</div>
 <div class="icon"></div>
-<script>console.error('fixture: deliberate console error');</script>
+<div class="logo">Title</div>
+<div class="ok-stroke">Clean stroke</div>
+<div class="ftue-card" style="position:absolute;left:16px;top:440px">Tap matching plates to stack!</div>
+<div class="goal" style="position:absolute;left:16px;top:500px">Tap matching dishes to stack</div>
+<img class="broken" src="missing-art.webp" alt="">
+<script>console.error('fixture: deliberate console error');
+// sandbox: a light-tier walk that reads every window field, the host's cross-origin parent included (Paws/NEKO, 4 Dec 2026)
+window.fixtureLite = () => setTimeout(() => { for (const k of ['self', 'parent']) if (window[k].isMaterial) break; });</script>
 </body></html>

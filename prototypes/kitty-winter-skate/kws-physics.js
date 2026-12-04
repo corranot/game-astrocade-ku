@@ -29,7 +29,58 @@ export function makeWorld(surfaces = SURFACES, rails = RAILS) {
     }
     return { ...r, idx: i, segs, len: acc };
   });
-  return { surfs: oneShape(surfs), rails: rl, locked: { 2: true, 3: true } };
+  // solids the skater's body (BODY_R) must never enter: tall blocks and posts from the layout (the snow globe is left out:
+  // its quarter pipes ride up to its wall and launch at the lip); the park adds its props (lamps, snowmen, pines...)
+  const solids = { c: [], b: [] };
+  for (const s of surfaces) {
+    if (s.type === 'box' && s.h > 1) solids.b.push({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, y1: s.h });
+    else if (s.type === 'cyl' && s.h > 1 && s.id !== 'globe') solids.c.push({ x: s.x, z: s.z, r: s.r, y0: 0, y1: s.h, zone: s.zone });
+  }
+  return { surfs: oneShape(surfs), rails: rl, locked: { 2: true, 3: true }, solids };
+}
+
+/** Body radius of the skater (m): props and block sides keep the board and body this far out. */
+export const BODY_R = 0.45;
+
+/**
+ * Pushes the skater out of every solid it overlaps (circles {x,z,r,y0,y1} and boxes {x0,x1,z0,z1,y1}), so the body never
+ * passes through a prop. The push is along the surface normal, so a skater driving into a wall slides along it; the
+ * velocity part into the wall is removed (air) or the heading turns along the surface (ground, keeping the tangent share of the speed). A solid whose top is under the
+ * skater's feet is ridden over (roofs, benches when airborne). Returns true on contact.
+ */
+export function pushOut(W, sk) {
+  const S = W.solids; if (!S) return false;
+  const R = BODY_R, feet = sk.y, head = sk.y + 1.6; let hit = false;
+  for (let i = 0; i < S.c.length; i++) {
+    const c = S.c[i]; if (feet >= c.y1 - 0.25 || head <= c.y0 || (c.zone && W.locked[c.zone])) continue;
+    const dx = sk.x - c.x, dz = sk.z - c.z, d2 = dx * dx + dz * dz, m = c.r + R; if (d2 >= m * m) continue;
+    const d = Math.sqrt(d2), nx = d > 1e-6 ? dx / d : Math.sin(sk.yaw + Math.PI), nz = d > 1e-6 ? dz / d : Math.cos(sk.yaw + Math.PI);
+    sk.x = c.x + nx * m; sk.z = c.z + nz * m; slide(sk, nx, nz); hit = true;
+  }
+  for (let i = 0; i < S.b.length; i++) {
+    const b = S.b[i]; if (feet >= b.y1 - 0.25) continue;
+    const qx = clamp(sk.x, b.x0, b.x1), qz = clamp(sk.z, b.z0, b.z1), dx = sk.x - qx, dz = sk.z - qz, d2 = dx * dx + dz * dz;
+    if (d2 >= R * R) continue;
+    let nx, nz;
+    if (d2 > 1e-10) { const d = Math.sqrt(d2); nx = dx / d; nz = dz / d; sk.x = qx + nx * R; sk.z = qz + nz * R; }
+    else { // centre inside: out through the nearest face
+      const e = [sk.x - b.x0, b.x1 - sk.x, sk.z - b.z0, b.z1 - sk.z], k = e.indexOf(Math.min(...e));
+      nx = k === 0 ? -1 : k === 1 ? 1 : 0; nz = k === 2 ? -1 : k === 3 ? 1 : 0;
+      if (k < 2) sk.x = (k ? b.x1 : b.x0) + nx * R; else sk.z = (k === 3 ? b.z1 : b.z0) + nz * R;
+    }
+    slide(sk, nx, nz); hit = true;
+  }
+  return hit;
+}
+
+function slide(sk, nx, nz) {
+  if (sk.mode === 'AIR') { const vn = sk.vx * nx + sk.vz * nz; if (vn < 0) { sk.vx -= vn * nx; sk.vz -= vn * nz; } return; }
+  // ground: the heading turns onto the surface's tangent and keeps the tangent share of the speed, so a skater pressing
+  // into a prop glides around it instead of sticking (the stick turns her back toward it a little each frame: a slide)
+  const hx = Math.sin(sk.yaw), hz = Math.cos(sk.yaw), vn = hx * nx + hz * nz; if (vn >= 0) return;
+  const tx = hx - vn * nx, tz = hz - vn * nz, tl = Math.hypot(tx, tz);
+  if (tl > 1e-3) sk.yaw = Math.atan2(tx, tz);
+  sk.speed *= Math.max(0.15, tl);
 }
 
 /**
@@ -315,6 +366,7 @@ export function step(W, sk, inp, cfg, mods, dt, frenzy = false) {
     bounceAir(sk, nx, nz, W); emit(sk, 'bump'); return;
   }
   sk.x = nx; sk.z = nz; sk.y = ny;
+  if (pushOut(W, sk)) sampleGround(W, sk.x, sk.z, sk.y, G);
   if (sk.y <= G.y) land(W, sk, S, cfg, mods, G, frenzy);
 }
 
@@ -376,6 +428,12 @@ function moveGround1(W, sk, S, dt) {
     return;
   }
   if (out || G.wall || G.y > sk.y + Math.max(0, along) * stepL * 2 + S.stepUp) { bounceGround(W, sk, nx, nz); emit(sk, 'bump'); return; }
+  // the body's leading edge (BODY_R ahead) meets ramp sides and the frost barrier before the centre does, so the board
+  // never sinks into them (vert surfaces are left to the lip launch above)
+  if (!(surf && surf.vert)) {
+    const lx = nx + fx * BODY_R, lz = nz + fz * BODY_R, reach = Math.max(0, along) * (stepL + BODY_R) * 2;
+    if (blocked(W, lx, lz) || (sampleGround(W, lx, lz, sk.y + reach, G2), G2.wall || G2.y > sk.y + reach + S.stepUp)) { bounceGround(W, sk, nx, nz); emit(sk, 'bump'); return; }
+  }
   if (G.y < predicted - 0.12 && sk.speed > 1.5) {
     const slope = Math.max(0, along), ang = Math.atan(slope);
     const boost = slope > 0.12 ? S.slopeLaunchBoost * clamp(slope / 0.6, 0, 1) : 0;
@@ -386,6 +444,7 @@ function moveGround1(W, sk, S, dt) {
     return;
   }
   sk.x = nx; sk.z = nz; sk.y = G.y; sk.gx = G.gx; sk.gz = G.gz; sk.surf = G.surf; sk.ice = G.ice; sk.moved += stepL;
+  if (pushOut(W, sk)) { sampleGround(W, sk.x, sk.z, sk.y + 0.3, G); if (!G.wall) { sk.y = G.y; sk.gx = G.gx; sk.gz = G.gz; sk.surf = G.surf; } }
 }
 
 function bounceGround(W, sk, nx, nz) {

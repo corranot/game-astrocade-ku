@@ -41,52 +41,59 @@
   "shadows": true,
   "buf": 157950
  },
- "frames": 232,
+ "frames": 136,
  "mainThreadMs": {
-  "p50": 10.3,
-  "p95": 20.1,
-  "max": 44.5
+  "p50": 21.7,
+  "p95": 41,
+  "max": 56.2
  },
- "longTasks": 122,
- "softwareGlFps": 18.9,
- "hitches": 0,
+ "longTasks": 137,
+ "softwareGlFps": 10.9,
+ "hitches": 22,
  "gpu": {
-  "callsP95": 40,
-  "trisP95": 141100,
+  "callsP95": 43,
+  "trisP95": 141868,
   "bufEnd": 157950
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "PASS",
- "why": [],
+ "verdict": "NOT ASSESSED",
+ "why": [
+  "host too noisy to judge play: reference p50 9.9/12.2 ms, p95 21.2/24.5 ms, hitches 0/1 (healthy ~8); re-run",
+  "unverified: potato main thread p50 21.7 ms > 16.7",
+  "unverified: potato main thread p95 41 ms > 25",
+  "unverified: 22 hitch(es): frame gap > 100 ms after the first 3 s",
+  "host too slow to judge load: reference interactive at 3708 ms (healthy ~2400); re-run",
+  "unverified: potato cold load: interactive at 9052 ms > 5000"
+ ],
  "errors": [],
  "reference": {
   "before": {
    "hitches": 0,
-   "p50": 7.3,
-   "p95": 10.3,
-   "max": 17.4
+   "p50": 9.9,
+   "p95": 21.2,
+   "max": 26.1
   },
   "after": {
-   "hitches": 0,
-   "p50": 6.4,
-   "p95": 9.1,
-   "max": 16.9
+   "hitches": 1,
+   "p50": 12.2,
+   "p95": 24.5,
+   "max": 43.1
   },
   "healthyP50": 8,
-  "hostSlowdown": 0.91
+  "hostSlowdown": 1.52
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 1882,
-  "firstFrameMs": 1882,
-  "ttiMs": 2213
+  "titleMs": 2254,
+  "firstFrameMs": 2254,
+  "ttiMs": 3708
  },
  "load": {
-  "kB": 319,
-  "titleMs": 396,
-  "firstFrameMs": 3434,
-  "ttiMs": 4236
+  "kB": 324,
+  "titleMs": 552,
+  "firstFrameMs": 5470,
+  "ttiMs": 9052
  },
- "verdictRaw": "PASS"
+ "verdictRaw": "FAIL"
 }

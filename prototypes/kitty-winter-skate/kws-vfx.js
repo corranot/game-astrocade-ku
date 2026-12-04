@@ -48,6 +48,14 @@ export class VFX {
   constructor(scene, quality) {
     const T = window.THREE, low = quality === 'low';
     this.scene = scene; this.scale = low ? 0.6 : 1;
+    // snow glints: world-fixed sparkles on the snow ahead of the lens (one per 1.6 m cell, by hash), flashing on and off
+    { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,236,250,.7)'); g.addColorStop(1, 'rgba(255,220,245,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+      x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(15, 2, 2, 28); x.fillRect(2, 15, 28, 2);
+      const GN = 100, gg = new T.BufferGeometry(); this.glintPos = new Float32Array(GN * 3); 
+      gg.setAttribute('position', new T.BufferAttribute(this.glintPos, 3));
+      this.glints = new T.Points(gg, new T.PointsMaterial({ color: '#fff4fb', size: 0.17, map: new T.CanvasTexture(cv), alphaTest: 0.05, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+      this.glints.frustumCulled = false; scene.add(this.glints); this.groundY = () => 0; }
     this.snow = new Pool(scene, new T.IcosahedronGeometry(0.12, 0), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#bfe9ff', emissiveIntensity: 0.25 }), low ? 100 : 170);
     this.sparks = new Pool(scene, new T.BoxGeometry(0.05, 0.05, 0.05), new T.MeshBasicMaterial({ color: '#ffffff', blending: T.AdditiveBlending, transparent: true, depthWrite: false }), low ? 80 : 130, { fade: 'color', stretch: 0.25 });
     this.confetti = new Pool(scene, new T.BoxGeometry(0.16, 0.02, 0.1), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, side: T.DoubleSide }), low ? 80 : 140);
@@ -128,6 +136,16 @@ export class VFX {
   }
 
   update(dt, t, cam) {
+    if (cam) { // glints: a 16x16 m window of 1.6 m cells centred 13 m ahead of the lens
+      const e = cam.matrixWorld.elements, fl = Math.hypot(e[8], e[10]) || 1, cx = cam.position.x - e[8] / fl * 13, cz = cam.position.z - e[10] / fl * 13;
+      const C = 1.6, i0 = Math.floor(cx / C) - 5, j0 = Math.floor(cz / C) - 5, P = this.glintPos;
+      for (let a = 0, n = 0; a < 10; a++) for (let b = 0; b < 10; b++, n++) {
+        const i = i0 + a, j = j0 + b, h = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453, r = h - Math.floor(h), r2 = (r * 7.31) % 1;
+        const x = (i + r) * C, z = (j + r2) * C, tw = Math.max(0, Math.sin(t * (1.3 + r * 1.7) + r2 * 40)), dx = x - cam.position.x, dz = z - cam.position.z, v = r < 0.55 && dx * dx + dz * dz > 81 && tw > 0.8; // none within 9 m of the lens (they would read as blobs)
+        P[n * 3] = x; P[n * 3 + 1] = v ? this.groundY(x, z) + 0.06 : -50; P[n * 3 + 2] = z; // a glint between flashes hides under the ground
+      }
+      this.glints.geometry.attributes.position.needsUpdate = true;
+    }
     this.snow.update(dt); this.sparks.update(dt); this.confetti.update(dt);
     let ringsOn = 0, ringsDirty = false;
     for (let i = 0; i < 8; i++) {

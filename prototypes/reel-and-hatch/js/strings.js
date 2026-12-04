@@ -34,7 +34,9 @@ const _extraUI=[
  ["All goals done!","Semua misi selesai!","¡Metas completas!","Metas concluídas!","اكتملت كل الأهداف!","Objectifs terminés !"],
  ["Goals {n}/3 - tap","Misi {n}/3 - ketuk","Metas {n}/3 - toca","Metas {n}/3 - toque","الأهداف {n}/3 - اضغط","Objectifs {n}/3 - touche"],
  ["FESTIVAL OF LIGHTS","FESTIVAL CAHAYA","FESTIVAL DE LAS LUCES","FESTIVAL DAS LUZES","مهرجان الأضواء","FÊTE DES LUMIÈRES"],
- ["GOLDEN RUN OVER!","GOLDEN RUN SELESAI!","¡FIN DE LA RACHA DORADA!","FIM DA CORRIDA DOURADA!","انتهت الجولة الذهبية!","FIN DE LA COURSE DORÉE !"]
+ ["GOLDEN RUN OVER!","GOLDEN RUN SELESAI!","¡FIN DE LA RACHA DORADA!","FIM DA CORRIDA DOURADA!","انتهت الجولة الذهبية!","FIN DE LA COURSE DORÉE !"],
+ ["Train Speed on the treadmill, then run home","Latih Kecepatan di treadmill, lalu lari pulang","Entrena Velocidad en la cinta y corre a casa","Treine Velocidade na esteira e corra para casa","درّب السرعة على جهاز الجري ثم اركض إلى البيت","Entraîne ta Vitesse sur le tapis, puis rentre"],
+ ["TRY AGAIN","COBA LAGI","REINTENTAR","TENTAR DE NOVO","حاول مجددًا","RÉESSAYER"]
 ];
 const _eventHash=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h^=t.charCodeAt(i),h=Math.imul(h,16777619)>>>0;return"u_"+h.toString(36)};for(const r of _extraUI){const k=_eventHash(r[0]);STR[k]=[r[0]],STR_MORE.id[k]=r[1],STR_MORE.es[k]=r[2],STR_MORE.pt[k]=r[3],STR_MORE.ar[k]=r[4],STR_MORE.fr[k]=r[5]}
 const _extraNameLocales={

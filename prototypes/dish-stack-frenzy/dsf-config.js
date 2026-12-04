@@ -55,6 +55,7 @@ export const DEFAULT_CFG = {
     hoursAlt: 16
   },
   input: {
+    guideSpotMs: 15000, // idle this long in play: the guide hand gets a soft spotlight and one sentence
     swipeDy: 36,
     hitRadius: 27,
     forgiveness: 18
@@ -72,12 +73,17 @@ export const DEFAULT_CFG = {
     maxDprHigh: 2,
     maxDprMed: 1.75,
     maxDprLow: 1.5,
+    maxDprMin: 0.75, // floor tier for phones still slow at the low tier: 3/4 resolution, no MSAA, no anisotropy, rare shadow refresh
     lowFps: 45,
     lowFpsSec: 1.5,
     highFps: 57,
     highFpsSec: 8,
+    bootClimbSec: 2, // smooth seconds needed to climb from the floor and low tiers (the boot path); the top steps wait highFpsSec
     shadowEvery: 2,
-    shadowEveryLow: 4
+    shadowEveryLow: 4,
+    shadowEveryMin: 24,
+    msaa: 4, // MSAA samples above the floor tier (the floor tier draws without)
+    aniso: 4 // texture anisotropy above the floor tier (the floor tier uses 1)
   }
 };
 

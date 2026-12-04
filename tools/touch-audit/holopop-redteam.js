@@ -111,13 +111,17 @@ module.exports = async (A) => {
 
   // 8. Decor buy, mute toggle and the late game
   await boot(base({ coins: 1000 }));
-  await A.tapEl('[data-k=decor]');
+  await A.tapEl('[data-k=more]');
+  await A.until(() => !!document.querySelector('[data-m=decor]'));
+  await A.tapEl('[data-m=decor]');
   await A.until(() => !!document.querySelector('[data-i="0"]'));
   await A.tapEl('[data-i="0"]');
   await A.wait(2200);
   A.check(await G(() => window.__hp.s.decor[0] === 1), 'decor buys by touch');
   await A.shot('decor-bought');
-  await A.tapEl('[data-k=sound]');
+  await A.tapEl('[data-k=more]');
+  await A.until(() => !!document.querySelector('[data-m=sound]'));
+  await A.tapEl('[data-m=sound]');
   await A.wait(300);
   A.check(await G(() => window.__hp.s.mute === true), 'Sound toggles mute by touch');
 

@@ -1,1 +1,17 @@
-{ "start": [[180, 672, 2500], [180, 76, 1500]], "notes": "start = title Play, then the tutorial Skip (top centre). No fail hook: HoloPop has no window.__game; the duel loss sheet is checked by code review and red team." }
+{
+ "start": [
+  [
+   180,
+   672,
+   2500
+  ],
+  [
+   180,
+   76,
+   1500
+  ]
+ ],
+ "save": null,
+ "fail": "(() => { const h = window.__hp; if (h.view) h.view.dispose(); h.view = null; h.mode = 'shop'; h.go('clash'); const n = h.view.c.lanes.length; h.view.phase = 'end'; h.afterClash({ lanes: Array.from({ length: n }, () => ({ me: 1, foe: 9, win: false })), wins: 0, win: false }); })()",
+ "notes": "start = title Play on an empty save, then the tutorial Skip (top centre): checks the help that stays after a skip on the first pack (the audit's P0). fail = a lost duel (all lanes lost), forced through the dev-only window.__hp hook (stripped from the upload set): the loss sheet must name a fix and offer Try again. The mid-game shop path (gate plan save) was checked too on 4 Dec: PASS, escalates to hand + spotlight."
+}

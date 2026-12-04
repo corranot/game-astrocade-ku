@@ -1,10 +1,26 @@
 {
  "game": "reel-and-hatch",
  "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
  "budget": {
-  "p50": 10,
-  "p95": 16.7,
-  "dprMax": 2
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
  },
  "realDeviceFps": "NOT ASSESSED",
  "code": {
@@ -14,42 +30,69 @@
   "adaptive": true
  },
  "before": {
-  "firstPr": 1,
-  "pr": 0.7999999999999999,
+  "firstPr": 1.7767653758542141,
+  "pr": 0.7995444191343963,
   "shadows": false,
-  "buf": 227448
+  "buf": 226746
  },
  "after": {
-  "firstPr": 1,
-  "pr": 0.7999999999999999,
+  "firstPr": 1.7767653758542141,
+  "pr": 0.7995444191343963,
   "shadows": false,
-  "buf": 227448
+  "buf": 226746
  },
- "frames": 279,
+ "frames": 136,
  "mainThreadMs": {
-  "p50": 8.7,
-  "p95": 15.6,
-  "max": 46.3
+  "p50": 25.2,
+  "p95": 42.8,
+  "max": 76
  },
- "longTasks": 46,
- "softwareGlFps": 22.9,
+ "longTasks": 136,
+ "softwareGlFps": 10.9,
+ "hitches": 23,
+ "gpu": {
+  "callsP95": 46,
+  "trisP95": 105370,
+  "bufEnd": 226746
+ },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "PASS",
- "why": [],
+ "verdict": "FAIL",
+ "why": [
+  "potato cold load: interactive at null ms > 5000",
+  "host too noisy to judge play: reference p50 12.7/14.2 ms, p95 21.9/22.6 ms, hitches 0/1 (healthy ~8); re-run",
+  "unverified: potato main thread p50 25.2 ms > 16.7",
+  "unverified: potato main thread p95 42.8 ms > 25",
+  "unverified: 23 hitch(es): frame gap > 100 ms after the first 3 s"
+ ],
  "errors": [],
  "reference": {
   "before": {
-   "p50": 3.5,
-   "p95": 5.9,
-   "max": 10.6
+   "hitches": 0,
+   "p50": 12.7,
+   "p95": 21.9,
+   "max": 27.5
   },
   "after": {
-   "p50": 3.5,
-   "p95": 5.8,
-   "max": 12.6
+   "hitches": 1,
+   "p50": 14.2,
+   "p95": 22.6,
+   "max": 37.4
   },
-  "healthyP50": 5.3,
-  "hostSlowdown": 0.66
- }
+  "healthyP50": 8,
+  "hostSlowdown": 1.77
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 2249,
+  "firstFrameMs": 2249,
+  "ttiMs": 3051
+ },
+ "load": {
+  "kB": 581,
+  "titleMs": 848,
+  "firstFrameMs": 9292,
+  "ttiMs": null
+ },
+ "verdictRaw": "FAIL"
 }

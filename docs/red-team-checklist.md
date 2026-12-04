@@ -2,6 +2,8 @@
 
 Every game thread runs this before a draft is called ready, sent to the coordinator as final, or published, on top of
 `docs/owner-complaints-checklist.md` and `.claude/rules/aaa-studio-standard.md` 10.7. Rule: `.claude/rules/learn-from-findings.md`.
+Scope: unpublished games only (private games except Jelly Bump Party, and new games); a published game and its
+updates get no red team (Larisha, 4 Dec 2026), but the self-gate and touch audit still use these lines.
 Each line is a defect already found once. `AUTO` lines are checked by a tool (run it and attach the result);
 `EYE` lines need a person/agent looking at full-size 360x780 shots plus 2x crops, because no tool can judge them yet.
 Add a line (with its lesson number) every time review or red team finds something new.
@@ -77,6 +79,19 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Every view the player is left in frames the play**: shoot not only the start view but the view after the
       FTUE ends, after each camera beat eases back, and after each panel closes; the hero and the goal are framed in
       each (225; RSI 4 Dec 2026).
+- [ ] Floor tier (potato, sun shadows off) still grounded and detailed: every grounded object (hero, props, trees) has a contact shadow, and the snow/ground by the lens has surface detail, no flat band (lesson drop-in `docs/lessons/2026-12-04-kitty-floor-tier-grounding.md`).
+- [ ] **Fail and stuck screens read fully**: force each fail/loss/out-of-moves screen and idle 25 s on each mode; the
+      fix line wraps (no cut text), every hint tip sits inside the screen, and the hand/spotlight point at a visible
+      control (lesson 2026-12-04-skip-keeps-help).
+- [ ] **Title and logo text clean at 2x**: crop every title/logo at 2x; no lines inside letters, no fallback font, no
+      broken-image icon anywhere on the screen (lessons 2026-12-04-broken-img-empty-src, -no-stroke-see-through-fill).
+- [ ] **FTUE step reads once and clearly**: crop the first FTUE step at 2x; the hand's own label sits beside the wrist,
+      never under the fingertip; the card (or a stuck-help bubble) and the goal line never say the same thing at once
+      (AUTO for the FTUE card: findings `dupe`; the stuck bubble gives advice, not the goal again);
+      the spotlight has a sharp edge and the dim outside keeps the scene readable (lesson 2026-12-04-ftue-goal-said-twice).
+- [ ] **No empty meters**: every progress bar on the HUD shows a visible fill and its number (for example 5/70), even
+      at zero progress; an empty grey slot reads as broken (same lesson).
+- [ ] Text on a flashing, pulsing or glowing surface keeps contrast >= 3:1 at the animation's brightest frame, not only at rest (Kitty goal flash, 2026-12-04-kitty-goal-flash-contrast).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
@@ -86,6 +101,12 @@ Add a line (with its lesson number) every time review or red team finds somethin
       decor), not only during the first steps (232).
 - [ ] **Every fail says why and how**: out of moves/trips/time, a lost duel, a bail: one line naming the fix, plus a
       big retry/continue button (232).
+- [ ] **One message at the tutorial's end**: finish the tutorial and watch 20 s; no toast lands on top of the
+      tutorial's own cards (Reel 4 Dec: the vault toast stacked and pushed the resting HUD over 22%).
+- [ ] **Beats never eat a tap**: tap the action button just as a short beat (cinematic card) starts; the action still
+      happens (Reel 4 Dec: Hop off was lost under an action beat).
+- [ ] **Guidance plan exists**: the game has `tools/gates/guidance-plans/<game>.json` naming its goal line and, when it
+      can fail, a `fail` expression through the real code path; without a plan the gate result is NOT ASSESSED (reel 4 Dec).
 - [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first
       5 min, a next unlock with a progress bar is always on the main screen, and the session-end screen shows the next
       tease, tomorrow's gift and the streak (232).
@@ -104,6 +125,24 @@ Add a line (with its lesson number) every time review or red team finds somethin
       drive or could not see (a panel opened by a game event, a canvas-only tutorial, a gesture the flow never makes,
       start taps it skipped) and check that part by eye with a shot. Six gate blind spots in 24 h on 3-4 Dec
       (227, 231, 232, 233, 235, FTUE gate one-argument bug).
+
+- [ ] **No once-a-second spike** (Reel 4 Dec 2026): world tags, timers and HUD counters that tick update a text node
+      or a transform, never `innerHTML`, and read sizes from a ResizeObserver cache, not `offsetWidth` in the frame loop.
+      Look for a per-second sawtooth in the potato per-frame timing.
+- [ ] **Hero drawn where he stands** (Reel 4 Dec 2026, lesson reel-hero-skin-matrix): in play shots after a walk the hero's body is on screen at his spot, not only his aura or rod; the game's plan sets `heroMesh` so findings `herodraw` checks it.
+- [ ] **Hero never clipped or hidden** (Kitty 4 Dec 2026, lesson kitty-clip-and-sightline): steer into every prop
+      type (lamp, tree, bench, rock, wall) and push for a second: the hero slides along it, never inside it, and stays
+      visible on screen (props on the sight line dissolve or the lens slides in, no camera roll, FOV widening <= 6 deg).
+      AUTO for games whose plan lists `visible.visit`: `node tools/hero-visible-check.js prototypes/<game>`.
+- [ ] **Calm HUD <= 22%** (Reel 4 Dec 2026, lesson reel-hud-diet): standing still with every unlock and during a timed boost, opaque HUD covers at most 22% and only one message sits mid-screen.
+
+## Covers
+
+- [ ] **Animated cover**: a cover called animated must have a live `thumbnailUrl` ending `.gif`, or `.webp` outside
+      `/assets/images/` (web card rule, live chunk 12m5940c_ay_-.js); MCP covers are always stills (4 Dec 2026).
+- [ ] **Cover title == game title**: every word of the title on a cover matches the game's current title in
+      `list_my_games` word for word, subtitle after the colon and punctuation (the colon itself) included; a generated cover that drops,
+      shortens or rewords any part of it, or loses the colon, is rejected before `set_thumbnail` (coordinator review, 4 Dec 2026).
 
 ## Report hygiene (EYE)
 

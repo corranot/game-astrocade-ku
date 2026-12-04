@@ -103,10 +103,18 @@ module.exports = async function steps(A) {
   A.check(await g(() => window.__game.shiftNo > 1 && window.__game.s.weeklyScore > 0), 'the load ends and the next load starts');
   await A.shot('next-load');
 
-  // 8. menus
+  // 8. menus: Upgrades sits on the HUD; Kitchens, Sets, Vault, Rank, Sound and Language live in the Menu sheet
+  const viaMenu = async (sel) => {
+    if (sel !== '#b-up') { await A.tapEl('#b-menu'); await A.wait(W); A.check(await g(() => window.__game.modal === 'menu'), 'Menu opens (for ' + sel + ')'); }
+    await A.tapEl(sel); await A.wait(W);
+  };
   await g(() => { window.__game.s.coins = 5000; });
+  await A.tapEl('#b-menu'); await A.wait(W);
+  A.check(await g(() => window.__game.modal === 'menu' && document.querySelectorAll('#modal .menu-grid .tile').length === 6), 'Menu opens with its six labelled tiles');
+  await A.shot('menu');
+  { const o = await outsideXY('#modal'); await A.wait(500); await A.tap(o[0], o[1]); await A.wait(W); A.check(await g(() => !window.__game.modal), 'a tap outside the Menu closes it'); }
   for (const [btn, kind, act] of [['#b-up', 'upgrades', '[data-a="up"]'], ['#b-sets', 'sets', '[data-a="set"]'], ['#b-kitchen', 'kitchens', '[data-a="k-buy"]']]) {
-    await A.tapEl(btn); await A.wait(W);
+    await viaMenu(btn);
     A.check(await g((k) => window.__game.modal === k, kind), kind + ' opens');
     await A.shot(kind);
     const c0 = await g(() => window.__game.s.coins);
@@ -120,7 +128,7 @@ module.exports = async function steps(A) {
   await A.shot('kitchen2');
 
   await g(() => { const G = window.__game; G.s.vault.unlockedAt = 1; G.s.vault.lastClaimDate = ''; });
-  await A.tapEl('#b-vault'); await A.wait(W);
+  await viaMenu('#b-vault');
   await A.shot('vault');
   const c1 = await g(() => window.__game.s.coins);
   await A.tapEl('[data-a="claim"]'); await A.wait(W);
@@ -131,7 +139,7 @@ module.exports = async function steps(A) {
   A.check((await g(() => [window.__game.shift.stack.length, window.__game.s.coins, window.__game.shift.slots.filter(Boolean).length].join())) === before, 'that tap does not reach the dishes or buttons under the panel');
   await A.shot('outside-closed');
 
-  await A.tapEl('#b-rank'); await A.wait(1200);
+  await viaMenu('#b-rank'); await A.wait(700);
   A.check(await g(() => window.__game.modal === 'rank'), 'Rank opens');
   await A.shot('rank');
   const sh0 = await g(() => (window.__shares || []).length);
@@ -139,14 +147,15 @@ module.exports = async function steps(A) {
   A.check((await g(() => (window.__shares || []).length)) > sh0 && (await g(() => !(window.__shares || []).slice(-1)[0].image)), 'Share calls lib.share without an image');
   if (await g(() => !!window.__game.modal)) { await A.tapEl('.close-btn'); await A.wait(W); }
 
-  // 9. sound and language
-  await A.tapEl('#b-snd'); await A.wait(W);
+  // 9. sound and language (inside the Menu, which stays open while they toggle)
+  await viaMenu('#b-snd');
   A.check(await g(() => window.__game.s.muted === true), 'Sound toggles mute');
   await A.tapEl('#b-snd'); await A.wait(W);
   for (let k = 0; k < 7 && (await g(() => document.getElementById('app').dir !== 'rtl')); k++) { await A.tapEl('#b-lang'); await A.wait(W); }
   A.check(await g(() => document.getElementById('app').dir === 'rtl'), 'language button reaches Arabic (RTL)');
   await A.shot('arabic');
   for (let k = 0; k < 7 && (await g(() => document.documentElement.lang !== (window.__startLang || 'en'))); k++) { await A.tapEl('#b-lang'); await A.wait(W); }
+  if (await g(() => !!window.__game.modal)) { await A.tapEl('.close-btn'); await A.wait(W); }
 
   // 10. the save holds progress
   await A.wait(1500);

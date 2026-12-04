@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_CFG, ITEMS, LANGS, LETTERS, QUESTS, SPAWN, BAGS, mergeCfg, zoneAt } from '../kws-config.js';
-import { bankCombo, blocked, comboPreview, createSkater, makeWorld, sampleGround, step } from '../kws-physics.js';
+import { BODY_R, bankCombo, blocked, comboPreview, createSkater, makeWorld, sampleGround, step } from '../kws-physics.js';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -252,4 +252,27 @@ test('every game module parses as an ES module (a syntax slip never ships a game
     const m = join(tmp, f.replace(/\.js$/, '.mjs')); copyFileSync(join(dir, f), m);
     execFileSync(process.execPath, ['--check', m], { stdio: 'pipe' });
   }
+});
+
+test('pressing into a bench end glides around it toward the stick instead of sticking', () => {
+  const W = makeWorld(), ax = Math.cos(0.5), az = -Math.sin(0.5);
+  for (const t of [-1.15, -0.6, -0.05, 0.5, 0.95]) W.solids.c.push({ x: 26 + ax * t, z: -12 + az * t, r: 0.45, y0: 0, y1: 1.2, zone: 0 });
+  const sk = createSkater({ x: 26, y: 0, z: -10.6, yaw: Math.PI });
+  run(W, sk, 480, () => { const dx = 6 - sk.x, dz = -35 - sk.z, L = Math.hypot(dx, dz); return inp({ dx: dx / L, dz: dz / L, mag: 1 }); });
+  assert.ok(Math.hypot(sk.x - 6, sk.z + 35) < 8, `stuck at ${sk.x.toFixed(1)}, ${sk.z.toFixed(1)}`);
+});
+
+test('the body never passes through a prop: driving into a lamp post slides around it, never inside it', () => {
+  const W = makeWorld(); W.solids.c.push({ x: -10, z: -18, r: 0.2, y0: 0, y1: 4.2, zone: 0 });
+  for (const off of [0, 0.15, -0.3]) { // dead-on and glancing
+    const sk = createSkater({ x: -10 + off, y: 0, z: -24, yaw: 0 }); let minD = 99;
+    run(W, sk, 240, () => { minD = Math.min(minD, Math.hypot(sk.x - (-10), sk.z - (-18))); return inp({ dx: 0, dz: 1, mag: 1 }); });
+    assert.ok(minD >= 0.2 + BODY_R - 1e-6, `centre came within ${minD.toFixed(3)} m of the post (off ${off})`);
+  }
+});
+
+test('the body never sinks into a block side: skating at the chalet wall stays BODY_R short of it (or slides past its end)', () => {
+  const W = makeWorld(), sk = createSkater({ x: -18, y: 0, z: -6, yaw: -Math.PI / 2 }); let minX = 99;
+  run(W, sk, 240, () => { if (sk.z > -10 && sk.z < -2) minX = Math.min(minX, sk.x - -22); return inp({ dx: -1, dz: 0, mag: 1 }); });
+  assert.ok(minX >= BODY_R - 1e-6, `centre came within ${minX.toFixed(3)} m of the chalet wall`);
 });
