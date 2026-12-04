@@ -58,10 +58,16 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
  * click), or on click (mouse, keyboard, and the lost-lift shim when no lift ever comes); the second of the pair is
  * dropped. Returns an unbind function.
  */
-let lastTap = -1e9;
+let lastTap = -1e9, pressSeq = 0, firedSeq = -1;
+// One action per press: every pointerdown or key press starts a new press, and only the first tap handler of a press
+// fires. A long press (the lost-lift shim's click at 450 ms, then the real lift or click) and a button re-rendered under
+// the finger (a buy row) would otherwise fire twice. Registered after the shim, so its click for the previous press
+// still counts for that press.
+addEventListener('pointerdown', () => { pressSeq++; }, true);
+addEventListener('keydown', () => { pressSeq++; }, true);
 function onTap(el, fn) {
   let down = null;
-  const fire = (e) => { down = null; const t = performance.now(); if (t - lastTap < 450) return; lastTap = t; fn(e); };
+  const fire = (e) => { down = null; if (firedSeq === pressSeq) return; const t = performance.now(); if (t - lastTap < 450) return; firedSeq = pressSeq; lastTap = t; fn(e); };
   const pd = (e) => { down = e.pointerId; };
   const pu = (e) => {
     if (down === null || e.pointerId !== down) return; down = null;
@@ -778,6 +784,9 @@ class DishStackApp {
     const up = (e) => { if (this.gesture && e.pointerId === this.gesture.id) this.gesture = null; };
     this.on(root, 'pointerup', up); this.on(root, 'pointercancel', up);
     this.on(window, 'blur', () => { this.gesture = null; });
+    // an app pause or resume ends any finger the game was following, so a move after resume is never a stale swipe
+    this.on(document, 'visibilitychange', () => { this.gesture = null; });
+    this.on(window, 'pagehide', () => { this.gesture = null; });
     this.on(window, 'keydown', (e) => this.onKey(e));
   }
 
