@@ -102,6 +102,10 @@ Add a line (with its lesson number) every time review or red team finds somethin
       start taps it skipped) and check that part by eye with a shot. Six gate blind spots in 24 h on 3-4 Dec
       (227, 231, 232, 233, 235, FTUE gate one-argument bug).
 
+- [ ] **No once-a-second spike** (Reel 4 Dec 2026): world tags, timers and HUD counters that tick update a text node
+      or a transform, never `innerHTML`, and read sizes from a ResizeObserver cache, not `offsetWidth` in the frame loop.
+      Look for a per-second sawtooth in the potato per-frame timing.
+
 ## Report hygiene (EYE)
 
 - [ ] **No stale status**: every number in a report comes from this round's run (commit named), and the thread's
