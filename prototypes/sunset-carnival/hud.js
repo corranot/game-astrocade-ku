@@ -89,6 +89,7 @@ export class HUD {
 </div>
 <div class="dbar" id="h-dbar" hidden></div>
 <div class="pbar" id="h-pbar" hidden></div>
+<div class="stallhand" id="h-stall" hidden><svg class="shand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-1c-2 0-3.3-.9-4.4-2.4L4 14.6a1.5 1.5 0 0 1 2.3-1.9L9 15z"/></svg><span class="lbl" data-t="st_walk"></span></div>
 <div class="edge" id="h-edge" hidden><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="rgba(14,22,38,.78)" stroke="#ffc23a" stroke-width="3"/><path d="M14 22h14M22 14l8 8-8 8" fill="none" stroke="#ffe27a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="stick" id="h-stick"><i id="h-knob"></i></div>
 <div class="ftue" id="h-ftue" hidden><div class="dim"></div><div class="fring"><svg class="fhand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-1c-2 0-3.3-.9-4.4-2.4L4 14.6a1.5 1.5 0 0 1 2.3-1.9L9 15z"/></svg></div><div class="card"><span class="fico" id="h-fico"></span><span class="tx" id="h-ftx"></span><span class="st num" id="h-fst"></span><button id="h-fskip"><span class="lbl" data-t="b_skip"></span></button><i class="fprog"><b id="h-fpb"></b></i></div></div>
@@ -100,7 +101,7 @@ export class HUD {
       menu: q('#h-menu'), goal: q('#h-goal'), gt: q('#h-gt'), gb: q('#h-gb'), gn: q('#h-gn'), hint: q('#h-hint'), cash: q('#h-cash'), cashv: q('#h-cashv'), timer: q('#h-timer'), timerv: q('#h-timerv'),
       row2: q('#h-row2'), rate: q('#h-rate'), ratev: q('#h-ratev'), rush: q('#h-rush'), rushv: q('#h-rushv'), hintp: q('#h-hintp'), side: q('#h-side'), pal: q('#h-pal'),
       xh: q('#h-xh'), xr: q('#h-xr'), act: q('#h-act'), sub: q('#h-sub'), abtn: q('#h-abtn'), ring: q('#h-ring'), aico: q('#h-aico'), alb: q('#h-alb'), dbar: q('#h-dbar'), pbar: q('#h-pbar'),
-      edge: q('#h-edge'), stick: q('#h-stick'), knob: q('#h-knob'), ftue: q('#h-ftue'), ftx: q('#h-ftx'), fico: q('#h-fico'), fpb: q('#h-fpb'), fcele: q('#h-fcele'), fst: q('#h-fst'), fskip: q('#h-fskip'), toast: q('#h-toast'), toast2: q('#h-toast2'), aura: q('.goldaura'),
+      edge: q('#h-edge'), stall: q('#h-stall'), stick: q('#h-stick'), knob: q('#h-knob'), ftue: q('#h-ftue'), ftx: q('#h-ftx'), fico: q('#h-fico'), fpb: q('#h-fpb'), fcele: q('#h-fcele'), fst: q('#h-fst'), fskip: q('#h-fskip'), toast: q('#h-toast'), toast2: q('#h-toast2'), aura: q('.goldaura'),
       shop: q('#h-shop'), decor: q('#h-decor'), night: q('#h-night'), photo: q('#h-photo'), ride: q('#h-ride'), vault: q('#h-vault'),
     };
     this.refresh();
@@ -175,6 +176,15 @@ export class HUD {
 
   /** Two-line hint pill that fades after `ms`. */
   hint(text, ms = 4200) { const h = this.el.hintp; h.textContent = text; h.classList.remove('off'); clearTimeout(this.hintT); this.hintT = setTimeout(() => h.classList.add('off'), ms); }
+  /** Stuck-player help, 0 clears: 1 the goal, Hint button and edge arrow pulse; 2 adds a hand dragging on the stick
+   *  zone with a short label; 3 also shows the stage hint text (the caller passes it). */
+  stall(level, text) {
+    if (level === (this.stallLv || 0)) return; this.stallLv = level;
+    for (const e of [this.el.goal, this.el.hint, this.el.edge]) if (e) e.classList.toggle('nudge', level >= 1);
+    if (level === 1) this.popGoal();
+    this.el.stall.hidden = level < 2;
+    if (level >= 3 && text) this.hint(text, 6000);
+  }
   hideHint() { clearTimeout(this.hintT); this.el.hintp.classList.add('off'); }
   /** Queue a toast: big ones play one at a time, small ones merge into a short stack (same words refresh, never repeat). */
   toast(text, small) {

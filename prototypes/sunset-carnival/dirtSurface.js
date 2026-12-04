@@ -19,12 +19,13 @@ export class DirtSurface {
     this.uniforms = {
       uMask: { value: this.mask }, uGrime: { value: o.grime }, uGrimeRep: { value: o.grimeRepeat || 4 },
       uPaint: { value: new T.Color(o.paintColor || '#ff5a5f') }, uSheen: { value: 1 }, uDirtTint: { value: new T.Color(o.dirtTint || '#ffffff') },
+      uUvScale: { value: new T.Vector2(o.uvScaleX || 1, o.uvScaleY || 1) }, // a uniform, so every surface of a mode shares one program
     };
     const m = new T.MeshStandardMaterial({ map: o.map || null, bumpMap: o.bump || null, bumpScale: o.bump ? 1.2 : 0, roughness: o.rough ?? 0.78, metalness: o.metal ?? 0, envMap: o.env || null, envMapIntensity: o.envI ?? 0.6, color: o.color || 0xffffff });
     const U = this.uniforms, mode = this.mode;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMaskUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMaskUv = uv / vec2(' + (o.uvScaleX || 1).toFixed(4) + ', ' + (o.uvScaleY || 1).toFixed(4) + ');');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMaskUv; uniform vec2 uUvScale;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMaskUv = uv / uUvScale;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vMaskUv; uniform sampler2D uMask; uniform sampler2D uGrime; uniform float uGrimeRep; uniform vec3 uPaint; uniform float uSheen; uniform vec3 uDirtTint;
 float scClean; float scWet;
@@ -67,7 +68,7 @@ ${mode === 'paint' ? 'metalnessFactor = mix(metalnessFactor, 0.15, scClean);' : 
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 totalEmissiveRadiance += vec3(1.0, 0.78, 0.45) * scWet * 0.10;`);
     };
-    m.customProgramCacheKey = () => 'dirt-' + mode + (o.uvScaleX || 1) + (o.uvScaleY || 1);
+    m.customProgramCacheKey = () => 'dirt-' + mode;
     this.material = m; this.meshes = []; this.simple = false;
     this.upload(true);
   }

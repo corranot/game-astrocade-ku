@@ -1933,3 +1933,35 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
     to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards
     0; a 2x crop of the HUD from a mid-animation shot is part of the visual review.
+
+243. **A quest target the player cannot reach is a soft lock nobody's gate saw** (Sunset Carnival, Larisha, 4 Dec 2026).
+    *Broke:* 2 of the 4 cracked coaster joints sat on track stretches 8.5-8.7 m from any walkable spot (weld range
+    8.5 m), so the repair stage could not be finished. *Root cause:* targets were placed by arc length along the track
+    with no check against the walkable deck; every gate drove the stage by probe (`finishAll`), never by walking.
+    *What worked:* move the joints to the two track stretches over the deck (s 10, 15, 189, 193) and a pure flood-fill
+    test from the spawn that requires every target inside its action range and the camera's pitch range
+    (`prototypes/sunset-carnival/tests/reach.test.mjs`, seen failing on the old spots). *Rule:* every game with placed
+    quest targets has a reachability test from the spawn; red-team line "Every quest target reachable".
+
+244. **"High" tier on a phone that reports 8 cores and 6+ GB** (Sunset Carnival, Larisha, 4 Dec 2026: "fps masih
+    sangat ngelag, boot sangat lama"). *Broke:* `detectTier` gave mid-range Androids the desktop tier (DPR 2, bloom,
+    1024 shadows), and boot ran a hidden aerial render with `readPixels` before the first frame: 9.0 s to first frame
+    at 6x CPU. *Root cause:* the perf gate and boot checks ran a desktop context (no mobile UA, no `deviceMemory`), so
+    the phone path was never measured. *What worked:* mobile never starts above mid; a 6 s boot window that drops
+    quality fast on slow frames, ending with shadows off; a painted splash instead of a blank canvas; the aerial
+    "before" shot taken lazily at the opening; `compileAsync` before the loop with a 2.5 s cap; cached tree
+    geometry. First frame 9.0-9.3 s -> 3.7-4.0 s at 6x CPU. *Rule:* measure boot and FPS with a phone profile (Android
+    UA, `deviceMemory`, cores, DPR 2.75, 6x CPU), never only the desktop default; unit test "mobile 8/8 -> mid".
+
+245. **`-webkit-text-stroke` draws seams on overlapping glyph contours** (HoloPop thread finding on Sunset, 4 Dec 2026).
+    *Broke:* the `.pop` reward text showed dark seams inside letters. *Root cause:* the stroke is drawn per contour,
+    over the fill. *What worked:* an 8-direction `text-shadow` outline plus a drop shadow. *Rule:* no
+    `-webkit-text-stroke` on game text; use a text-shadow outline or `paint-order: stroke fill` on an opaque fill;
+    red-team line under "Look for".
+
+246. **Long chores need beats inside them, and a stuck player needs help that grows** (Sunset Carnival guidance audit,
+    4 Dec 2026, lesson 232 applied). *What worked:* a stall timer (no move, look, press or hold; walk mode, no panel,
+    no tutorial step) escalating at 8 s (goal pill, edge arrow and Hint pulse), 16 s (drag hand over the stick zone
+    with "Drag here to walk") and 26 s (the stage hint), cleared by any input; toasts with a chime at 25/50/75% of
+    each restoration stage that do not fire for progress loaded from a save; "Need $N" now adds how to earn.
+    `tools/guidance-check.js` FAIL -> PASS.

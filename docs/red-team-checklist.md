@@ -43,6 +43,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Heavy HUD**: the play view reads first; HUD chrome is light, no stacked opaque slabs.
 - [ ] **Dead bands**: no flat empty strip top or bottom on tall phones (ui-lint FAILs flat ones; textured empty ground is EYE).
 - [ ] **Cut edges**: no cabinet, prop, panel or popup cut by the screen edge.
+- [ ] **No stroke seams**: no `-webkit-text-stroke` on game text (seams inside letters); outline with text-shadow or `paint-order: stroke fill` (235).
 - [ ] **Overlapping popups**: one message at a time; no popup over another or over a control.
 - [ ] **Primitive faces and guests**: characters have authored faces, not spheres with dots.
 - [ ] **Garish textures**: palette stays the game's signature, no oversaturated or noisy surfaces.
@@ -89,6 +90,11 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first
       5 min, a next unlock with a progress bar is always on the main screen, and the session-end screen shows the next
       tease, tomorrow's gift and the streak (232).
+
+- [ ] **Every quest target reachable**: walk (no teleport) to every target of every stage from the spawn, the far
+      corners included; a game with placed targets has a reachability unit test (243).
+- [ ] **Phone profile boot**: first frame and tier measured with a mobile UA, `deviceMemory`, DPR 2.75 and 6x CPU,
+      not the desktop default; a phone never starts on the top tier (244).
 
 ## Gate blind spots (EYE, RSI 4 Dec 2026)
 

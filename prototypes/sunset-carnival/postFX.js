@@ -26,7 +26,7 @@ export class PostFX {
   setBloom(on) {
     this.want = on;
     if (!on && this.composer) { this.composer.dispose && this.composer.dispose(); this.composer = null; }
-    if (on) this._build();
+    if (on) { if (!window.THREE_FX && window.loadFx) window.loadFx(); this._build(); }
   }
   get active() { return !!this.composer; }
   resize(w, h) { this.w = w; this.h = h; if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); } }

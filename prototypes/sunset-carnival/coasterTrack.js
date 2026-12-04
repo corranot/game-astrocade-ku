@@ -43,7 +43,7 @@ export class Coaster {
       basis.setPosition(f.x - f.ux * 0.12, f.y - f.uy * 0.12, f.z - f.uz * 0.12);
       this.ties.setMatrixAt(k, basis);
     }
-    this.group.add(this.ties);
+    this.ties.userData.still = true; this.group.add(this.ties);
     // --- pylons: legs + braces as one instanced cylinder, footings instanced
     const spots = pylonSpots(t); const legs = [], foots = [];
     for (const p of spots) {
@@ -59,11 +59,11 @@ export class Coaster {
       m.compose(va.clone().lerp(vb, 0.5), q, new T.Vector3(r, len, r)); this.legs.setMatrixAt(k, m);
       this.legs.setColorAt(k, new T.Color(0xf2efe8));
     });
-    this.group.add(this.legs);
+    this.legs.userData.still = true; this.group.add(this.legs);
     const footGeo = bake(lathe([[0.42, 0], [0.42, 0.18], [0.3, 0.26], [0.16, 0.32]], GEO.lite ? 7 : 10), null, 0xd8d0c0);
     this.foots = new T.InstancedMesh(footGeo, mats.matte, foots.length); this.foots.receiveShadow = true;
     foots.forEach((p, k) => { m.makeTranslation(p[0], 0, p[2]); this.foots.setMatrixAt(k, m); });
-    this.group.add(this.foots);
+    this.foots.userData.still = true; this.group.add(this.foots);
     this._station();
     this._train();
     // the simulated dispatch + ride state
