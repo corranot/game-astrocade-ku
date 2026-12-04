@@ -9,6 +9,7 @@
   "economy": { "priceMult": 1, "packMult": 1, "visitorGap": 1.6, "clashChance": 0.22 },
   "audio": { "music": 0.42, "sfx": 0.8 },
   "cooldown": 3.5,
+  "dragDwellMs": 450,
   "help": { "popMs": 6000, "handMs": 12000, "spotMs": 22000, "afterSkipMs": 1200 },
   "persistent_storage_config": {
     "leaderboard": { "sort_ascending": false }

@@ -48,11 +48,37 @@ module.exports = async (A) => {
   await A.shot('first-visitor');
   A.check(await G(() => window.__hp.s.tut.rip && window.__hp.s.packsOpened === 1), 'welcome pack opened and saved');
   const coins0 = await G(() => window.__hp.s.coins);
-  await A.tapEl('.hg.ok');
+  // the tutorial teaches the drag: pick the card up off the counter and drop it on the visitor
+  A.check(await G(() => /drag|seret/i.test(document.querySelector('.tip') ? document.querySelector('.tip').textContent : '') && !!document.querySelector('.hand.g-drag')), 'the sell step shows the drag hand');
+  const hr = await rect(() => window.__hp.heldRect());
+  const vz = await rect(() => window.__hp.sellPath());
+  const path = (a, b, n) => Array.from({ length: n }, (_, i) => [a[0] + (b[0] - a[0]) * i / (n - 1), a[1] + (b[1] - a[1]) * i / (n - 1)]);
+  const from = mid(hr), to = [hr.x + hr.w / 2 + 30, vz.y + (hr.y - vz.y) * 0.35];
+  // card in hand half way up: the visitor lights up as the drop place (shot), then on into it and let go
+  const pts = path(from, to, 14);
+  await A.press(...pts[0]);
+  for (const q of pts.slice(1, 7)) { await A.moveTo(...q); await A.wait(30); }
+  A.check(await G(() => !!document.querySelector('.dropz') && window.__hp.drag && window.__hp.drag.moved), 'a picked-up card lights its drop place');
+  await A.shot('drag-in-hand');
+  for (const q of pts.slice(7)) { await A.moveTo(...q); await A.wait(30); }
+  await A.lift();
   await A.wait(1500);
-  A.check(await G((c) => window.__hp.s.coins > c && window.__hp.s.tut.sold, coins0), 'Sell by touch pays coins');
+  A.check(await G((c) => window.__hp.s.coins > c && window.__hp.s.tut.sold, coins0), 'dragging the card onto the visitor sells it');
   await A.shot('first-sale');
   await A.until(() => window.__hp.cine && !window.__hp.cine.busy && !window.__hp.cu && window.__hp.visitor.state !== 'in', null, 8000).catch(() => {});
+  // between visitors the counter card can be dragged onto a stand
+  await A.until(() => window.__hp.held && window.__hp.heldFeatured && !window.__hp.cu && window.__hp.held.enter >= 1 && window.__hp.visitor.state === 'away', null, 8000).catch(() => {});
+  if (await G(() => !!(window.__hp.heldFeatured && !window.__hp.cu))) {
+    const h2 = await rect(() => window.__hp.heldRect()), s0 = await rect(() => window.__hp.standRect(0));
+    const a2 = mid(h2), b2 = mid(s0), steps = path(a2, b2, 14);
+    await G(() => { window.__hp.visitorWait = 30; }); // the next visitor waits outside, so the drop is judged between visitors
+    await A.drag(steps, 30);
+    await A.wait(1600);
+    A.check(await G(() => window.__hp.s.display[0] >= 0), 'dragging the counter card onto a stand shows it there');
+    await A.shot('drag-to-stand');
+    await G(() => { window.__hp.visitorWait = 1; });
+    await A.until(() => window.__hp.cine && !window.__hp.cine.busy, null, 6000).catch(() => {});
+  }
   // first showcase: tap the middle stand, pick a card
   const sr = await rect(() => window.__hp.standRect(1));
   await A.lostLift(180, 200);
@@ -129,9 +155,15 @@ module.exports = async (A) => {
     await A.shot('clash');
     for (let l = 0; l < 3; l++) {
       const hp = await G((l) => { const v = window.__hp.view, c = v.hand[l], s = v.st.toScreen(c.home.x, c.home.y); return [s.x, s.y]; }, l);
+      const lp = await G((l) => { const v = window.__hp.view, s = v.st.toScreen(v.lanes[l].home.x, v.lanes[l].home.y); return [s.x, s.y]; }, l);
+      if (l === 0) { // the first card is dragged straight onto its lane; the others go tap, tap
+        await A.drag(Array.from({ length: 12 }, (_, i) => [hp[0] + (lp[0] - hp[0]) * i / 11, hp[1] + (lp[1] - hp[1]) * i / 11]), 30);
+        await A.wait(600);
+        A.check(await G(() => window.__hp.view.c.placed[0] === 0), 'a hand card dragged onto a lane lands there');
+        continue;
+      }
       await A.tap(hp[0], hp[1]);
       await A.wait(250);
-      const lp = await G((l) => { const v = window.__hp.view, s = v.st.toScreen(v.lanes[l].home.x, v.lanes[l].home.y); return [s.x, s.y]; }, l);
       await A.tap(lp[0], lp[1]);
       await A.wait(350);
     }

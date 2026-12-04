@@ -128,8 +128,9 @@ export class ClashView {
     return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
   }
 
-  down(e) {
+  down(e, w) {
     if (this.phase !== 'place') return;
+    if (this.dr) this.endDrag(this.dr.lane >= 0); // a finger whose lift was lost: over a lane it lands there
     const hit = this.st.pick(e.clientX, e.clientY);
     if (!hit) return;
     if (hit.kind === 'hand') {
@@ -142,24 +143,57 @@ export class ClashView {
         this.c.placed[at] = null;
         this.c.order = this.c.order.filter((x) => x !== hit.i);
       }
+      // the same press can carry the card straight onto a lane
+      if (at < 0 && w) this.dr = { i: hit.i, w0: w, w, moved: false, lane: -1, at: 0 };
     } else if (hit.kind === 'lane') {
       let h = this.sel;
       if (h < 0) h = [0, 1, 2, 3].find((i) => !this.c.placed.includes(i));
       if (h == null || h < 0) return;
-      if (this.c.placed[hit.l] != null && this.c.placed[hit.l] !== h) {
-        // swap out whatever sat there
-        this.c.placed[hit.l] = null;
-      }
-      place(this.c, h, hit.l);
-      this.sel = -1;
-      const hc = this.hand[h];
-      hc.slam = { t: 0, l: hit.l, hit: false };
-      this.app.audio.play('sfx_whoosh', { vol: 0.35, rate: 1.4 });
+      this.placeAt(h, hit.l);
     }
     this.syncGo();
   }
-  move() {}
-  up() {}
+  /** Puts hand card h on lane l (whatever sat there goes back to the hand) with the slam. */
+  placeAt(h, l) {
+    if (this.c.placed[l] != null && this.c.placed[l] !== h) this.c.placed[l] = null; // swap out whatever sat there
+    place(this.c, h, l);
+    this.sel = -1;
+    this.hand[h].slam = { t: 0, l, hit: false };
+    this.app.audio.play('sfx_whoosh', { vol: 0.35, rate: 1.4 });
+  }
+  /** The lane whose coaster is under world point w, or -1. */
+  laneAt(w) {
+    const r = this.app.cfg.clash.cardWidth * 0.8;
+    return this.lanes.findIndex((m) => Math.abs(w.x - m.home.x) < r && Math.abs(w.y - m.home.y) < r * 1.3);
+  }
+  move(e, w) {
+    const d = this.dr;
+    if (!d || !w) return;
+    if (!d.moved && Math.hypot(w.x - d.w0.x, w.y - d.w0.y) < 12) return;
+    d.moved = true;
+    d.w = w;
+    const l = this.laneAt(w);
+    if (l !== d.lane) {
+      d.lane = l;
+      d.at = performance.now();
+      if (l >= 0) {
+        this.lanes[l].flash = 1;
+        this.app.audio.tick(990);
+        this.app.haptic('light');
+      }
+    }
+  }
+  up() {
+    if (this.dr) this.endDrag(true);
+  }
+  /** Ends a card drag: let go over a lane, it lands there; anywhere else it stays picked in the hand. */
+  endDrag(drop) {
+    const d = this.dr;
+    this.dr = null;
+    if (!d || !d.moved) return;
+    if (drop && d.lane >= 0) this.placeAt(d.i, d.lane);
+    this.syncGo();
+  }
 
   /** The moment a slammed card lands on its coaster. */
   slamHit(l) {
@@ -267,6 +301,8 @@ export class ClashView {
 
   update(dt) {
     this.time += dt;
+    // a card held still over a lane for a moment lands by itself (a phone that loses the lift still places it)
+    if (this.dr && (this.phase !== 'place' || (this.dr.lane >= 0 && performance.now() - this.dr.at > this.app.cfg.dragDwellMs))) this.endDrag(this.phase === 'place');
     if (this.phase === 'place') {
       this.left -= dt;
       if (this.tmv) {
@@ -305,9 +341,10 @@ export class ClashView {
     });
     this.hand.forEach((c, i) => {
       const lane = this.c.placed.indexOf(i);
-      const target = lane >= 0 ? { x: this.lanes[lane].home.x, y: this.lanes[lane].home.y } : { x: c.home.x, y: c.home.y + (this.sel === i ? 40 : 0) };
-      c.at.x += (target.x - c.at.x) * Math.min(1, dt * 12);
-      c.at.y += (target.y - c.at.y) * Math.min(1, dt * 12);
+      const held = this.dr && this.dr.moved && this.dr.i === i; // a dragged card rides the finger
+      const target = held ? this.dr.w : lane >= 0 ? { x: this.lanes[lane].home.x, y: this.lanes[lane].home.y } : { x: c.home.x, y: c.home.y + (this.sel === i ? 40 : 0) };
+      c.at.x += (target.x - c.at.x) * Math.min(1, dt * (held ? 30 : 12));
+      c.at.y += (target.y - c.at.y) * Math.min(1, dt * (held ? 30 : 12));
       c.pop = Math.max(0, (c.pop || 0) - dt * 2);
       // slam: lift and lean back for 0.14 s, then drive down onto the coaster, squash, settle
       let lift = this.sel === i ? 0.35 : 0, sS = 1, sq = 0;
