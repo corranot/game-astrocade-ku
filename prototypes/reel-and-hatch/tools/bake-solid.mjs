@@ -23,7 +23,9 @@ await p.goto(`http://127.0.0.1:${srv.address().port}/`);
 await p.waitForFunction(() => (window.__loadLog || []).some((m) => m[0] === 'ready'), null, { timeout: 60000 });
 const bake = await p.evaluate(() => window.__bake());
 await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
-const out = '/* Baked collision grids: written by tools/bake-solid.mjs from the seeded world build; do not edit. */\nconst SOLID_BAKE=' + JSON.stringify(bake) + ';export{SOLID_BAKE};\n';
+// gzip + base64 keeps the file ~12 KB (the game decodes it with DecompressionStream before the collision build)
+const gz = (await import('node:zlib')).gzipSync(Buffer.from(JSON.stringify(bake)), { level: 9 }).toString('base64');
+const out = '/* Baked collision grids (gzip, base64): written by tools/bake-solid.mjs from the seeded world build; do not edit. */\nconst SOLID_BAKE_GZ="' + gz + '";export{SOLID_BAKE_GZ};\n';
 const file = path.join(ROOT, 'js/21b_solidbake.js');
 if (check) { const same = fs.readFileSync(file, 'utf8') === out; console.log(same ? 'solid bake: up to date' : 'solid bake: STALE, run node tools/bake-solid.mjs'); process.exit(same ? 0 : 1); }
 fs.writeFileSync(file, out); console.log('solid bake written:', out.length, 'bytes, tris', bake.tris);
