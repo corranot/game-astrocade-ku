@@ -154,18 +154,60 @@ export function rackBox(i, trayK) {
   const u = L.upper, z = u.zClosed + (u.zOpen - u.zClosed) * trayK; return { x0: -2.28, x1: 2.28, y0: u.y - 0.02 + u.lift * trayK, z0: z - 0.48, z1: z + 0.48 };
 }
 
+/** Chaikin corner cutting on a lathe profile (axis end points kept): rounds rims, lips and feet like thrown porcelain.
+ * The result lies inside the original outline, so stacking depths and rack fits measured on PROF stay safe. */
+export function smoothProfile(P, iters = 1) {
+  let a = P;
+  for (let n = 0; n < iters; n++) {
+    const o = [a[0]];
+    for (let i = 0; i < a.length - 1; i++) {
+      const [x0, y0] = a[i], [x1, y1] = a[i + 1];
+      o.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25], [x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+    }
+    o.push(a[a.length - 1]); a = o;
+  }
+  return a;
+}
+/** The rim band: the slice of the smoothed body nearest the BAND outline, lifted along the profile normal so it hugs the
+ * glaze exactly (no gap, no shared surface). */
+export function bandProfile(body, band, lift = 0.0035) {
+  // project each band end onto the nearest body segment (segments, not points: a thin wall's inner side is near too)
+  const proj = ([x, y]) => {
+    let best = { d: 1e9, j: 0, t: 0 };
+    for (let j = 0; j < body.length - 1; j++) {
+      const [ax, ay] = body[j], [bx, by] = body[j + 1], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1e-9;
+      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / L)), d = (ax + dx * t - x) ** 2 + (ay + dy * t - y) ** 2;
+      if (d < best.d) best = { d, j, t };
+    }
+    return best;
+  };
+  let A = proj(band[0]), B = proj(band[band.length - 1]);
+  if (A.j + A.t > B.j + B.t) [A, B] = [B, A];
+  const at = (j, t) => { const p = body[j], q = body[Math.min(body.length - 1, j + 1)]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; };
+  const pts = [at(A.j, A.t)];
+  for (let j = A.j + 1; j <= B.j; j++) pts.push(body[j]);
+  pts.push(at(B.j, B.t));
+  // lift along the body normal (outward side of the profile direction)
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+    return [p[0] + (ty / l) * lift, p[1] - (tx / l) * lift];
+  });
+}
+const DISH_SEG = 36; // lathe segments: round silhouettes at phone size, one Chaikin pass keeps dishes light
 function dishGeometry(type) {
   const THREE = T();
   const key = type === 'platter' || type === 'gold' ? 'plate' : type;
-  const g = new THREE.LatheGeometry(V2(PROF[key]), 28);
-  const b = new THREE.LatheGeometry(V2(BAND[key].map(([x, y]) => [x * 1.012 + 0.002, y + 0.002])), 28);
+  const prof = smoothProfile(PROF[key]);
+  const g = new THREE.LatheGeometry(V2(prof), DISH_SEG);
+  const b = new THREE.LatheGeometry(V2(bandProfile(prof, BAND[key])), DISH_SEG);
   if (type === 'platter') { g.scale(1.18, 1, 0.92); b.scale(1.18, 1, 0.92); }
   let h = null;
   if (type === 'mug' || type === 'espresso') {
     const big = type === 'mug';
-    h = new THREE.TorusGeometry(big ? 0.1 : 0.045, big ? 0.028 : 0.014, 8, 14, Math.PI);
+    // a C-shaped loop that meets the wall at both ends, thick enough to read as a real handle
+    h = new THREE.TorusGeometry(big ? 0.1 : 0.048, big ? 0.03 : 0.016, 10, 20, Math.PI);
     h.rotateZ(-Math.PI / 2);
-    h.translate(big ? 0.205 : 0.142, big ? 0.22 : 0.13, 0);
+    h.translate(big ? 0.2 : 0.138, big ? 0.22 : 0.125, 0);
   }
   return { g, b, h };
 }

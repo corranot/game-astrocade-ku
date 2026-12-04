@@ -189,3 +189,4 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] Every tray, shelf or drawer, open and closed: the tallest item below never pokes through its floor, and closed it stays inside its housing (lesson 2026-12-04-dish-espresso-tray-swipe).
 - [ ] Session-end card in its fullest state (every optional line on: chef or flavour line, record, next unlock bar, tomorrow) at 360x640 and 360x780: Play Again and Share whole (ui-lint FLOW) (lessons 2026-12-04-dish-retention-wrap, 2026-12-05-dish-redteam-wrap-share).
 - [ ] Share sheet preview shows the play scene it brags about (dishes, stack), not an empty corner (lesson 2026-12-05-dish-redteam-wrap-share).
+- [ ] Every round object (plates, cups, wheels...) has a smooth silhouette at 2x crop, and bands/decals follow the body with a clean edge, on the outside surface (lesson 2026-12-05-dish-shapes).

@@ -400,7 +400,7 @@ test('dish rim colours that share a kitchen differ by dE >= 22', () => {
   }
 });
 
-test('7 languages carry every English key with the same {slots}', () => {
+test('8 languages carry every English key with the same {slots}', () => {
   assert.deepEqual(Object.keys(STRINGS).sort(), [...LANGS].sort());
   const slots = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
   for (const l of LANGS) for (const k of Object.keys(STRINGS.en)) {
@@ -411,7 +411,7 @@ test('7 languages carry every English key with the same {slots}', () => {
   setLang('ar'); assert.equal(T('kitchen', { n: 2 }), 'مطبخ 2');
   setLang('zz'); assert.equal(T('coins'), 'Coins');
   assert.equal(detectLang(['bn-BD', 'en']), 'bn');
-  assert.equal(detectLang(['fr-FR']), 'en');
+  assert.equal(detectLang(['fr-FR']), 'fr'); assert.equal(detectLang(['de-DE']), 'en');
   setLang('en');
 });
 
@@ -506,4 +506,16 @@ test('the upper tray clears every lower dish (open and closed) and, closed, sits
     assert.ok(b.z1 + (p.z - c.z) < LAYOUT.islandFront - 0.01, `${type} in upper slot ${i} sticks out of the closed island`);
     assert.ok(b.y1 + (p.y - c.y) < LAYOUT.islandTop - 0.01, `${type} in upper slot ${i} pokes through the countertop when closed`);
   }
+});
+
+test('dish rim bands hug the outer glaze, never the inner wall of a thin mug', async () => {
+  // Arrange: the smoothed mug body and its middle band outline (outer wall, y 0.1 to 0.3)
+  const { PROF, smoothProfile, bandProfile } = await import('../dsf-world.js');
+  const body = smoothProfile(PROF.mug);
+  // Act
+  const band = bandProfile(body, [[0.203, 0.1], [0.206, 0.2], [0.209, 0.3]]);
+  // Assert: every band point sits just outside the outer wall and inside the band's height
+  for (const [x, y] of band) { assert.ok(x > 0.2, `band x ${x} on the outer wall`); assert.ok(y >= 0.09 && y <= 0.31, `band y ${y}`); }
+  // and the smoothing keeps every profile inside the stacking height used for nesting
+  for (const k of Object.keys(PROF)) assert.ok(Math.max(...smoothProfile(PROF[k]).map(p => p[1])) <= Math.max(...PROF[k].map(p => p[1])));
 });

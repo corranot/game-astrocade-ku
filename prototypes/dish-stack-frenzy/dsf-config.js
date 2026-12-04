@@ -2,7 +2,7 @@
 // Dish Stack Frenzy: every tuning value, the 4 kitchens, dish types, 5 upgrades, 12 dish sets and daily bounties.
 // Pure data, no THREE: the logic, progress and tests import it in Node too.
 
-export const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+export const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 
 /** Tuning defaults. The host config (window.gameConfig) is merged over a copy, never written. */
 export const DEFAULT_CFG = {
