@@ -1767,7 +1767,50 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     *Rule:* hide an occluder fully or not at all; shoot titles at their peak; a gate result of NOT ASSESSED gets a
     plan hook, not a shrug.
 
-228. **A quality step that resizes the canvas after the frame is drawn presents one blank frame** (NEKO ZOOMIES and
+228. **World tags step aside for messages too, not only for HUD pills** (Reel & Hatch wave 6 shots, 4 Dec 2026). *Broke:*
+    at 360x780 three stacked toasts ("Running!", "Go deeper!", "Tide Vault is filling...") sat over the "TIDE VAULT 0%"
+    world tag, so half the tag's text peeked out beside a toast. *Cause:* `tagUnderHud` hid tags only under the listed
+    HUD pills; toasts and the banner were not in the list, and ui-lint never sees a toast burst. *Fix:* the banner joins
+    the list and every live toast box is added, re-read when the toast lane moves. *Rule:* any screen message (toast,
+    banner, pop) is an obstacle for world tags; check a burst moment by eye (red-team checklist).
+
+229. **A one-off touch fail that passes on rerun is a bug, not noise** (Reel & Hatch wave 6 touch reruns, 4 Dec 2026).
+    *Broke:* three one-off fails: HOP OFF in `reuse` mode, the treadmill step in `held` at 640, and a panel close in
+    `held`. *Causes:* (a) the audit waited a fixed 600 ms for a press that, with no lift, acts through the 450 ms
+    lost-lift fallback plus a frame; (b) the tutorial's last step leaves the Rod Shop open and the treadmill loop did not
+    close it; (c) a real game bug: the queued "NEW AURA" card (and a rank-up card) started while a panel was open, and
+    `.cutting .panel.on` hid that panel and its close button for the whole beat. *Fix:* the audit polls up to 2 s,
+    closes a leftover panel the way a player does, waits out a card before walking to the treadmill,
+    and counts only cut-free time toward the Aura Roll budget (cut timers are clamped at 0.1 s a frame, so a 3 s beat
+    took 15 s of wall time at 640 px under two parallel SwiftShader runs); the game holds unsolicited cards until no panel is open; the audit
+    waits out a card before the next button. *Rule:* read the shot of every one-off fail before calling it flaky; a
+    card or beat that the player did not cause never starts over an open panel. A new import added at the top of a
+    module's import list changed the bundle's evaluation order and broke boot (`AURA_BY` undefined); add new imports at
+    the end of the list, and boot-check a build before any long run.
+
+230. **One message, a light HUD column and a camera that fills the screen** (Reel & Hatch wave 6, coordinator visual
+    review, 4 Dec 2026). *Broke:* three toasts stacked under the banner and a floater in one centre block; the left HUD
+    column (cash, speed, quest, event) took about a quarter of the screen; an empty sand band sat between the hero and
+    the controls at 360x780. *Cause:* the toast lane kept up to 3 for 2.6 s; speed and quest pills were 60 px tall for
+    two short lines; the follow camera looked straight at the hero, so the hero sat at screen centre while the controls
+    fill the bottom third. *Fix:* one toast at a time (newest replaces, 1.6 s); pills 48 px (column 200 -> 173 px);
+    the view tilts up 0.15 rad after `lookAt` (tour landing eases into the same tilt) so the hero and bridge sit just
+    above the controls. *Rule:* on a phone the hero sits in the lower half, just above the thumb controls; one
+    message on screen at a time; the info column stays under about a fifth of the screen height.
+
+231. **Measure each step through the camera of that moment** (joystick gate, Kitty Winter Skate / Reel & Hatch,
+    3 Dec 2026). *Broke:* `tools/joystick-check.js` read the hero's early steps (300-750 ms) but projected them through
+    the camera as it was after the 2.6 s hold. A chase camera travels with a fast hero (Kitty cruises 10.5 u/s, ~20 m
+    per hold), so those steps were seen from another distance and pitch: diagonals bent 10-20 deg, the same angles every
+    run, on games that read 0-3 deg frame by frame through the live camera. Moving the spawn, tightening the camera and
+    adding friction did not change it; only measuring differently did. Rows that slid along a rail but kept the
+    thumb's direction were also thrown out as "obstructed", leaving games NOT ASSESSED. *Worked:* each sample measures
+    the step since the previous sample right away, through the live camera (local screen Jacobian for the direction,
+    chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
+    row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
+    player sees must sample the view at the moment it judges, never reconstruct it later from positions.
+
+232. **A quality step that resizes the canvas after the frame is drawn presents one blank frame** (NEKO ZOOMIES and
    Paws & Chaos, 4 Dec 2026). *Broke:* a 360x780 shot of the NEKO share card showed the whole 3D room gone (bare page
    colour behind the HUD). *Root cause:* the frame loop called `render()` and then `tunePerf()`; a tier drop calls
    `setPixelRatio` + `setSize`, which clears the canvas, so that frame is presented empty. The share capture's
@@ -1776,7 +1819,7 @@ framing fix is checked on the views a player ends up in (after walking, after a 
    code that resizes the renderer runs before that frame's render, never after it. Guard: red-team checklist line.
 
 
-229. **A tap-to-pounce must lead a toy that is still rolling** (NEKO ZOOMIES, 4 Dec 2026). *Broke:* the 4-mode touch
+233. **A tap-to-pounce must lead a toy that is still rolling** (NEKO ZOOMIES, 4 Dec 2026). *Broke:* the 4-mode touch
    audit failed now and then on "the full Purr-Meter starts MEGA ZOOMIES": the third tutorial pounce leapt but counted
    no hit. *Root cause:* `pounceAt` aimed at where the ball was at the tap; the previous pounce had batted it, so it
    rolled on and the kitten landed beside its old spot (more than 1.6 m away), a miss the player also sees as a dead
