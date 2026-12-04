@@ -2,35 +2,35 @@
  "holopop-card-shop": {
   "joystick": {
    "verdict": "N/A",
-   "why": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host."
+   "why": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host. HUD cover (findings WARN hud > 22%): after the light-HUD pass (4 Dec 2026: no tab slab, only the open tab is a pill, Decor/Rank/Photo/Sound in the More sheet, Prism only on the mat, narrower Claim) the shop reads ~32% in a VIP-claim state. The rest is core-loop content, not chrome: the visitor's speech bubble (what they want) and the sell/haggle bar (Sell, Ask more, Swap) are the shop's gameplay itself, plus the three counters, the goal line and the two mat props. Documented, not a gate change: findings still WARNs."
   },
   "perf": {
-   "verdict": "PASS",
-   "why": "",
-   "secs": 55,
-   "at": "2026-12-04T00:04:30.506Z",
-   "commit": "d0950a05"
+   "verdict": "NOT ASSESSED",
+   "why": "runner: page.goto: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:37257/index.html\", waiting until \"load\"\u001b[22m\n",
+   "secs": 17,
+   "at": "2026-12-04T00:32:24.361Z",
+   "commit": "9e6ca95b"
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 25,
-   "at": "2026-12-03T23:45:07.271Z",
-   "commit": "75dca29"
+   "secs": 20,
+   "at": "2026-12-04T00:33:38.050Z",
+   "commit": "9e6ca95b"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
    "secs": 24,
-   "at": "2026-12-03T23:45:42.886Z",
-   "commit": "75dca29"
+   "at": "2026-12-04T00:34:05.681Z",
+   "commit": "9e6ca95b"
   },
   "findings": {
    "verdict": "PASS",
    "why": "",
-   "secs": 11,
-   "at": "2026-12-03T23:45:53.989Z",
-   "commit": "75dca29"
+   "secs": 14,
+   "at": "2026-12-04T00:34:19.953Z",
+   "commit": "9e6ca95b"
   }
  },
  "dish-stack-frenzy": {
@@ -42,29 +42,29 @@
    "verdict": "PASS",
    "why": "",
    "secs": 54,
-   "at": "2026-12-03T23:47:34.537Z",
-   "commit": "75dca29"
+   "at": "2026-12-04T00:33:18.178Z",
+   "commit": "9e6ca95b"
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 36,
-   "at": "2026-12-03T23:45:18.861Z",
-   "commit": "75dca29"
+   "secs": 23,
+   "at": "2026-12-04T00:33:41.362Z",
+   "commit": "9e6ca95b"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
    "secs": 20,
-   "at": "2026-12-03T23:45:38.390Z",
-   "commit": "75dca29"
+   "at": "2026-12-04T00:34:00.935Z",
+   "commit": "9e6ca95b"
   },
   "findings": {
    "verdict": "PASS",
    "why": "",
-   "secs": 12,
-   "at": "2026-12-03T23:45:55.025Z",
-   "commit": "75dca29"
+   "secs": 14,
+   "at": "2026-12-04T00:34:19.595Z",
+   "commit": "9e6ca95b"
   }
  },
  "sunset-carnival": {

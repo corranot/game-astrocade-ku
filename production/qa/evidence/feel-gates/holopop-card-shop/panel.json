@@ -19,53 +19,23 @@
   },
   {
    "phase": "play",
+   "button": "More",
+   "panelArea": 0.18,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "DIV",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
    "button": "VIP",
    "panelArea": 0.43,
-   "outsideTap": [
-    12,
-    764
-   ],
-   "landedOn": "DIV",
-   "closed": true,
-   "reachedGame": false,
-   "otherClicks": [],
-   "verdict": "PASS",
-   "why": ""
-  },
-  {
-   "phase": "play",
-   "button": "Prism",
-   "panelArea": 0.11,
-   "outsideTap": [
-    12,
-    764
-   ],
-   "landedOn": "DIV",
-   "closed": true,
-   "reachedGame": false,
-   "otherClicks": [],
-   "verdict": "PASS",
-   "why": ""
-  },
-  {
-   "phase": "play",
-   "button": "Decor",
-   "panelArea": 0.32,
-   "outsideTap": [
-    12,
-    764
-   ],
-   "landedOn": "DIV",
-   "closed": true,
-   "reachedGame": false,
-   "otherClicks": [],
-   "verdict": "PASS",
-   "why": ""
-  },
-  {
-   "phase": "play",
-   "button": "Rank",
-   "panelArea": 0.11,
    "outsideTap": [
     12,
     764
