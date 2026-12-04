@@ -100,12 +100,13 @@ const HEAD = { cy: 0.2, rx: 0.3, ry: 0.29, rz: 0.275 }; // head ellipsoid, relat
 function deform(geo, f) {
   const P = geo.attributes.position, N = geo.attributes.normal, e = 1e-3;
   const p = new THREE.Vector3(), n = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3();
-  const dir = (t, out) => out.copy(f(q.copy(p).addScaledVector(t, e))).sub(f(q.copy(p).addScaledVector(t, -e))); // f's change along t
+  const o = new THREE.Vector3();
+  const dir = (t, out) => out.copy(f(q.copy(p).addScaledVector(t, e))).sub(o); // f's change along t (one-sided: 3 calls of f per vertex, not 5)
   for (let i = 0; i < P.count; i++) {
-    p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
+    p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); o.copy(f(q.copy(p)));
     t1.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize(); t2.crossVectors(n, t1);
     dir(t1, a); dir(t2, b); const nn = a.cross(b); if (nn.lengthSq() > 1e-20) n.copy(nn).normalize();
-    const o = f(p.clone()); P.setXYZ(i, o.x, o.y, o.z); N.setXYZ(i, n.x, n.y, n.z);
+    P.setXYZ(i, o.x, o.y, o.z); N.setXYZ(i, n.x, n.y, n.z);
   }
   return geo;
 }
@@ -419,6 +420,7 @@ export function buildChibi(look = {}) {
   const mesh = new THREE.SkinnedMesh(geo, mats.body); mesh.castShadow = true; mesh.frustumCulled = false;
   mesh.add(list[0]);
   const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
+  mesh.boundingSphere = geo.boundingSphere.clone(); // preset (already padded for poses): the depth sort would otherwise pose every vertex once on the first frame
   group.add(mesh);
   const meshes = [mesh];
 
@@ -442,7 +444,7 @@ export function buildChibi(look = {}) {
       cparts.push(part(new THREE.TorusGeometry(0.062, 0.022, 8, 18).rotateX(Math.PI / 2).translate(0, -0.265, 0), iArm[s], (v) => armW(v, s), (v, n) => trim.clone().multiplyScalar(ao(n, 0.15)))); // cuff
     }
     const cm = new THREE.SkinnedMesh(mergeSkinned(cparts, bind, PR.body), mats.body); cm.castShadow = true; cm.frustumCulled = false;
-    cm.bind(skeleton, mesh.bindMatrix); group.add(cm); meshes.push(cm);
+    cm.bind(skeleton, mesh.bindMatrix); cm.boundingSphere = mesh.boundingSphere; group.add(cm); meshes.push(cm);
   }
 
   // ---- rigid head parts on the head bone
