@@ -91,30 +91,20 @@ function onTap(el, fn) {
   return () => { el.removeEventListener('pointerdown', pd); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pc); el.removeEventListener('click', fire); };
 }
 
-// Blit shaders: a full-screen triangle pair and a light FXAA (written for this game after the public FXAA 3.11 idea:
-// blur along the local edge direction, keep the result only when it stays inside the neighbourhood's luma range).
-const BLIT_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-const FXAA_FS = `uniform sampler2D tSrc; uniform vec2 px; varying vec2 vUv;
-vec3 at(vec2 o) { return texture2D(tSrc, vUv + o).rgb; }
-float lu(vec3 c) { return sqrt(dot(c, vec3(0.299, 0.587, 0.114))); }
-void main() {
-  vec3 m = at(vec2(0.0)), nw = at(-px), ne = at(vec2(px.x, -px.y)), sw = at(vec2(-px.x, px.y)), se = at(px);
-  float lm = lu(m), a = lu(nw), b = lu(ne), c = lu(sw), d = lu(se);
-  float lo = min(lm, min(min(a, b), min(c, d))), hi = max(lm, max(max(a, b), max(c, d)));
-  vec3 col = m;
-  if (hi - lo > 0.04) {
-    vec2 dir = vec2(-((a + b) - (c + d)), (a + c) - (b + d));
-    float red = max((a + b + c + d) * 0.03125, 0.0078125);
-    dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + red), -8.0, 8.0) * px;
-    vec3 p = 0.5 * (at(dir * -0.1667) + at(dir * 0.1667));
-    vec3 q = p * 0.5 + 0.25 * (at(dir * -0.5) + at(dir * 0.5));
-    float lq = lu(q);
-    col = lq < lo || lq > hi ? p : q;
-  }
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
+
+/**
+ * True for an entry-level mobile GPU (Mali-4xx/T6xx-T8xx/G31/G51/G52, Adreno 3xx/4xx/50x, PowerVR GE/SGX). Read once at
+ * boot from a throwaway context; the tier it picks never changes mid-play.
+ */
+function lowGpu() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info'), name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    return /Mali-(4\d\d|T[678]\d\d|G3\d|G5[12])\b|Adreno \(TM\) (3\d\d|4\d\d|50\d)\b|PowerVR (Rogue )?(GE|SGX)/i.test(name);
+  } catch (e) { return false; }
+}
 
 class DishStackApp {
   constructor(root, cfg, mode) {
@@ -135,31 +125,31 @@ class DishStackApp {
     this.mods = playerMods(this.s, cfg);
 
     const coarse = typeof lib !== 'undefined' && typeof lib.shouldUseTouchControls === 'function' ? !!lib.shouldUseTouchControls() : typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
-    this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
-    this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow, cfg.quality.maxDprMin];
+    this.quality = cores <= 4 || mem <= 3 || lowGpu() ? 'low' : coarse ? 'med' : 'high';
+    // dev:start
+    if (window.__forceTier) this.quality = window.__forceTier; // tests boot a chosen tier
+    // dev:end
     this.qTop = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0; this.highT = 0;
     // One fixed look from the first frame to the last: the device's tier is chosen once at boot and never switches
     // mid-play (a mid-play DPR, material or texture switch reallocates buffers or builds shaders: a visible hitch), and
     // the canvas always draws at the screen's full pixel ratio (capped at 2) so the kitchen stays sharp. Frame cost is
     // kept down by draw calls and particle counts, never by resolution.
-    this.qStep = this.qTop; this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // A phone draws the 3D scene at DPR 1.5 at most (a 720p-class panel at 2x fills 44% fewer pixels, the cost a low-end
+    // GPU feels most); the HUD is DOM and stays at the screen's native sharpness. A desktop keeps 2.
+    this.qStep = this.qTop; this.dprCap = coarse || this.quality === 'low' ? cfg.quality.maxDprTouch : cfg.quality.maxDprHigh;
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
     this.canvas = root.querySelector('#cv');
     root.classList.toggle('lite', this.qStep >= 2);
-    TEX.aniso = this.qStep >= this.dprSteps.length - 1 ? 1 : cfg.quality.aniso; // before the kitchen paints its textures
-    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
-    // MSAA lives in an offscreen target, not the context, so the floor tier drops it with no new context and no new
-    // shaders (every tier draws through the same target, then one blit applies tone mapping on the way to the screen).
-    // On the potato profile the context MSAA cost about a fifth of each software-GL frame.
-    const hdr = r.extensions.has('EXT_color_buffer_half_float') || r.extensions.has('EXT_color_buffer_float');
-    this.rt = new T3.WebGLRenderTarget(1, 1, { type: hdr ? T3.HalfFloatType : T3.UnsignedByteType, samples: 0 });
-    this.blitScene = new T3.Scene(); this.blitCam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.dbs = new T3.Vector2();
-    const quad = new T3.PlaneGeometry(2, 2);
-    this.blitAA = new T3.Mesh(quad, new T3.MeshBasicMaterial({ map: this.rt.texture, depthTest: false, depthWrite: false }));
-    // the floor tier has no MSAA, so its blit smooths edges with a light FXAA (5 + 4 taps on a 3/4-size image)
-    this.blitFx = new T3.Mesh(quad, new T3.ShaderMaterial({ uniforms: { tSrc: { value: this.rt.texture }, px: { value: new T3.Vector2() } }, depthTest: false, depthWrite: false, vertexShader: BLIT_VS, fragmentShader: FXAA_FS }));
-    this.blitScene.add(this.blitAA, this.blitFx);
+    TEX.aniso = this.qStep >= 2 ? 1 : cfg.quality.aniso; // before the kitchen paints its textures
+    // The scene draws straight to the screen (no offscreen target or blit pass: one full-screen pass and its buffer
+    // saved). Edges are smoothed by the context's own MSAA, chosen once here: off where the drawing buffer is already
+    // dense (DPR >= 1.75), on otherwise (a tile GPU resolves it on-chip, nearly free; jagged rims at 1.5x without it).
+    const aa = this.dpr < 1.75;
+    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: aa, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
-    r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+    // Low tier: no shadow map (no second scene pass, no shadow lookups per pixel: about a third of a low-end GPU's
+    // frame here, and the kitchen's soft shadows barely show at phone size). Chosen at boot, never switched.
+    r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
     this.shadowEvery = 1; // shadows refresh every frame: an even cost per frame, no spike every Nth frame (a 512 map)
     this.scene = new T3.Scene(); this.scene.background = new T3.Color('#C4B295');
     this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 60);
@@ -580,7 +570,7 @@ class DishStackApp {
    * profile); other tiers: 4x anisotropic. Textures made later (a new kitchen) read TEX.aniso when they are built.
    */
   setAniso() {
-    const a = this.qStep >= this.dprSteps.length - 1 ? 1 : this.cfg.quality.aniso;
+    const a = this.qStep >= 2 ? 1 : this.cfg.quality.aniso;
     TEX.aniso = a;
     this.scene.traverse((o) => { const m = o.material; if (m && m.map && m.map.anisotropy !== a) { m.map.anisotropy = a; m.map.needsUpdate = true; } });
   }
@@ -631,22 +621,15 @@ class DishStackApp {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  /** Draws the scene into the offscreen target (4x MSAA above the floor tier, none on it), then blits it to the screen. */
-  present() {
-    const r = this.renderer, v = r.getDrawingBufferSize(this.dbs), rt = this.rt, n = this.dpr >= 1.75 ? 0 : this.cfg.quality.msaa; // a 2x screen is sharp without MSAA (a plain blit, no FXAA blur)
-    if (rt.samples !== n) { rt.dispose(); rt.samples = n; }
-    if (rt.width !== v.x || rt.height !== v.y) rt.setSize(v.x, v.y);
-    r.setRenderTarget(rt); r.render(this.scene, this.camera);
-    this.blitAA.visible = true; this.blitFx.visible = false; this.blitFx.material.uniforms.px.value.set(1 / v.x, 1 / v.y);
-    r.setRenderTarget(null); r.render(this.blitScene, this.blitCam);
-  }
+  /** Draws the scene to the screen (tone mapping and sRGB applied in the materials). */
+  present() { this.renderer.render(this.scene, this.camera); }
 
   // ---------- camera ----------
   /** Re-fits every HUD text the game wrote (after a font load or a resize). */
   refit() { if (this.el) for (const el of this.txt.keys()) if (el.nodeType === 1 && el.isConnected) this.fit(el); }
   resize() {
     const w = Math.max(1, this.root.clientWidth), h = Math.max(1, this.root.clientHeight);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false);
     this.W = w; this.H = h;
     this.fitCamera();
@@ -1705,7 +1688,7 @@ class DishStackApp {
     this.hud.innerHTML = ''; this.hud.classList.remove('edit');
     this.root.classList.remove('dsf-fever', 'dsf-rinse');
     for (const id of ['#lbox-t', '#lbox-b']) this.root.querySelector(id).classList.remove('on');
-    this.rt.dispose(); this.renderer.dispose();
+    this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { /* headless context */ }
   }
 }
