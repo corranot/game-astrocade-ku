@@ -9,8 +9,8 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 116,
-   "world": 3.09,
+   "px": 124,
+   "world": 3.29,
    "settledBy": 750,
    "startGap": 0
   },
@@ -20,32 +20,32 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 132,
-   "world": 3.5,
+   "px": 108,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 1.34
+   "startGap": 1.16
   },
   {
    "deg": 23,
    "phase": "start",
    "measured": true,
    "screenErr": 1.6,
-   "yawErr": 21.7,
-   "px": 96,
-   "world": 3.09,
+   "yawErr": 21.8,
+   "px": 87,
+   "world": 2.78,
    "settledBy": 750,
-   "startGap": 0.69
+   "startGap": 0.45
   },
   {
    "deg": 202,
    "phase": "start",
    "measured": true,
-   "screenErr": 1.6,
-   "yawErr": 21.7,
-   "px": 94,
-   "world": 3.29,
+   "screenErr": 1.8,
+   "yawErr": 21.9,
+   "px": 109,
+   "world": 3.81,
    "settledBy": 750,
-   "startGap": 1.81
+   "startGap": 0.77
   },
   {
    "deg": 45,
@@ -53,10 +53,10 @@
    "measured": true,
    "screenErr": 2.2,
    "yawErr": 22,
-   "px": 77,
-   "world": 3.4,
+   "px": 71,
+   "world": 3.09,
    "settledBy": 750,
-   "startGap": 0.54
+   "startGap": 1.57
   },
   {
    "deg": 225,
@@ -64,10 +64,10 @@
    "measured": true,
    "screenErr": 2.2,
    "yawErr": 21.9,
-   "px": 56,
-   "world": 2.78,
+   "px": 63,
+   "world": 3.09,
    "settledBy": 750,
-   "startGap": 0.77
+   "startGap": 1.27
   },
   {
    "deg": 68,
@@ -75,10 +75,10 @@
    "measured": true,
    "screenErr": 1.5,
    "yawErr": 12.5,
-   "px": 59,
-   "world": 2.99,
+   "px": 60,
+   "world": 3.09,
    "settledBy": 750,
-   "startGap": 0.94
+   "startGap": 1.84
   },
   {
    "deg": 247,
@@ -86,10 +86,10 @@
    "measured": true,
    "screenErr": 1.5,
    "yawErr": 12.5,
-   "px": 65,
-   "world": 3.6,
+   "px": 55,
+   "world": 3.19,
    "settledBy": 750,
-   "startGap": 0.61
+   "startGap": 1.19
   },
   {
    "deg": 90,
@@ -97,10 +97,10 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 58,
-   "world": 3.19,
+   "px": 56,
+   "world": 3.09,
    "settledBy": 750,
-   "startGap": 1
+   "startGap": 1.04
   },
   {
    "deg": 270,
@@ -108,32 +108,32 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 53,
-   "world": 3.19,
+   "px": 51,
+   "world": 3.09,
    "settledBy": 750,
-   "startGap": 1.06
+   "startGap": 0.68
   },
   {
    "deg": 113,
    "phase": "start",
    "measured": true,
-   "screenErr": -1.5,
-   "yawErr": -12.5,
-   "px": 57,
-   "world": 2.88,
+   "screenErr": -2.1,
+   "yawErr": -12.8,
+   "px": 65,
+   "world": 3.43,
    "settledBy": 750,
-   "startGap": 0.54
+   "startGap": 0.35
   },
   {
    "deg": 293,
    "phase": "start",
    "measured": true,
-   "screenErr": -1.4,
-   "yawErr": -12.4,
-   "px": 49,
-   "world": 2.88,
+   "screenErr": -0.8,
+   "yawErr": -12.1,
+   "px": 68,
+   "world": 3.81,
    "settledBy": 750,
-   "startGap": 0.93
+   "startGap": 0.72
   },
   {
    "deg": 135,
@@ -141,21 +141,21 @@
    "measured": true,
    "screenErr": -2.2,
    "yawErr": -22,
-   "px": 69,
-   "world": 2.98,
+   "px": 72,
+   "world": 3.19,
    "settledBy": 750,
-   "startGap": 0.68
+   "startGap": 0.62
   },
   {
    "deg": 315,
    "phase": "start",
    "measured": true,
-   "screenErr": -1.6,
-   "yawErr": -21.4,
-   "px": 75,
-   "world": 3.6,
+   "screenErr": -2.1,
+   "yawErr": -21.8,
+   "px": 62,
+   "world": 2.99,
    "settledBy": 750,
-   "startGap": 1.35
+   "startGap": 0.7
   },
   {
    "deg": 158,
@@ -163,10 +163,10 @@
    "measured": true,
    "screenErr": -1.6,
    "yawErr": -21.7,
-   "px": 95,
-   "world": 3.09,
+   "px": 103,
+   "world": 3.4,
    "settledBy": 750,
-   "startGap": 0.66
+   "startGap": 0.47
   },
   {
    "deg": 337,
@@ -177,7 +177,7 @@
    "px": 78,
    "world": 2.78,
    "settledBy": 750,
-   "startGap": 0.57
+   "startGap": 1.44
   },
   {
    "deg": 0,
@@ -185,10 +185,10 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 112,
-   "world": 2.99,
+   "px": 108,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 2.23
+   "startGap": 2.25
   },
   {
    "deg": 180,
@@ -196,21 +196,21 @@
    "measured": true,
    "screenErr": 0,
    "yawErr": 0,
-   "px": 105,
-   "world": 2.78,
+   "px": 120,
+   "world": 3.19,
    "settledBy": 750,
-   "startGap": 0.41
+   "startGap": 0.04
   },
   {
    "deg": 90,
    "phase": "after camera turn",
    "measured": true,
    "screenErr": 0,
-   "yawErr": 0.1,
-   "px": 55,
-   "world": 2.99,
+   "yawErr": 0,
+   "px": 53,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 0.15
+   "startGap": 1.08
   },
   {
    "deg": -90,
@@ -221,18 +221,18 @@
    "px": 47,
    "world": 2.88,
    "settledBy": 750,
-   "startGap": 1.31
+   "startGap": 1.39
   },
   {
    "deg": 45,
    "phase": "after camera turn",
    "measured": true,
    "screenErr": 2.2,
-   "yawErr": 21.9,
-   "px": 75,
-   "world": 3.29,
+   "yawErr": 22,
+   "px": 67,
+   "world": 2.88,
    "settledBy": 750,
-   "startGap": 0.46
+   "startGap": 1.68
   },
   {
    "deg": -135,
@@ -240,10 +240,10 @@
    "measured": true,
    "screenErr": 2.2,
    "yawErr": 21.9,
-   "px": 53,
-   "world": 2.68,
+   "px": 61,
+   "world": 2.99,
    "settledBy": 750,
-   "startGap": 0.66
+   "startGap": 0.85
   },
   {
    "deg": 135,
@@ -251,21 +251,21 @@
    "measured": true,
    "screenErr": -2.2,
    "yawErr": -22,
-   "px": 69,
-   "world": 2.99,
+   "px": 77,
+   "world": 3.4,
    "settledBy": 750,
-   "startGap": 1.22
+   "startGap": 1.92
   },
   {
    "deg": -45,
    "phase": "after camera turn",
    "measured": true,
    "screenErr": -2.1,
-   "yawErr": -21.7,
-   "px": 57,
-   "world": 2.78,
+   "yawErr": -21.8,
+   "px": 66,
+   "world": 3.19,
    "settledBy": 750,
-   "startGap": 1.06
+   "startGap": 0.99
   }
  ],
  "hero": {
@@ -273,13 +273,13 @@
   "depth": 1,
   "meshes": 6,
   "idleMove": 0,
-  "moveRight": 5.15,
-  "moveLeft": 4.94,
+  "moveRight": 4.73,
+  "moveLeft": 5.15,
   "reversesWithThumb": true,
   "camGap": 12.45
  },
  "measured": "24/24",
- "framesPerWindow": 25,
+ "framesPerWindow": 24,
  "maxScreenErrDeg": 2.2,
  "maxYawErrDeg": 22,
  "verdict": "PASS",
