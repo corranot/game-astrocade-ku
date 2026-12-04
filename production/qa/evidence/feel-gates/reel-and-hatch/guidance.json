@@ -13,7 +13,7 @@
  "info": {
   "goalAtStart": "GO TO THE PIER!",
   "hintsBefore": 1,
-  "hintAfterMs": 6094,
+  "hintAfterMs": 5097,
   "hint": [
    {
     "kind": "dom",
@@ -21,7 +21,7 @@
     "cy": 364,
     "cls": "stall on l1",
     "text": "TO THE PIER",
-    "area": 0.014,
+    "area": 0.013,
     "intercepts": false,
     "animated": true,
     "hand": false,
@@ -35,7 +35,7 @@
     "cy": 365,
     "cls": "stall on l2",
     "text": "TO THE PIER",
-    "area": 0.023,
+    "area": 0.021,
     "intercepts": false,
     "animated": true,
     "hand": false,

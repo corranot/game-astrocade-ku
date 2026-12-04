@@ -92,16 +92,16 @@
   "guidance": {
    "verdict": "PASS",
    "why": "",
-   "secs": 61,
-   "at": "2026-12-04T11:06:49.836Z",
-   "commit": "e9369cd"
+   "secs": 60,
+   "at": "2026-12-04T11:44:02.547Z",
+   "commit": "28ab9c3"
   },
   "joystick": {
    "verdict": "PASS",
    "why": "",
-   "secs": 359,
-   "at": "2026-12-04T11:01:46.861Z",
-   "commit": "e9369cd"
+   "secs": 350,
+   "at": "2026-12-04T11:40:51.098Z",
+   "commit": "28ab9c3"
   },
   "perf": {
    "verdict": "FAIL",
@@ -114,22 +114,22 @@
    "verdict": "PASS",
    "why": "",
    "secs": 40,
-   "at": "2026-12-04T11:04:18.949Z",
-   "commit": "e9369cd"
+   "at": "2026-12-04T11:57:58.694Z",
+   "commit": "b6cbbdd"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 47,
-   "at": "2026-12-04T11:05:06.339Z",
-   "commit": "e9369cd"
+   "secs": 48,
+   "at": "2026-12-04T11:42:19.139Z",
+   "commit": "28ab9c3"
   },
   "findings": {
    "verdict": "PASS",
    "why": "",
    "secs": 43,
-   "at": "2026-12-04T11:05:48.931Z",
-   "commit": "e9369cd"
+   "at": "2026-12-04T11:43:02.042Z",
+   "commit": "28ab9c3"
   }
  }
 }

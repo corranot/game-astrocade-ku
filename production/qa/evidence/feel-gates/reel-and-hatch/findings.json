@@ -1,15 +1,15 @@
 {
  "game": "reel-and-hatch",
  "gate": "findings",
- "commit": "e9369cd+dirty",
- "at": "2026-12-04T11:05:11.591Z",
+ "commit": "28ab9c3+dirty",
+ "at": "2026-12-04T11:42:24.612Z",
  "startTaps": 2,
  "fail": [],
  "warn": [],
  "na": [
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 21.8,
+ "groundLumaStdev": 21.5,
  "hudCover": 0.13,
  "hero": {
   "start": {
@@ -36,9 +36,9 @@
   }
  },
  "idleDrift": 0,
- "coastMs": 195,
- "heldTravel": 10.77,
- "travelAfterLift": 0.25,
+ "coastMs": 165,
+ "heldTravel": 10.54,
+ "travelAfterLift": 0.16,
  "heroDraw": [
   {
    "when": "after start",
