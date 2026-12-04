@@ -1,0 +1,93 @@
+name: Daily GitHub RSI & Lesson Rollup
+
+# Daily 09:30 WIB (02:30 UTC) Recursive Self-Improvement (RSI) telemetry loop + drop-in lesson rollup:
+# 1. Compiles any zero-conflict drop-in docs/lessons/*.md into docs/lessons-log.md sequentially.
+# 2. Measures 24 h CI pass rate, DIRTY PRs, orphan branches, and scheduled workflow freshness via tools/github-rsi.mjs.
+# 3. Updates docs/knowledge/rsi-scoreboard.md (+ dated digest only when notable) via auto-merging PR (0 noise if unchanged).
+# 4. Maintains ONE rolling `GitHub Health Alert` issue ONLY when repeated critical workflow failures or stuck PRs occur.
+on:
+  schedule:
+    - cron: '30 2 * * *' # 09:30 WIB daily
+  workflow_dispatch:
+
+concurrency:
+  group: rsi-daily
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  rsi:
+    name: Rollup lessons & collect 24 h GitHub RSI metrics
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run drop-in lesson rollup and 24 h RSI metrics
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node tools/lessons-merge.mjs --self-test
+          node tools/github-rsi.mjs --self-test
+          node tools/lessons-merge.mjs --rollup
+          node tools/github-rsi.mjs --repo "$REPO" --write --alert-file /tmp/github-health-alert.md
+      - name: Open or update auto-merging RSI PR when files changed
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet docs/ && [ -z "$(git ls-files --others --exclude-standard docs/)" ]; then
+            echo "No RSI or lesson rollup changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="auto-rsi/daily-health"
+          git checkout -B "$branch"
+          git add docs/lessons-log.md docs/lessons/ docs/knowledge/
+          git commit -m "chore(rsi): daily GitHub health metrics & lesson rollup ($(date -u +%Y-%m-%d))"
+          git push -f origin "$branch"
+          open_pr=$(gh pr list --repo "$REPO" --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$open_pr" ]; then
+            gh pr create --repo "$REPO" --base main --head "$branch" \
+              --title "chore(rsi): daily GitHub health metrics & lesson rollup ($(date -u +%Y-%m-%d))" \
+              --body 'Automated daily RSI telemetry & drop-in lesson rollup (`tools/github-rsi.mjs` + `tools/lessons-merge.mjs`). Auto-merges on green Checks.'
+          fi
+      - name: Sync rolling GitHub Health Alert issue (only on critical faults)
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          has_issues=$(gh api "repos/$REPO" --jq '.has_issues')
+          if [ "$has_issues" != "true" ]; then
+            if [ -s /tmp/github-health-alert.md ]; then
+              cat /tmp/github-health-alert.md >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Repository has Issues disabled; critical health alert written to workflow summary and docs/knowledge/rsi-scoreboard.md."
+            else
+              echo "Repository has Issues disabled; 0 critical alerts."
+            fi
+            exit 0
+          fi
+          issue_num=$(gh issue list --repo "$REPO" --state open --search 'in:body "github-health-alert"' --json number --jq '.[0].number // empty')
+          if [ -s /tmp/github-health-alert.md ]; then
+            if [ -n "$issue_num" ]; then
+              gh issue edit "$issue_num" --repo "$REPO" --body-file /tmp/github-health-alert.md >/dev/null
+            else
+              gh issue create --repo "$REPO" --title "GitHub Health Alert" --body-file /tmp/github-health-alert.md >/dev/null
+            fi
+          elif [ -n "$issue_num" ]; then
+            gh issue close "$issue_num" --repo "$REPO" --comment "Auto-closed by rsi-daily: all scheduled workflows and PR queues returned healthy." >/dev/null
+          fi

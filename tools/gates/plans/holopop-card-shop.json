@@ -44,11 +44,12 @@
    "skip": false
   }
  },
- "notes": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host. HUD cover (findings bar 22%): 21.5% in the VIP-claim state after the 4 Dec cuts (one-row top bar with coins+Starflakes in one pill and VIP + More on the right, no side tools, open tab only as a narrow pill, Decor/Rank/Photo/Sound in the More sheet, mat labels on their pads, one Showcase label per empty row, slimmer bubble and Claim).",
+ "notes": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host. HUD cover (findings bar 22%): 21.5% in the VIP-claim state after the 4 Dec cuts (one-row top bar with coins+Starflakes in one pill and VIP + More on the right, no side tools, open tab only as a narrow pill, Decor/Rank/Photo/Sound in the More sheet, mat labels on their pads, one Showcase label per empty row, slimmer bubble and Claim). ftue: the tutorial layer is #T (its id does not name it).",
  "skipButtons": [
   "^Polish$",
   "^Album$",
   "^Claim$",
   "^Photo$"
- ]
+ ],
+ "ftue": "#T"
 }
