@@ -195,6 +195,10 @@ auto-sync):
   herself. Don't generate, render, propose or set a thumbnail (no
   `generate_thumbnail`, no `set_thumbnail`, no thumbnail candidate images), even
   when a plan or prompt in the repo lists one.
+- **A cover looks like the real gameplay (Larisha, 4 Dec 2026).** Her words: "thumbnail nya juga kok gak mirip sama
+  gameplay nya sih?" (23:47 WIB). A game's cover is built from a real in-game render (the actual scene, characters,
+  objects, art style and colours a player sees in the first seconds), framed to 2:3 and made eye-catching, never an
+  invented scene or a different style. Every cover is checked against a gameplay shot side by side before it is set.
 - **The title on a cover matches the game's title (Larisha, 2 Dec 2026).** Her words: "judul di thumbnail juga
   harus sama" (22:38 WIB). Any title text written on a game's thumbnail uses the game's current title word for word
   (a cover may show just the part before the colon, but never a different or older word). When a game is renamed,
