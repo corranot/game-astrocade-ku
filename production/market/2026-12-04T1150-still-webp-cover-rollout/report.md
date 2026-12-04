@@ -30,3 +30,30 @@ Owner ask: new eye-catching, true-to-game covers for every game on her account. 
 ## Owed
 
 - CTR read (old vs new cover) on the next traffic snapshots, web and app.
+
+## Round 2 (12:00-12:45 UTC): the 14 games kept on old covers
+
+Larisha asked for new covers on ALL games, so each of the 14 kept-old games got 2 new candidates (3 where a title
+or concept fix was needed), reviewed on sheets by the coordinator.
+
+- **Live, new cover `[SEEN]` at 12:40 UTC (10):** Ice Cream Roll Art, Frosty Heist, Toybox Town, Candy Cave Vacuum,
+  Tame a Dragon, Spooky Squad 3v3, Sprint Past the Tsunami, Dum Biryani, Martabak Master, Cozy Room Designer
+  (`live-check-1240utc.tsv`: 30 games CHANGED in total). Each was published only after checking that the pulled draft
+  was the live version, so no un-QA'd edits shipped.
+- **Ambulance Rush:** candidate C (a big dog driving and leaning out of a speeding ambulance, so the mechanic shows)
+  beat B at card size. It was set and published at 12:13 UTC, and the snapshot was still `is_published:false` at
+  12:40. Live result: see the 12:55 re-check below.
+- **Set on the draft only (3):** Paws & Chaos, Grab and Park, Paint Peekaboo (owning threads hold unpublished edits;
+  the cover ships with their next publish).
+- **Rejected on review:** candidates that dropped the title's colon (Candy B, Grab A, Biryani A, Peekaboo B,
+  Martabak) and one that invented a chef (Martabak). They were regenerated with the colon spelled in the prompt
+  (lesson `docs/lessons/2026-12-04-cover-title-punctuation.md`).
+
+## Final live check (12:55 UTC, `live-check-1255utc.tsv`)
+
+- **New cover live `[SEEN]`: 34 of 37 public games.** Ambulance Rush is live with candidate C. NEKO ZOOMIES, Paws &
+  Chaos and Reel & Hatch went live with their new covers when their owning threads published.
+- **Old cover still live, new cover set on the draft (3):** Grab and Park, Paint Peekaboo, Prop Heist. Each ships
+  with its owning thread's next publish.
+- **Private (5), set on the draft:** HoloPop, Sunset Carnival, Dish Stack Frenzy, Kitty Winter Skate, Jelly Bump Party.
+- `animatedThumbnailUrl` follow-up: `../2026-12-04T1250-animated-thumbnail-field/report.md` (field unused).
