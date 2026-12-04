@@ -1,8 +1,8 @@
 {
  "game": "dish-stack-frenzy",
  "gate": "findings",
- "commit": "d60c2d7+dirty",
- "at": "2026-12-04T17:24:51.113Z",
+ "commit": "3003baa+dirty",
+ "at": "2026-12-04T18:10:45.570Z",
  "startTaps": 1,
  "fail": [],
  "warn": [],
@@ -11,13 +11,13 @@
   "herodraw: no plan.heroMesh",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 40.6,
+ "groundLumaStdev": 35,
  "hudCover": 0.209,
  "sandbox": {
   "tiers": [
    {
     "name": "boot",
-    "frames": 20,
+    "frames": 22,
     "err": null
    },
    {
@@ -32,7 +32,7 @@
    },
    {
     "name": "low",
-    "frames": 18,
+    "frames": 22,
     "err": null
    }
   ],

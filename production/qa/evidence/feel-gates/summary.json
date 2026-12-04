@@ -69,9 +69,9 @@
   "findings": {
    "verdict": "PASS",
    "why": "",
-   "secs": 34,
-   "at": "2026-12-04T17:25:18.603Z",
-   "commit": "d60c2d7"
+   "secs": 32,
+   "at": "2026-12-04T18:11:11.685Z",
+   "commit": "3003baa"
   },
   "guidance": {
    "verdict": "PASS",
@@ -83,9 +83,9 @@
   "ghost": {
    "verdict": "PASS",
    "why": "",
-   "secs": 478,
-   "at": "2026-12-04T14:07:15.142Z",
-   "commit": "6be5a84"
+   "secs": 481,
+   "at": "2026-12-04T18:09:13.707Z",
+   "commit": "3003baa"
   }
  },
  "sunset-carnival": {
