@@ -15,6 +15,7 @@ test('slow frames drop bloom first, then DPR to the floor; background gaps are i
   for (let i = 0; i < 50; i++) assert.equal(a.sample(0.5), null);
   let ev = []; for (let i = 0; i < 2000; i++) { const e = a.sample(1 / 30); if (e) ev.push(e); }
   assert.equal(ev[0], 'bloom-off'); assert.ok(ev.includes('down')); assert.equal(a.dpr, 1.1);
+  assert.equal(ev[ev.length - 1], 'shadow-lazy'); assert.equal(a.shadowEvery, 4); // the last step, once the floor is reached
 });
 test('recovery needs 12 s of fast frames and never passes the cap', () => {
   const a = new AdaptiveResolution('mid', 1); a.dpr = 0.9;

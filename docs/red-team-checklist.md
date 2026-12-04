@@ -1,0 +1,87 @@
+# Red-team checklist (pre-ready)
+
+Every game thread runs this before a draft is called ready, sent to the coordinator as final, or published, on top of
+`docs/owner-complaints-checklist.md` and `.claude/rules/aaa-studio-standard.md` 10.7. Rule: `.claude/rules/learn-from-findings.md`.
+Each line is a defect already found once. `AUTO` lines are checked by a tool (run it and attach the result);
+`EYE` lines need a person/agent looking at full-size 360x780 shots plus 2x crops, because no tool can judge them yet.
+Add a line (with its lesson number) every time review or red team finds something new.
+
+## Run first (AUTO)
+
+- [ ] `node tools/feel-gates.js all prototypes/<game>`: joystick, perf, panel, ftue and **findings** results, each
+      stamped with the commit it ran on. A result from another commit, or from a build that did not boot, is void.
+- [ ] `node tools/ui-lint.js prototypes/<game>/`: 0 FAIL in 8 languages x 3 phones.
+- [ ] `node tools/metadata-check.js <list_my_games.json>`: no FAIL.
+
+## What `tools/findings-check.js` guards (AUTO)
+
+| Check | Past finding | Lesson |
+|---|---|---|
+| boot | gate "passed" on a game that never booted (syntax error) | 214 |
+| console | perf "passed" while ~38 shaders failed to link and scenery vanished | 217 |
+| label | buttons with no text label | CLAUDE.md "Everything has a text label" |
+| ghost | hint pill stuck mid-fade, floating at 10% opacity | 218 |
+| edgeon | HUD icons flipped edge-on by a looping rotateY animation | 220 |
+| hand | FTUE hand covering the target's label | 218 |
+| framed | hero out of frame after the FTUE | 220 |
+| idle | start tap also triggering gameplay; drift with no input | 220 |
+| coast | hero gliding long after the thumb lifts (an ice game sets `coastMs` in its plan, with the reason) | 220 |
+| ground (WARN) | low idle camera, bottom ~40% empty ground | 218 |
+| hud (WARN) | heavy HUD covering the play view | 220 |
+
+`framed`, `idle` and `coast` need `"hero"` (an expression returning the hero's world `[x, y, z]`) in
+`tools/gates/plans/<game>.json`; without it they are `NOT ASSESSED`. Add it for every game with a hero.
+
+## Look for (EYE)
+
+- [ ] **Aliasing**: jagged edges on silhouettes and thin lines (MSAA or the kit's samples:4 target on).
+- [ ] **Heavy HUD**: the play view reads first; HUD chrome is light, no stacked opaque slabs.
+- [ ] **Dead bands**: no flat empty strip top or bottom on tall phones (ui-lint FAILs flat ones; textured empty ground is EYE).
+- [ ] **Cut edges**: no cabinet, prop, panel or popup cut by the screen edge.
+- [ ] **Overlapping popups**: one message at a time; no popup over another or over a control.
+- [ ] **Primitive faces and guests**: characters have authored faces, not spheres with dots.
+- [ ] **Garish textures**: palette stays the game's signature, no oversaturated or noisy surfaces.
+- [ ] **Hindi/Bengali vowel marks**: matras not clipped (ui-lint checks DOM and hooked canvas text; check baked/canvas art by eye).
+- [ ] **Test scripts injecting English**: shots in other languages show no English the game itself did not write.
+- [ ] **VFX on the tool tip**: sparks, splashes and trails start at the tool or contact point, not the hero's centre.
+- [ ] **Near-camera props occluding controls**: nothing in the foreground sits over the stick, buttons or goal.
+- [ ] **Toggles show their state**: every toggle (sound, music, haptics) visibly shows on/off with a word or clear icon change.
+- [ ] **No brand lookalikes**: no prop, logo, character or colourway that reads as a real brand or franchise (IP risk).
+- [ ] **"AAA pass" that looks the same at rest**: compare before/after shots at rest; the change must be visible.
+- [ ] **Fading UI sampled at a fixed time**: motion strips pause animations at fixed times instead of racing shots (216).
+- [ ] **Hero against a wall or in a corner**: stand the hero with its back to each wall and in each corner, let go; the
+      camera gives a full, low view (no steep close shot down the wall, no card or label over the hero). Paws runs it
+      as `tools/touch-audit/paws-and-chaos-walls.js` (226).
+- [ ] **No half-faded occluder**: anything between the lens and the hero (toys, pickups and their glow) is hidden
+      fully or shown fully; a see-through blob over the controls or the hero is a defect (227).
+- [ ] **Titles solid at their peak**: every banner/title has a solid fill and outline at full opacity and leaves fast;
+      shots of it are taken at its peak, not in its fade (227).
+- [ ] **Panel gate not NOT ASSESSED**: every popup or card (share, gift, wardrobe, language list) is listed in the
+      plan's `panels` so `tools/panel-close-check.js` judges it (227).
+- [ ] **A card at a key moment never covers the hero's celebration**: share/unlock/daily cards wait for the beat and
+      for each other, one card at a time (226).
+- [ ] **World tags beside messages**: with 3 toasts and the banner up, no world tag (zone name, %, price) peeks out
+      beside or behind a toast; tags step aside for every message box, not only for HUD pills (228).
+- [ ] **Unsolicited cards over an open panel**: open each panel right after an event that queues a card (Aura Roll,
+      rank up); the card waits until the panel closes and never hides the panel or its close button (229).
+- [ ] **One message at a time**: in a burst moment (treadmill + Golden Run) at most one toast shows, and the banner and
+      floaters do not stack with it into one centre block (230).
+- [ ] **Hero framed low, no empty band**: at 360x780 the hero and its ground sit just above the thumb controls; no empty
+      ground band between them; the info column stays under about 20% of the screen height (230).
+
+## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
+
+- [ ] **Stuck help escalates**: stop touching for 30 s in play; the help grows (pulse, then a demonstrating hand, then a
+      spotlight with one line of advice) and never covers the goal line or blocks a tap (232).
+- [ ] **Hints after the tutorial too**: the stuck hint works on a returning save, in every mode (shop, duel, ride,
+      decor), not only during the first steps (232).
+- [ ] **Every fail says why and how**: out of moves/trips/time, a lost duel, a bail: one line naming the fix, plus a
+      big retry/continue button (232).
+- [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first
+      5 min, a next unlock with a progress bar is always on the main screen, and the session-end screen shows the next
+      tease, tomorrow's gift and the streak (232).
+
+## Report hygiene (EYE)
+
+- [ ] **No stale status**: every number in a report comes from this round's run (commit named), and the thread's
+      latest message is read before relaying it. Old numbers were relayed twice on 4 Dec.

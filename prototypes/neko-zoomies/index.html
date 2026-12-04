@@ -1,12 +1,41 @@
 <!doctype html>
-<!-- PROTOTYPE - NOT FOR PRODUCTION -->
 <html>
 <head>
 <meta charset="utf-8">
+<script>
+// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
+// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
+// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
+// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
+(function () {
+  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
+  let wait = null, block = null, firing = false, timer = 0;
+  const fire = () => {
+    clearTimeout(timer); const w = wait; wait = null;
+    if (!w || !w.el.isConnected || w.el.disabled) return;
+    firing = true; try { w.el.click(); } finally { firing = false; }
+    block = { el: w.el, until: performance.now() + 10000 };
+  };
+  addEventListener('pointerdown', (e) => {
+    if (wait) fire();
+    block = null;
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
+  }, true);
+  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('click', (e) => {
+    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>NEKO ZOOMIES: The Great Toyroom Caper</title>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="modulepreload" href="https://unpkg.com/three@0.187.0/build/three.module.js">
 <link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
 <link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
 <link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
@@ -15,7 +44,7 @@ html,body{margin:0;height:100%;background:#ffe9c9;overflow:hidden;font-family:"B
 button{font-family:inherit;font-weight:800}
 [hidden]{display:none!important}
 body{display:flex;align-items:center;justify-content:center}
-#app{position:relative;width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;--u:1;--ink:#4a2a3a;background:#ffe9c9;--m:calc(var(--u)*20px);--g:calc(var(--u)*12px)}
+#app{position:relative;width:min(100vw,calc(100vh*9/16));height:100vh;height:100dvh;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;--u:1;--ink:#4a2a3a;background:#ffe9c9;--m:calc(var(--u)*20px);--g:calc(var(--u)*12px)}
 @media (min-aspect-ratio: 3/4){#app{width:100vw;height:100vh}}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hud{position:absolute;inset:0;pointer-events:none;color:var(--ink);font-size:calc(var(--u)*30px)}
@@ -31,17 +60,26 @@ body{display:flex;align-items:center;justify-content:center}
 .bump{animation:bump .35s ease-out}
 @keyframes bump{40%{transform:scale(1.18)}}
 .hatbar{width:calc(var(--u)*250px);height:calc(var(--u)*60px);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--u)*8px);padding:0 calc(var(--u)*6px) 0 calc(var(--u)*14px);direction:ltr}
-.hatbar .track{flex:1;height:calc(var(--u)*18px);border-radius:calc(var(--u)*10px);background:#f1dcc4;overflow:hidden}
+.hatbar .track{height:calc(var(--u)*16px);border-radius:calc(var(--u)*10px);background:#f1dcc4;overflow:hidden}
 .hatbar .fill{height:100%;width:100%;background:linear-gradient(90deg,#ffcf3f,#ff8a5c);transform-origin:0 50%;transform:scaleX(0);transition:transform .25s}
 .hatbar .sil{width:calc(var(--u)*50px);height:calc(var(--u)*50px);flex:none}
 .hatbar .sil svg{width:100%;height:100%;display:block}
-.hatbar .sil.locked svg{filter:brightness(0);opacity:.62}
+.hatbar .sil.locked svg{filter:brightness(0) invert(18%) sepia(40%) saturate(500%) hue-rotate(280deg);opacity:.85}
 .right{display:flex;gap:calc(var(--u)*10px);align-items:flex-start}
-.icon{width:calc(var(--u)*76px);height:calc(var(--u)*76px);display:flex;align-items:center;justify-content:center;position:relative}
-.icon::after{content:"";position:absolute;inset:calc(var(--u)*-10px)}
+.icon{width:calc(var(--u)*88px);height:calc(var(--u)*88px);display:flex;align-items:center;justify-content:center;position:relative}
+.icon::after{content:"";position:absolute;inset:calc(var(--u)*-4px)}
 .icon svg{width:62%;height:62%}
+.icon .mi{width:62%;height:62%;display:flex}.icon .mi svg{width:100%;height:100%}
+.cap{position:absolute;left:50%;bottom:calc(var(--u)*-20px);transform:translateX(-50%);padding:0 calc(var(--u)*12px);min-width:calc(var(--u)*56px);box-sizing:border-box;text-align:center;height:calc(var(--u)*32px);line-height:calc(var(--u)*32px);border-radius:calc(var(--u)*16px);background:#4a2a3a;color:#fff6e8;font-size:calc(var(--u)*19px);white-space:nowrap;pointer-events:none;border:calc(var(--u)*2px) solid #fff;box-shadow:0 calc(var(--u)*3px) 0 rgba(120,60,20,.25);z-index:1}
+.off .cap{background:#e0435f}
+.purr .cap{bottom:calc(var(--u)*-14px);background:#c2307f}
+.jump .cap{bottom:calc(var(--u)*-16px);font-size:calc(var(--u)*21px)}
+.hatbar .meter{flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*2px);min-width:0}
+.hatbar .mcap{font-size:calc(var(--u)*17px);line-height:calc(var(--u)*22px);color:#8a5a6a;white-space:nowrap}
+.hatbar .sil.locked{border-radius:50%;background:radial-gradient(circle,#fff 30%,#f6dcef 72%);position:relative}
+.hatbar .sil.locked::after{content:"?";position:absolute;right:calc(var(--u)*-4px);top:calc(var(--u)*-6px);width:calc(var(--u)*22px);height:calc(var(--u)*22px);border-radius:50%;background:#ff5fb4;color:#fff;font-size:calc(var(--u)*16px);line-height:calc(var(--u)*22px);text-align:center;border:calc(var(--u)*2px) solid #fff}
 /* combo banner: top centre, between the counters and the buttons */
-.combo{position:absolute;left:calc(var(--u)*260px);right:calc(var(--u)*172px);top:0;height:calc(var(--u)*84px);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*72px);line-height:1;opacity:0;direction:ltr;color:#ffe14d}
+.combo{position:absolute;left:calc(var(--u)*260px);right:calc(var(--u)*196px);top:0;height:calc(var(--u)*84px);display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*72px);line-height:1;opacity:0;direction:ltr;color:#ffe14d}
 .combo[data-m="3"]{color:#ffa23f}.combo[data-m="5"]{color:#ff5d8a}
 .combo.go{animation:combo 1.5s ease-out both}
 @keyframes combo{0%{opacity:0;transform:scale(.3) rotate(-12deg)}12%{opacity:1;transform:scale(1.35) rotate(6deg)}24%{transform:scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:scale(.9)}}
@@ -50,9 +88,10 @@ body{display:flex;align-items:center;justify-content:center}
 .banner .ico{width:calc(var(--u)*130px);height:calc(var(--u)*130px);opacity:0}
 .banner .ico:empty{display:none}
 .banner .ico svg{width:100%;height:100%;filter:drop-shadow(0 calc(var(--u)*6px) 0 rgba(74,42,58,.35))}
-.banner .t{font-size:calc(var(--u)*72px);line-height:1.05;text-align:center;max-width:calc(var(--u)*660px);opacity:0}
+.banner .t{font-size:calc(var(--u)*72px);line-height:1.05;text-align:center;max-width:calc(var(--u)*660px);opacity:0;--o:calc(var(--u)*5px);color:#ffe14d}
 .banner .go{animation:ban 1.9s ease-out both}
-@keyframes ban{0%{opacity:0;transform:scale(.4)}14%{opacity:1;transform:scale(1.12)}22%{transform:scale(.96)}30%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--u)*-30px))}}
+/* fully opaque until the last 0.15 s, then a quick lift-out: a slow fade read as ghost text on the pale wall */
+@keyframes ban{0%{opacity:0;transform:scale(.4)}14%{opacity:1;transform:scale(1.12)}22%{transform:scale(.96)}30%{transform:none}92%{opacity:1;transform:none}100%{opacity:0;transform:translateY(calc(var(--u)*-24px)) scale(.9)}}
 .float{position:absolute;left:0;top:0;font-size:calc(var(--u)*40px);white-space:nowrap;will-change:transform,opacity;opacity:0;direction:ltr;display:flex;align-items:center;gap:calc(var(--u)*4px)}
 .float svg{width:calc(var(--u)*40px);height:calc(var(--u)*40px)}
 /* Purr-Meter: bottom centre */
@@ -65,10 +104,21 @@ body{display:flex;align-items:center;justify-content:center}
 .purr.fever{animation:pulse .5s ease-in-out infinite}
 .purr.fever .fg{stroke:#ffcf3f;filter:drop-shadow(0 0 calc(var(--u)*10px) #ffe14d);transition:none}
 @keyframes pulse{50%{transform:scale(1.08)}}
-/* anime speed lines round the edge during MEGA ZOOMIES */
+/* anime speed lines and a soft rainbow-tinted pulse during MEGA ZOOMIES */
+.nz-pulse{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(255,255,255,0) 45%,rgba(255,128,203,.16) 100%);mix-blend-mode:screen;transition:opacity .35s}
+.nz-pulse.on{opacity:1;animation:nzpulse 1.8s ease-in-out infinite alternate}
+@keyframes nzpulse{to{filter:hue-rotate(65deg);opacity:.65}}
 .nz-lines{position:absolute;inset:-25%;pointer-events:none;opacity:0;transition:opacity .3s;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,0) 0deg 4deg,rgba(255,255,255,.85) 4.6deg 5deg,rgba(255,255,255,0) 5.6deg 9deg);-webkit-mask-image:radial-gradient(ellipse at center,transparent 44%,#000 66%);mask-image:radial-gradient(ellipse at center,transparent 44%,#000 66%)}
 .nz-lines.on{opacity:.75;animation:nzspin .42s steps(5) infinite}
 @keyframes nzspin{to{transform:rotate(9deg)}}
+/* Local share card floats above play; only the generous Share button receives input. */
+.share-card{position:absolute;z-index:9;left:50%;top:calc(var(--u)*108px);width:calc(var(--u)*184px);padding:calc(var(--u)*8px);box-sizing:border-box;border:calc(var(--u)*5px) solid #fff;border-radius:calc(var(--u)*24px);background:linear-gradient(145deg,#fffdf6,#ffe6bc);box-shadow:0 calc(var(--u)*8px) calc(var(--u)*24px) rgba(50,25,35,.32);transform:translateX(-50%);pointer-events:none;animation:sharePop .32s cubic-bezier(.2,1.5,.4,1)}
+.share-card.leaving{animation:shareFade .42s ease forwards}
+.share-card img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:calc(var(--u)*14px)}
+.share-card button{position:absolute;left:50%;bottom:calc(var(--u)*20px);transform:translateX(-50%);width:calc(var(--u)*116px);height:calc(var(--u)*96px);border:calc(var(--u)*5px) solid #fff;border-radius:calc(var(--u)*52px);background:linear-gradient(#7fe08a,#3dbb55);color:#fff;font-size:calc(var(--u)*28px);box-shadow:0 calc(var(--u)*6px) 0 #2a8a3c;pointer-events:auto;touch-action:manipulation}
+.share-card button:active{transform:translateX(-50%) scale(.94)}
+@keyframes sharePop{from{opacity:0;transform:translateX(-50%) scale(.78)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes shareFade{to{opacity:0;transform:translateX(-50%) translateY(calc(var(--u)*-18px)) scale(.94)}}
 /* controls */
 .stick{position:absolute;left:0;bottom:0;width:calc(var(--u)*340px);height:calc(var(--u)*440px);pointer-events:auto}
 .stick .base{position:absolute;width:calc(var(--u)*200px);height:calc(var(--u)*200px);margin:calc(var(--u)*-100px) 0 0 calc(var(--u)*-100px);border-radius:50%;background:rgba(255,255,255,.28);border:calc(var(--u)*5px) solid rgba(255,255,255,.75);box-sizing:border-box;box-shadow:0 0 calc(var(--u)*20px) rgba(120,60,20,.2);opacity:0}
@@ -87,11 +137,26 @@ body{display:flex;align-items:center;justify-content:center}
 .title .t1{font-size:calc(var(--u)*88px);line-height:1;animation:bob 2.4s ease-in-out infinite;text-align:center;color:#ffe27a}
 .title .t2{font-size:calc(var(--u)*44px);line-height:1.1;animation:bob 2.4s .3s ease-in-out infinite;text-align:center}
 @keyframes bob{50%{transform:translateY(calc(var(--u)*-12px)) rotate(-1.5deg)}}
-.title .play{margin-top:calc(var(--u)*470px);height:calc(var(--u)*140px);min-width:calc(var(--u)*360px);padding:0 calc(var(--u)*44px);border-radius:calc(var(--u)*70px);background:linear-gradient(#7fe08a,#3dbb55)!important;color:#fff!important;font-size:calc(var(--u)*72px);border:calc(var(--u)*6px) solid #fff!important;box-shadow:0 calc(var(--u)*9px) 0 #2a8a3c,0 calc(var(--u)*14px) calc(var(--u)*24px) rgba(0,0,0,.25);animation:pulse 1s ease-in-out infinite;pointer-events:auto}
+.title .play{margin-top:calc(var(--u)*470px);height:calc(var(--u)*140px);min-width:calc(var(--u)*360px);padding:0 calc(var(--u)*44px);border-radius:calc(var(--u)*70px);background:linear-gradient(#3fb85a,#23913c)!important;color:#fff!important;font-size:calc(var(--u)*72px);border:calc(var(--u)*6px) solid #fff!important;box-shadow:0 calc(var(--u)*9px) 0 #2a8a3c,0 calc(var(--u)*14px) calc(var(--u)*24px) rgba(0,0,0,.25);animation:pulse 1s ease-in-out infinite;pointer-events:auto}
 .title .tap{margin-top:calc(var(--u)*18px);font-size:calc(var(--u)*34px)}
 #fail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:20}
 #fail button{height:calc(var(--u)*120px);min-width:calc(var(--u)*120px);border-radius:60px;border:0;background:#3dbb55;color:#fff;font-size:calc(var(--u)*64px);padding:0 40px;box-shadow:0 8px 0 #2a8a3c}
-@media (prefers-reduced-motion: reduce){.hud *{animation-duration:.01s!important;animation-iteration-count:1!important}.nz-lines{display:none}}
+.ftue-dim{position:absolute;left:0;top:0;width:300%;height:300%;pointer-events:none;--sr:calc(var(--u)*150px);background:radial-gradient(circle at 50% 50%,rgba(74,42,58,0) 0,rgba(74,42,58,0) var(--sr),rgba(74,42,58,.42) calc(var(--sr) + var(--u)*72px));transform:translate(-33.333%,-33.333%);will-change:transform;animation:fdim .4s ease-out}
+@keyframes fdim{from{opacity:0}}
+.ftue-card{position:absolute;left:var(--m);right:var(--m);top:var(--ftop,calc(var(--u)*200px));min-height:calc(var(--u)*104px);box-sizing:border-box;display:flex;align-items:center;gap:var(--g);padding:calc(var(--u)*8px) calc(var(--u)*8px) calc(var(--u)*8px) calc(var(--u)*12px);z-index:6;animation:fpop .4s ease-out}
+.ftue-card.pop{animation:fpop .45s ease-out}
+.ftue-card.nice{background:#fff0f7;border-color:#ffc2df}
+.ftue-card.nice .ft{color:#c2387e}
+@keyframes fpop{0%{transform:scale(.92)}55%{transform:scale(1.04)}100%{transform:none}}
+.ftue-card .fs{flex:none;width:calc(var(--u)*56px);height:calc(var(--u)*56px);border-radius:50%;background:linear-gradient(#ffb3d6,#ff7ac8);color:#fff;box-shadow:0 calc(var(--u)*3px) 0 #c94f93;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*24px);line-height:1;direction:ltr;font-variant-numeric:tabular-nums;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*2px) #b8417f}
+.ftue-card .fi{flex:none;display:flex;width:calc(var(--u)*64px);height:calc(var(--u)*64px);animation:fbob 1.2s ease-in-out infinite}
+.ftue-card .fi svg{width:100%;height:100%}
+@keyframes fbob{50%{transform:translateY(calc(var(--u)*-4px)) rotate(-6deg)}}
+.ftue-card .ft{flex:1;min-width:0;font-size:calc(var(--u)*32px);line-height:1.2;overflow-wrap:anywhere}
+.hud .ftue-card .ftue-skip{flex:none;height:calc(var(--u)*88px);min-width:calc(var(--u)*120px);padding:0 calc(var(--u)*22px);border-radius:calc(var(--u)*44px);background:#fff0f7;border:calc(var(--u)*4px) solid #ffc2df;box-shadow:0 calc(var(--u)*4px) 0 #e59ac0;font-size:calc(var(--u)*28px);line-height:1;color:var(--ink)}
+.hud .ftue-card .ftue-skip:active{transform:translateY(calc(var(--u)*3px));box-shadow:none}
+[lang=hi] .ftue-card .ft,[lang=bn] .ftue-card .ft{line-height:1.55}
+@media (prefers-reduced-motion: reduce){.hud *{animation-duration:.01s!important;animation-iteration-count:1!important}.nz-lines{display:none}.share-card{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
@@ -110,7 +175,7 @@ body{display:flex;align-items:center;justify-content:center}
   setTimeout(retry, 12000);
 })();
 </script>
-<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.187.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" } }</script><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js" crossorigin><link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" crossorigin>
 <script type="module" data-lib>import * as THREE from 'three'; window.THREE = THREE; window.dispatchEvent(new Event('three-ready'));</script>
 <script type="module" src="./game.js"></script>
 </body>

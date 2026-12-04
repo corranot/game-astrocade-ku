@@ -17,7 +17,7 @@ checked by the coordinator's 2x visual review and the touch playtest audit, and 
 is. Labels follow the evidence rule: `[SEEN]` (backend/runtime fact + source), `[STUDIO RULE]` (owner policy),
 `[DESIGN CHOICE]`, `[INFERRED]` (craft knowledge, never an Astrocade gate), `[UNKNOWN]`.
 
-Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<game>` (plans in
+Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<game>` (joystick, perf, panel, ftue, findings) (plans in
 `tools/gates/plans/<game>.json`), plus `node tools/ui-lint.js prototypes/<game>/` and
 `node tools/metadata-check.js <list_my_games.json>`. Evidence lands in `production/qa/evidence/feel-gates/<game>/`.
 
@@ -47,11 +47,11 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | # | Requirement | Pass check | Enforced by | Label |
 |---|---|---|---|---|
 | 2.1 | Stay in the platform's Optimal FPS band and above: `FEED_GAME_FPS` logs `fps`, `fpsMin`, `fpsStd`, `fpsP50`-`P99`; Optimal is 40+. | Real-device read of the draft: median frame <= 16.7 ms and < 5% frames > 20 ms. | memory `real-gpu-fps-probe` (Chrome on her ChromeOS) | `[SEEN: FEED_GAME_FPS, playbook §0.1]`; 60 FPS target `[STUDIO RULE]` |
-| 2.2 | Main-thread budget on a slow phone: all rAF work for one frame at 4x CPU throttle p50 <= 10 ms, p95 <= 16.7 ms. | Measured over 12 s of real play with the stick moving. | `tools/perf-gate.js` | `[STUDIO RULE]` |
-| 2.3 | DPR cap: renderer pixel ratio <= 2 on a 3x screen (kit target 1.5). | Pixel ratio read at the first render and after the run. | `tools/perf-gate.js` | `[STUDIO RULE]` |
+| 2.2 | **Potato phone is the reference** (Larisha, 4 Dec 2026): main-thread time per frame at 10x CPU (low-end Android) p50 <= 16.7 ms, p95 <= 25 ms, zero gaps > 100 ms after 3 s; draw calls p95 <= 150, triangles p95 <= 200k, drawing buffer <= 360x780 at DPR 1.5 by the end. | Measured over 12 s of real play with the stick moving, DPR 2 screen. | `tools/perf-gate.js` (`.claude/rules/potato-perf.md`) | `[STUDIO RULE]` |
+| 2.3 | DPR cap: renderer pixel ratio <= 2 (kit target 1.5); on the potato's DPR 2 screen the drawing buffer must come down to DPR 1.5 or less by the end of the run. | Pixel ratio and drawing buffer read at the first render and after the run. | `tools/perf-gate.js` | `[STUDIO RULE]` |
 | 2.4 | Adaptive quality: a frame-time monitor steps tiers down on sustained slow frames (DPR, shadows, bloom, particle counts, draw distance) and back up with hysteresis; visuals at the top tier stay AAA. | Runtime tier drop seen under the slow run, or the code has a frame-time monitor + tier switch. | `tools/perf-gate.js`, kit `AdaptiveQuality` | `[STUDIO RULE]` |
 | 2.5 | No hitches: shaders pre-warmed (`compileAsync` with everything visible), pooled effects, no per-frame allocation, instanced meshes, shared materials. | Long tasks counted by the perf gate; no frame > 50 ms after the first second of play. | `tools/perf-gate.js` (long tasks), `threejs-debug-profiler` | `[INFERRED]` ([Android vitals: slow and frozen frames](https://developer.android.com/topic/performance/vitals/render)) |
-| 2.6 | Very fast first load: playable first frame within ~2 s on mid-range 4G. | Load time reported with every build. | `tools/load-time.js` | `[STUDIO RULE]` |
+| 2.6 | Very fast first load, on the potato: title <= 2 s and interactive <= 5 s on Slow 4G (150 ms, 1.6 Mbps) at 10x CPU, bundled as the feed serves it. | Cold load in the perf gate; `tools/load-time.js` for the timeline. | `tools/perf-gate.js` | `[STUDIO RULE]` |
 
 ## 3. UI / UX
 
@@ -72,6 +72,7 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | 4.3 | Skippable, saved, never repeats; re-teachable from Help. | Skip hides it within 1 s; reloaded save shows no tutorial. | `tools/ftue-check.js` | `[STUDIO RULE]` |
 | 4.4 | Always-on guidance after the FTUE: one goal line that says what to do now, a guide arrow or trail from the hero to the goal, contextual hints when the player stalls (about 8-12 s idle). | A goal line or a scene guide object is present after the tutorial. | `tools/ftue-check.js` | `[STUDIO RULE]` + `[INFERRED]` (stall timer) |
 | 4.5 | Onboarding psychology: first reward inside 10 s, first meaningful choice inside 60 s, never a wall of text, never fail in the first minute. | Touch playtest audit timeline. | touch audit, review | `[DESIGN CHOICE]` (myth list in the evidence rule: these are not backend gates) |
+| 4.6 | **Stuck detector, solutions, hook map** (Larisha, 4 Dec 2026): goal line always visible; idle 6-12 s brings an animated, non-blocking hint that escalates and clears on action; every fail state shows why, the fix and a retry; first 10 s to D30 hook map in the plan. Scope: private games except Jelly, and every new game. | Goal, stuck hint within 12 s, animated, non-blocking, goal still visible, clears on action, fail screen with a solution. | `tools/guidance-check.js`, `docs/player-guidance-retention-standard.md` | `[STUDIO RULE]` |
 
 ## 5. Visuals, animation and VFX
 
@@ -130,6 +131,7 @@ Run all automated gates on a game: `node tools/feel-gates.js all prototypes/<gam
 | 10.5 | Every round writes its lesson to `docs/lessons-log.md`; a lasting one becomes a rule here or in `CLAUDE.md`. | Lessons entry per round. | review | `[STUDIO RULE]` |
 | 10.6 | **Energy only where traffic is.** Work (sweeps, fixes, updates, audits, gate runs) goes to games still getting plays: public games whose plays rose in the latest traffic snapshots or in the last 7 days of analytics, web and app; private games in development until their launch is decided. | Plays delta named with its source before work starts. | `tools/traffic/`, `tools/market-check.js` | `[STUDIO RULE]`; cut-off `[DESIGN CHOICE]` |
 | 10.7 | **Very critical red team every round.** Every private game (except Jelly Bump Party) and every new game: before each draft is called ready, a fresh-eyes reviewer who did not build the round plays it from an empty save with real touch at 360x780 and tries to break it: start flow, FTUE, every button and panel, core loop with honest pacing (real holds, no `finishAll`/teleports, game time against budget), result and next level, 8 languages, 4 finger modes, save/reload, and every line of `docs/owner-complaints-checklist.md` and this standard (5.6 generic look included). Severity P0 (broken, blocked, invisible core feedback), P1 (owner-complaint class, visual defect, wrong guidance), P2 (polish). | Report in `production/qa/evidence/<game>/redteam-<date>/` with each finding, severity and screenshot; zero open P0/P1, fixes re-checked by the red team. | review, touch audit, all gates | `[STUDIO RULE]` |
+| 10.8 | **Every finding becomes a check.** Each defect found in review, red team, audit or live gets a lessons-log entry and an automated check (`tools/findings-check.js`, ui-lint or the owning gate, with a self-test case) or a `docs/red-team-checklist.md` line, the same round; gates are never loosened. | `tools/findings-check.js` PASS; red-team checklist run; the round's findings each name their lesson and guard. | `tools/findings-check.js`, `.claude/rules/learn-from-findings.md` | `[STUDIO RULE]` |
 
 ## Calibration notes for the gates
 

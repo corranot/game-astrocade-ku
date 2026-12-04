@@ -1,0 +1,22 @@
+{
+ "game": "sunset-carnival",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": true,
+  "stuckHint": false,
+  "failSolution": "N/A",
+  "hintClears": "no hint",
+  "goalStill": "no hint",
+  "hintNonBlocking": "no hint",
+  "hintAnimated": "no hint"
+ },
+ "info": {
+  "goalAtStart": "Clear Midway 0/10",
+  "hintsBefore": 1
+ },
+ "verdict": "FAIL",
+ "why": [
+  "stuckHint"
+ ],
+ "errors": []
+}

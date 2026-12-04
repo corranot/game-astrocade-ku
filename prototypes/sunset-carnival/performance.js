@@ -19,15 +19,16 @@ export function detectTier(nav = {}, forced) {
 
 /**
  * Hysteresis: frames > 250 ms are ignored (background tab); after 2.2 s below 46 FPS first bloom goes, then DPR
- * steps down 0.1 (to the floor); after 12 s at >= 57 FPS DPR steps up 0.05 (to the cap). Bloom never comes back.
+ * steps down 0.1 (to the floor), then
+ * shadows refresh every 4th frame instead of every 2nd; after 12 s at >= 57 FPS DPR steps up 0.05 (to the cap). Bloom never comes back.
  */
 export class AdaptiveResolution {
   constructor(tier, deviceDpr = 1) {
     const T = TIERS[tier] || TIERS.mid; this.tier = tier;
     this.cap = Math.min(T.dprCap, deviceDpr || 1); this.floor = Math.min(this.cap, T.dprMin);
-    this.dpr = this.cap; this.bloom = T.bloom; this.slow = 0; this.fast = 0; this.changes = 0;
+    this.dpr = this.cap; this.bloom = T.bloom; this.shadowEvery = 2; this.slow = 0; this.fast = 0; this.changes = 0;
   }
-  /** Give one frame time in seconds. Returns 'bloom-off' | 'down' | 'up' | null. */
+  /** Give one frame time in seconds. Returns 'bloom-off' | 'down' | 'shadow-lazy' | 'up' | null. */
   sample(dt) {
     if (!(dt > 0) || dt > 0.25) return null;
     const fps = 1 / dt;
@@ -36,6 +37,7 @@ export class AdaptiveResolution {
       this.slow = 0;
       if (this.bloom) { this.bloom = false; this.changes++; return 'bloom-off'; }
       if (this.dpr > this.floor + 1e-6) { this.dpr = Math.max(this.floor, Math.round((this.dpr - 0.1) * 100) / 100); this.changes++; return 'down'; }
+      if (this.shadowEvery < 4) { this.shadowEvery = 4; this.changes++; return 'shadow-lazy'; }
     }
     if (this.fast >= 12) {
       this.fast = 0;

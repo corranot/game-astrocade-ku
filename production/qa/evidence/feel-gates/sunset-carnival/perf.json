@@ -1,10 +1,26 @@
 {
  "game": "sunset-carnival",
  "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
  "budget": {
-  "p50": 10,
-  "p95": 16.7,
-  "dprMax": 2
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
  },
  "realDeviceFps": "NOT ASSESSED",
  "code": {
@@ -25,17 +41,58 @@
   "shadows": false,
   "buf": 179712
  },
- "frames": 94,
+ "frames": 128,
  "mainThreadMs": {
-  "p50": 8.3,
-  "p95": 13.9,
-  "max": 17.8
+  "p50": 16.9,
+  "p95": 28.4,
+  "max": 48.2
  },
- "longTasks": 93,
- "softwareGlFps": 7.5,
+ "longTasks": 128,
+ "softwareGlFps": 10.3,
+ "hitches": 28,
+ "gpu": {
+  "callsP95": 55,
+  "trisP95": 97560,
+  "bufEnd": 179712
+ },
  "runtimeDowngradeSeen": true,
  "glErrors": [],
- "verdict": "PASS",
- "why": [],
- "errors": []
+ "verdict": "FAIL",
+ "why": [
+  "potato main thread p50 16.9 ms > 16.7",
+  "potato main thread p95 28.4 ms > 25",
+  "28 hitch(es): frame gap > 100 ms after the first 3 s",
+  "potato cold load: title at 5189 ms > 2000",
+  "potato cold load: interactive at null ms > 5000"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 8.3,
+   "p95": 15.5,
+   "max": 29
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 9.2,
+   "p95": 16.8,
+   "max": 22.5
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.15
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 1935,
+  "firstFrameMs": 1935,
+  "ttiMs": 2309
+ },
+ "load": {
+  "kB": 356,
+  "titleMs": 5189,
+  "firstFrameMs": 5189,
+  "ttiMs": null
+ },
+ "verdictRaw": "FAIL"
 }

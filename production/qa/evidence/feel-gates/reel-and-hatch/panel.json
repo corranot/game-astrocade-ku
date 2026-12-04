@@ -1,8 +1,40 @@
 {
  "game": "reel-and-hatch",
  "gate": "panel-tap-outside",
- "panels": [],
- "verdict": "NOT ASSESSED",
- "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
+ "panels": [
+  {
+   "phase": "play",
+   "button": "tGear SETTINGS",
+   "panelArea": 0.38,
+   "outsideTap": [
+    348,
+    12
+   ],
+   "landedOn": "DIV#pnSet",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "tGift GIFTS",
+   "panelArea": 0.37,
+   "outsideTap": [
+    348,
+    12
+   ],
+   "landedOn": "DIV#pnGift",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  }
+ ],
+ "verdict": "PASS",
  "errors": []
 }

@@ -214,10 +214,14 @@ auto-sync):
   lapor kamu kalo ada apa2 biar fast response" (03:36 WIB). Every thread tells the coordinator right away whenever
   anything happens: a blocker, an error, a CI failure, a delay, a usage limit, a decision needed, or a publish (and
   its live result), so the coordinator can respond fast. A one-line report is enough; don't hold it for the next result. Reconfirmed 2 Dec 2026, 02:52 WIB: "semua thread wajib lapor ke kamu biar bisa kamu awasin langsung" (every thread reports to the coordinator so it can watch them directly); scheduled-task runs bound to a thread report their events and any failure or usage-limit gap the same way.
-- **The team runs GitHub itself (Larisha, 30 Nov 2026).** Her words: "pokoknya github juga kalian para top pakar
-  super jenius yang atur kalo ada masalah" (03:42 WIB). CI failures, merge conflicts, stuck or draft PRs and
-  auto-merge are fixed by the thread or the coordinator without asking her, and reported to the coordinator. The
-  repo's CI and safety rules still hold: fix root causes, never skip or disable a test, never force-push shared history.
+- **The team runs GitHub itself (Larisha, 30 Nov 2026; automated 4 Dec 2026 — `.claude/rules/github-autonomy.md`).**
+  Her words: "pokoknya github juga kalian para top pakar super jenius yang atur kalo ada masalah" (03:42 WIB). CI
+  failures, merge conflicts, stuck or draft PRs and auto-merge are handled automatically first (`pr-keeper.yml` syncs
+  `BEHIND` PRs, resolves append-only `docs/lessons-log.md`/`rsi-scoreboard.md` conflicts via `tools/lessons-merge.mjs`,
+  and cleans merged orphan branches; `rsi-daily.yml` + `tools/github-rsi.mjs` measure 24 h health and roll up drop-in
+  lessons from `docs/lessons/`). Parallel threads drop new lessons in `docs/lessons/YYYY-MM-DD-<slug>.md` so PRs never
+  collide on `docs/lessons-log.md`. `Ruleset 28565636` stays strict: fix root causes, never skip tests, never force-push
+  shared history.
 - **Coordinator decides for waiting threads.** When a thread waits on an
   approval, a choice or a review, the coordinator makes that call itself, on
   the AAA expert team's best recommendation, without asking Larisha.
@@ -230,6 +234,42 @@ auto-sync):
   (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
   `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
   memory gets the short form, so the repo, memory and the coordinator stay in sync.
+- **Only a private-game publish needs her OK; execute everything else directly (Larisha, 4 Dec 2026, MANDATORY).**
+  Her words: "jangan terulang lagi, yang perlu izinku cuma publish game private, selain itu aku izinkan kamu eksekusi
+  semuanya langsung" (04:33 WIB). `publish_game` on a still-private game waits for her explicit yes; all other work
+  (code, PRs, merges, drafts, gates, audits, rules, public-game updates after review and QA) runs without asking and
+  is reported to the coordinator. This replaces the "May I write...?" and approval-wait steps for this project; the
+  quality and evidence preconditions stay. Threads report on events only (token-saving rule below). Deletes and account
+  changes still need her. Full rule: `.claude/rules/owner-autonomy.md`.
+- **Save tokens (Larisha, 4 Dec 2026).** Her words: "solusi hemat token dong" (07:36 WIB). Threads report only a
+  result, a blocker or a failure (no 30-minute status), in 5 lines or fewer: draft id, gate commit, PASS/FAIL, shot
+  path. Gates rerun only on the games a change affects; long jobs run in the background and wait silently; rules are
+  cited by path, not quoted. The quality bar is unchanged. Full rule: `.claude/rules/thread-efficiency.md` 6-7.
+- **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
+  (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
+  evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
+  per game), finds the top 3 root causes of wasted work or lost quality, applies one fix per cause (gate check, red-team
+  line, rule, brief template, lesson), measures it the next days in `docs/knowledge/rsi-scoreboard.md` and reverts what
+  did not help. Gates are never loosened. Full rule: `.claude/rules/rsi-loop.md`.
+- **Always upgrade knowledge (Larisha, 4 Dec 2026, MANDATORY).** Her words: "selalu upgrade knowledge" (04:43 WIB).
+  Every thread reads the newest `docs/knowledge/*-digest.md` before it starts and applies the rows for its game. New
+  techniques go into a dated digest with a source, the games they apply to and an evidence label (`[INFERRED]` until
+  measured on one of our games; `[SEEN]` only for Astrocade backend facts); a technique proven on our games moves
+  into the studio standard and, where a machine can check it, a gate or a red-team checklist line. A daily scheduled
+  task (about 02:00 UTC) checks backend/live changes, researches new techniques, writes the digest, opens a PR and
+  reports to the coordinator. Full rule: `.claude/rules/knowledge-upgrade.md`.
+- **Threads work smarter, not harder (Larisha, 4 Dec 2026).** Her question: "solusi supaya semua thread kerjanya
+  efektif efisien smarter not harder apa?" (04:40 WIB). Answer, binding on every thread: self-gate the latest draft
+  (feel-gates all, ui-lint, 4-mode touch audit, red-team checklist) before "ready"; one owner per shared tool; every
+  report names its draft id and gate commit, never old evidence; root cause before fix, no noise-chasing; long runs
+  sequential in the background; report on events only. Full rule: `.claude/rules/thread-efficiency.md`.
+- **Learn from every finding so it never repeats (Larisha, 4 Dec 2026, MANDATORY).** Her words: "kamu harus selalu
+  belajar dari semua temuan supaya gak terulang lagi kedepannya" (03:26 WIB). Every defect found (coordinator review,
+  red team, audit, gate, CI, live check, her own eye) is fixed AND gets, the same round, a lessons-log entry plus a
+  guard: an automated check (`tools/findings-check.js`, `tools/ui-lint.js` or the owning gate, with a self-test case)
+  where a machine can see it, else a line in `docs/red-team-checklist.md`, which every thread runs before calling a
+  draft ready. Gates are never loosened; a shared-gate change is re-run on Sunset Carnival, Kitty Winter Skate and
+  Reel & Hatch with before/after results. Full loop: `.claude/rules/learn-from-findings.md`.
 - **Pull the live game before working on it (lesson 65, 30 Nov 2026).** Wishes and edits made on Astrocade do not
   come back to the repo by themselves. Before any change to a published game, pull it and diff it against the repo's
   upload set (`tools/astrocade-upload-set.sh`); merge what only live has before building on top.
@@ -540,9 +580,14 @@ auto-sync):
   within 5 deg).
 - **Smooth on every device, visuals still AAA (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua performa fps
   wajib sangat lancar super mulus di semua device, tetap dengan kualitas visual super istimewa AAA maksimal"
-  (21:18 WIB). Main-thread frame time at 4x CPU p50 <= 10 ms and p95 <= 16.7 ms, pixel ratio <= 2 (kit 1.5), adaptive
+  (21:18 WIB). Main-thread frame time on the potato profile (10x CPU, 4 Dec 2026) p50 <= 16.7 ms and p95 <= 25 ms, pixel ratio <= 2 (kit 1.5), adaptive
   quality tiers that step down on sustained slow frames and keep the top tier AAA. Gate: `tools/perf-gate.js`; the
   real-device read (memory `real-gpu-fps-probe`) stays the final word, `[SEEN]` Optimal band `FEED_GAME_FPS` 40+.
+- **Potato phone is the FPS reference (Larisha, 4 Dec 2026, MANDATORY).** Her words: "acuan fps pake hp kentang aja"
+  (07:19 WIB). Every perf judgement uses a low-end Android phone, not a mid-tier one: `tools/perf-gate.js` defaults to
+  10x CPU, DPR 2 at 360x780 and Slow 4G, with budgets title <= 2 s, interactive <= 5 s, main thread p50 <= 16.7 ms and
+  p95 <= 25 ms, no gap > 100 ms, draw calls <= 150, triangles <= 200k, buffer <= DPR 1.5. Budgets are never loosened.
+  Full rule: `.claude/rules/potato-perf.md`.
 - **Tap outside closes a panel (Larisha, 3 Dec 2026, MANDATORY).** Her words: "saat panel terbuka & pemain tap area
   luar, itu artinya close panel, wajib ini" (21:19 WIB). With any panel, sheet or modal open, a tap outside it closes
   it, and that tap never reaches the game or a button under it (no ghost click). Gate: `tools/panel-close-check.js`.
@@ -575,6 +620,16 @@ auto-sync):
   tries to break it: honest pacing with real holds (no `finishAll` or teleports), every screen, every language, every
   past complaint. Any open P0 or P1 blocks ready. The report lists each finding with severity and a screenshot, in
   `production/qa/evidence/<game>/redteam-<date>/`. Check: `.claude/rules/aaa-studio-standard.md` 10.7.
+- **Always guide the player and keep them playing (Larisha, 4 Dec 2026, MANDATORY).** Her words: "pemain harus selalu
+  dikasih solusi, dipermudah, dipandu, dibimbing, dll dengan super jelas, super animatif, super menarik, untuk semua
+  game2ku yang masih private (kecuali jelly) mulai dari sekarang dan game2 baruku kedepan seterusnya ... supaya pemain
+  gak pernah kebingungan & boring lalu meninggalkan game" (06:58 WIB). Every private game except Jelly Bump Party, and
+  every new game: a goal line always says what to do now; a stuck detector brings an animated, labelled, non-blocking
+  hint that escalates and leaves when the player acts; every fail state shows a solution and a retry; every action has
+  juicy feedback; a hook map (first 10 s to D30) in every plan keeps something new coming and a next goal in reach;
+  engagement stays ethical (no fake timers, guilt or pay pressure). Gate: `node tools/guidance-check.js
+  prototypes/<game>` (in `tools/feel-gates.js all`). Full rule: `.claude/rules/player-guidance.md`, standard:
+  `docs/player-guidance-retention-standard.md`.
 
 ## Three.js Game Skills
 

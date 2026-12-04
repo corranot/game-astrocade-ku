@@ -1,8 +1,54 @@
 {
  "game": "paws-and-chaos",
  "gate": "panel-tap-outside",
- "panels": [],
- "verdict": "NOT ASSESSED",
- "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
+ "panels": [
+  {
+   "phase": "play",
+   "button": "plan: share card",
+   "panelArea": 0.18,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#shareScrim",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "plan: languages",
+   "panelArea": 0.17,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "DIV#stick",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "plan: mirror wardrobe",
+   "panelArea": 0.14,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "DIV#stick",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  }
+ ],
+ "verdict": "PASS",
  "errors": []
 }

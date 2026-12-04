@@ -10,12 +10,16 @@
 //  2. for 16 thumb angles (each followed by a closed-loop return to the first angle's start spot): press at the stick point,
 //     slide out to the radius, hold 2.6 s (software GL runs ~10-20 FPS; games clamp dt, so game time lags wall
 //     time and a turn-to-face vehicle needs the long hold); read the first settled window (3 steps within 3 deg) of the hero's world steps, project each at the hero's
-//     own spot through the camera, and compare the on-screen travel angle with the thumb angle.
+//     own spot through the camera AS IT WAS AT THAT MOMENT (measured while the thumb is still down, ~every 150 ms), and compare
+//     the on-screen travel angle with the thumb angle. A chase camera travels with a fast hero (Kitty: ~20 m per hold), so
+//     projecting early steps through the end-of-hold camera saw them from another distance and pitch and bent diagonals
+//     10-20 deg on games that are right frame by frame (Kitty, Reel, 3 Dec 2026).
 //     Also logged: the same move against the camera's ground basis (yaw only), which hides perspective
 //     foreshortening; the gate is the on-screen angle, as the player sees it.
 //  3. turn the camera (the plan's "cam" drag, else 1.2 s down then 1.2 s up so a chase camera swings),
 //     then 8 more angles.
-// Rows short of 65% of the free run (75th percentile) in BOTH screen and world travel are 'obstructed' (a wall slide), not measured.
+// Rows short of 65% of the free run (75th percentile) in BOTH screen and world travel AND off the bar are 'obstructed' (a wall slide);
+// every row not measured (obstructed, no travel) is retried once from the start spot.
 // FAIL: 2 or more measured angles > MAX_DEG (5) off (one is allowed as a bump), with at least 6 measured; NOT ASSESSED: no hero found or < 75% of angles measurable (walls).
 // Timing (how fast the direction settles) is logged only: software GL frame times are not a phone's.
 // Usage: node tools/joystick-check.js <gameDir> [--json]   plan: tools/gates/plans/<game>.json (start, stick, radius, cam)
@@ -110,19 +114,23 @@ async function run(dir) {
       // out of the reading on small decks (Sunset Carnival: the back rail is 3.5 u from spawn, a hold walks ~7 u).
       // No settled window: the last three steps, as before.
       const at = []; for (let t = 300; t <= HOLD - 140; t += 150) at.push(t);
-      const g = await hold(th, HOLD, at.map((t) => ({ at: t, fn: async () => [await A.ev(POS, best.k), await A.ev(() => window.__gates.frames.length)] })));
+      // each sample measures the step since the previous one right away, through the live camera: direction by the local
+      // screen Jacobian at the hero (a 0.05-unit step), screen travel by the chord; ground travel only (a hop is not a direction)
+      let last = null;
+      const g = await hold(th, HOLD, at.map((t) => ({ at: t, fn: async () => {
+        const q = await A.ev(POS, best.k), fr = await A.ev(() => window.__gates.frames.length); let m = null;
+        if (q && last) { const d = [q[0] - last[0], q[2] - last[2]], L = Math.hypot(d[0], d[1]);
+          if (L < 1e-4) m = { L: 0 }; else { const k = 0.05 / L, dm = await A.ev(MEASURE, [q, [q[0] + d[0] * k, q[1], q[2] + d[1] * k]]), cm = await A.ev(MEASURE, [last, [q[0], last[1], q[2]]]); m = { scr: dm.scr, yaw: dm.yaw, L, px: cm.px }; } }
+        last = q; return [q, fr, m]; } })));
       const p = at.map((t) => g[t][0]); if (p.some((x) => !x)) { await home(); return { deg: Math.round(th * 180 / Math.PI), phase, measured: false, why: 'hero gone' }; }
-      const st = []; // [screenErr, yawErr, worldLen] per step, null when the hero did not move
-      for (let i = 0; i + 1 < p.length; i++) { // ground travel only (y step 0): a hop or bob is not a direction
-        const d = [p[i + 1][0] - p[i][0], 0, p[i + 1][2] - p[i][2]], L = Math.hypot(d[0], d[2]); if (L < 1e-4) { st.push(null); continue; }
-        const k = 0.05 / L, m = await A.ev(MEASURE, [p[i + 1], [p[i + 1][0] + d[0] * k, p[i + 1][1], p[i + 1][2] + d[2] * k]]); st.push([wrap(m.scr - th), wrap(m.yaw - th), L]); }
+      const st = []; // [screenErr, yawErr, worldLen, screenPx] per step, null when the hero did not move
+      for (let i = 0; i + 1 < p.length; i++) { const m = g[at[i + 1]][2]; st.push(m && m.L ? [wrap(m.scr - th), wrap(m.yaw - th), m.L, m.px] : null); }
       const gi = fp ? 1 : 0, spread = (w) => { const v = w.map((x) => x[gi]); return Math.max(...v.map((x) => Math.abs(wrap((x - v[0]) * Math.PI / 180)))); };
       let w0 = -1; for (let i = 0; i + 3 <= st.length; i++) { const w = st.slice(i, i + 3); if (w.every(Boolean) && spread(w) <= 3) { w0 = i; break; } }
       const settled = w0 >= 0; if (!settled) w0 = Math.max(0, st.length - 3);
       const win = st.slice(w0, w0 + 3), steps = win.filter(Boolean);
       frames.push(g[at[Math.min(at.length - 1, w0 + 3)]][1] - g[at[w0]][1]);
-      const world = win.reduce((s2, x) => s2 + (x ? x[2] : 0), 0), q3 = p[Math.min(p.length - 1, w0 + 3)];
-      const span = await A.ev(MEASURE, [p[w0], [q3[0], p[w0][1], q3[2]]]), px = span.px, ms = at[Math.min(at.length - 1, w0 + 3)];
+      const world = win.reduce((s2, x) => s2 + (x ? x[2] : 0), 0), px = win.reduce((s2, x) => s2 + (x ? x[3] : 0), 0), ms = at[Math.min(at.length - 1, w0 + 3)];
       await A.wait(300); await home(); // every angle starts from the same spot, so drift never turns a later angle into a wall slide
       // first person: px is the camera projecting its own position, meaningless; world travel decides
       if (steps.length < 2 || (!fp && px < 4) || world < 0.05) return { deg: Math.round(th * 180 / Math.PI), phase, measured: false, why: 'no travel (wall or stop)', px: Math.round(px) };
@@ -141,7 +149,14 @@ async function run(dir) {
     // and a speed ramp alone only world travel, so an angle counts as obstructed only when both fall short
     const p75 = (f) => { const v = rep.rows.filter((x) => x.measured && x[f] != null).map((x) => x[f]).sort((a, b) => a - b); return v[Math.floor(v.length * 0.75)] || 0; };
     const freePx = p75('px'), freeW = p75('world'), dist = (x) => x.world, free = freeW; // first person: world travel (the camera's own projection is meaningless)
-    const fr = plan.freeRunMin || 0.65; for (const x of rep.rows) if (x.measured && (fp || x.px < freePx * fr) && (x.world == null || x.world < freeW * fr)) Object.assign(x, { measured: false, why: `obstructed: ${x.px} px / ${x.world} u vs ${freePx} px / ${freeW} u free run` });
+    // a short row whose direction still reads within the bar is measured (a slide that keeps the thumb's direction is
+    // still 1:1); only a short row that is also off the bar is a wall slide. Every row not measured gets one retry from
+    // the start spot, so a wall or a stop on the first try never leaves an angle unassessed (3 Dec 2026)
+    const fr = plan.freeRunMin || 0.65, short = (x) => (fp || x.px < freePx * fr) && (x.world == null || x.world < freeW * fr);
+    const slide = (x) => { if (x.measured && short(x) && Math.abs(fp ? x.yawErr : x.screenErr) > MAX_DEG) Object.assign(x, { measured: false, why: `obstructed: ${x.px} px / ${x.world} u vs ${freePx} px / ${freeW} u free run` }); return x; };
+    rep.rows.forEach(slide);
+    for (let i = 0; i < rep.rows.length; i++) { const x = rep.rows[i]; if (x.measured) continue;
+      await home(); const y = slide(await angle(x.deg * Math.PI / 180, x.phase)); y.retryOf = x.why; rep.rows[i] = y; }
     if (fp) for (const x of rep.rows) if (x.measured) { x.thirdPersonScreenErr = x.screenErr; x.screenErr = x.yawErr; }
     const ok = rep.rows.filter((x) => x.measured), worst = ok.reduce((m, x) => Math.max(m, Math.abs(x.screenErr)), 0), over = ok.filter((x) => Math.abs(x.screenErr) > MAX_DEG);
     rep.measured = `${ok.length}/${rep.rows.length}`; rep.framesPerWindow = frames.slice().sort((a, b) => a - b)[frames.length >> 1]; rep.maxScreenErrDeg = worst; rep.maxYawErrDeg = ok.reduce((m, x) => Math.max(m, Math.abs(x.yawErr)), 0);

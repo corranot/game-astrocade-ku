@@ -4,6 +4,8 @@
 // golden wet sheen that decays. Paint mode: rust/raw metal turns into lacquered colour. simplify() swaps to a plain
 // material once the surface is finished and dry (one texture read per pixel instead of three).
 
+import { toLite } from './staticMerge.js';
+
 export class DirtSurface {
   /**
    * @param {object} grid DirtGrid
@@ -93,7 +95,7 @@ totalEmissiveRadiance += vec3(1.0, 0.78, 0.45) * scWet * 0.10;`);
     const plain = this.mode === 'paint'
       ? new T.MeshStandardMaterial({ map: o.map || null, color: this.uniforms.uPaint.value.clone().multiplyScalar(0.95), roughness: 0.3, metalness: 0.15, envMap: o.env || null, envMapIntensity: o.envI ?? 0.6 })
       : new T.MeshStandardMaterial({ map: o.map || null, bumpMap: o.bump || null, bumpScale: o.bump ? 1.2 : 0, roughness: o.rough ?? 0.78, metalness: o.metal ?? 0, envMap: o.env || null, envMapIntensity: o.envI ?? 0.6, color: o.color || 0xffffff });
-    for (const ms of this.meshes) ms.material = plain;
+    toLite(plain); for (const ms of this.meshes) ms.material = plain;
     this.plain = plain; this.simple = true;
   }
 }

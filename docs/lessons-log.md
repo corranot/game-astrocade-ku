@@ -1603,7 +1603,244 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      drops scenery and still "passed"); three's "KHR_parallel_shader_compile not supported" notice on software GL is
      not a game error and is filtered.
 
-216. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
+216. **A tap outside a panel closes it, and the same finger must not press what was under it (Sunset Carnival,
+    3 Dec 2026).** *Asked:* the owner made tap-outside-to-close mandatory for every panel, a 1:1 joystick, smooth
+    frames on every device, a living AAA HUD and a special FTUE. *Worked:* panels close on the outside press (so a
+    lost lift still closes them) and that finger's lift and click are swallowed in the capture phase, so a button under
+    the panel (the audit taps the Shop button's own spot) never fires. *Broke:* a first version laid a clear shield
+    element over the screen; with no lift (reuse mode) it stayed 600 ms and ate the next tap (Exit, then Ride, failed).
+    A new press must end the swallow at once and reach its own target; the closing sheet drops its `.modal` class at once
+    and fades out. The kit `ToastMerger` (verbatim `hud-tactile.js`) queues big toasts one at a time and merges small
+    ones into a short stack; cash counts up with a coin arcing into the pill. A stick test drags at 8 angles x 3
+    headings by real touch and needs 0 deg error; it must stand at the most open plaza spot, because a wall slide
+    reads as a 9-20 deg error. Headless software GL starts CSS animations late, so motion strips pause the
+    animations at fixed times instead of racing screenshots, and an effect hides on its own `animationend`, not on a
+    timer. *Rule:* outside-close uses press + a swallow of that finger's lift/click, never a covering element; joystick checks run away from colliders; motion evidence is
+    sampled at fixed animation times.
+
+217. **A perf gate that passes because shaders failed to compile is not a pass; check the console and the picture**
+    (Sunset Carnival, 3 Dec 2026). *Broke:* to cut fragment cost on low-tier phones the standard materials were
+    switched to Lambert in place (`type`/`isMeshLambertMaterial`), but each kept the `STANDARD` shader define, so
+    about 38 programs failed to link (`dfgLUT`, `roughness` undeclared) and three.js skipped those draws. The perf gate
+    then read 7-8 ms p50 "PASS 3/3" because the carousel canopy, trees and deck were simply not drawn; the red-team
+    shot showed it as an odd flat band. *Worked:* drop `defines.STANDARD`/`PHYSICAL` on the switch (0 shader errors,
+    scenery back, low tier looks the same as the PBR shot), apply the same switch to hooked materials (kit vertex
+    tint, dirt wash, sway; hooks on PBR-only chunks just do not apply) and to the finished-surface swap, and build
+    rounded edges and bulbs with fewer segments on low tier (147K to 121K triangles). Honest result at 4x CPU: p50
+    8.7-9.4 ms, p95 15.0-16.6 ms, 3/3 PASS; the remaining spikes are software-GL stalls inside `renderer.render`, not
+    game JS. *Rule:* every perf run also records console errors (`WebGLProgram`, `VALIDATE_STATUS`) and a screenshot;
+    any shader error voids the perf result.
+
+218. **A portrait first-person view needs a narrower vertical FOV, and a fading hint pill reads as a ghost** (Sunset
+    Carnival review, 3 Dec 2026). *Broke:* a vertical FOV of 86 deg on a 360x780 screen spent ~35% of the frame on
+    empty foreground plaza; a glass hint pill caught mid-fade floated at 10% opacity in the sky; the FTUE tap hand sat
+    inside the ring over the button label; 40 px pills and a 32 px Skip were ui-lint WARNs. *Worked:* vertical FOV
+    capped at 76 deg with idle pitch 0.2 (rides fill the frame), finer plaza tiles, the vault notice as a stack toast,
+    the hand entering from the open side of the ring, 44 px pills and Skip (ui-lint 0 FAIL, 0 WARN). *Rule:* check the
+    idle frame's ground share and any fading UI at a fixed time, and keep FTUE pointers outside the target's label.
+
+219. **A gate's argv, a gate's camera, and a dither that hit the floor** (Reel & Hatch wave 6, 3 Dec 2026). *Broke:*
+    `perf-gate.js <dir> --json` read `--json` as the run length (NaN), measured 8 frames and looked like a hang; a
+    "speckle" at the treadmill edge was the hero see-through Bayer dither discarding floor fragments near the feet;
+    the joystick gate read 20 deg errors on rows that ended in a wall slide because it projected every early step
+    through the camera from the end of the hold, after the camera had followed the slide (the game read 2 deg with
+    the camera of each moment). *Worked:* reading the gate source before tuning; a heartbeat probe proved the window
+    was 0.5 s, not 12 s; splitting frame cost (sim 2 ms, render 7 ms at 4x, tiny pixel ratio only -1.5 ms) showed
+    the render tier was already at its floor, so the cuts had to be CPU: one sim step up to 1/15 s on slow frames,
+    hidden subtrees skip the matrix pass, a far instanced field hidden. Perf went from p50 10.4-11.5 to 9.0-9.7 ms.
+    Treadmill floaters summed into one label instead of one per stride. *Rule:* run a gate exactly as its own
+    `require.main` line expects; a see-through dither must stop at the hero's feet; a gate that judges motion must
+    project each sample with the camera of that sample (fix owned by the gates thread).
+
+220. **Every finding becomes a check, or it comes back** (owner rule, 4 Dec 2026, 03:26 WIB: "kamu harus selalu
+    belajar dari semua temuan supaya gak terulang lagi kedepannya"). *Broke:* the same defect classes kept coming
+    back in review across games and rounds (ghost text from a fading pill, the FTUE hand over a label, HUD icons
+    flipped edge-on by a looping rotateY, a start tap that also started play, a hero gliding long after the lift, a
+    perf "pass" on a build whose shaders failed, status relayed from an older run), because each was fixed only in
+    the game where it was seen. *Worked:* `tools/findings-check.js` (in `tools/feel-gates.js all`) now runs the
+    machine-visible ones on every game: boot, console errors, buttons without text, ghost text, edge-on icons, hand
+    over label, hero framed, idle drift, coast after lift (FAIL) and empty foreground, heavy HUD, symbol-only buttons
+    (WARN), every result stamped with its commit. A fixture (`tools/fixtures/findings/`) proves each DOM check fires
+    (`--self-test`). The ones only an eye can judge (aliasing, cut edges, primitive faces, garish textures, brand
+    lookalikes, VFX off tool tips, toggles with no state, near-camera props over controls, test scripts injecting
+    English) are lines in `docs/red-team-checklist.md`. First runs: Sunset Carnival PASS, Kitty Winter Skate FAIL coast
+    (still gliding 1.6 s after the lift, 12 units on top of 25 held), Reel & Hatch PASS (no `plan.hero` yet, so
+    framed/idle/coast NOT ASSESSED). An early read that Reel's start tap never left the title came from a build older
+    than wave 6 plus checked-in evidence from 15:56: re-run on the current main before believing any gate file.
+    Same night, perf verdicts flipped on host noise alone (Sunset FAIL then PASS, Reel p50 11 then 15.9 ms, no code
+    change): the perf gate now runs a fixed reference scene (`tools/fixtures/perf-ref`) right before and after the game
+    and reports NOT ASSESSED when the reference itself is over budget or 1.5x its healthy p50 while the game fails. *Rule:* `.claude/rules/learn-from-findings.md`:
+    a finding is closed only when the fix, the lesson and the guard (automated, else a checklist line) are merged;
+    gates are never loosened, a game that legitimately differs sets a documented plan value; WebGL canvases read back
+    blank without `preserveDrawingBuffer`, so pixel checks decode a real screenshot.
+
+221. **Smarter, not harder: the coordinator reviews only self-gated work** (owner question, 4 Dec 2026, 04:40 WIB).
+    *Broke:* the coordinator caught defects a gate would have caught, two threads edited the same gate, reports
+    relayed stale evidence files, perf was "fixed" against host noise, and threads went quiet for an hour. *Worked:*
+    `.claude/rules/thread-efficiency.md`: self-gate on the latest draft before "ready", one owner per shared tool,
+    draft id + gate commit in every report, root cause before fix, long runs sequential in the background, a status
+    at least every 30 minutes.
+
+222. **Always upgrade knowledge** (owner rule, 4 Dec 2026, 04:43 WIB: "selalu upgrade knowledge"). *Broke:* threads
+    re-learned the same three.js perf, camera and FTUE techniques each round, and research results lived only in chat.
+    *Worked:* `.claude/rules/knowledge-upgrade.md`: every thread reads the newest `docs/knowledge/*-digest.md` first;
+    each technique carries a source, the games it applies to and an evidence label (`[INFERRED]` until measured on our
+    games); proven ones move into the studio standard and a gate or checklist line; a daily scheduled task writes the
+    next digest. First digest: `docs/knowledge/2026-12-04-digest.md` (batching, skinned meshes, layout reads, perf
+    noise, chase camera, FTUE, HUD motion). Note: Reel & Hatch is on three.js r161, so BatchedMesh `addInstance`
+    (r166+) is not available there.
+
+223. **Count draw calls before tuning pixels: one baked mesh per static instanced family** (Reel & Hatch wave 6 perf,
+    3 Dec 2026). *Broke:* the 4x-CPU perf gate read p95 19-23 ms; pixel ratio was already at its floor, and a profile
+    showed the frame was per-draw GL work, not pixels or game logic. 52 draws at the spawn view: six pier instanced
+    families plus lamps, deco pairs per sea, three farm glass walls, a rim+arrow pair, a far hut sign 800 m away and
+    a neighbour farm's creatures 45 m off. *Worked:* bake static instanced families (matrix + instance colour into
+    vertex colour, sway pivots moved with the instance) into one mesh; one shared glass mesh for all farms; rim and
+    arrow as one RGBA vertex-coloured geometry; hide far neighbour farms with hysteresis and a grow-in; draw only the
+    camera-facing side of one-sided signs. 52 -> 30 draws (hero body, eyes and mouths also one skinned draw), same picture. *Rule:* before a perf round, run a
+    renderBufferDirect probe at the gate view and list every draw with its owner; merge or cull anything static,
+    far or back-facing first. A same-moment A/B (old build vs new, alternating order) is the only fair read on a
+    noisy cloud host.
+
+224. **A noise-guarded perf gate exposes thin margins: cut the work the slow tier still draws** (Sunset Carnival perf r3,
+3 Dec 2026). *Broke:* the approved draft read p95 17.0 ms on the guarded perf gate while the reference scene was
+healthy, so the earlier PASS had been host luck. *Worked:* two cuts that keep the look: the low tier builds a coarser
+coaster (sweep every 4th point, 5-sided rails, plain-box ties, 7-segment feet), and static scenery batches are keyed by
+material per ~22 m cell so a batch out of view is culled whole. Guarded perf then passed 3/3 (p95 13.0-14.0, reference
+p50 4.8-5.3). *Rule:* judge perf only on the guarded gate, run 3x; when margin is thin, merge per area (not per
+material across the whole map) so frustum culling still works.
+
+225. **Fixing the start view is not enough: every view the player is left in must frame the rides** (Sunset Carnival
+perf r3 review, 3 Dec 2026). *Broke:* the coordinator rejected shots where ~45% of the portrait frame was empty
+near cobblestone. The default start view was fine (17% near floor); the bad shots were a walked-to spot left looking
+slightly down (pitch -0.05, the same pose some ride exits set), 35% near floor. The r2 fix only raised the start pitch.
+*Worked:* in the open park, after 2.5 s with no look or move input the camera eases back up to the framing pitch
+(tuning in `game_config.json`), so any idle view settles with the rides filling the frame. *Guard:*
+`tools/findings-check.js` FAIL `groundband` (opt-in `plan.ground`): for each listed view setup, the share of screen rows
+whose centre ray meets the floor within 6 m must stay <= `max` (Sunset 0.25); self-test fixture case added. *Rule:* a
+framing fix is checked on the views a player ends up in (after walking, after a ride, after a panel), not only the spawn.
+
+226. **A tutorial step must be reachable by the real thumb, and its targets must stay in reach** (Paws & Chaos and
+    NEKO ZOOMIES feel round, 3 Dec 2026). NEKO's first-play balls sat to the left while its yarn trail led right, so
+    the "run to the yarn" step carried the kitten away and the "tap a ball" step pointed off screen; a batted ball then
+    rolled 5-7 m away. Fix: the trail runs behind the ball row, tutorial bats are half strength and any toy pounced
+    fills the first Purr-Meter. A spotlight whose target leaves the screen falls back to the hero, with the guide
+    arrow showing the way. Praise lives inside the coach card (a world float collided with +N floats in ui-lint), and
+    floats step around banners and the paw button. The spotlight hole moves by transform only (a radial-gradient
+    repaint every frame costs main-thread time). Touch-audit step files must keep lost-lift points off live buttons:
+    a stray pointerdown at (300, 120) landed on Skip and ended the tutorial in stuck mode. ui-lint without `HOST=1`
+    reads a game that needs the host stub as one flat colour (a false "dead band"). panel-close-check now ignores a
+    tutorial layer a first tap starts (learn-by-doing is ftue-check's job). Perf on a slower container: compare
+    against the previous build in the same container before blaming the change. Round 2 (coordinator review): near-camera props
+    and yarn balls covered the joystick; anything between the lens and the hero now fades (ghost material) or shrinks,
+    the same rule that stops the camera passing through blocks. Every HUD button got a text pill, and the mute and
+    language pills show their state. A share card pinned to a corner overlapped the quest row: centre it over a scrim,
+    close on an outside press in the capture phase. A start tap on PLAY must only start the game, and a second tap
+    on where PLAY was (the title still fading) must not pounce: ignore world presses for 600 ms after start.
+    *Rule:* in the touch audit a lost-lift press can itself start the game, so every later step must tolerate the
+    title being gone already. The shared joystick gate (main's first-settled-window version) failed both games in
+    their small, full room while a direct check (`tools/touch-audit/stick-dir.js`: real touch, the kitten's own
+    velocity projected through the game camera, furniture out of the way, 24 angles incl. after a camera turn)
+    read 0.4 deg worst: when a gate and a direct measurement disagree, report both and hand the gate case to its
+    owner instead of tuning the game or the plan until the gate goes green. Own 2x review of the final shots found two
+    more: a share card that opened the moment the tutorial ended covered the kitten (now 3 s later, after the
+    celebration, and the daily gift waits for it), and a kitten standing with its back to a wall got a steep 3-4 m
+    close shot looking down the wall. The camera swung round only when every look (high ones too) was cut under
+    2.2 m, and it eased per frame, so it stalled half-turned at the threshold. Fix: swing when the usual low look is
+    cut (`camera.swingBelow`), pick the smallest turn that gives the low look its full distance, and ease to it as a
+    goal (never while the thumb steers, so the stick stays 1:1). *Rule:* test camera framing with the hero placed
+    against each wall and corner, not only along the audit's path.
+
+227. **A faded occluder is still a blob, a fading title still reads as a ghost, and a gate that cannot see a panel is
+    not a pass** (Paws & Chaos and NEKO ZOOMIES coordinator review, 3 Dec 2026). Toys between the lens and the hero
+    were swapped to 22% see-through materials; over the joystick that read as a blurry brown smudge, and a golden fish
+    with its glow right by the lens was a bright blob behind Jump. Now they are hidden outright: their meshes move to
+    layer 1, which the camera, the shadow cameras and the tap raycaster never see (tutorial targets excepted). NEKO's
+    MEGA ZOOMIES title was white with a thin outline and faded over its last 0.4 s, so a shot in that window read as
+    ghost text; it now has a solid yellow fill, a thicker ink outline and a 0.15 s lift-out, and the audit shoots it
+    at full opacity. The panel gate saw no panel in either game (their cards open from game events, and their
+    language and share buttons are skipped by name), so it said NOT ASSESSED: plans can now list `panels` with the
+    script that opens each one and, for a small popup, its `selector`. NEKO's share card did not close on an outside
+    tap at all; it now does, and that press is swallowed. Re-running the gate on Sunset Carnival, Kitty Winter Skate
+    and Reel & Hatch caught a bug in this branch's earlier tutorial-layer filter: Kitty's `#app.ftue-on` matched it, so
+    every panel was skipped on the title screen; the filter now skips only tutorial layers that hold no canvas.
+    *Rule:* hide an occluder fully or not at all; shoot titles at their peak; a gate result of NOT ASSESSED gets a
+    plan hook, not a shrug.
+
+228. **World tags step aside for messages too, not only for HUD pills** (Reel & Hatch wave 6 shots, 4 Dec 2026). *Broke:*
+    at 360x780 three stacked toasts ("Running!", "Go deeper!", "Tide Vault is filling...") sat over the "TIDE VAULT 0%"
+    world tag, so half the tag's text peeked out beside a toast. *Cause:* `tagUnderHud` hid tags only under the listed
+    HUD pills; toasts and the banner were not in the list, and ui-lint never sees a toast burst. *Fix:* the banner joins
+    the list and every live toast box is added, re-read when the toast lane moves. *Rule:* any screen message (toast,
+    banner, pop) is an obstacle for world tags; check a burst moment by eye (red-team checklist).
+
+229. **A one-off touch fail that passes on rerun is a bug, not noise** (Reel & Hatch wave 6 touch reruns, 4 Dec 2026).
+    *Broke:* three one-off fails: HOP OFF in `reuse` mode, the treadmill step in `held` at 640, and a panel close in
+    `held`. *Causes:* (a) the audit waited a fixed 600 ms for a press that, with no lift, acts through the 450 ms
+    lost-lift fallback plus a frame; (b) the tutorial's last step leaves the Rod Shop open and the treadmill loop did not
+    close it; (c) a real game bug: the queued "NEW AURA" card (and a rank-up card) started while a panel was open, and
+    `.cutting .panel.on` hid that panel and its close button for the whole beat. *Fix:* the audit polls up to 2 s,
+    closes a leftover panel the way a player does, waits out a card before walking to the treadmill,
+    and counts only cut-free time toward the Aura Roll budget (cut timers are clamped at 0.1 s a frame, so a 3 s beat
+    took 15 s of wall time at 640 px under two parallel SwiftShader runs); the game holds unsolicited cards until no panel is open; the audit
+    waits out a card before the next button. *Rule:* read the shot of every one-off fail before calling it flaky; a
+    card or beat that the player did not cause never starts over an open panel. A new import added at the top of a
+    module's import list changed the bundle's evaluation order and broke boot (`AURA_BY` undefined); add new imports at
+    the end of the list, and boot-check a build before any long run.
+
+230. **One message, a light HUD column and a camera that fills the screen** (Reel & Hatch wave 6, coordinator visual
+    review, 4 Dec 2026). *Broke:* three toasts stacked under the banner and a floater in one centre block; the left HUD
+    column (cash, speed, quest, event) took about a quarter of the screen; an empty sand band sat between the hero and
+    the controls at 360x780. *Cause:* the toast lane kept up to 3 for 2.6 s; speed and quest pills were 60 px tall for
+    two short lines; the follow camera looked straight at the hero, so the hero sat at screen centre while the controls
+    fill the bottom third. *Fix:* one toast at a time (newest replaces, 1.6 s); pills 48 px (column 200 -> 173 px);
+    the view tilts up 0.15 rad after `lookAt` (tour landing eases into the same tilt) so the hero and bridge sit just
+    above the controls. *Rule:* on a phone the hero sits in the lower half, just above the thumb controls; one
+    message on screen at a time; the info column stays under about a fifth of the screen height.
+
+231. **Measure each step through the camera of that moment** (joystick gate, Kitty Winter Skate / Reel & Hatch,
+    3 Dec 2026). *Broke:* `tools/joystick-check.js` read the hero's early steps (300-750 ms) but projected them through
+    the camera as it was after the 2.6 s hold. A chase camera travels with a fast hero (Kitty cruises 10.5 u/s, ~20 m
+    per hold), so those steps were seen from another distance and pitch: diagonals bent 10-20 deg, the same angles every
+    run, on games that read 0-3 deg frame by frame through the live camera. Moving the spawn, tightening the camera and
+    adding friction did not change it; only measuring differently did. Rows that slid along a rail but kept the
+    thumb's direction were also thrown out as "obstructed", leaving games NOT ASSESSED. *Worked:* each sample measures
+    the step since the previous sample right away, through the live camera (local screen Jacobian for the direction,
+    chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
+    row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
+    player sees must sample the view at the moment it judges, never reconstruct it later from positions.
+
+232. **A goal line is not a stuck detector; skip must not remove the help** (player-guidance audit, 4 Dec 2026).
+    *Broke:* on the 4 private games a player who stopped touching for 12 s got no new help in 3 of 4 (HoloPop,
+    Sunset, Kitty); HoloPop's Skip on step 1 left the pack screen with no hand at all; Dish's out-of-trips card only
+    said "Tap Next Load"; Kitty's bail says only "Oops!". *Root cause:* the FTUE rule and gate checked that guidance
+    exists after the tutorial (a goal line or a trail), not that help reacts when the player is stuck or fails.
+    *What worked:* Dish's idle hand (6 s, small, animated, taps pass, gone on the next move). *Rule:* every private game
+    (not Jelly) and every new game has a stuck detector that escalates and clears on action, and every fail state
+    names the fix (`.claude/rules/player-guidance.md`); guarded by `tools/guidance-check.js` (self-test fixtures
+    `tools/fixtures/guidance/`) and the red-team "Guidance and retention" lines.
+
+233. **A gate that boots the game untouched must still read the plan's start taps** (findings-check, 4 Dec 2026).
+    *Broke:* `tools/findings-check.js` opened the game with `plan: { start: [] }` (so `open()` leaves it untouched) and
+    then read its start taps from that same emptied plan, so no start tap ever ran. Every game whose plan starts with a
+    tap (HoloPop's Play, Sunset, Kitty, Reel, Paws, NEKO) was judged on its title screen: HoloPop's HUD read 30% when the
+    shop itself is 49%, and Reel/Paws read WARNs on their title while their play view is clean. *Fix:* read the full
+    plan from `tools/gates/plans/<game>.json`, count the taps (`startTaps` in the report). *Guard:* the self-test
+    fixture plan has a start tap and the self-test FAILs unless it ran (watched failing on the old line first).
+    *Rule:* a gate that overrides a plan key for `open()` reads every other plan key from the file, never from the
+    overridden plan; each gate report says how many start taps ran.
+
+234. **Judge FPS on a potato phone, not a mid-tier one** (perf gate, Sunset Carnival, 4 Dec 2026). *Broke:* the perf
+    gate (4x CPU, DPR 3 screen, play only) passed Sunset Carnival (p50 4.4 / p95 8.1 ms) while Larisha's real phone
+    showed lag and a slow boot. The gate modelled a mid-tier phone, measured only steady main-thread time, and never
+    timed the cold load or counted frame gaps and GPU work. *Worked:* a potato profile as the default (10x CPU from
+    Lighthouse's low-end multiplier, DPR 2, Slow 4G, feed-shaped bundled load) with stricter budgets, frame-gap
+    hitches, draw calls / triangles / drawing buffer as a GPU proxy, and cold time-to-title / time-to-interactive.
+    The same Sunset build then reads FAIL: 7 gaps > 100 ms, title 5.0 s, interactive 17.7 s (reference 2.3 s).
+    *Rule:* perf budgets are set on the weakest phone a player brings, and a gate that passes what the owner sees
+    lagging is itself a finding (`.claude/rules/potato-perf.md`).
+
+235. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
     P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
     mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
     the gate failed at once: the veil closed the sheet on the press and the following click landed on the tab under it.
@@ -1614,7 +1851,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
     now takes in the tag).
 
-217. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
+236. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
     icon's idle glint and gain pop used `rotateY`, so a screenshot taken mid-flip showed the coin edge-on as a thin
     sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
     to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards
