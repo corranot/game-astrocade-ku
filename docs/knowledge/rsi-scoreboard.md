@@ -9,3 +9,16 @@ before the change (baseline) and after it. Verdict: `pending`, `kept`, `reverted
 | 2026-12-04 | Parallel PRs collide on `docs/lessons-log.md` tail + `automerge` race failures | Drop-in `docs/lessons/` + `tools/lessons-merge.mjs` + `pr-keeper.yml` + `automerge` retry | feat/github-autonomy-rsi | 4/6 PRs DIRTY, 2 automerge race fails/24h | | | pending |
 | 2026-12-04 | Uncached Playwright (~250 MB) re-downloaded every game PR (~4 min) | `actions/cache@v4` for `~/.cache/ms-playwright` + `~/.npm` in `checks.yml` | feat/github-autonomy-rsi | ~240 s setup/PR | | | pending |
 | 2026-12-04 | No automated 24 h GitHub health/RSI metric collector | `tools/github-rsi.mjs` + daily `rsi-daily.yml` scoreboard sync + deduped alert | feat/github-autonomy-rsi | 0 automated snapshots | | | pending |
+
+<!-- github-rsi-snapshot:start -->
+
+## Automated 24 h GitHub Health Snapshot
+
+- **Date (UTC):** `2026-12-04`
+- **Checks (24 h):** 73.1% pass (49 ok, 18 fail, 22 cancelled)
+- **Open PRs:** 3 total, **2 DIRTY** (0 stuck > 12 h)
+- **Branches:** 6 total, 1 orphan unmerged
+- **Lessons log:** 237 numbered (0 pending drop-in)
+- **Schedules:** Backend SEEN drift watch: ok (0.1h ago, 0 fail); Traffic snapshot: ok (11.8h ago, 0 fail); Auto Sync Game Studios & Skills: ok (26h ago, 0 fail)
+
+<!-- github-rsi-snapshot:end -->
