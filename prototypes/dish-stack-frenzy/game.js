@@ -1071,12 +1071,20 @@ class DishStackApp {
     const cur = getLang(), next = LANGS[(LANGS.indexOf(cur) + 1) % LANGS.length];
     this.s.lang = next; setLang(next); this.audio.ui(); this.applyLang(); this.save();
   }
-  /** First tap arms (3 s), second tap wipes the save and reloads as a brand-new player (FTUE again, sound on). */
+  /** First tap arms (3 s); the second wipes the save and restarts in place as a brand-new player (tutorial again,
+   * sound on, current language kept). No page reload: the host frame may block it. */
   resetProgress() {
     if (!this.resetArmed) { this.resetArmed = true; this.renderModal(); clearTimeout(this.resetT); this.resetT = setTimeout(() => { this.resetArmed = false; if (this.modal === 'menu') this.renderModal(); }, 3000); return; }
-    clearTimeout(this.resetT); this.resetArmed = false; // the bridge stops all saves of the old state
-    try { localStorage.clear(); sessionStorage.clear(); } catch (e) { /* storage blocked */ }
-    this.bridge.reset(createState()).then(() => location.reload());
+    clearTimeout(this.resetT); this.resetArmed = false;
+    const prevSet = this.s.equippedSet, lang = this.s.lang;
+    this.closeModal(); this.endFtue(false); this.wrapOpen = false; this.renderWrap();
+    if (this.shift && this.shift.fever.on) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); }
+    this.s = createState(); this.s.lang = lang; ensureDaily(this.s, Date.now()); rollWeek(this.s, Date.now());
+    this.rank = null; this.audio.setMuted(false); this.mods = playerMods(this.s, this.cfg);
+    if (this.s.equippedSet !== prevSet) this.dishes.setSet(this.s.equippedSet);
+    this.switchKitchen(1, false); // fresh kitchen: shelves and piles cleared
+    this.shiftNo = 0; this.newShift(true); // first-ever shift: the tutorial starts
+    this.bridge.reset(this.s);
   }
 
   toggleMute() { this.s.muted = !this.s.muted; this.audio.unlock(); this.audio.setMuted(this.s.muted); this.save(); if (this.modal === 'menu') this.renderModal(); }

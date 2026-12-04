@@ -10,3 +10,6 @@
   not pixels. Red-team line: "a weak phone shows the game sharp from the first frame".
 - **Also this round:** Menu "Reset progress" (tap twice) wipes the host save and reloads to the FTUE (verified: ftue 1,
   coins 0, muted false after reload); default volume 100% (owner rule in CLAUDE.md).
+- **Reset follow-up:** the first reset called `location.reload()` and she got an error on her phone right after the
+  second tap; the host frame does not allow a reload. Rule: never reload or navigate the page from game code; a reset
+  rebuilds state, scene and FTUE in place. Red-team line added.

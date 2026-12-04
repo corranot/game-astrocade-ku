@@ -86,16 +86,17 @@ export class SaveBridge {
     });
   }
 
-  /** Wipes the host save: stops further writes, waits for pending ones, deletes, then stores a fresh state. */
-  async reset(fresh) {
-    this.destroyed = true; if (this.saveTimer) clearTimeout(this.saveTimer); this.saveTimer = null;
-    await this.writeChain.catch(() => {});
-    try {
-      if (typeof lib !== 'undefined') {
-        if (lib.deleteUserGameState) await lib.deleteUserGameState();
-        if (lib.saveUserGameState) await lib.saveUserGameState(JSON.parse(JSON.stringify(fresh)));
-      }
-    } catch (e) { /* offline: the fresh write is best effort */ }
+  /** Wipes the host save after any pending write and stores the fresh state; the game keeps running. */
+  reset(fresh) {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = null; this.dirty = false; this.readDone = true; this.lastSubmitted = -1;
+    const snap = JSON.parse(JSON.stringify(fresh));
+    this.writeChain = this.writeChain.then(async () => {
+      if (typeof lib === 'undefined') return;
+      try { if (lib.deleteUserGameState) await lib.deleteUserGameState(); } catch (e) { /* the fresh write below still replaces it */ }
+      try { if (lib.saveUserGameState) await lib.saveUserGameState(snap); } catch (e) { /* offline: best effort */ }
+    });
+    return this.writeChain;
   }
 
   /** Submits the current ISO-week combo score (gated on readDone + 3s throttle unless force=true; reads userRank/isOwn). */
