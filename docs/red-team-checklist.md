@@ -111,6 +111,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
       back, move the finger: nothing is delivered or fired. AUTO: `node tools/ghost-check.js prototypes/<game>` (in
       `feel-gates.js all`: every DOM button and one panel level, long press vs tap); Dish Stack also runs
       `tests/ghost-steps.js` in all 4 modes (two fingers, pause mid-swipe) (lesson: 2026-12-04-dish-ghost-long-press).
+- [ ] **Nothing pops up under a busy thumb.** Tap the play area fast while a sheet, load card or panel opens by itself:
+      nothing on it is pressed (no Share, buy or Next). Tap 10 px off an object toward its neighbour: that exact object
+      is taken. AUTO for Dish: `tests/ghost-steps.js` steps 10-11 (lesson: 2026-12-04-dish-popup-ghost-tap).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 

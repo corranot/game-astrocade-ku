@@ -195,6 +195,12 @@ auto-sync):
   herself. Don't generate, render, propose or set a thumbnail (no
   `generate_thumbnail`, no `set_thumbnail`, no thumbnail candidate images), even
   when a plan or prompt in the repo lists one.
+- **A cover looks like the real gameplay (Larisha, 4 Dec 2026).** Her words: "thumbnail nya juga kok gak mirip sama
+  gameplay nya sih?" (23:47 WIB). A game's cover is built from a real in-game render (the actual scene, characters,
+  objects, art style and colours a player sees in the first seconds), framed to 2:3 and made eye-catching, never an
+  invented scene or a different style. Every cover is checked against a gameplay shot side by side before it is set.
+  Astrocade makes it ("kalo thumbnail itu suruh astrocade yang bikinin", 00:02 WIB 5 Dec): `generate_thumbnail` with a
+  real 2:3 gameplay render passed in `reference_upload_ids`, then `set_thumbnail` and `pull_game`.
 - **The title on a cover matches the game's title (Larisha, 2 Dec 2026).** Her words: "judul di thumbnail juga
   harus sama" (22:38 WIB). Any title text written on a game's thumbnail uses the game's current title word for word
   (a cover may show just the part before the colon, but never a different or older word). When a game is renamed,
@@ -302,6 +308,14 @@ auto-sync):
     SharedArrayBuffer and WASM threads do not (astrocade.com sends no COOP/COEP, `crossOriginIsolated` is false). Move
     work to a worker only when it costs real main-thread time; a WebGL frame read cannot leave the main thread.
     Evidence: `production/qa/evidence/dish-stack-frenzy/alive-share-2026-12-04/multithread.md`.
+  - **A tap comes only from the player's thumb, 1:1 where it landed.** "tap hanya boleh dari input jempol pemain",
+    "akurasi tap harus sangat presisi 1:1 sesuai titik yang di tap pemain": a button fires only for a press that started
+    on it (its own pointerdown, then its lift or click in the same press); the browser's click after a touch lands on
+    whatever is under the finger at the lift, so a sheet, card or panel that appears by itself mid-tap ignores presses
+    for its first 0.3 s and any press begun before it opened. A world tap takes the nearest object to the touch point
+    inside that object's own visual radius, never a different one "because it fits better", and no invisible hitbox is
+    larger than what it covers. Pointer coordinates map through the canvas rect in CSS px; feedback shows on the press;
+    `touch-action` is set so there is no tap delay. Guard: Dish `tests/ghost-steps.js` steps 10-11, all 4 finger modes.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays

@@ -38,3 +38,5 @@ she raises something new.
 - Share must send a card image (title, live scene, key numbers), not text only (Larisha 4 Dec: "kalo share kenapa gak ada kartunya?").
 - [ ] RTL languages flip only the text, never the layout: action bar, chips, icons and card composition stay as in English (lesson 2026-12-04-dish-rtl-text-only-share).
 - [ ] Share at peaks is a dismissible sheet (preview, Share, Later), never only a small chip, never auto-share (lesson 2026-12-04-dish-notices-share-pacing).
+- [ ] A tap comes only from the player's thumb and lands 1:1: no sheet or card that appears mid-tap takes the press, no world tap picks a neighbour (Larisha 4 Dec: "masih ada yang tiba2 suka ke tap sendiri"; lesson 2026-12-04-dish-popup-ghost-tap).
+- [ ] The cover is built from a real in-game render and matches the gameplay a player sees first (Larisha 4 Dec: "thumbnail nya juga kok gak mirip sama gameplay nya sih?").

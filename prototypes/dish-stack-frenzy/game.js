@@ -58,17 +58,29 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
  * click), or on click (mouse, keyboard, and the lost-lift shim when no lift ever comes); the second of the pair is
  * dropped. Returns an unbind function.
  */
-let lastTap = -1e9, pressSeq = 0, firedSeq = -1;
+let lastTap = -1e9, pressSeq = 0, firedSeq = -1, keySeq = -1, panelGuardAt = -1e9;
 // One action per press: every pointerdown or key press starts a new press, and only the first tap handler of a press
 // fires. A long press (the lost-lift shim's click at 450 ms, then the real lift or click) and a button re-rendered under
 // the finger (a buy row) would otherwise fire twice. Registered after the shim, so its click for the previous press
 // still counts for that press.
 addEventListener('pointerdown', () => { pressSeq++; }, true);
-addEventListener('keydown', () => { pressSeq++; }, true);
+addEventListener('keydown', () => { pressSeq++; keySeq = pressSeq; }, true);
+let PANEL_GUARD_MS = 300;
+/** Call when a panel or card appears by itself: presses that start in the next 0.3 s press nothing on it. */
+function armPanelGuard() { panelGuardAt = performance.now(); }
+/** A button fires only for a press that started on it: its own pointerdown (not inside the panel guard) and its lift
+ * or click in the same press. The browser's click after a touch lands on whatever is under the finger at the lift, so
+ * a sheet or card that appears mid-tap would otherwise take a press the player meant for the game. Keyboard clicks
+ * (Enter/Space) pass on their own key press. */
 function onTap(el, fn) {
-  let down = null;
-  const fire = (e) => { down = null; if (firedSeq === pressSeq) return; const t = performance.now(); if (t - lastTap < 450) return; firedSeq = pressSeq; lastTap = t; fn(e); };
-  const pd = (e) => { down = e.pointerId; };
+  let down = null, downSeq = -1;
+  const fire = (e) => {
+    down = null;
+    const own = downSeq === pressSeq || (keySeq === pressSeq && e && e.type === 'click' && !e.detail);
+    if (!own || firedSeq === pressSeq) return;
+    const t = performance.now(); if (t - lastTap < 450) return; firedSeq = pressSeq; lastTap = t; fn(e);
+  };
+  const pd = (e) => { if (performance.now() - panelGuardAt < PANEL_GUARD_MS) { down = null; downSeq = -1; return; } down = e.pointerId; downSeq = pressSeq; };
   const pu = (e) => {
     if (down === null || e.pointerId !== down) return; down = null;
     const r = el.getBoundingClientRect();
@@ -403,7 +415,7 @@ class DishStackApp {
       this.transT = this.cfg.shift.transitionSec;
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     } else if (end === 'wrap') {
-      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); this.parkToast(); this.chefLine = ''; this.pendingShare = null; this.wrapFresh = true; this.renderWrap(); this.wrapFresh = false; this.askChef();
+      this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); armPanelGuard(); this.parkToast(); this.chefLine = ''; this.pendingShare = null; this.wrapFresh = true; this.renderWrap(); this.wrapFresh = false; this.askChef();
       const wb = this.el && this.el.wrap.firstElementChild; if (wb) wb.classList.add('enter');
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     }
@@ -816,21 +828,17 @@ class DishStackApp {
     }
     return -1;
   }
-  /** Nearest dish under the finger; a matching dish within the forgiveness distance wins over a closer mismatch. */
+  /** The dish under the finger, 1:1: the nearest dish to the touch point, within its own visual radius. Never a
+   * different dish because it would match the stack (that made taps land on a dish the player did not touch). */
   hitSlot(x, y) {
-    const sh = this.shift, R = (this.cfg.input.hitRadius + this.cfg.input.forgiveness) * this.uiScale();
-    let best = -1, bd = 1e9, bestM = -1, bdM = 1e9;
+    const sh = this.shift, R = this.cfg.input.hitRadius * this.uiScale();
+    let best = -1, bd = 1e9;
     for (let i = 0; i < SLOTS; i++) {
       const v = this.views[i];
       if (!v || !sh.slots[i]) continue;
-      const p = this.project(v.x, v.y + 0.08, v.z), d = Math.hypot(p.x - x, p.y - y) - (i >= LOWER && sh.trayOpen ? 8 : 0);
-      if (d > R) continue;
-      if (d < bd) { bd = d; best = i; }
-      const d0 = sh.slots[i];
-      const m = !sh.stack.length || d0.type === 'gold' || d0.type === sh.stackType;
-      if (m && d < bdM) { bdM = d; bestM = i; }
+      const p = this.project(v.x, v.y + 0.08, v.z), d = Math.hypot(p.x - x, p.y - y);
+      if (d <= R && d < bd) { bd = d; best = i; }
     }
-    if (best >= 0 && bestM >= 0 && bestM !== best && bdM <= bd + this.cfg.input.forgiveness * this.uiScale()) return bestM;
     return best;
   }
   uiScale() { return clamp(Math.min(this.W / 360, this.H / 780) * 1.15, 1.15, 2.3); } // matches index.html --u (UI 15% larger on phones)
@@ -1538,7 +1546,7 @@ class DishStackApp {
   // ---------- modals ----------
   openModal(kind) {
     if (this.wrapOpen) return;
-    this.modal = kind; this.audio.ui(); this.gesture = null; this.panelAt = performance.now();
+    this.modal = kind; this.audio.ui(); this.gesture = null; this.panelAt = performance.now(); armPanelGuard();
     this.parkToast();
     if (kind === 'rank') { this.lb = null; this.bridge.getLeaderboard(10, (r) => { this.rank = r; }).then((list) => { this.lb = list; if (this.modal === 'rank') this.renderModal(); }); }
     this.renderModal();
@@ -1737,7 +1745,7 @@ function run(mode) {
       if (window.__bootFail) window.__bootFail(why);
     }
     // dev:start
-    window.__game = activeGame;
+    window.__game = activeGame; window.__armPanelGuard = armPanelGuard; window.__panelGuardMs = (ms) => { PANEL_GUARD_MS = ms; };
     // dev:end
   };
   if (window.THREE) go();

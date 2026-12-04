@@ -99,4 +99,49 @@ module.exports = async function steps(A) {
   c = await n(); A.check(c.openModal === 1, 'a normal tap on Upgrades still opens it (' + fmt(c) + ')');
   await A.tapEl('#modal [data-a="close"]').catch(() => g(() => window.__game.closeModal())); await A.wait(500);
   A.check(await g(() => !window.__game.modal), 'Close closes the panel');
+  // 10. a sheet that pops up under a busy thumb (share/upgrade sheets open by themselves at a load break, the wrap at
+  // a load end): a press that began before the panel appeared, or a quick tap right as it appears, presses nothing on it
+  await g(() => { const G = window.__game; if (G.modal) G.closeModal(); G.wrapOpen = false; G.renderWrap(); G.shareAsk = { moment: 'best', n: 6 }; G.openModal('share'); });
+  await A.wait(500);
+  const sg = await centre('#modal [data-a="share-go"]');
+  await g(() => window.__game.closeModal()); await A.wait(400);
+  A.check(!!sg, 'share sheet has its Share button');
+  if (sg) {
+    await reset(); await A.press(sg[0], sg[1]); await A.wait(60);
+    await g(() => { const G = window.__game; G.shareAsk = { moment: 'best', n: 6 }; G.openModal('share'); });
+    await A.wait(90); await A.lift(); await A.wait(700);
+    c = await n(); A.check(!c.modalAct && !c.share && !c.closeModal, 'a press begun before the sheet opened presses nothing on it (' + fmt(c) + ')');
+    await g(() => window.__game.closeModal()); await A.wait(400);
+    // the cloud host takes ~0.8 s per CDP round trip, so the guard is widened for this check only (the game uses 0.3 s)
+    await reset(); await g(() => { window.__panelGuardMs(2500); const G = window.__game; G.shareAsk = { moment: 'best', n: 6 }; G.openModal('share'); });
+    await A.wait(120); await A.tap(sg[0], sg[1]); await A.wait(700);
+    c = await n(); A.check(!c.modalAct && !c.share, 'a tap 0.12 s after the sheet appears presses nothing on it (' + fmt(c) + ')');
+    await A.shot('popup-guard');
+    await g(() => window.__panelGuardMs(300)); await reset(); await A.wait(2500); await A.tapEl('#modal [data-a="close"]'); await A.wait(600);
+    c = await n(); A.check(c.closeModal === 1 && await g(() => !window.__game.modal), 'a deliberate tap after the guard still works (' + fmt(c) + ')');
+  }
+  await g(() => { const G = window.__game; G.wrapOpen = true; G.wrapT = 99; G.panelAt = performance.now(); G.renderWrap(); });
+  const wn = await centre('#w-next');
+  await g(() => { const G = window.__game; G.wrapOpen = false; G.renderWrap(); }); await A.wait(300);
+  if (wn) {
+    await g(() => window.__panelGuardMs(2500)); await reset(); await A.press(wn[0], wn[1]); await A.wait(60);
+    await g(() => { const G = window.__game; G.wrapOpen = true; G.wrapT = 99; G.panelAt = performance.now(); window.__armPanelGuard(); G.renderWrap(); });
+    await A.wait(90); await A.lift(); await A.wait(150); await A.tap(wn[0], wn[1]); await A.wait(700);
+    await g(() => window.__panelGuardMs(300));
+    c = await n(); A.check(!c.nextLoad, 'the load card appearing under a busy thumb starts nothing (' + fmt(c) + ')');
+    await g(() => { const G = window.__game; G.wrapOpen = false; G.renderWrap(); });
+  } else A.check(false, 'load card has its Next button');
+  // 11. tap accuracy 1:1: a tap 12 px off a dish's centre (toward the next row) takes exactly that dish, never a
+  // neighbour that would match the stack
+  await g(() => { const G = window.__game; if (G.modal) G.closeModal(); G.wrapOpen = false; G.renderWrap(); if (G.shift.stack.length) G.dropAll(); const o = G.tapDish; window.__hit = []; G.tapDish = function (i, ...r) { window.__hit.push(i); return o.call(this, i, ...r); }; });
+  await A.wait(600);
+  const targets = await g(() => { const G = window.__game, sh = G.shift, out = []; for (let i = 0; i < 12 && out.length < 4; i++) { if (!sh.slots[i] || !G.views[i]) continue; const v = G.views[i], p = G.project(v.x, v.y + 0.08, v.z); out.push([i, p.x, p.y - 12]); } return out; });
+  let okHits = 0;
+  for (const [i, x, y] of targets) {
+    await g(() => { window.__hit = []; const G = window.__game; if (G.shift.stack.length) G.dropAll(); }); await A.wait(500);
+    const want = await g((j) => !!window.__game.shift.slots[j], i); if (!want) { okHits++; continue; }
+    await A.tap(x, y); await A.wait(400);
+    const h = await g(() => window.__hit.slice()); if (h.length === 1 && h[0] === i) okHits++; else console.log('  tap at dish', i, 'took', JSON.stringify(h));
+  }
+  A.check(targets.length >= 3 && okHits === targets.length, `taps 12 px off a dish take that exact dish (${okHits}/${targets.length})`);
 };
