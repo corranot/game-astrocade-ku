@@ -49,6 +49,7 @@ const I = {
   prev: { p: [['M15.5 4.5L6.5 12l9 7.5z', 'white']] },
   next: { p: [['M8.5 4.5l9 7.5-9 7.5z', 'white']] },
   timer: { p: [[C(12, 13.2, 7.8), 'white'], ['M10 2.4h4v2.6h-4z', 'pink']], l: [['M12 13.2V8.6M12 13.2l3 2', 'violet', 1.6]] },
+  more: { p: [['M3.5 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z', 'pink'], ['M12.5 5.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z', 'cyan'], ['M3.5 14.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z', 'gold'], ['M12.5 14.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z', 'violet']], hi: [C(6.6, 6.6, 0.9), C(15.6, 6.6, 0.9)] },
   medal: { p: [['M7.5 2.5h3.2l1.6 5-2.2 2.6zM16.5 2.5h-3.2l-1.6 5 2.2 2.6z', 'pink'], [C(12, 15, 5.6), 'gold']], hi: [STAR(12, 15.4, 0.8)] },
 };
 // the emoji each icon replaces, so markup written with an emoji still gets the game's own icon

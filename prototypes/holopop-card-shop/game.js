@@ -33,6 +33,7 @@ const DEFAULT_CFG = {
   economy: { priceMult: 1, packMult: 1, visitorGap: 1.6, clashChance: 0.22 },
   audio: { music: 0.42, sfx: 0.8 },
   cooldown: 3.5,
+  help: { popMs: 6000, handMs: 12000, spotMs: 22000, afterSkipMs: 1200 }, // stuck help steps (ms with no touch)
 };
 const DECOR = [ // fx: fraction of the visible frame, or bx: of the painting; fy: of the painting (counter edge 0.56, sill 0.47)
   { key: 'decor_lamp', fx: 0.76, fy: 0.562, h: 0.125 },
@@ -56,6 +57,10 @@ class HoloPopShop {
     this.destroyed = false;
     this.offs = [];
     this.rng = Math.random;
+    // any press resets the stuck help; the first press in a pack after a tutorial Skip ends the early hand
+    const touch = () => { this.lastTouch = performance.now(); if (this.mode === 'pack') this.helpUsed = true; };
+    window.addEventListener('pointerdown', touch, true);
+    this.offs.push(() => window.removeEventListener('pointerdown', touch, true));
     setLang(detectLang(navigator.languages || [navigator.language || 'en']));
     this.s = P.createState();
     this.readDone = false;
@@ -301,39 +306,47 @@ class HoloPopShop {
   // ---------- chrome
   buildChrome() {
     const hud = this.hud;
-    hud.setTools([
-      { k: 'vip', icon: '🎉', label: t('t_vip'), fn: () => this.sheetVip() },
-      { k: 'box', icon: '💎', label: t('t_box'), fn: () => this.sheetPrism() },
-      { k: 'decor', icon: '🪴', label: t('t_decor'), fn: () => this.sheetDecor() },
-    ], [
-      { k: 'rank', icon: '🏆', label: t('t_rank'), fn: () => this.sheetRank() },
-      { k: 'photo', icon: '📸', label: t('t_photo'), fn: () => this.sharePoster(this.bestCard()) },
-    ]);
+    // a light HUD: VIP (the week's event) and More in the top bar; Decor, Rank, Photo and Sound live in the More sheet, and the
+    // Prism Box sits on the mat beside the held card
+    hud.setTools([], []);
     hud.setTabs([
       { k: 'shop', icon: '🛍️', label: t('tab_shop'), fn: () => this.go('shop') },
       { k: 'packs', icon: '🎁', label: t('tab_packs'), fn: () => this.sheetPacks() },
       { k: 'album', icon: '📖', label: t('tab_album'), fn: () => this.go('album') },
       { k: 'polish', icon: '✨', label: t('tab_polish'), fn: () => this.go('polish') },
     ], 'shop');
-    // sound sits at the end of the top bar, so the tool columns stay short on 16:9 screens
-    const top = this.ui.querySelector('.top');
-    const snd = hud.button('pill snd', this.s.mute ? '🔇' : '🔊', t(this.s.mute ? 't_mute' : 't_sound'), () => this.toggleMute());
-    snd.dataset.k = 'sound';
-    top.appendChild(snd);
+    // More closes the top bar on the right, where Sound used to sit
+    // VIP (the week's event, with its ready dot) and More close the top bar on the right: one row of chrome, nothing on the sides
+    const vip = hud.button('pill snd', '🎉', t('t_vip'), () => this.sheetVip());
+    vip.dataset.k = 'vip';
+    const more = hud.button('pill snd', 'more', t('t_more'), () => this.sheetMore());
+    more.dataset.k = 'more';
+    this.ui.querySelector('.top').append(vip, more);
+  }
+  /** The More sheet: Decor, Rank, Photo and Sound as big labelled tiles. */
+  sheetMore() {
+    const tiles = [
+      ['decor', '🪴', t('t_decor')], ['rank', '🏆', t('t_rank')], ['photo', '📸', t('t_photo')],
+      ['sound', this.s.mute ? '🔇' : '🔊', t(this.s.mute ? 't_mute' : 't_sound')],
+    ].map(([k, i, l]) => `<button class="tool more-t" data-m="${k}"><span class="i">${i}</span><span class="lbl">${esc(l)}</span></button>`).join('');
+    const body = this.hud.sheet(t('t_more'), `<div class="moregrid">${tiles}</div>`);
+    body.querySelectorAll('[data-m]').forEach((b) => this.hud.tap(b, () => {
+      const k = b.dataset.m;
+      if (k === 'sound') { this.toggleMute(); this.sheetMore(); return; }
+      this.hud.closeSheet(true);
+      if (k === 'decor') this.sheetDecor();
+      else if (k === 'rank') this.sheetRank();
+      else this.sharePoster(this.bestCard());
+    }));
   }
   toggleMute() {
     this.s.mute = !this.s.mute;
     this.audio.setMuted(this.s.mute);
-    const b = this.hud.el('sound');
-    if (b) {
-      b.querySelector('.i').innerHTML = ico(this.s.mute ? 'soundOff' : 'soundOn');
-      b.querySelector('.lbl').textContent = t(this.s.mute ? 't_mute' : 't_sound');
-    }
     this.save();
   }
   syncCounts() {
     const s = this.s;
-    this.hud.setCounts(s.coins, s.flakes, s.level, s.xp / P.xpForLevel(s.level));
+    this.hud.setCounts(s.coins, s.flakes, s.level, s.xp / P.xpForLevel(s.level), s.xp, P.xpForLevel(s.level));
     const key = P.todayKey();
     // at most one red dot at a time, the most valuable thing to do next
     const want = [
@@ -517,6 +530,7 @@ class HoloPopShop {
       this.visitor.arrive(P.VIP[vipDay].who, () => this.renderCounter());
       return;
     }
+    this.rematched = false; // a new visitor brings a new duel offer, with its own rematch
     this.cu = P.makeCustomer(this.s, this.rng, { visitors: 3, priceMult: this.cfg.economy.priceMult, clashChance: this.cfg.economy.clashChance });
     if (this.s.packsOpened < 2 || !this.s.tut.sold) this.cu.clash = false;
     if (this.cu.clash) this.s.duelSeen = true;
@@ -542,7 +556,7 @@ class HoloPopShop {
       const v = P.VIP[this.cu.vip];
       const pre = (this.vipPre = this.vipPre || {});
       if (!pre[v.who] && assetUrl(v.who)) (pre[v.who] = new Image()).src = assetUrl(v.who); // the gift sheet's portrait is ready when it opens
-      const el = hud.add(`<div class="bubble in vipcard"><div class="tag">${esc(t('vip_hello'))}</div><div class="vipbig">${ico('gift')}</div><div class="tag">${esc(t('vip_day', { n: this.cu.vip + 1 }))}</div></div>`);
+      const el = hud.add(`<div class="bubble in vipcard"><div class="vipbig">${ico('gift')}</div><div class="tag">${esc(t('vip_day', { n: this.cu.vip + 1 }))}</div></div>`);
       this.placeBubble(el, sp);
       const row = hud.add('<div class="haggle"></div>');
       row.appendChild(hud.button('hg gift', 'gift', t('vip_claim'), () => this.claimVip()));
@@ -743,14 +757,32 @@ class HoloPopShop {
       this.haptic('success');
     }
     this.dimTarget = 0.3; // both rows of the duel stay readable behind the result
+    // a loss says why and how to win next time, and offers one rematch (once per duel offer, so it is no coin farm)
+    let again = false;
     this.rewardSheet(res.win ? t('cl_win') : t('cl_lose'), parts, () => {
       this.handleLevels(lv);
       this.mode = 'shop';
       if (this.view) this.view.dispose();
       this.view = null;
+      if (again) return this.go('clash');
       this.go('shop');
       if (res.win) this.openFreePack(rw.pack);
     }, null, true);
+    if (!res.win) {
+      const c = this.view && this.view.c, lost = res.lanes.findIndex((r, l) => !r.win && c && c.lanes[l].kind === 'element');
+      const tip = lost >= 0 ? t('cl_tip_elem', { e: t('el_' + c.lanes[lost].element) }) : t('cl_tip_pow');
+      const rw2 = this.hud.S.querySelector('.reward');
+      if (rw2) {
+        rw2.insertAdjacentHTML('afterbegin', `<div class="cl-hint"><span class="i">${ico('bolt')}</span><span class="lbl">${esc(tip)}</span></div>`);
+        if (!this.rematched) {
+          const b = document.createElement('button');
+          b.className = 'big violet cl-again';
+          b.innerHTML = `<span class="i">${ico('swords')}</span><span class="lbl">${esc(t('cl_again'))}</span>`;
+          rw2.appendChild(b);
+          this.hud.tap(b, () => { this.rematched = true; again = true; this.hud.closeSheet(); });
+        }
+      }
+    }
     // on short screens the board slides up so the score row stays clear of the result sheet
     const sh = this.hud.S.querySelector('.sheet');
     const pills = this.view && this.view.ui ? [...this.view.ui.querySelectorAll('.vs')] : [];
@@ -869,21 +901,26 @@ class HoloPopShop {
     if (this.s.tut.polish || this.s.tut.skip) {
       const hh = this.heldHome();
       const cw = hh.h / 1.4;
-      [[-1, 'box', `<img src="${assetUrl('prism_box') || ''}" alt="">`, t('t_box'), () => this.sheetPrism()],
+      [[-1, 'box', img('prism_box') || `<span class="pad">${ico('gem')}</span>`, t('t_box'), () => this.sheetPrism()],
         [1, 'pad', `<span class="pad">${ico('sparkle')}</span>`, t('tab_polish'), () => this.go('polish')]].forEach(([side, k, art, label, fn]) => {
         if (k === 'pad' && this.hud.L.querySelector('.duel')) return; // the duel offer takes that corner of the mat
         const sp = this.stage.toScreen(side * (cw / 2 + (360 - cw / 2) / 2), hh.y);
         const el = this.hud.button(`matprop ${k}`, art, label, fn);
+        el.dataset.k = k; // the Prism Box on the mat carries its own ready dot
         this.hud.L.appendChild(el);
         el.style.left = `${sp.x}px`;
         el.style.top = `${sp.y}px`;
       });
     }
+    const empty = this.s.display.map((id, i) => (id < 0 ? i : -1)).filter((i) => i >= 0);
+    const showTag = empty.length === this.s.display.length ? empty[Math.floor(empty.length / 2)] : empty[0]; // one "Showcase" label per row of empty stands
     this.s.display.forEach((id, i) => {
-      // an empty stand says what it is for; a filled one names its card in readable type under it
+      // an empty stand says what it is for (one label for the row); a filled one names its card in readable type under it
+      if (id < 0 && i !== showTag) return;
       const p = this.standPos[i];
       const sp = this.stage.toScreen(p.x, p.y - this.cfg.showcase.cardWidth * 0.7 - 4);
       const el = this.hud.add(`<div class="standtag${id >= 0 ? ' named' : ''}"><span class="lbl">${esc(id >= 0 ? CARDS[id].name : t('a_show'))}</span></div>`);
+      el.dataset.i = i;
       el.style.left = `${sp.x}px`;
       el.style.top = `${sp.y}px`;
     });
@@ -1114,7 +1151,7 @@ class HoloPopShop {
     const a = this.stage.toScreen(p.x - w / 2, p.y + h / 2), b = this.stage.toScreen(p.x + w / 2, p.y - h / 2);
     const r = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
     // the spotlight takes in the stand's name tag too, so its ring never cuts through the label
-    const q = this.hud.rectOf(this.hud.L.querySelectorAll('.standtag')[i]);
+    const tg = this.hud.L.querySelector(`.standtag[data-i="${i}"]`), q = tg && this.hud.rectOf(tg);
     if (!q) return r;
     const x = Math.min(r.x, q.x), y = Math.min(r.y, q.y);
     return { x, y, w: Math.max(r.x + r.w, q.x + q.w) - x, h: Math.max(r.y + r.h, q.y + q.h) - y };
@@ -1159,18 +1196,52 @@ class HoloPopShop {
     let el = null;
     if (this.mode === 'shop' && (s.tut.polish || s.tut.skip) && !this.hud.sheetOpen && !this.inspectView && !this.cine.busy) {
       const sell = this.ui.querySelector('.hg.ok:not(.off)');
-      el = (sell && this.cu && P.spare(s, this.cu.want) > 0 && sell) || this.ui.querySelector('.duel') || (this.ui.querySelector('.tool .dot, .tab .dot') || {}).parentElement || null;
+      el = (sell && this.cu && P.spare(s, this.cu.want) > 0 && sell) || this.ui.querySelector('.duel') || (this.ui.querySelector('.pill .dot, .tool .dot, .tab .dot') || {}).parentElement || null;
     }
     if (el === this.nudged) return;
     if (this.nudged) this.nudged.classList.remove('nudge');
     this.nudged = el;
     if (el) el.classList.add('nudge');
   }
+  /**
+   * Stuck detector, every mode: no touch for 6 s pops the goal line and pulses the next control, 12 s brings an
+   * animated hand doing the move, 22 s a soft spotlight and one sentence. After a tutorial Skip the first pack's
+   * hand comes at once, so skipping the dim never skips the help. Any press clears it.
+   */
+  updateStuck(now) {
+    const s = this.s, H = this.cfg.help;
+    if (!this.lastTouch) this.lastTouch = now;
+    const quiet = this.mode === 'title' || this.tutKey || this.hud.sheetOpen || this.cine.busy || this.inspectView;
+    const tg = quiet ? null : this.helpTarget();
+    const idle = now - this.lastTouch;
+    const early = this.mode === 'pack' && s.tut.skip && !this.helpUsed; // just skipped: show the move straight away
+    // after a skip the hand is up at once, so the spotlight comes one step sooner (at handMs) for a player still stuck
+    const lv = quiet ? 0 : idle >= (early ? H.handMs : H.spotMs) ? 3 : idle >= H.handMs || (early && idle >= H.afterSkipMs) ? 2 : idle >= H.popMs ? 1 : 0;
+    if (lv !== this.helpLv || lv >= 2) this.hud.idleHelp(lv, tg && tg.rect, tg ? tg.text : '', tg ? tg.g : 'tap', this.nudged || null);
+    this.helpLv = lv;
+  }
+  /** What the stuck help points at in the current mode: { rect(), text, g } or null (then only the goal line pops). */
+  helpTarget() {
+    const goal = () => (this.ui.querySelector('#goal-t') || {}).textContent || '';
+    const dom = (el, g = 'tap') => el && { rect: () => this.hud.rectOf(el), text: goal(), g };
+    const v = this.view;
+    if (this.mode === 'pack' && v) {
+      if (v.phase === 'rip') return { rect: () => v.tearRect(), text: t('g_rip'), g: 'swipe' };
+      if (v.phase === 'peel' && v.next < v.cards.length) return { rect: () => v.cardRect(), text: t('g_peel'), g: 'tap' };
+      if (v.collectEl) return { rect: () => this.hud.rectOf(v.collectEl), text: t('collect'), g: 'tap' };
+      return null;
+    }
+    if (this.mode === 'polish' && v && v.cardRect) return { rect: () => v.cardRect(), text: t('g_polish'), g: 'rub' };
+    if (this.mode === 'clash' && v && v.phase === 'place') return v.goEl ? dom(v.goEl) : { rect: () => v.handRect(), text: goal(), g: 'tap' };
+    if (this.mode === 'shop') return dom(this.nudged || this.ui.querySelector('.hg.ok:not(.off)') || this.hud.el('packs'));
+    return null;
+  }
   skipTut() {
     Object.assign(this.s.tut, { rip: true, sold: true, show: true, polish: true, skip: true });
     this.save();
     this.hud.unspot();
     this.tutKey = null;
+    this.helpUsed = false; // the Skip press itself is not the move: the hand still shows it
   }
 
   // ---------- input
@@ -1334,6 +1405,7 @@ class HoloPopShop {
     if (this.inspectView) this.inspectView.update(dt);
     this.stage.update(dt, rawDt);
     this.updateTut();
+    this.updateStuck(now);
     if (!this.countT || now - this.countT > 250) {
       this.countT = now;
       this.syncCounts();

@@ -78,6 +78,17 @@ Add a line (with its lesson number) every time review or red team finds somethin
       FTUE ends, after each camera beat eases back, and after each panel closes; the hero and the goal are framed in
       each (225; RSI 4 Dec 2026).
 - [ ] Floor tier (potato, sun shadows off) still grounded and detailed: every grounded object (hero, props, trees) has a contact shadow, and the snow/ground by the lens has surface detail, no flat band (lesson drop-in `docs/lessons/2026-12-04-kitty-floor-tier-grounding.md`).
+- [ ] **Fail and stuck screens read fully**: force each fail/loss/out-of-moves screen and idle 25 s on each mode; the
+      fix line wraps (no cut text), every hint tip sits inside the screen, and the hand/spotlight point at a visible
+      control (lesson 2026-12-04-skip-keeps-help).
+- [ ] **Title and logo text clean at 2x**: crop every title/logo at 2x; no lines inside letters, no fallback font, no
+      broken-image icon anywhere on the screen (lessons 2026-12-04-broken-img-empty-src, -no-stroke-see-through-fill).
+- [ ] **FTUE step reads once and clearly**: crop the first FTUE step at 2x; the hand's own label sits beside the wrist,
+      never under the fingertip; the card (or a stuck-help bubble) and the goal line never say the same thing at once
+      (AUTO for the FTUE card: findings `dupe`; the stuck bubble gives advice, not the goal again);
+      the spotlight has a sharp edge and the dim outside keeps the scene readable (lesson 2026-12-04-ftue-goal-said-twice).
+- [ ] **No empty meters**: every progress bar on the HUD shows a visible fill and its number (for example 5/70), even
+      at zero progress; an empty grey slot reads as broken (same lesson).
 - [ ] Text on a flashing, pulsing or glowing surface keeps contrast >= 3:1 at the animation's brightest frame, not only at rest (Kitty goal flash, 2026-12-04-kitty-goal-flash-contrast).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)

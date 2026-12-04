@@ -20,40 +20,8 @@
   },
   {
    "phase": "title",
-   "button": "b-sets Sets",
-   "panelArea": 0.52,
-   "outsideTap": [
-    12,
-    12
-   ],
-   "landedOn": "DIV",
-   "closed": true,
-   "reachedGame": false,
-   "otherClicks": [],
-   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
-   "verdict": "PASS",
-   "why": ""
-  },
-  {
-   "phase": "title",
-   "button": "b-vault Vault",
-   "panelArea": 0.23,
-   "outsideTap": [
-    12,
-    12
-   ],
-   "landedOn": "DIV",
-   "closed": true,
-   "reachedGame": false,
-   "otherClicks": [],
-   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
-   "verdict": "PASS",
-   "why": ""
-  },
-  {
-   "phase": "title",
-   "button": "b-rank Rank",
-   "panelArea": 0.38,
+   "button": "b-menu Menu",
+   "panelArea": 0.16,
    "outsideTap": [
     12,
     12
@@ -84,40 +52,8 @@
   },
   {
    "phase": "play",
-   "button": "b-sets Sets",
-   "panelArea": 0.52,
-   "outsideTap": [
-    12,
-    12
-   ],
-   "landedOn": "DIV",
-   "closed": true,
-   "reachedGame": false,
-   "otherClicks": [],
-   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
-   "verdict": "PASS",
-   "why": ""
-  },
-  {
-   "phase": "play",
-   "button": "b-vault Vault",
-   "panelArea": 0.23,
-   "outsideTap": [
-    12,
-    12
-   ],
-   "landedOn": "DIV",
-   "closed": true,
-   "reachedGame": false,
-   "otherClicks": [],
-   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
-   "verdict": "PASS",
-   "why": ""
-  },
-  {
-   "phase": "play",
-   "button": "b-rank Rank",
-   "panelArea": 0.38,
+   "button": "b-menu Menu",
+   "panelArea": 0.16,
    "outsideTap": [
     12,
     12

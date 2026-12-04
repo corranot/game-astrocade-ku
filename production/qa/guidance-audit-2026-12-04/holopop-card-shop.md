@@ -21,3 +21,21 @@ Draft 01M8YKS6G01HW5R1F79ES8VZF7, code PR 602 @ c5a2976. Gate: FAIL (stuckHint).
    ("Shop Lv 3: Ocean series") so the near goal is concrete (G5.2) `[INFERRED]`.
 6. **NOT ASSESSED: the pack art did not render in the cloud's software GL** (blank pack in the gate shots). Most likely
    a software-GL limit; the red team checks it on the real draft.
+
+## Fixes (recheck thread, 4 Dec 2026)
+
+guidance-check: **PASS** on the empty-save Skip path (plan `tools/gates/guidance-plans/holopop-card-shop.json`,
+`save: null`, fail hook = forced duel loss); the mid-game shop path also PASSes and escalates (goal pop -> hand ->
+spotlight). Code: branch `claude/project-thread-m0ysxu`.
+
+1. **P0 fixed: help survives Skip.** Skip resets the "move done" flag (the Skip press is not the move), so the
+   animated swipe hand is on the pack 1.2 s after Skip; a player still idle gets the spotlight and one sentence at 12 s.
+2. **P1 fixed: stuck detector in every mode** (`updateStuck`, `helpTarget`, `cfg.help`): 6 s idle pops the goal line
+   and pulses the nudged control, 12 s an animated hand doing the move on the target (pack swipe, card tap, Collect,
+   polish rub, duel card/Go, shop next control), 22 s a soft spotlight plus one sentence. Quiet on the title, tutorial,
+   open sheets, beats and inspect; any press clears it. Elements are `hint-pop`, `hint-nudge`, `hint-finger`,
+   `hint-spot`, `hint-tip`.
+3. **P1 fixed: a lost duel names the fix.** The loss sheet leads with "Your Fire lane lost: put a Fire card there for
+   +2 power." (or "play your strongest cards first" when no element lane lost) and one **Try again** per rival, which
+   reopens the duel (once per visitor, so it is no coin farm). The line wraps at 360 px.
+4. P2 (daily gift, next-unlock tease): not in this round; open for the next HoloPop round.

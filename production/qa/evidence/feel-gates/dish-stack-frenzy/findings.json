@@ -1,0 +1,18 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "findings",
+ "commit": "048d3d06+dirty",
+ "at": "2026-12-04T04:08:08.524Z",
+ "startTaps": 1,
+ "fail": [],
+ "warn": [],
+ "na": [
+  "framed, idle, coast: no plan.hero",
+  "groundband: no plan.ground"
+ ],
+ "groundLumaStdev": 45.9,
+ "hudCover": 0.205,
+ "errors": [],
+ "verdict": "PASS",
+ "why": []
+}
