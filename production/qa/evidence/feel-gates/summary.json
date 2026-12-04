@@ -105,10 +105,10 @@
   },
   "perf": {
    "verdict": "FAIL",
-   "why": "potato cold load: interactive at null ms > 5000; host too noisy to judge play: reference p50 10/13 ms, p95 14.3/23.5 ms, hitches 0/0 (healthy ~8); re-run; unverified: potato main thread p50 23.7 ms > 16.7; unverified: potato main thread p95 44.9 ms > 25; unverified: 20 hitch(es): frame gap > 100 ms after the first 3 s",
-   "secs": 112,
-   "at": "2026-12-04T11:03:39.148Z",
-   "commit": "e9369cd"
+   "why": "potato cold load: interactive at null ms > 5000; host too noisy to judge play: reference p50 12.7/14.2 ms, p95 21.9/22.6 ms, hitches 0/1 (healthy ~8); re-run; unverified: potato main thread p50 25.2 ms > 16.7; unverified: potato main thread p95 42.8 ms > 25; unverified: 23 hitch(es): frame gap > 100 ms after the first 3 s",
+   "secs": 115,
+   "at": "2026-12-04T12:49:16.944Z",
+   "commit": "acbbc73"
   },
   "panel": {
    "verdict": "PASS",
