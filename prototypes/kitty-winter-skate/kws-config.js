@@ -56,7 +56,7 @@ export const DEFAULT_CFG = {
     bountyCoins: 60,
     crownDiscount: 0.5
   },
-  camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63, recenterDelay: 1.4 }, // s the camera keeps its heading after the thumb lifts
+  camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63, fovMax: 6, recenterDelay: 1.4 }, // s the camera keeps its heading after the thumb lifts
   quality: { exposure: 0.9, maxDprHigh: 1.5, maxDprMed: 1.2, maxDprLow: 1.0, shadowRefreshFrames: 2, lowFps: 45, highFps: 57, minDpr: 0.75, warmupSec: 3, bigDropFrac: 0.66, maxSubsteps: 3, adaptWindow: 0.75, potatoBootMs: 700 }, // potatoBootMs: world build time (ms) above which the game starts at the floor tier
   guide: { l1: 7, l2: 14, l3: 24 }, // seconds without a touch before each stuck-player hint level (updateIdleHint)
   // scene grade: lighter fog, blue sky-fill shadows on snow, warm sun, glow halos on pickups

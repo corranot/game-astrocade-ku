@@ -346,9 +346,34 @@ export class SnowPark {
     this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.DoubleSide }); // procedural quads mix windings
     this.glow = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: new T.Color('#ffb52e'), emissiveIntensity: 0.55 });
     this.disposables.push(this.mat, this.glow);
+    // see-through: world pixels on the sight line from the lens to the kitty dissolve (screen-space dither), so a
+    // lamp, tree, rock or wall never hides her; the camera itself never moves for it (no pumping, no dizziness)
+    this.seeU = { uKwsCam: { value: new T.Vector3(0, -999, 0) }, uKwsHero: { value: new T.Vector3(0, -999, 0) } };
     this.snowSurface(this.mat);
     this.buildSky(); this.buildGround(); this.buildZones(); this.buildPines(quality);
-    this.buildPickups(); this.buildLandmarks();
+    this.buildPickups(); this.buildLandmarks(); this.addSolids(quality);
+  }
+
+  /** Registers every prop the skater could run into as a physics solid (W.solids), sized to what is drawn. */
+  addSolids(quality) {
+    const S = this.W.solids, c = (x, z, r, y1, zone, y0 = 0) => S.c.push({ x, z, r, y0, y1, zone });
+    for (const zone of [1, 2, 3]) DECOR[zone].forEach(([x, z], i) => {
+      const k = i % 4, zn = zone > 1 ? zone : 0;
+      if (k === 0) c(x, z, 0.2, 4.2, zn); // lamp post
+      else if (k === 1) c(x, z, 0.8, 2.7, zn); // snowman
+      else if (k === 2) c(x, z, 0.8, 1.7, zn); // gift stack
+      else { const ax = Math.cos(0.5), az = -Math.sin(0.5), px = Math.sin(0.5) * 0.05, pz = Math.cos(0.5) * 0.05; for (const t of [-1.15, -0.6, -0.05, 0.5, 0.95]) c(x + ax * t + px, z + az * t + pz, 0.45, 1.2, zn); } // bench (2.4 m seat, rotated 0.5; the backrest sits 0.27 m toward its -x end)
+    });
+    const spots = pineSpots(), n = quality === 'low' ? Math.min(spots.length, 70) : spots.length;
+    for (let i = 0; i < n; i++) { const [x, z, sc] = spots[i]; if (Math.abs(x) < 67 && Math.abs(z) < 67) c(x, z, 1.25 * sc, 4.6 * sc, x > 28.5 ? 2 : z > 28.5 ? 3 : 0); }
+    c(5.5, -32.5, 0.5, 6.6, 0, 4.2); // chimney on the roof
+    S.b.push({ x0: -6.1, x1: -4.9, z0: -33.3, z1: -32.1, y1: 4.75 }); // roof vent
+    S.b.push({ x0: -21.2, x1: -18.8, z0: -17, z1: -15, y1: 1.0 }); // cocoa counter
+    for (const [x, z] of [[-32, -16], [-29, -16], [-32, -13], [-29, -13]]) c(x, z, 0.1, 3.3, 0, 2); // gear stand awning posts
+    for (let z = 44; z <= 56; z += 4) { const h = 9.5 * (58 - z) / 16; c(-3.6, z, 0.2, h, 3); c(3.6, z, 0.2, h, 3); } // mega ramp supports
+    for (const x of [SOCCER.goal.x0, SOCCER.goal.x1]) c(x, SOCCER.goal.z0, 0.18, 2.75, 3); // goal posts
+    for (const [t, r] of [[-6, 2.5], [-3, 3.3], [0, 3.6], [3, 3.3], [6, 2.5]]) c(47.5 + t * Math.cos(0.4), -30 - t * Math.sin(0.4), r, 9, 2); // waterfall rock (long axis turned 0.4)
+    c(40, -27, 2.1, 2.6, 2); c(55, -27, 2.1, 2.6, 2); // side boulders
   }
 
   add(obj, zone) { this.scene.add(obj); if (zone) this.zoneObjs[zone].push(obj); return obj; }
@@ -421,9 +446,9 @@ export class SnowPark {
   snowSurface(mat) {
     addStylizedSurface(window.THREE, mat, { rimColor: 0xffd2b8, rimStrength: 0.18, rimPower: 3.2 });
     const kit = mat.onBeforeCompile;
-    mat.customProgramCacheKey = () => 'kws-snow-4' + (mat.defines && mat.defines.KWS_LITE ? '-lite' : '');
+    mat.customProgramCacheKey = () => 'kws-snow-6' + (mat.defines && mat.defines.KWS_LITE ? '-lite' : '');
     mat.onBeforeCompile = (sh, r) => {
-      kit(sh, r);
+      kit(sh, r); this.seeThrough(sh);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvKwsWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;\nfloat kwsH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nfloat kwsVN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u); return mix(mix(kwsH(i), kwsH(i + vec2(1.0, 0.0)), u.x), mix(kwsH(i + vec2(0.0, 1.0)), kwsH(i + vec2(1.0, 1.0)), u.x), u.y); }')
@@ -485,6 +510,23 @@ export class SnowPark {
           #endif
           #include <dithering_fragment>`);
     };
+  }
+
+  /** Adds the sight-line dissolve to a world shader: fragments inside a thin cone from the lens to the kitty are
+   * discarded in a stable screen-space dither (solid hole at the core, dithered edge). Same program count: shared
+   * uniforms, no new defines. */
+  seeThrough(sh) {
+    Object.assign(sh.uniforms, this.seeU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsSee;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 kwsW = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nkwsW = instanceMatrix * kwsW;\n#endif\nvKwsSee = (modelMatrix * kwsW).xyz; }');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsSee;\nuniform vec3 uKwsCam, uKwsHero;')
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        { vec3 kd = uKwsHero - uKwsCam; float kL = max(length(kd), 0.1), kt = dot(vKwsSee - uKwsCam, kd) / (kL * kL);
+          // a cone from the lens (0.45 m) that is wider than the kitty where it reaches her (1.25 m), only in front of
+          // her (0.35 m short of her centre) and above her paws, so the snow she stands on stays whole
+          float kr = length(vKwsSee - uKwsCam - kd * clamp(kt, 0.0, 1.0)), kR = mix(0.45, 1.25, clamp(kt, 0.0, 1.0));
+          float kA = (1.0 - smoothstep(kR * 0.6, kR, kr)) * step(0.0, kt) * step(kt, 1.0 - 0.35 / kL) * step(uKwsHero.y - 0.72, vKwsSee.y);
+          if (kA > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; }`);
   }
 
   buildGround() {
@@ -571,7 +613,7 @@ export class SnowPark {
     const n = quality === 'low' ? Math.min(spots.length, 70) : spots.length;
     const mat = this.keep(this.mat.clone());
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = this.windU = { value: 0 };
+      sh.uniforms.uTime = this.windU = { value: 0 }; this.seeThrough(sh);
       sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 0.3 + instanceMatrix[3].z * 0.2; transformed.x += sin(uTime * 1.3 + ph) * 0.03 * position.y * position.y / 5.0; transformed.z += cos(uTime * 1.1 + ph) * 0.02 * position.y * position.y / 5.0;');
     };
     const im = new T.InstancedMesh(g, mat, n); im.castShadow = true;

@@ -101,7 +101,7 @@ class KittySkateApp {
     this.stick = null; this.keys = {}; this.press = { jump: false, grind: false, boost: false }; this.grindHold = null;
     this.modalKind = null; this.frame = 0; this.fpsT = 0; this.fpsN = 0; this.time = 0; this.acc = 0; this.weekT = 0;
     this.camYaw = SPAWN.yaw; this.prevYaw = 0; this.goalT = null;
-    this.juice = new JuiceDirector({ maxTranslate: 0.4, maxRoll: 0.035, traumaDecay: 2.2 }); this.reduced = prefersReducedMotion();
+    this.juice = new JuiceDirector({ maxTranslate: 0.3, maxRoll: 0, traumaDecay: 2.2 }); this.reduced = prefersReducedMotion();
     this.coinSpring = new SecondOrderSpring(2.2, 1, 0, 0); this.flyPend = 0; this.coinShown = -1;
 
     // state
@@ -709,6 +709,12 @@ class KittySkateApp {
     const cl = this.camLift ?? 0;
     this.camLift = cl + (lift - cl) * Math.min(1, dt * (lift > cl ? 12 : 2.5));
     cam.position.set(this.camPos.x, this.camPos.y + this.camLift, this.camPos.z);
+    // spring arm: a lens that would sit inside a tree, rock or post slides in along the line toward her until it is
+    // clear (in fast, out slow, no snap); props merely crossing the line dissolve instead (park.seeU), so the camera
+    // does not pump in and out through a forest
+    const arm = this.armFit(hx, hy, hz, cam.position), ca = this.camArm ?? 1;
+    this.camArm = ca + (arm - ca) * Math.min(1, dt * (arm < ca ? 10 : 2));
+    if (this.camArm < 0.999) cam.position.set(hx + (cam.position.x - hx) * this.camArm, hy + (cam.position.y - hy) * this.camArm, hz + (cam.position.z - hz) * this.camArm);
     const gq2 = sampleGround(this.W, cam.position.x, cam.position.z, 60, cg2); if (cam.position.y < gq2.y + 0.8) cam.position.y = gq2.y + 0.8; // never inside a solid
     const look = this.v3.copy(this.camLook);
     if (this.camLift > 0.05) look.lerp((this._lk || (this._lk = new window.THREE.Vector3())).set(sk.x, sk.y + 0.8, sk.z), Math.min(1, this.camLift / 4) * 0.8); // craned up: look down at the kitty
@@ -728,10 +734,28 @@ class KittySkateApp {
     cam.position.x += jf.offsetX; cam.position.y += jf.offsetY;
     cam.lookAt(look);
     this.park.occlude(cam.position, sk.x, sk.y + 1, sk.z, dt);
-    if (jf.roll) cam.rotateZ(jf.roll);
-    const fov = C.fov + (sk.boostT > 0 ? C.boostFov - C.fov : 0) + sp * 2;
+    this.park.seeU.uKwsCam.value.copy(cam.position); this.park.seeU.uKwsHero.value.set(sk.x, sk.y + 0.9, sk.z);
+    // comfort: no camera roll, and the speed and boost widening together stay within C.fovMax degrees
+    const fov = C.fov + Math.min(C.fovMax, (sk.boostT > 0 ? C.boostFov - C.fov : 0) + sp * 2);
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     this.sun.position.set(sk.x - 16, sk.y + 30, sk.z - 10); this.sun.target.position.set(sk.x, sk.y, sk.z);
+  }
+
+  /** Fraction (0.3-1) of the head-to-lens arm that keeps the lens out of every solid prop (W.solids), margin 0.4 m. */
+  armFit(hx, hy, hz, c) {
+    const S = this.W.solids; if (!S) return 1;
+    const dx = c.x - hx, dy = c.y - hy, dz = c.z - hz, m = 0.4; let f = 1;
+    for (const o of S.c) {
+      const ox = c.x - o.x, oz = c.z - o.z, R = o.r + m; if (ox * ox + oz * oz >= R * R || c.y < o.y0 - m || c.y > o.y1 + m) continue;
+      // first f where the arm leaves the circle, walking from the lens back toward her: solve |h + d f - o| = R
+      const px = hx - o.x, pz = hz - o.z, a = dx * dx + dz * dz || 1e-6, b = px * dx + pz * dz, k = px * px + pz * pz - R * R, D = b * b - a * k;
+      if (D > 0) f = Math.min(f, (-b - Math.sqrt(D)) / a);
+    }
+    for (const o of S.b) {
+      if (c.x < o.x0 - m || c.x > o.x1 + m || c.z < o.z0 - m || c.z > o.z1 + m || c.y > o.y1 + m) continue;
+      for (let i = 20; i >= 0; i--) { const g = i / 20, x = hx + dx * g, z = hz + dz * g; if (!(x > o.x0 - m && x < o.x1 + m && z > o.z0 - m && z < o.z1 + m)) { f = Math.min(f, g); break; } }
+    }
+    return Math.max(0.3, f);
   }
 
   // ---------------------------------------------------------------- events
