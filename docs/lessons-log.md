@@ -1318,6 +1318,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
      date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
      Report: `docs/aaa-look-and-feel-stack.md`.
+
 192. **A tall object painted into a picture's backdrop becomes a strip to the screen bottom (Fix It Doodle red team, 3 Dec
     2026).** *Broke:* picture 30 showed a bare cream slab under the arch that ran behind the task chips to the bottom
     edge; every earlier review read it as odd art. Cause: on tall screens the ground below the 1280-high picture repeats
@@ -1339,6 +1340,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `.claude/rules/aaa-craft-kit.md` + `SessionStart`/`SubagentStart` hooks + live Playwright 360x780/360x640 visual
      verification across EN, AR RTL, HI, and BN. *Rule:* new games and polish passes copy verbatim `tools/kit/` modules
      and pass `tools/ui-lint.mjs` instead of rebuilding lighting, juice, tactile HUD CSS, icons or SFX from scratch.
+
 194. **A measured clip is not a clip until the pixels agree; contrast is read inside the pill (UI lint gate, 3 Dec 2026).**
      *Broke:* glyph metrics alone (canvas `measureText` ink box vs the overflow box) flagged a 2 px Hindi overflow
      that looked fine at 1x; a contrast ring sampled outside small pills and called navy-on-yellow 2.7:1; a masked
@@ -1387,6 +1389,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
     *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
     a scroll list that cuts a row shows a fade.
+
 198. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
     *Broke:* the first draft passed every audit, yet the review found: the goal pill (a bare star) showing over the
     title logo, because `unspot()` un-hid the goal even while the HUD chrome was off; title side cards with cut names
@@ -1398,6 +1401,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     a localized empty state; labels 11-13 px with label fit at 0 issues in 8 languages; lighter dims; the best card
     stands on the counter between visitors and opens on tap. *Rule:* a dev mock never shows made-up people; review
     every shot at full size, including title and result screens, before calling a draft ready.
+
 199. **Scroll lists need tap-on-lift, packs owed must outlive the app, and one repo folder is one game (HoloPop red
     team round, 3 Dec 2026).** *Broke:* buttons inside scroll lists acted on pointerdown, so a swipe bought a pack or
     locked a Prism card; gift packs lived only in a sheet's onClose; a `bump` keyframe animating `transform` threw the
@@ -1430,6 +1434,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     so walking forward does not drag a blob trail across the lens. `tests/nozzle-move.js` holds the spray by real touch
     while walking and turning and fails on any nozzle gap over 1 px or bend over 1 mm. *Rule:* first-person tool FX are
     built in a late pass after the camera, and get a moving capture, not only a still one.
+
 202. **Clip on x only; read contrast only on text that holds still (ui-lint fix round, 3 Dec 2026).** *Broke:* HUD
      labels used `overflow:hidden` to stop long words spilling sideways, which also cut Hindi/Bengali/Arabic marks
      above and below the line; white toast text sat on light orange/teal under 3:1; a moving world tag gave a false
@@ -1437,6 +1442,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      overflow-y:visible` keeps the sideways guard and frees the marks; a dark text shadow in the toast's own hue fixes
      contrast without changing the look; ui-lint now skips contrast for text whose box moved. *Rule:* never use
      `overflow:hidden` on a one-line label; use `overflow-x:clip`.
+
 203. **The `scale` property does not keep a `translateX(-50%)` centre unless `transform-origin` is `0` (Dish Stack
      Frenzy AAA UI pass, 3 Dec 2026).** *Broke:* a toast and the load-clear card, centred with `left:50%;
      transform:translateX(-50%)`, slid sideways while they popped (right edge fixed, left edge moving), and the card
@@ -1448,6 +1454,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      than the whole animation. *Rule:* a centred element that pops with `scale` gets `transform-origin:0 0`; judge
      motion from video frame strips, not from screenshots. Also: renderModal re-renders must not replay the enter
      animation (add the enter class only on open), and an exit animation plays on an inert copy so taps never wait.
+
 204. **A still frame is the test of a UI pass; glows animate opacity, never filters (Dish Stack Frenzy AAA round 2,
      3 Dec 2026).** *Broke:* round 1 (springs, count-ups, toast queue) was correct but the before/after stills looked
      almost the same, so the coordinator called it a polish pass, not the AAA leap asked for. The first round-2 build
@@ -1462,6 +1469,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      opacity; a tap on the dim outside a panel closes it on the press (armed 0.4 s after it opens) and gameplay ignores
      presses while a panel is open; the tutorial shows a hand that does the move (tap on the target, swipe from the
      stack to its shelf), cheers each step, and comes back as idle guidance after 6 s without a touch.
+
 205. **HoloPop AAA 2.5D pass (3 Dec 2026).** The cards read as flat stickers: no thickness, no shadow, one flat
     rarity colour for the frame, specular only from tier 3. The scene broke the kit's eye-comfort defaults (exposure
     1.02, DPR 2, hard letterbox bars over corner buttons, a 0.6 cinematic vignette) and the visitor's bubble covered
@@ -1493,7 +1501,6 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     without a Skip counts only when the spotlight sits on it, and "never repeats" is judged only after the tutorial
     finished. The joystick gate took a rival that moves on its own and a blob under a first-person camera as the hero;
     both are now excluded (idle movement, camera-matched x/z travel).
-
 
 207. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
     (Kitty Winter Skate UI polish, 3 Dec 2026). *Broke:* `tools/ui-lint.js` reported 6 contrast FAILs on the
@@ -1809,7 +1816,6 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
     row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
     player sees must sample the view at the moment it judges, never reconstruct it later from positions.
-
 232. **A goal line is not a stuck detector; skip must not remove the help** (player-guidance audit, 4 Dec 2026).
     *Broke:* on the 4 private games a player who stopped touching for 12 s got no new help in 3 of 4 (HoloPop,
     Sunset, Kitty); HoloPop's Skip on step 1 left the pack screen with no hand at all; Dish's out-of-trips card only
@@ -1820,7 +1826,115 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     names the fix (`.claude/rules/player-guidance.md`); guarded by `tools/guidance-check.js` (self-test fixtures
     `tools/fixtures/guidance/`) and the red-team "Guidance and retention" lines.
 
-233. **A quest target the player cannot reach is a soft lock nobody's gate saw** (Sunset Carnival, Larisha, 4 Dec 2026).
+233. **A gate that boots the game untouched must still read the plan's start taps** (findings-check, 4 Dec 2026).
+    *Broke:* `tools/findings-check.js` opened the game with `plan: { start: [] }` (so `open()` leaves it untouched) and
+    then read its start taps from that same emptied plan, so no start tap ever ran. Every game whose plan starts with a
+    tap (HoloPop's Play, Sunset, Kitty, Reel, Paws, NEKO) was judged on its title screen: HoloPop's HUD read 30% when the
+    shop itself is 49%, and Reel/Paws read WARNs on their title while their play view is clean. *Fix:* read the full
+    plan from `tools/gates/plans/<game>.json`, count the taps (`startTaps` in the report). *Guard:* the self-test
+    fixture plan has a start tap and the self-test FAILs unless it ran (watched failing on the old line first).
+    *Rule:* a gate that overrides a plan key for `open()` reads every other plan key from the file, never from the
+    overridden plan; each gate report says how many start taps ran.
+
+234. **Judge FPS on a potato phone, not a mid-tier one** (perf gate, Sunset Carnival, 4 Dec 2026). *Broke:* the perf
+    gate (4x CPU, DPR 3 screen, play only) passed Sunset Carnival (p50 4.4 / p95 8.1 ms) while Larisha's real phone
+    showed lag and a slow boot. The gate modelled a mid-tier phone, measured only steady main-thread time, and never
+    timed the cold load or counted frame gaps and GPU work. *Worked:* a potato profile as the default (10x CPU from
+    Lighthouse's low-end multiplier, DPR 2, Slow 4G, feed-shaped bundled load) with stricter budgets, frame-gap
+    hitches, draw calls / triangles / drawing buffer as a GPU proxy, and cold time-to-title / time-to-interactive.
+    The same Sunset build then reads FAIL: 7 gaps > 100 ms, title 5.0 s, interactive 17.7 s (reference 2.3 s).
+    *Rule:* perf budgets are set on the weakest phone a player brings, and a gate that passes what the owner sees
+    lagging is itself a finding (`.claude/rules/potato-perf.md`).
+
+235. **A green four-mode audit does not test gestures the flow never makes** (HoloPop Card Shop Studio red team, 3 Dec
+    2026). *Broke:* the build passed plain, stuck, held and reuse (17/17 each), yet red-team probes found that buttons
+    acting on the press also fire inside scroll lists (a swipe bought a pack, locked a card in the Prism Box for 12 h,
+    placed a stand card), and that a VIP gift pack is lost when the app closes before Collect, because the claim is saved
+    and the pack is only rolled when the sheet closes. The 2x review also found a goal pill cut under the Rank button in
+    three languages that the label-fit test passed, because it measured the label alone. *Worked:* a separate probe
+    file (`tools/touch-audit/holopop-redteam.js`) that scrolls every list, reloads mid-reward, skips the tutorial,
+    crosses a level, opens a chest and loads a finished collector. *Rule:* act-on-press is for single buttons only; in a
+    scroll list fire on a still lift (or the lost-lift fallback). Save any granted reward as pending in the same write
+    as the claim. Measure labels against their neighbours, not alone.
+
+236. **The FTUE gate never got its own pattern, so it graded the whole HUD** (Reel & Hatch, 4 Dec 2026).
+    *Broke:* Reel's FTUE gate passed 1 run in 3. `tools/ftue-check.js` called its in-page finder with two arguments,
+    but the gate helper `A.ev(fn, a)` passes one, so the layer regex was `undefined`, matched every element, and the
+    "tutorial layer" became the Skip button's parent: the whole stage, with a live "19s" timer in its text. On top of
+    that, an opening cinematic card hid the Skip for a few seconds after the first action, which the gate read as
+    "tutorial finished", so the reload that showed the tutorial again counted as a repeat. *Root cause:* the gate, not
+    the game. *Fix:* the finder takes `[sel, re]`; a tutorial hidden for a moment is polled for 8 s before it counts as
+    gone, and a reloaded save is watched for 8 s for a late tutorial. Reel now groups its spotlight, Skip, hand and
+    bubble in one `#ftue` layer, and the fixed gate then found a real defect: the first step's bubble was one word
+    ("Run!"), now the translated sentence "Go to the pier!" (fits in 10 languages). Re-run old vs fixed on Sunset, Kitty, Paws, NEKO, Dish (same PASS, same step text) and
+    HoloPop, whose layer `#T` has a neutral id: its plan now names it (`"ftue": "#T"`) and a Skip inside a plan-named
+    layer anchors to it (PASS). *Guard:* `node tools/ftue-check.js
+    --self-test` (fixtures `tools/fixtures/ftue-good`, `ftue-bad`): the good page has a live HUD timer, a Skip in a
+    plain wrapper and a 4 s cinematic hide; the old gate FAILs it, the fixed one PASSes it and FAILs the page that
+    never saves. *Rule:* an in-page function passed to a gate helper takes one argument; a self-test fixture must
+    fail the old code before the fix counts.
+
+237. **Drop-in lesson files plus `pr-keeper.yml` eliminate concurrent `DIRTY` PR storms and `automerge` races** (GitHub autonomy & RSI, 4 Dec 2026).
+    *Broke:* 4 of 6 open PRs (`#615`, `#602`, `#585`, `#582`) turned `DIRTY` because 40 parallel PRs in 13 hours all appended to the same tail of `docs/lessons-log.md`; `checks.yml` `automerge` also failed twice in 24 h on GitHub's transient post-`ready` `not mergeable` race while re-downloading Playwright Chromium (~250 MB) on every game PR. *Worked:* drop-in `docs/lessons/YYYY-MM-DD-<slug>.md` rolled up daily by `tools/lessons-merge.mjs --rollup`, automatic `pr-keeper.yml` (`BEHIND` native update + deterministic append-only conflict renumbering via `SYNC_TOKEN` + merged orphan branch cleanup), Playwright cache + `automerge` retry/`--auto` in `checks.yml`, and automated 24 h telemetry via `tools/github-rsi.mjs` + `rsi-daily.yml`. *Rule:* parallel threads drop new lessons in `docs/lessons/` instead of editing the tail of `docs/lessons-log.md`; `pr-keeper.yml` and `rsi-daily.yml` keep GitHub self-healing without weakening `Ruleset 28565636`.
+
+238. **Review shots must show the top quality tier, and per-pixel patterns beat vertex-colour checkers** (Kitty Winter
+    Skate r5, 3 Dec 2026). The r4 shots came from software GL, where the adaptive tier had already dropped to the lite
+    snow (no sheen, glints or grain), so the coordinator judged a look players on good phones never see; the shot
+    script now pins the top tier, and the lite tier is checked separately. The plaza checker was painted in ground vertex
+    colours at about 1 m per vertex, so 2 m tiles came out blurry and stair-stepped; a few lines in the existing snow
+    shader (running-bond stones, rounded corners, grout and curb antialiased with `fwidth`, blended to the mean far away)
+    is crisp at every distance with no texture. A blocky hash grain (`floor(p * 6)`) reads as pixels on a phone; use
+    smooth value noise. Pickups get a screen-size cap against the hero (projected size ratio), not only a near-camera
+    fade, and snow tracks skip stone floors.
+    Red team the same round (lesson 234 cont.): a camera that only fades props still loses the hero behind walls, so the
+    chase cam walks the sight line over the physics height field and cranes up; tutorial shortcuts that complete a step
+    for the player (auto-grind near a rail) break "advance only on the real action"; ambient riders must be routed on
+    paths checked against the physics layout, or they clip through ramps.
+
+239. **Prove every goal spot is reachable with the game's own physics, and never leave a stuck player alone** (Kitty
+    Winter Skate r5, 4 Dec 2026). Letter W of the MEOW quest floated 4.6 m over the halfpipe floor, where the qp walls
+    send a rider straight up and back down, so the first quest could never finish; two bowl coins hung 3.5 m over the
+    floor. Nobody saw it because no check rode the park. `tests/reach.test.mjs` now flood-fills the ground from the
+    spawn with the real ground sampler and runs real `step()` launches over every ramp and bowl (three speeds, boost,
+    ollie) against each pickup's own radius; it failed on W and coin 43 before the move and passes after. Guidance:
+    the floating stick was invisible until touched and sat 28 px off the thumb; a resting stick ring now shows where
+    to drag, and a player who stops touching gets an escalating hint (7 s pulsing stick + "Drag here to skate", 14 s a
+    thumb drags toward the goal, 24 s a ring marks the goal), cleared by any press. A bail now says how to land it, and
+    three bails in a row save the next landing. *Rule:* every collectible a quest needs gets a physics reachability
+    test; a hint that only exists while the player is already doing well is not guidance.
+
+240. **On a potato phone the load budget is mostly bytes and the first shader compile, so paint early and start light**
+    (Kitty Winter Skate r5, potato gate, 4 Dec 2026). *Broke:* title at 4.1 s and interactive at 9.3 s on 10x CPU +
+    Slow 4G. Nothing was painted until the first 3D frame; a weak phone started at the full tier and needed 3 s of
+    warm-up before the adaptive drop; stick input read `clientWidth` every step (a forced layout per frame); unused kit
+    modulepreloads spent 21 kB of the bundled feed load. *Worked:* a boot splash painted from the HTML alone (title
+    0.3-0.4 s); a CPU probe (the world build is fixed work, > 1000 ms means a potato) starts at the floor tier, and a
+    fast window wins shadows back; cached viewport sizes; `compileAsync` only where `KHR_parallel_shader_compile`
+    exists (elsewhere it only added 260 ms of main-thread work). Interactive fell to 5.7-6.4 s. *Did not work:* building
+    the locked zones in per-frame slices (steps of 20-40 ms at 10x made frames over 50 ms, so interactive got later)
+    and a coarser ground (lost in the run-to-run noise). *Still open:* the network floor alone is about 2 s for 317 kB
+    (three.js is 187 kB), and the first frame compiles about 30 shader programs, so under 5 s needs a lighter boot,
+    not micro-cuts. *Rule:* measure the cold load with a trace (long tasks, GPU waits) before cutting, and check every
+    boot change for a thrown error first (a missing `const T` here blanked the game).
+
+241. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
+    P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
+    mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
+    the gate failed at once: the veil closed the sheet on the press and the following click landed on the tab under it.
+    Dish's 44 ui-lint WARNs were three root causes: 36-40 px controls, margins scaled by `--u` (9.1 px at 412 wide)
+    and the goal line sitting under the FTUE dim. *Fix:* a transparent catcher holds the spot for 450 ms after an
+    outside close; 44 px controls; a fixed 8 px edge margin; the goal line lifts above the dim while the tutorial runs.
+    *Rule:* a NOT ASSESSED gate is a task, not a result: give it a plan (seeded save, skip list) the same round. The red team also scans every painted asset as a contact sheet: a VIP visitor's backpack pin looked like a famous
+    franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
+    now takes in the tag).
+
+242. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
+    icon's idle glint and gain pop used `rotateY`, so a screenshot taken mid-flip showed the coin edge-on as a thin
+    sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
+    to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards
+    0; a 2x crop of the HUD from a mid-animation shot is part of the visual review.
+
+243. **A quest target the player cannot reach is a soft lock nobody's gate saw** (Sunset Carnival, Larisha, 4 Dec 2026).
     *Broke:* 2 of the 4 cracked coaster joints sat on track stretches 8.5-8.7 m from any walkable spot (weld range
     8.5 m), so the repair stage could not be finished. *Root cause:* targets were placed by arc length along the track
     with no check against the walkable deck; every gate drove the stage by probe (`finishAll`), never by walking.
@@ -1829,7 +1943,7 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     (`prototypes/sunset-carnival/tests/reach.test.mjs`, seen failing on the old spots). *Rule:* every game with placed
     quest targets has a reachability test from the spawn; red-team line "Every quest target reachable".
 
-234. **"High" tier on a phone that reports 8 cores and 6+ GB** (Sunset Carnival, Larisha, 4 Dec 2026: "fps masih
+244. **"High" tier on a phone that reports 8 cores and 6+ GB** (Sunset Carnival, Larisha, 4 Dec 2026: "fps masih
     sangat ngelag, boot sangat lama"). *Broke:* `detectTier` gave mid-range Androids the desktop tier (DPR 2, bloom,
     1024 shadows), and boot ran a hidden aerial render with `readPixels` before the first frame: 9.0 s to first frame
     at 6x CPU. *Root cause:* the perf gate and boot checks ran a desktop context (no mobile UA, no `deviceMemory`), so
@@ -1839,13 +1953,13 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     geometry. First frame 9.0-9.3 s -> 3.7-4.0 s at 6x CPU. *Rule:* measure boot and FPS with a phone profile (Android
     UA, `deviceMemory`, cores, DPR 2.75, 6x CPU), never only the desktop default; unit test "mobile 8/8 -> mid".
 
-235. **`-webkit-text-stroke` draws seams on overlapping glyph contours** (HoloPop thread finding on Sunset, 4 Dec 2026).
+245. **`-webkit-text-stroke` draws seams on overlapping glyph contours** (HoloPop thread finding on Sunset, 4 Dec 2026).
     *Broke:* the `.pop` reward text showed dark seams inside letters. *Root cause:* the stroke is drawn per contour,
     over the fill. *What worked:* an 8-direction `text-shadow` outline plus a drop shadow. *Rule:* no
     `-webkit-text-stroke` on game text; use a text-shadow outline or `paint-order: stroke fill` on an opaque fill;
     red-team line under "Look for".
 
-236. **Long chores need beats inside them, and a stuck player needs help that grows** (Sunset Carnival guidance audit,
+246. **Long chores need beats inside them, and a stuck player needs help that grows** (Sunset Carnival guidance audit,
     4 Dec 2026, lesson 232 applied). *What worked:* a stall timer (no move, look, press or hold; walk mode, no panel,
     no tutorial step) escalating at 8 s (goal pill, edge arrow and Hint pulse), 16 s (drag hand over the stick zone
     with "Drag here to walk") and 26 s (the stage hint), cleared by any input; toasts with a chime at 25/50/75% of

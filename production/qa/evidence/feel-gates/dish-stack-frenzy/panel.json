@@ -53,7 +53,7 @@
   {
    "phase": "title",
    "button": "b-rank Rank",
-   "panelArea": 0.37,
+   "panelArea": 0.38,
    "outsideTap": [
     12,
     12
@@ -117,7 +117,7 @@
   {
    "phase": "play",
    "button": "b-rank Rank",
-   "panelArea": 0.37,
+   "panelArea": 0.38,
    "outsideTap": [
     12,
     12

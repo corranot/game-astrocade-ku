@@ -19,5 +19,9 @@ answer; the coordinator holds every thread to them. `[STUDIO RULE]`.
    only acted on when the gate's reference run says the host was healthy (perf noise guard, lesson 220).
 5. **Long runs in the background, one at a time.** Gate runs (perf, joystick, touch audit) run sequentially in the
    background (perf is CPU-sensitive; parallel runs skew it) while the thread does other work; never sleep or poll.
-6. **Status at least every 30 minutes**: done / doing / blocked, to the coordinator. Blockers and events are reported
-   at once (CLAUDE.md "Threads report everything to the coordinator at once").
+6. **Report on events only, 5 lines at most** (Larisha, 4 Dec 2026, 07:36 WIB: "solusi hemat token dong", save
+   tokens). No periodic status: a thread reports only a result, a blocker or a failure, at once, in <= 5 lines: draft id,
+   gate commit, PASS/FAIL, shot path (plus the one ask, if any). Point to rule files by path instead of quoting them.
+7. **Rerun only what the change touches.** Gates rerun on the games the change affects; a shared-gate change still
+   reruns its reference games (`.claude/rules/learn-from-findings.md`). Long jobs run in the background; wait silently.
+   The quality bar is unchanged.

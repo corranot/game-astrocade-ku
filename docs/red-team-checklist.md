@@ -12,6 +12,8 @@ Add a line (with its lesson number) every time review or red team finds somethin
       stamped with the commit it ran on. A result from another commit, or from a build that did not boot, is void.
 - [ ] `node tools/ui-lint.js prototypes/<game>/`: 0 FAIL in 8 languages x 3 phones.
 - [ ] `node tools/metadata-check.js <list_my_games.json>`: no FAIL.
+- [ ] Potato perf gate (`node tools/perf-gate.js prototypes/<game>`): 0 hitches; a hitch mid-play is usually a
+      shader program compiled on first view (a `flatShading` or vertex-colour flag that splits the program set) (237).
 
 ## What `tools/findings-check.js` guards (AUTO)
 
@@ -24,6 +26,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 | edgeon | HUD icons flipped edge-on by a looping rotateY animation | 220 |
 | hand | FTUE hand covering the target's label | 218 |
 | framed | hero out of frame after the FTUE | 220 |
+| readable | hero buried in its own aura or effect during the FTUE (only glow, ring, motes on the first step) | ftue-first-step-review |
+| twice | the same goal said twice beside one control (bubble + chip); one says it, the other goes quiet | ftue-first-step-review |
+| meaning | a HUD bar whose text alone does not say what it is (an item name needs its icon) | ftue-first-step-review |
 | idle | start tap also triggering gameplay; drift with no input | 220 |
 | coast | hero gliding long after the thumb lifts (an ice game sets `coastMs` in its plan, with the reason) | 220 |
 | ground (WARN) | low idle camera, bottom ~40% empty ground | 218 |
@@ -69,6 +74,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
       floaters do not stack with it into one centre block (230).
 - [ ] **Hero framed low, no empty band**: at 360x780 the hero and its ground sit just above the thumb controls; no empty
       ground band between them; the info column stays under about 20% of the screen height (230).
+- [ ] **Every view the player is left in frames the play**: shoot not only the start view but the view after the
+      FTUE ends, after each camera beat eases back, and after each panel closes; the hero and the goal are framed in
+      each (225; RSI 4 Dec 2026).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
@@ -83,9 +91,16 @@ Add a line (with its lesson number) every time review or red team finds somethin
       tease, tomorrow's gift and the streak (232).
 
 - [ ] **Every quest target reachable**: walk (no teleport) to every target of every stage from the spawn, the far
-      corners included; a game with placed targets has a reachability unit test (233).
+      corners included; a game with placed targets has a reachability unit test (243).
 - [ ] **Phone profile boot**: first frame and tier measured with a mobile UA, `deviceMemory`, DPR 2.75 and 6x CPU,
-      not the desktop default; a phone never starts on the top tier (234).
+      not the desktop default; a phone never starts on the top tier (244).
+
+## Gate blind spots (EYE, RSI 4 Dec 2026)
+
+- [ ] **Name what each gate could not see**: for every gate PASS or NOT ASSESSED, write one line on what it did not
+      drive or could not see (a panel opened by a game event, a canvas-only tutorial, a gesture the flow never makes,
+      start taps it skipped) and check that part by eye with a shot. Six gate blind spots in 24 h on 3-4 Dec
+      (227, 231, 232, 233, 235, FTUE gate one-argument bug).
 
 ## Report hygiene (EYE)
 

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- FTUE gate self-test fixture (tools/ftue-check.js --self-test). A spotlight tutorial in its own layer, next to a HUD
+     with a live timer. The Skip sits in a plain wrapper (the layer is its matching ancestor). The first real action hides the tutorial for 4 s (like a cinematic card) before step 2 shows.
+     Skip saves the tutorial as done. ftue-bad is the same page without the save, so the tutorial comes back. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;width:360px;height:780px;background:#1d6f8f;font:16px sans-serif;color:#fff;overflow:hidden}
+#hud{position:absolute;left:8px;top:8px;width:200px;height:40px;background:#0b3b52}#goal{position:absolute;left:8px;top:56px;width:220px;height:32px;background:#0b3b52}
+#ftue{position:absolute;inset:0;pointer-events:none}#ftue.off{display:none}
+#spot{position:absolute;left:40px;top:630px;width:80px;height:80px;border-radius:50%;box-shadow:0 0 0 2000px rgba(0,0,0,.55)}
+#step{position:absolute;left:40px;top:540px;width:280px;height:48px;background:#fff;color:#123}
+#skip{position:absolute;right:8px;top:8px;width:120px;height:48px;pointer-events:auto}</style></head>
+<body><div id="hud">GOLD 12 RUN <span id="t">19</span>s</div><div id="goal">Walk to the pier</div>
+<div id="ftue" class="off"><div id="spot"></div><div id="step">Drag the stick to walk</div><div class="bar"><button id="skip">Skip tutorial</button></div></div>
+<script>
+const SAVE = true; let n = 19, step = 1; setInterval(() => { document.getElementById('t').textContent = n = n > 0 ? n - 1 : 19; }, 1000);
+const L = document.getElementById('ftue');
+lib.getUserGameState().then((r) => { if (!(r && r.state && r.state.tut)) L.classList.remove('off'); });
+addEventListener('pointerdown', (e) => { if (step !== 1 || L.classList.contains('off') || e.target.id === 'skip') return; step = 2;
+  L.classList.add('off'); setTimeout(() => { document.getElementById('step').textContent = 'Tap the button to cast'; L.classList.remove('off'); }, 4000); });
+document.getElementById('skip').addEventListener('click', () => { L.classList.add('off'); step = 0; if (SAVE) lib.saveUserGameState({ tut: 1 }); });
+</script></body></html>

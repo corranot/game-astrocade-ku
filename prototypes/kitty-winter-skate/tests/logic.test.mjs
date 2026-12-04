@@ -4,7 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_CFG, ITEMS, LANGS, LETTERS, QUESTS, SPAWN, BAGS, mergeCfg, zoneAt } from '../kws-config.js';
-import { bankCombo, comboPreview, createSkater, makeWorld, sampleGround, step } from '../kws-physics.js';
+import { bankCombo, blocked, comboPreview, createSkater, makeWorld, sampleGround, step } from '../kws-physics.js';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   buyOrEquip, claimVault, completeQuest, createState, dateKey, ensureDaily, mergeLateSave, onBag, onBank, onLetter,
   playerMods, rollWeek, sanitize, unlockZone, vaultStatus, weekKey, zoneOffer, armVault, itemCost, frenzyOn, bump
@@ -35,12 +39,17 @@ test('every language has every English key, and every quest, item and bounty has
   assert.equal(detectLang(['bn-BD']), 'bn'); assert.equal(detectLang(['fr-FR']), 'en');
 });
 
-test('spawn stands on the rooftop and rolling forward reaches the kicker and launches', () => {
-  const W = makeWorld(), sk = createSkater(SPAWN);
-  const g = sampleGround(W, SPAWN.x, SPAWN.z, SPAWN.y + 1, {});
-  assert.ok(Math.abs(g.y - SPAWN.y) < 0.6, 'spawn height matches roof ' + g.y);
-  const ev = run(W, sk, 240, () => inp({ mag: 1 }));
-  assert.ok(ev.some((e) => e.type === 'launch' || e.type === 'ollie') || sk.mode === 'AIR' || sk.z > -10, 'skater travelled north and left the ground');
+test('spawn sits on flat open snow with clear ground all around, and rolling forward travels freely', () => {
+  const W = makeWorld(), sk = createSkater(SPAWN), o = {};
+  // 18 m of flat, unblocked ground in every direction: a first cruise hold (~10 m) never meets a wall or ramp
+  for (let a = 0; a < 32; a++) for (let r = 0; r <= 18; r += 1) {
+    const x = SPAWN.x + Math.sin(a / 32 * Math.PI * 2) * r, z = SPAWN.z + Math.cos(a / 32 * Math.PI * 2) * r;
+    assert.ok(!blocked(W, x, z), `blocked at ${x.toFixed(1)},${z.toFixed(1)}`);
+    assert.ok(Math.abs(sampleGround(W, x, z, 1, o).y) < 0.05, `not flat at ${x.toFixed(1)},${z.toFixed(1)}`);
+  }
+  const x0 = sk.x, z0 = sk.z;
+  run(W, sk, 240, () => inp({ mag: 1 }));
+  assert.ok(Math.hypot(sk.x - x0, sk.z - z0) > 8 && sk.mode !== 'BAIL', 'skater rolled away freely');
 });
 
 test('ollie pops into the air and lands without bailing', () => {
@@ -76,6 +85,18 @@ test('landing mid-flip bails, drops only the unbanked combo, and recovers with g
   assert.ok(bail, 'bailed'); assert.equal(bail.a, 1000);
   assert.equal(sk.combo.sum, 0);
   assert.ok(ev.some((e) => e.type === 'recover')); assert.ok(sk.graceT > 0);
+});
+
+test('assist saves one mid-flip landing as a clean trick, then bails again', () => {
+  const W = makeWorld(), sk = createSkater({ x: -10, y: 0.8, z: -24, yaw: 0 });
+  sk.assist = true; sk.mode = 'AIR'; sk.vy = -2;
+  sk.trick = { id: 'kickflip', t: 0.05, dur: 0.45, score: 250 };
+  const ev = run(W, sk, 62, () => inp());
+  assert.ok(!ev.some((e) => e.type === 'bail'), 'assisted landing does not bail');
+  assert.ok(ev.some((e) => e.type === 'trick'), 'the saved trick scores');
+  assert.equal(sk.assist, false, 'assist is used up');
+  sk.y = 0.8; sk.mode = 'AIR'; sk.vy = -2; sk.graceT = 0; sk.trick = { id: 'kickflip', t: 0.05, dur: 0.45, score: 250 };
+  assert.ok(run(W, sk, 62, () => inp()).some((e) => e.type === 'bail'), 'the next mid-flip landing bails');
 });
 
 test('combo multiplier = unique tricks (capped) and frenzy doubles the bank', () => {
@@ -223,4 +244,12 @@ test('the final flush on destroy still writes the save', async () => {
   b.flush({ coins: 99 }); b.dispose(); await b.writeChain;
   delete globalThis.lib;
   assert.equal(writes.length, 1); assert.equal(writes[0].coins, 99);
+});
+
+test('every game module parses as an ES module (a syntax slip never ships a game that does not boot)', () => {
+  const dir = new URL('..', import.meta.url).pathname, tmp = mkdtempSync(join(tmpdir(), 'kws-'));
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    const m = join(tmp, f.replace(/\.js$/, '.mjs')); copyFileSync(join(dir, f), m);
+    execFileSync(process.execPath, ['--check', m], { stdio: 'pipe' });
+  }
 });

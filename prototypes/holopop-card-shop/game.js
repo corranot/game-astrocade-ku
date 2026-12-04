@@ -255,7 +255,7 @@ class HoloPopShop {
         this.stands[i] = null;
       }
       if (id >= 0 && !this.stands[i]) {
-        const c = new Card25D(id, tier, this.cfg.showcase.cardWidth);
+        const c = new Card25D(id, tier, this.cfg.showcase.cardWidth, { name: false });
         c.group.renderOrder = 31 + i;
         c.pop = instant ? 1 : 0;
         this.stage.layer(30).add(c.group);
@@ -880,10 +880,10 @@ class HoloPopShop {
       });
     }
     this.s.display.forEach((id, i) => {
-      if (id >= 0) return;
+      // an empty stand says what it is for; a filled one names its card in readable type under it
       const p = this.standPos[i];
       const sp = this.stage.toScreen(p.x, p.y - this.cfg.showcase.cardWidth * 0.7 - 4);
-      const el = this.hud.add(`<div class="standtag"><span class="lbl">${esc(t('a_show'))}</span></div>`);
+      const el = this.hud.add(`<div class="standtag${id >= 0 ? ' named' : ''}"><span class="lbl">${esc(id >= 0 ? CARDS[id].name : t('a_show'))}</span></div>`);
       el.style.left = `${sp.x}px`;
       el.style.top = `${sp.y}px`;
     });
@@ -1112,7 +1112,12 @@ class HoloPopShop {
     const p = this.standPos[i];
     const w = this.cfg.showcase.cardWidth, h = w * 1.4;
     const a = this.stage.toScreen(p.x - w / 2, p.y + h / 2), b = this.stage.toScreen(p.x + w / 2, p.y - h / 2);
-    return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+    const r = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+    // the spotlight takes in the stand's name tag too, so its ring never cuts through the label
+    const q = this.hud.rectOf(this.hud.L.querySelectorAll('.standtag')[i]);
+    if (!q) return r;
+    const x = Math.min(r.x, q.x), y = Math.min(r.y, q.y);
+    return { x, y, w: Math.max(r.x + r.w, q.x + q.w) - x, h: Math.max(r.y + r.h, q.y + q.h) - y };
   }
   updateTut() {
     const st = this.tutStep();
@@ -1121,18 +1126,19 @@ class HoloPopShop {
       this.tutKey = key;
       // learning by doing: each step done gets a small cheer where it happened; the last one a big one
       const prev = this.tutPrev;
+      let cheer = false;
       if (prev && st && st.n > prev.n && !this.s.tut.skip) {
+        cheer = true; // "Nice!" heads the next tip card, so it never lands on a button
         const r = this.hud.lastSpot; // where the finished step last was on screen
         if (r) {
           const u = this.hud.ui.getBoundingClientRect();
-          this.hud.float(esc(t('tut_nice')), r.x + r.w / 2, r.y - 8, '#9effc8');
           const w = this.stage.toWorld(u.left + r.x + r.w / 2, u.top + r.y + r.h / 2);
           this.stage.burst(w.x, w.y, { n: 14, colors: ['#9effc8', '#ffe28a', '#ffffff'], speed: 260, size: 18 });
         }
         this.audio.chime(Math.min(6, prev.n + 1));
       }
       if (st) this.tutPrev = st;
-      if (st) this.hud.spot(st.rect, st.text, () => this.skipTut(), !!st.below, { n: st.n, total: 6, g: st.g });
+      if (st) this.hud.spot(st.rect, st.text, () => this.skipTut(), !!st.below, { n: st.n, total: 6, g: st.g, cheer: cheer ? t('tut_nice') : '' });
       else this.hud.unspot();
       if (!st && prev && this.s.tut.polish && !this.s.tut.skip && !this.tutCheered) {
         this.tutCheered = true;
