@@ -26,6 +26,11 @@
 //                    the share of screen rows whose centre ray meets the floor (y = floorY, default 0) nearer than
 //                    near m (default 6) is above max: an oversized empty foreground fills the portrait frame
 //                    (coordinator review, Sunset Carnival perf r3, lesson 218). Geometry only (camera matrices).
+//   FAIL sandbox     the game boots inside a sandboxed iframe on another origin (as the host serves it), with the CPU
+//                    10x slower so adaptive tiers step down, then each plan.sandboxTiers expression ({name, js} run in
+//                    the frame, then 1.5 s of play) forces a tier: any error, a missing first render or a dead loop
+//                    FAILs. Same-origin gates missed a light-tier walk that read the host's cross-origin window and
+//                    threw at start (Paws & Chaos / NEKO ZOOMIES, lesson drop-in 2026-12-04-sandbox-window-walk)
 //   WARN ground      the bottom 40% of the idle frame is low detail (luma stdev < 14): oversized empty foreground
 //                    from a low idle camera (lesson 218); also check the shot by eye
 //   WARN hud         visible opaque HUD panels cover > 22% of the play screen (heavy HUD)
@@ -34,7 +39,7 @@
 // Every report carries the git commit and time it ran on (stale results, lesson 213).
 // Usage: node tools/findings-check.js <gameDir>     node tools/findings-check.js --self-test
 const path = require('path'), fs = require('fs'), cp = require('child_process');
-const { open, outDir, ROOT } = require('./gates/common'); const { VIS } = require('./gates/dom');
+const { open, outDir, ROOT, serve } = require('./gates/common'); const http = require('http'); const { VIS } = require('./gates/dom');
 
 // in-page: DOM checks at one moment (labels, ghost text, edge-on icons, hand over label, HUD cover)
 const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: [], fade: [], edge: [], hand: [], stroke: [], img: [], dupe: [], hudCover: 0 };
@@ -180,6 +185,10 @@ async function run(dir) {
       for (const [i, v] of (gp.views || []).entries()) { await A.ev(v.setup); await A.wait(v.waitMs || 800); const r = await A.ev(GROUNDBAND, [gp.floorY || 0, gp.near || 6]);
         rep.groundBand.push({ view: v.name || 'view' + i, share: r }); await A.shot(path.join(out, `findings-ground-${v.name || i}.jpg`));
         if (r == null) F('groundband', `${v.name || i}: no camera`); else if (r > (gp.max || 0.25)) F('groundband', `${v.name || i}: near floor fills ${Math.round(r * 100)}% of the frame height (max ${Math.round((gp.max || 0.25) * 100)}%): raise/tilt the idle camera`); } }
+    // sandbox: the host's cross-origin frame, every plan tier (Paws/NEKO light-tier crash, 4 Dec 2026)
+    const sb = rep.sandbox = await sandbox(A.dir, full);
+    if (sb.harness) rep.na.push('sandbox: harness ' + sb.harness); else if (!sb.crossOrigin) rep.na.push('sandbox: the frame was not cross-origin');
+    else if (sb.errs.length) F('sandbox', `${sb.errs.length} problem(s) in the host's cross-origin frame: ${sb.errs[0]}`);
     const errs = [...new Set(A.errs.filter((e) => e !== 'no perspective render seen').concat(await A.ev(() => window.__errs).catch(() => []), A.gl, A.cerr))];
     rep.errors = errs.slice(0, 8); if (errs.length) F('console', `${errs.length} error(s) during the run: ${errs[0]}`);
   } catch (e) { rep.na.push('harness: ' + String(e.message).slice(0, 200)); }
@@ -188,12 +197,46 @@ async function run(dir) {
   return rep;
 }
 
+// sandbox: the game in a cross-origin sandboxed iframe (the host's shape), slow CPU, each plan tier forced in the frame
+async function sandbox(dir, full) {
+  const { chromium } = require('playwright'), r = { tiers: [], errs: [] };
+  const gs = await serve(path.resolve(dir), Object.assign({}, full, { start: [] }));
+  const host = `<!doctype html><meta name=viewport content="width=device-width"><body style="margin:0;background:#000"><script>window.hostSecret = { isMaterial: false };</script>` +
+    `<iframe id=g sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups" allow="autoplay; fullscreen" src="http://127.0.0.1:${gs.address().port}/index.html" style="border:0;width:360px;height:780px"></iframe>`;
+  const hs = await new Promise((ok) => { const s = http.createServer((q, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(host); }); s.listen(0, () => ok(s)); });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-site-isolation-trials'] });
+  try {
+    const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true }), p = await ctx.newPage();
+    p.on('pageerror', (e) => r.errs.push(String(e.message).slice(0, 200)));
+    p.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '') && !/GPU stall|fallback to software|swiftshader|ReadPixels|extension not supported/i.test(t)) r.errs.push(t.replace(/\s+/g, ' ').slice(0, 200)); });
+    const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 10 });
+    await p.goto(`http://localhost:${hs.address().port}/`, { timeout: 120000 });
+    const f = await (await p.waitForSelector('#g')).contentFrame();
+    if (!f) { r.errs.push('no game frame'); return r; }
+    r.crossOrigin = await f.evaluate(() => { try { return !window.parent.hostSecret; } catch (e) { return true; } });
+    const booted = await f.waitForFunction(() => window.__gates && window.__gates.cam, null, { timeout: full.bootTimeout || 90000 }).then(() => true).catch(() => false);
+    if (!booted) r.errs.push('no first render inside the host frame');
+    await p.waitForTimeout(Math.max(full.bootMs || 4000, 6000));
+    for (const t of [{ name: 'boot' }].concat(full.sandboxTiers || [])) {
+      let err = null; if (t.js) err = await f.evaluate(t.js).then(() => null, (e) => String(e.message).slice(0, 200));
+      const n0 = await f.evaluate(() => window.__gates.frames.length).catch(() => 0); await p.waitForTimeout(1500);
+      const n1 = await f.evaluate(() => window.__gates.frames.length).catch(() => 0);
+      r.tiers.push({ name: t.name, frames: n1 - n0, err }); if (err) r.errs.push(`${t.name}: ${err}`); if (n1 - n0 < 2) r.errs.push(`${t.name}: the loop stopped (${n1 - n0} frames in 1.5 s)`);
+    }
+    r.errs.push(...await f.evaluate(() => window.__errs || []).catch(() => []));
+  } catch (e) { r.harness = String(e.message).slice(0, 200); }
+  finally { await b.close().catch(() => {}); gs.close(); hs.close(); }
+  r.errs = [...new Set(r.errs)]; return r;
+}
+
 // self-test: a fixture with one of each DOM defect must FAIL exactly those checks
 async function selfTest() {
   const d = path.join(__dirname, 'fixtures/findings'), r = await run(d); const got = new Set(r.fail.map((f) => f.split(':')[0]));
-  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'stroke', 'brokenimg', 'dupe', 'herodraw', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
+  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'stroke', 'brokenimg', 'dupe', 'herodraw', 'sandbox', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
   // the fixture plan has one start tap: it must run (findings once read start from the gate's emptied plan)
   const pl = JSON.parse(fs.readFileSync(path.join(__dirname, 'gates/plans/findings.json'), 'utf8')), wantTaps = (pl.start || []).length;
+  // sandbox must fail for the cross-origin read itself, not only because the fixture draws no 3D frame
+  if (!(r.sandbox && r.sandbox.errs.some((e) => /cross-origin|SecurityError/.test(e)))) { console.log('FAIL self-test: the lite-tier cross-origin read was not caught'); process.exit(1); }
   if (r.startTaps !== wantTaps) { console.log(`FAIL self-test: ${r.startTaps} of ${wantTaps} plan start taps ran`); process.exit(1); }
   console.log(JSON.stringify(r.fail, null, 1)); if (miss.length || extra.length) { console.log(`FAIL self-test: missing [${miss}] unexpected [${extra}]`); process.exit(1); } console.log('findings self-test OK');
 }
