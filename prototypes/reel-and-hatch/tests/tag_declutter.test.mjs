@@ -12,7 +12,7 @@ const boot = fs.readFileSync(new URL('../js/90_boot.js', import.meta.url), 'utf8
 assert.match(nb, /TAGS\.push\(it,/, 'neighbour tags are pushed into the shared declutter list');
 assert.match(nb, /tagDeclutter\(\)\}export/, 'nbUpdate ends with the single declutter pass');
 assert.equal((farm.match(/(?<!function )tagDeclutter\(\)/g) || []).length, 0, 'farmUpdate leaves the pass to nbUpdate, so both farms are judged together');
-assert.ok(/farmUpdate\(dt,t\),nbUpdate\(dt,t\)/.test(boot), 'nbUpdate runs right after farmUpdate in play');
+assert.ok(/farmUpdate\((dt|dv),t\),nbUpdate\(\1,t\)/.test(boot), 'nbUpdate runs right after farmUpdate in play');
 
 // gap: each side pads by TAG_GAP stage px; the 405 px stage is 360 CSS px on the test phone (scale 0.889)
 const gap = +farm.match(/TAG_GAP=(\d+)/)[1];

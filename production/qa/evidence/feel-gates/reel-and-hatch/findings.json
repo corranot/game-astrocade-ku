@@ -1,8 +1,8 @@
 {
  "game": "reel-and-hatch",
  "gate": "findings",
- "commit": "288e845+dirty",
- "at": "2026-12-04T02:04:54.022Z",
+ "commit": "d8723a3+dirty",
+ "at": "2026-12-04T05:36:55.534Z",
  "startTaps": 2,
  "fail": [],
  "warn": [],
@@ -10,7 +10,7 @@
   "framed, idle, coast: no plan.hero",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 22.8,
+ "groundLumaStdev": 23,
  "hudCover": 0.141,
  "errors": [],
  "verdict": "PASS",
