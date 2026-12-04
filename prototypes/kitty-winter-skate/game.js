@@ -45,10 +45,16 @@ const ICON = {
  * click), or on click (mouse, keyboard, and the lost-lift shim when no lift ever comes); the second of the pair is dropped.
  * Returns an unbind function.
  */
-let lastTap = -1e9; // shared: a click that a layout change retargets onto another button is still the same tap
+let lastTap = -1e9, pressSeq = 0, firedSeq = -1; // shared: a click that a layout change retargets onto another button is still the same tap
+// One action per press: every pointerdown or key press starts a new press and only the first tap handler of a press
+// fires. A long press (the lost-lift shim's click at 450 ms, then the real lift) and a button re-rendered under the
+// finger would otherwise fire twice. Capture phase, registered after the shim, so its click for the previous press
+// still counts for that press.
+addEventListener('pointerdown', () => { pressSeq++; }, true);
+addEventListener('keydown', () => { pressSeq++; }, true);
 function onTap(el, fn) {
   let down = null;
-  const fire = (e) => { down = null; const t = performance.now(); if (t - lastTap < 450) return; lastTap = t; fn(e); };
+  const fire = (e) => { down = null; if (firedSeq === pressSeq) return; const t = performance.now(); if (t - lastTap < 450) return; firedSeq = pressSeq; lastTap = t; fn(e); };
   const pd = (e) => { down = e.pointerId; };
   const pu = (e) => {
     if (down === null || e.pointerId !== down) return; down = null;
@@ -489,6 +495,7 @@ class KittySkateApp {
     this.on(R, 'pointerdown', dn); this.on(R, 'pointermove', mv); this.on(R, 'pointerup', up); this.on(R, 'pointercancel', up);
     this.on(R, 'lostpointercapture', up);
     this.on(window, 'blur', () => { this.endStick(); this.grindHold = null; this.keys = {}; });
+    this.on(window, 'pagehide', () => { this.endStick(); this.grindHold = null; this.keys = {}; }); // an app pause ends any followed finger
     const act = (el, fn) => this.on(el, 'pointerdown', (ev) => { el.classList.add('down'); setTimeout(() => el.classList.remove('down'), 140); fn(ev); });
     act(e.jump, () => { this.press.jump = true; });
     act(e.grind, (ev) => { this.press.grind = true; this.grindHold = { id: ev.pointerId, until: this.time + this.cfg.skate.manualMaxTime }; });
