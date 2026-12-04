@@ -1,7 +1,7 @@
 # Thread Efficiency: Smarter, Not Harder (MANDATORY — ALWAYS LOADED)
 
 Owner question (Larisha, 4 Dec 2026, 04:40 WIB): "solusi supaya semua thread kerjanya efektif efisien smarter not
-harder apa?" (how do all threads work effectively and efficiently, smarter not harder?). These six habits are the
+harder apa?" (how do all threads work effectively and efficiently, smarter not harder?). These habits are the
 answer; the coordinator holds every thread to them. `[STUDIO RULE]`.
 
 1. **Self-gate before "ready".** A thread calls a draft ready only after it ran, on the LATEST draft, and attached:
@@ -25,3 +25,14 @@ answer; the coordinator holds every thread to them. `[STUDIO RULE]`.
 7. **Rerun only what the change touches.** Gates rerun on the games the change affects; a shared-gate change still
    reruns its reference games (`.claude/rules/learn-from-findings.md`). Long jobs run in the background; wait silently.
    The quality bar is unchanged.
+8. **No wandering: one target, a timebox, then decide** (Larisha, 4 Dec 2026, 19:35 WIB: "solusi supaya semua work
+   smarter not harder & gak ngalor ngidul dong", so that all work is smarter, not harder, and never wanders off).
+   - Every thread works to **one measurable target with a timebox**, both named in its brief (DONE-WHEN + time).
+   - **Stuck 30 minutes** on one problem: stop, report what was tried and **one** recommendation. Do not keep trying.
+   - **Noisy cloud host:** when the perf reference says the host is slow (`NOT ASSESSED`), do not poll or re-run in a
+     loop; the perf call is made by the real-phone check (memory `real-gpu-fps-probe`). Gates are never loosened.
+   - **Pre-check before generating:** before any generate step (cover, image, music, build), check its inputs against
+     the source, e.g. the game's exact current title including punctuation, so nothing is generated twice.
+   - **Two rounds with no progress:** decide (take the recommendation, or drop the item) instead of a third round.
+   - **A report is result + proof + one next step.** No narration of the path taken.
+
