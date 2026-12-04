@@ -214,8 +214,8 @@ export function consolidateStatic(scene, opts = {}) {
  * Returns the number of meshes moved onto a shared material.
  */
 export function shareMaterials(scene, live, tinted = new Set()) {
-  const T = THREE, shared = new Map(), geos = new Map(), base = T.Material.prototype, WHITE = new T.Color(1, 1, 1); let n = 0;
-  const own = (m, k) => Object.prototype.hasOwnProperty.call(m, k);
+  const T = THREE, shared = new Map(), geos = new Map(), base = new T.Material(), WHITE = new T.Color(1, 1, 1); let n = 0;
+  const own = (m, k) => Object.hasOwn(m, k);
   scene.traverse((o) => {
     const m = o.material, g = o.geometry;
     if (!o.isMesh || !m || Array.isArray(m) || (live.has(m) && !tinted.has(m)) || m.type !== 'MeshLambertMaterial' || m.transparent || m.alphaTest) return;
@@ -290,7 +290,7 @@ export function mergeBaked(parts, withRM, withUV) {
  * `userData.still` (built once, never touched again). Run after shareMaterials. Returns the number of draws removed.
  */
 export function mergeUnpinned(scene, pinned) {
-  const T = THREE, buckets = new Map(), base = T.Object3D.prototype; scene.updateMatrixWorld(true);
+  const T = THREE, buckets = new Map(), base = new T.Object3D(); scene.updateMatrixWorld(true);
   const held = (x) => pinned.has(x) && !x.userData.still;
   scene.traverse((o) => {
     if (!o.isMesh || o.isSkinnedMesh || !o.visible || held(o) || Array.isArray(o.material) || o.material.transparent || o.userData.noMerge) return;
@@ -352,9 +352,10 @@ export function unifyVariants(scene) {
   // a material shared with a mesh whose geometry carries unused colours would start using them: skip those
   scene.traverse((o) => { if (o.isMesh && mats.has(o.material) && !o.material.vertexColors && o.geometry.attributes.color) mats.delete(o.material); });
   scene.traverse((o) => { if (o.isMesh && mats.has(o.material)) fill(o.geometry, o); });
+  const stock = new T.Material().onBeforeRender;
   for (const m of mats) {
     const prev = m.onBeforeRender;
-    m.onBeforeRender = function (r, s, c, g, o) { fill(g, o); if (prev !== T.Material.prototype.onBeforeRender) prev.apply(this, arguments); };
+    m.onBeforeRender = function (r, s, c, g, o) { fill(g, o); if (prev !== stock) prev.apply(this, arguments); };
     if (!m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; }
   }
   return mats.size;
