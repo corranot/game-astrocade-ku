@@ -57,8 +57,7 @@ export const DEFAULT_CFG = {
   input: {
     guideSpotMs: 15000, // idle this long in play: the guide hand gets a soft spotlight and one sentence
     swipeDy: 36,
-    hitRadius: 27,
-    forgiveness: 18
+    hitRadius: 27 // px at 360 wide: a dish's own visual radius; the nearest dish to the touch wins, never another one
   },
   camera: {
     fov: 46,
