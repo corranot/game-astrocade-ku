@@ -1318,6 +1318,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `compileAsync` skips hidden or culled meshes. *Rule:* every tool or library recommendation names version,
      date, licence and measured gzip size, and is checked against a repo grep so we never recommend what we have.
      Report: `docs/aaa-look-and-feel-stack.md`.
+
 192. **A tall object painted into a picture's backdrop becomes a strip to the screen bottom (Fix It Doodle red team, 3 Dec
     2026).** *Broke:* picture 30 showed a bare cream slab under the arch that ran behind the task chips to the bottom
     edge; every earlier review read it as odd art. Cause: on tall screens the ground below the 1280-high picture repeats
@@ -1339,6 +1340,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      `.claude/rules/aaa-craft-kit.md` + `SessionStart`/`SubagentStart` hooks + live Playwright 360x780/360x640 visual
      verification across EN, AR RTL, HI, and BN. *Rule:* new games and polish passes copy verbatim `tools/kit/` modules
      and pass `tools/ui-lint.mjs` instead of rebuilding lighting, juice, tactile HUD CSS, icons or SFX from scratch.
+
 194. **A measured clip is not a clip until the pixels agree; contrast is read inside the pill (UI lint gate, 3 Dec 2026).**
      *Broke:* glyph metrics alone (canvas `measureText` ink box vs the overflow box) flagged a 2 px Hindi overflow
      that looked fine at 1x; a contrast ring sampled outside small pills and called navy-on-yellow 2.7:1; a masked
@@ -1387,6 +1389,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     `[width, height]` list `[SEEN: save_draft validation_failed invalid_asset_entry, 3 Dec 2026]`.
     *Rule:* never drop a tap because an animation is running (queue it); key a spotlight on its target, not its words;
     a scroll list that cuts a row shows a fade.
+
 198. **A coordinator 2x review found what four green touch audits did not** (HoloPop Card Shop Studio, 3 Dec 2026).
     *Broke:* the first draft passed every audit, yet the review found: the goal pill (a bare star) showing over the
     title logo, because `unspot()` un-hid the goal even while the HUD chrome was off; title side cards with cut names
@@ -1398,6 +1401,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     a localized empty state; labels 11-13 px with label fit at 0 issues in 8 languages; lighter dims; the best card
     stands on the counter between visitors and opens on tap. *Rule:* a dev mock never shows made-up people; review
     every shot at full size, including title and result screens, before calling a draft ready.
+
 199. **Scroll lists need tap-on-lift, packs owed must outlive the app, and one repo folder is one game (HoloPop red
     team round, 3 Dec 2026).** *Broke:* buttons inside scroll lists acted on pointerdown, so a swipe bought a pack or
     locked a Prism card; gift packs lived only in a sheet's onClose; a `bump` keyframe animating `transform` threw the
@@ -1430,6 +1434,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     so walking forward does not drag a blob trail across the lens. `tests/nozzle-move.js` holds the spray by real touch
     while walking and turning and fails on any nozzle gap over 1 px or bend over 1 mm. *Rule:* first-person tool FX are
     built in a late pass after the camera, and get a moving capture, not only a still one.
+
 202. **Clip on x only; read contrast only on text that holds still (ui-lint fix round, 3 Dec 2026).** *Broke:* HUD
      labels used `overflow:hidden` to stop long words spilling sideways, which also cut Hindi/Bengali/Arabic marks
      above and below the line; white toast text sat on light orange/teal under 3:1; a moving world tag gave a false
@@ -1437,6 +1442,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      overflow-y:visible` keeps the sideways guard and frees the marks; a dark text shadow in the toast's own hue fixes
      contrast without changing the look; ui-lint now skips contrast for text whose box moved. *Rule:* never use
      `overflow:hidden` on a one-line label; use `overflow-x:clip`.
+
 203. **The `scale` property does not keep a `translateX(-50%)` centre unless `transform-origin` is `0` (Dish Stack
      Frenzy AAA UI pass, 3 Dec 2026).** *Broke:* a toast and the load-clear card, centred with `left:50%;
      transform:translateX(-50%)`, slid sideways while they popped (right edge fixed, left edge moving), and the card
@@ -1448,6 +1454,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      than the whole animation. *Rule:* a centred element that pops with `scale` gets `transform-origin:0 0`; judge
      motion from video frame strips, not from screenshots. Also: renderModal re-renders must not replay the enter
      animation (add the enter class only on open), and an exit animation plays on an inert copy so taps never wait.
+
 204. **A still frame is the test of a UI pass; glows animate opacity, never filters (Dish Stack Frenzy AAA round 2,
      3 Dec 2026).** *Broke:* round 1 (springs, count-ups, toast queue) was correct but the before/after stills looked
      almost the same, so the coordinator called it a polish pass, not the AAA leap asked for. The first round-2 build
@@ -1462,6 +1469,7 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
      opacity; a tap on the dim outside a panel closes it on the press (armed 0.4 s after it opens) and gameplay ignores
      presses while a panel is open; the tutorial shows a hand that does the move (tap on the target, swipe from the
      stack to its shelf), cheers each step, and comes back as idle guidance after 6 s without a touch.
+
 205. **HoloPop AAA 2.5D pass (3 Dec 2026).** The cards read as flat stickers: no thickness, no shadow, one flat
     rarity colour for the frame, specular only from tier 3. The scene broke the kit's eye-comfort defaults (exposure
     1.02, DPR 2, hard letterbox bars over corner buttons, a 0.6 cinematic vignette) and the visitor's bubble covered
@@ -1493,7 +1501,6 @@ Semua terjadi di sesi Pinata Maker 2026-11-18. Tiap butir: apa yang salah, lalu 
     without a Skip counts only when the spotlight sits on it, and "never repeats" is judged only after the tutorial
     finished. The joystick gate took a rival that moves on its own and a blob under a first-person camera as the hero;
     both are now excluded (idle movement, camera-matched x/z travel).
-
 
 207. **A world-tracked label fails a pixel contrast check by moving, and a list that slides in counts as overflow**
     (Kitty Winter Skate UI polish, 3 Dec 2026). *Broke:* `tools/ui-lint.js` reported 6 contrast FAILs on the
@@ -1840,3 +1847,13 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     *Rule:* perf budgets are set on the weakest phone a player brings, and a gate that passes what the owner sees
     lagging is itself a finding (`.claude/rules/potato-perf.md`).
 
+235. **A green four-mode audit does not test gestures the flow never makes** (HoloPop Card Shop Studio red team, 3 Dec
+    2026). *Broke:* the build passed plain, stuck, held and reuse (17/17 each), yet red-team probes found that buttons
+    acting on the press also fire inside scroll lists (a swipe bought a pack, locked a card in the Prism Box for 12 h,
+    placed a stand card), and that a VIP gift pack is lost when the app closes before Collect, because the claim is saved
+    and the pack is only rolled when the sheet closes. The 2x review also found a goal pill cut under the Rank button in
+    three languages that the label-fit test passed, because it measured the label alone. *Worked:* a separate probe
+    file (`tools/touch-audit/holopop-redteam.js`) that scrolls every list, reloads mid-reward, skips the tutorial,
+    crosses a level, opens a chest and loads a finished collector. *Rule:* act-on-press is for single buttons only; in a
+    scroll list fire on a still lift (or the lost-lift fallback). Save any granted reward as pending in the same write
+    as the claim. Measure labels against their neighbours, not alone.
