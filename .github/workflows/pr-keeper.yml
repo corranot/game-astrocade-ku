@@ -1,0 +1,145 @@
+name: PR Keeper (Auto-Sync & Self-Heal)
+
+# Keeps every open non-draft PR synced to main and self-heals append-only conflicts (docs/lessons-log.md and
+# docs/knowledge/rsi-scoreboard.md) automatically via SYNC_TOKEN so Checks re-runs and auto-merges cleanly.
+# Also cleans up orphan branches whose PR was already merged into main.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: pr-keeper
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  keep-prs-healthy:
+    name: Auto-sync open PRs & clean merged branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync BEHIND and self-heal DIRTY open PRs
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          prs=$(gh pr list --repo "$REPO" --base main --state open --limit 10 \
+            --json number,headRefName,isDraft,author,mergeStateStatus \
+            --jq '.[] | select(.isDraft == false and (.author.login == "corranot" or .author.login == "app/github-actions" or .author.login == "github-actions" or .author.login == "github-actions[bot]")) | "\(.number)\t\(.headRefName)\t\(.mergeStateStatus)"')
+
+          [ -z "$prs" ] && { echo "No eligible open non-draft PRs."; exit 0; }
+
+          while IFS=$'\t' read -r pr branch state; do
+            [ -n "$pr" ] || continue
+            # Let GitHub finish calculating mergeStateStatus if UNKNOWN
+            for _ in 1 2 3; do
+              [ "$state" != "UNKNOWN" ] && break
+              sleep 3
+              state=$(gh pr view "$pr" --repo "$REPO" --json mergeStateStatus --jq .mergeStateStatus)
+            done
+            echo "PR #$pr ($branch): state=$state"
+
+            if [ "$state" = "BEHIND" ]; then
+              gh api -X PUT "repos/$REPO/pulls/$pr/update-branch" >/dev/null && echo "  updated branch natively" || echo "::warning::PR #$pr update-branch skipped"
+              continue
+            fi
+
+            if [ "$state" != "DIRTY" ]; then
+              continue
+            fi
+
+            git fetch origin main "$branch"
+            main_sha=$(git rev-parse origin/main)
+            head_sha=$(git rev-parse "origin/$branch")
+            if git merge-base --is-ancestor "$main_sha" "$head_sha"; then
+              echo "  skipping PR #$pr: already includes latest main ($main_sha)"
+              continue
+            fi
+
+            pair_tag="<!-- pr-keeper-pair:${main_sha}:${head_sha} -->"
+            existing_json=$(gh api "repos/$REPO/issues/$pr/comments" --jq '[.[] | select(.body | contains("<!-- pr-keeper-conflict -->"))] | .[0] // empty')
+            existing_id=$(echo "$existing_json" | jq -r '.id // empty' 2>/dev/null || true)
+            existing_body=$(echo "$existing_json" | jq -r '.body // empty' 2>/dev/null || true)
+            if [ -n "$existing_body" ] && echo "$existing_body" | grep -qF "$pair_tag"; then
+              echo "  skipping PR #$pr: non-append conflict already reported for ${main_sha:0:7}..${head_sha:0:7}"
+              continue
+            fi
+
+            git checkout -B "keeper/$pr" "origin/$branch"
+            if git merge origin/main --no-edit; then
+              git push origin "HEAD:$branch"
+              [ -n "$existing_id" ] && gh api -X DELETE "repos/$REPO/issues/comments/$existing_id" >/dev/null 2>&1 || true
+              echo "  merged main cleanly and pushed PR #$pr"
+              git checkout main
+              continue
+            fi
+
+            conflicts=$(git diff --name-only --diff-filter=U)
+            echo "  conflicted files: $(echo "$conflicts" | tr '\n' ' ')"
+            auto_ok=1
+            while IFS= read -r cf; do
+              [ -n "$cf" ] || continue
+              if [ "$cf" = "docs/lessons-log.md" ]; then
+                node tools/lessons-merge.mjs --resolve-conflict "$cf" || auto_ok=0
+              elif [ "$cf" = "docs/knowledge/rsi-scoreboard.md" ]; then
+                node tools/lessons-merge.mjs --resolve-scoreboard "$cf" || auto_ok=0
+              else
+                auto_ok=0
+              fi
+            done <<< "$conflicts"
+
+            if [ "$auto_ok" = "1" ] && ! git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- docs/lessons-log.md docs/knowledge/rsi-scoreboard.md >/dev/null 2>&1; then
+              git add docs/lessons-log.md docs/knowledge/rsi-scoreboard.md 2>/dev/null || true
+              git commit --no-edit -m "chore(sync): auto-merge main and resolve append-only conflicts"
+              git push origin "HEAD:$branch"
+              [ -n "$existing_id" ] && gh api -X DELETE "repos/$REPO/issues/comments/$existing_id" >/dev/null 2>&1 || true
+              echo "  auto-resolved append-only conflicts and pushed PR #$pr"
+            else
+              git merge --abort || true
+              file_list=$(echo "$conflicts" | sed 's/^/- `/' | sed 's/$/`/')
+              body=$(printf '<!-- pr-keeper-conflict -->\n%s\n**PR Keeper:** This PR has non-append code conflicts with `main` and needs a manual rebase/merge:\n%s\n' "$pair_tag" "$file_list")
+              if [ -n "$existing_id" ]; then
+                gh api -X PATCH "repos/$REPO/issues/comments/$existing_id" -f body="$body" >/dev/null
+              else
+                gh pr comment "$pr" --repo "$REPO" --body "$body" >/dev/null
+              fi
+              echo "  left deduped conflict notice on PR #$pr"
+            fi
+            git checkout main
+          done <<< "$prs"
+
+      - name: Clean orphan branches whose PR was already merged
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          open_heads=$(gh pr list --repo "$REPO" --state open --limit 100 --json headRefName --jq '.[].headRefName' || true)
+          branches=$(gh api "repos/$REPO/branches?per_page=100" --jq '.[] | select(.protected == false and .name != "main" and .name != "traffic-data") | "\(.name)\t\(.commit.sha)"')
+          [ -z "$branches" ] && exit 0
+          while IFS=$'\t' read -r b sha; do
+            [ -n "$b" ] || continue
+            echo "$open_heads" | grep -qx "$b" && continue
+            merged_sha=$(gh pr list --repo "$REPO" --state merged --head "$b" --limit 1 --json headRefOid --jq '.[0].headRefOid // empty')
+            if [ -n "$merged_sha" ] && [ "$merged_sha" = "$sha" ]; then
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$b" >/dev/null && echo "deleted merged orphan branch: $b" || true
+            fi
+          done <<< "$branches"

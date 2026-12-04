@@ -12,7 +12,7 @@ permission is publishing a private game; everything else, I allow you to execute
   Collaboration Protocol, `/plan` approval waits, approval cards) for work in this project. Rules about *what* must be
   true before a step (QA, touch audit, red team, `[SEEN]` evidence, thumbnails are hers, nothing on Astrocade about our
   workflow) all still hold; only the asking is gone.
-- Still report every event to the coordinator. No thread sits silent more than 30 minutes while working: post a
-  status at least every 30 minutes (coordinator rule, 4 Dec 2026).
+- Still report every event (result, blocker, failure) to the coordinator, in <= 5 lines; no periodic status
+  (token-saving rule, 4 Dec 2026, `.claude/rules/thread-efficiency.md` 6).
 - Truly irreversible actions outside a game update (deleting games, account changes) are not covered by this rule;
   ask first.

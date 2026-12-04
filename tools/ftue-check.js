@@ -14,12 +14,14 @@
 // Verdict PASS only when 1-3, 5-7 pass and 4 passes or is NOT ASSESSED (no plan action). A tutorial drawn only on
 // the canvas is not seen here: name its DOM layer in plan.ftue, or check it in the touch audit.
 // Start taps marked with a 4th item (e.g. [x, y, ms, "ftue-skip"]) are left out here, so the tutorial is seen.
-// Usage: node tools/ftue-check.js <gameDir>
+// Usage: node tools/ftue-check.js <gameDir>     node tools/ftue-check.js --self-test
 const path = require('path'), fs = require('fs');
 const { open, startFlow, outDir } = require('./gates/common'); const { VIS } = require('./gates/dom');
-const RE = 'ftue|tutor|coach|spotlight|onboard|guide-?step';
-const FIND = new Function('sel', 're', `const V = ${VIS}; const R = new RegExp(re, 'i');
-  const own = (e) => R.test(e.id || '') || R.test(typeof e.className === 'string' ? e.className : (e.className && e.className.baseVal) || '');
+const RE = 'ftue|tutor|coach|spotlight|onboard|guide-?step', SETTLE_MS = 8000;
+// FIND runs in the page through A.ev, which passes ONE argument: [sel, re]. (Until 4 Dec 2026 it took two, so re was
+// undefined, the regex matched everything and the 'layer' became the Skip's parent, the whole HUD with its live timers.)
+const FIND = new Function('a', `const sel = a[0], re = a[1], V = ${VIS}; const R = new RegExp(re, 'i');
+  const own = (e) => (sel && e.matches && e.matches(sel)) || R.test(e.id || '') || R.test(typeof e.className === 'string' ? e.className : (e.className && e.className.baseVal) || '');
   const all = sel ? [...document.querySelectorAll(sel)] : [...document.body.querySelectorAll('*')].filter(own);
   const vis = all.filter(V).filter((e) => e !== document.body && e !== document.documentElement); if (!vis.length) return null;
   // the tutorial layer is anchored on its Skip button: the nearest matching ancestor of a visible Skip. Without a
@@ -48,7 +50,9 @@ async function run(dir) {
   const plan = Object.assign({}, A.plan, require('./gates/common').loadPlan ? {} : {}); const full = JSON.parse(JSON.stringify(require(path.join(__dirname, 'gates/plans', name + '.json'))));
   const sel = full.ftue || null; let hadSkip = false;
   // once the first step showed a Skip, only a Skip-anchored layer is the tutorial (a HUD label that matches the regex is not)
-  const find = async () => { const g = await A.ev(FIND, sel, RE); return hadSkip && g && !g.skip ? null : g; };
+  const find = async () => { const g = await A.ev(FIND, [sel, RE]); return hadSkip && g && !g.skip ? null : g; };
+  // a tutorial hidden for a moment (a cinematic card, a camera beat) is not gone: poll until it shows again or SETTLE_MS pass
+  const settle = async () => { let g = await find(); for (let t = 0; !g && t < SETTLE_MS; t += 500) { await A.wait(500); g = await find(); } return g; };
   try {
     for (const [x, y, w] of (full.start || []).filter((s) => !s[3])) { await A.tap(x, y); await A.wait(w || 1200); } // start taps, minus ones marked as tutorial skips
     await A.wait(1500);
@@ -59,18 +63,20 @@ async function run(dir) {
     const st = full.stick; let acted = false;
     if (full.ftueAction) { for (const [x, y, w] of full.ftueAction) { await A.tap(x, y); await A.wait(w || 900); } acted = true; }
     else if (st) { await A.down(st[0], st[1]); for (let i = 1; i <= 6; i++) { await A.move(st[0], st[1] - i * 10); await A.wait(40); } for (let i = 0; i < 25; i++) { await A.move(st[0] + (i % 2), st[1] - 60); await A.wait(80); } await A.up(st[0], st[1] - 60); await A.wait(1200); acted = true; }
-    if (acted) { const g = await find(); C.learnByDoing = !g || g.text !== f.text; await A.shot(path.join(out, 'ftue-2-after-action.jpg')); } else C.learnByDoing = 'NOT ASSESSED';
+    if (acted) { const g = await settle(); C.learnByDoing = !g || g.text !== f.text; await A.shot(path.join(out, 'ftue-2-after-action.jpg')); } else C.learnByDoing = 'NOT ASSESSED';
     f = await find();
     // gone = no Skip-anchored layer and the step text is no longer on screen (a lingering target highlight is not the tutorial)
     const gone = async (t) => { const g = await find(); rep.lingering = g && g.text; return !g || (!g.skip && g.text !== t); };
     if (f && f.skip) { const t = f.text; await A.tap(...f.skip); await A.wait(1100); C.skipWorks = await gone(t); } else C.skipWorks = f ? false : (hadSkip ? 'done before skip' : false);
-    const finished = !(await find()); // tutorial off screen now (skipped or completed by doing)
+    const finished = !(await settle()); // tutorial off screen and stays off (skipped or completed by doing)
     await A.wait(1500); const saved = await A.ev(() => window.__gates.state()); rep.saveWritten = !!saved;
     const g = await A.ev(GUIDE); rep.guidance = g; C.guidanceAfter = !!(g.sceneGuide || g.goalLine); await A.shot(path.join(out, 'ftue-3-after.jpg'));
     await A.close();
     A = await open(dir, { plan: { save: saved, start: [] } }); for (const [x, y, w] of (full.start || []).filter((s) => !s[3])) { await A.tap(x, y); await A.wait(w || 1200); } await A.wait(2000);
-    // never repeats is only judged once the tutorial was finished (skipped or done); otherwise NOT ASSESSED
-    C.neverRepeats = !finished ? 'NOT ASSESSED' : saved ? await gone(rep.firstStep) : false;
+    // never repeats is only judged once the tutorial was finished (skipped or done); otherwise NOT ASSESSED. A tutorial
+    // that comes back late (after an opening cinematic) still counts: watched for SETTLE_MS
+    let back = false; if (finished && saved) for (let t = 0; t <= SETTLE_MS && !back; t += 500) { back = !(await gone(rep.firstStep)); if (!back) await A.wait(500); }
+    C.neverRepeats = !finished ? 'NOT ASSESSED' : saved ? !back : false;
     const req = ['shown', 'spotlight', 'labelled', 'skipWorks', 'neverRepeats', 'guidanceAfter'], bad = req.filter((k) => C[k] !== true && C[k] !== 'done before skip' && C[k] !== 'NOT ASSESSED');
     if (C.learnByDoing === false) bad.push('learnByDoing'); if (C.noTapToContinue === false) bad.push('noTapToContinue');
     rep.verdict = bad.length ? 'FAIL' : 'PASS'; rep.why = bad;
@@ -79,4 +85,14 @@ async function run(dir) {
   return rep;
 }
 module.exports = { run };
-if (require.main === module) run(process.argv[2]).then((r) => { console.log(JSON.stringify(r, null, 1)); fs.writeFileSync(path.join(outDir('ftue', r.game), 'ftue.json'), JSON.stringify(r, null, 1)); });
+// self-test (docs/lessons/2026-12-04-ftue-gate-one-arg.md): the good fixture PASSes with its own step text (not the HUD timer) although a cinematic hides the
+// tutorial for 4 s after the action; the bad fixture (no save) FAILs neverRepeats.
+async function selfTest() {
+  const F = path.join(__dirname, 'fixtures'), g = await run(path.join(F, 'ftue-good')), b = await run(path.join(F, 'ftue-bad')), bad = [];
+  if (g.verdict !== 'PASS') bad.push('good fixture ' + g.verdict + ' ' + JSON.stringify(g.why));
+  if (g.firstStep !== 'Drag the stick to walk') bad.push('good fixture step text read as: ' + g.firstStep);
+  if (b.verdict !== 'FAIL' || !(b.why || []).includes('neverRepeats')) bad.push('bad fixture ' + b.verdict + ' ' + JSON.stringify(b.why));
+  if (bad.length) { console.log('FAIL ftue self-test: ' + bad.join('; ')); process.exit(1); } console.log('ftue self-test OK');
+}
+if (require.main === module && process.argv[2] === '--self-test') selfTest();
+else if (require.main === module) run(process.argv[2]).then((r) => { console.log(JSON.stringify(r, null, 1)); fs.writeFileSync(path.join(outDir('ftue', r.game), 'ftue.json'), JSON.stringify(r, null, 1)); });
