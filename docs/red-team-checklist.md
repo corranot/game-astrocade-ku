@@ -77,6 +77,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Every view the player is left in frames the play**: shoot not only the start view but the view after the
       FTUE ends, after each camera beat eases back, and after each panel closes; the hero and the goal are framed in
       each (225; RSI 4 Dec 2026).
+- [ ] Floor tier (potato, sun shadows off) still grounded and detailed: every grounded object (hero, props, trees) has a contact shadow, and the snow/ground by the lens has surface detail, no flat band (lesson drop-in `docs/lessons/2026-12-04-kitty-floor-tier-grounding.md`).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
@@ -94,6 +95,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
       corners included; a game with placed targets has a reachability unit test (243).
 - [ ] **Phone profile boot**: first frame and tier measured with a mobile UA, `deviceMemory`, DPR 2.75 and 6x CPU,
       not the desktop default; a phone never starts on the top tier (244).
+- [ ] **Moving rides cull**: an InstancedMesh that animates (rides, trains, cabins) has a fixed bounding sphere
+      over its whole path instead of `frustumCulled = false`, so it is not drawn while the camera looks away
+      (Sunset, 4 Dec; see docs/lessons/2026-12-04-sunset-play-gaps.md).
 
 ## Gate blind spots (EYE, RSI 4 Dec 2026)
 

@@ -318,7 +318,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 #fail{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#2e2170;color:#fff;z-index:99}
 #fail button{width:64px;height:64px;border-radius:50%;font-size:32px;background:#ff7043;border:3px solid #fff}
-.stick-rest{position:absolute;left:25%;top:77%;width:calc(var(--u)*88);height:calc(var(--u)*88);transform:translate(-50%,-50%);border-radius:50%;border:calc(var(--u)*2) dashed rgba(255,255,255,.42);background:radial-gradient(circle,rgba(16,43,70,.16),rgba(16,43,70,.05) 70%);pointer-events:none;z-index:5}
+.stick-rest{position:absolute;left:25%;top:77%;width:calc(var(--u)*88);height:calc(var(--u)*88);transform:translate(-50%,-50%);border-radius:50%;border:calc(var(--u)*2) dashed rgba(255,255,255,.5);pointer-events:none;z-index:5}
 .stick-rest i{position:absolute;left:50%;top:50%;width:calc(var(--u)*36);height:calc(var(--u)*36);transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,224,102,.32);border:calc(var(--u)*2) solid rgba(255,255,255,.5)}
 .idle-hint{position:absolute;inset:0;pointer-events:none;z-index:11}
 .hint-stick{position:absolute;left:var(--rx,25%);top:var(--ry,77%);width:0;height:0}
@@ -345,6 +345,17 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 #boot b{font-family:system-ui,sans-serif;font-size:34px;line-height:1.1;color:#fff;text-align:center;paint-order:stroke fill;-webkit-text-stroke:6px #7a5cc8;letter-spacing:.5px}
 #boot i{width:46px;height:46px;border-radius:50%;border:5px solid rgba(122,92,200,.25);border-top-color:#7a5cc8;animation:kws-bootspin 1s linear infinite}
 @keyframes kws-bootspin{to{rotate:360deg}}
+/* compact chips: the four side controls are small icon-over-label tiles, so the top HUD is light and the goal gets the width */
+.top-bar{grid-template-columns:calc(var(--u)*64) 1fr calc(var(--u)*64)}
+.top-bar .pill,.top-bar .hud-btn{height:calc(var(--u)*48);flex-direction:column;justify-content:center;gap:calc(var(--u)*2);padding:calc(var(--u)*4) calc(var(--u)*4);border-radius:calc(var(--u)*12);--panel-t:rgba(104,80,190,.74);--panel-b:rgba(58,42,128,.8)}
+.top-bar .stack{flex:0 0 auto;width:100%;align-items:center;gap:calc(var(--u)*1)}
+.top-bar .hud-btn .lbl,.top-bar .stack .lbl{flex:0 0 auto;width:100%;text-align:center;font-size:var(--fs-xs);overflow:hidden}
+.top-bar .pill .ico,.top-bar .hud-btn .ico{width:calc(var(--u)*20);height:calc(var(--u)*20);flex:0 0 calc(var(--u)*20)}
+.top-bar #p-coins{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;column-gap:calc(var(--u)*3)}
+.top-bar #p-coins .ico{width:calc(var(--u)*16);height:calc(var(--u)*16);flex-basis:calc(var(--u)*16)}
+.top-bar #p-coins .stack{display:contents}
+.top-bar #p-coins .val{order:1;font-size:var(--fs-m)}
+.top-bar #p-coins .lbl{order:2;flex:0 0 100%}
 </style>
 </head>
 <body>
