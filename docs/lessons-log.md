@@ -1819,7 +1819,17 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     names the fix (`.claude/rules/player-guidance.md`); guarded by `tools/guidance-check.js` (self-test fixtures
     `tools/fixtures/guidance/`) and the red-team "Guidance and retention" lines.
 
-233. **Review shots must show the top quality tier, and per-pixel patterns beat vertex-colour checkers** (Kitty Winter
+233. **A gate that boots the game untouched must still read the plan's start taps** (findings-check, 4 Dec 2026).
+    *Broke:* `tools/findings-check.js` opened the game with `plan: { start: [] }` (so `open()` leaves it untouched) and
+    then read its start taps from that same emptied plan, so no start tap ever ran. Every game whose plan starts with a
+    tap (HoloPop's Play, Sunset, Kitty, Reel, Paws, NEKO) was judged on its title screen: HoloPop's HUD read 30% when the
+    shop itself is 49%, and Reel/Paws read WARNs on their title while their play view is clean. *Fix:* read the full
+    plan from `tools/gates/plans/<game>.json`, count the taps (`startTaps` in the report). *Guard:* the self-test
+    fixture plan has a start tap and the self-test FAILs unless it ran (watched failing on the old line first).
+    *Rule:* a gate that overrides a plan key for `open()` reads every other plan key from the file, never from the
+    overridden plan; each gate report says how many start taps ran.
+
+234. **Review shots must show the top quality tier, and per-pixel patterns beat vertex-colour checkers** (Kitty Winter
     Skate r5, 3 Dec 2026). The r4 shots came from software GL, where the adaptive tier had already dropped to the lite
     snow (no sheen, glints or grain), so the coordinator judged a look players on good phones never see; the shot
     script now pins the top tier, and the lite tier is checked separately. The plaza checker was painted in ground vertex
@@ -1828,12 +1838,12 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     is crisp at every distance with no texture. A blocky hash grain (`floor(p * 6)`) reads as pixels on a phone; use
     smooth value noise. Pickups get a screen-size cap against the hero (projected size ratio), not only a near-camera
     fade, and snow tracks skip stone floors.
-    Red team the same round (lesson 233 cont.): a camera that only fades props still loses the hero behind walls, so the
+    Red team the same round (lesson 234 cont.): a camera that only fades props still loses the hero behind walls, so the
     chase cam walks the sight line over the physics height field and cranes up; tutorial shortcuts that complete a step
     for the player (auto-grind near a rail) break "advance only on the real action"; ambient riders must be routed on
     paths checked against the physics layout, or they clip through ramps.
 
-234. **Prove every goal spot is reachable with the game's own physics, and never leave a stuck player alone** (Kitty
+235. **Prove every goal spot is reachable with the game's own physics, and never leave a stuck player alone** (Kitty
     Winter Skate r5, 4 Dec 2026). Letter W of the MEOW quest floated 4.6 m over the halfpipe floor, where the qp walls
     send a rider straight up and back down, so the first quest could never finish; two bowl coins hung 3.5 m over the
     floor. Nobody saw it because no check rode the park. `tests/reach.test.mjs` now flood-fills the ground from the
@@ -1844,3 +1854,17 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     thumb drags toward the goal, 24 s a ring marks the goal), cleared by any press. A bail now says how to land it, and
     three bails in a row save the next landing. *Rule:* every collectible a quest needs gets a physics reachability
     test; a hint that only exists while the player is already doing well is not guidance.
+
+236. **On a potato phone the load budget is mostly bytes and the first shader compile, so paint early and start light**
+    (Kitty Winter Skate r5, potato gate, 4 Dec 2026). *Broke:* title at 4.1 s and interactive at 9.3 s on 10x CPU +
+    Slow 4G. Nothing was painted until the first 3D frame; a weak phone started at the full tier and needed 3 s of
+    warm-up before the adaptive drop; stick input read `clientWidth` every step (a forced layout per frame); unused kit
+    modulepreloads spent 21 kB of the bundled feed load. *Worked:* a boot splash painted from the HTML alone (title
+    0.3-0.4 s); a CPU probe (the world build is fixed work, > 1000 ms means a potato) starts at the floor tier, and a
+    fast window wins shadows back; cached viewport sizes; `compileAsync` only where `KHR_parallel_shader_compile`
+    exists (elsewhere it only added 260 ms of main-thread work). Interactive fell to 5.7-6.4 s. *Did not work:* building
+    the locked zones in per-frame slices (steps of 20-40 ms at 10x made frames over 50 ms, so interactive got later)
+    and a coarser ground (lost in the run-to-run noise). *Still open:* the network floor alone is about 2 s for 317 kB
+    (three.js is 187 kB), and the first frame compiles about 30 shader programs, so under 5 s needs a lighter boot,
+    not micro-cuts. *Rule:* measure the cold load with a trace (long tasks, GPU waits) before cutting, and check every
+    boot change for a thrown error first (a missing `const T` here blanked the game).
