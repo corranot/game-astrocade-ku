@@ -94,5 +94,49 @@
    "at": "2026-12-04T00:44:43.350Z",
    "commit": "f6a4608"
   }
+ },
+ "reel-and-hatch": {
+  "panel": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 39,
+   "at": "2026-12-04T01:22:52.457Z",
+   "commit": "0d12870"
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 47,
+   "at": "2026-12-04T01:23:39.242Z",
+   "commit": "0d12870"
+  },
+  "findings": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 39,
+   "at": "2026-12-04T01:24:18.119Z",
+   "commit": "0d12870"
+  },
+  "perf": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 80,
+   "at": "2026-12-04T01:22:13.343Z",
+   "commit": "0d12870"
+  },
+  "joystick": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 315,
+   "at": "2026-12-04T01:20:53.163Z",
+   "commit": "0d12870"
+  },
+  "guidance": {
+   "verdict": "FAIL",
+   "why": "goal; stuckHint",
+   "secs": 47,
+   "at": "2026-12-04T01:25:05.378Z",
+   "commit": "0d12870"
+  }
  }
 }
