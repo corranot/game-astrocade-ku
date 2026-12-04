@@ -26,9 +26,6 @@
   },
   "quality": {
     "exposure": 0.9,
-    "maxDprHigh": 1.5,
-    "maxDprMed": 1.2,
-    "maxDprLow": 1.0,
     "shadowRefreshFrames": 2
   },
   "persistent_storage_config": {

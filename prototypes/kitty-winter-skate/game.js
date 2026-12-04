@@ -477,7 +477,7 @@ class KittySkateApp {
   bindInput() {
     // An outside tap closes a panel on its lift; the browser's follow-up click
     // must not land on whatever sits under the closed backdrop.
-    window.addEventListener('click', (ev) => {
+    this.on(window, 'click', (ev) => {
       const e = this.eatClick;
       if (!e || performance.now() > e.until || Math.hypot(ev.clientX - e.x, ev.clientY - e.y) > 40) return;
       this.eatClick = null; ev.stopImmediatePropagation(); ev.preventDefault();
@@ -788,12 +788,12 @@ class KittySkateApp {
     for (let i = 0; i < ev.length; i++) {
       const { type, a, b } = ev[i];
       switch (type) {
-        case 'boost': this.audio.play('boost'); this.vfx.ring(sk.x, sk.y + 0.3, sk.z, 3, '#7ff0ff'); this.bridge.haptic('light'); break;
-        case 'ollie': this.audio.play('pop'); this.vfx.pop(sk.x, sk.y, sk.z); this.flight = this.flight || { surf: sk.launchSurf && sk.launchSurf.id, back: false, ring: false, x0: sk.x }; break;
+        case 'boost': this.audio.play('boost'); this.vfx.ring(sk.x, sk.y + 0.3, sk.z, 3, '#7ff0ff'); this.bridge.haptic('tap'); break;
+        case 'ollie': this.audio.play('pop'); this.vfx.pop(sk.x, sk.y, sk.z); this.bridge.haptic('tick'); this.flight = this.flight || { surf: sk.launchSurf && sk.launchSurf.id, back: false, ring: false, x0: sk.x }; break;
         case 'launch': this.flight = { surf: b, back: false, ring: false, x0: sk.x }; this.shake = Math.max(this.shake, 0.25); if (b === 'bowl2' && a > 6) this.hint('hop', T('hopOut'), 30); break;
         case 'trick': {
           const name = T(a); this.lastTrick = `${name} +${fmt(b)}`; this.comboShowT = 1.4; this.popCombo();
-          this.audio.play(BIG[a] ? 'big' : 'trick', sk.combo.uniq); this.vfx.trick(sk.x, sk.y, sk.z, !!BIG[a]); this.hitStop = 0.055;
+          this.audio.play(BIG[a] ? 'big' : 'trick', sk.combo.uniq); this.vfx.trick(sk.x, sk.y, sk.z, !!BIG[a]); this.hitStop = 0.055; this.bridge.haptic(BIG[a] ? { intensity: 0.75, sharpness: 0.8 } : 'tap');
           if (a.endsWith('backflip') && this.flight) this.flight.back = true;
           if (a === 'kickflip') { s.stats.kickflip++; this.bumpB('kickflip', 1); }
           s.stats.airTricks++; this.bumpB('airTricks', 1);
@@ -801,7 +801,7 @@ class KittySkateApp {
           if (a === 'dbackflip' || a === 'aurora') this.beat(sk.x, sk.y + 1, sk.z, 0.9, 1, true);
           break;
         }
-        case 'grindStart': this.audio.play('grindStart'); this.lastTrick = T('grindT'); this.comboShowT = 1; this.popCombo(); this.did.grind = true; this.flight = null; break;
+        case 'grindStart': this.audio.play('grindStart'); this.bridge.haptic('tick'); this.lastTrick = T('grindT'); this.comboShowT = 1; this.popCombo(); this.did.grind = true; this.flight = null; break;
         case 'grindEnd': {
           s.stats.grindM += Math.round(b); this.bumpB('grindM', Math.round(b));
           const r = this.W.rails.find((x) => x.id === a);
@@ -811,9 +811,9 @@ class KittySkateApp {
         }
         case 'manualStart': this.lastTrick = T('manualT'); this.comboShowT = 1; this.popCombo(); break;
         case 'manualEnd': this.bumpB('manualS', a); break;
-        case 'bank': this.onBanked(a, b); this.bridge.haptic('light'); break;
+        case 'bank': this.onBanked(a, b); this.bridge.haptic(b && b.mult >= 4 ? 'success' : 'tap'); break;
         case 'bail':
-          this.audio.play('bail'); this.vfx.bail(sk.x, sk.y, sk.z); this.shake = 0.6; this.bridge.haptic('medium');
+          this.audio.play('bail'); this.vfx.bail(sk.x, sk.y, sk.z); this.shake = 0.6; this.bridge.haptic('thud');
           // the toast says how to land it; three bails in a row turn on a one-landing assist
           this.bailRun = (this.bailRun || 0) + 1;
           if (this.bailRun >= 3) { this.bailRun = 0; sk.assist = true; this.showToast(T('assistOn'), true, false, 2.4, 2, 'star'); }
@@ -822,7 +822,7 @@ class KittySkateApp {
           if (this.carry) { this.carry = null; this.dropCocoa(true); }
           break;
         case 'land': {
-          const k = clamp(a / 14, 0, 1); this.vfx.land(sk.x, sk.y, sk.z, k); this.audio.play('land'); this.skater.landSquash(k); this.shake = Math.max(this.shake, k * 0.4);
+          const k = clamp(a / 14, 0, 1); this.vfx.land(sk.x, sk.y, sk.z, k); this.audio.play('land'); this.skater.landSquash(k); this.shake = Math.max(this.shake, k * 0.4); this.bridge.haptic(k >= 0.45 ? 'thud' : 'tick');
           const f = this.flight;
           if (f && f.surf === WATERFALL.rampId && f.back && sk.x >= WATERFALL.landX - 1) this.quest('c2_waterfall');
           if (f && f.ring && b >= 2) this.quest('c5_aurora');
@@ -1375,8 +1375,8 @@ class KittySkateApp {
   resetProgress() {
     if (this.modalKind) this.closeModal(); // the restart must not inherit the open Menu's dim (HUD at opacity 0)
     const fresh = createState(); fresh.lang = this.s.lang; this.s = fresh;
-    this.bridge.flush(fresh);
-    this.bridge.writeChain.then(() => { if (window.run) window.run('play'); });
+    // delete + write the fresh save (also when the first read failed); the old instance writes nothing after this
+    this.bridge.reset(fresh).then(() => { if (window.run) window.run('play'); });
   }
 
   toggleMute() { this.s.muted = !this.s.muted; this.audio.setMuted(this.s.muted); this.refreshTexts(); this.save(); }
@@ -1408,7 +1408,7 @@ function run(mode) {
   if (activeGame) { activeGame.destroy(); activeGame = null; }
   window.__runCalled = true;
   const isEdit = mode === 'edit';
-  if (isEdit && typeof lib !== 'undefined' && lib.showGameParameters) {
+  if (typeof lib !== 'undefined' && lib.showGameParameters) { // both modes: the host lists the tunables in play too
     try {
       lib.showGameParameters({
         name: 'Skateboard Snow Park',

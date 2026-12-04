@@ -14,7 +14,8 @@ import {
   playerMods, rollWeek, sanitize, unlockZone, vaultStatus, weekKey, zoneOffer, armVault, itemCost, frenzyOn, bump
 } from '../kws-quests.js';
 import { STRINGS, T, detectLang, isRTL, setLang } from '../kws-strings.js';
-import { SaveBridge } from '../kws-save.js';
+import { SaveBridge, HAPTIC_PRESETS } from '../kws-save.js';
+import { readFileSync } from 'node:fs';
 
 const cfg = mergeCfg(DEFAULT_CFG, {});
 const inp = (o = {}) => ({ dx: 0, dz: 1, mag: 0, back: false, jump: false, grind: false, grindHeld: false, boost: false, ...o });
@@ -275,4 +276,50 @@ test('the body never sinks into a block side: skating at the chalet wall stays B
   const W = makeWorld(), sk = createSkater({ x: -18, y: 0, z: -6, yaw: -Math.PI / 2 }); let minX = 99;
   run(W, sk, 240, () => { if (sk.z > -10 && sk.z < -2) minX = Math.min(minX, sk.x - -22); return inp({ dx: -1, dz: 0, mag: 1 }); });
   assert.ok(minX >= BODY_R - 1e-6, `centre came within ${minX.toFixed(3)} m of the chalet wall`);
+});
+
+test('haptics: every preset named in the game is one Astrocade plays (tick|tap|thud|success|warning|error)', () => {
+  const ok = ['tick', 'tap', 'thud', 'success', 'warning', 'error'];
+  assert.deepEqual([...HAPTIC_PRESETS].sort(), [...ok].sort());
+  const dir = new URL('..', import.meta.url);
+  const files = readdirSync(dir).filter((f) => /\.(js|mjs|html)$/.test(f));
+  const used = [];
+  for (const f of files) {
+    const src = readFileSync(new URL(f, dir), 'utf8');
+    for (const m of src.matchAll(/(?:haptic|haptics\.play)\(\s*([^)]*?)\s*\)/g)) {
+      for (const q of m[1].matchAll(/'([a-z]+)'/g)) used.push(f + ':' + q[1]);
+    }
+  }
+  assert.ok(used.length >= 8, 'haptic calls found: ' + used.length);
+  const badOnes = used.filter((u) => !ok.includes(u.split(':')[1]));
+  assert.deepEqual(badOnes, [], 'invalid haptic presets');
+});
+
+test('haptics: the bridge drops unknown presets and spaces effects >= 50 ms apart', () => {
+  const calls = []; globalThis.lib = { haptics: { play: (k) => calls.push(k) } };
+  try {
+    const b = new SaveBridge();
+    assert.equal(b.haptic('light'), false);
+    assert.equal(b.haptic('tap'), true);
+    assert.equal(b.haptic('tick'), false, 'second effect inside 50 ms is skipped');
+    assert.deepEqual(calls, ['tap']);
+  } finally { delete globalThis.lib; }
+});
+
+test('reset progress wipes and writes a fresh save even when the first read failed, and nothing old follows', async () => {
+  const log = [];
+  globalThis.lib = {
+    getUserGameState: async () => { throw new Error('offline'); },
+    deleteUserGameState: async () => { log.push('delete'); },
+    saveUserGameState: async (s) => { log.push('save:' + s.coins); }
+  };
+  try {
+    const b = new SaveBridge();
+    await b.loadInto(() => ({ coins: 900 }), () => {});
+    assert.equal(b.readDone, false, 'read failed');
+    await b.reset({ coins: 0 });
+    b.flush({ coins: 900 }); b.scheduleSave({ coins: 900 }); await b.writeChain;
+    await new Promise((r) => setTimeout(r, 400)); await b.writeChain;
+    assert.deepEqual(log, ['delete', 'save:0']);
+  } finally { delete globalThis.lib; }
 });
