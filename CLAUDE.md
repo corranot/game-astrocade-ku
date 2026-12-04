@@ -257,6 +257,12 @@ auto-sync):
   lessons are written the same round (`.claude/rules/learn-from-findings.md`) and the next game's brief starts from
   them and the newest digest. Urgent fixes on a live game may interrupt; studio tooling (gates, rules, daily RSI) is
   not game work. Full rule: `.claude/rules/thread-efficiency.md` 9.
+- **SATSET: fast workflow (Larisha, 4 Dec 2026, MANDATORY).** Her words: "aku mau workflow kita satset" (21:14 WIB).
+  Tiered QA: a fix runs only the gates for what it changed (change-type table in `.claude/rules/thread-efficiency.md`
+  10); the full suite runs once, right before publish. FPS and feel are decided by her ~1 minute real-phone play, not
+  cloud perf polling. One game = one thread that works on its own; the coordinator reviews only the final shots and
+  publishes. One end report: what changed + one link to try. Target: a playable draft in 1-2 h per game. This changes
+  when gates run, never their thresholds.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
