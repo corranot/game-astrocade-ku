@@ -142,10 +142,12 @@ export class SaveBridge {
   }
 
   /** Opens host share sheet using the game's live thumbnail (intentionally passes no image parameter). */
-  shareMoment(title, text) {
+  /** Opens the host share sheet with an optional card image, title, description and message. */
+  shareMoment(opts) {
     try {
       if (typeof lib !== 'undefined' && lib.share) {
-        Promise.resolve(lib.share({ title, text })).catch(() => {});
+        const o = {}; for (const k of ['image', 'title', 'description', 'text']) if (opts[k]) o[k] = opts[k];
+        Promise.resolve(lib.share(o)).catch(() => {});
         return true;
       }
     } catch (e) { /* host share unavailable */ }

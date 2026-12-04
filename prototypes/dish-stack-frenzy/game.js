@@ -1385,8 +1385,32 @@ class DishStackApp {
   }
 
   share() {
-    this.bridge.shareMoment(T('shareTitle'), T('shareText', { n: Math.max(1, this.s.bestStack), s: fmt(this.s.weeklyScore) }));
+    const n = Math.max(1, this.s.bestStack), text = T('shareText', { n, s: fmt(this.s.weeklyScore) });
+    let image = null; try { image = this.shareCard(n); } catch (e) { /* the share still goes out with the game's cover */ }
+    this.bridge.shareMoment({ image, title: `${T('best')}: ${n}`.slice(0, 48), description: text.slice(0, 120), text: text.slice(0, 140) });
     this.audio.ui();
+  }
+
+  /** 720x1080 share card: title, a live shot of the kitchen and stack, best stack and this week's score. The band
+   * y 940-1041 stays clear for the preview's PLAY button. Rendered and copied in one task so the WebGL frame is not blank. */
+  shareCard(best) {
+    const W = 720, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), rtl = isRTL(), font = (w, px) => `${w} ${px}px "Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Noto Sans",sans-serif`;
+    const fitText = (t, x, y, maxW, w, px, fill, stroke) => { let p = px; c.font = font(w, p); while (c.measureText(t).width > maxW && p > 18) c.font = font(w, --p); if (stroke) { c.lineWidth = Math.max(4, p / 7); c.strokeStyle = stroke; c.lineJoin = 'round'; c.strokeText(t, x, y); } c.fillStyle = fill; c.fillText(t, x, y); };
+    const round = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    c.direction = rtl ? 'rtl' : 'ltr'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffbd5c'); g.addColorStop(0.5, '#f6dcb4'); g.addColorStop(1, '#e9cfa8'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    fitText(T('title'), W / 2, 78, W - 80, 800, 64, '#fff', '#a8461b');
+    // the kitchen, rendered now and cover-cropped into the frame
+    this.present(); const src = this.renderer.domElement, fx = 40, fy = 140, fw = 640, fh = 520;
+    const s = Math.max(fw / src.width, fh / src.height), sw = fw / s, sh = fh / s, sx = (src.width - sw) / 2, sy = Math.max(0, (src.height - sh) * 0.9);
+    c.save(); round(fx, fy, fw, fh, 36); c.clip(); c.drawImage(src, sx, sy, sw, sh, fx, fy, fw, fh); c.restore();
+    c.lineWidth = 8; c.strokeStyle = '#fff4e3'; round(fx, fy, fw, fh, 36); c.stroke();
+    // two stat pills
+    const pill = (x, label, val) => { c.fillStyle = '#4a2a16'; round(x, 702, 300, 196, 32); c.fill(); c.fillStyle = '#fff4e3'; round(x, 692, 300, 196, 32); c.fill();
+      fitText(label, x + 150, 740, 260, 700, 30, '#7a4a2a'); fitText(val, x + 150, 820, 260, 800, 72, '#c4572a'); };
+    pill(40, T('best'), String(best)); pill(380, T('weekScore'), fmt(this.s.weeklyScore));
+    return cv;
   }
 
   // ---------- modals ----------

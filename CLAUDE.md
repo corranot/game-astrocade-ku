@@ -479,10 +479,12 @@ auto-sync):
   bundle test, a short smoke run and screenshots). Run the full playtest only
   before a publish or when a change touches gameplay pacing. Run independent
   steps in parallel.
-- **Share cards use the live thumbnail.** An in-game share calls `lib.share` with a
-  title and text but no `image`. The host's share card then shows the game's
-  current thumbnail, so a new thumbnail appears there with no game update. Pass an
-  image only when the owner asks for a custom card.
+- **Share sends a card (Larisha, 4 Dec 2026; replaces "share cards use the live thumbnail").** Her words: "kalo
+  share kenapa gak ada kartunya?" (21:58 WIB). An in-game share calls `lib.share` with a 720x1080 `image` (game title,
+  a live render of the play scene, the player's key numbers with labels in the player's language, the band
+  x 79-641 / y 940-1041 kept clear for the preview's PLAY button), plus a short `title` (<= 48), `description`
+  (<= 120) and `text` (<= 140). The WebGL frame is rendered and copied in the same task so it is not blank; if the
+  card fails, the share still goes out without it.
 - **Guidance points from the hero to the goal.** Every guide line, trail or arrow
   starts at the player's character and points toward the current goal, updating
   live as the character moves. An off-screen edge arrow also points from the
