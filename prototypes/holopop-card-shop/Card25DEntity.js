@@ -33,8 +33,9 @@ function cardPlane(w, h) {
 
 const infoCache = new Map();
 /** The printed layer: power badge, element, effect and name, drawn once per card into a canvas texture. */
-function infoTexture(card) {
-  if (infoCache.has(card.id)) return infoCache.get(card.id);
+function infoTexture(card, named = true) {
+  const key = `${card.id}|${named ? 1 : 0}`; // stand-size cards print no name: their label sits under the stand instead
+  if (infoCache.has(key)) return infoCache.get(key);
   const W = 256, H = 358;
   const c = document.createElement('canvas');
   c.width = W;
@@ -114,12 +115,14 @@ function infoTexture(card) {
   g.stroke();
   drawIcon(g, el.glyph, W - 40, 40, 32);
   // name
-  g.font = font(card.name.length > 12 ? 24 : 28);
-  g.lineWidth = 5;
-  g.strokeStyle = 'rgba(30,6,60,0.9)';
-  g.strokeText(card.name, W / 2, H * 0.818, W - 36);
-  g.fillStyle = '#fff';
-  g.fillText(card.name, W / 2, H * 0.818, W - 36);
+  if (named) {
+    g.font = font(card.name.length > 12 ? 24 : 28);
+    g.lineWidth = 5;
+    g.strokeStyle = 'rgba(30,6,60,0.9)';
+    g.strokeText(card.name, W / 2, H * 0.818, W - 36);
+    g.fillStyle = '#fff';
+    g.fillText(card.name, W / 2, H * 0.818, W - 36);
+  }
   // rarity pips and effect badge
   const pips = { common: 1, rare: 2, epic: 3, mythic: 4 }[card.rarity];
   for (let i = 0; i < pips; i++) {
@@ -254,7 +257,9 @@ const EDGE = ['#d9ccb2', '#d9ccb2', '#c7cfdc', '#e7b64c', null, '#f2c2ff', '#ffd
 
 /** A card in the scene. `w` is its width in world px; height is w * 1.4. */
 export class Card25D {
-  constructor(id, tier = 1, w = 150) {
+  /** opts.name false: no printed name (small stand cards get a readable HUD label instead). */
+  constructor(id, tier = 1, w = 150, opts = {}) {
+    this.named = opts.name !== false;
     this.id = id;
     this.card = CARDS[id];
     this.w = w;
@@ -299,7 +304,7 @@ export class Card25D {
     this.sheen = new THREE.Mesh(geo, sheenMaterial(this.u));
     this.charMat = charMaterial(this.u, null);
     this.char = new THREE.Mesh(new THREE.BufferGeometry(), this.charMat);
-    this.info = new THREE.Mesh(geo, infoMaterial(this.u, infoTexture(this.card)));
+    this.info = new THREE.Mesh(geo, infoMaterial(this.u, infoTexture(this.card, this.named)));
     this.gloss = new THREE.Mesh(geo, glossMaterial(this.u));
     [this.back, this.base, this.sheen, this.char, this.info, this.gloss].forEach((m, i) => {
       m.renderOrder = i;

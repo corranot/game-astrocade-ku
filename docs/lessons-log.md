@@ -1916,3 +1916,20 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     (three.js is 187 kB), and the first frame compiles about 30 shader programs, so under 5 s needs a lighter boot,
     not micro-cuts. *Rule:* measure the cold load with a trace (long tasks, GPU waits) before cutting, and check every
     boot change for a thrown error first (a missing `const T` here blanked the game).
+
+241. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
+    P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
+    mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
+    the gate failed at once: the veil closed the sheet on the press and the following click landed on the tab under it.
+    Dish's 44 ui-lint WARNs were three root causes: 36-40 px controls, margins scaled by `--u` (9.1 px at 412 wide)
+    and the goal line sitting under the FTUE dim. *Fix:* a transparent catcher holds the spot for 450 ms after an
+    outside close; 44 px controls; a fixed 8 px edge margin; the goal line lifts above the dim while the tutorial runs.
+    *Rule:* a NOT ASSESSED gate is a task, not a result: give it a plan (seeded save, skip list) the same round. The red team also scans every painted asset as a contact sheet: a VIP visitor's backpack pin looked like a famous
+    franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
+    now takes in the tag).
+
+242. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
+    icon's idle glint and gain pop used `rotateY`, so a screenshot taken mid-flip showed the coin edge-on as a thin
+    sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
+    to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards
+    0; a 2x crop of the HUD from a mid-animation shot is part of the visual review.

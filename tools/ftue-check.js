@@ -46,7 +46,8 @@ const GUIDE = () => { const T = window.__gates, re = /arrow|guide|pointer|marker
   return { sceneGuide: obj, goalLine: dom ? (dom.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60) : null }; };
 
 async function run(dir) {
-  let A = await open(dir, { plan: { start: [] } }); const name = A.name, out = outDir('ftue', name), rep = { game: name, gate: 'ftue-guidance', checks: {} }, C = rep.checks;
+  // a new player: a plan's seeded save (used by other gates) never applies to the FTUE check
+  let A = await open(dir, { plan: { start: [], save: null } }); const name = A.name, out = outDir('ftue', name), rep = { game: name, gate: 'ftue-guidance', checks: {} }, C = rep.checks;
   const plan = Object.assign({}, A.plan, require('./gates/common').loadPlan ? {} : {}); const full = JSON.parse(JSON.stringify(require(path.join(__dirname, 'gates/plans', name + '.json'))));
   const sel = full.ftue || null; let hadSkip = false;
   // once the first step showed a Skip, only a Skip-anchored layer is the tutorial (a HUD label that matches the regex is not)
