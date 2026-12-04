@@ -198,7 +198,7 @@ export class Hud {
     set('flake', flakes, '#v-flake');
     set('lvl', level, '#v-lvl');
     // a sliver always shows, so a fresh level reads as a bar to fill, not an empty grey slot
-    this.ui.querySelector('#v-xp').style.width = `${Math.max(6, Math.round(Math.min(1, xpFrac) * 100))}%`;
+    this.ui.querySelector('#v-xp').style.width = `${Math.max(14, Math.round(Math.min(1, xpFrac) * 100))}%`;
     if (xp != null && need != null) {
       // the bar sits in the narrowest pill: the number shrinks as it grows so it never clips
       const n = this.ui.querySelector('#v-xpn'), s = `${fmt(Math.floor(xp))}/${fmt(need)}`;

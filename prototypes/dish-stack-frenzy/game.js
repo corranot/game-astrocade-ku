@@ -1314,7 +1314,7 @@ class DishStackApp {
     if (big) {
       this.el.gspot.style.transform = `translate3d(${Math.round(this.handXY[0])}px,${Math.round(this.handXY[1])}px,0)`;
       this.setCls(this.el.gspot, 'low', this.handXY[1] > this.H * 0.55);
-      this.setText(this.el.gspotT, sh.stack.length >= 3 ? T('gShelf', { t: T(sh.stackType) }) : T('gStack'));
+      this.setText(this.el.gspotT, sh.stack.length >= 3 ? T('tipShelf') : T('tipStack')); // advice, not the goal line again
       { // keep the tip on screen: shift it from the hand's centre when the hand sits near an edge
         const tw = this.el.gspotT.offsetWidth, m = 8, x = this.handXY[0];
         const dx = Math.max(m - (x - tw / 2), Math.min(0, this.W - m - (x + tw / 2)));

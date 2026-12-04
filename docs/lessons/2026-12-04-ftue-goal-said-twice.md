@@ -10,6 +10,9 @@
   beside the wrist, on the side away from the screen edge; a sharp cutout (transparent to 2 px before the radius) with
   a lighter 0.3 dim; Upgrades/Menu as round icon buttons with a nameplate label (labels stay: every control has text);
   the level bar always shows a sliver and "xp/need".
-- **Rule:** at each FTUE step, one message on screen. Every meter shows a fill and its number.
+- **Also:** the stuck-help bubble after the FTUE repeated the goal line word for word; it now gives advice (pick one
+  kind; the stack is ready to shelve) in all 7 languages.
+- **Rule:** at each FTUE step and each hint, one message on screen; a hint adds advice, never repeats the goal. Every
+  meter shows a fill and its number.
 - **Guard:** `tools/findings-check.js` check `dupe` (tutorial text vs goal text, word overlap >= 0.5, fixture case);
   red-team lines "FTUE step reads once and clearly" and "No empty meters".
