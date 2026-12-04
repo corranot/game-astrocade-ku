@@ -122,7 +122,7 @@ export function createSkater(spawn) {
     x: spawn.x, y: spawn.y, z: spawn.z, yaw: spawn.yaw, speed: 0, vx: 0, vy: 0, vz: 0, mode: 'GROUND',
     surf: null, ice: false, trick: null, trickQ: null, airTricks: 0, airIds: [], cycle: 0, backflips: 0, airTime: 0, launchSurf: null,
     grabT: 0, grabbed: false, grabbing: false, rail: -1, railS: 0, railDir: 1, railCool: 0, grindT: 0, grindDist: 0, lastRail: -1,
-    manualT: 0, bailT: 0, graceT: 0, coyote: 0, jumpBuf: 0, boost: 0.6, boostT: 0, gx: 0, gz: 0,
+    manualT: 0, bailT: 0, assist: false, graceT: 0, coyote: 0, jumpBuf: 0, boost: 0.6, boostT: 0, gx: 0, gz: 0,
     combo: { sum: 0, ids: [], uniq: 0, maxManual: 0, rails: [], tricks: 0 }, comboIdle: 0, flipFrac: 0, events: [], moved: 0,
     land: 0, trickSpin: 0
   };
@@ -391,8 +391,10 @@ function land(W, sk, S, cfg, mods, g, frenzy) {
   const impact = -sk.vy;
   sk.vy = 0; sk.mode = 'GROUND'; sk.land = 1;
   if (sk.trick) {
-    const f = sk.trick.t / sk.trick.dur;
-    if (f > S.bailMin && f < S.bailMax && sk.graceT <= 0) {
+    const f = sk.trick.t / sk.trick.dur, mid = f > S.bailMin && f < S.bailMax;
+    // assist (after a run of bails): one mid-trick landing is saved and scores as a clean trick
+    const saved = mid && sk.assist; if (saved) sk.assist = false;
+    if (mid && !saved && sk.graceT <= 0) {
       sk.trick = null; sk.trickQ = null;
       const lost = comboPreview(sk, cfg.scoring.comboMultCap, frenzy);
       sk.combo.sum = 0; sk.combo.ids.length = 0; sk.combo.uniq = 0; sk.combo.maxManual = 0; sk.combo.rails.length = 0; sk.combo.tricks = 0;
@@ -400,7 +402,7 @@ function land(W, sk, S, cfg, mods, g, frenzy) {
       emit(sk, 'bail', lost);
       return;
     }
-    if (f >= S.bailMax) finishTrick(sk, mods); else sk.trick = null;
+    if (saved || f >= S.bailMax) finishTrick(sk, mods); else sk.trick = null;
     sk.trickQ = null;
   }
   sk.comboIdle = 0;

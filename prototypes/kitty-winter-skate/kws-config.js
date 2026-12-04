@@ -31,7 +31,7 @@ export const DEFAULT_CFG = {
     bailDuration: 0.45,
     bailGrace: 0.8,
     comboBankDelay: 0.9,
-    friction: 0.35,
+    friction: 20, // thumb lifted on snow: tail-drag to a stop in ~0.5 s from cruise, so the kitty can stop where the player wants (ice keeps its glide)
     iceFriction: 0.26,
     stepUp: 0.55
   },
@@ -58,6 +58,7 @@ export const DEFAULT_CFG = {
   },
   camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63, recenterDelay: 1.4 }, // s the camera keeps its heading after the thumb lifts
   quality: { exposure: 0.9, maxDprHigh: 1.5, maxDprMed: 1.2, maxDprLow: 1.0, shadowRefreshFrames: 2, lowFps: 45, highFps: 57, minDpr: 0.75, warmupSec: 3, bigDropFrac: 0.66, maxSubsteps: 3, adaptWindow: 0.75 },
+  guide: { l1: 7, l2: 14, l3: 24 }, // seconds without a touch before each stuck-player hint level (updateIdleHint)
   // scene grade: lighter fog, blue sky-fill shadows on snow, warm sun, glow halos on pickups
   look: { fogColor: '#f8d9e6', fogNear: 115, fogFar: 235, hemiSky: '#ffe8f2', hemiGround: '#7c6cc0', hemiIntensity: 1.0, sunColor: '#ffd4b0', sunIntensity: 2.6, haloOpacity: 0.55 }
 };
@@ -78,7 +79,9 @@ export function mergeCfg(defaults, override) {
 // ---- park layout (metres; +x east, +y up, +z south; yaw 0 faces +z)
 export const BOUNDS = 66;
 export const ZONE_EDGE = 28; // zone 2 is x > 28, zone 3 is z > 28 (x <= 28)
-export const SPAWN = { x: 0, y: 4.2, z: -30, yaw: 0 };
+// open snow at the south-west edge of the park, facing the chalet and plaza: 18 m of flat, clear ground in every
+// direction (a cruise hold covers ~10 m), so the first drags never meet a wall or a ramp
+export const SPAWN = { x: -24, y: 0, z: -48, yaw: 0.5 };
 export const zoneAt = (x, z) => (x > ZONE_EDGE ? 2 : z > ZONE_EDGE ? 3 : 1);
 
 /**
@@ -126,7 +129,7 @@ export const RAILS = [
 export const ICE_ZONES = [{ x0: 7, x1: 21, z0: -20, z1: -8 }];
 export const TURBO_PADS = [{ x: 0, z: 63, r: 2.2, zone: 3 }, { x: 0, z: 52.5, r: 2.2, zone: 3 }];
 export const UNLOCK_PADS = [{ zone: 2, x: 24, z: 4, r: 2.6 }, { zone: 3, x: 0, z: 26, r: 2.6 }];
-export const LETTERS = [{ l: 'M', x: 0, y: 3.4, z: -3 }, { l: 'E', x: 14, y: 3.6, z: -14 }, { l: 'O', x: -18, y: 2.8, z: -3 }, { l: 'W', x: -14, y: 4.6, z: 14 }];
+export const LETTERS = [{ l: 'M', x: 0, y: 3.4, z: -3 }, { l: 'E', x: 14, y: 3.6, z: -14 }, { l: 'O', x: -18, y: 2.8, z: -3 }, { l: 'W', x: -9, y: 4.8, z: 14 }];
 export const BAGS = [{ x: -33, y: 1, z: -12 }, { x: 20, y: 1, z: 18 }, { x: 46, y: 5.2, z: -20 }, { x: 58, y: 11.4, z: 14 }, { x: 22, y: 1.2, z: 57 }];
 export const GATES = [{ x: -10, z: -14, yaw: 1.2 }, { x: 14, z: -26, yaw: 1.6 }, { x: 22, z: 10, yaw: 0.3 }, { x: 10, z: 24, yaw: -1.4 }, { x: -24, z: 24, yaw: -1.6 }, { x: -30, z: 4, yaw: 3.0 }];
 export const COCOA = { pick: { x: -20, z: -16 }, drop: { x: 0, z: 14, r: 8 }, limit: 25 };
@@ -149,7 +152,7 @@ export function coinSpots() {
   const arc = (x, z, dx, dz, y0, n, zone) => { for (let i = 0; i < n; i++) out.push({ x: x + dx * i, y: y0 + Math.sin((i + 0.5) / n * Math.PI) * 1.6, z: z + dz * i, zone }); };
   arc(0, -24, 0, 2.6, 2.2, 3, 1); arc(0, -2, 0, 2.2, 2.4, 3, 1); arc(10, -14, 2, 0, 2.2, 3, 1); arc(-14, 7, 0, 3.5, 1.2, 4, 1);
   arc(-36, -24, 3, 0, 0.9, 3, 1); arc(-12, -26, 3, 0, 0.9, 2, 1);
-  arc(42, -9, 0, 4, -2.5, 4, 2); arc(42, -20, 3, 0, 4, 3, 2);
+  arc(42, -9, 0, 4, -3.9, 4, 2); arc(42, -20, 3, 0, 4, 3, 2); // bowl floor coins sit at riding height (the floor is -4.5)
   arc(0, 48, 0, -3, 6, 4, 3); arc(-22, 40, 3, 0, 1, 2, 3);
   return out.slice(0, 48);
 }

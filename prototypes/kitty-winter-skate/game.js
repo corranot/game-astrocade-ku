@@ -100,7 +100,7 @@ class KittySkateApp {
     this.did = { move: false, trick: false, grind: false }; this.comboShowT = 0; this.lastTrick = ''; this.rank = null;
     this.stick = null; this.keys = {}; this.press = { jump: false, grind: false, boost: false }; this.grindHold = null;
     this.modalKind = null; this.frame = 0; this.fpsT = 0; this.fpsN = 0; this.time = 0; this.acc = 0; this.weekT = 0;
-    this.camYaw = 0; this.prevYaw = 0; this.goalT = null;
+    this.camYaw = SPAWN.yaw; this.prevYaw = 0; this.goalT = null;
     this.juice = new JuiceDirector({ maxTranslate: 0.4, maxRoll: 0.035, traumaDecay: 2.2 }); this.reduced = prefersReducedMotion();
     this.coinSpring = new SecondOrderSpring(2.2, 1, 0, 0); this.flyPend = 0; this.coinShown = -1;
 
@@ -204,13 +204,15 @@ class KittySkateApp {
 <div class="tag" hidden></div><div class="tag" hidden></div><div class="tag" hidden></div>
 <div class="edge" id="edge" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#ffca28" stroke="#fff" stroke-width="3"/><path d="M13 13l11 7-11 7z" fill="#102b46"/></svg></div>
 <div class="ftue-layer" id="ftue" hidden><div class="ftue-ring"></div><div class="ftue-guide"><span class="ftue-tap"></span><span class="ftue-tap t2"></span><svg class="ftue-hand" viewBox="0 0 48 52" aria-hidden="true"><path d="M18 6a4 4 0 0 1 8 0v14h1a4 4 0 0 1 7 1.5h.5a4 4 0 0 1 7 2.5v10c0 8-5 14-13 14h-3c-5 0-8-3-10-7l-6.5-10.5a3.6 3.6 0 0 1 5.8-4.2L18 30z"/><path class="cuff" d="M17 41l15 0" /></svg></div><div class="ftue-card"><span class="st num"></span><span class="tx"></span><button class="ftue-skip" id="btn-skip"></button></div><div class="ftue-nice" aria-hidden="true"></div></div>
+<div class="stick-rest" id="stick-rest" aria-hidden="true"><i></i></div>
+<div class="idle-hint" id="idle-hint" hidden><div class="hint-spot"><span class="hint-go"></span></div><div class="hint-stick"><i class="hint-knob"></i><svg class="hint-hand" viewBox="0 0 48 52" aria-hidden="true"><path d="M18 6a4 4 0 0 1 8 0v14h1a4 4 0 0 1 7 1.5h.5a4 4 0 0 1 7 2.5v10c0 8-5 14-13 14h-3c-5 0-8-3-10-7l-6.5-10.5a3.6 3.6 0 0 1 5.8-4.2L18 30z"/><path class="cuff" d="M17 41l15 0" /></svg><span class="hint-say"></span></div></div>
 <div id="modal-root"></div><div id="fly-root"></div>`;
     const q = (sel) => h.querySelector(sel);
     this.el = {
       coins: q('#p-coins'), frenzy: q('#p-frenzy'), goal: q('#goal .goal-t'), meow: q('#meow'),
       quests: q('#btn-quests'), gear: q('#btn-gear'), opts: q('#btn-opts'), boost: q('#btn-boost'), grind: q('#btn-grind'),
       jump: q('#btn-jump'), combo: q('#combo'), fly: q('#fly-root'), toast: q('#toast'), shareT: q('#btn-share-t'), stick: q('#stick'), knob: q('.stick-knob'),
-      tags: [...h.querySelectorAll('.tag')], boostFill: q('#btn-boost .fill'), edge: q('#edge'), ftue: q('#ftue'), skip: q('#btn-skip'), modal: q('#modal-root')
+      tags: [...h.querySelectorAll('.tag')], boostFill: q('#btn-boost .fill'), edge: q('#edge'), ftue: q('#ftue'), skip: q('#btn-skip'), idle: q('#idle-hint'), rest: q('#stick-rest'), modal: q('#modal-root')
     };
     this.txt = new Map();
   }
@@ -263,8 +265,8 @@ class KittySkateApp {
     this.setT(e.jump.querySelector('.t'), air ? T('trick') : T('jump'));
     const nearRail = this.nearRail();
     this.setT(e.grind.querySelector('.t'), nearRail || air || sk.mode === 'GRIND' ? T('grind') : T('manual'));
-    const bf = sk.boost.toFixed(2); if (bf !== this._bf) { this._bf = bf; e.boostFill.style.transform = `scaleX(${bf})`; }
-    e.boost.classList.toggle('ready', sk.boost >= 1);
+    const bf = sk.boost.toFixed(2); if (bf !== this._bf) { this._bf = bf; e.boost.style.setProperty('--c', bf); }
+    e.boost.classList.toggle('ready', sk.boost >= 1); e.boost.classList.toggle('low', sk.boost < 0.25);
     // combo banner
     const live = comboPreview(sk, this.cfg.scoring.comboMultCap, this.mods.frenzy);
     const show = live > 0 || this.comboShowT > 0;
@@ -321,7 +323,10 @@ class KittySkateApp {
     if (fresh || this.toastTop !== top) { replay(e.toast, 'in'); if (!this.edit) this.audio.play(big ? 'fanfare' : 'toast'); }
     this.toastTop = top;
     this.toastT = Math.max(...parts.map((p) => p.until)) - this.time;
-    const r = e.toast.getBoundingClientRect(), rr = this.root.getBoundingClientRect(); // once per change: world tags keep out of this band
+    // a compact banner one grid step under the top bar (the bar's height changes with the goal text and language)
+    const rr = this.root.getBoundingClientRect(), tb = this.root.querySelector('.top-bar').getBoundingClientRect(), u = Math.min(2, Math.max(1, rr.width * 0.0027));
+    e.toast.style.top = `${Math.round(tb.bottom - rr.top + 8 * u)}px`;
+    const r = e.toast.getBoundingClientRect(); // once per change: world tags keep out of this band
     this.toastBand = [r.top - rr.top, r.bottom - rr.top, r.left - rr.left, r.right - rr.left];
   }
 
@@ -381,7 +386,7 @@ class KittySkateApp {
     const R = this.root, e = this.el;
     const unlock = () => this.audio.unlock();
     const dn = (ev) => {
-      unlock();
+      unlock(); this.idleT = 0;
       // any new press ends a tracked grind hold and a stick from the same (or a lost) finger
       if (this.grindHold && ev.pointerId === this.grindHold.id && !ev.target.closest('#btn-grind')) this.grindHold = null;
       // same finger id, or a stick that has not moved for a while (a lost finger in held mode) ends on any new press
@@ -422,6 +427,7 @@ class KittySkateApp {
     click(e.skip, () => this.finishFtue(true));
     click(e.shareT, () => this.share(this.toastShare));
     this.on(window, 'keydown', (ev) => {
+      this.idleT = 0;
       unlock();
       const k = ev.key.toLowerCase();
       if (!this.keys[k]) {
@@ -464,8 +470,6 @@ class KittySkateApp {
     inp.jump = this.press.jump; inp.grind = this.press.grind; inp.boost = this.press.boost;
     if (this.grindHold && this.time > this.grindHold.until) this.grindHold = null;
     inp.grindHeld = !!this.grindHold || !!(k.e || k.shift);
-    // tutorial step 3: rolling onto a rail grinds by itself, so a missed GRIND press never stalls the tutorial
-    if (!this.s.ftueDone && this.s.ftueStep === 2 && this.sk.mode === 'GROUND' && this.nearRail()) inp.grindHeld = true;
     this.press.jump = this.press.grind = this.press.boost = false;
     return inp;
   }
@@ -510,7 +514,7 @@ class KittySkateApp {
     }
     const sk = this.sk;
     if (sk.y < -6 || Math.abs(sk.x) > 72 || Math.abs(sk.z) > 72) this.respawn();
-    if (!this.edit) { this.world(dt, now); this.updateFtue(); }
+    if (!this.edit) { this.world(dt, now); this.updateFtue(); this.updateIdleHint(dt); }
     this.comboShowT = Math.max(0, this.comboShowT - dt);
     // visuals
     const turn = wrapA(sk.yaw - this.prevYaw) / DT;
@@ -524,7 +528,7 @@ class KittySkateApp {
     if (sk.mode === 'GROUND' && sk.speed > 4 && this.frame % 2 === 0) this.vfx.spray(sk.x, sk.y, sk.z, sk.yaw, clamp(sk.speed / 16, 0, 1), frenzy || sk.boostT > 0);
     if (sk.mode === 'GRIND') this.vfx.grind(sk.x, sk.y, sk.z, sk.yaw);
     // board tracks every ~0.4 m of ground riding
-    if ((sk.mode === 'GROUND' || sk.mode === 'MANUAL') && sk.speed > 1.5 && Math.hypot(sk.gx || 0, sk.gz || 0) < 0.05) { const lt = this.lastTrack || (this.lastTrack = { x: sk.x, z: sk.z }); const d = Math.hypot(sk.x - lt.x, sk.z - lt.z); if (d > 3) { lt.x = sk.x; lt.z = sk.z; } else if (d > 0.4) { const n = Math.min(6, Math.floor(d / 0.4)); for (let i = 1; i <= n; i++) { const f = i * 0.4 / d; this.vfx.track(lt.x + (sk.x - lt.x) * f, sk.y, lt.z + (sk.z - lt.z) * f, sk.yaw); } lt.x += (sk.x - lt.x) * n * 0.4 / d; lt.z += (sk.z - lt.z) * n * 0.4 / d; } }
+    if ((sk.mode === 'GROUND' || sk.mode === 'MANUAL') && sk.speed > 1.5 && Math.hypot(sk.gx || 0, sk.gz || 0) < 0.05) { const lt = this.lastTrack || (this.lastTrack = { x: sk.x, z: sk.z }); const d = Math.hypot(sk.x - lt.x, sk.z - lt.z); if (d > 3) { lt.x = sk.x; lt.z = sk.z; } else if (d > 0.4) { const n = Math.min(6, Math.floor(d / 0.4)); for (let i = 1; i <= n; i++) { const f = i * 0.4 / d, tx = lt.x + (sk.x - lt.x) * f, tz = lt.z + (sk.z - lt.z) * f; if (Math.hypot(tx, tz - 2) < 22.2 && tz > -16.2) continue; /* stone plaza: no snow tracks */ this.vfx.track(lt.x + (sk.x - lt.x) * f, sk.y, lt.z + (sk.z - lt.z) * f, sk.yaw); } lt.x += (sk.x - lt.x) * n * 0.4 / d; lt.z += (sk.z - lt.z) * n * 0.4 / d; } }
     if (this.carry) this.park.cocoa.position.set(sk.x, sk.y + 2.55, sk.z);
     this.updateCamera(dt);
     this.vfx.update(dt, this.time, this.camera);
@@ -601,14 +605,31 @@ class KittySkateApp {
     const sp = clamp(sk.speed / 16, 0, 1), dist = C.distance + sp * 0.6 + (sk.mode === 'AIR' ? 1.2 : 0), hgt = C.height + (sk.mode === 'AIR' ? 0.8 : 0);
     const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
     const px = sk.x - fx * dist, pz = sk.z - fz * dist, py = sk.y + hgt, lx = sk.x + fx * 2.2, ly = sk.y + 1.1, lz = sk.z + fz * 2.2;
-    const k = Math.min(1, dt * 6);
-    this.camPos.x += (px - this.camPos.x) * k; this.camPos.z += (pz - this.camPos.z) * k; this.camPos.y += (py - this.camPos.y) * Math.min(1, dt * 4);
-    this.camLook.x += (lx - this.camLook.x) * Math.min(1, dt * 10); this.camLook.y += (ly - this.camLook.y) * Math.min(1, dt * 5); this.camLook.z += (lz - this.camLook.z) * Math.min(1, dt * 10);
+    // ground plane locked to the skater (the eased yaw and height give the smoothness): a lagging lens drifts after a
+    // stop and bends what the thumb sees, so the kitty holds one spot on screen and a drag reads 1:1 at every angle
+    this.camPos.x = px; this.camPos.z = pz; this.camPos.y += (py - this.camPos.y) * Math.min(1, dt * 4);
+    this.camLook.x = lx; this.camLook.y += (ly - this.camLook.y) * Math.min(1, dt * 5); this.camLook.z = lz;
     // keep the lens above whatever stands under it (spines, ramps, roofs)
     const gq = sampleGround(this.W, this.camPos.x, this.camPos.z, 60, this._cg || (this._cg = {}));
     if (this.camPos.y < gq.y + 1.6) this.camPos.y = gq.y + 1.6;
-    cam.position.copy(this.camPos);
+    // never lose the kitty behind a wall or ramp: walk the sight line from the head to the lens over the height field and
+    // lift the lens until the line clears every solid (a crane-up over the wall, at most 14 m, looking down at her)
+    const hx = sk.x, hy = sk.y + 0.5, hz = sk.z, cg2 = this._cg2 || (this._cg2 = {});
+    let lift = 0;
+    const uL = Math.hypot(this.camPos.x - hx, this.camPos.z - hz) || 1, ux = (this.camPos.x - hx) / uL, uz = (this.camPos.z - hz) / uL;
+    const nS = Math.min(60, Math.ceil(Math.hypot(this.camPos.x - hx, this.camPos.z - hz) / 0.2));
+    for (let i = 1; i <= nS; i++) {
+      const f = i / nS, x = hx + (this.camPos.x - hx) * f, y = hy + (this.camPos.y - hy) * f, z = hz + (this.camPos.z - hz) * f;
+      // also sample 0.3 m toward the lens: coping pipes and lips overhang their ramp's footprint
+      const top = Math.max(sampleGround(this.W, x, z, 60, cg2).y, sampleGround(this.W, x + ux * 0.3, z + uz * 0.3, 60, cg2).y);
+      if (f * uL > 0.6 && top > y - 0.35) lift = Math.max(lift, Math.min(14, (top + 0.8 - y) / f)); // skip her own patch of ground
+    }
+    const cl = this.camLift ?? 0;
+    this.camLift = cl + (lift - cl) * Math.min(1, dt * (lift > cl ? 12 : 2.5));
+    cam.position.set(this.camPos.x, this.camPos.y + this.camLift, this.camPos.z);
+    const gq2 = sampleGround(this.W, cam.position.x, cam.position.z, 60, cg2); if (cam.position.y < gq2.y + 0.8) cam.position.y = gq2.y + 0.8; // never inside a solid
     const look = this.v3.copy(this.camLook);
+    if (this.camLift > 0.05) look.lerp((this._lk || (this._lk = new window.THREE.Vector3())).set(sk.x, sk.y + 0.8, sk.z), Math.min(1, this.camLift / 4) * 0.8); // craned up: look down at the kitty
     const b = this.curBeat;
     if (b) {
       b.t += dt; const f = b.t / b.dur, e = f < 0.25 ? f / 0.25 : f > 0.75 ? (1 - f) / 0.25 : 1, s = e * e * (3 - 2 * e);
@@ -646,7 +667,7 @@ class KittySkateApp {
           if (a.endsWith('backflip') && this.flight) this.flight.back = true;
           if (a === 'kickflip') { s.stats.kickflip++; this.bumpB('kickflip', 1); }
           s.stats.airTricks++; this.bumpB('airTricks', 1);
-          this.did.trick = true;
+          this.did.trick = true; this.bailRun = 0;
           if (a === 'dbackflip' || a === 'aurora') this.beat(sk.x, sk.y + 1, sk.z, 0.9, 1, true);
           break;
         }
@@ -663,7 +684,11 @@ class KittySkateApp {
         case 'bank': this.onBanked(a, b); break;
         case 'bail':
           this.audio.play('bail'); this.vfx.bail(sk.x, sk.y, sk.z); this.shake = 0.6; this.bridge.haptic('medium');
-          this.showToast(T('bail'), true, false, 1.2); this.lastTrick = ''; this.flight = null;
+          // the toast says how to land it; three bails in a row turn on a one-landing assist
+          this.bailRun = (this.bailRun || 0) + 1;
+          if (this.bailRun >= 3) { this.bailRun = 0; sk.assist = true; this.showToast(T('assistOn'), true, false, 2.4, 2, 'star'); }
+          else this.showToast(T('bail'), true, false, 2.2);
+          this.lastTrick = ''; this.flight = null;
           if (this.carry) { this.carry = null; this.dropCocoa(true); }
           break;
         case 'land': {
@@ -827,7 +852,7 @@ class KittySkateApp {
     if (this.carry) return { ...COCOA.drop, y: 2, text: T('gDeliver', { n: Math.ceil(this.carry.t) }), tag: T('tGlobe') };
     if (this.trial) { const g = GATES[this.trial.next]; return { x: g.x, y: 1, z: g.z, text: T('gGate', { n: this.trial.next + 1 }), tag: T('tGate', { n: this.trial.next + 1 }) }; }
     if (vaultStatus(s, this.cfg, now) === 'ready') return { ...VAULT_POS, y: 3, text: T('gVault'), tag: T('tVault') };
-    if (!this.ftueOver() && s.ftueStep >= 2) { const r = RAILS[0].pts[0]; return { x: r[0], y: r[1], z: r[2], text: T('gRail'), tag: T('tRail') }; }
+    if (!this.ftueOver() && s.ftueStep >= 2) { const r = RAILS[1].pts[0]; return { x: r[0], y: r[1], z: r[2], text: T('gRail'), tag: T('tRail') }; } // the candy rail ahead of the spawn
     const open = (q) => !s.questsDone.includes(q.id) && !this.W.locked[q.zone];
     if (this.pinned) { const q = QUESTS.find((x) => x.id === this.pinned); const g = q && open(q) && questTarget(q, this); if (g) return g; }
     for (const z of [2, 3]) if (!s.zonesUnlocked.includes(z) && zoneOffer(s, this.cfg, z).can) return questTarget(QUESTS.find((q) => q.id === (z === 2 ? 'q7_zone2' : 'q8_zone3')), this);
@@ -869,7 +894,12 @@ class KittySkateApp {
       let ax = gsx * w * 0.5 + w * 0.5 - hx, ay = gsy * h * 0.5 + h * 0.5 - hy;
       if (Math.hypot(ax, ay) < 1) { ax = 0; ay = -1; }
       const ang = Math.atan2(ay, ax), r = Math.min(w, h) * 0.3;
-      const ex = clamp(hx + Math.cos(ang) * r, 28, w - 28), ey = clamp(hy + Math.sin(ang) * r, h * 0.2, h - 140);
+      const ex = clamp(hx + Math.cos(ang) * r, 28, w - 28);
+      let ey = clamp(hy + Math.sin(ang) * r, h * 0.2, h - 140);
+      if (!e.combo.hidden) { // keep the arrow off the trick and score pills
+        const cr = e.combo.getBoundingClientRect(), rr = this.root.getBoundingClientRect(), t0 = cr.top - rr.top - 26, t1 = cr.bottom - rr.top + 26;
+        if (ex > cr.left - rr.left - 26 && ex < cr.right - rr.left + 26 && ey > t0 && ey < t1) ey = t1 + 30 < h - 140 ? t1 + 4 : t0 - 4;
+      }
       e.edge.style.left = ex + 'px'; e.edge.style.top = ey + 'px'; e.edge.style.transform = `rotate(${ang}rad)`;
     }
   }
@@ -915,6 +945,38 @@ class KittySkateApp {
     this.setT(e.ftue.querySelector('.tx'), T(['ftueDrag', 'ftueJump', 'ftueGrind'][st]));
   }
 
+  /**
+   * Stuck-player guidance after the tutorial. With no touch for a while it escalates, one level at a time, and any
+   * press clears it at once: L1 (cfg.guide.l1 s) the resting stick pulses with "Drag here to skate" and the goal pill
+   * pops; L2 (l2) a thumb drags the stick toward the goal; L3 (l3) a soft ring marks the goal on screen.
+   * The resting stick ring is always shown under the thumb spot, so a new player sees where to drag.
+   */
+  updateIdleHint(dt) {
+    const e = this.el, G = this.cfg.guide, sk = this.sk;
+    const live = this.ftueOver() && !this.modalKind && !this.stick && sk.mode !== 'AIR';
+    e.rest.hidden = !this.ftueOver() || !!this.modalKind || !!this.stick;
+    this.idleT = live ? (this.idleT || 0) + dt : 0;
+    const L = this.idleT >= G.l3 ? 3 : this.idleT >= G.l2 ? 2 : this.idleT >= G.l1 ? 1 : 0;
+    if (L !== this.idleL) {
+      this.idleL = L; e.idle.hidden = !L; e.idle.dataset.l = L;
+      if (L) { this.setT(e.idle.querySelector('.hint-say'), T('hintDrag')); this.setT(e.idle.querySelector('.hint-go'), T('hintGo')); replay(e.goal.parentNode, 'flash'); this.audio.play('gate', 4); }
+    }
+    if (!L || this.frame % 4) return;
+    const w = this.vw, h = this.vh, rx = w * 0.25, ry = h * 0.77;
+    e.idle.style.setProperty('--rx', rx.toFixed(0) + 'px'); e.idle.style.setProperty('--ry', ry.toFixed(0) + 'px');
+    // the drag the thumb should make: from the hero toward the goal on screen (the stick is 1:1 with the screen)
+    const g = this.goalT; if (!g) return;
+    this.v3.set(sk.x, sk.y + 1, sk.z).project(this.camera); const hx = this.v3.x, hy = this.v3.y;
+    this.v3.set(g.x, (g.y || 0) + 1, g.z).project(this.camera);
+    const behind = this.v3.z > 1, gx = behind ? -this.v3.x : this.v3.x, gy = behind ? -this.v3.y : this.v3.y;
+    let ax = (gx - hx) * w, ay = -(gy - hy) * h; if (behind) ay = Math.abs(ay) + h; // behind the lens: drag back toward it
+    const a = Math.atan2(ay, ax), r = Math.min(w, h) * 0.13;
+    e.idle.style.setProperty('--dx', (Math.cos(a) * r).toFixed(0) + 'px'); e.idle.style.setProperty('--dy', (Math.sin(a) * r).toFixed(0) + 'px');
+    const sx = (gx * 0.5 + 0.5) * w, sy = (-gy * 0.5 + 0.5) * h, on = !behind && sx > 40 && sx < w - 40 && sy > h * 0.2 && sy < h * 0.7;
+    e.idle.classList.toggle('spot-on', on);
+    if (on) { e.idle.style.setProperty('--gx', sx.toFixed(0) + 'px'); e.idle.style.setProperty('--gy', sy.toFixed(0) + 'px'); }
+  }
+
   /** Celebrates one finished tutorial step: card flash with a check, a popping word, a small burst and a cheer. */
   ftueCheer() {
     const e = this.el.ftue, nice = e.querySelector('.ftue-nice');
@@ -928,7 +990,7 @@ class KittySkateApp {
     s.ftueDone = true; s.ftueStep = 3; this.el.ftue.hidden = true;
     if (!skipped) { this.audio.play('quest'); this.vfx.confettiBurst(this.sk.x, this.sk.y + 2, this.sk.z, 36); this.skater.cheer(); }
     // hand over to the always-on guidance: goal line, world tag and edge arrow
-    this.showToast(T('ftueDone'), false, false, 3.4, 2, 'map');
+    this.showToast(T('ftueDone'), false, false, 2.6, 2, 'map');
     replay(this.el.goal.parentNode, 'flash');
     this.save();
   }

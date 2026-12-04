@@ -1809,3 +1809,28 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     chord for screen travel); a short row counts as a wall slide only when it is also off the bar; every unmeasured
     row gets one retry from the start spot. Bar unchanged (5 deg, one outlier). *Rule:* a gate that judges what the
     player sees must sample the view at the moment it judges, never reconstruct it later from positions.
+232. **Review shots must show the top quality tier, and per-pixel patterns beat vertex-colour checkers** (Kitty Winter
+    Skate r5, 3 Dec 2026). The r4 shots came from software GL, where the adaptive tier had already dropped to the lite
+    snow (no sheen, glints or grain), so the coordinator judged a look players on good phones never see; the shot
+    script now pins the top tier, and the lite tier is checked separately. The plaza checker was painted in ground vertex
+    colours at about 1 m per vertex, so 2 m tiles came out blurry and stair-stepped; a few lines in the existing snow
+    shader (running-bond stones, rounded corners, grout and curb antialiased with `fwidth`, blended to the mean far away)
+    is crisp at every distance with no texture. A blocky hash grain (`floor(p * 6)`) reads as pixels on a phone; use
+    smooth value noise. Pickups get a screen-size cap against the hero (projected size ratio), not only a near-camera
+    fade, and snow tracks skip stone floors.
+    Red team the same round (lesson 232 cont.): a camera that only fades props still loses the hero behind walls, so the
+    chase cam walks the sight line over the physics height field and cranes up; tutorial shortcuts that complete a step
+    for the player (auto-grind near a rail) break "advance only on the real action"; ambient riders must be routed on
+    paths checked against the physics layout, or they clip through ramps.
+
+233. **Prove every goal spot is reachable with the game's own physics, and never leave a stuck player alone** (Kitty
+    Winter Skate r5, 4 Dec 2026). Letter W of the MEOW quest floated 4.6 m over the halfpipe floor, where the qp walls
+    send a rider straight up and back down, so the first quest could never finish; two bowl coins hung 3.5 m over the
+    floor. Nobody saw it because no check rode the park. `tests/reach.test.mjs` now flood-fills the ground from the
+    spawn with the real ground sampler and runs real `step()` launches over every ramp and bowl (three speeds, boost,
+    ollie) against each pickup's own radius; it failed on W and coin 43 before the move and passes after. Guidance:
+    the floating stick was invisible until touched and sat 28 px off the thumb; a resting stick ring now shows where
+    to drag, and a player who stops touching gets an escalating hint (7 s pulsing stick + "Drag here to skate", 14 s a
+    thumb drags toward the goal, 24 s a ring marks the goal), cleared by any press. A bail now says how to land it, and
+    three bails in a row save the next landing. *Rule:* every collectible a quest needs gets a physics reachability
+    test; a hint that only exists while the player is already doing well is not guidance.

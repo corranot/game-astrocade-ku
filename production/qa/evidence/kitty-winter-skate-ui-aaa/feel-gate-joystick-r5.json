@@ -1,0 +1,241 @@
+{
+ "game": "kitty-winter-skate",
+ "gate": "joystick-1to1",
+ "maxDeg": 5,
+ "rows": [
+  {
+   "deg": 0,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 0.2,
+   "yawErr": 0.4,
+   "px": 372,
+   "world": 5.42
+  },
+  {
+   "deg": 180,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -0.1,
+   "yawErr": -0.3,
+   "px": 349,
+   "world": 5.07
+  },
+  {
+   "deg": 23,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 1.4,
+   "yawErr": 19.2,
+   "px": 188,
+   "world": 5.42
+  },
+  {
+   "deg": 202,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 2,
+   "yawErr": 21.8,
+   "px": 701,
+   "world": 5.42
+  },
+  {
+   "deg": 45,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 3.2,
+   "yawErr": 20.4,
+   "px": 133,
+   "world": 5.25
+  },
+  {
+   "deg": 225,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 3.2,
+   "yawErr": 22.7,
+   "px": 871,
+   "world": 5.77
+  },
+  {
+   "deg": 68,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 2,
+   "yawErr": 11.6,
+   "px": 91,
+   "world": 5.77
+  },
+  {
+   "deg": 247,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 2.4,
+   "yawErr": 13,
+   "px": 635,
+   "world": 5.42
+  },
+  {
+   "deg": 90,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -1.1,
+   "yawErr": -0.4,
+   "px": 87,
+   "world": 5.25
+  },
+  {
+   "deg": 270,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 0.6,
+   "yawErr": 0.4,
+   "px": 557,
+   "world": 4.9
+  },
+  {
+   "deg": 113,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -3.6,
+   "yawErr": -11.7,
+   "px": 111,
+   "world": 5.42
+  },
+  {
+   "deg": 293,
+   "phase": "start",
+   "measured": true,
+   "screenErr": 7.7,
+   "yawErr": -13.2,
+   "px": 360,
+   "world": 4.83
+  },
+  {
+   "deg": 135,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -3.5,
+   "yawErr": -20.8,
+   "px": 120,
+   "world": 5.6
+  },
+  {
+   "deg": 315,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -2.4,
+   "yawErr": -22.1,
+   "px": 736,
+   "world": 5.42
+  },
+  {
+   "deg": 158,
+   "phase": "start",
+   "measured": false,
+   "screenErr": -67.2,
+   "yawErr": -67.4,
+   "px": 5,
+   "world": 0.13,
+   "why": "obstructed: 5 px / 0.13 u vs 670 px / 5.6 u free run"
+  },
+  {
+   "deg": 337,
+   "phase": "start",
+   "measured": true,
+   "screenErr": -1.4,
+   "yawErr": -21,
+   "px": 523,
+   "world": 4.9
+  },
+  {
+   "deg": 0,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 0.2,
+   "yawErr": 0.4,
+   "px": 324,
+   "world": 4.72
+  },
+  {
+   "deg": 180,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -0.2,
+   "yawErr": -0.4,
+   "px": 394,
+   "world": 5.77
+  },
+  {
+   "deg": 90,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 0.3,
+   "yawErr": 0,
+   "px": 87,
+   "world": 5.25
+  },
+  {
+   "deg": -90,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 0.5,
+   "yawErr": 0.3,
+   "px": 1127,
+   "world": 5.6
+  },
+  {
+   "deg": 45,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 2.6,
+   "yawErr": 20.4,
+   "px": 118,
+   "world": 5.42
+  },
+  {
+   "deg": -135,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": 3.2,
+   "yawErr": 22.7,
+   "px": 703,
+   "world": 5.6
+  },
+  {
+   "deg": 135,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -3.4,
+   "yawErr": -21,
+   "px": 106,
+   "world": 4.55
+  },
+  {
+   "deg": -45,
+   "phase": "after camera turn",
+   "measured": true,
+   "screenErr": -2.3,
+   "yawErr": -22.1,
+   "px": 670,
+   "world": 5.42
+  }
+ ],
+ "hero": {
+  "what": "Group children:1",
+  "depth": 1,
+  "meshes": 6,
+  "idleMove": 0,
+  "moveRight": 7,
+  "moveLeft": 7.52,
+  "reversesWithThumb": true,
+  "camGap": 10.12
+ },
+ "measured": "23/24",
+ "framesPerWindow": 17,
+ "maxScreenErrDeg": 7.7,
+ "maxYawErrDeg": 22.7,
+ "verdict": "PASS",
+ "anglesOver": 1,
+ "errors": []
+}

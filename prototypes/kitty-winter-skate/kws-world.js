@@ -61,11 +61,22 @@ function rampMesh(ms, s) {
   for (let i = 0; i < steps; i++) {
     const t0 = i / steps, t1 = (i + 1) / steps, h0 = hs[i], h1 = hs[i + 1];
     // ice halfpipes: a glassy gradient that brightens up the wall, with frosted edge bands on both sides
-    const stripe = ice ? top.clone().lerp(C('#cfe6ff'), 0.05 + 0.4 * Math.max(h0, h1) / hiMax) : (i % 6 < 3) ? top : top.clone().lerp(C('#ffffff'), 0.12);
+    // deep violet at the foot (with contact shade) climbing to frosted white at the lip, so the curve reads from the chase cam
+    const hk = Math.max(h0, h1) / hiMax, ao = Math.min(1, Math.min(h0, h1) / 0.6);
+    const stripe = ice ? C('#5b45c8').lerp(C('#a294ff'), Math.min(1, hk * 1.8)).lerp(C('#f2f8ff'), Math.max(0, hk - 0.4) / 0.6).multiplyScalar(0.72 + 0.28 * ao) : (i % 6 < 3) ? top : top.clone().lerp(C('#ffffff'), 0.12);
     ms.quad(at(t0, -hw + lip, h0), at(t0, hw - lip, h0), at(t1, hw - lip, h1), at(t1, -hw + lip, h1), stripe);
     if (ice) { ms.quad(at(t0, hw - lip, h0), at(t0, hw, h0 + 0.02), at(t1, hw, h1 + 0.02), at(t1, hw - lip, h1), edge); ms.quad(at(t0, -hw, h0 + 0.02), at(t0, -hw + lip, h0), at(t1, -hw + lip, h1), at(t1, -hw, h1 + 0.02), edge); }
     ms.quad(at(t0, hw, 0), at(t1, hw, 0), at(t1, hw, h1), at(t0, hw, h0), side);
     ms.quad(at(t1, -hw, 0), at(t0, -hw, 0), at(t0, -hw, h0), at(t1, -hw, h1), side);
+  }
+  if (ice) {
+    // ambient occlusion on the snow where the wall meets the floor: two soft lilac bands in front of the low end
+    const lo = hs[0] <= hs[steps] ? 0 : 1, dir = lo ? 1 : -1;
+    [[0, 0.35, '#d9c4ec'], [0.35, 0.8, '#eddcf0']].forEach(([a, b, c]) => {
+      const t0 = lo + dir * a / L, t1 = lo + dir * b / L;
+      if (lo) ms.quad(at(t0, -hw, 0.012), at(t0, hw, 0.012), at(t1, hw, 0.012), at(t1, -hw, 0.012), C(c));
+      else ms.quad(at(t1, -hw, 0.012), at(t1, hw, 0.012), at(t0, hw, 0.012), at(t0, -hw, 0.012), C(c));
+    });
   }
   const dark = side.clone().multiplyScalar(0.82);
   // back wall in plank bands so tall ramps don't read as one flat slab
@@ -83,7 +94,12 @@ function rampMesh(ms, s) {
   if (hh > 0.8 && ice) {
     // rounded steel coping with a bright top highlight
     const e = at(hi, 0, hh), ry = Math.atan2(ux, uz);
-    ms.geo(new T.CylinderGeometry(0.17, 0.17, s.w + 0.1, 16), M(e[0], e[1] + 0.05, e[2], 0, ry, Math.PI / 2), (x, y, z, nx, ny) => (ny > 0.55 ? C('#ffffff') : ny > -0.2 ? C('#cfdbe8') : C('#8a9db3')));
+    ms.geo(new T.CylinderGeometry(0.22, 0.22, s.w + 0.1, 18), M(e[0], e[1] + 0.06, e[2], 0, ry, Math.PI / 2), (x, y, z, nx, ny) => (ny > 0.55 ? C('#ffffff') : ny > -0.2 ? C('#ffe3cc') : C('#7d6bb8')));
+    // warm rim light along the coping: the last band of riding surface under the lip glows (glow material, reads at distance)
+    const ia = hi ? steps - 1 : 1, ta = ia / steps, tb = hi ? 1 : 0, ha = hs[ia], io = hi ? -1 : 1;
+    const off = (p) => [p[0] + ux * io * 0.025, p[1] + 0.012, p[2] + uz * io * 0.025];
+    const q = [off(at(ta, -hw + lip, ha)), off(at(ta, hw - lip, ha)), off(at(tb, hw - lip, hh)), off(at(tb, -hw + lip, hh))];
+    (ms.rim || (ms.rim = [])).push(hi ? q : [q[1], q[0], q[3], q[2]]);
   } else if (hh > 0.8) { const e = at(hi, 0, hh); ms.geo(new T.CylinderGeometry(0.09, 0.09, s.w, 8), M(e[0], e[1], e[2], 0, Math.atan2(ux, uz), Math.PI / 2), cope); }
 }
 
@@ -135,6 +151,19 @@ function houseMesh(ms) {
   boxMesh(ms, -1, 1, -25.9, -25.7, 0, 1.2, PAL.coral);
   ms.geo(new T.CylinderGeometry(0.5, 0.5, 2.2, 10), M(5.5, 5.3, -32.5), C(PAL.roof)); // chimney
   ms.geo(new T.CylinderGeometry(0.6, 0.6, 0.25, 10), M(5.5, 6.5, -32.5), C(PAL.white));
+  // the rooftop start deck (the first screen a player sees): a lilac border, a painted launch lane with chevrons,
+  // a vent and soft snow drifts in the corners, so it never reads as one empty slab
+  const y = 4.212, lil = C('#c9b3ea'), cor = C(PAL.coral), lane = C('#ffd0c2');
+  ms.quad([-7.2, y, -34.2], [-7.2, y, -25.8], [-6.6, y, -25.8], [-6.6, y, -34.2], lil); ms.quad([6.6, y, -34.2], [6.6, y, -25.8], [7.2, y, -25.8], [7.2, y, -34.2], lil);
+  ms.quad([-6.6, y, -34.2], [-6.6, y, -33.6], [6.6, y, -33.6], [6.6, y, -34.2], lil);
+  ms.quad([-2.2, y, -33.2], [-2.2, y, -25.8], [2.2, y, -25.8], [2.2, y, -33.2], lane);
+  for (const x of [-2.2, 2.0]) ms.quad([x, y + 0.002, -33.2], [x, y + 0.002, -25.8], [x + 0.2, y + 0.002, -25.8], [x + 0.2, y + 0.002, -33.2], cor);
+  for (const z of [-31.6, -29.6, -27.6]) { // chevrons pointing down the launch ramp
+    ms.quad([-1.3, y + 0.003, z], [0, y + 0.003, z + 1.0], [0, y + 0.003, z + 1.45], [-1.3, y + 0.003, z + 0.45], cor);
+    ms.quad([0, y + 0.003, z + 1.0], [1.3, y + 0.003, z], [1.3, y + 0.003, z + 0.45], [0, y + 0.003, z + 1.45], cor);
+  }
+  boxMesh(ms, -6.1, -4.9, -33.3, -32.1, 4.2, 4.75, '#8f86b8', '#d9d4ee');
+  for (const [x, z, r] of [[-6.1, -26.7, 1.1], [6.0, -27.0, 0.9], [-5.8, -30.2, 0.7]]) ms.geo(new T.SphereGeometry(r, 14, 8), M(x, 4.2, z, 0, 0, 0, 1, 0.32, 1), C(PAL.white));
 }
 
 function chaletMesh(ms) {
@@ -247,16 +276,31 @@ export class SnowPark {
       side: T.BackSide, depthWrite: false, fog: false,
       uniforms: { top: { value: new T.Color('#5a49b8') }, mid: { value: new T.Color('#f4a6cf') }, hor: { value: new T.Color('#ffe2c4') }, sun: { value: new T.Vector3(0.45, 0.55, -0.7).normalize() } },
       vertexShader: 'varying vec3 vp; void main(){ vp = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }',
-      fragmentShader: 'uniform vec3 top, mid, hor, sun; varying vec3 vp; void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(hor, mid, smoothstep(0.0,0.18,h)); c = mix(c, top, smoothstep(0.18,0.75,h)); float s = max(dot(vp, sun),0.0); c += vec3(1.0,0.86,0.55) * (pow(s,180.0)*0.9 + pow(s,8.0)*0.12); gl_FragColor = vec4(c,1.0); }'
+      fragmentShader: 'uniform vec3 top, mid, hor, sun; varying vec3 vp; void main(){ float h = clamp(vp.y,0.0,1.0); vec3 c = mix(hor, mid, smoothstep(0.0,0.18,h)); c = mix(c, top, smoothstep(0.18,0.75,h)); c = mix(c, hor * 1.04, (1.0 - smoothstep(0.0, 0.07, h)) * 0.5); float s = max(dot(vp, sun),0.0); c += vec3(1.0,0.86,0.55) * (pow(s,180.0)*0.9 + pow(s,8.0)*0.12); gl_FragColor = vec4(c,1.0); }'
     }));
     const sky = new T.Mesh(g, m); sky.frustumCulled = false; sky.renderOrder = -1; this.add(sky);
-    // distant snowy mountains and the bay
-    const ms = new Mesher();
-    for (let i = 0; i < 26; i++) {
-      const a = i / 26 * Math.PI * 2 + hash(i, 1) * 0.2, r = 150 + hash(i, 2) * 40, h = 28 + hash(i, 3) * 36, w = 26 + hash(i, 4) * 20;
-      ms.geo(new T.ConeGeometry(w, h, 7, 1), M(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r, 0, hash(i, 5) * 3), (x, y, z) => (y > h * 0.32 - 3 ? C('#fff0f4') : C(i % 2 ? '#9a86d8' : '#8273c6')));
+    // distant mountains: three ridgeline rings, each a smooth silhouette that hazes toward the sky the farther it is
+    // (atmospheric falloff), with snow caps on the near ranges and mist at every foot; unlit so no facet seams show
+    const N = 192, hz = C('#ffd9cf'), pos = [], col = [];
+    const layers = [
+      { r: 236, h0: 22, h1: 26, col: '#c99ad6', cap: '#e8c8e8', mist: 0.7, seed: 31 },
+      { r: 198, h0: 12, h1: 22, col: '#9479d0', cap: '#efd9ef', mist: 0.5, seed: 17 },
+      { r: 162, h0: 4, h1: 16, col: '#6a54b8', cap: '#f6e6f4', mist: 0.3, seed: 5 }
+    ];
+    for (const Ly of layers) {
+      const H = (a) => (Ly.h0 + Ly.h1 * (0.55 * Math.abs(Math.sin(a * 3 + Ly.seed)) + 0.3 * Math.abs(Math.sin(a * 7.3 + Ly.seed * 2.1)) + 0.15 * Math.abs(Math.sin(a * 17.1 + Ly.seed)))) * (0.85 + 0.15 * Math.sin(a * 2 + Ly.seed));
+      const base = C(Ly.col).lerp(hz, Ly.mist * 0.35), mist = C(Ly.col).lerp(hz, Math.min(1, Ly.mist + 0.35)), cap = C(Ly.cap);
+      // rows up each column: misty foot, rock, rock, snow at the ridge (colours blend between rows)
+      const rows = [[-3, mist], [0.3, base], [0.8, C(Ly.col)], [1, cap]];
+      for (let i = 0; i < N; i++) {
+        const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, hh = [H(a0), H(a1)], aa = [a0, a1];
+        const v = (j, k) => { const f = rows[k][0], y = f < 0 ? f : hh[j] * f, c = rows[k][1]; pos.push(Math.cos(aa[j]) * Ly.r, y, Math.sin(aa[j]) * Ly.r); col.push(c.r, c.g, c.b); };
+        for (let k = 0; k < rows.length - 1; k++) { v(0, k); v(1, k); v(1, k + 1); v(0, k); v(1, k + 1); v(0, k + 1); }
+      }
     }
-    this.mountains = this.add(new T.Mesh(ms.build(), this.mat)); this.keep(this.mountains.geometry);
+    const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setAttribute('color', new T.Float32BufferAttribute(col, 3)); mg.computeBoundingSphere();
+    this.mountains = this.add(new T.Mesh(mg, this.keep(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }))));
+    this.keep(this.mountains.geometry); this.mountains.renderOrder = 0;
     const sea = new T.Mesh(this.keep(new T.RingGeometry(78, 260, 48, 1)), this.keep(new T.MeshStandardMaterial({ color: '#46c7c2', roughness: 0.25, metalness: 0.1 })));
     sea.rotation.x = -Math.PI / 2; sea.position.y = -1.2; this.add(sea);
   }
@@ -268,12 +312,12 @@ export class SnowPark {
   snowSurface(mat) {
     addStylizedSurface(window.THREE, mat, { rimColor: 0xffd2b8, rimStrength: 0.18, rimPower: 3.2 });
     const kit = mat.onBeforeCompile;
-    mat.customProgramCacheKey = () => 'kws-snow-3' + (mat.defines && mat.defines.KWS_LITE ? '-lite' : '');
+    mat.customProgramCacheKey = () => 'kws-snow-4' + (mat.defines && mat.defines.KWS_LITE ? '-lite' : '');
     mat.onBeforeCompile = (sh, r) => {
       kit(sh, r);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvKwsWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;\nfloat kwsH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;\nfloat kwsH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nfloat kwsVN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u); return mix(mix(kwsH(i), kwsH(i + vec2(1.0, 0.0)), u.x), mix(kwsH(i + vec2(0.0, 1.0)), kwsH(i + vec2(1.0, 1.0)), u.x), u.y); }')
         .replace('#include <dithering_fragment>', `
           #ifdef USE_COLOR
           vec3 kwsUpV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
@@ -284,9 +328,30 @@ export class SnowPark {
           vec2 kwsP = vKwsWp.xz * 0.55, kwsI = floor(kwsP), kwsU = fract(kwsP); kwsU = kwsU * kwsU * (3.0 - 2.0 * kwsU);
           float kwsN = mix(mix(kwsH(kwsI), kwsH(kwsI + vec2(1.0, 0.0)), kwsU.x), mix(kwsH(kwsI + vec2(0.0, 1.0)), kwsH(kwsI + vec2(1.0, 1.0)), kwsU.x), kwsU.y);
           float kwsRip = 0.5 + 0.5 * sin(dot(vKwsWp.xz, vec2(1.9, 1.1)) + kwsN * 5.0);
-          float kwsGrain = kwsH(floor(vKwsWp.xz * 6.0));
+          float kwsGrain = kwsVN(vKwsWp.xz * 2.3 + 17.0); // smooth fine grain (a blocky hash read as pixels)
           float kwsDrift = 0.5 + 0.5 * sin(vKwsWp.x * 0.33 + sin(vKwsWp.z * 0.21) * 2.2);
           gl_FragColor.rgb *= 1.0 - kwsMask * (0.10 * kwsN + 0.05 * kwsRip * kwsNear + 0.045 * kwsGrain * kwsNear + 0.05 * kwsDrift);
+          #endif
+          #ifndef KWS_LITE
+          // plaza of snow-dusted stones: running bond with rounded corners, lilac grout and a curb ring, antialiased with
+          // the pixel's footprint and blended to its mean far away (no texture, so no blur or shimmer at any distance)
+          vec2 kwsPq = vKwsWp.xz - vec2(0.0, 2.0);
+          float kwsPd = length(kwsPq), kwsPw = max(length(fwidth(vKwsWp.xz)), 1e-4);
+          float kwsUpN = dot(normalize(normal + vec3(1e-5)), kwsUpV);
+          float kwsPl = (1.0 - smoothstep(21.95 - kwsPw, 21.95 + kwsPw, kwsPd)) * smoothstep(-16.0 - kwsPw, -16.0 + kwsPw, vKwsWp.z)
+            * step(abs(vKwsWp.y), 0.06) * step(0.9, kwsUpN)
+            * (1.0 - step(7.0, vKwsWp.x) * step(vKwsWp.x, 21.0) * step(-20.0, vKwsWp.z) * step(vKwsWp.z, -8.0));
+          vec2 kwsSt = vKwsWp.xz / vec2(1.1, 0.75); kwsSt.x += mod(floor(kwsSt.y), 2.0) * 0.5;
+          vec2 kwsSid = floor(kwsSt), kwsEm = min(fract(kwsSt), 1.0 - fract(kwsSt)) * vec2(1.1, 0.75);
+          vec2 kwsQq = vec2(0.1) - kwsEm; float kwsIn = -(length(max(kwsQq, 0.0)) + min(max(kwsQq.x, kwsQq.y), 0.0) - 0.1);
+          float kwsGr = 1.0 - smoothstep(0.028 - kwsPw, 0.028 + kwsPw, kwsIn);
+          float kwsTv = kwsH(kwsSid);
+          vec3 kwsStone = mix(vec3(1.0, 0.975, 0.965), vec3(0.965, 0.915, 0.985), kwsTv) * (1.0 + 0.05 * (1.0 - smoothstep(0.03, 0.12, kwsIn)));
+          vec3 kwsPat = mix(kwsStone, vec3(0.80, 0.71, 0.91), kwsGr);
+          float kwsCurb = smoothstep(20.95 - kwsPw, 20.95 + kwsPw, kwsPd) + (1.0 - smoothstep(-15.25 - kwsPw, -15.25 + kwsPw, vKwsWp.z));
+          kwsPat = mix(kwsPat, vec3(0.84, 0.76, 0.96), clamp(kwsCurb, 0.0, 1.0));
+          kwsPat = mix(kwsPat, vec3(0.95, 0.9, 0.96), smoothstep(0.06, 0.16, kwsPw));
+          gl_FragColor.rgb *= mix(vec3(1.0), kwsPat, kwsPl);
           #endif
           // lilac in the shade: darker lit snow (cast shadows, the far side of drifts) leans to twilight lilac
           float kwsL = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -312,7 +377,7 @@ export class SnowPark {
   buildGround() {
     const T = window.THREE, N = 150, S = 156, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
     const P = g.attributes.position, col = new Float32Array(P.count * 3), out = {};
-    const snowA = C(PAL.snow), snowB = C(PAL.snow2), plaza = C('#ffe9de'), tile = C('#f6d3df'), ice = C('#8fe8da'), water = C('#4fd0c8'), edge = C('#eaf6ff');
+    const snowA = C(PAL.snow), snowB = C(PAL.snow2), plaza = C('#ffe9de'), ice = C('#8fe8da'), water = C('#4fd0c8'), edge = C('#eaf6ff');
     const saved = this.W.locked; this.W.locked = {};
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), z = P.getZ(i), ax = Math.abs(x), az = Math.abs(z);
@@ -322,7 +387,7 @@ export class SnowPark {
       P.setY(i, y - 0.001);
       let c = snowA.clone().lerp(snowB, 0.5 + 0.5 * Math.sin(x * 0.21 + Math.sin(z * 0.17) * 2));
       const pd = Math.hypot(x, z - 2);
-      if (pd < 22 && z > -16) c = (Math.floor(x / 2) + Math.floor(z / 2)) % 2 ? plaza : tile;
+      if (pd < 22.6 && z > -16.8) c = plaza; // the stones and curb are drawn per pixel in snowSurface (crisp at any distance)
       if (x > 7 && x < 21 && z > -20 && z < -8) c = ice;
       if (y < -0.05) c = y < -3.6 ? C('#62d6cb') : ice.clone().lerp(C('#c8f6ee'), Math.min(1, -y / 4.5));
       if (x > 44 && x < 51 && z > -24 && z < -16) c = water;
@@ -349,6 +414,11 @@ export class SnowPark {
       if (zone === 3) { megaSupports(ms); soccerMesh(ms); boxMesh(ms, -12, -6, 60, 64, 0, 3.5, PAL.chalet, PAL.white); this.decor(ms, 3); }
       const mesh = new T.Mesh(ms.build(), this.mat); mesh.castShadow = true; mesh.receiveShadow = true; this.keep(mesh.geometry);
       this.add(mesh, zone); this['zone' + zone] = mesh;
+      if (ms.rim) {
+        const rm = new Mesher(), warm = C('#ffe0c2'); for (const q of ms.rim) rm.quad(q[0], q[1], q[2], q[3], warm);
+        this.rimMat = this.rimMat || this.keep(new T.MeshBasicMaterial({ vertexColors: true }));
+        this.add(new T.Mesh(this.keep(rm.build()), this.rimMat), zone);
+      }
     }
     // frosted barrier on the edge of each locked zone
     const bg = new Mesher(), frost = C('#bfeaff');
@@ -549,11 +619,11 @@ export class SnowPark {
       m.compose(v, q, s); this.coinMesh.setMatrixAt(i, m);
     }
     this.coinMesh.instanceMatrix.needsUpdate = true;
-    BAGS.forEach((b, i) => { e.set(0, t * 1.2 + i, Math.sin(t * 2 + i) * 0.1); q.setFromEuler(e); v.set(b.x, b.y - 0.5 + Math.sin(t * 1.6 + i) * 0.15, b.z); const hid = bagTaken(i) || (this.W.locked[b.x > 28 ? 2 : b.z > 28 ? 3 : 1]); s.setScalar(hid ? 0 : 1.1 * this.nearFade(b.x, b.y, b.z)); m.compose(v, q, s); this.bagMesh.setMatrixAt(i, m); });
+    BAGS.forEach((b, i) => { e.set(0, t * 1.2 + i, Math.sin(t * 2 + i) * 0.1); q.setFromEuler(e); v.set(b.x, b.y - 0.5 + Math.sin(t * 1.6 + i) * 0.15, b.z); const hid = bagTaken(i) || (this.W.locked[b.x > 28 ? 2 : b.z > 28 ? 3 : 1]); s.setScalar(hid ? 0 : 1.1 * this.nearFade(b.x, b.y, b.z, 1.4)); m.compose(v, q, s); this.bagMesh.setMatrixAt(i, m); });
     this.bagMesh.instanceMatrix.needsUpdate = true;
     GATES.forEach((g, i) => { const on = gateNext === i; e.set(0, g.yaw, 0); q.setFromEuler(e); v.set(g.x, 0, g.z); s.setScalar(gateNext < 0 ? (i === 0 ? 1 : 0.85) : on ? 1 + 0.06 * Math.sin(t * 8) : i < gateNext ? 0.0 : 0.85); m.compose(v, q, s); this.gateMesh.setMatrixAt(i, m); });
     this.gateMesh.instanceMatrix.needsUpdate = true;
-    for (const L of this.letters) { L.mesh.visible = !letterTaken(L.l); L.mesh.rotation.y = t * 1.6; L.mesh.position.y = L.y + Math.sin(t * 2 + L.x) * 0.18; }
+    for (const L of this.letters) { L.mesh.visible = !letterTaken(L.l); L.mesh.rotation.y = t * 1.6; L.mesh.position.y = L.y + Math.sin(t * 2 + L.x) * 0.18; L.mesh.scale.setScalar(this.nearFade(L.x, L.y, L.z, 2.2, 0.9)); }
     UNLOCK_PADS.forEach((p, i) => { const st = padStates[i]; e.set(0, p.zone === 2 ? Math.PI / 2 : 0, 0); q.setFromEuler(e); v.set(p.x, 0, p.z); s.set(st === 'open' ? 0 : 1, st === 'ready' ? 1 + 0.4 * (0.5 + 0.5 * Math.sin(t * 6)) : 1, st === 'open' ? 0 : 1); m.compose(v, q, s); this.padMesh.setMatrixAt(i, m); });
     this.padMesh.instanceMatrix.needsUpdate = true;
     this.glow.emissiveIntensity = 0.45 + 0.2 * Math.sin(t * 4);
@@ -579,16 +649,18 @@ export class SnowPark {
   }
 
   /** 0..1 scale for a small pickup by its distance to the lens: shrinks away inside 3.5 m so nothing clips the camera. */
-  nearFade(x, y, z) {
+  nearFade(x, y, z, size = 0.84, frac = 0.45) {
     const c = this.camP; if (!c) return 1;
     const d = Math.hypot(x - c.x, y - c.y, z - c.z), k = Math.min(1, Math.max(0, (d - 1.5) / 2));
-    return k * k * (3 - 2 * k);
+    // never larger on screen than the kitty: cap a pickup's projected size at a fraction of the hero's height (1.7 m): coins and bags under half, letters just under
+    const cap = this.heroD ? Math.min(1, (frac * 1.7 / this.heroD) / (size / Math.max(d, 0.1))) : 1;
+    return Math.min(k * k * (3 - 2 * k), cap);
   }
 
   /** Camera occlusion: the giant snowball fades to a ghost while it sits near the lens or between the lens and the
    * skater (tx, ty, tz), so it never hides the kitty or the action buttons; pickups read camP in update(). */
   occlude(cp, tx, ty, tz, dt) {
-    this.camP = cp;
+    this.camP = cp; this.heroD = Math.hypot(tx - cp.x, ty - cp.y, tz - cp.z);
     const b = this.ball.position, R = SOCCER.ball.r, dx = tx - cp.x, dy = ty - cp.y, dz = tz - cp.z, L2 = dx * dx + dy * dy + dz * dz || 1;
     const t = Math.min(1, Math.max(0, ((b.x - cp.x) * dx + (b.y - cp.y) * dy + (b.z - cp.z) * dz) / L2));
     const seg = Math.hypot(cp.x + dx * t - b.x, cp.y + dy * t - b.y, cp.z + dz * t - b.z), near = Math.hypot(b.x - cp.x, b.y - cp.y, b.z - cp.z);
@@ -618,12 +690,13 @@ export class SnowPark {
   dispose() { for (const d of this.disposables) if (d && d.dispose) d.dispose(); }
 }
 
-// ---- 4 ghost skaters: two instanced meshes (tinted jackets + the rest), riding loops over the real ramps
+// ---- 4 ghost skaters: two instanced meshes (tinted jackets + the rest), riding loops on open snow
+// loops sit on open, flat snow (checked against the physics layout) so no rider passes through a ramp, wall or box
 const LOOPS = [
-  (p) => [Math.cos(p) * 10.5, 14 + Math.sin(p) * 10.5],
-  (p) => [4 + Math.cos(p) * 15, -14 + Math.sin(p) * 9],
-  (p) => [-14 + Math.sin(p * 2.2) * 4.6, 6 + (Math.sin(p) * 0.5 + 0.5) * 16],
-  (p) => [-4 + Math.cos(p) * 25, 2 + Math.sin(p) * 21]
+  (p) => [-2 + Math.cos(p) * 12, -4 + Math.sin(p) * 10],
+  (p) => [18 + Math.cos(p) * 9, 10 + Math.sin(p) * 10],
+  (p) => [-34 + Math.cos(p) * 12, 10 + Math.sin(p) * 10],
+  (p) => [16 + Math.cos(p) * 12, -40 + Math.sin(p) * 8]
 ];
 const SPEEDS = [0.85, 0.62, 0.5, 0.42];
 const TINTS = ['#ff7eb3', '#ffca28', '#2fe0a0', '#4fb8ff'];
@@ -656,7 +729,7 @@ export class GhostSkaters {
   /** Moves each ghost along its loop, riding the ground height, with periodic ollies and lean into turns. */
   update(dt, t) {
     for (let i = 0; i < 4; i++) {
-      const st = this.st[i]; st.p += SPEEDS[i] * dt * (i === 2 ? 0.8 : 1) * 0.55;
+      const st = this.st[i]; st.p += SPEEDS[i] * dt * 0.55;
       const [x, z] = LOOPS[i](st.p), [x2, z2] = LOOPS[i](st.p + 0.02), yaw = Math.atan2(x2 - x, z2 - z);
       const dyaw = Math.atan2(Math.sin(yaw - st.yaw), Math.cos(yaw - st.yaw)); st.yaw = yaw;
       sampleGround(this.W, x, z, st.y + 1, this.g);
