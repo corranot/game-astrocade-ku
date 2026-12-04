@@ -79,6 +79,16 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Every view the player is left in frames the play**: shoot not only the start view but the view after the
       FTUE ends, after each camera beat eases back, and after each panel closes; the hero and the goal are framed in
       each (225; RSI 4 Dec 2026).
+- [ ] **No blank frame on a quality step**: adaptive quality (`setPixelRatio`/`setSize`) runs before the frame's
+      render, never after it; a shot with the 3D view missing behind the HUD is a defect (247).
+- [ ] **Light tier removes passes**: on a CPU-throttled 10x run the game boots in its light tier (no shadow map, no
+      MSAA, DPR <= 1) and one slow second at runtime turns the shadow pass off; the potato perf gate is run (249).
+- [ ] **Light boot is light before frame one**: on the light tier, painted canvases of 256x256 or more are uploaded at
+      half size, flat-shaded parts share the smooth program, and no loop interleaves style writes with layout reads
+      (count `renderer.info.programs` at the first frame; lessons drop-in 2026-12-04-paws-neko-potato-boot).
+- [ ] **Every tier starts in the host frame**: boot the light tier (force the potato bench) inside a sandboxed,
+      cross-origin iframe with zero console errors; no runtime code walks objects that may hold a window
+      (lessons drop-in 2026-12-04-sandbox-window-walk).
 - [ ] Floor tier (potato, sun shadows off) still grounded and detailed: every grounded object (hero, props, trees) has a contact shadow, and the snow/ground by the lens has surface detail, no flat band (lesson drop-in `docs/lessons/2026-12-04-kitty-floor-tier-grounding.md`).
 - [ ] **Fail and stuck screens read fully**: force each fail/loss/out-of-moves screen and idle 25 s on each mode; the
       fix line wraps (no cut text), every hint tip sits inside the screen, and the hand/spotlight point at a visible
@@ -95,6 +105,11 @@ Add a line (with its lesson number) every time review or red team finds somethin
       finger's lift never arrives: held still over its lit place it drops by itself, and the next press drops it too.
       Each drop place lights up with a label while a card is in the hand (lesson drop-in 2026-12-04-holopop-drag-drop).
 - [ ] Text on a flashing, pulsing or glowing surface keeps contrast >= 3:1 at the animation's brightest frame, not only at rest (Kitty goal flash, 2026-12-04-kitty-goal-flash-contrast).
+
+- [ ] **One action per press (no ghost touch)**: hold every menu, buy and Next button about 1 s before lifting; it
+      fires once (a buy adds one level, a toggle flips once). Put a finger down on the play area, switch apps and come
+      back, move the finger: nothing is delivered or fired. AUTO for Dish Stack: `tests/ghost-steps.js` in all 4 modes
+      (lesson: 2026-12-04-dish-ghost-long-press).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
@@ -121,6 +136,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Moving rides cull**: an InstancedMesh that animates (rides, trains, cabins) has a fixed bounding sphere
       over its whole path instead of `frustumCulled = false`, so it is not drawn while the camera looks away
       (Sunset, 4 Dec; see docs/lessons/2026-12-04-sunset-play-gaps.md).
+- [ ] **Raised-arm poses**: render every character's arms-up / cheer pose from the front and a 3/4 view; hands go up
+      and slightly in front of the head, never behind it, and the shoulder clamp matches the rig's facing axis
+      (Sunset, 4 Dec; docs/lessons/2026-12-04-sunset-arms-up-pose.md).
 
 ## Gate blind spots (EYE, RSI 4 Dec 2026)
 
@@ -133,6 +151,10 @@ Add a line (with its lesson number) every time review or red team finds somethin
       or a transform, never `innerHTML`, and read sizes from a ResizeObserver cache, not `offsetWidth` in the frame loop.
       Look for a per-second sawtooth in the potato per-frame timing.
 - [ ] **Hero drawn where he stands** (Reel 4 Dec 2026, lesson reel-hero-skin-matrix): in play shots after a walk the hero's body is on screen at his spot, not only his aura or rod; the game's plan sets `heroMesh` so findings `herodraw` checks it.
+- [ ] **Hero never clipped or hidden** (Kitty 4 Dec 2026, lesson kitty-clip-and-sightline): steer into every prop
+      type (lamp, tree, bench, rock, wall) and push for a second: the hero slides along it, never inside it, and stays
+      visible on screen (props on the sight line dissolve or the lens slides in, no camera roll, FOV widening <= 6 deg).
+      AUTO for games whose plan lists `visible.visit`: `node tools/hero-visible-check.js prototypes/<game>`.
 - [ ] **Calm HUD <= 22%** (Reel 4 Dec 2026, lesson reel-hud-diet): standing still with every unlock and during a timed boost, opaque HUD covers at most 22% and only one message sits mid-screen.
 
 ## Covers

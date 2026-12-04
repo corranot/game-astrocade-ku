@@ -58,6 +58,8 @@
   "maxY": 9.6
  },
  "perf": {
+  "potatoMs": 8,
+  "potatoMinR": 0.12,
   "shadowMinR": 0.25,
   "ghostNear": 5,
   "lensNear": 2.4,

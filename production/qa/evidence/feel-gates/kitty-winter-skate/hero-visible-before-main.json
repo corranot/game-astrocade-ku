@@ -1,0 +1,209 @@
+{
+ "game": "kitty-winter-skate",
+ "gate": "hero-visible",
+ "verdict": "FAIL",
+ "visits": [
+  {
+   "target": [
+    -6,
+    -12
+   ],
+   "reached": true,
+   "minDist": 0.74
+  },
+  {
+   "target": [
+    2,
+    -7
+   ],
+   "reached": true,
+   "minDist": 1.11,
+   "way": true
+  },
+  {
+   "target": [
+    12,
+    2
+   ],
+   "reached": true,
+   "minDist": 0.11
+  },
+  {
+   "target": [
+    3,
+    -6
+   ],
+   "reached": true,
+   "minDist": 0.89,
+   "way": true
+  },
+  {
+   "target": [
+    -12,
+    -18
+   ],
+   "reached": true,
+   "minDist": 0.54
+  },
+  {
+   "target": [
+    12,
+    -8
+   ],
+   "reached": true,
+   "minDist": 0.26,
+   "way": true
+  },
+  {
+   "target": [
+    22,
+    -9
+   ],
+   "reached": true,
+   "minDist": 0.27,
+   "way": true
+  },
+  {
+   "target": [
+    26,
+    -12
+   ],
+   "reached": true,
+   "minDist": 0.97
+  },
+  {
+   "target": [
+    6,
+    -35
+   ],
+   "reached": true,
+   "minDist": 1.29,
+   "way": true
+  },
+  {
+   "target": [
+    -15,
+    -43
+   ],
+   "reached": true,
+   "minDist": 1.42,
+   "way": true
+  },
+  {
+   "target": [
+    -20,
+    -44
+   ],
+   "reached": true,
+   "minDist": 0.92
+  },
+  {
+   "target": [
+    -23,
+    -41
+   ],
+   "reached": true,
+   "minDist": 0.84,
+   "way": true
+  },
+  {
+   "target": [
+    -40,
+    -30
+   ],
+   "reached": true,
+   "minDist": 0.07
+  }
+ ],
+ "frames": 138,
+ "visibleFrames": 136,
+ "pen": [
+  {
+   "visit": 2,
+   "phase": "push",
+   "near": 0.48,
+   "hits": 32,
+   "at": [
+    11.84,
+    0,
+    1.81
+   ]
+  },
+  {
+   "visit": 4,
+   "phase": "approach",
+   "near": 0.18,
+   "hits": 10,
+   "at": [
+    -11.29,
+    0,
+    -17.4
+   ]
+  },
+  {
+   "visit": 7,
+   "phase": "push",
+   "near": 0.2,
+   "hits": 10,
+   "at": [
+    26.43,
+    0,
+    -12.86
+   ]
+  },
+  {
+   "visit": 7,
+   "phase": "push",
+   "near": 0.02,
+   "hits": 20,
+   "at": [
+    25.17,
+    0,
+    -11.92
+   ]
+  },
+  {
+   "visit": 8,
+   "phase": "approach",
+   "near": 0.18,
+   "hits": 6,
+   "at": [
+    7.11,
+    0,
+    -34.13
+   ]
+  },
+  {
+   "visit": 11,
+   "phase": "approach",
+   "near": 0.09,
+   "hits": 10,
+   "at": [
+    -19.21,
+    0,
+    -44.33
+   ]
+  },
+  {
+   "visit": 11,
+   "phase": "approach",
+   "near": 0.06,
+   "hits": 12,
+   "at": [
+    -20.39,
+    0,
+    -43.29
+   ]
+  }
+ ],
+ "maxRoll": 0,
+ "fov0": 58.05515259999999,
+ "maxFovDelta": 1.35,
+ "why": [
+  "7 penetration samples",
+  "hidden v2 push: 70/624 px at [13.2,0.0,3.8]",
+  "hidden v4 approach: 105/599 px at [-11.3,0.0,-17.4]"
+ ],
+ "visiblePct": 98.6,
+ "errors": []
+}

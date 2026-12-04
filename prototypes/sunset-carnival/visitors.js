@@ -18,6 +18,21 @@ const SNACKS = [{ id: 'popcorn', x: 6.7, z: -0.4 }, { id: 'candy', x: -8.9, z: 1
 const STROLL = [[-3, 8], [3, 9], [-2, 4], [2.5, 3.6], [-8, 2], [-13, 0.8], [8, 3], [9.5, 8], [-9, 13], [7.5, 13], [0, 6.5], [-4, -10.5], [6.5, -9], [8.5, -4]];
 const GATE_IN = [0, 17.5], GATE = [0, 12.2], COASTER_Q = [10.6, 5.4], FERRIS_Q = [FERRIS.x, FERRIS.z + 3.0];
 
+/**
+ * Shoulder angles for one arm (side sd = -1 left, +1 right). The guest faces -z and the arm hangs down -y, so a
+ * positive x rotation lifts the arm forward. Raised arms (cheer, coaster drop) go up and a little in front of the
+ * head (about 2.95 rad, 11 deg forward of vertical; 2.85 while clapping) in an open V that clears the face, never
+ * past vertical toward the back. Shoulder range: forward
+ * flexion up to 3.0 rad, backward extension at most 0.9 rad; spread (z) 0..0.5 outward.
+ * @returns {[number, number]} [rx, rz]
+ */
+export function armPose(sd, up, clap, clapSw, seated, sw) {
+  const rest = seated && !up ? 0.6 : sd * sw;
+  const rx = Math.max(-0.9, Math.min(3.0, rest * (1 - up) + up * (clap ? 2.85 : 2.95)));
+  const rz = sd * (0.08 + (clap ? 0.05 - clapSw : up * 0.42));
+  return [rx, rz];
+}
+
 export class Visitors {
   constructor(scene, mats) {
     const T = THREE; this.list = []; this.t = 0; this.boxes = LANDMARKS; this.onPay = null; this.spawnT = 1;
@@ -219,9 +234,7 @@ export class Visitors {
       const sw = g.moving ? Math.sin(g.phase * 7) * 0.45 : 0;
       for (const sd of [-1, 1]) {
         const up = g.armsUp, clapSw = clap ? Math.sin(t * 16) * 0.25 : 0;
-        // shoulder: swing (x) clamped -3.0..0.9, spread (z) 0..0.5
-        const rx = Math.max(-3.0, Math.min(0.9, (seated && !up ? 0.6 : sd * sw) * (1 - up) - up * (clap ? 2.6 : 2.9)));
-        const rz = sd * (0.08 + (clap ? 0.05 - clapSw : up * 0.35));
+        const [rx, rz] = armPose(sd, up, clap, clapSw, seated, sw);
         set(this.mArm, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.315, 1.12, 0, rx, rz));
         const lx = seated ? 1.3 : -sd * sw; // straight block legs: a little under 90 deg keeps the sneakers inside the car
         set(this.mLeg, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.11, 0.62, 0, Math.max(-0.7, Math.min(1.6, lx)), 0));
