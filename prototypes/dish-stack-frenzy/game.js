@@ -565,11 +565,6 @@ class DishStackApp {
   }
 
   /**
-   * Builds every shader, shadow-depth ones included, before the first frame: each empty instanced batch draws one
-   * (hidden under the splash) with a shadow refresh, then the real first frame redraws the shadows clean. Without it the
-   * first shadow refresh after the tray is dealt compiled 5 shaders mid-play (potato gate hitch).
-   */
-  /**
    * Lite tiers draw with Lambert twins of every PBR material (same colours, maps, vertex and instance colours, emissive,
    * flags): a weak phone builds far simpler shaders, so its first frame comes sooner and its frames cost less. Every
    * holder field is pointed at the twin too, so pulses, tints and set swaps keep working. false restores the PBR look.
@@ -630,6 +625,11 @@ class DishStackApp {
     });
   }
 
+  /**
+   * Builds every shader, shadow-depth ones included, before the first frame: each empty instanced batch draws one
+   * (hidden under the splash) with a shadow refresh, then the real first frame redraws the shadows clean. Without it the
+   * first shadow refresh after the tray is dealt compiled 5 shaders mid-play (potato gate hitch).
+   */
   prewarm() {
     const empty = [];
     this.scene.traverse((o) => { if (o.isInstancedMesh && o.count === 0) { empty.push(o); o.count = 1; } });
