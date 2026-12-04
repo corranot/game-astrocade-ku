@@ -11,6 +11,13 @@ import * as RT from './retain.js';
 const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** Times a fixed bit of math (best of 3, about 1.5 ms on a desktop, 6 on a mid phone, 15 on a low-end one) so a slow
+ *  phone starts in its light quality tier before the first shader compiles, instead of stepping down mid-play. */
+function cpuBenchMs() {
+  let best = 1e9, x = 0;
+  for (let k = 0; k < 3; k++) { const t = performance.now(); for (let i = 0; i < 60000; i++) x += Math.sqrt(i * 1.3) * Math.sin(i); best = Math.min(best, performance.now() - t); }
+  return x === 0.5 ? 0 : best;
+}
 const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (k, dt) => 1 - Math.exp(-k * dt);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -241,9 +248,12 @@ function rrect(g, x, y, w, h, r) {
   g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 
+/** Light tier: big painted textures are drawn at half size (a quarter of the upload and mip work on a slow phone). */
+let TEX_K = 1;
 function canvasTex(w, h, draw, repeat) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
+  const k = w * h >= 65536 ? TEX_K : 1, cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+  const g = cv.getContext('2d'); if (k !== 1) g.scale(k, k);
+  draw(g, w, h);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
   return t;
@@ -1490,17 +1500,14 @@ class UIManager {
   }
   /** Long titles shrink to fit the frame. */
   fitTitle() {
-    for (const [id, base] of [['t1', 92], ['t2', 52], ['banT', 76]]) {
-      const el = this.$(id); el.style.fontSize = '';
-      const u = this.u || 1, max = 660 * u;
-      if (el.scrollWidth > max) el.style.fontSize = Math.max(base * 0.6, base * max / el.scrollWidth) * u + 'px';
-    }
+    // all writes, then all reads, then all writes: one layout instead of one per line
+    const u = this.u || 1, max = 660 * u, T = [['t1', 92], ['t2', 52], ['banT', 76]].map(([id, base]) => [this.$(id), base]), B = ['lbMeow', 'lbJump'].map((id) => this.$(id));
+    for (const el of [...T.map((x) => x[0]), ...B]) el.style.fontSize = '';
+    const tw = T.map(([el]) => el.scrollWidth);
     // round action-button words shrink to fit their button instead of losing letters to the ellipsis
-    for (const id of ['lbMeow', 'lbJump']) {
-      const el = this.$(id); el.style.fontSize = '';
-      const room = el.parentElement.clientWidth * 0.84, need = el.scrollWidth;
-      if (need > room && room > 0) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * room / need * 0.97 + 'px';
-    }
+    const bw = B.map((el) => [el.parentElement.clientWidth * 0.84, el.scrollWidth, parseFloat(getComputedStyle(el).fontSize)]);
+    T.forEach(([el, base], i) => { if (tw[i] > max) el.style.fontSize = Math.max(base * 0.6, base * max / tw[i]) * u + 'px'; });
+    B.forEach((el, i) => { const [room, need, fs] = bw[i]; if (need > room && room > 0) el.style.fontSize = fs * room / need * 0.97 + 'px'; });
   }
   set(id, k, v) { if (this.shown[id + k] === v) return false; this.shown[id + k] = v; return true; }
   fish(n, bump) {
@@ -1699,7 +1706,7 @@ function run(mode) {
     pendingStart = null;
     if (app) { app.destroy(); app = null; }
     try { app = new Game(mode === 'edit' ? 'edit' : 'play'); window.__started = true; }
-    catch (e) { console.error(e); app = null; }
+    catch (e) { console.error(String((e && (e.stack || e.message)) || e)); app = null; }
     // dev:start
     window.__game = app && app.debug;
     // dev:end
@@ -1730,6 +1737,9 @@ class Game {
     this.input = { x: 0, z: 0, keys: {}, stick: null, cam: null };
     this.ui = new UIManager(this.root, this);
     this.audio = new AudioEngine();
+    // a low-end phone gets the light tier from the first frame: no MSAA, no shadow pass, 1x pixels, half the particles
+    this.potato = cpuBenchMs() > this.cfg.perf.potatoMs;
+    TEX_K = this.potato ? 0.5 : 1;
     this.setupRenderer();
     this.world = new WorldBuilder(this.scene, cfg); this.world.build();
     this.props = new PhysicsProps(this.scene, this.world, cfg); this.makeProps();
@@ -1759,10 +1769,12 @@ class Game {
     this.onVis = () => { this.audio.suspend(document.hidden); if (document.hidden) this.flushSave(); };
     document.addEventListener('visibilitychange', this.onVis);
     this.fit();
+    // light tier: surface detail that costs a slow GPU most per pixel (bump lookups, anisotropic taps) is dropped
+    if (this.potato) { this.lighten(); this.setLambert(); }
     // prewarm every program now, hidden effects included, so none compiles mid-play
     const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
     this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
-    this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
+    this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: this.potato ? 0 : 2 }; if (this.potato) this.fx.limit = this.fx.n / 2;
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
     this.debug = this.makeDebug();
@@ -1770,10 +1782,10 @@ class Game {
 
   setupRenderer() {
     const cv = this.root.querySelector('#cv');
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !this.potato, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05;
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
+    r.shadowMap.enabled = !this.potato; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
+    this.dpr = this.potato ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
     const sc = this.scene = new THREE.Scene(); sc.background = new THREE.Color(0xffe9c9);
     sc.fog = new THREE.Fog(0xfff0da, 40, 95);
     this.camera = new THREE.PerspectiveCamera(this.cfg.camera.fov, 9 / 16, 0.1, 200);
@@ -2003,15 +2015,17 @@ class Game {
     }, true);
     on(root, 'click', (e) => { if (performance.now() - (this.swallowAt || -1e9) < 700) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     const tapBtn = (id, fn) => on($(id), 'pointerdown', (e) => { this.gesture(); e.preventDefault(); const b = $(id); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); fn(e); });
-    tapBtn('jumpBtn', () => { this.cat.jumpAt = this.now; });
-    tapBtn('meowBtn', () => this.action(null));
+    // the start press or a quick second tap where PLAY was (the title still fading) never jumps, pounces or plays step 1
+    const settled = () => performance.now() - (this.startedWall || 0) >= 600;
+    tapBtn('jumpBtn', () => { if (settled()) this.cat.jumpAt = this.now; });
+    tapBtn('meowBtn', () => { if (settled()) this.action(null); });
     tapBtn('playBtn', () => {}); // PLAY only starts the game (tapBtn's gesture()); it never also pounces
     tapBtn('muteBtn', () => { this.S.muted = !this.S.muted; if (!this.loaded) this.localPrefs.muted = this.S.muted; this.audio.setMuted(this.S.muted); this.refreshHud(); this.saveDue = this.now + 0.5; });
     tapBtn('langBtn', () => { const L = $('langs'); L.hidden = !L.hidden; if (!L.hidden) this.drawLangs(); });
     tapBtn('wardX', () => { this.closedOnPad = true; this.setWard(false); });
     tapBtn('shareBtn', () => this.share());
     tapBtn('shareClose', () => this.ui.hideShareCard());
-    tapBtn('tutorialPaw', () => this.tutorialPounce());
+    tapBtn('tutorialPaw', () => { if (settled()) this.tutorialPounce(); });
     tapBtn('ftueSkip', () => this.skipFirstPlayTutorial());
     // stick: floating base inside the bottom-left zone
     const stick = $('stick'), base = $('stickBase'), knob = $('knob');
@@ -2520,8 +2534,9 @@ class Game {
     const dt = Math.min(Math.max(raw, 0), 0.05) * this.speed * (this.slowT > 0 ? 0.4 : 1);
     this.slowT -= Math.min(Math.max(raw, 0), 0.05);
     if (dt > 0) this.update(dt);
-    this.render();
+    // a quality step resizes the canvas, which clears it: step before drawing so no frame is presented blank
     this.tunePerf(raw);
+    this.render();
   }
   readMove() {
     const k = this.input.keys, s = this.input.stick;
@@ -2866,6 +2881,54 @@ class Game {
     if (!!p.ghosted === on) return; p.ghosted = on;
     p.mesh.traverse((o) => { o.layers.set(on ? 1 : 0); });
   }
+  /**
+   * Potato floor tier (boot only): every standard (PBR) material becomes a Lambert twin with the same colours, maps,
+   * vertex colours, emissive and flags, so a weak phone builds simpler shaders and pays less per pixel. Colour objects
+   * are shared; fields that held a PBR material (rig colour sets, pools) are pointed at its twin so tints keep working.
+   */
+  setLambert() {
+    const T3 = THREE, twins = new Map();
+    const KEYS = ['name', 'color', 'emissive', 'emissiveIntensity', 'emissiveMap', 'map', 'alphaMap', 'aoMap', 'aoMapIntensity', 'lightMap', 'normalMap', 'vertexColors', 'transparent', 'opacity', 'side', 'shadowSide', 'depthWrite', 'depthTest', 'blending', 'alphaTest', 'alphaToCoverage', 'fog', 'flatShading', 'toneMapped', 'visible', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'colorWrite', 'premultipliedAlpha', 'userData', 'onBeforeCompile', 'customProgramCacheKey'];
+    const twin = (m) => {
+      if (!m || !m.isMaterial || m.type !== 'MeshStandardMaterial') return m;
+      let t = twins.get(m);
+      if (!t) { t = new T3.MeshLambertMaterial(); for (const k of KEYS) if (m[k] !== undefined) t[k] = m[k]; t.defines = Object.assign({}, m.defines); delete t.defines.STANDARD; t.flatShading = false; twins.set(m, t); }
+      return t;
+    };
+    // a flat-shaded part keeps its facets as baked face normals, so it shares the smooth program (one program fewer to link)
+    const facets = new Map(), flat = (geo) => { let f = facets.get(geo); if (!f) { f = geo.index ? geo.toNonIndexed() : geo.clone(); f.computeVertexNormals(); facets.set(geo, f); } return f; };
+    this.scene.traverse((o) => { if (!o.material) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && [].concat(o.material).some((m) => m.flatShading && m.type === 'MeshStandardMaterial')) o.geometry = flat(o.geometry);
+      o.material = Array.isArray(o.material) ? o.material.map(twin) : twin(o.material); });
+    // fields that keep a material for later tints: the game, its systems, and their plain material sets, two levels deep
+    const seen = new Set();
+    // only the game's own objects are walked: windows (a cross-origin parent throws on any read), DOM nodes and other
+    // host objects are skipped, and any property that cannot be read is left alone
+    const walkable = (h) => {
+      try {
+        if (!h || typeof h !== 'object' || seen.has(h)) return false;
+        if (typeof Window !== 'undefined' && h instanceof Window) return false;
+        return !(h.isObject3D || h.isWebGLRenderer || h.nodeType || ArrayBuffer.isView(h) || h instanceof EventTarget);
+      } catch (e) { return false; }
+    };
+    const fix = (h, depth) => {
+      if (!walkable(h)) return; seen.add(h);
+      for (const k of Object.keys(h)) {
+        try {
+          const v = h[k];
+          if (v && v.isMaterial) h[k] = twin(v);
+          else if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (v[i] && v[i].isMaterial) v[i] = twin(v[i]); else if (depth) fix(v[i], depth - 1); }
+          else if (depth && v && typeof v === 'object' && !v.isMaterial && !v.isTexture && !v.isBufferGeometry) fix(v, depth - 1);
+        } catch (e) { /* a host object we cannot read: not one of ours */ }
+      }
+    };
+    fix(this, 2);
+    this.lambert = true;
+  }
+  /** Light tier surface pass: drops the per-pixel detail a slow GPU pays most for (bump lookups, anisotropic taps). */
+  lighten() {
+    this.scene.traverse((o) => { const ms = !o.material ? [] : Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) { if (m.bumpMap) { m.bumpMap = null; m.needsUpdate = true; } if (m.map && m.map.anisotropy > 1) { m.map.anisotropy = 1; m.map.needsUpdate = true; } } });
+  }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
   tunePerf(raw) {
     const P = this.perf;
@@ -2874,14 +2937,18 @@ class Game {
     if (P.acc < 1.5) return;
     const fps = P.n / P.acc; P.acc = 0; P.n = 0;
     P.slow = fps < 38 ? P.slow + 1 : 0;
-    if (P.slow >= 2 && P.tier > 0) {
+    // a very slow second (under 24 FPS) steps at once and straight to the light tier: a low-end phone should not spend
+    // its first seconds at full quality
+    const crawl = fps < 24;
+    if ((P.slow >= 2 || (P.slow && crawl)) && P.tier > 0) for (let k = crawl ? P.tier : 1; k > 0; k--) {
       P.slow = 0; P.tier--;
       if (P.tier === 1) { this.dpr = Math.max(0.75, this.dpr * 0.75); this.renderer.setPixelRatio(this.dpr); this.fit(); }
       else {
-        // shadows stay on (switching them off recompiles every shader, a hitch): a smaller map drawn every other frame
-        const sh = this.sun.shadow; sh.mapSize.set(512, 512); if (sh.map) { sh.map.dispose(); sh.map = null; }
-        this.renderer.shadowMap.autoUpdate = false; this.shadowEvery = 2;
-        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit();
+        // the shadow pass stops (a slow GPU's biggest cost after pixels, and half the draw calls): nothing casts and one
+        // last pass clears the map, so no shader recompiles and no stale shadow stays behind
+        this.scene.traverse((o) => { if (o.castShadow) o.castShadow = false; }); this.lighten();
+        this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; this.shadowEvery = 0; this.lowShadow = false;
+        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, Math.min(0.75, this.dpr * 0.85)); this.renderer.setPixelRatio(this.dpr); this.fit();
       }
     }
   }

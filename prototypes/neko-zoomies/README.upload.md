@@ -23,6 +23,8 @@ Progress is saved. On a truly fresh save, three rug pounces quickly build a star
 - `game.js` — sound made in code (meows, purr, marimba clacks, piano, music), particles, the room, toy physics,
   kitten rig and costumes, camera, yarn orbs, book dominoes, events, HUD, save and quality steps for slower devices.
 - `welcome-logic.mjs` — pure first-play combo/purr and backwards-compatible save migration helpers.
-- `tests/welcome-logic.test.mjs` — Node assertions for the first-play boost and legacy-save preservation.
+- `config-defaults.js` — a copy of game_config.json's values; a creator's older saved config gets any missing
+  keys filled from it at start (keep it in step when game_config.json changes).
+- `tests/config-defaults.test.mjs` — checks the fill and that the defaults match game_config.json.
 - `game_config.json` — tuning values, costume thresholds and all player text in 8 languages; leaderboard of yarn
   stars.
