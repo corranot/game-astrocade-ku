@@ -54,6 +54,14 @@ test('kitchen 1 has 12 slots, kitchens 2-4 add the 4-slot upper tray', () => {
   }
 });
 
+test('kitchen 1 load 3 escalates to a two-wave rush and load 2 stays a normal load', () => {
+  const mods = mods0(), rnd = makeRng(5);
+  const rush = createShift({ kitchen: 1, no: 3, mods, rnd });
+  assert.ok(rush.rush);
+  assert.equal(rush.total, 20);
+  assert.ok(!createShift({ kitchen: 1, no: 2, mods, rnd }).rush);
+});
+
 test('kitchen 4 every 3rd load is a 20-dish Master Rush in two waves', () => {
   const mods = mods0(), rnd = makeRng(9);
   const sh = createShift({ kitchen: 4, no: 3, mods, rnd });

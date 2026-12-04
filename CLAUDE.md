@@ -272,6 +272,36 @@ auto-sync):
   `shouldUseTouchControls`, `haptics.play/start/stop`, `llm` (optional flavour with a timeout and a fallback, never
   game logic), and `getAsset`/`getAnimationPlayer`/`preloadAnimation` whenever the game has assets or animations.
   Not used unless the game's design asks for them: APIs behind a permission prompt (`motion`, `camera`, `mic`).
+- **Every game, from her Dish Stack Frenzy feedback (Larisha, 4 Dec 2026, all games, MANDATORY).** Her words: "setiap
+  obrolan kita wajib kamu inget loh, supaya gak terulang lagi di game2 lain" (22:40 WIB). Each rule below holds for
+  every game, new and existing; lessons in `docs/lessons/2026-12-04-dish-*.md`.
+  - **She tests.** "yang ngetes2 itu aku aja di hp langsung": playtesting is hers, on her phone. A thread runs quick
+    static checks (unit tests, ui-lint on what changed, boot smoke), saves the draft fast and sends the play link.
+  - **No page reload or navigation.** The sandbox blocks `location.reload`, storage and navigation; every reset or
+    restart (Settings "Reset progress" in every game, with a confirm) rebuilds state in place and goes back to the FTUE.
+  - **No screen tint.** "aku gak suka layar jadi kuning gitu kalo fever": a mode (fever, frenzy, night) never tints
+    or washes the whole screen; show it on the HUD pill, the effects and the audio.
+  - **RTL is text only.** "kalo bahasa arab yang di reverse teks nya aja": Arabic (any RTL language) keeps the same
+    layout, controls, icons and card composition as English; only the text runs right-to-left (root `dir="ltr"`, text
+    `unicode-bidi: plaintext`, `text-align: left`), checked with ui-lint `ar`.
+  - **Everything feels alive.** "keseluruhan game ini bener2 terasa hidup semuanya tanpa terkecuali": every screen,
+    panel, HUD control, idle state and transition moves (entrances staggered, numbers count up, idle breathing, press
+    squash, particles), in the mobile budget, off on the low tier and with reduced motion.
+  - **Share is assertive and dismissible.** "share itu sangat penting", "fitur share harus maksa & muncul, tapi boleh di
+    tolak pemain": a Share sheet with the card preview, one big Share button and a clear Later/Close opens at peak
+    moments (new best, big combo, mode end) once the celebration has played, and the end card carries a big Share
+    button. Never auto-shares, never traps; a tap outside closes; repeat prompts are spaced (>= 90 s) except a new best.
+  - **One notice manager.** "semua notif & toast masih ada yang ketumpuk jadi gak keliatan": toasts, banners and pops
+    go through one queue and one placer: no two notices overlap, none sits under the HUD, a panel or a control, and
+    each stays readable for at least 1 s. Checked on 360x640 and 360x780 with a burst of every notice at once.
+  - **Pacing: every 30 s counts, the first 10 min are dense.** "setiap 30 detik itu krusial", "gameplay selama 10
+    menit harus sangat padat": first real action under 5 s; every 30 s window of the first 10 min holds a new hook or
+    an escalation (a mini-goal with a reward, a new twist or load type, a combo or mode, an unlock, a meta sheet); no
+    repetitive stretch. Each game's plan carries a 0-10 min timeline in 30 s rows, measured by an honest bot run.
+  - **Multi-threading: measure first.** In the Astrocade sandbox Blob Web Workers and OffscreenCanvas work;
+    SharedArrayBuffer and WASM threads do not (astrocade.com sends no COOP/COEP, `crossOriginIsolated` is false). Move
+    work to a worker only when it costs real main-thread time; a WebGL frame read cannot leave the main thread.
+    Evidence: `production/qa/evidence/dish-stack-frenzy/alive-share-2026-12-04/multithread.md`.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays

@@ -1,0 +1,461 @@
+[0-30s]
+  0.0 start:coins 0
+  1.3 ftue:2
+  4.4 combo:niceStack x3 n4
+  4.4 ftue:3
+  4.4 end
+  8.9 combo:niceStack x2 n3
+  8.9 ftueEnd
+  8.9 slam:You've got it!
+  8.9 end
+  13.4 combo:niceStack x2 n3
+  13.4 end
+  16.9 combo:stack x1.5 n2
+  16.9 end:clear
+  16.9 beat:clear
+  17.7 newLoad:2
+  17.7 toast:Golden dish 2.5x!
+  18.1 banner:Load 1 clear!
+  22.9 combo:niceStack x3 n4
+  22.9 end
+  24.5 fever
+  24.5 slam:FEVER!
+  24.5 beat:fever
+  28.7 combo:niceStack x3 n4
+  28.7 end
+[30-60s]
+  33.3 combo:niceStack x2 n3
+  33.3 end
+  34.5 end
+  35.7 combo:stack x1 n1
+  35.7 end:clear
+  35.7 beat:clear
+  35.7 toast:Next: +250 coins & 5-min 2x Rinse!
+  36.5 newLoad:3
+  36.5 toast:Golden dish 2.5x!
+  36.9 banner:Load 2 clear!
+  41.8 combo:niceStack x3 n4
+  41.8 end
+  47.6 combo:niceStack x3 n4
+  47.6 end
+  51.3 combo:stack x1.5 n2
+  51.3 end
+  54.8 combo:stack x1.5 n2
+  54.8 end:clear
+  54.8 beat:clear
+  55.7 newLoad:4
+  55.7 toast:Golden dish 2.5x!
+  56.0 banner:Load 3 clear!
+[60-90s]
+  60.6 combo:niceStack x3 n4
+  60.6 end
+  62.2 fever
+  62.2 slam:FEVER!
+  62.2 beat:fever
+  62.2 toast:Bounty done! +120
+  66.5 combo:niceStack x3 n4
+  66.5 toast:Bounty done! +220
+  66.5 end
+  71.3 combo:niceStack x2 n3
+  71.3 end
+  73.1 end
+  73.8 combo:stack x1 n1
+  73.8 end:clear
+  73.8 beat:clear
+  74.6 newLoad:5
+  74.6 toast:Golden dish 2.5x!
+  74.9 banner:Load 4 clear!
+  79.7 combo:niceStack x3 n4
+  79.7 end
+  85.6 combo:niceStack x3 n4
+  85.6 end
+[90-120s]
+  90.5 combo:niceStack x2 n3
+  90.5 end
+  92.9 combo:stack x1 n1
+  92.9 toast:Bounty done! +150
+  92.9 end:clear
+  92.9 beat:clear
+  93.8 newLoad:6
+  93.8 toast:Golden dish 2.5x!
+  94.1 banner:Load 5 clear!
+  98.9 combo:niceStack x3 n4
+  98.9 end
+  100.6 fever
+  100.6 slam:FEVER!
+  100.6 beat:fever
+  104.8 combo:niceStack x3 n4
+  104.8 end
+  108.5 combo:stack x1.5 n2
+  108.5 end
+  111.7 end
+  112.0 combo:stack x1.5 n2
+  112.0 end:clear
+  112.0 beat:clear
+  112.9 newLoad:7
+  112.9 toast:Golden dish 2.5x!
+  113.2 banner:Load 6 clear!
+  117.9 combo:niceStack x3 n4
+  117.9 end
+[120-150s]
+  123.6 combo:niceStack x3 n4
+  123.6 end
+  128.1 combo:niceStack x2 n3
+  128.1 end
+  130.5 combo:stack x1 n1
+  130.5 end:clear
+  130.5 beat:clear
+  131.4 newLoad:8
+  131.4 toast:Golden dish 2.5x!
+  131.7 banner:Load 7 clear!
+  136.5 combo:niceStack x3 n4
+  136.5 end
+  138.0 fever
+  138.0 slam:FEVER!
+  138.0 beat:fever
+  142.4 combo:niceStack x3 n4
+  142.4 end
+  146.1 combo:stack x1.5 n2
+  146.1 end
+  148.6 end
+  149.7 combo:stack x1.5 n2
+  149.7 end:clear
+  149.7 beat:clear
+[150-180s]
+  150.5 newLoad:9
+  150.5 toast:Golden dish 2.5x!
+  150.9 banner:Load 8 clear!
+  155.7 combo:niceStack x3 n4
+  155.7 end
+  161.7 combo:niceStack x3 n4
+  161.7 end
+  166.2 combo:niceStack x2 n3
+  166.2 end
+  168.7 combo:stack x1 n1
+  168.7 end:clear
+  168.7 beat:clear
+  169.6 newLoad:10
+  169.6 toast:Golden dish 2.5x!
+  170.0 banner:Load 9 clear!
+  174.6 combo:niceStack x3 n4
+  174.6 end
+  176.3 fever
+  176.3 slam:FEVER!
+  176.3 beat:fever
+[180-210s]
+  180.7 combo:niceStack x3 n4
+  180.7 end
+  185.6 combo:niceStack x2 n3
+  185.6 end
+  187.4 end
+  188.1 combo:stack x1 n1
+  188.1 end:clear
+  188.1 beat:clear
+  189.0 newLoad:11
+  189.0 toast:Golden dish 2.5x!
+  189.4 banner:Load 10 clear!
+  194.4 combo:niceStack x3 n4
+  194.4 end
+  200.3 combo:niceStack x3 n4
+  200.3 end
+  203.9 combo:stack x1.5 n2
+  203.9 end
+  207.5 combo:stack x1.5 n2
+  207.5 end:clear
+  207.5 beat:clear
+  208.3 newLoad:12
+  208.3 toast:Golden dish 2.5x!
+  208.6 banner:Load 11 clear!
+[210-240s]
+  213.7 combo:niceStack x3 n4
+  213.7 end
+  215.7 fever
+  215.7 slam:FEVER!
+  215.7 beat:fever
+  219.8 combo:niceStack x3 n4
+  219.8 end
+  224.5 combo:niceStack x2 n3
+  224.5 end
+  227.0 end
+  227.1 combo:stack x1 n1
+  227.1 end:clear
+  227.1 beat:clear
+  228.1 newLoad:13
+  228.1 toast:Golden dish 2.5x!
+  228.4 banner:Load 12 clear!
+  233.2 combo:niceStack x3 n4
+  233.2 end
+  239.0 combo:niceStack x3 n4
+  239.0 end
+[240-270s]
+  243.7 combo:niceStack x2 n3
+  243.7 end
+  246.2 combo:stack x1 n1
+  246.2 end:clear
+  246.2 beat:clear
+  247.1 newLoad:14
+  247.1 toast:Golden dish 2.5x!
+  247.4 banner:Load 13 clear!
+  252.6 combo:niceStack x3 n4
+  252.6 end
+  254.2 fever
+  254.2 slam:FEVER!
+  254.2 beat:fever
+  258.6 combo:niceStack x3 n4
+  258.6 end
+  263.4 combo:niceStack x2 n3
+  263.4 end
+  265.2 end
+  265.9 combo:stack x1 n1
+  265.9 end:clear
+  265.9 beat:clear
+  266.8 newLoad:15
+  266.8 toast:Golden dish 2.5x!
+  267.0 banner:Load 14 clear!
+[270-300s]
+  271.9 combo:niceStack x3 n4
+  271.9 end
+  277.8 combo:niceStack x3 n4
+  277.8 end
+  282.4 combo:niceStack x2 n3
+  282.4 end
+  284.8 combo:stack x1 n1
+  284.8 end:clear
+  284.8 beat:clear
+  285.7 newLoad:16
+  285.7 toast:Golden dish 2.5x!
+  286.1 banner:Load 15 clear!
+  290.7 combo:niceStack x3 n4
+  290.7 end
+  292.3 fever
+  292.3 slam:FEVER!
+  292.3 beat:fever
+  295.4 combo:niceStack x2 n3
+  295.4 end
+[300-330s]
+  300.1 combo:niceStack x2 n3
+  300.1 end
+  302.6 end
+  303.7 combo:stack x1.5 n2
+  303.7 end:clear
+  303.7 beat:clear
+  304.5 newLoad:17
+  304.5 toast:Golden dish 2.5x!
+  304.9 banner:Load 16 clear!
+  309.4 combo:niceStack x3 n4
+  309.4 end
+  315.3 combo:niceStack x3 n4
+  315.3 end
+  320.0 combo:niceStack x2 n3
+  320.0 end
+  322.4 combo:stack x1 n1
+  322.4 end:clear
+  322.4 beat:clear
+  323.2 newLoad:18
+  323.2 toast:Golden dish 2.5x!
+  323.5 banner:Load 17 clear!
+  328.4 combo:niceStack x3 n4
+  328.4 end
+  329.9 fever
+  329.9 slam:FEVER!
+  329.9 beat:fever
+[330-360s]
+  334.2 combo:niceStack x3 n4
+  334.2 end
+  338.8 combo:niceStack x2 n3
+  338.8 end
+  340.4 end
+  341.2 combo:stack x1 n1
+  341.2 end:clear
+  341.2 beat:clear
+  342.0 newLoad:19
+  342.0 toast:Golden dish 2.5x!
+  342.4 banner:Load 18 clear!
+  347.2 combo:niceStack x3 n4
+  347.2 end
+  352.9 combo:niceStack x3 n4
+  352.9 end
+  357.7 combo:niceStack x2 n3
+  357.7 end
+[360-390s]
+  360.3 combo:stack x1 n1
+  360.3 end:clear
+  360.3 beat:clear
+  361.2 newLoad:20
+  361.2 toast:Golden dish 2.5x!
+  361.4 banner:Load 19 clear!
+  366.6 combo:niceStack x3 n4
+  366.6 end
+  368.6 fever
+  368.6 slam:FEVER!
+  368.6 beat:fever
+  372.8 combo:niceStack x3 n4
+  372.8 end
+  378.8 combo:niceStack x3 n4
+  378.8 end:clear
+  378.8 beat:clear
+  379.8 newLoad:21
+  379.8 toast:Golden dish 2.5x!
+  380.1 banner:Load 20 clear!
+  384.8 combo:niceStack x3 n4
+  384.8 end
+  389.8 combo:niceStack x2 n3
+  389.8 end
+[390-420s]
+  394.6 combo:niceStack x2 n3
+  394.6 end
+  398.2 combo:stack x1.5 n2
+  398.2 end:clear
+  398.2 beat:clear
+  399.1 newLoad:22
+  399.1 toast:Golden dish 2.5x!
+  399.4 banner:Load 21 clear!
+  404.0 combo:niceStack x3 n4
+  404.1 end
+  406.1 fever
+  406.1 slam:FEVER!
+  406.1 beat:fever
+  410.1 combo:niceStack x3 n4
+  410.1 end
+  415.0 combo:niceStack x2 n3
+  415.0 end
+  417.4 end
+  417.6 combo:stack x1 n1
+  417.6 end:clear
+  417.6 beat:clear
+  418.4 newLoad:23
+  418.4 toast:Golden dish 2.5x!
+  418.6 banner:Load 22 clear!
+[420-450s]
+  423.5 combo:niceStack x3 n4
+  423.5 end
+  429.5 combo:niceStack x3 n4
+  429.5 end
+  434.5 combo:niceStack x2 n3
+  434.5 end
+  437.0 combo:stack x1 n1
+  437.1 end:clear
+  437.1 beat:clear
+  438.0 newLoad:24
+  438.0 toast:Golden dish 2.5x!
+  438.4 banner:Load 23 clear!
+  443.2 combo:niceStack x3 n4
+  443.2 end
+  445.0 fever
+  445.0 slam:FEVER!
+  445.0 beat:fever
+  448.8 combo:niceStack x3 n4
+  448.8 end
+[450-480s]
+  452.8 combo:stack x1.5 n2
+  452.8 end
+  456.6 combo:stack x1.5 n2
+  456.6 end:clear
+  456.6 beat:clear
+  457.5 end
+  457.6 newLoad:25
+  457.6 toast:Golden dish 2.5x!
+  458.0 banner:Load 24 clear!
+  462.9 combo:niceStack x3 n4
+  462.9 end
+  468.6 combo:niceStack x3 n4
+  468.6 end
+  473.2 combo:niceStack x2 n3
+  473.2 end
+  475.7 combo:stack x1 n1
+  475.7 end:clear
+  475.7 beat:clear
+  476.6 newLoad:26
+  476.6 toast:Golden dish 2.5x!
+  476.9 banner:Load 25 clear!
+[480-510s]
+  481.8 combo:niceStack x3 n4
+  481.8 end
+  483.4 fever
+  483.4 slam:FEVER!
+  483.4 beat:fever
+  487.6 combo:niceStack x3 n4
+  487.6 end
+  493.3 combo:niceStack x3 n4
+  493.3 end:clear
+  493.3 beat:clear
+  494.1 newLoad:27
+  494.1 toast:Golden dish 2.5x!
+  494.5 banner:Load 26 clear!
+  499.1 combo:niceStack x3 n4
+  499.1 end
+  505.1 combo:niceStack x3 n4
+  505.1 end
+  509.8 combo:niceStack x2 n3
+  509.8 end
+[510-540s]
+  512.4 combo:stack x1 n1
+  512.4 end:clear
+  512.4 beat:clear
+  513.5 newLoad:28
+  513.5 toast:Golden dish 2.5x!
+  513.8 banner:Load 27 clear!
+  518.6 combo:niceStack x3 n4
+  518.6 end
+  520.6 fever
+  520.6 slam:FEVER!
+  520.6 beat:fever
+  525.0 combo:niceStack x3 n4
+  525.0 end
+  529.6 combo:niceStack x2 n3
+  529.6 end
+  532.1 combo:stack x1 n1
+  532.1 end:clear
+  532.1 beat:clear
+  532.1 end
+  532.9 newLoad:29
+  532.9 toast:Golden dish 2.5x!
+  533.2 banner:Load 28 clear!
+  537.9 combo:niceStack x3 n4
+  537.9 end
+[540-570s]
+  543.7 combo:niceStack x3 n4
+  543.7 end
+  548.3 combo:niceStack x2 n3
+  548.3 end
+  550.7 combo:stack x1 n1
+  550.7 end:clear
+  550.7 beat:clear
+  551.6 newLoad:30
+  551.6 toast:Golden dish 2.5x!
+  551.9 banner:Load 29 clear!
+  556.7 combo:niceStack x3 n4
+  556.7 end
+  558.4 fever
+  558.4 slam:FEVER!
+  558.4 beat:fever
+  561.6 combo:niceStack x2 n3
+  561.6 end
+  566.6 combo:niceStack x2 n3
+  566.6 end
+  569.8 end
+[570-600s]
+  570.3 combo:stack x1.5 n2
+  570.3 end:clear
+  570.3 beat:clear
+  571.4 newLoad:31
+  571.4 toast:Golden dish 2.5x!
+  571.7 banner:Load 30 clear!
+  576.1 combo:niceStack x3 n4
+  576.1 end
+  580.8 combo:niceStack x2 n3
+  580.8 end
+  585.6 combo:niceStack x2 n3
+  585.6 end
+  589.2 combo:stack x1.5 n2
+  589.2 end:clear
+  589.2 beat:clear
+  590.1 newLoad:32
+  590.1 toast:Golden dish 2.5x!
+  590.4 banner:Load 31 clear!
+  595.5 combo:niceStack x3 n4
+  595.5 end
+  597.4 fever
+  597.4 slam:FEVER!
+  597.4 beat:fever
+taps 379 shelves 123 firstTap 0.601 errs 0
