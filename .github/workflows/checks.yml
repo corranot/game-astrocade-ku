@@ -47,6 +47,8 @@ jobs:
             dirs=$(echo "$files" | { grep -oE '^(prototypes|tools/fixtures)/[A-Za-z0-9._-]+/' || true; } | sort -u | tr '\n' ' ')
             echo "$files" | grep -qx 'tools/ui-lint.js' && case " $dirs " in *" tools/fixtures/ui-lint/ "*) ;; *) dirs="$dirs tools/fixtures/ui-lint/" ;; esac
             echo "$files" | grep -qE '^tools/(findings-check\.js|gates/)' && case " $dirs " in *" tools/fixtures/findings/ "*) ;; *) dirs="$dirs tools/fixtures/findings/" ;; esac
+            echo "$files" | grep -qE '^tools/(ftue-check\.js|gates/|fixtures/ftue-bad/)' && case " $dirs " in *" tools/fixtures/ftue-good/ "*) ;; *) dirs="$dirs tools/fixtures/ftue-good/" ;; esac
+            echo "$files" | grep -qE '^tools/(guidance-check\.js|gates/)' && case " $dirs " in *" tools/fixtures/guidance/ "*) ;; *) dirs="$dirs tools/fixtures/guidance/" ;; esac
           fi
           echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
           echo "games to test: ${dirs:-none}"
@@ -78,12 +80,25 @@ jobs:
         if: needs.scope.outputs.dirs != ''
         with:
           node-version: 22
+      - name: Cache Playwright browsers and npm packages
+        id: pw-cache
+        if: needs.scope.outputs.dirs != ''
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.npm
+          key: playwright-${{ runner.os }}-1.64.1-esbuild-0.24.0
       - name: Playwright with Chromium
         if: needs.scope.outputs.dirs != ''
         run: |
           npm init -y >/dev/null
           npm install --no-save playwright@1.64.1 esbuild@0.24.0 # same pin as docs/engine-reference/web
-          npx playwright install --with-deps chromium
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Start each changed game from its bundle
         if: needs.scope.outputs.dirs != ''
         env:
@@ -108,6 +123,9 @@ jobs:
           for d in $DIRS; do
             if [ "$d" = tools/fixtures/ui-lint/ ]; then node tools/ui-lint.js --self-test || { echo "::error::ui-lint self-test failed"; fail=1; }; continue; fi
             if [ "$d" = tools/fixtures/findings/ ]; then node tools/findings-check.js --self-test || { echo "::error::findings-check self-test failed"; fail=1; }; continue; fi
+            [ "$d" = tools/fixtures/ftue-bad/ ] && continue # run once, with ftue-good
+            if [ "$d" = tools/fixtures/ftue-good/ ]; then node tools/ftue-check.js --self-test || { echo "::error::ftue-check self-test failed"; fail=1; }; continue; fi
+            if [ "$d" = tools/fixtures/guidance/ ]; then node tools/guidance-check.js --self-test || { echo "::error::guidance-check self-test failed"; fail=1; }; continue; fi
             [ -f "$d/index.html" ] && [ -f "$d/README.upload.md" ] || continue # games only
             node tools/ui-lint.js "$d" "/tmp/ui-lint/$(basename "$d")" > /tmp/ui-lint.txt 2>/dev/null || { echo "::error::$d has UI defects (node tools/ui-lint.js $d)"; fail=1; }
             grep -v '^WARN' /tmp/ui-lint.txt || true
@@ -144,23 +162,41 @@ jobs:
   automerge:
     name: Merge the owner's PR once checks pass
     needs: [fast, bundle, skills]
-    # auto-sync/* skill updates merge here too once checks pass (owner's choice, 2026-11-23); the skills job
-    # scans their added lines first and blocks the merge on anything suspicious (owner's choice, 2026-11-25)
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'corranot'
+    # auto-sync/*, auto-backend/*, and auto-rsi/* bot PRs merge here too once fast, bundle, and skills pass
+    if: github.event_name == 'pull_request' && (github.event.pull_request.user.login == 'corranot' || github.event.pull_request.user.login == 'github-actions[bot]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
     steps:
       - env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.head_ref }}
           REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
           gh pr ready "$PR_URL" || true
-          # only the commit these checks ran on: a push after them waits for its own run
-          gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
-          # the branch is in main now (squashed): remove it so finished work does not pile up as branches
-          gh api -X DELETE "repos/$REPO/git/refs/heads/$HEAD_REF" >/dev/null || echo "::warning::branch $HEAD_REF not deleted"
+          # Wait for GitHub to finish recalculating mergeability after draft -> ready or concurrent merges
+          state="UNKNOWN"
+          for wait_s in 2 4 6 8 10; do
+            state=$(gh pr view "$PR_URL" --json mergeStateStatus --jq .mergeStateStatus)
+            [ "$state" != "UNKNOWN" ] && break
+            sleep "$wait_s"
+          done
+          echo "PR mergeStateStatus=$state"
+          if [ "$state" = "DIRTY" ]; then
+            echo "::notice::PR became DIRTY while checks ran; pr-keeper.yml will sync and re-trigger Checks."
+            exit 0
+          fi
+          # Only merge the exact commit these checks verified; fall back to --auto on transient status/behind races
+          if ! gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"; then
+            echo "::notice::Direct merge deferred ($state); enabling GitHub auto-merge for commit $HEAD_SHA"
+            gh pr merge "$PR_URL" --squash --auto --match-head-commit "$HEAD_SHA"
+            exit 0
+          fi
+          # Remove branch only if GitHub's delete_branch_on_merge did not already delete it
+          if gh api "repos/$REPO/git/ref/heads/$HEAD_REF" >/dev/null 2>&1; then
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$HEAD_REF" >/dev/null || echo "::warning::branch $HEAD_REF not deleted"
+          fi

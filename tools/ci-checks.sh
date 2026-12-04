@@ -41,6 +41,8 @@ node tools/skill-scan.mjs --self-test >/dev/null || note "FAIL skill-scan self-t
 node tools/lint-game.mjs --self-test >/dev/null || note "FAIL lint self-test (node tools/lint-game.mjs --self-test)"
 node tools/check-seen-gates.mjs --self-test >/dev/null || note "FAIL seen-gates self-test (node tools/check-seen-gates.mjs --self-test)"
 node tools/backend-watch.mjs --self-test >/dev/null || note "FAIL backend-watch self-test (node tools/backend-watch.mjs --self-test)"
+node tools/lessons-merge.mjs --self-test >/dev/null || note "FAIL lessons-merge self-test (node tools/lessons-merge.mjs --self-test)"
+node tools/github-rsi.mjs --self-test >/dev/null || note "FAIL github-rsi self-test (node tools/github-rsi.mjs --self-test)"
 # ui-lint needs Chromium: its self-test runs in the Checks bundle job (tools/fixtures/ui-lint/)
 node tools/check-aaa-craft.mjs --self-test >/dev/null || note "FAIL aaa-craft self-test (node tools/check-aaa-craft.mjs --self-test)"
 out=$(node tools/check-seen-gates.mjs $GAMES) || note "FAIL seen-gates (node tools/check-seen-gates.mjs)"

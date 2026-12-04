@@ -1,0 +1,1 @@
+{ "start": [[180, 672, 2500], [180, 76, 1500]], "notes": "start = title Play, then the tutorial Skip (top centre). No fail hook: HoloPop has no window.__game; the duel loss sheet is checked by code review and red team." }

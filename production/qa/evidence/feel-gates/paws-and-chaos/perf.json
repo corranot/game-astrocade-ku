@@ -1,10 +1,26 @@
 {
  "game": "paws-and-chaos",
  "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
  "budget": {
-  "p50": 10,
-  "p95": 16.7,
-  "dprMax": 2
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
  },
  "realDeviceFps": "NOT ASSESSED",
  "code": {
@@ -25,31 +41,57 @@
   "shadows": true,
   "buf": 256280
  },
- "frames": 339,
+ "frames": 208,
  "mainThreadMs": {
-  "p50": 4.1,
-  "p95": 6.5,
-  "max": 14.7
+  "p50": 12.3,
+  "p95": 21.6,
+  "max": 48.2
  },
- "longTasks": 11,
- "softwareGlFps": 27.7,
+ "longTasks": 140,
+ "softwareGlFps": 16.9,
+ "hitches": 1,
+ "gpu": {
+  "callsP95": 158,
+  "trisP95": 100440,
+  "bufEnd": 256280
+ },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "PASS",
- "why": [],
+ "verdict": "FAIL",
+ "why": [
+  "1 hitch(es): frame gap > 100 ms after the first 3 s",
+  "draw calls p95 158 > 150",
+  "potato cold load: title at 2878 ms > 2000",
+  "potato cold load: interactive at 6656 ms > 5000"
+ ],
  "errors": [],
  "reference": {
   "before": {
-   "p50": 2.9,
-   "p95": 3.6,
-   "max": 6
+   "hitches": 0,
+   "p50": 7.3,
+   "p95": 10.5,
+   "max": 18.4
   },
   "after": {
-   "p50": 2.6,
-   "p95": 3.7,
-   "max": 6.4
+   "hitches": 0,
+   "p50": 7.7,
+   "p95": 10.2,
+   "max": 14.5
   },
-  "healthyP50": 5.3,
-  "hostSlowdown": 0.55
- }
+  "healthyP50": 8,
+  "hostSlowdown": 0.96
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 1812,
+  "firstFrameMs": 1812,
+  "ttiMs": 2200
+ },
+ "load": {
+  "kB": 285,
+  "titleMs": 2878,
+  "firstFrameMs": 2878,
+  "ttiMs": 6656
+ },
+ "verdictRaw": "FAIL"
 }
