@@ -36,7 +36,7 @@
 </script>
 <!-- fonts load without blocking the first picture; each file only downloads for the script it covers (unicode-range) -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Kitty Winter Skate: 3D Snow Park</title>
+<title>Skateboard Snow Park: Tricks &amp; Grinds</title>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js">
@@ -77,7 +77,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .meow b.on{background:#ffca28;color:#5a3a00}
 .frenzy{background:var(--pill);border-color:#ff7eb3;box-shadow:0 0 calc(var(--u)*10) rgba(255,126,179,.75)}
 .act{position:absolute;right:calc(var(--m) + env(safe-area-inset-right,0px));bottom:calc(var(--m) + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:calc(var(--u)*64) calc(var(--u)*84);grid-template-rows:calc(var(--u)*64) calc(var(--u)*84);gap:var(--g);align-items:end}
-[dir="rtl"] .act{right:auto;left:calc(var(--m) + env(safe-area-inset-left,0px))}
+.txt-rtl{text-align:left}.txt-rtl *{unicode-bidi:plaintext}
 .act button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);box-shadow:0 calc(var(--u)*5) calc(var(--u)*14) rgba(8,28,48,.34);font-size:calc(var(--u)*12);line-height:1;touch-action:none}
 #btn-boost{--c:0;grid-column:2;grid-row:1;justify-self:center;width:calc(var(--u)*64);height:calc(var(--u)*64);border-radius:50%;background:radial-gradient(circle at 35% 30%,#d79cff,#8a4cf0 62%,#6a32d0);border:calc(var(--u)*3) solid #f3e4ff;position:relative}
 #btn-boost .fill{position:absolute;inset:calc(var(--u)*-7);border-radius:50%;background:conic-gradient(from 0deg,#ffe066 calc(var(--c)*360deg),rgba(46,33,112,.55) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--u)*5),#000 calc(100% - var(--u)*4.5));mask:radial-gradient(farthest-side,transparent calc(100% - var(--u)*5),#000 calc(100% - var(--u)*4.5));pointer-events:none}
@@ -237,6 +237,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .modal-bg.enter .row{animation:kws-row .36s var(--out) both;animation-delay:calc(var(--i,0)*40ms + 90ms)}
 .modal-out{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:var(--m);z-index:30;background:rgba(8,24,42,.38);animation:kws-fadeout .18s ease-in forwards}
 .modal-out,.modal-out *{pointer-events:none!important}
+.hud.panel-on>*:not(#modal-root):not(#fly-root){opacity:0!important;pointer-events:none!important;transition:opacity .16s ease-out}
 .modal-out .modal{animation:kws-sheetout .18s ease-in forwards}
 @keyframes kws-fade{from{opacity:0}}
 @keyframes kws-fadeout{to{opacity:0}}
@@ -254,6 +255,11 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .rb.off,.rb.ok{box-shadow:none}
 .big-btn{box-shadow:inset 0 calc(var(--u)*2) 0 rgba(255,255,255,.35),0 calc(var(--u)*4) 0 #b3402e}
 .big-btn.off{box-shadow:inset 0 calc(var(--u)*1.5) 0 rgba(255,255,255,.15),0 calc(var(--u)*3) 0 #2c4257}
+.big-btn.warn{background:#d9485f;border-color:#ffb0bb}
+.share-prev{display:block;align-self:center;height:min(38vh,calc(var(--u)*300));aspect-ratio:2/3;border-radius:calc(var(--u)*14);box-shadow:0 calc(var(--u)*6) calc(var(--u)*16) rgba(10,6,40,.45);animation:kws-sheet .42s var(--spring)}
+.big-btn.brag{min-height:calc(var(--u)*56);font-size:calc(var(--u)*20);animation:kws-brag 1.4s ease-in-out infinite}
+@keyframes kws-brag{50%{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.big-btn.brag{animation:none}}
 .tab.on{box-shadow:inset 0 calc(var(--u)*1.5) 0 rgba(255,255,255,.5),0 calc(var(--u)*3) 0 #a35f00}
 .rb:active,.big-btn:active,.tab:active,.close-btn:active{transform:translateY(calc(var(--u)*2));box-shadow:none}
 .row{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06))}
@@ -359,7 +365,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 </style>
 </head>
 <body>
-<div id="boot" aria-hidden="true"><b>Kitty Winter<br>Skate</b><i></i></div>
+<div id="boot" aria-hidden="true"><b>Skateboard<br>Snow Park</b><i></i></div>
 <div id="app">
   <canvas id="cv"></canvas>
   <div class="vig"></div>
@@ -373,9 +379,11 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
     if (window.__started) return;
     var root = document.getElementById('app');
     if (!root) return;
-    root.innerHTML = '<div id="fail"><button aria-label="retry" onclick="location.reload()">&#8635;</button><div style="font-size:13px;opacity:.85">' + String(why || 'E0') + '</div></div>';
+    if (!window.__appHtml) window.__appHtml = root.innerHTML; // retry rebuilds in place: the host frame blocks a page reload
+    root.innerHTML = '<div id="fail"><button aria-label="retry" onclick="window.__retry()">&#8635;</button><div style="font-size:13px;opacity:.85">' + String(why || 'E0') + '</div></div>';
   }
   window.__bootFail = show;
+  window.__retry = function () { var root = document.getElementById('app'); if (window.__appHtml) root.innerHTML = window.__appHtml; window.__started = false; if (window.run) window.run('play'); };
   window.__load = window.__load || { done: function () {} }; // the game calls done() after its first drawn frame
   addEventListener('error', function (e) {
     if (window.__started) return;

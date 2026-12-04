@@ -13,7 +13,7 @@
  "info": {
   "goalAtStart": "Grab letter M",
   "hintsBefore": 4,
-  "hintAfterMs": 5087,
+  "hintAfterMs": 4148,
   "hint": [
    {
     "kind": "dom",

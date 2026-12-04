@@ -1,6 +1,6 @@
-# Kitty Winter Skate: 3D Snow Park
+# Skateboard Snow Park: Tricks & Grinds
 
-Genre: 3D open-world skateboarding. Ride a cat-eared kitty skater through a snowy alpine bay: drop in from a frosty
+Genre: 3D open-world skateboarding. Ride your skateboard through a snowy 3D skate park in a cat-ear helmet: drop in from a frosty
 rooftop, pop kickflips over candy-cane rails, chain grinds and manuals into huge combos, and unlock the Ice Crane and the
 Sky Mega-Ramp.
 
@@ -11,8 +11,8 @@ Sky Mega-Ramp.
 
 Combos bank automatically when you roll away clean. Spell M-E-O-W, find 5 snow bags, beat the gate time trial, deliver
 hot cocoa, and clear 16 quests and challenges. Buy 18 hats, jackets and decks with perks, open the Frost Vault every day
-for a streak reward and a 2x Frenzy, and climb the weekly trick ranking. Progress saves automatically. Supports 7
-languages (English, Arabic, Spanish, Vietnamese, Hindi, Bengali, Indonesian).
+for a streak reward and a 2x Frenzy, and climb the weekly trick ranking. Progress saves automatically. Supports 8
+languages (English, Arabic, Spanish, French, Vietnamese, Hindi, Bengali, Indonesian).
 
 ## Code
 - `index.html` — page layout, HUD styling and the Three.js r187 import.

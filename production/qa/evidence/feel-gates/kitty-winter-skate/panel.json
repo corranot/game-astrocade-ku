@@ -37,7 +37,7 @@
   {
    "phase": "title",
    "button": "btn-opts Menu",
-   "panelArea": 0.17,
+   "panelArea": 0.23,
    "outsideTap": [
     12,
     12
@@ -85,7 +85,7 @@
   {
    "phase": "play",
    "button": "btn-opts Menu",
-   "panelArea": 0.17,
+   "panelArea": 0.23,
    "outsideTap": [
     12,
     12

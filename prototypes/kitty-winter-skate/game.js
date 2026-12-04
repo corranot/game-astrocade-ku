@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Kitty Winter Skate: 3D Snow Park. App shell: renderer, fixed-step loop, touch and keyboard input, follow camera with
+// Skateboard Snow Park: Tricks & Grinds. App shell: renderer, fixed-step loop, touch and keyboard input, follow camera with
 // cinematic beats, pickups and quests, HUD, spotlight tutorial, modals (Quests, Gear, Rank, Vault), save and leaderboard.
 
 import {
@@ -38,18 +38,37 @@ const ICON = {
   bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="#ffe066"/>',
   settings: '<path fill-rule="evenodd" d="M12 2.5l1.6 2.5 2.9-.5.7 2.9 2.7 1.2-1.1 2.7 1.1 2.7-2.7 1.2-.7 2.9-2.9-.5L12 21.5l-1.6-2.5-2.9.5-.7-2.9-2.7-1.2 1.1-2.7-1.1-2.7 2.7-1.2.7-2.9 2.9.5zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="#7ce8ff"/>',
   up: '<path d="M12 3l8 9h-5v9H9v-9H4z" fill="#fff"/>',
-  rail: '<path d="M3 15h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7 15v5M17 15v5" stroke="#fff" stroke-width="2"/><rect x="6" y="8" width="12" height="3" rx="1.5" fill="#ffe066"/>'
+  rail: '<path d="M3 15h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7 15v5M17 15v5" stroke="#fff" stroke-width="2"/><rect x="6" y="8" width="12" height="3" rx="1.5" fill="#ffe066"/>',
+  reset: '<path d="M12 4a8 8 0 1 1-7.4 5" stroke="#ffca28" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M3 4v6h6z" fill="#ffca28"/>',
 };
 /**
  * Menu-button tap that works in every finger mode: fires on a matching pointerup inside the button (held fingers get no
  * click), or on click (mouse, keyboard, and the lost-lift shim when no lift ever comes); the second of the pair is dropped.
  * Returns an unbind function.
  */
-let lastTap = -1e9; // shared: a click that a layout change retargets onto another button is still the same tap
+let pressSeq = 0, firedSeq = -1, keySeq = -1, panelGuardAt = -1e9;
+// One action per press: every pointerdown or key press starts a new press, and only the first tap handler of a press
+// fires. A long press (the lost-lift shim's click at 450 ms, then the real lift or click) and a button re-rendered under
+// the finger (a buy row) would otherwise fire twice. Registered after the shim, so its click for the previous press
+// still counts for that press.
+addEventListener('pointerdown', () => { pressSeq++; }, true);
+addEventListener('keydown', () => { pressSeq++; keySeq = pressSeq; }, true);
+let PANEL_GUARD_MS = 300;
+/** Call when a panel or card appears by itself: presses that start in the next 0.3 s press nothing on it. */
+function armPanelGuard() { panelGuardAt = performance.now(); }
+/** A button fires only for a press that started on it: its own pointerdown (not inside the panel guard) and its lift
+ * or click in the same press. The browser's click after a touch lands on whatever is under the finger at the lift, so
+ * a sheet or card that appears mid-tap would otherwise take a press the player meant for the game. Keyboard clicks
+ * (Enter/Space) pass on their own key press. */
 function onTap(el, fn) {
-  let down = null;
-  const fire = (e) => { down = null; const t = performance.now(); if (t - lastTap < 450) return; lastTap = t; fn(e); };
-  const pd = (e) => { down = e.pointerId; };
+  let down = null, downSeq = -1;
+  const fire = (e) => {
+    down = null;
+    const own = downSeq === pressSeq || (keySeq === pressSeq && e && e.type === 'click' && !e.detail);
+    if (!own || firedSeq === pressSeq) return;
+    firedSeq = pressSeq; fn(e); // no time window: fast taps on different presses all count
+  };
+  const pd = (e) => { if (performance.now() - panelGuardAt < PANEL_GUARD_MS) { down = null; downSeq = -1; return; } down = e.pointerId; downSeq = pressSeq; };
   const pu = (e) => {
     if (down === null || e.pointerId !== down) return; down = null;
     const r = el.getBoundingClientRect();
@@ -113,12 +132,15 @@ class KittySkateApp {
     const coarse = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
     this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.canvas = root.querySelector('#cv');
-    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    // always sharp: the 3D draws at the screen's pixel ratio up to 2 from the first frame and never changes resolution
+    // mid-play (a swap is a hitch and a sudden blur); MSAA is off at DPR >= 1.75, where the pixels themselves smooth edges
+    const dpr0 = Math.min(window.devicePixelRatio || 1, 2);
+    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: dpr0 < 1.75, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
-    this.dprCap = this.dprMax = { high: cfg.quality.maxDprHigh, med: cfg.quality.maxDprMed, low: cfg.quality.maxDprLow }[this.quality]; this.fastN = 0;
+    this.dprCap = this.dprMax = 2; this.fastN = 0;
     this.scene = new T3.Scene(); const L = cfg.look; this.scene.fog = new T3.Fog(L.fogColor, L.fogNear, L.fogFar);
-    this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 400);
+    this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 1.0, 420);
     this.scene.add(new T3.HemisphereLight(L.hemiSky, L.hemiGround, L.hemiIntensity));
     const sun = this.sun = new T3.DirectionalLight(L.sunColor, L.sunIntensity); sun.castShadow = true;
     const sz = this.quality === 'low' ? 512 : 1024; sun.shadow.mapSize.set(sz, sz);
@@ -154,7 +176,7 @@ class KittySkateApp {
     // a slow phone (the world took longer than potatoBootMs to build) starts at the floor tier, so its first seconds are
     // already smooth instead of stepping down after a slow warm-up; a fast window later wins shadows back (adaptQuality)
     if (this.bootMs > cfg.quality.potatoBootMs) {
-      this.potato = true; this.dprCap = cfg.quality.minDpr; this.sun.castShadow = false; this.shadowEvery = 4;
+      this.potato = true; this.sun.castShadow = false; this.shadowEvery = 4;
       this.liteSnow = true; this.park.setLiteSnow(true); (this.qLog = []).push({ t: 0, k: 'probe-floor', boot: Math.round(this.bootMs) });
       this.setLambert(true);
     }
@@ -162,6 +184,9 @@ class KittySkateApp {
     this.skater.setGear = (eq) => { sg(eq); if (this.lambert) this.setLambert(true); };
     this.resize();
     this.on(window, 'resize', () => this.resize());
+    // the app can resize the game box with no window resize event: a stale buffer would be stretched (a blur)
+    if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(root); }
+    this.dprSeen = window.devicePixelRatio || 1;
     // fonts arrive after the first picture: re-fit the pill labels once they swap in
     if (document.fonts) this.on(document.fonts, 'loadingdone', () => { const lbl = (b) => b.querySelector('.lbl'), e = this.el; for (const b of [e.coins, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
     this.on(document, 'visibilitychange', () => this.onVisibility());
@@ -231,7 +256,7 @@ class KittySkateApp {
   applyState(merged) {
     const s = this.s;
     if (s.lang) setLang(s.lang);
-    this.root.dir = isRTL() ? 'rtl' : 'ltr';
+    this.root.dir = 'ltr'; this.root.classList.toggle('txt-rtl', isRTL()); // RTL text, LTR layout
     for (const z of [2, 3]) { const lk = !s.zonesUnlocked.includes(z); if (this.W.locked[z] !== lk) { this.W.locked[z] = lk; this.park.setLocked(z, lk, false); } }
     if (merged) this.skater.setGear(s.equipped);
     this.coinSpring.reset(s.coins); this.flyPend = 0;
@@ -344,6 +369,7 @@ class KittySkateApp {
     const show = live > 0 || this.comboShowT > 0;
     e.combo.hidden = !show;
     if (show) { const tier = live > 0 ? (sk.combo.uniq >= 6 ? '3' : sk.combo.uniq >= 3 ? '2' : '1') : 'b'; if (e.combo.dataset.t !== tier) e.combo.dataset.t = tier; this.setT(e.combo.querySelector('.tn'), this.lastTrick); this.setT(e.combo.querySelector('.tc'), live > 0 ? `×${Math.max(1, sk.combo.uniq)} · ${fmt(live)}` : this.bankText || ''); }
+    this.tickShareAsk();
     // toast
     if (!this.modalKind && this.toastQ.length) { const q = this.toastQ; this.toastQ = []; for (const m of q) this.showToast(m.text, m.cool, m.share, m.dur, m.pri, m.icon); }
     if (this.toastT > 0) {
@@ -370,6 +396,7 @@ class KittySkateApp {
    * While a menu is open they wait and show when it closes.
    */
   showToast(text, cool = false, share = false, dur = 2.2, pri = 1, icon = '') {
+    if (share && !this.edit) this.queueShareAsk(share);
     const m = { text, cool, share, pri, icon: icon || (share && TOAST_ICON[share.kind]) || '', dur: share ? Math.max(dur, 3.6) : dur };
     if (this.modalKind) { this.toastQ.push(m); this.toastQ.sort((a, b) => b.pri - a.pri); this.toastQ.length = Math.min(this.toastQ.length, 3); return; }
     m.until = this.time + m.dur;
@@ -465,7 +492,7 @@ class KittySkateApp {
       if (this.stick && (ev.pointerId === this.stick.id || this.time - this.stick.lastMove > 1.2)) this.endStick();
       if (this.modalKind || ev.target.closest('button') || this.edit) return;
       const rc = this.rootRc, x = ev.clientX - rc.left, y = ev.clientY - rc.top; // cached on resize: no forced layout per touch
-      const joy = isRTL() ? x > rc.width * 0.45 : x < rc.width * 0.55;
+      const joy = x < rc.width * 0.55; // same layout in every language
       if (joy) {
         this.endStick();
         this.stick = { id: ev.pointerId, x0: x, y0: y, x, y, t: this.time, lastMove: this.time, refYaw: this.camYaw };
@@ -489,6 +516,7 @@ class KittySkateApp {
     this.on(R, 'pointerdown', dn); this.on(R, 'pointermove', mv); this.on(R, 'pointerup', up); this.on(R, 'pointercancel', up);
     this.on(R, 'lostpointercapture', up);
     this.on(window, 'blur', () => { this.endStick(); this.grindHold = null; this.keys = {}; });
+    this.on(window, 'pagehide', () => { this.endStick(); this.grindHold = null; this.keys = {}; }); // an app pause ends any followed finger
     const act = (el, fn) => this.on(el, 'pointerdown', (ev) => { el.classList.add('down'); setTimeout(() => el.classList.remove('down'), 140); fn(ev); });
     act(e.jump, () => { this.press.jump = true; });
     act(e.grind, (ev) => { this.press.grind = true; this.grindHold = { id: ev.pointerId, until: this.time + this.cfg.skate.manualMaxTime }; });
@@ -569,6 +597,7 @@ class KittySkateApp {
     let dt = Math.min(0.1, (tms - this.last) / 1000); this.last = tms;
     this.time += dt; this.frame++; this.dtFrame = dt;
     this.adaptQuality(dt);
+    if (((this.dprTick = (this.dprTick || 0) + dt) > 0.5)) { this.dprTick = 0; const d = window.devicePixelRatio || 1; if (d !== this.dprSeen) { this.dprSeen = d; this.resize(); } } // moved to another screen or zoomed
     const now = Date.now(), frenzy = frenzyOn(this.s, now);
     if (this.slowT > 0) { this.slowT -= dt; dt *= 0.35; }
     if (this.hitStop > 0) this.hitStop -= dt;
@@ -639,14 +668,9 @@ class KittySkateApp {
       this.fastN = 0;
       // a very slow window (a weak phone) drops straight to the floor render scale and rarer shadows in one step,
       // so the game is smooth within about a second instead of stepping down for ~10 s; a phone far too slow for shadows drops them at once
-      if (fps < Q.lowFps * Q.bigDropFrac * 0.75 && this.sun.castShadow) { this.dprCap = Q.minDpr; this.sun.castShadow = false; this.liteSnow = true; this.park.setLiteSnow(true); this.resize(); log('floor'); }
-      else if (fps < Q.lowFps * Q.bigDropFrac && (this.dprCap > Q.minDpr + 0.01 || this.shadowEvery !== 4)) { this.dprCap = Q.minDpr; this.shadowEvery = 4; this.resize(); log('big-drop'); }
-      else if (this.dprCap > Q.minDpr + 0.01) { this.dprCap = Math.max(Q.minDpr, this.dprCap - 0.15); this.resize(); log('scale'); }
-      else if (this.shadowEvery !== 4 && this.sun.castShadow) { this.shadowEvery = 4; log('shadow-rate'); }
-      else if (this.sun.castShadow) { this.sun.castShadow = false; log('shadow-off'); }
+      // only cheap steps mid-play: rarer shadow refresh, then lite snow; never resolution (a blur) or shadow-off (a shader recompile freeze)
+      if (this.shadowEvery !== 4 && this.sun.castShadow) { this.shadowEvery = 4; log('shadow-rate'); }
       else if (!this.liteSnow) { this.liteSnow = true; this.park.setLiteSnow(true); log('lite-snow'); }
-    } else if (fps > Q.highFps && ++this.fastN >= 3 && this.dprCap < this.dprMax - 0.01) {
-      this.fastN = 0; this.dprCap = Math.min(this.dprMax, this.dprCap + 0.1); this.resize(); log('scale-up');
     }
     // a phone that booted at the floor tier keeps its floor shaders for the session (it still wins back render scale):
     // switching to PBR, sun shadows and full snow mid-play compiles a dozen shaders at once, a visible freeze
@@ -787,7 +811,7 @@ class KittySkateApp {
         }
         case 'manualStart': this.lastTrick = T('manualT'); this.comboShowT = 1; this.popCombo(); break;
         case 'manualEnd': this.bumpB('manualS', a); break;
-        case 'bank': this.onBanked(a, b); break;
+        case 'bank': this.onBanked(a, b); this.bridge.haptic('light'); break;
         case 'bail':
           this.audio.play('bail'); this.vfx.bail(sk.x, sk.y, sk.z); this.shake = 0.6; this.bridge.haptic('medium');
           // the toast says how to land it; three bails in a row turn on a one-landing assist
@@ -917,7 +941,7 @@ class KittySkateApp {
       else { const o = zoneOffer(s, cfg, p.zone); this.hint('pad' + p.zone, o.needZone2 ? T('needZone2') : T('need', { n: fmt(o.cost) }), 4); }
     }
     // vault kiosk
-    if (!this.trial && !this.carry && Math.hypot(sk.x - VAULT_POS.x, sk.z - VAULT_POS.z) < 3.2 && vaultStatus(s, cfg, now) === 'ready' && (this.msgCool.vault || 0) < this.time) { this.msgCool.vault = this.time + 20; this.openModal('vault'); }
+    if (!this.trial && !this.carry && Math.hypot(sk.x - VAULT_POS.x, sk.z - VAULT_POS.z) < 3.2 && vaultStatus(s, cfg, now) === 'ready' && (this.msgCool.vault || 0) < this.time) { this.msgCool.vault = this.time + 20; this.openModal('vault', false, true); }
     // aurora ring
     if (this.flight && !this.flight.ring && Math.abs(sk.z - RING.z) < 1.2 && Math.hypot(sk.x - RING.x, sk.y + 0.8 - RING.y) < RING.r) {
       this.flight.ring = true; this.vfx.confettiBurst(RING.x, RING.y, RING.z, 50); this.audio.play('big', 3); this.beat(RING.x, RING.y, RING.z, 1.0, 2, true);
@@ -1005,7 +1029,7 @@ class KittySkateApp {
       if (!e.combo.hidden) { // keep the arrow off the trick and score pills
         if (!this.comboRc || this.frame - this.comboRcF >= 15) { this.comboRc = e.combo.getBoundingClientRect(); this.comboRcF = this.frame; } // a layout read 4 times a second, not every frame
         const cr = this.comboRc, rr = this.rootRc, t0 = cr.top - rr.top - 26, t1 = cr.bottom - rr.top + 26;
-        if (ex > cr.left - rr.left - 26 && ex < cr.right - rr.left + 26 && ey > t0 && ey < t1) ey = t1 + 30 < h - 140 ? t1 + 4 : t0 - 4;
+        if (ex > cr.left - rr.left - 26 && ex < cr.right - rr.left + 26 && ey > t0 && ey < t1) ey = t0 - 4 > h * 0.2 ? t0 - 4 : t1 + 4; // above the pill first: below it sits the hero's helmet
       }
       e.edge.style.left = ex + 'px'; e.edge.style.top = ey + 'px'; e.edge.style.transform = `rotate(${ang}rad)`;
     }
@@ -1093,7 +1117,7 @@ class KittySkateApp {
   /** Celebrates one finished tutorial step: card flash with a check, a popping word, a small burst and a cheer. */
   ftueCheer() {
     const e = this.el.ftue, nice = e.querySelector('.ftue-nice');
-    this.setT(nice, T('nice')); replay(nice, 'go'); replay(e.querySelector('.ftue-card'), 'ok');
+    this.setT(nice, T('nice')); replay(nice, 'go'); replay(e.querySelector('.ftue-card'), 'ok'); this.bridge.haptic('success'); // the first payoff (8-15 s) is felt, not only seen
     this.vfx.confettiBurst(this.sk.x, this.sk.y + 2, this.sk.z, 14); this.skater.cheer();
     if (!this.reduced) this.shake = Math.max(this.shake, 0.18);
   }
@@ -1109,13 +1133,15 @@ class KittySkateApp {
   }
 
   // ---------------------------------------------------------------- modals
-  openModal(kind, refresh = false) {
+  openModal(kind, refresh = false, auto = false) {
     if (this.edit) return;
     if (this.modalKind && !refresh && this.modalKind === kind) return;
     const opening = !this.modalKind;
     this.modalKind = kind; this.endStick(); this.grindHold = null; this.el.toast.hidden = true; this.toastT = 0;
-    const m = this.el.modal, title = { quests: T('quests'), gear: T('gear'), rank: T('weeklyTitle'), vault: T('vaultTitle'), opts: T('opts') }[kind];
-    const ico = { quests: 'list', gear: 'shirt', rank: 'trophy', vault: 'gem', opts: 'settings' }[kind];
+    if (opening && auto) armPanelGuard(); // a sheet that opens by itself ignores a press already under way; a tapped one does not (a lost lift's late click must not eat the next tap)
+    this.hud.classList.add('panel-on'); // HUD behind the dim fades out fully: no half-visible pills or round buttons
+    const m = this.el.modal, title = { share: T('shareAsk'), quests: T('quests'), gear: T('gear'), rank: T('weeklyTitle'), vault: T('vaultTitle'), opts: T('opts') }[kind];
+    const ico = { share: 'trophy', quests: 'list', gear: 'shirt', rank: 'trophy', vault: 'gem', opts: 'settings' }[kind];
     m.innerHTML = `<div class="modal-bg${opening ? ' enter' : ''}"><div class="modal" role="dialog"><div class="modal-head"><span class="modal-title">${svg(ico)}<span></span></span><button class="close-btn" id="m-close">${glyph('close')}<span></span></button></div><div class="m-body" style="display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0"></div></div></div>`;
     m.querySelector('.modal-title span').textContent = title; m.querySelector('#m-close span').textContent = T('close');
     if (opening) this.audio.play('open');
@@ -1137,6 +1163,7 @@ class KittySkateApp {
     if (kind === 'rank') this.rankBody(body);
     if (kind === 'vault') this.vaultBody(body);
     if (kind === 'opts') this.optsBody(body);
+    if (kind === 'share') this.shareBody(body);
     body.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('--i', Math.min(i, 8)));
     // a list that still cuts a row fades at its foot; a list that fits keeps its last row crisp
     // (row layout boxes, not scrollHeight: a row still sliding in would count as overflow)
@@ -1145,7 +1172,7 @@ class KittySkateApp {
 
   /** Gameplay resumes at once; the sheet plays a short exit with no pointer events, so it never blocks a tap. */
   closeModal() {
-    this.modalKind = null; const m = this.el.modal, bg = m.querySelector('.modal-bg');
+    this.modalKind = null; const m = this.el.modal, bg = m.querySelector('.modal-bg'); this.hud.classList.remove('panel-on');
     if (!bg || this.reduced) { m.innerHTML = ''; return; }
     bg.className = 'modal-out'; this.audio.play('close');
     setTimeout(() => { if (!this.modalKind && bg.isConnected) bg.remove(); }, 180);
@@ -1234,6 +1261,12 @@ class KittySkateApp {
     }
     row('btn-snd', this.s.muted ? 'mute' : 'sound', this.s.muted ? T('muted') : T('sound'), () => this.toggleMute());
     row('btn-lang', 'globe', T('langRow') + ': ' + LANG_LABEL[this.langNow()], () => this.cycleLang());
+    // Reset progress: a second tap within 3 s confirms; the game rebuilds in place (the host frame blocks a reload)
+    row('btn-reset', 'reset', T('reset'), () => {
+      const b = body.querySelector('#btn-reset');
+      if (!this.resetArm || this.resetArm < performance.now()) { this.resetArm = performance.now() + 3000; b.classList.add('warn'); b.lastChild.textContent = T('resetConfirm'); return; }
+      this.resetProgress();
+    });
   }
 
   vaultBody(body) {
@@ -1265,29 +1298,102 @@ class KittySkateApp {
     body.appendChild(list);
   }
 
-  /** Shares the moment the Share button belongs to (quest, zone, rank, record); falls back to the best combo. */
+  /** Shares the moment the Share button belongs to (quest, zone, rank, record) as a picture card; falls back to the best combo. */
   share(ctx) {
     const n = Math.max(this.s.weeklyBest, this.s.bestCombo), k = ctx && ctx.kind;
     const text = k === 'quest' ? T('shareQuest', { q: T(ctx.id) }) : k === 'zone' ? T('shareZone', { z: T('zone' + ctx.zone) })
       : k === 'rank' ? T('shareRank', { n: ctx.n }) : T('shareText', { n: fmt(k === 'best' ? ctx.n : n) });
-    this.bridge.shareMoment(T('shareTitle'), text);
+    let image = null; try { image = this.shareCard(ctx); } catch (e) { /* the share still goes out without the card */ }
+    const title = T('shareTitle');
+    this.bridge.shareMoment({ ...(image ? { image } : {}), title: title.slice(0, 48), description: text.slice(0, 120), text: text.slice(0, 140) });
+    this.shareAsk = null;
+  }
+
+  /** The moment's ribbon line on the card and sheet. */
+  shareHead(ctx) {
+    const k = ctx && ctx.kind;
+    return k === 'quest' ? T('questClear') : k === 'zone' ? T('zoneOpen', { z: T('zone' + ctx.zone) }) : k === 'rank' ? T('rankUp', { n: ctx.n }) : T('newBest');
+  }
+
+  /** 720x1080 share card: title, a live render of the park framed on the skater, the moment ribbon, best combo and this
+   * week's score with labels, and a challenge line; the band y 940-1041 stays clear for the preview's PLAY button. */
+  shareCard(ctx) {
+    const W = 720, H = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), font = (w, px) => `${w} ${px}px "Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Noto Sans",sans-serif`;
+    const fitText = (t, x, y, maxW, w, px, fill, stroke) => { let p = px; c.font = font(w, p); while (c.measureText(t).width > maxW && p > 18) c.font = font(w, --p); if (stroke) { c.lineWidth = Math.max(4, p / 6); c.strokeStyle = stroke; c.lineJoin = 'round'; c.strokeText(t, x, y); } c.fillStyle = fill; c.fillText(t, x, y); };
+    const round = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    const flake = (x, y, r) => { c.save(); c.translate(x, y); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = Math.max(2, r / 5); c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(-r, 0); c.lineTo(r, 0); c.stroke(); } c.restore(); };
+    c.direction = isRTL() ? 'rtl' : 'ltr'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a2a82'); g.addColorStop(0.5, '#7a5cc8'); g.addColorStop(1, '#f2c6dc'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const rg = c.createRadialGradient(W / 2, 420, 60, W / 2, 420, 480); rg.addColorStop(0, 'rgba(255,214,240,.55)'); rg.addColorStop(1, 'rgba(255,214,240,0)'); c.fillStyle = rg; c.fillRect(0, 0, W, H);
+    fitText(T('shareTitle'), W / 2, 72, W - 80, 800, 64, '#fff', '#2a1a60');
+    // the park, rendered now (same task, so the frame is not blank) and cover-cropped on the skater
+    this.renderer.render(this.scene, this.camera);
+    const src = this.renderer.domElement, fx = 52, fy = 176, fw = 616, fh = 480;
+    const sc = Math.max(fw / src.width, fh / src.height), sw = fw / sc, sh = fh / sc;
+    const p = this.v3.set(this.sk.x, this.sk.y + 1, this.sk.z).project(this.camera), k = src.height;
+    const sx = Math.min(Math.max(0, src.width - sw), Math.max(0, (p.x * 0.5 + 0.5) * src.width - sw / 2));
+    const sy = Math.min(Math.max(0, src.height - sh), Math.max(0, (0.5 - p.y * 0.5) * k - sh * 0.55));
+    c.save(); c.shadowColor = 'rgba(26,16,64,.5)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.fillStyle = '#fff'; round(fx - 10, fy - 10, fw + 20, fh + 20, 44); c.fill(); c.restore();
+    c.save(); round(fx, fy, fw, fh, 36); c.clip(); c.drawImage(src, sx, sy, sw, sh, fx, fy, fw, fh); c.restore();
+    const ry = 152, rw = 560, rx = (W - rw) / 2;
+    c.fillStyle = '#b8336a'; round(rx, ry, rw, 72, 14); c.fill(); c.fillStyle = 'rgba(255,255,255,.22)'; round(rx + 8, ry + 6, rw - 16, 22, 10); c.fill();
+    fitText(this.shareHead(ctx), W / 2, ry + 38, rw - 60, 800, 42, '#fff', '#5a1236');
+    for (const [x, y, r] of [[54, 196, 20], [668, 244, 24], [34, 610, 16], [688, 566, 18], [140, 694, 12], [604, 124, 14]]) flake(x, y, r);
+    const pill = (x, w, label, val, big) => { c.fillStyle = '#1a1040'; round(x, 714, w, 172, 32); c.fill(); c.fillStyle = big ? '#ffe9a8' : '#f4ecff'; round(x, 704, w, 172, 32); c.fill();
+      fitText(label, x + w / 2, 746, w - 40, 700, 30, '#4a3a8a'); fitText(val, x + w / 2, 818, w - 40, 800, big ? 80 : 62, '#7a3ac8', big ? '#fff' : ''); };
+    pill(40, 300, T('best'), fmt(Math.max(this.s.weeklyBest, this.s.bestCombo)), true); pill(380, 300, T('weekly'), fmt(this.s.weeklyScore));
+    fitText(T('shareBeat'), W / 2, 912, W - 120, 800, 40, '#fff', '#3a2a82');
+    return cv;
+  }
+
+  /** After a peak moment's celebration, offer a Share sheet once the thumb is free (spaced 90 s, never in the first
+   * minute or the tutorial); it never shares by itself and Later, Close or a tap outside closes it. */
+  queueShareAsk(ctx) {
+    if (this.edit || !this.s.ftueDone || this.time < 60 || (this.shareAskAt || -1e9) > this.time - 90) return;
+    this.shareAskPend = { ctx, at: this.time + 1.8, until: this.time + 12 };
+  }
+
+  tickShareAsk() {
+    const q = this.shareAskPend; if (!q) return;
+    if (this.time > q.until) { this.shareAskPend = null; return; }
+    if (this.time < q.at || this.modalKind || this.stick || this.sk.mode === 'AIR' || this.sk.mode === 'GRIND') return;
+    this.shareAskPend = null; this.shareAskAt = this.time; this.shareAsk = q.ctx; this.openModal('share', false, true);
+  }
+
+  shareBody(body) {
+    const ctx = this.shareAsk;
+    let src = ''; try { src = this.shareCard(ctx).toDataURL('image/jpeg', 0.8); } catch (e) { /* the sheet still works without a preview */ }
+    if (src) { const im = document.createElement('img'); im.className = 'share-prev'; im.alt = ''; im.src = src; body.appendChild(im); }
+    const b = document.createElement('button'); b.className = 'big-btn brag'; b.id = 'm-share'; b.innerHTML = svg('trophy') + '<span></span>'; b.lastChild.textContent = T('share');
+    onTap(b, () => { this.audio.play('ui'); this.share(ctx); this.closeModal(); }); body.appendChild(b);
+    const l = document.createElement('button'); l.className = 'big-btn later off'; l.id = 'm-later'; l.innerHTML = '<span></span>'; l.lastChild.textContent = T('later');
+    onTap(l, () => { this.audio.play('ui'); this.closeModal(); }); body.appendChild(l);
+  }
+
+  /** Wipes the save to a fresh one (language kept, sound back at 100%) and restarts the game in place at the tutorial. */
+  resetProgress() {
+    if (this.modalKind) this.closeModal(); // the restart must not inherit the open Menu's dim (HUD at opacity 0)
+    const fresh = createState(); fresh.lang = this.s.lang; this.s = fresh;
+    this.bridge.flush(fresh);
+    this.bridge.writeChain.then(() => { if (window.run) window.run('play'); });
   }
 
   toggleMute() { this.s.muted = !this.s.muted; this.audio.setMuted(this.s.muted); this.refreshTexts(); this.save(); }
 
   cycleLang() {
     const cur = this.langNow(), next = LANGS[(LANGS.indexOf(cur) + 1) % LANGS.length];
-    this.s.lang = next; setLang(next); this.root.dir = isRTL() ? 'rtl' : 'ltr'; this.goalT = null; this.refreshTexts(); this.save();
+    this.s.lang = next; setLang(next); this.root.dir = 'ltr'; this.root.classList.toggle('txt-rtl', isRTL()); this.goalT = null; this.refreshTexts(); this.save(); // RTL text, LTR layout
   }
 
   destroy() {
     if (this.destroyed) return;
     if (!this.edit) this.bridge.flush(this.s);
-    this.destroyed = true; cancelAnimationFrame(this.raf);
+    this.destroyed = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect();
     for (const off of this.offs) off();
     this.bridge.dispose(); this.audio.dispose();
     this.skater.dispose(); this.ghosts.dispose(); this.vfx.dispose(); this.park.dispose();
-    this.hud.innerHTML = ''; this.hud.classList.remove('edit');
+    this.hud.innerHTML = ''; this.hud.classList.remove('edit', 'panel-on');
     for (const id of ['#lbox-t', '#lbox-b']) this.root.querySelector(id).classList.remove('on');
     this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { /* headless context */ }
@@ -1305,7 +1411,7 @@ function run(mode) {
   if (isEdit && typeof lib !== 'undefined' && lib.showGameParameters) {
     try {
       lib.showGameParameters({
-        name: 'Kitty Winter Skate',
+        name: 'Skateboard Snow Park',
         params: {
           'Cruise Speed': { key: 'skate.baseCruiseSpeed', type: 'slider', min: 7, max: 14, step: 0.5 },
           'Jump Power': { key: 'skate.ollieImpulse', type: 'slider', min: 8, max: 14, step: 0.2 },

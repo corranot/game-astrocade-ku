@@ -138,5 +138,56 @@
    "at": "2026-12-04T11:43:02.042Z",
    "commit": "28ab9c3"
   }
+ },
+ "kitty-winter-skate": {
+  "joystick": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 516,
+   "at": "2026-12-04T21:40:09.459Z",
+   "commit": "b7cd349"
+  },
+  "panel": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 33,
+   "at": "2026-12-04T21:03:35.881Z",
+   "commit": "b7cd349"
+  },
+  "ftue": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 46,
+   "at": "2026-12-04T21:04:21.577Z",
+   "commit": "b7cd349"
+  },
+  "findings": {
+   "verdict": "FAIL",
+   "why": "coast: hero still moving 800 ms after the thumb lifted (limit 600 ms; 2.18 units after the lift vs 17.59 during the 1.2 s hold)",
+   "secs": 35,
+   "at": "2026-12-04T21:20:27.724Z",
+   "commit": "b7cd349"
+  },
+  "guidance": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 33,
+   "at": "2026-12-04T21:05:28.600Z",
+   "commit": "b7cd349"
+  },
+  "ghost": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 589,
+   "at": "2026-12-04T21:15:17.572Z",
+   "commit": "b7cd349"
+  },
+  "visible": {
+   "verdict": "PASS",
+   "why": "visible 100% of 126 frames, 0 clips, roll 0 deg, fov +1.34 deg, 6/6 props reached",
+   "secs": 66,
+   "at": "2026-12-04T21:16:23.513Z",
+   "commit": "b7cd349"
+  }
  }
 }

@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Every player-facing string in 7 languages (en, ar RTL, es, vi, hi, bn, id). T(key, vars) fills {name} slots.
+// Every player-facing string in 8 languages (en, ar RTL, es, fr, vi, hi, bn, id). T(key, vars) fills {name} slots.
 
 import { LANGS } from './kws-config.js';
 
@@ -10,7 +10,7 @@ const EN = {
   vaultTitle: 'Frost Vault', vaultReady: 'Vault ready!', vaultWait: 'Ready tomorrow', vaultOff: 'Bank 3 combos to fill it', vaultClaim: 'Open vault',
   vaultGot: '+{n} coins! 2x Frenzy!', streak: 'Day {n} streak', frenzy: '2x Frenzy', dailyTitle: 'Daily Bounties', weeklyTitle: 'Weekly Trick Rank',
   yourRank: 'Your rank', noRank: 'Skate to get ranked!', weekly: 'This week', best: 'Best combo', questClear: 'Quest clear!', newBest: 'New best!',
-  shareTitle: 'Kitty Winter Skate', shareText: 'I scored {n} trick points in Kitty Winter Skate! Can you beat me?',
+  shareTitle: 'Skateboard Snow Park', shareText: 'I scored {n} trick points in Skateboard Snow Park! Can you beat me?',
   tabHats: 'Hats', tabJackets: 'Jackets', tabDecks: 'Decks', done: 'Done', go: 'Go',
   perk_trick: '+{n}% Trick', perk_air: '+{n}% Air', perk_grind: '+{n}% Grind', perk_speed: '+{n}% Speed', perk_boost: '+{n}% Boost',
   perk_balance: '+{n}% Balance', perk_coins: '+{n}% Coins', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% All', perk_none: 'Starter',
@@ -36,8 +36,9 @@ const EN = {
   zone1: 'Snow Plaza', zone2: 'Ice Crane', zone3: 'Sky Mega-Ramp',
   b_kick5: 'Land 5 Kickflips', b_grind60: 'Grind 60 m', b_score5k: 'Score 5,000 points', b_manual10: 'Manual for 10 s', b_coins30: 'Grab 30 snow coins', b_air10: 'Land 10 air tricks',
   lockedZone: 'Locked! Find the gold pad', hopOut: 'Tap JUMP at the rim to hop out!', trialGo: 'Time trial! 45 s', trialFail: 'Too slow! Try again',
-  cocoaFail: 'Cocoa spilled!', goalScored: 'GOAL!', bounty: 'Bounty done! +{n}', coinsPlus: '+{n} coins', step: 'Step {n}/3', nice: 'Nice!', ftueDone: 'Tutorial done! Follow the arrows to your goal', opts: 'Menu', langRow: 'Language',
-  frenzyEnd: '2x Frenzy over', rankUp: 'Rank up! #{n} this week', welcomeVault: 'Welcome back! Your Frost Vault is ready', bountyNamed: 'Bounty: {b} +{n} coins', shareQuest: 'I cleared "{q}" in Kitty Winter Skate! Can you?', shareZone: 'I opened {z} in Kitty Winter Skate! Come skate with me!', shareRank: 'I am #{n} this week in Kitty Winter Skate! Can you beat me?'
+  cocoaFail: 'Cocoa spilled!', goalScored: 'GOAL!', bounty: 'Bounty done! +{n}', coinsPlus: '+{n} coins', step: 'Step {n}/3', nice: 'Nice!', ftueDone: 'Tutorial done! Follow the arrows to your goal', opts: 'Menu', langRow: 'Language', reset: 'Reset progress', resetConfirm: 'Tap again to reset',
+  frenzyEnd: '2x Frenzy over', rankUp: 'Rank up! #{n} this week', welcomeVault: 'Welcome back! Your Frost Vault is ready', bountyNamed: 'Bounty: {b} +{n} coins', shareQuest: 'I cleared "{q}" in Skateboard Snow Park! Can you?', shareZone: 'I opened {z} in Skateboard Snow Park! Come skate with me!', shareRank: 'I am #{n} this week in Skateboard Snow Park! Can you beat me?',
+  shareAsk: 'Show your friends!', later: 'Later', shareBeat: 'Can you beat me?'
 };
 
 const AR = {
@@ -47,7 +48,7 @@ const AR = {
   vaultTitle: 'خزنة الصقيع', vaultReady: 'الخزنة جاهزة!', vaultWait: 'جاهزة غداً', vaultOff: 'اجمع 3 كومبو لملئها', vaultClaim: 'افتح الخزنة',
   vaultGot: '+{n} عملة! جنون ×2!', streak: 'سلسلة اليوم {n}', frenzy: 'جنون ×2', dailyTitle: 'مكافآت اليوم', weeklyTitle: 'ترتيب الأسبوع',
   yourRank: 'ترتيبك', noRank: 'تزلّج لتدخل الترتيب!', weekly: 'هذا الأسبوع', best: 'أفضل كومبو', questClear: 'أنجزت المهمة!', newBest: 'رقم جديد!',
-  shareTitle: 'Kitty Winter Skate', shareText: 'سجّلت {n} نقطة حركات في Kitty Winter Skate! هل تتفوق علي؟',
+  shareTitle: 'Skateboard Snow Park', shareText: 'سجّلت {n} نقطة حركات في Skateboard Snow Park! هل تتفوق علي؟',
   tabHats: 'قبعات', tabJackets: 'سترات', tabDecks: 'ألواح', done: 'تم', go: 'انطلق',
   perk_trick: '+{n}% حركات', perk_air: '+{n}% طيران', perk_grind: '+{n}% انزلاق', perk_speed: '+{n}% سرعة', perk_boost: '+{n}% دفعة',
   perk_balance: '+{n}% توازن', perk_coins: '+{n}% عملات', perk_ollie: '+{n}% قفزة', perk_all: '+{n}% الكل', perk_none: 'البداية',
@@ -73,8 +74,9 @@ const AR = {
   zone1: 'ساحة الثلج', zone2: 'الرافعة الجليدية', zone3: 'المنحدر العملاق',
   b_kick5: 'نفّذ 5 كيك فليب', b_grind60: 'انزلق 60 م', b_score5k: 'سجّل 5,000 نقطة', b_manual10: 'توازن 10 ث', b_coins30: 'التقط 30 عملة ثلج', b_air10: 'نفّذ 10 حركات هوائية',
   lockedZone: 'مقفل! جد المنصة الذهبية', hopOut: 'اضغط قفز عند الحافة للخروج!', trialGo: 'سباق! 45 ث', trialFail: 'بطيء! حاول مجدداً',
-  cocoaFail: 'انسكب الكاكاو!', goalScored: 'هدف!', bounty: 'مكافأة! +{n}', coinsPlus: '+{n} عملة', step: 'خطوة {n}/3', nice: 'رائع!', ftueDone: 'انتهى الدرس! اتبع الأسهم إلى هدفك', opts: 'القائمة', langRow: 'اللغة',
-  frenzyEnd: 'انتهى جنون 2x', rankUp: 'تقدّمت! #{n} هذا الأسبوع', welcomeVault: 'أهلاً بعودتك! خزنة الصقيع جاهزة', bountyNamed: 'مكافأة: {b} +{n} عملة', shareQuest: 'أنجزت "{q}" في Kitty Winter Skate! هل تستطيع؟', shareZone: 'فتحت {z} في Kitty Winter Skate! تعال تزلّج معي!', shareRank: 'أنا #{n} هذا الأسبوع في Kitty Winter Skate! هل تتفوق عليّ؟'
+  cocoaFail: 'انسكب الكاكاو!', goalScored: 'هدف!', bounty: 'مكافأة! +{n}', coinsPlus: '+{n} عملة', step: 'خطوة {n}/3', nice: 'رائع!', ftueDone: 'انتهى الدرس! اتبع الأسهم إلى هدفك', opts: 'القائمة', langRow: 'اللغة', reset: 'إعادة التقدم', resetConfirm: 'اضغط مجددًا للإعادة',
+  frenzyEnd: 'انتهى جنون 2x', rankUp: 'تقدّمت! #{n} هذا الأسبوع', welcomeVault: 'أهلاً بعودتك! خزنة الصقيع جاهزة', bountyNamed: 'مكافأة: {b} +{n} عملة', shareQuest: 'أنجزت "{q}" في Skateboard Snow Park! هل تستطيع؟', shareZone: 'فتحت {z} في Skateboard Snow Park! تعال تزلّج معي!', shareRank: 'أنا #{n} هذا الأسبوع في Skateboard Snow Park! هل تتفوق عليّ؟',
+  shareAsk: 'أرِ أصدقاءك!', later: 'لاحقًا', shareBeat: 'هل تتفوق علي؟'
 };
 
 const ES = {
@@ -84,7 +86,7 @@ const ES = {
   vaultTitle: 'Cofre de Escarcha', vaultReady: '¡Cofre listo!', vaultWait: 'Listo mañana', vaultOff: 'Cobra 3 combos para llenarlo', vaultClaim: 'Abrir cofre',
   vaultGot: '¡+{n} monedas! ¡Frenesí x2!', streak: 'Racha día {n}', frenzy: 'Frenesí x2', dailyTitle: 'Retos diarios', weeklyTitle: 'Rango semanal',
   yourRank: 'Tu rango', noRank: '¡Patina para entrar al rango!', weekly: 'Esta semana', best: 'Mejor combo', questClear: '¡Misión cumplida!', newBest: '¡Nuevo récord!',
-  shareTitle: 'Kitty Winter Skate', shareText: '¡Hice {n} puntos de trucos en Kitty Winter Skate! ¿Me superas?',
+  shareTitle: 'Skateboard Snow Park', shareText: '¡Hice {n} puntos de trucos en Skateboard Snow Park! ¿Me superas?',
   tabHats: 'Gorros', tabJackets: 'Chaquetas', tabDecks: 'Tablas', done: 'Hecho', go: 'Ir',
   perk_trick: '+{n}% Trucos', perk_air: '+{n}% Aire', perk_grind: '+{n}% Grind', perk_speed: '+{n}% Velocidad', perk_boost: '+{n}% Turbo',
   perk_balance: '+{n}% Equilibrio', perk_coins: '+{n}% Monedas', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% Todo', perk_none: 'Inicial',
@@ -110,8 +112,9 @@ const ES = {
   zone1: 'Plaza Nevada', zone2: 'Grúa de Hielo', zone3: 'Mega Rampa',
   b_kick5: 'Haz 5 kickflips', b_grind60: 'Grind de 60 m', b_score5k: 'Haz 5.000 puntos', b_manual10: 'Manual 10 s', b_coins30: 'Toma 30 monedas', b_air10: 'Haz 10 trucos aéreos',
   lockedZone: '¡Cerrado! Busca la placa dorada', hopOut: '¡Toca SALTAR en el borde para salir!', trialGo: '¡Contrarreloj! 45 s', trialFail: '¡Lento! Otra vez',
-  cocoaFail: '¡Se cayó el cacao!', goalScored: '¡GOL!', bounty: '¡Reto hecho! +{n}', coinsPlus: '+{n} monedas', step: 'Paso {n}/3', nice: '¡Genial!', ftueDone: '¡Tutorial listo! Sigue las flechas a tu meta', opts: 'Menú', langRow: 'Idioma',
-  frenzyEnd: 'Fin del Frenesí 2x', rankUp: '¡Subiste! #{n} esta semana', welcomeVault: '¡Hola de nuevo! Tu Cofre de Escarcha está listo', bountyNamed: 'Reto: {b} +{n} monedas', shareQuest: '¡Completé "{q}" en Kitty Winter Skate! ¿Puedes tú?', shareZone: '¡Abrí {z} en Kitty Winter Skate! ¡Ven a patinar!', shareRank: '¡Soy el #{n} esta semana en Kitty Winter Skate! ¿Me superas?'
+  cocoaFail: '¡Se cayó el cacao!', goalScored: '¡GOL!', bounty: '¡Reto hecho! +{n}', coinsPlus: '+{n} monedas', step: 'Paso {n}/3', nice: '¡Genial!', ftueDone: '¡Tutorial listo! Sigue las flechas a tu meta', opts: 'Menú', langRow: 'Idioma', reset: 'Reiniciar progreso', resetConfirm: 'Toca otra vez',
+  frenzyEnd: 'Fin del Frenesí 2x', rankUp: '¡Subiste! #{n} esta semana', welcomeVault: '¡Hola de nuevo! Tu Cofre de Escarcha está listo', bountyNamed: 'Reto: {b} +{n} monedas', shareQuest: '¡Completé "{q}" en Skateboard Snow Park! ¿Puedes tú?', shareZone: '¡Abrí {z} en Skateboard Snow Park! ¡Ven a patinar!', shareRank: '¡Soy el #{n} esta semana en Skateboard Snow Park! ¿Me superas?',
+  shareAsk: '¡Muéstraselo a tus amigos!', later: 'Luego', shareBeat: '¿Me superas?'
 };
 
 const VI = {
@@ -121,7 +124,7 @@ const VI = {
   vaultTitle: 'Rương Băng', vaultReady: 'Rương đã sẵn sàng!', vaultWait: 'Mai sẽ sẵn sàng', vaultOff: 'Ghi 3 combo để nạp rương', vaultClaim: 'Mở rương',
   vaultGot: '+{n} xu! Cuồng nhiệt x2!', streak: 'Chuỗi ngày {n}', frenzy: 'Cuồng nhiệt x2', dailyTitle: 'Thử thách ngày', weeklyTitle: 'Hạng tuần',
   yourRank: 'Hạng của bạn', noRank: 'Trượt để lên hạng!', weekly: 'Tuần này', best: 'Combo tốt nhất', questClear: 'Xong nhiệm vụ!', newBest: 'Kỷ lục mới!',
-  shareTitle: 'Kitty Winter Skate', shareText: 'Mình ghi {n} điểm kỹ năng trong Kitty Winter Skate! Bạn vượt được không?',
+  shareTitle: 'Skateboard Snow Park', shareText: 'Mình ghi {n} điểm kỹ năng trong Skateboard Snow Park! Bạn vượt được không?',
   tabHats: 'Mũ', tabJackets: 'Áo khoác', tabDecks: 'Ván', done: 'Xong', go: 'Đi',
   perk_trick: '+{n}% Kỹ năng', perk_air: '+{n}% Bay', perk_grind: '+{n}% Trượt', perk_speed: '+{n}% Tốc độ', perk_boost: '+{n}% Tăng tốc',
   perk_balance: '+{n}% Thăng bằng', perk_coins: '+{n}% Xu', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% Tất cả', perk_none: 'Khởi đầu',
@@ -147,8 +150,9 @@ const VI = {
   zone1: 'Quảng trường Tuyết', zone2: 'Cần cẩu Băng', zone3: 'Dốc Khổng lồ',
   b_kick5: 'Làm 5 kickflip', b_grind60: 'Trượt 60 m', b_score5k: 'Ghi 5.000 điểm', b_manual10: 'Bốc đầu 10 s', b_coins30: 'Lấy 30 xu tuyết', b_air10: 'Làm 10 kỹ năng bay',
   lockedZone: 'Đang khóa! Tìm ô vàng', hopOut: 'Chạm NHẢY ở mép để ra!', trialGo: 'Đua giờ! 45 s', trialFail: 'Chậm quá! Thử lại',
-  cocoaFail: 'Đổ ca cao rồi!', goalScored: 'VÀO!', bounty: 'Xong thử thách! +{n}', coinsPlus: '+{n} xu', step: 'Bước {n}/3', nice: 'Tuyệt!', ftueDone: 'Xong hướng dẫn! Theo mũi tên đến mục tiêu', opts: 'Menu', langRow: 'Ngôn ngữ',
-  frenzyEnd: 'Hết Cuồng nhiệt 2x', rankUp: 'Lên hạng! #{n} tuần này', welcomeVault: 'Chào mừng trở lại! Rương Băng đã sẵn sàng', bountyNamed: 'Thưởng: {b} +{n} xu', shareQuest: 'Mình đã xong "{q}" trong Kitty Winter Skate! Bạn làm được không?', shareZone: 'Mình đã mở {z} trong Kitty Winter Skate! Vào trượt cùng nhé!', shareRank: 'Mình hạng #{n} tuần này trong Kitty Winter Skate! Vượt mình nhé?'
+  cocoaFail: 'Đổ ca cao rồi!', goalScored: 'VÀO!', bounty: 'Xong thử thách! +{n}', coinsPlus: '+{n} xu', step: 'Bước {n}/3', nice: 'Tuyệt!', ftueDone: 'Xong hướng dẫn! Theo mũi tên đến mục tiêu', opts: 'Menu', langRow: 'Ngôn ngữ', reset: 'Chơi lại từ đầu', resetConfirm: 'Chạm lần nữa',
+  frenzyEnd: 'Hết Cuồng nhiệt 2x', rankUp: 'Lên hạng! #{n} tuần này', welcomeVault: 'Chào mừng trở lại! Rương Băng đã sẵn sàng', bountyNamed: 'Thưởng: {b} +{n} xu', shareQuest: 'Mình đã xong "{q}" trong Skateboard Snow Park! Bạn làm được không?', shareZone: 'Mình đã mở {z} trong Skateboard Snow Park! Vào trượt cùng nhé!', shareRank: 'Mình hạng #{n} tuần này trong Skateboard Snow Park! Vượt mình nhé?',
+  shareAsk: 'Khoe với bạn bè!', later: 'Để sau', shareBeat: 'Bạn vượt được không?'
 };
 
 const HI = {
@@ -158,7 +162,7 @@ const HI = {
   vaultTitle: 'बर्फ़ तिजोरी', vaultReady: 'तिजोरी तैयार!', vaultWait: 'कल तैयार', vaultOff: 'भरने को 3 कॉम्बो जमा करो', vaultClaim: 'तिजोरी खोलो',
   vaultGot: '+{n} सिक्के! 2x धमाल!', streak: 'दिन {n} लगातार', frenzy: '2x धमाल', dailyTitle: 'आज के इनाम', weeklyTitle: 'साप्ताहिक रैंक',
   yourRank: 'तुम्हारी रैंक', noRank: 'रैंक पाने को स्केट करो!', weekly: 'इस हफ़्ते', best: 'बेस्ट कॉम्बो', questClear: 'मिशन पूरा!', newBest: 'नया रिकॉर्ड!',
-  shareTitle: 'Kitty Winter Skate', shareText: 'मैंने Kitty Winter Skate में {n} ट्रिक पॉइंट बनाए! क्या तुम हरा सकते हो?',
+  shareTitle: 'Skateboard Snow Park', shareText: 'मैंने Skateboard Snow Park में {n} ट्रिक पॉइंट बनाए! क्या तुम हरा सकते हो?',
   tabHats: 'टोपियाँ', tabJackets: 'जैकेट', tabDecks: 'बोर्ड', done: 'पूरा', go: 'चलो',
   perk_trick: '+{n}% ट्रिक', perk_air: '+{n}% हवा', perk_grind: '+{n}% ग्राइंड', perk_speed: '+{n}% रफ़्तार', perk_boost: '+{n}% बूस्ट',
   perk_balance: '+{n}% संतुलन', perk_coins: '+{n}% सिक्के', perk_ollie: '+{n}% ओली', perk_all: '+{n}% सब', perk_none: 'शुरुआती',
@@ -184,8 +188,9 @@ const HI = {
   zone1: 'बर्फ़ प्लाज़ा', zone2: 'बर्फ़ क्रेन', zone3: 'मेगा रैंप',
   b_kick5: '5 किकफ़्लिप करो', b_grind60: '60 m ग्राइंड', b_score5k: '5,000 पॉइंट बनाओ', b_manual10: '10 s मैनुअल', b_coins30: '30 सिक्के उठाओ', b_air10: '10 हवाई ट्रिक',
   lockedZone: 'बंद! सुनहरा पैड ढूँढो', hopOut: 'किनारे पर कूदो दबाकर बाहर निकलो!', trialGo: 'टाइम ट्रायल! 45 s', trialFail: 'धीमे! फिर कोशिश करो',
-  cocoaFail: 'कोको गिर गया!', goalScored: 'गोल!', bounty: 'इनाम पूरा! +{n}', coinsPlus: '+{n} सिक्के', step: 'चरण {n}/3', nice: 'बढ़िया!', ftueDone: 'ट्यूटोरियल पूरा! तीर के साथ लक्ष्य तक जाओ', opts: 'मेनू', langRow: 'भाषा',
-  frenzyEnd: '2x फ्रेंज़ी खत्म', rankUp: 'रैंक ऊपर! इस हफ्ते #{n}', welcomeVault: 'फिर से स्वागत है! बर्फ़ तिजोरी तैयार है', bountyNamed: 'इनाम: {b} +{n} सिक्के', shareQuest: 'मैंने Kitty Winter Skate में "{q}" पूरा किया! क्या तुम कर सकते हो?', shareZone: 'मैंने Kitty Winter Skate में {z} खोला! मेरे साथ स्केट करो!', shareRank: 'Kitty Winter Skate में इस हफ्ते मैं #{n} हूँ! मुझे हराओ?'
+  cocoaFail: 'कोको गिर गया!', goalScored: 'गोल!', bounty: 'इनाम पूरा! +{n}', coinsPlus: '+{n} सिक्के', step: 'चरण {n}/3', nice: 'बढ़िया!', ftueDone: 'ट्यूटोरियल पूरा! तीर के साथ लक्ष्य तक जाओ', opts: 'मेनू', langRow: 'भाषा', reset: 'प्रगति रीसेट', resetConfirm: 'फिर से टैप करें',
+  frenzyEnd: '2x फ्रेंज़ी खत्म', rankUp: 'रैंक ऊपर! इस हफ्ते #{n}', welcomeVault: 'फिर से स्वागत है! बर्फ़ तिजोरी तैयार है', bountyNamed: 'इनाम: {b} +{n} सिक्के', shareQuest: 'मैंने Skateboard Snow Park में "{q}" पूरा किया! क्या तुम कर सकते हो?', shareZone: 'मैंने Skateboard Snow Park में {z} खोला! मेरे साथ स्केट करो!', shareRank: 'Skateboard Snow Park में इस हफ्ते मैं #{n} हूँ! मुझे हराओ?',
+  shareAsk: 'दोस्तों को दिखाओ!', later: 'बाद में', shareBeat: 'क्या तुम मुझे हरा सकते हो?'
 };
 
 const BN = {
@@ -195,7 +200,7 @@ const BN = {
   vaultTitle: 'বরফ সিন্দুক', vaultReady: 'সিন্দুক তৈরি!', vaultWait: 'কাল তৈরি হবে', vaultOff: 'ভরতে ৩টি কম্বো জমাও', vaultClaim: 'সিন্দুক খোলো',
   vaultGot: '+{n} কয়েন! 2x উন্মাদনা!', streak: 'দিন {n} টানা', frenzy: '2x উন্মাদনা', dailyTitle: 'আজকের পুরস্কার', weeklyTitle: 'সাপ্তাহিক র‍্যাংক',
   yourRank: 'তোমার র‍্যাংক', noRank: 'র‍্যাংক পেতে স্কেট করো!', weekly: 'এই সপ্তাহ', best: 'সেরা কম্বো', questClear: 'মিশন শেষ!', newBest: 'নতুন রেকর্ড!',
-  shareTitle: 'Kitty Winter Skate', shareText: 'আমি Kitty Winter Skate-এ {n} কৌশল পয়েন্ট পেয়েছি! তুমি কি হারাতে পারবে?',
+  shareTitle: 'Skateboard Snow Park', shareText: 'আমি Skateboard Snow Park-এ {n} কৌশল পয়েন্ট পেয়েছি! তুমি কি হারাতে পারবে?',
   tabHats: 'টুপি', tabJackets: 'জ্যাকেট', tabDecks: 'বোর্ড', done: 'শেষ', go: 'চলো',
   perk_trick: '+{n}% কৌশল', perk_air: '+{n}% বাতাস', perk_grind: '+{n}% গ্রাইন্ড', perk_speed: '+{n}% গতি', perk_boost: '+{n}% বুস্ট',
   perk_balance: '+{n}% ভারসাম্য', perk_coins: '+{n}% কয়েন', perk_ollie: '+{n}% অলি', perk_all: '+{n}% সব', perk_none: 'শুরুর',
@@ -221,8 +226,9 @@ const BN = {
   zone1: 'বরফ প্লাজা', zone2: 'বরফ ক্রেন', zone3: 'মেগা র‍্যাম্প',
   b_kick5: '৫টি কিকফ্লিপ করো', b_grind60: '60 m গ্রাইন্ড', b_score5k: '5,000 পয়েন্ট করো', b_manual10: '10 s ম্যানুয়াল', b_coins30: '৩০টি কয়েন তোলো', b_air10: '১০টি বাতাসি কৌশল',
   lockedZone: 'বন্ধ! সোনালি প্যাড খোঁজো', hopOut: 'কিনারায় লাফ চেপে বেরোও!', trialGo: 'টাইম ট্রায়াল! 45 s', trialFail: 'ধীর! আবার চেষ্টা করো',
-  cocoaFail: 'কোকো পড়ে গেছে!', goalScored: 'গোল!', bounty: 'পুরস্কার শেষ! +{n}', coinsPlus: '+{n} কয়েন', step: 'ধাপ {n}/3', nice: 'দারুণ!', ftueDone: 'টিউটোরিয়াল শেষ! তীর ধরে লক্ষ্যে যাও', opts: 'মেনু', langRow: 'ভাষা',
-  frenzyEnd: '2x ফ্রেঞ্জি শেষ', rankUp: 'র‍্যাংক বাড়ল! এই সপ্তাহে #{n}', welcomeVault: 'আবার স্বাগতম! বরফ সিন্দুক তৈরি', bountyNamed: 'বাউন্টি: {b} +{n} কয়েন', shareQuest: 'আমি Kitty Winter Skate-এ "{q}" শেষ করেছি! তুমি পারবে?', shareZone: 'আমি Kitty Winter Skate-এ {z} খুলেছি! আমার সাথে স্কেট করো!', shareRank: 'Kitty Winter Skate-এ এই সপ্তাহে আমি #{n}! আমাকে হারাতে পারবে?'
+  cocoaFail: 'কোকো পড়ে গেছে!', goalScored: 'গোল!', bounty: 'পুরস্কার শেষ! +{n}', coinsPlus: '+{n} কয়েন', step: 'ধাপ {n}/3', nice: 'দারুণ!', ftueDone: 'টিউটোরিয়াল শেষ! তীর ধরে লক্ষ্যে যাও', opts: 'মেনু', langRow: 'ভাষা', reset: 'অগ্রগতি রিসেট', resetConfirm: 'আবার ট্যাপ করুন',
+  frenzyEnd: '2x ফ্রেঞ্জি শেষ', rankUp: 'র‍্যাংক বাড়ল! এই সপ্তাহে #{n}', welcomeVault: 'আবার স্বাগতম! বরফ সিন্দুক তৈরি', bountyNamed: 'বাউন্টি: {b} +{n} কয়েন', shareQuest: 'আমি Skateboard Snow Park-এ "{q}" শেষ করেছি! তুমি পারবে?', shareZone: 'আমি Skateboard Snow Park-এ {z} খুলেছি! আমার সাথে স্কেট করো!', shareRank: 'Skateboard Snow Park-এ এই সপ্তাহে আমি #{n}! আমাকে হারাতে পারবে?',
+  shareAsk: 'বন্ধুদের দেখাও!', later: 'পরে', shareBeat: 'আমাকে হারাতে পারবে?'
 };
 
 const ID = {
@@ -232,7 +238,7 @@ const ID = {
   vaultTitle: 'Peti Salju', vaultReady: 'Peti siap!', vaultWait: 'Siap besok', vaultOff: 'Simpan 3 kombo untuk mengisi', vaultClaim: 'Buka peti',
   vaultGot: '+{n} koin! Heboh 2x!', streak: 'Beruntun hari {n}', frenzy: 'Heboh 2x', dailyTitle: 'Tantangan Harian', weeklyTitle: 'Peringkat Mingguan',
   yourRank: 'Peringkatmu', noRank: 'Main skate untuk masuk peringkat!', weekly: 'Minggu ini', best: 'Kombo terbaik', questClear: 'Misi selesai!', newBest: 'Rekor baru!',
-  shareTitle: 'Kitty Winter Skate', shareText: 'Aku dapat {n} poin trik di Kitty Winter Skate! Bisa kalahkan aku?',
+  shareTitle: 'Skateboard Snow Park', shareText: 'Aku dapat {n} poin trik di Skateboard Snow Park! Bisa kalahkan aku?',
   tabHats: 'Topi', tabJackets: 'Jaket', tabDecks: 'Papan', done: 'Selesai', go: 'Ayo',
   perk_trick: '+{n}% Trik', perk_air: '+{n}% Udara', perk_grind: '+{n}% Grind', perk_speed: '+{n}% Laju', perk_boost: '+{n}% Turbo',
   perk_balance: '+{n}% Seimbang', perk_coins: '+{n}% Koin', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% Semua', perk_none: 'Awal',
@@ -258,12 +264,51 @@ const ID = {
   zone1: 'Alun-alun Salju', zone2: 'Derek Es', zone3: 'Mega Ramp',
   b_kick5: 'Lakukan 5 kickflip', b_grind60: 'Grind 60 m', b_score5k: 'Dapat 5.000 poin', b_manual10: 'Manual 10 d', b_coins30: 'Ambil 30 koin salju', b_air10: 'Lakukan 10 trik udara',
   lockedZone: 'Terkunci! Cari pad emas', hopOut: 'Tekan LOMPAT di tepi untuk keluar!', trialGo: 'Balap waktu! 45 d', trialFail: 'Terlambat! Coba lagi',
-  cocoaFail: 'Kakao tumpah!', goalScored: 'GOL!', bounty: 'Tantangan selesai! +{n}', coinsPlus: '+{n} koin', step: 'Langkah {n}/3', nice: 'Mantap!', ftueDone: 'Tutorial selesai! Ikuti panah ke tujuanmu', opts: 'Menu', langRow: 'Bahasa',
-  frenzyEnd: 'Frenzy 2x selesai', rankUp: 'Peringkat naik! #{n} minggu ini', welcomeVault: 'Selamat datang lagi! Peti Salju siap dibuka', bountyNamed: 'Bounty: {b} +{n} koin', shareQuest: 'Aku menyelesaikan "{q}" di Kitty Winter Skate! Kamu bisa?', shareZone: 'Aku membuka {z} di Kitty Winter Skate! Ayo main skate bareng!', shareRank: 'Aku #{n} minggu ini di Kitty Winter Skate! Bisa kalahkan aku?'
+  cocoaFail: 'Kakao tumpah!', goalScored: 'GOL!', bounty: 'Tantangan selesai! +{n}', coinsPlus: '+{n} koin', step: 'Langkah {n}/3', nice: 'Mantap!', ftueDone: 'Tutorial selesai! Ikuti panah ke tujuanmu', opts: 'Menu', langRow: 'Bahasa', reset: 'Ulang progres', resetConfirm: 'Ketuk lagi untuk ulang',
+  frenzyEnd: 'Frenzy 2x selesai', rankUp: 'Peringkat naik! #{n} minggu ini', welcomeVault: 'Selamat datang lagi! Peti Salju siap dibuka', bountyNamed: 'Bounty: {b} +{n} koin', shareQuest: 'Aku menyelesaikan "{q}" di Skateboard Snow Park! Kamu bisa?', shareZone: 'Aku membuka {z} di Skateboard Snow Park! Ayo main skate bareng!', shareRank: 'Aku #{n} minggu ini di Skateboard Snow Park! Bisa kalahkan aku?',
+  shareAsk: 'Pamerkan ke teman!', later: 'Nanti', shareBeat: 'Bisa kalahkan aku?'
 };
 
-export const STRINGS = { en: EN, ar: AR, es: ES, vi: VI, hi: HI, bn: BN, id: ID };
-export const LANG_LABEL = { en: 'EN', ar: 'العربية', es: 'ES', vi: 'VI', hi: 'हिं', bn: 'বাং', id: 'ID' };
+const FR = {
+  coins: 'Pièces', rank: 'Rang', quests: 'Quêtes', gear: 'Tenue', sound: 'Son', muted: 'Muet', vault: 'Coffre', jump: 'Saut', trick: 'Figure',
+  grind: 'Grind', manual: 'Manual', boost: 'Turbo', share: 'Partager', skip: 'Passer', close: 'Fermer', equip: 'Porter', equipped: 'Porté', buy: 'Acheter',
+  locked: 'Verrouillé', openZone: 'Ouvrir {z} !', need: 'Il faut {n} pièces', zoneOpen: '{z} ouvert !', needZone2: "Ouvre d'abord la Grue de glace", free: 'Gratuit',
+  vaultTitle: 'Coffre givré', vaultReady: 'Coffre prêt !', vaultWait: 'Prêt demain', vaultOff: 'Valide 3 combos pour le remplir', vaultClaim: 'Ouvrir le coffre',
+  vaultGot: '+{n} pièces ! Frénésie x2 !', streak: 'Série de {n} jours', frenzy: 'Frénésie x2', dailyTitle: 'Défis du jour', weeklyTitle: 'Classement de la semaine',
+  yourRank: 'Ton rang', noRank: 'Patine pour être classé !', weekly: 'Cette semaine', best: 'Meilleur combo', questClear: 'Quête réussie !', newBest: 'Record !',
+  shareTitle: 'Skateboard Snow Park', shareText: '{n} points de figures dans Skateboard Snow Park ! Tu me bats ?',
+  tabHats: 'Bonnets', tabJackets: 'Vestes', tabDecks: 'Planches', done: 'Fait', go: 'Go',
+  perk_trick: '+{n}% Figures', perk_air: '+{n}% Air', perk_grind: '+{n}% Grind', perk_speed: '+{n}% Vitesse', perk_boost: '+{n}% Turbo',
+  perk_balance: '+{n}% Équilibre', perk_coins: '+{n}% Pièces', perk_ollie: '+{n}% Ollie', perk_all: '+{n}% Tout', perk_none: 'Débutant',
+  bail: 'Oups ! Figure juste après le saut', assistOn: 'Aide : prochain atterrissage sûr', hintDrag: 'Glisse ici pour patiner', hintGo: 'Va ici !', combo: 'Combo', ftueDrag: 'Glisse pour patiner !', ftueJump: 'Touche SAUT, puis encore en l’air !', ftueGrind: 'Touche GRIND près du rail !',
+  gLetter: 'Prends la lettre {l}', gRail: 'Grinde le rail bonbon', gPad: 'Roule sur la dalle dorée', gBag: 'Trouve le sac {n}/5', gGate: 'Passe la porte {n}/6',
+  gCocoa: 'Prends le cacao', gDeliver: 'Cacao au globe {n}s', gFree: 'Fais des figures, valide des combos !', gSoccer: 'Pousse la balle dans le but',
+  gRing: "Vole dans l'anneau", gVault: 'Ouvre le Coffre givré', gCoins: 'Gagne {n} pièces',
+  tLetter: 'Lettre {l}', tPad: 'Ouvrir zone', tBag: 'Sac de neige', tGate: 'Porte {n}', tCocoa: 'Cacao', tGlobe: 'Globe', tRail: 'Rail', tRamp: 'Rampe',
+  tRing: 'Anneau', tBall: 'Balle', tGoal: 'But', tVault: 'Coffre', tCrane: 'Grue', tFall: 'Cascade', tBoost: 'Turbo',
+  ollie: 'Ollie', kickflip: 'Kickflip', shuvit: '360 Shuv-It', heelflip: 'Heelflip', catgrab: 'Cat Grab', backflip: 'Salto arrière',
+  dbackflip: 'Double salto', impossible: 'Impossible', grindT: 'Grind bonbon', manualT: 'Nose Manual', aurora: 'Spin Aurore 720',
+  q1_meow: 'Écris M-E-O-W', q1_meow_h: 'Prends les 4 lettres volantes', q2_combo3: 'Combo de 3 figures', q2_combo3_h: 'Valide un combo de 3 figures',
+  q3_bags: 'Trouve 5 sacs de neige', q3_bags_h: 'Des sacs cachés dans chaque zone', q4_plaza_score: 'Pro de la place', q4_plaza_score_h: '2 500 en un combo sur la place',
+  q5_timetrial: 'Chrono de la jetée', q5_timetrial_h: 'Passe 6 portes cyan en 45 s', q6_delivery: 'Livraison de cacao', q6_delivery_h: 'Cacao au globe en 25 s',
+  q7_zone2: 'Ouvre la Grue de glace', q7_zone2_h: 'Ouvre la zone 2 sur la dalle est', q8_zone3: 'Ouvre la Méga-rampe', q8_zone3_h: 'Ouvre la zone 3 sur la dalle sud',
+  c1_crane: 'Grinde la Grue de glace', c1_crane_h: "Grinde le rail jusqu'au bout", c2_waterfall: 'Salto sur la cascade', c2_waterfall_h: 'Fais un salto au-dessus de la cascade',
+  c3_spiral: 'Grind en spirale', c3_spiral_h: 'Grinde 20 m sur le rail en spirale', c4_soccer: 'But en boule de neige !', c4_soccer_h: 'Pousse la boule géante dans le filet',
+  c5_aurora: "Vol dans l'anneau Aurore", c5_aurora_h: "Passe l'anneau avec 2 figures en l'air", c6_transfer: 'Transfert rail à rail', c6_transfer_h: 'Grinde les 2 rails du sommet en un combo',
+  c7_manual: 'Maître du manual', c7_manual_h: 'Manual 3 s entre 2 figures', c8_mega10k: 'Combo légende 10K', c8_mega10k_h: 'Valide 10 000 en un combo',
+  i_cat: 'Casque oreilles de chat', i_bear: "Capuche d'ours", i_shark: 'Casque requin', i_beanie: 'Bonnet givré', i_mohawk: 'Crête punk', i_crown: 'Couronne de glace',
+  i_lilac: 'Doudoune lilas', i_berry: 'Sweat baie', i_mint: 'Manteau menthe', i_denim: 'Veste jean fourrée', i_aurora: 'Parka Aurore', i_champ: 'Champion doré',
+  i_frost: 'Rayure givrée', i_candy: 'Tourbillon bonbon', i_paw: 'Empreinte de patte', i_neon: 'Néon Aurore', i_glacier: 'Cristal glacier', i_star: 'Chat étoilé',
+  zone1: 'Place enneigée', zone2: 'Grue de glace', zone3: 'Méga-rampe',
+  b_kick5: 'Réussis 5 kickflips', b_grind60: 'Grinde 60 m', b_score5k: 'Fais 5 000 points', b_manual10: 'Manual 10 s', b_coins30: 'Prends 30 pièces', b_air10: "Réussis 10 figures en l'air",
+  lockedZone: 'Verrouillé ! Trouve la dalle dorée', hopOut: 'Touche SAUT au bord pour sortir !', trialGo: 'Chrono ! 45 s', trialFail: 'Trop lent ! Réessaie',
+  cocoaFail: 'Cacao renversé !', goalScored: 'BUT !', bounty: 'Défi réussi ! +{n}', coinsPlus: '+{n} pièces', step: 'Étape {n}/3', nice: 'Bravo !', ftueDone: 'Tutoriel fini ! Suis les flèches vers ton but', opts: 'Menu', langRow: 'Langue', reset: 'Réinitialiser', resetConfirm: 'Touche encore pour effacer',
+  frenzyEnd: 'Fin de la frénésie x2', rankUp: 'Tu montes ! #{n} cette semaine', welcomeVault: 'Bon retour ! Ton Coffre givré est prêt', bountyNamed: 'Défi : {b} +{n} pièces', shareQuest: 'Quête « {q} » réussie dans Skateboard Snow Park ! Et toi ?', shareZone: '{z} est ouvert dans Skateboard Snow Park ! Viens patiner !', shareRank: 'Je suis #{n} cette semaine dans Skateboard Snow Park ! Tu me bats ?',
+  shareAsk: 'Montre à tes amis !', later: 'Plus tard', shareBeat: 'Tu me bats ?'
+};
+
+export const STRINGS = { en: EN, ar: AR, es: ES, fr: FR, vi: VI, hi: HI, bn: BN, id: ID };
+export const LANG_LABEL = { en: 'EN', fr: 'FR', ar: 'العربية', es: 'ES', vi: 'VI', hi: 'हिं', bn: 'বাং', id: 'ID' };
 let lang = 'en';
 
 export const isRTL = (l = lang) => l === 'ar';

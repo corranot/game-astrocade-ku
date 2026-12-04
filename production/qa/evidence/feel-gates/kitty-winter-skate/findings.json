@@ -1,16 +1,18 @@
 {
  "game": "kitty-winter-skate",
  "gate": "findings",
- "commit": "0a37f4f",
- "at": "2026-12-04T12:56:58.106Z",
+ "commit": "b7cd349+dirty",
+ "at": "2026-12-04T21:19:58.448Z",
  "startTaps": 1,
- "fail": [],
+ "fail": [
+  "coast: hero still moving 800 ms after the thumb lifted (limit 600 ms; 2.18 units after the lift vs 17.59 during the 1.2 s hold)"
+ ],
  "warn": [],
  "na": [
   "herodraw: no plan.heroMesh",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 22.1,
+ "groundLumaStdev": 23.2,
  "hudCover": 0.197,
  "hero": {
   "start": {
@@ -37,14 +39,14 @@
   }
  },
  "idleDrift": 0,
- "coastMs": 553,
+ "coastMs": 800,
  "heldTravel": 17.59,
  "travelAfterLift": 2.18,
  "sandbox": {
   "tiers": [
    {
     "name": "boot",
-    "frames": 18,
+    "frames": 19,
     "err": null
    }
   ],
@@ -52,6 +54,8 @@
   "crossOrigin": true
  },
  "errors": [],
- "verdict": "PASS",
- "why": []
+ "verdict": "FAIL",
+ "why": [
+  "coast: hero still moving 800 ms after the thumb lifted (limit 600 ms; 2.18 units after the lift vs 17.59 during the 1.2 s hold)"
+ ]
 }

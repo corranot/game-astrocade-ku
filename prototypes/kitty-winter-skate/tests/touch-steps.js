@@ -99,8 +99,8 @@ module.exports = async function steps(A) {
   A.check(await g(() => window.__game.modalKind === 'rank'), 'Rank opens');
   await A.shot('rank');
   await A.tapEl('#m-share'); await A.wait(W);
-  const sh = await g(() => (window.__shares || []).slice(-1)[0] || null);
-  A.check(!!(sh && sh.title && sh.text && !('image' in sh)), 'Share calls lib.share with title and text, no image');
+  const sh = await g(() => { const p = (window.__shares || []).slice(-1)[0]; return p ? { title: p.title, text: p.text, image: p.image && { width: p.image.width, height: p.image.height } } : null; });
+  A.check(!!(sh && sh.title && sh.text && sh.image && sh.image.width === 720 && sh.image.height === 1080), 'Share calls lib.share with title, text and a 720x1080 card');
   await A.tapEl('#m-close'); await A.wait(W);
 
   // 9b. a tap outside an open panel closes it and presses nothing underneath (aimed over the Quests pill)
@@ -153,6 +153,8 @@ module.exports = async function steps(A) {
   A.check(await g(() => !document.querySelector('#p-frenzy').hidden), '2x Frenzy pill shows');
 
   // 11. the Menu holds rank, vault, sound and language; sound toggles once
+  await A.wait(2500); // a peak moment (the vault's reward) offers the Share sheet once the thumb is free: Later closes it
+  if (await g(() => window.__game.modalKind === 'share')) { await A.wait(400); await A.tapEl('#m-later'); await A.wait(W); A.check(await g(() => window.__game.modalKind === null), 'Later closes the Share sheet'); }
   await A.tapEl('#btn-opts'); await A.wait(900);
   A.check(await g(() => window.__game.modalKind === 'opts'), 'Menu opens');
   await A.shot('options');
@@ -161,12 +163,13 @@ module.exports = async function steps(A) {
   A.check(await g((m) => window.__game.s.muted !== m, m0), 'Sound toggles once');
   await A.tapEl('#btn-snd'); await A.wait(W);
 
-  // 12. Language cycles (Arabic is RTL) and comes back to the starting language after 7 taps
+  // 12. Language cycles (Arabic: RTL text, same LTR layout) and comes back to the starting language after 8 taps
   const l0 = await g(() => window.__game.langNow());
   await A.tapEl('#btn-lang'); await A.wait(W);
-  A.check(await g((l) => { const n = window.__game.langNow(); return n !== l && document.getElementById('app').dir === (n === 'ar' ? 'rtl' : 'ltr'); }, l0), 'Language button switches language (RTL for Arabic)');
+  A.check(await g((l) => { const n = window.__game.langNow(); const app = document.getElementById('app'); return n !== l && app.dir === 'ltr' && app.classList.contains('txt-rtl') === (n === 'ar'); }, l0), 'Language button switches language (Arabic: RTL text, LTR layout)');
+  A.check(await g((l) => document.querySelector('#p-coins .lbl').textContent !== 'Coins' || window.__game.langNow() === 'en', l0), 'HUD labels follow the new language');
   if (await g(() => window.__game.langNow() === 'ar')) await A.shot('arabic');
-  for (let i = 0; i < 6; i++) { await A.tapEl('#btn-lang'); await A.wait(W); }
+  for (let i = 0; i < 7; i++) { await A.tapEl('#btn-lang'); await A.wait(W); }
   A.check(await g((l) => window.__game.langNow() === l, l0), 'Language cycles back to ' + l0);
   await A.tapEl('#m-close'); await A.wait(W);
   A.check(await g(() => window.__game.modalKind === null), 'Menu closes');
@@ -219,7 +222,8 @@ module.exports = async function steps(A) {
     const key = tab === 'hats' ? 'hat' : 'jacket';
     const before = await g((k) => window.__game.s.equipped[k], key);
     await A.tapEl('.list .row:nth-child(2) .rb'); await A.wait(W);
-    A.check(await g(([k, b]) => window.__game.s.equipped[k] !== b && window.__game.s.owned[k + 's'].includes(window.__game.s.equipped[k]) && window.__game.skater.gear[k] === window.__game.s.equipped[k], [key, before]), 'Gear ' + tab + ': buy equips and the skater wears it');
+    const gs = await g(([k, b]) => { const G = window.__game; return { ok: G.s.equipped[k] !== b && G.s.owned[k + 's'].includes(G.s.equipped[k]) && G.skater.gear[k] === G.s.equipped[k], b, eq: G.s.equipped[k], kind: G.modalKind, tab: G.gearTab, coins: G.s.coins }; }, [key, before]);
+    A.check(gs.ok, 'Gear ' + tab + ': buy equips and the skater wears it ' + JSON.stringify(gs));
     await A.tapEl('#m-close'); await A.wait(W);
   }
   await A.shot('gear-worn');

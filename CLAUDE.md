@@ -524,6 +524,13 @@ auto-sync):
     `beta`/`new`, `max_plays_for_new:150`) and ideally `>=200` (`dead_game_config plays_threshold:200`)
     `[SEEN: CFG 3478718458, CFG 288433364]`. Day counts are `[INFERRED]`. Current hold: no new game until Mutant Lab
     (`01M8N7Q8A4R3CYCQ0BQRCDSYZP`) passes 150-200 plays.
+- **Owner backend playbook (Larisha, 5 Dec 2026).** Her words: "kamu wajib paham ini" (04:01 WIB). Read and apply
+  `production/market/2026-12-05T0400-owner-backend-playbook/` (playbook + README) in every concept, build and update:
+  load under 10 s (target 5 s) at 3000 kbps / 150 ms cache off, a first payoff with a haptic in seconds 8-15, no alias
+  of `window.lib`, leaderboard + 720x1080 share card with the PLAY safe band, a cover and title that read the mechanic
+  in 1 second. Two of its claims are wrong and our earlier research wins (her words: "2 hal yang bertentangan itu hoax,
+  aku udah buktiin sendiri kok, yang bener riset kita sebelumnya", 04:04 WIB): CTR is scored (`score_feed_ctr_weight:
+  0.2` `[SEEN: CFG 338691910]`), and a publish of an approved game does not skip review.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah
   Algoritma & Strategi Distribusi Astrocade" is required reading for the
   coordinator and every thread. Read and apply its checklist in every game

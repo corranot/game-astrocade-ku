@@ -2,7 +2,7 @@
 // Kitty Winter Skate: every tuning value, the park layout (surfaces, rails, pickups, pads), tricks, quests and gear.
 // Pure data, no THREE: the physics, quests and tests import it in Node too.
 
-export const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+export const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 
 export const DEFAULT_CFG = {
   skate: {
@@ -98,7 +98,7 @@ export const SURFACES = [
   { id: 'qpE', zone: 1, type: 'ramp', x0: 6.5, z0: 14, x1: 4, z1: 14, w: 5, h0: 0, h1: 2.2, prof: 'qp', col: 'coral' },
   { id: 'qpW', zone: 1, type: 'ramp', x0: -6.5, z0: 14, x1: -4, z1: 14, w: 5, h0: 0, h1: 2.2, prof: 'qp', col: 'coral' },
   { id: 'spineW', zone: 1, type: 'ramp', x0: 9, z0: -14, x1: 14, z1: -14, w: 10, h0: 0, h1: 1.6, prof: 'lin', col: 'ice' },
-  { id: 'spineE', zone: 1, type: 'ramp', x0: 19, z0: -14, x1: 14, z1: -14, w: 10, h0: 0, h1: 1.6, prof: 'lin', col: 'ice' },
+  { id: 'spineE', zone: 1, type: 'ramp', x0: 19, z0: -14, x1: 14, z1: -14, w: 10, h0: 0, h1: 1.6, prof: 'lin', col: 'ice', noCope: true },
   { id: 'hpW', zone: 1, type: 'ramp', x0: -16, z0: 14, x1: -20, z1: 14, w: 16, h0: 0, h1: 3, prof: 'qp', col: 'hp' },
   { id: 'hpE', zone: 1, type: 'ramp', x0: -12, z0: 14, x1: -8, z1: 14, w: 16, h0: 0, h1: 3, prof: 'qp', col: 'hp' },
   { id: 'chalet', zone: 1, type: 'box', x0: -30, x1: -22, z0: -10, z1: -2, h: 5, col: 'chalet' },

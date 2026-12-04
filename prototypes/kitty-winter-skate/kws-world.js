@@ -106,7 +106,7 @@ function rampMesh(ms, s) {
   back(1, hs[steps], false); back(0, hs[0], true);
   // coping pipe along the high edge
   const T = window.THREE, hi = hs[steps] >= hs[0] ? 1 : 0, hh = Math.max(hs[0], hs[steps]);
-  if (hh > 0.8 && ice) {
+  if (s.noCope) { /* a spine: its twin ramp carries the one coping on the shared ridge */ } else if (hh > 0.8 && ice) {
     // rounded steel coping with a bright top highlight
     const e = at(hi, 0, hh), ry = Math.atan2(ux, uz);
     ms.put(shape(T.CylinderGeometry, 0.22, 0.22, s.w + 0.1, 18), M(e[0], e[1] + 0.06, e[2], 0, ry, Math.PI / 2), (x, y, z, nx, ny) => (ny > 0.55 ? C('#ffffff') : ny > -0.2 ? C('#ffe3cc') : C('#7d6bb8')));
@@ -127,23 +127,26 @@ function boxMesh(ms, x0, x1, z0, z1, y0, y1, col, topCol) {
   ms.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], c.clone().multiplyScalar(0.9));
 }
 
+const postsAt = new Set(); // rail ends that meet (crane rail and spiral rail) share one post, not two in the same place
 function railMesh(ms, r) {
   const T = window.THREE, cols = RAIL_COLS[r.col].map(C);
   for (let k = 0; k < r.pts.length - 1; k++) {
     const a = r.pts[k], b = r.pts[k + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.round(len / 0.5));
-    const tube = new T.CylinderGeometry(0.11, 0.11, len / n + 0.01, 10, 1, true); // one stripe shape per rail piece
+    // one stripe shape per rail piece; neighbours overlap 1 cm, so every other stripe is 2 mm fatter: no shared surface (z-fight)
+    const tube = new T.CylinderGeometry(0.11, 0.11, len / n + 0.01, 10, 1, true), tube2 = new T.CylinderGeometry(0.112, 0.112, len / n + 0.01, 10, 1, true);
     for (let i = 0; i < n; i++) {
       const t0 = i / n, t1 = (i + 1) / n, p0 = a.map((v, j) => v + (b[j] - v) * t0), p1 = a.map((v, j) => v + (b[j] - v) * t1);
       const mid = p0.map((v, j) => (v + p1[j]) / 2), dir = new T.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).normalize();
       const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), dir), m = new T.Matrix4().compose(new T.Vector3(mid[0], mid[1] - 0.06, mid[2]), q, new T.Vector3(1, 1, 1));
-      ms.put(tube, m, cols[(i + k * 7) % cols.length]);
+      ms.put(i % 2 ? tube2 : tube, m, cols[(i + k * 7) % cols.length]);
     }
-    tube.dispose();
+    tube.dispose(); tube2.dispose();
     // posts
     const posts = Math.max(2, Math.round(len / 4));
     for (let i = 0; i <= posts; i++) {
       const t = i / posts, p = a.map((v, j) => v + (b[j] - v) * t);
       if (k > 0 && i === 0) continue;
+      const pk = Math.round(p[0] * 10) + ',' + Math.round(p[2] * 10); if (postsAt.has(pk)) continue; postsAt.add(pk);
       ms.put(shape(T.CylinderGeometry, 0.07, 0.09, p[1], 8), M(p[0], p[1] / 2 - 0.1, p[2]), C(PAL.navy));
       ms.put(shape(T.CylinderGeometry, 0.22, 0.26, 0.08, 10), M(p[0], 0.04, p[2]), C(PAL.navy));
     }
@@ -162,7 +165,7 @@ function pineGeo(ms, x, y, z, s) {
 // ---- landmark builders (all into one zone mesher)
 function houseMesh(ms) {
   const T = window.THREE;
-  boxMesh(ms, -7, 7, -34, -26, 0, 4.0, '#2aa7c8');
+  boxMesh(ms, -7, 7, -34, -26.03, 0, 4.0, '#2aa7c8'); // front tucked 3 cm behind the drop-in ramp's back wall
   boxMesh(ms, -7.2, 7.2, -34.2, -25.8, 4.0, 4.2, PAL.white);
   for (let i = -2; i <= 2; i++) { boxMesh(ms, i * 2.6 - 0.7, i * 2.6 + 0.7, -25.95, -25.85, 1.4, 2.8, PAL.window); boxMesh(ms, i * 2.6 - 0.8, i * 2.6 + 0.8, -25.9, -25.75, 1.3, 1.4, PAL.white); }
   boxMesh(ms, -1, 1, -25.9, -25.7, 0, 1.2, PAL.coral);
@@ -229,7 +232,7 @@ function craneMesh(ms) {
 function megaSupports(ms) {
   const T = window.THREE;
   for (let z = 44; z <= 56; z += 4) { const h = 9.5 * (58 - z) / 16; ms.put(shape(T.BoxGeometry, 0.3, h, 0.3), M(-3.6, h / 2, z), C(PAL.navy)); ms.put(shape(T.BoxGeometry, 0.3, h, 0.3), M(3.6, h / 2, z), C(PAL.navy)); }
-  ms.put(shape(T.BoxGeometry, 7.6, 0.6, 0.4), M(0, 9.3, 41.8), C(PAL.gold));
+  ms.put(shape(T.BoxGeometry, 7.6, 0.6, 0.36), M(0, 9.3, 41.8), C(PAL.gold)); // back face 2 cm short of the ramp wall (no shared plane)
   // flags on top
   for (const x of [-3.4, 3.4]) { ms.put(shape(T.CylinderGeometry, 0.05, 0.05, 2.4, 6), M(x, 10.7, 42.2), C(PAL.white)); ms.put(shape(T.BoxGeometry, 0.02, 0.6, 0.9), M(x, 11.6, 42.65), C(x < 0 ? PAL.pink : PAL.gold)); }
 }
@@ -558,7 +561,7 @@ export class SnowPark {
 
   /** Benches, lamps, gift boxes and snowmen so no area looks empty. */
   buildZone(zone) {
-    const T = window.THREE, ms = new Mesher();
+    const T = window.THREE, ms = new Mesher(); postsAt.clear();
     for (const s of SURFACES) {
       if (s.zone !== zone) continue;
       if (s.type === 'ramp') rampMesh(ms, s);
@@ -567,7 +570,7 @@ export class SnowPark {
     for (const r of RAILS) if (r.zone === zone) railMesh(ms, r);
     if (zone === 1) { houseMesh(ms); chaletMesh(ms); globeBase(ms); this.fence(ms); this.decor(ms, 1); }
     if (zone === 2) { craneMesh(ms); this.decor(ms, 2); this.waterfallRock(ms); }
-    if (zone === 3) { megaSupports(ms); soccerMesh(ms); boxMesh(ms, -12, -6, 60, 64, 0, 3.5, PAL.chalet, PAL.white); this.decor(ms, 3); }
+    if (zone === 3) { megaSupports(ms); soccerMesh(ms); this.decor(ms, 3); } // the lodge box comes from SURFACES (a second copy here doubled every face)
     const mesh = new T.Mesh(ms.build(), this.mat); mesh.castShadow = true; mesh.receiveShadow = true; this.keep(mesh.geometry);
     this.add(mesh, zone); this['zone' + zone] = mesh;
     if (ms.rim) {
@@ -644,11 +647,11 @@ export class SnowPark {
     // letters M E O W
     const lm = this.keep(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.5, emissive: '#ffae1a', emissiveIntensity: 0.5 }));
     this.letters = LETTERS.map((L) => {
-      const ms = new Mesher(), gold = C('#ffd23f'), bar = (x, y, w, h, rz = 0) => ms.put(shape(T.BoxGeometry, w, h, 0.32), M(x, y, 0, 0, 0, rz), gold);
-      if (L.l === 'M') { bar(-0.6, 0, 0.3, 1.6); bar(0.6, 0, 0.3, 1.6); bar(-0.28, 0.25, 0.28, 1.0, 0.5); bar(0.28, 0.25, 0.28, 1.0, -0.5); }
-      if (L.l === 'E') { bar(-0.45, 0, 0.3, 1.6); bar(0, 0.65, 1.0, 0.3); bar(-0.05, 0, 0.8, 0.28); bar(0, -0.65, 1.0, 0.3); }
+      const ms = new Mesher(), gold = C('#ffd23f'), bar = (x, y, w, h, rz = 0, d = 0.3) => ms.put(shape(T.BoxGeometry, w, h, d), M(x, y, 0, 0, 0, rz), gold); // uprights 0.34 deep, joined bars 0.3: no two front faces share a plane
+      if (L.l === 'M') { bar(-0.6, 0, 0.3, 1.6, 0, 0.34); bar(0.6, 0, 0.3, 1.6, 0, 0.34); bar(-0.28, 0.25, 0.28, 1.0, 0.5); bar(0.28, 0.25, 0.28, 1.0, -0.5); }
+      if (L.l === 'E') { bar(-0.45, 0, 0.3, 1.64, 0, 0.34); bar(0, 0.65, 1.0, 0.3); bar(-0.05, 0, 0.8, 0.28); bar(0, -0.65, 1.0, 0.3); }
       if (L.l === 'O') ms.put(shape(T.TorusGeometry, 0.62, 0.17, 10, 28), M(0, 0, 0, 0, 0, 0, 0.85, 1.1, 1), gold);
-      if (L.l === 'W') { bar(-0.62, 0.05, 0.28, 1.6, -0.22); bar(0.62, 0.05, 0.28, 1.6, 0.22); bar(-0.2, -0.1, 0.26, 1.2, 0.35); bar(0.2, -0.1, 0.26, 1.2, -0.35); }
+      if (L.l === 'W') { bar(-0.62, 0.05, 0.28, 1.6, -0.22, 0.34); bar(0.62, 0.05, 0.28, 1.6, 0.22, 0.34); bar(-0.2, -0.1, 0.26, 1.2, 0.35); bar(0.2, -0.1, 0.26, 1.2, -0.35); }
       ms.put(shape(T.TorusGeometry, 1.05, 0.05, 6, 32), M(0, 0, 0), C('#fff3b0'));
       const mesh = new T.Mesh(this.keep(ms.build()), lm); mesh.position.set(L.x, L.y, L.z); this.add(mesh);
       mesh.add(this.halo('#ffd65a', 3.6)); // soft gold glow so letters pop against the snow and sky
