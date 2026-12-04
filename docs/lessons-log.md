@@ -1797,3 +1797,13 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     the view tilts up 0.15 rad after `lookAt` (tour landing eases into the same tilt) so the hero and bridge sit just
     above the controls. *Rule:* on a phone the hero sits in the lower half, just above the thumb controls; one
     message on screen at a time; the info column stays under about a fifth of the screen height.
+
+231. **A goal line is not a stuck detector; skip must not remove the help** (player-guidance audit, 4 Dec 2026).
+    *Broke:* on the 4 private games a player who stopped touching for 12 s got no new help in 3 of 4 (HoloPop,
+    Sunset, Kitty); HoloPop's Skip on step 1 left the pack screen with no hand at all; Dish's out-of-trips card only
+    said "Tap Next Load"; Kitty's bail says only "Oops!". *Root cause:* the FTUE rule and gate checked that guidance
+    exists after the tutorial (a goal line or a trail), not that help reacts when the player is stuck or fails.
+    *What worked:* Dish's idle hand (6 s, small, animated, taps pass, gone on the next move). *Rule:* every private game
+    (not Jelly) and every new game has a stuck detector that escalates and clears on action, and every fail state
+    names the fix (`.claude/rules/player-guidance.md`); guarded by `tools/guidance-check.js` (self-test fixtures
+    `tools/fixtures/guidance/`) and the red-team "Guidance and retention" lines.
