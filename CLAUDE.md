@@ -214,10 +214,14 @@ auto-sync):
   lapor kamu kalo ada apa2 biar fast response" (03:36 WIB). Every thread tells the coordinator right away whenever
   anything happens: a blocker, an error, a CI failure, a delay, a usage limit, a decision needed, or a publish (and
   its live result), so the coordinator can respond fast. A one-line report is enough; don't hold it for the next result. Reconfirmed 2 Dec 2026, 02:52 WIB: "semua thread wajib lapor ke kamu biar bisa kamu awasin langsung" (every thread reports to the coordinator so it can watch them directly); scheduled-task runs bound to a thread report their events and any failure or usage-limit gap the same way.
-- **The team runs GitHub itself (Larisha, 30 Nov 2026).** Her words: "pokoknya github juga kalian para top pakar
-  super jenius yang atur kalo ada masalah" (03:42 WIB). CI failures, merge conflicts, stuck or draft PRs and
-  auto-merge are fixed by the thread or the coordinator without asking her, and reported to the coordinator. The
-  repo's CI and safety rules still hold: fix root causes, never skip or disable a test, never force-push shared history.
+- **The team runs GitHub itself (Larisha, 30 Nov 2026; automated 4 Dec 2026 — `.claude/rules/github-autonomy.md`).**
+  Her words: "pokoknya github juga kalian para top pakar super jenius yang atur kalo ada masalah" (03:42 WIB). CI
+  failures, merge conflicts, stuck or draft PRs and auto-merge are handled automatically first (`pr-keeper.yml` syncs
+  `BEHIND` PRs, resolves append-only `docs/lessons-log.md`/`rsi-scoreboard.md` conflicts via `tools/lessons-merge.mjs`,
+  and cleans merged orphan branches; `rsi-daily.yml` + `tools/github-rsi.mjs` measure 24 h health and roll up drop-in
+  lessons from `docs/lessons/`). Parallel threads drop new lessons in `docs/lessons/YYYY-MM-DD-<slug>.md` so PRs never
+  collide on `docs/lessons-log.md`. `Ruleset 28565636` stays strict: fix root causes, never skip tests, never force-push
+  shared history.
 - **Coordinator decides for waiting threads.** When a thread waits on an
   approval, a choice or a review, the coordinator makes that call itself, on
   the AAA expert team's best recommendation, without asking Larisha.
