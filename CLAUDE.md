@@ -250,11 +250,19 @@ auto-sync):
   minutes means stop and report one recommendation; on a noisy cloud host never poll perf, the real-phone check
   decides; pre-check inputs (exact title with punctuation) before any generate step; two rounds without progress means
   decide, not loop; a report is result + proof + one next step. Full rule: `.claude/rules/thread-efficiency.md` 8.
-- **One game at a time (Larisha, 4 Dec 2026).** Her words: "kalo kerja jangan paralel, fokus 1 game dulu sampe tuntas,
-  ambil pelajarannya, baru lanjut ke game selanjutnya dengan knowledge terbaru" (20:57 WIB). Games are worked one after
-  another, not in parallel: one game to done (ready to publish), its lessons written to
-  `.claude/rules/learn-from-findings.md` ("One game at a time"), then the next game starts from them. Order set 4 Dec:
-  Dish Stack Frenzy, then Kitty Winter Skate.
+- **One game at a time, finished, then the next (Larisha, 4 Dec 2026, MANDATORY).** Her words: "bisa gak kita kalo
+  kerja jangan paralel, fokus 1 game dulu sampe tuntas, ambil pelajarannya, baru lanjut ke game selanjutnya dengan
+  knowledge terbaru" (20:57 WIB). Game work is not run in parallel: one game is active at a time and is finished
+  (draft passes every gate, coordinator review, publish or her greenlight request) before the next starts. Its
+  lessons are written the same round (`.claude/rules/learn-from-findings.md`) and the next game's brief starts from
+  them and the newest digest. Urgent fixes on a live game may interrupt; studio tooling (gates, rules, daily RSI) is
+  not game work. Full rule: `.claude/rules/thread-efficiency.md` 9.
+- **SATSET: fast workflow (Larisha, 4 Dec 2026, MANDATORY).** Her words: "aku mau workflow kita satset" (21:14 WIB).
+  Tiered QA: a fix runs only the gates for what it changed (change-type table in `.claude/rules/thread-efficiency.md`
+  10); the full suite runs once, right before publish. FPS and feel are decided by her ~1 minute real-phone play, not
+  cloud perf polling. One game = one thread that works on its own; the coordinator reviews only the final shots and
+  publishes. One end report: what changed + one link to try. Target: a playable draft in 1-2 h per game. This changes
+  when gates run, never their thresholds.
 - **Default volume is 100% (Larisha, 4 Dec 2026).** Her words: "volume wajib 100%" (21:30 WIB). Every game starts with
   music and SFX at full volume (bus gains 1.0, not muted), also after a progress reset; loudness is kept safe by a
   limiter on the master, not by lowering the default. A saved mute choice of the player is kept.

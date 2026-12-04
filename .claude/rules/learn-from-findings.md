@@ -21,6 +21,13 @@ or Larisha herself. For each one, before the round is called done:
 4. **Spread it**: project memory "Lessons" gets the one-line form; the coordinator names the relevant lessons in every
    thread brief.
 
+## Close-out: one game finished, then the next
+
+One game is worked at a time (`.claude/rules/thread-efficiency.md` 9). When it is finished, before the next game
+starts: every finding of that game has its lesson and guard per the loop above, a drop-in lesson
+(`docs/lessons/YYYY-MM-DD-<game>-closeout.md`) lists what to repeat and what to avoid on the next game, and the next
+game's brief cites it.
+
 ## Shared gates stay consistent
 
 - Never loosen an existing gate to make a game pass. A game that legitimately differs (an ice game that glides) sets a

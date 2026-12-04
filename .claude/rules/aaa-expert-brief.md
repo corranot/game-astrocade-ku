@@ -10,9 +10,9 @@ perspective. caveman and ponytail stay at `ultra` (with leanrea).
   audio, UX, QA, retention), each judging from its own craft.
 - **CONTEXT**: game, id, live state, relevant `[SEEN]` facts with sources, and the
   rows of the newest `docs/knowledge/*-digest.md` that apply to this game (by section
-  number), so known techniques are not re-discovered.
-  It also names the lessons of the game finished just before (`.claude/rules/learn-from-findings.md`, "One game at a
-  time"): one game at a time, each starting from the last one's root causes and checks.
+  number), so known techniques are not re-discovered, and the close-out lesson of the
+  last finished game (`docs/lessons/*-closeout.md`); one active game at a time
+  (`.claude/rules/thread-efficiency.md` 9).
 - **GOAL**: one outcome, judged by its effect on plays (web and app).
 - **CONSTRAINTS**: owner rules that apply, evidence labels, publish rules.
 - **TASKS**: numbered, smallest set that fully reaches the goal.
@@ -26,3 +26,7 @@ perspective. caveman and ponytail stay at `ultra` (with leanrea).
 - **DONE-WHEN**: one measurable target plus a timebox (for example "joystick gate PASS on
   draft X, 90 min"); anything unrun is `NOT ASSESSED`. Stuck 30 min or two rounds without
   progress: stop and report one recommendation (`.claude/rules/thread-efficiency.md` 8).
+- **GATES (SATSET)**: name the change type and its gates from the table in
+  `.claude/rules/thread-efficiency.md` 10; full suite once, right before publish; FPS/feel
+  by her ~1 min phone play. Default timebox: playable draft in 1-2 h. The thread works
+  without check-ins and sends one end report (what changed + one link to try).

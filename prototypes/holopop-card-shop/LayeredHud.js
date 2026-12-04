@@ -23,6 +23,9 @@ export function img(id, cls = '') {
   return u ? `<img class="${cls}" src="${u}" alt="" draggable="false" onerror="this.style.visibility='hidden'">` : ''; // a failed load never shows a broken-image frame
 }
 
+/** Where a gesture hand starts on its target: a drag starts at the card (the bottom of the path) and runs up. */
+const handY = (r, g) => (g === 'drag' ? r.y + r.h - (r.cardH || r.h * 0.4) * 0.5 : r.y + (g === 'swipe' ? r.h * 0.5 : r.h * 0.35));
+
 export class Hud {
   constructor(ui, audio) {
     this.ui = ui;
@@ -315,13 +318,14 @@ export class Hud {
     this.T.appendChild(sk);
     this.tap(sk, () => onSkip && onSkip());
     this.ui.classList.toggle('tut-below', below);
+    this.ui.classList.toggle('tut-drag', step.g === 'drag'); // the drag lesson hides the buttons it replaces, so its tip never sits on them
     this.goalEl.style.visibility = 'hidden'; // the tip says the same thing while the spotlight is on
     this.follow();
   }
   unspot() {
     this.T.innerHTML = '';
     this.spotFn = null;
-    this.ui.classList.remove('tut-below');
+    this.ui.classList.remove('tut-below', 'tut-drag');
     this.goalEl.style.visibility = this.chromeOn === false ? 'hidden' : '';
   }
   follow() {
@@ -351,8 +355,9 @@ export class Hud {
     if (this.handEl) {
       const h = this.handEl;
       h.style.setProperty('--sw', `${Math.round(r.w)}px`);
-      h.style.left = `${r.x + r.w / 2}px`;
-      h.style.top = `${r.y + (this.handEl.classList.contains('g-swipe') ? r.h * 0.5 : r.h * 0.35)}px`; // tap hand sits in the upper target so it never covers a label under it
+      h.style.left = `${r.cardX != null ? r.cardX : r.x + r.w / 2}px`;
+      h.style.top = `${handY(r, this.handEl.classList.contains('g-swipe') ? 'swipe' : this.handEl.classList.contains('g-drag') ? 'drag' : 'tap')}px`; // tap hand sits in the upper target so it never covers a label under it
+      h.style.setProperty('--dh', `${Math.round(r.h - (r.cardH || 0) * 0.5)}px`);
     }
     const sk = this.T.querySelector('.skip');
     // skip sits at the top edge opposite the tip so it never covers the target
@@ -383,8 +388,9 @@ export class Hud {
     if (!r) return;
     const h = box.querySelector('.hint-hand'), sp = box.querySelector('.hint-spot'), tip = box.querySelector('.hint-tip');
     h.style.setProperty('--sw', `${Math.round(r.w)}px`);
-    h.style.left = `${r.x + r.w / 2}px`;
-    h.style.top = `${r.y + (g === 'swipe' ? r.h * 0.5 : r.h * 0.35)}px`;
+    h.style.left = `${r.cardX != null ? r.cardX : r.x + r.w / 2}px`;
+    h.style.top = `${handY(r, g)}px`;
+    h.style.setProperty('--dh', `${Math.round(r.h - (r.cardH || 0) * 0.5)}px`);
     if (sp) Object.assign(sp.style, { left: `${r.x - 10}px`, top: `${r.y - 10}px`, width: `${r.w + 20}px`, height: `${r.h + 20}px` });
     if (tip) {
       const H = this.ui.clientHeight, W = this.ui.clientWidth, th = tip.offsetHeight, tw = tip.offsetWidth;

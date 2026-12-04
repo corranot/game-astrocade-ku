@@ -101,6 +101,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
       the spotlight has a sharp edge and the dim outside keeps the scene readable (lesson 2026-12-04-ftue-goal-said-twice).
 - [ ] **No empty meters**: every progress bar on the HUD shows a visible fill and its number (for example 5/70), even
       at zero progress; an empty grey slot reads as broken (same lesson).
+- [ ] **Every drag finishes without a lift**: a drag-and-drop (card to visitor, card to stand or lane) also lands when the
+      finger's lift never arrives: held still over its lit place it drops by itself, and the next press drops it too.
+      Each drop place lights up with a label while a card is in the hand (lesson drop-in 2026-12-04-holopop-drag-drop).
 - [ ] Text on a flashing, pulsing or glowing surface keeps contrast >= 3:1 at the animation's brightest frame, not only at rest (Kitty goal flash, 2026-12-04-kitty-goal-flash-contrast).
 
 - [ ] **One action per press (no ghost touch)**: hold every menu, buy and Next button about 1 s before lifting; it
