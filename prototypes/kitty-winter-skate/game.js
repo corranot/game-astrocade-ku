@@ -173,7 +173,7 @@ class KittySkateApp {
    * geometry. Each program costs a compile, on the first frame or, worse, mid-play when the object first comes into view.
    */
   unifyPrograms() {
-    const T3 = window.THREE, base = T3.Material.prototype.onBeforeCompile;
+    const T3 = window.THREE, base = new T3.Material().onBeforeCompile; // the shared default: a material with its own hook is left alone
     this.scene.traverse((o) => {
       const m = o.material; if (!o.isMesh || !m || Array.isArray(m) || m.type !== 'MeshStandardMaterial' || m.onBeforeCompile !== base) return;
       let g = o.geometry;
