@@ -77,7 +77,9 @@ export class Carousel {
     this.horses = [new T.InstancedMesh(hp.body, kitMaterial(mats.gloss), 8), new T.InstancedMesh(hp.saddle, mats.gloss, 8)];
     const bodyCols = [0xfff6ea, 0xffe1ec, 0xe6f4ff, 0xfff1c8, 0xf4e8ff, 0xe8fff0, 0xfff6ea, 0xffe8d6], sad = [0xd81b3c, 0x18c2b4, 0x8b5cf6, 0xff7a3a];
     for (let i = 0; i < 8; i++) { this.horses[0].setColorAt(i, new T.Color(bodyCols[i])); this.horses[1].setColorAt(i, new T.Color(sad[i % 4])); }
-    for (const im of this.horses) { im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
+    // one fixed sphere around the whole horse ring, so the ride is culled when the camera looks away (it was drawn every frame)
+    const ring = new T.Sphere(new T.Vector3(0, C.top + 1.35, 0), C.r + 1.8);
+    for (const im of this.horses) { im.castShadow = true; im.boundingSphere = ring; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
     this._o = new T.Object3D();
     this.update(0, 0);
   }

@@ -70,7 +70,9 @@ export class FerrisWheel {
     this.cabins = [new T.InstancedMesh(this.cabinGeo.body, kitMaterial(mats.gloss), n), new T.InstancedMesh(this.cabinGeo.glass, mats.glass, n)];
     const cols = [0xff5a5f, 0xffb400, 0x18c2b4, 0xff7ac6, 0x8b5cf6, 0x34d399];
     for (let i = 0; i < n; i++) this.cabins[0].setColorAt(i, new T.Color(cols[i % 6]));
-    for (const im of this.cabins) { im.castShadow = im !== this.cabins[1]; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
+    // one fixed sphere around the whole wheel, so the cabins are culled when the camera looks away
+    const wheel = new T.Sphere(new T.Vector3(0, F.hub, 0), F.R + 1.8);
+    for (const im of this.cabins) { im.castShadow = im !== this.cabins[1]; im.boundingSphere = wheel; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
     this.cabins[1].renderOrder = 2;
     this.dockPos = new T.Vector3(F.x, 0, F.z + 3.4);
     this._o = new T.Object3D(); this.rideCabin = -1;

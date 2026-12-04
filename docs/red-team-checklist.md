@@ -26,6 +26,9 @@ Add a line (with its lesson number) every time review or red team finds somethin
 | edgeon | HUD icons flipped edge-on by a looping rotateY animation | 220 |
 | hand | FTUE hand covering the target's label | 218 |
 | framed | hero out of frame after the FTUE | 220 |
+| readable | hero buried in its own aura or effect during the FTUE (only glow, ring, motes on the first step) | ftue-first-step-review |
+| twice | the same goal said twice beside one control (bubble + chip); one says it, the other goes quiet | ftue-first-step-review |
+| meaning | a HUD bar whose text alone does not say what it is (an item name needs its icon) | ftue-first-step-review |
 | idle | start tap also triggering gameplay; drift with no input | 220 |
 | coast | hero gliding long after the thumb lifts (an ice game sets `coastMs` in its plan, with the reason) | 220 |
 | ground (WARN) | low idle camera, bottom ~40% empty ground | 218 |
@@ -40,6 +43,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Heavy HUD**: the play view reads first; HUD chrome is light, no stacked opaque slabs.
 - [ ] **Dead bands**: no flat empty strip top or bottom on tall phones (ui-lint FAILs flat ones; textured empty ground is EYE).
 - [ ] **Cut edges**: no cabinet, prop, panel or popup cut by the screen edge.
+- [ ] **No stroke seams**: no `-webkit-text-stroke` on game text (seams inside letters); outline with text-shadow or `paint-order: stroke fill` (235).
 - [ ] **Overlapping popups**: one message at a time; no popup over another or over a control.
 - [ ] **Primitive faces and guests**: characters have authored faces, not spheres with dots.
 - [ ] **Garish textures**: palette stays the game's signature, no oversaturated or noisy surfaces.
@@ -73,6 +77,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Every view the player is left in frames the play**: shoot not only the start view but the view after the
       FTUE ends, after each camera beat eases back, and after each panel closes; the hero and the goal are framed in
       each (225; RSI 4 Dec 2026).
+- [ ] Floor tier (potato, sun shadows off) still grounded and detailed: every grounded object (hero, props, trees) has a contact shadow, and the snow/ground by the lens has surface detail, no flat band (lesson drop-in `docs/lessons/2026-12-04-kitty-floor-tier-grounding.md`).
 - [ ] **Fail and stuck screens read fully**: force each fail/loss/out-of-moves screen and idle 25 s on each mode; the
       fix line wraps (no cut text), every hint tip sits inside the screen, and the hand/spotlight point at a visible
       control (lesson 2026-12-04-skip-keeps-help).
@@ -90,6 +95,14 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Hook map honest**: from an empty save with real pacing, something new appears at least every 90 s in the first
       5 min, a next unlock with a progress bar is always on the main screen, and the session-end screen shows the next
       tease, tomorrow's gift and the streak (232).
+
+- [ ] **Every quest target reachable**: walk (no teleport) to every target of every stage from the spawn, the far
+      corners included; a game with placed targets has a reachability unit test (243).
+- [ ] **Phone profile boot**: first frame and tier measured with a mobile UA, `deviceMemory`, DPR 2.75 and 6x CPU,
+      not the desktop default; a phone never starts on the top tier (244).
+- [ ] **Moving rides cull**: an InstancedMesh that animates (rides, trains, cabins) has a fixed bounding sphere
+      over its whole path instead of `frustumCulled = false`, so it is not drawn while the camera looks away
+      (Sunset, 4 Dec; see docs/lessons/2026-12-04-sunset-play-gaps.md).
 
 ## Gate blind spots (EYE, RSI 4 Dec 2026)
 
