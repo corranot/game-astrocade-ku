@@ -100,12 +100,13 @@ const HEAD = { cy: 0.2, rx: 0.3, ry: 0.29, rz: 0.275 }; // head ellipsoid, relat
 function deform(geo, f) {
   const P = geo.attributes.position, N = geo.attributes.normal, e = 1e-3;
   const p = new THREE.Vector3(), n = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Vector3();
-  const dir = (t, out) => out.copy(f(q.copy(p).addScaledVector(t, e))).sub(f(q.copy(p).addScaledVector(t, -e))); // f's change along t
+  const o = new THREE.Vector3();
+  const dir = (t, out) => out.copy(f(q.copy(p).addScaledVector(t, e))).sub(o); // f's change along t (one-sided: 3 calls of f per vertex, not 5)
   for (let i = 0; i < P.count; i++) {
-    p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
+    p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); o.copy(f(q.copy(p)));
     t1.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize(); t2.crossVectors(n, t1);
     dir(t1, a); dir(t2, b); const nn = a.cross(b); if (nn.lengthSq() > 1e-20) n.copy(nn).normalize();
-    const o = f(p.clone()); P.setXYZ(i, o.x, o.y, o.z); N.setXYZ(i, n.x, n.y, n.z);
+    P.setXYZ(i, o.x, o.y, o.z); N.setXYZ(i, n.x, n.y, n.z);
   }
   return geo;
 }
@@ -140,10 +141,12 @@ function chainW(y) {
   return [[CHAIN[CHAIN.length - 1][0], 1]];
 }
 /** Keeps the 4 biggest influences, merged by bone and normalised. */
-function norm4(list) {
-  const m = new Map(); for (const [b, w] of list) if (w > 1e-4) m.set(b, (m.get(b) || 0) + w);
-  const top = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, x) => a + x[1], 0) || 1;
-  return top.map(([b, w]) => [b, w / sum]);
+function norm4(list) { // no Map, spread or sort per vertex: it runs for every skinned vertex at boot
+  const bs = [], ws = [];
+  for (let i = 0; i < list.length; i++) { const b = list[i][0], w = list[i][1]; if (!(w > 1e-4)) continue; const k = bs.indexOf(b); if (k < 0) { bs.push(b); ws.push(w); } else ws[k] += w; }
+  for (let i = 1; i < bs.length; i++) for (let j = i; j > 0 && ws[j] > ws[j - 1]; j--) { const tb = bs[j], tw = ws[j]; bs[j] = bs[j - 1]; ws[j] = ws[j - 1]; bs[j - 1] = tb; ws[j - 1] = tw; } // stable, heaviest first
+  const n = Math.min(4, bs.length); let sum = 0; for (let i = 0; i < n; i++) sum += ws[i]; sum = sum || 1;
+  const out = []; for (let i = 0; i < n; i++) out.push([bs[i], ws[i] / sum]); return out;
 }
 /** Torso: the spine chain, with the shoulder tops following the clavicles. */
 function torsoW(v) {
@@ -169,17 +172,17 @@ function mergeSkinned(parts, bind, sy = 1) {
   let nv = 0, ni = 0;
   for (const p of parts) { nv += p.geo.attributes.position.count; ni += icount(p.geo); }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), idx = new Uint32Array(ni);
-  const v = new THREE.Vector3(), n = new THREE.Vector3(), w = new THREE.Vector3(), nm = new THREE.Matrix3();
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), w = new THREE.Vector3(), vc = new THREE.Vector3(), nm = new THREE.Matrix3();
   let vo = 0, io = 0;
   for (const p of parts) {
     const g = p.geo, P = g.attributes.position, N = g.attributes.normal, M = bind[p.bone]; nm.getNormalMatrix(M);
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
-      const c = p.color(v, n); col.set([c.r, c.g, c.b], (vo + i) * 3);
-      const ww = p.weights(v.clone());
-      w.copy(v); w.y *= sy; w.applyMatrix4(M); pos.set([w.x, w.y, w.z], (vo + i) * 3); // shorter builds squash the body
+      const o = (vo + i) * 3, c = p.color(v, n); col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
+      const ww = p.weights(vc.copy(v));
+      w.copy(v); w.y *= sy; w.applyMatrix4(M); pos[o] = w.x; pos[o + 1] = w.y; pos[o + 2] = w.z; // shorter builds squash the body
       n.y /= sy; for (let k = 0; k < ww.length; k++) { si[(vo + i) * 4 + k] = ww[k][0]; sw[(vo + i) * 4 + k] = ww[k][1]; }
-      n.applyMatrix3(nm).normalize(); nor.set([n.x, n.y, n.z], (vo + i) * 3);
+      n.applyMatrix3(nm).normalize(); nor[o] = n.x; nor[o + 1] = n.y; nor[o + 2] = n.z;
     }
     for (let i = 0; i < icount(g); i++) idx[io + i] = (g.index ? g.index.getX(i) : i) + vo;
     vo += P.count; io += icount(g); g.dispose();
@@ -203,9 +206,9 @@ function mergeRigid(items) {
     const g = it.g, P = g.attributes.position, N = g.attributes.normal, M = it.m || new THREE.Matrix4(); nm.getNormalMatrix(M);
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
-      const c = typeof it.col === 'function' ? it.col(v, n) : it.col; col.set([c.r, c.g, c.b], (vo + i) * 3);
+      const o = (vo + i) * 3, c = typeof it.col === 'function' ? it.col(v, n) : it.col; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b;
       v.applyMatrix4(M); n.applyMatrix3(nm).normalize();
-      pos.set([v.x, v.y, v.z], (vo + i) * 3); nor.set([n.x, n.y, n.z], (vo + i) * 3);
+      pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z; nor[o] = n.x; nor[o + 1] = n.y; nor[o + 2] = n.z;
     }
     for (let i = 0; i < icount(g); i++) idx[io + i] = (g.index ? g.index.getX(i) : i) + vo;
     vo += P.count; io += icount(g); g.dispose();
@@ -417,6 +420,7 @@ export function buildChibi(look = {}) {
   const mesh = new THREE.SkinnedMesh(geo, mats.body); mesh.castShadow = true; mesh.frustumCulled = false;
   mesh.add(list[0]);
   const skeleton = new THREE.Skeleton(list); mesh.bind(skeleton);
+  mesh.boundingSphere = geo.boundingSphere.clone(); // preset (already padded for poses): the depth sort would otherwise pose every vertex once on the first frame
   group.add(mesh);
   const meshes = [mesh];
 
@@ -440,7 +444,7 @@ export function buildChibi(look = {}) {
       cparts.push(part(new THREE.TorusGeometry(0.062, 0.022, 8, 18).rotateX(Math.PI / 2).translate(0, -0.265, 0), iArm[s], (v) => armW(v, s), (v, n) => trim.clone().multiplyScalar(ao(n, 0.15)))); // cuff
     }
     const cm = new THREE.SkinnedMesh(mergeSkinned(cparts, bind, PR.body), mats.body); cm.castShadow = true; cm.frustumCulled = false;
-    cm.bind(skeleton, mesh.bindMatrix); group.add(cm); meshes.push(cm);
+    cm.bind(skeleton, mesh.bindMatrix); cm.boundingSphere = mesh.boundingSphere; group.add(cm); meshes.push(cm);
   }
 
   // ---- rigid head parts on the head bone

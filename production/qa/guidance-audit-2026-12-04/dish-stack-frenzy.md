@@ -15,3 +15,17 @@ animated, 1.5% of the screen, taps pass, goal line stays, gone after the tapped 
    show what waits (vault ready, streak day, weekly rank) in one toast.
 4. **P2: Hand only in the play phase after the tutorial.** Menus (Upgrades, Sets) have no first-time spotlight per
    system (G1.4) `[CODE guide()]` `[INFERRED]`.
+
+## Fixes (recheck thread, 4 Dec 2026)
+
+guidance-check: **PASS**, escalates (hand at 4 s -> spotlight ring + tip at 15 s). Fail hook unchanged
+(`window.__game.afterEnd("wrap")`). Code: branch `claude/project-thread-m0ysxu`.
+
+1. **P1 fixed: the out-of-trips card gives the fix.** It shows the near miss ("11 dishes left: so close!"), one how-to
+   line ("Bigger stacks save trips: stack 4+ of a kind, then shelf.") and always the **Extra Trips** upgrade with its
+   cost; when it is not affordable it is shown dimmed with how to earn it ("Need 100 more coins: clear loads and daily
+   tasks.") and a tap explains instead of buying. 7 languages.
+2. **P1 fixed: the idle hand escalates.** After 15 s idle a soft spotlight ring dims the kitchen around the dish to tap
+   (or the stack to shelf) with one sentence; the tip is clamped inside the screen; any press clears it. Elements are
+   `guide-spot`, `guide-ring`, `guide-tip`.
+3. P2 (welcome back, per-system first-time spotlight): not in this round.

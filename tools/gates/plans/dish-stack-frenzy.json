@@ -1,1 +1,29 @@
-{ "start": [[304, 455, 800, "ftue-skip"]] }
+{
+ "start": [
+  [
+   304,
+   455,
+   800,
+   "ftue-skip"
+  ]
+ ],
+ "sandboxTiers": [
+  {
+   "name": "pbr",
+   "js": "__game.setLambert(false)"
+  },
+  {
+   "name": "lambert",
+   "js": "__game.setLambert(true)"
+  },
+  {
+   "name": "climb",
+   "js": "(__game.qStep = __game.qTop, __game.wantLambert(false))"
+  },
+  {
+   "name": "floor",
+   "js": "(__game.qStep = 3, __game.wantLambert(true))"
+  }
+ ],
+ "notes": "sandboxTiers: findings-check forces PBR, Lambert, the climb back to the top tier and the floor tier inside the host frame."
+}

@@ -20,7 +20,7 @@ export function fmt(n) {
 
 export function img(id, cls = '') {
   const u = assetUrl(id);
-  return u ? `<img class="${cls}" src="${u}" alt="" draggable="false">` : '';
+  return u ? `<img class="${cls}" src="${u}" alt="" draggable="false" onerror="this.style.visibility='hidden'">` : ''; // a failed load never shows a broken-image frame
 }
 
 export class Hud {
@@ -33,9 +33,8 @@ export class Hud {
       <div class="lb top-bar"></div><div class="lb bot-bar"></div><div class="vig"></div>
       <div class="layer" id="L"></div>
       <div class="top">
-        <div class="pill" id="p-coin">${img('icon_coin', 'ico') || '<span class="ico">🪙</span>'}<span class="v num" id="v-coin">0</span></div>
-        <div class="pill" id="p-flake">${img('icon_flake', 'ico') || '<span class="ico">✨</span>'}<span class="v num" id="v-flake">0</span></div>
-        <div class="pill lvl" id="p-lvl"><span class="star num" id="v-lvl">1</span><span class="xp"><b id="v-xp"></b></span></div>
+        <div class="pill res"><span class="rv" id="p-coin">${img('icon_coin', 'ico') || '<span class="ico">🪙</span>'}<span class="v num" id="v-coin">0</span></span><span class="rv" id="p-flake">${img('icon_flake', 'ico') || '<span class="ico">✨</span>'}<span class="v num" id="v-flake">0</span></span></div>
+        <div class="pill lvl" id="p-lvl"><span class="star num" id="v-lvl">1</span><span class="xp"><b id="v-xp"></b><i class="xpn num" id="v-xpn"></i></span></div>
       </div>
       <div class="goal" id="goal"><span class="gi" id="goal-i">${ico('star')}</span><span class="lbl" id="goal-t"></span></div>
       <div class="side l" id="side-l"></div>
@@ -43,6 +42,7 @@ export class Hud {
       <div class="tabs" id="tabs"></div>
       <div class="sheets" id="S"></div>
       <div class="tut" id="T"></div>
+      <div class="tut guide-help" id="GH"></div>
       <div class="fxl" id="F"></div>`;
     this.L = ui.querySelector('#L');
     this.S = ui.querySelector('#S');
@@ -167,7 +167,8 @@ export class Hud {
     ['#side-l', '#side-r'].forEach((s) => (this.ui.querySelector(s).style.visibility = show ? '' : 'hidden'));
   }
 
-  setCounts(coins, flakes, level, xpFrac) {
+  /** Updates the top-bar numbers; xp/need (when given) are printed on the level bar so it never reads as empty. */
+  setCounts(coins, flakes, level, xpFrac, xp = null, need = null) {
     const set = (k, v, el) => {
       if (this.vals[k] === v) return;
       const grew = this.vals[k] >= 0 && v > this.vals[k];
@@ -196,7 +197,13 @@ export class Hud {
     set('coin', coins, '#v-coin');
     set('flake', flakes, '#v-flake');
     set('lvl', level, '#v-lvl');
-    this.ui.querySelector('#v-xp').style.width = `${Math.round(Math.min(1, xpFrac) * 100)}%`;
+    // a sliver always shows, so a fresh level reads as a bar to fill, not an empty grey slot
+    this.ui.querySelector('#v-xp').style.width = `${Math.max(14, Math.round(Math.min(1, xpFrac) * 100))}%`;
+    if (xp != null && need != null) {
+      // the bar sits in the narrowest pill: the number shrinks as it grows so it never clips
+      const n = this.ui.querySelector('#v-xpn'), s = `${fmt(Math.floor(xp))}/${fmt(need)}`;
+      if (n.textContent !== s) { n.textContent = s; n.style.fontSize = `calc(var(--u)*${s.length <= 5 ? 11 : s.length <= 7 ? 9.5 : 8})`; }
+    }
   }
 
   setGoal(text, icon = '⭐') {
@@ -352,6 +359,40 @@ export class Hud {
     sk.style.top = 'calc(var(--m)*2 + var(--h) + env(safe-area-inset-top,0px))'; // in the goal line's place
     sk.style.left = '50%';
     sk.style.transform = 'translateX(-50%)';
+  }
+
+  /**
+   * Stuck help, never blocking a tap: level 1 pops the goal line and pulses the nudged control, level 2 adds an
+   * animated hand doing the move on the target (swipe, tap or rub), level 3 adds a soft spotlight and one sentence.
+   * Level 0 clears it all. `rect` is a function returning the target's rect (it follows moving targets).
+   */
+  idleHelp(level, rect = null, text = '', g = 'tap', nudged = null) {
+    const box = this.ui.querySelector('#GH');
+    const r = level >= 2 && rect ? rect() : null;
+    const lv = r ? level : Math.min(level, 1);
+    this.goalEl.classList.toggle('hint-pop', lv >= 1);
+    if (this.helpNudged && this.helpNudged !== nudged) this.helpNudged.classList.remove('hint-nudge');
+    this.helpNudged = lv >= 1 ? nudged : null;
+    if (nudged) nudged.classList.toggle('hint-nudge', lv >= 1);
+    const key = lv >= 2 ? `${lv}|${g}|${text}` : '';
+    if (key !== this.helpKey) {
+      this.helpKey = key;
+      box.innerHTML = lv >= 2 ? `${lv >= 3 ? '<div class="hint-spot"></div>' : ''}<div class="hand hint-hand g-${g}"><span class="hint-finger">👆</span></div>${lv >= 3 && text ? `<div class="hint-tip"><span class="lbl">${esc(text)}</span></div>` : ''}` : '';
+      box.innerHTML = iconize(box.innerHTML);
+    }
+    if (!r) return;
+    const h = box.querySelector('.hint-hand'), sp = box.querySelector('.hint-spot'), tip = box.querySelector('.hint-tip');
+    h.style.setProperty('--sw', `${Math.round(r.w)}px`);
+    h.style.left = `${r.x + r.w / 2}px`;
+    h.style.top = `${r.y + (g === 'swipe' ? r.h * 0.5 : r.h * 0.35)}px`;
+    if (sp) Object.assign(sp.style, { left: `${r.x - 10}px`, top: `${r.y - 10}px`, width: `${r.w + 20}px`, height: `${r.h + 20}px` });
+    if (tip) {
+      const H = this.ui.clientHeight, W = this.ui.clientWidth, th = tip.offsetHeight, tw = tip.offsetWidth;
+      let ty = r.y - th - 24;
+      if (ty < H * 0.16) ty = Math.min(H - th - 8, r.y + r.h + 24);
+      tip.style.left = `${Math.max(8, Math.min(W - tw - 8, r.x + r.w / 2 - tw / 2))}px`;
+      tip.style.top = `${ty}px`;
+    }
   }
 
   /** Rect of a DOM element in CSS px relative to the UI root. */

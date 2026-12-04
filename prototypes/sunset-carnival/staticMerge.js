@@ -28,15 +28,30 @@ export function mergeGeos(list) {
   return out;
 }
 
-/** Bakes a transform and a flat vertex colour into a copy of geo (non-indexed geos are fine). */
+/** Bakes a transform and a flat vertex colour into a new geometry (position, normal, uv, color; index shared). Copies
+ *  only those four attributes instead of clone() + applyMatrix4(), which copied and transformed everything twice. */
 export function bake(geo, m, color) {
-  const g = geo.clone(); if (m) g.applyMatrix4(m);
-  if (!g.attributes.normal) g.computeVertexNormals();
-  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-  const n = g.attributes.position.count, c = new Float32Array(n * 3), C = new THREE.Color(color === undefined ? 0xffffff : color);
-  for (let i = 0; i < n; i++) { c[i * 3] = C.r; c[i * 3 + 1] = C.g; c[i * 3 + 2] = C.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
+  const T = THREE; if (!geo.attributes.normal) geo.computeVertexNormals();
+  const p = geo.attributes.position, nA = geo.attributes.normal, uA = geo.attributes.uv, n = p.count;
+  // direct array reads (getX() costs a call + normalization check per component); interleaved data falls back to a copy
+  const flat = (A) => (A.isInterleavedBufferAttribute ? Float32Array.from({ length: A.count * 3 }, (_, k) => A.getComponent(k / 3 | 0, k % 3)) : A.array), pa = flat(p), na = flat(nA);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const e = m ? m.elements : null, nm = m ? new T.Matrix3().getNormalMatrix(m).elements : null, C = new T.Color(color === undefined ? 0xffffff : color);
+  for (let i = 0; i < n; i++) {
+    const o = i * 3, x = pa[o], y = pa[o + 1], z = pa[o + 2], a = na[o], b = na[o + 1], c = na[o + 2];
+    if (e) {
+      const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+      pos[o] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[o + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[o + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+      let u = nm[0] * a + nm[3] * b + nm[6] * c, v = nm[1] * a + nm[4] * b + nm[7] * c, t = nm[2] * a + nm[5] * b + nm[8] * c; const l = Math.hypot(u, v, t) || 1;
+      nor[o] = u / l; nor[o + 1] = v / l; nor[o + 2] = t / l;
+    } else { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; nor[o] = a; nor[o + 1] = b; nor[o + 2] = c; }
+    col[o] = C.r; col[o + 1] = C.g; col[o + 2] = C.b;
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+  g.setAttribute('uv', uA ? new T.BufferAttribute(Float32Array.from(uA.array.subarray(0, n * 2)), 2) : new T.BufferAttribute(new Float32Array(n * 2), 2));
+  g.setAttribute('color', new T.BufferAttribute(col, 3));
+  if (geo.index) g.setIndex(geo.index.clone());
   return g;
 }
 
@@ -147,8 +162,32 @@ export function toLite(m) {
 }
 
 /** Rounded box via an extruded rounded rectangle (bevelled edges, never a bare cube). */
+const RB = new Map(); // one extruded template per bevel setting; every size is re-placed from it (see roundBox)
 export function roundBox(w, h, d, r = 0.06, seg = 2) {
   if (GEO.lite) seg = 1;
+  // Each vertex coordinate of the extruded box is +-half size + k * r with k fixed by the template (the outline,
+  // bevel and earcut triangulation of a convex outline do not change with size), so a 10x20x30 r=1 template is
+  // extruded once and each box only re-places its vertices: extruding + triangulating every box cost ~5% of boot.
+  // UVs follow from the placed vertices by three's own rule (below).
+  if (!(r > 0) || w <= 2 * r || h <= 2 * r || d <= 2 * r) return roundBoxRaw(w, h, d, r, seg);
+  const key = seg + (GEO.lite ? 'L' : ''); let t = RB.get(key);
+  if (!t) RB.set(key, t = { g: roundBoxRaw(10, 20, 30, 1, seg), half: [5, 10, 15] });
+  const P = t.g.attributes.position.array, n = P.length / 3, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), half = [w / 2, h / 2, d / 2];
+  for (let i = 0; i < n * 3; i++) { const c = i % 3, v = P[i], s = v < 0 ? -1 : 1; pos[i] = s * (half[c] - (t.half[c] - s * v) * r); }
+  // three's own UV rule: caps take (x, y); each wall quad (6 vertices: a b d, b c d) takes x or y by its a-b edge, and
+  // 1 - z before the centring translate
+  const caps = t.g.groups[0].count, zo = (d - 2 * r) / 2;
+  for (let i = 0; i < caps; i++) { uv[i * 2] = pos[i * 3]; uv[i * 2 + 1] = pos[i * 3 + 1]; }
+  for (let q = caps; q + 5 < n; q += 6) {
+    const a = q * 3, b = (q + 1) * 3, useX = Math.abs(pos[a + 1] - pos[b + 1]) < Math.abs(pos[a] - pos[b]);
+    for (let i = q; i < q + 6; i++) { uv[i * 2] = useX ? pos[i * 3] : pos[i * 3 + 1]; uv[i * 2 + 1] = 1 - (pos[i * 3 + 2] + zo); }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', t.g.attributes.normal.clone()); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  for (const gr of t.g.groups) out.addGroup(gr.start, gr.count, gr.materialIndex);
+  return out;
+}
+function roundBoxRaw(w, h, d, r, seg) {
   const T = THREE, s = new T.Shape(), x = -w / 2 + r, y = -h / 2 + r, W = w - 2 * r, H = h - 2 * r;
   s.moveTo(x, y - r); s.lineTo(x + W, y - r); s.quadraticCurveTo(x + W + r, y - r, x + W + r, y); s.lineTo(x + W + r, y + H);
   s.quadraticCurveTo(x + W + r, y + H + r, x + W, y + H + r); s.lineTo(x, y + H + r); s.quadraticCurveTo(x - r, y + H + r, x - r, y + H);
@@ -166,13 +205,14 @@ export function lathe(profile, seg = 16) { return new THREE.LatheGeometry(profil
  * into world space and merged with the others that share its material and shadow flags, so the whole park costs one
  * draw per material. Call once after every landmark is built. Returns how many meshes were folded away.
  */
-export function consolidateStatic(scene) {
+export function consolidateStatic(scene, opts = {}) {
   const T = THREE, buckets = new Map(); scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.userData.merge || !o.visible) return;
     // one batch per material per ~22 m cell: a batch out of view is culled whole instead of drawing the far side of the park
-    const e = o.matrixWorld.elements, cell = Math.floor(e[12] / 22) + ':' + Math.floor(e[14] / 22);
-    const k = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + '@' + cell;
+    // opts.whole (low tier, no shadows): one batch per material for the whole park, fewest draws
+    const e = o.matrixWorld.elements, cell = opts.whole ? '' : Math.floor(e[12] / 22) + ':' + Math.floor(e[14] / 22);
+    const k = o.material.uuid + (opts.whole ? '' : (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '')) + '@' + cell;
     (buckets.get(k) || buckets.set(k, []).get(k)).push(o);
   });
   let folded = 0;
@@ -186,4 +226,161 @@ export function consolidateStatic(scene) {
     scene.add(mesh); folded += list.length - 1;
   }
   return folded;
+}
+
+/**
+ * Low tier: folds each constant Lambert material's colour into its geometry's vertex colours and points the mesh at
+ * one shared white material per shading variant (env map, emissive, side...). Three.js re-uploads every uniform when
+ * the material changes between draws, so ~50 near-identical materials cost far more per frame than their draws.
+ * `live`: materials the game changes at runtime (paint, power, ambience tint); they are left alone.
+ * `tinted`: materials whose colour is the park-wide ambience tint (KIT_MATS, world tinted kit): they share by shading
+ * variant without baking their colour, and the shared one joins KIT_MATS so the ambience keeps tinting it.
+ * Returns the number of meshes moved onto a shared material.
+ */
+export function shareMaterials(scene, live, tinted = new Set()) {
+  const T = THREE, shared = new Map(), geos = new Map(), base = new T.Material(), WHITE = new T.Color(1, 1, 1); let n = 0;
+  const own = (m, k) => Object.hasOwn(m, k);
+  scene.traverse((o) => {
+    const m = o.material, g = o.geometry;
+    if (!o.isMesh || !m || Array.isArray(m) || (live.has(m) && !tinted.has(m)) || m.type !== 'MeshLambertMaterial' || m.transparent || m.alphaTest) return;
+    if (m.map || m.emissiveMap || m.alphaMap || m.lightMap || m.aoMap || m.bumpMap || m.normalMap) return;
+    // the kit hook only masks the instance colour; a merged (non-instanced) kit mesh shares the plain tinted program
+    const kit = own(m, 'customProgramCacheKey') && m.customProgramCacheKey() === 'kit' && !!o.isInstancedMesh;
+    if (!kit && own(m, 'customProgramCacheKey') && m.customProgramCacheKey() === 'kit' && (!tinted.has(m) || !g.attributes.color)) return;
+    const kitFlat = !kit && own(m, 'customProgramCacheKey') && m.customProgramCacheKey() === 'kit';
+    if (kit ? !tinted.has(m) || !g.attributes.color || !g.attributes.rm : !kitFlat && (own(m, 'onBeforeCompile') || m.customProgramCacheKey !== base.customProgramCacheKey)) return;
+    if (!g || !g.attributes.position || g.morphAttributes.position) return;
+    const tn = tinted.has(m), vc = !!m.vertexColors && !!g.attributes.color, C = tn ? WHITE : m.color, ck = C.getHex() + (vc ? 'v' : '');
+    let per = geos.get(g); if (!per) geos.set(g, per = { orig: g.attributes.color ? g.attributes.color.array.slice() : null, by: new Map() });
+    let ng = per.by.get(ck);
+    if (!ng) {
+      ng = per.by.size ? g.clone() : g; const cnt = g.attributes.position.count, col = new Float32Array(cnt * 3);
+      for (let i = 0; i < cnt; i++) { const s = vc && per.orig ? per.orig : null, o3 = i * 3, si = s ? i * (s.length / cnt) : 0; col[o3] = (s ? s[si] : 1) * C.r; col[o3 + 1] = (s ? s[si + 1] : 1) * C.g; col[o3 + 2] = (s ? s[si + 2] : 1) * C.b; }
+      ng.setAttribute('color', new T.BufferAttribute(col, 3)); per.by.set(ck, ng);
+    }
+    const key = [kit ? 'K' : tn ? 'T' : '', m.envMap ? m.envMap.uuid + '/' + m.reflectivity + '/' + m.combine : '', m.emissive.getHex(), m.emissiveIntensity, m.side, m.flatShading, m.fog, m.wireframe, m.depthWrite, m.depthTest, m.polygonOffset, m.toneMapped].join('|');
+    let sm = shared.get(key);
+    // a kit material is already vertex-coloured and tinted: the first one met becomes the shared one (a clone would lose
+    // its shader hook); others get a copy (white, or the tint and a place in KIT_MATS), so meshes made later keep theirs
+    if (!sm) {
+      if (kit) sm = m; else { sm = toLite(m.clone()); sm.vertexColors = true; sm.needsUpdate = true; if (tn) KIT_MATS.push(sm); else sm.color.setRGB(1, 1, 1); }
+      shared.set(key, sm);
+    }
+    o.geometry = ng; o.material = sm; n++;
+  });
+  return n;
+}
+
+/** Plain array of a 1..4-wide attribute (interleaved data copied out once). */
+const flatArr = (A) => (A.isInterleavedBufferAttribute ? Float32Array.from({ length: A.count * A.itemSize }, (_, k) => A.getComponent(k / A.itemSize | 0, k % A.itemSize)) : A.array);
+
+/**
+ * Bakes [geometry, matrix, tint] parts straight into one merged geometry (position, normal, colour = own colour x
+ * tint, plus uv / rm when every part has them): one pass and one copy, where baking each part and merging after
+ * copied every vertex twice.
+ */
+export function mergeBaked(parts, withRM, withUV) {
+  const T = THREE; let nv = 0, ni = 0;
+  for (const [g] of parts) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
+  const uv = withUV ? new Float32Array(nv * 2) : null, rm = withRM ? new Float32Array(nv * 3) : null, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const n3 = new T.Matrix3(); let vo = 0, io = 0;
+  for (const [g, m, t] of parts) {
+    const A = g.attributes, n = A.position.count, pa = flatArr(A.position), na = A.normal ? flatArr(A.normal) : null, c = A.color, ca = c ? flatArr(c) : null, cs = c ? c.itemSize : 0;
+    const e = m.elements, nm = n3.getNormalMatrix(m).elements, tr = t.r, tg = t.g, tb = t.b;
+    for (let i = 0; i < n; i++) {
+      const s = i * 3, o = (vo + i) * 3, x = pa[s], y = pa[s + 1], z = pa[s + 2];
+      pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      if (na) { const a = na[s], b = na[s + 1], d = na[s + 2], u = nm[0] * a + nm[3] * b + nm[6] * d, v = nm[1] * a + nm[4] * b + nm[7] * d, w = nm[2] * a + nm[5] * b + nm[8] * d, l = Math.hypot(u, v, w) || 1; nor[o] = u / l; nor[o + 1] = v / l; nor[o + 2] = w / l; }
+      if (ca) { const k = i * cs; col[o] = ca[k] * tr; col[o + 1] = ca[k + 1] * tg; col[o + 2] = ca[k + 2] * tb; } else { col[o] = tr; col[o + 1] = tg; col[o + 2] = tb; }
+    }
+    if (uv) uv.set(flatArr(A.uv).subarray(0, n * 2), vo * 2);
+    if (rm) rm.set(flatArr(A.rm).subarray(0, n * 3), vo * 3);
+    if (g.index) { const a = g.index.array, L = g.index.count; for (let i = 0; i < L; i++) idx[io + i] = a[i] + vo; io += L; } else { for (let i = 0; i < n; i++) idx[io + i] = vo + i; io += n; }
+    vo += n;
+  }
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.BufferAttribute(pos, 3)); out.setAttribute('normal', new T.BufferAttribute(nor, 3)); out.setAttribute('color', new T.BufferAttribute(col, 3));
+  if (uv) out.setAttribute('uv', new T.BufferAttribute(uv, 2)); if (rm) out.setAttribute('rm', new T.BufferAttribute(rm, 3));
+  out.setIndex(new T.BufferAttribute(idx, 1)); out.computeBoundingSphere(); out.computeBoundingBox();
+  return out;
+}
+
+/**
+ * Low tier: merges visible, opaque meshes (instanced ones expanded) that share a material and sit under the same
+ * held container: the nearest ancestor the game keeps a handle on (`pinned`: it may move, spin or hide it), or the
+ * scene. The merged mesh goes under that container in its local space, so spinning a rotor or hiding a stall extra
+ * still moves or hides everything that was in it. Meshes the game holds themselves stay as they are, unless flagged
+ * `userData.still` (built once, never touched again). Run after shareMaterials. Returns the number of draws removed.
+ */
+export function mergeUnpinned(scene, pinned) {
+  const T = THREE, buckets = new Map(), base = new T.Object3D(); scene.updateMatrixWorld(true);
+  const held = (x) => pinned.has(x) && !x.userData.still;
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || !o.visible || held(o) || Array.isArray(o.material) || o.material.transparent || o.userData.noMerge) return;
+    let box = scene;
+    for (let x = o.parent; x && x !== scene; x = x.parent) { if (!x.visible) return; if (held(x)) { box = x; break; } }
+    const g = o.geometry, m = o.material;
+    if (!g.attributes.position || g.morphAttributes.position || g.groups.length > 1 || o.onBeforeRender !== base.onBeforeRender) return;
+    if (m.vertexColors && !g.attributes.color) return;
+    if (o.isInstancedMesh && o.instanceColor && m.customProgramCacheKey && m.customProgramCacheKey() === 'kit') return; // masked instance tint
+    const k = box.uuid + m.uuid; (buckets.get(k) || buckets.set(k, { box, mat: m, list: [] }).get(k)).list.push(o);
+  });
+  let saved = 0; const im = new T.Matrix4(), inv = new T.Matrix4(), white = new T.Color(1, 1, 1);
+  for (const { box, mat, list } of buckets.values()) {
+    if (list.length < 2 && !(list[0].isInstancedMesh && list[0].count > 1)) continue;
+    const rm = list.every((o) => o.geometry.attributes.rm), uv = list.every((o) => o.geometry.attributes.uv);
+    if (mat.customProgramCacheKey && mat.customProgramCacheKey() === 'kit' && !rm) continue;
+    if (mat.map && !uv) continue;
+    inv.copy(box.matrixWorld).invert(); const parts = [];
+    for (const o of list) {
+      const local = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      if (!o.isInstancedMesh) { parts.push([o.geometry, local, white]); continue; }
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); const w = new T.Matrix4().multiplyMatrices(local, im), c = new T.Color(1, 1, 1); if (o.instanceColor) o.getColorAt(i, c); parts.push([o.geometry, w, c]); }
+    }
+    const geo = mergeBaked(parts, rm, uv);
+    if (!mat.vertexColors) { mat.vertexColors = true; mat.needsUpdate = true; } // the colours baked above carry each part's tint
+    const mesh = new T.Mesh(geo, mat); mesh.name = 'lowmerge'; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    for (const o of list) o.parent.remove(o);
+    box.add(mesh); saved += list.length - 1;
+  }
+  return saved;
+}
+
+/**
+ * Low tier: fewer shader programs. Three.js builds one program per feature combination, and a phone (or a software
+ * GPU) pays for each on the first picture. Every Lambert/Basic material becomes vertex-coloured and every instanced
+ * mesh gets an instance colour, so "with / without vertex colours" and "with / without instance colour" stop being
+ * separate programs. Missing attributes are filled white (no visual change), also for meshes made later, through the
+ * material's onBeforeRender, so a geometry built at runtime never renders black.
+ * Returns the number of materials changed.
+ */
+export function unifyVariants(scene) {
+  const T = THREE, mats = new Set(), whites = new WeakMap();
+  const white = (n) => { const a = new Float32Array(n * 3); a.fill(1); return a; };
+  const fill = (g, o) => {
+    if (g && g.attributes.position && !whites.has(g)) {
+      whites.set(g, 1); const n = g.attributes.position.count;
+      if (!g.attributes.color) g.setAttribute('color', new T.BufferAttribute(white(n), 3));
+      // Basic ignores normals, but "has normals" is part of the program key: give normal-less ones a flat set
+      if (!g.attributes.normal && o && o.material && o.material.isMeshBasicMaterial) g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3));
+    }
+    if (o && o.isInstancedMesh && !o.instanceColor) { o.instanceColor = new T.InstancedBufferAttribute(white(o.instanceMatrix.count), 3); }
+  };
+  scene.traverse((o) => {
+    if (!(o.isMesh) || !o.material || Array.isArray(o.material)) return;
+    const m = o.material; if (!(m.isMeshLambertMaterial || m.isMeshBasicMaterial)) return;
+    if (!m.vertexColors && o.geometry.attributes.color) return; // colours present but unused: leave that material alone
+    mats.add(m);
+  });
+  // a material shared with a mesh whose geometry carries unused colours would start using them: skip those
+  scene.traverse((o) => { if (o.isMesh && mats.has(o.material) && !o.material.vertexColors && o.geometry.attributes.color) mats.delete(o.material); });
+  scene.traverse((o) => { if (o.isMesh && mats.has(o.material)) fill(o.geometry, o); });
+  const stock = new T.Material().onBeforeRender;
+  for (const m of mats) {
+    const prev = m.onBeforeRender;
+    m.onBeforeRender = function (r, s, c, g, o) { fill(g, o); if (prev !== stock) prev.apply(this, arguments); };
+    if (!m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; }
+  }
+  return mats.size;
 }

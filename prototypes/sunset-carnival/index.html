@@ -265,7 +265,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .trow.out{animation:sc-rout .22s ease-in forwards}
 @keyframes sc-rin{from{opacity:0;transform:translateY(calc(var(--u)*10)) scale(.8)}}
 @keyframes sc-rout{to{opacity:0;transform:translateY(calc(var(--u)*-8)) scale(.92)}}
-.pop{font-size:calc(var(--u)*16);-webkit-text-stroke:calc(var(--u)*3) #5a2a00;text-shadow:0 calc(var(--u)*2) 0 #5a2a00}
+.pop{font-size:calc(var(--u)*16);text-shadow:calc(var(--u)*1.5) 0 0 #5a2a00,calc(var(--u)*-1.5) 0 0 #5a2a00,0 calc(var(--u)*1.5) 0 #5a2a00,0 calc(var(--u)*-1.5) 0 #5a2a00,calc(var(--u)*1.5) calc(var(--u)*1.5) 0 #5a2a00,calc(var(--u)*-1.5) calc(var(--u)*-1.5) 0 #5a2a00,calc(var(--u)*1.5) calc(var(--u)*-1.5) 0 #5a2a00,calc(var(--u)*-1.5) calc(var(--u)*1.5) 0 #5a2a00,0 calc(var(--u)*3) 0 #5a2a00} /* outline from shadows: a text stroke draws seams inside overlapping glyphs */
 .cbtn{background-color:rgba(255,255,255,.16)}
 .mtitle{font-size:calc(var(--u)*20)}
 .cfly{position:absolute;width:calc(var(--u)*22);height:calc(var(--u)*22);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc23a 55%,#d98a10);color:#7a4300;box-shadow:0 0 calc(var(--u)*8) rgba(255,200,60,.8);pointer-events:none;z-index:38;display:grid;place-items:center}
@@ -321,6 +321,22 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 @keyframes sc-ok{0%,10%{opacity:0;translate:0 calc(var(--u)*8)}30%{opacity:1;translate:0 0}80%{opacity:1}100%{opacity:0;translate:0 calc(var(--u)*-10)}}
 @keyframes sc-spk{from{opacity:1;transform:rotate(var(--a)) translateX(calc(var(--u)*20)) scale(1)}to{opacity:0;transform:rotate(var(--a)) translateX(calc(var(--u)*58)) scale(.3)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.abtn::after,.gbar b::after{display:none}}
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 70% at 50% 100%,#ffb46a 0%,#f2785c 32%,#8e3f78 62%,#2c1840 100%);transition:opacity .4s ease;pointer-events:none}
+#splash.out{opacity:0}
+#splash .sp-t{font-size:34px;line-height:1.2;letter-spacing:.5px;color:#fff3d6;-webkit-text-stroke:6px #5a1f4c;paint-order:stroke fill;text-shadow:0 4px 0 #5a1f4c,0 0 22px rgba(255,190,110,.6)}
+#splash .sp-bulbs{display:flex;gap:12px}
+#splash .sp-bulbs i{width:14px;height:14px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 12px #ffc95a;animation:sp-bulb 1s ease-in-out infinite;will-change:opacity,transform}
+#splash .sp-bulbs i:nth-child(2){animation-delay:.12s}#splash .sp-bulbs i:nth-child(3){animation-delay:.24s}#splash .sp-bulbs i:nth-child(4){animation-delay:.36s}#splash .sp-bulbs i:nth-child(5){animation-delay:.48s}
+@keyframes sp-bulb{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.nudge{animation:sc-nudge 1.2s ease-in-out infinite}
+@keyframes sc-nudge{0%,100%{box-shadow:0 0 0 0 rgba(255,214,90,0)}50%{box-shadow:0 0 0 calc(var(--u)*4) rgba(255,214,90,.75)}}
+.edge.nudge svg{animation:sc-nudge-e .9s ease-in-out infinite alternate}
+@keyframes sc-nudge-e{from{scale:1}to{scale:1.25}}
+.stallhand{position:absolute;left:calc(var(--m) + var(--u)*24);bottom:calc(var(--m) + var(--u)*96);width:calc(var(--u)*168);z-index:6;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--u)*8)}
+.stallhand[hidden]{display:none}
+.stallhand .shand{width:calc(var(--u)*56);height:calc(var(--u)*56);fill:#fff;stroke:#3a1d5c;stroke-width:1.4;stroke-linejoin:round;filter:drop-shadow(0 calc(var(--u)*2) calc(var(--u)*3) rgba(0,0,0,.4));animation:sc-sdrag 1.6s ease-in-out infinite}
+@keyframes sc-sdrag{0%,15%{translate:0 0;opacity:0}25%{opacity:1}70%{translate:0 calc(var(--u)*-48);opacity:1}100%{translate:0 calc(var(--u)*-48);opacity:0}}
+.stallhand .lbl{font-size:calc(var(--u)*14);line-height:1.5;padding:calc(var(--u)*4) calc(var(--u)*10);border-radius:calc(var(--u)*12);background:var(--glass);border:calc(var(--u)*1.5) solid rgba(255,255,255,.38);white-space:nowrap}
 #fail{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#2c1840;color:#fff;z-index:99}
 #fail button{width:64px;height:64px;border-radius:50%;font-size:32px;background:#ff7a3a;border:3px solid #fff}
 </style>
@@ -328,6 +344,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
+  <div id="splash" aria-hidden="true"><div class="sp-bulbs"><i></i><i></i><i></i><i></i><i></i></div><div class="sp-t">Sunset Carnival</div></div>
   <div class="cine" id="cine"></div>
   <div class="flash" id="flash"></div>
   <div id="ui" class="ui"></div>
@@ -359,14 +376,16 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 <script type="importmap">{ "imports": { "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.js": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js" } }</script>
 <script type="module" data-lib>
 import * as THREE from 'three'; window.THREE = THREE; window.dispatchEvent(new Event('three-ready'));
-// bloom passes are not needed for the first picture: fetched after it, the game switches them on when they arrive
+// bloom passes are not needed for the first picture: fetched only when the device tier wants bloom, after the first
+// frame (window.loadFx, called by the game), so a phone never spends its download on them
 const B = 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/';
-setTimeout(function () {
+let fxAsked = false;
+window.loadFx = function () { if (fxAsked) return; fxAsked = true;
   Promise.all([import(B + 'EffectComposer.js'), import(B + 'RenderPass.js'), import(B + 'UnrealBloomPass.js'), import(B + 'OutputPass.js')]).then(function (m) {
     window.THREE_FX = { EffectComposer: m[0].EffectComposer, RenderPass: m[1].RenderPass, UnrealBloomPass: m[2].UnrealBloomPass, OutputPass: m[3].OutputPass };
     window.dispatchEvent(new Event('fx-ready'));
   }).catch(function () { /* bloom stays off: additive halos carry the glow */ });
-}, 1500);
+};
 </script>
 <script type="module" src="./game.js"></script>
 </body>

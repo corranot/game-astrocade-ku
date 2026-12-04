@@ -101,7 +101,10 @@ export function vaultUpdate(dt, t) {
   const now = Date.now();
   if (!vaultOn() && S.tut >= TUT.DONE && GAME.phase === "play") {
     S.vault = { n: S.vault ? S.vault.n : 0, at: now }; saveSoon(true);
-    toast(TX("Tide Vault is filling: a free egg soon!"), "aqua");
+    U.sayAt = now + 20000; /* one message at a time: the tutorial's own cards end first, then the vault is named */
+  }
+  if (U.sayAt && now >= U.sayAt && !document.querySelector(".cutting,.panel.on,.card.on")) {
+    U.sayAt = 0; toast(TX("Tide Vault is filling: a free egg soon!"), "aqua");
   }
   const on = vaultOn(), f = on ? vaultFill(S.vault, now) : 0, full = f >= 1;
   if (Math.abs(f - U.fill) > 1e-4) {

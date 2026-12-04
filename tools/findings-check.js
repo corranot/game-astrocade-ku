@@ -13,6 +13,11 @@
 //                    a looping rotateY "alive" animation (coordinator review, 3 Dec 2026)
 //   FAIL hand        a tutorial hand/finger pointer covers >= 25% of a visible text label (lesson 218)
 //   FAIL framed      after the start flow, the hero (plan.hero) projects outside the screen (third person only)
+//   FAIL herodraw    plan.heroMesh only: the hero's drawn mesh (visible meshes under that object on the camera's layers,
+//                    skinning applied as the GPU does it: bone matrices and bindMatrixInverse) sits more than plan.heroR
+//                    (default 2.5) units from that object's own world position, or nothing of it is drawn, after the start flow and after a
+//                    walk. framed checks the game's position only; a stale skin matrix drew the hero elsewhere while
+//                    every gate passed (Reel & Hatch r4, coordinator review 4 Dec 2026)
 //   FAIL idle        the hero moves > 0.3 units in the 2 s after the start flow with no input: the start tap leaked
 //                    into play, or drift (coordinator lesson, joystick gate)
 //   FAIL coast       after a 1.2 s stick hold and a lift, the hero still moves after plan.coastMs (default 600 ms)
@@ -21,6 +26,11 @@
 //                    the share of screen rows whose centre ray meets the floor (y = floorY, default 0) nearer than
 //                    near m (default 6) is above max: an oversized empty foreground fills the portrait frame
 //                    (coordinator review, Sunset Carnival perf r3, lesson 218). Geometry only (camera matrices).
+//   FAIL sandbox     the game boots inside a sandboxed iframe on another origin (as the host serves it), with the CPU
+//                    10x slower so adaptive tiers step down, then each plan.sandboxTiers expression ({name, js} run in
+//                    the frame, then 1.5 s of play) forces a tier: any error, a missing first render or a dead loop
+//                    FAILs. Same-origin gates missed a light-tier walk that read the host's cross-origin window and
+//                    threw at start (Paws & Chaos / NEKO ZOOMIES, lesson drop-in 2026-12-04-sandbox-window-walk)
 //   WARN ground      the bottom 40% of the idle frame is low detail (luma stdev < 14): oversized empty foreground
 //                    from a low idle camera (lesson 218); also check the shot by eye
 //   WARN hud         visible opaque HUD panels cover > 22% of the play screen (heavy HUD)
@@ -29,10 +39,10 @@
 // Every report carries the git commit and time it ran on (stale results, lesson 213).
 // Usage: node tools/findings-check.js <gameDir>     node tools/findings-check.js --self-test
 const path = require('path'), fs = require('fs'), cp = require('child_process');
-const { open, outDir, ROOT } = require('./gates/common'); const { VIS } = require('./gates/dom');
+const { open, outDir, ROOT, serve } = require('./gates/common'); const http = require('http'); const { VIS } = require('./gates/dom');
 
 // in-page: DOM checks at one moment (labels, ghost text, edge-on icons, hand over label, HUD cover)
-const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: [], fade: [], edge: [], hand: [], hudCover: 0 };
+const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: [], fade: [], edge: [], hand: [], stroke: [], img: [], dupe: [], hudCover: 0 };
   const txt = (e) => (e.innerText || '').replace(/\\s+/g, ' ').trim(), who = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/)[0] : '');
   const opa = (e) => { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; };
   const big = (r) => r.width * r.height > 0.8 * innerWidth * innerHeight;
@@ -43,7 +53,19 @@ const DOMCHK = new Function(`const V = ${VIS}; const out = { label: [], symbol: 
   for (let n; (n = tw.nextNode());) { const s = n.textContent.trim(); if (!s || !/[\\p{L}\\p{N}]/u.test(s)) continue; const e = n.parentElement; if (!e || /^(SCRIPT|STYLE)$/.test(e.tagName)) continue;
     const r = document.createRange(); r.selectNodeContents(n); const rc = r.getBoundingClientRect(); if (rc.width < 2 || rc.height < 2 || rc.bottom < 0 || rc.top > innerHeight) continue;
     let hidden = false; for (let p = e; p && p.nodeType === 1; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden' || p.hidden) { hidden = true; break; } } if (hidden) continue;
-    texts.push({ e, s: s.slice(0, 30), r: rc, o: opa(e) }); }
+    texts.push({ e, s: s.slice(0, 30), full: s, r: rc, o: opa(e) }); }
+  // stroked text: a stroke draws every glyph contour, so on a see-through fill (gradient text) or painted over the fill
+  // the joins of overlapping contours show as lines inside the letters (HoloPop title, docs/lessons/2026-12-04-no-stroke-see-through-fill.md)
+  for (const t of texts) { if (t.o < 0.5) continue; const cs = getComputedStyle(t.e), w = parseFloat(cs.webkitTextStrokeWidth) || 0; if (w <= 0) continue;
+    const al = (v) => { const c = (v || '').match(/[\\d.]+/g); return c ? (c.length > 3 ? +c[3] : 1) : 1; }, fa = Math.min(al(cs.color), al(cs.webkitTextFillColor));
+    if (fa < 0.99 || !/^stroke/.test(cs.paintOrder || '')) out.stroke.push(who(t.e) + ' "' + t.s + '"' + (fa < 0.99 ? ' (see-through fill)' : ' (stroke over fill)')); }
+  // broken images: a visible <img> that finished loading with no pixels shows the broken-image glyph (docs/lessons/2026-12-04-broken-img-empty-src.md)
+  for (const i of document.querySelectorAll('img')) if (V(i) && i.complete && !i.naturalWidth && getComputedStyle(i).visibility !== 'hidden') out.img.push(who(i) + ' ' + (i.getAttribute('src') || '(empty src)').slice(0, 40));
+  // the tutorial card and the goal line saying the same thing twice (Dish FTUE, docs/lessons/2026-12-04-ftue-goal-said-twice.md)
+  const words = (s) => new Set((s.toLowerCase().match(/[\\p{L}\\p{N}]+/gu) || [])), TUT = '[class*=ftue],[id*=ftue],[class*=tutor],[class*=coach]';
+  const tut = texts.filter((t) => t.o >= 0.5 && t.e.closest(TUT)), goals = texts.filter((t) => t.o >= 0.5 && !t.e.closest(TUT) && t.e.closest('[id*=goal],[class*=goal]'));
+  for (const a of tut) for (const b of goals) { const A = words(a.full), B = words(b.full); if (A.size < 3 || B.size < 3) continue; let n = 0; for (const w of A) if (B.has(w)) n++;
+    if (n / (A.size + B.size - n) >= 0.5) out.dupe.push('"' + a.s + '" / "' + b.s + '"'); }
   out.fade = texts.filter((t) => t.o >= 0.05 && t.o <= 0.5).map((t) => who(t.e) + ' "' + t.s + '" @' + t.o.toFixed(2));
   // icons: live transform chain, x scale vs y scale
   for (const i of document.querySelectorAll('svg,img,[class*=icon],[class*=Icon]')) { if (!V(i)) continue; if (i.tagName.toLowerCase() === 'svg' && i.closest('svg') !== i) continue;
@@ -76,6 +98,13 @@ const GROUNDBAND = ([floorY, near]) => { const c = window.__gates.cam; if (!c) r
     const px = vx / vw, py = vy / vw, pz = vz / vw, dx = m[0] * px + m[4] * py + m[8] * pz, dy = m[1] * px + m[5] * py + m[9] * pz, dz = m[2] * px + m[6] * py + m[10] * pz;
     if (dy >= 0) continue; const t = (floorY - oy) / dy, l = Math.hypot(dx, dy, dz); if (t * l < near) hit++; }
   return +(hit / N).toFixed(3); };
+// hero drawn where the game puts him: median distance of sampled skinned/world vertices to the hero root
+const HERODRAW = (meshSrc) => { const root = (0, eval)(meshSrc), cam = window.__gates && window.__gates.cam; if (!root) return { err: 'plan.heroMesh returned nothing' }; const e = root.matrixWorld.elements, hp = [e[12], e[13], e[14]];
+  for (let o = root; o; o = o.parent) if (!o.visible) return { drawn: 0, hidden: true };
+  const ds = []; let drawn = 0; root.traverseVisible((m) => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position || (cam && !m.layers.test(cam.layers))) return; drawn++;
+    const n = m.geometry.attributes.position.count, st = Math.max(1, Math.floor(n / 24)), v = new root.position.constructor();
+    for (let i = 0; i < n; i += st) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); ds.push(Math.hypot(v.x - hp[0], v.y - hp[1], v.z - hp[2])); } });
+  ds.sort((a, b) => a - b); return { drawn, median: ds.length ? +ds[ds.length >> 1].toFixed(2) : null }; };
 const commit = () => { try { return cp.execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim() + (cp.execSync('git status --porcelain', { cwd: ROOT }).toString().trim() ? '+dirty' : ''); } catch (e) { return 'unknown'; } };
 // luma stdev of the bottom 40% of the screen (a WebGL canvas without preserveDrawingBuffer reads back blank, so the
 // real screenshot is decoded in the page)
@@ -93,6 +122,7 @@ async function run(dir) {
   try {
     // boot: perspective render seen before any tap (open() logs it otherwise)
     if (A.errs.includes('no perspective render seen')) F('boot', 'no perspective render seen (the game did not boot; any other gate run on this build is void)');
+    const boot = await A.ev(DOMCHK); // the title / first screen, before any tap
     // FTUE stage: start taps that are not tutorial skips, then the DOM checks (hand over label lives here)
     for (const [x, y, w] of (full.start || []).filter((s) => !s[3])) { await A.tap(x, y); rep.startTaps++; await A.wait(w || 1200); }
     await A.wait(1500); const pre = await A.ev(DOMCHK); await A.shot(path.join(out, 'findings-1-ftue.jpg'));
@@ -107,12 +137,17 @@ async function run(dir) {
     const edgeN = {}; for (let i = 0; i < 8; i++) { for (const e of (await A.ev(DOMCHK)).edge) edgeN[e] = (edgeN[e] || 0) + 1; await A.wait(250); }
     const playB = await A.ev(DOMCHK); const h1 = full.hero ? await A.ev(SCREEN, full.hero).catch(() => null) : null;
     await A.shot(path.join(out, 'findings-2-play.jpg')); rep.groundLumaStdev = await luma(A);
+    const hd = [], heroDraw = async (when) => { if (!full.heroMesh) return; const r = await A.ev(HERODRAW, full.heroMesh).catch((e) => ({ err: String(e.message).slice(0, 120) })); hd.push(Object.assign({ when }, r)); };
+    await heroDraw('after start');
     // DOM verdicts (FTUE stage + play stage)
     const uniq = (a) => [...new Set(a)];
     const lab = uniq(pre.label.concat(playB.label)); if (lab.length) F('label', 'button(s) with no text: ' + lab.slice(0, 6).join(', '));
     const sym = uniq(pre.symbol.concat(playB.symbol)); if (sym.length) W('symbol', 'symbol-only button(s): ' + sym.slice(0, 6).join(', '));
     const ghost = playA.fade.filter((f) => playB.fade.includes(f)); if (ghost.length) F('ghost', 'text stuck half-faded: ' + ghost.slice(0, 4).join(', '));
     const edge = Object.entries(edgeN).filter(([, n]) => n >= 2).map(([k, n]) => `${k} (${n}/8)`); if (edge.length) F('edgeon', 'icon(s) turned edge-on by a live transform: ' + edge.slice(0, 4).join(', '));
+    const strk = uniq(boot.stroke.concat(pre.stroke, playB.stroke)); if (strk.length) F('stroke', 'text stroke shows inside the letters (use paint-order: stroke fill on an opaque fill, or drop-shadows): ' + strk.slice(0, 4).join(', '));
+    const bimg = uniq(boot.img.concat(pre.img, playB.img)); if (bimg.length) F('brokenimg', 'broken image(s) on screen: ' + bimg.slice(0, 4).join(', '));
+    if (pre.dupe.length) F('dupe', 'tutorial card and goal line say the same thing at once (hide the goal line while the card shows): ' + uniq(pre.dupe).slice(0, 2).join(', '));
     if (pre.hand.length) F('hand', 'tutorial hand covers a label: ' + uniq(pre.hand).slice(0, 3).join(', '));
     rep.hudCover = playB.hudCover; if (playB.hudCover > 0.22) W('hud', `opaque HUD covers ${Math.round(playB.hudCover * 100)}% of the play screen (> 22%)`);
     if (rep.groundLumaStdev != null && rep.groundLumaStdev < 14) W('ground', `bottom 40% of the idle frame is low detail (luma stdev ${rep.groundLumaStdev} < 14): check the idle camera / foreground`);
@@ -134,10 +169,15 @@ async function run(dir) {
         let last = 0; for (let i = 1; i < tr.length; i++) if (Math.hypot(tr[i][1] - tr[i - 1][1], tr[i][2] - tr[i - 1][2]) > 0.01) last = tr[i][0];
         rep.coastMs = Math.round(last); rep.heldTravel = +Math.hypot(hb.world[0] - h1.world[0], hb.world[2] - h1.world[2]).toFixed(2);
         rep.travelAfterLift = +Math.hypot(tr[tr.length - 1][1] - tr[0][1], tr[tr.length - 1][2] - tr[0][2]).toFixed(2); const lim = full.coastMs || 600;
+        await heroDraw('after a walk');
         if (rep.heldTravel < 0.25) rep.na.push('coast: the hold did not move the hero (' + rep.heldTravel + ' units)');
         else if (last > lim) F('coast', `hero still moving ${Math.round(last)} ms after the thumb lifted (limit ${lim} ms; ${rep.travelAfterLift} units after the lift vs ${rep.heldTravel} during the 1.2 s hold)`);
       }
     }
+    // herodraw verdict (after start, after the coast walk)
+    if (!full.heroMesh) rep.na.push('herodraw: no plan.heroMesh');
+    else { rep.heroDraw = hd; const R = full.heroR || 2.5;
+      for (const h of hd) { if (h.err) F('herodraw', h.when + ': ' + h.err); else if (h.hidden || !h.drawn) F('herodraw', h.when + ': the hero is hidden (no visible mesh on the camera layer)'); else if (h.median > R) F('herodraw', `${h.when}: the hero's mesh is drawn ${h.median} units from his position (max ${R}): stale skin/matrix`); } }
     // ground band: opt-in per game, each listed view after its setup and wait
     const gp = full.ground;
     if (!gp) rep.na.push('groundband: no plan.ground');
@@ -145,6 +185,10 @@ async function run(dir) {
       for (const [i, v] of (gp.views || []).entries()) { await A.ev(v.setup); await A.wait(v.waitMs || 800); const r = await A.ev(GROUNDBAND, [gp.floorY || 0, gp.near || 6]);
         rep.groundBand.push({ view: v.name || 'view' + i, share: r }); await A.shot(path.join(out, `findings-ground-${v.name || i}.jpg`));
         if (r == null) F('groundband', `${v.name || i}: no camera`); else if (r > (gp.max || 0.25)) F('groundband', `${v.name || i}: near floor fills ${Math.round(r * 100)}% of the frame height (max ${Math.round((gp.max || 0.25) * 100)}%): raise/tilt the idle camera`); } }
+    // sandbox: the host's cross-origin frame, every plan tier (Paws/NEKO light-tier crash, 4 Dec 2026)
+    const sb = rep.sandbox = await sandbox(A.dir, full);
+    if (sb.harness) rep.na.push('sandbox: harness ' + sb.harness); else if (!sb.crossOrigin) rep.na.push('sandbox: the frame was not cross-origin');
+    else if (sb.errs.length) F('sandbox', `${sb.errs.length} problem(s) in the host's cross-origin frame: ${sb.errs[0]}`);
     const errs = [...new Set(A.errs.filter((e) => e !== 'no perspective render seen').concat(await A.ev(() => window.__errs).catch(() => []), A.gl, A.cerr))];
     rep.errors = errs.slice(0, 8); if (errs.length) F('console', `${errs.length} error(s) during the run: ${errs[0]}`);
   } catch (e) { rep.na.push('harness: ' + String(e.message).slice(0, 200)); }
@@ -153,16 +197,50 @@ async function run(dir) {
   return rep;
 }
 
+// sandbox: the game in a cross-origin sandboxed iframe (the host's shape), slow CPU, each plan tier forced in the frame
+async function sandbox(dir, full) {
+  const { chromium } = require('playwright'), r = { tiers: [], errs: [] };
+  const gs = await serve(path.resolve(dir), Object.assign({}, full, { start: [] }));
+  const host = `<!doctype html><meta name=viewport content="width=device-width"><body style="margin:0;background:#000"><script>window.hostSecret = { isMaterial: false };</script>` +
+    `<iframe id=g sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups" allow="autoplay; fullscreen" src="http://127.0.0.1:${gs.address().port}/index.html" style="border:0;width:360px;height:780px"></iframe>`;
+  const hs = await new Promise((ok) => { const s = http.createServer((q, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(host); }); s.listen(0, () => ok(s)); });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-site-isolation-trials'] });
+  try {
+    const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true }), p = await ctx.newPage();
+    p.on('pageerror', (e) => r.errs.push(String(e.message).slice(0, 200)));
+    p.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon/.test((m.location() || {}).url || '') && !/GPU stall|fallback to software|swiftshader|ReadPixels|extension not supported/i.test(t)) r.errs.push(t.replace(/\s+/g, ' ').slice(0, 200)); });
+    const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 10 });
+    await p.goto(`http://localhost:${hs.address().port}/`, { timeout: 120000 });
+    const f = await (await p.waitForSelector('#g')).contentFrame();
+    if (!f) { r.errs.push('no game frame'); return r; }
+    r.crossOrigin = await f.evaluate(() => { try { return !window.parent.hostSecret; } catch (e) { return true; } });
+    const booted = await f.waitForFunction(() => window.__gates && window.__gates.cam, null, { timeout: full.bootTimeout || 90000 }).then(() => true).catch(() => false);
+    if (!booted) r.errs.push('no first render inside the host frame');
+    await p.waitForTimeout(Math.max(full.bootMs || 4000, 6000));
+    for (const t of [{ name: 'boot' }].concat(full.sandboxTiers || [])) {
+      let err = null; if (t.js) err = await f.evaluate(t.js).then(() => null, (e) => String(e.message).slice(0, 200));
+      const n0 = await f.evaluate(() => window.__gates.frames.length).catch(() => 0); await p.waitForTimeout(1500);
+      const n1 = await f.evaluate(() => window.__gates.frames.length).catch(() => 0);
+      r.tiers.push({ name: t.name, frames: n1 - n0, err }); if (err) r.errs.push(`${t.name}: ${err}`); if (n1 - n0 < 2) r.errs.push(`${t.name}: the loop stopped (${n1 - n0} frames in 1.5 s)`);
+    }
+    r.errs.push(...await f.evaluate(() => window.__errs || []).catch(() => []));
+  } catch (e) { r.harness = String(e.message).slice(0, 200); }
+  finally { await b.close().catch(() => {}); gs.close(); hs.close(); }
+  r.errs = [...new Set(r.errs)]; return r;
+}
+
 // self-test: a fixture with one of each DOM defect must FAIL exactly those checks
 async function selfTest() {
   const d = path.join(__dirname, 'fixtures/findings'), r = await run(d); const got = new Set(r.fail.map((f) => f.split(':')[0]));
-  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
+  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'stroke', 'brokenimg', 'dupe', 'herodraw', 'sandbox', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
   // the fixture plan has one start tap: it must run (findings once read start from the gate's emptied plan)
   const pl = JSON.parse(fs.readFileSync(path.join(__dirname, 'gates/plans/findings.json'), 'utf8')), wantTaps = (pl.start || []).length;
+  // sandbox must fail for the cross-origin read itself, not only because the fixture draws no 3D frame
+  if (!(r.sandbox && r.sandbox.errs.some((e) => /cross-origin|SecurityError/.test(e)))) { console.log('FAIL self-test: the lite-tier cross-origin read was not caught'); process.exit(1); }
   if (r.startTaps !== wantTaps) { console.log(`FAIL self-test: ${r.startTaps} of ${wantTaps} plan start taps ran`); process.exit(1); }
   console.log(JSON.stringify(r.fail, null, 1)); if (miss.length || extra.length) { console.log(`FAIL self-test: missing [${miss}] unexpected [${extra}]`); process.exit(1); } console.log('findings self-test OK');
 }
-module.exports = { run };
+module.exports = { run, DOMCHK };
 if (require.main === module) {
   if (process.argv[2] === '--self-test') selfTest();
   else run(process.argv[2]).then((r) => { console.log(JSON.stringify(r, null, 1)); fs.writeFileSync(path.join(outDir('findings', r.game), 'findings.json'), JSON.stringify(r, null, 1)); process.exit(r.verdict === 'FAIL' ? 1 : 0); });

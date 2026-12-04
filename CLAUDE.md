@@ -245,6 +245,11 @@ auto-sync):
   result, a blocker or a failure (no 30-minute status), in 5 lines or fewer: draft id, gate commit, PASS/FAIL, shot
   path. Gates rerun only on the games a change affects; long jobs run in the background and wait silently; rules are
   cited by path, not quoted. The quality bar is unchanged. Full rule: `.claude/rules/thread-efficiency.md` 6-7.
+- **No wandering: one target, timebox, decide (Larisha, 4 Dec 2026).** Her words: "solusi supaya semua work smarter
+  not harder & gak ngalor ngidul dong" (19:35 WIB). Each thread gets one measurable target and a timebox; stuck 30
+  minutes means stop and report one recommendation; on a noisy cloud host never poll perf, the real-phone check
+  decides; pre-check inputs (exact title with punctuation) before any generate step; two rounds without progress means
+  decide, not loop; a report is result + proof + one next step. Full rule: `.claude/rules/thread-efficiency.md` 8.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
@@ -620,6 +625,10 @@ auto-sync):
   tries to break it: honest pacing with real holds (no `finishAll` or teleports), every screen, every language, every
   past complaint. Any open P0 or P1 blocks ready. The report lists each finding with severity and a screenshot, in
   `production/qa/evidence/<game>/redteam-<date>/`. Check: `.claude/rules/aaa-studio-standard.md` 10.7.
+  **Before publish only (Larisha, 4 Dec 2026):** her words: "kalo udah publish gak usah red team" (19:41 WIB). A game
+  that is already published gets no red team, after its publish or on later updates; the red team runs only on
+  private games (except Jelly Bump Party) and new games before they are published. Updates to public games still get
+  the self-gate, the touch audit and the coordinator's review.
 - **Always guide the player and keep them playing (Larisha, 4 Dec 2026, MANDATORY).** Her words: "pemain harus selalu
   dikasih solusi, dipermudah, dipandu, dibimbing, dll dengan super jelas, super animatif, super menarik, untuk semua
   game2ku yang masih private (kecuali jelly) mulai dari sekarang dan game2 baruku kedepan seterusnya ... supaya pemain

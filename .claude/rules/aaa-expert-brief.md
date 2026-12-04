@@ -19,5 +19,7 @@ perspective. caveman and ponytail stay at `ultra` (with leanrea).
   - Feel: input response, juice, hit-stop, audio on every interaction.
   - Polish: HUD on the 8 px grid, labels fit in all languages, `tools/ui-lint.js` zero FAIL.
   - Evidence: real-touch audit (4 modes), screenshots, load time, 60 FPS check.
-- **OUTPUT FORMAT / REPORT**: what to send back and where files go.
-- **DONE-WHEN**: measurable criteria; anything unrun is `NOT ASSESSED`.
+- **OUTPUT FORMAT / REPORT**: result + proof + one next step, and where files go.
+- **DONE-WHEN**: one measurable target plus a timebox (for example "joystick gate PASS on
+  draft X, 90 min"); anything unrun is `NOT ASSESSED`. Stuck 30 min or two rounds without
+  progress: stop and report one recommendation (`.claude/rules/thread-efficiency.md` 8).

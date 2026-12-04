@@ -17,3 +17,12 @@ Gates on main 4585528 + this branch (game.js md5 eb18104b805b):
   (budget 5 s; reference 2.7 s); play p50/p95 26.6/61.4 ms at 10x (host slowdown 1.3). Old live build is the same
   class. Boot cuts tried (aura noise sliced, item-icon renderer lazy) gave no measurable gain and were reverted; sound
   preparation one sound per task is kept.
+
+## Round 3 (review fixes, draft 01M8ZHR9CJ2MQGXCZ6TF3SK5EX)
+
+- Fixes: calm Golden Run aura on the hero, lighter tutorial dim (0.20/0.34), goal chip quiet while the coach bubble
+  says it, rod plate with icon (hidden during a coach step), HOP OFF lift counts while a card is showing.
+- Touch: held-640 3/3, reuse-780 5/6 (one audit miss: no dim point found while a card was open; audit now waits out
+  cards and logs the hit elements), plain 4/4, stuck 1/1; guard `STEPS=reel-and-hatch-hopcut.js` FAIL on old, PASS on fix.
+- Gates on the same build before the HOP fix: FTUE 3/3, joystick, panel, findings PASS; ui-lint 0 FAIL. Panel rerun PASS.
+- Shots: `r3/full-en.jpg`, `r3/crop-hero-2x.jpg`, `r3/crop-goal-2x.jpg`.

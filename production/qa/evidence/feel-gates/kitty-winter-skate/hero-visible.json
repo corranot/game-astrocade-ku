@@ -1,0 +1,127 @@
+{
+ "game": "kitty-winter-skate",
+ "gate": "hero-visible",
+ "verdict": "PASS",
+ "visits": [
+  {
+   "target": [
+    -6,
+    -12
+   ],
+   "reached": true,
+   "minDist": 0.65
+  },
+  {
+   "target": [
+    2,
+    -7
+   ],
+   "reached": true,
+   "minDist": 0.42,
+   "way": true
+  },
+  {
+   "target": [
+    12,
+    2
+   ],
+   "reached": true,
+   "minDist": 1.25
+  },
+  {
+   "target": [
+    3,
+    -6
+   ],
+   "reached": true,
+   "minDist": 0.31,
+   "way": true
+  },
+  {
+   "target": [
+    -12,
+    -18
+   ],
+   "reached": true,
+   "minDist": 1.25
+  },
+  {
+   "target": [
+    12,
+    -8
+   ],
+   "reached": true,
+   "minDist": 0.29,
+   "way": true
+  },
+  {
+   "target": [
+    22,
+    -9
+   ],
+   "reached": true,
+   "minDist": 1.58,
+   "way": true
+  },
+  {
+   "target": [
+    26,
+    -12
+   ],
+   "reached": true,
+   "minDist": 0.95
+  },
+  {
+   "target": [
+    6,
+    -35
+   ],
+   "reached": true,
+   "minDist": 0.77,
+   "way": true
+  },
+  {
+   "target": [
+    -15,
+    -43
+   ],
+   "reached": true,
+   "minDist": 1.88,
+   "way": true
+  },
+  {
+   "target": [
+    -20,
+    -44
+   ],
+   "reached": true,
+   "minDist": 1.25
+  },
+  {
+   "target": [
+    -23,
+    -41
+   ],
+   "reached": true,
+   "minDist": 0.59,
+   "way": true
+  },
+  {
+   "target": [
+    -40,
+    -30
+   ],
+   "reached": true,
+   "minDist": 0.65
+  }
+ ],
+ "frames": 137,
+ "visibleFrames": 137,
+ "pen": [],
+ "maxRoll": 0,
+ "fov0": 58.03825,
+ "maxFovDelta": 1.37,
+ "why": "visible 100% of 137 frames, 0 clips, roll 0 deg, fov +1.37 deg, 6/6 props reached",
+ "visiblePct": 100,
+ "errors": []
+}

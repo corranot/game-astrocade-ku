@@ -43,7 +43,7 @@ export class Coaster {
       basis.setPosition(f.x - f.ux * 0.12, f.y - f.uy * 0.12, f.z - f.uz * 0.12);
       this.ties.setMatrixAt(k, basis);
     }
-    this.group.add(this.ties);
+    this.ties.userData.still = true; this.group.add(this.ties);
     // --- pylons: legs + braces as one instanced cylinder, footings instanced
     const spots = pylonSpots(t); const legs = [], foots = [];
     for (const p of spots) {
@@ -59,11 +59,11 @@ export class Coaster {
       m.compose(va.clone().lerp(vb, 0.5), q, new T.Vector3(r, len, r)); this.legs.setMatrixAt(k, m);
       this.legs.setColorAt(k, new T.Color(0xf2efe8));
     });
-    this.group.add(this.legs);
+    this.legs.userData.still = true; this.group.add(this.legs);
     const footGeo = bake(lathe([[0.42, 0], [0.42, 0.18], [0.3, 0.26], [0.16, 0.32]], GEO.lite ? 7 : 10), null, 0xd8d0c0);
     this.foots = new T.InstancedMesh(footGeo, mats.matte, foots.length); this.foots.receiveShadow = true;
     foots.forEach((p, k) => { m.makeTranslation(p[0], 0, p[2]); this.foots.setMatrixAt(k, m); });
-    this.group.add(this.foots);
+    this.foots.userData.still = true; this.group.add(this.foots);
     this._station();
     this._train();
     // the simulated dispatch + ride state
@@ -126,7 +126,10 @@ export class Coaster {
     ];
     const carCols = [0xffb11f, 0x18c2b4, 0xff5a5f];
     for (let i = 0; i < CARS; i++) { this.carMeshes[0].setColorAt(i, new T.Color(carCols[i])); }
-    for (const im of this.carMeshes) { im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
+    // the train culls against the whole loop (rails sphere + a car's size), not per car position
+    if (!this.rails.geometry.boundingSphere) this.rails.geometry.computeBoundingSphere();
+    const loop = this.rails.geometry.boundingSphere.clone(); loop.radius += 2;
+    for (const im of this.carMeshes) { im.castShadow = true; im.boundingSphere = loop; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
     // nose cone + headlights on the lead car
     const nose = new Builder();
     nose.add('gloss', lathe([[0.0, 0], [0.35, 0.1], [0.5, 0.35], [0.56, 0.7]], 14), M(0, 0.36, -0.98, -Math.PI / 2, 0, 0, [0.95, 0.75, 0.55]), 0xffb11f);
@@ -137,7 +140,7 @@ export class Coaster {
     this.group.add(this.nose);
     // lap bars (one per car), lowered during a ride
     const bar = bake(new T.TorusGeometry(0.36, 0.04, 6, 16, Math.PI), M(0, 0, 0, 0, 0, 0), 0xd8b25a);
-    this.bars = new T.InstancedMesh(bar, mats.metal, CARS * 2); this.bars.frustumCulled = false; this.group.add(this.bars);
+    this.bars = new T.InstancedMesh(bar, mats.metal, CARS * 2); this.bars.boundingSphere = loop; this.group.add(this.bars);
     this.barDown = 1; this._car = new T.Object3D();
   }
 

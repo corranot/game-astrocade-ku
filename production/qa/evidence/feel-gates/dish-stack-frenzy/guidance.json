@@ -8,20 +8,20 @@
   "hintNonBlocking": true,
   "goalStill": true,
   "hintClears": true,
-  "failSolution": false
+  "failSolution": true
  },
  "info": {
   "goalAtStart": "Tap matching dishes to stack",
-  "hintsBefore": 2,
-  "hintAfterMs": 4152,
+  "hintsBefore": 1,
+  "hintAfterMs": 4088,
   "hint": [
    {
     "kind": "dom",
-    "cx": 292,
-    "cy": 652,
+    "cx": 286,
+    "cy": 640,
     "cls": "hand-in",
     "text": "Tap",
-    "area": 0.015,
+    "area": 0.012,
     "intercepts": false,
     "animated": true,
     "hand": true,
@@ -31,45 +31,66 @@
   "hintLater": [
    {
     "kind": "dom",
-    "cx": 84,
-    "cy": 652,
+    "cx": 79,
+    "cy": 610,
+    "cls": "gs-ring guide-ring",
+    "text": "",
+    "area": 0.071,
+    "intercepts": false,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 116,
+    "cy": 478,
+    "cls": "gspot-t gs-t guide-tip",
+    "text": "Tap matching dishes to stack",
+    "area": 0.032,
+    "intercepts": false,
+    "animated": false,
+    "hand": false,
+    "spot": true
+   },
+   {
+    "kind": "dom",
+    "cx": 78,
+    "cy": 640,
     "cls": "hand-in",
     "text": "Tap",
-    "area": 0.015,
+    "area": 0.01,
     "intercepts": false,
     "animated": true,
     "hand": true,
     "spot": false
    }
   ],
-  "escalates": false,
-  "actionAt": "hint centre 292,652",
+  "escalates": true,
+  "actionAt": "hint centre 286,640",
   "afterAction": [],
   "failScreen": {
    "buttons": [
     "Fever 0%",
-    "Kitchen",
     "Upgrades",
-    "Sets",
-    "Vault",
-    "Rank",
-    "Sound",
-    "EN",
+    "Menu",
+    "Extra Trips 100",
     "Next Load",
     "Share"
    ],
    "cta": [
     "Next Load"
    ],
-   "help": [],
+   "help": [
+    "Bigger stacks save trips: stack 4+ of a kind, then shelf.",
+    "Need 100 more coins: clear loads and daily tasks."
+   ],
    "restated": [
     "Tap Next Load"
    ]
   }
  },
- "verdict": "FAIL",
- "why": [
-  "failSolution"
- ],
+ "verdict": "PASS",
+ "why": [],
  "errors": []
 }

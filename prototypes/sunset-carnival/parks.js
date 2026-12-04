@@ -29,6 +29,15 @@ export const LANDMARKS = [
   { id: 'trackTurn', x0: 12.2, z0: 10.6, x1: 17.0, z1: 15.5, h: 3 },
 ];
 
+/** Debris spots on the front plaza [x, z, yaw, type]. Types: 0 crate, 1 pole, 2 bucket, 3 cable. */
+export const DEBRIS = [
+  [-2.4, 10.2, 0.4, 0], [2.9, 9.3, 1.9, 1], [-3.7, 6.9, 2.6, 2], [1.1, 7.3, 0.9, 3], [3.9, 4.7, 2.2, 0],
+  [-1.3, 4.1, 0.3, 2], [4.3, 11.6, 1.2, 3], [-4.2, 11.8, 2.9, 1], [0.3, 3.2, 1.5, 0], [-0.6, 8.4, 0.8, 2],
+];
+/** Arc-length spots of the 4 cracked coaster joints: on the lift south of the station and the last turn north of it,
+ *  the only track stretches the walkable deck reaches (tests/reach.test.mjs walks to each one). */
+export const JOINT_S = [10, 15, 189, 193];
+
 export function boxesOverlap(a, b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1; }
 
 /** True when a decor disk of radius r at (x, z) fits on the deck and clears every landmark and other decor. */

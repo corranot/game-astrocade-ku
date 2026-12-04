@@ -193,7 +193,9 @@ module.exports = async (A) => {
   await A.wait(800);
   for (const k of ['vip', 'box', 'decor', 'rank']) {
     await A.lostLift(180, 200);
-    await A.tapEl(`[data-k=${k}]`);
+    // Decor and Rank live in the More sheet (top bar); VIP is a side tool; the Prism Box sits on the mat
+    if (k === 'decor' || k === 'rank') { await A.tapEl('[data-k=more]'); await A.until(() => !!document.querySelector('.sheet [data-m]')); await A.wait(300); await A.tapEl(`[data-m=${k}]`); await A.wait(300); }
+    else await A.tapEl(`[data-k=${k}]`);
     await A.until(() => !!document.querySelector('.sheet'));
     await A.wait(500);
     await A.shot('sheet-' + k);
@@ -209,7 +211,10 @@ module.exports = async (A) => {
       A.check(await G(() => !document.querySelector('.sheet')), `${k} sheet opens and closes by touch`);
     }
   }
-  await A.tapEl('[data-k=photo]');
+  await A.tapEl('[data-k=more]');
+  await A.until(() => !!document.querySelector('.sheet [data-m=photo]'));
+  await A.shot('sheet-more');
+  await A.tapEl('[data-m=photo]');
   await A.wait(500);
   A.check(await G(() => (window.__shares || []).length === 1 && window.__shares[0].image), 'Photo shares a poster');
   A.check(await G(() => (window.__writes || []).length > 0), 'progress saved through saveUserGameState');
