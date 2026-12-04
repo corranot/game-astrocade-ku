@@ -1888,3 +1888,17 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     them. *Fix:* the outline is four 2u drop-shadows around the glyph alpha, no stroke. *Guard:* findings-check FAILs
     any visible text with a stroke that is not stroke-first under an opaque fill. *Rule:* outline gradient text with
     drop-shadows; any stroke on text is `paint-order: stroke fill` with an opaque colour.
+
+241. **Paint a static title before any script runs** (HoloPop + Dish, potato perf gate, 4 Dec 2026). *Broke:* both
+    games showed nothing until three.js and the bundle had run: title at 2.7-2.9 s on the potato profile (budget 2 s).
+    *Fix:* a splash in `index.html` (the game's own logo or name and a CSS loading bar, game palette, no script) that
+    the game's HUD replaces (HoloPop) or removes after the first rendered frame (Dish): title at 0.4 / 0.8 s. *Guard:*
+    the potato perf gate's title budget. *Rule:* every game's first paint is plain HTML/CSS in `index.html`.
+
+242. **On a slow phone, boot low and climb; never start sharp and step down** (Dish, potato perf gate, 4 Dec 2026).
+    *Broke:* Dish started at DPR 1.5-2 with MSAA and frequent shadow refreshes and stepped down only after 1.5 s of slow
+    frames per tier: 12.8 s to interactive, 53 frame gaps over 100 ms. Software-GL frame time tracked the drawing
+    buffer size (DPR 1.5 -> 1 cut the cold load from ~12 s to ~4.5 s); CSS loops and MSAA mattered less. *Fix:* boot on
+    the DPR 1 floor tier, climb after 2 s of smooth frames (top steps still wait 8 s), stop decorative CSS loops on low
+    tiers, refresh the floor tier's shadow map every 24th frame: interactive 4.4 s, 0 gaps, p95 19.9 ms at 10x.
+    *Guard:* the potato perf gate. *Rule:* adaptive quality starts at the cheapest tier and earns its way up.
