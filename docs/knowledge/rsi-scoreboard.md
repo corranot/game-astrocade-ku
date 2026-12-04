@@ -12,6 +12,9 @@ before the change (baseline) and after it. Verdict: `pending`, `kept`, `reverted
 | 2026-12-04 | Gate passed or said NOT ASSESSED on what it could not see | Red-team checklist "Gate blind spots" line | daily 4 Dec | 6 | | | pending |
 | 2026-12-04 | Framing defects found only in coordinator review | Checklist: shoot every view the player is left in (225) | daily 4 Dec | 3 | | | pending |
 | 2026-12-04 | Known technique re-discovered inside a thread | Brief CONTEXT names applicable digest rows | daily 4 Dec | 1 | | | pending |
+| 2026-12-04 | Perf polled on a noisy cloud host (~2 h of re-runs) | Noisy host: no polling, real-phone check decides (thread-efficiency 8) | this PR | 1 (~2 h) | | | pending |
+| 2026-12-04 | Cover regenerated because the title on it was not checked first | Pre-check exact title incl. punctuation before any generate step | this PR | 1 | | | pending |
+| 2026-12-04 | Reel & Hatch boot fix looped without progress | 30-min stuck stop + two-round decide rule; brief timebox | this PR | 1 | | | pending |
 
 <!-- github-rsi-snapshot:start -->
 
