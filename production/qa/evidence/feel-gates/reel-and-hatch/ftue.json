@@ -1,0 +1,24 @@
+{
+ "game": "reel-and-hatch",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": true,
+  "skipWorks": true,
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "RUN! SETTINGS GIFTS ! TO THE PIER GOLDEN RUN 19s LEGEND! Stick Rod 1 CAST MOVE R",
+ "skipButton": true,
+ "lingering": null,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": "! READY!"
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

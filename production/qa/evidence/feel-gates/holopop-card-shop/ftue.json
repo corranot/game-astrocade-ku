@@ -1,0 +1,24 @@
+{
+ "game": "holopop-card-shop",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": "NOT ASSESSED",
+  "skipWorks": true,
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "1/6 Swipe across the pack to rip it",
+ "skipButton": true,
+ "lingering": null,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": "Swipe across the pack to rip it"
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

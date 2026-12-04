@@ -1,0 +1,27 @@
+# Thread Efficiency: Smarter, Not Harder (MANDATORY — ALWAYS LOADED)
+
+Owner question (Larisha, 4 Dec 2026, 04:40 WIB): "solusi supaya semua thread kerjanya efektif efisien smarter not
+harder apa?" (how do all threads work effectively and efficiently, smarter not harder?). These six habits are the
+answer; the coordinator holds every thread to them. `[STUDIO RULE]`.
+
+1. **Self-gate before "ready".** A thread calls a draft ready only after it ran, on the LATEST draft, and attached:
+   `node tools/feel-gates.js all prototypes/<game>` (joystick, perf, panel, ftue, findings), `node tools/ui-lint.js
+   prototypes/<game>/`, the 4-mode real-touch audit (`plain`, `stuck`, `held`, `reuse`) and `docs/red-team-checklist.md`.
+   The coordinator reviews only work that passed; anything unrun is `NOT ASSESSED` and is not ready.
+2. **One owner per shared tool.** Each shared gate or tool (`tools/gates/`, `tools/*-check.js`, `tools/ui-lint.js`,
+   kit modules) has one owning thread at a time, named by the coordinator. Other threads send evidence and asks to the
+   owner through the coordinator instead of editing it; changes follow `.claude/rules/learn-from-findings.md`
+   (re-run on Sunset Carnival, Kitty Winter Skate, Reel & Hatch, before/after).
+3. **Every report names its build and gate commit.** Draft id (or branch + commit) and the commit each gate ran on
+   (gate results carry `commit` and `at`). Never cite an evidence file you did not produce this round; checked-in
+   evidence can be hours old (lesson 220).
+4. **Root cause before fix.** Reproduce, find the cause, fix it once. No noise-chasing micro-cuts: a perf result is
+   only acted on when the gate's reference run says the host was healthy (perf noise guard, lesson 220).
+5. **Long runs in the background, one at a time.** Gate runs (perf, joystick, touch audit) run sequentially in the
+   background (perf is CPU-sensitive; parallel runs skew it) while the thread does other work; never sleep or poll.
+6. **Report on events only, 5 lines at most** (Larisha, 4 Dec 2026, 07:36 WIB: "solusi hemat token dong", save
+   tokens). No periodic status: a thread reports only a result, a blocker or a failure, at once, in <= 5 lines: draft id,
+   gate commit, PASS/FAIL, shot path (plus the one ask, if any). Point to rule files by path instead of quoting them.
+7. **Rerun only what the change touches.** Gates rerun on the games the change affects; a shared-gate change still
+   reruns its reference games (`.claude/rules/learn-from-findings.md`). Long jobs run in the background; wait silently.
+   The quality bar is unchanged.

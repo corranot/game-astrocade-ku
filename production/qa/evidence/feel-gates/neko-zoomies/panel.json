@@ -1,0 +1,23 @@
+{
+ "game": "neko-zoomies",
+ "gate": "panel-tap-outside",
+ "panels": [
+  {
+   "phase": "play",
+   "button": "plan: share card",
+   "panelArea": 0.05,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "DIV#stick",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "verdict": "PASS",
+   "why": ""
+  }
+ ],
+ "verdict": "PASS",
+ "errors": []
+}

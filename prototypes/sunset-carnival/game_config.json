@@ -1,10 +1,11 @@
 {
-  "washer": { "sprayPower": 4.2, "sprayRadius": 0.65, "range": 9.5 },
-  "player": { "moveSpeed": 3.5, "lookSensitivity": 0.005 },
+  "washer": { "sprayPower": 10, "sprayRadius": 1.2, "range": 9.5 },
+  "player": { "moveSpeed": 3.5, "lookSensitivity": 0.005, "idleLevelSec": 2.5, "idlePitch": 0.2, "idleLevelRate": 1.2 },
   "repair": { "holdSeconds": 0.65 },
-  "paint": { "colors": ["#ff5a5f", "#ffb400", "#18c2b4", "#ff7ac6", "#8b5cf6", "#34d399"] },
+  "paint": { "colors": ["#ff5a5f", "#ffb400", "#18c2b4", "#ff7ac6", "#8b5cf6", "#34d399"], "flowStep": 0.05, "flowRate": 1 },
   "quality": { "tier": "auto", "bloomStrength": 0.42, "bloomThreshold": 0.86 },
   "photo": { "droneRadius": 28, "droneHeight": 18, "droneLook": 4.5 },
+  "offline": { "share": 0.25, "capHours": 8, "minSecs": 120, "guestEvery": 3.2 },
   "persistent_storage_config": {
     "leaderboard": { "sort_ascending": false }
   },

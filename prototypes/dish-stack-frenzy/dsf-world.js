@@ -82,6 +82,8 @@ function shade(hex, k) {
   return '#' + c.getHexString();
 }
 /** Seeded noise for texture painting (repeatable look). */
+/** Mixes two hex colours (k of b). */
+function mix(a, b, k) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
 function noise(seed) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 
 // ---------- dish profiles (x = radius, y = height); first half outer, second half inner ----------
@@ -276,8 +278,18 @@ export class Kitchen {
       S.push(box(x - hw, x + hw, L.cabTop - 0.02, L.cabTop + 0.06, L.wallZ, L.cabFront, cabCol));
       S.push(box(x - hw, x - hw + 0.08, L.cabBottom, L.cabTop, L.wallZ, L.cabFront, cabCol));
       S.push(box(x + hw - 0.08, x + hw, L.cabBottom, L.cabTop, L.wallZ, L.cabFront, cabCol));
-      S.push(box(x - hw + 0.08, x + hw - 0.08, L.cabBottom, L.cabTop, L.wallZ, L.wallZ + 0.04, shade(pal.wall, -0.08)));
-      S.push(box(x - hw + 0.08, x + hw - 0.08, 3.12, 3.16, L.wallZ, L.cabFront - 0.05, shade(cabCol, 0.08)));
+      // tinted interior (back + side walls) in a deep shade of the cabinet's dish colour, so each cabinet reads as a
+      // lit volume with depth behind the glass instead of an empty outline
+      const inner = mix(col, cabCol, 0.45);
+      S.push(box(x - hw + 0.08, x + hw - 0.08, L.cabBottom, L.cabTop, L.wallZ, L.wallZ + 0.04, shade(inner, -0.18)));
+      S.push(box(x - hw + 0.08, x - hw + 0.11, L.cabBottom, L.cabTop, L.wallZ, L.cabFront - 0.05, shade(inner, -0.3)), box(x + hw - 0.11, x + hw - 0.08, L.cabBottom, L.cabTop, L.wallZ, L.cabFront - 0.05, shade(inner, -0.3)));
+      S.push(box(x - hw + 0.11, x + hw - 0.11, 3.12, 3.16, L.wallZ, L.cabFront - 0.05, shade(inner, -0.05)));
+      S.push(box(x - hw + 0.11, x + hw - 0.11, L.cabBottom + 0.02, L.cabBottom + 0.035, L.wallZ, L.cabFront - 0.05, shade(inner, -0.12)));
+      S.push(box(x - hw + 0.11, x + hw - 0.11, L.cabTop - 0.035, L.cabTop - 0.02, L.wallZ, L.cabFront - 0.05, shade(inner, -0.35)));
+      // crown moulding and a base trim, slightly wider than the box, in the room's trim colour
+      S.push(box(x - hw - 0.05, x + hw + 0.05, L.cabTop + 0.06, L.cabTop + 0.15, L.wallZ, L.cabFront + 0.06, trimDark));
+      S.push(box(x - hw - 0.02, x + hw + 0.02, L.cabTop + 0.15, L.cabTop + 0.19, L.wallZ, L.cabFront + 0.02, shade(cabCol, 0.1)));
+
       S.push(box(x - hw, x + hw, L.cabBottom - 0.16, L.cabBottom - 0.06, L.cabFront - 0.02, L.cabFront + 0.02, col));
     }
     // island with the dishwasher opening
@@ -371,9 +383,13 @@ export class Kitchen {
 
     // glass doors: frame + pane as two instanced meshes, one per cabinet
     const dw = w - 0.12, dh = L.cabTop - L.cabBottom - 0.04;
-    const F = [box(0, dw, 0, 0.09, -0.03, 0.03, '#ffffff'), box(0, dw, dh - 0.09, dh, -0.03, 0.03, '#ffffff'), box(0, 0.09, 0, dh, -0.03, 0.03, '#ffffff'), box(dw - 0.09, dw, 0, dh, -0.03, 0.03, '#ffffff'), box(dw - 0.28, dw - 0.2, dh / 2 - 0.2, dh / 2 + 0.2, 0.03, 0.08, '#F2D27A')];
+    const fr = 0.13; // a sturdier door frame with a centre muntin and a bevel strip, so it reads as joinery
+    const F = [box(0, dw, 0, fr, -0.03, 0.03, '#ffffff'), box(0, dw, dh - fr, dh, -0.03, 0.03, '#ffffff'), box(0, fr, 0, dh, -0.03, 0.03, '#ffffff'), box(dw - fr, dw, 0, dh, -0.03, 0.03, '#ffffff'),
+      box(dw / 2 - 0.025, dw / 2 + 0.025, fr, dh - fr, -0.02, 0.02, '#ffffff'),
+      box(fr, dw - fr, fr, fr + 0.025, 0.02, 0.04, '#e9e9e9'), box(fr, dw - fr, dh - fr - 0.025, dh - fr, 0.02, 0.04, '#e9e9e9'),
+      box(dw - 0.3, dw - 0.21, dh / 2 - 0.2, dh / 2 + 0.2, 0.03, 0.08, '#F2D27A')];
     this.doorFrame = new THREE.InstancedMesh(this.keep(merge(F)), this.keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1 })), n);
-    const pane = new THREE.PlaneGeometry(dw - 0.18, dh - 0.18); pane.translate(dw / 2, dh / 2, 0);
+    const pane = new THREE.PlaneGeometry(dw - 0.26, dh - 0.26); pane.translate(dw / 2, dh / 2, 0);
     this.doorGlass = new THREE.InstancedMesh(this.keep(pane), this.keep(new THREE.MeshPhysicalMaterial({ color: '#dff1f5', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })), n);
     this.doorFrame.castShadow = true;
     this.doors = [];

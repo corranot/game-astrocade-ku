@@ -36,27 +36,31 @@ function paint(size, fn) {
   g.putImageData(im, 0, 0); return c;
 }
 
-/** Cobble layout: offset rows of rounded stones; returns [stoneId, edge 0..1 (1 = mortar)]. */
-function cobbleCell(u, v, rows) {
-  const ry = v * rows, row = Math.floor(ry), fy = ry - row;
-  const cols = rows * 0.8, rx = u * cols + (row % 2) * 0.5, col = Math.floor(rx), fx = rx - col;
-  const ex = Math.min(fx, 1 - fx) * 2, ey = Math.min(fy, 1 - fy) * 2;
-  const e = Math.min(ex * 1.3, ey);
-  return [((row * 37 + ((col % cols) + cols) % cols * 101) % 97) / 97, e];
+/** Fish-scale layout: offset rows of round scales, each row tucked under the one above; returns [scaleId, edge 0..1 (0 = grout)]. Tiles seamlessly for even rows. */
+function scaleCell(u, v, rows) {
+  const cols = rows, x = u * cols, y = v * rows, R = 0.64; let best = null;
+  for (let k = Math.floor(y) - 2; k <= Math.floor(y); k++) { // each row tucks under the row above it
+    const off = (((k % 2) + 2) % 2) * 0.5, cx = Math.round(x - off) + off, d = Math.hypot(x - cx, (y - k) * 0.5);
+    if (d < R && y >= k) { const col = ((Math.round(x - off) % cols) + cols) % cols, row = ((k % rows) + rows) % rows; best = [((row * 37 + col * 101) % 97) / 97, (R - d) / R]; break; }
+  }
+  return best || [0, 0];
 }
 
 export function bakeTextures(renderer) {
   const t0 = performance.now(), T = THREE, out = {};
   const nA = makeNoise(7), nB = makeNoise(31), nC = makeNoise(99);
   const S = 256;
-  // 1. plaza cobble: cream-terracotta stones, warm mortar, grit; bump from the stone dome
+  // 1. plaza: the park's signature fish-scale tiles (scallops echo the canopies and bunting): cream and sunset
+  //    apricot-terracotta scales with a rare teal accent, warm plum grout; bump domes each scale
   const cob = []; const bump = [];
+  const SC = [[236, 214, 182], [236, 214, 182], [238, 186, 128], [222, 142, 104], [230, 200, 160], [92, 170, 160]];
   const cobC = paint(S, (u, v) => {
-    const [id, e] = cobbleCell(u, v, 8); const g = fbm(nA, u, v, 16, 2);
-    const mort = e < 0.16;
-    const base = mort ? [150, 122, 98] : [232 - id * 34, 206 - id * 30, 168 - id * 30];
-    const k = 0.86 + g * 0.24; const r = Math.min(255, base[0] * k), gg = Math.min(255, base[1] * k), b = Math.min(255, base[2] * k);
-    bump.push(mort ? 40 : 120 + Math.min(1, e * 2) * 120 * (0.8 + g * 0.2));
+    const [id, e] = scaleCell(u, v, 6); const g = fbm(nA, u, v, 16, 2);
+    const mort = e < 0.07;
+    const n = Math.floor(id * 97), pick = n % 11 === 10 ? SC[5] : SC[n % 5], rim = 0.82 + 0.18 * Math.min(1, e * 3);
+    const base = mort ? [168, 118, 100] : pick.map((c) => c * rim);
+    const k = 0.9 + g * 0.18; const r = Math.min(255, base[0] * k), gg = Math.min(255, base[1] * k), b = Math.min(255, base[2] * k);
+    bump.push(mort ? 40 : 110 + Math.min(1, e * 2.2) * 130 * (0.8 + g * 0.2));
     return [r, gg, b];
   });
   out.cobble = tex(cobC, true);
@@ -68,8 +72,8 @@ export function bakeTextures(renderer) {
   out.grime = tex(paint(S, (u, v) => {
     const g = fbm(nB, u, v, 6, 4), m = fbm(nC, u, v, 3, 3), streak = 0.5 + 0.5 * Math.sin(u * 80 + fbm(nA, u, v, 8, 2) * 9);
     const moss = Math.max(0, m - 0.52) * 3;
-    const l = 40 + g * 70 + streak * 14;
-    return [l * (0.95 - moss * 0.3) + 8, l * (0.92 + moss * 0.25) + 6, l * (0.8 - moss * 0.2)];
+    const l = 36 + g * 62 + streak * 5; // blotchy soot and moss, faint drips: reads as grime on stone, not as planks
+    return [l * (0.9 - moss * 0.35) + 6, l * (0.92 + moss * 0.3) + 8, l * (0.72 - moss * 0.2)];
   }), true);
   // 3. carnival stripe awning canvas: coral/cream with a fine weave
   out.stripe = tex(paint(S, (u, v, x, y) => {

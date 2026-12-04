@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // NEKO ZOOMIES: The Great Toyroom Caper — 3D toyroom sandbox for kids: play Mochi the calico kitten, pounce and
 // swipe toys off the furniture for combos, collect glowing yarn orbs, fill the Purr-Meter for MEGA ZOOMIES, climb from
 // the rug to the cloud mobiles for golden fish, and earn five costumes. No fail states. Three.js (global THREE);
@@ -6,7 +5,9 @@
 // Sections: helpers · AudioEngine · Particles · WorldBuilder · collision · PhysicsProps · CatController · CameraRig ·
 // Orbs · Dominoes · PawPrints · Ribbon · UIManager · Game (loop, rules, save, quality) · run().
 
-const LANGS = ['en', 'ar', 'es', 'vi', 'hi', 'bn', 'id'];
+import { advanceWelcomePounce, mergePlayerSave } from './welcome-logic.mjs';
+
+const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -579,6 +580,7 @@ class PhysicsProps {
       for (const [x, z] of [[-0.24, 0.22], [0.24, 0.22], [-0.24, -0.22], [0.24, -0.22]]) { const w = new THREE.Mesh(A.wheel, A.darkMat); w.rotation.z = Math.PI / 2; w.position.set(x, -0.17, z); mesh.add(w); }
     }
     else { mesh = new THREE.Group(); const p = new THREE.Mesh(A.pencilGeo, A.pencilMats[(opt.color || 0) % 4]); p.rotation.z = Math.PI / 2; const t = new THREE.Mesh(A.tipGeo, A.woodMat); t.rotation.z = -Math.PI / 2; t.position.x = 0.79; mesh.add(p, t); }
+    if (!mesh.isMesh) mesh = this.mergeByMaterial(mesh);
     mesh.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     this.scene.add(mesh);
     const yaw = opt.yaw != null ? opt.yaw : rand(0, TAU);
@@ -591,6 +593,22 @@ class PhysicsProps {
     this.list.push(p);
     this.place(p);
     return p;
+  }
+  /** A rigid toy built from parts becomes one mesh per material (a plush drew 9 times, a train 7): fewer draw calls. */
+  mergeByMaterial(group) {
+    group.updateMatrixWorld(true);
+    const buckets = new Map(), out = new THREE.Group();
+    group.traverse((o) => { if (o.isMesh) { if (!buckets.has(o.material)) buckets.set(o.material, []); buckets.get(o.material).push(o); } });
+    for (const [mat, list] of buckets) {
+      const names = ['position', 'normal', 'uv'].filter((n) => list.every((o) => o.geometry.attributes[n]));
+      const parts = list.map((o) => { const g = o.geometry.clone().applyMatrix4(o.matrixWorld); return g.index ? g : g.setIndex([...Array(g.attributes.position.count).keys()]); });
+      const geo = new THREE.BufferGeometry(); let vn = 0, idx = [];
+      for (const n of names) { const it = parts[0].attributes[n].itemSize, arr = new Float32Array(parts.reduce((a, g) => a + g.attributes[n].count * it, 0)); let o = 0; for (const g of parts) { arr.set(g.attributes[n].array.subarray(0, g.attributes[n].count * it), o); o += g.attributes[n].count * it; } geo.setAttribute(n, new THREE.BufferAttribute(arr, it)); }
+      for (const g of parts) { const ix = g.index.array; for (let i = 0; i < ix.length; i++) idx.push(ix[i] + vn); vn += g.attributes.position.count; g.dispose(); }
+      geo.setIndex(idx); geo.computeBoundingSphere(); this.disposables.push(geo);
+      out.add(new THREE.Mesh(geo, mat));
+    }
+    return out;
   }
   place(p) { p.mesh.position.set(p.x, p.y + p.k.hh, p.z); }
   /** Solid boxes for sleeping props, so stacks stay stacked and fallen toys can be stood on by other toys. */
@@ -897,6 +915,8 @@ class CatController {
       const ctl = this.grounded ? 1 : C.airControl, a = C.accel * ctl * dt;
       const tvx = ix * C.speed, tvz = iz * C.speed;
       this.vx += clamp(tvx - this.vx, -a, a); this.vz += clamp(tvz - this.vz, -a, a);
+      // on the ground the kitten heads where the stick points at once (1:1); only its speed eases in
+      if (this.grounded && want > 0.1) { const sp = Math.hypot(this.vx, this.vz); this.vx = ix / want * sp; this.vz = iz / want * sp; }
       if (want > 0.1) this.yaw = this.turn(this.yaw, Math.atan2(ix, iz), dt * 12);
     }
     if (this.pounce) this.yaw = this.turn(this.yaw, Math.atan2(this.vx, this.vz), dt * 14);
@@ -1010,6 +1030,17 @@ class CatController {
 
 // ---------------------------------------------------------------- CameraRig
 /** Damped third-person follow with drag orbit, gentle auto-align and height-aware pitch. */
+// ---------------------------------------------------------------- camera bounds
+/** Pull a camera spot toward the look target until it is inside the box. Shortening along the line, instead of
+ *  clamping each axis, keeps the camera's heading, so a wall never turns the view under the player's thumb. */
+function fitRay(c, t, x0, x1, z0, z1, y1) {
+  let k = 1; const dx = c.x - t.x, dy = c.y - t.y, dz = c.z - t.z;
+  if (t.x + dx > x1 && dx > 0) k = Math.min(k, (x1 - t.x) / dx); if (t.x + dx < x0 && dx < 0) k = Math.min(k, (x0 - t.x) / dx);
+  if (t.z + dz > z1 && dz > 0) k = Math.min(k, (z1 - t.z) / dz); if (t.z + dz < z0 && dz < 0) k = Math.min(k, (z0 - t.z) / dz);
+  if (t.y + dy > y1 && dy > 0) k = Math.min(k, (y1 - t.y) / dy);
+  k = Math.max(k, 0.05); c.set(t.x + dx * k, t.y + dy * k, t.z + dz * k); return c;
+}
+
 class CameraRig {
   constructor(camera, cfg) {
     this.cam = camera; this.C = cfg.camera; this.yaw = 0; this.pitch = this.C.pitch; this.dist = this.C.dist;
@@ -1079,21 +1110,22 @@ class CameraRig {
     for (const pc of [pitch, pitch + 0.3, pitch + 0.6, 0.95, 1.15]) {
       const cand = this.cand.set(tg.x + Math.sin(this.yaw) * Math.cos(pc) * dist, tg.y + Math.sin(pc) * dist, tg.z + Math.cos(this.yaw) * Math.cos(pc) * dist);
       // stay inside the space the kitten is in, under the ceiling
-      { cand.x = clamp(cand.x, -11.6, 11.6); cand.z = clamp(cand.z, -11.6, 11.6); cand.y = Math.min(cand.y, C.maxY); }
+      { fitRay(cand, tg, -11.6, 11.6, -11.6, 11.6, C.maxY); }
       const clear = world ? this.cast(world, tg, cand) * cand.distanceTo(tg) : cand.distanceTo(tg);
       if (clear > best + 0.4) { best = clear; w.copy(cand); }
       if (clear >= Math.min(dist * 0.8, 4.5)) break;
     }
     // boxed in behind (a wall or the treehouse hut right at the kitten's back): swing round to the nearest clear side
-    if (world && best < 2.2 && this.dragT > 1) {
+    // never while the player steers: a camera that swings under the thumb bends the 1:1 stick
+    if (world && best < 2.2 && this.dragT > 1 && !this.steering) {
       for (const off of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI]) {
         const yw = this.yaw + off, pc = pitch + 0.3;
         const cand = this.cand.set(tg.x + Math.sin(yw) * Math.cos(pc) * dist, tg.y + Math.sin(pc) * dist, tg.z + Math.cos(yw) * Math.cos(pc) * dist);
-        { cand.x = clamp(cand.x, -11.6, 11.6); cand.z = clamp(cand.z, -11.6, 11.6); cand.y = Math.min(cand.y, C.maxY); }
+        { fitRay(cand, tg, -11.6, 11.6, -11.6, 11.6, C.maxY); }
         if (this.cast(world, tg, cand) * cand.distanceTo(tg) >= Math.min(dist * 0.7, 4)) { this.yaw += off * damp(snap ? 60 : 4, dt); break; }
       }
     }
-    this.pos.lerp(w, snap ? 1 : damp(C.follow, dt));
+    this.pos.lerp(w, snap ? 1 : damp(this.steering ? Math.max(C.follow, 14) : C.follow, dt)); // steering: the view travels with the hero, never turns behind it
     if (world) this.unblock(world, props);
     this.cam.position.copy(this.pos);
     this.trauma = Math.max(0, this.trauma - dt * 1.4);
@@ -1125,7 +1157,8 @@ class Orbs {
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
   /** magnet: pull radius in metres, 0 when off. Collected orbs are reported through ev. */
-  update(dt, t, cat, magnet, ev) {
+  /** occl(o) says an orb sits between the lens and the kitten where it would cover play or the thumbs. */
+  update(dt, t, cat, magnet, ev, occl) {
     const C = this.cfg.orbs, cy = cat.y + 0.5, pull = this.cfg.fever.magnetSpeed * dt;
     for (let i = 0; i < this.list.length; i++) {
       const o = this.list[i];
@@ -1138,6 +1171,8 @@ class Orbs {
         else if (o.x !== o.hx || o.y !== o.hy || o.z !== o.hz) { const hx = o.hx - o.x, hy = o.hy - o.y, hz = o.hz - o.z, h = Math.hypot(hx, hy, hz), k = h > 1e-4 ? Math.min(1, 6 * dt / h) : 1; o.x += hx * k; o.y += hy * k; o.z += hz * k; if (k === 1) { o.x = o.hx; o.y = o.hy; o.z = o.hz; } }
         if (d < C.radius) { o.on = false; o.t = C.respawn; ev.push({ type: 'orb', x: o.x, y: o.y, z: o.z, color: o.color }); }
         else sc = o.pop * (1 + Math.sin(t * 4 + o.ph) * 0.08);
+        // an orb in the way shrinks away (eased) and grows back once the camera has moved on
+        o.hid = clamp((o.hid || 0) + (occl && occl(o) ? dt : -dt) * 5, 0, 1); sc *= 1 - o.hid;
       }
       this.p.set(o.x, o.y + Math.sin(t * 2.2 + o.ph) * 0.12, o.z); this.q.setFromEuler(this.e.set(0, t * 1.5 + o.ph, 0.4));
       this.m.compose(this.p, this.q, this.s.setScalar(sc)); this.core.setMatrixAt(i, this.m);
@@ -1277,26 +1312,29 @@ class Ribbon {
 // ---------------------------------------------------------------- UIManager
 const HTML = `
 <canvas id="cv"></canvas>
-<div class="nz-lines" id="lines"></div>
+<div class="nz-pulse" id="pulse"></div><div class="nz-lines" id="lines"></div>
 <div class="hud" id="hud">
+  <div class="ftue-dim" id="ftueDim" hidden></div>
   <div class="top">
     <div class="stats">
       <div class="pill starpill" id="starPill">${SVG.yarn}<span id="starN">0</span></div>
-      <div class="pill hatbar" id="hatBar"><div class="track"><div class="fill" id="hatFill"></div></div><div class="sil" id="hatSil"></div></div>
+      <div class="pill hatbar" id="hatBar"><div class="meter"><span class="mcap" id="hatCap"></span><div class="track"><div class="fill" id="hatFill"></div></div></div><div class="sil" id="hatSil"></div></div>
     </div>
     <div class="combo out" id="combo"></div>
     <div class="right">
-      <button class="pill icon" id="camBtn" aria-label="camera">${SVG.cam}</button>
-      <button class="pill icon" id="muteBtn" aria-label="sound">${SVG.sound}</button>
+      <button class="pill icon" id="camBtn" aria-label="camera">${SVG.cam}<span class="cap" id="capCam"></span></button>
+      <button class="pill icon" id="muteBtn" aria-label="sound"><span class="mi" id="muteI">${SVG.sound}</span><span class="cap" id="capMute"></span></button>
     </div>
   </div>
+  <div class="pill ftue-card" id="ftue" hidden><span class="fs" id="ftueN"></span><span class="fi" id="ftueI"></span><span class="ft" id="ftueT"></span><button class="ftue-skip" id="ftueSkip"></button></div>
   <div class="banner" id="banner"><div class="ico" id="banI"></div><div class="t out" id="banT"></div></div>
   <div id="floats"></div>
-  <div class="purr" id="purr"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg" id="purrFg" pathLength="100"/></svg><div class="face">${SVG.face}</div></div>
+  <div class="purr" id="purr"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg" id="purrFg" pathLength="100"/></svg><div class="face">${SVG.face}</div><span class="cap" id="capPurr"></span></div>
   <div class="stick" id="stick"><div class="base" id="stickBase"><div class="knob" id="knob"></div></div></div>
-  <button class="btn swipe" id="swipeBtn" aria-label="swipe">${SVG.swipe}</button>
-  <button class="btn jump" id="jumpBtn" aria-label="pounce">${SVG.paw}</button>
+  <button class="btn swipe" id="swipeBtn" aria-label="swipe">${SVG.swipe}<span class="cap" id="capSwipe"></span></button>
+  <button class="btn jump" id="jumpBtn" aria-label="pounce">${SVG.paw}<span class="cap" id="capJump"></span></button>
   <div class="title keep" id="title"><div class="t1 out" id="t1"></div><div class="t2 out" id="t2"></div><button class="play" id="playBtn"></button><div class="tap out" id="tapT"></div></div>
+  <div class="share-card" id="shareCard" hidden><img id="sharePreview" alt=""><button id="shareBtn" aria-label="Share"></button></div>
 </div>`;
 
 /** DOM HUD: yarn star counter, next-hat bar, combo banner, Purr-Meter ring, floating +N and the touch controls. */
@@ -1308,12 +1346,14 @@ class UIManager {
     this.floats = [];
     const fl = this.$('floats');
     for (let i = 0; i < 14; i++) { const d = document.createElement('div'); d.className = 'float out'; fl.appendChild(d); this.floats.push({ el: d, t: 0, x: 0, y: 0, z: 0 }); }
-    this.fi = 0; this.shown = {}; this.v3 = new THREE.Vector3();
+    this.fi = 0; this.shown = {}; this.v3 = new THREE.Vector3(); this.shareTimer = 0;
   }
   T(k) { const g = this.game, tab = g.cfg.strings[g.lang] || {}; return String(tab[k] || g.cfg.strings.en[k] || k); }
   texts() {
     const $ = this.$;
     $('t1').textContent = this.T('title1'); $('t2').textContent = this.T('title2'); $('playBtn').textContent = this.T('play'); $('tapT').textContent = this.T('tap');
+    for (const [id, k] of [['capCam', 'cap_cam'], ['capPurr', 'cap_purr'], ['capSwipe', 'cap_swish'], ['capJump', 'cap_jump'], ['hatCap', this.shown.hatI && !/true$/.test(this.shown.hatI) ? 'cap_bonus' : 'cap_next']]) $(id).textContent = this.T(k);
+    if (this.game.S) $('capMute').textContent = this.T(this.game.S.muted ? 'cap_muted' : 'cap_sound');
     this.root.dir = this.game.lang === 'ar' ? 'rtl' : 'ltr'; this.root.lang = this.game.lang;
     this.fitTitle();
   }
@@ -1326,33 +1366,84 @@ class UIManager {
     }
   }
   set(id, v) { if (this.shown[id] === v) return false; this.shown[id] = v; return true; }
-  bump(id) { const p = this.$(id); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
+  /** Restarts a CSS animation class without forcing a layout (removed now, added next frame). */
+  replay(el, c) { el.classList.remove(c); requestAnimationFrame(() => el.classList.add(c)); }
+  bump(id) { this.replay(this.$(id), 'bump'); }
   stars(n, bump) { if (this.set('stars', n)) { this.$('starN').textContent = String(n); if (bump) this.bump('starPill'); } }
   /** Next costume as a dark silhouette beside its progress bar; once all are worn, a star toward the next bonus. */
   hat(icon, f, locked) {
-    if (this.set('hatI', icon + locked)) { const s = this.$('hatSil'); s.innerHTML = SVG[icon]; s.classList.toggle('locked', locked); this.bump('hatBar'); }
+    if (this.set('hatI', icon + locked)) { const s = this.$('hatSil'); s.innerHTML = SVG[icon]; s.classList.toggle('locked', locked); this.$('hatCap').textContent = this.T(locked ? 'cap_next' : 'cap_bonus'); this.bump('hatBar'); }
     if (this.set('hatF', Math.round(f * 100))) this.$('hatFill').style.transform = `scaleX(${clamp(f, 0, 1)})`;
   }
   purr(f, fever) {
     if (this.set('purr', Math.round(f * 100))) this.$('purrFg').style.strokeDashoffset = String(100 - clamp(f, 0, 1) * 100);
-    if (this.set('fever', fever)) { this.$('purr').classList.toggle('fever', fever); this.$('lines').classList.toggle('on', fever); }
+    if (this.set('fever', fever)) { this.$('purr').classList.toggle('fever', fever); this.$('lines').classList.toggle('on', fever); this.$('pulse').classList.toggle('on', fever); }
   }
   combo(mul) {
     const el = this.$('combo');
     el.textContent = 'x' + mul + '!'; el.dataset.m = String(mul);
-    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+    this.replay(el, 'go');
   }
   banner(text, icon) {
     const t = this.$('banT'), i = this.$('banI');
     t.textContent = text || ''; i.innerHTML = icon ? SVG[icon] : '';
-    for (const el of [t, i]) { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+    for (const el of [t, i]) this.replay(el, 'go');
     this.fitTitle();
+  }
+  /** First-play coach card: step n of 3, its icon and one short line; null hides it and the spotlight. */
+  ftue(stage, n) {
+    const card = this.$('ftue'), dim = this.$('ftueDim');
+    if (!stage) { card.hidden = true; dim.hidden = true; this.ftueStage = this.ftueKey = null; return; }
+    const key = stage + ':' + this.game.lang; if (this.ftueKey === key) return; // a language change re-renders
+    const first = !this.ftueStage || this.ftueStage === stage; this.ftueStage = stage; this.ftueKey = key;
+    this.$('ftueN').textContent = n + '/3'; this.$('ftueI').innerHTML = SVG[stage === 'run' ? 'yarn' : stage === 'pounce' ? 'paw' : 'face'];
+    this.$('ftueT').textContent = this.T('f_' + stage); this.$('ftueSkip').textContent = this.T('f_skip');
+    card.hidden = false; dim.hidden = false;
+    // a finished step is praised right in the card ("Nice!" with a pink flash) before the next line shows
+    clearTimeout(this.ftueNiceT); card.classList.remove('nice');
+    if (!first) {
+      const t = this.$('ftueT'), next = t.textContent; t.textContent = this.T('f_nice'); card.classList.add('nice');
+      this.replay(card, 'pop');
+      this.ftueNiceT = setTimeout(() => { if (this.ftueKey === key) { t.textContent = next; card.classList.remove('nice'); } }, 800);
+    }
+  }
+  /** Soft spotlight: the toyroom dims except a round window on the current target (a world point or a HUD element). */
+  ftueSpot(camera, pos, w, h, el, alt) {
+    const dim = this.$('ftueDim'); if (dim.hidden) return;
+    const k = w / 720 || 1;
+    let x, y, r = 150 * k;
+    if (el) { if (this.spotElW !== w) { this.spotElW = w; this.spotEl = [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2, el.offsetWidth * 0.75]; } [x, y, r] = this.spotEl; }
+    else if (pos) {
+      this.v3.set(pos.x, pos.y, pos.z).project(camera);
+      // a target behind the camera or off screen: light Mochi instead, the arrow at her feet shows the way
+      if ((this.v3.z > 1 || Math.abs(this.v3.x) > 0.95 || Math.abs(this.v3.y) > 0.95) && alt) this.v3.set(alt.x, alt.y + 0.5, alt.z).project(camera);
+      x = (this.v3.x * 0.5 + 0.5) * w; y = (-this.v3.y * 0.5 + 0.5) * h;
+    }
+    else { this.spotAt(dim, w / 2, h / 2, '200vmax', w, h); return; }
+    this.spotAt(dim, x, y, r, w, h);
+  }
+  /** Moves the spotlight hole with a compositor-only transform; the gradient repaints only when its radius changes. */
+  spotAt(dim, x, y, r, w, h) {
+    const rs = typeof r === 'string' ? r : Math.round(r) + 'px';
+    if (this.spotR !== rs) { this.spotR = rs; dim.style.setProperty('--sr', rs); }
+    if (Math.abs(x - (this.spotX ?? -1e9)) < 0.5 && Math.abs(y - (this.spotY ?? -1e9)) < 0.5) return;
+    this.spotX = x; this.spotY = y;
+    dim.style.transform = `translate3d(${(x - 1.5 * w).toFixed(1)}px,${(y - 1.5 * h).toFixed(1)}px,0)`;
   }
   /** Floating "+N" at a world point. */
   float(x, y, z, html) {
     const f = this.floats[this.fi]; this.fi = (this.fi + 1) % this.floats.length;
     f.el.innerHTML = html; f.t = 1; f.x = x; f.y = y; f.z = z;
   }
+  showShareCard(canvas) {
+    const card = this.$('shareCard'), image = this.$('sharePreview'), button = this.$('shareBtn');
+    try { image.src = canvas.toDataURL('image/jpeg', 0.88); } catch (e) { image.removeAttribute('src'); }
+    button.textContent = this.T('share'); button.setAttribute('aria-label', this.T('share'));
+    card.hidden = false; card.classList.remove('leaving');
+    clearTimeout(this.shareTimer);
+    this.shareTimer = setTimeout(() => { card.classList.add('leaving'); setTimeout(() => { card.hidden = true; card.classList.remove('leaving'); }, 420); }, 9000);
+  }
+  hideShareCard() { clearTimeout(this.shareTimer); const card = this.$('shareCard'); card.hidden = true; card.classList.remove('leaving'); }
   updateFloats(dt, camera, w, h) {
     for (const f of this.floats) {
       if (f.t <= 0) continue;
@@ -1379,7 +1470,7 @@ function run(mode) {
     try { app = new Game(mode === 'edit' ? 'edit' : 'play'); window.__started = true; }
     catch (e) { console.error(e); app = null; }
     // dev:start
-    window.__game = app && app.debug;
+    window.__game = app;
     // dev:end
   };
   if (window.THREE) start(); else { pendingStart = start; window.addEventListener('three-ready', start, { once: true }); }
@@ -1389,9 +1480,6 @@ function run(mode) {
 class Game {
   constructor(mode) {
     this.mode = mode; this.cfg = window.gameConfig; this.alive = true;
-    // dev:start
-    window.__liveGames = (window.__liveGames || 0) + 1;
-    // dev:end
     const cfg = this.cfg;
     this.root = document.getElementById('app') || document.body;
     this.qs = new URLSearchParams(location.search);
@@ -1399,11 +1487,13 @@ class Game {
     this.lang = detectLang(typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []);
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     // save: one slot; nothing is written until the player's own save was read
-    this.S = { v: 1, stars: 0, muted: false };
+    this.S = { v: 1, stars: 0, muted: false, introZoomiesClaimed: true };
     this.pend = { stars: 0 };
     this.loaded = false; this.saveDue = 0; this.localPrefs = {};
     this.started = mode !== 'play'; this.demo = mode === 'play';
     this.now = 0; this.purr = 0; this.fever = 0; this.combo = 0; this.comboT = 0; this.freeze = 0; this.hatN = -1;
+    this.welcomeActive = false; this.welcomeHits = 0; this.welcomeToys = []; this.welcomeOrbs = []; this.welcomeHintT = 0; this.shareCanvas = null;
+    this.ftueStage = null; this.stillT = 0;
     this.idleT = 0; this.tilt = 0; this.lastYaw = 0; this.stepDist = 0; this.pawSide = 1; this.keyOn = -1; this.orbStreak = 0; this.orbT = 0;
     this.swipeAt = -9; this.lastTap = -9; this.moteT = 0; this.sentBoard = 0;
     this.event = null; this.eventT = cfg.events.first; this.eventN = 0;
@@ -1424,12 +1514,25 @@ class Game {
     this.fx = new Particles(this.scene, 520);
     this.disposables = [];
     this.rings = [];
+    // guide arrow: a little yarn-pink cone that floats beside Mochi and points at the next yarn when the kitten stalls
+    const gg = new THREE.ConeGeometry(0.2, 0.46, 12), gm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xff6fa8, emissiveIntensity: 0.55, roughness: 0.4 });
+    this.disposables.push(gg, gm); this.guide = new THREE.Mesh(gg, gm); this.guide.name = 'guide-arrow'; this.guide.visible = false; this.scene.add(this.guide);
     const rg = new THREE.RingGeometry(0.82, 1, 40); this.disposables.push(rg);
     for (let i = 0; i < 6; i++) {
       const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
       m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 3; this.scene.add(m); this.disposables.push(m.material); this.rings.push({ m, t: 0, size: 3 });
     }
     this.makeRobot(); this.makeFish(); this.makeEvents();
+    // small room details (knobs, books, trims) drop out of the shadow pass: it drew ~200 calls, these were most of them
+    this.scene.updateMatrixWorld(true);
+    const keep = new Set([this.cat.root, this.robot && this.robot.g]); for (const p of this.props.list) keep.add(p.mesh);
+    const trim = (o) => { if (keep.has(o)) return; for (const c of o.children) trim(c); if (!o.isMesh || !o.castShadow || o.isInstancedMesh) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() < this.cfg.perf.shadowMinR) o.castShadow = false; };
+    trim(this.scene);
+    // a grouped toy (train, plush, cup) keeps one shadow, from its biggest part; the kitten drops its tiniest bits
+    const R = (o) => { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); return o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); };
+    for (const p of this.props.list) { if (p.mesh.isMesh) { p.shadowMesh = p.mesh; continue; } let big = null, br = -1; p.mesh.traverse((o) => { if (o.isMesh && o.castShadow) { const r = R(o); if (r > br) { br = r; big = o; } o.castShadow = false; } }); if (big) big.castShadow = true; p.shadowMesh = big; }
+    this.cat.root.traverse((o) => { if (o.isMesh && o.castShadow && R(o) < this.cfg.perf.catShadowMinR) o.castShadow = false; });
     this.ui.texts();
     this.syncHats(false); this.refreshHud();
     let touch = false;
@@ -1442,7 +1545,9 @@ class Game {
     this.onVis = () => { this.audio.suspend(document.hidden); if (document.hidden) this.flushSave(); };
     document.addEventListener('visibilitychange', this.onVis);
     this.fit();
-    this.renderer.compile(this.scene, this.camera);
+    // prewarm every program now, hidden effects included, so none compiles mid-play
+    const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+    this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
     this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
@@ -1454,7 +1559,7 @@ class Game {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05;
     // PCFShadowMap is the soft filter in this Three.js release
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
     this.dpr = Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
     const sc = this.scene = new THREE.Scene(); sc.background = new THREE.Color(0xffe9c9);
     sc.fog = new THREE.FogExp2(0xffecd2, 0.011);
@@ -1650,16 +1755,16 @@ class Game {
     const read = () => Promise.race([Promise.resolve().then(() => lib.getUserGameState()), new Promise((res, rej) => setTimeout(() => rej(new Error('save read timed out')), 8000))]);
     lastWrite.then(read).then((r) => {
       if (!this.alive) return;
-      const st = r && r.state, S = this.S;
-      if (st && typeof st === 'object') for (const k in S) if (typeof st[k] === typeof S[k]) S[k] = st[k];
-      S.stars = Math.max(0, Math.floor(Number(S.stars) || 0)) + this.pend.stars;
-      this.pend.stars = 0;
+      const st = r && r.state, merged = mergePlayerSave(this.S, st, this.pend.stars);
+      this.S = merged.state; this.pend.stars = 0;
+      const S = this.S;
       // a choice made before the save arrived wins over the saved one
       Object.assign(S, this.localPrefs);
       this.loaded = true;
       this.audio.setMuted(S.muted);
       this.syncHats(false); this.refreshHud();
       this.sentBoard = Math.floor(this.stars / this.cfg.score.boardEvery);
+      if (this.started && !S.introZoomiesClaimed) this.armWelcome();
     }).catch(() => { if (this.alive) setTimeout(() => this.loadSave(tries + 1), Math.min(8000, 600 * (tries + 1))); });
   }
   get stars() { return this.S.stars + this.pend.stars; }
@@ -1701,6 +1806,9 @@ class Game {
   }
   startFever() {
     const c = this.cat;
+    if (this.welcomeActive) {
+      this.welcomeActive = false; this.ftueStage = null; this.S.introZoomiesClaimed = true; this.saveDue = this.now + 0.5;
+    }
     // speed and jump height double (height goes with the square of take-off speed); the soft-fall height follows
     const K = this.cfg.cat, F = this.cfg.fever;
     c.C = Object.assign({}, K, { speed: K.speed * F.speedMul, accel: K.accel * F.speedMul, jump: K.jump * Math.sqrt(F.jumpMul), softFall: K.softFall * F.jumpMul });
@@ -1711,7 +1819,10 @@ class Game {
     this.shock(c.x, c.y + 0.05, c.z, 0xffe14d, 6);
     this.fx.emit(c.x, c.y + 0.6, c.z, 50, { color: CONFETTI, kind: 3, speed: 5, up: 7, life: 1.5, size: 0.26, g: 8 });
   }
-  endFever() { const c = this.cat; this.fever = 0; this.purr = 0; c.C = this.cfg.cat; c.fever = false; this.audio.fever = false; }
+  endFever() {
+    const c = this.cat; this.fever = 0; this.purr = 0; c.C = this.cfg.cat; c.fever = false; this.audio.fever = false;
+    if (this.mode === 'play' && !this.demo) this.showShareMoment(this.ui.T('shareCombo'));
+  }
   /** Works out which costumes the star total has earned, wears the newest head and back items, and feeds the HUD bar. */
   syncHats(celebrate) {
     const H = this.cfg.hats, n = this.stars, B = this.cfg.score.bonusEvery;
@@ -1736,6 +1847,7 @@ class Game {
     this.shock(c.x, c.y + 0.05, c.z, 0xff9ef0, 5);
     this.fx.emit(c.x, c.y + 1, c.z, 60, { color: CONFETTI, kind: 3, speed: 5, up: 8, life: 1.8, size: 0.28, g: 8 });
     this.fx.emit(c.x, c.y + 1, c.z, 16, { color: ['#ff6f91', '#ff9ec4'], kind: 2, speed: 2.5, up: 4, life: 1.4, size: 0.5, g: 2 });
+    if (id) this.showShareMoment(this.ui.T('hat_' + id));
     this.flushSave();
   }
   /** A toy fell off something: combo multiplier, star burst, hit-stop. */
@@ -1778,29 +1890,41 @@ class Game {
   tailTip() { const v = this.tipV || (this.tipV = new THREE.Vector3()); this.cat.tail[5].getWorldPosition(v); return v; }
   refreshHud() {
     this.ui.stars(this.stars, false);
-    this.ui.$('muteBtn').innerHTML = this.S.muted ? SVG.mute : SVG.sound;
+    this.ui.$('muteI').innerHTML = this.S.muted ? SVG.mute : SVG.sound;
+    this.ui.$('capMute').textContent = this.ui.T(this.S.muted ? 'cap_muted' : 'cap_sound'); this.ui.$('muteBtn').classList.toggle('off', !!this.S.muted);
   }
 
   // ---------------- input
   bindInput() {
     const $ = this.ui.$, root = this.root, inp = this.input;
-    const u = () => this.root.getBoundingClientRect().width / 720 || 1;
+    const u = () => (this.w || 720) / 720; // fit() keeps this.w; a rect read on every pointermove forced a layout
     this.listeners = [];
     const on = (el, ev, fn, o) => { el.addEventListener(ev, fn, o); this.listeners.push([el, ev, fn, o]); };
+    // with the share card open, a press outside it only closes it: swallowed here, first of all listeners, so it never
+    // steers, pounces or hits a button under it (and its click is eaten too)
+    on(root, 'pointerdown', (e) => {
+      const card = $('shareCard');
+      if (card.hidden || card.contains(e.target)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); this.gesture(); this.swallowAt = performance.now(); this.ui.hideShareCard();
+    }, true);
+    on(root, 'click', (e) => { if (performance.now() - (this.swallowAt || -1e9) < 700) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     // buttons act on the finger going down, so they also work while another finger holds the stick
     const tapBtn = (id, fn) => on($(id), 'pointerdown', (e) => { this.gesture(); e.preventDefault(); const b = $(id); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120); fn(e); });
     tapBtn('jumpBtn', () => { this.cat.jumpAt = this.now; });
+    tapBtn('ftueSkip', () => this.skipWelcome());
     tapBtn('swipeBtn', () => this.swipe());
-    tapBtn('playBtn', () => { this.cat.jumpAt = this.now; });
+    tapBtn('playBtn', () => { if (!this.welcomeActive) this.cat.jumpAt = this.now; });
     tapBtn('muteBtn', () => this.toggleMute());
     tapBtn('camBtn', () => this.resetCamera());
+    on($('shareBtn'), 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.gesture(); this.shareMoment(); });
     // stick: floating base inside the bottom-left zone (finger or mouse drag)
     const stick = $('stick'), base = $('stickBase'), knob = $('knob');
     const restBase = () => { base.style.left = 170 * u() + 'px'; base.style.top = 250 * u() + 'px'; knob.style.transform = ''; stick.classList.remove('held'); };
     restBase(); this.restBase = restBase;
     on(stick, 'pointerdown', (e) => {
       this.gesture(); e.preventDefault();
-      if (inp.stick) return;
+      // a press with the camera finger's id means that finger's lift was lost: end the drag first
+      if (inp.cam && inp.cam.id === e.pointerId) inp.cam = null;
       const r = stick.getBoundingClientRect(), k = u();
       const cx = clamp(e.clientX - r.left, 100 * k, r.width - 60 * k), cy = clamp(e.clientY - r.top, 100 * k, r.height - 100 * k);
       inp.stick = { id: e.pointerId, cx, cy, r };
@@ -1819,11 +1943,19 @@ class Game {
     on(stick, 'pointermove', stickMove); on(stick, 'pointerup', stickUp); on(stick, 'pointercancel', stickUp); on(stick, 'lostpointercapture', stickUp);
     // the rest of the frame: drag = turn the camera, tap = pounce, double tap = paw swipe
     on(root, 'pointerdown', (e) => {
-      this.gesture();
+      // the press that starts the game from the title only starts it: it never also pounces or turns the camera
+      const fresh = !this.started; this.gesture(); if (fresh && this.started) return;
+      // while the title fades out (a second tap on where PLAY was) a press never pounces
+      if (performance.now() - (this.startedWall || 0) < 600) return;
+      // a press with a tracked finger's id means that finger's lift was lost: release the stick, end the drag (a quick
+      // still touch still counts as its tap)
+      if (inp.stick && inp.stick.id === e.pointerId && !e.target.closest('#stick')) stickUp(e);
+      if (inp.cam && inp.cam.id === e.pointerId) { const c = inp.cam; camUp({ pointerId: c.id, clientX: c.x, clientY: c.y }, false); inp.cam = null; }
       if (e.target.closest('button') || e.target.closest('#stick')) return;
-      if (inp.cam) return;
-      inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, btn: e.button };
+      const c0 = inp.cam = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, btn: e.button };
       try { root.setPointerCapture(e.pointerId); } catch (er) { /* fine */ }
+      // a tap whose lift never arrives still pounces: a finger still in place after 450 ms counts as a tap once
+      setTimeout(() => { if (inp.cam === c0 && c0.moved <= 10 * u() && c0.btn === 0) { c0.btn = -1; tapAction(c0.x, c0.y); } }, 450);
     });
     on(root, 'pointermove', (e) => {
       const c = inp.cam; if (!c || c.id !== e.pointerId) return;
@@ -1834,8 +1966,11 @@ class Game {
       const c = inp.cam; if (!c || c.id !== e.pointerId) return;
       inp.cam = null;
       if (cancel || c.moved > 10 * u() || performance.now() - c.t >= 450 || c.btn !== 0) return;
+      tapAction(e.clientX, e.clientY);
+    };
+    const tapAction = (x, y) => {
       const t = performance.now();
-      if (t - this.lastTap < 320) { this.lastTap = -9; this.swipe(); } else { this.lastTap = t; this.tapAt(e.clientX, e.clientY); }
+      if (t - this.lastTap < 320) { this.lastTap = -9; this.swipe(); } else { this.lastTap = t; this.tapAt(x, y); }
     };
     on(root, 'pointerup', (e) => camUp(e, false)); on(root, 'pointercancel', (e) => camUp(e, true)); on(root, 'lostpointercapture', (e) => camUp(e, true));
     on(root, 'contextmenu', (e) => e.preventDefault());
@@ -1862,10 +1997,139 @@ class Game {
   gesture() {
     this.audio.unlock();
     if (this.mode !== 'play' || this.started) return;
-    this.started = true; this.demo = false;
+    this.started = true; this.demo = false; this.startedWall = performance.now();
     this.ui.$('title').classList.add('gone');
     this.cat.pounce = null; this.pounceTarget = null; this.demoT = 0; this.combo = 0; this.comboT = 0; this.idleT = 0;
     this.resetCamera();
+    if (this.loaded && !this.S.introZoomiesClaimed) this.armWelcome();
+  }
+  /** First-play-only rug setup; established saves keep the familiar start and receive no tutorial toys. */
+  armWelcome() {
+    if (!this.alive || this.mode !== 'play' || this.demo || this.S.introZoomiesClaimed || this.welcomeActive || this.welcomeToys.length) return;
+    const c = this.cat;
+    c.x = 0; c.y = 0; c.z = 4; c.vx = c.vy = c.vz = 0; c.py = 0; c.yaw = Math.PI;
+    c.grounded = true; c.lastGround = this.now; c.jumpAt = -9; c.peak = 0; c.pounce = null; c.ground = FLOOR;
+    c.squash = 0; c.squashV = 0; c.swipeT = 0;
+    this.pounceTarget = null; this.purr = 0; this.combo = 0; this.comboT = 0;
+    c.animate(0);
+    // Three bright, light balls make a clear pounce row on the rug, just ahead of Mochi.
+    this.welcomeToys = [
+      this.props.add('beach', -2.4, 0, 2.7, { yaw: 0.2 }),
+      this.props.add('beach', -1.2, 0, 2.7, { yaw: 1.1 }),
+      this.props.add('beach', 0, 0, 2.7, { yaw: 2.0 }),
+    ];
+    // Re-home existing orbs into a visible rug trail without adding or changing any yarn rewards. The trail runs behind
+    // the ball row, so step 1 (run to the yarn) ends with the three balls right in front of Mochi for step 2.
+    const trail = [[-0.6, 0.7, 4.5], [-1.2, 0.7, 4.6], [-1.8, 0.7, 4.6], [-2.4, 0.7, 4.5], [-3.0, 0.7, 4.4]];
+    this.welcomeOrbs = this.orbs.list.slice(0, trail.length);
+    this.welcomeOrbs.forEach((o, i) => { [o.hx, o.hy, o.hz] = trail[i]; o.x = o.hx; o.y = o.hy; o.z = o.hz; o.on = true; o.t = 0; o.pop = 1; });
+    this.welcomeActive = true; this.welcomeHits = 0; this.welcomeHintT = 0.1; this.ftueStage = 'run';
+    this.resetCamera();
+    this.saveDue = this.now + 2;
+  }
+  /** Successful toy pounces make a short, rising x3 combo and gently fast-track the first meter. */
+  welcomePounce(p) {
+    if (!this.welcomeActive) return;
+    const next = advanceWelcomePounce({ hits: this.welcomeHits, combo: this.combo, comboRemaining: this.comboT, purr: this.purr }, this.cfg.purr.max);
+    this.welcomeHits = next.hits; this.combo = next.combo; this.comboT = next.comboRemaining; this.purr = next.purr;
+    this.ftueStep('purr');
+    if (this.combo > 1) this.ui.combo(this.cfg.score.comboMul[Math.min(this.combo, this.cfg.score.comboMul.length) - 1]);
+    this.audio.clack(Math.min(1, 0.28 + this.welcomeHits * 0.18)); this.audio.chime(this.welcomeHits + 2);
+    this.fx.emit(p.x, p.y + p.k.hh + 0.45, p.z, 8, { color: ['#ffd23f', '#ffffff', '#ff9f43'], kind: 1, speed: 2.8, up: 3.8, life: 0.8, size: 0.34 });
+    if (this.purr >= this.cfg.purr.max) this.startFever();
+  }
+  /** Each finished step is praised: a sparkle sound and burst over Mochi, and "Nice!" in the hopping coach card. */
+  ftueStep(stage) {
+    if (!this.welcomeActive || this.ftueStage === stage || this.ftueStage === 'purr') return;
+    this.ftueStage = stage; this.audio.sparkle();
+    const c = this.cat; this.fx.emit(c.x, c.y + 1.2, c.z, 14, { color: ['#ff7ac8', '#ffe27a', '#ffffff'], kind: 1, speed: 2.4, up: 3, life: 0.8, size: 0.3 });
+  }
+  /** Skip: the player knows the game. The tutorial ends for good (saved); the toys and yarn stay as normal play. */
+  skipWelcome() {
+    if (!this.welcomeActive) return;
+    this.welcomeActive = false; this.ftueStage = null; this.S.introZoomiesClaimed = true; this.saveDue = this.now + 0.3; this.audio.pop();
+  }
+  /** Freeze a single mid-leap scene into a local share card. No capture or image leaves the device except on Share tap. */
+  showShareMoment(label) {
+    if (this.mode !== 'play' || this.demo || !this.started) return;
+    try {
+      const card = document.createElement('canvas'); card.width = 720; card.height = 1280;
+      const ctx = card.getContext('2d');
+      const source = document.createElement('canvas');
+      const c = this.cat, saved = { y: c.y, vy: c.vy, grounded: c.grounded, fever: c.fever, puff: c.puff, ribbonFade: this.ribbon.fade };
+      let pixels = null, pw = 0, ph = 0;
+      try {
+        // Pose just for the still: Mochi's live body, costume and rainbow ribbon are retained.
+        c.y += 1.25; c.vy = 4.5; c.grounded = false; c.fever = true; c.puff = 2.3; c.animate(0.016);
+        const tip = this.tailTip(); this.ribbon.fade = 1;
+        if (saved.ribbonFade <= 0.02) {
+          const backX = tip.x - Math.sin(c.yaw) * 1.5, backZ = tip.z - Math.cos(c.yaw) * 1.5;
+          this.ribbon.reset(backX, tip.y, backZ);
+          for (let i = 0; i < this.ribbon.n; i++) {
+            const k = i / (this.ribbon.n - 1);
+            this.ribbon.update(0, this.now, lerp(backX, tip.x, k), tip.y, lerp(backZ, tip.z, k), Math.cos(c.yaw), -Math.sin(c.yaw), true);
+          }
+        }
+        this.ribbon.update(0, this.now, tip.x, tip.y, tip.z, Math.cos(c.yaw), -Math.sin(c.yaw), true);
+        this.renderer.render(this.scene, this.camera);
+        const gl = this.renderer.getContext(); pw = gl.drawingBufferWidth; ph = gl.drawingBufferHeight;
+        const raw = new Uint8Array(pw * ph * 4); gl.readPixels(0, 0, pw, ph, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+        const topDown = new Uint8ClampedArray(raw.length), stride = pw * 4;
+        for (let y = 0; y < ph; y++) topDown.set(raw.subarray((ph - 1 - y) * stride, (ph - y) * stride), y * stride);
+        pixels = new ImageData(topDown, pw, ph);
+      } finally {
+        c.y = saved.y; c.vy = saved.vy; c.grounded = saved.grounded; c.fever = saved.fever; c.puff = saved.puff; c.animate(0);
+        this.ribbon.fade = saved.ribbonFade;
+        const restoredTip = this.tailTip(); this.ribbon.update(0, this.now, restoredTip.x, restoredTip.y, restoredTip.z, Math.cos(c.yaw), -Math.sin(c.yaw), this.fever > 0);
+      }
+      if (pixels) {
+        source.width = pw; source.height = ph; source.getContext('2d').putImageData(pixels, 0, 0);
+        ctx.drawImage(source, 0, 0, card.width, card.height);
+      } else this.drawShareFallback(ctx);
+      this.composeShareCard(ctx, label);
+      this.shareCaption = label; this.shareCanvas = card; this.ui.showShareCard(card);
+    } catch (e) {
+      // Even if a phone cannot read back its WebGL frame, the local illustrated card remains shareable.
+      try {
+        const card = document.createElement('canvas'); card.width = 720; card.height = 1280;
+        const ctx = card.getContext('2d'); this.drawShareFallback(ctx); this.composeShareCard(ctx, label);
+        this.shareCaption = label; this.shareCanvas = card; this.ui.showShareCard(card);
+      } catch (ignored) { /* sharing is optional on a host without canvas support */ }
+    }
+  }
+  drawShareFallback(ctx) {
+    const g = ctx.createLinearGradient(0, 0, 0, 1280); g.addColorStop(0, '#8bd7ff'); g.addColorStop(0.62, '#ffe4ac'); g.addColorStop(1, '#dfaa70');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 1280);
+    ctx.fillStyle = '#fff7df'; ctx.fillRect(0, 740, 720, 540);
+    ctx.fillStyle = '#ffb3c7'; ctx.beginPath(); ctx.ellipse(360, 1070, 285, 180, 0, 0, TAU); ctx.fill();
+    // Rainbow tail behind a leaping, calico Mochi.
+    const colors = ['#ff5d6c', '#ff9f43', '#ffd23f', '#7fe08a', '#3bb6ff', '#8b6cff'];
+    for (let i = 0; i < colors.length; i++) { ctx.strokeStyle = colors[i]; ctx.lineWidth = 22; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(400, 720 + i * 3); ctx.bezierCurveTo(570, 470 - i * 8, 540, 320 + i * 12, 430, 390 + i * 9); ctx.stroke(); }
+    ctx.save(); ctx.translate(350, 630); ctx.rotate(-0.23);
+    ctx.fillStyle = '#fff8ee'; ctx.beginPath(); ctx.ellipse(0, 95, 145, 185, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f5a04a'; ctx.beginPath(); ctx.ellipse(-85, 45, 68, 95, -0.35, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#5a4038'; ctx.beginPath(); ctx.ellipse(78, 20, 58, 78, 0.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff8ee'; ctx.beginPath(); ctx.arc(0, -80, 125, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f5a04a'; ctx.beginPath(); ctx.moveTo(-115, -150); ctx.lineTo(-118, -290); ctx.lineTo(-25, -205); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(36, -205); ctx.lineTo(126, -292); ctx.lineTo(116, -143); ctx.fill();
+    ctx.fillStyle = '#241826'; for (const x of [-48, 48]) { ctx.beginPath(); ctx.ellipse(x, -82, 23, 32, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 7, -94, 8, 0, TAU); ctx.fill(); ctx.fillStyle = '#241826'; }
+    ctx.fillStyle = '#ff8fb3'; ctx.beginPath(); ctx.arc(0, -38, 14, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff8ee'; ctx.beginPath(); ctx.ellipse(-120, 190, 50, 30, -0.5, 0, TAU); ctx.ellipse(125, 175, 52, 30, 0.45, 0, TAU); ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 18; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#ffd23f'; ctx.beginPath(); ctx.arc((i * 113 + 47) % 720, (i * 173 + 65) % 720, 5 + (i % 3) * 2, 0, TAU); ctx.fill(); }
+  }
+  composeShareCard(ctx, label) {
+    const top = ctx.createLinearGradient(0, 0, 0, 230); top.addColorStop(0, 'rgba(37,24,38,.62)'); top.addColorStop(1, 'rgba(37,24,38,0)'); ctx.fillStyle = top; ctx.fillRect(0, 0, 720, 240);
+    const bottom = ctx.createLinearGradient(0, 830, 0, 1280); bottom.addColorStop(0, 'rgba(37,24,38,0)'); bottom.addColorStop(1, 'rgba(37,24,38,.82)'); ctx.fillStyle = bottom; ctx.fillRect(0, 830, 720, 450);
+    ctx.textAlign = 'center'; ctx.direction = this.lang === 'ar' ? 'rtl' : 'ltr';
+    ctx.fillStyle = '#ffe27a'; ctx.font = '900 68px system-ui, sans-serif'; ctx.shadowColor = '#4a2a3a'; ctx.shadowBlur = 9; ctx.fillText('NEKO ZOOMIES', 360, 118, 650);
+    ctx.fillStyle = '#fff'; ctx.font = '900 56px system-ui, sans-serif'; ctx.fillText(label, 360, 1110, 660);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#fff8ee'; ctx.font = '800 32px system-ui, sans-serif'; ctx.fillText(this.ui.T('title2'), 360, 1174, 660);
+  }
+  shareMoment() {
+    if (!this.shareCanvas || typeof lib.share !== 'function') return;
+    try { Promise.resolve(lib.share({ title: this.ui.T('title1'), description: this.shareCaption, text: this.shareCaption })).catch(() => {}); }
+    catch (e) { /* a missing share sheet never interrupts play */ }
   }
   /** A tap pounces at the toy under the finger, or straight up when there is none. */
   tapAt(cx, cy) {
@@ -1931,8 +2195,29 @@ class Game {
     let ix = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), iy = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
     if (s && s.vx !== undefined) { ix = s.vx; iy = -s.vy; }
     const m = Math.hypot(ix, iy); if (m > 1) { ix /= m; iy /= m; }
-    const yaw = this.rig.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    return { x: fx * iy + rx * ix, z: fz * iy + rz * ix, fwd: Math.abs(iy) >= Math.abs(ix) && m > 0.2 };
+    if (m < 1e-3) return { x: 0, z: 0, fwd: false };
+    // 1:1 stick: the kitten moves on screen exactly the way the thumb points. The thumb's screen direction is cast
+    // from the kitten's own spot on screen onto the ground it stands on, through the camera that draws this frame,
+    // so camera yaw, tilt and perspective never bend it. No chase-camera auto-swing while steering (fwd false).
+    const d = this.screenToGround(ix / m, -iy / m);
+    return { x: d.x * Math.min(m, 1), z: d.z * Math.min(m, 1), fwd: false };
+  }
+  /** Ground direction (unit x/z) that the camera shows as screen direction (sx, sy), y down, at the kitten. */
+  screenToGround(sx, sy) {
+    const c = this.cat, cam = this.camera, v = this._sgA || (this._sgA = new THREE.Vector3()), w = this._sgB || (this._sgB = new THREE.Vector3()), o = this._sgC || (this._sgC = new THREE.Vector3());
+    cam.updateMatrixWorld(); cam.getWorldPosition(o);
+    v.set(c.x, c.y, c.z).project(cam);
+    // a small equal-pixel step: NDC x spans the drawn width, y its height (the canvas as shown, not cam.aspect)
+    // this.w/h come from fit(); reading clientWidth here forced a layout every frame
+    const e = 0.02, ar = (this.w && this.h ? this.w / this.h : 0) || cam.aspect || 1;
+    w.set(v.x + sx * e / ar, v.y - sy * e, v.z).unproject(cam).sub(o);
+    const t = (c.y - o.y) / w.y;
+    let dx, dz;
+    if (t > 0 && isFinite(t)) { dx = o.x + w.x * t - c.x; dz = o.z + w.z * t - c.z; }
+    if (!(dx * dx + dz * dz > 1e-10)) { // camera level with the kitten: fall back to the camera's ground basis
+      const yaw = this.rig.yaw; dx = Math.cos(yaw) * sx + Math.sin(yaw) * sy; dz = -Math.sin(yaw) * sx + Math.cos(yaw) * sy;
+    }
+    const L = Math.hypot(dx, dz); return { x: dx / L, z: dz / L };
   }
   /** Attract show before the first touch: Mochi trots between yarn orbs and bats nearby toys by itself. */
   demoThink(dt) {
@@ -1965,7 +2250,7 @@ class Game {
     this.pushProps();
     this.props.update(dt);
     this.handleProps();
-    this.orbs.update(dt, this.now, c, this.fever > 0 ? C.fever.magnet : 0, ev);
+    this.orbs.update(dt, this.now, c, this.fever > 0 ? C.fever.magnet : 0, ev, this.occl || (this.occl = (o) => this.inTheWay(o.x, o.y, o.z, 0.4)));
     this.pusher.x = c.x; this.pusher.y = c.y; this.pusher.z = c.z;
     this.dominoes.update(dt, this.pushers, c, ev);
     for (const e of ev) this.onPickup(e);
@@ -1986,11 +2271,23 @@ class Game {
     // dust motes drifting in the sunbeam
     this.moteT -= dt;
     if (this.moteT <= 0) { this.moteT = 0.22; this.fx.emit(rand(-11, -4.5), rand(0.6, 6), rand(2.5, 7.5), 1, { color: '#fff3c4', speed: 0.2, up: 0.08, life: 5, size: 0.09, g: 0.03 }); }
+    if (this.welcomeActive) {
+      this.welcomeHintT -= dt;
+      if (this.welcomeHintT <= 0) {
+        this.welcomeHintT = 0.62;
+        for (const p of this.welcomeToys) if (p.y < 1.2) this.fx.emit(p.x, p.y + p.k.hh + 0.7, p.z, 2, { color: ['#ffffff', '#ffe27a'], kind: 1, speed: 0.65, up: 1.2, life: 0.55, size: 0.24, g: 1 });
+      }
+    }
+    // step 1 is done once Mochi has really run a couple of metres from the rug start
+    if (this.welcomeActive && this.ftueStage === 'run' && Math.hypot(c.x, c.z - 4) > 1.8) this.ftueStep('pounce');
     this.fx.update(dt);
     if (this.demo) { this.rig.yaw += dt * 0.22; this.rig.dragT = 0; }
+    this.rig.steering = !this.demo && Math.hypot(mv.x, mv.z) > 0.1;
     this.rig.update(dt, c, mv.fwd && Math.hypot(c.vx, c.vz) > 1, this.now < 0.05, this.world, this.props.list);
     // wider view during the fever, and a small lean into turns
-    const cam = this.camera, fov = this.fever > 0 ? C.camera.fovFever : C.camera.fov;
+    // taller-than-9:16 phones keep the 9:16 side-to-side view: the vertical FOV opens up instead of the sides cropping
+    const cam = this.camera, f0 = this.fever > 0 ? C.camera.fovFever : C.camera.fov, ka = Math.max(1, 9 / 16 / (cam.aspect || 9 / 16));
+    const fov = ka > 1 ? 2 * Math.atan(Math.tan(f0 * Math.PI / 360) * ka) * 180 / Math.PI : f0;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = lerp(cam.fov, fov, damp(4, dt)); cam.updateProjectionMatrix(); }
     const turn = angDiff(this.lastYaw, c.yaw) / dt; this.lastYaw = c.yaw;
     this.tilt = lerp(this.tilt, this.reduced || this.demo ? 0 : clamp(-turn * 0.008, -C.camera.tilt, C.camera.tilt), damp(4, dt));
@@ -1998,9 +2295,26 @@ class Game {
     this.sun.position.set(c.x - 9, 15, c.z + 6); this.sun.target.position.set(c.x, 0, c.z);
     this.ui.updateFloats(dt, cam, this.w || 1, this.h || 1);
     this.ui.purr(this.fever > 0 ? this.fever / C.fever.time : this.purr / C.purr.max, this.fever > 0);
+    // coach card + spotlight on the current target: the yarn trail, then a ball to pounce, then the Purr-Meter
+    const fs = play && this.started && !this.demo && this.welcomeActive ? this.ftueStage : null;
+    this.ui.ftue(fs, fs === 'run' ? 1 : fs === 'pounce' ? 2 : 3);
+    const near = (list, ok) => { let b = null, bd = 1e9; for (const o of list) if (ok(o)) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d < bd) { bd = d; b = o; } } return b; };
+    const yarn = near(fs === 'run' ? this.welcomeOrbs : this.orbs.list, (o) => o.on && o.hy < 1.2 && Math.hypot(o.x - c.x, o.z - c.z) < 12);
+    const ball = fs === 'pounce' || fs === 'purr' ? near(this.welcomeToys, (p) => p.y < 1.2) : null;
+    if (fs) this.ui.ftueSpot(cam, fs === 'run' ? yarn : ball && { x: ball.x, y: ball.y + ball.k.hh, z: ball.z }, this.w || 1, this.h || 1, fs === 'purr' ? this.ui.$('purr') : null, c);
+    // always-on guidance: the arrow at Mochi points at the next yarn during step 1 and whenever the kitten stands still
+    this.stillT = Math.hypot(mv.x, mv.z) > 0.1 || !c.grounded ? 0 : this.stillT + dt;
+    const goal = fs === 'pounce' || fs === 'purr' ? ball : yarn, G = this.guide;
+    const gd = goal ? Math.hypot(goal.x - c.x, goal.z - c.z) : 0;
+    G.visible = !!goal && play && this.started && !this.demo && this.fever <= 0 && gd > 1.6 && (!!fs || this.stillT > 1.5);
+    if (G.visible) {
+      const nx = (goal.x - c.x) / gd, nz = (goal.z - c.z) / gd, bob = this.reduced ? 0 : Math.sin(this.now * 5) * 0.06;
+      G.position.set(c.x + nx * 1.25, c.y + 0.45 + bob, c.z + nz * 1.25);
+      G.rotation.set(0, 0, 0); G.rotateY(Math.atan2(nx, nz)); G.rotateX(Math.PI / 2);
+    }
     // a kitten left alone purrs
     this.idleT = Math.hypot(mv.x, mv.z) > 0.1 || !c.grounded ? 0 : this.idleT + dt;
-    if (this.idleT > 5 && !this.demo) { this.idleT = -3; this.audio.purr(); this.fx.emit(c.x, c.y + 1.2, c.z, 3, { color: ['#ff6f91', '#ff9ec4'], kind: 2, speed: 0.6, up: 1.4, life: 1.4, size: 0.42, g: 0.5 }); }
+    if (this.idleT > 3 && !this.demo && play && !this.welcomeActive) { this.idleT = -4; this.ui.banner(this.ui.T('welcome'), 'star'); this.audio.purr(); this.fx.emit(c.x, c.y + 1.2, c.z, 3, { color: ['#ff6f91', '#ff9ec4'], kind: 2, speed: 0.6, up: 1.4, life: 1.4, size: 0.42, g: 0.5 }); }
     if (play && !this.demo) this.audio.music();
     if (this.saveDue && this.now >= this.saveDue) this.flushSave();
   }
@@ -2032,9 +2346,11 @@ class Game {
         if (this.now - k.last > P.cooldown) { k.last = this.now; this.gain(this.cfg.score.piano, k.m.position.x, 0.9, c.z); this.addPurr(this.cfg.purr.bat); }
       }
     }
+    const feverGlow = this.fever > 0 ? 0.12 + (0.5 + 0.5 * Math.sin(this.now * 8)) * 0.17 : 0;
     for (const k of K) {
-      if (k.t <= 0) continue;
-      k.t = Math.max(0, k.t - dt * 2.2); k.m.visible = k.t > 0; k.m.material.opacity = k.t * 0.8;
+      if (k.t > 0) k.t = Math.max(0, k.t - dt * 2.2);
+      k.m.visible = k.t > 0 || feverGlow > 0;
+      k.m.material.opacity = Math.max(k.t * 0.8, feverGlow);
     }
   }
   /** Paw prints behind a running kitten: dusty normally, golden during the fever. */
@@ -2068,8 +2384,12 @@ class Game {
     // a pounce that lands next to a toy bats it
     const p = this.pounceTarget; this.pounceTarget = null;
     if (p) {
-      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1, pw = this.cfg.cat.swipePower;
-      if (d < 1.6 + p.r && Math.abs(p.y - c.y) < 1.5) { p.hotT = this.now; this.props.impulse(p, dx / d * pw, 3.5, dz / d * pw); this.bat(p); }
+      // during the first-play tutorial a batted toy rolls only half as far, so the next pounce is still close by
+      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1, pw = this.cfg.cat.swipePower * (this.welcomeActive ? 0.5 : 1);
+      if (d < 1.6 + p.r && Math.abs(p.y - c.y) < 1.5) {
+        p.hotT = this.now; this.props.impulse(p, dx / d * pw, 3.5, dz / d * pw); this.bat(p);
+        if (this.welcomeActive) this.welcomePounce(p); // any toy pounced counts toward the first Purr-Meter
+      }
     }
   }
   /** The kitten shoves the toys it runs into; during the fever it sends them flying. */
@@ -2109,30 +2429,63 @@ class Game {
     }
     ev.length = 0;
     // toys left on the floor far from home go back, so there is always something to knock down
+    // first play: a welcome ball knocked far off (behind the sofa) pops back home, so a ball is always in reach
+    if (this.welcomeActive) for (const p of this.welcomeToys) if (p.asleep && Math.hypot(p.x - p.home.x, p.z - p.home.z) > C.props.welcomeHomeR && Math.hypot(p.x - cat.x, p.z - cat.z) > 2) this.props.sendHome(p, true);
     for (const p of this.props.list) {
       if (p.asleep && p.floorT > C.props.tidyAfter && Math.hypot(p.x - p.home.x, p.z - p.home.z) > 2 && Math.hypot(p.x - cat.x, p.z - cat.z) > C.props.tidyFar) this.props.sendHome(p, true);
     }
   }
   render() {
     // the camera keeps out of toys (CameraRig.unblock); one still around the lens is skipped rather than cut open
+    // a toy between the lens and the kitten, close to the lens, turns see-through so it never covers the kitten or
+    // the thumb controls (props share materials, so a ghost twin of each material is swapped in)
     const cp = this.camera.position;
-    for (const p of this.props.list) p.mesh.visible = Math.hypot(p.x - cp.x, p.y + p.k.hh - cp.y, p.z - cp.z) > p.r + 0.12;
+    for (const p of this.props.list) {
+      p.mesh.visible = Math.hypot(p.x - cp.x, p.y + p.k.hh - cp.y, p.z - cp.z) > p.r + 0.12;
+      this.ghost(p, p.mesh.visible && !(this.welcomeActive && this.welcomeToys.includes(p)) && this.inTheWay(p.x, p.y + p.k.hh, p.z, p.r));
+    }
+    if (this.shadowEvery) this.renderer.shadowMap.needsUpdate = (this._shF = (this._shF || 0) + 1) % this.shadowEvery === 0;
+    if (this.lowShadow && this.renderer.shadowMap.needsUpdate) { const c = this.cat, R2 = this.cfg.perf.lowShadowR ** 2; for (const p of this.props.list) if (p.shadowMesh) p.shadowMesh.castShadow = (p.x - c.x) ** 2 + (p.z - c.z) ** 2 < R2; }
     this.renderer.render(this.scene, this.camera);
+  }
+  /** True when a thing of radius r at (x, y, z) sits between the lens and the kitten and either near the lens or low
+   *  on screen, where the thumbs and the action buttons are. */
+  inTheWay(x, y, z, r) {
+    const cp = this.camera.position, c = this.cat, P = this.cfg.perf;
+    const kx = c.x - cp.x, ky = c.y + 0.4 - cp.y, kz = c.z - cp.z, kd = Math.hypot(kx, ky, kz) || 1;
+    const px = x - cp.x, py = y - cp.y, pz = z - cp.z, along = (px * kx + py * ky + pz * kz) / kd;
+    if (along > 0 && Math.hypot(px, py, pz) < P.lensNear + r) return true; // right beside the lens, whatever its depth
+    if (!(along > 0 && along < kd - r - 0.3)) return false;
+    if (Math.hypot(px, py, pz) < P.ghostNear) return true;
+    const v = this._gv || (this._gv = new THREE.Vector3());
+    return v.set(x, y, z).project(this.camera).y < P.ghostBandY;
+  }
+  /** Hides a toy that sits between the camera and the kitten (mesh and shadow), or shows it again. A half-faded toy
+   *  over the controls reads as a blur blob, so it goes fully clear: layer 1 is never rendered (the camera, the shadow
+   *  cameras and the tap raycaster all use layer 0). */
+  ghost(p, on) {
+    if (!!p.ghosted === on) return; p.ghosted = on;
+    p.mesh.traverse((o) => { o.layers.set(on ? 1 : 0); });
   }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
   tunePerf(raw) {
     const P = this.perf;
-    if (raw <= 0 || raw > 0.5 || this.now < 2) return;
+    // one-second windows from the first second on: a slow phone reaches its lighter tier within a few seconds
+    if (raw <= 0 || raw > 0.5 || this.now < 1) return;
     P.acc += raw; P.n++;
-    if (P.acc < 1.5) return;
+    if (P.acc < 1) return;
     const fps = P.n / P.acc; P.acc = 0; P.n = 0; P.fps = fps;
     P.slow = fps < 38 ? P.slow + 1 : 0;
     if (P.slow >= 2 && P.tier > 0) {
       P.slow = 0; P.tier--;
       if (P.tier === 1) { this.dpr = Math.max(0.75, this.dpr * 0.75); this.renderer.setPixelRatio(this.dpr); this.fit(); }
       else {
-        this.renderer.shadowMap.enabled = false; this.sun.castShadow = false; this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit();
-        this.scene.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) m.needsUpdate = true; } });
+        // shadows stay on (switching them off recompiles every shader, a hitch): a smaller map drawn every other frame
+        const sh = this.sun.shadow; sh.mapSize.set(512, 512); if (sh.map) { sh.map.dispose(); sh.map = null; }
+        this.renderer.shadowMap.autoUpdate = false; this.shadowEvery = 2;
+        // the kitten casts from its torso and head only, and toys far from it cast none (see render)
+        this.cat.root.traverse((o) => { if (o.isMesh) o.castShadow = o === this.cat.torso || o === this.cat.skull; }); this.lowShadow = true;
+        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit();
       }
     }
   }
@@ -2156,6 +2509,9 @@ class Game {
       give(n) { g.gain(n); }, addPurr(n) { g.addPurr(n); }, eventNow(kind) { if (g.event) g.endEvent(); g.startEvent(kind); }, swipe() { g.swipe(); },
       info() { return { geometries: g.renderer.info.memory.geometries, textures: g.renderer.info.memory.textures, calls: g.renderer.info.render.calls, tris: g.renderer.info.render.triangles }; },
       setYaw(y) { g.rig.yaw = y; g.rig.dragT = 0; },
+      /** Opens the share card the way a combo or a new hat does. */
+      share() { g.showShareMoment(g.ui.T('shareCombo')); },
+      screen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(g.camera); return [(v.x * 0.5 + 0.5) * g.w, (-v.y * 0.5 + 0.5) * g.h, v.z]; },
       /** Share of the 3D picture that is nearly white (every channel above 240 of 255). */
       glare() {
         const gl = g.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
@@ -2171,9 +2527,6 @@ class Game {
   }
   destroy() {
     this.alive = false;
-    // dev:start
-    window.__liveGames--;
-    // dev:end
     cancelAnimationFrame(this.raf);
     this.flushSave();
     for (const [el, ev, fn, o] of this.listeners || []) el.removeEventListener(ev, fn, o);
@@ -2191,14 +2544,15 @@ class Game {
 
 window.run = run;
 
+
 // dev:start
 // Outside the host (?local): stand in for it, read the config file and start.
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
   const none = async () => ({});
   const store = { state: window.__preset || null };
-  window.lib = { showGameParameters() {}, log() {}, getUserGameState: async () => (window.__saveFails ? Promise.reject(new Error('offline')) : { state: store.state }),
-    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); }, addPlayerScoreToLeaderboard: none, getTopNEntriesFromLeaderboard: none,
-    shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches, haptics: { play() {}, start() {}, stop() {} }, getAsset: () => undefined };
+  window.lib = { showGameParameters() {}, log() {}, getUserGameState: async () => ({ state: store.state }), saveUserGameState: async (s) => { store.state = s; },
+    addPlayerScoreToLeaderboard: none, getTopNEntriesFromLeaderboard: none, shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches,
+    haptics: { play() {}, start() {}, stop() {} }, getAsset: () => undefined };
   fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; run(new URLSearchParams(location.search).get('mode') || 'play'); });
 }
 // dev:end

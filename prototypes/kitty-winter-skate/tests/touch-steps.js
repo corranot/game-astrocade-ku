@@ -92,8 +92,10 @@ module.exports = async function steps(A) {
   await A.tapEl('#m-close'); await A.wait(W);
   A.check(await g(() => window.__game.modalKind === null), 'Close shuts Gear');
 
-  // 9. Rank + share (no image)
-  await A.tapEl('#btn-rank'); await A.wait(900);
+  // 9. Rank (inside the Menu) + share (no image)
+  await A.tapEl('#btn-opts'); await A.wait(900);
+  A.check(await g(() => window.__game.modalKind === 'opts' && !!document.querySelector('#m-rank')), 'Menu opens with a Rank row');
+  await A.tapEl('#m-rank'); await A.wait(900);
   A.check(await g(() => window.__game.modalKind === 'rank'), 'Rank opens');
   await A.shot('rank');
   await A.tapEl('#m-share'); await A.wait(W);
@@ -101,11 +103,47 @@ module.exports = async function steps(A) {
   A.check(!!(sh && sh.title && sh.text && !('image' in sh)), 'Share calls lib.share with title and text, no image');
   await A.tapEl('#m-close'); await A.wait(W);
 
+  // 9b. a tap outside an open panel closes it and presses nothing underneath (aimed over the Quests pill)
+  for (const [btn, kind] of [['#btn-quests', 'quests'], ['#btn-gear', 'gear'], ['#m-rank', 'rank'], ['#btn-opts', 'opts']]) {
+    if (kind === 'rank') { await A.tapEl('#btn-opts'); await A.wait(900); }
+    await A.tapEl(btn); await A.wait(900);
+    const pt = await g(() => { const m = document.querySelector('.modal').getBoundingClientRect(), q = document.querySelector('#btn-quests').getBoundingClientRect(); return [q.left + q.width / 2, Math.min(q.top + q.height / 2, m.top / 2)]; });
+    const before = await g(() => [window.__game.s.muted, window.__game.langNow(), window.__game.pinned]);
+    await A.tap(pt[0], pt[1]); await A.wait(W);
+    A.check(await g((b) => window.__game.modalKind === null && JSON.stringify([window.__game.s.muted, window.__game.langNow(), window.__game.pinned]) === JSON.stringify(b), before), 'tap outside ' + kind + ' closes it and triggers nothing under it');
+  }
+
+  // 9c. joystick 1:1: 8 drag directions; the board turns to exactly the camera-relative drag direction and the
+  // camera keeps its heading while the thumb steers
+  const errs = [];
+  for (let a = 0; a < 8; a++) {
+    const ang = a * Math.PI / 4, ddx = Math.round(Math.sin(ang) * 50), ddy = Math.round(-Math.cos(ang) * 50);
+    await g(() => { const G = window.__game, k = G.sk; Object.assign(k, { x: -10, y: 0, z: -22, yaw: 0, speed: 0, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); G.camYaw = 0; });
+    await A.wait(200);
+    await A.press(sx, 620);
+    for (let i = 1; i <= 5; i++) { await A.moveTo(sx + ddx * i / 5, 620 + ddy * i / 5); await A.wait(30); }
+    // keep the board on open ice so a wall bounce never masks the steering under test
+    for (let i = 0; i < 7; i++) { await A.wait(100); await g(() => Object.assign(window.__game.sk, { x: -10, y: 0, z: -22, vy: 0, mode: 'GROUND' })); }
+    // on-screen angle of the board's heading at the skater's spot vs the drag angle (what the player sees)
+    const r = await g(([dx, dy]) => {
+      const G = window.__game, k = G.sk, c = G.camera, V = c.position.constructor, w = (v) => Math.atan2(Math.sin(v), Math.cos(v));
+      c.updateMatrixWorld(); const a = new V(k.x, k.y, k.z).project(c), b = new V(k.x + Math.sin(k.yaw) * 0.05, k.y, k.z + Math.cos(k.yaw) * 0.05).project(c);
+      const W = G.root.clientWidth, H = G.root.clientHeight, scr = Math.atan2((a.y - b.y) * H, (b.x - a.x) * W);
+      return { err: w(scr - Math.atan2(dy, dx)) * 180 / Math.PI, cam: G.camYaw * 180 / Math.PI };
+    }, [ddx, ddy]);
+    await A.lift(); await A.wait(300);
+    errs.push(Math.abs(r.err).toFixed(1));
+    A.check(Math.abs(r.err) < 3 && Math.abs(r.cam) < 0.5, `joystick ${a * 45} deg: on-screen error ${r.err.toFixed(1)} deg, camera turned ${r.cam.toFixed(1)} deg`);
+  }
+  console.log('  joystick 8-angle heading errors (deg): ' + errs.join(', '));
+
   // 10. Frost Vault: armed yesterday -> button shows -> claim pays and starts Frenzy
   await g(() => { const s = window.__game.s, y = Date.now() - 864e5; s.vault.armed = true; s.vault.armedAt = y; const d = new Date(y); s.vault.armedDate = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; });
   await A.wait(300);
-  A.check(await g(() => !document.querySelector('#btn-vault').hidden), 'Vault button appears when armed');
-  await A.tapEl('#btn-vault'); await A.wait(W);
+  A.check(await g(() => document.querySelector('#btn-opts').classList.contains('hi')), 'Menu button glows when the vault is ready');
+  await A.tapEl('#btn-opts'); await A.wait(900);
+  A.check(await g(() => !!document.querySelector('#m-vault.hi')), 'Menu shows the ready Vault row');
+  await A.tapEl('#m-vault'); await A.wait(W);
   A.check(await g(() => window.__game.modalKind === 'vault'), 'Vault opens');
   const c0 = await g(() => window.__game.s.coins);
   await A.tapEl('#m-claim'); await A.wait(W);
@@ -114,7 +152,10 @@ module.exports = async function steps(A) {
   await A.tapEl('#m-close'); await A.wait(W);
   A.check(await g(() => !document.querySelector('#p-frenzy').hidden), '2x Frenzy pill shows');
 
-  // 11. Sound toggles once
+  // 11. the Menu holds rank, vault, sound and language; sound toggles once
+  await A.tapEl('#btn-opts'); await A.wait(900);
+  A.check(await g(() => window.__game.modalKind === 'opts'), 'Menu opens');
+  await A.shot('options');
   const m0 = await g(() => window.__game.s.muted);
   await A.tapEl('#btn-snd'); await A.wait(W);
   A.check(await g((m) => window.__game.s.muted !== m, m0), 'Sound toggles once');
@@ -127,22 +168,26 @@ module.exports = async function steps(A) {
   if (await g(() => window.__game.langNow() === 'ar')) await A.shot('arabic');
   for (let i = 0; i < 6; i++) { await A.tapEl('#btn-lang'); await A.wait(W); }
   A.check(await g((l) => window.__game.langNow() === l, l0), 'Language cycles back to ' + l0);
+  await A.tapEl('#m-close'); await A.wait(W);
+  A.check(await g(() => window.__game.modalKind === null), 'Menu closes');
 
   // 13. two fingers: hold the stick on the left while tapping JUMP on the right
   const cdp = await A.page.context().newCDPSession(A.page);
   const jr = await g(() => { const r = document.querySelector('#btn-jump').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
-  await g(() => { const k = window.__game.sk; Object.assign(k, { x: -10, y: 0, z: -24, yaw: 0, speed: 6, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); });
+  // fixed start: open snow, camera behind the board, so earlier steps' heading never sends it into the house wall
+  await g(() => { const G = window.__game, k = G.sk; Object.assign(k, { x: -10, y: 0, z: -22, yaw: 0, speed: 6, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); G.camYaw = 0; });
   const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   await T('touchStart', [{ x: sx, y: 620, id: 5 }]);
   for (let i = 1; i <= 6; i++) { await T('touchMove', [{ x: sx, y: 620 - i * 10, id: 5 }]); await A.wait(30); }
   await T('touchStart', [{ x: sx, y: 560, id: 5 }, { x: jr[0], y: jr[1], id: 6 }]);
   await A.wait(120);
-  const air = await g(() => window.__game.sk.mode === 'AIR');
+  const st13 = await g(() => { const G = window.__game; return { modal: G.modalKind, mode: G.sk.mode, vy: +G.sk.vy.toFixed(1), stick: !!G.stick, x: +G.sk.x.toFixed(1), z: +G.sk.z.toFixed(1) }; });
+  const air = st13.mode === 'AIR';
   await T('touchEnd', [{ x: jr[0], y: jr[1], id: 6 }]);
   await A.wait(200);
   const stickKept = await g(() => !!window.__game.stick);
   await T('touchEnd', [{ x: sx, y: 560, id: 5 }]);
-  A.check(air, 'two fingers: JUMP works while the stick is held');
+  A.check(air, 'two fingers: JUMP works while the stick is held ' + JSON.stringify(st13));
   // in reuse mode every finger shares one id, so the JUMP press legitimately takes the stick over
   A.check(stickKept || process.env.MODE === 'reuse', 'two fingers: the stick survives the JUMP tap');
   await A.wait(800);
@@ -182,7 +227,9 @@ module.exports = async function steps(A) {
   // 16. weekly leaderboard: a banked trick score reaches lib.addPlayerScoreToLeaderboard
   const sc = await g(() => (window.__scores || []).slice());
   A.check(sc.length > 0 && sc.every((v) => Number.isInteger(v) && v > 0), 'weekly score submitted to the leaderboard (' + sc.join(',') + ')');
-  A.check(await g(() => /#\d+/.test(document.querySelector('#btn-rank').textContent)), 'Rank pill shows a rank number');
+  await A.tapEl('#btn-opts'); await A.wait(900);
+  A.check(await g(() => /#\d+/.test(document.querySelector('#m-rank').textContent)), 'Menu Rank row shows a rank number');
+  await A.tapEl('#m-close'); await A.wait(W);
 
   // 17. save then reload: progress comes back, the tutorial does not repeat
   await A.wait(1500);
@@ -197,7 +244,9 @@ module.exports = async function steps(A) {
   const got = await g(() => { const s = window.__game.s; return { coins: s.coins, owned: JSON.stringify(s.owned), eq: JSON.stringify(s.equipped), streak: s.vault.streak, ftue: s.ftueDone }; });
   A.check(got.coins === want.coins && got.owned === want.owned && got.eq === want.eq && got.streak === want.streak, 'reload restores coins, gear and vault streak (' + got.coins + '/' + want.coins + ')');
   A.check(got.ftue && await g(() => document.querySelector('#ftue').hidden), 'reload: finished tutorial stays hidden');
-  A.check(await g(() => /#\d+/.test(document.querySelector('#btn-rank').textContent)), 'reload: Rank pill shows the saved week\'s rank');
+  await A.tapEl('#btn-opts'); await A.wait(900);
+  A.check(await g(() => /#\d+/.test(document.querySelector('#m-rank').textContent)), 'reload: Menu Rank row shows the saved week\'s rank');
+  await A.tapEl('#m-close'); await A.wait(W);
   await A.shot('reloaded');
   await A.tapEl('#btn-quests'); await A.wait(W);
   A.check(await g(() => window.__game.modalKind === 'quests'), 'after reload: Quests still opens by touch');

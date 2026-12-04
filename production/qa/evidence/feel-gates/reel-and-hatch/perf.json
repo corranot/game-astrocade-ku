@@ -1,0 +1,55 @@
+{
+ "game": "reel-and-hatch",
+ "gate": "perf-smooth",
+ "budget": {
+  "p50": 10,
+  "p95": 16.7,
+  "dprMax": 2
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": false,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1,
+  "pr": 0.7999999999999999,
+  "shadows": false,
+  "buf": 227448
+ },
+ "after": {
+  "firstPr": 1,
+  "pr": 0.7999999999999999,
+  "shadows": false,
+  "buf": 227448
+ },
+ "frames": 230,
+ "mainThreadMs": {
+  "p50": 8.9,
+  "p95": 14.2,
+  "max": 30.3
+ },
+ "longTasks": 136,
+ "softwareGlFps": 18.6,
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "PASS",
+ "why": [],
+ "errors": [],
+ "reference": {
+  "before": {
+   "p50": 4.4,
+   "p95": 7.1,
+   "max": 8.9
+  },
+  "after": {
+   "p50": 4.7,
+   "p95": 7.7,
+   "max": 9.7
+  },
+  "healthyP50": 5.3,
+  "hostSlowdown": 0.89
+ }
+}

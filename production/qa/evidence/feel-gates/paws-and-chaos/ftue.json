@@ -1,0 +1,25 @@
+{
+ "game": "paws-and-chaos",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "noTapToContinue": true,
+  "learnByDoing": true,
+  "skipWorks": true,
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "1/3 Tap the paw to pounce on the tower!",
+ "skipButton": true,
+ "lingering": null,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": "Get stars 6/8 +2 Fish Catch the dot 0/1 +2 Fish"
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

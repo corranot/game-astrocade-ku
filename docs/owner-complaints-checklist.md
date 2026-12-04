@@ -23,4 +23,14 @@ she raises something new.
 - [ ] **Hero always framed.** After camera changes, cinematics and at the far corners of the level.
 - [ ] **No clipping.** No body part, hat, passenger or prop passes through another; no text cut off.
 - [ ] **Goal is clear at first sight.** A first-time player sees what to do without reading a wall of text.
+- [ ] **UI lint clean.** `node tools/ui-lint.js prototypes/<game>/` shows 0 FAIL (8 languages x 3 phones).
 - [ ] **Checked on the real draft.** The exact uploaded build was pulled back and run, not only local files.
+- [ ] **Joystick 1:1.** `node tools/joystick-check.js prototypes/<game>` PASS: travel on screen follows the thumb at 24 angles, also after the camera turns.
+- [ ] **Smooth on every device.** `node tools/perf-gate.js prototypes/<game>` PASS (4x CPU frame budget, DPR cap, adaptive tiers); real-device read when asked.
+- [ ] **Tap outside closes panels.** `node tools/panel-close-check.js prototypes/<game>` PASS: every panel closes on an outside tap that reaches nothing under it.
+- [ ] **Special FTUE + guidance.** `node tools/ftue-check.js prototypes/<game>` PASS: spotlight, learn by doing, skip, never repeats, goal line or guide after.
+- [ ] **Metadata relevant.** `node tools/metadata-check.js <list_my_games.json>`: no FAIL; WARNs answered.
+- [ ] No generic look: cover the title and the game is still recognisably its own; signature palette, silhouette, shape language, styled HUD/fonts/VFX (aaa-studio-standard 5.6). (Larisha, 3 Dec 2026: "aku tuh gak suka visual game2ku generik")
+- [ ] Work only on games still getting traffic; name the plays delta and its source first (aaa-studio-standard 10.6).
+- [ ] Private game (not Jelly) or new game: very critical red team this round, zero open P0/P1 (aaa-studio-standard 10.7).
+- [ ] **No finding repeats.** `node tools/findings-check.js prototypes/<game>` PASS and every line of `docs/red-team-checklist.md` checked; a new finding gets a lesson plus a check the same round (`.claude/rules/learn-from-findings.md`). (Larisha, 4 Dec 2026: "kamu harus selalu belajar dari semua temuan supaya gak terulang lagi kedepannya")

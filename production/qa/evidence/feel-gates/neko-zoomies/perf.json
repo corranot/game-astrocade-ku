@@ -1,0 +1,96 @@
+{
+ "game": "neko-zoomies",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": false,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1.5,
+  "pr": 0.9562499999999999,
+  "shadows": true,
+  "buf": 256280
+ },
+ "after": {
+  "firstPr": 1.5,
+  "pr": 0.9562499999999999,
+  "shadows": true,
+  "buf": 256280
+ },
+ "frames": 170,
+ "mainThreadMs": {
+  "p50": 9.8,
+  "p95": 19.5,
+  "max": 46.2
+ },
+ "longTasks": 171,
+ "softwareGlFps": 13.7,
+ "hitches": 4,
+ "gpu": {
+  "callsP95": 106,
+  "trisP95": 120680,
+  "bufEnd": 256280
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "FAIL",
+ "why": [
+  "4 hitch(es): frame gap > 100 ms after the first 3 s",
+  "potato cold load: title at 2892 ms > 2000",
+  "potato cold load: interactive at 11402 ms > 5000"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 7.2,
+   "p95": 10,
+   "max": 16.9
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 7.7,
+   "p95": 11.1,
+   "max": 16.9
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 0.96
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 1857,
+  "firstFrameMs": 1857,
+  "ttiMs": 2186
+ },
+ "load": {
+  "kB": 272,
+  "titleMs": 2892,
+  "firstFrameMs": 2892,
+  "ttiMs": 11402
+ },
+ "verdictRaw": "FAIL"
+}

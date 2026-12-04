@@ -16,6 +16,10 @@ let failed = 0; const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ')
   const shot = (name) => page.screenshot({ path: path.join(out, name + '.jpg'), quality: 82 });
   const tapMid = async () => { const r = await page.evaluate(() => { const b = document.querySelector('canvas').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height * 0.55]; }); await page.mouse.click(r[0], r[1]); };
   await page.evaluate(() => { const g = window.__game; g.save.ftue = { jar: true, town: true, wall: true, box: true }; g.LEVELS.forEach((lv, n) => g.partsOf(lv).forEach((_, k) => { g.save.art[g.artKey(n, k)] = [[100, 600], [300, 620], [500, 600]]; })); g.tw().blds = g.LEVELS.length / 5 - 1; g.openWall(g.LEVELS.length / 5 - 1, g.LEVELS.length, true); });
+  // the wall waits for a tap on Next (no auto-advance since the open-Next change)
+  await page.waitForTimeout(1500);
+  const nx = await page.evaluate(() => { const g = window.__game, p = g.cardAt(5), c = document.querySelector('canvas').getBoundingClientRect(); return [c.left + (p.x + g.CARD.w / 2) / 720 * c.width, c.top + (p.y + g.CARD.h / 2 + g.OY) / g.TH * c.height]; });
+  await page.mouse.click(nx[0], nx[1]);
   await page.waitForFunction(() => window.__game.view === 'town', null, { timeout: 15000 });
   await page.waitForTimeout(2500); await shot('hero-0-last-building');
   await page.evaluate(() => { const t = window.__game.town, b = t.TB.back; t.tap([b.x + b.s / 2, b.y + b.s / 2]); }); // the town's Play button

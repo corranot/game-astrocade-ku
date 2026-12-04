@@ -1,0 +1,25 @@
+{
+ "game": "neko-zoomies",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "noTapToContinue": true,
+  "learnByDoing": true,
+  "skipWorks": true,
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "1/3 Drag to run to the yarn",
+ "skipButton": true,
+ "lingering": null,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": "guide-arrow",
+  "goalLine": null
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

@@ -3,7 +3,7 @@
 // (v1, with a `p2` slot kept intact for World 2) plus sanitising and the late-read merge.
 
 import { STAGES } from './progression.js';
-import { newEconomy, DECOR_BY_ID, MAX_DECOR } from './economy.js';
+import { newEconomy, DECOR_BY_ID, MAX_DECOR, MAX_LEVEL } from './economy.js';
 import { newRetention } from './retention.js';
 import { LANGS } from './i18n.js';
 
@@ -17,7 +17,7 @@ export const DECK = { x0: -17, z0: -14, x1: 17, z1: 15.5 };
 /** Landmark footprints on the deck (x0, z0, x1, z1) and heights; players, guests and decor stay out of them. */
 export const LANDMARKS = [
   { id: 'carousel', x0: -3.6, z0: -7.1, x1: 5.6, z1: 2.1, h: 7.4 },
-  { id: 'ferris', x0: -16.2, z0: -8.2, x1: -6.8, z1: -3.8, h: 19.0 },
+  { id: 'ferris', x0: -17.7, z0: -8.2, x1: -8.3, z1: -3.8, h: 19.0 }, // 1.5 m west of the carousel: the cabin camera clears its canopy
   { id: 'power', x0: -7.6, z0: 4.4, x1: -5.4, z1: 6.0, h: 4.2 },
   { id: 'station', x0: 12.2, z0: 1.4, x1: 17.0, z1: 10.6, h: 4.6 },
   { id: 'archL', x0: -5.4, z0: 12.9, x1: -3.8, z1: 14.1, h: 8.2 },
@@ -41,7 +41,7 @@ export function canPlace(x, z, r, decorList, decorR) {
 
 export function defaultSave() {
   return {
-    v: SAVE_V, park: 1, stage: 'clear', opened: false, night: false, lang: '', mute: false, ftue: 0,
+    v: SAVE_V, park: 1, stage: 'clear', opened: false, night: false, lang: '', mute: false, ftue: 0, seen: 0,
     eco: newEconomy(), paint: ['#ff5a5f', '#ffb400', '#18c2b4', '#ff7ac6'], decor: [],
     speedrun: { weekKey: '', bestSec: 0 }, retention: newRetention(),
     stats: { rides: 0, ferris: 0, fireworks: 0, photos: 0 },
@@ -60,11 +60,11 @@ export function sanitizeSave(raw) {
   s.opened = !!raw.opened || s.stage === 'done';
   s.night = !!raw.night; s.mute = !!raw.mute;
   s.lang = LANGS.includes(raw.lang) ? raw.lang : '';
-  s.ftue = num(raw.ftue, 0, 0, 9) | 0;
+  s.ftue = num(raw.ftue, 0, 0, 99) | 0; s.seen = num(raw.seen, 0, 0, 9e15);
   if (raw.eco && typeof raw.eco === 'object') {
     s.eco.cash = Math.round(num(raw.eco.cash, s.eco.cash, 0, 1e9));
     s.eco.earned = Math.round(num(raw.eco.earned, 0, 0, 1e10));
-    for (const k of ['coaster', 'stalls', 'vip']) s.eco.up[k] = num(raw.eco.up && raw.eco.up[k], 0, 0, 3) | 0;
+    for (const k of ['coaster', 'stalls', 'vip']) s.eco.up[k] = num(raw.eco.up && raw.eco.up[k], 0, 0, MAX_LEVEL) | 0;
   }
   if (Array.isArray(raw.paint)) { const p = raw.paint.filter((c) => COLOR.test(c)).slice(0, 4); if (p.length === 4) s.paint = p; }
   if (Array.isArray(raw.decor)) {
@@ -107,6 +107,6 @@ export function mergeLateSave(live, stored) {
   if (a.speedrun.weekKey === b.speedrun.weekKey) out.speedrun.bestSec = [a.speedrun.bestSec, b.speedrun.bestSec].filter((x) => x > 0).sort((x, y) => x - y)[0] || 0;
   if (other.retention.lastVaultAt > out.retention.lastVaultAt) out.retention = other.retention;
   for (const k of Object.keys(out.stats)) out.stats[k] = Math.max(a.stats[k], b.stats[k]);
-  out.p2 = b.p2 || a.p2;
+  out.p2 = b.p2 || a.p2; out.seen = Math.max(a.seen, b.seen);
   return out;
 }

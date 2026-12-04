@@ -17,6 +17,8 @@ import { SoundEngine } from './kws-audio.js';
 import { GhostSkaters, SnowPark } from './kws-world.js';
 import { Skater } from './kws-chibi.js';
 import { VFX } from './kws-vfx.js';
+import { JuiceDirector, SecondOrderSpring, prefersReducedMotion } from './fx-juice.js';
+import { ICON_PATHS } from './hud-tactile.js';
 
 const DT = 1 / 60;
 const NF = new Intl.NumberFormat('en-US'); // one formatter: toLocaleString builds a new one per call
@@ -25,7 +27,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const BIG = { backflip: 1, dbackflip: 1, aurora: 1, impossible: 1 };
 const ICON = {
-  coin: '<circle cx="12" cy="12" r="9" fill="#ffca28" stroke="#fff3b0" stroke-width="2"/><path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h4.5" stroke="#8a5a00" stroke-width="1.8" fill="none"/>',
+  coin: '<circle cx="12" cy="12" r="9.5" fill="#ffca28"/><circle cx="12" cy="12" r="6.6" fill="#ffe27a" stroke="none"/><ellipse cx="12" cy="14.2" rx="2.9" ry="2.3" fill="#c98500" stroke="none"/><circle cx="8.6" cy="11" r="1.15" fill="#c98500" stroke="none"/><circle cx="10.8" cy="9.3" r="1.15" fill="#c98500" stroke="none"/><circle cx="13.2" cy="9.3" r="1.15" fill="#c98500" stroke="none"/><circle cx="15.4" cy="11" r="1.15" fill="#c98500" stroke="none"/>',
   trophy: '<path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="#ffca28"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" stroke="#ffca28" stroke-width="2" fill="none"/><path d="M10 14h4l1 4H9z" fill="#ffe066"/><rect x="7" y="18" width="10" height="3" rx="1" fill="#ffca28"/>',
   list: '<rect x="4" y="3" width="16" height="18" rx="3" fill="#7ce8ff"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#133554" stroke-width="2"/>',
   shirt: '<path d="M8 3l4 2 4-2 5 4-3 3-2-1v12H8V9L6 10 3 7z" fill="#ff7eb3"/>',
@@ -34,6 +36,7 @@ const ICON = {
   globe: '<circle cx="12" cy="12" r="9" fill="none" stroke="#7ce8ff" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" stroke="#7ce8ff" stroke-width="1.6" fill="none"/>',
   gem: '<path d="M6 4h12l4 6-10 11L2 10z" fill="#b9a6ff"/><path d="M2 10h20M9 4l3 17 3-17" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>',
   bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="#ffe066"/>',
+  settings: '<path fill-rule="evenodd" d="M12 2.5l1.6 2.5 2.9-.5.7 2.9 2.7 1.2-1.1 2.7 1.1 2.7-2.7 1.2-.7 2.9-2.9-.5L12 21.5l-1.6-2.5-2.9.5-.7-2.9-2.7-1.2 1.1-2.7-1.1-2.7 2.7-1.2.7-2.9 2.9.5zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="#7ce8ff"/>',
   up: '<path d="M12 3l8 9h-5v9H9v-9H4z" fill="#fff"/>',
   rail: '<path d="M3 15h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M7 15v5M17 15v5" stroke="#fff" stroke-width="2"/><rect x="6" y="8" width="12" height="3" rx="1.5" fill="#ffe066"/>'
 };
@@ -56,7 +59,12 @@ function onTap(el, fn) {
   el.addEventListener('pointerdown', pd); el.addEventListener('pointerup', pu); el.addEventListener('pointercancel', pc); el.addEventListener('click', fire);
   return () => { el.removeEventListener('pointerdown', pd); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pc); el.removeEventListener('click', fire); };
 }
-const svg = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const svg = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g class="ink">${ICON[k]}</g></svg>`;
+/** A kit glyph (hud-tactile ICON_PATHS) drawn in one ink colour, for toast badges and menu buttons. */
+const glyph = (k, cls = 'gly') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="0" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[k]}</svg>`;
+/** Restarts a one-shot CSS animation class on an element. */
+const replay = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+const TOAST_ICON = { quest: 'star', zone: 'map', rank: 'trophy', best: 'crown', vault: 'gift' };
 
 /** Where each quest's guide points, and what the goal line says. */
 function questTarget(q, app) {
@@ -93,6 +101,8 @@ class KittySkateApp {
     this.stick = null; this.keys = {}; this.press = { jump: false, grind: false, boost: false }; this.grindHold = null;
     this.modalKind = null; this.frame = 0; this.fpsT = 0; this.fpsN = 0; this.time = 0; this.acc = 0; this.weekT = 0;
     this.camYaw = 0; this.prevYaw = 0; this.goalT = null;
+    this.juice = new JuiceDirector({ maxTranslate: 0.4, maxRoll: 0.035, traumaDecay: 2.2 }); this.reduced = prefersReducedMotion();
+    this.coinSpring = new SecondOrderSpring(2.2, 1, 0, 0); this.flyPend = 0; this.coinShown = -1;
 
     // state
     this.s = createState(); this.bridge = new SaveBridge();
@@ -106,7 +116,7 @@ class KittySkateApp {
     const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
-    this.dprCap = { high: cfg.quality.maxDprHigh, med: cfg.quality.maxDprMed, low: cfg.quality.maxDprLow }[this.quality];
+    this.dprCap = this.dprMax = { high: cfg.quality.maxDprHigh, med: cfg.quality.maxDprMed, low: cfg.quality.maxDprLow }[this.quality]; this.fastN = 0;
     this.scene = new T3.Scene(); const L = cfg.look; this.scene.fog = new T3.Fog(L.fogColor, L.fogNear, L.fogFar);
     this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 400);
     this.scene.add(new T3.HemisphereLight(L.hemiSky, L.hemiGround, L.hemiIntensity));
@@ -132,7 +142,7 @@ class KittySkateApp {
     this.resize();
     this.on(window, 'resize', () => this.resize());
     // fonts arrive after the first picture: re-fit the pill labels once they swap in
-    if (document.fonts) this.on(document.fonts, 'loadingdone', () => { const lbl = (b) => b.querySelector('.lbl'), e = this.el; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.snd, e.lang]) this.fit(lbl(b)); });
+    if (document.fonts) this.on(document.fonts, 'loadingdone', () => { const lbl = (b) => b.querySelector('.lbl'), e = this.el; for (const b of [e.coins, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
     this.on(document, 'visibilitychange', () => this.onVisibility());
     if (!this.edit) {
       this.bindInput();
@@ -152,6 +162,7 @@ class KittySkateApp {
     this.root.dir = isRTL() ? 'rtl' : 'ltr';
     for (const z of [2, 3]) { const lk = !s.zonesUnlocked.includes(z); if (this.W.locked[z] !== lk) { this.W.locked[z] = lk; this.park.setLocked(z, lk, false); } }
     if (merged) this.skater.setGear(s.equipped);
+    this.coinSpring.reset(s.coins); this.flyPend = 0;
     this.mods = playerMods(s, frenzyOn(s, Date.now()));
     this.audio.setMuted(s.muted);
     ensureDaily(s, Date.now());
@@ -174,15 +185,13 @@ class KittySkateApp {
 <div class="top-bar">
   <div class="col">
     <div class="pill" id="p-coins">${svg('coin')}<span class="stack"><span class="lbl"></span><span class="val"></span></span></div>
-    ${btn('btn-rank', 'trophy', 1)}
-    ${btn('btn-vault', 'gem', 1)}
-    <div class="pill frenzy" id="p-frenzy" hidden>${svg('bolt')}<span class="stack"><span class="lbl"></span><span class="val"></span></span></div>
+    ${btn('btn-gear', 'shirt')}
   </div>
   <div class="mid">
-    <div class="goal" id="goal"><i class="goal-dot"></i><span class="goal-t"></span></div>
-    <div class="meow" id="meow"><b>M</b><b>E</b><b>O</b><b>W</b><span class="num"></span></div>
+    <div class="goal" id="goal"><i class="goal-dot"></i><span class="goal-t"></span><div class="meow" id="meow"><b>M</b><b>E</b><b>O</b><b>W</b><span class="num"></span></div></div>
+    <div class="pill frenzy" id="p-frenzy" hidden>${svg('bolt')}<span class="stack"><span class="lbl"></span><span class="val"></span></span></div>
   </div>
-  <div class="col">${btn('btn-quests', 'list')}${btn('btn-gear', 'shirt')}${btn('btn-snd', 'sound')}${btn('btn-lang', 'globe')}</div>
+  <div class="col">${btn('btn-quests', 'list')}${btn('btn-opts', 'settings')}</div>
 </div>
 <div class="act">
   <button id="btn-boost"><span class="fill"></span><span class="in">${svg('bolt')}<span class="t"></span></span></button>
@@ -190,17 +199,17 @@ class KittySkateApp {
   <button id="btn-jump">${svg('up')}<span class="t"></span></button>
 </div>
 <div class="combo" id="combo" hidden><div class="tn"></div><div class="tc num"></div></div>
-<div class="toast" id="toast" hidden><span class="tt"></span><button class="sh" id="btn-share-t" hidden></button></div>
+<div class="toast" id="toast" hidden><span class="tico"></span><span class="tt"></span><button class="sh" id="btn-share-t" hidden></button></div>
 <div class="stick" id="stick" hidden><div class="stick-knob"></div></div>
 <div class="tag" hidden></div><div class="tag" hidden></div><div class="tag" hidden></div>
 <div class="edge" id="edge" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#ffca28" stroke="#fff" stroke-width="3"/><path d="M13 13l11 7-11 7z" fill="#102b46"/></svg></div>
-<div class="ftue-layer" id="ftue" hidden><div class="ftue-ring"></div><div class="ftue-card"><span class="st num"></span><span class="tx"></span><button class="ftue-skip" id="btn-skip"></button></div></div>
-<div id="modal-root"></div>`;
+<div class="ftue-layer" id="ftue" hidden><div class="ftue-ring"></div><div class="ftue-guide"><span class="ftue-tap"></span><span class="ftue-tap t2"></span><svg class="ftue-hand" viewBox="0 0 48 52" aria-hidden="true"><path d="M18 6a4 4 0 0 1 8 0v14h1a4 4 0 0 1 7 1.5h.5a4 4 0 0 1 7 2.5v10c0 8-5 14-13 14h-3c-5 0-8-3-10-7l-6.5-10.5a3.6 3.6 0 0 1 5.8-4.2L18 30z"/><path class="cuff" d="M17 41l15 0" /></svg></div><div class="ftue-card"><span class="st num"></span><span class="tx"></span><button class="ftue-skip" id="btn-skip"></button></div><div class="ftue-nice" aria-hidden="true"></div></div>
+<div id="modal-root"></div><div id="fly-root"></div>`;
     const q = (sel) => h.querySelector(sel);
     this.el = {
-      coins: q('#p-coins'), rank: q('#btn-rank'), vault: q('#btn-vault'), frenzy: q('#p-frenzy'), goal: q('#goal .goal-t'), meow: q('#meow'),
-      quests: q('#btn-quests'), gear: q('#btn-gear'), snd: q('#btn-snd'), lang: q('#btn-lang'), boost: q('#btn-boost'), grind: q('#btn-grind'),
-      jump: q('#btn-jump'), combo: q('#combo'), toast: q('#toast'), shareT: q('#btn-share-t'), stick: q('#stick'), knob: q('.stick-knob'),
+      coins: q('#p-coins'), frenzy: q('#p-frenzy'), goal: q('#goal .goal-t'), meow: q('#meow'),
+      quests: q('#btn-quests'), gear: q('#btn-gear'), opts: q('#btn-opts'), boost: q('#btn-boost'), grind: q('#btn-grind'),
+      jump: q('#btn-jump'), combo: q('#combo'), fly: q('#fly-root'), toast: q('#toast'), shareT: q('#btn-share-t'), stick: q('#stick'), knob: q('.stick-knob'),
       tags: [...h.querySelectorAll('.tag')], boostFill: q('#btn-boost .fill'), edge: q('#edge'), ftue: q('#ftue'), skip: q('#btn-skip'), modal: q('#modal-root')
     };
     this.txt = new Map();
@@ -218,14 +227,12 @@ class KittySkateApp {
 
   refreshTexts() {
     const e = this.el, lbl = (b) => b.querySelector('.lbl');
-    this.setT(lbl(e.coins), T('coins')); this.setT(lbl(e.rank), T('rank')); this.setT(lbl(e.vault), T('vault')); this.setT(lbl(e.frenzy), T('frenzy'));
-    this.setT(lbl(e.quests), T('quests')); this.setT(lbl(e.gear), T('gear')); this.setT(lbl(e.lang), LANG_LABEL[this.langNow()]);
-    this.setT(lbl(e.snd), this.s.muted ? T('muted') : T('sound'));
-    e.snd.querySelector('.ico').innerHTML = ICON[this.s.muted ? 'mute' : 'sound'];
+    this.setT(lbl(e.coins), T('coins')); this.setT(lbl(e.frenzy), T('frenzy'));
+    this.setT(lbl(e.quests), T('quests')); this.setT(lbl(e.gear), T('gear')); this.setT(lbl(e.opts), T('opts'));
     this.setT(e.boost.querySelector('.t'), T('boost')); this.setT(e.skip, T('skip')); this.setT(e.shareT, T('share'));
     this.txt.delete(e.jump.querySelector('.t')); this.txt.delete(e.grind.querySelector('.t'));
     this.goalKey = '';
-    requestAnimationFrame(() => { if (this.destroyed) return; for (const b of [e.coins, e.rank, e.vault, e.quests, e.gear, e.snd, e.lang]) this.fit(lbl(b)); });
+    requestAnimationFrame(() => { if (this.destroyed) return; for (const b of [e.coins, e.quests, e.gear, e.opts]) this.fit(lbl(b)); });
     if (this.modalKind) this.openModal(this.modalKind, true);
   }
 
@@ -234,24 +241,20 @@ class KittySkateApp {
   /** Per-frame HUD values. */
   updateHud(now) {
     const s = this.s, e = this.el, sk = this.sk;
-    this.setT(e.coins.querySelector('.val'), fmt(s.coins));
-    this.setT(e.rank.querySelector('.val'), this.rank ? '#' + this.rank : T('go'));
-    const vs = vaultStatus(s, this.cfg, now);
-    e.vault.hidden = vs === 'off';
-    if (vs !== 'off') {
-      const mid = new Date(now); mid.setHours(24, 0, 0, 0);
-      const by = s.vault.lastClaimDate === dateKey(now) ? mid.getTime() : Math.min(mid.getTime(), s.vault.armedAt + this.cfg.economy.vaultHours * 36e5);
-      const left = Math.max(0, by - now);
-      this.setT(e.vault.querySelector('.val'), vs === 'ready' ? T('go') : `${Math.floor(left / 36e5)}h ${Math.floor(left / 6e4) % 60}m`);
-      e.vault.classList.toggle('hi', vs === 'ready');
-    }
+    if (this.flyPend && this.time > this.flyUntil) this.flyPend = 0; // a lost animation never freezes the counter
+    const ct = Math.max(0, s.coins - this.flyPend), cv = this.reduced ? ct : this.coinSpring.step(this.dtFrame || DT, ct);
+    const shown = Math.abs(cv - ct) < 0.5 ? ct : Math.round(cv);
+    if (shown !== this.coinShown) { this.coinShown = shown; this.setT(e.coins.querySelector('.val'), fmt(shown)); }
+    // Rank and the Frost Vault live in the Menu; the Menu button glows when the vault is ready
+    e.opts.classList.toggle('hi', vaultStatus(s, this.cfg, now) === 'ready');
     const fr = frenzyOn(s, now);
     e.frenzy.hidden = !fr;
     if (fr) { const l = Math.ceil((s.vault.frenzyUntil - now) / 1000); this.setT(e.frenzy.querySelector('.val'), `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`); }
     if (fr !== this.mods.frenzy) this.mods = playerMods(s, fr);
     // meow letters
-    e.meow.hidden = s.questsDone.includes('q1_meow');
-    if (!e.meow.hidden) { const bs = e.meow.querySelectorAll('b'); LETTERS.forEach((L, i) => bs[i].classList.toggle('on', s.letters.includes(L.l))); this.setT(e.meow.querySelector('.num'), `${s.letters.length}/4`); }
+    // the letter tracker shows only while letters are the goal, or for 3 s after a letter is grabbed
+    if (!s.questsDone.includes('q1_meow')) { const bs = e.meow.querySelectorAll('b'); LETTERS.forEach((L, i) => { const on = s.letters.includes(L.l); if (on && !bs[i].classList.contains('on') && this.frame > 30) { replay(bs[i], 'got'); this.meowShowT = this.time + 3; } bs[i].classList.toggle('on', on); }); this.setT(e.meow.querySelector('.num'), `${s.letters.length}/4`); }
+    e.meow.hidden = s.questsDone.includes('q1_meow') || !((this.goalT && this.goalT.l) || this.time < (this.meowShowT || 0));
     // gear pulse when something new is affordable
     if (this.frame % 20 === 0) e.gear.classList.toggle('hi', Object.keys(ITEMS).some((cat) => ITEMS[cat].some((it) => !s.owned[cat].includes(it.id) && s.coins >= itemCost(s, cat, it.id))));
     // action buttons
@@ -266,13 +269,13 @@ class KittySkateApp {
     const live = comboPreview(sk, this.cfg.scoring.comboMultCap, this.mods.frenzy);
     const show = live > 0 || this.comboShowT > 0;
     e.combo.hidden = !show;
-    if (show) { this.setT(e.combo.querySelector('.tn'), this.lastTrick); this.setT(e.combo.querySelector('.tc'), live > 0 ? `×${Math.max(1, sk.combo.uniq)} · ${fmt(live)}` : this.bankText || ''); }
+    if (show) { const tier = live > 0 ? (sk.combo.uniq >= 6 ? '3' : sk.combo.uniq >= 3 ? '2' : '1') : 'b'; if (e.combo.dataset.t !== tier) e.combo.dataset.t = tier; this.setT(e.combo.querySelector('.tn'), this.lastTrick); this.setT(e.combo.querySelector('.tc'), live > 0 ? `×${Math.max(1, sk.combo.uniq)} · ${fmt(live)}` : this.bankText || ''); }
     // toast
-    if (!this.modalKind && this.toastQ.length) { const q = this.toastQ; this.toastQ = []; for (const m of q) this.showToast(m.text, m.cool, m.share, m.dur, m.pri); }
+    if (!this.modalKind && this.toastQ.length) { const q = this.toastQ; this.toastQ = []; for (const m of q) this.showToast(m.text, m.cool, m.share, m.dur, m.pri, m.icon); }
     if (this.toastT > 0) {
       this.toastT -= this.dtFrame;
       const live = this.toastParts ? this.toastParts.filter((p) => p.until > this.time) : [];
-      if (this.toastT <= 0 || !live.length) { e.toast.hidden = true; this.toastParts = null; this.toastT = 0; }
+      if (this.toastT <= 0 || !live.length) { this.toastParts = null; this.toastT = 0; this.hideToast(); }
       else if (live.length < this.toastParts.length) { this.toastParts = live; this.renderToast(); }
     }
     // 2x Frenzy just ended
@@ -292,8 +295,8 @@ class KittySkateApp {
    * join it at once (biggest first, at most 3 parts), so nothing waits in a line and nothing big is overwritten.
    * While a menu is open they wait and show when it closes.
    */
-  showToast(text, cool = false, share = false, dur = 2.2, pri = 1) {
-    const m = { text, cool, share, pri, dur: share ? Math.max(dur, 3.6) : dur };
+  showToast(text, cool = false, share = false, dur = 2.2, pri = 1, icon = '') {
+    const m = { text, cool, share, pri, icon: icon || (share && TOAST_ICON[share.kind]) || '', dur: share ? Math.max(dur, 3.6) : dur };
     if (this.modalKind) { this.toastQ.push(m); this.toastQ.sort((a, b) => b.pri - a.pri); this.toastQ.length = Math.min(this.toastQ.length, 3); return; }
     m.until = this.time + m.dur;
     const parts = this.toastT > 0 && this.toastParts ? this.toastParts : [];
@@ -310,11 +313,55 @@ class KittySkateApp {
       for (const p of parts) { const d = document.createElement('span'); d.className = 'tp'; d.textContent = p.text; tt.appendChild(d); }
     }
     e.toast.classList.toggle('cool', parts.every((p) => p.cool)); e.toast.classList.toggle('multi', parts.length > 1);
+    const top = parts[0], ic = top.icon || (!top.cool && top.pri >= 2 ? 'star' : '');
+    if (e.toast.dataset.ic !== ic) { e.toast.dataset.ic = ic; e.toast.querySelector('.tico').innerHTML = ic ? glyph(ic) : ''; }
+    const big = top.pri >= 3 && !top.cool, fresh = e.toast.hidden || e.toast.classList.contains('out');
+    clearTimeout(this.toastHideT); e.toast.classList.remove('out'); e.toast.classList.toggle('big', big);
     this.toastShare = sh ? sh.share : null; e.shareT.hidden = !sh || this.edit; e.toast.hidden = false;
+    if (fresh || this.toastTop !== top) { replay(e.toast, 'in'); if (!this.edit) this.audio.play(big ? 'fanfare' : 'toast'); }
+    this.toastTop = top;
     this.toastT = Math.max(...parts.map((p) => p.until)) - this.time;
     const r = e.toast.getBoundingClientRect(), rr = this.root.getBoundingClientRect(); // once per change: world tags keep out of this band
     this.toastBand = [r.top - rr.top, r.bottom - rr.top, r.left - rr.left, r.right - rr.left];
   }
+
+  /** Plays the toast's exit (lift and fade), then hides it; a new toast during the exit takes it back. */
+  hideToast() {
+    const t = this.el.toast; if (t.hidden || t.classList.contains('out')) return;
+    t.classList.add('out'); clearTimeout(this.toastHideT);
+    this.toastHideT = setTimeout(() => { if (t.classList.contains('out')) { t.hidden = true; t.classList.remove('out'); } }, this.reduced ? 0 : 200);
+  }
+
+  /**
+   * Reward pop: coins fly from a screen point (the hero, or a button) into the Coins pill; the counter counts up as
+   * each lands, with a rising coin note. amount is already in the save; flyPend holds it back from the counter.
+   */
+  flyCoins(amount, from) {
+    if (this.edit || !amount) return;
+    const e = this.el, rr = this.root.getBoundingClientRect(), ir = e.coins.querySelector('.ico').getBoundingClientRect();
+    let x0, y0;
+    if (from && from.getBoundingClientRect) { const r = from.getBoundingClientRect(); x0 = r.left + r.width / 2 - rr.left; y0 = r.top + r.height / 2 - rr.top; }
+    else { this.v3.set(this.sk.x, this.sk.y + 1.4, this.sk.z).project(this.camera); x0 = (this.v3.x * 0.5 + 0.5) * this.vw; y0 = (-this.v3.y * 0.5 + 0.5) * this.vh; }
+    const x1 = ir.left + ir.width / 2 - rr.left, y1 = ir.top + ir.height / 2 - rr.top;
+    if (this.reduced || !e.fly.animate || x0 !== x0) { this.bumpCoins(); return; }
+    const n = clamp(Math.round(amount / 25), 3, 8), share = amount / n;
+    this.flyPend += amount; this.flyUntil = this.time + 2.5;
+    e.fly.classList.toggle('over', !!from); // world coins dive under the glass pills; coins from a menu fly over it
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div'); c.className = 'fly-coin'; c.innerHTML = svg('coin'); e.fly.appendChild(c);
+      const a = (i / n) * Math.PI * 2 + 0.4, sx = x0 + Math.cos(a) * 26, sy = y0 + Math.sin(a) * 18, mx = (sx + x1) / 2 + Math.cos(a) * 60, my = Math.min(sy, y1) + (sy - y1) * 0.15 - 40;
+      const anim = c.animate([
+        { transform: `translate(${x0}px,${y0}px) scale(.3)`, opacity: 0 },
+        { transform: `translate(${sx}px,${sy}px) scale(1.15)`, opacity: 1, offset: 0.22 },
+        { transform: `translate(${mx}px,${my}px) scale(1)`, opacity: 1, offset: 0.6 },
+        { transform: `translate(${x1}px,${y1}px) scale(.7)`, opacity: 1 }
+      ], { duration: 720 + i * 40, delay: i * 55, easing: 'cubic-bezier(.45,0,.7,1)', fill: 'backwards' });
+      const land = () => { c.remove(); if (this.destroyed) return; this.flyPend = Math.max(0, this.flyPend - share); this.audio.play('coin', i + 2); this.bumpCoins(); };
+      anim.onfinish = land; anim.oncancel = land;
+    }
+  }
+
+  bumpCoins() { const e = this.el; replay(e.coins, 'bump'); replay(e.coins.querySelector('.ico'), 'spin'); }
 
   /** A short message at most once per cooldown window. */
   hint(key, text, cd = 4, cool = true) {
@@ -324,6 +371,13 @@ class KittySkateApp {
 
   // ---------------------------------------------------------------- input
   bindInput() {
+    // An outside tap closes a panel on its lift; the browser's follow-up click
+    // must not land on whatever sits under the closed backdrop.
+    window.addEventListener('click', (ev) => {
+      const e = this.eatClick;
+      if (!e || performance.now() > e.until || Math.hypot(ev.clientX - e.x, ev.clientY - e.y) > 40) return;
+      this.eatClick = null; ev.stopImmediatePropagation(); ev.preventDefault();
+    }, true);
     const R = this.root, e = this.el;
     const unlock = () => this.audio.unlock();
     const dn = (ev) => {
@@ -363,9 +417,8 @@ class KittySkateApp {
     act(e.grind, (ev) => { this.press.grind = true; this.grindHold = { id: ev.pointerId, until: this.time + this.cfg.skate.manualMaxTime }; });
     act(e.boost, () => { this.press.boost = true; });
     const click = (el, fn) => this.offs.push(onTap(el, () => { unlock(); this.audio.play('ui'); fn(); }));
-    click(e.quests, () => this.openModal('quests')); click(e.gear, () => this.openModal('gear')); click(e.rank, () => this.openModal('rank'));
-    click(e.vault, () => this.openModal('vault'));
-    click(e.snd, () => this.toggleMute()); click(e.lang, () => this.cycleLang());
+    click(e.quests, () => this.openModal('quests')); click(e.gear, () => this.openModal('gear'));
+    click(e.opts, () => this.openModal('opts'));
     click(e.skip, () => this.finishFtue(true));
     click(e.shareT, () => this.share(this.toastShare));
     this.on(window, 'keydown', (ev) => {
@@ -385,17 +438,27 @@ class KittySkateApp {
   }
 
   stickR() { return Math.max(36, this.root.clientWidth * 0.12); }
-  endStick() { this.stick = null; this.el.stick.hidden = true; }
+  endStick() { if (this.stick) this.stickEndT = this.time; this.stick = null; this.el.stick.hidden = true; }
 
   /** Builds this step's input from stick, keys and button presses. */
   readInput() {
     const k = this.keys, inp = this._inp || (this._inp = { dx: 0, dz: 0, mag: 0, back: false, jump: false, grind: false, grindHeld: false, boost: false });
     let sx = 0, sy = 0, yaw = this.camYaw;
-    if (this.stick) { const st = this.stick, R0 = this.stickR(); sx = (st.x - st.x0) / R0; sy = (st.y - st.y0) / R0; yaw = st.refYaw; }
+    if (this.stick) { const st = this.stick, R0 = this.stickR(); sx = (st.x - st.x0) / R0; sy = (st.y - st.y0) / R0; } // relative to the camera as it is now
     const kx = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), ky = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0);
     if (kx || ky) { sx = kx; sy = ky; yaw = this.camYaw; if (ky === 0) sy = -0.35; }
     const m = Math.min(1, Math.hypot(sx, sy));
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx, wx = rx * sx - fx * sy, wz = rz * sx - fz * sy, wl = Math.hypot(wx, wz) || 1;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx;
+    let wx = rx * sx - fx * sy, wz = rz * sx - fz * sy;
+    // thumb 1:1 ON SCREEN: map the drag through the camera projection at the skater's spot, so a diagonal drag is a
+    // diagonal on screen too (a plain yaw basis bends it by the camera's tilt). Carving stays a visual lean only.
+    if (this.stick && m > 0.05) {
+      const c = this.camera, h = this.sk, P = this._pj || (this._pj = [0, 1, 2].map(() => new window.THREE.Vector3()));
+      c.updateMatrixWorld(); P[0].set(h.x, h.y, h.z).project(c); P[1].set(h.x + rx, h.y, h.z + rz).project(c); P[2].set(h.x + fx, h.y, h.z + fz).project(c);
+      const W2 = this.root.clientWidth, H2 = this.root.clientHeight, ax = (P[1].x - P[0].x) * W2, ay = (P[0].y - P[1].y) * H2, bx = (P[2].x - P[0].x) * W2, by = (P[0].y - P[2].y) * H2, det = ax * by - ay * bx;
+      if (P[0].z < 1 && Math.abs(det) > 1e-6) { const a = (sx * by - sy * bx) / det, bb = (ax * sy - ay * sx) / det; wx = rx * a + fx * bb; wz = rz * a + fz * bb; }
+    }
+    const wl = Math.hypot(wx, wz) || 1;
     inp.dx = wx / wl; inp.dz = wz / wl; inp.mag = m < 0.12 ? 0 : m;
     inp.back = sy > 0.45 || (this.flight && this.flight.surf === WATERFALL.rampId);
     inp.jump = this.press.jump; inp.grind = this.press.grind; inp.boost = this.press.boost;
@@ -435,7 +498,7 @@ class KittySkateApp {
     if (this.hitStop > 0) this.hitStop -= dt;
     else if (!this.modalKind) {
       this.acc += dt; let n = 0;
-      while (this.acc >= DT && n < 5) {
+      while (this.acc >= DT && n < this.cfg.quality.maxSubsteps) {
         const inp = this.edit ? this.autoInput() : this.readInput();
         this.prevYaw = this.sk.yaw;
         step(this.W, this.sk, inp, this.cfg, this.mods, DT, frenzy);
@@ -443,7 +506,7 @@ class KittySkateApp {
         this.acc -= DT; n++;
         if (this.hitStop > 0) { this.acc = 0; break; }
       }
-      if (n >= 5) this.acc = 0;
+      if (n >= this.cfg.quality.maxSubsteps) this.acc = 0; // a very slow frame runs the world a touch slower instead of spiralling
     }
     const sk = this.sk;
     if (sk.y < -6 || Math.abs(sk.x) > 72 || Math.abs(sk.z) > 72) this.respawn();
@@ -460,12 +523,14 @@ class KittySkateApp {
     this.park.update(dt, this.time, (l) => s.letters.includes(l), (i) => s.bags.includes(i), this.trial ? this.trial.next : -1, padStates);
     if (sk.mode === 'GROUND' && sk.speed > 4 && this.frame % 2 === 0) this.vfx.spray(sk.x, sk.y, sk.z, sk.yaw, clamp(sk.speed / 16, 0, 1), frenzy || sk.boostT > 0);
     if (sk.mode === 'GRIND') this.vfx.grind(sk.x, sk.y, sk.z, sk.yaw);
+    // board tracks every ~0.4 m of ground riding
+    if ((sk.mode === 'GROUND' || sk.mode === 'MANUAL') && sk.speed > 1.5 && Math.hypot(sk.gx || 0, sk.gz || 0) < 0.05) { const lt = this.lastTrack || (this.lastTrack = { x: sk.x, z: sk.z }); const d = Math.hypot(sk.x - lt.x, sk.z - lt.z); if (d > 3) { lt.x = sk.x; lt.z = sk.z; } else if (d > 0.4) { const n = Math.min(6, Math.floor(d / 0.4)); for (let i = 1; i <= n; i++) { const f = i * 0.4 / d; this.vfx.track(lt.x + (sk.x - lt.x) * f, sk.y, lt.z + (sk.z - lt.z) * f, sk.yaw); } lt.x += (sk.x - lt.x) * n * 0.4 / d; lt.z += (sk.z - lt.z) * n * 0.4 / d; } }
     if (this.carry) this.park.cocoa.position.set(sk.x, sk.y + 2.55, sk.z);
     this.updateCamera(dt);
     this.vfx.update(dt, this.time, this.camera);
     this.audio.update(sk.speed, sk.mode === 'GROUND' || sk.mode === 'MANUAL', sk.mode === 'GRIND', sk.combo.uniq);
     if (!this.edit) { this.updateGoal(); this.updateHud(now); }
-    if (this.frame < 3 || this.frame % this.cfg.quality.shadowRefreshFrames === 0) this.renderer.shadowMap.needsUpdate = true;
+    if (this.frame < 3 || this.frame % (this.shadowEvery || this.cfg.quality.shadowRefreshFrames) === 0) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
     if (this.frame === 1 && window.__load && window.__load.done) window.__load.done(); // first picture is on screen
   }
@@ -475,11 +540,31 @@ class KittySkateApp {
     if (this.carry) { this.carry = null; this.dropCocoa(true); }
   }
 
+  /**
+   * Keeps frames smooth on any phone: every 0.75 s (after a warm-up that skips shader compiles) a slow window steps
+   * down one rung (render scale, then rarer shadow refresh, then no sun shadows); steady fast windows win back render
+   * scale. this.qLog records each step for checks.
+   */
   adaptQuality(dt) {
+    const Q = this.cfg.quality;
+    if (this.time < Q.warmupSec) return;
     this.fpsT += dt; this.fpsN++;
-    if (this.fpsT < 2.5) return;
-    const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
-    if (fps < this.cfg.quality.lowFps && this.dprCap > 0.75) { this.dprCap = Math.max(0.75, this.dprCap - 0.2); this.resize(); }
+    if (this.fpsT < Q.adaptWindow) return;
+    const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0; this.fpsNow = fps;
+    const log = (k) => (this.qLog || (this.qLog = [])).push({ t: +this.time.toFixed(1), fps: +fps.toFixed(1), k, dpr: +this.dprCap.toFixed(2) });
+    if (fps < Q.lowFps) {
+      this.fastN = 0;
+      // a very slow window (a weak phone) drops straight to the floor render scale and rarer shadows in one step,
+      // so the game is smooth within about a second instead of stepping down for ~10 s; a phone far too slow for shadows drops them at once
+      if (fps < Q.lowFps * Q.bigDropFrac * 0.75 && this.sun.castShadow) { this.dprCap = Q.minDpr; this.sun.castShadow = false; this.liteSnow = true; this.park.setLiteSnow(true); this.resize(); log('floor'); }
+      else if (fps < Q.lowFps * Q.bigDropFrac && (this.dprCap > Q.minDpr + 0.01 || this.shadowEvery !== 4)) { this.dprCap = Q.minDpr; this.shadowEvery = 4; this.resize(); log('big-drop'); }
+      else if (this.dprCap > Q.minDpr + 0.01) { this.dprCap = Math.max(Q.minDpr, this.dprCap - 0.15); this.resize(); log('scale'); }
+      else if (this.shadowEvery !== 4 && this.sun.castShadow) { this.shadowEvery = 4; log('shadow-rate'); }
+      else if (this.sun.castShadow) { this.sun.castShadow = false; log('shadow-off'); }
+      else if (!this.liteSnow) { this.liteSnow = true; this.park.setLiteSnow(true); log('lite-snow'); }
+    } else if (fps > Q.highFps && ++this.fastN >= 3 && this.dprCap < this.dprMax - 0.01) {
+      this.fastN = 0; this.dprCap = Math.min(this.dprMax, this.dprCap + 0.1); this.resize(); log('scale-up');
+    }
   }
 
   resize() {
@@ -507,7 +592,11 @@ class KittySkateApp {
   updateCamera(dt) {
     const T3 = window.THREE, sk = this.sk, C = this.cfg.camera, cam = this.camera;
     const yawRate = sk.mode === 'AIR' ? 1.2 : sk.mode === 'GRIND' ? 3 : 2.4 + sk.speed * 0.08;
-    const want = this.edit ? sk.yaw + Math.sin(this.time * 0.25) * 0.5 : sk.yaw;
+    // while a thumb steers, the camera keeps its heading so the screen direction of the drag is the skating
+    // direction (1:1); it swings back behind the skater once the thumb lifts (rails still lead the camera)
+    // and it keeps holding for a beat after the lift, so a quick re-flick of the thumb still reads 1:1
+    const hold = (this.stick || this.time < (this.stickEndT ?? -1e9) + C.recenterDelay) && sk.mode !== 'GRIND';
+    const want = this.edit ? sk.yaw + Math.sin(this.time * 0.25) * 0.5 : hold ? this.camYaw : sk.yaw;
     this.camYaw += wrapA(want - this.camYaw) * Math.min(1, dt * yawRate);
     const sp = clamp(sk.speed / 16, 0, 1), dist = C.distance + sp * 0.6 + (sk.mode === 'AIR' ? 1.2 : 0), hgt = C.height + (sk.mode === 'AIR' ? 0.8 : 0);
     const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
@@ -531,8 +620,12 @@ class KittySkateApp {
         if (this.beatQ.length) { const n = this.beatQ.shift(); this.beat(n.x, n.y, n.z, n.dur, n.pri, n.slow); }
       }
     }
-    if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 2.5); const a = this.shake * this.shake * 0.35; cam.position.x += (Math.random() - 0.5) * a; cam.position.y += (Math.random() - 0.5) * a; }
+    if (this.shake > 0) { this.juice.triggerHit({ trauma: this.shake, hitStop: 0 }); this.shake = 0; } // trauma in, smooth harmonic shake out
+    const jf = this.juice.stepFrame(dt);
+    cam.position.x += jf.offsetX; cam.position.y += jf.offsetY;
     cam.lookAt(look);
+    this.park.occlude(cam.position, sk.x, sk.y + 1, sk.z, dt);
+    if (jf.roll) cam.rotateZ(jf.roll);
     const fov = C.fov + (sk.boostT > 0 ? C.boostFov - C.fov : 0) + sp * 2;
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     this.sun.position.set(sk.x - 16, sk.y + 30, sk.z - 10); this.sun.target.position.set(sk.x, sk.y, sk.z);
@@ -602,7 +695,7 @@ class KittySkateApp {
     const r = onBank(s, this.cfg, total, info, this.mods, zoneAt(this.sk.x, this.sk.z));
     this.audio.play('bank'); this.bankText = `+${fmt(total)} · +${r.coins} ${T('coins')}`; this.comboShowT = 1.6;
     this.vfx.burst(this.sk.x, this.sk.y + 1.4, this.sk.z, 10, '#ffd23f', 4, this.vfx.sparks, 1.2, 0);
-    this.pulse(this.el.coins);
+    this.flyCoins(r.coins); if (total >= 2000) this.shake = Math.max(this.shake, 0.35);
     for (const q of r.quests) this.questDone(q);
     for (const id of s.daily.done.slice(d0)) this.bountyDone(id);
     // a record is news once per session, then only when it beats the last announced one by 25 %
@@ -616,23 +709,24 @@ class KittySkateApp {
 
   bumpB(stat, n) { for (const id of bump(this.s, stat, n, this.cfg)) this.bountyDone(id); }
 
-  bountyDone(id) { this.audio.play('quest'); this.showToast(T('bountyNamed', { b: T(id), n: this.cfg.economy.bountyCoins }), true, false, 2.4, 1); }
+  bountyDone(id) { this.audio.play('quest'); this.flyCoins(this.cfg.economy.bountyCoins); this.showToast(T('bountyNamed', { b: T(id), n: this.cfg.economy.bountyCoins }), false, false, 2.4, 1, 'check'); }
 
   /** Weekly rank from the leaderboard; a better rank than the last one told gets a Rank up toast (45 s apart). */
   setRank(r, quiet = false) {
     const prev = this.rank; this.rank = r;
+    if (r && r !== prev && prev) { replay(this.el.opts, 'bump'); replay(this.el.opts.querySelector('.ico'), 'wig'); }
     if (quiet || !r || !prev || r >= prev || (this.rankToldT || -1e9) + 45 > this.time) return;
     this.rankToldT = this.time; this.audio.play('gate', 2);
     this.showToast(T('rankUp', { n: r }), false, { kind: 'rank', n: r }, 3.6, 2);
   }
 
-  pulse(el) { el.classList.add('hi'); clearTimeout(el._p); el._p = setTimeout(() => el.classList.remove('hi'), 420); }
+
 
   quest(id) { const q = completeQuest(this.s, id); if (q) this.questDone(q); }
 
   questDone(q) {
     if (!q || !q.coins) return;
-    this.audio.play('quest'); this.skater.cheer(); this.bridge.haptic('success');
+    this.audio.play('quest'); this.skater.cheer(); this.bridge.haptic('success'); this.flyCoins(q.coins); this.shake = Math.max(this.shake, 0.3);
     this.vfx.confettiBurst(this.sk.x, this.sk.y + 2, this.sk.z, 40);
     this.showToast(`${T('questClear')} ${T(q.id)} ${T('coinsPlus', { n: q.coins })}`, false, { kind: 'quest', id: q.id }, 3.6, 3);
     this.beat(this.sk.x, this.sk.y + 1, this.sk.z, 1.0, 1);
@@ -649,7 +743,7 @@ class KittySkateApp {
     for (const c of this.park.coins) if (!c.taken && !c.hidden && near(c.x, c.y, c.z, 1.4)) {
       c.taken = true; c.back = this.time + cfg.scoring.coinRespawnSec;
       s.coins += Math.round(cfg.scoring.coinPickup * this.mods.coins); this.coinN = (this.coinN || 0) + 1;
-      this.audio.play('coin', this.coinN); this.vfx.coin(c.x, c.y, c.z); this.pulse(this.el.coins); this.bumpB('pickups', 1); this.save();
+      this.audio.play('coin', this.coinN); this.vfx.coin(c.x, c.y, c.z); this.bumpCoins(); this.bumpB('pickups', 1); this.save();
     }
     // letters
     for (const L of LETTERS) if (!s.letters.includes(L.l) && near(L.x, L.y, L.z, 2)) {
@@ -745,6 +839,8 @@ class KittySkateApp {
     if (this.frame % 6 === 0 || !this.goalT) this.goalT = this.pickGoal();
     const g = this.goalT, sk = this.sk, e = this.el;
     if (this.goalKey !== g.text) { this.goalKey = g.text; this.setT(e.goal, g.text); }
+    const gk = (g.tag || '') + (g.free ? 'f' : '');
+    if (this.goalTag !== gk) { if (this.goalTag !== undefined && this.frame > 30) { replay(e.goal.parentNode, 'flash'); this.audio.play('gate', 4); } this.goalTag = gk; }
     this.vfx.guide(sk.x, sk.y, sk.z, g.x, g.z, this.time, !g.free && sk.mode !== 'AIR');
     // world tags: the goal, plus nearby labelled pickups
     const tags = [g];
@@ -783,14 +879,16 @@ class KittySkateApp {
 
   updateFtue() {
     const s = this.s, e = this.el;
+    this.root.classList.toggle('ftue-on', !s.ftueDone);
     if (s.ftueDone || this.modalKind) { e.ftue.hidden = true; return; }
     const doneFlags = [this.did.move, this.did.trick, this.did.grind];
     let st = s.ftueStep;
     while (st < 3 && doneFlags[st]) st++;
-    if (st !== s.ftueStep) { s.ftueStep = st; this.audio.play('gate', st); this.save(); }
+    if (st !== s.ftueStep) { const from = s.ftueStep; s.ftueStep = st; this.audio.play('gate', st); this.save(); if (st > from) this.ftueCheer(); }
     if (st >= 3) { this.finishFtue(false); return; }
     e.ftue.hidden = false;
     if (this.frame % 6 && this.ftueSt === st) return;
+    if (this.ftueSt === undefined) requestAnimationFrame(() => this.el.ftue.classList.add('glide'));
     this.ftueSt = st;
     const rc = this.root.getBoundingClientRect();
     let fx, fy;
@@ -802,14 +900,36 @@ class KittySkateApp {
       if (top > fy) fs = Math.max(56, Math.min(120 * u, 2 * (top - 8 - fy))).toFixed(0) + 'px';
     }
     e.ftue.style.setProperty('--fs', fs); e.ftue.style.setProperty('--fx', fx.toFixed(0) + 'px'); e.ftue.style.setProperty('--fy', fy.toFixed(0) + 'px');
+    // the demo hand acts out the move: a thumb drag on the left for step 1, a double tap on JUMP, a tap on GRIND
+    let hx = fx, hy = fy;
+    let tdy = 0, ts = '';
+    if (st > 0) { // the hand hovers above the button and points down at its rim; the tap ring pulses on the button itself
+      const b = (st === 1 ? e.jump : e.grind).getBoundingClientRect(); hx = b.left + b.width * 0.5 - rc.left; hy = b.top - 4 - rc.top;
+      tdy = b.height / 2 + 4; ts = (b.width * 0.9).toFixed(0) + 'px';
+    }
+    e.ftue.style.setProperty('--tdy', tdy.toFixed(0) + 'px'); if (ts) e.ftue.style.setProperty('--ts', ts); else e.ftue.style.removeProperty('--ts');
+    if (st === 0) { const ct = e.ftue.querySelector('.ftue-card').getBoundingClientRect().top - rc.top; hx = rc.width * 0.24; hy = Math.max(fy + 40, ct - 24); }
+    e.ftue.style.setProperty('--hx', hx.toFixed(0) + 'px'); e.ftue.style.setProperty('--hy', hy.toFixed(0) + 'px');
+    e.ftue.dataset.a = ['drag', 'double', 'tap'][st];
     this.setT(e.ftue.querySelector('.st'), T('step', { n: st + 1 }));
     this.setT(e.ftue.querySelector('.tx'), T(['ftueDrag', 'ftueJump', 'ftueGrind'][st]));
+  }
+
+  /** Celebrates one finished tutorial step: card flash with a check, a popping word, a small burst and a cheer. */
+  ftueCheer() {
+    const e = this.el.ftue, nice = e.querySelector('.ftue-nice');
+    this.setT(nice, T('nice')); replay(nice, 'go'); replay(e.querySelector('.ftue-card'), 'ok');
+    this.vfx.confettiBurst(this.sk.x, this.sk.y + 2, this.sk.z, 14); this.skater.cheer();
+    if (!this.reduced) this.shake = Math.max(this.shake, 0.18);
   }
 
   finishFtue(skipped) {
     const s = this.s; if (s.ftueDone) return;
     s.ftueDone = true; s.ftueStep = 3; this.el.ftue.hidden = true;
     if (!skipped) { this.audio.play('quest'); this.vfx.confettiBurst(this.sk.x, this.sk.y + 2, this.sk.z, 36); this.skater.cheer(); }
+    // hand over to the always-on guidance: goal line, world tag and edge arrow
+    this.showToast(T('ftueDone'), false, false, 3.4, 2, 'map');
+    replay(this.el.goal.parentNode, 'flash');
     this.save();
   }
 
@@ -817,25 +937,44 @@ class KittySkateApp {
   openModal(kind, refresh = false) {
     if (this.edit) return;
     if (this.modalKind && !refresh && this.modalKind === kind) return;
+    const opening = !this.modalKind;
     this.modalKind = kind; this.endStick(); this.grindHold = null; this.el.toast.hidden = true; this.toastT = 0;
-    const m = this.el.modal, title = { quests: T('quests'), gear: T('gear'), rank: T('weeklyTitle'), vault: T('vaultTitle') }[kind];
-    m.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog"><div class="modal-head"><span class="modal-title"></span><button class="close-btn" id="m-close"></button></div><div class="m-body" style="display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0"></div></div></div>`;
-    m.querySelector('.modal-title').textContent = title; m.querySelector('#m-close').textContent = T('close');
+    const m = this.el.modal, title = { quests: T('quests'), gear: T('gear'), rank: T('weeklyTitle'), vault: T('vaultTitle'), opts: T('opts') }[kind];
+    const ico = { quests: 'list', gear: 'shirt', rank: 'trophy', vault: 'gem', opts: 'settings' }[kind];
+    m.innerHTML = `<div class="modal-bg${opening ? ' enter' : ''}"><div class="modal" role="dialog"><div class="modal-head"><span class="modal-title">${svg(ico)}<span></span></span><button class="close-btn" id="m-close">${glyph('close')}<span></span></button></div><div class="m-body" style="display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0"></div></div></div>`;
+    m.querySelector('.modal-title span').textContent = title; m.querySelector('#m-close span').textContent = T('close');
+    if (opening) this.audio.play('open');
     const bg = m.querySelector('.modal-bg');
-    const shut = () => { this.audio.play('ui'); this.closeModal(); };
+    const shut = () => this.closeModal();
     onTap(m.querySelector('#m-close'), shut);
-    // a tap on the dimmed backdrop closes too (pointer pair only: Chrome can retarget the opening tap's click here)
-    let bgDown = false;
-    bg.addEventListener('pointerdown', (ev) => { bgDown = ev.target === bg; });
-    bg.addEventListener('pointerup', (ev) => { if (bgDown && ev.target === bg) shut(); bgDown = false; });
+    // a tap anywhere outside the panel closes it and does nothing else (the backdrop covers the whole game). It closes
+    // on the lift (Chrome can retarget the opening tap's click here); a lift the app swallows closes after 450 ms,
+    // and a finger that drags away (a scroll that slipped off the panel) does not close it.
+    let bgDown = null, bgT = 0;
+    const bgClose = () => { clearTimeout(bgT); if (bgDown) this.eatClick = { x: bgDown.x, y: bgDown.y, until: performance.now() + 600 }; bgDown = null; if (this.modalKind === kind) shut(); };
+    bg.addEventListener('pointerdown', (ev) => { clearTimeout(bgT); bgDown = ev.target === bg ? { x: ev.clientX, y: ev.clientY } : null; if (bgDown) bgT = setTimeout(bgClose, 450); });
+    bg.addEventListener('pointermove', (ev) => { if (bgDown && Math.hypot(ev.clientX - bgDown.x, ev.clientY - bgDown.y) > 24) { clearTimeout(bgT); bgDown = null; } });
+    bg.addEventListener('pointerup', (ev) => { if (bgDown && ev.target === bg) bgClose(); else { clearTimeout(bgT); bgDown = null; } });
+    bg.addEventListener('pointercancel', () => { clearTimeout(bgT); bgDown = null; });
     const body = m.querySelector('.m-body');
     if (kind === 'quests') this.questsBody(body);
     if (kind === 'gear') this.gearBody(body);
     if (kind === 'rank') this.rankBody(body);
     if (kind === 'vault') this.vaultBody(body);
+    if (kind === 'opts') this.optsBody(body);
+    body.querySelectorAll('.row').forEach((r, i) => r.style.setProperty('--i', Math.min(i, 8)));
+    // a list that still cuts a row fades at its foot; a list that fits keeps its last row crisp
+    // (row layout boxes, not scrollHeight: a row still sliding in would count as overflow)
+    requestAnimationFrame(() => body.querySelectorAll('.list').forEach((l) => { const r = l.lastElementChild; l.classList.toggle('scrolls', !!r && r.offsetTop + r.offsetHeight > l.clientHeight + 2); }));
   }
 
-  closeModal() { this.modalKind = null; this.el.modal.innerHTML = ''; }
+  /** Gameplay resumes at once; the sheet plays a short exit with no pointer events, so it never blocks a tap. */
+  closeModal() {
+    this.modalKind = null; const m = this.el.modal, bg = m.querySelector('.modal-bg');
+    if (!bg || this.reduced) { m.innerHTML = ''; return; }
+    bg.className = 'modal-out'; this.audio.play('close');
+    setTimeout(() => { if (!this.modalKind && bg.isConnected) bg.remove(); }, 180);
+  }
 
   row(name, sub, right, cls = '', sw = '') {
     const r = document.createElement('div'); r.className = 'row ' + cls;
@@ -903,6 +1042,25 @@ class KittySkateApp {
     });
   }
 
+  /** Options: sound and language, kept off the HUD so the top bar stays light. */
+  optsBody(body) {
+    const row = (id, ico, text, fn) => {
+      const b = document.createElement('button'); b.className = 'big-btn opt'; b.id = id; b.innerHTML = svg(ico) + '<span></span>'; b.lastChild.textContent = text;
+      onTap(b, () => { this.audio.play('ui'); fn(); }); body.appendChild(b);
+    };
+    const s = this.s, now = Date.now(), vs = vaultStatus(s, this.cfg, now);
+    row('m-rank', 'trophy', T('rank') + ' ' + (this.rank ? '#' + this.rank : '—'), () => this.openModal('rank'));
+    if (vs !== 'off') {
+      const mid = new Date(now); mid.setHours(24, 0, 0, 0);
+      const by = s.vault.lastClaimDate === dateKey(now) ? mid.getTime() : Math.min(mid.getTime(), s.vault.armedAt + this.cfg.economy.vaultHours * 36e5);
+      const left = Math.max(0, by - now);
+      row('m-vault', 'gem', T('vault') + ': ' + (vs === 'ready' ? T('go') : `${Math.floor(left / 36e5)}h ${Math.floor(left / 6e4) % 60}m`), () => this.openModal('vault'));
+      if (vs === 'ready') body.lastChild.classList.add('hi');
+    }
+    row('btn-snd', this.s.muted ? 'mute' : 'sound', this.s.muted ? T('muted') : T('sound'), () => this.toggleMute());
+    row('btn-lang', 'globe', T('langRow') + ': ' + LANG_LABEL[this.langNow()], () => this.cycleLang());
+  }
+
   vaultBody(body) {
     const s = this.s, now = Date.now(), vs = vaultStatus(s, this.cfg, now);
     const dots = document.createElement('div'); dots.className = 'dots';
@@ -915,7 +1073,7 @@ class KittySkateApp {
     onTap(b, () => {
       const r = claimVault(s, this.cfg, Date.now());
       if (!r) { this.audio.play('bump'); return; }
-      this.audio.play('unlock'); this.mods = playerMods(s, true); this.pulse(this.el.coins);
+      this.audio.play('unlock'); this.mods = playerMods(s, true); this.flyCoins(r.coins, b);
       this.showToast(T('vaultGot', { n: r.coins }), false, { kind: 'best' , n: Math.max(s.weeklyBest, s.bestCombo) }, 3, 3); this.save(); this.openModal('vault', true);
       this.vfx.confettiBurst(VAULT_POS.x, 4, VAULT_POS.z, 60);
     });

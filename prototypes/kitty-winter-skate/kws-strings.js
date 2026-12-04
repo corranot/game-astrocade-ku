@@ -36,7 +36,7 @@ const EN = {
   zone1: 'Snow Plaza', zone2: 'Ice Crane', zone3: 'Sky Mega-Ramp',
   b_kick5: 'Land 5 Kickflips', b_grind60: 'Grind 60 m', b_score5k: 'Score 5,000 points', b_manual10: 'Manual for 10 s', b_coins30: 'Grab 30 snow coins', b_air10: 'Land 10 air tricks',
   lockedZone: 'Locked! Find the gold pad', hopOut: 'Tap JUMP at the rim to hop out!', trialGo: 'Time trial! 45 s', trialFail: 'Too slow! Try again',
-  cocoaFail: 'Cocoa spilled!', goalScored: 'GOAL!', bounty: 'Bounty done! +{n}', coinsPlus: '+{n} coins', step: 'Step {n}/3',
+  cocoaFail: 'Cocoa spilled!', goalScored: 'GOAL!', bounty: 'Bounty done! +{n}', coinsPlus: '+{n} coins', step: 'Step {n}/3', nice: 'Nice!', ftueDone: 'Tutorial done! Follow the arrows to your goal', opts: 'Menu', langRow: 'Language',
   frenzyEnd: '2x Frenzy over', rankUp: 'Rank up! #{n} this week', welcomeVault: 'Welcome back! Your Frost Vault is ready', bountyNamed: 'Bounty: {b} +{n} coins', shareQuest: 'I cleared "{q}" in Kitty Winter Skate! Can you?', shareZone: 'I opened {z} in Kitty Winter Skate! Come skate with me!', shareRank: 'I am #{n} this week in Kitty Winter Skate! Can you beat me?'
 };
 
@@ -73,7 +73,7 @@ const AR = {
   zone1: 'ساحة الثلج', zone2: 'الرافعة الجليدية', zone3: 'المنحدر العملاق',
   b_kick5: 'نفّذ 5 كيك فليب', b_grind60: 'انزلق 60 م', b_score5k: 'سجّل 5,000 نقطة', b_manual10: 'توازن 10 ث', b_coins30: 'التقط 30 عملة ثلج', b_air10: 'نفّذ 10 حركات هوائية',
   lockedZone: 'مقفل! جد المنصة الذهبية', hopOut: 'اضغط قفز عند الحافة للخروج!', trialGo: 'سباق! 45 ث', trialFail: 'بطيء! حاول مجدداً',
-  cocoaFail: 'انسكب الكاكاو!', goalScored: 'هدف!', bounty: 'مكافأة! +{n}', coinsPlus: '+{n} عملة', step: 'خطوة {n}/3',
+  cocoaFail: 'انسكب الكاكاو!', goalScored: 'هدف!', bounty: 'مكافأة! +{n}', coinsPlus: '+{n} عملة', step: 'خطوة {n}/3', nice: 'رائع!', ftueDone: 'انتهى الدرس! اتبع الأسهم إلى هدفك', opts: 'القائمة', langRow: 'اللغة',
   frenzyEnd: 'انتهى جنون 2x', rankUp: 'تقدّمت! #{n} هذا الأسبوع', welcomeVault: 'أهلاً بعودتك! خزنة الصقيع جاهزة', bountyNamed: 'مكافأة: {b} +{n} عملة', shareQuest: 'أنجزت "{q}" في Kitty Winter Skate! هل تستطيع؟', shareZone: 'فتحت {z} في Kitty Winter Skate! تعال تزلّج معي!', shareRank: 'أنا #{n} هذا الأسبوع في Kitty Winter Skate! هل تتفوق عليّ؟'
 };
 
@@ -110,7 +110,7 @@ const ES = {
   zone1: 'Plaza Nevada', zone2: 'Grúa de Hielo', zone3: 'Mega Rampa',
   b_kick5: 'Haz 5 kickflips', b_grind60: 'Grind de 60 m', b_score5k: 'Haz 5.000 puntos', b_manual10: 'Manual 10 s', b_coins30: 'Toma 30 monedas', b_air10: 'Haz 10 trucos aéreos',
   lockedZone: '¡Cerrado! Busca la placa dorada', hopOut: '¡Toca SALTAR en el borde para salir!', trialGo: '¡Contrarreloj! 45 s', trialFail: '¡Lento! Otra vez',
-  cocoaFail: '¡Se cayó el cacao!', goalScored: '¡GOL!', bounty: '¡Reto hecho! +{n}', coinsPlus: '+{n} monedas', step: 'Paso {n}/3',
+  cocoaFail: '¡Se cayó el cacao!', goalScored: '¡GOL!', bounty: '¡Reto hecho! +{n}', coinsPlus: '+{n} monedas', step: 'Paso {n}/3', nice: '¡Genial!', ftueDone: '¡Tutorial listo! Sigue las flechas a tu meta', opts: 'Menú', langRow: 'Idioma',
   frenzyEnd: 'Fin del Frenesí 2x', rankUp: '¡Subiste! #{n} esta semana', welcomeVault: '¡Hola de nuevo! Tu Cofre de Escarcha está listo', bountyNamed: 'Reto: {b} +{n} monedas', shareQuest: '¡Completé "{q}" en Kitty Winter Skate! ¿Puedes tú?', shareZone: '¡Abrí {z} en Kitty Winter Skate! ¡Ven a patinar!', shareRank: '¡Soy el #{n} esta semana en Kitty Winter Skate! ¿Me superas?'
 };
 
@@ -147,7 +147,7 @@ const VI = {
   zone1: 'Quảng trường Tuyết', zone2: 'Cần cẩu Băng', zone3: 'Dốc Khổng lồ',
   b_kick5: 'Làm 5 kickflip', b_grind60: 'Trượt 60 m', b_score5k: 'Ghi 5.000 điểm', b_manual10: 'Bốc đầu 10 s', b_coins30: 'Lấy 30 xu tuyết', b_air10: 'Làm 10 kỹ năng bay',
   lockedZone: 'Đang khóa! Tìm ô vàng', hopOut: 'Chạm NHẢY ở mép để ra!', trialGo: 'Đua giờ! 45 s', trialFail: 'Chậm quá! Thử lại',
-  cocoaFail: 'Đổ ca cao rồi!', goalScored: 'VÀO!', bounty: 'Xong thử thách! +{n}', coinsPlus: '+{n} xu', step: 'Bước {n}/3',
+  cocoaFail: 'Đổ ca cao rồi!', goalScored: 'VÀO!', bounty: 'Xong thử thách! +{n}', coinsPlus: '+{n} xu', step: 'Bước {n}/3', nice: 'Tuyệt!', ftueDone: 'Xong hướng dẫn! Theo mũi tên đến mục tiêu', opts: 'Menu', langRow: 'Ngôn ngữ',
   frenzyEnd: 'Hết Cuồng nhiệt 2x', rankUp: 'Lên hạng! #{n} tuần này', welcomeVault: 'Chào mừng trở lại! Rương Băng đã sẵn sàng', bountyNamed: 'Thưởng: {b} +{n} xu', shareQuest: 'Mình đã xong "{q}" trong Kitty Winter Skate! Bạn làm được không?', shareZone: 'Mình đã mở {z} trong Kitty Winter Skate! Vào trượt cùng nhé!', shareRank: 'Mình hạng #{n} tuần này trong Kitty Winter Skate! Vượt mình nhé?'
 };
 
@@ -184,7 +184,7 @@ const HI = {
   zone1: 'बर्फ़ प्लाज़ा', zone2: 'बर्फ़ क्रेन', zone3: 'मेगा रैंप',
   b_kick5: '5 किकफ़्लिप करो', b_grind60: '60 m ग्राइंड', b_score5k: '5,000 पॉइंट बनाओ', b_manual10: '10 s मैनुअल', b_coins30: '30 सिक्के उठाओ', b_air10: '10 हवाई ट्रिक',
   lockedZone: 'बंद! सुनहरा पैड ढूँढो', hopOut: 'किनारे पर कूदो दबाकर बाहर निकलो!', trialGo: 'टाइम ट्रायल! 45 s', trialFail: 'धीमे! फिर कोशिश करो',
-  cocoaFail: 'कोको गिर गया!', goalScored: 'गोल!', bounty: 'इनाम पूरा! +{n}', coinsPlus: '+{n} सिक्के', step: 'चरण {n}/3',
+  cocoaFail: 'कोको गिर गया!', goalScored: 'गोल!', bounty: 'इनाम पूरा! +{n}', coinsPlus: '+{n} सिक्के', step: 'चरण {n}/3', nice: 'बढ़िया!', ftueDone: 'ट्यूटोरियल पूरा! तीर के साथ लक्ष्य तक जाओ', opts: 'मेनू', langRow: 'भाषा',
   frenzyEnd: '2x फ्रेंज़ी खत्म', rankUp: 'रैंक ऊपर! इस हफ्ते #{n}', welcomeVault: 'फिर से स्वागत है! बर्फ़ तिजोरी तैयार है', bountyNamed: 'इनाम: {b} +{n} सिक्के', shareQuest: 'मैंने Kitty Winter Skate में "{q}" पूरा किया! क्या तुम कर सकते हो?', shareZone: 'मैंने Kitty Winter Skate में {z} खोला! मेरे साथ स्केट करो!', shareRank: 'Kitty Winter Skate में इस हफ्ते मैं #{n} हूँ! मुझे हराओ?'
 };
 
@@ -221,7 +221,7 @@ const BN = {
   zone1: 'বরফ প্লাজা', zone2: 'বরফ ক্রেন', zone3: 'মেগা র‍্যাম্প',
   b_kick5: '৫টি কিকফ্লিপ করো', b_grind60: '60 m গ্রাইন্ড', b_score5k: '5,000 পয়েন্ট করো', b_manual10: '10 s ম্যানুয়াল', b_coins30: '৩০টি কয়েন তোলো', b_air10: '১০টি বাতাসি কৌশল',
   lockedZone: 'বন্ধ! সোনালি প্যাড খোঁজো', hopOut: 'কিনারায় লাফ চেপে বেরোও!', trialGo: 'টাইম ট্রায়াল! 45 s', trialFail: 'ধীর! আবার চেষ্টা করো',
-  cocoaFail: 'কোকো পড়ে গেছে!', goalScored: 'গোল!', bounty: 'পুরস্কার শেষ! +{n}', coinsPlus: '+{n} কয়েন', step: 'ধাপ {n}/3',
+  cocoaFail: 'কোকো পড়ে গেছে!', goalScored: 'গোল!', bounty: 'পুরস্কার শেষ! +{n}', coinsPlus: '+{n} কয়েন', step: 'ধাপ {n}/3', nice: 'দারুণ!', ftueDone: 'টিউটোরিয়াল শেষ! তীর ধরে লক্ষ্যে যাও', opts: 'মেনু', langRow: 'ভাষা',
   frenzyEnd: '2x ফ্রেঞ্জি শেষ', rankUp: 'র‍্যাংক বাড়ল! এই সপ্তাহে #{n}', welcomeVault: 'আবার স্বাগতম! বরফ সিন্দুক তৈরি', bountyNamed: 'বাউন্টি: {b} +{n} কয়েন', shareQuest: 'আমি Kitty Winter Skate-এ "{q}" শেষ করেছি! তুমি পারবে?', shareZone: 'আমি Kitty Winter Skate-এ {z} খুলেছি! আমার সাথে স্কেট করো!', shareRank: 'Kitty Winter Skate-এ এই সপ্তাহে আমি #{n}! আমাকে হারাতে পারবে?'
 };
 
@@ -258,7 +258,7 @@ const ID = {
   zone1: 'Alun-alun Salju', zone2: 'Derek Es', zone3: 'Mega Ramp',
   b_kick5: 'Lakukan 5 kickflip', b_grind60: 'Grind 60 m', b_score5k: 'Dapat 5.000 poin', b_manual10: 'Manual 10 d', b_coins30: 'Ambil 30 koin salju', b_air10: 'Lakukan 10 trik udara',
   lockedZone: 'Terkunci! Cari pad emas', hopOut: 'Tekan LOMPAT di tepi untuk keluar!', trialGo: 'Balap waktu! 45 d', trialFail: 'Terlambat! Coba lagi',
-  cocoaFail: 'Kakao tumpah!', goalScored: 'GOL!', bounty: 'Tantangan selesai! +{n}', coinsPlus: '+{n} koin', step: 'Langkah {n}/3',
+  cocoaFail: 'Kakao tumpah!', goalScored: 'GOL!', bounty: 'Tantangan selesai! +{n}', coinsPlus: '+{n} koin', step: 'Langkah {n}/3', nice: 'Mantap!', ftueDone: 'Tutorial selesai! Ikuti panah ke tujuanmu', opts: 'Menu', langRow: 'Bahasa',
   frenzyEnd: 'Frenzy 2x selesai', rankUp: 'Peringkat naik! #{n} minggu ini', welcomeVault: 'Selamat datang lagi! Peti Salju siap dibuka', bountyNamed: 'Bounty: {b} +{n} koin', shareQuest: 'Aku menyelesaikan "{q}" di Kitty Winter Skate! Kamu bisa?', shareZone: 'Aku membuka {z} di Kitty Winter Skate! Ayo main skate bareng!', shareRank: 'Aku #{n} minggu ini di Kitty Winter Skate! Bisa kalahkan aku?'
 };
 

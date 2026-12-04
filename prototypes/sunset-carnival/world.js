@@ -11,9 +11,11 @@ import { textCanvas } from './proceduralPBR.js';
 import { LANDMARKS, DECK } from './parks.js';
 
 export const PAL = {
-  derelict: { top: '#6c7885', hor: '#9aa09a', bot: '#55574f', sun: '#d8d4c8', sunI: 1.25, hs: '#b8c4cc', hg: '#4b4a3d', hI: 0.85, fog: '#9da6a4', fn: 26, ff: 95, exp: 0.72, tint: '#8f8a80', grass: '#6d6a48' },
-  revived: { top: '#2e7ec9', hor: '#ffbc75', bot: '#7a5a48', sun: '#ffd39c', sunI: 2.1, hs: '#a8d8ff', hg: '#7a4d3a', hI: 1.05, fog: '#f5cda0', fn: 42, ff: 145, exp: 1.06, tint: '#ffffff', grass: '#7cc45a' },
-  night: { top: '#080e28', hor: '#2c2a66', bot: '#0d0a1c', sun: '#8fb0ff', sunI: 0.75, hs: '#4c5ca8', hg: '#1b1430', hI: 0.8, fog: '#121838', fn: 38, ff: 140, exp: 1.12, tint: '#c8c4e8', grass: '#3a5a3c' },
+  // signature look: a faded sepia postcard (derelict) that warms into a golden-hour tin-toy park: cobalt-teal sky over a
+  // hot apricot horizon, coral haze, plum shade and a low raking western sun; night goes indigo-violet, never grey
+  derelict: { top: '#7a6a80', hor: '#c9a08a', bot: '#5a4446', sun: '#e6c8a6', sunI: 1.25, hs: '#c6b0bf', hg: '#54403e', hI: 0.85, fog: '#b39488', fn: 26, ff: 95, exp: 0.74, tint: '#a39286', grass: '#7a7350' },
+  revived: { top: '#2a5f9e', hor: '#ff9f5e', bot: '#8c4a52', sun: '#ffc27e', sunI: 2.2, hs: '#9ed0e0', hg: '#8c4b5c', hI: 1.0, fog: '#f6b48e', fn: 42, ff: 145, exp: 1.0, tint: '#ffffff', grass: '#79b862' },
+  night: { top: '#0b0a2e', hor: '#3d2468', bot: '#120a22', sun: '#9fb0ff', sunI: 0.75, hs: '#5a5cb0', hg: '#1f1236', hI: 0.8, fog: '#1c1440', fn: 38, ff: 140, exp: 1.12, tint: '#cfc4ea', grass: '#3a5a3c' },
 };
 export const SUN_DIR = [-0.82, 0.17, -0.55];
 
@@ -76,10 +78,10 @@ function shaftTexture() {
 
 /** The washable surfaces: plaza, carousel stage top, boarding plaza and Ferris promenade (6 cells per metre). */
 export const WASH_DEFS = [
-  { id: 'plaza', x0: -5, z0: 2.5, sx: 10, sz: 12.5, y: 0.06 },
+  { id: 'plaza', x0: -5, z0: 2.5, sx: 10, sz: 12.5, y: 0.09 }, // y above the deck slab top (0.068), or the deck hides the reveal
   { id: 'stage', x0: 1 - 4.6, z0: -2.5 - 4.6, sx: 9.2, sz: 9.2, y: 0.42, round: true },
-  { id: 'board', x0: 8.6, z0: 2, sx: 3.6, sz: 7, y: 0.06 },
-  { id: 'prom', x0: -16, z0: -3.4, sx: 9.5, sz: 3.6, y: 0.06 },
+  { id: 'board', x0: 8.6, z0: 2, sx: 3.6, sz: 7, y: 0.09 },
+  { id: 'prom', x0: -16, z0: -3.4, sx: 9.5, sz: 3.6, y: 0.09 },
 ];
 
 export class World {
@@ -96,7 +98,7 @@ export class World {
 
   _lights() {
     const T = THREE;
-    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(18, 22, 14); this.sun.target.position.set(0, 0, -2);
+    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(-26, 13, 3); this.sun.target.position.set(0, 0, -2); // low western sun: long raking shadows across the deck
     const sc = this.sun.shadow.camera; sc.left = -21; sc.right = 21; sc.top = 21; sc.bottom = -21; sc.near = 4; sc.far = 70;
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 3;
     this.hemi = new T.HemisphereLight(0xffffff, 0x444444, 1);
@@ -111,7 +113,7 @@ export class World {
     this.scene.add(this.sky);
     // three soft angled sun shafts behind the Ferris wheel, one merged mesh
     const st = shaftTexture(), b = new Builder(), sd = new T.Vector3(...SUN_DIR).normalize();
-    const base = new T.Vector3(-11.5, 6, -6).addScaledVector(sd, 26);
+    const base = new T.Vector3(-13, 6, -6).addScaledVector(sd, 26);
     const yaw = Math.atan2(sd.x, sd.z);
     for (let i = 0; i < 3; i++) b.add('s', new T.PlaneGeometry(4 + i * 2.5, 46), M(base.x + (i - 1) * 5, 14, base.z + (i - 1) * 3, 0, yaw, 0.42 - i * 0.2));
     this.shaftMat = new T.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.0, side: T.DoubleSide, fog: false, vertexColors: true, toneMapped: false, forceSinglePass: true });
@@ -130,11 +132,59 @@ export class World {
       const hill = new T.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
       b.add('hill', hill, M(Math.cos(a) * r, -1, Math.sin(a) * r, 0, a, 0, [26 + (i % 4) * 6, h, 18]), i % 2 ? 0x6f8f68 : 0x7d9a6a);
     }
+    this._surroundings(b);
     this.groundMat = mats.grass;
     this.hillMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
-    const grp = b.finish({ grass: mats.grass, hill: this.hillMat }, { cast: false });
+    this.waterMat = new T.MeshStandardMaterial({ color: 0x4aa3c8, roughness: 0.12, metalness: 0.2, emissive: 0x0c3a52, emissiveIntensity: 0.35 });
+    const grp = b.finish({ grass: mats.grass, hill: this.hillMat, water: this.waterMat }, { cast: false });
     grp.children.find((x) => x.name === 'grass').receiveShadow = true;
     this.group.add(grp);
+  }
+
+  /**
+   * The land around the pier, merged into the hills draw call (+1 for the lake): tree clusters on a seeded ring that
+   * keeps clear of the deck and the coaster, a pastel hill town to the north-west, and a lake with a sandy shore to
+   * the south-west. Fog layers all of it into the sunset.
+   */
+  _surroundings(b) {
+    const T = THREE; let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const clear = (x, z, pad) => (x > -19 - pad && x < 19 + pad && z > -16 - pad && z < 17.5 + pad) || (x > -14 - pad && x < 24 + pad && z > -42 - pad && z < 16 + pad);
+    const LAKE = { x: -58, z: 46, r: 30 };
+    const inLake = (x, z, pad) => Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + pad;
+    // lake + shore
+    const shore = new T.CircleGeometry(LAKE.r + 4, 40); shore.rotateX(-Math.PI / 2); b.add('hill', shore, M(LAKE.x, 0.03, LAKE.z), 0xe9d3a4);
+    const lake = new T.CircleGeometry(LAKE.r, 40); lake.rotateX(-Math.PI / 2); b.add('water', lake, M(LAKE.x, 0.06, LAKE.z), 0xffffff);
+    // trees: rounded broadleaf crowns (3 jittered lumps) and tiered pines
+    const lump = (r, det) => { const g = new T.IcosahedronGeometry(r, det); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3 + p.getZ(i) * 3.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.9, p.getZ(i) * k); } g.computeVertexNormals(); return g; };
+    const LD = this.cfg && this.cfg.lite ? 0 : 1; // low-tier phones: lighter far trees (the fog hides the facets)
+    const greens = [0x4f8a3c, 0x5d9a44, 0x3f7a3a, 0x6aa04a, 0x7fae4e, 0x8a9a3a];
+    const tree = (x, z, sc, pine) => {
+      const c = greens[(rnd() * greens.length) | 0], ry = rnd() * 6.28;
+      b.add('hill', new T.CylinderGeometry(0.16, 0.26, 1.8, 6), M(x, 0.9 * sc, z, 0, ry, 0, [sc, sc, sc]), 0x6b4a32);
+      if (pine) for (let k = 0; k < 3; k++) b.add('hill', new T.ConeGeometry(1.5 - k * 0.38, 1.9, LD ? 8 : 6), M(x, (1.9 + k * 1.05) * sc, z, 0, ry + k, 0, [sc, sc, sc]), c);
+      else { b.add('hill', lump(1.35, LD), M(x, 2.6 * sc, z, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.95, LD), M(x + 0.8 * sc, 2.2 * sc, z + 0.3 * sc, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.9, LD), M(x - 0.6 * sc, 3.3 * sc, z - 0.4 * sc, 0, ry, 0, [sc, sc, sc]), c); }
+    };
+    for (let k = 0; k < 22; k++) {
+      const a = rnd() * Math.PI * 2, r = 26 + rnd() * 62, cx = Math.cos(a) * r, cz = Math.sin(a) * r, n = 4 + ((rnd() * 7) | 0), pine = rnd() < 0.35;
+      for (let i = 0; i < n; i++) {
+        const x = cx + (rnd() - 0.5) * 11, z = cz + (rnd() - 0.5) * 11;
+        if (clear(x, z, 3) || inLake(x, z, 3) || Math.hypot(x - 8, z - 32) < 16) continue; // and off the aerial camera's foreground
+        tree(x, z, 1.1 + rnd() * 1.1 + r / 70, pine);
+      }
+    }
+    // shoreline palms around the lake
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + rnd() * 0.3, x = LAKE.x + Math.cos(a) * (LAKE.r + 2.5), z = LAKE.z + Math.sin(a) * (LAKE.r + 2.5); if (!clear(x, z, 2)) tree(x, z, 1.2 + rnd() * 0.5, rnd() < 0.5); }
+    // hill town to the north-west: pastel houses with roofs and chimneys, terraced up the slope
+    const walls = [0xf4d7b6, 0xf2c3c3, 0xd9e6f2, 0xf6e7a8, 0xe3d4f0, 0xffffff], roofs = [0xb5523b, 0x9c4a3a, 0x5a6c8c, 0xc06a3a];
+    for (let i = 0; i < 26; i++) {
+      const a = -2.15 + (i / 26) * 0.95 + (rnd() - 0.5) * 0.05, r = 78 + (i % 3) * 9 + rnd() * 4, x = Math.cos(a) * r, z = Math.sin(a) * r, y = (i % 3) * 3.2 + rnd();
+      const w = 4 + rnd() * 3, h = 4 + rnd() * 4, d = 4 + rnd() * 2, ry = -a + Math.PI / 2;
+      b.add('hill', new T.BoxGeometry(w, h, d), M(x, y + h / 2, z, 0, ry, 0), walls[(rnd() * walls.length) | 0]);
+      const roof = new T.CylinderGeometry(0.01, 1, 1, 4, 1); b.add('hill', roof, M(x, y + h + 1.2, z, 0, ry + Math.PI / 4, 0, [w * 0.78, 2.4, d * 0.78]), roofs[(rnd() * roofs.length) | 0]);
+      if (rnd() < 0.5) b.add('hill', new T.BoxGeometry(0.6, 1.6, 0.6), M(x + w * 0.25, y + h + 1.4, z, 0, ry, 0), 0x8a5a48);
+    }
+    // a white lighthouse on the far point of the lake
+    b.add('hill', lathe([[1.6, 0], [1.2, 10], [1.3, 10.2], [0.9, 10.3], [0.9, 12], [0.3, 12.8], [0, 12.9]], 12), M(LAKE.x - 28, 0, LAKE.z + 16), 0xfaf4ea);
   }
 
   _deck() {
@@ -199,7 +249,9 @@ export class World {
     b.add('metal', roundBox(6.7, 0.18, 0.44, 0.06), M(0, 8.48, z), 0xd8b25a);
     const { tex: signTex } = textCanvas(1024, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5c1430'); gr.addColorStop(1, '#2a0a1c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      g.font = '900 118px "Baloo 2", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      let fs = 118; g.font = `900 ${fs}px "Baloo 2", system-ui, sans-serif`;
+      const fit = w - 2 * 64; fs = Math.floor(fs * Math.min(1, fit / g.measureText('SUNSET CARNIVAL').width)); // the whole name fits between the bulb rows' ends
+      g.font = `900 ${fs}px "Baloo 2", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 14; g.strokeStyle = '#3a0818'; g.strokeText('SUNSET CARNIVAL', w / 2, h / 2 + 8);
       const tg = g.createLinearGradient(0, 40, 0, 200); tg.addColorStop(0, '#fff1a8'); tg.addColorStop(0.5, '#ffc23a'); tg.addColorStop(1, '#ff7a3a');
       g.fillStyle = tg; g.fillText('SUNSET CARNIVAL', w / 2, h / 2 + 8);
@@ -313,8 +365,8 @@ export class World {
     const c = (k) => new T.Color(A[k]).lerp(new T.Color(B[k]), revive).lerp(new T.Color(N[k]), night);
     const n = (k) => (A[k] + (B[k] - A[k]) * revive) * (1 - night) + N[k] * night;
     const u = this.skyMat.uniforms; u.uTop.value.copy(c('top')); u.uHor.value.copy(c('hor')); u.uBot.value.copy(c('bot')); u.uNight.value = night; u.uRevive.value = revive;
-    u.uSunCol.value.set('#c8c4b8').lerp(new T.Color('#ffcf8a'), revive);
-    u.uCloud.value.set('#9aa0a0').lerp(new T.Color('#ffe2c4'), revive);
+    u.uSunCol.value.set('#d8c2ae').lerp(new T.Color('#ffcf8a'), revive);
+    u.uCloud.value.set('#b5a39c').lerp(new T.Color('#ffe2c4'), revive);
     this.sun.color.copy(c('sun')); this.sun.intensity = n('sunI');
     this.hemi.color.copy(c('hs')); this.hemi.groundColor.copy(c('hg')); this.hemi.intensity = n('hI');
     this.scene.fog.color.copy(c('fog')); this.scene.fog.near = n('fn'); this.scene.fog.far = n('ff');
@@ -323,7 +375,7 @@ export class World {
     this.trimMat && this.trimMat.color.copy(tint);
     this.mats.grass.color.copy(c('grass'));
     this.mats.wood.emissiveIntensity = night * (0.22 + 0.18 * revive); // string-light glow keeps the night deck readable
-    this.hillMat.color.set('#7a7a70').lerp(new T.Color('#ffffff'), revive).lerp(new T.Color('#3a4060'), night);
+    this.hillMat.color.set('#8a7a70').lerp(new T.Color('#ffffff'), revive).lerp(new T.Color('#3a4060'), night);
     this.shaftMat.opacity = revive * (1 - night) * 0.55; this.shafts.visible = this.shaftMat.opacity > 0.005;
     for (const s of this.surfaces || []) s.ds.uniforms.uDirtTint.value.copy(tint);
   }

@@ -1,0 +1,96 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": true,
+  "buf": 631800
+ },
+ "after": {
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": true,
+  "buf": 631800
+ },
+ "frames": 110,
+ "mainThreadMs": {
+  "p50": 9.5,
+  "p95": 20.9,
+  "max": 29.8
+ },
+ "longTasks": 110,
+ "softwareGlFps": 9.1,
+ "hitches": 53,
+ "gpu": {
+  "callsP95": 26,
+  "trisP95": 28756,
+  "bufEnd": 631800
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "FAIL",
+ "why": [
+  "53 hitch(es): frame gap > 100 ms after the first 3 s",
+  "potato cold load: title at 2497 ms > 2000",
+  "potato cold load: interactive at null ms > 5000"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 7.4,
+   "p95": 10.8,
+   "max": 21.1
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 6.9,
+   "p95": 9.7,
+   "max": 21.3
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 0.93
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 1864,
+  "firstFrameMs": 1864,
+  "ttiMs": 2194
+ },
+ "load": {
+  "kB": 297,
+  "titleMs": 2497,
+  "firstFrameMs": 2497,
+  "ttiMs": null
+ },
+ "verdictRaw": "FAIL"
+}

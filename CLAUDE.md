@@ -97,6 +97,12 @@ How it fits the existing rules:
 - **The look is evidence.** Retained screenshots in `production/qa/evidence/`
   show the standard was met (see Coding Standards), and a 60 FPS check on a
   mobile-sized viewport is part of done.
+- **Shared AAA Studio Craft Kit & Automated UI Lint (MANDATORY, 3 Dec 2026 — `.claude/rules/aaa-craft-kit.md`).**
+  Every new game and major visual/UI/FX/audio polish pass reuses the shared plain-JS ES modules in `tools/kit/`
+  copied verbatim (`render-preset.js`, `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`, `bake.js`; byte-identical
+  enforced by `tools/ci-checks.sh` + `tools/check-aaa-craft.mjs`), optimizes raw build-time assets with
+  `tools/optimize-assets.sh`, and passes the shared UI lint gate `node tools/ui-lint.js <game>` (thresholds: "UI lint gate" below; the one tool,
+  `tools/ui-lint.mjs` only forwards to it).
 
 ## Plan Before Building (MANDATORY)
 
@@ -208,10 +214,14 @@ auto-sync):
   lapor kamu kalo ada apa2 biar fast response" (03:36 WIB). Every thread tells the coordinator right away whenever
   anything happens: a blocker, an error, a CI failure, a delay, a usage limit, a decision needed, or a publish (and
   its live result), so the coordinator can respond fast. A one-line report is enough; don't hold it for the next result. Reconfirmed 2 Dec 2026, 02:52 WIB: "semua thread wajib lapor ke kamu biar bisa kamu awasin langsung" (every thread reports to the coordinator so it can watch them directly); scheduled-task runs bound to a thread report their events and any failure or usage-limit gap the same way.
-- **The team runs GitHub itself (Larisha, 30 Nov 2026).** Her words: "pokoknya github juga kalian para top pakar
-  super jenius yang atur kalo ada masalah" (03:42 WIB). CI failures, merge conflicts, stuck or draft PRs and
-  auto-merge are fixed by the thread or the coordinator without asking her, and reported to the coordinator. The
-  repo's CI and safety rules still hold: fix root causes, never skip or disable a test, never force-push shared history.
+- **The team runs GitHub itself (Larisha, 30 Nov 2026; automated 4 Dec 2026 — `.claude/rules/github-autonomy.md`).**
+  Her words: "pokoknya github juga kalian para top pakar super jenius yang atur kalo ada masalah" (03:42 WIB). CI
+  failures, merge conflicts, stuck or draft PRs and auto-merge are handled automatically first (`pr-keeper.yml` syncs
+  `BEHIND` PRs, resolves append-only `docs/lessons-log.md`/`rsi-scoreboard.md` conflicts via `tools/lessons-merge.mjs`,
+  and cleans merged orphan branches; `rsi-daily.yml` + `tools/github-rsi.mjs` measure 24 h health and roll up drop-in
+  lessons from `docs/lessons/`). Parallel threads drop new lessons in `docs/lessons/YYYY-MM-DD-<slug>.md` so PRs never
+  collide on `docs/lessons-log.md`. `Ruleset 28565636` stays strict: fix root causes, never skip tests, never force-push
+  shared history.
 - **Coordinator decides for waiting threads.** When a thread waits on an
   approval, a choice or a review, the coordinator makes that call itself, on
   the AAA expert team's best recommendation, without asking Larisha.
@@ -224,6 +234,42 @@ auto-sync):
   (each save, PR or report) writes what broke, what worked and what review found as a numbered entry in
   `docs/lessons-log.md`; a lesson that changes how work is done becomes a rule in this file the same round. Project
   memory gets the short form, so the repo, memory and the coordinator stay in sync.
+- **Only a private-game publish needs her OK; execute everything else directly (Larisha, 4 Dec 2026, MANDATORY).**
+  Her words: "jangan terulang lagi, yang perlu izinku cuma publish game private, selain itu aku izinkan kamu eksekusi
+  semuanya langsung" (04:33 WIB). `publish_game` on a still-private game waits for her explicit yes; all other work
+  (code, PRs, merges, drafts, gates, audits, rules, public-game updates after review and QA) runs without asking and
+  is reported to the coordinator. This replaces the "May I write...?" and approval-wait steps for this project; the
+  quality and evidence preconditions stay. Threads report on events only (token-saving rule below). Deletes and account
+  changes still need her. Full rule: `.claude/rules/owner-autonomy.md`.
+- **Save tokens (Larisha, 4 Dec 2026).** Her words: "solusi hemat token dong" (07:36 WIB). Threads report only a
+  result, a blocker or a failure (no 30-minute status), in 5 lines or fewer: draft id, gate commit, PASS/FAIL, shot
+  path. Gates rerun only on the games a change affects; long jobs run in the background and wait silently; rules are
+  cited by path, not quoted. The quality bar is unchanged. Full rule: `.claude/rules/thread-efficiency.md` 6-7.
+- **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
+  (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
+  evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
+  per game), finds the top 3 root causes of wasted work or lost quality, applies one fix per cause (gate check, red-team
+  line, rule, brief template, lesson), measures it the next days in `docs/knowledge/rsi-scoreboard.md` and reverts what
+  did not help. Gates are never loosened. Full rule: `.claude/rules/rsi-loop.md`.
+- **Always upgrade knowledge (Larisha, 4 Dec 2026, MANDATORY).** Her words: "selalu upgrade knowledge" (04:43 WIB).
+  Every thread reads the newest `docs/knowledge/*-digest.md` before it starts and applies the rows for its game. New
+  techniques go into a dated digest with a source, the games they apply to and an evidence label (`[INFERRED]` until
+  measured on one of our games; `[SEEN]` only for Astrocade backend facts); a technique proven on our games moves
+  into the studio standard and, where a machine can check it, a gate or a red-team checklist line. A daily scheduled
+  task (about 02:00 UTC) checks backend/live changes, researches new techniques, writes the digest, opens a PR and
+  reports to the coordinator. Full rule: `.claude/rules/knowledge-upgrade.md`.
+- **Threads work smarter, not harder (Larisha, 4 Dec 2026).** Her question: "solusi supaya semua thread kerjanya
+  efektif efisien smarter not harder apa?" (04:40 WIB). Answer, binding on every thread: self-gate the latest draft
+  (feel-gates all, ui-lint, 4-mode touch audit, red-team checklist) before "ready"; one owner per shared tool; every
+  report names its draft id and gate commit, never old evidence; root cause before fix, no noise-chasing; long runs
+  sequential in the background; report on events only. Full rule: `.claude/rules/thread-efficiency.md`.
+- **Learn from every finding so it never repeats (Larisha, 4 Dec 2026, MANDATORY).** Her words: "kamu harus selalu
+  belajar dari semua temuan supaya gak terulang lagi kedepannya" (03:26 WIB). Every defect found (coordinator review,
+  red team, audit, gate, CI, live check, her own eye) is fixed AND gets, the same round, a lessons-log entry plus a
+  guard: an automated check (`tools/findings-check.js`, `tools/ui-lint.js` or the owning gate, with a self-test case)
+  where a machine can see it, else a line in `docs/red-team-checklist.md`, which every thread runs before calling a
+  draft ready. Gates are never loosened; a shared-gate change is re-run on Sunset Carnival, Kitty Winter Skate and
+  Reel & Hatch with before/after results. Full loop: `.claude/rules/learn-from-findings.md`.
 - **Pull the live game before working on it (lesson 65, 30 Nov 2026).** Wishes and edits made on Astrocade do not
   come back to the repo by themselves. Before any change to a published game, pull it and diff it against the repo's
   upload set (`tools/astrocade-upload-set.sh`); merge what only live has before building on top.
@@ -423,6 +469,22 @@ auto-sync):
   and safe area, and never blocks the player. Steps the player already did are
   skipped, a finished tutorial is saved and never repeats, and it has a skip
   button. It covers the game's core loop.
+- **FTUE is special and always guides (Larisha, 3 Dec 2026).** Her words: "ftue spotlight tutorial yang fokus &
+  guideline atau yang selalu membimbing pemain itu juga wajib, dan harus spesial gitu loh, super interaktif edukatif
+  intuitif dll" (21:23 WIB). On top of the FTUE rule above: a focused spotlight on each step, an animated hand on the
+  control, a small celebration when a step is done, a skip button, and guidance that stays on after the tutorial
+  (goal line, guide trail or arrow to the next goal). Evidence: frame strips of each step.
+- **Joystick direction is exactly 1:1 and every game runs smooth on every device (Larisha, 3 Dec 2026).** Her words:
+  "semua joystick wajib presisi 1:1 arahnya, semua performa fps wajib sangat lancar super mulus di semua device, tetap
+  dengan kualitas visual super istimewa AAA maksimal" (21:18 WIB). The hero moves in exactly the screen direction of
+  the drag, relative to the camera, at every angle: no lane snapping, turn-rate limits, latched camera yaw or curved
+  velocity blends (smoothing may change speed, never direction), and the camera does not auto-turn while the stick is
+  held. Prove it with a real-touch drag test over 8 angles and several camera yaws (error under 3 degrees) and report
+  frame-time numbers (normal and 4x CPU throttle) with every build, without lowering the AAA look.
+- **A tap outside an open panel closes it (Larisha, 3 Dec 2026).** Her words: "saat panel terbuka & pemain tap area
+  luar, itu artinya close panel, wajib ini" (21:19 WIB). A press on the area outside any open panel or popup closes it
+  at once (on the press, so a lost lift cannot block it) and nothing under the panel fires from that touch. The touch
+  audit checks it in every finger mode.
 - **Every key moment is cinematic.** Each key moment (first result, first sale,
   a build or upgrade, a hatch or new friend, a perfect hit, a rare drop, a zone or
   chapter unlock, a milestone, a surprise event) gets a short camera beat: the
@@ -470,6 +532,8 @@ auto-sync):
   pointer, stick or drag is still tracked or because the id matches the held one. A game with DOM buttons carries the
   shared lost-lift tap shim (`tools/shims/lost-lift-tap.js`, first script) so a button whose lift never comes still
   fires once; canvas buttons act on the press, not the lift.
+  Buttons inside a scroll list act on a still lift instead (a lost lift falls back after 450 ms without movement or
+  on the next press), so a swipe never buys or locks anything; a pulled live game gets its own folder (lesson 199).
   A stage the audit finishes by probe (`finishAll`, teleports) also gets an honest-pacing check: real holds, game time
   measured against a budget, and a before/after shot showing the change is visible (lesson 190).
 - **Zero visual defects (Larisha, 2 Dec 2026).** Her words: "visualnya gak boleh ada yang cacat lho" (08:15 WIB).
@@ -477,6 +541,15 @@ auto-sync):
   published: no clipped or cut-off labels or text, no notification dots, badges or pills over text, no overlapping
   HUD elements, no dead bands on tall phones. Check full-size shots at 360x780 plus 2x crops of every control on every
   screen; any defect found blocks "ready" until fixed and re-checked.
+- **UI lint gate (Larisha, 3 Dec 2026, mandatory).** `node tools/ui-lint.js prototypes/<game>/` loads the game in
+  8 languages (en, id, ar, es, fr, vi, hi, bn) x 3 phones (360x640, 360x780, 412x915) and FAILs on: text cut by an
+  overflow box, ellipsis or the screen edge (glyph ink measured and confirmed by pixels, so Hindi/Bengali matras
+  count), anything painted over a text line, tap targets under 24 px, text contrast under 3:1, flat dead bands of
+  24 px or more, and canvas labels from the optional `window.__uiBoxes()` hook that overflow or overlap. It WARNs on
+  tap targets under 44 px, contrast under WCAG AA and HUD edge gaps off the 8 px grid. Zero FAIL is required before
+  a draft is called ready (it runs with, never instead of, the touch playtest audit and the 2x visual review); CI
+  runs it on every game a PR touches. `FLOW=<file>` drives it to later screens. `[STUDIO RULE]`, not an Astrocade
+  backend gate.
 - **Effective and efficient (Larisha, 29 Nov, mandatory for all work).** Fast AND thorough.
   Root cause first; fix everything known in one batch; run independent work in parallel;
   quick targeted checks each round; produce only proof that will be inspected. Verify at
@@ -488,6 +561,75 @@ auto-sync):
   the coordinator to a thread is a modular meta-prompt with labeled sections:
   ROLE (the AAA expert team), CONTEXT, GOAL, CONSTRAINTS, TASKS, QUALITY BAR,
   OUTPUT FORMAT, DONE-WHEN. The goal is answers that hit the target exactly.
+- **Coordinator speaks as a top AAA game expert (Larisha, 3 Dec 2026).** Her words: "kamu wajib berperan sebagai
+  top pakar game AAA super jenius supaya meta-prompt modular kamu ke semua thread & cara kamu berkomunikasi sesuai
+  dengan perspektif top pakar game AAA super jenius" (20:49 WIB). The coordinator acts as a top AAA game expert in
+  every brief and every reply. Each thread brief opens with ROLE naming the AAA disciplines that own the task
+  (creative, art, tech art, VFX, audio, UX, QA, retention) and states its QUALITY BAR the way a AAA studio lead
+  would: craft, feel, polish and the evidence that proves it. Template: `.claude/rules/aaa-expert-brief.md`.
+- **AAA studio standard: one curriculum for every game (Larisha, 3 Dec 2026, MANDATORY).** Her words: "pokoknya
+  standar kurikulum studio game AAA top lah intinya" and "ilmu yang aku gak tau juga, demi super istimewa secara
+  keseluruhan game" (21:24-21:26 WIB). Every game, update and review is held to `.claude/rules/aaa-studio-standard.md`:
+  ten pillars (controls/feel, performance, UI/UX, FTUE/guidance, visuals/VFX, audio/haptics, accessibility/i18n,
+  retention/economy, metadata, QA/telemetry), each item with a pass check, the tool that enforces it and an evidence
+  label. Run `node tools/feel-gates.js all prototypes/<game>` before a draft is called ready; anything unrun is
+  `NOT ASSESSED`. The five rules below are part of it.
+- **Joystick 1:1 (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua joystick wajib presisi 1:1 arahnya"
+  (21:18 WIB). The hero travels on screen in the direction the thumb drags, at every angle and after the camera turns:
+  no chase-camera spiral, no 4/8-way snap, no mirrored axis, no drift. Gate: `tools/joystick-check.js` (24 angles,
+  within 5 deg).
+- **Smooth on every device, visuals still AAA (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua performa fps
+  wajib sangat lancar super mulus di semua device, tetap dengan kualitas visual super istimewa AAA maksimal"
+  (21:18 WIB). Main-thread frame time on the potato profile (10x CPU, 4 Dec 2026) p50 <= 16.7 ms and p95 <= 25 ms, pixel ratio <= 2 (kit 1.5), adaptive
+  quality tiers that step down on sustained slow frames and keep the top tier AAA. Gate: `tools/perf-gate.js`; the
+  real-device read (memory `real-gpu-fps-probe`) stays the final word, `[SEEN]` Optimal band `FEED_GAME_FPS` 40+.
+- **Potato phone is the FPS reference (Larisha, 4 Dec 2026, MANDATORY).** Her words: "acuan fps pake hp kentang aja"
+  (07:19 WIB). Every perf judgement uses a low-end Android phone, not a mid-tier one: `tools/perf-gate.js` defaults to
+  10x CPU, DPR 2 at 360x780 and Slow 4G, with budgets title <= 2 s, interactive <= 5 s, main thread p50 <= 16.7 ms and
+  p95 <= 25 ms, no gap > 100 ms, draw calls <= 150, triangles <= 200k, buffer <= DPR 1.5. Budgets are never loosened.
+  Full rule: `.claude/rules/potato-perf.md`.
+- **Tap outside closes a panel (Larisha, 3 Dec 2026, MANDATORY).** Her words: "saat panel terbuka & pemain tap area
+  luar, itu artinya close panel, wajib ini" (21:19 WIB). With any panel, sheet or modal open, a tap outside it closes
+  it, and that tap never reaches the game or a button under it (no ghost click). Gate: `tools/panel-close-check.js`.
+- **Special FTUE and always-on guidance (Larisha, 3 Dec 2026, MANDATORY).** Her words: "ftue spotlight tutorial yang
+  fokus & guideline atau yang selalu membimbing pemain itu juga wajib, dan harus spesial gitu loh, super interaktif
+  edukatif intuitif dll" (21:23 WIB). On top of "FTUE is mandatory": one concept per step, learn by doing, each step
+  celebrated, skippable, saved, re-teachable from Help, and after it a goal line plus a guide from the hero to the
+  goal and stall hints. Gate: `tools/ftue-check.js`.
+- **Relevant metadata (Larisha, 3 Dec 2026, MANDATORY).** Her words: "metadata wajib relevan supaya algonya mudah
+  dikenali" (21:30 WIB). Title and description say what the game is and what the player does, in English, matching
+  the gameplay and the intended theme row, unique against her other games, no brand words, no `craft`/`mine` in a 3D
+  title, no mixed Toys signal. Only `[SEEN]` facts are gates (taxonomy, `ip`/`bigram` drops, `knn_dedup`). Gate:
+  `tools/metadata-check.js`.
+- **Energy only on games that still get traffic (Larisha, 3 Dec 2026).** Her words: "energi kita hanya fokus ke
+  game2 yang masih dapet traffic aja pokoknya" (23:13 WIB). Sweeps, fixes, updates, audits and gate runs go only to
+  games that still get plays: a public game whose plays rose in the latest traffic snapshots (`tools/traffic/`,
+  measured on web and app) or in its analytics over the last 7 days. A public game with no new plays gets no work
+  unless she asks. Private games in development stay in scope until their launch is decided. It narrows, never widens,
+  the under-30-days focus. The cut-off is `[DESIGN CHOICE]`, not a backend gate.
+- **No generic visuals (Larisha, 3 Dec 2026).** Her words: "aku tuh gak suka visual game2ku generik" (23:13 WIB).
+  Every game has its own signature art direction: its own palette, hero silhouette, shape language and
+  material/lighting identity, written in the plan and kept in every update. Review rejects any stock or default look:
+  unstyled primitives, default three.js materials or lighting, stock fonts or system UI, emoji as art, template HUD
+  chrome, and effects that look like any other game's. Check: `.claude/rules/aaa-studio-standard.md` 5.6.
+- **Very critical red team every round (Larisha, 3 Dec 2026, MANDATORY).** Her words: "semua game2ku yang masih
+  private (kecuali jelly) harus selalu di red team sangat kritis mulai dari sekarang dan game2 baruku kedepan
+  seterusnya" (23:19 WIB). Every private game except Jelly Bump Party, and every new game from now on, gets a very
+  critical red team in every round before a draft is called ready, sent to the coordinator as final, or published.
+  A fresh-eyes reviewer (not the one who built the round) plays from an empty save with real touch at 360x780 and
+  tries to break it: honest pacing with real holds (no `finishAll` or teleports), every screen, every language, every
+  past complaint. Any open P0 or P1 blocks ready. The report lists each finding with severity and a screenshot, in
+  `production/qa/evidence/<game>/redteam-<date>/`. Check: `.claude/rules/aaa-studio-standard.md` 10.7.
+- **Always guide the player and keep them playing (Larisha, 4 Dec 2026, MANDATORY).** Her words: "pemain harus selalu
+  dikasih solusi, dipermudah, dipandu, dibimbing, dll dengan super jelas, super animatif, super menarik, untuk semua
+  game2ku yang masih private (kecuali jelly) mulai dari sekarang dan game2 baruku kedepan seterusnya ... supaya pemain
+  gak pernah kebingungan & boring lalu meninggalkan game" (06:58 WIB). Every private game except Jelly Bump Party, and
+  every new game: a goal line always says what to do now; a stuck detector brings an animated, labelled, non-blocking
+  hint that escalates and leaves when the player acts; every fail state shows a solution and a retry; every action has
+  juicy feedback; a hook map (first 10 s to D30) in every plan keeps something new coming and a next goal in reach;
+  engagement stays ethical (no fake timers, guilt or pay pressure). Gate: `node tools/guidance-check.js
+  prototypes/<game>` (in `tools/feel-gates.js all`). Full rule: `.claude/rules/player-guidance.md`, standard:
+  `docs/player-guidance-retention-standard.md`.
 
 ## Three.js Game Skills
 
