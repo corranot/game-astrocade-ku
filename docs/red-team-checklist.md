@@ -2,6 +2,8 @@
 
 Every game thread runs this before a draft is called ready, sent to the coordinator as final, or published, on top of
 `docs/owner-complaints-checklist.md` and `.claude/rules/aaa-studio-standard.md` 10.7. Rule: `.claude/rules/learn-from-findings.md`.
+Scope: unpublished games only (private games except Jelly Bump Party, and new games); a published game and its
+updates get no red team (Larisha, 4 Dec 2026), but the self-gate and touch audit still use these lines.
 Each line is a defect already found once. `AUTO` lines are checked by a tool (run it and attach the result);
 `EYE` lines need a person/agent looking at full-size 360x780 shots plus 2x crops, because no tool can judge them yet.
 Add a line (with its lesson number) every time review or red team finds something new.

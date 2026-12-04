@@ -625,6 +625,10 @@ auto-sync):
   tries to break it: honest pacing with real holds (no `finishAll` or teleports), every screen, every language, every
   past complaint. Any open P0 or P1 blocks ready. The report lists each finding with severity and a screenshot, in
   `production/qa/evidence/<game>/redteam-<date>/`. Check: `.claude/rules/aaa-studio-standard.md` 10.7.
+  **Before publish only (Larisha, 4 Dec 2026):** her words: "kalo udah publish gak usah red team" (19:41 WIB). A game
+  that is already published gets no red team, after its publish or on later updates; the red team runs only on
+  private games (except Jelly Bump Party) and new games before they are published. Updates to public games still get
+  the self-gate, the touch audit and the coordinator's review.
 - **Always guide the player and keep them playing (Larisha, 4 Dec 2026, MANDATORY).** Her words: "pemain harus selalu
   dikasih solusi, dipermudah, dipandu, dibimbing, dll dengan super jelas, super animatif, super menarik, untuk semua
   game2ku yang masih private (kecuali jelly) mulai dari sekarang dan game2 baruku kedepan seterusnya ... supaya pemain
