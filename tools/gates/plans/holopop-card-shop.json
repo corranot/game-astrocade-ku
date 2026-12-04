@@ -1,54 +1,36 @@
 {
- "start": [
-  [
-   180,
-   672,
-   3000
-  ]
- ],
- "save": {
-  "v": 1,
-  "coins": 240,
-  "flakes": 12,
-  "level": 2,
-  "xp": 5,
-  "packsOpened": 2,
-  "sales": 3,
-  "owned": [
-   [
-    2,
-    1
-   ],
-   [
-    1,
-    1
-   ],
-   [
-    0,
-    0
-   ],
-   [
-    0,
-    0
-   ],
-   [
-    1,
-    1
-   ]
+  "start": [
+    [180, 672, 3000]
   ],
-  "tut": {
-   "rip": true,
-   "sold": true,
-   "show": true,
-   "polish": true,
-   "skip": false
-  }
- },
- "notes": "A returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live. The first-time tutorial itself is checked by ftue-check (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host.",
- "skipButtons": [
-  "^Polish$",
-  "^Album$",
-  "^Claim$",
-  "^Photo$"
- ]
+  "ftue": "#T",
+  "save": {
+    "v": 1,
+    "coins": 240,
+    "flakes": 12,
+    "level": 2,
+    "xp": 5,
+    "packsOpened": 2,
+    "sales": 3,
+    "owned": [
+      [2, 1],
+      [1, 1],
+      [0, 0],
+      [0, 0],
+      [1, 1]
+    ],
+    "tut": {
+      "rip": true,
+      "sold": true,
+      "show": true,
+      "polish": true,
+      "skip": false
+    }
+  },
+  "notes": "ftue: the tutorial layer is #T (its id does not name it). save: a returning player who finished the tutorial, so the shop HUD (VIP, Prism, Decor, Rank, Photo, Packs, Album) is live; ftue-check ignores save (empty save). skipButtons: Polish and Album switch screens (no panel), Claim takes the VIP gift, Photo opens the share sheet of the host.",
+  "skipButtons": [
+    "^Polish$",
+    "^Album$",
+    "^Claim$",
+    "^Photo$"
+  ]
 }

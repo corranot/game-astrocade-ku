@@ -1858,7 +1858,27 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     scroll list fire on a still lift (or the lost-lift fallback). Save any granted reward as pending in the same write
     as the claim. Measure labels against their neighbours, not alone.
 
-236. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
+236. **The FTUE gate never got its own pattern, so it graded the whole HUD** (Reel & Hatch, 4 Dec 2026).
+    *Broke:* Reel's FTUE gate passed 1 run in 3. `tools/ftue-check.js` called its in-page finder with two arguments,
+    but the gate helper `A.ev(fn, a)` passes one, so the layer regex was `undefined`, matched every element, and the
+    "tutorial layer" became the Skip button's parent: the whole stage, with a live "19s" timer in its text. On top of
+    that, an opening cinematic card hid the Skip for a few seconds after the first action, which the gate read as
+    "tutorial finished", so the reload that showed the tutorial again counted as a repeat. *Root cause:* the gate, not
+    the game. *Fix:* the finder takes `[sel, re]`; a tutorial hidden for a moment is polled for 8 s before it counts as
+    gone, and a reloaded save is watched for 8 s for a late tutorial. Reel now groups its spotlight, Skip, hand and
+    bubble in one `#ftue` layer, and the fixed gate then found a real defect: the first step's bubble was one word
+    ("Run!"), now the translated sentence "Go to the pier!" (fits in 10 languages). Re-run old vs fixed on Sunset, Kitty, Paws, NEKO, Dish (same PASS, same step text) and
+    HoloPop, whose layer `#T` has a neutral id: its plan now names it (`"ftue": "#T"`) and a Skip inside a plan-named
+    layer anchors to it (PASS). *Guard:* `node tools/ftue-check.js
+    --self-test` (fixtures `tools/fixtures/ftue-good`, `ftue-bad`): the good page has a live HUD timer, a Skip in a
+    plain wrapper and a 4 s cinematic hide; the old gate FAILs it, the fixed one PASSes it and FAILs the page that
+    never saves. *Rule:* an in-page function passed to a gate helper takes one argument; a self-test fixture must
+    fail the old code before the fix counts.
+
+237. **Drop-in lesson files plus `pr-keeper.yml` eliminate concurrent `DIRTY` PR storms and `automerge` races** (GitHub autonomy & RSI, 4 Dec 2026).
+    *Broke:* 4 of 6 open PRs (`#615`, `#602`, `#585`, `#582`) turned `DIRTY` because 40 parallel PRs in 13 hours all appended to the same tail of `docs/lessons-log.md`; `checks.yml` `automerge` also failed twice in 24 h on GitHub's transient post-`ready` `not mergeable` race while re-downloading Playwright Chromium (~250 MB) on every game PR. *Worked:* drop-in `docs/lessons/YYYY-MM-DD-<slug>.md` rolled up daily by `tools/lessons-merge.mjs --rollup`, automatic `pr-keeper.yml` (`BEHIND` native update + deterministic append-only conflict renumbering via `SYNC_TOKEN` + merged orphan branch cleanup), Playwright cache + `automerge` retry/`--auto` in `checks.yml`, and automated 24 h telemetry via `tools/github-rsi.mjs` + `rsi-daily.yml`. *Rule:* parallel threads drop new lessons in `docs/lessons/` instead of editing the tail of `docs/lessons-log.md`; `pr-keeper.yml` and `rsi-daily.yml` keep GitHub self-healing without weakening `Ruleset 28565636`.
+
+238. **"NOT ASSESSED" hid a real ghost click; WARNs under a tutorial dim are a layering bug** (HoloPop + Dish Stack
     P2 round, 3 Dec 2026). *Broke:* HoloPop's panel gate read NOT ASSESSED because the empty-save start flow ends in a
     mandatory pack rip, so no HUD sheet was ever opened; once the plan seeded a returning player's save (`plan.save`),
     the gate failed at once: the veil closed the sheet on the press and the following click landed on the tab under it.
@@ -1869,7 +1889,7 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     franchise ball (repainted as an original badge), and a tutorial ring cut through a stand's name tag (the spotlight
     now takes in the tag).
 
-237. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
+239. **A looping icon flip is a defect in any frozen frame** (Dish Stack Frenzy, 3 Dec 2026). *Broke:* the Coins
     icon's idle glint and gain pop used `rotateY`, so a screenshot taken mid-flip showed the coin edge-on as a thin
     sliver; every gate passed because none reads icon shape. *Fix:* tilt, scale and brightness only, the face always
     to the camera. *Rule:* idle and feedback animations on HUD icons never use `rotateY`/`rotateX` or `scaleX` towards

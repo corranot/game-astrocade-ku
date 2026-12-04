@@ -47,6 +47,7 @@ jobs:
             dirs=$(echo "$files" | { grep -oE '^(prototypes|tools/fixtures)/[A-Za-z0-9._-]+/' || true; } | sort -u | tr '\n' ' ')
             echo "$files" | grep -qx 'tools/ui-lint.js' && case " $dirs " in *" tools/fixtures/ui-lint/ "*) ;; *) dirs="$dirs tools/fixtures/ui-lint/" ;; esac
             echo "$files" | grep -qE '^tools/(findings-check\.js|gates/)' && case " $dirs " in *" tools/fixtures/findings/ "*) ;; *) dirs="$dirs tools/fixtures/findings/" ;; esac
+            echo "$files" | grep -qE '^tools/(ftue-check\.js|gates/|fixtures/ftue-bad/)' && case " $dirs " in *" tools/fixtures/ftue-good/ "*) ;; *) dirs="$dirs tools/fixtures/ftue-good/" ;; esac
             echo "$files" | grep -qE '^tools/(guidance-check\.js|gates/)' && case " $dirs " in *" tools/fixtures/guidance/ "*) ;; *) dirs="$dirs tools/fixtures/guidance/" ;; esac
           fi
           echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
@@ -122,6 +123,8 @@ jobs:
           for d in $DIRS; do
             if [ "$d" = tools/fixtures/ui-lint/ ]; then node tools/ui-lint.js --self-test || { echo "::error::ui-lint self-test failed"; fail=1; }; continue; fi
             if [ "$d" = tools/fixtures/findings/ ]; then node tools/findings-check.js --self-test || { echo "::error::findings-check self-test failed"; fail=1; }; continue; fi
+            [ "$d" = tools/fixtures/ftue-bad/ ] && continue # run once, with ftue-good
+            if [ "$d" = tools/fixtures/ftue-good/ ]; then node tools/ftue-check.js --self-test || { echo "::error::ftue-check self-test failed"; fail=1; }; continue; fi
             if [ "$d" = tools/fixtures/guidance/ ]; then node tools/guidance-check.js --self-test || { echo "::error::guidance-check self-test failed"; fail=1; }; continue; fi
             [ -f "$d/index.html" ] && [ -f "$d/README.upload.md" ] || continue # games only
             node tools/ui-lint.js "$d" "/tmp/ui-lint/$(basename "$d")" > /tmp/ui-lint.txt 2>/dev/null || { echo "::error::$d has UI defects (node tools/ui-lint.js $d)"; fail=1; }
