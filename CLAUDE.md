@@ -245,6 +245,11 @@ auto-sync):
   result, a blocker or a failure (no 30-minute status), in 5 lines or fewer: draft id, gate commit, PASS/FAIL, shot
   path. Gates rerun only on the games a change affects; long jobs run in the background and wait silently; rules are
   cited by path, not quoted. The quality bar is unchanged. Full rule: `.claude/rules/thread-efficiency.md` 6-7.
+- **No wandering: one target, timebox, decide (Larisha, 4 Dec 2026).** Her words: "solusi supaya semua work smarter
+  not harder & gak ngalor ngidul dong" (19:35 WIB). Each thread gets one measurable target and a timebox; stuck 30
+  minutes means stop and report one recommendation; on a noisy cloud host never poll perf, the real-phone check
+  decides; pre-check inputs (exact title with punctuation) before any generate step; two rounds without progress means
+  decide, not loop; a report is result + proof + one next step. Full rule: `.claude/rules/thread-efficiency.md` 8.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
