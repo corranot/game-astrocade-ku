@@ -46,10 +46,11 @@ function scaleCell(u, v, rows) {
   return best || [0, 0];
 }
 
-export function bakeTextures(renderer) {
+/** size: tile resolution (256; low-tier phones bake 128, a quarter of the per-pixel noise work at boot). */
+export function bakeTextures(renderer, size = 256) {
   const t0 = performance.now(), T = THREE, out = {};
   const nA = makeNoise(7), nB = makeNoise(31), nC = makeNoise(99);
-  const S = 256;
+  const S = size;
   // 1. plaza: the park's signature fish-scale tiles (scallops echo the canopies and bunting): cream and sunset
   //    apricot-terracotta scales with a rare teal accent, warm plum grout; bump domes each scale
   const cob = []; const bump = [];
@@ -131,7 +132,8 @@ export function bakeTextures(renderer) {
   const skyT = new T.CanvasTexture(sky); skyT.colorSpace = T.SRGBColorSpace; skyT.mapping = T.EquirectangularReflectionMapping;
   out.skyTex = skyT;
   // 10. PMREM environment map for brass, chrome, glossy cars and wet stone
-  try {
+  if (size < 256) out.env = null; // low tier: no PMREM pass at boot (Lambert shading, the sky colour lights it)
+  else try {
     const pm = new T.PMREMGenerator(renderer);
     out.env = pm.fromEquirectangular(skyT).texture; pm.dispose();
   } catch (e) { out.env = null; }

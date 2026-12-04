@@ -155,13 +155,14 @@ export class World {
     const shore = new T.CircleGeometry(LAKE.r + 4, 40); shore.rotateX(-Math.PI / 2); b.add('hill', shore, M(LAKE.x, 0.03, LAKE.z), 0xe9d3a4);
     const lake = new T.CircleGeometry(LAKE.r, 40); lake.rotateX(-Math.PI / 2); b.add('water', lake, M(LAKE.x, 0.06, LAKE.z), 0xffffff);
     // trees: rounded broadleaf crowns (3 jittered lumps) and tiered pines
-    const lump = (r, det) => { const g = new T.IcosahedronGeometry(r, det); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3 + p.getZ(i) * 3.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.9, p.getZ(i) * k); } g.computeVertexNormals(); return g; };
+    const gc = new Map(), cached = (k, mk) => gc.get(k) || gc.set(k, mk()).get(k); // ~100 trees share a handful of source shapes (the builder copies them)
+    const lump = (r, det) => cached('l' + r + ':' + det, () => { const g = new T.IcosahedronGeometry(r, det); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3 + p.getZ(i) * 3.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.9, p.getZ(i) * k); } g.computeVertexNormals(); return g; });
     const LD = this.cfg && this.cfg.lite ? 0 : 1; // low-tier phones: lighter far trees (the fog hides the facets)
     const greens = [0x4f8a3c, 0x5d9a44, 0x3f7a3a, 0x6aa04a, 0x7fae4e, 0x8a9a3a];
     const tree = (x, z, sc, pine) => {
       const c = greens[(rnd() * greens.length) | 0], ry = rnd() * 6.28;
-      b.add('hill', new T.CylinderGeometry(0.16, 0.26, 1.8, 6), M(x, 0.9 * sc, z, 0, ry, 0, [sc, sc, sc]), 0x6b4a32);
-      if (pine) for (let k = 0; k < 3; k++) b.add('hill', new T.ConeGeometry(1.5 - k * 0.38, 1.9, LD ? 8 : 6), M(x, (1.9 + k * 1.05) * sc, z, 0, ry + k, 0, [sc, sc, sc]), c);
+      b.add('hill', cached('trunk', () => new T.CylinderGeometry(0.16, 0.26, 1.8, 6)), M(x, 0.9 * sc, z, 0, ry, 0, [sc, sc, sc]), 0x6b4a32);
+      if (pine) for (let k = 0; k < 3; k++) b.add('hill', cached('cone' + k, () => new T.ConeGeometry(1.5 - k * 0.38, 1.9, LD ? 8 : 6)), M(x, (1.9 + k * 1.05) * sc, z, 0, ry + k, 0, [sc, sc, sc]), c);
       else { b.add('hill', lump(1.35, LD), M(x, 2.6 * sc, z, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.95, LD), M(x + 0.8 * sc, 2.2 * sc, z + 0.3 * sc, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.9, LD), M(x - 0.6 * sc, 3.3 * sc, z - 0.4 * sc, 0, ry, 0, [sc, sc, sc]), c); }
     };
     for (let k = 0; k < 22; k++) {

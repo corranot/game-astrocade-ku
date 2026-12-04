@@ -28,15 +28,28 @@ export function mergeGeos(list) {
   return out;
 }
 
-/** Bakes a transform and a flat vertex colour into a copy of geo (non-indexed geos are fine). */
+/** Bakes a transform and a flat vertex colour into a new geometry (position, normal, uv, color; index shared). Copies
+ *  only those four attributes instead of clone() + applyMatrix4(), which copied and transformed everything twice. */
 export function bake(geo, m, color) {
-  const g = geo.clone(); if (m) g.applyMatrix4(m);
-  if (!g.attributes.normal) g.computeVertexNormals();
-  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-  const n = g.attributes.position.count, c = new Float32Array(n * 3), C = new THREE.Color(color === undefined ? 0xffffff : color);
-  for (let i = 0; i < n; i++) { c[i * 3] = C.r; c[i * 3 + 1] = C.g; c[i * 3 + 2] = C.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
+  const T = THREE; if (!geo.attributes.normal) geo.computeVertexNormals();
+  const p = geo.attributes.position, nA = geo.attributes.normal, uA = geo.attributes.uv, n = p.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const e = m ? m.elements : null, nm = m ? new T.Matrix3().getNormalMatrix(m).elements : null, C = new T.Color(color === undefined ? 0xffffff : color);
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = nA.getX(i), b = nA.getY(i), c = nA.getZ(i), o = i * 3;
+    if (e) {
+      const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+      pos[o] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[o + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[o + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+      let u = nm[0] * a + nm[3] * b + nm[6] * c, v = nm[1] * a + nm[4] * b + nm[7] * c, t = nm[2] * a + nm[5] * b + nm[8] * c; const l = Math.hypot(u, v, t) || 1;
+      nor[o] = u / l; nor[o + 1] = v / l; nor[o + 2] = t / l;
+    } else { pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; nor[o] = a; nor[o + 1] = b; nor[o + 2] = c; }
+    col[o] = C.r; col[o + 1] = C.g; col[o + 2] = C.b;
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3));
+  g.setAttribute('uv', uA ? new T.BufferAttribute(Float32Array.from(uA.array.subarray(0, n * 2)), 2) : new T.BufferAttribute(new Float32Array(n * 2), 2));
+  g.setAttribute('color', new T.BufferAttribute(col, 3));
+  if (geo.index) g.setIndex(geo.index.clone());
   return g;
 }
 
