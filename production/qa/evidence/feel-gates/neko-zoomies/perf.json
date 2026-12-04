@@ -41,59 +41,59 @@
   "shadows": true,
   "buf": 157950
  },
- "frames": 159,
+ "frames": 145,
  "mainThreadMs": {
-  "p50": 19.2,
-  "p95": 36.2,
-  "max": 54.5
+  "p50": 22.6,
+  "p95": 43.3,
+  "max": 65.8
  },
- "longTasks": 154,
- "softwareGlFps": 12.9,
- "hitches": 15,
+ "longTasks": 142,
+ "softwareGlFps": 11.5,
+ "hitches": 24,
  "gpu": {
-  "callsP95": 85,
-  "trisP95": 78890,
+  "callsP95": 84,
+  "trisP95": 75288,
   "bufEnd": 157950
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
  "verdict": "NOT ASSESSED",
  "why": [
-  "host too noisy to judge play: reference p50 14.8/16.1 ms, p95 25.9/25.3 ms, hitches 5/2 (healthy ~8); re-run",
-  "unverified: potato main thread p50 19.2 ms > 16.7",
-  "unverified: potato main thread p95 36.2 ms > 25",
-  "unverified: 15 hitch(es): frame gap > 100 ms after the first 3 s",
-  "host too slow to judge load: reference interactive at 4760 ms (healthy ~2400); re-run",
-  "unverified: potato cold load: interactive at 6391 ms > 5000"
+  "host too noisy to judge play: reference p50 16.8/17.3 ms, p95 27.7/26.9 ms, hitches 9/4 (healthy ~8); re-run",
+  "unverified: potato main thread p50 22.6 ms > 16.7",
+  "unverified: potato main thread p95 43.3 ms > 25",
+  "unverified: 24 hitch(es): frame gap > 100 ms after the first 3 s",
+  "host too slow to judge load: reference interactive at 4433 ms (healthy ~2400); re-run",
+  "unverified: potato cold load: interactive at 6004 ms > 5000"
  ],
  "errors": [],
  "reference": {
   "before": {
-   "hitches": 5,
-   "p50": 14.8,
-   "p95": 25.9,
-   "max": 33.3
+   "hitches": 9,
+   "p50": 16.8,
+   "p95": 27.7,
+   "max": 37.3
   },
   "after": {
-   "hitches": 2,
-   "p50": 16.1,
-   "p95": 25.3,
-   "max": 40.7
+   "hitches": 4,
+   "p50": 17.3,
+   "p95": 26.9,
+   "max": 37.3
   },
   "healthyP50": 8,
-  "hostSlowdown": 2.01
+  "hostSlowdown": 2.16
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 2496,
-  "firstFrameMs": 2496,
-  "ttiMs": 4760
+  "titleMs": 2348,
+  "firstFrameMs": 2348,
+  "ttiMs": 4433
  },
  "load": {
-  "kB": 272,
-  "titleMs": 600,
-  "firstFrameMs": 3987,
-  "ttiMs": 6391
+  "kB": 273,
+  "titleMs": 620,
+  "firstFrameMs": 3923,
+  "ttiMs": 6004
  },
  "verdictRaw": "FAIL"
 }
