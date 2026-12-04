@@ -4,6 +4,9 @@
 
 import { mergeLateSave } from './kws-quests.js';
 
+/** The haptic presets lib.haptics.play accepts; any other name plays nothing. */
+export const HAPTIC_PRESETS = new Set(['tick', 'tap', 'thud', 'success', 'warning', 'error']);
+
 function extractRank(res, entries) {
   if (res && typeof res === 'object') {
     const direct = res.userRank ?? res.rank ?? res.playerRank ?? res.position
@@ -30,6 +33,8 @@ export class SaveBridge {
     this.lastSubmitAt = -Infinity;
     this.rank = null;
     this.destroyed = false;
+    this.lastHaptic = -Infinity;
+    this.resetDone = false;
   }
 
   /** Reads host state with one automatic retry; only enables writes once a read succeeds cleanly. */
@@ -60,7 +65,7 @@ export class SaveBridge {
   }
 
   scheduleSave(state) {
-    if (this.destroyed) return;
+    if (this.destroyed || this.resetDone) return;
     if (!this.readDone) {
       this.dirty = true;
       return;
@@ -73,7 +78,7 @@ export class SaveBridge {
   }
 
   flush(state) {
-    if (this.destroyed || !this.readDone) return;
+    if (this.destroyed || !this.readDone || this.resetDone) return;
     const snap = JSON.parse(JSON.stringify(state));
     this.writeChain = this.writeChain.then(async () => {
       // no destroyed check here: the final flush from destroy() must still land
@@ -139,13 +144,33 @@ export class SaveBridge {
     return false;
   }
 
-  /** Optional guarded haptics (unsupported on web, never required). */
+  /** Optional guarded haptics (silent where unsupported, never required). Only Astrocade presets pass; at most one
+   * effect per 50 ms (the host motor takes 20 a second), so a burst of events never queues a buzz. */
   haptic(kind) {
+    if (!HAPTIC_PRESETS.has(kind) && !(kind && typeof kind === 'object')) return false;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - this.lastHaptic < 50) return false;
+    this.lastHaptic = now;
     try {
       if (typeof lib !== 'undefined' && lib.haptics && lib.haptics.play) {
         lib.haptics.play(kind);
+        return true;
       }
     } catch (e) { /* web haptics unsupported */ }
+    return false;
+  }
+
+  /** Reset progress: wipes the host save even when the first read never succeeded, writes the fresh state, and
+   * stops further writes from this instance so the restart's teardown cannot flush the old state on top. */
+  reset(fresh) {
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    this.dirty = false; this.readDone = true; this.resetDone = true;
+    const snap = JSON.parse(JSON.stringify(fresh));
+    this.writeChain = this.writeChain.then(async () => {
+      try { if (typeof lib !== 'undefined' && lib.deleteUserGameState) await lib.deleteUserGameState(); } catch (e) { /* nothing stored yet */ }
+      try { if (typeof lib !== 'undefined' && lib.saveUserGameState) await lib.saveUserGameState(snap); } catch (e) { /* offline or guest save unavailable */ }
+    });
+    return this.writeChain;
   }
 
   dispose() {

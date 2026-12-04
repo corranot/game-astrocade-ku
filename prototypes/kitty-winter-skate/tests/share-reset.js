@@ -43,6 +43,17 @@ const { open, startFlow } = require('../../../tools/gates/common');
         vol: a && a.master ? [a.master.gain.value, a.music.gain.value, a.sfx.gain.value] : null }; });
     ok(!vis.panelOn && vis.op > 0.9 && vis.kids > 2, 'after reset the HUD and tutorial are visible (red team 5 Dec P0) ' + JSON.stringify(vis));
     ok(!vis.vol || vis.vol.every(v => v === 1), 'after reset music and sound buses are at 100% ' + JSON.stringify(vis.vol));
+    // listener leak (5 Dec audit): two more resets must not grow the window's click listeners
+    const cdp = await A.p.context().newCDPSession(A.p);
+    const clicks = async () => { const { result } = await cdp.send('Runtime.evaluate', { expression: 'window' }); const { listeners } = await cdp.send('DOMDebugger.getEventListeners', { objectId: result.objectId }); return listeners.filter((l) => l.type === 'click').length; };
+    const c0 = await clicks();
+    for (let i = 0; i < 2; i++) { await A.p.evaluate(() => window.__game.resetProgress()); await A.wait(1800); }
+    const c2 = await clicks();
+    ok(c2 === c0, 'window click listeners do not pile up over 2 resets (' + c0 + ' -> ' + c2 + ')');
+    // showGameParameters runs once per run(), in play and in edit
+    const sgp = await A.p.evaluate(async () => { const n = []; window.lib.showGameParameters = (p) => n.push(p && p.name); window.run('edit'); await new Promise((r) => setTimeout(r, 300)); window.run('play'); await new Promise((r) => setTimeout(r, 300)); return n.length; });
+    ok(sgp === 2, 'lib.showGameParameters is called in edit and in play (' + sgp + ' calls)');
+    await A.wait(1500);
     ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs.slice(0, 3)));
   } catch (e) { ok(false, 'ERR ' + e.message.slice(0, 300)); } finally { await A.close(); }
   console.log(bad ? 'share-reset: FAIL' : 'share-reset: ok'); process.exit(bad ? 1 : 0);

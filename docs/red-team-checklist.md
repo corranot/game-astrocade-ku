@@ -199,3 +199,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
   class or dim left behind; music and SFX buses back at 100% (Kitty red team 5 Dec, lesson 2026-12-05-kitty-title-dish-standard).
 - The 0.3 s panel guard arms only for sheets that open by themselves; a sheet the player tapped open takes the next tap
   at once, also in `reuse` finger mode (Kitty 5 Dec).
+- Every haptic call uses an Astrocade preset (`tick|tap|thud|success|warning|error`) or an effect object, never
+  `light`/`medium`/`heavy`; core actions (jump, land, hit, combo) have one (lesson 2026-12-05-skate-haptics-sdk-hygiene).
+- No bare `window`/`document` `addEventListener` in a game class: listeners go through a tracked helper that `destroy()`
+  removes; listener count stays flat over two resets. `lib.showGameParameters` runs in play and edit.
