@@ -70,7 +70,7 @@ async function coldLoad(dir, prof = POTATO) {
 }
 // Phase 2: real play on the potato CPU.
 async function measure(dir, secs = 12, prof = POTATO) {
-  const A = await open(dir, { dpr: prof.dpr, init: GL_INIT }), out = outDir('perf', A.name), rep = { game: A.name, gate: 'perf-smooth', profile: prof, budget: B, realDeviceFps: 'NOT ASSESSED' };
+  const A = await open(dir, { dpr: prof.dpr, init: GL_INIT }), isRef = path.resolve(dir) === REF, out = isRef ? null : outDir('perf', A.name), rep = { game: A.name, gate: 'perf-smooth', profile: prof, budget: B, realDeviceFps: 'NOT ASSESSED' };
   try {
     await startFlow(A); await A.wait(1500);
     rep.code = adaptiveInCode(A.dir); rep.before = await A.ev(STATE);
@@ -81,7 +81,7 @@ async function measure(dir, secs = 12, prof = POTATO) {
     else await A.wait(secs * 1000);
     const f = await A.ev(() => ({ ms: window.__gates.frames.map((x) => x.ms), ts: window.__gates.frames.map((x) => x.ts), long: window.__gates.long, gl: window.__gl.frames }));
     await A.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    rep.after = await A.ev(STATE); await A.shot(path.join(out, 'perf-play.jpg'));
+    rep.after = await A.ev(STATE); if (out) await A.shot(path.join(out, 'perf-play.jpg'));
     rep.frames = f.ms.length; rep.mainThreadMs = { p50: q(f.ms, 0.5), p95: q(f.ms, 0.95), max: q(f.ms, 1) }; rep.longTasks = f.long;
     rep.softwareGlFps = f.ts.length > 1 ? +((f.ts.length - 1) / ((f.ts[f.ts.length - 1] - f.ts[0]) / 1000)).toFixed(1) : 0;
     rep.hitches = f.ts.filter((t, i) => i && t - f.ts[0] > 3000 && t - f.ts[i - 1] > B.hitchMs).length;
@@ -106,21 +106,28 @@ async function measure(dir, secs = 12, prof = POTATO) {
 }
 // Noise guard (lesson 220): the fixed reference (tools/fixtures/perf-ref, never edited) runs right before and after the
 // game on the same profile. Healthy reference at potato 10x: p50 ~REF_P50 ms. If a reference run is over the budget, has
-// a hitch, or is over REF_SLOW x its healthy p50 while the game fails, the verdict is NOT ASSESSED. Budgets unchanged.
-// The same reference cold-loads once (healthy ~REF_TTI ms to interactive at potato); a slow one voids a load FAIL.
+// a hitch, or is over REF_SLOW x its healthy p50, the play findings it could explain become NOT ASSESSED (never PASS).
+// The same reference cold-loads once (healthy ~REF_TTI ms to interactive at potato); a slow one voids only load FAILs.
+// A confirmed FAIL in either phase stands. Budgets unchanged.
 const REF = path.join(__dirname, 'fixtures/perf-ref'), REF_P50 = 8, REF_SLOW = 1.5, REF_TTI = 2400;
 async function run(dir, secs = 12) {
   const ref = async () => { try { const r = await measure(REF, secs); return r.mainThreadMs ? Object.assign({ hitches: r.hitches }, r.mainThreadMs) : null; } catch (e) { return null; } };
   const r0 = await ref(), rep = await measure(dir, secs), r1 = await ref(); rep.reference = { before: r0, after: r1, healthyP50: REF_P50 };
   const lref = await coldLoad(REF).catch(() => null); rep.loadReference = lref;
-  try { rep.load = await coldLoad(dir); const lf = []; if (!rep.load.titleMs || rep.load.titleMs > B.titleMs) lf.push(`potato cold load: title at ${rep.load.titleMs} ms > ${B.titleMs}`); if (!rep.load.ttiMs || rep.load.ttiMs > B.ttiMs) lf.push(`potato cold load: interactive at ${rep.load.ttiMs} ms > ${B.ttiMs}`);
-    if (lf.length) { rep.why = (rep.why || []).concat(lf); if (rep.verdict === 'PASS') rep.verdict = 'FAIL'; } } catch (e) { rep.load = { error: String(e.message).slice(0, 200) }; if (rep.verdict === 'PASS') rep.verdict = 'NOT ASSESSED'; }
-  // load noise guard: the reference (three.js + a small scene) cold-loads to interactive in ~REF_TTI ms on a healthy host
-  if (rep.load && rep.load.ttiMs !== undefined && (!lref || !lref.ttiMs || lref.ttiMs > REF_SLOW * REF_TTI) && rep.verdict === 'FAIL' && (rep.why || []).some((w) => /cold load/.test(w))) { rep.verdictRaw = rep.verdict; rep.verdict = 'NOT ASSESSED'; rep.why = rep.why.concat(`host too slow to judge load: reference interactive at ${lref && lref.ttiMs} ms (healthy ~${REF_TTI}); re-run`); }
-  const refs = [r0, r1].filter(Boolean); if (refs.length < 2) { rep.why = (rep.why || []).concat('noise reference did not run'); if (rep.verdict === 'PASS') rep.verdict = 'NOT ASSESSED'; return rep; }
-  const over = refs.some((m) => m.p50 > B.p50 || m.p95 > B.p95 || m.hitches), slow = refs.some((m) => m.p50 > REF_SLOW * REF_P50);
-  rep.reference.hostSlowdown = +(Math.max(...refs.map((m) => m.p50)) / REF_P50).toFixed(2);
-  if (over || (slow && rep.verdict === 'FAIL')) { rep.verdictRaw = rep.verdict; rep.verdict = 'NOT ASSESSED'; rep.why = (rep.why || []).concat(`host too slow to judge: reference p50 ${refs.map((m) => m.p50).join('/')} ms, p95 ${refs.map((m) => m.p95).join('/')} ms (healthy ~${REF_P50}); re-run`); }
+  try { rep.load = await coldLoad(dir); } catch (e) { rep.load = { error: String(e.message).slice(0, 200) }; }
+  const lf = []; if (rep.load.error) lf.push('cold load did not run: ' + rep.load.error); else { if (!rep.load.titleMs || rep.load.titleMs > B.titleMs) lf.push(`potato cold load: title at ${rep.load.titleMs} ms > ${B.titleMs}`); if (!rep.load.ttiMs || rep.load.ttiMs > B.ttiMs) lf.push(`potato cold load: interactive at ${rep.load.ttiMs} ms > ${B.ttiMs}`); }
+  // Each noise guard voids only the findings of its own phase: a noisy play reference never hides a load FAIL.
+  const refs = [r0, r1].filter(Boolean), harness = rep.verdict === 'NOT ASSESSED';
+  let play = harness ? [] : (rep.why || []), unsure = harness ? rep.why : [];
+  if (refs.length < 2) { unsure = unsure.concat('play noise reference did not run'); if (play.length) unsure = unsure.concat(play.map((w) => 'unverified: ' + w)); play = []; }
+  else { rep.reference.hostSlowdown = +(Math.max(...refs.map((m) => m.p50)) / REF_P50).toFixed(2);
+    const over = refs.some((m) => m.p50 > B.p50 || m.p95 > B.p95), slow = refs.some((m) => m.p50 > REF_SLOW * REF_P50), refHitch = refs.some((m) => m.hitches);
+    const drop = (w) => (over || slow) && /main thread|hitch/.test(w) || refHitch && /hitch/.test(w);
+    const voided = play.filter(drop); if (voided.length || over) { unsure = unsure.concat(`host too noisy to judge play: reference p50 ${refs.map((m) => m.p50).join('/')} ms, p95 ${refs.map((m) => m.p95).join('/')} ms, hitches ${refs.map((m) => m.hitches).join('/')} (healthy ~${REF_P50}); re-run`).concat(voided.map((w) => 'unverified: ' + w)); play = play.filter((w) => !drop(w)); } }
+  if (lf.length && !rep.load.error && (!lref || !lref.ttiMs || lref.ttiMs > REF_SLOW * REF_TTI)) { unsure = unsure.concat(`host too slow to judge load: reference interactive at ${lref && lref.ttiMs} ms (healthy ~${REF_TTI}); re-run`).concat(lf.map((w) => 'unverified: ' + w)); }
+  else if (rep.load.error) unsure = unsure.concat(lf); else play = play.concat(lf);
+  rep.verdictRaw = rep.verdict; rep.why = play.concat(unsure);
+  rep.verdict = play.length ? 'FAIL' : unsure.length || harness ? 'NOT ASSESSED' : 'PASS';
   return rep;
 }
 module.exports = { run, measure, coldLoad, POTATO, BUDGET: B };
