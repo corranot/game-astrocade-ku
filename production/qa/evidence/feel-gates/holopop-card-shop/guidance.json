@@ -3,20 +3,115 @@
  "gate": "player-guidance",
  "checks": {
   "goal": true,
-  "stuckHint": false,
-  "failSolution": "NOT ASSESSED",
-  "hintClears": "no hint",
-  "goalStill": "no hint",
-  "hintNonBlocking": "no hint",
-  "hintAnimated": "no hint"
+  "stuckHint": true,
+  "hintAnimated": true,
+  "hintNonBlocking": true,
+  "goalStill": true,
+  "hintClears": true,
+  "failSolution": true
  },
  "info": {
   "goalAtStart": "Swipe across the pack to rip it",
-  "hintsBefore": 0
+  "hintsBefore": 3,
+  "hintAfterMs": 9117,
+  "hint": [
+   {
+    "kind": "dom",
+    "cx": 180,
+    "cy": 380,
+    "cls": "hint-spot",
+    "text": "",
+    "area": 0.048,
+    "intercepts": false,
+    "animated": true,
+    "hand": false,
+    "spot": true
+   },
+   {
+    "kind": "dom",
+    "cx": 157,
+    "cy": 399,
+    "cls": "hint-finger",
+    "text": "",
+    "area": 0.008,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 180,
+    "cy": 307,
+    "cls": "hint-tip",
+    "text": "Swipe across the pack to rip it",
+    "area": 0.031,
+    "intercepts": false,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   }
+  ],
+  "hintLater": [
+   {
+    "kind": "dom",
+    "cx": 180,
+    "cy": 380,
+    "cls": "hint-spot",
+    "text": "",
+    "area": 0.048,
+    "intercepts": false,
+    "animated": true,
+    "hand": false,
+    "spot": true
+   },
+   {
+    "kind": "dom",
+    "cx": 253,
+    "cy": 399,
+    "cls": "hint-finger",
+    "text": "",
+    "area": 0.008,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 180,
+    "cy": 307,
+    "cls": "hint-tip",
+    "text": "Swipe across the pack to rip it",
+    "area": 0.031,
+    "intercepts": false,
+    "animated": false,
+    "hand": false,
+    "spot": false
+   }
+  ],
+  "escalates": false,
+  "actionAt": "hint centre 180,380",
+  "afterAction": [],
+  "failScreen": {
+   "buttons": [
+    "VIP",
+    "More",
+    "Collect",
+    "Try again",
+    "Close"
+   ],
+   "cta": [
+    "Try again"
+   ],
+   "help": [
+    "Tap a card, then a lane",
+    "Your Star lane lost: put a Star card there for +2 power."
+   ],
+   "restated": []
+  }
  },
- "verdict": "FAIL",
- "why": [
-  "stuckHint"
- ],
+ "verdict": "PASS",
+ "why": [],
  "errors": []
 }
