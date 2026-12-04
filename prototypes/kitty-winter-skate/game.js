@@ -146,7 +146,7 @@ class KittySkateApp {
     // already smooth instead of stepping down after a slow warm-up; a fast window later wins shadows back (adaptQuality)
     if (this.bootMs > cfg.quality.potatoBootMs) {
       this.potato = true; this.dprCap = cfg.quality.minDpr; this.sun.castShadow = false; this.shadowEvery = 4;
-      this.liteSnow = true; this.park.setLiteSnow(true); this.resize(); (this.qLog = []).push({ t: 0, k: 'probe-floor', boot: Math.round(this.bootMs) });
+      this.liteSnow = true; this.park.setLiteSnow(true); (this.qLog = []).push({ t: 0, k: 'probe-floor', boot: Math.round(this.bootMs) });
     }
     this.resize();
     this.on(window, 'resize', () => this.resize());
@@ -163,7 +163,7 @@ class KittySkateApp {
     // never reports back still starts after 4 s
     const go = () => { if (this.destroyed || this.raf) return; this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.loop(t)); };
     const par = this.renderer.compileAsync && this.renderer.extensions.has('KHR_parallel_shader_compile');
-    if (par) { this.renderer.compileAsync(this.scene, this.camera).catch(() => {}).then(go); setTimeout(go, 4000); } else go();
+    if (par) { this.renderer.compileAsync(this.scene, this.camera).catch(() => {}).then(go); setTimeout(go, 4000); } else { this.renderer.compile(this.scene, this.camera); go(); }
   }
 
   /**
