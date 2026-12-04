@@ -30,68 +30,67 @@
   "adaptive": true
  },
  "before": {
-  "firstPr": 0.75,
-  "pr": 0.75,
-  "shadows": true,
-  "buf": 157950
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": false,
+  "buf": 631800
  },
  "after": {
-  "firstPr": 0.75,
-  "pr": 0.75,
-  "shadows": true,
-  "buf": 157950
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": false,
+  "buf": 631800
  },
- "frames": 197,
+ "frames": 118,
  "mainThreadMs": {
-  "p50": 13.7,
-  "p95": 37.7,
-  "max": 55.6
+  "p50": 13.5,
+  "p95": 24.9,
+  "max": 42.7
  },
- "longTasks": 137,
- "softwareGlFps": 16.3,
- "hitches": 2,
+ "longTasks": 118,
+ "softwareGlFps": 9.8,
+ "hitches": 34,
  "gpu": {
-  "callsP95": 21,
-  "trisP95": 15786,
-  "bufEnd": 157950
+  "callsP95": 20,
+  "trisP95": 15784,
+  "bufEnd": 631800
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
  "verdict": "FAIL",
  "why": [
-  "potato main thread p95 37.7 ms > 25",
-  "potato cold load: interactive at 5909 ms > 5000",
-  "host too noisy to judge play: reference p50 10.8/10.4 ms, p95 22.8/21.5 ms, hitches 1/0 (healthy ~8); re-run",
-  "unverified: 2 hitch(es): frame gap > 100 ms after the first 3 s"
+  "potato cold load: interactive at 5772 ms > 5000",
+  "host too noisy to judge play: reference p50 13.2/10.9 ms, p95 20.4/17.8 ms, hitches 0/0 (healthy ~8); re-run",
+  "unverified: 34 hitch(es): frame gap > 100 ms after the first 3 s"
  ],
  "errors": [],
  "reference": {
   "before": {
-   "hitches": 1,
-   "p50": 10.8,
-   "p95": 22.8,
-   "max": 42.1
+   "hitches": 0,
+   "p50": 13.2,
+   "p95": 20.4,
+   "max": 29.5
   },
   "after": {
    "hitches": 0,
-   "p50": 10.4,
-   "p95": 21.5,
-   "max": 30.1
+   "p50": 10.9,
+   "p95": 17.8,
+   "max": 33.2
   },
   "healthyP50": 8,
-  "hostSlowdown": 1.35
+  "hostSlowdown": 1.65
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 1972,
-  "firstFrameMs": 1972,
-  "ttiMs": 2587
+  "titleMs": 2062,
+  "firstFrameMs": 2062,
+  "ttiMs": 2473
  },
  "load": {
-  "kB": 304,
-  "titleMs": 944,
-  "firstFrameMs": 2764,
-  "ttiMs": 5909
+  "kB": 310,
+  "titleMs": 952,
+  "firstFrameMs": 3149,
+  "ttiMs": 5772
  },
  "verdictRaw": "FAIL"
 }

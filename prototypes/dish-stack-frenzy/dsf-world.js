@@ -107,6 +107,49 @@ const BAND = {
 export const STACK_DY = { plate: 0.1, bowl: 0.13, mug: 0.43, platter: 0.1, crystal: 0.4, espresso: 0.1, gold: 0.1 };
 const RACK_TILT = { plate: 0.55, bowl: 0.32, mug: 0.12, platter: 0.5, crystal: 0.1, espresso: 0.18, gold: 0.55 };
 
+/**
+ * World-space box of a dish of `type` resting in rack slot i (the lathe profile swept round, the platter's oval scale,
+ * the rack tilt), so the layout can be checked against the rack walls and floor without three.js.
+ */
+export function dishBox(type, i, trayK) {
+  const key = type === 'platter' || type === 'gold' ? 'plate' : type, sx = type === 'platter' ? 1.18 : 1, sz = type === 'platter' ? 0.92 : 1;
+  const t = RACK_TILT[type] || 0, c = Math.cos(t), sn = Math.sin(t), p = slotPos(i, trayK, { x: 0, y: 0, z: 0 });
+  const b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
+  const handle = type === 'mug' ? 0.33 : type === 'espresso' ? 0.21 : 0; // the handle's outer reach on +x
+  for (const [r, y] of PROF[key]) for (let k = 0; k < 48; k++) {
+    const a = (k / 48) * Math.PI * 2, x = r * Math.cos(a) * sx, z0 = r * Math.sin(a) * sz;
+    const wy = y * c - z0 * sn, wz = y * sn + z0 * c;
+    b.x0 = Math.min(b.x0, p.x + x); b.x1 = Math.max(b.x1, p.x + Math.max(x, handle)); b.y0 = Math.min(b.y0, p.y + wy); b.y1 = Math.max(b.y1, p.y + wy); b.z0 = Math.min(b.z0, p.z + wz); b.z1 = Math.max(b.z1, p.z + wz);
+  }
+  return b;
+}
+const FIT = new Map();
+/**
+ * Where a dish of `type` rests in slot i: the slot centre, lifted so its lowest point clears the rack floor and pulled in
+ * so it stays inside the front and back walls (a tilted plate's front edge dips, a wide bowl's rim reaches the front
+ * wall). Offsets are cached per type and slot; the upper tray moves as one with its dishes.
+ */
+export function restPos(type, i, trayK, out) {
+  slotPos(i, trayK, out);
+  const key = type + ':' + i;
+  let f = FIT.get(key);
+  if (!f) {
+    const b = dishBox(type, i, trayK), r = rackBox(i, trayK), gap = 0.012;
+    f = { dy: Math.max(0, r.y0 + gap - b.y0), dz: Math.max(0, r.z0 + gap - b.z0) - Math.max(0, b.z1 - (r.z1 - gap)) };
+    FIT.set(key, f);
+  }
+  out.y += f.dy; out.z += f.dz;
+  return out;
+}
+const RACK_FRONT = 0.52; // front rail distance from the front row's centre
+/** Inner box of the lower rack (wires to walls) and of the upper tray at open amount trayK. */
+export function rackBox(i, trayK) {
+  const L = LAYOUT;
+  // inner faces: the wall rails are 0.05 (lower) and 0.04 (upper) thick around the lines the rack is built on
+  if (i < LOWER) { const rk = L.rack; return { x0: -2.425, x1: 2.425, y0: L.door.y + 0.06, z0: rk.z0 - 0.395, z1: rk.z0 + 2 * rk.dz + RACK_FRONT - 0.025 }; }
+  const u = L.upper, z = u.zClosed + (u.zOpen - u.zClosed) * trayK; return { x0: -2.28, x1: 2.28, y0: u.y - 0.02, z0: z - 0.48, z1: z + 0.48 };
+}
+
 function dishGeometry(type) {
   const THREE = T();
   const key = type === 'platter' || type === 'gold' ? 'plate' : type;
@@ -353,8 +396,10 @@ export class Kitchen {
     const D = L.door;
     St.push(box(-2.6, 2.6, D.y - 0.12, D.y, D.z0, D.z1, steel), box(-2.6, 2.6, D.y - 0.3, D.y - 0.12, D.z1 - 0.12, D.z1, '#A3ABB2'));
     St.push(box(-1.0, 1.0, D.y - 0.36, D.y - 0.3, D.z1 - 0.1, D.z1 + 0.02, '#D8DDE2'));
-    const rk = L.rack, rx0 = -2.45, rx1 = 2.45, rz0 = rk.z0 - 0.42, rz1 = rk.z0 + 2 * rk.dz + 0.42;
-    for (const z of [rz0, rz1]) St.push(box(rx0, rx1, D.y + 0.04, D.y + 0.32, z - 0.025, z + 0.025, '#D4D9DE'));
+    // the front rail sits a little further out and lower than the back one, so the front row of dishes shows whole
+    // above it instead of reading as cut by the tray edge (owner, 4 Dec)
+    const rk = L.rack, rx0 = -2.45, rx1 = 2.45, rz0 = rk.z0 - 0.42, rz1 = rk.z0 + 2 * rk.dz + RACK_FRONT;
+    St.push(box(rx0, rx1, D.y + 0.04, D.y + 0.32, rz0 - 0.025, rz0 + 0.025, '#D4D9DE'), box(rx0, rx1, D.y + 0.04, D.y + 0.18, rz1 - 0.025, rz1 + 0.025, '#D4D9DE'));
     for (const x of [rx0, rx1]) St.push(box(x - 0.025, x + 0.025, D.y + 0.04, D.y + 0.32, rz0, rz1, '#D4D9DE'));
     for (let i = 0; i <= 8; i++) { const x = rx0 + (rx1 - rx0) * i / 8; St.push(box(x - 0.012, x + 0.012, D.y + 0.03, D.y + 0.06, rz0, rz1, '#C9CED3')); }
     for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
@@ -375,7 +420,7 @@ export class Kitchen {
     if (this.k.upper) {
       const U = [], u = L.upper;
       U.push(box(-2.3, 2.3, u.y - 0.05, u.y - 0.02, -0.5, 0.5, '#D4D9DE'));
-      for (const z of [-0.5, 0.5]) U.push(box(-2.3, 2.3, u.y - 0.05, u.y + 0.16, z - 0.02, z + 0.02, '#DDE1E5'));
+      U.push(box(-2.3, 2.3, u.y - 0.05, u.y + 0.16, -0.52, -0.48, '#DDE1E5'), box(-2.3, 2.3, u.y - 0.05, u.y + 0.06, 0.48, 0.52, '#DDE1E5')); // low front rail: the front dishes show whole
       for (const x of [-2.3, 2.3]) U.push(box(x - 0.02, x + 0.02, u.y - 0.05, u.y + 0.16, -0.5, 0.5, '#DDE1E5'));
       for (let i = 0; i <= 10; i++) { const x = -2.3 + 4.6 * i / 10; U.push(box(x - 0.01, x + 0.01, u.y - 0.06, u.y - 0.03, -0.5, 0.5, '#C9CED3')); }
       U.push(box(-0.5, 0.5, u.y + 0.02, u.y + 0.1, 0.52, 0.6, '#F2B544'));

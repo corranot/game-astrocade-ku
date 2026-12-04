@@ -69,20 +69,13 @@ export const DEFAULT_CFG = {
   },
   quality: {
     exposure: 0.85,
-    maxDprHigh: 2,
-    maxDprMed: 1.75,
-    maxDprLow: 1.5,
-    maxDprMin: 0.75, // floor tier for phones still slow at the low tier: 3/4 resolution, no MSAA, no anisotropy, rare shadow refresh
+    maxDprHigh: 2, // desktop
+    maxDprTouch: 1.5, // phones and the low tier: 3D scene at 1.5x at most (the HUD stays native)
     lowFps: 45,
     lowFpsSec: 1.5,
     highFps: 57,
     highFpsSec: 8,
-    bootClimbSec: 2, // smooth seconds needed to climb from the floor and low tiers (the boot path); the top steps wait highFpsSec
-    shadowEvery: 2,
-    shadowEveryLow: 4,
-    shadowEveryMin: 24,
-    msaa: 4, // MSAA samples above the floor tier (the floor tier draws without)
-    aniso: 4 // texture anisotropy above the floor tier (the floor tier uses 1)
+    aniso: 4 // texture anisotropy above the low tier (the low tier uses 1)
   }
 };
 

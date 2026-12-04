@@ -114,6 +114,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Nothing pops up under a busy thumb.** Tap the play area fast while a sheet, load card or panel opens by itself:
       nothing on it is pressed (no Share, buy or Next). Tap 10 px off an object toward its neighbour: that exact object
       is taken. AUTO for Dish: `tests/ghost-steps.js` steps 10-11 (lesson: 2026-12-04-dish-popup-ghost-tap).
+- [ ] **Objects sit inside their container.** Fill every rack, tray, shelf and slot with each object type and size: none pokes through a floor or wall, and the front row shows whole above its rail (Dish rack clip, 4 Dec 2026, `docs/lessons/2026-12-04-dish-rack-clip.md`).
 
 ## Guidance and retention (EYE, lesson 232; AUTO part: `tools/guidance-check.js`)
 
