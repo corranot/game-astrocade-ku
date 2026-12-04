@@ -15,7 +15,7 @@ import {
 import { LANG_LABEL, T, detectLang, getLang, isRTL, setLang } from './dsf-strings.js';
 import { SaveBridge } from './dsf-save.js';
 import { SoundEngine } from './dsf-audio.js';
-import { DishField, Kitchen, LAYOUT, STACK_DY, TEX, slotPos } from './dsf-world.js';
+import { DishField, Kitchen, LAYOUT, STACK_DY, TEX, restPos } from './dsf-world.js';
 import { VFX } from './dsf-vfx.js';
 import { JuiceDirector, easeOutCubic } from './fx-juice.js';
 
@@ -230,7 +230,7 @@ class DishStackApp {
     this.views[i] = v; this.placeSlot(v, i, true);
   }
   placeSlot(v, i, snap) {
-    slotPos(i, this.kitchen.trayK, this.p3);
+    restPos(v.type, i, this.kitchen.trayK, this.p3);
     const tilt = this.dishes.rackTilt(v.type);
     v.tx = this.p3.x; v.ty = this.p3.y; v.tz = this.p3.z; v.trx = tilt; v.trz = 0;
     if (snap) { v.x = v.tx; v.y = v.ty; v.z = v.tz; v.rx = v.trx; v.rz = 0; }
@@ -350,7 +350,7 @@ class DishStackApp {
       const v = this.stackViews.pop();
       if (!v) return;
       this.views[d.to] = v; v.slot = d.to;
-      slotPos(d.to, this.kitchen.trayK, this.p3);
+      restPos(v.type, d.to, this.kitchen.trayK, this.p3);
       this.arc(v, { x: this.p3.x, y: this.p3.y, z: this.p3.z, rx: this.dishes.rackTilt(v.type) }, 0.42, 1.4, () => { this.vfx.ringAt(v.x, v.y + 0.02, v.z, 1, '#ff9f7a', 0.45); this.vfx.puffAt(v.x, v.y, v.z, { col: '#e0cdb0', a: 0.35, life: 0.5, s0: 0.2, s1: 0.7, vy: 0.2 }); v.land = 0.2; });
     });
     if (this.shift.trayOpen && !this.kitchen.trayTarget) this.setTray(true);
@@ -364,7 +364,7 @@ class DishStackApp {
     to.forEach((si) => {
       const v = this.stackViews.pop(); if (!v) return;
       this.views[si] = v; v.slot = si;
-      slotPos(si, this.kitchen.trayK, this.p3);
+      restPos(v.type, si, this.kitchen.trayK, this.p3);
       this.arc(v, { x: this.p3.x, y: this.p3.y, z: this.p3.z, rx: this.dishes.rackTilt(v.type) }, 0.3, 1.0, () => { v.land = 0.15; });
     });
     this.audio.tray();

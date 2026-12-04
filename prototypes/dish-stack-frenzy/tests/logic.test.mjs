@@ -456,3 +456,20 @@ test('a cleared load earns 1-3 stars from the trips left', () => {
   assert.equal(loadStars(three), 3);
   assert.equal(loadStars(three + 4), 3, 'never more than 3');
 });
+
+test('every dish type rests inside the rack walls and above its floor in every slot', async () => {
+  // Arrange: the rack layout and dish shapes (her report: the green bowl poked through the tray's front edge)
+  const { dishBox, rackBox, restPos, slotPos } = await import('../dsf-world.js');
+  const types = Object.keys(DISHES), bad = [];
+  for (const type of types) for (let i = 0; i < SLOTS; i++) for (const trayK of [0, 1]) {
+    // Act: where the dish rests, and its box moved by the rest offset
+    const slot = slotPos(i, trayK, {}), rest = restPos(type, i, trayK, {}), b = dishBox(type, i, trayK), r = rackBox(i, trayK);
+    const dy = rest.y - slot.y, dz = rest.z - slot.z, eps = 1e-4;
+    if (b.y0 + dy < r.y0 - eps) bad.push(`${type} slot ${i}: through the floor`);
+    if (b.z1 + dz > r.z1 + eps) bad.push(`${type} slot ${i}: through the front wall`);
+    if (b.z0 + dz < r.z0 - eps) bad.push(`${type} slot ${i}: through the back wall`);
+    if (b.x0 < r.x0 - eps || b.x1 > r.x1 + eps) bad.push(`${type} slot ${i}: through a side wall`);
+  }
+  // Assert
+  assert.deepEqual(bad, []);
+});
