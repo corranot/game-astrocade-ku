@@ -33,10 +33,12 @@ export function mergeGeos(list) {
 export function bake(geo, m, color) {
   const T = THREE; if (!geo.attributes.normal) geo.computeVertexNormals();
   const p = geo.attributes.position, nA = geo.attributes.normal, uA = geo.attributes.uv, n = p.count;
+  // direct array reads (getX() costs a call + normalization check per component); interleaved data falls back to a copy
+  const flat = (A) => (A.isInterleavedBufferAttribute ? Float32Array.from({ length: A.count * 3 }, (_, k) => A.getComponent(k / 3 | 0, k % 3)) : A.array), pa = flat(p), na = flat(nA);
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
   const e = m ? m.elements : null, nm = m ? new T.Matrix3().getNormalMatrix(m).elements : null, C = new T.Color(color === undefined ? 0xffffff : color);
   for (let i = 0; i < n; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = nA.getX(i), b = nA.getY(i), c = nA.getZ(i), o = i * 3;
+    const o = i * 3, x = pa[o], y = pa[o + 1], z = pa[o + 2], a = na[o], b = na[o + 1], c = na[o + 2];
     if (e) {
       const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
       pos[o] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[o + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[o + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
@@ -218,8 +220,11 @@ export function shareMaterials(scene, live, tinted = new Set()) {
     const m = o.material, g = o.geometry;
     if (!o.isMesh || !m || Array.isArray(m) || (live.has(m) && !tinted.has(m)) || m.type !== 'MeshLambertMaterial' || m.transparent || m.alphaTest) return;
     if (m.map || m.emissiveMap || m.alphaMap || m.lightMap || m.aoMap || m.bumpMap || m.normalMap) return;
-    const kit = own(m, 'customProgramCacheKey') && m.customProgramCacheKey() === 'kit';
-    if (kit ? !tinted.has(m) || !g.attributes.color || !g.attributes.rm : own(m, 'onBeforeCompile') || m.customProgramCacheKey !== base.customProgramCacheKey) return;
+    // the kit hook only masks the instance colour; a merged (non-instanced) kit mesh shares the plain tinted program
+    const kit = own(m, 'customProgramCacheKey') && m.customProgramCacheKey() === 'kit' && !!o.isInstancedMesh;
+    if (!kit && own(m, 'customProgramCacheKey') && m.customProgramCacheKey() === 'kit' && (!tinted.has(m) || !g.attributes.color)) return;
+    const kitFlat = !kit && own(m, 'customProgramCacheKey') && m.customProgramCacheKey() === 'kit';
+    if (kit ? !tinted.has(m) || !g.attributes.color || !g.attributes.rm : !kitFlat && (own(m, 'onBeforeCompile') || m.customProgramCacheKey !== base.customProgramCacheKey)) return;
     if (!g || !g.attributes.position || g.morphAttributes.position) return;
     const tn = tinted.has(m), vc = !!m.vertexColors && !!g.attributes.color, C = tn ? WHITE : m.color, ck = C.getHex() + (vc ? 'v' : '');
     let per = geos.get(g); if (!per) geos.set(g, per = { orig: g.attributes.color ? g.attributes.color.array.slice() : null, by: new Map() });
@@ -229,7 +234,7 @@ export function shareMaterials(scene, live, tinted = new Set()) {
       for (let i = 0; i < cnt; i++) { const s = vc && per.orig ? per.orig : null, o3 = i * 3, si = s ? i * (s.length / cnt) : 0; col[o3] = (s ? s[si] : 1) * C.r; col[o3 + 1] = (s ? s[si + 1] : 1) * C.g; col[o3 + 2] = (s ? s[si + 2] : 1) * C.b; }
       ng.setAttribute('color', new T.BufferAttribute(col, 3)); per.by.set(ck, ng);
     }
-    const key = [kit ? 'K' : tn ? 'T' : '', m.envMap ? m.envMap.uuid : '', m.reflectivity, m.combine, m.emissive.getHex(), m.emissiveIntensity, m.side, m.flatShading, m.fog, m.wireframe, m.depthWrite, m.depthTest, m.polygonOffset, m.toneMapped].join('|');
+    const key = [kit ? 'K' : tn ? 'T' : '', m.envMap ? m.envMap.uuid + '/' + m.reflectivity + '/' + m.combine : '', m.emissive.getHex(), m.emissiveIntensity, m.side, m.flatShading, m.fog, m.wireframe, m.depthWrite, m.depthTest, m.polygonOffset, m.toneMapped].join('|');
     let sm = shared.get(key);
     // a kit material is already vertex-coloured and tinted: the first one met becomes the shared one (a clone would lose
     // its shader hook); others get a copy (white, or the tint and a place in KIT_MATS), so meshes made later keep theirs
@@ -299,4 +304,41 @@ export function mergeUnpinned(scene, pinned) {
     box.add(mesh); saved += list.length - 1;
   }
   return saved;
+}
+
+/**
+ * Low tier: fewer shader programs. Three.js builds one program per feature combination, and a phone (or a software
+ * GPU) pays for each on the first picture. Every Lambert/Basic material becomes vertex-coloured and every instanced
+ * mesh gets an instance colour, so "with / without vertex colours" and "with / without instance colour" stop being
+ * separate programs. Missing attributes are filled white (no visual change), also for meshes made later, through the
+ * material's onBeforeRender, so a geometry built at runtime never renders black.
+ * Returns the number of materials changed.
+ */
+export function unifyVariants(scene) {
+  const T = THREE, mats = new Set(), whites = new WeakMap();
+  const white = (n) => { const a = new Float32Array(n * 3); a.fill(1); return a; };
+  const fill = (g, o) => {
+    if (g && g.attributes.position && !whites.has(g)) {
+      whites.set(g, 1); const n = g.attributes.position.count;
+      if (!g.attributes.color) g.setAttribute('color', new T.BufferAttribute(white(n), 3));
+      // Basic ignores normals, but "has normals" is part of the program key: give normal-less ones a flat set
+      if (!g.attributes.normal && o && o.material && o.material.isMeshBasicMaterial) g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3));
+    }
+    if (o && o.isInstancedMesh && !o.instanceColor) { o.instanceColor = new T.InstancedBufferAttribute(white(o.instanceMatrix.count), 3); }
+  };
+  scene.traverse((o) => {
+    if (!(o.isMesh) || !o.material || Array.isArray(o.material)) return;
+    const m = o.material; if (!(m.isMeshLambertMaterial || m.isMeshBasicMaterial)) return;
+    if (!m.vertexColors && o.geometry.attributes.color) return; // colours present but unused: leave that material alone
+    mats.add(m);
+  });
+  // a material shared with a mesh whose geometry carries unused colours would start using them: skip those
+  scene.traverse((o) => { if (o.isMesh && mats.has(o.material) && !o.material.vertexColors && o.geometry.attributes.color) mats.delete(o.material); });
+  scene.traverse((o) => { if (o.isMesh && mats.has(o.material)) fill(o.geometry, o); });
+  for (const m of mats) {
+    const prev = m.onBeforeRender;
+    m.onBeforeRender = function (r, s, c, g, o) { fill(g, o); if (prev !== T.Material.prototype.onBeforeRender) prev.apply(this, arguments); };
+    if (!m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; }
+  }
+  return mats.size;
 }

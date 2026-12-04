@@ -26,16 +26,6 @@ function tex(c, srgb, repeat) {
   t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-/** Fills a canvas per pixel from fn(u, v) -> [r, g, b]. */
-function paint(size, fn) {
-  const c = canvas(size, size), g = c.getContext('2d'), im = g.createImageData(size, size), d = im.data;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const o = (y * size + x) * 4, p = fn(x / size, y / size, x, y);
-    d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255;
-  }
-  g.putImageData(im, 0, 0); return c;
-}
-
 /** Fish-scale layout: offset rows of round scales, each row tucked under the one above; returns [scaleId, edge 0..1 (0 = grout)]. Tiles seamlessly for even rows. */
 function scaleCell(u, v, rows) {
   const cols = rows, x = u * cols, y = v * rows, R = 0.64; let best = null;
@@ -46,16 +36,21 @@ function scaleCell(u, v, rows) {
   return best || [0, 0];
 }
 
-/** size: tile resolution (256; low-tier phones bake 128, a quarter of the per-pixel noise work at boot). */
-export function bakeTextures(renderer, size = 256) {
-  const t0 = performance.now(), T = THREE, out = {};
+/**
+ * The per-pixel tiles (plaza + bump, grime, stripe, wood + bump, rust, star tile) as RGBA bytes, rows bottom-up like a
+ * canvas texture after its flip. Self-contained (only makeNoise, fbm, scaleCell), so it also runs inside a worker.
+ */
+function computeTexels(S) {
+  const out = {};
+  // canvas row y (top-down) lands on data row S-1-y, as a flipped CanvasTexture would upload it
+  const P = (fn) => { const d = new Uint8Array(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = ((S - 1 - y) * S + x) * 4, p = fn(x / S, y / S, x, y); d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255; } return d; };
+  const G = (a) => { const d = new Uint8Array(S * S * 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = ((S - 1 - y) * S + x) * 4; d[o] = d[o + 1] = d[o + 2] = a[y * S + x]; d[o + 3] = 255; } return d; };
   const nA = makeNoise(7), nB = makeNoise(31), nC = makeNoise(99);
-  const S = size;
   // 1. plaza: the park's signature fish-scale tiles (scallops echo the canopies and bunting): cream and sunset
   //    apricot-terracotta scales with a rare teal accent, warm plum grout; bump domes each scale
-  const cob = []; const bump = [];
+  const bump = [];
   const SC = [[236, 214, 182], [236, 214, 182], [238, 186, 128], [222, 142, 104], [230, 200, 160], [92, 170, 160]];
-  const cobC = paint(S, (u, v) => {
+  out.cobble = P((u, v) => {
     const [id, e] = scaleCell(u, v, 6); const g = fbm(nA, u, v, 16, 2);
     const mort = e < 0.07;
     const n = Math.floor(id * 97), pick = n % 11 === 10 ? SC[5] : SC[n % 5], rim = 0.82 + 0.18 * Math.min(1, e * 3);
@@ -64,29 +59,25 @@ export function bakeTextures(renderer, size = 256) {
     bump.push(mort ? 40 : 110 + Math.min(1, e * 2.2) * 130 * (0.8 + g * 0.2));
     return [r, gg, b];
   });
-  out.cobble = tex(cobC, true);
-  const bc = canvas(S, S), bg = bc.getContext('2d'), bi = bg.createImageData(S, S);
-  for (let i = 0; i < S * S; i++) { bi.data[i * 4] = bi.data[i * 4 + 1] = bi.data[i * 4 + 2] = bump[i]; bi.data[i * 4 + 3] = 255; }
-  bg.putImageData(bi, 0, 0); out.cobbleBump = tex(bc, false);
-  cob.length = 0;
+  out.cobbleBump = G(bump);
   // 2. grime: soot, moss and rain streaks with high-frequency noise (drives the organic peel edge)
-  out.grime = tex(paint(S, (u, v) => {
+  out.grime = P((u, v) => {
     const g = fbm(nB, u, v, 6, 4), m = fbm(nC, u, v, 3, 3), streak = 0.5 + 0.5 * Math.sin(u * 80 + fbm(nA, u, v, 8, 2) * 9);
     const moss = Math.max(0, m - 0.52) * 3;
     const l = 36 + g * 62 + streak * 5; // blotchy soot and moss, faint drips: reads as grime on stone, not as planks
     return [l * (0.9 - moss * 0.35) + 6, l * (0.92 + moss * 0.3) + 8, l * (0.72 - moss * 0.2)];
-  }), true);
+  });
   // 3. carnival stripe awning canvas: coral/cream with a fine weave
-  out.stripe = tex(paint(S, (u, v, x, y) => {
+  out.stripe = P((u, v, x, y) => {
     const band = Math.floor(u * 8) % 2, w = ((x ^ y) & 1) * 10 + fbm(nA, u, v, 32, 1) * 14;
     return band ? [250 - w, 236 - w, 214 - w] : [238 - w, 76 - w * 0.5, 82 - w * 0.5];
-  }), true);
+  });
   // 4. honey-oak planks with bolt heads + bump
   const wb = [];
   // boardwalk planks: calm warm oak, each of the 6 boards a small tone step from its neighbours, soft low-frequency
   // grain (no moire at a distance), thin dark gaps and paired nail heads
   const TONE = [[212, 156, 98], [204, 148, 92], [218, 162, 102], [200, 144, 88], [210, 154, 96], [206, 150, 94]];
-  out.wood = tex(paint(S, (u, v) => {
+  out.wood = P((u, v) => {
     const plank = Math.floor(v * 6), pv = v * 6 - plank, seam = pv < 0.045 || pv > 0.955;
     const grain = fbm(nB, u * 0.25 + plank * 0.37, pv * 0.2, 16, 3), ring = 0.5 + 0.5 * Math.sin((u * 4 + grain * 1.2 + plank * 1.7) * Math.PI * 2);
     const bu = (u * 2 + plank * 0.37) % 1, bolt = Math.abs(bu - 0.06) < 0.011 && (Math.abs(pv - 0.3) < 0.05 || Math.abs(pv - 0.7) < 0.05);
@@ -97,18 +88,16 @@ export function bakeTextures(renderer, size = 256) {
     if (bolt) return [128, 118, 104];
     const c = TONE[plank];
     return [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
-  }), true);
-  const wc = canvas(S, S), wg = wc.getContext('2d'), wi = wg.createImageData(S, S);
-  for (let i = 0; i < S * S; i++) { wi.data[i * 4] = wi.data[i * 4 + 1] = wi.data[i * 4 + 2] = wb[i]; wi.data[i * 4 + 3] = 255; }
-  wg.putImageData(wi, 0, 0); out.woodBump = tex(wc, false);
+  });
+  out.woodBump = G(wb);
   // 5. weathered rust steel (the "before" layer of every paintable ride part)
-  out.rust = tex(paint(S, (u, v) => {
+  out.rust = P((u, v) => {
     const g = fbm(nC, u, v, 8, 4), pit = fbm(nA, u, v, 32, 2);
     const rust = Math.max(0, g - 0.38) * 2.2;
     return [95 + rust * 90 + pit * 20, 80 + rust * 30 + pit * 14, 72 - rust * 20 + pit * 10];
-  }), true);
+  });
   // 6. carousel star-tile mosaic with a golden sunburst
-  out.starTile = tex(paint(S, (u, v) => {
+  out.starTile = P((u, v) => {
     const dx = u - 0.5, dy = v - 0.5, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
     const ray = Math.abs(Math.sin(a * 8)) > 0.86 && r < 0.48 && r > 0.08;
     const tile = ((Math.floor(u * 16) + Math.floor(v * 16)) % 2) * 18;
@@ -116,7 +105,40 @@ export function bakeTextures(renderer, size = 256) {
     if (ray) return [250, 190, 60];
     if (Math.abs(r - 0.48) < 0.012) return [210, 140, 40];
     return [232 - tile, 214 - tile, 186 - tile];
-  }), true);
+  });
+  return out;
+}
+const TEXELS = { cobble: true, cobbleBump: false, grime: true, stripe: true, wood: true, woodBump: false, rust: true, starTile: true };
+
+/** Starts computeTexels(S) in a worker (not on the main thread, which builds the park meanwhile); resolves its result,
+ *  or null when workers are unavailable. */
+function texelsInWorker(S) {
+  try {
+    const src = [makeNoise, fbm, scaleCell, computeTexels].map(String).join('\n') +
+      '\nonmessage = (e) => { const r = computeTexels(e.data); postMessage(r, Object.values(r).map((a) => a.buffer)); };';
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
+    return new Promise((ok) => {
+      const done = (r) => { ok(r); w.terminate(); URL.revokeObjectURL(url); };
+      w.onmessage = (e) => done(e.data); w.onerror = (e) => { e.preventDefault && e.preventDefault(); done(null); }; w.postMessage(S);
+    });
+  } catch (e) { return Promise.resolve(null); }
+}
+
+/** size: tile resolution (256; low-tier phones bake 128, a quarter of the per-pixel noise work at boot).
+ *  The per-pixel tiles bake in a worker: the textures exist at once (neutral grey) and fill in when it answers;
+ *  `out.ready` resolves then. Without workers they bake here, synchronously. */
+export function bakeTextures(renderer, size = 256) {
+  const t0 = performance.now(), T = THREE, out = {};
+  const S = size;
+  const fill = (r) => { for (const k in TEXELS) { const t = out[k]; t.image.data.set(r[k]); t.needsUpdate = true; } };
+  for (const [k, srgb] of Object.entries(TEXELS)) {
+    const t = new T.DataTexture(new Uint8Array(S * S * 4).fill(150), S, S, T.RGBAFormat);
+    if (srgb) t.colorSpace = T.SRGBColorSpace;
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true;
+    t.anisotropy = 4; t.needsUpdate = true; out[k] = t;
+  }
+  const w = typeof Worker !== 'undefined' && typeof Blob !== 'undefined' ? texelsInWorker(S) : Promise.resolve(null);
+  out.ready = w.then((r) => { fill(r || computeTexels(S)); out.texelMs = Math.round(performance.now() - t0); });
   // 7. soft radial marquee glow / 8. water droplet (alpha in luminance, used with additive or alpha maps)
   const radial = (sz, f) => { const c = canvas(sz, sz), g = c.getContext('2d'), gr = g.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2); f(gr); g.fillStyle = gr; g.fillRect(0, 0, sz, sz); return c; };
   out.glow = tex(radial(64, (g) => { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,240,200,0.75)'); g.addColorStop(1, 'rgba(255,200,120,0)'); }), true);

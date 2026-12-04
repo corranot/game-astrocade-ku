@@ -26,7 +26,8 @@ export class Stalls {
   constructor(scene, mats) {
     const T = THREE; this.mats = mats; this.group = new T.Group(); scene.add(this.group);
     this.on = 0; this.level = 0; this.t = 0;
-    const b = new Builder(); this.extras = [];
+    // upgrade extras share two groups (first stall at Lv1, the rest at Lv2), so each level shows one batch, not one per stall
+    const b = new Builder(), exs = [new Builder(), new Builder()]; this.extras = [];
     this.kernels = null; this.balloons = null; this.candy = null;
     const glowMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: 0x444444 }); this.glowMat = glowMat;
     for (const s of STALLS) {
@@ -45,10 +46,9 @@ export class Stalls {
       const sign = new T.Mesh(new T.PlaneGeometry(1.2, 0.56), new T.MeshBasicMaterial({ map: signTexture(s.id), toneMapped: false, color: 0x8a8a8a }));
       sign.applyMatrix4(at(0, 3.25, -0.55)); this.group.add(sign); (this.signs = this.signs || []).push(sign);
       // upgrade extras: bunting flags + a golden crest
-      const ex = new Builder();
+      const ex = exs[Math.min(STALLS.indexOf(s), 1)];
       for (let i = 0; i < 5; i++) ex.add('flag', new T.ConeGeometry(0.12, 0.3, 3), at(-1.0 + i * 0.5, 2.38, 0.98, Math.PI, 0, 0), [0xff5a5f, 0xffb400, 0x18c2b4, 0xff7ac6, 0x8b5cf6][i]);
       ex.add('gold', lathe([[0, 0], [0.25, 0.05], [0.15, 0.3], [0.22, 0.4], [0, 0.6]], 10), at(0, 3.56, -0.6), 0xffc84a);
-      const exg = ex.finish({ flag: mats.gloss, gold: mats.metal }); exg.visible = false; this.group.add(exg); this.extras.push(exg);
       if (s.id === 'candy') {
         b.add('metal', lathe([[0.0, 0], [0.42, 0.02], [0.5, 0.25], [0.46, 0.3]], 18), at(0, 1.1, 0.25), 0xe0e6ea);
         const puff = new Builder(); for (const [x, y, z, r] of [[0, 0.42, 0, 0.32], [0.22, 0.36, 0.1, 0.22], [-0.2, 0.38, -0.08, 0.24], [0.05, 0.58, -0.05, 0.2]]) puff.add('p', new T.SphereGeometry(r, 12, 9), M(x, y, z), 0xffb3d9);
@@ -80,6 +80,7 @@ export class Stalls {
         this.strings = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0xf6efe2, transparent: true, opacity: 0.7 })); this.strings.frustumCulled = false; this.group.add(this.strings);
       }
     }
+    for (const ex of exs) { const exg = ex.finish({ flag: mats.gloss, gold: mats.metal }); exg.visible = false; this.group.add(exg); this.extras.push(exg); }
     this.group.add(b.finish({ wood: mats.wood, gloss: mats.gloss, metal: mats.metal, stripe: mats.stripe, glow: glowMat }, { noCast: ['glow'], merge: true }));
     this._o = new THREE.Object3D(); this._v = new THREE.Vector3(); this.update(0, 0);
   }

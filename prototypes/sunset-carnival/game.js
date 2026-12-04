@@ -6,7 +6,7 @@
 
 import { t, setLang, getLang, isRTL, detectLang, LANGS, LANG_NAME } from './i18n.js';
 import { bakeTextures } from './proceduralPBR.js';
-import { consolidateStatic, GEO, toLite, shareMaterials, mergeUnpinned, KIT_MATS } from './staticMerge.js';
+import { consolidateStatic, GEO, toLite, shareMaterials, mergeUnpinned, unifyVariants, KIT_MATS } from './staticMerge.js';
 import { World, createMaterials } from './world.js';
 import { Coaster } from './coasterTrack.js';
 import { FerrisWheel, FERRIS } from './ferrisWheel.js';
@@ -116,8 +116,8 @@ class SunsetCarnival {
     this._wire();
     this.applyStage(true);
     this.world._amR = -1; // materials made after the World: the next frame tints them
-    this.merged = consolidateStatic(this.scene, { whole: this.tier === 'low' }); // static landmarks: one draw per material
-    if (this.tier === 'low') { this._liteShading(); const held = this._held(); this.shared = shareMaterials(this.scene, held.mats, new Set([...KIT_MATS, ...this.mats.tinted].filter((m) => m !== this.mats.wood))); this.lowMerged = mergeUnpinned(this.scene, held.objs); }
+    this.merged = this.tier === 'low' ? 0 : consolidateStatic(this.scene); // static landmarks: one draw per material per cell (low tier: mergeUnpinned below folds the whole park once)
+    if (this.tier === 'low') { this._liteShading(); const held = this._held(); this.shared = shareMaterials(this.scene, held.mats, new Set([...KIT_MATS, ...this.mats.tinted].filter((m) => m !== this.mats.wood))); this.lowMerged = mergeUnpinned(this.scene, held.objs); this.unified = unifyVariants(this.scene); }
     // paint guidance points sit on the real surface nearest the deck, so the chevron and the aim agree
     const anchors = [[8, 2.5, 2], [FERRIS.x, FERRIS.hub - FERRIS.R, FERRIS.z + 1], [CAROUSEL.x, 4.6, CAROUSEL.z + 4], [-3.6, 2.5, 13.5]];
     this.paintTargets.forEach((p, k) => {
@@ -138,7 +138,7 @@ class SunsetCarnival {
     // splash stays up; the loop starts when they are ready (or after 2.5 s, compiling the rest on first use)
     const start = () => { if (this.destroyed || this.raf) return; this.last = performance.now(); this.raf = requestAnimationFrame((n) => this.frame(n)); };
     const t0 = performance.now(), ca = r.compileAsync ? r.compileAsync(this.scene, this.camera).then(() => { this.compileMs = Math.round(performance.now() - t0); }) : null;
-    if (ca) Promise.race([ca, new Promise((k) => setTimeout(k, 2500))]).catch(() => {}).then(start); else start();
+    Promise.race([Promise.all([ca, this.tex.ready]), new Promise((k) => setTimeout(k, 2500))]).catch(() => {}).then(start); // textures bake in a worker meanwhile
     window.__started = true;
   }
 
