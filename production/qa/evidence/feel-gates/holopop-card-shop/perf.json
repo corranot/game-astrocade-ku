@@ -1,4 +1,92 @@
 {
- "verdict": "NOT ASSESSED",
- "why": "runner: page.goto: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:37257/index.html\", waiting until \"load\"\u001b[22m\n"
+ "game": "holopop-card-shop",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "after": {
+  "firstPr": 1,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "frames": 323,
+ "mainThreadMs": {
+  "p50": 6.5,
+  "p95": 12.2,
+  "max": 22.7
+ },
+ "longTasks": 6,
+ "softwareGlFps": 26.8,
+ "hitches": 0,
+ "gpu": {
+  "callsP95": 21,
+  "trisP95": 126,
+  "bufEnd": 280800
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "PASS",
+ "why": [],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 8.3,
+   "p95": 11.8,
+   "max": 18.3
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 9.2,
+   "p95": 19.2,
+   "max": 25.2
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.15
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 1962,
+  "firstFrameMs": 1962,
+  "ttiMs": 2536
+ },
+ "load": {
+  "kB": 390,
+  "titleMs": 428,
+  "firstFrameMs": 3000,
+  "ttiMs": 3999
+ },
+ "verdictRaw": "PASS"
 }

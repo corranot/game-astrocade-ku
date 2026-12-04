@@ -19,8 +19,8 @@
   },
   {
    "phase": "play",
-   "button": "More",
-   "panelArea": 0.18,
+   "button": "VIP",
+   "panelArea": 0.43,
    "outsideTap": [
     12,
     764
@@ -34,8 +34,8 @@
   },
   {
    "phase": "play",
-   "button": "VIP",
-   "panelArea": 0.43,
+   "button": "More",
+   "panelArea": 0.18,
    "outsideTap": [
     12,
     764

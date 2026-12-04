@@ -1,8 +1,8 @@
 {
  "game": "holopop-card-shop",
  "gate": "findings",
- "commit": "7800d07d+dirty",
- "at": "2026-12-04T01:03:32.134Z",
+ "commit": "048d3d06+dirty",
+ "at": "2026-12-04T04:08:07.676Z",
  "startTaps": 1,
  "fail": [],
  "warn": [],
@@ -10,7 +10,7 @@
   "framed, idle, coast: no plan.hero",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 55.6,
+ "groundLumaStdev": 55.5,
  "hudCover": 0.213,
  "errors": [],
  "verdict": "PASS",
