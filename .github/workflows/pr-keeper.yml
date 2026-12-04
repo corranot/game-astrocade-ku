@@ -66,17 +66,27 @@ jobs:
               continue
             fi
 
-            # Avoid tight retry loops if our own commit is already at the tip
-            last_msg=$(gh pr view "$pr" --repo "$REPO" --json commits --jq '.commits[-1].messageHeadline // ""')
-            if [ "$last_msg" = "chore(sync): auto-merge main and resolve append-only conflicts" ]; then
-              echo "  skipping PR #$pr: already attempted auto-sync on latest commit"
+            git fetch origin main "$branch"
+            main_sha=$(git rev-parse origin/main)
+            head_sha=$(git rev-parse "origin/$branch")
+            if git merge-base --is-ancestor "$main_sha" "$head_sha"; then
+              echo "  skipping PR #$pr: already includes latest main ($main_sha)"
               continue
             fi
 
-            git fetch origin main "$branch"
+            pair_tag="<!-- pr-keeper-pair:${main_sha}:${head_sha} -->"
+            existing_json=$(gh api "repos/$REPO/issues/$pr/comments" --jq '[.[] | select(.body | contains("<!-- pr-keeper-conflict -->"))] | .[0] // empty')
+            existing_id=$(echo "$existing_json" | jq -r '.id // empty' 2>/dev/null || true)
+            existing_body=$(echo "$existing_json" | jq -r '.body // empty' 2>/dev/null || true)
+            if [ -n "$existing_body" ] && echo "$existing_body" | grep -qF "$pair_tag"; then
+              echo "  skipping PR #$pr: non-append conflict already reported for ${main_sha:0:7}..${head_sha:0:7}"
+              continue
+            fi
+
             git checkout -B "keeper/$pr" "origin/$branch"
             if git merge origin/main --no-edit; then
               git push origin "HEAD:$branch"
+              [ -n "$existing_id" ] && gh api -X DELETE "repos/$REPO/issues/comments/$existing_id" >/dev/null 2>&1 || true
               echo "  merged main cleanly and pushed PR #$pr"
               git checkout main
               continue
@@ -100,14 +110,14 @@ jobs:
               git add docs/lessons-log.md docs/knowledge/rsi-scoreboard.md 2>/dev/null || true
               git commit --no-edit -m "chore(sync): auto-merge main and resolve append-only conflicts"
               git push origin "HEAD:$branch"
+              [ -n "$existing_id" ] && gh api -X DELETE "repos/$REPO/issues/comments/$existing_id" >/dev/null 2>&1 || true
               echo "  auto-resolved append-only conflicts and pushed PR #$pr"
             else
               git merge --abort || true
               file_list=$(echo "$conflicts" | sed 's/^/- `/' | sed 's/$/`/')
-              body=$(printf '<!-- pr-keeper-conflict -->\n**PR Keeper:** This PR has non-append code conflicts with `main` and needs a manual rebase/merge:\n%s\n' "$file_list")
-              existing=$(gh api "repos/$REPO/issues/$pr/comments" --jq '.[] | select(.body | contains("<!-- pr-keeper-conflict -->")) | .id' | head -n 1)
-              if [ -n "$existing" ]; then
-                gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$body" >/dev/null
+              body=$(printf '<!-- pr-keeper-conflict -->\n%s\n**PR Keeper:** This PR has non-append code conflicts with `main` and needs a manual rebase/merge:\n%s\n' "$pair_tag" "$file_list")
+              if [ -n "$existing_id" ]; then
+                gh api -X PATCH "repos/$REPO/issues/comments/$existing_id" -f body="$body" >/dev/null
               else
                 gh pr comment "$pr" --repo "$REPO" --body "$body" >/dev/null
               fi
