@@ -13,6 +13,11 @@
 //                    a looping rotateY "alive" animation (coordinator review, 3 Dec 2026)
 //   FAIL hand        a tutorial hand/finger pointer covers >= 25% of a visible text label (lesson 218)
 //   FAIL framed      after the start flow, the hero (plan.hero) projects outside the screen (third person only)
+//   FAIL herodraw    plan.heroMesh only: the hero's drawn mesh (visible meshes under that object on the camera's layers,
+//                    skinning applied as the GPU does it: bone matrices and bindMatrixInverse) sits more than plan.heroR
+//                    (default 2.5) units from that object's own world position, or nothing of it is drawn, after the start flow and after a
+//                    walk. framed checks the game's position only; a stale skin matrix drew the hero elsewhere while
+//                    every gate passed (Reel & Hatch r4, coordinator review 4 Dec 2026)
 //   FAIL idle        the hero moves > 0.3 units in the 2 s after the start flow with no input: the start tap leaked
 //                    into play, or drift (coordinator lesson, joystick gate)
 //   FAIL coast       after a 1.2 s stick hold and a lift, the hero still moves after plan.coastMs (default 600 ms)
@@ -76,6 +81,13 @@ const GROUNDBAND = ([floorY, near]) => { const c = window.__gates.cam; if (!c) r
     const px = vx / vw, py = vy / vw, pz = vz / vw, dx = m[0] * px + m[4] * py + m[8] * pz, dy = m[1] * px + m[5] * py + m[9] * pz, dz = m[2] * px + m[6] * py + m[10] * pz;
     if (dy >= 0) continue; const t = (floorY - oy) / dy, l = Math.hypot(dx, dy, dz); if (t * l < near) hit++; }
   return +(hit / N).toFixed(3); };
+// hero drawn where the game puts him: median distance of sampled skinned/world vertices to the hero root
+const HERODRAW = (meshSrc) => { const root = (0, eval)(meshSrc), cam = window.__gates && window.__gates.cam; if (!root) return { err: 'plan.heroMesh returned nothing' }; const e = root.matrixWorld.elements, hp = [e[12], e[13], e[14]];
+  for (let o = root; o; o = o.parent) if (!o.visible) return { drawn: 0, hidden: true };
+  const ds = []; let drawn = 0; root.traverseVisible((m) => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position || (cam && !m.layers.test(cam.layers))) return; drawn++;
+    const n = m.geometry.attributes.position.count, st = Math.max(1, Math.floor(n / 24)), v = new root.position.constructor();
+    for (let i = 0; i < n; i += st) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); ds.push(Math.hypot(v.x - hp[0], v.y - hp[1], v.z - hp[2])); } });
+  ds.sort((a, b) => a - b); return { drawn, median: ds.length ? +ds[ds.length >> 1].toFixed(2) : null }; };
 const commit = () => { try { return cp.execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim() + (cp.execSync('git status --porcelain', { cwd: ROOT }).toString().trim() ? '+dirty' : ''); } catch (e) { return 'unknown'; } };
 // luma stdev of the bottom 40% of the screen (a WebGL canvas without preserveDrawingBuffer reads back blank, so the
 // real screenshot is decoded in the page)
@@ -107,6 +119,8 @@ async function run(dir) {
     const edgeN = {}; for (let i = 0; i < 8; i++) { for (const e of (await A.ev(DOMCHK)).edge) edgeN[e] = (edgeN[e] || 0) + 1; await A.wait(250); }
     const playB = await A.ev(DOMCHK); const h1 = full.hero ? await A.ev(SCREEN, full.hero).catch(() => null) : null;
     await A.shot(path.join(out, 'findings-2-play.jpg')); rep.groundLumaStdev = await luma(A);
+    const hd = [], heroDraw = async (when) => { if (!full.heroMesh) return; const r = await A.ev(HERODRAW, full.heroMesh).catch((e) => ({ err: String(e.message).slice(0, 120) })); hd.push(Object.assign({ when }, r)); };
+    await heroDraw('after start');
     // DOM verdicts (FTUE stage + play stage)
     const uniq = (a) => [...new Set(a)];
     const lab = uniq(pre.label.concat(playB.label)); if (lab.length) F('label', 'button(s) with no text: ' + lab.slice(0, 6).join(', '));
@@ -134,10 +148,15 @@ async function run(dir) {
         let last = 0; for (let i = 1; i < tr.length; i++) if (Math.hypot(tr[i][1] - tr[i - 1][1], tr[i][2] - tr[i - 1][2]) > 0.01) last = tr[i][0];
         rep.coastMs = Math.round(last); rep.heldTravel = +Math.hypot(hb.world[0] - h1.world[0], hb.world[2] - h1.world[2]).toFixed(2);
         rep.travelAfterLift = +Math.hypot(tr[tr.length - 1][1] - tr[0][1], tr[tr.length - 1][2] - tr[0][2]).toFixed(2); const lim = full.coastMs || 600;
+        await heroDraw('after a walk');
         if (rep.heldTravel < 0.25) rep.na.push('coast: the hold did not move the hero (' + rep.heldTravel + ' units)');
         else if (last > lim) F('coast', `hero still moving ${Math.round(last)} ms after the thumb lifted (limit ${lim} ms; ${rep.travelAfterLift} units after the lift vs ${rep.heldTravel} during the 1.2 s hold)`);
       }
     }
+    // herodraw verdict (after start, after the coast walk)
+    if (!full.heroMesh) rep.na.push('herodraw: no plan.heroMesh');
+    else { rep.heroDraw = hd; const R = full.heroR || 2.5;
+      for (const h of hd) { if (h.err) F('herodraw', h.when + ': ' + h.err); else if (h.hidden || !h.drawn) F('herodraw', h.when + ': the hero is hidden (no visible mesh on the camera layer)'); else if (h.median > R) F('herodraw', `${h.when}: the hero's mesh is drawn ${h.median} units from his position (max ${R}): stale skin/matrix`); } }
     // ground band: opt-in per game, each listed view after its setup and wait
     const gp = full.ground;
     if (!gp) rep.na.push('groundband: no plan.ground');
@@ -156,13 +175,13 @@ async function run(dir) {
 // self-test: a fixture with one of each DOM defect must FAIL exactly those checks
 async function selfTest() {
   const d = path.join(__dirname, 'fixtures/findings'), r = await run(d); const got = new Set(r.fail.map((f) => f.split(':')[0]));
-  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
+  const want = ['boot', 'label', 'ghost', 'edgeon', 'hand', 'herodraw', 'groundband', 'console'], miss = want.filter((k) => !got.has(k)), extra = [...got].filter((k) => !want.includes(k));
   // the fixture plan has one start tap: it must run (findings once read start from the gate's emptied plan)
   const pl = JSON.parse(fs.readFileSync(path.join(__dirname, 'gates/plans/findings.json'), 'utf8')), wantTaps = (pl.start || []).length;
   if (r.startTaps !== wantTaps) { console.log(`FAIL self-test: ${r.startTaps} of ${wantTaps} plan start taps ran`); process.exit(1); }
   console.log(JSON.stringify(r.fail, null, 1)); if (miss.length || extra.length) { console.log(`FAIL self-test: missing [${miss}] unexpected [${extra}]`); process.exit(1); } console.log('findings self-test OK');
 }
-module.exports = { run };
+module.exports = { run, DOMCHK };
 if (require.main === module) {
   if (process.argv[2] === '--self-test') selfTest();
   else run(process.argv[2]).then((r) => { console.log(JSON.stringify(r, null, 1)); fs.writeFileSync(path.join(outDir('findings', r.game), 'findings.json'), JSON.stringify(r, null, 1)); process.exit(r.verdict === 'FAIL' ? 1 : 0); });
