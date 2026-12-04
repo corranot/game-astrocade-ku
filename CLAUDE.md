@@ -235,8 +235,12 @@ auto-sync):
   semuanya langsung" (04:33 WIB). `publish_game` on a still-private game waits for her explicit yes; all other work
   (code, PRs, merges, drafts, gates, audits, rules, public-game updates after review and QA) runs without asking and
   is reported to the coordinator. This replaces the "May I write...?" and approval-wait steps for this project; the
-  quality and evidence preconditions stay. Threads post a status at least every 30 minutes. Deletes and account
+  quality and evidence preconditions stay. Threads report on events only (token-saving rule below). Deletes and account
   changes still need her. Full rule: `.claude/rules/owner-autonomy.md`.
+- **Save tokens (Larisha, 4 Dec 2026).** Her words: "solusi hemat token dong" (07:36 WIB). Threads report only a
+  result, a blocker or a failure (no 30-minute status), in 5 lines or fewer: draft id, gate commit, PASS/FAIL, shot
+  path. Gates rerun only on the games a change affects; long jobs run in the background and wait silently; rules are
+  cited by path, not quoted. The quality bar is unchanged. Full rule: `.claude/rules/thread-efficiency.md` 6-7.
 - **Daily RSI loop (Larisha, 4 Dec 2026).** Her words: "memori kamu rsi", "Recursive self-improvement (RSI)"
   (04:44-04:46 WIB). On top of the per-round lessons rule above, once a day the studio collects the last 24 h of
   evidence (coordinator rejections, red-team findings, gate FAILs and false results, stale reports, idle threads, plays
@@ -254,7 +258,7 @@ auto-sync):
   efektif efisien smarter not harder apa?" (04:40 WIB). Answer, binding on every thread: self-gate the latest draft
   (feel-gates all, ui-lint, 4-mode touch audit, red-team checklist) before "ready"; one owner per shared tool; every
   report names its draft id and gate commit, never old evidence; root cause before fix, no noise-chasing; long runs
-  sequential in the background; status every 30 minutes. Full rule: `.claude/rules/thread-efficiency.md`.
+  sequential in the background; report on events only. Full rule: `.claude/rules/thread-efficiency.md`.
 - **Learn from every finding so it never repeats (Larisha, 4 Dec 2026, MANDATORY).** Her words: "kamu harus selalu
   belajar dari semua temuan supaya gak terulang lagi kedepannya" (03:26 WIB). Every defect found (coordinator review,
   red team, audit, gate, CI, live check, her own eye) is fixed AND gets, the same round, a lessons-log entry plus a
