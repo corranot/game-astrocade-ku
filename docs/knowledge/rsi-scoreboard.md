@@ -12,3 +12,16 @@ before the change (baseline) and after it. Verdict: `pending`, `kept`, `reverted
 | 2026-12-04 | Gate passed or said NOT ASSESSED on what it could not see | Red-team checklist "Gate blind spots" line | daily 4 Dec | 6 | | | pending |
 | 2026-12-04 | Framing defects found only in coordinator review | Checklist: shoot every view the player is left in (225) | daily 4 Dec | 3 | | | pending |
 | 2026-12-04 | Known technique re-discovered inside a thread | Brief CONTEXT names applicable digest rows | daily 4 Dec | 1 | | | pending |
+
+<!-- github-rsi-snapshot:start -->
+
+## Automated 24 h GitHub Health Snapshot
+
+- **Date (UTC):** `2026-12-04`
+- **Checks (24 h):** 73.1% pass (49 ok, 18 fail, 22 cancelled)
+- **Open PRs:** 3 total, **2 DIRTY** (0 stuck > 12 h)
+- **Branches:** 6 total, 1 orphan unmerged
+- **Lessons log:** 237 numbered (0 pending drop-in)
+- **Schedules:** Backend SEEN drift watch: ok (0.1h ago, 0 fail); Traffic snapshot: ok (11.8h ago, 0 fail); Auto Sync Game Studios & Skills: ok (26h ago, 0 fail)
+
+<!-- github-rsi-snapshot:end -->
