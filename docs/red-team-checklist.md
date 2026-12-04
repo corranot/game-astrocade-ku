@@ -126,6 +126,14 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - [ ] **Hero drawn where he stands** (Reel 4 Dec 2026, lesson reel-hero-skin-matrix): in play shots after a walk the hero's body is on screen at his spot, not only his aura or rod; the game's plan sets `heroMesh` so findings `herodraw` checks it.
 - [ ] **Calm HUD <= 22%** (Reel 4 Dec 2026, lesson reel-hud-diet): standing still with every unlock and during a timed boost, opaque HUD covers at most 22% and only one message sits mid-screen.
 
+## Covers
+
+- [ ] **Animated cover**: a cover called animated must have a live `thumbnailUrl` ending `.gif`, or `.webp` outside
+      `/assets/images/` (web card rule, live chunk 12m5940c_ay_-.js); MCP covers are always stills (4 Dec 2026).
+- [ ] **Cover title == game title**: every word of the title on a cover matches the game's current title in
+      `list_my_games` word for word, subtitle after the colon included; a generated cover that drops, shortens or
+      rewords any part of it is rejected before `set_thumbnail` (coordinator review, 4 Dec 2026).
+
 ## Report hygiene (EYE)
 
 - [ ] **No stale status**: every number in a report comes from this round's run (commit named), and the thread's
