@@ -122,7 +122,7 @@ Add a line (with its lesson number) every time review or red team finds somethin
       tease, tomorrow's gift and the streak (232).
 
 - [ ] **Every quest target reachable**: walk (no teleport) to every target of every stage from the spawn, the far
-      corners included; a game with placed targets has a reachability unit test (247).
+      corners included; a game with placed targets has a reachability unit test (243).
 - [ ] **Phone profile boot**: first frame and tier measured with a mobile UA, `deviceMemory`, DPR 2.75 and 6x CPU,
       not the desktop default; a phone never starts on the top tier (244).
 - [ ] **Moving rides cull**: an InstancedMesh that animates (rides, trains, cabins) has a fixed bounding sphere
