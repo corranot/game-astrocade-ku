@@ -11,6 +11,13 @@ import * as RT from './retain.js';
 const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** Times a fixed bit of math (best of 3, about 1.5 ms on a desktop, 6 on a mid phone, 15 on a low-end one) so a slow
+ *  phone starts in its light quality tier before the first shader compiles, instead of stepping down mid-play. */
+function cpuBenchMs() {
+  let best = 1e9, x = 0;
+  for (let k = 0; k < 3; k++) { const t = performance.now(); for (let i = 0; i < 60000; i++) x += Math.sqrt(i * 1.3) * Math.sin(i); best = Math.min(best, performance.now() - t); }
+  return x === 0.5 ? 0 : best;
+}
 const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (k, dt) => 1 - Math.exp(-k * dt);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -1730,6 +1737,8 @@ class Game {
     this.input = { x: 0, z: 0, keys: {}, stick: null, cam: null };
     this.ui = new UIManager(this.root, this);
     this.audio = new AudioEngine();
+    // a low-end phone gets the light tier from the first frame: no MSAA, no shadow pass, 1x pixels, half the particles
+    this.potato = cpuBenchMs() > this.cfg.perf.potatoMs;
     this.setupRenderer();
     this.world = new WorldBuilder(this.scene, cfg); this.world.build();
     this.props = new PhysicsProps(this.scene, this.world, cfg); this.makeProps();
@@ -1759,10 +1768,12 @@ class Game {
     this.onVis = () => { this.audio.suspend(document.hidden); if (document.hidden) this.flushSave(); };
     document.addEventListener('visibilitychange', this.onVis);
     this.fit();
+    // light tier: surface detail that costs a slow GPU most per pixel (bump lookups, anisotropic taps) is dropped
+    if (this.potato) this.lighten();
     // prewarm every program now, hidden effects included, so none compiles mid-play
     const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
     this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
-    this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
+    this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: this.potato ? 0 : 2 }; if (this.potato) this.fx.limit = this.fx.n / 2;
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
     this.debug = this.makeDebug();
@@ -1770,10 +1781,10 @@ class Game {
 
   setupRenderer() {
     const cv = this.root.querySelector('#cv');
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !this.potato, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05;
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
+    r.shadowMap.enabled = !this.potato; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
+    this.dpr = this.potato ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
     const sc = this.scene = new THREE.Scene(); sc.background = new THREE.Color(0xffe9c9);
     sc.fog = new THREE.Fog(0xfff0da, 40, 95);
     this.camera = new THREE.PerspectiveCamera(this.cfg.camera.fov, 9 / 16, 0.1, 200);
@@ -2867,6 +2878,11 @@ class Game {
     if (!!p.ghosted === on) return; p.ghosted = on;
     p.mesh.traverse((o) => { o.layers.set(on ? 1 : 0); });
   }
+  /** Light tier surface pass: drops the per-pixel detail a slow GPU pays most for (bump lookups, anisotropic taps). */
+  lighten() {
+    this.scene.traverse((o) => { const ms = !o.material ? [] : Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) { if (m.bumpMap) { m.bumpMap = null; m.needsUpdate = true; } if (m.map && m.map.anisotropy > 1) { m.map.anisotropy = 1; m.map.needsUpdate = true; } } });
+  }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
   tunePerf(raw) {
     const P = this.perf;
@@ -2875,14 +2891,18 @@ class Game {
     if (P.acc < 1.5) return;
     const fps = P.n / P.acc; P.acc = 0; P.n = 0;
     P.slow = fps < 38 ? P.slow + 1 : 0;
-    if (P.slow >= 2 && P.tier > 0) {
+    // a very slow second (under 24 FPS) steps at once and straight to the light tier: a low-end phone should not spend
+    // its first seconds at full quality
+    const crawl = fps < 24;
+    if ((P.slow >= 2 || (P.slow && crawl)) && P.tier > 0) for (let k = crawl ? P.tier : 1; k > 0; k--) {
       P.slow = 0; P.tier--;
       if (P.tier === 1) { this.dpr = Math.max(0.75, this.dpr * 0.75); this.renderer.setPixelRatio(this.dpr); this.fit(); }
       else {
-        // shadows stay on (switching them off recompiles every shader, a hitch): a smaller map drawn every other frame
-        const sh = this.sun.shadow; sh.mapSize.set(512, 512); if (sh.map) { sh.map.dispose(); sh.map = null; }
-        this.renderer.shadowMap.autoUpdate = false; this.shadowEvery = 2;
-        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit();
+        // the shadow pass stops (a slow GPU's biggest cost after pixels, and half the draw calls): nothing casts and one
+        // last pass clears the map, so no shader recompiles and no stale shadow stays behind
+        this.scene.traverse((o) => { if (o.castShadow) o.castShadow = false; }); this.lighten();
+        this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; this.shadowEvery = 0; this.lowShadow = false;
+        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, Math.min(0.75, this.dpr * 0.85)); this.renderer.setPixelRatio(this.dpr); this.fit();
       }
     }
   }

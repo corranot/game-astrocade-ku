@@ -1823,6 +1823,8 @@ framing fix is checked on the views a player ends up in (after walking, after a 
    audit failed now and then on "the full Purr-Meter starts MEGA ZOOMIES": the third tutorial pounce leapt but counted
    no hit. *Root cause:* `pounceAt` aimed at where the ball was at the tap; the previous pounce had batted it, so it
    rolled on and the kitten landed beside its old spot (more than 1.6 m away), a miss the player also sees as a dead
-   tap. Seen in DBG logs: `pounce` set, `welcomeHits` unchanged. *Fix:* aim at the toy's position after the leap time
-   (velocity times flight time, clamped). *Rule:* a tap on a moving target aims where it will be; an intermittent audit
+   tap. Seen in DBG logs: `pounce` set, `welcomeHits` unchanged. *Second cause (reuse mode):* a tap on a ball while the kitten was
+   still airborne from the previous (lost-lift) tap fell back to a plain jump, so the pounce was dropped. *Fix:* aim at
+   the toy's position after the leap time (velocity times flight time, clamped), and queue a pounce tapped mid-air until
+   the landing (0.9 s), per standard 1.5 "taps during an animation are queued, never dropped". *Rule:* a tap on a moving target aims where it will be; an intermittent audit
    FAIL is a bug to reproduce with DBG logs, not a flake to rerun.

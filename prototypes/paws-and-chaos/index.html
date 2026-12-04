@@ -37,9 +37,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Paws &amp; Chaos: Sunbeam Kingdom</title>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
+<link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
+<link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
+<link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
 <style>
 html,body{margin:0;height:100%;background:#ffe9c9;overflow:hidden;font-family:"Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Arial Rounded MT Bold","Nunito","Noto Sans","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Arabic",system-ui,sans-serif;font-weight:800}
 button{font-family:inherit;font-weight:800}
@@ -234,10 +234,12 @@ body{display:flex;align-items:center;justify-content:center}
 #fail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:20}
 #fail button{height:calc(var(--u)*120px);min-width:calc(var(--u)*120px);border-radius:60px;border:0;background:#3dbb55;color:#fff;font-size:calc(var(--u)*64px);padding:0 40px;box-shadow:0 8px 0 #2a8a3c}
 @media (prefers-reduced-motion: reduce){.hud *{animation-duration:.01s!important;animation-iteration-count:1!important}}
+/* painted from the HTML alone, before any script or font arrives: a slow phone sees the title at once */
+#boot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 24px;text-align:center;font-size:44px;line-height:1.05;color:#ffe27a;-webkit-text-stroke:3px #4a2a3a;paint-order:stroke fill;text-shadow:0 4px 0 #4a2a3a}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div id="boot">Paws & Chaos</div></div>
 <script>
 // if the 3D library never arrives (offline, blocked), a big retry button replaces the empty frame
 (function () {

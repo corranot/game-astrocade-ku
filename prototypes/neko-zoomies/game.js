@@ -10,6 +10,13 @@ import { advanceWelcomePounce, mergePlayerSave } from './welcome-logic.mjs';
 const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** Times a fixed bit of math (best of 3, about 1.5 ms on a desktop, 6 on a mid phone, 15 on a low-end one) so a slow
+ *  phone starts in its light quality tier before the first shader compiles, instead of stepping down mid-play. */
+function cpuBenchMs() {
+  let best = 1e9, x = 0;
+  for (let k = 0; k < 3; k++) { const t = performance.now(); for (let i = 0; i < 60000; i++) x += Math.sqrt(i * 1.3) * Math.sin(i); best = Math.min(best, performance.now() - t); }
+  return x === 0.5 ? 0 : best;
+}
 const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (k, dt) => 1 - Math.exp(-k * dt);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -1156,6 +1163,8 @@ class Orbs {
     scene.add(this.core, this.glow);
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
+  /** Light tier: the orbs (about 20 px across on a phone) switch to a coarser sphere, a third of the triangles. */
+  lite() { const g = new THREE.SphereGeometry(0.3, 10, 7); this.core.geometry = this.glow.geometry = g; this.geo.dispose(); this.geo = g; }
   /** magnet: pull radius in metres, 0 when off. Collected orbs are reported through ev. */
   /** occl(o) says an orb sits between the lens and the kitten where it would cover play or the thumbs. */
   update(dt, t, cat, magnet, ev, occl) {
@@ -1502,8 +1511,18 @@ class Game {
     this.input = { x: 0, z: 0, keys: {}, stick: null, cam: null };
     this.ui = new UIManager(this.root, this);
     this.audio = new AudioEngine();
+    // a low-end phone gets the light tier from the first frame: no MSAA, no shadow pass, 1x pixels, half the particles
+    this.potato = cpuBenchMs() > this.cfg.perf.potatoMs;
     this.setupRenderer();
+    const pre = new Set(this.scene.children); this.trims = [];
     this.world = new WorldBuilder(this.scene, cfg); this.world.build();
+    // the room never moves: its matrices are computed once, so a frame skips them (a slow phone spent ~10% of a frame here)
+    for (const o of this.scene.children) if (!pre.has(o)) {
+      o.updateMatrixWorld(true); o.traverse((x) => { x.matrixAutoUpdate = false; });  o.matrixWorldAutoUpdate = false;
+      // light tier: the room's smallest trims (knobs, rivets, tiny books) are dropped, each was a draw call of a few pixels
+      o.traverse((x) => { if (!x.isMesh || x.isInstancedMesh) return; if (!x.geometry.boundingSphere) x.geometry.computeBoundingSphere();
+        if (x.geometry.boundingSphere.radius * x.matrixWorld.getMaxScaleOnAxis() < cfg.perf.potatoMinR) this.trims.push(x); });
+    }
     this.props = new PhysicsProps(this.scene, this.world, cfg); this.makeProps();
     this.cat = new CatController(this.scene, cfg); this.cat.setSkin(cfg.skin);
     this.rig = new CameraRig(this.camera, cfg);
@@ -1545,10 +1564,12 @@ class Game {
     this.onVis = () => { this.audio.suspend(document.hidden); if (document.hidden) this.flushSave(); };
     document.addEventListener('visibilitychange', this.onVis);
     this.fit();
+    // light tier: surface detail that costs a slow GPU most per pixel (bump lookups, anisotropic taps) is dropped
+    if (this.potato) this.lighten();
     // prewarm every program now, hidden effects included, so none compiles mid-play
     const hid = []; this.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
     this.renderer.compile(this.scene, this.camera); for (const o of hid) o.visible = false;
-    this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: 2 };
+    this.last = performance.now(); this.perf = { acc: 0, n: 0, slow: 0, tier: this.potato ? 0 : 2 }; if (this.potato) this.fx.limit = this.fx.n / 2;
     this.frame = this.frame.bind(this);
     this.raf = requestAnimationFrame(this.frame);
     this.debug = this.makeDebug();
@@ -1556,11 +1577,11 @@ class Game {
 
   setupRenderer() {
     const cv = this.root.querySelector('#cv');
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !this.potato, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05;
     // PCFShadowMap is the soft filter in this Three.js release
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
+    r.shadowMap.enabled = !this.potato; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = false;
+    this.dpr = this.potato ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5); r.setPixelRatio(this.dpr);
     const sc = this.scene = new THREE.Scene(); sc.background = new THREE.Color(0xffe9c9);
     sc.fog = new THREE.FogExp2(0xffecd2, 0.011);
     this.camera = new THREE.PerspectiveCamera(this.cfg.camera.fov, 9 / 16, 0.1, 120);
@@ -2144,6 +2165,7 @@ class Game {
       const rr = Math.max(0.55, p.r * 1.3), d = ray.ray.distanceSqToPoint(v.set(p.x, p.y + p.k.hh, p.z));
       if (d < rr * rr && d < bd) { bd = d; best = p; }
     }
+    if (best && !this.cat.grounded) { this.pendingPounce = { p: best, until: this.now + 0.9 }; return; }
     if (!best || !this.pounceAt(best)) this.cat.jumpAt = this.now;
   }
   pounceAt(p) {
@@ -2252,6 +2274,9 @@ class Game {
     const top = C.room.height - 1.3;
     if (c.y > top) { c.y = top; c.vy = Math.min(c.vy, 0); }
     if (land) this.onLand(land);
+    // a toy tapped while the kitten was still in the air is pounced the moment she lands, never dropped
+    const pp = this.pendingPounce;
+    if (pp && c.grounded) { this.pendingPounce = null; if (play && this.now < pp.until) this.pounceAt(pp.p); }
     c.animate(dt);
     this.pushProps();
     this.props.update(dt);
@@ -2473,6 +2498,13 @@ class Game {
     if (!!p.ghosted === on) return; p.ghosted = on;
     p.mesh.traverse((o) => { o.layers.set(on ? 1 : 0); });
   }
+  /** Light tier surface pass: drops the per-pixel detail a slow GPU pays most for (bump lookups, anisotropic taps) and the room's tiniest trims. */
+  lighten() {
+    this.scene.traverse((o) => { const ms = !o.material ? [] : Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) { if (m.bumpMap) { m.bumpMap = null; m.needsUpdate = true; } if (m.map && m.map.anisotropy > 1) { m.map.anisotropy = 1; m.map.needsUpdate = true; } } });
+    for (const o of this.trims) o.visible = false;
+    if (!this.orbsLite) { this.orbsLite = true; this.orbs.lite(); }
+  }
   /** Quality steps down on slow devices: resolution, then shadows, then particles. */
   tunePerf(raw) {
     const P = this.perf;
@@ -2482,16 +2514,18 @@ class Game {
     if (P.acc < 1) return;
     const fps = P.n / P.acc; P.acc = 0; P.n = 0; P.fps = fps;
     P.slow = fps < 38 ? P.slow + 1 : 0;
-    if (P.slow >= 2 && P.tier > 0) {
+    // a very slow second (under 24 FPS) steps at once and straight to the light tier: a low-end phone should not spend
+    // its first seconds at full quality
+    const crawl = fps < 24;
+    if ((P.slow >= 2 || (P.slow && crawl)) && P.tier > 0) for (let k = crawl ? P.tier : 1; k > 0; k--) {
       P.slow = 0; P.tier--;
       if (P.tier === 1) { this.dpr = Math.max(0.75, this.dpr * 0.75); this.renderer.setPixelRatio(this.dpr); this.fit(); }
       else {
-        // shadows stay on (switching them off recompiles every shader, a hitch): a smaller map drawn every other frame
-        const sh = this.sun.shadow; sh.mapSize.set(512, 512); if (sh.map) { sh.map.dispose(); sh.map = null; }
-        this.renderer.shadowMap.autoUpdate = false; this.shadowEvery = 2;
-        // the kitten casts from its torso and head only, and toys far from it cast none (see render)
-        this.cat.root.traverse((o) => { if (o.isMesh) o.castShadow = o === this.cat.torso || o === this.cat.skull; }); this.lowShadow = true;
-        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, this.dpr * 0.85); this.renderer.setPixelRatio(this.dpr); this.fit();
+        // the shadow pass stops (a slow GPU's biggest cost after pixels, and half the draw calls): nothing casts and one
+        // last pass clears the map, so no shader recompiles and no stale shadow stays behind
+        this.scene.traverse((o) => { if (o.castShadow) o.castShadow = false; }); this.lighten();
+        this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; this.shadowEvery = 0; this.lowShadow = false;
+        this.fx.limit = this.fx.n / 2; this.dpr = Math.max(0.6, Math.min(0.75, this.dpr * 0.85)); this.renderer.setPixelRatio(this.dpr); this.fit();
       }
     }
   }
