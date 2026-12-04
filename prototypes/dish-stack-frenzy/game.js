@@ -94,13 +94,16 @@ class DishStackApp {
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
     this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.dprSteps = [cfg.quality.maxDprHigh, cfg.quality.maxDprMed, cfg.quality.maxDprLow, cfg.quality.maxDprMin];
-    this.qStep = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0;
-    this.qTop = this.qStep; this.highT = 0; // tiers step back up toward the start tier after a long smooth run
+    this.qTop = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0; this.highT = 0;
+    // boot on the floor tier (DPR 1) and climb to the device's top tier after smooth frames: a slow phone is
+    // interactive at once instead of stepping down from a sharp start (potato gate: 12.8 s to interactive at DPR 1.5)
+    this.qStep = this.dprSteps.length - 1;
     this.canvas = root.querySelector('#cv');
+    root.classList.toggle('lite', this.qStep >= 2);
     const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
-    this.shadowEvery = cfg.quality.shadowEvery;
+    this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? cfg.quality.shadowEveryMin : this.qStep === this.qTop ? cfg.quality.shadowEvery : cfg.quality.shadowEveryLow;
     this.scene = new T3.Scene(); this.scene.background = new T3.Color('#C4B295');
     this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 0.3, 60);
     this.hemi = new T3.HemisphereLight('#FFF5E4', '#B8A898', 0.95 * 2.2);
@@ -131,6 +134,7 @@ class DishStackApp {
     window.__started = true;
     this.last = performance.now();
     this.renderer.render(this.scene, this.camera);
+    const sp = document.getElementById('splash'); if (sp) sp.remove(); // the static splash painted before any script ran
     try { if (window.__load && window.__load.done) window.__load.done(); } catch (e) { /* load probe */ }
     this.raf = requestAnimationFrame((t) => this.loop(t));
   }
@@ -616,17 +620,19 @@ class DishStackApp {
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
     if (fps < this.cfg.quality.lowFps) this.lowT += 0.5; else this.lowT = 0;
     if (fps >= this.cfg.quality.highFps) this.highT += 0.5; else this.highT = 0;
-    if (this.highT >= this.cfg.quality.highFpsSec && this.qStep > this.qTop) {
+    if (this.highT >= (this.qStep >= 2 ? this.cfg.quality.bootClimbSec : this.cfg.quality.highFpsSec) && this.qStep > this.qTop) {
       this.highT = 0; this.qStep--;
       if (this.qStep === this.qTop) { this.vfx.lite = this.quality === 'low'; this.shadowEvery = this.cfg.quality.shadowEvery; }
       else this.shadowEvery = this.cfg.quality.shadowEveryLow;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep])); this.renderer.setSize(this.W, this.H, false);
+      this.root.classList.toggle('lite', this.qStep >= 2);
     }
     // the floor tier (DPR 1, rare shadow refresh) is there for phones still slow on the low tier
     if (this.lowT >= this.cfg.quality.lowFpsSec && this.qStep < this.dprSteps.length - 1) {
       this.lowT = 0; this.qStep++; this.vfx.lite = true; this.shadowEvery = this.qStep === this.dprSteps.length - 1 ? this.cfg.quality.shadowEveryMin : this.cfg.quality.shadowEveryLow;
       const dpr = Math.min(window.devicePixelRatio || 1, this.dprSteps[this.qStep]);
       this.renderer.setPixelRatio(dpr); this.renderer.setSize(this.W, this.H, false);
+      this.root.classList.toggle('lite', this.qStep >= 2);
     }
   }
 

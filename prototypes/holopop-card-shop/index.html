@@ -369,6 +369,7 @@ html:lang(hi) .lbl,html:lang(bn) .lbl{overflow:visible;line-height:1.45}
 @media (prefers-reduced-motion: reduce){.dot,.tab.on .i,.duel,.goal.pop::after,.toast::after{animation:none!important}}
 
 .reward .it img.fi{width:calc(var(--u)*22);height:calc(var(--u)*22)}
+.boot .load b{width:30%;animation:bootbar 1.1s ease-in-out infinite alternate}@keyframes bootbar{to{transform:translateX(233%)}}
 .loadt{font-size:calc(var(--u)*14);opacity:.85}
 .flash{position:absolute;inset:0;background:#fff;animation:flash .45s ease-out forwards;pointer-events:none}
 @keyframes flash{0%{opacity:.9}100%{opacity:0}}
@@ -378,7 +379,7 @@ html:lang(hi) .lbl,html:lang(bn) .lbl{overflow:visible;line-height:1.45}
 <body>
 <div id="app">
   <canvas id="cv"></canvas>
-  <div class="ui" id="ui"></div>
+  <div class="ui" id="ui"><div class="title boot" aria-hidden="true"><div class="logo"><div class="a">HoloPop</div><div class="b">Card Shop</div></div><div class="load"><b></b></div></div></div>
 </div>
 <script type="module" src="./game.js"></script>
 </body>

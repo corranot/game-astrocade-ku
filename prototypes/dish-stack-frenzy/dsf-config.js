@@ -78,9 +78,10 @@ export const DEFAULT_CFG = {
     lowFpsSec: 1.5,
     highFps: 57,
     highFpsSec: 8,
+    bootClimbSec: 2, // smooth seconds needed to climb from the floor and low tiers (the boot path); the top steps wait highFpsSec
     shadowEvery: 2,
     shadowEveryLow: 4,
-    shadowEveryMin: 8
+    shadowEveryMin: 24
   }
 };
 
