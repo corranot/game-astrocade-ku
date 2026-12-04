@@ -63,7 +63,7 @@ jobs:
           if [ -z "$open_pr" ]; then
             gh pr create --repo "$REPO" --base main --head "$branch" \
               --title "chore(rsi): daily GitHub health metrics & lesson rollup ($(date -u +%Y-%m-%d))" \
-              --body "Automated daily RSI telemetry & drop-in lesson rollup (`tools/github-rsi.mjs` + `tools/lessons-merge.mjs`). Auto-merges on green Checks."
+              --body 'Automated daily RSI telemetry & drop-in lesson rollup (`tools/github-rsi.mjs` + `tools/lessons-merge.mjs`). Auto-merges on green Checks.'
           fi
       - name: Sync rolling GitHub Health Alert issue (only on critical faults)
         env:
@@ -71,6 +71,16 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          has_issues=$(gh api "repos/$REPO" --jq '.has_issues')
+          if [ "$has_issues" != "true" ]; then
+            if [ -s /tmp/github-health-alert.md ]; then
+              cat /tmp/github-health-alert.md >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Repository has Issues disabled; critical health alert written to workflow summary and docs/knowledge/rsi-scoreboard.md."
+            else
+              echo "Repository has Issues disabled; 0 critical alerts."
+            fi
+            exit 0
+          fi
           issue_num=$(gh issue list --repo "$REPO" --state open --search 'in:body "github-health-alert"' --json number --jq '.[0].number // empty')
           if [ -s /tmp/github-health-alert.md ]; then
             if [ -n "$issue_num" ]; then
