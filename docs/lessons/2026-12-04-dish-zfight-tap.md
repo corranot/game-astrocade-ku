@@ -34,3 +34,7 @@ jago kesel kalo tap delay".
 - Kitchens with an upper tray: with Drop hidden (empty stack), Upper Tray centred mid-screen and covered SHELF IT! at
   360 wide. `placeTray` now puts it on the free side when only one of the pair shows. Red-team line "Bottom bar in every
   state".
+
+## Cover finding
+- First CTR covers showed mixed-colour stacks; in the game a stack is always one dish type, so that misleads. The cover
+  instruction now names one dish type for the stack, and covers are checked against the core rule, not only the look.
