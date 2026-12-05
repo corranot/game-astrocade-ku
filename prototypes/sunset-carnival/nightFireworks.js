@@ -63,9 +63,13 @@ export class NightLights {
   update(dt, t, autoFire) {
     const T = THREE, o = this._o; this.t = t;
     // dynamic bulb anchors
-    this.ferris.bulbAnchors(this.pos, 28); this.carousel.bulbAnchors(this.pos, 100);
     const n = this.night, lv = [this.power.arch, this.power.carousel, this.power.ferris, this.power.station];
-    for (let i = 0; i < this.N; i++) {
+    const anyPower = lv[0] > 0 || lv[1] > 0 || lv[2] > 0 || lv[3] > 0;
+    // a dark park (rides still, bulbs unlit) after its first upload: no per-frame 180-bulb matrix/colour or halo uploads
+    const idle = this._initDone && !anyPower && !this._hadPower;
+    this._initDone = true; this._hadPower = anyPower;
+    if (!idle) this.ferris.bulbAnchors(this.pos, 28), this.carousel.bulbAnchors(this.pos, 100);
+    for (let i = 0; i < (idle ? 0 : this.N); i++) {
       o.position.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]); o.scale.setScalar(1); o.updateMatrix(); this.bulbs.setMatrixAt(i, o.matrix);
       const p = lv[this.group[i]], g = this.group[i];
       // chase: a travelling wave; Ferris bulbs cycle hues at night, others stay warm gold with coloured accents
@@ -77,8 +81,10 @@ export class NightLights {
       const hk = p * (0.18 + 0.5 * n) * (0.6 + 0.4 * wave);
       this.hCol[i * 3] = hue[0] * hk; this.hCol[i * 3 + 1] = hue[1] * hk; this.hCol[i * 3 + 2] = hue[2] * hk;
     }
-    this.bulbs.instanceMatrix.needsUpdate = true; this.bulbs.instanceColor.needsUpdate = true;
-    this.halo.geometry.attributes.position.needsUpdate = true; this.halo.geometry.attributes.color.needsUpdate = true;
+    if (!idle) {
+      this.bulbs.instanceMatrix.needsUpdate = true; this.bulbs.instanceColor.needsUpdate = true;
+      this.halo.geometry.attributes.position.needsUpdate = true; this.halo.geometry.attributes.color.needsUpdate = true;
+    }
     // stars + searchlights
     this.stars.visible = n > 0.02; this.starMat.uniforms.uN.value = n; this.starMat.uniforms.uT.value = t;
     this.beamFlare = Math.max(0, this.beamFlare - dt * 0.35);

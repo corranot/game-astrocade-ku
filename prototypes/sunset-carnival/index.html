@@ -3,37 +3,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>
-// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
-// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
-// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
-// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
-(function () {
-  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
-  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
-  let wait = null, block = null, firing = false, timer = 0;
-  const fire = () => {
-    clearTimeout(timer); const w = wait; wait = null;
-    if (!w || !w.el.isConnected || w.el.disabled) return;
-    firing = true; try { w.el.click(); } finally { firing = false; }
-    block = { el: w.el, until: performance.now() + 10000 };
-  };
-  addEventListener('pointerdown', (e) => {
-    if (wait) fire();
-    block = null;
-    if (e.pointerType !== 'touch') return;
-    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
-    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
-  }, true);
-  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
-  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
-  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
-  addEventListener('click', (e) => {
-    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
-    e.stopImmediatePropagation(); e.preventDefault();
-  }, true);
-})();
-</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sunset Carnival: Theme Park Revival</title>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -45,7 +14,7 @@
 <link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
 <link rel="stylesheet" data-font media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
 <style>
-:root{--u:clamp(1px,min(0.278vw,0.1vh),2px);--m:calc(var(--u)*12);--g:calc(var(--u)*8);--h:calc(var(--u)*44);--glass:rgba(14,22,38,.78);--gold:#ffc23a;--coral:#ff5a5f;--teal:#18c2b4;--ink:#1b1030}
+:root{--u:clamp(1.1px,min(0.278vw,0.15vh),2px);--m:calc(var(--u)*12);--g:calc(var(--u)*8);--h:calc(var(--u)*50);--glass:rgba(14,22,38,.78);--gold:#ffc23a;--coral:#ff5a5f;--teal:#18c2b4;--ink:#1b1030}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#3a3f48;font-family:"Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Noto Sans","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;font-weight:800;color:#fff}
 button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0;margin:0}
 [hidden]{display:none!important}
@@ -81,7 +50,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .hb.badge::after{content:"";position:absolute}
 .rush{background:linear-gradient(180deg,rgba(120,70,0,.9),rgba(70,36,0,.9));border-color:#ffd54a;color:#ffe9a0;justify-content:center}
 /* right column of park buttons (tycoon) */
-.mopen .side,.mopen .row2,.mopen .act{visibility:hidden}
+.mopen .side,.mopen .row2,.mopen .act,.mopen .top,.mopen .edge,.mopen .xh{visibility:hidden} /* an open panel sits on a clean dim: no half-visible HUD behind it */
 /* centred a little high, but never above the 3-line hint's lowest edge (short phones) */
 .side{position:absolute;top:max(calc(50% - var(--u)*204),calc(var(--m) + var(--h)*2 + var(--g)*3 + var(--u)*72 + env(safe-area-inset-top,0px)));display:flex;flex-direction:column;gap:var(--g);inset-inline-end:calc(var(--m) + env(safe-area-inset-right,0px))}
 .sb{width:calc(var(--u)*64);height:calc(var(--u)*52);border-radius:calc(var(--u)*14);background:var(--glass);border:calc(var(--u)*1.5) solid rgba(255,255,255,.4);box-shadow:0 calc(var(--u)*3) calc(var(--u)*10) rgba(10,6,20,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);font-size:calc(var(--u)*11);line-height:1.3}
@@ -137,7 +106,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .toast.small{font-size:calc(var(--u)*13);top:38%;background:var(--glass);border-color:rgba(255,255,255,.4)}
 .pop{position:absolute;pointer-events:none;font-size:calc(var(--u)*15);color:#ffe27a;text-shadow:0 calc(var(--u)*2) 0 #5a2a00,0 0 calc(var(--u)*6) rgba(0,0,0,.5);animation:sc-up 1.1s ease-out forwards;white-space:nowrap;direction:ltr;z-index:3}
 @keyframes sc-up{from{opacity:0;translate:-50% 0;scale:.7}20%{opacity:1;scale:1.1}to{opacity:0;translate:-50% calc(var(--u)*-48);scale:1}}
-.edge{position:absolute;width:calc(var(--u)*44);height:calc(var(--u)*44);margin:calc(var(--u)*-22) 0 0 calc(var(--u)*-22);pointer-events:none;z-index:3}
+.edge{position:absolute;left:0;top:0;will-change:transform;width:calc(var(--u)*44);height:calc(var(--u)*44);margin:calc(var(--u)*-22) 0 0 calc(var(--u)*-22);pointer-events:none;z-index:3}
 .edge svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 /* stick */
 .stick{position:absolute;left:0;top:0;width:calc(var(--u)*120);height:calc(var(--u)*120);margin:calc(var(--u)*-60) 0 0 calc(var(--u)*-60);border-radius:50%;background:rgba(20,12,40,.25);border:calc(var(--u)*2) solid rgba(255,255,255,.55);pointer-events:none;z-index:6;display:none}
@@ -151,7 +120,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .goldaura{position:absolute;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 calc(var(--u)*40) rgba(255,190,40,.55);animation:sc-aura 1.6s ease-in-out infinite alternate}
 @keyframes sc-aura{from{opacity:.5}to{opacity:1}}
 /* modals */
-.mbg{position:absolute;inset:0;background:rgba(14,8,26,.55);display:flex;align-items:center;justify-content:center;padding:var(--m);pointer-events:auto;z-index:30;box-sizing:border-box}
+.mbg{position:absolute;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 50%,rgba(14,8,26,.5) 55%,rgba(14,8,26,.86) 100%);display:flex;align-items:center;justify-content:center;padding:var(--m);pointer-events:auto;z-index:30;box-sizing:border-box}
 .modal{width:min(calc(var(--u)*336),100%);max-height:88%;background:linear-gradient(180deg,#2c1840,#1c1030);border:calc(var(--u)*2) solid rgba(255,214,120,.65);border-radius:calc(var(--u)*20);padding:calc(var(--u)*16);box-shadow:0 calc(var(--u)*12) calc(var(--u)*28) rgba(5,0,15,.55);display:flex;flex-direction:column;gap:calc(var(--u)*10);box-sizing:border-box;animation:sc-pop .35s cubic-bezier(.3,1.5,.5,1)}
 .mhead{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8)}
 .mtitle{font-size:calc(var(--u)*18);color:#ffd45a;line-height:1.2;min-width:0}
@@ -338,7 +307,12 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 @keyframes sc-sdrag{0%,15%{translate:0 0;opacity:0}25%{opacity:1}70%{translate:0 calc(var(--u)*-48);opacity:1}100%{translate:0 calc(var(--u)*-48);opacity:0}}
 .stallhand .lbl{font-size:calc(var(--u)*14);line-height:1.5;padding:calc(var(--u)*4) calc(var(--u)*10);border-radius:calc(var(--u)*12);background:var(--glass);border:calc(var(--u)*1.5) solid rgba(255,255,255,.38);white-space:nowrap}
 #fail{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#2c1840;color:#fff;z-index:99}
-#fail button{width:64px;height:64px;border-radius:50%;font-size:32px;background:#ff7a3a;border:3px solid #fff}
+/* every control >= 50 units tall: 96 px in the 720x1280 frame */
+.hb,.sb,.cbtn,.rb,.big,.lang,.dc,.pbar .hb,.ftue .card button{min-height:calc(var(--u)*50)}
+.sw{width:calc(var(--u)*50)!important;height:calc(var(--u)*50)!important}
+button.warn{background-image:linear-gradient(180deg,#ff6a5a,#c2304a)!important;border-color:#ffd0c4!important}
+#fail button,#ctx-lost button{width:96px;height:96px;border-radius:50%;font-size:44px;background:#ff7a3a;border:3px solid #fff;color:#fff}
+#ctx-lost{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(44,24,64,.92);color:#fff;z-index:98;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -356,9 +330,12 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
     if (window.__started) return;
     var root = document.getElementById('app');
     if (!root) return;
-    root.innerHTML = '<div id="fail"><button aria-label="retry" onclick="location.reload()">&#8635;</button><div style="font-size:13px;opacity:.85">' + String(why || 'E0') + '</div></div>';
+    if (!window.__appHtml) window.__appHtml = root.innerHTML;
+    root.innerHTML = '<div id="fail"><button aria-label="retry" onclick="window.__retry()">&#8635;</button><div style="font-size:13px;opacity:.85">' + String(why || 'E0') + '</div></div>';
   }
   window.__bootFail = show;
+  // retry rebuilds the page in place (the sandbox blocks a reload) and starts the game again
+  window.__retry = function () { var root = document.getElementById('app'); if (window.__appHtml) root.innerHTML = window.__appHtml; window.__started = false; if (window.run) window.run('play'); };
   addEventListener('error', function (e) {
     if (window.__started) return;
     if (!first) first = 'E2 ' + String(e && e.message || 'err');

@@ -10,7 +10,7 @@ import { ToastMerger } from './hud-tactile.js';
 const RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const P = {
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', hint: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14M12 17.5v.5"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/>', hint: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14M12 17.5v.5"/>',
   coin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   shop: '<path d="M4 9l1.5-5h13L20 9M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11zM5.5 13.5V20h13v-6.5"/>',
@@ -157,6 +157,7 @@ export class HUD {
   }
   /** Per-frame UI life: cash count-up and the toast queue. */
   _tick() {
+    if (document.hidden) { this._last = performance.now(); return; } // app in the background: no DOM work
     const now = performance.now(), dt = Math.min(0.1, (now - this._last) / 1000); this._last = now;
     if (this.cashT !== null && this.cashS !== this.cashT) {
       const d = this.cashT - this.cashS; this.cashS = Math.abs(d) < 1 ? this.cashT : this.cashS + d * Math.min(1, dt * 9) + Math.sign(d) * Math.min(Math.abs(d), dt * 40);
@@ -237,7 +238,7 @@ export class HUD {
     a.onfinish = () => { f.remove(); this._flying--; this._bump(); };
   }
   /** Edge arrow at (x, y) pointing angle (radians); hidden when null. */
-  edge(x, y, a) { const e = this.el.edge; if (x === null) { e.hidden = true; return; } e.hidden = false; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.transform = `rotate(${a}rad)`; }
+  edge(x, y, a) { const e = this.el.edge; if (x === null) { if (!e.hidden) e.hidden = true; return; } if (e.hidden) e.hidden = false; e.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${a.toFixed(3)}rad)`; } // transform only: no per-frame left/top layout
 
   /** Paint palette: colours [{hex, key}], selected index, unlock gold. */
   palette(cols, sel, onPick) {
@@ -249,7 +250,7 @@ export class HUD {
       w.append(b, n); p.appendChild(w); this.tap(b, () => onPick(i)); this.tap(n, () => onPick(i));
     });
   }
-  showPalette(on) { this.el.pal.hidden = !on; }
+  showPalette(on) { if (this.el.pal.hidden === !on) return; this.el.pal.hidden = !on; if (this.onPalette) this.onPalette(on); }
 
   /** Spotlight tutorial step at screen point (x, y) with radius r (px); null hides it. Skip is bound once. */
   ftue(step, x, y, r, text, idx, total, onSkip, glyph = '', icon = '') {

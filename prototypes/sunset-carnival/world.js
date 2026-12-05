@@ -400,7 +400,7 @@ export class World {
   update(dt, t) {
     this.time = t; this.skyMat.uniforms.uTime.value = t;
     // ribbon: gentle flutter while intact, halves fly apart after the cut
-    for (const [i, h] of this.ribbonHalves.entries()) {
+    if (this.ribbon.visible) for (const [i, h] of this.ribbonHalves.entries()) { // no vertex upload once the ribbon is gone
       const p = h.geometry.attributes.position, base = h.userData.base;
       for (let k = 0; k < p.count; k++) { const x = base[k * 3]; p.array[k * 3 + 2] = base[k * 3 + 2] + Math.sin(t * 3 + x * 2.2 + i) * 0.05 * (0.3 + Math.abs(x) / 4); }
       p.needsUpdate = true;

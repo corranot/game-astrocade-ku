@@ -1,0 +1,15 @@
+{
+  "bgm_sunset_carnival": {
+    "animation": null,
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "description": "Golden-hour seaside carnival background music loop for Sunset Carnival: Theme Park Revival",
+    "duration_secs": 35.9909375,
+    "loop": true,
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M9368DGT841ZHF2WMCZHB54Z_2d87a23f-fd24-4f46-8488-d71cac17a4cc_fa9ce259-baef-4ec7-8949-3fb5b7eb7959.ogg",
+    "prompt": "warm nostalgic golden-hour seaside carnival groove, playful acoustic guitar and marimba melody, subtle cozy vintage carousel accordion and warm upright bass, light brushed percussion, cheerful uplifting theme-park restoration energy, no harsh highs, clean seamless loopable ending",
+    "subtype": "music",
+    "type": "audio",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M9368DGT841ZHF2WMCZHB54Z_2d87a23f-fd24-4f46-8488-d71cac17a4cc_fa9ce259-baef-4ec7-8949-3fb5b7eb7959.mp3"
+  }
+}

@@ -97,6 +97,15 @@ export class Decorations {
   transformed.x += sin(uT * 1.6 + wp.x * 1.3 + wp.z) * 0.06 * h; transformed.y += sin(uT * 2.1 + wp.z * 1.7) * 0.05 * h * 0.5; transformed.z += cos(uT * 1.3 + wp.x) * 0.05 * h; }`);
     };
     this.balloonMat.customProgramCacheKey = () => 'balloon';
+    // the balloons' shadows bob with them: a depth material with the same vertex sway
+    this.balloonDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
+    this.balloonDepth.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = this.t;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
+{ vec4 wp = modelMatrix * vec4(position, 1.0); float h = max(0.0, position.y - 0.4);
+  transformed.x += sin(uT * 1.6 + wp.x * 1.3 + wp.z) * 0.06 * h; transformed.y += sin(uT * 2.1 + wp.z * 1.7) * 0.05 * h * 0.5; transformed.z += cos(uT * 1.3 + wp.x) * 0.05 * h; }`);
+    };
+    this.balloonDepth.customProgramCacheKey = () => 'balloon-depth';
     this.waterMat = new T.MeshStandardMaterial({ color: 0x9fe0ff, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.75, envMap: tex.env, envMapIntensity: 1.3 });
     this.lampMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: 0x777777 });
     this.leafMat = mats.matte;
@@ -121,6 +130,7 @@ export class Decorations {
       for (const [key, geos] of sub.parts) { if (!b.parts.has(key)) b.parts.set(key, []); for (const g of geos) { g.applyMatrix4(m); b.parts.get(key).push(g); } }
     }
     this.group = b.finish(this.matMap, { noCast: ['glow', 'water'] });
+    this.group.traverse((o) => { if (o.isMesh && o.material === this.balloonMat) o.customDepthMaterial = this.balloonDepth; });
     this.scene.add(this.group);
   }
 
