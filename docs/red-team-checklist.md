@@ -221,3 +221,11 @@ Add a line (with its lesson number) every time review or red team finds somethin
   `lib`). No doubled low-tier selector (`.lite .lite`). A progress reset clears session leftovers (pending share and
   sheet, toast queue, goals, seen sheets) and starts exactly one shift; a press on a visible page clears a stuck
   "away" flag (lesson 2026-12-05-dish-chips-bgm-lowgpu-audit, patch section).
+- `node tools/lint-game.mjs prototypes/<game>/` has zero FAIL and its WARNs are read: `hapticname` (the bridge maps the
+  name to a preset), `libalias`, `fontblock`, `reload` (a reset or retry that reloads is a dead button in the sandbox).
+- First picture is not held by fonts: the font stylesheet loads `media="print" onload`, and labels refit when the font
+  arrives (`document.fonts` `loadingdone`) with no clipped text after the swap (lesson 2026-12-05-dish-chips-bgm-lowgpu-audit).
+- A share whose card image the host refuses still goes out once without the image; it never fails silently. A held
+  `lib.haptics.start` stops on hide, reset and destroy (lesson 2026-12-05-dish-chips-bgm-lowgpu-audit).
+- A progress reset deletes the host save (`lib.deleteUserGameState`) before the fresh save, so a failed first read
+  can never bring the old save back (lesson 2026-12-05-skate-haptics-sdk-hygiene).

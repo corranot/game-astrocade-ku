@@ -64,6 +64,7 @@ check, brief-template change), and the next game's brief starts from them.
   window and hides the bug.
 - **Template change:** `.claude/rules/aaa-expert-brief.md` CONTEXT names the previous game's lessons from this section;
   QUALITY BAR Feel includes "a long press does what a tap does".
+- **Close-out file:** `docs/lessons/2026-12-05-dish-closeout.md` (repeat/avoid list for the next game, Sunset).
 - **Perf on a noisy host:** the potato gate read the reference at 10-11 ms (healthy 8) twice; per
   `.claude/rules/thread-efficiency.md` 8 the call goes to her phone instead of a third run.
 

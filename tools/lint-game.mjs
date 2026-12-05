@@ -6,6 +6,16 @@
 //                   can never do anything (the BUILD! button that called tryBuild() without a pad, pelajaran 53).
 //   WARN hostcfg  : window.gameConfig used as the live config without a copy — a frozen host config makes any write
 //                   throw (pelajaran 52). Observation only.
+//   SDK hygiene (owner rules 4-5 Dec 2026, lessons 2026-12-05-skate-haptics-sdk-hygiene, -dish-chips-bgm-lowgpu-audit):
+//   FAIL vibrate  : a navigator.vibrate call — device features go only through lib.haptics.
+//   FAIL haptic   : lib.haptics.play/start with a name outside tick|tap|thud|success|warning|error (silently ignored).
+//   FAIL bgmrate  : a playbackRate write on a music/BGM node — BGM tempo and pitch stay 1.0 in every mode.
+//   FAIL litelite : a doubled `.lite .lite` selector (never matches; the low tier kept animating).
+//   WARN reload   : location.reload() — the sandbox blocks it, so the button is dead; a reset rebuilds state in place
+//                   (FAIL-level rule for resets, checked by the red team; today's hits are boot-fail retry buttons).
+//   WARN hapticname: haptic('x') with a non-preset name — make sure the game's bridge maps it to a preset.
+//   WARN libalias : window.lib stored under another name (the host reads `lib.<api>` in the code) [INFERRED].
+//   WARN fontblock: a Google Fonts stylesheet without media="print" onload swap blocks the first picture (index.html).
 // Usage: node tools/lint-game.mjs <game dir>...   exits 1 on any FAIL.   node tools/lint-game.mjs --self-test
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,7 +85,34 @@ export function lintSource(src, file) {
   const hc = /(?:this\.cfg|cfg)\s*=\s*window\.gameConfig\b|new\s+[A-Z][\w$]*\([^()]*\bwindow\.gameConfig\s*[,)]/g;
   let h;
   while ((h = hc.exec(src))) findings.push({ level: 'WARN', rule: 'hostcfg', file, line: lineOf(src, h.index), msg: 'window.gameConfig used directly as the live config (copy it: a frozen host config makes writes throw)' });
+  findings.push(...sdkLint(src, file));
   return findings;
+}
+
+const HAPTIC_PRESETS = new Set(['tick', 'tap', 'thud', 'success', 'warning', 'error']);
+
+/** Astrocade SDK hygiene rules over any game text (JS, HTML or CSS). */
+export function sdkLint(src, file) {
+  const out = [], add = (level, rule, idx, msg) => out.push({ level, rule, file, line: lineOf(src, idx), msg });
+  const each = (re, fn) => { let m; while ((m = re.exec(src))) fn(m); };
+  each(/navigator\.vibrate\s*\(/g, (m) => add('FAIL', 'vibrate', m.index, 'navigator.vibrate call: haptics go only through lib.haptics'));
+  each(/location\.reload\s*\(/g, (m) => add('WARN', 'reload', m.index, 'location.reload is blocked in the sandbox (dead button): rebuild state in place'));
+  each(/haptics\.(?:play|start)\(\s*['"]([^'"]*)['"]/g, (m) => {
+    if (!HAPTIC_PRESETS.has(m[1])) add('FAIL', 'haptic', m.index, `haptic preset '${m[1]}' is not tick|tap|thud|success|warning|error`);
+  });
+  each(/\bhaptic\(\s*['"]([a-z]+)['"]/g, (m) => {
+    if (!HAPTIC_PRESETS.has(m[1])) add('WARN', 'hapticname', m.index, `haptic('${m[1]}'): check the bridge maps it to a preset`);
+  });
+  each(/(?:bgm|music)[\w$.]*\.playbackRate\b(?:\.value\s*=(?!=)|\s*=(?!=)|\.(?:setValueAtTime|setTargetAtTime|linearRampToValueAtTime|exponentialRampToValueAtTime)\()/gi,
+    (m) => add('FAIL', 'bgmrate', m.index, 'BGM playbackRate changed: music tempo and pitch stay 1.0'));
+  each(/\.lite\s+\.lite\b/g, (m) => add('FAIL', 'litelite', m.index, 'doubled .lite .lite selector never matches'));
+  each(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*window\.lib\s*[;\n]/g, (m) => {
+    if (m[1] !== 'lib') add('WARN', 'libalias', m.index, `window.lib aliased as ${m[1]}: call it as lib.<api>`);
+  });
+  each(/<link\b[^>]*fonts\.googleapis\.com\/css[^>]*>/g, (m) => {
+    if (/stylesheet/.test(m[0]) && !/media=/.test(m[0])) add('WARN', 'fontblock', m.index, 'font stylesheet blocks the first picture: media="print" onload="this.media=\'all\'"');
+  });
+  return out;
 }
 
 /** Game source files: every .js/.mjs except scripts that drive a browser or read files (tests and build tools). */
@@ -88,7 +125,8 @@ export function gameFiles(dir) {
 
 function selfTest() {
   const fx = path.join(path.dirname(fileURLToPath(import.meta.url)), 'lint-fixtures');
-  const want = { 'shadow.js': ['shadow'], 'deadcall.js': ['deadcall'], 'hostcfg.js': ['hostcfg'], 'clean.js': [] };
+  const want = { 'shadow.js': ['shadow'], 'deadcall.js': ['deadcall'], 'hostcfg.js': ['hostcfg'], 'clean.js': [],
+    'sdk.js': ['bgmrate', 'haptic', 'hapticname', 'libalias', 'litelite', 'reload', 'vibrate'], 'sdk-clean.js': [] };
   let ok = true;
   for (const [f, rules] of Object.entries(want)) {
     const got = lintSource(fs.readFileSync(path.join(fx, f), 'utf8'), f).map((x) => x.rule).sort();
@@ -105,7 +143,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   let fail = false;
   for (const dir of args) {
     if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
-    for (const f of gameFiles(dir)) for (const x of lintSource(fs.readFileSync(f, 'utf8'), f)) {
+    const html = path.join(dir, 'index.html');
+    const found = gameFiles(dir).flatMap((f) => lintSource(fs.readFileSync(f, 'utf8'), f));
+    if (fs.existsSync(html)) found.push(...sdkLint(fs.readFileSync(html, 'utf8'), html));
+    for (const x of found) {
       console.log(`${x.level} lint-${x.rule} ${x.file}:${x.line} ${x.msg}`);
       if (x.level === 'FAIL') fail = true;
     }

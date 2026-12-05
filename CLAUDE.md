@@ -364,7 +364,20 @@ auto-sync):
     BGM plays at `playbackRate` 1.0 the whole game: Fever, boost, rush or any other moment never speeds it up or bends
     its pitch (a 1.08x Fever rate sounded wrong to her on Dish). Show a mode with the HUD, effects and SFX instead.
     Nothing in an upload set calls `navigator.vibrate`; haptics go only through `lib.haptics` (`get_game_dev_guide`).
-    Guards: Dish `tests/audit-guards.test.mjs`; lesson `docs/lessons/2026-12-05-dish-chips-bgm-lowgpu-audit.md`.
+    Every game (2D too) gets its BGM as a `generate_music` asset through `lib.getAsset` after the first frame, one
+    gapless loop. Guards: `tools/lint-game.mjs` (`vibrate`, `bgmrate`, CI on every game a PR touches), Dish
+    `tests/audit-guards.test.mjs`; lesson `docs/lessons/2026-12-05-dish-chips-bgm-lowgpu-audit.md`.
+  - **Astrocade SDK hygiene (5 Dec 2026, Dish + Skate pre-release audits, all games).** Haptic names are only
+    `tick|tap|thud|success|warning|error` or an effect object (others are silently ignored), spaced >= 50 ms, and
+    `haptics.start` is stopped on hide, reset and destroy; core actions (jump, land, hit, combo) each have one.
+    `lib.showGameParameters` runs once per `run()` in play AND edit. `window.lib` is called as `lib.<api>`, never aliased
+    to another name `[INFERRED]`. Every window/document listener goes through a tracked helper that `destroy()` removes.
+    A progress reset calls `lib.deleteUserGameState`, writes the fresh save, clears session leftovers (pending share and
+    sheets, toast queue, goals) and starts exactly one run. Font stylesheets never block the first picture
+    (`media="print" onload`, refit text on `document.fonts` `loadingdone`). A share whose card image the host refuses is
+    retried once without the image, never failing silently. Guards: `tools/lint-game.mjs` (`haptic`, `hapticname`,
+    `libalias`, `fontblock`, `litelite`, `reload`); the rest in `docs/red-team-checklist.md`. Lessons
+    `docs/lessons/2026-12-05-skate-haptics-sdk-hygiene.md`, `docs/lessons/2026-12-05-dish-chips-bgm-lowgpu-audit.md`.
   - **State-driven HUD is proven to show; buses return to 1.0; guards only on self-opening panels (5 Dec 2026, Dish
     pre-release audit).** Every element that appears with game state (stack chips, badges) has a test that sees it
     visible in that state and hidden otherwise (a `setHidden` call stranded in a `//` comment passed every screenshot
@@ -555,7 +568,8 @@ auto-sync):
   `production/market/2026-12-05T0400-owner-backend-playbook/` (playbook + README) in every concept, build and update:
   load under 10 s (target 5 s) at 3000 kbps / 150 ms cache off, a first payoff with a haptic in seconds 8-15, no alias
   of `window.lib`, leaderboard + 720x1080 share card with the PLAY safe band, a cover and title that read the mechanic
-  in 1 second. Two of its claims are wrong and our earlier research wins (her words: "2 hal yang bertentangan itu hoax,
+  in 1 second, zero-menu entry, level 1 cannot fail, Creator Hub read at 12 h and 24 h with a fast hotfix (full list
+  with labels in its README). Two of its claims are wrong and our earlier research wins (her words: "2 hal yang bertentangan itu hoax,
   aku udah buktiin sendiri kok, yang bener riset kita sebelumnya", 04:04 WIB): CTR is scored (`score_feed_ctr_weight:
   0.2` `[SEEN: CFG 338691910]`), and a publish of an approved game does not skip review.
 - **Always understand the distribution PDF (Larisha, 28 Nov).** Her PDF "Bedah

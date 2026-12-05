@@ -26,3 +26,16 @@ The playbook's own `[VERIFIED]` tags are its author's, not our `[SEEN]` captures
   RULE]` (already in CLAUDE.md).
 - Cover reads the mechanic in 1 second; titles name the physical action (verb + object) `[INFERRED]`.
 - Like rate ~1.75% for Players' Choice and the Trending/Players' Choice numbers are third-party tracking `[INFERRED]`.
+- Zero-menu entry: the first tap starts play; the main action is >= 96x96 px in the bottom half `[DESIGN CHOICE]`.
+- Level 1 cannot be failed; an escalation every 30-45 s (our 30 s pacing rule is stricter) `[DESIGN CHOICE]`.
+- Lazy load: level 1 and the core UI first; later levels, music and non-active language tables after the first frame
+  `[DESIGN CHOICE]`.
+- A small comic or warm surprise at the end of round 1-2 (aimed at the like rate) `[DESIGN CHOICE]`.
+- After a release, read the Creator Hub numbers at 12 h and 24 h and ship a hotfix fast if retention drops
+  `[DESIGN CHOICE]`; delisting of a new game that fails retention in its first 1-2 days is `[INFERRED]`.
+- Payout threshold 100K significant plays and ~$0.40 per 1K are the author's numbers `[INFERRED]`.
+
+## Automated checks (5 Dec 2026)
+
+`tools/lint-game.mjs` (CI, every game a PR touches) now WARNs on `window.lib` stored under another name (`libalias`),
+next to the SDK hygiene rules from the Dish and Skate audits (see `CLAUDE.md`, "Astrocade SDK hygiene").
