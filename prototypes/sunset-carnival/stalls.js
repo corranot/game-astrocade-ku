@@ -91,7 +91,8 @@ export class Stalls {
   update(dt, t) {
     this.t = t; const on = this.on, o = this._o;
     if (this.candy) { this.candy.rotation.y = t * 2.2 * on; const sc = 1 + Math.sin(t * 3) * 0.05 * on; this.candy.scale.set(sc * (0.6 + 0.4 * on), sc * (0.6 + 0.4 * on), sc * (0.6 + 0.4 * on)); }
-    if (this.kernels) {
+    if (this.kernels && (on > 0.001 || !this._kInit)) { // unpowered stall: the kernels lie still, one upload then none
+      this._kInit = true;
       for (let i = 0; i < 26; i++) {
         const ph = (t * (1.4 + (i % 5) * 0.23) + i * 0.37) % 1, hop = on * Math.sin(ph * Math.PI) * (0.18 + (i % 3) * 0.06);
         const a = i * 2.39, r = 0.08 + (i % 4) * 0.06;

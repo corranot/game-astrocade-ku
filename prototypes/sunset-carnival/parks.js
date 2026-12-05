@@ -3,7 +3,7 @@
 // (v1, with a `p2` slot kept intact for World 2) plus sanitising and the late-read merge.
 
 import { STAGES } from './progression.js';
-import { newEconomy, DECOR_BY_ID, MAX_DECOR, MAX_LEVEL } from './economy.js';
+import { newEconomy, DECOR_BY_ID, MAX_DECOR, MAX_LEVEL, MILESTONES } from './economy.js';
 import { newRetention } from './retention.js';
 import { LANGS } from './i18n.js';
 
@@ -53,7 +53,8 @@ export function defaultSave() {
     v: SAVE_V, park: 1, stage: 'clear', opened: false, night: false, lang: '', mute: false, ftue: 0, seen: 0,
     eco: newEconomy(), paint: ['#ff5a5f', '#ffb400', '#18c2b4', '#ff7ac6'], decor: [],
     speedrun: { weekKey: '', bestSec: 0 }, retention: newRetention(),
-    stats: { rides: 0, ferris: 0, fireworks: 0, photos: 0 },
+    stats: { rides: 0, ferris: 0, fireworks: 0, photos: 0, vips: 0, fives: 0, parties: 0 },
+    milestones: [], // star ratings already rewarded (MILESTONES in economy.js)
     p2: null,
   };
 }
@@ -97,6 +98,7 @@ export function sanitizeSave(raw) {
     if (Array.isArray(r.tasksDone)) s.retention.tasksDone = r.tasksDone.filter((i) => i === 0 || i === 1 || i === 2);
   }
   if (raw.stats && typeof raw.stats === 'object') for (const k of Object.keys(s.stats)) s.stats[k] = num(raw.stats[k], 0, 0, 1e7) | 0;
+  if (Array.isArray(raw.milestones)) s.milestones = [...new Set(raw.milestones.map(Number).filter((m) => MILESTONES.includes(m)))].sort((x, y) => x - y);
   // World 2 slot: kept verbatim (an object from a future build), never invented here
   s.p2 = raw.p2 && typeof raw.p2 === 'object' ? raw.p2 : null;
   return s;
@@ -116,6 +118,7 @@ export function mergeLateSave(live, stored) {
   if (a.speedrun.weekKey === b.speedrun.weekKey) out.speedrun.bestSec = [a.speedrun.bestSec, b.speedrun.bestSec].filter((x) => x > 0).sort((x, y) => x - y)[0] || 0;
   if (other.retention.lastVaultAt > out.retention.lastVaultAt) out.retention = other.retention;
   for (const k of Object.keys(out.stats)) out.stats[k] = Math.max(a.stats[k], b.stats[k]);
+  out.milestones = [...new Set([...a.milestones, ...b.milestones])].sort((x, y) => x - y); // a reward claimed in either copy is never paid twice
   out.p2 = b.p2 || a.p2; out.seen = Math.max(a.seen, b.seen);
   return out;
 }

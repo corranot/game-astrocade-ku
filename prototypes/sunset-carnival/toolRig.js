@@ -61,6 +61,8 @@ export class Particles {
 }
 
 const TOOLS = ['vac', 'wash', 'weld', 'paint', 'shears'];
+/** Nozzle tips in each tool's own frame: the water leaves from inside the washer nozzle, the paint flush with the cap. */
+export const TIP = { vac: [0, 0.02, -0.42], wash: [0, 0.01, -0.49], weld: [0, -0.06, -0.37], paint: [0, 0.1, -0.09], shears: [0, 0, -0.36] };
 
 export class ToolRig {
   constructor(camera, mats, tex) {
@@ -100,11 +102,18 @@ export class ToolRig {
     });
     this.paintCan = this.tools.paint.children.find((c) => c.name === 'can');
     if (this.paintCan) this.paintCan.material = this.paintCan.material.clone();
-    this.tools.shears = mk((b) => {
-      for (const s of [-1, 1]) b.add('metal', new T.ConeGeometry(0.03, 0.34, 4), M(s * 0.012, 0, -0.2, -Math.PI / 2, 0, s * 0.05, [1, 1, 0.25]), 0xffd24a);
-      for (const s of [-1, 1]) b.add('gloss', new T.TorusGeometry(0.04, 0.012, 6, 14), M(s * 0.045, -0.02, 0.02, Math.PI / 2, 0, 0), 0xd81b3c);
-      b.add('metal', new T.CylinderGeometry(0.012, 0.012, 0.03, 10), M(0, 0, -0.03, Math.PI / 2, 0, 0), 0xffffff);
-    });
+    // golden shears: the screw on the tool, each blade (with its opposite ring handle) on its own pivot at the screw,
+    // so CUT opens and snips them for real
+    this.tools.shears = mk((b) => { b.add('metal', new T.CylinderGeometry(0.012, 0.012, 0.03, 10), M(0, 0, -0.03, Math.PI / 2, 0, 0), 0xffffff); });
+    const blade = (s) => {
+      const b = new Builder();
+      b.add('metal', new T.ConeGeometry(0.03, 0.34, 4), M(s * 0.012, 0, -0.17, -Math.PI / 2, 0, s * 0.05, [1, 1, 0.25]), 0xffd24a);
+      b.add('gloss', new T.TorusGeometry(0.04, 0.012, 6, 14), M(-s * 0.045, -0.02, 0.05, Math.PI / 2, 0, 0), 0xd81b3c);
+      b.kit(['metal', 'gloss']);
+      const g = b.finish({ kit: this.kitMat }, { cast: false, receive: false, dynamic: true }); for (const c of g.children) c.renderOrder = 10;
+      const piv = new T.Group(); piv.position.set(0, 0, -0.03); piv.add(g); this.tools.shears.add(piv); return piv;
+    };
+    this.bladeL = blade(-1); this.bladeR = blade(1); this.snipT = -1;
     // effects attached to the world: washer jet, suction cone, weld arc + light
     // water stream: a tube rebuilt each frame along a curve from the nozzle tip to the hit point (leaves along the wand)
     const sc = document.createElement('canvas'); sc.width = 32; sc.height = 128; const sg = sc.getContext('2d');
@@ -129,12 +138,39 @@ export class ToolRig {
     this._c0 = new T.Vector3(); this._c1 = new T.Vector3(); this._c2 = new T.Vector3(); this._tn = new T.Vector3(); this._bx = new T.Vector3(); this._by = new T.Vector3(); this._pt = new T.Vector3();
     this.cone = new T.Mesh(new T.ConeGeometry(0.5, 1, 18, 1, true), new T.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0.12, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false, forceSinglePass: true }));
     this.cone.geometry.translate(0, -0.5, 0); this.cone.geometry.rotateX(-Math.PI / 2); this.cone.frustumCulled = false; this.cone.visible = false; // apex at the nozzle, mouth along +Z (lookAt)
-    const ag = new T.BufferGeometry(); ag.setAttribute('position', new T.BufferAttribute(new Float32Array(10 * 3), 3));
-    this.arc = new T.Line(ag, new T.LineBasicMaterial({ color: 0xbfefff, toneMapped: false })); this.arc.frustumCulled = false; this.arc.visible = false;
+    // weld arc: two crossed jagged ribbons (one flat to the side, one upright), additive cyan-white, bright core
+    // fading to the edges, rebuilt each frame in lateUpdate from the torch tip to the weld point; a spark at contact
+    this.AN = 12;
+    const an = this.AN, ag = new T.BufferGeometry(), apos = new Float32Array(an * 4 * 3), auv = new Float32Array(an * 4 * 2), aIdx = [];
+    for (let st = 0; st < 2; st++) for (let i = 0; i < an; i++) for (let e = 0; e < 2; e++) { const v = st * an * 2 + i * 2 + e; auv[v * 2] = e; auv[v * 2 + 1] = i / (an - 1); }
+    for (let st = 0; st < 2; st++) for (let i = 0; i < an - 1; i++) { const a = st * an * 2 + i * 2; aIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    ag.setAttribute('position', new T.BufferAttribute(apos, 3).setUsage(T.DynamicDrawUsage)); ag.setAttribute('uv', new T.BufferAttribute(auv, 2)); ag.setIndex(aIdx);
+    const ac = document.createElement('canvas'); ac.width = 32; ac.height = 4; const acx = ac.getContext('2d'), agr = acx.createLinearGradient(0, 0, 32, 0);
+    agr.addColorStop(0, 'rgba(120,220,255,0)'); agr.addColorStop(0.35, 'rgba(170,235,255,0.75)'); agr.addColorStop(0.5, 'rgba(255,255,255,1)'); agr.addColorStop(0.65, 'rgba(170,235,255,0.75)'); agr.addColorStop(1, 'rgba(120,220,255,0)');
+    acx.fillStyle = agr; acx.fillRect(0, 0, 32, 4);
+    this.arcTex = new T.CanvasTexture(ac); this.arcTex.colorSpace = T.SRGBColorSpace;
+    this.arc = new T.Mesh(ag, new T.MeshBasicMaterial({ map: this.arcTex, color: 0xd8f6ff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false, forceSinglePass: true }));
+    this.arc.frustumCulled = false; this.arc.visible = false; this.arc.renderOrder = 7; this.arc.name = 'weld-arc';
+    this.spark = new T.Sprite(new T.SpriteMaterial({ map: tex.glow, color: 0xc8f4ff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    this.spark.visible = false; this.spark.renderOrder = 7;
+    // fanning spray around the straight core of the wash jet (the core stays tight, the spray opens up)
+    const sg2 = new T.BufferGeometry(); sg2.setAttribute('position', new T.BufferAttribute(new Float32Array(jn * 3), 3).setUsage(T.DynamicDrawUsage)); sg2.setAttribute('uv', new T.BufferAttribute(juv, 2)); sg2.setIndex(ji);
+    this.spray = new T.Mesh(sg2, new T.MeshBasicMaterial({ map: this.jetTex, color: 0xcfeeff, transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false }));
+    this.spray.frustumCulled = false; this.spray.visible = false; this.spray.renderOrder = 6;
+    // nozzle aim: the active tool turns at the wrist so its nozzle points at the target (clamped to a real wrist range)
+    this._aimOn = false; this._aimP = new T.Vector3(); this._lv = new T.Vector3(); this._aq = new T.Quaternion(); this._ae = new T.Euler(0, 0, 0, 'YXZ'); this._dt = 0.016;
     this.light = new T.PointLight(0x9fd8ff, 0, 7, 2);
     this.show('vac', true);
   }
-  addToScene(scene) { scene.add(this.jet, this.mist, this.splash, this.cone, this.arc, this.light); }
+  addToScene(scene) { scene.add(this.jet, this.spray, this.mist, this.splash, this.cone, this.arc, this.spark, this.light); }
+  /** Points the active nozzle at world point (x, y, z) from this frame on (wrist-clamped), until clearAimTarget(). */
+  setAimTarget(x, y, z) { this._aimOn = true; this._aimP.set(x, y, z); }
+  /** The tool eases back to its rest pose in the hand. */
+  clearAimTarget() { this._aimOn = false; }
+  /** Asks for the weld arc from the torch tip to p this frame (null hides it); built in lateUpdate(). */
+  setArc(p) { if (!p) { this._arcOn = false; this.arc.visible = false; this.spark.visible = false; return; } this._arcOn = true; (this._arcP || (this._arcP = new THREE.Vector3())).copy(p); }
+  /** Opens and snips the shears once. */
+  snip() { this.snipT = 0; }
 
   /** Direction the active tool's nozzle points (world, into out). */
   nozzleDir(out) {
@@ -148,33 +184,72 @@ export class ToolRig {
   }
   /** Asks for the water stream (or a paint cone when paintHex is set) from the nozzle to (x, y, z) this frame. The
    *  geometry is built in lateUpdate(), after the camera has moved, so the stream never lags behind the nozzle. */
-  setStream(x, y, z, t, paintHex) { this._s = this._s || {}; Object.assign(this._s, { on: true, x, y, z, t, paint: paintHex || null }); }
+  setStream(x, y, z, t, paintHex, ground) { this._s = this._s || {}; Object.assign(this._s, { on: true, x, y, z, t, paint: paintHex || null, gx: ground ? ground.x : undefined, gy: ground ? ground.y : undefined, gz: ground ? ground.z : undefined }); }
   /** Builds the stream as a straight tube from the nozzle tip to the target, fanning out as it travels. */
   _buildStream() {
     const S = this._s, paint = !!S.paint, x = S.x, y = S.y, z = S.z, t = S.t;
     const tip = this.tip(this._c0); this._c2.set(x, y, z); this._c1.copy(tip).lerp(this._c2, 0.5); // straight: the curve's control sits on the line
-    const pos = this.jet.geometry.attributes.position.array, R = this.JR, up = this._by, side = this._bx, p = this._pt, tan = this._tn;
+    const pos = this.jet.geometry.attributes.position.array, spos = this.spray.geometry.attributes.position.array, R = this.JR, up = this._by, side = this._bx, p = this._pt, tan = this._tn;
     tan.copy(this._c2).sub(tip).normalize();
     side.set(0, 1, 0).cross(tan); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize(); up.crossVectors(tan, side);
     for (let l = 0; l <= this.JL; l++) {
       const u = l / this.JL; p.copy(tip).lerp(this._c2, u);
-      const rad = paint ? (0.008 + 0.2 * u) * (1 + Math.sin(t * 37 + u * 9) * 0.1) : (0.014 + 0.07 * u * u) * (1 + Math.sin(t * 47 + u * 13) * 0.1); // tight at the nozzle, fans out as it travels
+      const rad = paint ? (0.008 + 0.2 * u) * (1 + Math.sin(t * 37 + u * 9) * 0.1) : (0.011 + 0.03 * u) * (1 + Math.sin(t * 47 + u * 13) * 0.08); // paint: a cone from the nozzle; water: a straight tight core
+      const rs = (0.016 + 0.24 * Math.pow(u, 1.4)) * (1 + Math.sin(t * 29 + u * 11) * 0.12); // water: the spray fan opens around the core
       for (let r = 0; r <= R; r++) {
-        const a = r / R * Math.PI * 2, cs = Math.cos(a) * rad, sn = Math.sin(a) * rad, i = (l * (R + 1) + r) * 3;
+        const a = r / R * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), cs = ca * rad, sn = sa * rad, i = (l * (R + 1) + r) * 3;
         pos[i] = p.x + side.x * cs + up.x * sn; pos[i + 1] = p.y + side.y * cs + up.y * sn; pos[i + 2] = p.z + side.z * cs + up.z * sn;
+        if (!paint) { spos[i] = p.x + (side.x * ca + up.x * sa) * rs; spos[i + 1] = p.y + (side.y * ca + up.y * sa) * rs; spos[i + 2] = p.z + (side.z * ca + up.z * sa) * rs; }
       }
     }
     this.jet.geometry.attributes.position.needsUpdate = true; this.jet.geometry.computeBoundingSphere(); this.jetTex.offset.y = -t * 6;
-    if (paint) { this.mist.visible = true; this.mist.material.color.set(S.paint); this.jet.visible = false; this.splash.visible = false; return; }
+    if (paint) { this.mist.visible = true; this.mist.material.color.set(S.paint); this.jet.visible = false; this.spray.visible = false; this.splash.visible = false; return; }
+    this.spray.geometry.attributes.position.needsUpdate = true; this.spray.visible = true;
     this.jet.visible = true; this.mist.visible = false;
-    this.splash.visible = true; this.splash.position.set(x, y + 0.02, z);
+    this.splash.visible = true; this.splash.position.set(S.gx ?? x, (S.gy ?? y) + 0.02, S.gz ?? z);
     const k = 1 + Math.sin(t * 23) * 0.12; this.splash.scale.set(k, 1, k); this.splash.material.opacity = 0.32 + Math.sin(t * 31) * 0.08;
   }
   /** Rebuilds the nozzle effects from this frame's camera and tool pose; call after the camera's world matrix updates. */
   lateUpdate() {
     this.pivot.updateWorldMatrix(true, true);
+    const g = this.tools[this.current];
+    if (g) {
+      const q = this._aq;
+      if (this._aimOn) {
+        // target in the hand's frame; aim from the nozzle's own line (its side/up offset from the tool axis removed)
+        const lv = this.pivot.worldToLocal(this._lv.copy(this._aimP)), tl = TIP[this.current] || TIP.vac;
+        lv.x -= tl[0]; lv.y -= tl[1]; lv.normalize();
+        const yaw = Math.max(-1.15, Math.min(1.15, Math.atan2(-lv.x, -lv.z))), pitch = Math.max(-0.95, Math.min(1.05, Math.asin(Math.max(-1, Math.min(1, lv.y)))));
+        q.setFromEuler(this._ae.set(pitch, yaw, 0, 'YXZ'));
+      } else q.identity();
+      // close to the aim: lock on (no lag while the camera turns); far: swing over in a few frames, never a snap
+      const ang = g.quaternion.angleTo(q);
+      if (this._aimOn && ang < 0.35) g.quaternion.copy(q); else g.quaternion.slerp(q, Math.min(1, 1 - Math.exp(-this._dt * (this._aimOn ? 28 : 9))));
+      g.updateWorldMatrix(true, true);
+    }
     if (this._s && this._s.on) this._buildStream();
     if (this._suck && this._suck.on) this._buildSuction();
+    if (this._arcOn) this._buildArc();
+  }
+  /** Crossed jagged ribbons from the torch tip to the weld point, plus the contact spark and its light. */
+  _buildArc() {
+    const p = this._arcP, tip = this.tip(this._c0), tan = this._tn.copy(p).sub(tip), L = tan.length() || 1; tan.multiplyScalar(1 / L);
+    const side = this._bx.set(0, 1, 0).cross(tan); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize();
+    const up = this._by.crossVectors(tan, side), pos = this.arc.geometry.attributes.position.array, n = this.AN, W = 0.0175, pt = this._pt;
+    const jit = this._jit || (this._jit = new Float32Array(n * 2));
+    if ((this._arcF = (this._arcF || 0) + 1) % 2) for (let i = 0; i < n; i++) { const e = i === 0 || i === n - 1 ? 0 : Math.sin(i / (n - 1) * Math.PI) * 0.09; jit[i * 2] = (Math.random() - 0.5) * 2 * e; jit[i * 2 + 1] = (Math.random() - 0.5) * 2 * e; }
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1); pt.copy(tip).addScaledVector(tan, L * u).addScaledVector(side, jit[i * 2]).addScaledVector(up, jit[i * 2 + 1]);
+      for (let st = 0; st < 2; st++) {
+        const ax = st ? up : side, o = (st * n * 2 + i * 2) * 3;
+        pos[o] = pt.x - ax.x * W; pos[o + 1] = pt.y - ax.y * W; pos[o + 2] = pt.z - ax.z * W;
+        pos[o + 3] = pt.x + ax.x * W; pos[o + 4] = pt.y + ax.y * W; pos[o + 5] = pt.z + ax.z * W;
+      }
+    }
+    this.arc.geometry.attributes.position.needsUpdate = true; this.arc.geometry.computeBoundingSphere();
+    this.arc.visible = Math.random() > 0.1; this.arc.material.opacity = 0.75 + Math.random() * 0.25;
+    this.spark.visible = true; this.spark.position.copy(p); this.spark.scale.setScalar(0.28 + Math.random() * 0.22);
+    this.light.position.copy(p); this.light.intensity = 6 + Math.random() * 8;
   }
   /** Asks for the suction cone from the vacuum nozzle to point p this frame (null hides it); built in lateUpdate(). */
   setSuction(p, t) {
@@ -187,7 +262,7 @@ export class ToolRig {
     this.cone.visible = true; this.cone.position.copy(tip); this.cone.lookAt(p.x, p.y, p.z);
     const w = Math.min(0.6, 0.15 + d * 0.06) * (1 + Math.sin(t * 18) * 0.06); this.cone.scale.set(w, w, d);
   }
-  hideStream() { if (this._s) this._s.on = false; this.jet.visible = false; this.splash.visible = false; this.mist.visible = false; }
+  hideStream() { if (this._s) this._s.on = false; this.jet.visible = false; this.spray.visible = false; this.splash.visible = false; this.mist.visible = false; }
 
   /** Animated spin-swap to another tool ('none' hides the rig). */
   show(name, instant) {
@@ -198,13 +273,13 @@ export class ToolRig {
 
   /** World position of the active nozzle tip (into out). */
   tip(out) {
-    const T = THREE, g = this.tools[this.current]; if (!g) return out.set(0, 0, 0);
-    const local = { vac: [0, 0.02, -0.42], wash: [0, 0.01, -0.5], weld: [0, -0.06, -0.37], paint: [0, 0.1, -0.1], shears: [0, 0, -0.36] }[this.current] || [0, 0, -0.4];
+    const g = this.tools[this.current]; if (!g) return out.set(0, 0, 0);
+    const local = TIP[this.current] || [0, 0, -0.4];
     return out.set(local[0], local[1], local[2]).applyMatrix4(g.matrixWorld);
   }
 
   update(dt, t, moving, aspect) {
-    const T = THREE; this.t = t;
+    this.t = t; this._dt = dt;
     // keep the rig inside the lower-right corner on every aspect (portrait narrows the horizontal view)
     const hf = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * aspect);
     const z = -0.62, x = Math.min(0.27, -z * Math.tan(hf) * 0.56);
@@ -221,7 +296,11 @@ export class ToolRig {
     const jx = vib * Math.sin(t * 71) * 0.0035, jy = vib * Math.sin(t * 63 + 1.3) * 0.0035;
     this.pivot.position.set(x + jx, -0.31 + breath + walk + swapY - this.kick * 0.02 + jy, z + this.kick * 0.06 + vib * 0.012);
     this.pivot.rotation.set(0.02 + this.kick * 0.25 + Math.abs(walk) * 0.5, 0.3, swapR * 0.15);
-    const sh = this.tools.shears;
-    if (sh.visible) sh.rotation.z = (0.25 + Math.max(0, Math.sin(t * 10)) * 0.25 * this.firing) * 0.2;
+    // shears: a slow idle breath, on CUT a snappy open (0.1 s) then the snip shut with a little bounce
+    if (this.tools.shears.visible) {
+      let open = 0.06 + Math.sin(t * 2.4) * 0.03;
+      if (this.snipT >= 0) { this.snipT += dt; const k = this.snipT; open = k < 0.1 ? 0.55 * (k / 0.1) : k < 0.17 ? 0.55 * (1 - (k - 0.1) / 0.07) : Math.max(0, Math.sin((k - 0.17) * 30) * 0.06 * Math.exp(-(k - 0.17) * 12)); if (k > 0.45) this.snipT = -1; }
+      this.bladeL.rotation.y = open; this.bladeR.rotation.y = -open;
+    }
   }
 }

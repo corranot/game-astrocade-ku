@@ -115,6 +115,9 @@ export class Audio {
       case 'rattle': for (let i = 0; i < 5; i++) this._noise(2200, 5, 0.12, 0.001, 0.03, i * 0.05); break;
       case 'cheer': this._noise(1400, 0.8, 0.25, 0.08, 1.0); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this._tone(f, 'triangle', 0.08, 0.02, 0.5, i * 0.05)); break;
       case 'error': this._tone(220, 'square', 0.08, 0.005, 0.15); this._tone(196, 'square', 0.08, 0.005, 0.18, 0.12); break;
+      case 'marimba': { const f = PENTA[k % PENTA.length] * (k >= PENTA.length ? 2 : 1); this._tone(f, 'sine', 0.4, 0.002, 0.28); this._tone(f * 4, 'sine', 0.1, 0.001, 0.06); this._tone(f * 10, 'sine', 0.03, 0.001, 0.03); break; } // pentatonic mallet: climbs with the combo
+      case 'giggle': for (let i = 0; i < 4; i++) this._tone(880 + i * 60 + Math.random() * 40, 'triangle', 0.08, 0.01, 0.07, i * 0.08, 1100 + i * 60); break;
+      case 'sparkle': for (let i = 0; i < 5; i++) this._tone(1567.98 * Math.pow(2, (i * 2) / 12), 'sine', 0.06, 0.002, 0.25, i * 0.045); break;
       case 'swap': this._noise(1200, 2, 0.18, 0.01, 0.2, 0, 'bandpass', 3000); break;
       default: break;
     }

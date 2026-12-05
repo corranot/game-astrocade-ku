@@ -105,6 +105,9 @@ export class DirtGrid {
     this.cleanSum = 255 * this.total; this.dirty = true;
   }
 
+  /** Centre of the largest dirty cluster (see dirtiestPoint). */
+  dirtiestPoint(block) { return dirtiestPoint(this, block); }
+
   /** Copy of the state for saving (run-length is not needed: grids are reset per park stage). */
   isClean() { return this.cleanSum >= 255 * this.total; }
 }
@@ -128,4 +131,22 @@ export function sprayUV(grid, u, v, ru, rv, amount) {
       if (nv !== old) { grid.cells[k] = nv; grid.cleanSum += nv - old; grid.dirty = true; } grid.wet[k] = 255; grid.wetActive = 1;
     }
   }
+}
+
+/**
+ * Centre of the largest dirty cluster on a grid: a coarse scan sums the grime in blocks of `block` cells, then picks
+ * the block whose 3x3 neighbourhood holds the most grime. Returns world (or UV) {x, z, dirt} or null when clean.
+ */
+export function dirtiestPoint(grid, block = 4) {
+  const { w, h, cells, valid } = grid, bw = Math.ceil(w / block), bh = Math.ceil(h / block), sum = new Float32Array(bw * bh);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i; if (valid[k]) sum[((j / block) | 0) * bw + ((i / block) | 0)] += 255 - cells[k]; }
+  let best = 0, bi = -1, bj = -1;
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+    if (sum[j * bw + i] <= 0) continue;
+    let s = 0; for (let y = Math.max(0, j - 1); y <= Math.min(bh - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(bw - 1, i + 1); x++) s += sum[y * bw + x];
+    if (s > best) { best = s; bi = i; bj = j; }
+  }
+  if (bi < 0) return null;
+  const cx = Math.min(w, (bi + 0.5) * block), cy = Math.min(h, (bj + 0.5) * block);
+  return { x: grid.x0 + (cx / w) * grid.sx, z: grid.z0 + (cy / h) * grid.sz, dirt: best / 255 };
 }
