@@ -30,67 +30,63 @@
   "adaptive": true
  },
  "before": {
-  "firstPr": 2,
-  "pr": 2,
+  "firstPr": 1,
+  "pr": 1,
   "shadows": false,
-  "buf": 1123200
+  "buf": 280800
  },
  "after": {
-  "firstPr": 2,
-  "pr": 2,
+  "firstPr": 1,
+  "pr": 1,
   "shadows": false,
-  "buf": 1123200
+  "buf": 280800
  },
- "frames": 106,
+ "frames": 277,
  "mainThreadMs": {
-  "p50": 12.1,
-  "p95": 23,
-  "max": 34.5
+  "p50": 7.3,
+  "p95": 14.2,
+  "max": 290
  },
- "longTasks": 105,
- "softwareGlFps": 8.8,
- "hitches": 61,
+ "longTasks": 23,
+ "softwareGlFps": 23,
+ "hitches": 0,
  "gpu": {
-  "callsP95": 20,
-  "trisP95": 31912,
-  "bufEnd": 1123200
+  "callsP95": 18,
+  "trisP95": 31904,
+  "bufEnd": 280800
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "FAIL",
- "why": [
-  "61 hitch(es): frame gap > 100 ms after the first 3 s",
-  "drawing buffer 1123200 px at the end > 631800 (DPR 1.5 at 360x780)",
-  "potato cold load: interactive at null ms > 5000"
- ],
+ "verdict": "PASS",
+ "why": [],
  "errors": [],
  "reference": {
   "before": {
    "hitches": 0,
    "p50": 9.4,
-   "p95": 15.5,
-   "max": 24.4
+   "p95": 21.2,
+   "max": 30.5
   },
   "after": {
    "hitches": 0,
-   "p50": 9.4,
-   "p95": 15.6,
-   "max": 22.5
+   "p50": 8.5,
+   "p95": 16.1,
+   "max": 25.8
   },
   "healthyP50": 8,
   "hostSlowdown": 1.18
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 1955,
-  "firstFrameMs": 1955,
-  "ttiMs": 2488
+  "titleMs": 1919,
+  "firstFrameMs": 1919,
+  "ttiMs": 2272
  },
  "load": {
-  "kB": 316,
-  "titleMs": 900,
-  "firstFrameMs": 2978,
-  "ttiMs": null
+  "kB": 318,
+  "titleMs": 540,
+  "firstFrameMs": 2711,
+  "ttiMs": 4161
  },
- "verdictRaw": "FAIL"
+ "verdictRaw": "PASS"
 }

@@ -1,0 +1,15 @@
+{
+  "bgm_cozy_kitchen": {
+    "animation": null,
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "description": "warm sunlit cozy kitchen bossa nova groove, playful marimba and nylon acoustic guitar melody, soft brushed percussion and gentle upright bass, cheerful relaxing cooking puzzle energy, no harsh highs, clean loopable ending",
+    "duration_secs": 34.295875,
+    "loop": true,
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M926AF7TFJCWRJ4CARBRPAHM_43678ee2-d53e-43d4-b8f9-73942e3bcb79_d73726ba-2c4c-485b-a480-178668f843c9.ogg",
+    "prompt": "warm sunlit cozy kitchen bossa nova groove, playful marimba and nylon acoustic guitar melody, soft brushed percussion and gentle upright bass, cheerful relaxing cooking puzzle energy, no harsh highs, clean loopable ending",
+    "subtype": "music",
+    "type": "audio",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M926AF7TFJCWRJ4CARBRPAHM_43678ee2-d53e-43d4-b8f9-73942e3bcb79_d73726ba-2c4c-485b-a480-178668f843c9.mp3"
+  }
+}

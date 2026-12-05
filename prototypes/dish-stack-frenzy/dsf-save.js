@@ -20,6 +20,9 @@ function extractRank(res, entries) {
   return null;
 }
 
+/** The haptic presets lib.haptics.play accepts; any other name plays nothing. */
+export const HAPTIC_PRESETS = new Set(['tick', 'tap', 'thud', 'success', 'warning', 'error']);
+
 export class SaveBridge {
   constructor() {
     this.readDone = false;
@@ -141,26 +144,32 @@ export class SaveBridge {
     return [];
   }
 
-  /** Opens host share sheet using the game's live thumbnail (intentionally passes no image parameter). */
-  /** Opens the host share sheet with an optional card image, title, description and message. */
+  /** Opens the host share sheet with an optional card image, title, description and message. If the host refuses the
+   * card image, the share goes out again without it (text, title and description only). */
   shareMoment(opts) {
     try {
       if (typeof lib !== 'undefined' && lib.share) {
         const o = {}; for (const k of ['image', 'title', 'description', 'text']) if (opts[k]) o[k] = opts[k];
-        Promise.resolve(lib.share(o)).catch(() => {});
+        const plain = () => { const t = Object.assign({}, o); delete t.image; try { return Promise.resolve(lib.share(t)).catch(() => {}); } catch (e) { return null; } };
+        let p; try { p = Promise.resolve(lib.share(o)); } catch (e) { p = Promise.reject(e); }
+        p.catch(() => (o.image ? plain() : null));
         return true;
       }
     } catch (e) { /* host share unavailable */ }
     return false;
   }
 
-  /** Optional guarded haptics (unsupported on web, never required). */
+  /** Optional guarded haptics (silent where unsupported, never required). Only Astrocade presets or a HapticEffect
+   * object pass, at most one every 50 ms. Returns true when one was played. */
   haptic(kind) {
+    if (!HAPTIC_PRESETS.has(kind) && !(kind && typeof kind === 'object')) return false;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - (this.lastHaptic || -1e9) < 50) return false;
+    this.lastHaptic = now;
     try {
-      if (typeof lib !== 'undefined' && lib.haptics && lib.haptics.play) {
-        lib.haptics.play(kind);
-      }
+      if (typeof lib !== 'undefined' && lib.haptics && typeof lib.haptics.play === 'function') { lib.haptics.play(kind); return true; }
     } catch (e) { /* web haptics unsupported */ }
+    return false;
   }
 
   dispose() {

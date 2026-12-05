@@ -1,43 +1,94 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Procedural Web Audio for Dish Stack Frenzy (no audio files): a cozy marimba/nylon bossa loop (Cmaj7-Am7-Dm7-G7,
-// 104 BPM, 122 BPM in Sparkle Fever) with shaker and bass, and synthesized ceramic foley: pentatonic stack clinks,
-// whoosh, cabinet latch, wobble rattle, soft-spill boing, shift-clear arpeggio and coin cascade.
-// Starts on the first pointerdown (browser autoplay rule); scheduled from the game loop, no timers.
+// Web Audio for Dish Stack Frenzy: the background track (asset bgm_cozy_kitchen, a seamless bossa nova loop, a little
+// faster in Sparkle Fever) plus synthesized ceramic foley: pentatonic stack clinks, whoosh, cabinet latch, wobble
+// rattle, soft-spill boing, shift-clear arpeggio and coin cascade. Starts on the first pointerdown (autoplay rule).
 
 import { SFX_PRESETS, zzfxSamples } from './audio-synth.js';
 
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
-const CHORDS = [[261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392], [293.66, 349.23, 440, 523.25], [196, 246.94, 293.66, 349.23]];
-const MELODY = [4, -1, 3, 2, -1, 4, 5, -1, 3, -1, 2, 0, -1, 1, 2, -1];
+const BGM_ID = 'bgm_cozy_kitchen', BGM_GAIN = 0.65, BGM_DUCK = 0.28, FEVER_RATE = 1.08;
 
 export class SoundEngine {
-  constructor() { this.ctx = null; this.muted = false; this.fever = false; this.nextT = 0; this.step = 0; this.duckT = 0; this.rattleT = 0; }
+  constructor() {
+    this.ctx = null; this.muted = false; this.fever = false; this.duckT = 0; this.rattleT = 0; this.disposed = false;
+    this.bgmBytes = null; this.bgmSrc = null; this.bgmEl = null; this.bgmUrl = ''; this.bgmAsked = false; this.bgmDecodeFailed = false;
+  }
+
+  /**
+   * Fetches the background track; called after the first picture, so it costs the boot nothing. Its URL comes from the
+   * asset map; offline or without the asset the game stays silent with no error. Playback starts once a gesture has
+   * made the audio context.
+   */
+  loadBgm() {
+    if (this.bgmAsked || this.disposed) return; this.bgmAsked = true;
+    let a = null; try { a = typeof lib !== 'undefined' && lib.getAsset ? lib.getAsset(BGM_ID) : null; } catch (e) { a = null; }
+    if (!a || !a.url || typeof fetch !== 'function') return;
+    this.bgmUrl = a.url;
+    fetch(a.url, { mode: 'cors' }).then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((b) => { if (this.disposed || !b) return; this.bgmBytes = b; this.startBgm(); })
+      .catch(() => { this.bgmUrl = ''; }); // offline: silent, no retry, no element that would fail again
+  }
+
+  /** Decodes and loops the track gaplessly through bgmGain -> music bus; one source at most. */
+  startBgm() {
+    const c = this.ctx; if (!c || this.disposed || this.bgmSrc || this.bgmEl || !this.bgmBytes) return;
+    const bytes = this.bgmBytes; this.bgmBytes = null;
+    const ok = (buf) => {
+      if (this.disposed || this.bgmSrc || !this.ctx) return;
+      const s = this.ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = this.fever ? FEVER_RATE : 1;
+      s.connect(this.bgmGain); s.start(this.ctx.currentTime + 0.05); this.bgmSrc = s;
+    };
+    const bad = () => { this.bgmDecodeFailed = true; this.bgmFallback(); };
+    try { const pr = c.decodeAudioData(bytes, ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
+  }
+
+  /** The track as an <audio loop> element through the same bus, only when decoding is not possible. */
+  bgmFallback() {
+    if (this.disposed || this.bgmSrc || this.bgmEl || !this.bgmUrl || !this.ctx || typeof Audio === 'undefined') return;
+    try {
+      const el = new Audio(); el.crossOrigin = 'anonymous'; el.loop = true; el.preload = 'auto'; el.src = this.bgmUrl;
+      this.ctx.createMediaElementSource(el).connect(this.bgmGain); this.bgmEl = el;
+      const p = el.play(); if (p && p.catch) p.catch(() => {});
+    } catch (e) { this.bgmEl = null; }
+  }
 
   /** Creates the audio graph on the first user gesture. */
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    if (this.disposed) return;
+    // a gesture on a visible page means the game has focus again (a blur may have muted it)
+    if (this.hidden && !(typeof document !== 'undefined' && document.hidden)) this.setHidden(false);
+    if (this.ctx) { if (this.ctx.state === 'suspended' && !this.hidden) this.ctx.resume().catch(() => {}); return; }
     const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!AC) return;
     try { this.ctx = new AC(); } catch (e) { this.ctx = null; return; }
     const c = this.ctx;
+    // Buses at full volume (music, effects, master 1.0); loudness kept safe by a glue compressor and a -1 dB limiter.
     this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4;
     this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 1;
     this.music = c.createGain(); this.music.gain.value = 1;
-    this.sfx = c.createGain(); this.sfx.gain.value = 1; // default volume is 100% for music and SFX
+    this.sfx = c.createGain(); this.sfx.gain.value = 1;
+    this.bgmGain = c.createGain(); this.bgmGain.gain.value = BGM_GAIN; this.bgmGain.connect(this.music);
     this.music.connect(this.comp); this.sfx.connect(this.comp); this.lim = c.createDynamicsCompressor(); this.lim.threshold.value = -1; this.lim.ratio.value = 20; this.lim.attack.value = 0.002; this.comp.connect(this.lim); this.lim.connect(this.master); this.master.connect(c.destination);
     const len = c.sampleRate * 0.5, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
     let s = 7; for (let i = 0; i < len; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
-    this.noiseBuf = buf; this.nextT = c.currentTime + 0.1;
+    this.noiseBuf = buf;
     if (c.state === 'suspended') c.resume().catch(() => {});
+    if (this.bgmBytes) this.startBgm(); else if (this.bgmDecodeFailed) this.bgmFallback();
   }
 
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.05); }
-  setFever(on) { this.fever = on; }
-  /** Silences everything while the page is hidden (another app, a closed tab) and picks up again when it returns. */
+  /** Sparkle Fever plays the track a little faster (1.08x), eased in and out. */
+  setFever(on) {
+    this.fever = on;
+    if (this.bgmSrc && this.ctx) this.bgmSrc.playbackRate.setTargetAtTime(on ? FEVER_RATE : 1, this.ctx.currentTime, 0.25);
+    if (this.bgmEl) this.bgmEl.playbackRate = on ? FEVER_RATE : 1;
+  }
+  /** Silences everything while the page is hidden or loses focus (another app, a closed tab) and picks up on return. */
   setHidden(h) {
-    const c = this.ctx; if (!c) return;
     this.hidden = h;
-    if (h) { if (c.state === 'running') c.suspend().then(() => { if (!this.hidden) c.resume().catch(() => {}); }).catch(() => {}); }
+    if (this.bgmEl) { if (h) this.bgmEl.pause(); else { const p = this.bgmEl.play(); if (p && p.catch) p.catch(() => {}); } }
+    const c = this.ctx; if (!c) return;
+    if (h) { if (c.state === 'running') c.suspend().then(() => { if (!this.hidden && this.ctx) c.resume().catch(() => {}); }).catch(() => {}); }
     else if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); // also iOS 'interrupted'
   }
 
@@ -55,26 +106,12 @@ export class SoundEngine {
     src.connect(f); f.connect(g); g.connect(bus); src.start(t, Math.random() * 0.3); src.stop(t + dur + 0.02);
     return f;
   }
-  marimba(f, t, gain, bus = this.music) { this.tone(f, t, 0.42, gain, 'sine', bus); this.tone(f * 3.98, t, 0.08, gain * 0.25, 'sine', bus); }
-  pluck(f, t, gain) { const c = this.ctx, o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(2600, t); lp.frequency.exponentialRampToValueAtTime(500, t + 0.5); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75); o.connect(lp); lp.connect(g); g.connect(this.music); o.start(t); o.stop(t + 0.8); }
+  marimba(f, t, gain, bus = this.sfx) { this.tone(f, t, 0.42, gain, 'sine', bus); this.tone(f * 3.98, t, 0.08, gain * 0.25, 'sine', bus); }
 
-  /** Schedules the music loop ahead of time; call every frame. */
+  /** Per-frame timers: the fanfare's music duck and the rattle cooldown. */
   update(dt) {
-    if (!this.ctx || this.ctx.state !== 'running') return;
-    const c = this.ctx, bpm = this.fever ? 122 : 104, s16 = 60 / bpm / 4;
-    if (this.duckT > 0) { this.duckT -= dt; if (this.duckT <= 0) this.music.gain.setTargetAtTime(0.34, c.currentTime, 0.2); }
     if (this.rattleT > 0) this.rattleT -= dt;
-    if (this.nextT < c.currentTime - 0.3) this.nextT = c.currentTime + 0.05;
-    while (this.nextT < c.currentTime + 0.18) {
-      const t = this.nextT, st = this.step % 16, bar = Math.floor(this.step / 16) % 4, ch = CHORDS[bar];
-      if (st === 0 || st === 8) this.tone(ch[0] / 2, t, 0.45, 0.22, 'triangle', this.music);
-      if (st === 6 || st === 14) this.tone(ch[2] / 2, t, 0.3, 0.13, 'triangle', this.music);
-      if (st === 0 || st === 3 || st === 6 || st === 10 || st === 12) ch.forEach((f, i) => this.pluck(f, t + i * 0.012, 0.055));
-      if (st % 2 === 0) this.noise(t, 0.05, st % 4 === 2 ? 0.05 : 0.025, 'highpass', 6500, this.music);
-      if (bar % 2 === 1 && st % 2 === 0) { const m = MELODY[(st / 2 + (bar === 3 ? 8 : 0)) % 16]; if (m >= 0) this.marimba(PENTA[m], t, this.fever ? 0.16 : 0.12); }
-      if (this.fever && st % 4 === 2) this.marimba(PENTA[(st + bar) % 8] * 2, t, 0.05);
-      this.nextT += s16; this.step++;
-    }
+    if (this.duckT > 0) { this.duckT -= dt; if (this.duckT <= 0 && this.bgmGain) this.bgmGain.gain.setTargetAtTime(BGM_GAIN, this.ctx.currentTime, 0.2); }
   }
 
   ok() { return this.ctx && this.ctx.state === 'running'; }
@@ -130,10 +167,17 @@ export class SoundEngine {
   coins(n = 5) { if (!this.ok()) return; const t = this.now(); for (let i = 0; i < n; i++) this.tone(1800 + i * 120, t + i * 0.05, 0.08, 0.05); }
   fanfare() {
     if (!this.ok()) return; const t = this.now();
-    this.music.gain.setTargetAtTime(0.19, t, 0.05); this.duckT = 1.3;
+    this.bgmGain.gain.setTargetAtTime(BGM_DUCK, t, 0.05); this.duckT = 1.3; // the track dips under the fanfare, then returns to 0.65
     [523.25, 659.25, 783.99].forEach((f) => this.marimba(f, t, 0.16, this.sfx));
     [783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => this.marimba(f, t + 0.12 + i * 0.08, 0.17, this.sfx));
   }
 
-  dispose() { if (this.ctx) { try { this.ctx.close(); } catch (e) { /* already closed */ } this.ctx = null; } }
+  /** Stops and releases the track and the context, so a restart never stacks two tracks. */
+  dispose() {
+    this.disposed = true; this.bgmBytes = null;
+    try { if (this.bgmSrc) { this.bgmSrc.stop(); this.bgmSrc.disconnect(); } } catch (e) { /* not started */ }
+    if (this.bgmEl) { this.bgmEl.pause(); this.bgmEl.removeAttribute('src'); try { this.bgmEl.load(); } catch (e) { /* detached */ } }
+    this.bgmSrc = null; this.bgmEl = null;
+    if (this.ctx) { try { this.ctx.close(); } catch (e) { /* already closed */ } this.ctx = null; }
+  }
 }

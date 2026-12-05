@@ -72,8 +72,15 @@ export const DEFAULT_CFG = {
   },
   quality: {
     exposure: 0.85,
-    maxDprHigh: 2, // desktop
-    maxDprTouch: 2, // phones: the 3D scene draws at the screen's sharpness up to 2x (owner: never blurry, 5 Dec)
+    // pixel ratio per tier, picked once at boot and never raised mid-play (no sudden blur): smooth 60 fps beats DPR 2
+    dprUltra: 1, // the weakest GPUs (PowerVR, Mali-4xx/G3x, Adreno 3xx-50x, software GL)
+    dprLow: 1.25, // other budget GPUs, <= 4 cores or <= 3 GB
+    dprMed: 1.5, // other phones and tablets
+    dprHigh: 2, // desktops
+    medShadowEvery: 2, // phones refresh the 512 shadow map every 2nd frame
+    emergencyFps: 28, // after emergencyAfterSec of play, two windows in a row under this step down once, one way
+    emergencyAfterSec: 4,
+    emergencyDpr: 1.15,
     lowFps: 45,
     lowFpsSec: 1.5,
     highFps: 57,
@@ -166,4 +173,29 @@ export function mult(n, cap = 14) {
   if (n <= 0) return 0;
   const t = [0, 1, 1.5, 2, 3, 4.5, 6];
   return n <= 6 ? t[n] : Math.min(cap, 6 + (n - 6) * 2);
+}
+
+/** GPU name from the renderer's own WebGL context ('' when the browser hides it); no second context is made. */
+export function gpuName(gl) {
+  try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch (err) { return ''; }
+}
+
+/** Budget mobile and software GPUs: low = cap the pixel ratio and drop shadows; ultra = the weakest, DPR 1. */
+export function lowGpu(name) {
+  const n = String(name || '');
+  return {
+    low: /Mali-(4\d\d|T[678]\d\d|G3\d|G5[127]|G68|G7[12])\b|Adreno \(TM\) (3\d\d|4\d\d|5\d\d|61[02689]|620)\b|PowerVR|\bIMG\b|SwiftShader|llvmpipe|Mesa/i.test(n),
+    ultra: /PowerVR|\bIMG\b|Mali-(4\d\d|G3\d)\b|Adreno \(TM\) (3\d\d|4\d\d|50\d)\b|SwiftShader|llvmpipe/i.test(n)
+  };
+}
+
+/**
+ * The quality tier, chosen once at boot: low (budget GPU, <= 4 cores or <= 3 GB), med (other touch devices) or high
+ * (desktop), with its pixel-ratio cap. forced (a test hook) picks the tier but keeps the GPU's ultra cap.
+ */
+export function pickTier({ gpu = '', coarse = false, cores = 4, mem = 4, forced = '' } = {}, q = DEFAULT_CFG.quality) {
+  const lg = lowGpu(gpu);
+  const quality = forced || (lg.low || cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high');
+  const dprCap = quality === 'low' ? (lg.ultra ? q.dprUltra : q.dprLow) : quality === 'med' ? q.dprMed : q.dprHigh;
+  return { quality, dprCap, ultra: lg.ultra };
 }

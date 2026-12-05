@@ -109,8 +109,11 @@ module.exports = async function steps(A) {
     await A.tapEl(sel); await A.wait(W);
   };
   await g(() => { window.__game.s.coins = 5000; });
+  // the load break may have opened an Upgrades or unlock sheet by itself (pumpSheets): tap outside it first, as a player
+  // would (a tap on Menu while it shows only closes it, the outside-tap rule)
+  if (await g(() => !!window.__game.modal)) { const o = await outsideXY('#modal'); await A.tap(o[0], o[1]); await A.wait(W); }
   await A.tapEl('#b-menu'); await A.wait(W);
-  A.check(await g(() => window.__game.modal === 'menu' && document.querySelectorAll('#modal .menu-grid .tile').length === 6), 'Menu opens with its six labelled tiles');
+  A.check(await g(() => window.__game.modal === 'menu' && document.querySelectorAll('#modal .menu-grid .tile').length === 7 && !!document.querySelector('#modal #b-reset')), 'Menu opens with its six labelled tiles plus Reset progress');
   await A.shot('menu');
   { const o = await outsideXY('#modal'); await A.wait(500); await A.tap(o[0], o[1]); await A.wait(W); A.check(await g(() => !window.__game.modal), 'a tap outside the Menu closes it'); }
   for (const [btn, kind, act] of [['#b-up', 'upgrades', '[data-a="up"]'], ['#b-sets', 'sets', '[data-a="set"]'], ['#b-kitchen', 'kitchens', '[data-a="k-buy"]']]) {
@@ -144,15 +147,15 @@ module.exports = async function steps(A) {
   await A.shot('rank');
   const sh0 = await g(() => (window.__shares || []).length);
   await A.tapEl('[data-a="share"]'); await A.wait(W);
-  A.check((await g(() => (window.__shares || []).length)) > sh0 && (await g(() => !(window.__shares || []).slice(-1)[0].image)), 'Share calls lib.share without an image');
+  A.check((await g(() => (window.__shares || []).length)) > sh0 && (await g(() => !!(window.__shares || []).slice(-1)[0].image)), 'Share calls lib.share with a picture card');
   if (await g(() => !!window.__game.modal)) { await A.tapEl('.close-btn'); await A.wait(W); }
 
   // 9. sound and language (inside the Menu, which stays open while they toggle)
   await viaMenu('#b-snd');
   A.check(await g(() => window.__game.s.muted === true), 'Sound toggles mute');
   await A.tapEl('#b-snd'); await A.wait(W);
-  for (let k = 0; k < 7 && (await g(() => document.getElementById('app').dir !== 'rtl')); k++) { await A.tapEl('#b-lang'); await A.wait(W); }
-  A.check(await g(() => document.getElementById('app').dir === 'rtl'), 'language button reaches Arabic (RTL)');
+  for (let k = 0; k < 7 && (await g(() => !document.getElementById('app').classList.contains('txt-rtl'))); k++) { await A.tapEl('#b-lang'); await A.wait(W); }
+  A.check(await g(() => document.getElementById('app').classList.contains('txt-rtl') && document.getElementById('app').dir === 'ltr'), 'language button reaches Arabic (RTL text, layout not mirrored)');
   await A.shot('arabic');
   for (let k = 0; k < 7 && (await g(() => document.documentElement.lang !== (window.__startLang || 'en'))); k++) { await A.tapEl('#b-lang'); await A.wait(W); }
   if (await g(() => !!window.__game.modal)) { await A.tapEl('.close-btn'); await A.wait(W); }
