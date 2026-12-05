@@ -76,7 +76,7 @@ export class Coaster {
     const x0 = 11.5, x1 = 14.9, z0 = 1.6, z1 = 10.4, yr = 4.4;
     // platform deck (wood) and track bed
     b.add('wood', roundBox(1.1, 0.9, z1 - z0, 0.05), M(12.1, 0.45, (z0 + z1) / 2), 0xffffff);
-    b.add('matte', roundBox(2.3, 0.8, z1 - z0, 0.05), M(13.8, 0.4, (z0 + z1) / 2), 0x8a7a6a);
+    b.add('matte', roundBox(2.3, 1.2, z1 - z0, 0.05), M(13.8, 0.6, (z0 + z1) / 2), 0x8a7a6a); // top 1.2: just under the lowest station tie (track 1.38 - 0.17), so ties sit on it and never cut into it
     // posts (turned) and brackets
     for (const x of [x0, x1]) for (const z of [z0 + 0.2, (z0 + z1) / 2, z1 - 0.2]) {
       b.add('paint', lathe([[0.16, 0], [0.16, 0.3], [0.1, 0.4], [0.09, yr - 0.4], [0.14, yr - 0.25], [0.12, yr]], 10), M(x, 0, z), 0xf4ead8);
@@ -132,13 +132,13 @@ export class Coaster {
     for (const im of this.carMeshes) { im.castShadow = true; im.boundingSphere = loop; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
     // nose cone + headlights on the lead car
     const nose = new Builder();
-    nose.add('gloss', lathe([[0.0, 0], [0.35, 0.1], [0.5, 0.35], [0.56, 0.7]], 14), M(0, 0.36, -0.98, -Math.PI / 2, 0, 0, [0.95, 0.75, 0.55]), 0xffb11f);
-    nose.add('glow', new T.SphereGeometry(0.09, 10, 8), M(-0.32, 0.5, -1.25), 0xfff6d0);
-    nose.add('glow', new T.SphereGeometry(0.09, 10, 8), M(0.32, 0.5, -1.25), 0xfff6d0);
-    nose.add('metal', new T.TorusGeometry(0.46, 0.035, 6, 18, Math.PI), M(0, 0.5, -1.0, 0, 0, 0), 0xd8b25a);
+    // lathe +y maps to -z (forward): the wide base sits flush on the car front (z -0.98), the rounded tip points ahead (z -1.5)
+    nose.add('gloss', lathe([[0.56, 0], [0.55, 0.15], [0.5, 0.35], [0.38, 0.55], [0.2, 0.66], [0.0, 0.7]], 14), M(0, 0.36, -0.98, -Math.PI / 2, 0, 0, [0.95, 0.75, 0.55]), 0xffb11f);
+    for (const x of [-0.4, 0.4]) nose.add('glow', new T.SphereGeometry(0.09, 10, 8), M(x, 0.5, -1.18), 0xfff6d0); // on the front cheeks, half out of the hull
+    nose.add('metal', new T.TorusGeometry(1, 0.06, 6, 28), M(0, 0.36, -1.0, 0, 0, 0, [0.55, 0.33, 1]), 0xd8b25a); // brass collar hugging the nose base
     this.nose = nose.finish({ gloss: mats.gloss, glow: mats.glow, metal: mats.metal }, { dynamic: true }); this.nose.matrixAutoUpdate = false;
     this.group.add(this.nose);
-    // lap bars (one per car), lowered during a ride
+    // lap bars (two per car), pivot in front of each bench: up (0.15 rad) when open, down over the laps toward +z (1.05 rad) when locked
     const bar = bake(new T.TorusGeometry(0.36, 0.04, 6, 16, Math.PI), M(0, 0, 0, 0, 0, 0), 0xd8b25a);
     this.bars = new T.InstancedMesh(bar, mats.metal, CARS * 2); this.bars.boundingSphere = loop; this.group.add(this.bars);
     this.barDown = 1; this._car = new T.Object3D();
@@ -172,7 +172,7 @@ export class Coaster {
       this.carMatrix(k, m);
       for (const im of this.carMeshes) im.setMatrixAt(k, m);
       for (let j = 0; j < 2; j++) {
-        bm.copy(m).multiply(new T.Matrix4().compose(new T.Vector3(0, 0.74, j ? 0.16 : -0.72), new T.Quaternion().setFromEuler(new T.Euler(-1.4 + this.barDown * 0.5, 0, 0)), new T.Vector3(1, 1, 1)));
+        bm.copy(m).multiply(new T.Matrix4().compose(new T.Vector3(0, 0.74, j ? 0.16 : -0.72), new T.Quaternion().setFromEuler(new T.Euler(0.15 + this.barDown * 0.9, 0, 0)), new T.Vector3(1, 1, 1)));
         this.bars.setMatrixAt(k * 2 + j, bm);
       }
       if (k === 0) { this.nose.matrix.copy(m); this.nose.matrixWorldNeedsUpdate = true; }

@@ -34,9 +34,9 @@ export class NightLights {
     }
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); sg.setAttribute('phase', new T.BufferAttribute(sa, 1));
     this.starMat = new T.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uN: { value: 0 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
-      vertexShader: 'attribute float phase; uniform float uT; varying float vA; void main(){ vA = 0.55 + 0.45 * sin(uT * 2.0 + phase * 7.0); vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = (1.6 + fract(phase) * 1.8); gl_Position = projectionMatrix * mv; gl_Position.z = gl_Position.w * 0.99998; }',
-      fragmentShader: 'uniform float uN; varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float d = 1.0 - smoothstep(0.1, 0.5, length(c)); gl_FragColor = vec4(vec3(1.0, 0.96, 0.88) * vA, d * uN); }',
+      uniforms: { uT: { value: 0 }, uN: { value: 0 }, uDpr: { value: 1 } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+      vertexShader: 'attribute float phase; uniform float uT; uniform float uDpr; varying float vA; void main(){ vA = 0.55 + 0.45 * sin(uT * 2.0 + phase * 7.0); vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = (1.8 + fract(phase) * 2.0) * uDpr; gl_Position = projectionMatrix * mv; gl_Position.z = gl_Position.w * 0.99998; }',
+      fragmentShader: 'uniform float uN; varying float vA; void main(){ vec2 c = gl_PointCoord - 0.5; float d = 1.0 - smoothstep(0.1, 0.5, length(c)); gl_FragColor = vec4(vec3(1.0, 0.96, 0.88) * vA, d * uN);\n#include <colorspace_fragment>\n}',
     });
     this.stars = new T.Points(sg, this.starMat); this.stars.frustumCulled = false; this.stars.visible = false; scene.add(this.stars);
     // searchlights: long additive cones from two bases behind the entrance

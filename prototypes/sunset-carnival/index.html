@@ -1,5 +1,4 @@
 <!doctype html>
-<!-- PROTOTYPE - NOT FOR PRODUCTION -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -59,7 +58,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .sb.on{background:linear-gradient(180deg,#ffb23a,#ff7a3a);border-color:#fff2c4}
 .sb:active{transform:scale(.94)}
 /* paint palette (left, mid) */
-.pal{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:calc(var(--m) + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:var(--g);padding:calc(var(--u)*6);border-radius:calc(var(--u)*16);background:var(--glass);border:calc(var(--u)*1.5) solid rgba(255,255,255,.35)}
+.pal{position:absolute;top:44%;transform:translateY(-50%);inset-inline-start:calc(var(--m) + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:var(--g);padding:calc(var(--u)*6);border-radius:calc(var(--u)*16);background:var(--glass);border:calc(var(--u)*1.5) solid rgba(255,255,255,.35)}
 .sw{width:calc(var(--u)*44);height:calc(var(--u)*44);border-radius:50%;border:calc(var(--u)*3) solid rgba(255,255,255,.55);box-shadow:inset 0 calc(var(--u)*-4) calc(var(--u)*6) rgba(0,0,0,.25)}
 .sw.on{border-color:#fff;box-shadow:0 0 0 calc(var(--u)*3) var(--gold),inset 0 calc(var(--u)*-4) calc(var(--u)*6) rgba(0,0,0,.25)}
 .palname{font-size:calc(var(--u)*11);text-align:center;max-width:calc(var(--u)*44);line-height:1.1;overflow:hidden}
@@ -316,7 +315,7 @@ button.warn{background-image:linear-gradient(180deg,#ff6a5a,#c2304a)!important;b
 /* ---- round 2 layout: 2-column palette, 2x3 side cluster under the HUD rows, scrolling sheets, decor carousel ---- */
 .top{grid-template-columns:calc(var(--u)*84) minmax(0,1fr) minmax(calc(var(--u)*84),max-content)} /* menu fixed, cash only as wide as its digits: the goal gets the rest */
 .row2{grid-template-columns:minmax(calc(var(--u)*84),max-content) minmax(0,1fr) calc(var(--u)*100)}
-.pal{display:grid;grid-template-columns:repeat(2,auto);gap:calc(var(--u)*6);align-content:start;max-height:calc(100% - var(--h)*2 - var(--u)*190);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.pal{display:grid;grid-template-columns:repeat(2,auto);gap:calc(var(--u)*4);align-content:start;max-height:calc(100% - var(--h)*2 - var(--u)*190);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .pal::-webkit-scrollbar{display:none}
 .palname{max-width:calc(var(--u)*54)}
 .side{top:calc(var(--m) + var(--h)*2 + var(--g)*3 + env(safe-area-inset-top,0px));display:grid;grid-template-columns:repeat(2,auto);gap:calc(var(--u)*6);max-height:calc(100% - var(--m) - var(--h)*2 - var(--g)*3 - var(--m) - var(--u)*112 - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
@@ -349,11 +348,13 @@ button.warn{background-image:linear-gradient(180deg,#ff6a5a,#c2304a)!important;b
 .ftue .card{border-color:transparent;background-image:linear-gradient(var(--glass),var(--glass)),linear-gradient(110deg,#ffe066,#ff9a3a,#fff6c4,#ffe066);background-origin:border-box;background-clip:padding-box,border-box;background-size:100% 100%,300% 100%;animation:sc-shim 2.4s linear infinite;padding-top:calc(var(--u)*14)}
 @keyframes sc-shim{from{background-position:0 0,0 0}to{background-position:0 0,300% 0}}
 .ftue .card .fbadge{position:absolute;top:calc(var(--u)*-1);inset-inline-start:calc(var(--u)*12);padding:0 calc(var(--u)*8);border-radius:0 0 calc(var(--u)*8) calc(var(--u)*8);background:#ffe066;color:#3a1600;font-size:calc(var(--u)*10);line-height:1.5;direction:ltr;unicode-bidi:isolate}
-.ftue .card .frew{flex:0 0 auto;padding:0 calc(var(--u)*6);border-radius:calc(var(--u)*8);background:rgba(125,255,179,.16);border:calc(var(--u)*1.5) solid #7dffb3;color:#7dffb3;font-size:calc(var(--u)*12);line-height:1.6;direction:ltr}
+.ftue .card .frew{position:absolute;top:calc(var(--u)*-1);inset-inline-end:calc(var(--u)*12);padding:0 calc(var(--u)*8);border-radius:0 0 calc(var(--u)*8) calc(var(--u)*8);background:#7dffb3;color:#063a22;font-size:calc(var(--u)*10);line-height:1.5;direction:ltr;unicode-bidi:isolate} /* mirrors the step badge on the other top corner: the text gets the full width */
 .ftue .card .frew[hidden],.ftue .card .st{display:none}
 #ctx-lost .lbl{font-size:16px;font-weight:700;text-align:center;padding:0 16px}
 @media (prefers-reduced-motion:reduce){.partyfx,.ftue .card,.party.full{animation:none}}
 /* round 2: FTUE golden ring on the button to press, weld-complete ring flash */
+.ftue.topcard .card{bottom:auto;top:calc(var(--m) + var(--h) + var(--g) + env(safe-area-inset-top,0px))}
+.r2 .ftue.topcard .card{top:calc(var(--m) + var(--h)*2 + var(--g)*2 + env(safe-area-inset-top,0px))} /* below the second HUD row when it shows */
 .fhl{position:relative;box-shadow:0 0 0 calc(var(--u)*3) #ffd23a,0 0 calc(var(--u)*14) rgba(255,210,58,.85)!important;animation:fhl 1s ease-in-out infinite}
 @keyframes fhl{50%{box-shadow:0 0 0 calc(var(--u)*5) #fff2b0,0 0 calc(var(--u)*22) rgba(255,210,58,1)}}
 .abtn.wdone .ring{background:conic-gradient(#ffffff 100%,transparent 0);animation:wdone .42s ease-out}

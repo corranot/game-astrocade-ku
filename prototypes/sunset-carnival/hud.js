@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // DOM HUD on one 8-unit grid: Menu | goal pill (+ progress) | Hint / cash / run timer, a rating + rush row, the
 // tycoon side column (Shop, Decor, Night, Photo, Ride, Vault), the paint palette, the labelled action button with a
 // hold ring, crosshair, hint pill (max 2 lines), toasts, floating +$ pops, the hero-to-goal edge arrow, the
@@ -57,7 +56,7 @@ export class HUD {
   constructor(ui, onTap) {
     this.ui = ui; this.onTap = onTap; this.offs = []; this.texts = [];
     // listeners of rebuilt controls live in scoped lists that are freed when their panel, palette or bar is rebuilt
-    this._modalOffs = []; this._palOffs = []; this._subOffs = []; this._barOffs = []; this._polOffs = [];
+    this._modalOffs = []; this._mheadOffs = []; this._palOffs = []; this._subOffs = []; this._barOffs = []; this._polOffs = [];
     ui.innerHTML = `
 <div class="goldaura" hidden></div>
 <div class="safe" id="h-safe">
@@ -204,7 +203,7 @@ export class HUD {
   setTimer(s) { if (this.el.timerv.textContent !== s) this.el.timerv.textContent = s; }
   setRating(r) { this.el.ratev.textContent = r.toFixed(1); }
   setRush(text) { this.el.rush.hidden = !text; this.el.aura.hidden = !text; if (text) this.el.rushv.textContent = text; }
-  showRow2(on) { this.el.row2.hidden = !on; }
+  showRow2(on) { this.el.row2.hidden = !on; this.ui.classList.toggle('r2', !!on); }
   showSide(on) { const s = this.el.side; if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); } s.hidden = !on; this.ui.classList.toggle('sideon', !!on); }
   setNightBtn(isNight) { const b = this.el.night; b.querySelector('.ico').outerHTML = ico(isNight ? 'day' : 'night'); b.querySelector('.lbl').setAttribute('data-t', isNight ? 'b_day' : 'b_night'); b.querySelector('.lbl').textContent = t(isNight ? 'b_day' : 'b_night'); }
   setBadge(el, on) { el.classList.toggle('badge', !!on); }
@@ -322,13 +321,13 @@ export class HUD {
     bg.innerHTML = `<div class="modal" role="dialog"><div class="mhead"><div class="mtitle">${t(titleKey)}</div>${cash}<button class="cbtn" id="m-close">${ico('close')}<span class="lbl">${t('b_close')}</span></button></div><div class="mbody"></div></div>`;
     this.ui.appendChild(bg); this.modalEl = bg; this.modalClose = onClose; this.ui.classList.add('mopen');
     body(bg.querySelector('.mbody'));
-    this.tap(bg.querySelector('#m-close'), () => this.closeModal());
+    this.tap(bg.querySelector('#m-close'), () => this.closeModal(), 'mhead');
     this.outside(bg, bg.querySelector('.modal'), () => this.closeModal());
     return () => this.closeModal();
   }
   /** Updates the cash badge in an open sheet's header. */
   setModalCash(n) { const c = this.modalEl && this.modalEl.querySelector('#m-cash'); if (c) c.textContent = fmtCash(n); }
-  closeModal() { this.clearScope('modal'); if (this.modalEl) { this._fadeOut(this.modalEl); this.modalEl = null; this.ui.classList.remove('mopen'); const f = this.modalClose; this.modalClose = null; if (f) f(); } }
+  closeModal() { this.clearScope('modal'); this.clearScope('mhead'); if (this.modalEl) { this._fadeOut(this.modalEl); this.modalEl = null; this.ui.classList.remove('mopen'); const f = this.modalClose; this.modalClose = null; if (f) f(); } }
   /**
    * Tap outside a panel closes it. It closes on the press (so a finger whose lift never comes still closes it), and
    * that same finger's lift and click are then swallowed, so nothing under the panel fires from the same tap. A new
@@ -352,6 +351,6 @@ export class HUD {
     bg.classList.add('out'); setTimeout(() => bg.remove(), RM ? 0 : 200);
   }
   get modalOpen() { return !!this.modalEl; }
-  dispose() { this.disposed = true; cancelAnimationFrame(this.raf); for (const f of this.offs) f(); for (const sc of ['modal', 'pal', 'sub', 'bar', 'pol']) this.clearScope(sc); this.ui.innerHTML = ''; }
+  dispose() { this.disposed = true; cancelAnimationFrame(this.raf); for (const f of this.offs) f(); for (const sc of ['modal', 'mhead', 'pal', 'sub', 'bar', 'pol']) this.clearScope(sc); this.ui.innerHTML = ''; }
 }
 export { fmtCash };

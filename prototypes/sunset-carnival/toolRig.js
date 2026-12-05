@@ -19,7 +19,7 @@ export class Particles {
     this.mat = new T.ShaderMaterial({
       uniforms: { uTex: { value: tex }, uScale: { value: 400 } }, transparent: true, depthWrite: false, blending: additive ? T.AdditiveBlending : T.NormalBlending, toneMapped: false,
       vertexShader: 'attribute float size; attribute float alpha; varying vec3 vC; varying float vA; uniform float uScale; void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); vA = alpha * smoothstep(0.5, 1.7, -mv.z); gl_PointSize = size * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform sampler2D uTex; varying vec3 vC; varying float vA; void main(){ vec4 t = texture2D(uTex, gl_PointCoord); if (t.a * vA < 0.01) discard; gl_FragColor = vec4(vC * t.rgb, t.a * vA); }',
+      fragmentShader: 'uniform sampler2D uTex; varying vec3 vC; varying float vA; void main(){ vec4 t = texture2D(uTex, gl_PointCoord); if (t.a * vA < 0.01) discard; gl_FragColor = vec4(vC * t.rgb, t.a * vA * 0.9);\n#include <colorspace_fragment>\n}',
       vertexColors: true,
     });
     this.points = new T.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 5; this.points.visible = false; scene.add(this.points);
@@ -62,12 +62,28 @@ export class Particles {
 
 const TOOLS = ['vac', 'wash', 'weld', 'paint', 'shears'];
 /** Nozzle tips in each tool's own frame: the water leaves from inside the washer nozzle, the paint flush with the cap. */
-export const TIP = { vac: [0, 0.02, -0.42], wash: [0, 0.01, -0.49], weld: [0, -0.06, -0.37], paint: [0, 0.1, -0.09], shears: [0, 0, -0.36] };
+/**
+ * Yaw/pitch (Euler YXZ) that put the nozzle line exactly through the target (tx, ty, tz) in the hand's frame.
+ * The nozzle points down -z from its tip tl; the tip's side/up offset turns with the tool, so it is solved by a few
+ * fixed-point steps (the barrel length lies along the line and never bends it). Pure math, unit-tested.
+ */
+export function aimAngles(tx, ty, tz, tl, iters = 4) {
+  let yaw = 0, pitch = 0;
+  for (let i = 0; i < iters; i++) {
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+    // R = Ry(yaw) * Rx(pitch) applied to the tip's lateral offset (tl.x, tl.y, 0)
+    const ox = tl[0] * cy + tl[1] * sp * sy, oy = tl[1] * cp, oz = -tl[0] * sy + tl[1] * sp * cy;
+    let dx = tx - ox, dy = ty - oy, dz = tz - oz; const n = Math.hypot(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
+    yaw = Math.max(-1.15, Math.min(1.15, Math.atan2(-dx, -dz))); pitch = Math.max(-0.95, Math.min(1.05, Math.asin(Math.max(-1, Math.min(1, dy)))));
+  }
+  return { yaw, pitch };
+}
+export const TIP = { vac: [0, 0.02, -0.42], wash: [0, 0.01, -0.49], weld: [0, -0.045, -0.39], paint: [0, 0.1, -0.09], shears: [0, 0, -0.36] };
 
 export class ToolRig {
   constructor(camera, mats, tex) {
     const T = THREE; this.camera = camera; this.mats = mats; this.tex = tex;
-    this.pivot = new T.Group(); this.pivot.scale.setScalar(0.82); camera.add(this.pivot);
+    this.pivot = new T.Group(); this.pivot.scale.setScalar(0.72); camera.add(this.pivot);
     this.tools = {}; this.current = 'vac'; this.swapT = 1; this.pending = null; this.t = 0; this.kick = 0; this.firing = 0; this.bob = 0;
     this.kitMat = kitMaterial(mats.gloss); // lit parts of a tool share one draw (glow stays unlit)
     const mk = (fn) => { const b = new Builder(); fn(b); b.kit(['metal', 'gloss', 'matte', 'rubber']); const g = b.finish({ kit: this.kitMat, glow: mats.glow, can: mats.gloss }, { cast: false, receive: false, dynamic: true }); g.visible = false; this.pivot.add(g); for (const c of g.children) { c.renderOrder = 10; } return g; };
@@ -91,8 +107,8 @@ export class ToolRig {
       b.add('metal', lathe([[0.035, 0], [0.02, 0.025], [0.01, 0.04]], 10), M(0.06, -0.06, -0.0, -Math.PI / 2, 0, 0), 0xd8b25a);
       b.add('gloss', roundBox(0.065, 0.065, 0.06, 0.02), M(0, -0.02, -0.04), 0xff5a2a);
       b.add('metal', sweep([[0, -0.02, -0.07], [0, -0.01, -0.2], [0, -0.04, -0.3]], 0.018, 8), null, 0xc87a3a);
-      b.add('metal', lathe([[0.022, 0], [0.026, 0.04], [0.012, 0.07]], 10), M(0, -0.045, -0.31, -Math.PI / 2 - 0.3, 0, 0), 0xd8b25a);
-      b.add('glow', new T.SphereGeometry(0.012, 8, 6), M(0, -0.06, -0.37), 0x9fe6ff);
+      b.add('metal', lathe([[0.022, 0], [0.026, 0.04], [0.012, 0.07]], 10), M(0, -0.045, -0.31, -Math.PI / 2, 0, 0), 0xd8b25a); // straight along the barrel (-z)
+      b.add('glow', new T.SphereGeometry(0.012, 8, 6), M(0, -0.045, -0.39), 0x9fe6ff); // electrode = TIP.weld
     });
     this.tools.paint = mk((b) => {
       b.add('can', new T.CylinderGeometry(0.055, 0.055, 0.2, 16), M(0, -0.03, 0.04), 0xffffff);
@@ -218,9 +234,8 @@ export class ToolRig {
       if (this._aimOn) {
         // target in the hand's frame; aim from the nozzle's own line (its side/up offset from the tool axis removed)
         const lv = this.pivot.worldToLocal(this._lv.copy(this._aimP)), tl = TIP[this.current] || TIP.vac;
-        lv.x -= tl[0]; lv.y -= tl[1]; lv.normalize();
-        const yaw = Math.max(-1.15, Math.min(1.15, Math.atan2(-lv.x, -lv.z))), pitch = Math.max(-0.95, Math.min(1.05, Math.asin(Math.max(-1, Math.min(1, lv.y)))));
-        q.setFromEuler(this._ae.set(pitch, yaw, 0, 'YXZ'));
+        const a = aimAngles(lv.x, lv.y, lv.z, tl);
+        q.setFromEuler(this._ae.set(a.pitch, a.yaw, 0, 'YXZ'));
       } else q.identity();
       // close to the aim: lock on (no lag while the camera turns); far: swing over in a few frames, never a snap
       const ang = g.quaternion.angleTo(q);
@@ -282,7 +297,7 @@ export class ToolRig {
     this.t = t; this._dt = dt;
     // keep the rig inside the lower-right corner on every aspect (portrait narrows the horizontal view)
     const hf = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * aspect);
-    const z = -0.62, x = Math.min(0.27, -z * Math.tan(hf) * 0.56);
+    const z = -0.5, x = Math.min(0.27, -z * Math.tan(hf) * 0.56); // compact: clear of near walls and booths, past camera.near
     this.bob += (moving ? dt * 9 : 0);
     const breath = Math.sin(t * 2.1) * 0.008, walk = moving ? Math.sin(this.bob) * 0.012 : 0;
     this.kick = Math.max(0, this.kick - dt * 6);

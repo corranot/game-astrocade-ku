@@ -86,7 +86,7 @@ export class Ambient {
     // --- gulls (body + two wings each)
     const gb = new Builder(); gb.add('g', lathe([[0, 0], [0.09, 0.12], [0.07, 0.42], [0, 0.55]], 6), M(0, 0, 0, Math.PI / 2, 0, 0), 0xf6f2ea);
     this.gullBody = new T.InstancedMesh(gb.geometry('g'), mats.matte, 3);
-    const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute([0, 0, -0.1, 0.62, 0.05, 0.05, 0, 0, 0.16, 0.62, 0.05, 0.05, 0, 0, -0.1, 0, 0, 0.16], 3)); wg.computeVertexNormals();
+    const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute([0, 0, -0.1, 0.62, 0.05, 0.05, 0, 0, 0.16], 3)); wg.computeVertexNormals(); // one triangle, DoubleSide shades the underside (a reversed twin on the same plane z-fought)
     this.gullWing = new T.InstancedMesh(wg, new T.MeshStandardMaterial({ color: 0xeeeae2, side: T.DoubleSide, roughness: 0.9 }), 6);
     for (const im of [this.gullBody, this.gullWing]) { im.frustumCulled = false; scene.add(im); }
     this._o = new T.Object3D(); this._m = new T.Matrix4();
