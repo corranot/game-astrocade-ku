@@ -1,52 +1,50 @@
 {
  "game": "kitty-winter-skate",
  "gate": "findings",
- "commit": "b7cd349+dirty",
- "at": "2026-12-04T21:19:58.448Z",
+ "commit": "9b8a1d1+dirty",
+ "at": "2026-12-05T02:38:11.767Z",
  "startTaps": 1,
- "fail": [
-  "coast: hero still moving 800 ms after the thumb lifted (limit 600 ms; 2.18 units after the lift vs 17.59 during the 1.2 s hold)"
- ],
+ "fail": [],
  "warn": [],
  "na": [
   "herodraw: no plan.heroMesh",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 23.2,
- "hudCover": 0.197,
+ "groundLumaStdev": 26,
+ "hudCover": 0.193,
  "hero": {
   "start": {
    "world": [
-    -24,
+    -25.08710035807074,
     0,
-    -48
+    -48.5149698316644
    ],
-   "dist": 9.76,
+   "dist": 9.59,
    "sx": 180,
-   "sy": 519,
+   "sy": 521,
    "behind": false
   },
   "after2s": {
    "world": [
-    -24,
+    -25.08710035807074,
     0,
-    -48
+    -48.5149698316644
    ],
-   "dist": 9.76,
+   "dist": 9.59,
    "sx": 180,
-   "sy": 519,
+   "sy": 521,
    "behind": false
   }
  },
  "idleDrift": 0,
- "coastMs": 800,
- "heldTravel": 17.59,
+ "coastMs": 512,
+ "heldTravel": 13.72,
  "travelAfterLift": 2.18,
  "sandbox": {
   "tiers": [
    {
     "name": "boot",
-    "frames": 19,
+    "frames": 24,
     "err": null
    }
   ],
@@ -54,8 +52,6 @@
   "crossOrigin": true
  },
  "errors": [],
- "verdict": "FAIL",
- "why": [
-  "coast: hero still moving 800 ms after the thumb lifted (limit 600 ms; 2.18 units after the lift vs 17.59 during the 1.2 s hold)"
- ]
+ "verdict": "PASS",
+ "why": []
 }

@@ -131,7 +131,7 @@ class KittySkateApp {
     this.did = { move: false, trick: false, grind: false }; this.comboShowT = 0; this.lastTrick = ''; this.rank = null;
     this.stick = null; this.keys = {}; this.press = { jump: false, grind: false, boost: false }; this.grindHold = null;
     this.modalKind = null; this.frame = 0; this.fpsT = 0; this.fpsN = 0; this.time = 0; this.acc = 0; this.weekT = 0;
-    this.camYaw = SPAWN.yaw; this.prevYaw = 0; this.goalT = null;
+    this.camYaw = SPAWN.yaw; this.prevYaw = 0; this.goalT = null; this.camPitch = cfg.camera.pitch; this.camDrag = null; this.camManualT = -1e9;
     this.juice = new JuiceDirector({ maxTranslate: 0.3, maxRoll: 0, traumaDecay: 2.2 }); this.reduced = prefersReducedMotion();
     this.coinSpring = new SecondOrderSpring(2.2, 1, 0, 0); this.flyPend = 0; this.coinShown = -1;
 
@@ -167,7 +167,7 @@ class KittySkateApp {
     const bootT0 = performance.now();
     this.W = makeWorld();
     this.park = new SnowPark(this.scene, this.W, this.quality, L.haloOpacity);
-    this.ghosts = new GhostSkaters(this.scene, this.W);
+    this.ghosts = new GhostSkaters(this.scene, this.W, this.quality === 'low' ? 4 : 6); // NPC riders: 4 on the low tier
     this.sk = createSkater(SPAWN);
     this.skater = new Skater(this.scene, this.s.equipped);
     { // contact shadow under the skater for tiers without sun shadows: fourteen stacked faint discs in one mesh (darker in the
@@ -179,11 +179,14 @@ class KittySkateApp {
       this.blob.frustumCulled = false; this.blobM = new T3.Matrix4(); this.blob.visible = false; this.scene.add(this.blob);
     }
     this.vfx = new VFX(this.scene, this.quality);
-    if (this.quality !== 'high') { this.park.pines.castShadow = false; this.ghosts.coatMesh.castShadow = this.ghosts.bodyMesh.castShadow = false; }
+    if (this.quality !== 'high') this.park.pines.castShadow = false;
+    this.ghosts.setShadows(this.quality === 'high');
+    this.ghosts.onGrind = (x, y, z, yaw) => { if (this.frame % 2 === 0 && this.camera.position.distanceToSquared(this.v3g.set(x, y, z)) < 625) this.vfx.grind(x, y, z, yaw); }; // sparks only near the lens
     this.vfx.groundY = groundYAt;
+    const gb = {}; this.vfx.guideY = (x, z, y) => Math.max(groundYAt(x, z), sampleGround(this.W, x, z, y + 0.6, gb).y);
     this.audio = new SoundEngine();
     this.mods = playerMods(this.s);
-    this.v3 = new T3.Vector3(); this.camPos = new T3.Vector3(SPAWN.x, SPAWN.y + 5, SPAWN.z - 9); this.camLook = new T3.Vector3(SPAWN.x, SPAWN.y + 1, SPAWN.z + 3);
+    this.v3 = new T3.Vector3(); this.v3g = new T3.Vector3(); this.camPos = new T3.Vector3(SPAWN.x, SPAWN.y + 5, SPAWN.z - 9); this.camLook = new T3.Vector3(SPAWN.x, SPAWN.y + 1, SPAWN.z + 3);
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
 
     this.buildHud();
@@ -194,7 +197,7 @@ class KittySkateApp {
     // already smooth instead of stepping down after a slow warm-up; a fast window later wins shadows back (adaptQuality)
     if (this.quality !== 'low' && this.bootMs > cfg.quality.potatoBootMs) { // a slow build on a GPU we did not know: low tier before the first frame
       this.quality = 'low'; this.dprCap = Math.min(this.dprCap, 1.25); this.renderer.shadowMap.enabled = false; this.sun.castShadow = false;
-      this.park.pines.castShadow = false; this.ghosts.coatMesh.castShadow = this.ghosts.bodyMesh.castShadow = false; this.vfx.setTier('low');
+      this.park.pines.castShadow = false; this.ghosts.setShadows(false); this.ghosts.setCount(4); this.vfx.setTier('low');
       (this.qLog = []).push({ t: 0, k: 'probe-floor', boot: Math.round(this.bootMs) });
     }
     // low: Lambert and lite snow from the start (compiled once, never swapped mid-play); med: lite snow unless a flagship GPU
@@ -316,21 +319,20 @@ class KittySkateApp {
   <button id="btn-grind">${svg('rail')}<span class="t"></span></button>
   <button id="btn-jump">${svg('up')}<span class="t"></span></button>
 </div>
-<div class="combo" id="combo" hidden><div class="tn"></div><div class="tc num"></div></div>
+<div class="combo" id="combo" hidden><div class="tn"></div></div>
 <div class="toast" id="toast" hidden><span class="tico"></span><span class="tt"></span><button class="sh" id="btn-share-t" hidden></button></div>
 <div class="stick" id="stick" hidden><div class="stick-knob"></div></div>
 <div class="tag" hidden></div><div class="tag" hidden></div><div class="tag" hidden></div>
-<div class="edge" id="edge" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#ffca28" stroke="#fff" stroke-width="3"/><path d="M13 13l11 7-11 7z" fill="#102b46"/></svg></div>
 <div class="ftue-layer" id="ftue" hidden><div class="ftue-ring"></div><div class="ftue-guide"><span class="ftue-tap"></span><span class="ftue-tap t2"></span><svg class="ftue-hand" viewBox="0 0 48 52" aria-hidden="true"><path d="M18 6a4 4 0 0 1 8 0v14h1a4 4 0 0 1 7 1.5h.5a4 4 0 0 1 7 2.5v10c0 8-5 14-13 14h-3c-5 0-8-3-10-7l-6.5-10.5a3.6 3.6 0 0 1 5.8-4.2L18 30z"/><path class="cuff" d="M17 41l15 0" /></svg></div><div class="ftue-card"><span class="st num"></span><span class="tx"></span><button class="ftue-skip" id="btn-skip"></button></div><div class="ftue-nice" aria-hidden="true"></div></div>
 <div class="stick-rest" id="stick-rest" aria-hidden="true"><i></i></div>
-<div class="idle-hint" id="idle-hint" hidden><div class="hint-spot"><span class="hint-go"></span></div><div class="hint-stick"><i class="hint-knob"></i><svg class="hint-hand" viewBox="0 0 48 52" aria-hidden="true"><path d="M18 6a4 4 0 0 1 8 0v14h1a4 4 0 0 1 7 1.5h.5a4 4 0 0 1 7 2.5v10c0 8-5 14-13 14h-3c-5 0-8-3-10-7l-6.5-10.5a3.6 3.6 0 0 1 5.8-4.2L18 30z"/><path class="cuff" d="M17 41l15 0" /></svg><span class="hint-say"></span></div></div>
+<div class="idle-hint" id="idle-hint" hidden><div class="hint-stick"><i class="hint-knob"></i><svg class="hint-hand" viewBox="0 0 48 52" aria-hidden="true"><path d="M18 6a4 4 0 0 1 8 0v14h1a4 4 0 0 1 7 1.5h.5a4 4 0 0 1 7 2.5v10c0 8-5 14-13 14h-3c-5 0-8-3-10-7l-6.5-10.5a3.6 3.6 0 0 1 5.8-4.2L18 30z"/><path class="cuff" d="M17 41l15 0" /></svg><span class="hint-say"></span></div></div>
 <div id="modal-root"></div><div id="fly-root"></div>`;
     const q = (sel) => h.querySelector(sel);
     this.el = {
       coins: q('#p-coins'), frenzy: q('#p-frenzy'), goal: q('#goal .goal-t'), meow: q('#meow'),
       quests: q('#btn-quests'), gear: q('#btn-gear'), opts: q('#btn-opts'), boost: q('#btn-boost'), grind: q('#btn-grind'),
       jump: q('#btn-jump'), combo: q('#combo'), fly: q('#fly-root'), toast: q('#toast'), shareT: q('#btn-share-t'), stick: q('#stick'), knob: q('.stick-knob'),
-      tags: [...h.querySelectorAll('.tag')], boostFill: q('#btn-boost .fill'), edge: q('#edge'), ftue: q('#ftue'), skip: q('#btn-skip'), idle: q('#idle-hint'), rest: q('#stick-rest'), modal: q('#modal-root')
+      tags: [...h.querySelectorAll('.tag')], boostFill: q('#btn-boost .fill'), ftue: q('#ftue'), skip: q('#btn-skip'), idle: q('#idle-hint'), rest: q('#stick-rest'), modal: q('#modal-root')
     };
     this.txt = new Map();
   }
@@ -387,9 +389,9 @@ class KittySkateApp {
     e.boost.classList.toggle('ready', sk.boost >= 1); e.boost.classList.toggle('low', sk.boost < 0.25);
     // combo banner
     const live = comboPreview(sk, this.cfg.scoring.comboMultCap, this.mods.frenzy);
-    const show = live > 0 || this.comboShowT > 0;
+    const show = this.comboShowT > 0; // a small trick name only: no multiplier box, no points or coins text in play
     e.combo.hidden = !show;
-    if (show) { const tier = live > 0 ? (sk.combo.uniq >= 6 ? '3' : sk.combo.uniq >= 3 ? '2' : '1') : 'b'; if (e.combo.dataset.t !== tier) e.combo.dataset.t = tier; this.setT(e.combo.querySelector('.tn'), this.lastTrick); this.setT(e.combo.querySelector('.tc'), live > 0 ? `×${Math.max(1, sk.combo.uniq)} · ${fmt(live)}` : this.bankText || ''); }
+    if (show) { const tier = live > 0 ? (sk.combo.uniq >= 6 ? '3' : sk.combo.uniq >= 3 ? '2' : '1') : 'b'; if (e.combo.dataset.t !== tier) e.combo.dataset.t = tier; this.setT(e.combo.querySelector('.tn'), this.lastTrick); }
     this.tickShareAsk();
     // toast
     if (!this.modalKind && this.toastQ.length) { const q = this.toastQ; this.toastQ = []; for (const m of q) this.showToast(m.text, m.cool, m.share, m.dur, m.pri, m.icon); }
@@ -505,39 +507,50 @@ class KittySkateApp {
     }, true);
     const R = this.root, e = this.el;
     const unlock = () => this.audio.unlock();
+    // Two fingers at once: the stick (lower-left zone only) and a camera swipe (anywhere else that is not a button) each
+    // follow their own pointer id. A new touch replaces the stick only when it lands in the stick zone or reuses the
+    // stick's id (the app's lost-lift case); an empty-area tap never jumps (JUMP is the button).
     const dn = (ev) => {
-      unlock(); this.idleT = 0;
-      // any new press ends a tracked grind hold and a stick from the same (or a lost) finger
+      unlock(); this.idleT = 0; this.lastDownId = ev.pointerId;
+      // any new press ends a tracked grind hold from the same (or a lost) finger
       if (this.grindHold && ev.pointerId === this.grindHold.id && !ev.target.closest('#btn-grind')) this.grindHold = null;
-      // same finger id, or a stick that has not moved for a while (a lost finger in held mode) ends on any new press
-      if (this.stick && (ev.pointerId === this.stick.id || this.time - this.stick.lastMove > 1.2)) this.endStick();
+      if (this.stick && ev.pointerId === this.stick.id) this.endStick(); // same id: that finger lifted without telling us
+      if (this.camDrag && ev.pointerId === this.camDrag.id) this.endCamDrag();
       if (this.modalKind || ev.target.closest('button') || this.edit) return;
       const rc = this.rootRc, x = ev.clientX - rc.left, y = ev.clientY - rc.top; // cached on resize: no forced layout per touch
-      const joy = x < rc.width * 0.55; // same layout in every language
-      if (joy) {
+      if (this.inStickZone(x, y)) { // same layout in every language
         this.endStick();
         this.stick = { id: ev.pointerId, x0: x, y0: y, x, y, t: this.time, lastMove: this.time, refYaw: this.camYaw };
         e.stick.style.left = x + 'px'; e.stick.style.top = y + 'px'; e.knob.style.transform = ''; e.stick.hidden = false;
-      } else this.press.jump = true;
+      } else this.camDrag = { id: ev.pointerId, x, y };
     };
+    // a lost stick finger: when a new touch starts and the browser lists no other finger, a still stick is a ghost
+    this.on(R, 'touchstart', (ev) => { const st = this.stick; if (st && st.id !== this.lastDownId && ev.touches.length <= 1 && this.time - st.lastMove > 0.5) this.endStick(); }, { passive: true });
     const mv = (ev) => {
+      const rc = this.rootRc, cd = this.camDrag;
+      if (cd && ev.pointerId === cd.id) {
+        const x = ev.clientX - rc.left, y = ev.clientY - rc.top, C = this.cfg.camera;
+        this.camYaw = wrapA(this.camYaw - (x - cd.x) * C.swipeYaw); this.camPitch = clamp(this.camPitch + (y - cd.y) * C.swipePitch, C.pitchMin, C.pitchMax);
+        cd.x = x; cd.y = y; this.camManualT = this.time; this.camHome = false; this.did.look = true;
+        return;
+      }
       const st = this.stick; if (!st || ev.pointerId !== st.id) return;
-      const rc = this.rootRc; st.x = ev.clientX - rc.left; st.y = ev.clientY - rc.top; st.lastMove = this.time;
+      st.x = ev.clientX - rc.left; st.y = ev.clientY - rc.top; st.lastMove = this.time;
       const R0 = this.stickR(), dx = st.x - st.x0, dy = st.y - st.y0, d = Math.hypot(dx, dy), k = d > R0 ? R0 / d : 1;
       e.knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
     };
     const up = (ev) => {
-      const st = this.stick;
-      if (st && ev.pointerId === st.id) {
-        if (this.time - st.t < 0.24 && Math.hypot(st.x - st.x0, st.y - st.y0) < 12) this.press.jump = true; // quick tap = jump
-        this.endStick();
-      }
+      if (this.stick && ev.pointerId === this.stick.id) this.endStick();
+      if (this.camDrag && ev.pointerId === this.camDrag.id) this.endCamDrag();
       if (this.grindHold && ev.pointerId === this.grindHold.id) this.grindHold = null;
     };
     this.on(R, 'pointerdown', dn); this.on(R, 'pointermove', mv); this.on(R, 'pointerup', up); this.on(R, 'pointercancel', up);
     this.on(R, 'lostpointercapture', up);
-    this.on(window, 'blur', () => { this.endStick(); this.grindHold = null; this.keys = {}; });
-    this.on(window, 'pagehide', () => { this.endStick(); this.grindHold = null; this.keys = {}; }); // an app pause ends any followed finger
+    const drop = () => { this.endStick(); this.endCamDrag(); this.grindHold = null; this.keys = {}; };
+    this.on(window, 'blur', () => { drop(); this.audio.suspend(); }); // the app went to the background: music and effects pause
+    this.on(window, 'focus', () => { if (!document.hidden) this.audio.resume(); });
+    this.on(window, 'pagehide', () => { drop(); this.audio.suspend(); }); // an app pause ends any followed finger
+    // desktop: a mouse drag anywhere off the buttons turns the camera (handled above: a mouse press outside the stick zone)
     const act = (el, fn) => this.on(el, 'pointerdown', (ev) => { el.classList.add('down'); setTimeout(() => el.classList.remove('down'), 140); fn(ev); });
     act(e.jump, () => { this.press.jump = true; });
     act(e.grind, (ev) => { this.press.grind = true; this.grindHold = { id: ev.pointerId, until: this.time + this.cfg.skate.manualMaxTime }; });
@@ -563,6 +576,10 @@ class KittySkateApp {
     });
     this.on(window, 'keyup', (ev) => { this.keys[ev.key.toLowerCase()] = false; });
   }
+
+  /** The stick zone: the lower-left part of the screen (where the resting stick sits). */
+  inStickZone(x, y) { return x < this.vw * 0.46 && y > this.vh * 0.5; }
+  endCamDrag() { if (this.camDrag) this.camManualT = this.time; this.camDrag = null; }
 
   stickR() { return Math.max(36, this.vw * 0.12); } // vw/vh are cached on resize: a clientWidth read per step forced a layout per frame
   endStick() { if (this.stick) this.stickEndT = this.time; this.stick = null; this.el.stick.hidden = true; }
@@ -647,7 +664,7 @@ class KittySkateApp {
       this.blob.setMatrixAt(0, this.blobM.makeScale(k, 1, k).setPosition(sk.x, gy + 0.04, sk.z)); this.blob.instanceMatrix.needsUpdate = true; this.blob.material.opacity = 0.04 * k; this.blob.visible = true;
     } else this.blob.visible = false;
     const menu = !!this.modalKind; // behind an open menu the world is frozen: no effect updates, a picture every 3rd frame
-    if (!menu) this.ghosts.update(dt, this.time);
+    if (!menu) this.ghosts.update(dt, this.time, sk.x, sk.y, sk.z);
     const s = this.s;
     if (!this.padStates || this.frame % 10 === 0) this.padStates = UNLOCK_PADS.map((p) => (s.zonesUnlocked.includes(p.zone) ? 'open' : zoneOffer(s, this.cfg, p.zone).can ? 'ready' : 'locked'));
     const padStates = this.padStates;
@@ -666,12 +683,13 @@ class KittySkateApp {
     this.renderer.render(this.scene, this.camera);
     if (this.frame === 1) { // first picture is on screen: the boot splash fades out
       if (window.__load && window.__load.done) window.__load.done();
+      if (!this.edit) this.audio.loadBgm(); // the music downloads after the first picture: no boot cost
       const b = document.getElementById('boot'); if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 400); }
     }
   }
 
   respawn() {
-    const sk = createSkater(SPAWN); sk.boost = this.sk.boost; this.sk = sk; this.flight = null;
+    const sk = createSkater(SPAWN); sk.boost = this.sk.boost; this.sk = sk; this.flight = null; this.camHomeNow();
     if (this.carry) { this.carry = null; this.dropCocoa(true); }
   }
 
@@ -719,7 +737,7 @@ class KittySkateApp {
 
   onVisibility() {
     this.paused = document.hidden;
-    if (this.paused) { this.audio.suspend(); if (!this.edit) this.bridge.flush(this.s); this.endStick(); this.grindHold = null; this.keys = {}; } else this.audio.resume();
+    if (this.paused) { this.audio.suspend(); if (!this.edit) this.bridge.flush(this.s); this.endStick(); this.endCamDrag(); this.grindHold = null; this.keys = {}; } else this.audio.resume();
   }
 
   // ---------------------------------------------------------------- camera + beats
@@ -732,55 +750,61 @@ class KittySkateApp {
     this.root.querySelector('#lbox-t').classList.add('on'); this.root.querySelector('#lbox-b').classList.add('on');
   }
 
+  /**
+   * Third-person camera behind the hero's heading (camera.up stays world up: no roll). Yaw eases behind sk.yaw at most
+   * C.maxAutoYaw rad/s; it holds while a thumb steers the stick (so the drag stays 1:1 on screen), for C.manualHold s after
+   * a camera swipe, and for a moment after a 180 degree bounce (no whip). Pitch is clamped to [C.pitchMin, C.pitchMax].
+   * A spring arm sweeps the line from the pivot (head height) to the lens over the height field (12 samples) and every
+   * solid: it pulls in fast when blocked and lets out slowly, never shorter than C.minDist (it tilts up instead), and the
+   * lens stays C.groundClear m above the ground under it. Props that merely cross the line dissolve (park.seeU).
+   */
   updateCamera(dt) {
     const T3 = window.THREE, sk = this.sk, C = this.cfg.camera, cam = this.camera;
-    const yawRate = sk.mode === 'AIR' ? 1.2 : sk.mode === 'GRIND' ? 3 : 2.4 + sk.speed * 0.08;
-    // while a thumb steers, the camera keeps its heading so the screen direction of the drag is the skating
-    // direction (1:1); it swings back behind the skater once the thumb lifts (rails still lead the camera)
-    // and it keeps holding for a beat after the lift, so a quick re-flick of the thumb still reads 1:1
-    const hold = (this.stick || this.time < (this.stickEndT ?? -1e9) + C.recenterDelay) && sk.mode !== 'GRIND';
-    const want = this.edit ? sk.yaw + Math.sin(this.time * 0.25) * 0.5 : hold ? this.camYaw : sk.yaw;
-    this.camYaw += wrapA(want - this.camYaw) * Math.min(1, dt * yawRate);
-    const sp = clamp(sk.speed / 16, 0, 1), dist = C.distance + sp * 0.6 + (sk.mode === 'AIR' ? 1.2 : 0), hgt = C.height + (sk.mode === 'AIR' ? 0.8 : 0);
-    const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
-    const px = sk.x - fx * dist, pz = sk.z - fz * dist, py = sk.y + hgt, lx = sk.x + fx * 2.2, ly = sk.y + 1.1, lz = sk.z + fz * 2.2;
-    // ground plane locked to the skater (the eased yaw and height give the smoothness): a lagging lens drifts after a
-    // stop and bends what the thumb sees, so the kitty holds one spot on screen and a drag reads 1:1 at every angle
-    this.camPos.x = px; this.camPos.z = pz; this.camPos.y += (py - this.camPos.y) * Math.min(1, dt * 4);
-    this.camLook.x = lx; this.camLook.y += (ly - this.camLook.y) * Math.min(1, dt * 5); this.camLook.z = lz;
-    // keep the lens above whatever stands under it (spines, ramps, roofs)
-    const gq = sampleGround(this.W, this.camPos.x, this.camPos.z, 60, this._cg || (this._cg = {}));
-    if (this.camPos.y < gq.y + 1.6) this.camPos.y = gq.y + 1.6;
-    // never lose the kitty behind a wall or ramp: walk the sight line from the head to the lens over the height field and
-    // lift the lens until the line clears every solid (a crane-up over the wall, at most 14 m, looking down at her)
-    const hx = sk.x, hy = sk.y + 0.5, hz = sk.z, cg2 = this._cg2 || (this._cg2 = {});
-    let lift = 0;
-    const cdx = this.camPos.x - hx, cdz = this.camPos.z - hz, cL = Math.sqrt(cdx * cdx + cdz * cdz), uL = cL || 1, ux = cdx / uL, uz = cdz / uL;
-    const nS = Math.min(16, Math.max(8, Math.ceil(cL / 0.8))); // 8-16 samples (was up to 120 ground queries a frame)
-    for (let i = 1; i <= nS; i++) {
-      const f = i / nS, x = hx + (this.camPos.x - hx) * f, y = hy + (this.camPos.y - hy) * f, z = hz + (this.camPos.z - hz) * f;
-      // near the kitty also sample 0.3 m toward the lens: coping pipes and lips overhang their ramp's footprint
-      let top = sampleGround(this.W, x, z, 60, cg2).y; if (i <= 3) top = Math.max(top, sampleGround(this.W, x + ux * 0.3, z + uz * 0.3, 60, cg2).y);
-      if (f * uL > 0.6 && top > y - 0.35) lift = Math.max(lift, Math.min(14, (top + 0.8 - y) / f)); // skip her own patch of ground
+    const dYaw = wrapA(sk.yaw - (this.lastSkYaw ?? sk.yaw)); this.lastSkYaw = sk.yaw;
+    if (Math.abs(dYaw) > 2) this.camFlipT = this.time + 0.6; // a bounce or revert turned the board around: wait, then swing
+    const steering = !!this.stick || this.time < (this.stickEndT ?? -1e9) + C.recenterDelay;
+    const manual = !!this.camDrag || this.time < (this.camManualT ?? -1e9) + C.manualHold;
+    let want = this.camYaw;
+    if (this.edit) want = sk.yaw + Math.sin(this.time * 0.25) * 0.5;
+    else if (this.camHome) { want = sk.yaw; if (Math.abs(wrapA(want - this.camYaw)) < 0.03) this.camHome = false; }
+    else if (!manual && this.time > (this.camFlipT ?? -1) && (sk.mode === 'GRIND' || (!steering && sk.speed > 1.5))) want = sk.mode === 'AIR' && Math.hypot(sk.vx || 0, sk.vz || 0) > 1 ? Math.atan2(sk.vx, sk.vz) : sk.yaw;
+    const rate = sk.mode === 'AIR' ? 1.2 : sk.mode === 'GRIND' ? 3 : 2.4 + sk.speed * 0.08, mx = C.maxAutoYaw * dt;
+    this.camYaw = wrapA(this.camYaw + clamp(wrapA(want - this.camYaw) * Math.min(1, dt * rate), -mx, mx));
+    // pitch: the player's swipe, easing back to the default once the swipe hold is over; the arm tilts up when it is blocked
+    if (!manual && !this.camDrag) this.camPitch += (C.pitch - this.camPitch) * Math.min(1, dt * 1.2);
+    this.camPitch = clamp(this.camPitch, C.pitchMin, C.pitchMax);
+    const sp = clamp(sk.speed / 16, 0, 1), L0 = Math.max(C.minDist, C.distance / Math.cos(C.pitch) + sp * 0.6 + (sk.mode === 'AIR' ? 1 : 0));
+    const pitch = clamp(this.camPitch + (this.pitchLift || 0) + (sk.mode === 'AIR' ? 0.05 : 0), C.pitchMin, C.pitchMax);
+    const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw), cp = Math.cos(pitch), spn = Math.sin(pitch);
+    const py = sk.y + 1.35; this.pivY = this.pivY == null || Math.abs(py - this.pivY) > 6 ? py : this.pivY + (py - this.pivY) * Math.min(1, dt * 8);
+    const hx = sk.x, hy = this.pivY, hz = sk.z, ux = -fx * cp, uy = spn, uz = -fz * cp; // pivot and arm direction
+    // sweep: height field (12 samples) then the solids
+    const cg = this._cg || (this._cg = {}); let f = 1;
+    for (let i = 1; i <= 12; i++) {
+      const k = i / 12, x = hx + ux * L0 * k, y = hy + uy * L0 * k, z = hz + uz * L0 * k;
+      if (sampleGround(this.W, x, z, 60, cg).y > y - 0.35) { f = (i - 1) / 12; break; }
     }
-    const cl = this.camLift ?? 0;
-    this.camLift = cl + (lift - cl) * Math.min(1, dt * (lift > cl ? 12 : 2.5));
-    cam.position.set(this.camPos.x, this.camPos.y + this.camLift, this.camPos.z);
-    // spring arm: a lens that would sit inside a tree, rock or post slides in along the line toward her until it is
-    // clear (in fast, out slow, no snap); props merely crossing the line dissolve instead (park.seeU), so the camera
-    // does not pump in and out through a forest
-    const arm = this.armFit(hx, hy, hz, cam.position), ca = this.camArm ?? 1;
-    this.camArm = ca + (arm - ca) * Math.min(1, dt * (arm < ca ? 10 : 2));
-    if (this.camArm < 0.999) cam.position.set(hx + (cam.position.x - hx) * this.camArm, hy + (cam.position.y - hy) * this.camArm, hz + (cam.position.z - hz) * this.camArm);
-    const gq2 = sampleGround(this.W, cam.position.x, cam.position.z, 60, cg2); if (cam.position.y < gq2.y + 0.8) cam.position.y = gq2.y + 0.8; // never inside a solid
+    const ideal = this._ci || (this._ci = new T3.Vector3()); ideal.set(hx + ux * L0, hy + uy * L0, hz + uz * L0);
+    f = Math.min(f, this.armFit(hx, hy, hz, ideal));
+    const need = Math.max(C.minDist, f * L0 - 0.25);
+    // blocked closer than the minimum: tilt the arm up (over the wall) instead of going closer than C.minDist
+    const lt = f * L0 < C.minDist + 0.6 ? C.pitchMax - this.camPitch : 0, pl = this.pitchLift || 0;
+    this.pitchLift = pl + (lt - pl) * Math.min(1, dt * (lt > pl ? 3 : 0.8));
+    const al = this.armLen ?? L0; this.armLen = al + (need - al) * Math.min(1, dt * (need < al ? 12 : 2)); // in fast, out slow
+    if (this.armLen < C.minDist) this.armLen = C.minDist;
+    cam.position.set(hx + ux * this.armLen, hy + uy * this.armLen, hz + uz * this.armLen);
+    this.lensOut(cam.position);
+    const gq = sampleGround(this.W, cam.position.x, cam.position.z, 60, cg); if (cam.position.y < gq.y + C.groundClear) cam.position.y = gq.y + C.groundClear;
+    this.camPos.copy(cam.position);
+    const ahead = 2.2 * Math.min(1, this.armLen / L0);
+    this.camLook.x = sk.x + fx * ahead; this.camLook.z = sk.z + fz * ahead; this.camLook.y += (sk.y + 1.1 - this.camLook.y) * Math.min(1, dt * 6);
     const look = this.v3.copy(this.camLook);
-    if (this.camLift > 0.05) look.lerp((this._lk || (this._lk = new window.THREE.Vector3())).set(sk.x, sk.y + 0.8, sk.z), Math.min(1, this.camLift / 4) * 0.8); // craned up: look down at the kitty
+    // a key moment only nods the view toward it (letterbox, slow motion); the camera never leaves its place behind the hero
     const b = this.curBeat;
     if (b) {
-      b.t += dt; const f = b.t / b.dur, e = f < 0.25 ? f / 0.25 : f > 0.75 ? (1 - f) / 0.25 : 1, s = e * e * (3 - 2 * e);
-      look.lerp((this._bv || (this._bv = new T3.Vector3())).set(b.x, b.y, b.z), s * 0.85);
-      const bx = b.x - fx * 14, bz = b.z - fz * 14; cam.position.lerp(this._bv.set(bx, b.y + 7, bz), s * 0.6);
-      if (f >= 1) {
+      b.t += dt; const q = b.t / b.dur, e = q < 0.25 ? q / 0.25 : q > 0.75 ? (1 - q) / 0.25 : 1, s = e * e * (3 - 2 * e);
+      if (Math.hypot(b.x - sk.x, b.z - sk.z) < 30) look.lerp((this._bv || (this._bv = new T3.Vector3())).set(b.x, b.y, b.z), s * 0.15);
+      if (q >= 1) {
         this.curBeat = null;
         this.root.querySelector('#lbox-t').classList.remove('on'); this.root.querySelector('#lbox-b').classList.remove('on');
         if (this.beatQ.length) { const n = this.beatQ.shift(); this.beat(n.x, n.y, n.z, n.dur, n.pri, n.slow); }
@@ -789,7 +813,7 @@ class KittySkateApp {
     if (this.shake > 0) { this.juice.triggerHit({ trauma: this.shake, hitStop: 0 }); this.shake = 0; } // trauma in, smooth harmonic shake out
     const jf = this.juice.stepFrame(dt);
     cam.position.x += jf.offsetX; cam.position.y += jf.offsetY;
-    cam.lookAt(look);
+    cam.up.set(0, 1, 0); cam.lookAt(look);
     this.park.occlude(cam.position, sk.x, sk.y + 1, sk.z, dt);
     this.park.seeU.uKwsCam.value.copy(cam.position); this.park.seeU.uKwsHero.value.set(sk.x, sk.y + 0.9, sk.z);
     // comfort: no camera roll, and the speed and boost widening together stay within C.fovMax degrees
@@ -798,7 +822,20 @@ class KittySkateApp {
     this.sun.position.set(sk.x - 16, sk.y + 30, sk.z - 10); this.sun.target.position.set(sk.x, sk.y, sk.z);
   }
 
-  /** Fraction (0.3-1) of the head-to-lens arm that keeps the lens out of every solid prop (W.solids), margin 0.4 m. */
+  /** Moves a lens that ended up inside a solid out of it: out of a post or trunk sideways, above a roof. */
+  lensOut(c) {
+    const S = this.W.solids; if (!S) return;
+    for (const o of S.c) {
+      if ((o.zone && this.W.locked[o.zone]) || c.y > o.y1 + 0.3) continue;
+      const dx = c.x - o.x, dz = c.z - o.z, R = o.r + 0.3, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
+      const d = Math.sqrt(d2) || 1e-3; c.x = o.x + dx / d * R; c.z = o.z + dz / d * R;
+    }
+    for (const o of S.b) if (c.x > o.x0 - 0.3 && c.x < o.x1 + 0.3 && c.z > o.z0 - 0.3 && c.z < o.z1 + 0.3 && c.y < o.y1 + 0.4) c.y = o.y1 + 0.4;
+  }
+
+  /** Swings the camera home behind the hero at the default pitch (respawn, reset). */
+  camHomeNow() { this.camHome = true; this.camManualT = -1e9; this.camDrag = null; this.camFlipT = -1; this.pivY = null; this.pitchLift = 0; this.camPitch = this.cfg.camera.pitch; }
+
   armFit(hx, hy, hz, c) {
     const S = this.W.solids; if (!S) return 1;
     const dx = c.x - hx, dy = c.y - hy, dz = c.z - hz, m = 0.4; let f = 1;
@@ -825,7 +862,7 @@ class KittySkateApp {
         case 'ollie': this.audio.play('pop'); this.vfx.pop(sk.x, sk.y, sk.z); this.bridge.haptic('tick'); this.flight = this.flight || { surf: sk.launchSurf && sk.launchSurf.id, back: false, ring: false, x0: sk.x }; break;
         case 'launch': this.flight = { surf: b, back: false, ring: false, x0: sk.x }; this.shake = Math.max(this.shake, 0.25); if (b === 'bowl2' && a > 6) this.hint('hop', T('hopOut'), 30); break;
         case 'trick': {
-          const name = T(a); this.lastTrick = `${name} +${fmt(b)}`; this.comboShowT = 1.4; this.popCombo();
+          const name = T(a); this.lastTrick = name; this.comboShowT = 1.4; this.popCombo();
           this.audio.play(BIG[a] ? 'big' : 'trick', sk.combo.uniq); this.vfx.trick(sk.x, sk.y, sk.z, !!BIG[a]); this.hitStop = 0.055; this.bridge.haptic(BIG[a] ? { intensity: 0.75, sharpness: 0.8 } : 'tap');
           if (a.endsWith('backflip') && this.flight) this.flight.back = true;
           if (a === 'kickflip') { s.stats.kickflip++; this.bumpB('kickflip', 1); }
@@ -881,7 +918,7 @@ class KittySkateApp {
   onBanked(total, info) {
     const s = this.s, prevBest = s.bestCombo, d0 = s.daily.done.length, armed = s.vault.armed;
     const r = onBank(s, this.cfg, total, info, this.mods, zoneAt(this.sk.x, this.sk.z));
-    this.audio.play('bank'); this.bankText = `+${fmt(total)} · +${r.coins} ${T('coins')}`; this.comboShowT = 1.6;
+    this.audio.play('bank'); // the coins fly to the Coins pill: no coin toast or banner in play
     this.vfx.burst(this.sk.x, this.sk.y + 1.4, this.sk.z, 10, '#ffd23f', 4, this.vfx.sparks, 1.2, 0);
     this.flyCoins(r.coins); if (total >= 2000) this.shake = Math.max(this.shake, 0.35);
     for (const q of r.quests) this.questDone(q);
@@ -1029,13 +1066,12 @@ class KittySkateApp {
     if (this.goalKey !== g.text) { this.goalKey = g.text; this.setT(e.goal, g.text); }
     const gk = (g.tag || '') + (g.free ? 'f' : '');
     if (this.goalTag !== gk) { if (this.goalTag !== undefined && this.frame > 30) { replay(e.goal.parentNode, 'flash'); this.audio.play('gate', 4); } this.goalTag = gk; }
-    this.vfx.guide(sk.x, sk.y, sk.z, g.x, g.z, this.time, !g.free && sk.mode !== 'AIR');
+    this.vfx.guide(sk.x, sk.y, sk.z, g.x, g.z, this.time, !g.free && sk.mode !== 'AIR' && !this.modalKind); // the only world indicator
     // world tags: the goal, plus nearby labelled pickups
     const tags = [g];
     for (const L of LETTERS) if (!this.s.letters.includes(L.l) && L.l !== g.l && Math.hypot(L.x - sk.x, L.z - sk.z) < 22) { tags.push({ ...L, tag: T('tLetter', { l: L.l }) }); break; }
     if (vaultStatus(this.s, this.cfg, Date.now()) !== 'off' && g.tag !== T('tVault') && Math.hypot(VAULT_POS.x - sk.x, VAULT_POS.z - sk.z) < 22) tags.push({ ...VAULT_POS, y: 4.5, tag: T('tVault') });
     const w = this.vw, h = this.vh; // cached on resize: reading clientWidth here forced a layout every frame
-    let goalOff = false, gsx = 0, gsy = 0;
     e.tags.forEach((el, i) => {
       const t = tags[i];
       if (!t || g.free && i === 0) { el.hidden = true; return; }
@@ -1043,29 +1079,10 @@ class KittySkateApp {
       const behind = this.v3.z > 1, x = (this.v3.x * 0.5 + 0.5) * w, y = (-this.v3.y * 0.5 + 0.5) * h;
       const tb = !e.toast.hidden && this.toastBand; // a tag never sits under the toast
       const off = behind || x < 24 || x > w - 24 || y < h * 0.18 || y > h - 24 || (tb && y > tb[0] && y - 34 < tb[1] && x > tb[2] - 60 && x < tb[3] + 60);
-      if (i === 0) { goalOff = off; gsx = behind ? -this.v3.x : this.v3.x; gsy = behind ? this.v3.y : -this.v3.y; }
       el.hidden = off; if (off) return;
       el.classList.toggle('pad', !!t.pad); this.setT(el, t.tag);
       el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px';
     });
-    // off-screen arrow on the hero's side of the screen, pointing toward the goal
-    const showEdge = goalOff && !g.free;
-    e.edge.hidden = !showEdge;
-    if (showEdge) {
-      this.v3.set(sk.x, sk.y + 1, sk.z).project(this.camera);
-      const hx = (this.v3.x * 0.5 + 0.5) * w, hy = (-this.v3.y * 0.5 + 0.5) * h;
-      let ax = gsx * w * 0.5 + w * 0.5 - hx, ay = gsy * h * 0.5 + h * 0.5 - hy;
-      if (Math.hypot(ax, ay) < 1) { ax = 0; ay = -1; }
-      const ang = Math.atan2(ay, ax), r = Math.min(w, h) * 0.3;
-      const ex = clamp(hx + Math.cos(ang) * r, 28, w - 28);
-      let ey = clamp(hy + Math.sin(ang) * r, h * 0.2, h - 140);
-      if (!e.combo.hidden) { // keep the arrow off the trick and score pills
-        if (!this.comboRc || this.frame - this.comboRcF >= 15) { this.comboRc = e.combo.getBoundingClientRect(); this.comboRcF = this.frame; } // a layout read 4 times a second, not every frame
-        const cr = this.comboRc, rr = this.rootRc, t0 = cr.top - rr.top - 26, t1 = cr.bottom - rr.top + 26;
-        if (ex > cr.left - rr.left - 26 && ex < cr.right - rr.left + 26 && ey > t0 && ey < t1) ey = t0 - 4 > h * 0.2 ? t0 - 4 : t1 + 4; // above the pill first: below it sits the hero's helmet
-      }
-      e.edge.style.left = ex + 'px'; e.edge.style.top = ey + 'px'; e.edge.style.transform = `rotate(${ang}rad)`;
-    }
   }
 
   // ---------------------------------------------------------------- tutorial
@@ -1129,7 +1146,7 @@ class KittySkateApp {
     const L = this.idleT >= G.l3 ? 3 : this.idleT >= G.l2 ? 2 : this.idleT >= G.l1 ? 1 : 0;
     if (L !== this.idleL) {
       this.idleL = L; e.idle.hidden = !L; e.idle.dataset.l = L;
-      if (L) { this.setT(e.idle.querySelector('.hint-say'), T('hintDrag')); this.setT(e.idle.querySelector('.hint-go'), T('hintGo')); replay(e.goal.parentNode, 'flash'); this.audio.play('gate', 4); }
+      if (L) { this.setT(e.idle.querySelector('.hint-say'), T('hintDrag')); replay(e.goal.parentNode, 'flash'); this.audio.play('gate', 4); }
     }
     if (!L || this.frame % 4) return;
     const w = this.vw, h = this.vh, rx = w * 0.25, ry = h * 0.77;
@@ -1142,9 +1159,6 @@ class KittySkateApp {
     let ax = (gx - hx) * w, ay = -(gy - hy) * h; if (behind) ay = Math.abs(ay) + h; // behind the lens: drag back toward it
     const a = Math.atan2(ay, ax), r = Math.min(w, h) * 0.13;
     e.idle.style.setProperty('--dx', (Math.cos(a) * r).toFixed(0) + 'px'); e.idle.style.setProperty('--dy', (Math.sin(a) * r).toFixed(0) + 'px');
-    const sx = (gx * 0.5 + 0.5) * w, sy = (-gy * 0.5 + 0.5) * h, on = !behind && sx > 40 && sx < w - 40 && sy > h * 0.2 && sy < h * 0.7;
-    e.idle.classList.toggle('spot-on', on);
-    if (on) { e.idle.style.setProperty('--gx', sx.toFixed(0) + 'px'); e.idle.style.setProperty('--gy', sy.toFixed(0) + 'px'); }
   }
 
   /** Celebrates one finished tutorial step: card flash with a check, a popping word, a small burst and a cheer. */
@@ -1159,7 +1173,7 @@ class KittySkateApp {
     const s = this.s; if (s.ftueDone) return;
     s.ftueDone = true; s.ftueStep = 3; this.el.ftue.hidden = true;
     if (!skipped) { this.audio.play('quest'); this.vfx.confettiBurst(this.sk.x, this.sk.y + 2, this.sk.z, 36); this.skater.cheer(); }
-    // hand over to the always-on guidance: goal line, world tag and edge arrow
+    // hand over to the always-on guidance: goal line, world tag and the ground chevrons
     this.showToast(T('ftueDone'), false, false, 2.6, 2, 'map');
     replay(this.el.goal.parentNode, 'flash');
     this.save();
@@ -1167,6 +1181,7 @@ class KittySkateApp {
 
   // ---------------------------------------------------------------- modals
   openModal(kind, refresh = false, auto = false) {
+    this.endCamDrag();
     if (this.edit) return;
     if (this.modalKind && !refresh && this.modalKind === kind) return;
     const opening = !this.modalKind;
@@ -1407,6 +1422,7 @@ class KittySkateApp {
   /** Wipes the save to a fresh one (language kept, sound back at 100%) and restarts the game in place at the tutorial. */
   resetProgress() {
     if (this.modalKind) this.closeModal(); // the restart must not inherit the open Menu's dim (HUD at opacity 0)
+    this.camHomeNow();
     const fresh = createState(); fresh.lang = this.s.lang; this.s = fresh;
     // delete + write the fresh save (also when the first read failed); the old instance writes nothing after this
     this.bridge.reset(fresh).then(() => { if (window.run) window.run('play'); });
@@ -1498,7 +1514,8 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
       entries: [{ rank: 1, username: 'FrostPaws', score: 48500 }, { rank: 2, username: 'MittenFlip', score: 34200 }, { rank: 3, username: 'SnowWhisker', score: 21900 }]
     }),
     share: async (payload) => { (window.__shares = window.__shares || []).push(payload); },
-    haptics: { play() {} }
+    haptics: { play() {} },
+    getAsset: (id) => (window.__assets || {})[id]
   };
   fetch('./game_config.json').then((r) => r.json()).then((c) => {
     window.gameConfig = c;

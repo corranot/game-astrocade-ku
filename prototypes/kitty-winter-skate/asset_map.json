@@ -1,0 +1,15 @@
+{
+  "bgm_snow_park": {
+    "animation": null,
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "description": "upbeat cozy winter skate-park groove — bright crisp drums, warm funky bassline, playful marimba/synth melody, cheerful pastel twilight arcade skateboarding energy, no harsh highs, clean loopable ending",
+    "duration_secs": 38.568333333333335,
+    "loop": true,
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M91YTGZ7DP3A31W44KXS04WQ_bb9c20f5-4d2b-40cf-ab01-55c61e278434_ebb0fbd7-4d24-417d-bbf5-946ba1cc984b.ogg",
+    "prompt": "upbeat cozy winter skate-park groove — bright crisp drums, warm funky bassline, playful marimba/synth melody, cheerful pastel twilight arcade skateboarding energy, no harsh highs, clean loopable ending",
+    "subtype": "music",
+    "type": "audio",
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M91YTGZ7DP3A31W44KXS04WQ_bb9c20f5-4d2b-40cf-ab01-55c61e278434_ebb0fbd7-4d24-417d-bbf5-946ba1cc984b.mp3"
+  }
+}

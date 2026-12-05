@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Real CDP touch audit for Kitty Winter Skate at 360x780 (MODE=plain|stuck|held|reuse in tools/touch-audit/audit.js).
-// Covers the start flow, joystick, JUMP/trick, GRIND/manual/rail, BOOST, right-side tap-to-jump, tutorial, all four
-// menus (and their inner buttons), share, sound, language (RTL), the Frost Vault claim and a two-finger stick + jump.
+// Covers the start flow, joystick, JUMP/trick, GRIND/manual/rail, BOOST, right-side camera swipe (no tap-jump), tutorial, all four
+// menus (and their inner buttons), share, sound, language (RTL), the Frost Vault claim a two-finger stick + jump and a held stick with a second-finger camera swipe.
 module.exports = async function steps(A) {
   const g = (f, a) => A.probe(f, a);
   const W = 560; // > 450 ms so the lost-lift shim has fired in reuse mode
@@ -66,12 +66,17 @@ module.exports = async function steps(A) {
   A.check(await g(() => window.__game.sk.boostT > 0), 'BOOST fires when full');
   await A.wait(2500);
 
-  // 6. right-side canvas tap = jump (plain lift needed: a quick tap; in reuse the right side jumps on press)
-  await g(() => { const k = window.__game.sk; Object.assign(k, { x: -10, y: 0, z: -22, yaw: 0, speed: 4, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); });
+  // 6. right-side canvas: a tap never jumps (JUMP is the button) and a swipe turns the camera
+  await g(() => { const G = window.__game, k = G.sk; Object.assign(k, { x: -10, y: 0, z: -22, yaw: 0, speed: 4, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); G.camYaw = 0; });
   await A.tap(300, 430);
-  await A.wait(120);
-  A.check(await g(() => window.__game.sk.mode === 'AIR'), 'tap on the right side jumps');
-  await A.wait(1200);
+  await A.wait(150);
+  A.check(await g(() => window.__game.sk.mode !== 'AIR'), 'tap on the empty right side does not jump');
+  const cy0 = await g(() => window.__game.camYaw);
+  await A.drag([[300, 430], [280, 432], [255, 434], [230, 436], [205, 438]], 30);
+  await A.wait(150);
+  const cy1 = await g(() => window.__game.camYaw);
+  A.check(Math.abs(cy1 - cy0) > 0.3 && await g(() => window.__game.sk.mode !== 'AIR'), 'swipe on the right turns the camera (' + cy0.toFixed(2) + ' -> ' + cy1.toFixed(2) + ') and does not jump');
+  await A.wait(1600);
 
   // 7. Quests: open, Go pins a goal and closes
   await A.tapEl('#btn-quests'); await A.wait(W);
@@ -194,6 +199,24 @@ module.exports = async function steps(A) {
   // in reuse mode every finger shares one id, so the JUMP press legitimately takes the stick over
   A.check(stickKept || process.env.MODE === 'reuse', 'two fingers: the stick survives the JUMP tap');
   await A.wait(800);
+
+  // 13b. true multi-touch: the stick held still for 2+ s while another finger swipes the camera; the stick survives,
+  // nothing jumps, the camera turns (in reuse mode every finger shares one id, so this case cannot exist there)
+  if (process.env.MODE !== 'reuse') {
+    await g(() => { const G = window.__game, k = G.sk; Object.assign(k, { x: -10, y: 0, z: -22, yaw: 0, speed: 6, mode: 'GROUND', vy: 0, gx: 0, gz: 0, surf: null, trick: null }); G.camYaw = 0; });
+    await T('touchStart', [{ x: sx, y: 620, id: 7 }]);
+    for (let i = 1; i <= 5; i++) { await T('touchMove', [{ x: sx, y: 620 - i * 10, id: 7 }]); await A.wait(30); }
+    await A.wait(2200); // held still
+    const yaw0 = await g(() => window.__game.camYaw);
+    await T('touchStart', [{ x: sx, y: 570, id: 7 }, { x: 300, y: 300, id: 8 }]);
+    for (let i = 1; i <= 6; i++) { await T('touchMove', [{ x: sx, y: 570, id: 7 }, { x: 300 - i * 15, y: 300, id: 8 }]); await A.wait(30); }
+    await T('touchEnd', [{ x: 210, y: 300, id: 8 }]);
+    await A.wait(150);
+    const mt = await g((y0) => { const G = window.__game; return { stick: !!G.stick, air: G.sk.mode === 'AIR', turned: +Math.abs(G.camYaw - y0).toFixed(2) }; }, yaw0);
+    await T('touchEnd', [{ x: sx, y: 570, id: 7 }]);
+    A.check(mt.stick && !mt.air && mt.turned > 0.3, 'stick held 2 s + camera swipe with a second finger: stick kept, no jump, camera turned ' + JSON.stringify(mt));
+    await A.wait(600);
+  }
 
   // the raw two-finger touches above replaced the harness's held finger: press it again so held/stuck stay real
   await A.lostLift(180, 420); await A.wait(300);

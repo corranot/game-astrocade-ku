@@ -5,9 +5,10 @@ rooftop, pop kickflips over candy-cane rails, chain grinds and manuals into huge
 Sky Mega-Ramp.
 
 ## How to play
-- Phone and tablet: drag on the left side to skate, tap JUMP to ollie and tap it again in the air for a trick. Tap GRIND
+- Phone and tablet: drag in the lower-left corner to skate (the camera rides behind you), swipe anywhere else to look
+  around, tap JUMP to ollie and tap it again in the air for a trick. Tap GRIND
   near a rail to grind, or on flat snow for a manual; hold it in the air for a Cat Grab. BOOST fills from tricks.
-- Desktop: WASD or arrow keys to skate, Space to jump and trick, E or Shift to grind, F to boost.
+- Desktop: WASD or arrow keys to skate, drag the mouse to look around, Space to jump and trick, E or Shift to grind, F to boost.
 
 Combos bank automatically when you roll away clean. Spell M-E-O-W, find 5 snow bags, beat the gate time trial, deliver
 hot cocoa, and clear 16 quests and challenges. Buy 18 hats, jackets and decks with perks, open the Frost Vault every day

@@ -26,10 +26,10 @@ arcade physics (`kws-physics.js`), 3 zones, 16 quests and challenges, 18 gear it
 | `kws-physics.js` | Skater state machine (GROUND, AIR, GRIND, MANUAL, BAIL), ground sampler, rail magnet, combo |
 | `kws-quests.js` | Save shape, sanitising, quests, economy, zone unlocks, vault and streak, bounties, weekly key |
 | `kws-strings.js` | All player text in en, ar, es, vi, hi, bn, id |
-| `kws-world.js` | Procedural park (3 zones, landmarks, pickups, pines, sky, aurora) and 4 ghost skaters |
+| `kws-world.js` | Procedural park (3 zones, landmarks, pickups, pines, sky, aurora) and 4-6 NPC skaters that ride ramps and grind rails |
 | `kws-chibi.js` + `chibi.js` | Skater rig (copy of `prototypes/chibi-base/chibi.js`), 6 hats, 6 jackets, 6 decks |
 | `kws-vfx.js` | Pooled snow, sparks, confetti, shockwave rings, falling snow, guide chevrons |
-| `kws-audio.js` | Procedural music and effects (Web Audio) |
+| `kws-audio.js` | Background track (asset `bgm_snow_park`, loaded after the first frame) and procedural effects (Web Audio) |
 | `kws-save.js` | Host save, weekly leaderboard, share, optional haptics |
 | `game.js` | App shell: loop, input, camera beats, HUD, tutorial, menus |
 | `fx-juice.js`, `hud-tactile.js` | Shared kit copies (byte-identical to `tools/kit/`): harmonic trauma camera shake, spring count-up, toast badge glyphs |

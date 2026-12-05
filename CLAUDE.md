@@ -350,6 +350,16 @@ auto-sync):
     itself. Check: a 10 taps/s burst drops nothing. Where a press can start a swipe, a world tap fires on the lift, on
     the next press, or after about 0.22 s held still (a lost lift), whichever comes first; with no swipe on that spot it
     may act on `pointerdown`.
+  - **3D games: third-person camera, two-finger controls, one indicator (Larisha, 5 Dec 2026, 08:57 WIB brief on Skate,
+    all 3D games).** The camera rides behind the hero's heading with damping (world up, no roll, pitch clamped, a yaw
+    speed limit, no whip on a 180-degree bounce). A spring arm pulls in when something blocks the view and never goes
+    closer than about 2.6 m: it tilts up instead, and the lens is never inside a solid. Key-moment beats never move the
+    lens away from the hero. The joystick lives only in the lower-left zone. Every other non-button touch is a camera
+    swipe that follows its own pointer id, so a held stick survives a second finger. An empty-area tap never jumps. There
+    is one world direction indicator (ground chevrons) and no coin toasts in play: coins fly to the counter. NPCs ride like
+    real players, on instanced meshes. Background music is an Astrocade `generate_music` asset loaded through
+    `lib.getAsset` after the first frame, as one gapless loop that never stacks on a reset. Lesson
+    `docs/lessons/2026-12-05-skate-3p-camera-npc-bgm.md`.
   - **Swipe and slide are exact (Larisha, 4 Dec 2026).** "ghost touch di espresso, nembus di upper tray, swipe & slide
     harus lancar tanpa kesalahan": a finger that moves more than about 10 px is a swipe and picks nothing it passed
     over; a swipe acts on distance or on a quick flick (velocity from the last moves, not the lift's own point); one

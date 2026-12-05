@@ -206,3 +206,8 @@ Add a line (with its lesson number) every time review or red team finds somethin
 - No `discard` (alpha test, dither dissolve) and no DoubleSide on the ground or other big floors (sea, sky, flat ramps):
   mobile GPUs lose early-Z. The game has a `lowGpu()` GPU-name check at boot and caps DPR per tier (low 1.0-1.25, med
   1.5, high 2); no tier swap mid-play except one emergency step-down (lesson 2026-12-05-skate-lowgpu-earlyz-perf).
+- 3D camera and controls: ride into walls, the chalet and trees, bounce 180 degrees. The camera stays behind and never
+  whips, flips, rolls or goes inside a solid, and a key moment never takes the lens away. A tap on an empty area never
+  jumps. Hold the stick still for 2 s and swipe the camera with a second finger: the stick keeps steering. There is one
+  world indicator, no coin toast in play, and two resets never stack two music tracks (lesson
+  2026-12-05-skate-3p-camera-npc-bgm, guard `tests/camera-npc-bgm.js`).

@@ -56,7 +56,10 @@ export const DEFAULT_CFG = {
     bountyCoins: 60,
     crownDiscount: 0.5
   },
-  camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63, fovMax: 6, recenterDelay: 1.4 }, // s the camera keeps its heading after the thumb lifts
+  // third-person camera: pitch (rad) default/min/max, minDist (m) the shortest arm, maxAutoYaw (rad/s) how fast it swings
+  // behind the hero, recenterDelay / manualHold (s) how long it keeps its heading after the stick lifts / after a swipe,
+  // swipeYaw / swipePitch (rad per CSS px) of a camera swipe, groundClear (m) lens height over the ground under it
+  camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63, fovMax: 6, recenterDelay: 1.4, pitch: 0.4, pitchMin: 0.18, pitchMax: 0.72, minDist: 2.6, maxAutoYaw: 3.6, manualHold: 1.4, swipeYaw: 0.0085, swipePitch: 0.005, groundClear: 0.85 },
   quality: { exposure: 0.9, shadowRefreshFrames: 2, lowFps: 45, highFps: 57, minDpr: 0.75, warmupSec: 3, bigDropFrac: 0.66, maxSubsteps: 3, adaptWindow: 0.75, potatoBootMs: 500, emergencyFps: 28 }, // potatoBootMs: world build time (ms) above which the game starts at the floor tier
   guide: { l1: 7, l2: 14, l3: 24 }, // seconds without a touch before each stuck-player hint level (updateIdleHint)
   // scene grade: lighter fog, blue sky-fill shadows on snow, warm sun, glow halos on pickups
