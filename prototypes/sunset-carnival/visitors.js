@@ -12,6 +12,14 @@ import { firstBlock, detour } from './economy.js';
 import { LANDMARKS, DECK } from './parks.js';
 import { FERRIS } from './ferrisWheel.js';
 import { CAROUSEL } from './carousel.js';
+import { WASH_DEFS } from './world.js';
+
+/** Feet height of a walking guest: on top of the deck (0.068) or a washable stone slab (0.09), never sunk into it. */
+export const GROUND_Y = 0.085;
+export function groundY(x, z) {
+  for (const w of WASH_DEFS) if (!w.round && x >= w.x0 && x <= w.x0 + w.sx && z >= w.z0 && z <= w.z0 + w.sz) return 0.095;
+  return GROUND_Y;
+}
 
 const MAXG = 20;
 const SHIRTS = [0xff5a5f, 0x18c2b4, 0xffb400, 0x8b5cf6, 0x34d399, 0xff7ac6, 0x3a8ee6, 0xffffff];
@@ -157,7 +165,7 @@ export class Visitors {
     this.emoteMat = new T.ShaderMaterial({
       uniforms: { map: { value: this.emoteTex } }, transparent: true, depthWrite: false, toneMapped: false,
       vertexShader: 'attribute vec3 aCell; varying vec2 vUv; void main(){ vUv = vec2((uv.x + aCell.x) * 0.25, (uv.y + 1.0 - aCell.y) * 0.5); vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy * aCell.z; gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.04) discard; gl_FragColor = c; }',
+      fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.04) discard; gl_FragColor = c;\n#include <colorspace_fragment>\n}',
     });
     this.emotes = new T.InstancedMesh(eg, this.emoteMat, MAXE); this.emotes.name = 'emotes'; this.emotes.frustumCulled = false; this.emotes.renderOrder = 5; this.emotes.count = 0; this.emotes.visible = false; this.emotes.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(this.emotes);
     this._root = new T.Matrix4(); this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._e = new T.Euler(); this._v = new T.Vector3(); this._s = new T.Vector3(1, 1, 1); this._c = new T.Color();
@@ -370,14 +378,15 @@ export class Visitors {
         coaster.seatMatrix(k, j, R); R.multiply(T1.makeTranslation(0, -0.24, 0.05)).multiply(T2.makeScale(0.6, 0.6, 0.6)); // the blocky guests sit two to a 0.95 m bench, shoulders above the car rim
         seated = true; armsUp = coaster.sim.v > 7.5 || coaster.sim.dropped && coaster.sim.v > 6 ? 1 : 0;
       } else if (g.state === 'rideF' && ferris) {
-        ferris.cabinHinge(g.cabin, v); const tl = ferris.tilt[g.cabin];
-        R.makeRotationZ(tl); R.setPosition(v.x + (g.side ? 0.34 : -0.34), v.y - 2.21, v.z - 0.1); R.multiply(T1.makeRotationY(Math.PI + (g.side ? -0.4 : 0.4))).multiply(T2.makeScale(0.68, 0.68, 0.68)); // head and shoulders in the open band between the low tub and the roof
+        // seated on the cabin bench in the cabin's own frame, so riders rock with its tilt and sway and never leave it
+        ferris.cabinMatrix(g.cabin, R); R.multiply(T3.makeTranslation(g.side ? 0.34 : -0.34, -2.14, -0.08)).multiply(T1.makeRotationY(Math.PI + (g.side ? -0.4 : 0.4))).multiply(T2.makeScale(0.68, 0.68, 0.68)); // head and shoulders in the open band between the low tub and the roof
         seated = true; armsUp = Math.sin(t * 0.8 + i) > 0.85 || g.wave > 0 ? 1 : 0;
       } else if (g.state === 'rideCarousel' && carousel) {
         // astride the horse: hop on from the queue spot, then bob with the horse (saddle top 0.38 above its origin)
         carousel.horsePos(g.seat, this._hp); const a = carousel.rot + (g.seat / 8) * Math.PI * 2 - Math.PI / 2, k = Math.min(1, g.rideT / 0.6), sc = 0.72;
         const y = this._hp.y + 0.36 - 0.62 * sc, hop = Math.sin(k * Math.PI) * 0.6;
-        v.set(g.fromX + (this._hp.x - g.fromX) * k, (y + hop) * k + 0.02 * (1 - k), g.fromZ + (this._hp.z - g.fromZ) * k);
+        const bx = Math.sin(a) * 0.18, bz = Math.cos(a) * 0.18; // 0.18 m behind the brass pole (horse local +Z), hands on the pole
+        v.set(g.fromX + (this._hp.x + bx - g.fromX) * k, (y + hop) * k + GROUND_Y * (1 - k), g.fromZ + (this._hp.z + bz - g.fromZ) * k);
         q.setFromEuler(e.set(0, a, 0)); s.setScalar(sc * g.s); R.compose(v, q, s); s.setScalar(1);
         seated = straddle = k >= 1; g.x = v.x; g.z = v.z; g.yaw = a;
       } else {
@@ -385,7 +394,7 @@ export class Visitors {
         dance = this.party && !moving && !g.state.startsWith('queue') && g.state !== 'enter' ? 1 : 0;
         const bob = moving ? Math.abs(Math.sin(g.phase * (g.state === 'toCoaster' ? 9 : 7))) * 0.05 : g.state.startsWith('queue') ? Math.abs(Math.sin(t * 4 + g.phase)) * 0.03 : dance ? Math.abs(Math.sin(t * 6 + i)) * 0.1 : 0;
         const jl = g.jump > 0.5 ? 0.8 : 0.5, jy = g.jump > 0 ? Math.sin(Math.max(0, jl - g.jump) / jl * Math.PI) * 0.35 : 0;
-        q.setFromEuler(e.set(0, g.yaw + (dance ? Math.sin(t * 3 + i) * 0.5 : 0), 0)); v.set(g.x, 0.02 + bob + jy, g.z); s.setScalar(g.s); R.compose(v, q, s); s.setScalar(1);
+        q.setFromEuler(e.set(0, g.yaw + (dance ? Math.sin(t * 3 + i) * 0.5 : 0), 0)); v.set(g.x, groundY(g.x, g.z) + bob + jy, g.z); s.setScalar(g.s); R.compose(v, q, s); s.setScalar(1);
         g.moving = moving;
       }
       const upT = clap || armsUp || (dance && Math.sin(t * 3 + i) > 0) ? 1 : 0;

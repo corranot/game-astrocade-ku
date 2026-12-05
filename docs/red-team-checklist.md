@@ -229,3 +229,4 @@ Add a line (with its lesson number) every time review or red team finds somethin
   `lib.haptics.start` stops on hide, reset and destroy (lesson 2026-12-05-dish-chips-bgm-lowgpu-audit).
 - A progress reset deletes the host save (`lib.deleteUserGameState`) before the fresh save, so a failed first read
   can never bring the old save back (lesson 2026-12-05-skate-haptics-sdk-hygiene).
+- After adopting files from `pull_game`, the repo copy keeps its `// dev:start` blocks (local `?local` boot and `window.__game`); the upload set strips them, the repo must not (lesson 2026-12-05-sunset-round3-visual).

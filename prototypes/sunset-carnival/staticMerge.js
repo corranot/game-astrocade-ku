@@ -372,6 +372,7 @@ export function unifyVariants(scene) {
   scene.traverse((o) => {
     if (!(o.isMesh) || !o.material || Array.isArray(o.material)) return;
     const m = o.material; if (!(m.isMeshLambertMaterial || m.isMeshBasicMaterial)) return;
+    if (m.userData && m.userData.noUnify) return; // tinted overlays (decor ghost) keep their flat colour
     if (!m.vertexColors && o.geometry.attributes.color) return; // colours present but unused: leave that material alone
     mats.add(m);
   });

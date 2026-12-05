@@ -112,9 +112,10 @@ export class Decorations {
     this.matMap = { matte: mats.matte, metal: mats.metal, gloss: mats.gloss, wood: mats.wood, stripe: mats.stripe, glow: this.lampMat, leaf: mats.matte, balloon: this.balloonMat, water: this.waterMat };
     this.group = null; this.list = [];
     this.ghostMat = new T.MeshBasicMaterial({ color: 0x5aff8a, transparent: true, opacity: 0.45, depthWrite: false });
+    this.ghostMat.userData.noUnify = true; // low tier: never pick up dark baked vertex colours
     this.ghost = new T.Mesh(new T.BufferGeometry(), this.ghostMat); this.ghost.visible = false; this.ghost.renderOrder = 4; scene.add(this.ghost);
     const rg = new T.RingGeometry(0.9, 1.0, 40); rg.rotateX(-Math.PI / 2);
-    this.ghostRing = new T.Mesh(rg, new T.MeshBasicMaterial({ color: 0x5aff8a, transparent: true, opacity: 0.8, depthWrite: false })); this.ghostRing.visible = false; scene.add(this.ghostRing);
+    this.ghostRing = new T.Mesh(rg, new T.MeshBasicMaterial({ color: 0x5aff8a, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); this.ghostRing.material.userData.noUnify = true; this.ghostRing.visible = false; scene.add(this.ghostRing);
     this.ghostType = null;
   }
 
@@ -144,7 +145,7 @@ export class Decorations {
     const r = DECOR_BY_ID[t].r; this.ghostRing.scale.setScalar(r);
   }
   setGhost(x, z, rot, ok) {
-    this.ghost.position.set(x, 0.02, z); this.ghost.rotation.y = rot; this.ghostRing.position.set(x, 0.06, z);
+    this.ghost.position.set(x, 0.09, z); this.ghost.rotation.y = rot; this.ghostRing.position.set(x, 0.12, z);
     const c = ok ? 0x5aff8a : 0xff5a5a; this.ghostMat.color.setHex(c); this.ghostRing.material.color.setHex(c);
   }
   /** Placed items of a type (for mortars, fountains and carts). */

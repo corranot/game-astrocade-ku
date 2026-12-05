@@ -15,7 +15,7 @@ export class FerrisWheel {
     const T = THREE, F = FERRIS; this.mats = mats; this.tex = tex;
     this.group = new T.Group(); this.group.position.set(F.x, 0, F.z); scene.add(this.group);
     this.angle = 0; this.speed = 0; this.targetSpeed = 0; this.t = 0;
-    this.broken = new Set(BROKEN_CABINS); this.tilt = new Float32Array(F.cabins); this.fixAnim = new Float32Array(F.cabins);
+    this.broken = new Set(BROKEN_CABINS); this.tilt = new Float32Array(F.cabins); this.rotZ = new Float32Array(F.cabins); this.fixAnim = new Float32Array(F.cabins);
     for (const i of BROKEN_CABINS) this.tilt[i] = 0.55;
     // legs, axle and dock (static)
     const b = new Builder();
@@ -61,13 +61,14 @@ export class FerrisWheel {
     cb.add('frame', roundBox(1.58, 0.1, 1.38, 0.04), M(0, -1.58, 0), 0xf6efe2);
     cb.add('frame', roundBox(1.58, 0.1, 1.38, 0.04), M(0, -2.18, 0), 0xf6efe2);
     cb.add('frame', new T.CylinderGeometry(0.05, 0.05, 0.75, 6), M(0, -0.4, 0), 0xd8b25a);
-    cb.add('frame', lathe([[0.0, 0], [0.12, 0.05], [0.06, 0.16], [0, 0.2]], 8), M(0, -0.7 + 0.42, 0), 0xffc84a);
+    cb.add('frame', lathe([[0.0, 0], [0.12, 0.05], [0.06, 0.16], [0, 0.2]], 8), M(0, -0.68, 0), 0xffc84a); // finial on the roof apex (-1.08 + 0.42)
     for (const x of [-0.72, 0.72]) for (const z of [-0.62, 0.62]) cb.add('frame', new T.CylinderGeometry(0.035, 0.035, 0.56, 5), M(x, -1.33, z), 0xf6efe2); // corner posts hold the roof
-    cb.add('glass', roundBox(1.46, 0.42, 1.24, 0.16, 2), M(0, -1.86, 0), 0xffffff);
+    cb.add('glass', roundBox(1.42, 0.24, 1.22, 0.06, 1), M(0, -1.46, 0), 0xffffff); // waist-high glazing in the open band above the tub rim
     const glass = cb.geometry('glass'); cb.kit(['body', 'frame'], ['body']); // painted tub + brass frame: one draw
     this.cabinGeo = { body: cb.geometry('kit'), glass };
     const n = F.cabins;
-    this.cabins = [new T.InstancedMesh(this.cabinGeo.body, kitMaterial(mats.gloss), n), new T.InstancedMesh(this.cabinGeo.glass, mats.glass, n)];
+    this.glassMat = mats.glass.clone(); this.glassMat.side = T.DoubleSide; this.glassMat.forceSinglePass = true; // seen from inside the cabin too
+    this.cabins = [new T.InstancedMesh(this.cabinGeo.body, kitMaterial(mats.gloss), n), new T.InstancedMesh(this.cabinGeo.glass, this.glassMat, n)];
     const cols = [0xff5a5f, 0xffb400, 0x18c2b4, 0xff7ac6, 0x8b5cf6, 0x34d399];
     for (let i = 0; i < n; i++) this.cabins[0].setColorAt(i, new T.Color(cols[i % 6]));
     // one fixed sphere around the whole wheel, so the cabins are culled when the camera looks away
@@ -83,6 +84,12 @@ export class FerrisWheel {
   cabinHinge(i, out) {
     const a = this.angle + (i / FERRIS.cabins) * Math.PI * 2 - Math.PI / 2;
     return out.set(FERRIS.x + Math.cos(a) * FERRIS.R, FERRIS.hub + Math.sin(a) * FERRIS.R, FERRIS.z);
+  }
+  /** World transform of cabin i's hinge, including its live tilt and pendulum sway (writes into out). */
+  cabinMatrix(i, out) {
+    const a = this.angle + (i / FERRIS.cabins) * Math.PI * 2 - Math.PI / 2;
+    out.makeRotationZ(this.rotZ[i]);
+    return out.setPosition(FERRIS.x + Math.cos(a) * FERRIS.R, FERRIS.hub + Math.sin(a) * FERRIS.R, FERRIS.z);
   }
   /** Rim bulb anchors (72) in world space, written into a Float32Array. */
   bulbAnchors(out, offset) {
@@ -107,7 +114,7 @@ export class FerrisWheel {
       this.cabinHinge(i, h);
       o.position.set(h.x - FERRIS.x, h.y, h.z - FERRIS.z);
       const sway = Math.sin(t * 1.3 + i * 0.7) * 0.04 * (0.4 + Math.min(1, Math.abs(this.speed) * 5));
-      o.rotation.set(0, 0, this.tilt[i] + sway); o.updateMatrix();
+      this.rotZ[i] = this.tilt[i] + sway; o.rotation.set(0, 0, this.rotZ[i]); o.updateMatrix();
       for (const im of this.cabins) im.setMatrixAt(i, o.matrix);
     }
     for (const im of this.cabins) im.instanceMatrix.needsUpdate = true;

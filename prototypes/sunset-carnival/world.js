@@ -98,8 +98,8 @@ export class World {
 
   _lights() {
     const T = THREE;
-    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(-26, 13, 3); this.sun.target.position.set(0, 0, -2); // low western sun: long raking shadows across the deck
-    const sc = this.sun.shadow.camera; sc.left = -21; sc.right = 21; sc.top = 21; sc.bottom = -21; sc.near = 4; sc.far = 70;
+    this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(-28, 12, -19); this.sun.target.position.set(0, 0, -2); // along SUN_DIR, so shadows agree with the sky sun and shafts // low western sun: long raking shadows across the deck
+    const sc = this.sun.shadow.camera; sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24; sc.near = 4; sc.far = 80;
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 3;
     this.hemi = new T.HemisphereLight(0xffffff, 0x444444, 1);
     this.scene.add(this.sun, this.sun.target, this.hemi);
@@ -152,8 +152,8 @@ export class World {
     const LAKE = { x: -58, z: 46, r: 30 };
     const inLake = (x, z, pad) => Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + pad;
     // lake + shore
-    const shore = new T.CircleGeometry(LAKE.r + 4, 40); shore.rotateX(-Math.PI / 2); b.add('hill', shore, M(LAKE.x, 0.03, LAKE.z), 0xe9d3a4);
-    const lake = new T.CircleGeometry(LAKE.r, 40); lake.rotateX(-Math.PI / 2); b.add('water', lake, M(LAKE.x, 0.06, LAKE.z), 0xffffff);
+    const shore = new T.CircleGeometry(LAKE.r + 4, 40); shore.rotateX(-Math.PI / 2); b.add('hill', shore, M(LAKE.x, 0.08, LAKE.z), 0xe9d3a4);
+    const lake = new T.CircleGeometry(LAKE.r, 40); lake.rotateX(-Math.PI / 2); b.add('water', lake, M(LAKE.x, 0.16, LAKE.z), 0xffffff);
     // trees: rounded broadleaf crowns (3 jittered lumps) and tiered pines
     const gc = new Map(), cached = (k, mk) => gc.get(k) || gc.set(k, mk()).get(k); // ~100 trees share a handful of source shapes (the builder copies them)
     const lump = (r, det) => cached('l' + r + ':' + det, () => { const g = new T.IcosahedronGeometry(r, det); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3 + p.getZ(i) * 3.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.9, p.getZ(i) * k); } g.computeVertexNormals(); return g; });
@@ -181,8 +181,9 @@ export class World {
       const a = -2.15 + (i / 26) * 0.95 + (rnd() - 0.5) * 0.05, r = 78 + (i % 3) * 9 + rnd() * 4, x = Math.cos(a) * r, z = Math.sin(a) * r, y = (i % 3) * 3.2 + rnd();
       const w = 4 + rnd() * 3, h = 4 + rnd() * 4, d = 4 + rnd() * 2, ry = -a + Math.PI / 2;
       b.add('hill', new T.BoxGeometry(w, h, d), M(x, y + h / 2, z, 0, ry, 0), walls[(rnd() * walls.length) | 0]);
+      b.add('hill', new T.BoxGeometry(w + 0.6, y + 0.55, d + 0.6), M(x, (y - 0.5) / 2, z, 0, ry, 0), 0xcdbfa8); // stone terrace plinth down into the grass: no house ever floats
       const roof = new T.CylinderGeometry(0.01, 1, 1, 4, 1); b.add('hill', roof, M(x, y + h + 1.2, z, 0, ry + Math.PI / 4, 0, [w * 0.78, 2.4, d * 0.78]), roofs[(rnd() * roofs.length) | 0]);
-      if (rnd() < 0.5) b.add('hill', new T.BoxGeometry(0.6, 1.6, 0.6), M(x + w * 0.25, y + h + 1.4, z, 0, ry, 0), 0x8a5a48);
+      if (rnd() < 0.5) b.add('hill', new T.BoxGeometry(0.6, 1.6, 0.6), M(x + Math.cos(ry) * w * 0.25, y + h + 1.4, z - Math.sin(ry) * w * 0.25, 0, ry, 0), 0x8a5a48); // offset turned with the house
     }
     // a white lighthouse on the far point of the lake
     b.add('hill', lathe([[1.6, 0], [1.2, 10], [1.3, 10.2], [0.9, 10.3], [0.9, 12], [0.3, 12.8], [0, 12.9]], 12), M(LAKE.x - 28, 0, LAKE.z + 16), 0xfaf4ea);
@@ -344,16 +345,21 @@ export class World {
     rails(DECK.x0, DECK.z1, -4.2, DECK.z1); rails(4.2, DECK.z1, DECK.x1, DECK.z1); rails(DECK.x0, DECK.z0, DECK.x1, DECK.z0); rails(DECK.x0, DECK.z0, DECK.x0, DECK.z1); rails(DECK.x1, DECK.z0, DECK.x1, DECK.z1);
     // wrought-iron lamps around the plaza
     const lamp = lathe([[0.16, 0], [0.12, 0.15], [0.06, 0.3], [0.05, 4.0], [0.09, 4.1], [0.05, 4.2]], 10);
+    const lantBase = lathe([[0.0, 0], [0.22, 0.04], [0.25, 0.1], [0.0, 0.11]], 6), lantPost = new T.CylinderGeometry(0.018, 0.018, 0.36, 4);
+    const lantRoof = lathe([[0.0, 0], [0.27, 0.0], [0.27, 0.05], [0.15, 0.17], [0.04, 0.28], [0.0, 0.3]], 6);
     for (const [x, z] of [[-6, 4], [6, 4], [-6, 10], [6, 10], [-6, 15], [6, 15], [-4, -9.5], [7, -6], [-15, 1.5], [10.5, 11.5]]) {
       b.add('metal', lamp, M(x, 0, z), 0x2e2a30);
-      b.add('metal', lathe([[0.0, 0], [0.22, 0.05], [0.24, 0.12], [0.18, 0.46], [0.26, 0.52], [0.04, 0.7]], 6), M(x, 3.1, z), 0x2e2a30);
-      b.add('lamp', new T.SphereGeometry(0.17, 10, 8), M(x, 4.42, z), 0xfff0c0);
+      // lantern on the pole capital (4.2): a base dish, 6 slim posts and a roof, with the bulb seated between them
+      b.add('metal', lantBase, M(x, 4.16, z), 0x2e2a30);
+      for (let k = 0; k < 6; k++) { const pa = (k / 6) * Math.PI * 2; b.add('metal', lantPost, M(x + Math.cos(pa) * 0.21, 4.44, z + Math.sin(pa) * 0.21), 0x2e2a30); }
+      b.add('metal', lantRoof, M(x, 4.6, z), 0x2e2a30);
+      b.add('lamp', new T.SphereGeometry(0.17, 10, 8), M(x, 4.44, z), 0xfff0c0);
       this.lampPos.push([x, z]);
     }
     this.lampMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: 0x555555 });
     this.group.add(b.finish({ metal: mats.metal, lamp: this.lampMat }, { noCast: ['lamp'], merge: true }));
     // halo sprites over the lamps (lit with power)
-    const hp = new Float32Array(this.lampPos.length * 3); this.lampPos.forEach(([x, z], i) => hp.set([x, 4.42, z], i * 3));
+    const hp = new Float32Array(this.lampPos.length * 3); this.lampPos.forEach(([x, z], i) => hp.set([x, 4.44, z], i * 3));
     const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.BufferAttribute(hp, 3));
     this.lampHalo = new T.Points(hg, new T.PointsMaterial({ map: this.tex.glow, color: 0xffd27a, size: 2.2, sizeAttenuation: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }));
     this.lampHalo.visible = false; this.group.add(this.lampHalo);
