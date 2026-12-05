@@ -61,6 +61,7 @@ class Mesher {
 }
 
 const C = (h) => new window.THREE.Color(h);
+const SEA_COLOR = '#46c7c2'; // unlit (MeshBasicMaterial): the far sea needs no lighting
 const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
   const T = window.THREE; return new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
 };
@@ -265,6 +266,8 @@ function pineSpots() {
   clusters.forEach(([cx, cz], k) => { for (let j = 0; j < 5; j++) spots.push([cx + (hash(k, j) - 0.5) * 8, cz + (hash(j, k) - 0.5) * 8, 0.8 + hash(k + j, 3) * 0.7]); });
   return spots;
 }
+/** Pines drawn (and solid) on a tier: low keeps every in-park cluster tree and every 9th tree of the outer ring (60). */
+function pineSpotsFor(quality) { const s = pineSpots(); return quality === 'low' ? s.filter((p, i) => i >= 90 || i % 9 === 0) : s; }
 
 /** The whole park. */
 let GROUND = null;
@@ -275,9 +278,11 @@ const linHex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 
  * Bakes the ground grid (the same 151x151 vertices and rules as buildGround) in plain JS: heights, vertex colours and
  * smooth normals (computeVertexNormals' area-weighted sum). A boot runs it while three.js is still downloading.
  */
+/** Ground grid cells per side: 100 (1.56 m cells, 20k triangles) keeps the bowls round at a third of the vertex cost of 150. */
+const GROUND_N = 100;
 export function prebakeGround() {
   if (GROUND) return GROUND;
-  const N = 150, S = 156, G1 = N + 1, cnt = G1 * G1, W = makeWorld(), out = {};
+  const N = GROUND_N, S = 156, G1 = N + 1, cnt = G1 * G1, W = makeWorld(), out = {};
   const y = new Float32Array(cnt), col = new Float32Array(cnt * 3), nor = new Float32Array(cnt * 3), X = new Float32Array(cnt), Z = new Float32Array(cnt);
   const snowA = linHex(PAL.snow), snowB = linHex(PAL.snow2), plaza = linHex('#ffe9de'), ice = linHex('#8fe8da'), water = linHex('#4fd0c8'), edge = linHex('#eaf6ff');
   const deep = linHex('#62d6cb'), shallow = linHex('#c8f6ee');
@@ -337,7 +342,7 @@ export function prebakeGround() {
 
 /** Baked ground height at (x, z), nearest grid vertex (0 off the grid); cheap enough for per-frame effects. */
 export function groundYAt(x, z) {
-  const B = prebakeGround(), N = 150, S = 156, ix = Math.round((x + S / 2) * N / S), iz = Math.round((z + S / 2) * N / S);
+  const B = prebakeGround(), N = GROUND_N, S = 156, ix = Math.round((x + S / 2) * N / S), iz = Math.round((z + S / 2) * N / S);
   return ix < 0 || iz < 0 || ix > N || iz > N ? 0 : B.y[ix + (N + 1) * iz];
 }
 
@@ -345,16 +350,23 @@ export class SnowPark {
   constructor(scene, W, quality, haloOpacity = 0.55) {
     this.haloOpacity = haloOpacity;
     this.scene = scene; this.W = W; this.t = 0; this.zoneObjs = { 1: [], 2: [], 3: [] }; this.disposables = [];
+    const n0 = scene.children.length;
     const T = window.THREE;
     this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.DoubleSide }); // procedural quads mix windings
+    // the ground has its own material: one-sided, no sight-line dissolve (no discard, so mobile GPUs keep early-Z on the
+    // biggest surface on screen) and the only one that draws the plaza stones
+    this.groundMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.FrontSide });
     this.glow = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: new T.Color('#ffb52e'), emissiveIntensity: 0.55 });
-    this.disposables.push(this.mat, this.glow);
+    this.disposables.push(this.mat, this.groundMat, this.glow);
     // see-through: world pixels on the sight line from the lens to the kitty dissolve (screen-space dither), so a
     // lamp, tree, rock or wall never hides her; the camera itself never moves for it (no pumping, no dizziness)
     this.seeU = { uKwsCam: { value: new T.Vector3(0, -999, 0) }, uKwsHero: { value: new T.Vector3(0, -999, 0) } };
-    this.snowSurface(this.mat);
+    this.snowSurface(this.mat, false); this.snowSurface(this.groundMat, true);
     this.buildSky(); this.buildGround(); this.buildZones(); this.buildPines(quality);
     this.buildPickups(); this.buildLandmarks(); this.addSolids(quality);
+    // static world: matrices computed once (zone pop-ups update theirs while they grow)
+    const live = new Set([this.crystal, this.ring, this.ball, this.cocoa, ...this.letters.map((L) => L.mesh)]);
+    for (const o of this.scene.children.slice(n0)) if (!live.has(o)) { o.updateMatrix(); o.matrixAutoUpdate = false; }
   }
 
   /** Registers every prop the skater could run into as a physics solid (W.solids), sized to what is drawn. */
@@ -367,7 +379,7 @@ export class SnowPark {
       else if (k === 2) c(x, z, 0.8, 1.7, zn); // gift stack
       else { const ax = Math.cos(0.5), az = -Math.sin(0.5), px = Math.sin(0.5) * 0.05, pz = Math.cos(0.5) * 0.05; for (const t of [-1.15, -0.6, -0.05, 0.5, 0.95]) c(x + ax * t + px, z + az * t + pz, 0.45, 1.2, zn); } // bench (2.4 m seat, rotated 0.5; the backrest sits 0.27 m toward its -x end)
     });
-    const spots = pineSpots(), n = quality === 'low' ? Math.min(spots.length, 70) : spots.length;
+    const spots = pineSpotsFor(quality), n = spots.length;
     for (let i = 0; i < n; i++) { const [x, z, sc] = spots[i]; if (Math.abs(x) < 67 && Math.abs(z) < 67) c(x, z, 1.25 * sc, 4.6 * sc, x > 28.5 ? 2 : z > 28.5 ? 3 : 0); }
     c(5.5, -32.5, 0.5, 6.6, 0, 4.2); // chimney on the roof
     S.b.push({ x0: -6.1, x1: -4.9, z0: -33.3, z1: -32.1, y1: 4.75 }); // roof vent
@@ -436,9 +448,9 @@ export class SnowPark {
       }
     }
     const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setAttribute('color', new T.Float32BufferAttribute(col, 3)); mg.computeBoundingSphere();
-    this.mountains = this.add(new T.Mesh(mg, this.keep(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }))));
+    this.mountains = this.add(new T.Mesh(mg, this.keep(new T.MeshBasicMaterial({ vertexColors: true, fog: false })))); // faces wind toward the park: front side only
     this.keep(this.mountains.geometry); this.mountains.renderOrder = 0;
-    const sea = new T.Mesh(this.keep(new T.RingGeometry(78, 260, 48, 1)), this.keep(new T.MeshStandardMaterial({ color: '#46c7c2', roughness: 0.25, metalness: 0.1 })));
+    const sea = new T.Mesh(this.keep(new T.RingGeometry(78, 260, 48, 1)), this.keep(new T.MeshBasicMaterial({ color: SEA_COLOR })));
     sea.rotation.x = -Math.PI / 2; sea.position.y = -1.2; this.add(sea);
   }
 
@@ -446,12 +458,13 @@ export class SnowPark {
    * Snow that reads as snow: the kit's soft rim light, then fine grain, drift tint and view-dependent glints on bright,
    * upward-facing surfaces only (painted ramps, walls and props keep their colour). Glints fade out with distance.
    */
-  snowSurface(mat) {
+  snowSurface(mat, ground) {
     addStylizedSurface(window.THREE, mat, { rimColor: 0xffd2b8, rimStrength: 0.18, rimPower: 3.2 });
     const kit = mat.onBeforeCompile;
-    mat.customProgramCacheKey = () => 'kws-snow-6' + (mat.defines && mat.defines.KWS_LITE ? '-lite' : '');
+    mat.customProgramCacheKey = () => (ground ? 'kws-ground-1' : 'kws-snow-6') + (mat.defines && mat.defines.KWS_LITE ? '-lite' : '');
+    if (ground) mat.defines = Object.assign({}, mat.defines, { KWS_GROUND: 1 });
     mat.onBeforeCompile = (sh, r) => {
-      kit(sh, r); this.seeThrough(sh);
+      kit(sh, r); if (!ground) this.seeThrough(sh);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvKwsWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsWp;\nfloat kwsH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nfloat kwsVN(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u); return mix(mix(kwsH(i), kwsH(i + vec2(1.0, 0.0)), u.x), mix(kwsH(i + vec2(0.0, 1.0)), kwsH(i + vec2(1.0, 1.0)), u.x), u.y); }')
@@ -473,7 +486,7 @@ export class SnowPark {
           float kwsRipL = 0.5 + 0.5 * sin(dot(vKwsWp.xz, vec2(1.9, 1.1)) + 2.2 * sin(vKwsWp.z * 0.37 + vKwsWp.x * 0.11));
           gl_FragColor.rgb *= 1.0 - kwsMask * kwsNear * 0.09 * kwsRipL * kwsRipL;
           #endif
-          #ifndef KWS_LITE
+          #if !defined(KWS_LITE) && defined(KWS_GROUND)
           // plaza of snow-dusted stones: running bond with rounded corners, lilac grout and a curb ring, antialiased with
           // the pixel's footprint and blended to its mean far away (no texture, so no blur or shimmer at any distance)
           vec2 kwsPq = vKwsWp.xz - vec2(0.0, 2.0);
@@ -524,11 +537,11 @@ export class SnowPark {
       .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 kwsW = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nkwsW = instanceMatrix * kwsW;\n#endif\nvKwsSee = (modelMatrix * kwsW).xyz; }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKwsSee;\nuniform vec3 uKwsCam, uKwsHero;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        { vec3 kd = uKwsHero - uKwsCam; float kL = max(length(kd), 0.1), kt = dot(vKwsSee - uKwsCam, kd) / (kL * kL);
+        if (vKwsSee.y >= uKwsHero.y - 0.72) { vec3 kd = uKwsHero - uKwsCam; float kL = max(length(kd), 0.1), kt = dot(vKwsSee - uKwsCam, kd) / (kL * kL);
           // a cone from the lens (0.45 m) that is wider than the kitty where it reaches her (1.25 m), only in front of
           // her (0.35 m short of her centre) and above her paws, so the snow she stands on stays whole
           float kr = length(vKwsSee - uKwsCam - kd * clamp(kt, 0.0, 1.0)), kR = mix(0.45, 1.25, clamp(kt, 0.0, 1.0));
-          float kA = (1.0 - smoothstep(kR * 0.6, kR, kr)) * step(0.0, kt) * step(kt, 1.0 - 0.35 / kL) * step(uKwsHero.y - 0.72, vKwsSee.y);
+          float kA = (1.0 - smoothstep(kR * 0.6, kR, kr)) * step(0.0, kt) * step(kt, 1.0 - 0.35 / kL);
           if (kA > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; }`);
   }
 
@@ -536,7 +549,7 @@ export class SnowPark {
     const T = window.THREE, g = new T.BufferGeometry(), B = prebakeGround(); // usually already baked while three.js downloaded
     g.setIndex(new T.BufferAttribute(B.idx, 1)); g.setAttribute('position', new T.BufferAttribute(B.pos, 3));
     g.setAttribute('color', new T.BufferAttribute(B.col, 3)); g.setAttribute('normal', new T.BufferAttribute(B.nor, 3));
-    const m = new T.Mesh(g, this.mat); m.receiveShadow = true; this.add(m); this.keep(g); this.ground = m;
+    const m = new T.Mesh(g, this.groundMat); m.receiveShadow = true; this.add(m); this.keep(g); this.ground = m;
   }
 
   buildZones() {
@@ -612,8 +625,7 @@ export class SnowPark {
   buildPines(quality) {
     const T = window.THREE, ms = new Mesher(); pineGeo(ms, 0, 0, 0, 1);
     const g = ms.build(); this.keep(g);
-    const spots = pineSpots();
-    const n = quality === 'low' ? Math.min(spots.length, 70) : spots.length;
+    const spots = pineSpotsFor(quality), n = spots.length;
     const mat = this.keep(this.mat.clone());
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = this.windU = { value: 0 }; this.seeThrough(sh);
@@ -732,7 +744,7 @@ export class SnowPark {
 
   /** Locked zones stay visible behind the frost wall as a teaser; unlocking pops them up with an elastic bounce. */
   setLocked(zone, locked, animate) {
-    if (!locked && animate) for (const o of this.zoneObjs[zone]) { o.scale.y = 0.01; o.userData.pop = 0; }
+    if (!locked && animate) for (const o of this.zoneObjs[zone]) { o.scale.y = 0.01; o.userData.pop = 0; o.updateMatrix(); }
     this.coins.forEach((c) => { if (c.zone === zone) c.hidden = locked; });
     this.refreshBarrier();
   }
@@ -755,6 +767,7 @@ export class SnowPark {
       const c = this.coins[i];
       if (c.taken && t > c.back) c.taken = false;
       const show = !c.taken && !c.hidden;
+      if (!show) { if (c.off) continue; c.off = true; } else c.off = false; // a hidden coin is zeroed once, not every frame
       e.set(0, t * 2.4 + i, 0); q.setFromEuler(e); v.set(c.x, c.y + Math.sin(t * 2 + i) * 0.12, c.z); s.setScalar(show ? this.nearFade(c.x, c.y, c.z) : 0);
       m.compose(v, q, s); this.coinMesh.setMatrixAt(i, m);
     }
@@ -768,24 +781,29 @@ export class SnowPark {
     this.padMesh.instanceMatrix.needsUpdate = true;
     this.glow.emissiveIntensity = 0.45 + 0.2 * Math.sin(t * 4);
     // globe snow swirl
-    const P = this.globePts.geometry.attributes.position;
-    for (let i = 0; i < this.globeSnow.length; i++) { const g = this.globeSnow[i], a = g[0] + t * 0.6 * g[3], r = g[1], yy = 2.3 + ((g[2] + t * 0.25 * g[3]) % 3.2); P.setXYZ(i, Math.cos(a) * r, yy, 14 + Math.sin(a) * r); }
-    P.needsUpdate = true;
+    // globe snow swirl: only near the globe (within 38 m of the lens), every 2nd frame
+    const cp = this.camP, gd = cp ? Math.hypot(cp.x, cp.y - 2, cp.z - 14) : 0;
+    if (!this.gInit || (gd < 38 && (this.gFrame = (this.gFrame || 0) + 1) % 2 === 0)) { this.gInit = true;
+      const P = this.globePts.geometry.attributes.position;
+      for (let i = 0; i < this.globeSnow.length; i++) { const g = this.globeSnow[i], a = g[0] + t * 0.6 * g[3], r = g[1], yy = 2.3 + ((g[2] + t * 0.25 * g[3]) % 3.2); P.setXYZ(i, Math.cos(a) * r, yy, 14 + Math.sin(a) * r); }
+      P.needsUpdate = true;
+    }
     this.crystal.rotation.y = t * 0.8; this.crystal.position.y = 3.4 + Math.sin(t * 1.5) * 0.2;
     this.ring.rotation.z = t * 0.5;
     this.fallU.uTime.value = t; this.auroraU.uTime.value = t; if (this.windU) this.windU.value = t;
     this.turboMat.emissiveIntensity = 0.5 + 0.4 * Math.sin(t * 7);
     for (let z = 2; z <= 3; z++) for (const o of this.zoneObjs[z]) if (o.userData.pop !== undefined) {
       o.userData.pop += dt; const k = Math.min(1, o.userData.pop / 0.9), el = 1 + Math.sin(k * Math.PI * 2.5) * (1 - k) * 0.35;
-      o.scale.y = Math.max(0.01, k * el); if (k >= 1) { o.scale.y = 1; delete o.userData.pop; }
+      o.scale.y = Math.max(0.01, k * el); if (k >= 1) { o.scale.y = 1; delete o.userData.pop; } o.updateMatrix();
     }
   }
 
   /** Weak phones: the snow keeps its colour and lilac shade but drops grain, ripples, ice sheen and glints. */
   setLiteSnow(on) {
-    const m = this.mat, has = !!(m.defines && m.defines.KWS_LITE);
-    if (has === on) return;
-    m.defines = Object.assign({}, m.defines); if (on) m.defines.KWS_LITE = 1; else delete m.defines.KWS_LITE; m.needsUpdate = true;
+    for (const m of [this.mat, this.groundMat]) {
+      const has = !!(m.defines && m.defines.KWS_LITE); if (has === on) continue;
+      m.defines = Object.assign({}, m.defines); if (on) m.defines.KWS_LITE = 1; else delete m.defines.KWS_LITE; m.needsUpdate = true;
+    }
   }
 
   /** 0..1 scale for a small pickup by its distance to the lens: shrinks away inside 3.5 m so nothing clips the camera. */

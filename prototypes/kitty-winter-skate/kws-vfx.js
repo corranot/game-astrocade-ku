@@ -56,6 +56,7 @@ export class VFX {
       gg.setAttribute('position', new T.BufferAttribute(this.glintPos, 3));
       this.glints = new T.Points(gg, new T.PointsMaterial({ color: '#fff4fb', size: 0.17, map: new T.CanvasTexture(cv), alphaTest: 0.05, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
       this.glints.frustumCulled = false; scene.add(this.glints); this.groundY = () => 0; }
+    this.frame = 0;
     this.snow = new Pool(scene, new T.IcosahedronGeometry(0.12, 0), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, emissive: '#bfe9ff', emissiveIntensity: 0.25 }), low ? 100 : 170);
     this.sparks = new Pool(scene, new T.BoxGeometry(0.05, 0.05, 0.05), new T.MeshBasicMaterial({ color: '#ffffff', blending: T.AdditiveBlending, transparent: true, depthWrite: false }), low ? 80 : 130, { fade: 'color', stretch: 0.25 });
     this.confetti = new Pool(scene, new T.BoxGeometry(0.16, 0.02, 0.1), new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, side: T.DoubleSide }), low ? 80 : 140);
@@ -66,11 +67,12 @@ export class VFX {
     for (let i = 0; i < 8; i++) { this.rings.list.push({ life: 0, max: 1, x: 0, y: 0, z: 0, r: 1, col: new T.Color() }); this.rings.mesh.setMatrixAt(i, new T.Matrix4().makeScale(0, 0, 0)); this.rings.mesh.setColorAt(i, new T.Color(0, 0, 0)); }
     scene.add(this.rings.mesh); this.ringNext = 0;
     // falling snow around the camera
-    const fn = low ? 54 : 90;
+    const fn = quality === 'high' ? 90 : 54;
     this.flakes = new T.InstancedMesh(new T.CircleGeometry(0.055, 6), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide, forceSinglePass: true }), fn);
     this.flakes.frustumCulled = false; this.flakeData = [];
     for (let i = 0; i < fn; i++) this.flakeData.push([Math.random() * 40 - 20, Math.random() * 18, Math.random() * 40 - 20, 0.6 + Math.random() * 0.8, Math.random() * 6]);
     scene.add(this.flakes);
+    this.setTier(quality);
     // ground chevrons from the hero toward the goal
     const sh = new T.Shape(); sh.moveTo(-0.55, -0.2); sh.lineTo(0, 0.35); sh.lineTo(0.55, -0.2); sh.lineTo(0.55, -0.5); sh.lineTo(0, -0.05); sh.lineTo(-0.55, -0.5); sh.closePath();
     const cg = new T.ShapeGeometry(sh); cg.rotateX(-Math.PI / 2); cg.rotateY(Math.PI);
@@ -135,11 +137,19 @@ export class VFX {
     this.chev.instanceMatrix.needsUpdate = true;
   }
 
+  /** Effect budget per tier: low = no glints, 20 flakes moved every 2nd frame; med = 6x6 glints every 3rd frame, 54 flakes. */
+  setTier(q) {
+    this.tier = q; this.glintG = q === 'low' ? 0 : q === 'med' ? 6 : 10; this.glintEvery = q === 'high' ? 1 : 3; this.flakeEvery = q === 'low' ? 2 : 1;
+    this.glints.visible = this.glintG > 0; this.glints.geometry.setDrawRange(0, this.glintG * this.glintG);
+    this.flakes.count = Math.min(this.flakeData.length, q === 'low' ? 20 : this.flakeData.length);
+  }
+
   update(dt, t, cam) {
-    if (cam) { // glints: a 16x16 m window of 1.6 m cells centred 13 m ahead of the lens
+    this.frame++;
+    if (cam && this.glintG && this.frame % this.glintEvery === 0) { // glints: a 16x16 m window of 1.6 m cells centred 13 m ahead of the lens
       const e = cam.matrixWorld.elements, fl = Math.hypot(e[8], e[10]) || 1, cx = cam.position.x - e[8] / fl * 13, cz = cam.position.z - e[10] / fl * 13;
-      const C = 1.6, i0 = Math.floor(cx / C) - 5, j0 = Math.floor(cz / C) - 5, P = this.glintPos;
-      for (let a = 0, n = 0; a < 10; a++) for (let b = 0; b < 10; b++, n++) {
+      const G = this.glintG, C = 16 / G, i0 = Math.floor(cx / C) - G / 2, j0 = Math.floor(cz / C) - G / 2, P = this.glintPos;
+      for (let a = 0, n = 0; a < G; a++) for (let b = 0; b < G; b++, n++) {
         const i = i0 + a, j = j0 + b, h = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453, r = h - Math.floor(h), r2 = (r * 7.31) % 1;
         const x = (i + r) * C, z = (j + r2) * C, tw = Math.max(0, Math.sin(t * (1.3 + r * 1.7) + r2 * 40)), dx = x - cam.position.x, dz = z - cam.position.z, v = r < 0.55 && dx * dx + dz * dz > 81 && tw > 0.8; // none within 9 m of the lens (they would read as blobs)
         P[n * 3] = x; P[n * 3 + 1] = v ? this.groundY(x, z) + 0.06 : -50; P[n * 3 + 2] = z; // a glint between flashes hides under the ground
@@ -158,13 +168,15 @@ export class VFX {
     }
     if (ringsDirty) { this.rings.mesh.instanceMatrix.needsUpdate = true; this.rings.mesh.instanceColor.needsUpdate = true; }
     this.rings.mesh.visible = ringsOn > 0;
-    for (let i = 0; i < this.flakeData.length; i++) {
-      const f = this.flakeData[i]; f[1] -= f[3] * dt; if (f[1] < -2) f[1] += 20;
+    this.flakeDt = (this.flakeDt || 0) + dt;
+    if (this.frame % this.flakeEvery === 0) { const fdt = this.flakeDt; this.flakeDt = 0;
+    for (let i = 0; i < this.flakes.count; i++) {
+      const f = this.flakeData[i]; f[1] -= f[3] * fdt; if (f[1] < -2) f[1] += 20;
       const x = cam.position.x + ((f[0] + Math.sin(t * 0.7 + f[4]) * 0.8 - cam.position.x * 0) % 40), z = cam.position.z + f[2];
       const y = cam.position.y - 6 + f[1], near = (x - cam.position.x) ** 2 + (y - cam.position.y) ** 2 + (z - cam.position.z) ** 2 < 16; this.e.set(t + f[4], t * 0.6 + f[4], 0); this.q.setFromEuler(this.e); this.v.set(x, y, z); this.s.setScalar(near ? 0 : 1); // flakes right at the lens read as big squares
       this.m.compose(this.v, this.q, this.s); this.flakes.setMatrixAt(i, this.m);
     }
-    this.flakes.instanceMatrix.needsUpdate = true;
+    this.flakes.instanceMatrix.needsUpdate = true; }
     let tracksOn = 0;
     for (let i = 0; i < this.trackData.length; i++) {
       const t = this.trackData[i]; if (t.age > 6) continue;

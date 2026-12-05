@@ -25,6 +25,18 @@ const NF = new Intl.NumberFormat('en-US'); // one formatter: toLocaleString buil
 const fmt = (n) => NF.format(Math.round(n));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** GPU name from a WebGL context ('' when the browser hides it). */
+export function gpuName(gl) {
+  try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch (err) { return ''; }
+}
+/** Low-end mobile and software GPUs: low = cap DPR and drop shadows; ultra = the weakest, DPR 1. */
+export function lowGpu(name) {
+  const n = String(name || '');
+  return {
+    low: /Mali-(4\d\d|T[678]\d\d|G3\d|G5[127]|G68|G7[12])\b|Adreno \(TM\) (3\d\d|4\d\d|5\d\d|61[02689]|620)\b|PowerVR|\bIMG\b|SwiftShader|llvmpipe|Mesa/i.test(n),
+    ultra: /PowerVR|\bIMG\b|Mali-(4\d\d|G3\d)\b|Adreno \(TM\) (3\d\d|4\d\d|50\d)\b|SwiftShader|llvmpipe/i.test(n)
+  };
+}
 const BIG = { backflip: 1, dbackflip: 1, aurora: 1, impossible: 1 };
 const ICON = {
   coin: '<circle cx="12" cy="12" r="9.5" fill="#ffca28"/><circle cx="12" cy="12" r="6.6" fill="#ffe27a" stroke="none"/><ellipse cx="12" cy="14.2" rx="2.9" ry="2.3" fill="#c98500" stroke="none"/><circle cx="8.6" cy="11" r="1.15" fill="#c98500" stroke="none"/><circle cx="10.8" cy="9.3" r="1.15" fill="#c98500" stroke="none"/><circle cx="13.2" cy="9.3" r="1.15" fill="#c98500" stroke="none"/><circle cx="15.4" cy="11" r="1.15" fill="#c98500" stroke="none"/>',
@@ -130,20 +142,24 @@ class KittySkateApp {
 
     // renderer
     const coarse = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
-    this.quality = cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
     this.canvas = root.querySelector('#cv');
-    // always sharp: the 3D draws at the screen's pixel ratio up to 2 from the first frame and never changes resolution
-    // mid-play (a swap is a hitch and a sudden blur); MSAA is off at DPR >= 1.75, where the pixels themselves smooth edges
-    const dpr0 = Math.min(window.devicePixelRatio || 1, 2);
-    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: dpr0 < 1.75, powerPreference: 'high-performance' });
+    // phones draw without MSAA (their pixel ratio does the smoothing); desktops keep it
+    const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: !coarse && (window.devicePixelRatio || 1) < 1.75, powerPreference: 'high-performance' });
     r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
-    r.shadowMap.enabled = true; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
-    this.dprCap = this.dprMax = 2; this.fastN = 0;
+    // tier picked once at boot from the GPU name (read from the renderer's own context: no extra context, no boot cost),
+    // cores and memory; the pixel ratio is capped cleanly here and never moves mid-play (no sudden blur)
+    const gpu = this.gpu = gpuName(r.getContext()), lg = lowGpu(gpu);
+    this.quality = lg.low || cores <= 4 || mem <= 3 ? 'low' : coarse ? 'med' : 'high';
+    this.flagship = /Adreno \(TM\) (6[4-9]\d|[78]\d\d)|Immortalis|Mali-G(7[1-9]\d|[89]\d\d)|Apple/i.test(gpu);
+    this.dprCap = this.dprMax = this.quality === 'low' ? (lg.ultra ? 1 : 1.25) : this.quality === 'med' ? 1.5 : 2;
+    r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+    this.fastN = 0; this.slowN = 0;
     this.scene = new T3.Scene(); const L = cfg.look; this.scene.fog = new T3.Fog(L.fogColor, L.fogNear, L.fogFar);
     this.camera = new T3.PerspectiveCamera(cfg.camera.fov, 1, 1.0, 420);
     this.scene.add(new T3.HemisphereLight(L.hemiSky, L.hemiGround, L.hemiIntensity));
-    const sun = this.sun = new T3.DirectionalLight(L.sunColor, L.sunIntensity); sun.castShadow = true;
-    const sz = this.quality === 'low' ? 512 : 1024; sun.shadow.mapSize.set(sz, sz);
+    const sun = this.sun = new T3.DirectionalLight(L.sunColor, L.sunIntensity); sun.castShadow = this.quality !== 'low';
+    const sz = this.quality === 'high' ? 1024 : 512; sun.shadow.mapSize.set(sz, sz);
+    if (this.quality === 'med') this.shadowEvery = 3;
     Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     this.scene.add(sun, sun.target);
 
@@ -163,6 +179,7 @@ class KittySkateApp {
       this.blob.frustumCulled = false; this.blobM = new T3.Matrix4(); this.blob.visible = false; this.scene.add(this.blob);
     }
     this.vfx = new VFX(this.scene, this.quality);
+    if (this.quality !== 'high') { this.park.pines.castShadow = false; this.ghosts.coatMesh.castShadow = this.ghosts.bodyMesh.castShadow = false; }
     this.vfx.groundY = groundYAt;
     this.audio = new SoundEngine();
     this.mods = playerMods(this.s);
@@ -175,11 +192,15 @@ class KittySkateApp {
     this.bootMs = performance.now() - bootT0; // CPU probe: building the world is fixed work, so its time says how fast this phone is
     // a slow phone (the world took longer than potatoBootMs to build) starts at the floor tier, so its first seconds are
     // already smooth instead of stepping down after a slow warm-up; a fast window later wins shadows back (adaptQuality)
-    if (this.bootMs > cfg.quality.potatoBootMs) {
-      this.potato = true; this.sun.castShadow = false; this.shadowEvery = 4;
-      this.liteSnow = true; this.park.setLiteSnow(true); (this.qLog = []).push({ t: 0, k: 'probe-floor', boot: Math.round(this.bootMs) });
-      this.setLambert(true);
+    if (this.quality !== 'low' && this.bootMs > cfg.quality.potatoBootMs) { // a slow build on a GPU we did not know: low tier before the first frame
+      this.quality = 'low'; this.dprCap = Math.min(this.dprCap, 1.25); this.renderer.shadowMap.enabled = false; this.sun.castShadow = false;
+      this.park.pines.castShadow = false; this.ghosts.coatMesh.castShadow = this.ghosts.bodyMesh.castShadow = false; this.vfx.setTier('low');
+      (this.qLog = []).push({ t: 0, k: 'probe-floor', boot: Math.round(this.bootMs) });
     }
+    // low: Lambert and lite snow from the start (compiled once, never swapped mid-play); med: lite snow unless a flagship GPU
+    if (this.quality === 'low') { this.potato = true; this.liteSnow = true; this.park.setLiteSnow(true); this.setLambert(true); }
+    else if (this.quality === 'med' && !this.flagship) { this.liteSnow = true; this.park.setLiteSnow(true); }
+    root.classList.toggle('low-tier', this.quality === 'low');
     const sg = this.skater.setGear.bind(this.skater); // new gear brings new materials: keep them on the current tier
     this.skater.setGear = (eq) => { sg(eq); if (this.lambert) this.setLambert(true); };
     this.resize();
@@ -625,21 +646,23 @@ class KittySkateApp {
       const gy = sampleGround(this.W, sk.x, sk.z, sk.y + 0.3, this._bg || (this._bg = {})).y, h = Math.max(0, sk.y - gy), k = Math.max(0.35, 1 - h / 4);
       this.blob.setMatrixAt(0, this.blobM.makeScale(k, 1, k).setPosition(sk.x, gy + 0.04, sk.z)); this.blob.instanceMatrix.needsUpdate = true; this.blob.material.opacity = 0.04 * k; this.blob.visible = true;
     } else this.blob.visible = false;
-    this.ghosts.update(dt, this.time);
+    const menu = !!this.modalKind; // behind an open menu the world is frozen: no effect updates, a picture every 3rd frame
+    if (!menu) this.ghosts.update(dt, this.time);
     const s = this.s;
     if (!this.padStates || this.frame % 10 === 0) this.padStates = UNLOCK_PADS.map((p) => (s.zonesUnlocked.includes(p.zone) ? 'open' : zoneOffer(s, this.cfg, p.zone).can ? 'ready' : 'locked'));
     const padStates = this.padStates;
-    this.park.update(dt, this.time, (l) => s.letters.includes(l), (i) => s.bags.includes(i), this.trial ? this.trial.next : -1, padStates);
+    if (!menu) this.park.update(dt, this.time, (l) => s.letters.includes(l), (i) => s.bags.includes(i), this.trial ? this.trial.next : -1, padStates);
     if (sk.mode === 'GROUND' && sk.speed > 4 && this.frame % 2 === 0) this.vfx.spray(sk.x, sk.y, sk.z, sk.yaw, clamp(sk.speed / 16, 0, 1), frenzy || sk.boostT > 0);
     if (sk.mode === 'GRIND') this.vfx.grind(sk.x, sk.y, sk.z, sk.yaw);
     // board tracks every ~0.4 m of ground riding
     if ((sk.mode === 'GROUND' || sk.mode === 'MANUAL') && sk.speed > 1.5 && Math.hypot(sk.gx || 0, sk.gz || 0) < 0.05) { const lt = this.lastTrack || (this.lastTrack = { x: sk.x, z: sk.z }); const d = Math.hypot(sk.x - lt.x, sk.z - lt.z); if (d > 3) { lt.x = sk.x; lt.z = sk.z; } else if (d > 0.4) { const n = Math.min(6, Math.floor(d / 0.4)); for (let i = 1; i <= n; i++) { const f = i * 0.4 / d, tx = lt.x + (sk.x - lt.x) * f, tz = lt.z + (sk.z - lt.z) * f; if (Math.hypot(tx, tz - 2) < 22.2 && tz > -16.2) continue; /* stone plaza: no snow tracks */ this.vfx.track(lt.x + (sk.x - lt.x) * f, sk.y, lt.z + (sk.z - lt.z) * f, sk.yaw); } lt.x += (sk.x - lt.x) * n * 0.4 / d; lt.z += (sk.z - lt.z) * n * 0.4 / d; } }
     if (this.carry) this.park.cocoa.position.set(sk.x, sk.y + 2.55, sk.z);
     this.updateCamera(dt);
-    this.vfx.update(dt, this.time, this.camera);
+    if (!menu) this.vfx.update(dt, this.time, this.camera);
     this.audio.update(sk.speed, sk.mode === 'GROUND' || sk.mode === 'MANUAL', sk.mode === 'GRIND', sk.combo.uniq);
     if (!this.edit) { this.updateGoal(); this.updateHud(now); }
-    if (this.frame < 3 || this.frame % (this.shadowEvery || this.cfg.quality.shadowRefreshFrames) === 0) this.renderer.shadowMap.needsUpdate = true;
+    if (menu && this.frame > 3 && this.frame % 3) return;
+    if (!menu && (this.frame < 3 || this.frame % (this.shadowEvery || this.cfg.quality.shadowRefreshFrames) === 0)) this.renderer.shadowMap.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
     if (this.frame === 1) { // first picture is on screen: the boot splash fades out
       if (window.__load && window.__load.done) window.__load.done();
@@ -660,10 +683,20 @@ class KittySkateApp {
   adaptQuality(dt) {
     const Q = this.cfg.quality;
     if (this.time < Q.warmupSec) return;
+    if (this.modalKind) { this.fpsT = 0; this.fpsN = 0; this.slowN = 0; return; } // a menu is not play
     this.fpsT += dt; this.fpsN++;
     if (this.fpsT < Q.adaptWindow) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0; this.fpsNow = fps;
     const log = (k) => (this.qLog || (this.qLog = [])).push({ t: +this.time.toFixed(1), fps: +fps.toFixed(1), k, dpr: +this.dprCap.toFixed(2) });
+    // emergency, once per session and one way: after 4 s of play two windows in a row under 28 FPS drop the pixel ratio
+    // to 1.15, sun shadows, glints and the full snow shader together (one clean step, never back up mid-play)
+    this.slowN = fps < Q.emergencyFps ? this.slowN + 1 : 0;
+    if (!this.emergency && this.time >= 4 && this.slowN >= 2) {
+      this.emergency = true; this.dprCap = Math.min(this.dprCap, 1.15); this.resize();
+      this.sun.castShadow = false; this.renderer.shadowMap.enabled = false; this.vfx.glints.visible = false; this.vfx.glintG = 0;
+      if (!this.liteSnow) { this.liteSnow = true; this.park.setLiteSnow(true); }
+      log('emergency'); return;
+    }
     if (fps < Q.lowFps) {
       this.fastN = 0;
       // a very slow window (a weak phone) drops straight to the floor render scale and rarer shadows in one step,
@@ -723,11 +756,11 @@ class KittySkateApp {
     const hx = sk.x, hy = sk.y + 0.5, hz = sk.z, cg2 = this._cg2 || (this._cg2 = {});
     let lift = 0;
     const cdx = this.camPos.x - hx, cdz = this.camPos.z - hz, cL = Math.sqrt(cdx * cdx + cdz * cdz), uL = cL || 1, ux = cdx / uL, uz = cdz / uL;
-    const nS = Math.min(60, Math.ceil(cL / 0.2));
+    const nS = Math.min(16, Math.max(8, Math.ceil(cL / 0.8))); // 8-16 samples (was up to 120 ground queries a frame)
     for (let i = 1; i <= nS; i++) {
       const f = i / nS, x = hx + (this.camPos.x - hx) * f, y = hy + (this.camPos.y - hy) * f, z = hz + (this.camPos.z - hz) * f;
-      // also sample 0.3 m toward the lens: coping pipes and lips overhang their ramp's footprint
-      const top = Math.max(sampleGround(this.W, x, z, 60, cg2).y, sampleGround(this.W, x + ux * 0.3, z + uz * 0.3, 60, cg2).y);
+      // near the kitty also sample 0.3 m toward the lens: coping pipes and lips overhang their ramp's footprint
+      let top = sampleGround(this.W, x, z, 60, cg2).y; if (i <= 3) top = Math.max(top, sampleGround(this.W, x + ux * 0.3, z + uz * 0.3, 60, cg2).y);
       if (f * uL > 0.6 && top > y - 0.35) lift = Math.max(lift, Math.min(14, (top + 0.8 - y) / f)); // skip her own patch of ground
     }
     const cl = this.camLift ?? 0;

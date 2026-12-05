@@ -324,9 +324,15 @@ auto-sync):
     triangle for a same-facing coplanar overlap (Dish `tests/coplanar.js`, every level and open/shut state) (Larisha,
     5 Dec: "ada kedip2 z-fighting dibagian bawah tray").
   - **Always sharp, never a sudden blur.** "yang tiba2 suka ngeblur itu juga masalah": the 3D scene draws at the
-    screen's pixel ratio up to 2 on phones too (MSAA off at 1.75+ pays for the pixels), the canvas buffer follows its box
-    through a `ResizeObserver` (the app can resize the view with no window resize event, and a stretched buffer is a
-    blur), and a pixel-ratio change is picked up; frame cost is cut elsewhere, never by resolution.
+    pixel ratio picked once at boot, the canvas buffer follows its box through a `ResizeObserver` (the app can resize the
+    view with no window resize event, and a stretched buffer is a blur), and a pixel-ratio change is picked up. Never a
+    sudden mid-play blur or stretched buffer; low-GPU phones cap DPR cleanly at boot for 40+ FPS (Larisha, 5 Dec 2026,
+    07:02 WIB, after Kitty #667 lagged badly on her potato phone): a `lowGpu()` check of the GPU name (Mali-4xx/T6-8xx/
+    G3x/G51/52/57/G68/G71/72, Adreno 3xx-5xx/610-620, PowerVR, IMG, SwiftShader, llvmpipe, Mesa) or <= 4 cores or <= 3 GB
+    picks the low tier (DPR 1.0-1.25, no shadow map, Lambert + lite shaders from the start), other phones med (DPR 1.5,
+    512 shadows), only desktops high (DPR 2). Smooth 60 fps beats DPR 2. The only mid-play change is one emergency
+    step-down, once and one way, after 4 s of play under 28 FPS. The ground and other big floors draw with no `discard`
+    and one-sided (mobile early-Z). Lesson `docs/lessons/2026-12-05-skate-lowgpu-earlyz-perf.md`.
   - **An open panel sits on a clean dim.** "saat panel terbuka, ada bulet2 gak jelas dibagian atas": HUD pills, round
     buttons, world labels and ambient overlays behind a panel fade out fully (opacity 0), never half-visible blobs.
   - **Very smooth on low-spec phones.** "keseluruhan game ini sangat lancar & sangat smooth & sangat responsif ... di

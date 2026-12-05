@@ -203,3 +203,6 @@ Add a line (with its lesson number) every time review or red team finds somethin
   `light`/`medium`/`heavy`; core actions (jump, land, hit, combo) have one (lesson 2026-12-05-skate-haptics-sdk-hygiene).
 - No bare `window`/`document` `addEventListener` in a game class: listeners go through a tracked helper that `destroy()`
   removes; listener count stays flat over two resets. `lib.showGameParameters` runs in play and edit.
+- No `discard` (alpha test, dither dissolve) and no DoubleSide on the ground or other big floors (sea, sky, flat ramps):
+  mobile GPUs lose early-Z. The game has a `lowGpu()` GPU-name check at boot and caps DPR per tier (low 1.0-1.25, med
+  1.5, high 2); no tier swap mid-play except one emergency step-down (lesson 2026-12-05-skate-lowgpu-earlyz-perf).
