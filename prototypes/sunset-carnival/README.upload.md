@@ -18,6 +18,7 @@ languages (English, Indonesian, Arabic, Spanish, French, Vietnamese, Hindi, Beng
 
 ## Code
 - `index.html` — page layout, HUD styling and the Three.js r187 import.
+- `boot.js` — imported first by `game.js`: a touch on a button whose lift never arrives still presses it, once.
 - `game.js` — main loop, stages, rides, tycoon, menus, tutorial spotlight, camera and save.
 - `world.js`, `coasterTrack.js`, `ferrisWheel.js`, `carousel.js`, `stalls.js`, `props.js` — the park and its rides.
 - `ambientAnim.js`, `nightFireworks.js`, `visitors.js`, `decorations.js` — living details, lights, fireworks, guests, decor.
@@ -26,4 +27,8 @@ languages (English, Indonesian, Arabic, Spanish, French, Vietnamese, Hindi, Beng
 - `proceduralPBR.js`, `staticMerge.js`, `dirtGrid.js`, `dirtSurface.js` — textures, mesh merging and the clean/paint masks.
 - `progression.js`, `economy.js`, `retention.js`, `speedrun.js`, `parks.js`, `coasterRide.js`, `playerMotion.js`,
   `performance.js`, `i18n.js` — rules, economy, daily rewards, ranking, saves, ride physics, movement, quality, strings.
-- `game_config.json` — tuning parameters.
+- `game_config.json` — tuning parameters (walk speed, washer power and radius, repair hold, bloom), live in the
+  settings panel.
+- `asset_map.json` — `bgm_sunset_carnival`, the golden-hour carnival music loop. `audio.js` fetches it after the first
+  frame and plays it as one gapless loop at its recorded tempo and pitch: soft while the park is derelict, fuller once
+  the power is on, dipping briefly under fanfares. Without the file the game simply has no music.

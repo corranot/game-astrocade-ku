@@ -1,31 +1,81 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Procedural Web Audio: no files. One-shots (marimba pops, whoomp, clang, clunk, spin-up, ignition arpeggio, air horn,
 // chain clack, whee chord, brake hiss, firework whistle/boom/crackle, shutter, coin, snip) and held loops (washer hiss
-// with the reactive grime-crunch band, welder buzz, paint aerosol, ride wind, power hum) plus a gentle 4-voice
-// calliope loop. Unlocked on the first gesture; mute is instant.
+// with the reactive grime-crunch band, welder buzz, paint aerosol, ride wind, power hum) plus the background music:
+// one recorded golden-hour carnival loop (asset bgm_sunset_carnival), fetched after the first frame and played as one
+// gapless loop at its own tempo and pitch (playbackRate is always 1). Unlocked on the first gesture; mute is instant.
+// Mix: one-shots -> glue compressor; music -> bgm level -> music bus -> glue; glue -> -1 dB limiter -> master (1.0).
 
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 
 export class Audio {
-  constructor() { this.ctx = null; this.muted = false; this.loops = {}; this.musicOn = false; this.musicT = 0; this.step = 0; }
+  constructor() { this.ctx = null; this.muted = false; this.loops = {}; this.musicOn = false; this.bgmBytes = null; this.bgmSrc = null; this.bgmEl = null; this.disposed = false; this.duckT = 0; }
 
   /** Creates/resumes the context inside a user gesture. */
   unlock() {
     try {
       if (!this.ctx) {
         const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-        this.ctx = new C(); this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.8; this.master.connect(this.ctx.destination);
-        this.comp = this.ctx.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.connect(this.master);
+        this.ctx = new C(); this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 1; this.master.connect(this.ctx.destination);
+        // full volume by default; loudness is kept safe by a brick-wall limiter at -1 dB, never by a lower default
+        this.limiter = this.ctx.createDynamicsCompressor(); const L = this.limiter;
+        L.threshold.value = -1; L.knee.value = 0; L.ratio.value = 20; L.attack.value = 0.002; L.release.value = 0.12; L.connect(this.master);
+        this.comp = this.ctx.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.connect(L);
+        this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = 1; this.musicGain.connect(this.comp); // the music bus stays at 1.0
+        this.bgmGain = this.ctx.createGain(); this.bgmGain.gain.value = this._bgmLevel(); this.bgmGain.connect(this.musicGain);
         const n = this.ctx.sampleRate * 1.5, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
         this.noise = b;
       }
       if (this.ctx.state === 'suspended') this.ctx.resume();
+      this._startBgm();
     } catch (e) { this.ctx = null; }
   }
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.02); }
-  suspend() { try { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); } catch (e) { /* closed */ } }
-  resume() { try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { /* closed */ } }
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.02); if (this.bgmEl) this.bgmEl.muted = m; }
+  suspend() { try { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); } catch (e) { /* closed */ } try { if (this.bgmEl) this.bgmEl.pause(); } catch (e) { /* gone */ } }
+  resume() { try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { /* closed */ } try { if (this.bgmEl && this.bgmEl.paused) { const p = this.bgmEl.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) { /* gone */ } }
+
+  // ---------- background music (recorded loop, constant tempo and pitch)
+  /** Fetches the music after the first frame; offline or a missing asset leaves the game silent of music, no errors. */
+  loadBgm() {
+    if (this.bgmAsked || this.disposed) return; this.bgmAsked = true;
+    let a = null; try { a = typeof lib !== 'undefined' && lib.getAsset ? lib.getAsset('bgm_sunset_carnival') : null; } catch (e) { a = null; }
+    if (!a || !a.url) return;
+    this.bgmUrl = a.url;
+    try {
+      fetch(a.url, { mode: 'cors' }).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (!b || this.disposed) return; this.bgmBytes = b; this._startBgm(); }).catch(() => {});
+    } catch (e) { /* no fetch: stays silent */ }
+  }
+  _bgmLevel() { return this.musicOn ? 0.62 : 0.38; } // soft while the park is derelict, fuller once it has power
+  /** Decodes and starts the loop once both the bytes and an unlocked context exist; never two at once. */
+  _startBgm() {
+    const c = this.ctx; if (!c || this.disposed || this.bgmSrc || this.bgmEl || this.bgmDecoding) return;
+    if (this.bgmBuf) { this._playBuf(); return; }
+    if (!this.bgmBytes) return;
+    this.bgmDecoding = true; const bytes = this.bgmBytes; this.bgmBytes = null;
+    const ok = (buf) => { this.bgmDecoding = false; if (this.disposed || !this.ctx) return; this.bgmBuf = buf; this._playBuf(); };
+    const bad = () => { this.bgmDecoding = false; this._bgmElement(); };
+    try { const p = c.decodeAudioData(bytes, ok, bad); if (p && p.catch) p.catch(() => {}); } catch (e) { bad(); }
+  }
+  _playBuf() {
+    const c = this.ctx; if (!c || this.bgmSrc || !this.bgmBuf) return;
+    const s = c.createBufferSource(); s.buffer = this.bgmBuf; s.loop = true; s.playbackRate.value = 1; // tempo and pitch never change
+    s.connect(this.bgmGain); s.start(); this.bgmSrc = s;
+  }
+  /** Fallback when the browser cannot decode the file: a looping <audio> routed through the same music bus. */
+  _bgmElement() {
+    const c = this.ctx; if (!c || this.bgmEl || this.disposed || !this.bgmUrl) return;
+    try {
+      const el = new window.Audio(); el.crossOrigin = 'anonymous'; el.loop = true; el.preload = 'auto'; el.src = this.bgmUrl; el.muted = this.muted;
+      this.bgmElSrc = c.createMediaElementSource(el); this.bgmElSrc.connect(this.bgmGain); this.bgmEl = el;
+      const p = el.play(); if (p && p.catch) p.catch(() => {});
+    } catch (e) { this.bgmEl = null; }
+  }
+  /** A short dip of the music under a fanfare; the bgm level returns to its own value, the bus is never touched. */
+  _duck(sec) {
+    if (!this.bgmGain) return; const t = this.ctx.currentTime, g = this.bgmGain.gain, lv = this._bgmLevel();
+    g.cancelScheduledValues(t); g.setTargetAtTime(lv * 0.45, t, 0.04); g.setTargetAtTime(lv, t + sec, 0.3);
+  }
 
   _ok() { return this.ctx && this.ctx.state === 'running' && !this.muted; }
   _env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
@@ -47,7 +97,7 @@ export class Audio {
       case 'whoomp': this._noise(300, 1.2, 0.5, 0.01, 0.22, 0, 'bandpass', 1400); this._tone(90, 'sine', 0.35, 0.005, 0.15); break;
       case 'pop': { const f = PENTA[k % PENTA.length]; this._tone(f, 'sine', 0.45, 0.004, 0.32); this._tone(f * 4, 'sine', 0.08, 0.002, 0.08); this._noise(1800, 2, 0.12, 0.002, 0.05); break; }
       case 'chime': [0, 4, 7, 12].forEach((s, i) => this._tone(659.25 * Math.pow(2, s / 12), 'triangle', 0.22, 0.004, 0.6, i * 0.07)); break;
-      case 'fanfare': [[0, 0], [4, 0.12], [7, 0.24], [12, 0.36], [7, 0.52], [12, 0.6]].forEach(([s, d]) => { this._tone(392 * Math.pow(2, s / 12), 'sawtooth', 0.09, 0.01, 0.5, d); this._tone(392 * Math.pow(2, s / 12), 'triangle', 0.18, 0.01, 0.6, d); }); break;
+      case 'fanfare': this._duck(0.9); [[0, 0], [4, 0.12], [7, 0.24], [12, 0.36], [7, 0.52], [12, 0.6]].forEach(([s, d]) => { this._tone(392 * Math.pow(2, s / 12), 'sawtooth', 0.09, 0.01, 0.5, d); this._tone(392 * Math.pow(2, s / 12), 'triangle', 0.18, 0.01, 0.6, d); }); break;
       case 'clang': this._tone(880, 'triangle', 0.3, 0.002, 0.9); this._tone(1318, 'sine', 0.18, 0.002, 1.2); this._tone(2093, 'sine', 0.08, 0.002, 0.7); this._noise(4000, 6, 0.15, 0.001, 0.06); break;
       case 'clunk': this._tone(70, 'square', 0.4, 0.004, 0.25, 0, 40); this._noise(500, 1, 0.6, 0.002, 0.18); this._tone(55, 'sine', 0.5, 0.01, 0.6); break;
       case 'spinup': this._tone(50, 'sawtooth', 0.12, 0.3, 1.6, 0, 220); this._tone(100, 'sine', 0.18, 0.3, 1.6, 0, 440); break;
@@ -100,23 +150,19 @@ export class Audio {
     if (name === 'weld') { L.osc.frequency.setTargetAtTime(110 + Math.random() * 30, t, 0.01); }
   }
 
-  /** Gentle calliope loop (C major waltz, 4 voices) while the park has power. */
-  music(on) { this.musicOn = on; }
-  update(dt) {
-    if (!this.musicOn || !this._ok()) return;
-    this.musicT -= dt; if (this.musicT > 0) return;
-    const beat = 0.36; this.musicT = beat;
-    const mel = [0, 4, 7, 12, 11, 7, 9, 7, 4, 5, 7, 4, 2, 4, 0, -1, 0, 4, 7, 12, 14, 12, 11, 9, 7, 9, 11, 12, 7, 4, 2, 0];
-    const bass = [0, 0, 0, 7, 7, 7, 5, 5, 5, 0, 0, 0, 7, 7, 2, 2];
-    const s = this.step++ % mel.length, root = 261.63;
-    const f = root * Math.pow(2, mel[s] / 12), c = this.ctx, t = c.currentTime;
-    for (const [mult, type, pk] of [[1, 'square', 0.022], [2, 'triangle', 0.03]]) {
-      const o = c.createOscillator(), g = c.createGain(), vib = c.createOscillator(), vg = c.createGain();
-      o.type = type; o.frequency.value = f * mult; vib.frequency.value = 6; vg.gain.value = f * mult * 0.006; vib.connect(vg); vg.connect(o.frequency);
-      this._env(g, t, 0.02, pk, beat * 0.9); o.connect(g); g.connect(this.comp); o.start(t); vib.start(t); o.stop(t + beat); vib.stop(t + beat);
-    }
-    if (s % 2 === 0) { const b = bass[(s / 2) % bass.length]; this._tone(root / 2 * Math.pow(2, b / 12), 'triangle', 0.06, 0.01, beat * 1.6); }
-    else { this._tone(root * Math.pow(2, (bass[((s - 1) / 2) % bass.length] + 4) / 12), 'square', 0.015, 0.005, 0.12); this._tone(root * Math.pow(2, (bass[((s - 1) / 2) % bass.length] + 7) / 12), 'square', 0.015, 0.005, 0.12); }
+  /** Park power: the music lifts from soft to full (level only; tempo and pitch stay as recorded). */
+  music(on) {
+    this.musicOn = !!on;
+    if (this.bgmGain) { const t = this.ctx.currentTime; this.bgmGain.gain.cancelScheduledValues(t); this.bgmGain.gain.setTargetAtTime(this._bgmLevel(), t, 0.8); }
   }
-  dispose() { for (const k of Object.keys(this.loops)) this.loop(k, false); try { if (this.ctx) this.ctx.close(); } catch (e) { /* closed */ } this.ctx = null; }
+  update() { /* the recorded loop plays by itself */ }
+  dispose() {
+    this.disposed = true;
+    for (const k of Object.keys(this.loops)) this.loop(k, false);
+    try { if (this.bgmSrc) { this.bgmSrc.stop(); this.bgmSrc.disconnect(); } } catch (e) { /* stopped */ }
+    try { if (this.bgmEl) { this.bgmEl.pause(); this.bgmEl.removeAttribute('src'); this.bgmEl.load(); } if (this.bgmElSrc) this.bgmElSrc.disconnect(); } catch (e) { /* gone */ }
+    this.bgmSrc = null; this.bgmEl = null; this.bgmElSrc = null; this.bgmBuf = null; this.bgmBytes = null;
+    try { if (this.ctx) this.ctx.close(); } catch (e) { /* closed */ }
+    this.ctx = null;
+  }
 }

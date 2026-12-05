@@ -16,18 +16,24 @@ export function grab(renderer, scene, cam, w, h) {
   return c;
 }
 
-/** The full 2:3 Polaroid card as a canvas (photo + white frame + caption). */
+/**
+ * The 720 x 1080 Polaroid share card (photo + cream frame + caption + rating). The share preview draws its PLAY
+ * button over x 79-641, y 940-1041, so the photo ends at y 776, the caption sits at y 836 and the stars at y 892,
+ * and that band stays plain cream margin.
+ */
 export function polaroid(photo, caption, stars) {
-  const W = 600, H = 900, pad = 30, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const W = 720, H = 1080, pad = 36, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   g.fillStyle = '#fbf7ef'; g.fillRect(0, 0, W, H);
-  const pw = W - pad * 2, ph = H - pad - 150;
+  const pw = W - pad * 2, ph = 776 - pad; // 648 x 740
   const ia = photo.width / photo.height, pa = pw / ph; let sw = photo.width, sh = photo.height;
   if (ia > pa) sw = sh * pa; else sh = sw / pa;
   g.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) / 2, sw, sh, pad, pad, pw, ph);
   const gr = g.createLinearGradient(0, pad, 0, pad + ph); gr.addColorStop(0, 'rgba(255,220,160,0.10)'); gr.addColorStop(1, 'rgba(120,40,80,0.10)'); g.fillStyle = gr; g.fillRect(pad, pad, pw, ph);
   g.fillStyle = '#5a2a40'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '800 44px "Baloo 2", system-ui, sans-serif'; g.fillText(caption, W / 2, H - 92);
-  g.fillStyle = '#e8a01a'; g.font = '800 34px "Baloo 2", system-ui, sans-serif'; g.fillText('★ ' + stars.toFixed(1), W / 2, H - 44);
+  let fs = 50; g.font = `800 ${fs}px "Baloo 2", system-ui, sans-serif`;
+  while (fs > 28 && g.measureText(caption).width > W - pad * 2) { fs -= 2; g.font = `800 ${fs}px "Baloo 2", system-ui, sans-serif`; } // long languages shrink, never clip
+  g.fillText(caption, W / 2, 836);
+  g.fillStyle = '#e8a01a'; g.font = '800 40px "Baloo 2", system-ui, sans-serif'; g.fillText('\u2605 ' + stars.toFixed(1), W / 2, 892);
   return c;
 }
 

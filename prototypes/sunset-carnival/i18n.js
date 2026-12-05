@@ -8,6 +8,7 @@ export const LANG_NAME = { en: 'English', id: 'Indonesia', ar: 'العربية',
 /* eslint-disable max-len */
 export const STR = {
   en: {
+    b_reset: 'Reset progress', b_reset_confirm: 'Confirm reset?',
     title: 'Sunset Carnival', subtitle: 'Theme Park Revival',
     a_grab: 'GRAB', a_spray: 'SPRAY', a_weld: 'WELD', a_paint: 'PAINT', a_power: 'POWER', a_board: 'BOARD', a_cut: 'CUT', a_place: 'PLACE', a_cheer: 'CHEER', a_walk: 'WALK', a_launch: 'LAUNCH',
     b_shop: 'Shop', b_decor: 'Decor', b_night: 'Night', b_day: 'Day', b_photo: 'Photo', b_ride: 'Ride', b_vault: 'Vault', b_menu: 'Menu', b_hint: 'Hint', b_map: 'Map', b_rank: 'Rank', b_run: 'Speedrun', b_sound: 'Sound', b_mute: 'Muted', b_lang: 'Language', b_close: 'Close', b_share: 'Share', b_snap: 'Snap', b_buy: 'Buy', b_max: 'Max', b_skip: 'Skip', b_exit: 'Exit', b_eye: 'Eye View', b_drone: 'Drone', b_claim: 'Claim', b_open: 'Open Park!', b_start: 'Start Run', b_quit: 'Quit Run', b_done: 'Done', b_rotate: 'Turn', b_back: 'Back', b_tasks: 'Tasks', b_ferris: 'Ferris', col_coral: 'Coral', col_gold: 'Gold', col_teal: 'Teal', col_pink: 'Pink', col_violet: 'Violet', col_mint: 'Mint', col_star: 'Star Gold', b_coaster: 'Coaster',
@@ -31,6 +32,7 @@ export const STR = {
     ride_exit: 'Exit', ride_hint: 'Swipe to look, tap CHEER!', menu_title: 'Menu', guests_n: '{n} guests',
   },
   id: {
+    b_reset: 'Ulang progres', b_reset_confirm: 'Yakin ulang?',
     title: 'Sunset Carnival', subtitle: 'Theme Park Revival',
     a_grab: 'AMBIL', a_spray: 'SEMPROT', a_weld: 'LAS', a_paint: 'CAT', a_power: 'LISTRIK', a_board: 'NAIK', a_cut: 'GUNTING', a_place: 'TARUH', a_cheer: 'SORAK', a_walk: 'JALAN', a_launch: 'LUNCUR',
     b_shop: 'Toko', b_decor: 'Hiasan', b_night: 'Malam', b_day: 'Siang', b_photo: 'Foto', b_ride: 'Naik', b_vault: 'Brankas', b_menu: 'Menu', b_hint: 'Petunjuk', b_map: 'Peta', b_rank: 'Peringkat', b_run: 'Adu Cepat', b_sound: 'Suara', b_mute: 'Senyap', b_lang: 'Bahasa', b_close: 'Tutup', b_share: 'Bagikan', b_snap: 'Jepret', b_buy: 'Beli', b_max: 'Maks', b_skip: 'Lewati', b_exit: 'Keluar', b_eye: 'Mata', b_drone: 'Drone', b_claim: 'Ambil', b_open: 'Buka Taman!', b_start: 'Mulai', b_quit: 'Berhenti', b_done: 'Selesai', b_rotate: 'Putar', b_back: 'Kembali', b_tasks: 'Tugas', b_ferris: 'Kincir', col_coral: 'Koral', col_gold: 'Emas', col_teal: 'Toska', col_pink: 'Merah Muda', col_violet: 'Ungu', col_mint: 'Mint', col_star: 'Emas Bintang', b_coaster: 'Coaster',
@@ -54,6 +56,7 @@ export const STR = {
     ride_exit: 'Keluar', ride_hint: 'Geser untuk melihat, ketuk SORAK!', menu_title: 'Menu', guests_n: '{n} tamu',
   },
   ar: {
+    b_reset: 'مسح التقدم', b_reset_confirm: 'تأكيد المسح؟',
     title: 'Sunset Carnival', subtitle: 'Theme Park Revival',
     a_grab: 'التقط', a_spray: 'رش', a_weld: 'لحام', a_paint: 'طلاء', a_power: 'الكهرباء', a_board: 'اركب', a_cut: 'قص', a_place: 'ضع', a_cheer: 'هتاف', a_walk: 'امشِ', a_launch: 'أطلق',
     b_shop: 'المتجر', b_decor: 'زينة', b_night: 'ليل', b_day: 'نهار', b_photo: 'صورة', b_ride: 'اركب', b_vault: 'الخزنة', b_menu: 'القائمة', b_hint: 'تلميح', b_map: 'الخريطة', b_rank: 'الترتيب', b_run: 'سباق', b_sound: 'الصوت', b_mute: 'صامت', b_lang: 'اللغة', b_close: 'إغلاق', b_share: 'مشاركة', b_snap: 'التقط', b_buy: 'شراء', b_max: 'الأقصى', b_skip: 'تخطٍّ', b_exit: 'خروج', b_eye: 'عين', b_drone: 'درون', b_claim: 'استلم', b_open: 'افتح الحديقة!', b_start: 'ابدأ', b_quit: 'إنهاء', b_done: 'تم', b_rotate: 'تدوير', b_back: 'رجوع', b_tasks: 'المهام', b_ferris: 'العجلة', col_coral: 'مرجاني', col_gold: 'ذهبي', col_teal: 'فيروزي', col_pink: 'وردي', col_violet: 'بنفسجي', col_mint: 'نعناعي', col_star: 'ذهب النجوم', b_coaster: 'الأفعوانية',
@@ -77,6 +80,7 @@ export const STR = {
     ride_exit: 'خروج', ride_hint: 'اسحب للنظر واضغط هتاف!', menu_title: 'القائمة', guests_n: '{n} زائر',
   },
   es: {
+    b_reset: 'Borrar progreso', b_reset_confirm: '¿Seguro? Borrar',
     title: 'Sunset Carnival', subtitle: 'Theme Park Revival',
     a_grab: 'AGARRAR', a_spray: 'ROCIAR', a_weld: 'SOLDAR', a_paint: 'PINTAR', a_power: 'ENERGÍA', a_board: 'SUBIR', a_cut: 'CORTAR', a_place: 'PONER', a_cheer: 'GRITAR', a_walk: 'CAMINAR', a_launch: 'LANZAR',
     b_shop: 'Tienda', b_decor: 'Decorar', b_night: 'Noche', b_day: 'Día', b_photo: 'Foto', b_ride: 'Montar', b_vault: 'Cofre', b_menu: 'Menú', b_hint: 'Pista', b_map: 'Mapa', b_rank: 'Ranking', b_run: 'Carrera', b_sound: 'Sonido', b_mute: 'Silencio', b_lang: 'Idioma', b_close: 'Cerrar', b_share: 'Compartir', b_snap: 'Foto', b_buy: 'Comprar', b_max: 'Máx', b_skip: 'Saltar', b_exit: 'Salir', b_eye: 'Ojos', b_drone: 'Dron', b_claim: 'Reclamar', b_open: '¡Abrir parque!', b_start: 'Empezar', b_quit: 'Abandonar', b_done: 'Listo', b_rotate: 'Girar', b_back: 'Volver', b_tasks: 'Tareas', b_ferris: 'Noria', col_coral: 'Coral', col_gold: 'Oro', col_teal: 'Turquesa', col_pink: 'Rosa', col_violet: 'Violeta', col_mint: 'Menta', col_star: 'Oro Estelar', b_coaster: 'Montaña',
@@ -100,6 +104,7 @@ export const STR = {
     ride_exit: 'Salir', ride_hint: 'Desliza para mirar, ¡toca GRITAR!', menu_title: 'Menú', guests_n: '{n} visitas',
   },
   fr: {
+    b_reset: 'Tout effacer', b_reset_confirm: 'Effacer ?',
     title: 'Sunset Carnival', subtitle: 'Theme Park Revival',
     a_grab: 'ATTRAPER', a_spray: 'ARROSER', a_weld: 'SOUDER', a_paint: 'PEINDRE', a_power: 'COURANT', a_board: 'MONTER', a_cut: 'COUPER', a_place: 'POSER', a_cheer: 'HOURRA', a_walk: 'MARCHER', a_launch: 'LANCER',
     b_shop: 'Boutique', b_decor: 'Déco', b_night: 'Nuit', b_day: 'Jour', b_photo: 'Photo', b_ride: 'Manège', b_vault: 'Coffre', b_menu: 'Menu', b_hint: 'Aide', b_map: 'Carte', b_rank: 'Classement', b_run: 'Course', b_sound: 'Son', b_mute: 'Muet', b_lang: 'Langue', b_close: 'Fermer', b_share: 'Partager', b_snap: 'Clic', b_buy: 'Acheter', b_max: 'Max', b_skip: 'Passer', b_exit: 'Sortir', b_eye: 'Yeux', b_drone: 'Drone', b_claim: 'Prendre', b_open: 'Ouvrir le parc !', b_start: 'Partir', b_quit: 'Abandon', b_done: 'Fini', b_rotate: 'Tourner', b_back: 'Retour', b_tasks: 'Tâches', b_ferris: 'Grande roue', col_coral: 'Corail', col_gold: 'Or', col_teal: 'Turquoise', col_pink: 'Rose', col_violet: 'Violet', col_mint: 'Menthe', col_star: 'Or Étoilé', b_coaster: 'Grand 8',
@@ -123,6 +128,7 @@ export const STR = {
     ride_exit: 'Sortir', ride_hint: 'Glisse pour regarder, touche HOURRA !', menu_title: 'Menu', guests_n: '{n} visiteurs',
   },
   vi: {
+    b_reset: 'Đặt lại', b_reset_confirm: 'Chắc chưa?',
     title: 'Sunset Carnival', subtitle: 'Theme Park Revival',
     a_grab: 'NHẶT', a_spray: 'XỊT', a_weld: 'HÀN', a_paint: 'SƠN', a_power: 'BẬT ĐIỆN', a_board: 'LÊN TÀU', a_cut: 'CẮT', a_place: 'ĐẶT', a_cheer: 'HÒ REO', a_walk: 'ĐI', a_launch: 'BẮN',
     b_shop: 'Cửa hàng', b_decor: 'Trang trí', b_night: 'Đêm', b_day: 'Ngày', b_photo: 'Ảnh', b_ride: 'Chơi', b_vault: 'Rương', b_menu: 'Menu', b_hint: 'Gợi ý', b_map: 'Bản đồ', b_rank: 'Xếp hạng', b_run: 'Đua giờ', b_sound: 'Âm thanh', b_mute: 'Tắt tiếng', b_lang: 'Ngôn ngữ', b_close: 'Đóng', b_share: 'Chia sẻ', b_snap: 'Chụp', b_buy: 'Mua', b_max: 'Tối đa', b_skip: 'Bỏ qua', b_exit: 'Thoát', b_eye: 'Mắt', b_drone: 'Flycam', b_claim: 'Nhận', b_open: 'Mở cửa!', b_start: 'Bắt đầu', b_quit: 'Bỏ cuộc', b_done: 'Xong', b_rotate: 'Xoay', b_back: 'Quay lại', b_tasks: 'Nhiệm vụ', b_ferris: 'Đu quay', col_coral: 'San hô', col_gold: 'Vàng', col_teal: 'Xanh ngọc', col_pink: 'Hồng', col_violet: 'Tím', col_mint: 'Bạc hà', col_star: 'Vàng sao', b_coaster: 'Tàu lượn',
@@ -146,6 +152,7 @@ export const STR = {
     ride_exit: 'Thoát', ride_hint: 'Vuốt để nhìn, chạm HÒ REO!', menu_title: 'Menu', guests_n: '{n} khách',
   },
   hi: {
+    b_reset: 'प्रगति रीसेट', b_reset_confirm: 'पक्का रीसेट?',
     title: 'Sunset Carnival', subtitle: 'Theme Park Revival',
     a_grab: 'उठाओ', a_spray: 'स्प्रे', a_weld: 'वेल्ड', a_paint: 'रंगो', a_power: 'बिजली', a_board: 'बैठो', a_cut: 'काटो', a_place: 'रखो', a_cheer: 'हुर्रे', a_walk: 'चलो', a_launch: 'छोड़ो',
     b_shop: 'दुकान', b_decor: 'सजावट', b_night: 'रात', b_day: 'दिन', b_photo: 'फ़ोटो', b_ride: 'सवारी', b_vault: 'तिजोरी', b_menu: 'मेनू', b_hint: 'संकेत', b_map: 'नक्शा', b_rank: 'रैंक', b_run: 'रेस', b_sound: 'आवाज़', b_mute: 'म्यूट', b_lang: 'भाषा', b_close: 'बंद', b_share: 'शेयर', b_snap: 'खींचो', b_buy: 'खरीदो', b_max: 'अधिकतम', b_skip: 'छोड़ें', b_exit: 'बाहर', b_eye: 'आँख', b_drone: 'ड्रोन', b_claim: 'लो', b_open: 'पार्क खोलो!', b_start: 'शुरू', b_quit: 'रोको', b_done: 'हो गया', b_rotate: 'घुमाओ', b_back: 'वापस', b_tasks: 'काम', b_ferris: 'झूला', col_coral: 'मूंगा', col_gold: 'सुनहरा', col_teal: 'फ़िरोज़ी', col_pink: 'गुलाबी', col_violet: 'बैंगनी', col_mint: 'पुदीना', col_star: 'तारा सोना', b_coaster: 'कोस्टर',
@@ -169,6 +176,7 @@ export const STR = {
     ride_exit: 'बाहर', ride_hint: 'देखने के लिए स्वाइप करो, हुर्रे दबाओ!', menu_title: 'मेनू', guests_n: '{n} मेहमान',
   },
   bn: {
+    b_reset: 'অগ্রগতি রিসেট', b_reset_confirm: 'নিশ্চিত রিসেট?',
     title: 'Sunset Carnival', subtitle: 'Theme Park Revival',
     a_grab: 'তোলো', a_spray: 'স্প্রে', a_weld: 'ঝালাই', a_paint: 'রং করো', a_power: 'বিদ্যুৎ', a_board: 'ওঠো', a_cut: 'কাটো', a_place: 'রাখো', a_cheer: 'হুররে', a_walk: 'হাঁটো', a_launch: 'ছাড়ো',
     b_shop: 'দোকান', b_decor: 'সাজ', b_night: 'রাত', b_day: 'দিন', b_photo: 'ছবি', b_ride: 'রাইড', b_vault: 'সিন্দুক', b_menu: 'মেনু', b_hint: 'ইঙ্গিত', b_map: 'মানচিত্র', b_rank: 'র‍্যাংক', b_run: 'দৌড়', b_sound: 'শব্দ', b_mute: 'নীরব', b_lang: 'ভাষা', b_close: 'বন্ধ', b_share: 'শেয়ার', b_snap: 'তোলো', b_buy: 'কেনো', b_max: 'সর্বোচ্চ', b_skip: 'বাদ দাও', b_exit: 'বের হও', b_eye: 'চোখ', b_drone: 'ড্রোন', b_claim: 'নাও', b_open: 'পার্ক খোলো!', b_start: 'শুরু', b_quit: 'থামো', b_done: 'হয়েছে', b_rotate: 'ঘোরাও', b_back: 'ফিরে যাও', b_tasks: 'কাজ', b_ferris: 'নাগরদোলা', col_coral: 'প্রবাল', col_gold: 'সোনালি', col_teal: 'ফিরোজা', col_pink: 'গোলাপি', col_violet: 'বেগুনি', col_mint: 'পুদিনা', col_star: 'তারা সোনা', b_coaster: 'কোস্টার',

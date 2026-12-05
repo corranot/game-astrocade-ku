@@ -96,7 +96,13 @@ totalEmissiveRadiance += vec3(1.0, 0.78, 0.45) * scWet * 0.10;`);
     const plain = this.mode === 'paint'
       ? new T.MeshStandardMaterial({ map: o.map || null, color: this.uniforms.uPaint.value.clone().multiplyScalar(0.95), roughness: 0.3, metalness: 0.15, envMap: o.env || null, envMapIntensity: o.envI ?? 0.6 })
       : new T.MeshStandardMaterial({ map: o.map || null, bumpMap: o.bump || null, bumpScale: o.bump ? 1.2 : 0, roughness: o.rough ?? 0.78, metalness: o.metal ?? 0, envMap: o.env || null, envMapIntensity: o.envI ?? 0.6, color: o.color || 0xffffff });
+    if (this.plain) this.plain.dispose(); // a speedrun reset -> simplify() cycle never leaks the previous plain material
     toLite(plain); for (const ms of this.meshes) ms.material = plain;
     this.plain = plain; this.simple = true;
+  }
+  /** Frees the GPU side: mask texture, shader material and the plain material. */
+  dispose() {
+    this.mask.dispose(); this.material.dispose();
+    if (this.plain) { this.plain.dispose(); this.plain = null; }
   }
 }

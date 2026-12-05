@@ -64,6 +64,8 @@ export const KIT_RM = { matte: [0.8, 0], rubber: [0.8, 0], seat: [0.8, 0], metal
  */
 /** Every kit material made so far (the world's day/derelict/night tint is copied into each). */
 export const KIT_MATS = [];
+/** Empties the module-level kit list so a later run() never keeps dead materials of an earlier one. */
+export function clearKitMats() { KIT_MATS.length = 0; }
 export function kitMaterial(base, extra = {}) {
   const m = base.clone(); KIT_MATS.push(m); m.roughness = 1; m.metalness = 1; m.vertexColors = true; Object.assign(m, extra);
   m.onBeforeCompile = (sh) => {

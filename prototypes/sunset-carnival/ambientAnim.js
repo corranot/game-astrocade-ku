@@ -65,6 +65,17 @@ export class Ambient {
     };
     this.barkMat = swayMat(mats.matte);
     this.trees = tb.finish({ bark: this.barkMat }); // trunks, crowns and flowerbeds: one swaying draw
+    // the shadow sways with the crowns: a depth material with the same vertex sway
+    const dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), sway = this.sway;
+    dm.onBeforeCompile = (sh) => {
+      sh.uniforms.uSway = sway;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>
+{ float h = max(0.0, position.y - 0.6); vec4 wp = modelMatrix * vec4(position, 1.0);
+  transformed.x += sin(uSway * 1.1 + wp.x * 0.7 + wp.z * 0.3) * 0.022 * h * h * 0.5;
+  transformed.z += sin(uSway * 1.7 + wp.z * 0.6) * 0.016 * h * h * 0.5; }`);
+    };
+    dm.customProgramCacheKey = () => 'sway-depth';
+    this.trees.traverse((o) => { if (o.isMesh) o.customDepthMaterial = dm; });
     scene.add(this.trees);
     // --- motes / bubbles
     const N = 140; this.mN = N; this.mp = new Float32Array(N * 3); this.mc = new Float32Array(N * 3); this.mv = new Float32Array(N * 3);
@@ -82,11 +93,16 @@ export class Ambient {
     this.update(0, 0);
   }
 
+  /** Slow phone: draw and move half the motes. */
+  setLite(on) { this.liteFx = !!on; this.motes.geometry.setDrawRange(0, on ? this.mN >> 1 : this.mN); }
+
   /** Blend for derelict (0) -> revived (1) and night (0..1). */
   setMood(revive, night) {
     this.revive = revive; this.night = night;
-    const grey = new THREE.Color(0x8a8378);
-    this.flagData.forEach((f, i) => this.flags.setColorAt(i, grey.clone().lerp(this.flagBase[i], 0.25 + 0.75 * revive)));
+    if (Math.abs(revive - (this._lastRev ?? -1)) < 1e-4 && Math.abs(night - (this._lastNight ?? -1)) < 1e-4) return; // settled: no colour upload
+    this._lastRev = revive; this._lastNight = night;
+    const grey = this._grey || (this._grey = new THREE.Color(0x8a8378)), tc = this._tmpCol || (this._tmpCol = new THREE.Color());
+    this.flagData.forEach((f, i) => this.flags.setColorAt(i, tc.copy(grey).lerp(this.flagBase[i], 0.25 + 0.75 * revive)));
     this.flags.instanceColor.needsUpdate = true;
     this.gullBody.visible = this.gullWing.visible = night < 0.5 && revive > 0.3;
   }
@@ -103,7 +119,8 @@ export class Ambient {
     this.flags.instanceMatrix.needsUpdate = true;
     // motes: warm dust drifting (derelict) -> rising iridescent bubbles (revived) -> fireflies (night)
     const cx = camPos ? camPos.x : 0, cz = camPos ? camPos.z : 6, r = this.revive, n = this.night;
-    for (let i = 0; i < this.mN; i++) {
+    const mN = this.liteFx ? this.mN >> 1 : this.mN; // lite effects: half the motes
+    for (let i = 0; i < mN; i++) {
       const k = i * 3; this.mv[k] += dt;
       const ph = this.mv[k];
       this.mp[k] += (Math.sin(ph * 0.7 + i) * 0.25 + 0.12) * dt;
