@@ -76,7 +76,7 @@ export class FerrisWheel {
     for (const im of this.cabins) { im.castShadow = im !== this.cabins[1]; im.boundingSphere = wheel; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
     this.cabins[1].renderOrder = 2;
     this.dockPos = new T.Vector3(F.x, 0, F.z + 3.4);
-    this._o = new T.Object3D(); this.rideCabin = -1;
+    this._o = new T.Object3D(); this._h = new T.Vector3(); this.rideCabin = -1;
     this.update(0, 0);
   }
 
@@ -103,12 +103,24 @@ export class FerrisWheel {
   breakAll() { for (const i of BROKEN_CABINS) { this.broken.add(i); this.tilt[i] = 0.55; this.fixAnim[i] = 0; } }
   fixAll() { for (const i of BROKEN_CABINS) { this.broken.delete(i); this.tilt[i] = 0; this.fixAnim[i] = 0; } }
 
+  /** VIP Lv5+ Golden Starburst: two counter-spinning gold glow sprites on the hub front (built on first unlock). */
+  setStar(on, glowTex) {
+    const T = THREE;
+    if (on && !this.star && glowTex) {
+      this.star = [0, 1].map((i) => { const m = new T.SpriteMaterial({ map: glowTex, color: i ? 0xffe28a : 0xffb52e, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }); const sp = new T.Sprite(m); sp.position.set(0, 0, 1.0 + i * 0.05); sp.scale.setScalar(i ? 3.2 : 4.6); sp.renderOrder = 3; this.wheel.add(sp); return sp; });
+    }
+    if (this.star) for (const sp of this.star) sp.visible = !!on;
+  }
+  /** Frees the starburst sprites (the texture is shared and stays). */
+  disposeStar() { if (this.star) { for (const sp of this.star) { this.wheel.remove(sp); sp.material.dispose(); } this.star = null; } }
+
   update(dt, t) {
-    const T = THREE; this.t = t;
+    this.t = t;
+    if (this.star && this.star[0].visible) { const k = 1 + 0.12 * Math.sin(t * 2.4); this.star[0].material.rotation = t * 0.6; this.star[1].material.rotation = -t * 0.9; this.star[0].scale.setScalar(4.6 * k); this.star[1].scale.setScalar(3.2 * (2 - k)); }
     this.speed += (this.targetSpeed - this.speed) * Math.min(1, dt * 0.8);
     this.angle += this.speed * dt;
     this.wheel.rotation.z = this.angle;
-    const o = this._o, h = new T.Vector3();
+    const o = this._o, h = this._h;
     for (let i = 0; i < FERRIS.cabins; i++) {
       if (this.fixAnim[i] > 0) { this.fixAnim[i] += dt; const k = Math.min(1, this.fixAnim[i] / 0.7); this.tilt[i] = 0.55 * (1 - k) - Math.sin(k * Math.PI) * 0.22 * (1 - k); if (k >= 1) { this.fixAnim[i] = 0; this.tilt[i] = 0; } }
       this.cabinHinge(i, h);

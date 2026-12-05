@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Boot module, imported first by game.js so it runs before any button exists.
 // Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
 // button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
@@ -24,7 +23,7 @@
   }, true);
   const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
   addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
-  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 12) { clearTimeout(timer); wait = null; } }, true);
   addEventListener('click', (e) => {
     if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
     e.stopImmediatePropagation(); e.preventDefault();

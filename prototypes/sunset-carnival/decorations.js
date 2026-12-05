@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // The 10 sculpted carnival decorations (umbrella, bench, cypress, palm, flower arch, lamp, balloon cluster, candy
 // cart, golden fountain, firework mortar). Placed decor is merged per material into one batch (rebuilt only when the
 // list changes); balloons sway in the vertex shader; a translucent green/red ghost shows placement in decorate mode.
@@ -42,11 +41,15 @@ function build(b, t, c) {
       for (let i = 0; i < 20; i++) { const p = arc[(i * 3) % 17]; b.add('leaf', new T.IcosahedronGeometry(0.09, 0), M(p[0] + 0.05, p[1] - 0.05, -0.06), 0x4f9a42); }
       break;
     }
-    case 'lantern_lamp':
+    case 'lantern_lamp': {
       b.add('metal', lathe([[0.16, 0], [0.12, 0.15], [0.05, 0.3], [0.045, 2.3], [0.08, 2.38], [0.04, 2.45]], 10), null, 0x2e2a30);
-      b.add('metal', lathe([[0.0, 0], [0.18, 0.05], [0.2, 0.1], [0.14, 0.4], [0.22, 0.46], [0.03, 0.62]], 6), M(0, 2.42, 0), 0x2e2a30);
+      // open 6-post lantern cage so the glowing bulb inside is clearly visible from every angle
+      b.add('metal', lathe([[0.0, 0], [0.18, 0.04], [0.2, 0.08], [0.0, 0.09]], 6), M(0, 2.42, 0), 0x2e2a30);
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; b.add('metal', new T.CylinderGeometry(0.015, 0.015, 0.34, 4), M(Math.cos(a) * 0.16, 2.66, Math.sin(a) * 0.16), 0x2e2a30); }
+      b.add('metal', lathe([[0.0, 0], [0.22, 0.0], [0.22, 0.04], [0.12, 0.14], [0.03, 0.22], [0.0, 0.24]], 6), M(0, 2.82, 0), 0x2e2a30);
       b.add('glow', new T.SphereGeometry(0.12, 10, 8), M(0, 2.66, 0), 0xffe8b0);
       break;
+    }
     case 'balloon_cluster': {
       b.add('metal', lathe([[0.2, 0], [0.18, 0.12], [0.06, 0.2]], 12), null, 0xd8b25a);
       const cols = [0xff5a5f, 0x18c2b4, 0xffb400, 0x8b5cf6, 0xff7ac6];
@@ -116,7 +119,7 @@ export class Decorations {
     this.ghost = new T.Mesh(new T.BufferGeometry(), this.ghostMat); this.ghost.visible = false; this.ghost.renderOrder = 4; scene.add(this.ghost);
     const rg = new T.RingGeometry(0.9, 1.0, 40); rg.rotateX(-Math.PI / 2);
     this.ghostRing = new T.Mesh(rg, new T.MeshBasicMaterial({ color: 0x5aff8a, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); this.ghostRing.material.userData.noUnify = true; this.ghostRing.visible = false; scene.add(this.ghostRing);
-    this.ghostType = null;
+    this.ghostType = null; this._proto = new Map();
   }
 
   /** Rebuilds the merged decor batch from the save list [{t, x, z, r, c}]. */
@@ -126,13 +129,29 @@ export class Decorations {
     if (!list.length) return;
     const b = new Builder();
     for (const d of list) {
-      const sub = new Builder(); build(sub, d.t, d.c);
-      const m = M(d.x, 0, d.z, 0, d.r || 0, 0);
-      for (const [key, geos] of sub.parts) { if (!b.parts.has(key)) b.parts.set(key, []); for (const g of geos) { g.applyMatrix4(m); b.parts.get(key).push(g); } }
+      const parts = this._parts(d.t, d.c), m = M(d.x, 0.09, d.z, 0, d.r || 0, 0); // flush on top of deck (0.068) and stone plaza (0.09), matching the placement ghost
+      for (const [key, geos] of parts) { if (!b.parts.has(key)) b.parts.set(key, []); for (const g of geos) { const c = g.clone(); c.applyMatrix4(m); b.parts.get(key).push(c); } }
     }
     this.group = b.finish(this.matMap, { noCast: ['glow', 'water'] });
     this.group.traverse((o) => { if (o.isMesh && o.material === this.balloonMat) o.customDepthMaterial = this.balloonDepth; });
     this.scene.add(this.group);
+  }
+
+  /** Built parts of type t: untinted types are built once and cached (cloned per placement), so placing or undoing one
+   * piece never re-runs lathe / roundBox / sweep for the whole park. */
+  _parts(t, c) {
+    if (c) { const sub = new Builder(); build(sub, t, c); return sub.parts; }
+    let p = this._proto.get(t);
+    if (!p) { const sub = new Builder(); build(sub, t, null); p = sub.parts; this._proto.set(t, p); }
+    return p;
+  }
+  /** Frees the batch, the piece cache, the ghost and the own materials. */
+  dispose() {
+    if (this.group) { this.scene.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.group = null; }
+    for (const parts of this._proto.values()) for (const geos of parts.values()) for (const g of geos) g.dispose();
+    this._proto.clear();
+    this.ghost.geometry.dispose(); this.ghostRing.geometry.dispose();
+    for (const m of [this.ghostMat, this.ghostRing.material, this.balloonMat, this.balloonDepth, this.waterMat, this.lampMat]) m.dispose();
   }
 
   /** Shows the placement ghost of type t (null hides it). */

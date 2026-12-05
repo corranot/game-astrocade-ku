@@ -10,7 +10,7 @@ const RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-moti
 
 const P = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/>', hint: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14M12 17.5v.5"/>',
-  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2"/>',
+  coin: '<circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity="0.18"/><circle cx="12" cy="12" r="9.2"/><path d="M12 5.6v1.9m0 9v1.9M14.6 9.3c-.4-1.1-1.4-1.8-2.6-1.8-1.6 0-2.7.9-2.7 2.1 0 1.4 1.3 1.9 2.7 2.4s2.7 1 2.7 2.4c0 1.2-1.1 2.1-2.7 2.1-1.2 0-2.2-.7-2.6-1.8"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   shop: '<path d="M4 9l1.5-5h13L20 9M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11zM5.5 13.5V20h13v-6.5"/>',
   decor: '<path d="M12 21v-7M12 14c-4 0-6-3-6-6a6 6 0 0 1 12 0c0 3-2 6-6 6zM8 21h8"/>',
@@ -43,6 +43,7 @@ const P = {
   rank: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/>', run: '<circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6M12 2v3"/>',
   tasks: '<path d="M4 6l2 2 3-3M4 12l2 2 3-3M4 18l2 2 3-3M12 6h8M12 12h8M12 18h8"/>', exit: '<path d="M14 4h6v16h-6M10 8l-4 4 4 4M6 12h10"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', drone: '<path d="M5 5h4M15 5h4M7 5v3h10V5M9 8l-2 6h10l-2-6M10 14v3h4v-3"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   turn: '<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 3v5h-5"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', party: '<path d="M4 21l4-13 9 9z"/><path d="M8 8l9 9M13 3v2M18 6l1.5-1.5M21 11h-2M15 9c1-2 3-2 4-1"/>',
   flame: '<path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-12-2 3-3 5-3 7-1-1-2-2-2-4-2 2-4 5-4 9 0 4 3 7 7 7z"/>', crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
@@ -50,11 +51,27 @@ const P = {
 };
 /** Inline SVG icon (stroke follows the text colour). */
 export function ico(n) { return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.star}</svg>`; }
-const fmtCash = (n) => '$' + Math.floor(n).toLocaleString('en-US');
+const CASH_UNITS = ['', 'K', 'M', 'B', 'T', 'Qa'];
+/** Compact number formatter: 999 -> "999", 6267 -> "6.27K", 12500 -> "12.5K", 1500000 -> "1.5M". */
+export function fmtNum(n) {
+  const neg = n < 0 ? '-' : '';
+  let v = Math.floor(Math.abs(Number(n) || 0));
+  if (v < 1000) return neg + String(v);
+  let u = 0;
+  while (v >= 1000 && u < CASH_UNITS.length - 1) { v /= 1000; u++; }
+  const dec = v < 10 ? 2 : v < 100 ? 1 : 0;
+  const pow = 10 ** dec;
+  let r = Math.round(v * pow) / pow;
+  if (r >= 1000 && u < CASH_UNITS.length - 1) { r /= 1000; u++; }
+  return neg + String(r).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1') + CASH_UNITS[u];
+}
+const fmtCash = (n) => '$' + fmtNum(n);
 
 export class HUD {
   constructor(ui, onTap) {
     this.ui = ui; this.onTap = onTap; this.offs = []; this.texts = [];
+    const fonts = typeof document !== 'undefined' && document.fonts; // a late web font changes text widths: refit the goal
+    if (fonts && fonts.addEventListener) { const f = () => this.relayout(); fonts.addEventListener('loadingdone', f); this.offs.push(() => fonts.removeEventListener('loadingdone', f)); if (fonts.ready) fonts.ready.then(f, () => {}); }
     // listeners of rebuilt controls live in scoped lists that are freed when their panel, palette or bar is rebuilt
     this._modalOffs = []; this._mheadOffs = []; this._palOffs = []; this._subOffs = []; this._barOffs = []; this._polOffs = [];
     ui.innerHTML = `
@@ -136,15 +153,17 @@ export class HUD {
     if (num !== this.el.gn.textContent) this.el.gn.textContent = num;
     if (words !== this.el.gt.textContent || this._goalW < 0) { this.el.gt.textContent = words; this.fitGoal(); }
   }
-  /** Steps the goal font down from 13 to 10 units until the words fit one line. */
+  /** Steps the goal font down from 13 to 10 units until the words fit one line, then wraps to two. */
   fitGoal() {
     const sp = this.el.gt, u = Math.min(2, Math.max(1.1, Math.min(innerWidth * 0.00278, innerHeight * 0.0015))); // the CSS --u unit: clamp(1.1px, min(0.278vw, 0.15vh), 2px)
-    sp.style.fontSize = '';
+    sp.style.fontSize = ''; sp.style.whiteSpace = ''; sp.style.overflow = ''; sp.style.lineHeight = '';
     for (let f = 13; f > 10 && sp.scrollWidth > sp.clientWidth + 0.5; f -= 0.5) sp.style.fontSize = (f - 0.5) * u + 'px';
+    const wrap = sp.scrollWidth > sp.clientWidth + 0.5; // still too long at the smallest size: wrap to two lines, never clip
+    sp.style.whiteSpace = wrap ? 'normal' : ''; sp.style.overflow = wrap ? 'visible' : ''; sp.style.lineHeight = wrap ? '1.3' : '';
     this._goalW = sp.clientWidth;
   }
   /** The screen size changed: the goal words are fitted again on the next update. */
-  relayout() { this._goalW = -1; }
+  relayout() { this._goalW = -1; if (!this.disposed && this.el && this.el.gt.textContent) this.fitGoal(); }
   popGoal() { const g = this.el.goal; g.classList.remove('gpop'); void g.offsetWidth; g.classList.add('gpop'); }
   /** Action button: label key + icon; hidden when key is null. */
   setAction(key, icon, show = true) {
@@ -154,6 +173,11 @@ export class HUD {
   }
   setActionHot(hot) { this.el.abtn.classList.toggle('hot', !!hot); }
   setRing(p) { this.el.ring.style.setProperty('--p', (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'); this.el.xr.style.setProperty('--p', (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'); }
+  /** Reticle style per tool: 'vac' | 'weld' (gold brackets), 'wash' (aqua spray ring), 'paint' (ring in the live swatch colour), 'default'. */
+  setXHMode(mode, color) {
+    const x = this.el.xh; if (x.dataset.mode !== mode) x.dataset.mode = mode;
+    if (color && color !== this._xc) { this._xc = color; x.style.setProperty('--xc', color); }
+  }
   setXH(show, hot) { this.el.xh.hidden = !show; this.el.xh.classList.toggle('hot', !!hot); }
   setRight(kind) { this.el.cash.hidden = kind !== 'cash'; this.el.timer.hidden = kind !== 'timer'; }
   /** Row 2 by phase: restoring shows the Hint button; the open park shows rating (+ rush) and the party meter. */

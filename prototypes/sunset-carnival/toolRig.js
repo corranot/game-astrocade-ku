@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // First-person tool rig (Vacuum, Pressure Washer, Arc-Welder, Paint Sprayer, Golden Shears) with breathing, walk bob,
 // a 0.32 s spin-swap, and the pooled particle system every effect in the game shares (water, sparks, paint mist,
 // dust, confetti, starbursts). No per-frame upload while no particle is alive.
@@ -86,7 +85,8 @@ export class ToolRig {
     this.pivot = new T.Group(); this.pivot.scale.setScalar(0.72); camera.add(this.pivot);
     this.tools = {}; this.current = 'vac'; this.swapT = 1; this.pending = null; this.t = 0; this.kick = 0; this.firing = 0; this.bob = 0;
     this.kitMat = kitMaterial(mats.gloss); // lit parts of a tool share one draw (glow stays unlit)
-    const mk = (fn) => { const b = new Builder(); fn(b); b.kit(['metal', 'gloss', 'matte', 'rubber']); const g = b.finish({ kit: this.kitMat, glow: mats.glow, can: mats.gloss }, { cast: false, receive: false, dynamic: true }); g.visible = false; this.pivot.add(g); for (const c of g.children) { c.renderOrder = 10; } return g; };
+    this.glowMat = mats.glow.clone(); // dedicated glow so world POV cutaway never fades held tool accents
+    const mk = (fn) => { const b = new Builder(); fn(b); b.kit(['metal', 'gloss', 'matte', 'rubber']); const g = b.finish({ kit: this.kitMat, glow: this.glowMat, can: mats.gloss }, { cast: false, receive: false, dynamic: true }); g.visible = false; this.pivot.add(g); for (const c of g.children) { c.renderOrder = 10; } return g; };
     this.tools.vac = mk((b) => {
       b.add('gloss', roundBox(0.12, 0.12, 0.34, 0.05), M(0, -0.02, 0.05), 0x18c2b4);
       b.add('metal', lathe([[0.03, 0], [0.05, 0.05], [0.07, 0.24], [0.1, 0.28]], 14), M(0, 0.02, -0.12, -Math.PI / 2, 0, 0), 0xd8d8d8);
@@ -225,13 +225,14 @@ export class ToolRig {
     this.splash.visible = true; this.splash.position.set(S.gx ?? x, (S.gy ?? y) + 0.02, S.gz ?? z);
     const k = 1 + Math.sin(t * 23) * 0.12; this.splash.scale.set(k, 1, k); this.splash.material.opacity = 0.32 + Math.sin(t * 31) * 0.08;
   }
+  get swapping() { return this.swapT < 1; }
   /** Rebuilds the nozzle effects from this frame's camera and tool pose; call after the camera's world matrix updates. */
   lateUpdate() {
     this.pivot.updateWorldMatrix(true, true);
-    const g = this.tools[this.current];
+    const g = this.tools[this.current], canAim = this._aimOn && this.swapT >= 1;
     if (g) {
       const q = this._aq;
-      if (this._aimOn) {
+      if (canAim) {
         // target in the hand's frame; aim from the nozzle's own line (its side/up offset from the tool axis removed)
         const lv = this.pivot.worldToLocal(this._lv.copy(this._aimP)), tl = TIP[this.current] || TIP.vac;
         const a = aimAngles(lv.x, lv.y, lv.z, tl);
@@ -239,9 +240,10 @@ export class ToolRig {
       } else q.identity();
       // close to the aim: lock on (no lag while the camera turns); far: swing over in a few frames, never a snap
       const ang = g.quaternion.angleTo(q);
-      if (this._aimOn && ang < 0.35) g.quaternion.copy(q); else g.quaternion.slerp(q, Math.min(1, 1 - Math.exp(-this._dt * (this._aimOn ? 28 : 9))));
+      if (canAim && ang < 0.35) g.quaternion.copy(q); else g.quaternion.slerp(q, Math.min(1, 1 - Math.exp(-this._dt * (canAim ? 28 : 12))));
       g.updateWorldMatrix(true, true);
     }
+    if (this.swapT < 1) return; // never emit streams, suction or weld arcs mid-swap
     if (this._s && this._s.on) this._buildStream();
     if (this._suck && this._suck.on) this._buildSuction();
     if (this._arcOn) this._buildArc();
@@ -279,10 +281,16 @@ export class ToolRig {
   }
   hideStream() { if (this._s) this._s.on = false; this.jet.visible = false; this.spray.visible = false; this.splash.visible = false; this.mist.visible = false; }
 
-  /** Animated spin-swap to another tool ('none' hides the rig). */
+  /** Animated swap to another tool ('none' hides the rig). Clears active effects and resets wrist orientation cleanly. */
   show(name, instant) {
-    if (instant) { for (const k of TOOLS) this.tools[k].visible = k === name; this.current = name; this.swapT = 1; return; }
-    if (name === this.current) return; this.pending = name; this.swapT = 0;
+    this.hideStream(); this.setSuction(null); this.setArc(null); this.clearAimTarget(); this.firing = 0; this.light.intensity = 0;
+    if (instant) {
+      for (const k of TOOLS) { this.tools[k].visible = k === name; this.tools[k].quaternion.identity(); }
+      this.current = name; this.pending = null; this.swapT = 1; return;
+    }
+    if (name === (this.pending ?? this.current)) return;
+    if (name === this.current) { this.pending = null; this.swapT = 1; return; }
+    this.pending = name; this.swapT = 0;
   }
   setPaintColor(hex) { if (this.paintCan) this.paintCan.material.color.set(hex); this.paintHex = hex; }
 
@@ -304,13 +312,16 @@ export class ToolRig {
     let swapY = 0, swapR = 0;
     if (this.swapT < 1) {
       this.swapT = Math.min(1, this.swapT + dt / 0.32);
-      const k = this.swapT; swapY = -Math.sin(k * Math.PI) * 0.35; swapR = k * Math.PI * 2;
-      if (k >= 0.5 && this.pending) { for (const n of TOOLS) this.tools[n].visible = n === this.pending; this.current = this.pending; this.pending = null; }
+      const k = this.swapT; swapY = -Math.sin(k * Math.PI) * 0.35; swapR = Math.sin(k * Math.PI) * 0.45; // smooth dip + roll returning to 0 (no snap on completion)
+      if (k >= 0.5 && this.pending !== null) {
+        for (const n of TOOLS) { this.tools[n].visible = n === this.pending; if (n === this.pending) this.tools[n].quaternion.identity(); }
+        this.current = this.pending; this.pending = null;
+      }
     }
     const vib = this.current === 'wash' || this.current === 'paint' ? this.firing : 0; // pressure buzz in the hand while spraying
     const jx = vib * Math.sin(t * 71) * 0.0035, jy = vib * Math.sin(t * 63 + 1.3) * 0.0035;
     this.pivot.position.set(x + jx, -0.31 + breath + walk + swapY - this.kick * 0.02 + jy, z + this.kick * 0.06 + vib * 0.012);
-    this.pivot.rotation.set(0.02 + this.kick * 0.25 + Math.abs(walk) * 0.5, 0.3, swapR * 0.15);
+    this.pivot.rotation.set(0.02 + this.kick * 0.25 + Math.abs(walk) * 0.5, 0.3, swapR);
     // shears: a slow idle breath, on CUT a snappy open (0.1 s) then the snip shut with a little bounce
     if (this.tools.shears.visible) {
       let open = 0.06 + Math.sin(t * 2.4) * 0.03;
