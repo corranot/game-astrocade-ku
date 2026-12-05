@@ -2347,3 +2347,495 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     - **Rule:** before cutting work, check whether the reference hitched in the same run and whether the gap frame
     doubled both JS and GPU time. If both doubled, re-run instead of micro-cutting. The guard is a red-team line
     ("Moving rides cull").
+
+287. Dish Stack Frenzy: blurry and stuttering on a weak phone (4 Dec 2026)
+
+    - **What broke:** on her phone the game looked blurry and small and stuttered now and then.
+    - **Root cause:** adaptive quality booted at the floor tier (DPR 0.75 + FXAA) and climbed only on sustained >= 57 FPS,
+    so a weak phone never left the blurry tier; every tier switch (setPixelRatio, material swaps, texture re-uploads)
+    was itself a hitch mid-play.
+    - **Fix:** fixed DPR min(devicePixelRatio, 2) from the first frame, tier fixed at boot, the runtime monitor only toggles
+    particle lite mode; UI scale x1.15 with text refit after fonts load.
+    - **Rule:** never start below native sharpness and never swap resolution or materials mid-play; cut cost by draw calls,
+    not pixels. Red-team line: "a weak phone shows the game sharp from the first frame".
+    - **Also this round:** Menu "Reset progress" (tap twice) wipes the host save and reloads to the FTUE (verified: ftue 1,
+    coins 0, muted false after reload); default volume 100% (owner rule in CLAUDE.md).
+    - **Reset follow-up:** the first reset called `location.reload()` and she got an error on her phone right after the
+    second tap; the host frame does not allow a reload. Rule: never reload or navigate the page from game code; a reset
+    rebuilds state, scene and FTUE in place. Red-team line added.
+    - **Fever tint:** she disliked the whole screen turning yellow in Fever (edge glow overlay + warm light lerp). Rule: a
+    mode state is shown on its HUD control (glowing pill, countdown) and in effects at the action, never as a
+    full-screen colour wash. Owner-complaints line added.
+
+288. **Tap on lift with a 10 px swipe split; one tap moves one item; trays clear the tallest item below** (Dish Stack Frenzy, 4 Dec 2026).
+    *Broke:* (1) Espresso ghost touch: a nest rule pulled a second cup on every espresso tap, and gameplay acted on
+    `pointerdown`, so a swipe that started on a cup picked it; the 31 px fallback circle was larger than a small cup.
+    (2) The open Upper Tray floor (y 0.96) sat under the tallest lower dish (crystal top 1.026), and the closed tray stuck
+    12 cm out of the island front. (3) No tap/drag threshold and no velocity: every swipe began with a pick, and a quick
+    flick read as a tap. *Worked:* a gesture per press: a world tap fires on the lift, on the next press or after 220 ms
+    still; moving past 10 px turns it into a swipe that picks nothing; a swipe shelves on 36 px up or on a flick
+    (>= 0.5 px/ms over the last tracked moves, since a CDP/Android lift can carry a stale point); the espresso nest rule
+    removed; the tray rises by `lift * trayK` and sits 0.06 inside the island when closed; fallback radius capped at the
+    projected dish radius + 4 px. Proof: `/tmp` input bot (burst 10/10, swipe from a dish = shelf only, flick = shelf,
+    lost lift = one tap, 6 px jitter = tap), 4-mode ghost-steps audit all ok, ghost/findings PASS, unit test "upper tray
+    clears every lower dish". A flick test driven by CDP awaits measured 0.1 px/ms (each await ~100 ms on the host), so a
+    velocity test is driven in-page with timed synthetic pointer events. *Rule:* CLAUDE.md "Swipe and slide are exact";
+    red-team lines for swipe-from-item and tray-vs-tallest-item.
+
+289. **A long press must fire a button once; a pause ends the followed finger** (Dish Stack Frenzy, 04 Dec 2026).
+    *Broke:* holding a buy row or the Sound tile about 1 s bought two levels or toggled twice. The lost-lift shim clicks a
+    button at 450 ms; the real lift (or its click) then fired again, because the 450 ms `lastTap` debounce had expired and a
+    buy row re-renders under the finger, so a per-button flag cannot see the first fire. Separately, a finger kept down
+    across an app pause (visibilitychange, no blur) kept its gesture, and moving it after resume swipe-delivered the stack.
+    *Worked:* a global press counter (capture `pointerdown`/`keydown`, registered after the shim) and `onTap` fires at most
+    once per press; `visibilitychange` and `pagehide` clear the followed gesture. New `tests/ghost-steps.js` failed 4 checks
+    on the old build (plain) and passes in plain, stuck, held and reuse.
+    *Rule:* tap handlers dedupe per press, never by time alone; any followed pointer is dropped on blur, visibilitychange
+    and pagehide. Every game with the shim plus pointerup-or-click buttons gets a long-press (~1 s) check in its audit.
+
+290. Dish Stack Frenzy: notices, assertive share, 10-minute pacing (4 Dec 2026)
+
+    - **Notices hid each other.** A late toast was cut to 0.35 s by a higher-priority one (unreadable), and a toast and a
+    floating Share chip overlapped at 360x780. **Fix:** one placer (`freeY`) moves a toast past anything it would cover
+    (HUD, labels, banner, combo, slam, tutorial card, hand, action bar), re-placed when a banner hides; a toast always
+    stays >= 1 s. Guard: burst test (every notice at once, 360x640 and 360x780, rect overlap = FAIL) in the red-team list.
+    - **Share must be assertive but dismissible.** The chip was easy to miss. **Fix:** a Share sheet with the card preview,
+    big Share and Later opens after the celebration of a new best, mega stack or fever end (mega and fever spaced 90 s);
+    never auto-shares; Later, Close or a tap outside closes it. The end card keeps its big Share button.
+    - **Pacing.** An honest bot (0.55 s per tap, 0.9 s per shelf, empty save) showed the same 20 s load rhythm repeating
+    with nothing new between unlocks the player had to find. **Fix:** a rotating load goal with coins on every load from
+    the 2nd (stack N of a kind, 3+ stacks, a 5-stack, clear with trips left), a two-wave rush every 3rd load in every
+    kitchen, and the Kitchens or Upgrades sheet opens once per session when first affordable. Each plan now carries a
+    0-10 min timeline in 30 s rows from the bot run.
+    - **Rule:** the CLAUDE.md block "Every game, from her Dish Stack Frenzy feedback" holds all of today's rules.
+
+291. Dish Stack Frenzy: taps that the player did not make (4 Dec 2026)
+
+    **What broke.** On draft 01M90XAD6WKAD1N8CWMKZ3HZJP Larisha saw buttons "tap themselves" and asked for taps that are
+    1:1 with her thumb.
+
+    **Root causes.**
+    1. The share, upgrade and kitchen sheets (and the load card) now open by themselves at a load break, often while the
+    player is tapping. The browser's compat `click` after a touch is sent to whatever element is under the finger at the
+    lift; `onTap` also listened to `click`, so a press that began on the play area and lifted on the new sheet's Share
+    button fired Share. A quick tap right as the sheet appeared did the same.
+    2. `hitSlot` preferred a dish matching the stack within an 18 px "forgiveness" over the nearest dish, so a tap slightly
+    off a dish could take its neighbour, and the 45 px radius let empty table taps take a dish.
+
+    **Fix.** `onTap` fires only for a press that started on that element (`downSeq === pressSeq`; keyboard clicks keep
+    their own key press); a panel or card that opens arms a 0.3 s guard (`armPanelGuard`) during which a pointerdown starts
+    no tap. `hitSlot` takes the nearest dish within its own visual radius (27 px at 360 wide, scaled), nothing else.
+
+    **Guard.** `tests/ghost-steps.js` step 10 (press before a sheet opens, quick tap as it opens, card under a busy thumb)
+    and step 11 (taps 12 px off a dish take that dish), run in all 4 finger modes. Red-team line "Nothing pops up under a
+    busy thumb". Rule in `CLAUDE.md` ("A tap comes only from the player's thumb, 1:1").
+
+    **Next games.** Any self-opening UI arms the guard; never pick a world target other than the nearest one.
+
+292. Dish Stack Frenzy: very light on a potato phone (4 Dec 2026)
+
+    Owner ask (Larisha, 4 Dec 2026): "aku mau keseluruhan game ini sangat ringan di hp kentang".
+
+    - **What cost the frame:** GPU fill, not JS. A trace at 10x CPU showed script ~15% of the main thread and the rest
+    `Commit` (waiting on the GPU); DPR 1 halved the frame gap against DPR 1.5. The game drew the scene into a half-float
+    offscreen target at full DPR (2) and then blitted it to the screen: a whole extra full-screen pass plus a 720x1560
+    half-float buffer, for a blit that by then did nothing (the FXAA floor tier was already gone).
+    - **Fix:** render straight to the canvas (context MSAA chosen once at boot, off at DPR >= 1.75); the 3D scene is
+    capped at DPR 1.5 on phones (`quality.maxDprTouch`), the DOM HUD stays native-sharp; the low tier (cores <= 4,
+    memory <= 3 GB, or an entry-level GPU by renderer string) also drops the shadow map entirely (about a third of the
+    software-GL frame, invisible at phone size), the vignette and mote overlays. The tier is chosen once at boot.
+    - **Rule:** before cutting resolution, check for a pass that no longer earns its cost (offscreen target + blit).
+    Measure with a trace (`Commit` vs `FunctionCall`) before touching JS.
+    - **Guard:** `tools/perf-gate.js` already FAILs a drawing buffer above DPR 1.5 at 360x780; it caught this (1,123,200 px).
+    - **Stale plan:** `tools/gates/plans/dish-stack-frenzy.json` sandboxTiers called `__game.wantLambert`, which no longer
+    existed; tiers in a plan must match the game's current hooks (findings sandbox now forces pbr, lambert, low).
+
+293. Dish Stack Frenzy: dishes poking through the rack (4 Dec 2026)
+
+    Owner report (Larisha, 4 Dec 2026): "kamu gak fix piring ijo yang nembus ujung tray?" (the green bowl pokes through
+    the tray's edge, and it had not been fixed).
+
+    - **Root cause:** every dish type was put on the same slot centre, whatever its size and tilt. A tilted plate's front
+    edge dipped 0.06-0.09 below the rack floor, a front-row bowl's rim reached 0.02 past the front rail's inner face, and
+    the tall front rails (lower rack 0.28, upper tray 0.21) cut the front row's dishes along a straight line, which reads as
+    clipping from the game camera.
+    - **Fix:** `restPos(type, slot)` lifts and pulls each dish in from its own swept-profile box (`dishBox`) against the
+    rack's inner faces (`rackBox`), cached per type and slot; the front rails are lower (lower rack 0.14, upper tray 0.11)
+    and the lower rack's front rail sits 0.1 further out.
+    - **Guard:** unit test "every dish type rests inside the rack walls and above its floor in every slot"
+    (`prototypes/dish-stack-frenzy/tests/logic.test.mjs`), seen failing on the old placement (floor and front wall) and
+    passing after. Red-team line: front-row dishes show whole above the rack rail.
+    - **Rule:** placement of objects of several sizes in a container is checked per size against the container's inner
+    faces, not per slot centre; and a fix the owner reported must be confirmed against her own screenshot before it is
+    called done.
+
+    ## Same round: stutter on her phone
+
+    - **Cause:** the stack's sway angle was stepped by the fixed 60 Hz rules and drawn as-is, so on a 90/120 Hz phone
+    screen it moved on every other frame (a visible judder on the most-watched object).
+    - **Fix:** keep the angle before each rule step and draw it interpolated by the leftover time (`drawA`); ambient
+    sparkle picks a slot without allocating an array per frame. Camera and lerps were already scaled by real dt, dt is
+    clamped to 50 ms after a resume, and the loop is rAF-only.
+    - **Rule:** anything moved by a fixed-step simulation is drawn interpolated between steps.
+
+294. **A session-end card holds one more step without losing its buttons at 360x640** (Dish Stack Frenzy, 4 Dec 2026).
+    *Broke:* adding the record line, the next-kitchen bar and tomorrow's gift to the wrap card pushed Next Load and Share
+    off the card at 360x640 (ui-lint FLOW: 14 FAIL, buttons squeezed to 4 px and clipped in all 8 languages). *Worked:*
+    Coins and This week side by side, the advice line and tomorrow's line hidden under 700 px height (the bold near-miss
+    stays), and a ui-lint FLOW (`prototypes/dish-stack-frenzy/tests/wrap-flow.js`) that opens the fullest card: 0 FAIL.
+    *Rule:* every end card change is linted with a FLOW on its fullest state at 360x640 (CLAUDE.md "Always one more step in
+    view").
+
+295. Dish Stack Frenzy: Arabic flips text only; share at peaks; threads need evidence (4 Dec 2026)
+
+    - **What broke:** Arabic mirrored the whole HUD (root `dir=rtl`, action bar and chips swapped). Owner: only the text
+    should read right-to-left. **Fix:** root stays `dir=ltr`; a `txt-rtl` class gives every element
+    `unicode-bidi: plaintext` (each text picks its own direction, punctuation lands right) with `text-align: left`.
+    Long Arabic labels now overflow to the left, so ui-lint caught "Trips left" covering its icon: shorter string.
+    - **Share:** a Share chip springs in on the wall under the HUD for 6 s after a new best stack, a mega stack or the end
+    of Sparkle Fever; the card got a ribbon with the moment, sun rays, sparkles, a big stack number and "Can you beat
+    it?"; the wrap card's Share is a full-width breathing button with the best stack.
+    - **Multi-threading:** Blob workers and OffscreenCanvas work in the sandbox; SharedArrayBuffer does not (no COOP/COEP).
+    Measure the candidate first: save, logic and share composition cost under 3 ms together; the WebGL frame read cannot
+    leave the main thread. Evidence: `production/qa/evidence/dish-stack-frenzy/alive-share-2026-12-04/multithread.md`.
+    - **Also found:** the wrap card title touched the top edge (padding-top 0 for head-banded modals); a helper named like
+    an existing method (`countUp`) silently replaced it and threw every frame. Boot smoke with zero errors caught it.
+
+296. Dish Stack Frenzy: z-fighting, stack clipping, full-shape taps, fast taps (4 Dec 2026)
+
+    Owner words: "z-fighting, yang nembus, area tap barang full bentuk"; "tap super responsif di tap super fast, pemain
+    jago kesel kalo tap delay".
+
+    ## What broke and why
+    - **Z-fighting.** Camera near plane 0.3 with the scene ~9 units away wasted depth precision (phone GPUs have 16-24 bit
+    depth). The coloured rim band was a second lathe a hair off the body. Box panels shared faces: island panels with
+    their side columns, the tub floor/ceiling strips with the tub walls, the upper-tray wires with the tray plate, the
+    herb pot body top 5 mm under its rim. Stacked dishes sat on the exact plane of the tray pad and shelf.
+    - **Clipping.** Stack steps were set by eye: crystal glasses (0.40 step, 0.54 nest depth) and espresso cups (0.10 /
+    0.06 alternating, 0.20 depth) went into the one below; cabinet piles sank 1.5 cm into the liner.
+    - **Tap area.** A 27 px circle around the dish centre: a tap on a plate's rim or a mug's handle missed.
+    - **Fast taps.** DOM buttons kept a 450 ms global time window from before the press counter existed, so two quick
+    presses on different buttons (buy, buy) lost the second.
+
+    ## Fix
+    - `fitCamera` sets near = 0.25 x camera distance, far = distance + 30; rim band material `polygonOffset` (-1, -4);
+    boxes tucked 1 cm into each other and recessed 3 mm; objects rest 4 mm above floors.
+    - `STACK_DY` from each profile's nesting depth (crystal 0.56, espresso 0.21); unit test checks the cross-sections of
+    every type at every stack step and pile step.
+    - `hitSlot` raycasts the instanced dish meshes (front-most rack dish wins), falling back to the radius in gaps.
+    - `onTap` drops the time window; the press counter alone keeps one action per press.
+
+    ## Checks
+    - Unit test "a stacked dish never pokes through the one below it".
+    - In-page coplanar detector (visible overlapping triangles in one plane, ray-checked) over all 4 kitchens: 0 hits left
+    except two 1 cm-apart wire/plate faces.
+    - Burst run: 10 taps at 10/s on rack dishes, every touch on a dish fired; rim taps 8/8 pick their own dish; a second
+    finger acts while the first is held.
+    - Red-team checklist lines: no z-fighting, stacks never clip, full-shape instant taps.
+
+    ## Also found this round
+    - Kitchens with an upper tray: with Drop hidden (empty stack), Upper Tray centred mid-screen and covered SHELF IT! at
+    360 wide. `placeTray` now puts it on the free side when only one of the pair shows. Red-team line "Bottom bar in every
+    state".
+
+    ## Cover finding
+    - First CTR covers showed mixed-colour stacks; in the game a stack is always one dish type, so that misleads. The cover
+    instruction now names one dish type for the stack, and covers are checked against the core rule, not only the look.
+
+297. **Drag and drop must finish without a lift** (HoloPop Card Shop, 4 Dec 2026, owner ask "boleh drag n drop, buat super interaktif"). *Built:* the counter card drags up onto the visitor to sell and, between visitors, onto a stand to show it; a duel hand card drags onto its lane. Each drop place lights up with a label while a card is in the hand, the card rides the finger with the holo sheen leaning into the move, and the old buttons and taps still work. The sell tutorial step now shows a hand carrying a ghost card from the counter to the visitor and hides the haggle row so its tip never sits on buttons. *Rule:* a drop gesture can never depend on the lift alone, because the Android app can lose it: a card held over its lit place for `dragDwellMs` (450 ms) drops itself, and the next press with a lit place drops there too. The touch audit drags in all four finger modes.
+
+298. SATSET workflow (4 Dec 2026)
+
+    - What broke: 4 Dec work was slow. Full gate suites ran on tiny fixes, the cloud perf host was polled for hours,
+    the coordinator reviewed every step, and parallel asks spread work across games.
+    - Root cause: no rule said WHICH gates a given change needs, so every fix paid for the whole suite; perf on a noisy
+    shared host was treated as a verdict.
+    - Fix / rule: `.claude/rules/thread-efficiency.md` 10 (SATSET): tiered QA by change type, full suite once before
+    publish, FPS/feel from Larisha's ~1 min phone play, one autonomous thread per game, one end report, playable draft
+    in 1-2 h. Gate thresholds unchanged.
+
+299. Dish Stack Frenzy: hidden stack chips, BGM asset, low-GPU tiers and SDK hygiene (5 Dec 2026)
+
+    **What broke (pre-release audit of draft 01M91BDX9YBBTNSR62XPY55ARG):**
+    - P0: `#chip-n` (stack value) and `#chip-w` (wobble) never showed. Their `setHidden` calls sat at the end of a `//`
+    comment on the Drop line (`game.js`), so they stayed `hidden` all game. Every screenshot review passed because a
+    missing element is not a visual defect.
+    - P1: music was a procedural scheduler and `fanfare()` restored the music bus to 0.34, not 1.0 (100% volume rule broken
+    after the first Fever or vault claim).
+    - P1: `lowGpu()` made a second WebGL context at boot, missed Mali-G57/G68/G7x, Adreno 51x-620, IMG, SwiftShader and
+    llvmpipe, and the low tier still drew at DPR 2 (1.12 Mpx, potato budget is 631,800 px). No emergency step-down.
+    Transparent DoubleSide glass (`matCrystal`, `doorGlass`) drew twice per frame.
+    - P1: `askChef()` had no French; `showGameParameters` ran only in edit; the 0.3 s panel guard was armed for every sheet,
+    so a fast player's tap on a sheet they opened was eaten; `lib.haptics.start/stop` unguarded and never stopped on
+    hide, reset or destroy; font stylesheets blocked the first picture.
+    - P2: share failed silently when the host refused the card image; haptic names were not filtered; the kit's
+    `triggerOptionalHaptic` called `lib.haptics(kind)` (wrong signature); README said 7 languages; `destroy()` left
+    `panel-open`.
+
+    **Fix:** chips toggled on their own line (`!bar || !has`). BGM `bgm_cozy_kitchen` (Astrocade `generate_music`, 34.3 s
+    loop, asked 42 s) through `lib.getAsset` after `__load.done()`, gapless `AudioBufferSourceNode` -> `bgmGain` 0.65 ->
+    music 1.0; fanfare ducks `bgmGain` to 0.28 for 1.3 s then back to 0.65; Fever eases the track to 1.08x; blur/pagehide
+    silence, focus resumes; `dispose()` stops the track. Tier from `gpuName(r.getContext())` + `pickTier()` once at boot
+    (low 1.0/1.25, med 1.5, high 2; phones no MSAA; med shadows every 2nd frame) and one emergency step-down (4 s of play,
+    two windows < 28 FPS: DPR 1.15, no shadows, lite VFX). `forceSinglePass` on both glasses. `openModal(kind, auto)`:
+    guard only for `pumpShare`/`pumpSheets` (and the shift card). Haptic presets filtered (tick|tap|thud|success|warning|error,
+    50 ms), spill thud, success on unlock/upgrade/vault, warning on mismatch. Fonts `media="print" onload`, refit on
+    `loadingdone`. Kit `triggerOptionalHaptic` now maps to a preset and calls `lib.haptics.play`.
+
+    **Found by showing the chips (ui-lint FLOW `production/qa/evidence/dish-stack-frenzy/chips-bgm-lowgpu-2026-12-05/flow-chips.js`,
+    8 languages x 360x640/780, 19 FAIL -> 0):** the tutorial card covered the chips (chips now hide while the tutorial
+    shows); in Spanish "Bandeja alta" ran under Drop (the tray button's text now shrinks to its gap); in four-cabinet
+    kitchens the highlighted label grew 1.12x into its neighbour in Arabic (no growth with four cabinets, per-label shrink,
+    end labels slide inward); white text on the amber Platters fill was 2.36:1 (labels pick dark ink when white is under
+    3:1). None of these flows had a stack plus an upper-tray kitchen before.
+
+    **Guards:** `tests/audit-guards.test.mjs` (node, 10 tests: 7 FAIL on the old code) and `tests/audit-steps.js` (browser,
+    22 checks: 11 FAIL on the old code). The browser test forces 8 cores / 8 GB: on a <= 4 core cloud host the old code
+    never called `lowGpu()`, so the second context hid from the test.
+
+    **Repeat:** a guard for "an element that should appear does appear" (state-driven `hidden` checks), not only
+    screenshots; a commented-out call reads as working code in review. Run a node test that strips comments and asserts
+    the live call exists. **Avoid:** arming a tap guard for panels the player opened; restoring a bus to a literal other
+    than its default.
+
+    ## Patch, same day (draft after 01M929S5P9TQQV5XMMRQRAW1HX)
+
+    **Owner feedback:** the Fever BGM speed-up (`playbackRate` 1.08 on an AudioBufferSource) also raised the pitch about
+    1.3 semitones and sounded wrong. Rule for every game: the BGM stays at 1.0 tempo and pitch; modes show on the HUD, VFX
+    and SFX. **Audit P1s:** a `navigator.vibrate` fallback was left in the kit haptic helper (platform guide: device features
+    only through `lib`); a doubled `.lite .lite` selector never matched, so the Share button kept animating on the low tier;
+    `resetProgress()` kept the old run's pending share, pending sheet, toast queue, seen sheets, goal, chef line and number
+    counters, and started two shifts (`switchKitchen` then `newShift(true)`); a window `blur` with no `focus` back left
+    `away` true, so the wobble rumble never came back. **P2:** the `<audio>` fallback could start while hidden; wrap trip
+    upgrades and dish sets had no haptics.
+
+    **Guards:** five node tests (all FAIL on #670, PASS now) and three browser checks in `tests/audit-steps.js` (Fever rate
+    stays 1, reset runs one `newShift` with no leftovers, a press clears `away`). **Repeat:** scan the whole upload set for
+    banned device calls, not one file. **Avoid:** using playback rate as a "speed-up" cue on music.
+
+300. **Dish Stack Frenzy close-out: what the next game repeats and avoids** (Dish Stack Frenzy, 5 Dec 2026).
+    *Broke:* over 20 rounds (PR 585-671) her phone found what our gates did not: ghost taps from time-window dedupe,
+    z-fighting under the tray, a sudden blur from a mid-play tier swap, a yellow Fever tint, a 1.08x Fever BGM, stacked
+    toasts, a text-only share, page reload on reset, invisible stack chips. *Worked:* one action per press (global press
+    counter), 0.3 s guard only on self-opening panels, raycast taps on the drawn shape, `near` = 0.25 x camera distance with
+    `polygonOffset` bands, `lowGpu()` boot tiers with one one-way emergency step-down, BGM as a `generate_music` asset at
+    1.0, one notice queue, a 720x1080 share card with a dismissible sheet, reset in place, a test per state-driven HUD
+    element, and `tests/coplanar.js`/`tests/ghost-steps.js`/`tests/audit-guards.test.mjs` as reusable guards. *Rule:* the
+    next game (Sunset Carnival) starts from these patterns and copies Dish's guards before its first draft; its brief cites
+    this file, the `CLAUDE.md` "Every game, from her Dish Stack Frenzy feedback" list and `tools/lint-game.mjs`.
+
+301. **Lint an end card with every optional line on, and frame a share picture on what it brags about** (Dish Stack Frenzy, 5 Dec 2026).
+    *Broke:* the wrap-card ui-lint FLOW left the optional chef line off, so a card with the chef line and tomorrow's gift
+    squashed Share to 4 px; the share card cropped the bottom 90% of the screen (an emptied drawer) while its ribbon said
+    "3 dishes stacked"; a slow drag from a dish fired the 220 ms still-hold tap before it passed the 10 px slop.
+    *Worked:* FLOW sets every optional line; buttons never shrink and the card scrolls as a last resort; short screens drop
+    flavour lines; the share crop centres on the projected stack base; the still-hold timer is cancelled on any move over
+    3 px. *Rule:* an end-card FLOW turns on every optional line; a share image crop is anchored on a projected game point,
+    never a fixed screen fraction; a hold-to-tap fallback needs the finger still, not just under the slop.
+
+302. Dish Stack Frenzy: dish shapes read as flat, jagged discs (5 Dec 2026)
+
+    - **Finding (Larisha):** "bentuk piring dll yang gak proper": plates looked like flat discs with a ragged orange band,
+    bowls read as plates, handles were thin.
+    - **Root cause:** lathe profiles were raw polylines (hard corners, 28 segments) and the colour band was a second lathe
+    scaled from a hand-written outline, so it cut in and out of the body (jagged edge, z-fight). A first fix matched band
+    ends to the nearest profile *point*, which on a thin mug wall picked the inner wall (blue rim inside the mug).
+    - **Fix:** one Chaikin pass on every profile (stays inside the original outline, so nesting and rack fits hold), 36
+    segments, the band cut from the smoothed body by projecting its ends onto the nearest *segment* and lifted 3.5 mm
+    along the body normal; thicker torus handles. Triangles about 2x (still far under the 200k budget).
+    - **Guard:** unit test "dish rim bands hug the outer glaze" in `prototypes/dish-stack-frenzy/tests/logic.test.mjs`;
+    red-team line "decals and bands follow the body". Evidence: `production/qa/evidence/dish-stack-frenzy/shapes-2026-12-05/`.
+    - **Rule for every game:** build decals, bands and trims from the body's own surface (offset along its normal), never
+    as a separate hand-drawn outline; smooth lathe profiles before meshing; check silhouettes at 360x780 with a 2x crop.
+
+303. Dish Stack Frenzy: door flicker, sudden blur, murky circles above panels (5 Dec 2026)
+
+    Owner, on her phone: "ada kedip2 z-fighting dibagian bawah tray yang ditengah bawah deket tombol upper tray", "yang
+    tiba2 suka ngeblur itu juga masalah", "saat panel terbuka, ada bulet2 gak jelas dibagian atas", and the whole game
+    must be very smooth on low-spec phones.
+
+    - **Z-fight root cause:** the dishwasher door's front lip ended exactly on the floor (y = 0) and its handle sat below
+    the floor with its top on y = 0: same-facing coplanar faces under the rack, right above the Upper Tray button. A
+    desktop GPU with a 24-bit depth buffer showed nothing; a phone GPU flickered. Earlier z-fight work (near/far,
+    polygonOffset on bands) did not cover geometry that touches the floor.
+    - **Fix:** the lip runs 2 cm below the floor, the handle sits on the lip's face; a cabinet interior that shared its
+    side planes is tucked in.
+    - **Guard:** `prototypes/dish-stack-frenzy/tests/coplanar.js` scans every camera-facing triangle in every kitchen, tray
+    shut and open, and fails on a same-facing coplanar overlap over 0.01 m2 (it reported 0.12 on the old door).
+    - **Blur:** the 3D drew at DPR 1.5 on phones (softer than the native HUD), and the canvas buffer only followed window
+    resize events; the app can resize the view without one, leaving a stretched buffer. Now: phones up to DPR 2 (MSAA
+    off at 1.75+), a `ResizeObserver` on the game box, and a pixel-ratio check every half second.
+    - **Panel circles:** the HUD behind an open panel stayed at 40% opacity under the dim: round buttons and pills read as
+    murky circles. Now opacity 0 (motes too).
+    - **Low-spec cost:** under an open panel the kitchen draws every other frame without a shadow pass; the low tier skips
+    the additive light shaft.
+    - **Known trade-off:** the potato perf gate fails its drawing-buffer budget (1,123,200 px > 631,800) at DPR 2 and its
+    software-GL frame gaps rise with it; the owner's phone play decides between sharpness and that budget.
+
+304. Kitty Winter Skate -> Skateboard Snow Park: title, and the Dish lessons carried over (5 Dec 2026)
+
+    - **Title did not match the game (owner finding).** Larisha: "menurutku judul game ini gak cocok sama isi gameplay
+    nya". "Kitty Winter Skate" reads as a cat ice-skating; the game is a kid in a cat-ear helmet on a skateboard doing
+    kickflips and grinds in a snow park. She picked "Skateboard Snow Park: Tricks & Grinds". **Rule:** a title names the
+    hero, action and setting the player sees in the first seconds; a costume detail (cat ears) is not the hero, and a
+    winter word next to "skate" means ice skates. Guard: owner-complaints line and red-team "title test".
+    - **Carried over from Dish (close-out order Dish -> Kitty):** one action per press with no 450 ms window and the
+    0.3 s guard on self-opening panels (onTap copied from Dish); DPR up to 2 from the first frame, no resolution or
+    shadow-off steps mid-play, ResizeObserver + DPR poll; near plane 1.0 (was 0.3); HUD fully hidden behind an open
+    panel; Reset progress in the Menu (two taps, rebuilds in place, no reload); the boot-fail retry no longer calls
+    `location.reload()`; Arabic keeps the LTR layout (text-only RTL, stick stays left); French added (8 languages);
+    share sends a 720x1080 card and a dismissible Share sheet (preview, Share, Later) opens after peak moments, 90 s
+    apart, never in the first minute or the tutorial, only when the thumb is off the stick.
+    - **Z-fight scan found five real overlaps** (`prototypes/kitty-winter-skate/tests/coplanar.js`, whole park, all zones):
+    the lodge box built twice, the spine's two copings on one ridge, the roof front on the drop-in ramp's back wall, the
+    megaramp's gold bar on the ramp wall, shared rail-end posts, E/M/W letter bars sharing front and top faces; candy rail
+    stripes overlapped 1 cm with the same radius (alternate stripes are now 2 mm fatter). 0 pairs over 0.01 m2 now.
+    - **Guards:** `tests/coplanar.js`, `tests/share-reset.js` (sheet, card size, Later, reset in place), touch-steps share
+    check expects the card; unit test expects 8 languages and fr detection.
+    - **Red team 5 Dec (fresh eyes) found what our own gates missed:**
+    - P0: Menu > Reset progress left `#hud.panel-on` set (the reset restarts the game while the Menu is open and
+    `destroy()` did not clear it), so the whole HUD and tutorial sat at opacity 0. Fix: close the open sheet before the
+    restart and clear `panel-on` in `destroy()`. Guard: `tests/share-reset.js` now checks the HUD is visible after a
+    reset (verified to FAIL with the fix removed).
+    - P1: buses were 0.8/0.42/0.9 with no limiter, against the "volume 100%" rule. Fix: buses at 1.0 into a glue
+    compressor and a -1 dB brick-wall limiter (Dish pattern). Guard: same test reads the three gains after the reset.
+    - The panel guard (0.3 s) armed on every sheet opening, also one the player tapped open; in `reuse` mode the shim's
+    late click opens the sheet 450 ms after the press, so the next tap (a tab) fell inside the guard and was eaten
+    (touch audit "Gear hats" FAIL). The rule says the guard is only for sheets that open by themselves: `openModal`
+    takes an `auto` flag (share ask, vault on arrival). Guard: the 4-mode touch audit.
+    - P2: the off-screen goal arrow moved below the trick pill, onto the hero's helmet; it now goes above the pill first.
+    The z-fight scan now also runs with zones 2 and 3 unlocked (its header promised it; the loop did not).
+    - Rule for every game: a reset/restart path must leave no modal class on the HUD, and its test checks visibility,
+    not only state.
+
+305. **Owner rules that a grep can see become lint rules, not only checklist lines** (studio knowledge, 5 Dec 2026).
+    *Broke:* the Dish and Skate pre-release audits (PR 667, 670, 671) found the same SDK mistakes the checklist already
+    named: `haptic('light')`/`('medium')` silently ignored, a `navigator.vibrate` fallback left in a helper, a Fever
+    `playbackRate` 1.08 on the BGM, a doubled `.lite .lite` selector, fonts blocking the first picture. Each was found by a
+    person reading code, late. *Worked:* `tools/lint-game.mjs` now FAILs on `navigator.vibrate`, a non-preset
+    `lib.haptics.play/start` name, a BGM `playbackRate` write and `.lite .lite`, and WARNs on `haptic('x')` names, a
+    `window.lib` alias, a blocking Google Fonts link and `location.reload`; CI runs it on every game a PR touches, with
+    fixtures `tools/lint-fixtures/sdk.js` / `sdk-clean.js` in its self-test. A sweep on 5 Dec: FAIL in photo-safari,
+    snowy-blocky-concept, snowy-voxel-concept (`navigator.vibrate`) and toy-city-stomp (BGM rate), to fix when touched;
+    `location.reload` stays a WARN because every hit today is a boot-fail retry button. *Rule:* when an owner rule names a
+    code pattern, add the grep to `tools/lint-game.mjs` with a fixture the same round; the checklist keeps only what a
+    grep cannot see.
+
+306. Skateboard Snow Park: third-person camera, two-finger controls, living NPCs, one indicator, real BGM (5 Dec 2026)
+
+    **What she asked (08:57 WIB brief):** the camera always behind the hero and never flipping, whipping or clipping; the
+    joystick only bottom-left, every other spot a camera swipe, true multi-touch, and an empty-area tap that never jumps;
+    one direction indicator only; no coin toasts in play; NPCs that ride like real players; a real music track.
+
+    **Root causes in the old build:**
+    - The camera had a 14 m crane-up ("camLift") that cleared walls by flying over them, and key-moment beats moved the
+    lens 14 m away to frame the moment. Both took the view away from behind the hero.
+    - Input: everything left of 55% was the stick and everything right of it was a jump on press. A stick that had not
+    moved for 1.2 s was ended by any new finger, so holding the stick still while touching elsewhere killed it.
+    - Three indicators competed: ground chevrons, an off-screen `#edge` arrow and an idle spot ring.
+    - A bank showed `+points · +coins` in a centre box with a `×N` line during play.
+    - Ghost skaters rode fixed ellipses on flat snow with a hop timer: no ramps, no rails, no reactions.
+    - Music was a procedural 114 BPM scheduler.
+
+    **What worked:**
+    - Camera: yaw eases behind `sk.yaw` at most `maxAutoYaw` (3.6 rad/s) with `wrapA`; it holds while the stick steers
+    (the drag stays 1:1 on screen), for `manualHold` after a swipe, and 0.6 s after a 180-degree bounce. Pitch is clamped
+    to [0.18, 0.72]. A spring arm sweeps pivot to lens over the height field (12 samples) and the solids, pulls in fast,
+    lets out slowly, never goes under `minDist` 2.6 m (it tilts up instead), and `lensOut` lifts or slides a lens out of
+    any solid. Beats only nod the look 15% toward the moment.
+    - Input: the stick zone is `x < 46% && y > 50%`. Other non-button touches are a camera drag with their own pointer id.
+    The stick is replaced only by a new touch in its zone or the same id. A ghost stick is detected by `touchstart` with
+    `touches.length <= 1`, not by a timer.
+    - NPCs: 4 instanced meshes (jacket, body, deck, hat) cover all riders, 4 on low and 6 otherwise. A small state
+    machine (GO, RAMP, AIR, HOP, RAIL, STOP) uses the real `SURFACES` ramps and `RAILS`. Riders steer with a 9-direction
+    probe and are pushed out with the player's own `pushOut`. They keep a soft distance from the player and each other.
+    - BGM: `lib.getAsset('bgm_snow_park')` is fetched after the first frame. It is decoded on the first gesture and played
+    as one looping `AudioBufferSourceNode` through `bgmGain` 0.65, then the music bus at 1.0. An `<audio loop>` fallback
+    runs only when decoding fails. When offline it stays silent. `dispose()` stops the source and closes the context, so
+    two resets keep one track.
+
+    **Guards:**
+    - `prototypes/kitty-winter-skate/tests/camera-npc-bgm.js`: camera behind, pitch bounds, arm >= 2.6 m against walls,
+    never inside a solid, no whip; no `#edge` or coin banner; NPC states, never inside a solid, 4 meshes; BGM single
+    loop after 2 resets, gains 1.0, offline silent, zero console errors.
+    - `tests/touch-steps.js` step 6: a right-side tap does not jump and a swipe turns the camera.
+    - Step 13b: the stick held 2 s plus a second-finger camera swipe keeps the stick and does not jump.
+    - A red-team checklist line covers the same behaviour.
+
+    **Cost:** draw calls on the low tier went from 22 to 38 at the spawn view. The lower default pitch (0.40) shows more of
+    the park, and the riders add 2 meshes. Triangles went from 96k to 112k. Both stay inside the potato budget (150 / 200k).
+    Real-phone FPS is still decided on her phone.
+
+307. Skateboard Snow Park: haptic presets and SDK hygiene (5 Dec 2026)
+
+    Found by a code audit of draft 01M91GT8PRYNSCE3W9EZP0RRYX after the red team had passed it.
+
+    - **Haptics were silent on the core actions.** `boost`/`bank` called `haptic('light')` and `bail` `haptic('medium')`;
+    `lib.haptics.play` only knows `tick | tap | thud | success | warning | error` (or an effect object), so those calls
+    did nothing. Ollie, trick, grind start and landing had no haptic at all. Fix: the save bridge passes only valid
+    presets (or an effect object) and spaces effects >= 50 ms (host motor takes 20/s); core actions map to
+    ollie `tick`, trick `tap` (big trick `{ intensity: 0.75, sharpness: 0.8 }`), grind start `tick`, landing `thud` when
+    hard else `tick`, boost `tap`, bank `tap` (`success` at x4+), bail `thud`.
+    Guard: `tests/logic.test.mjs` scans every `haptic(...)`/`haptics.play(...)` string in the game for a valid preset.
+    - **`lib.showGameParameters` ran only in edit mode.** The host wants it once per `run()` in play and edit.
+    Guard: `tests/share-reset.js` counts the calls over `run('edit')` + `run('play')`.
+    - **A window click listener leaked on every restart.** `bindInput()` used a bare `window.addEventListener('click', …,
+    true)`, so `destroy()` never removed it and each Reset kept the old app alive. Fix: `this.on(window, …)`.
+    Guard: `tests/share-reset.js` counts window click listeners over two resets (CDP `getEventListeners`).
+    - **Reset could resurrect the old save.** `flush()` returns before the first read succeeds, so a Reset after a failed
+    read never wiped the server copy, and `destroy()` flushed the old state again. Fix: `SaveBridge.reset(fresh)` calls
+    `lib.deleteUserGameState`, writes the fresh state and stops further writes from that instance.
+    Guard: `tests/logic.test.mjs` (failed read, then reset: delete + fresh save only).
+    - Every guard was shown to FAIL with the fix removed and PASS with it.
+    - **Rule for every game:** haptic names come from the SDK preset list only; every window/document listener goes
+    through the app's tracked `on()` helper; `showGameParameters` runs in both modes; a reset deletes the host save
+    explicitly instead of relying on the normal save path.
+
+308. Skateboard Snow Park: low-GPU tiers, early-Z ground, per-frame CPU cuts (5 Dec 2026)
+
+    **What broke:** draft #667 lagged badly on Larisha's real low-end phone although cloud gates passed.
+
+    **Root cause:**
+    - The tier came only from cores and memory, with no GPU check. Phones drew at DPR 2 (1.12 Mpx) with 512 to 1024 PCF shadows.
+    - Every world material, the ground included, ran the sight-line dissolve `discard` and was DoubleSide. That turns off
+    early-Z on Mali, Adreno and PowerVR tile GPUs, so the full-screen ground shaded every pixel at full cost.
+    - `updateCamera` made up to 122 `sampleGround` calls a frame.
+    - The globe snow, glints, flakes and all world updates still ran, and the scene still drew every frame, behind an
+    open menu.
+
+    **Fix:**
+    - `lowGpu()` reads the GPU name from the renderer's own context (no probe context, no boot cost).
+    - The tier is picked once at boot:
+    - low: DPR 1.0 to 1.25, no shadow map, Lambert and lite snow from the start;
+    - med: DPR 1.5, 512 shadows every 3rd frame, lite snow unless a flagship GPU;
+    - high: desktop only, DPR 2.
+    - The ground has its own one-sided `groundMat` with no `discard`, and only it draws the plaza stones. The dissolve
+    stays on props and pines, with an early-out on height.
+    - The sea is unlit and the mountains are front-side only.
+    - Ground grid N 150 to 100.
+    - Static matrices are frozen.
+    - The camera now makes 8 to 16 ground samples a frame.
+    - Low tier has no glints and 20 flakes. Med has a 6x6 glint grid updated every 3rd frame.
+    - The globe snow updates only within 38 m.
+    - Behind a menu: no world updates, one draw every 3rd frame, no shadow pass.
+    - Low-tier CSS loops and filters are off.
+    - One emergency step-down: after 4 s of play, two windows under 28 FPS drop to DPR 1.15, no shadows, no glints and
+    lite snow. It happens once, one way.
+
+    **Also found:** on the low tier the pine list was cut to the first 70 spots, which are all ring trees. So every
+    in-park pine cluster vanished, together with its collision. Low now keeps all 50 cluster pines plus every 9th ring
+    tree (60 in all).
+
+    **Numbers (360x780):**
+    - Buffer at DPR 2/3: 1,123,200 px before. After: 438,750 px (low), 280,800 px (ultra-low), 631,800 px (med).
+    - Discard materials: 25 of 28 before (ground included), 3 after (ground 0, FrontSide).
+    - Main-pass draw calls (low): 36 before, 22 after.
+    - Triangles (low): 138k before, 96k after.
+    - `sampleGround` calls per frame: ~100 before, ~23 after.
+
+    **Rule:**
+    - Never a mid-play blur. Low GPUs cap DPR cleanly at boot.
+    - Big floors never `discard` and are never DoubleSide.
+    - A tier reduction must never drop gameplay objects or collision. Filter by role, not by list order.
+
+    **Guard:** red-team checklist line "no discard on ground + lowGpu() detection"; CLAUDE.md "Always sharp" rule updated.
