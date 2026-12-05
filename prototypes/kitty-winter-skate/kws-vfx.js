@@ -124,14 +124,18 @@ export class VFX {
     for (let i = 0; i < n * this.scale; i++) { const a = Math.random() * 6.28, u = Math.random() * 2 - 1, r = Math.sqrt(1 - u * u), v = speed * (0.5 + Math.random() * 0.6); pool.spawn(x, y, z, Math.cos(a) * r * v, Math.abs(u) * v + 1, Math.sin(a) * r * v, 0.5 + Math.random() * 0.4, size * (0.6 + Math.random() * 0.6), color, grav); }
   }
 
-  /** Points the chevrons from the hero toward the goal along the ground (hidden when no goal). */
+  /**
+   * The one world indicator: chevrons on the ground from 1.2 m in front of the hero toward the goal, each sitting
+   * 0.14 m over the ground under it (this.guideY(x, z, heroY), ramps included). Hidden when off, or the goal is < 2.2 m away.
+   */
   guide(hx, hy, hz, gx, gz, t, on) {
     const dx = gx - hx, dz = gz - hz, d = Math.hypot(dx, dz), ux = dx / (d || 1), uz = dz / (d || 1), yaw = Math.atan2(ux, uz);
-    const n = on && d > 3 ? Math.min(8, Math.floor((d - 1.5) / 1.6)) : 0;
+    const n = on && d >= 2.2 ? Math.max(1, Math.min(8, Math.floor((d - 1.2) / 1.6))) : 0;
     for (let i = 0; i < 8; i++) {
       if (i >= n) { this.m.makeScale(0, 0, 0); this.chev.setMatrixAt(i, this.m); continue; }
-      const f = ((i + (t * 2.2) % 1) * 1.6) + 1.6, pulse = 0.75 + 0.25 * Math.sin(t * 6 - i);
-      this.e.set(0, yaw, 0); this.q.setFromEuler(this.e); this.v.set(hx + ux * f, hy + 0.08, hz + uz * f); this.s.set(pulse, 1, pulse);
+      const f = 1.2 + (i + (t * 2.2) % 1) * 1.6, pulse = 0.75 + 0.25 * Math.sin(t * 6 - i), cx = hx + ux * f, cz = hz + uz * f;
+      const gy = this.guideY ? this.guideY(cx, cz, hy) : hy;
+      this.e.set(0, yaw, 0); this.q.setFromEuler(this.e); this.v.set(cx, gy + 0.14, cz); this.s.set(pulse, 1, pulse);
       this.m.compose(this.v, this.q, this.s); this.chev.setMatrixAt(i, this.m);
     }
     this.chev.instanceMatrix.needsUpdate = true;

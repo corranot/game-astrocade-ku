@@ -5,7 +5,7 @@
 // THREE is read from window only inside functions.
 
 import { BAGS, COCOA, GATES, LETTERS, RAILS, RING, SOCCER, SURFACES, TURBO_PADS, UNLOCK_PADS, VAULT_POS, coinSpots } from './kws-config.js';
-import { makeWorld, rampProfile, sampleGround } from './kws-physics.js';
+import { blocked, makeWorld, pushOut, railPoint, rampProfile, sampleGround } from './kws-physics.js';
 import { addStylizedSurface } from './render-preset.js';
 
 const PAL = {
@@ -848,58 +848,219 @@ export class SnowPark {
   dispose() { for (const d of this.disposables) if (d && d.dispose) d.dispose(); }
 }
 
-// ---- 4 ghost skaters: two instanced meshes (tinted jackets + the rest), riding loops on open snow
-// loops sit on open, flat snow (checked against the physics layout) so no rider passes through a ramp, wall or box
-const LOOPS = [
-  (p) => [-2 + Math.cos(p) * 12, -4 + Math.sin(p) * 10],
-  (p) => [18 + Math.cos(p) * 9, 10 + Math.sin(p) * 10],
-  (p) => [-34 + Math.cos(p) * 12, 10 + Math.sin(p) * 10],
-  (p) => [16 + Math.cos(p) * 12, -40 + Math.sin(p) * 8]
-];
-const SPEEDS = [0.85, 0.62, 0.5, 0.42];
-const TINTS = ['#ff7eb3', '#ffca28', '#2fe0a0', '#4fb8ff'];
+// ---- NPC skaters: 4 (low tier) or 6 riders that act like real players. Four instanced meshes (tinted jacket, body,
+// tinted deck, tinted helmet or beanie) = 4 draw calls for all of them, no per-frame allocation.
+// Each rider runs a small state machine: GO (cruise to a spot, a ramp or a rail, steering around props), RAMP (ride a real
+// ramp, crouch, launch), AIR (ballistic, kickflip / 360 / backflip, squash on landing), HOP + RAIL (ollie onto a real
+// rail and grind it sideways), STOP (rest 1-2 s). REACT: near the player they ollie and spin; they keep a soft distance
+// from the player and each other and are pushed out of every solid (the player's own pushOut), so none passes through a prop.
+const NPC_MAX = 6;
+const NPC_COATS = ['#ff7eb3', '#ffca28', '#2fe0a0', '#4fb8ff', '#b28dff', '#ff8a5c'];
+const NPC_DECKS = ['#2fd0c0', '#ff5d8f', '#ffd23f', '#7c6cff', '#f4f4ff', '#ff9f43'];
+const NPC_HATS = [['#1f3b73', 0.86], ['#ffffff', 1.3], ['#e8323c', 0.86], ['#ffca28', 1.3], ['#2fe0a0', 0.86], ['#ff7eb3', 1.3]]; // helmet (flat) or beanie (tall)
+// open spots to cruise between: [x, z, zone] (zone 2 and 3 spots are used once that zone is open)
+const NPC_SPOTS = [[-10, -14, 1], [14, -26, 1], [22, 10, 1], [10, 24, 1], [-24, 24, 1], [-30, 4, 1], [-2, -2, 1], [-14, -22, 1],
+  [38, -12, 2], [50, 6, 2], [36, 26, 2], [54, -8, 2], [8, 38, 3], [-16, 40, 3], [12, 48, 3], [-4, 34, 3]];
+const NPC_GRAV = 16;
+const NPC_START = [[-2, -2], [-10, -14], [14, -26], [22, 10], [-24, 24], [-30, 4]];
 
 export class GhostSkaters {
-  constructor(scene, W) {
+  /** n: riders shown (4 on the low tier, 6 otherwise); setCount changes it later. */
+  constructor(scene, W, n = NPC_MAX) {
     const T = window.THREE; this.W = W; this.scene = scene;
-    const body = new Mesher(), coat = new Mesher(), skin = C('#ffd9bf'), white = C('#ffffff');
-    // coat (tinted per instance)
+    const body = new Mesher(), coat = new Mesher(), deck = new Mesher(), hat = new Mesher(), skin = C('#ffd9bf'), white = C('#ffffff');
     coat.put(shape(T.CapsuleGeometry, 0.3, 0.35, 6, 12), M(0, 0.95, 0), white);
     coat.put(shape(T.CapsuleGeometry, 0.09, 0.32, 4, 8), M(0.36, 0.95, 0.04, 0, 0, 1.1), white); coat.put(shape(T.CapsuleGeometry, 0.09, 0.32, 4, 8), M(-0.36, 0.95, 0.04, 0, 0, -1.1), white);
-    coat.put(shape(T.SphereGeometry, 0.16, 10, 8), M(0, 1.92, 0), white); // helmet pom
-    // head, ears, legs, board
     body.put(shape(T.SphereGeometry, 0.42, 16, 12), M(0, 1.55, 0, 0, 0, 0, 1, 0.95, 0.95), skin);
-    body.put(shape(T.SphereGeometry, 0.44, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), M(0, 1.6, -0.02), C(PAL.navy));
     body.put(shape(T.ConeGeometry, 0.13, 0.26, 6), M(0.24, 2.02, 0, 0, 0, -0.35), C(PAL.coral)); body.put(shape(T.ConeGeometry, 0.13, 0.26, 6), M(-0.24, 2.02, 0, 0, 0, 0.35), C(PAL.coral));
     body.put(shape(T.SphereGeometry, 0.06, 8, 6), M(0.14, 1.6, 0.38), C('#2a1a12')); body.put(shape(T.SphereGeometry, 0.06, 8, 6), M(-0.14, 1.6, 0.38), C('#2a1a12'));
     body.put(shape(T.CapsuleGeometry, 0.1, 0.4, 4, 8), M(0.14, 0.42, 0, 0.2), C(PAL.navy)); body.put(shape(T.CapsuleGeometry, 0.1, 0.4, 4, 8), M(-0.14, 0.42, 0, -0.2), C(PAL.navy));
-    body.put(shape(T.BoxGeometry, 0.42, 0.05, 1.3), M(0, 0.12, 0), C(PAL.teal2));
-    body.put(shape(T.BoxGeometry, 0.3, 0.04, 0.3), M(0, 0.06, 0.4), C(PAL.metal)); body.put(shape(T.BoxGeometry, 0.3, 0.04, 0.3), M(0, 0.06, -0.4), C(PAL.metal));
-    for (const [x, z] of [[0.16, 0.42], [-0.16, 0.42], [0.16, -0.42], [-0.16, -0.42]]) body.put(shape(T.CylinderGeometry, 0.06, 0.06, 0.06, 8), M(x, 0.04, z, 0, 0, Math.PI / 2), C(PAL.gold));
+    hat.put(shape(T.SphereGeometry, 0.44, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), M(0, 1.6, -0.02), white);
+    hat.put(shape(T.SphereGeometry, 0.13, 10, 8), M(0, 2.06, -0.02), C('#f2f2f2')); // pom / vent cap
+    deck.put(shape(T.BoxGeometry, 0.42, 0.05, 1.3), M(0, 0.12, 0), white);
+    deck.put(shape(T.BoxGeometry, 0.3, 0.04, 0.3), M(0, 0.07, 0.4), C(PAL.metal)); deck.put(shape(T.BoxGeometry, 0.3, 0.04, 0.3), M(0, 0.07, -0.4), C(PAL.metal));
+    for (const [x, z] of [[0.16, 0.42], [-0.16, 0.42], [0.16, -0.42], [-0.16, -0.42]]) deck.put(shape(T.CylinderGeometry, 0.06, 0.06, 0.06, 8), M(x, 0.04, z, 0, 0, Math.PI / 2), C(PAL.gold));
     this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
-    this.coatMesh = new T.InstancedMesh(coat.build(), this.mat, 4); this.bodyMesh = new T.InstancedMesh(body.build(), this.mat, 4);
-    for (let i = 0; i < 4; i++) this.coatMesh.setColorAt(i, C(TINTS[i]));
-    for (const im of [this.coatMesh, this.bodyMesh]) { im.castShadow = true; im.frustumCulled = false; scene.add(im); }
-    this.st = LOOPS.map((f, i) => ({ p: i * 1.7, y: 0, hop: 0, nextHop: 2 + i * 1.3, yaw: 0, spin: 0, x: 0, z: 0 }));
-    this.g = { y: 0 }; this.m = new T.Matrix4(); this.q = new T.Quaternion(); this.e = new T.Euler(0, 0, 0, 'YXZ'); this.v = new T.Vector3(); this.s = new T.Vector3(1, 1, 1);
-  }
-
-  /** Moves each ghost along its loop, riding the ground height, with periodic ollies and lean into turns. */
-  update(dt, t) {
-    for (let i = 0; i < 4; i++) {
-      const st = this.st[i]; st.p += SPEEDS[i] * dt * 0.55;
-      const [x, z] = LOOPS[i](st.p), [x2, z2] = LOOPS[i](st.p + 0.02), yaw = Math.atan2(x2 - x, z2 - z);
-      const dyaw = Math.atan2(Math.sin(yaw - st.yaw), Math.cos(yaw - st.yaw)); st.yaw = yaw;
-      sampleGround(this.W, x, z, st.y + 1, this.g);
-      st.nextHop -= dt; if (st.nextHop <= 0 && st.hop <= 0) { st.hop = 0.8; st.nextHop = 3 + ((i * 7 + Math.floor(t)) % 4); }
-      let hy = 0; if (st.hop > 0) { st.hop -= dt; const k = 1 - st.hop / 0.8; hy = Math.sin(k * Math.PI) * 1.4; st.spin = k * Math.PI * 2; } else st.spin = 0;
-      st.y = this.g.y; st.x = x; st.z = z;
-      this.e.set(0, yaw, -dyaw * 18); this.q.setFromEuler(this.e); this.v.set(x, st.y + hy, z);
-      this.s.set(1, 1 - (st.hop > 0 ? 0 : 0.04 * Math.sin(t * 6 + i)), 1);
-      this.m.compose(this.v, this.q, this.s); this.coatMesh.setMatrixAt(i, this.m); this.bodyMesh.setMatrixAt(i, this.m);
+    const mk = (ms) => { const im = new T.InstancedMesh(ms.build(), this.mat, NPC_MAX); im.castShadow = false; im.frustumCulled = false; scene.add(im); return im; };
+    this.coatMesh = mk(coat); this.bodyMesh = mk(body); this.deckMesh = mk(deck); this.hatMesh = mk(hat);
+    this.meshes = [this.coatMesh, this.bodyMesh, this.deckMesh, this.hatMesh];
+    this.hatLocal = [];
+    for (let i = 0; i < NPC_MAX; i++) {
+      this.coatMesh.setColorAt(i, C(NPC_COATS[i])); this.bodyMesh.setColorAt(i, white); this.deckMesh.setColorAt(i, C(NPC_DECKS[i])); this.hatMesh.setColorAt(i, C(NPC_HATS[i][0]));
+      const sy = NPC_HATS[i][1]; this.hatLocal.push(new T.Matrix4().makeScale(1, sy, 1).setPosition(0, 1.6 * (1 - sy), 0)); // scaled about the head
     }
-    this.coatMesh.instanceMatrix.needsUpdate = true; this.bodyMesh.instanceMatrix.needsUpdate = true;
+    // ramps a rider can launch from (rising kick / straight ramps) and rails it can grind, from the real park layout
+    this.ramps = W.surfs.filter((s) => s.type === 'ramp' && (s.prof === 'kick' || s.prof === 'lin') && s.h1 > s.h0);
+    this.st = [];
+    for (let i = 0; i < NPC_MAX; i++) {
+      const [x, z] = NPC_START[i];
+      this.st.push({ i, ph: 'GO', mode: 'GROUND', x, y: 0, z, yaw: i * 1.1, speed: 4, vx: 0, vy: 0, vz: 0, tx: x, tz: z, plan: 'spot', arrive: 2.5, ref: null,
+        cruise: 6, timer: 0, legT: 0, probeT: i * 0.05, avoid: 0, turn: 0, s: 0, L: 0, lat: 0, dx: 0, dz: 1, airT: 0, airDur: 1, trick: '', crouch: 0, landT: 0,
+        react: 2 + i, ollieCool: 3 + i, rail: null, trickNext: '', hx: 0, hy: 0, hz: 0 });
+    }
+    this.g = { y: 0 }; this.rp = { x: 0, y: 0, z: 0, dx: 0, dz: 1, slope: 0 };
+    this.m = new T.Matrix4(); this.m2 = new T.Matrix4(); this.dm = new T.Matrix4(); this.q = new T.Quaternion(); this.e = new T.Euler(0, 0, 0, 'YXZ'); this.v = new T.Vector3(); this.c = new T.Vector3(); this.s = new T.Vector3(1, 1, 1);
+    this.onGrind = null; this.setCount(n);
+    for (const st of this.st) this.next(st);
   }
 
-  dispose() { for (const im of [this.coatMesh, this.bodyMesh]) { this.scene.remove(im); im.geometry.dispose(); im.dispose && im.dispose(); } this.mat.dispose(); }
+  /** Riders shown: 4 on the low tier, 6 on med and high. */
+  setCount(n) { this.n = Math.max(0, Math.min(NPC_MAX, n)); for (const im of this.meshes) im.count = this.n; }
+  /** Sun shadows only on the high tier. */
+  setShadows(on) { for (const im of this.meshes) im.castShadow = on; }
+
+  /** True when a rider standing at (x, z) with feet at y would be inside a prop, a locked zone or a wall. */
+  bad(x, z, y) {
+    const W = this.W; if (blocked(W, x, z)) return true;
+    const S = W.solids;
+    if (S) {
+      for (let k = 0; k < S.c.length; k++) { const o = S.c[k]; if (y >= o.y1 - 0.25 || (o.zone && W.locked[o.zone])) continue; const dx = x - o.x, dz = z - o.z, r = o.r + 0.75; if (dx * dx + dz * dz < r * r) return true; }
+      for (let k = 0; k < S.b.length; k++) { const b = S.b[k]; if (y >= b.y1 - 0.25) continue; if (x > b.x0 - 0.75 && x < b.x1 + 0.75 && z > b.z0 - 0.75 && z < b.z1 + 0.75) return true; }
+    }
+    return sampleGround(W, x, z, y, this.g).wall;
+  }
+
+  /** Picks what a rider does next: a ramp, a rail, a spot, or a short rest. Zones still locked are left out. */
+  next(st) {
+    const W = this.W, r = Math.random(), open = (z) => !W.locked[z];
+    st.cruise = 5 + Math.random() * 4; st.legT = 0; st.ph = 'GO'; st.mode = 'GROUND';
+    const near = (list, pos) => { // a random pick among the three nearest open choices
+      let a = -1, b = -1, c = -1, da = 1e9, db = 1e9, dc = 1e9;
+      for (let k = 0; k < list.length; k++) { const p = pos(list[k]); if (!p) continue; const d = Math.hypot(p[0] - st.x, p[1] - st.z); if (d < 3) continue;
+        if (d < da) { c = b; dc = db; b = a; db = da; a = k; da = d; } else if (d < db) { c = b; dc = db; b = k; db = d; } else if (d < dc) { c = k; dc = d; } }
+      const pick = [a, b, c].filter((k) => k >= 0); return pick.length ? pick[Math.floor(Math.random() * pick.length)] : -1;
+    };
+    if (r < 0.36) {
+      const k = near(this.ramps, (s) => (open(s.zone) ? [s.x0 - s.dx * 5, s.z0 - s.dz * 5] : null));
+      if (k >= 0) { const s = this.ramps[k]; st.plan = 'ramp'; st.ref = s; st.tx = s.x0 - s.dx * 5; st.tz = s.z0 - s.dz * 5; st.arrive = 1.4; return; }
+    }
+    if (r < 0.7) {
+      const k = near(W.rails, (rl) => { if (!open(rl.zone)) return null; const g = rl.segs[0]; return [g.a[0] - g.dx / g.lxz * 3.5, g.a[2] - g.dz / g.lxz * 3.5]; });
+      if (k >= 0) { const rl = W.rails[k], g = rl.segs[0]; st.plan = 'rail'; st.ref = rl; st.tx = g.a[0] - g.dx / g.lxz * 3.5; st.tz = g.a[2] - g.dz / g.lxz * 3.5; st.arrive = 1.2; return; }
+    }
+    if (r < 0.9) {
+      const k = near(NPC_SPOTS, (p) => (open(p[2]) ? p : null));
+      if (k >= 0) { st.plan = 'spot'; st.tx = NPC_SPOTS[k][0] + (Math.random() - 0.5) * 3; st.tz = NPC_SPOTS[k][1] + (Math.random() - 0.5) * 3; st.arrive = 2.5; return; }
+    }
+    st.ph = 'STOP'; st.timer = 1 + Math.random(); st.plan = 'spot';
+  }
+
+  /** Throws a rider into the air with a trick ('' = plain hop). */
+  launch(st, dx, dz, v, vy, trick) {
+    st.ph = 'AIR'; st.mode = 'AIR'; st.vx = dx * v; st.vz = dz * v; st.vy = vy; st.airT = 0; st.trick = trick; st.crouch = 0;
+    st.airDur = (vy + Math.sqrt(vy * vy + 2 * NPC_GRAV * Math.max(0, st.y - sampleGround(this.W, st.x + st.vx * 0.6, st.z + st.vz * 0.6, st.y, this.g).y))) / NPC_GRAV;
+  }
+
+  /** Steering offset (rad) that keeps the way 2.2 m ahead clear: straight if it is, else the smallest turn that is. */
+  steer(st, want) {
+    const offs = [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4];
+    for (let k = 0; k < offs.length; k++) { const a = want + offs[k]; if (!this.bad(st.x + Math.sin(a) * 2.2, st.z + Math.cos(a) * 2.2, st.y)) return offs[k]; }
+    return Math.PI;
+  }
+
+  /** Moves every rider one frame. (px, py, pz): the player, kept at a soft distance. */
+  update(dt, t, px = 1e9, py = 0, pz = 1e9) {
+    const W = this.W, g = this.g, n = this.n;
+    for (let i = 0; i < n; i++) {
+      const st = this.st[i];
+      st.react -= dt; st.ollieCool -= dt; st.landT = Math.max(0, st.landT - dt); st.legT += dt;
+      if (blocked(W, st.x, st.z)) { const [x, z] = NPC_START[i]; st.x = x; st.z = z; st.y = 0; this.next(st); } // its zone was locked again (reset)
+      const ox = st.x, oz = st.z;
+      switch (st.ph) {
+        case 'STOP': {
+          st.speed = Math.max(0, st.speed - 8 * dt); st.timer -= dt; st.turn = 0;
+          if (Math.hypot(px - st.x, pz - st.z) < 10) { const w = Math.atan2(px - st.x, pz - st.z), d = Math.atan2(Math.sin(w - st.yaw), Math.cos(w - st.yaw)); st.yaw += d * Math.min(1, dt * 3); } // watch the player
+          if (st.timer <= 0) this.next(st);
+          break;
+        }
+        case 'GO': {
+          const dx = st.tx - st.x, dz = st.tz - st.z, d = Math.hypot(dx, dz);
+          if (d < st.arrive) { this.arrive(st); break; }
+          if (st.legT > 16) { this.next(st); break; } // could not get there: something else
+          const want = Math.atan2(dx, dz);
+          if ((st.probeT -= dt) <= 0) { st.probeT = 0.3; st.avoid = this.steer(st, want); }
+          const aim = want + st.avoid, da = Math.atan2(Math.sin(aim - st.yaw), Math.cos(aim - st.yaw)), turn = Math.max(-2.6, Math.min(2.6, da * 4));
+          st.yaw += turn * dt; st.turn += (turn - st.turn) * Math.min(1, dt * 6);
+          const slow = d < 6 ? 0.6 + d / 15 : 1; st.speed += (st.cruise * slow - st.speed) * Math.min(1, dt * 1.6);
+          st.x += Math.sin(st.yaw) * st.speed * dt; st.z += Math.cos(st.yaw) * st.speed * dt;
+          const gq = sampleGround(W, st.x, st.z, st.y, g);
+          if (gq.wall || blocked(W, st.x, st.z)) { st.x = ox; st.z = oz; st.avoid += 1.2; st.speed *= 0.5; } else st.y = gq.y; // a wall or a locked zone: turn away
+          if (st.ollieCool <= 0 && Math.random() < dt * 0.15) { st.ollieCool = 5 + Math.random() * 4; st.crouch = 0.14; } // a flat ollie now and then
+          if (st.crouch > 0 && (st.crouch -= dt) <= 0) this.launch(st, Math.sin(st.yaw), Math.cos(st.yaw), st.speed, 5.2, Math.random() < 0.5 ? 'kickflip' : '');
+          if (st.react <= 0 && Math.hypot(px - st.x, pz - st.z) < 5 && st.ph === 'GO') { st.react = 7 + Math.random() * 5; st.crouch = 0.12; st.ollieCool = 4; st.trickNext = '360'; } // show off near the player
+          break;
+        }
+        case 'RAMP': {
+          const s = st.ref; st.speed += ((s.h1 > 6 ? 11.5 : 9.5) - st.speed) * Math.min(1, dt * 2); st.s += st.speed * dt; st.lat *= Math.max(0, 1 - dt * 3);
+          const ry = Math.atan2(s.dx, s.dz), da = Math.atan2(Math.sin(ry - st.yaw), Math.cos(ry - st.yaw)); st.yaw += da * Math.min(1, dt * 8); st.turn = da * 2;
+          st.x = s.x0 + s.dx * st.s + s.px * st.lat; st.z = s.z0 + s.dz * st.s + s.pz * st.lat;
+          if (st.s >= 0 && st.s <= s.L) { rampProfile(s, st.s / s.L, this.pr || (this.pr = [0, 0])); st.y = this.pr[0]; } else st.y = sampleGround(W, st.x, st.z, st.y + 0.6, g).y;
+          st.crouch = st.s > s.L - 1.4 ? 0.1 : 0;
+          if (st.s >= s.L) { const r = Math.random(); this.launch(st, s.dx, s.dz, st.speed, 5.5 + s.h1 * 0.22, s.h1 >= 3 && r < 0.4 ? 'backflip' : r < 0.7 ? 'kickflip' : '360'); }
+          break;
+        }
+        case 'HOP': {
+          st.timer += dt; const f = Math.min(1, st.timer / 0.36), rp = railPoint(st.rail, 0.3, this.rp);
+          st.x = st.hx + (rp.x - st.hx) * f; st.z = st.hz + (rp.z - st.hz) * f; st.y = st.hy + (rp.y + 0.04 - st.hy) * f + Math.sin(f * Math.PI) * 0.7;
+          const ry = Math.atan2(rp.dx, rp.dz) + Math.PI / 2, da = Math.atan2(Math.sin(ry - st.yaw), Math.cos(ry - st.yaw)); st.yaw += da * Math.min(1, dt * 10);
+          if (f >= 1) { st.ph = 'RAIL'; st.s = 0.3; st.speed = 7.5; }
+          break;
+        }
+        case 'RAIL': {
+          st.s += st.speed * dt; const rp = railPoint(st.rail, st.s, this.rp);
+          st.x = rp.x; st.y = rp.y + 0.04; st.z = rp.z; st.yaw = Math.atan2(rp.dx, rp.dz) + Math.PI / 2; st.turn = 0;
+          if (this.onGrind) this.onGrind(st.x, st.y, st.z, st.yaw - Math.PI / 2);
+          if (st.s >= st.rail.len - 0.05) { st.yaw -= Math.PI / 2; this.launch(st, rp.dx, rp.dz, st.speed, 4.2, Math.random() < 0.5 ? 'kickflip' : ''); }
+          break;
+        }
+        case 'AIR': {
+          st.airT += dt; st.vy -= NPC_GRAV * dt; st.x += st.vx * dt; st.y += st.vy * dt; st.z += st.vz * dt;
+          if (blocked(W, st.x, st.z)) { st.x = ox; st.z = oz; st.vx *= -0.3; st.vz *= -0.3; }
+          const gy = sampleGround(W, st.x, st.z, st.y, g).y;
+          if (st.vy < 0 && st.y <= gy) { st.y = gy; st.landT = 0.28; st.speed = Math.hypot(st.vx, st.vz) * 0.8; st.yaw = Math.atan2(st.vx, st.vz); st.trick = ''; this.next(st); }
+          break;
+        }
+        default: break;
+      }
+      // soft distance from the player and the other riders, then out of every solid (the player's own rule)
+      if (st.ph !== 'RAIL' && st.ph !== 'HOP') {
+        if (Math.abs(py - st.y) < 2) this.sep(st, px, pz, 1.6, dt);
+        for (let k = 0; k < n; k++) if (k !== i && Math.abs(this.st[k].y - st.y) < 2) this.sep(st, this.st[k].x, this.st[k].z, 1.3, dt);
+        pushOut(W, st);
+      }
+      this.pose(st, t);
+    }
+    for (const im of this.meshes) im.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Eases a rider out of a disc of radius r around (qx, qz). */
+  sep(st, qx, qz, r, dt) { const dx = st.x - qx, dz = st.z - qz, d2 = dx * dx + dz * dz; if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2), k = (r - d) * Math.min(1, dt * 8); st.x += dx / d * k; st.z += dz / d * k; } }
+
+  /** Reached the leg's goal: start the ramp run, hop onto the rail, or pick the next thing. */
+  arrive(st) {
+    if (st.plan === 'ramp' && st.ref) { const s = st.ref, rx = st.x - s.x0, rz = st.z - s.z0; st.ph = 'RAMP'; st.s = rx * s.dx + rz * s.dz; st.lat = rx * s.px + rz * s.pz; return; }
+    if (st.plan === 'rail' && st.ref) { st.ph = 'HOP'; st.mode = 'AIR'; st.rail = st.ref; st.timer = 0; st.hx = st.x; st.hy = st.y; st.hz = st.z; st.trick = ''; return; }
+    this.next(st);
+  }
+
+  /** Writes one rider's four instance matrices: lean into carves, crouch before a pop, squash on landing, trick spins. */
+  pose(st, t) {
+    let p = st.ph === 'AIR' && st.trick ? Math.min(1, st.airT / Math.max(0.3, st.airDur * 0.85)) : 0; p = p * p * (3 - 2 * p);
+    if (st.ph === 'AIR' && st.trickNext) { st.trick = st.trickNext; st.trickNext = ''; }
+    const yaw = st.yaw + (st.trick === '360' ? p * Math.PI * 2 : 0), pitch = st.trick === 'backflip' ? -p * Math.PI * 2 : 0;
+    const roll = st.ph === 'GO' ? Math.max(-0.4, Math.min(0.4, -st.turn * 0.12 * Math.min(1, st.speed / 6))) : 0;
+    const push = st.ph === 'GO' && st.speed < st.cruise - 0.8 ? 0.04 * Math.max(0, Math.sin(t * 7 + st.i)) : 0;
+    const sy = st.crouch > 0 ? 0.84 : st.landT > 0 ? 1 - 0.22 * (st.landT / 0.28) : 1 - push;
+    this.e.set(pitch, yaw, roll); this.q.setFromEuler(this.e);
+    this.c.set(0, 0.9, 0).applyQuaternion(this.q); // spin about the waist, not the feet
+    this.v.set(st.x - this.c.x, st.y + 0.9 - this.c.y, st.z - this.c.z); this.s.set(1 + (1 - sy) * 0.5, sy, 1 + (1 - sy) * 0.5);
+    this.m.compose(this.v, this.q, this.s);
+    this.coatMesh.setMatrixAt(st.i, this.m); this.bodyMesh.setMatrixAt(st.i, this.m);
+    this.hatMesh.setMatrixAt(st.i, this.m2.multiplyMatrices(this.m, this.hatLocal[st.i]));
+    const fl = st.trick === 'kickflip' ? p * Math.PI * 2 : 0;
+    this.dm.makeRotationZ(fl).setPosition(0.12 * Math.sin(fl), 0.12 * (1 - Math.cos(fl)), 0); // flip about the board's long axis
+    this.deckMesh.setMatrixAt(st.i, this.m2.multiplyMatrices(this.m, this.dm));
+  }
+
+  dispose() { for (const im of this.meshes) { this.scene.remove(im); im.geometry.dispose(); im.dispose && im.dispose(); } this.mat.dispose(); }
 }

@@ -1,15 +1,48 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Procedural Web Audio: a cozy 114 BPM winter groove (marimba lead, warm pad chords, soft kick and brush snare)
-// plus speed-driven board roll, rail grind shimmer and pitch-jittered one-shot effects. No audio files.
+// Web Audio: the background track (asset bgm_snow_park, a seamless loop) plus speed-driven board roll, rail grind
+// shimmer and pitch-jittered procedural one-shot effects.
 
-const BEAT = 60 / 114;
 const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
-const CHORDS = [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]];
-const LEAD = [0, 2, 4, 2, 3, 4, 5, 4, 2, 4, 6, 5, 4, 2, 1, 2];
+const BGM_ID = 'bgm_snow_park', BGM_GAIN = 0.65;
 const jit = () => 1 + (Math.random() * 2 - 1) * 0.08;
 
 export class SoundEngine {
-  constructor() { this.ctx = null; this.master = null; this.muted = false; this.nextBeat = 0; this.beat = 0; this.roll = null; this.grindG = null; this.noise = null; }
+  constructor() { this.ctx = null; this.master = null; this.muted = false; this.roll = null; this.grindG = null; this.noise = null; this.disposed = false; this.bgmBytes = null; this.bgmSrc = null; this.bgmEl = null; this.bgmUrl = ''; this.bgmAsked = false; this.bgmDecodeFailed = false; }
+
+  /**
+   * Fetches the background track (after the first picture: no boot cost). Its URL comes from the asset map; offline or
+   * without the asset the game stays silent with no error. Playback starts once a gesture has made the audio context.
+   */
+  loadBgm() {
+    if (this.bgmAsked || this.disposed) return; this.bgmAsked = true;
+    let a = null; try { a = typeof lib !== 'undefined' && lib.getAsset ? lib.getAsset(BGM_ID) : null; } catch (e) { a = null; }
+    if (!a || !a.url || typeof fetch !== 'function') return;
+    this.bgmUrl = a.url;
+    fetch(a.url, { mode: 'cors' }).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (this.disposed || !b) return; this.bgmBytes = b; this.startBgm(); }).catch(() => { this.bgmUrl = ''; }); // offline: silent, no retry, no element that would fail again
+  }
+
+  /** Decodes and loops the track through bgmGain -> music bus; one source at most (a second call does nothing). */
+  startBgm() {
+    const c = this.ctx; if (!c || this.disposed || this.bgmSrc || this.bgmEl || !this.bgmBytes) return;
+    const bytes = this.bgmBytes; this.bgmBytes = null;
+    const ok = (buf) => {
+      if (this.disposed || this.bgmSrc || !this.ctx) return;
+      const s = this.ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(this.bgmGain); s.start(this.ctx.currentTime + 0.05); this.bgmSrc = s;
+    };
+    const bad = () => { this.bgmDecodeFailed = true; this.bgmFallback(); };
+    try { const pr = c.decodeAudioData(bytes, ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
+  }
+
+  /** The track as an <audio loop> element through the same bus, when decoding is not possible. */
+  bgmFallback() {
+    if (this.disposed || this.bgmSrc || this.bgmEl || !this.bgmUrl || !this.ctx || typeof Audio === 'undefined') return;
+    try {
+      const el = new Audio(); el.crossOrigin = 'anonymous'; el.loop = true; el.preload = 'auto'; el.src = this.bgmUrl;
+      this.ctx.createMediaElementSource(el).connect(this.bgmGain); this.bgmEl = el;
+      const p = el.play(); if (p && p.catch) p.catch(() => {});
+    } catch (e) { this.bgmEl = null; }
+  }
+
 
   /** Creates the context on the first gesture (browsers block audio before one). */
   unlock() {
@@ -25,6 +58,7 @@ export class SoundEngine {
       this.comp.connect(this.lim); this.lim.connect(this.master); this.master.connect(c.destination);
       this.music = c.createGain(); this.music.gain.value = 1; this.music.connect(this.comp);
       this.sfx = c.createGain(); this.sfx.gain.value = 1; this.sfx.connect(this.comp);
+      this.bgmGain = c.createGain(); this.bgmGain.gain.value = BGM_GAIN; this.bgmGain.connect(this.music);
       const len = c.sampleRate, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.noise = buf;
@@ -32,37 +66,27 @@ export class SoundEngine {
       const mk = (type, f, q) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.sfx); s.start(); return { g, fl }; };
       this.roll = mk('lowpass', 420, 0.7); this.grind = mk('bandpass', 3200, 6);
       const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = 1568; this.grindTone = o; const og = c.createGain(); og.gain.value = 0; o.connect(og); og.connect(this.sfx); o.start(); this.grindToneG = og;
-      this.nextBeat = c.currentTime + 0.1;
       if (c.state !== 'running') c.resume().catch(() => {});
+      if (this.bgmBytes) this.startBgm(); else if (this.bgmDecodeFailed) this.bgmFallback();
     } catch (e) { this.ctx = null; }
   }
 
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.05); }
-  suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
-  resume() { if (this.ctx && !this.muted && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
+  suspend() { if (this.bgmEl) this.bgmEl.pause(); if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
+  resume() {
+    if (this.ctx && !this.muted && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    if (this.bgmEl && this.bgmEl.paused) { const p = this.bgmEl.play(); if (p && p.catch) p.catch(() => {}); }
+  }
 
-  /** Per-frame: schedules music ahead and drives the roll and grind loops from the skater's state. */
+  /** Per-frame: drives the roll and grind loops from the skater's state. */
   update(speed, onGround, grinding, combo) {
     const c = this.ctx; if (!c || c.state !== 'running') return;
     const t = c.currentTime;
-    while (this.nextBeat < t + 0.25) { this.musicBeat(this.nextBeat, this.beat++); this.nextBeat += BEAT / 2; }
     this.roll.g.gain.setTargetAtTime(onGround && !grinding ? Math.min(0.5, speed / 30) : 0, t, 0.06);
     this.roll.fl.frequency.setTargetAtTime(260 + speed * 30, t, 0.1);
     const gg = grinding ? 0.22 : 0;
     this.grind.g.gain.setTargetAtTime(gg, t, 0.04); this.grindToneG.gain.setTargetAtTime(gg * 0.12, t, 0.04);
     this.grindTone.frequency.setTargetAtTime(1400 + Math.min(combo, 8) * 90, t, 0.1);
-  }
-
-  musicBeat(at, n) {
-    const c = this.ctx, step = n % 16, bar = Math.floor(n / 16) % 4;
-    if (step % 4 === 0) this.tone(at, 55 * 2, 'sine', 0.34, 0.22, this.music, 40); // soft kick
-    if (step % 8 === 4) this.hiss(at, 0.12, 0.14, 2600, this.music); // brush snare
-    if (step % 2 === 1) this.hiss(at, 0.03, 0.04, 8000, this.music);
-    if (step === 0) for (const f of CHORDS[bar]) this.tone(at, f, 'triangle', 0.07, BEAT * 7.5, this.music, 0, 0.4);
-    if (step % 2 === 0) this.tone(at, CHORDS[bar][0] / 2, 'sine', 0.14, BEAT * 0.9, this.music);
-    const li = LEAD[(step + bar * 3) % 16];
-    if (step % 2 === 0 || step % 4 === 3) this.marimba(at, SCALE[li] * (bar === 3 && step > 8 ? 1.125 : 1), 0.11, this.music);
-    void c;
   }
 
   tone(at, f, type, vol, dur, dest, drop = 0, attack = 0.005) {
@@ -116,5 +140,12 @@ export class SoundEngine {
     o.connect(f); f.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + 0.34);
   }
 
-  dispose() { try { if (this.ctx) this.ctx.close(); } catch (e) { /* already closed */ } this.ctx = null; }
+  /** Stops and releases the track and the context, so a restart never stacks two tracks. */
+  dispose() {
+    this.disposed = true; this.bgmBytes = null;
+    try { if (this.bgmSrc) { this.bgmSrc.stop(); this.bgmSrc.disconnect(); } } catch (e) { /* not started */ }
+    if (this.bgmEl) { this.bgmEl.pause(); this.bgmEl.removeAttribute('src'); try { this.bgmEl.load(); } catch (e) { /* detached */ } }
+    this.bgmSrc = null; this.bgmEl = null;
+    try { if (this.ctx) this.ctx.close(); } catch (e) { /* already closed */ } this.ctx = null;
+  }
 }
