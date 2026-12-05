@@ -6,7 +6,7 @@
 import './boot.js'; // lost-lift tap shim: first, before any button exists
 import { t, setLang, getLang, isRTL, detectLang, LANGS, LANG_NAME } from './i18n.js';
 import { bakeTextures } from './proceduralPBR.js';
-import { consolidateStatic, GEO, toLite, shareMaterials, mergeUnpinned, unifyVariants, KIT_MATS, clearKitMats } from './staticMerge.js';
+import { consolidateStatic, GEO, toLite, shareMaterials, mergeUnpinned, unifyVariants, KIT_MATS, clearKitMats, cutUniforms, hookCutaway } from './staticMerge.js';
 import { World, createMaterials } from './world.js';
 import { Coaster } from './coasterTrack.js';
 import { FerrisWheel, FERRIS } from './ferrisWheel.js';
@@ -18,7 +18,7 @@ import { NightLights } from './nightFireworks.js';
 import { Decorations } from './decorations.js';
 import { Visitors } from './visitors.js';
 import { ToolRig, Particles } from './toolRig.js';
-import { HUD, ico, fmtCash } from './hud.js';
+import { HUD, ico, fmtCash, fmtNum } from './hud.js';
 import { Input, onTap } from './input.js';
 import { Audio } from './audio.js';
 import { PostFX } from './postFX.js';
@@ -31,7 +31,7 @@ import { DECOR, DECOR_BY_ID, UPGRADE_IDS, upgradeCost, buyUpgrade, buyDecor, rat
 import { vaultStatus, claimVault, rushOn, ensureTasks, bumpTask, STREAK_CASH, streakShown } from './retention.js';
 import { encodeSpeedrunScore, decodeSpeedrunScore, fmtTime, SpeedrunTimer, recordRun, weekKey } from './speedrun.js';
 import { detectTier, AdaptiveResolution, TIERS, gpuName } from './performance.js';
-import { defaultSave, mergeLateSave, canPlace, PARKS } from './parks.js';
+import { defaultSave, mergeLateSave, canPlace, PARKS, DECK } from './parks.js';
 
 const DEFAULT_CFG = {
   washer: { sprayPower: 10, sprayRadius: 1.2, range: 9.5 },
@@ -135,7 +135,8 @@ class SunsetCarnival {
     this.applyStage(true);
     this.world._amR = -1; // materials made after the World: the next frame tints them
     this.merged = this.tier === 'low' ? 0 : consolidateStatic(this.scene); // static landmarks: one draw per material per cell (low tier: mergeUnpinned below folds the whole park once)
-    if (this.tier === 'low') { this._liteShading(); const held = this._held(); this.shared = shareMaterials(this.scene, held.mats, new Set([...KIT_MATS, ...this.mats.tinted].filter((m) => m !== this.mats.wood))); this.lowMerged = mergeUnpinned(this.scene, held.objs); this.unified = unifyVariants(this.scene); }
+    if (this.tier === 'low') { this._liteShading(); const held = this._held(); this.shared = shareMaterials(this.scene, held.mats, new Set([...KIT_MATS, ...this.mats.tinted].filter((m) => m !== this.mats.wood && m !== this.rig.kitMat))); this.lowMerged = mergeUnpinned(this.scene, held.objs); this.unified = unifyVariants(this.scene); }
+    this._installCutaway();
     // paint guidance points sit on the real surface nearest the deck, so the chevron and the aim agree
     const anchors = [[8, 2.5, 2], [FERRIS.x, FERRIS.hub - FERRIS.R, FERRIS.z + 1], [CAROUSEL.x, 4.6, CAROUSEL.z + 4], [-3.6, 2.5, 13.5]];
     this.paintTargets.forEach((p, k) => {
@@ -336,9 +337,9 @@ class SunsetCarnival {
   update(dt, rdt) {
     const I = this.input, P = this.player, cfg = this.cfg;
     // look + move
-    const look = I.takeLook(); const sens = cfg.player.lookSensitivity * (this.mode === 'decor' ? 0 : 1);
+    const look = I.takeLook(); const sens = cfg.player.lookSensitivity * (this.mode === 'decor' ? 0 : (this.mode === 'rideC' || this.mode === 'rideF') ? 1.15 : 1);
     if (this.mode !== 'decor') { P.yaw = wrapAngle(P.yaw - look.x * sens); P.pitch = clampPitch(P.pitch - look.y * sens); }
-    if (this.mode === 'rideC' && this.rideYaw0 !== undefined) P.yaw = wrapAngle(this.rideYaw0 + Math.max(-1.45, Math.min(1.45, wrapAngle(P.yaw - this.rideYaw0)))); // look around the car, never a dead zone past the clamp
+    if (this.mode === 'rideC' && this.rideYaw0 !== undefined) P.yaw = wrapAngle(this.rideYaw0 + Math.max(-1.85, Math.min(1.85, wrapAngle(P.yaw - this.rideYaw0)))); // look around the car, never a dead zone past the clamp
     const mv = I.moveVector(); const moving = Math.hypot(mv.x, mv.y) > 0.05;
     // open park, hands off: ease a downward look back up so the rides (not the plaza floor) fill the portrait frame
     this.idleT = (look.x || look.y || moving) ? 0 : (this.idleT || 0) + rdt;
@@ -391,7 +392,9 @@ class SunsetCarnival {
     let hot = false, ring = 0, goalP = null, ground = true;
     this.rig.firing = 0; this.rig.clearAimTarget();
     if (st !== 'clear') this.rig.setSuction(null);
+    if (st !== 'wash' && st !== 'paint') { this.rig.hideStream(); this.audio.loop('wash', false); this.audio.loop('paint', false); }
     if (st !== 'repair') { this.rig.setArc(null); this.audio.loop('weld', false); }
+    if (this.rig.swapping) { held = false; presses = 0; } // let the tool swap finish before firing the new tool
     if (st === 'clear') {
       // aim assist 8.5 m / 20 deg; holding GRAB keeps sucking the next piece every 0.18 s
       let best = -1, bi = -1, near = null, nd = 1e9;
@@ -595,7 +598,7 @@ class SunsetCarnival {
     const f = this.paintTargets.reduce((a, p) => a + p.grid.fraction(), 0) / this.paintTargets.length;
     const r = this.prog.setPaint(f);
     if (r.advanced) {
-      this.audio.loop('paint', false); this.stopRumble();
+      this.audio.loop('paint', false); rig.hideStream(); this.stopRumble();
       this.paintTargets.forEach((p) => { p.grid.finishAll(); p.ds.upload(true); });
       this.later(1800, () => this.paintTargets.forEach((p) => p.ds.simplify()));
       this.stationMat.color.set(this.s.paint[0]);
@@ -611,6 +614,10 @@ class SunsetCarnival {
 
   _stageClear(r) {
     const key = TOAST_OF[r.from];
+    // stop every old tool loop, beam and held trigger; if a finger is dragging the action button, keep panning smoothly
+    for (const k of ['wash', 'weld', 'paint']) this.audio.loop(k, false);
+    this.stopRumble(); this.prevSpray = null; this.washOn = false; this.holdT = 0; this._fx = null;
+    if (this.input) this.input.releaseAction(true);
     this.hud.toast(t(key)); this.audio.play(r.from === 'clear' ? 'chime' : 'fanfare'); haptic('success');
     this.beat('stage', 1.2);
     const tool = this.toolFor();
@@ -663,9 +670,10 @@ class SunsetCarnival {
     if (sim.phase === 'ride') { this.root.querySelector('#flash').classList.remove('go'); void this.root.offsetWidth; this.root.querySelector('#flash').classList.add('go'); }
     this.coaster.hold = true; this.coaster.running = true; sim.reset(); sim.speedMul = this.coaster.speedMul;
     this.visitors.boardCoaster(true);
-    this._ftueDone(8); this.mode = 'rideC'; this.ride = { look: { yaw: 0, pitch: -0.08 }, flashed: false, cheer: 0, v: 0 }; this.player.pitch = -0.1;
+    this._ftueDone(8); this.mode = 'rideC'; this.rideYaw0 = this.player.yaw; this.ride = { look: { yaw: 0, pitch: 0.05 }, flashed: false, cheer: 0, v: 0 }; this.player.pitch = 0.05;
+    this.input.clearAll(); this.input.lookOnly = true; // swipe anywhere on screen to look around while riding (no walk stick)
     this.rig.show('none', true); this.hud.subButtons([{ icon: 'exit', key: 'ride_exit', fn: () => this.exitRide(false) }]);
-    this.hud.setAction('a_cheer', 'cheer', true); this.hud.setXH(false); this.hud.hint(t('ride_hint'), 3500); this.hud.showPalette(false);
+    this.hud.setAction('a_cheer', 'cheer', true); this.hud.setActionHot(false); this.hud.setRing(0); this.hud.setXH(false); this.hud.hint(t('ride_hint'), 3500); this.hud.showPalette(false);
     this.audio.play('tick'); haptic('tap'); this._refreshHUD();
   }
   _rideCoaster(dt, presses) {
@@ -687,23 +695,28 @@ class SunsetCarnival {
   }
   exitRide(finished) {
     if (this.mode !== 'rideC') return;
-    this.mode = 'walk'; this.audio.loop('wind', false); this.hud.subButtons(null);
+    this.mode = 'walk'; this.input.lookOnly = false; this.rideYaw0 = undefined; this.audio.loop('wind', false); this.hud.subButtons(null);
     this.player.x = GATE.x - 0.4; this.player.z = GATE.z + 0.6; this.player.yaw = Math.PI / 2; this.player.pitch = -0.05;
-    if (this.prog.stage !== 'testride' || !finished) this.coaster.hold = false;
+    if (this.prog.stage === 'testride' && !finished) { this.coaster.hold = true; this.coaster.sim.reset(); this.coaster.sim.phase = 'idle'; } // early exit during test ride: keep train waiting at the gate
+    else if (this.prog.stage !== 'testride') this.coaster.hold = false;
+    let swapped = false;
     if (finished) {
       this.s.stats.rides++; this._task('ride', 1);
-      const r = this.prog.onRideDone(); if (r.advanced) { this._stageClear(r); this.coaster.hold = false; } else this.hud.toast(t('t_certified'), true);
+      const r = this.prog.onRideDone(); if (r.advanced) { this._stageClear(r); this.coaster.hold = false; swapped = true; } else this.hud.toast(t('t_certified'), true);
     }
-    this.rig.show(this.toolFor(), true); this._refreshHUD(); this.save();
+    if (!swapped) this.rig.show(this.toolFor(), true);
+    this._refreshHUD(); this.save();
   }
 
   // ---------- Ferris ride (a scenic cabin for one turn)
   boardFerris() {
     if (this.mode !== 'walk' || this.ferris.speed < 0.05) return;
     const step = (Math.PI * 2) / FERRIS.cabins, b = ((Math.round(-this.ferris.angle / step) % 12) + 12) % 12;
+    this.visitors.clearFerrisCabin(b);
     this.mode = 'rideF'; this.ride = { cabin: b, t: 0, yaw: 0, pitch: 0.05 }; this.player.yaw = -2.75; this.player.pitch = -0.2; this.visitors.playerCabin = b; // facing the plaza and the arch: the carousel canopy (1.3 m from the east arc) stays out of frame
+    this.input.clearAll(); this.input.lookOnly = true; // swipe anywhere on screen to look around the panorama
     this.rig.show('none', true); this.hud.subButtons([{ icon: 'photo', key: 'b_snap', fn: () => this.snap() }, { icon: 'exit', key: 'ride_exit', fn: () => this.exitFerris() }]);
-    this.hud.setAction('a_wave', 'wave', true); this.hud.setXH(false); this.audio.play('tick'); this._refreshHUD();
+    this.hud.setAction('a_wave', 'wave', true); this.hud.setActionHot(false); this.hud.setRing(0); this.hud.setXH(false); this.hud.hint(t('ferris_hint'), 3500); this.audio.play('tick'); this._refreshHUD();
   }
   _rideFerris(dt, presses) {
     const R = this.ride; R.t += dt; R.waveCd = Math.max(0, (R.waveCd || 0) - dt);
@@ -714,10 +727,10 @@ class SunsetCarnival {
       this._addCash(10, null); this._partyAdd(PARTY_GAIN.cheer * (n ? 1 : 0.5));
     }
     const rev = (Math.PI * 2) / Math.max(0.05, this.ferris.speed);
-    if (R.t > rev) this.exitFerris(true);
+    if (R.t > rev && !this.polEl) this.exitFerris(true); // wait if the player is looking at a Polaroid snapshot
   }
   exitFerris(done) {
-    if (this.mode !== 'rideF') return; this.mode = 'walk'; this.visitors.playerCabin = -1; this.hud.subButtons(null);
+    if (this.mode !== 'rideF') return; this.mode = 'walk'; this.input.lookOnly = false; this.visitors.playerCabin = -1; this.hud.subButtons(null);
     this.player.x = DOCK.x; this.player.z = DOCK.z + 0.6; this.player.yaw = 0; this.player.pitch = 0;
     if (done) { this.s.stats.ferris++; this._task('ferris', 1); }
     this.rig.show(this.toolFor(), true); this._refreshHUD(); this.save();
@@ -774,6 +787,7 @@ class SunsetCarnival {
     cam.position.set(6, 26, 34); cam.lookAt(-1, 2, -4);
     const w = Math.max(240, Math.round(this.canvas.clientWidth)), h = Math.max(320, Math.round(this.canvas.clientHeight));
     this.world.setAmbience(this.revive, this.night);
+    cutUniforms().uCutCfg.value.x = 0; // aerial shots stay 100% solid
     return grab(this.renderer, this.scene, cam, w, h);
   }
 
@@ -830,7 +844,7 @@ class SunsetCarnival {
     const a = earn(eco, base * payMult(g && g.vip, this.partyT > 0), rush); this._task('earn', a);
     this._partyAdd(kind === 'ticket' || kind === 'snack' ? PARTY_GAIN.pay : PARTY_GAIN.ride);
     const p = this._project(g.x, 1.9, g.z);
-    if (p.on && (kind === 'ticket' || Math.random() < 0.7)) { this.hud.pop(p.x, p.y, '+$' + a); if (kind === 'ticket') this.audio.play('coin'); }
+    if (p.on && (kind === 'ticket' || Math.random() < 0.7)) { this.hud.pop(p.x, p.y, '+' + fmtCash(a)); if (kind === 'ticket') this.audio.play('coin'); }
     this.hud.setCash(eco.cash);
   }
   /** Adds cash anywhere in the game (restoration too): the pill counts up and, with a world point, a coin flies to it. */
@@ -840,7 +854,7 @@ class SunsetCarnival {
     if (this.prog.stage === 'done') this._task('earn', n);
     let p = { on: false }; if (x !== null && x !== undefined) p = this._project(x, y, z);
     if (!p.on) p = { on: true, x: this._cw * 0.5, y: this._ch * 0.42 };
-    this.hud.pop(p.x, p.y, '+$' + n); this.audio.play('coin');
+    this.hud.pop(p.x, p.y, '+' + fmtCash(n)); this.audio.play('coin');
   }
   /** Wash rewards: every 15% of the plaza a sparkle + $15; each zone that reaches 95% a Zone Clear + $40. */
   _washRewards(f, hx, hz) {
@@ -931,29 +945,86 @@ class SunsetCarnival {
   // ---------- decorate mode (smart elevated camera)
   enterDecor() {
     if (this.mode !== 'walk') return;
-    this.mode = 'decor'; this.decorSel = null; this.decorRot = 0; this.camBlend = 0; this.audio.play('tick');
-    const P = this.player; this.decorAt = { x: P.x - Math.sin(P.yaw) * 5, z: P.z - Math.cos(P.yaw) * 5 };
-    this.input.drag = true;
+    this.mode = 'decor'; this.decorSel = null; this.decorRot = 0; this.camBlend = 0; this.audio.play('tick'); this.rig.show('none', true);
+    const P = this.player;
+    const clampDecor = (x, z) => ({ x: Math.max(DECK.x0 + 0.8, Math.min(DECK.x1 - 0.8, x)), z: Math.max(DECK.z0 + 0.8, Math.min(DECK.z1 - 3.0, z)) });
+    let at = clampDecor(P.x - Math.sin(P.yaw) * 4.2, P.z - Math.cos(P.yaw) * 4.2);
+    const fits = (x, z, r = 1.0) => canPlace(x, z, r, this.s.decor, (tt) => DECOR_BY_ID[tt].r);
+    if (!fits(at.x, at.z)) {
+      outer: for (const rad of [1.5, 3, 4.5, 6, 8]) for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2, c = clampDecor(at.x + Math.cos(a) * rad, at.z + Math.sin(a) * rad);
+        if (fits(c.x, c.z)) { at = c; break outer; }
+      }
+      if (!fits(at.x, at.z) && fits(0, 7.5)) at = { x: 0, z: 7.5 };
+    }
+    this.decorAt = at;
+    const q = Math.floor(P.yaw / (Math.PI / 2));
+    this.decorYawTarget = wrapAngle(q * (Math.PI / 2) + Math.PI / 4); // nearest 3/4 diagonal diorama angle
+    this.decorYaw = P.yaw;
+    this._decorFrom = { x: P.x, y: EYE, z: P.z, yaw: P.yaw, pitch: P.pitch };
+    this.input.clearAll(); this.input.drag = true;
     // the piece follows the finger by how far it moved on the ground (the camera follows the piece, so absolute
     // positions would run away)
     this.input.onDrag = (p) => {
       if (!p) { this._dragLast = null; return; }
-      const last = this._dragLast; this._dragLast = { x: p.x, y: p.y }; if (!last || !this.decorSel) return;
+      const last = this._dragLast; this._dragLast = { x: p.x, y: p.y }; if (!last) return;
       const a = this._groundAt(last.x, last.y), b = this._groundAt(p.x, p.y); if (!a || !b) return;
-      this.decorAt.x = Math.max(-17, Math.min(17, this.decorAt.x + b.x - a.x)); this.decorAt.z = Math.max(-17, Math.min(17, this.decorAt.z + b.z - a.z));
+      this.decorAt.x = Math.max(DECK.x0 + 0.5, Math.min(DECK.x1 - 0.5, this.decorAt.x + b.x - a.x));
+      this.decorAt.z = Math.max(DECK.z0 + 0.5, Math.min(DECK.z1 - 2.9, this.decorAt.z + b.z - a.z));
     };
-    const bar = this.hud.el.dbar; this.hud.clearScope('bar'); bar.innerHTML = ''; bar.hidden = false; bar.scrollLeft = 0;
+    const bar = this.hud.el.dbar; this.hud.clearScope('bar'); bar.innerHTML = ''; bar.hidden = false;
+    // smooth horizontal scroll: native pan-x on touch (with zero-jump JS fallback if WebView ignores pan-x), direct drag + wheel on mouse
+    let dDrag = null, dDraggedAt = 0, nativeScroll = false, jsScroll = false;
+    const onBarScroll = () => { if (!jsScroll) nativeScroll = true; };
+    const onBarDown = (e) => { nativeScroll = false; dDrag = { id: e.pointerId, x: e.clientX, sl: bar.scrollLeft, moved: false, js: e.pointerType === 'mouse' }; };
+    const onBarMove = (e) => {
+      if (!dDrag || e.pointerId !== dDrag.id) return;
+      const dx = e.clientX - dDrag.x;
+      if (!dDrag.moved && Math.abs(dx) < 6) return;
+      dDrag.moved = true;
+      if (!dDrag.js) {
+        if (nativeScroll || bar.scrollLeft !== dDrag.sl) return; // native touch scroll is active: never fight it
+        if (Math.abs(dx) < 14) return;
+        dDrag.js = true; dDrag.x = e.clientX; dDrag.sl = bar.scrollLeft; return; // seamless fallback anchor
+      }
+      jsScroll = true; bar.scrollLeft = dDrag.sl - (e.clientX - dDrag.x); jsScroll = false;
+    };
+    const onBarUp = (e) => { if (!dDrag || e.pointerId !== dDrag.id) return; if (dDrag.moved) dDraggedAt = performance.now(); dDrag = null; };
+    const onBarWheel = (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { bar.scrollLeft += e.deltaY; e.preventDefault(); } };
+    this.hud._barOffs.push(
+      on(bar, 'scroll', onBarScroll, { passive: true }),
+      on(bar, 'pointerdown', onBarDown, { passive: true }),
+      on(window, 'pointermove', onBarMove, { passive: true }),
+      on(window, 'pointerup', onBarUp, { passive: true }),
+      on(window, 'pointercancel', onBarUp, { passive: true }),
+      on(bar, 'wheel', onBarWheel, { passive: false }),
+    );
     for (const d of DECOR) {
       const b = document.createElement('button'); b.className = 'dc'; b.dataset.id = d.id;
-      b.innerHTML = `${ico('d_' + d.id)}<span class="lbl">${t('d_' + d.id)}</span><span class="pr">$${d.price}</span>`;
-      bar.appendChild(b); this.hud.tap(b, () => { this.decorSel = d.id; this.decor.showGhost(d.id); for (const x of bar.children) x.classList.toggle('on', x.dataset.id === d.id); this.audio.play('tick'); this.hud.hint(t('place_hint'), 3000); });
+      b.innerHTML = `${ico('d_' + d.id)}<span class="lbl">${t('d_' + d.id)}</span><span class="pr">${fmtCash(d.price)}</span>`;
+      bar.appendChild(b); this.hud.tap(b, () => {
+        if (performance.now() - dDraggedAt < 250) return; // ignore trailing click after horizontal drag-scroll
+        this.decorSel = d.id; this.decor.showGhost(d.id);
+        for (const x of bar.children) x.classList.toggle('on', x.dataset.id === d.id);
+        // only nudge into view if the tapped card is partially clipped, preserving symmetric edge padding
+        const pad = Math.round(10 * (this._u || 1.1));
+        const left = b.offsetLeft - pad, right = b.offsetLeft + b.offsetWidth + pad;
+        if (left < bar.scrollLeft) bar.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+        else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: right - bar.clientWidth, behavior: 'smooth' });
+        this.audio.play('tick'); this.hud.hint(t('place_hint'), 3000);
+      });
     }
-    this.hud.subButtons([{ icon: 'turn', key: 'b_rotate', fn: () => { this.decorRot += Math.PI / 4; this.audio.play('tick'); } }, { icon: 'done', key: 'b_done', fn: () => this.exitDecor() }]);
+    bar.scrollLeft = 0;
+    this.hud.subButtons([
+      { icon: 'turn', key: 'b_rotate', fn: () => { this.decorRot += Math.PI / 4; this.audio.play('tick'); haptic('tick'); } },
+      { icon: 'eye', key: 'b_view', fn: () => { this.decorYawTarget = wrapAngle(this.decorYawTarget + Math.PI / 2); this.audio.play('tick'); haptic('tick'); } },
+      { icon: 'done', key: 'b_done', fn: () => this.exitDecor() },
+    ]);
     this.hud.setAction('a_place', 'place', true); this._refreshHUD();
   }
   exitDecor() {
     if (this.mode !== 'decor') return; this.mode = 'walk'; this.input.drag = false; this.input.onDrag = null;
-    this.decor.showGhost(null); this.hud.clearScope('bar'); this.hud.el.dbar.innerHTML = ''; this.hud.el.dbar.hidden = true; this.hud.subButtons(null); this._refreshHUD();
+    this.decor.showGhost(null); this.hud.clearScope('bar'); this.hud.el.dbar.innerHTML = ''; this.hud.el.dbar.hidden = true; this.hud.subButtons(null); this.rig.show(this.toolFor(), true); this._refreshHUD();
   }
   _decorUpdate(dt, presses) {
     const ok = !!this.decorSel && canPlace(this.decorAt.x, this.decorAt.z, DECOR_BY_ID[this.decorSel].r, this.s.decor, (tt) => DECOR_BY_ID[tt].r) && this.s.eco.cash >= DECOR_BY_ID[this.decorSel].price;
@@ -963,7 +1034,7 @@ class SunsetCarnival {
       const d = DECOR_BY_ID[this.decorSel];
       if (!canPlace(this.decorAt.x, this.decorAt.z, d.r, this.s.decor, (tt) => DECOR_BY_ID[tt].r)) { this.hud.toast(t('t_nofree'), true); this.audio.play('error'); return; }
       const r = buyDecor(this.s.eco, this.s.decor, d.id);
-      if (!r.ok) { this.hud.toast(r.reason === 'full' ? t('t_full') : t('t_poor', { n: r.need }) + ' · ' + t('t_earn'), true); this.audio.play('error'); return; }
+      if (!r.ok) { this.hud.toast(r.reason === 'full' ? t('t_full') : t('t_poor', { n: fmtNum(r.need) }) + ' · ' + t('t_earn'), true); this.audio.play('error'); return; }
       this.s.decor.push({ t: d.id, x: Math.round(this.decorAt.x * 10) / 10, z: Math.round(this.decorAt.z * 10) / 10, r: this.decorRot % (Math.PI * 2), c: null });
       this.decor.rebuild(this.s.decor); this.audio.play('pop', 4); haptic('tap');
       for (let k = 0; k < 30; k++) this.fxA.emit(this.decorAt.x, 0.3, this.decorAt.z, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.8, 0.22, 1.2, 1, 0.5, 4, 1);
@@ -973,7 +1044,7 @@ class SunsetCarnival {
   _groundAt(sx, sy) {
     const r = this.canvas.getBoundingClientRect(), x = ((sx - r.left) / r.width) * 2 - 1, y = -((sy - r.top) / r.height) * 2 + 1;
     this._ray.setFromCamera({ x, y }, this.camera); const o = this._ray.ray.origin, d = this._ray.ray.direction;
-    if (d.y > -0.01) return null; const k = -o.y / d.y; return { x: o.x + d.x * k, z: o.z + d.z * k };
+    if (d.y > -0.01) return null; const k = (0.09 - o.y) / d.y; return { x: o.x + d.x * k, z: o.z + d.z * k };
   }
 
   // ---------- photo mode
@@ -995,7 +1066,7 @@ class SunsetCarnival {
   exitPhoto() { if (this.mode !== 'photo') return; this.mode = 'walk'; this.hud.clearScope('bar'); this.hud.el.pbar.innerHTML = ''; this.hud.el.pbar.hidden = true; this.rig.show(this.toolFor(), true); this._refreshHUD(); }
   snap() {
     const fl = this.root.querySelector('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); this.audio.play('shutter'); haptic('tap');
-    this.render(0.016); const photo = grab(this.renderer, this.scene, this.camera, 600, 900); // enough pixels for the 720x1080 share card
+    this.render(0.016); cutUniforms().uCutCfg.value.x = 0; const photo = grab(this.renderer, this.scene, this.camera, 600, 900); // enough pixels for the 720x1080 share card
     const card = polaroid(photo, t('ph_caption'), rating(this.s.decor, this.s.eco));
     this.s.stats.photos++; this._task('photo', 1); this.save();
     const el = document.createElement('div'); el.className = 'pol';
@@ -1033,7 +1104,7 @@ class SunsetCarnival {
         row.appendChild(b); list.appendChild(row);
         this.hud.tap(b, () => {
           const r = buyUpgrade(this.s.eco, id);
-          if (!r.ok) { if (r.reason === 'cash') { this.hud.toast(t('t_poor', { n: r.need }) + ' · ' + t('t_earn'), true); this.audio.play('error'); } return; }
+          if (!r.ok) { if (r.reason === 'cash') { this.hud.toast(t('t_poor', { n: fmtNum(r.need) }) + ' · ' + t('t_earn'), true); this.audio.play('error'); } return; }
           this.audio.play('fanfare'); haptic('success'); this._applyUpgrades(); this.hud.setCash(this.s.eco.cash); this.hud.setModalCash(this.s.eco.cash); this.hud.setRating(rating(this.s.decor, this.s.eco));
           this.hud.toast(t('t_bought', { n: t('up_' + id) })); this.beat('upgrade', 0.8); this._ftueDone(10); this._milestones(); this.save(); draw(body);
         });
@@ -1060,7 +1131,7 @@ class SunsetCarnival {
       const chest = document.createElement('div'); chest.className = 'chest' + (vs.ready ? ' ready' : ''); chest.innerHTML = ico(vs.ready ? 'gift' : 'lock'); body.appendChild(chest);
       const dots = document.createElement('div'); dots.className = 'dots'; for (let i = 1; i <= 7; i++) { const d = document.createElement('i'); d.className = i <= shown ? 'on' : ''; d.textContent = i; dots.appendChild(d); } body.appendChild(dots);
       const tx = document.createElement('div'); tx.className = 'mtxt';
-      tx.textContent = vs.ready ? t('vault_ready') + ' ' + t('vault_reward', { n: STREAK_CASH[keep ? R.streak % 7 : 0] }) : t('vault_wait', { t: (() => { const z = Math.ceil(vs.wait / 1000), h = Math.floor(z / 3600), m = Math.floor(z / 60) % 60, sc = z % 60, p = (n) => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(sc)}` : `${m}:${p(sc)}`; })() });
+      tx.textContent = vs.ready ? t('vault_ready') + ' ' + t('vault_reward', { n: fmtNum(STREAK_CASH[keep ? R.streak % 7 : 0]) }) : t('vault_wait', { t: (() => { const z = Math.ceil(vs.wait / 1000), h = Math.floor(z / 3600), m = Math.floor(z / 60) % 60, sc = z % 60, p = (n) => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(sc)}` : `${m}:${p(sc)}`; })() });
       body.appendChild(tx);
       const b = document.createElement('button'); b.className = 'big' + (this.ftueStep === 12 ? ' fhl' : ''); b.innerHTML = ico('gift') + `<span class="lbl">${t('b_claim')}</span>`; if (vs.ready) body.appendChild(b); // claimed: only the countdown shows
       this.hud.tap(b, () => {
@@ -1258,17 +1329,26 @@ class SunsetCarnival {
       const sim = this.coaster.sim; this.coaster.seatMatrix(0, 0, this._m);
       this._m.decompose(cam.position, this._q, this._v2);
       cam.position.add(this._v2.set(0, 0.95, 0.1).applyQuaternion(this._q));
-      cam.quaternion.copy(this._q).multiply(this._qq || (this._qq = new T.Quaternion()).setFromEuler(this._e.set(P.pitch * 0.6, Math.max(-1.45, Math.min(1.45, wrapAngle(P.yaw - (this.rideYaw0 ?? (this.rideYaw0 = P.yaw))))), 0, 'YXZ')));
+      const dyaw = Math.max(-1.85, Math.min(1.85, wrapAngle(P.yaw - (this.rideYaw0 ?? (this.rideYaw0 = P.yaw)))));
+      const qq = this._qq || (this._qq = new T.Quaternion());
+      qq.setFromEuler(this._e.set(Math.max(-0.75, Math.min(0.85, P.pitch)), dyaw, 0, 'YXZ'));
+      cam.quaternion.copy(this._q).multiply(qq);
       fov = (this.baseFov || 70) + Math.min(20, Math.max(0, sim.v - 4) * 2.0);
     } else if (this.mode === 'rideF') {
-      // seated inside the cabin (eye in the open window band), rocking with its sway; the view stays level (no roll)
-      this.ferris.cabinMatrix(this.ride.cabin, this._m); cam.position.set(0, -1.3, 0.42).applyMatrix4(this._m);
+      // seated inside the cabin (centred in the open window band, well clear of the glass and posts), rocking with its sway
+      this.ferris.cabinMatrix(this.ride.cabin, this._m); cam.position.set(0, -1.22, 0.04).applyMatrix4(this._m);
       this._e.set(P.pitch, P.yaw, 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
     } else if (this.mode === 'decor') {
       this.camBlend = Math.min(1, this.camBlend + dt / 0.45); const k = ease(this.camBlend);
-      const tx = this.decorAt.x, tz = this.decorAt.z + 7.4, ty = 9.5;
-      cam.position.set(P.x + (tx - P.x) * k, EYE + (ty - EYE) * k, P.z + (tz - P.z) * k);
-      this._e.set(P.pitch + (-0.66 - P.pitch) * k, P.yaw * (1 - k), 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
+      const dy = wrapAngle(this.decorYawTarget - this.decorYaw);
+      this.decorYaw = wrapAngle(this.decorYaw + dy * Math.min(1, dt * 8));
+      // 3/4 diagonal diorama POV: shows full 3D depth, rides and golden sunset; blocking landmarks auto-cutaway transparently
+      const dist = 9.4, ty = 6.6;
+      const tx = this.decorAt.x + Math.sin(this.decorYaw) * dist, tz = this.decorAt.z + Math.cos(this.decorYaw) * dist;
+      const F = this._decorFrom || { x: P.x, y: EYE, z: P.z, yaw: P.yaw, pitch: P.pitch };
+      cam.position.set(F.x + (tx - F.x) * k, F.y + (ty - F.y) * k, F.z + (tz - F.z) * k);
+      const cyaw = wrapAngle(F.yaw + wrapAngle(this.decorYaw - F.yaw) * k);
+      this._e.set(F.pitch + (-0.70 - F.pitch) * k, cyaw, 0, 'YXZ'); cam.quaternion.setFromEuler(this._e);
     } else if (this.mode === 'photo' && this.photoDrone) {
       // aerial orbit around the deck centre along the hero's heading: the whole park, never the arch sign up close
       this._droneK = Math.min(1, (this._droneK || 0) + dt / 0.6); const k = ease(this._droneK), D = this.cfg.photo || DEFAULT_CFG.photo;
@@ -1285,6 +1365,17 @@ class SunsetCarnival {
     this.fovKick = Math.max(0, this.fovKick - dt * 10);
     const f = fov + this.fovKick; if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
     cam.updateMatrixWorld();
+    const cu = cutUniforms();
+    cu.uCutCam.value.copy(cam.position);
+    if (this.mode === 'decor') {
+      cu.uCutFocus.value.set(this.decorAt.x, 0.9, this.decorAt.z);
+      cu.uCutCfg.value.set(1.0, 2.8, 2.3, 0.28); // flexible auto-transparent sightline & lens clearance
+    } else if (this.mode === 'walk' && !this.edit) {
+      cu.uCutFocus.value.copy(cam.position);
+      cu.uCutCfg.value.set(0.95, 0.0, 0.68, 0.30); // soft near-lens cutaway if backing into an arch, post or stall
+    } else {
+      cu.uCutCfg.value.set(0.0, 0.0, 0.0, 0.28);
+    }
     if (this.rig && !this.edit) { this.rig.lateUpdate(); this._emitToolFx(dt); } // nozzle effects follow this frame's camera, never last frame's
     this.fxA.update(dt); this.fxN.update(dt); // updated after _emitToolFx so new nozzle mist and weld sparks draw on this frame
     // guidance before props.update so the bouncing chevron, floor breadcrumbs and sky pillar stay on this frame
@@ -1336,6 +1427,7 @@ class SunsetCarnival {
     H.setGoal(this.run && st !== 'done' ? t(g.key, g.p) : t(g.key, g.p), frac);
     H.setRight(this.run ? 'timer' : 'cash'); H.setRow2(done); // cash shows from the first second: restoring pays too
     H.showRow2(this.mode === 'walk'); H.showSide(done && this.mode === 'walk');
+    H.ui.classList.toggle('decoron', this.mode === 'decor');
     H.showPalette(st === 'paint' && this.mode === 'walk');
     H.el.goal.parentNode.parentNode.hidden = this.mode === 'photo';
     if (this.mode === 'photo') { H.setAction(null, null, false); H.setXH(false); }
@@ -1408,6 +1500,22 @@ class SunsetCarnival {
   _liteShading() {
     const done = new Set();
     this.scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (!done.has(m)) { done.add(m); toLite(m); } });
+  }
+  /** Installs flexible screen-door auto-transparency on every landmark, ride, stall, sign and decor material (never floor, sky, tools or markers). */
+  _installCutaway() {
+    const skip = new Set([
+      this.world.skyMat, this.world.shaftMat, this.world.groundMat, this.world.hillMat, this.world.waterMat, this.world.trimMat,
+      this.decor.ghostMat, this.decor.ghostRing.material,
+      this.props.chevron.material, this.props.beacon.material, this.props.trail.material, this.props.pillar.material,
+      this.rig.kitMat, this.rig.glowMat,
+    ]);
+    for (const s of this.world.surfaces || []) { skip.add(s.ds.material); if (s.ds.plain) skip.add(s.ds.plain); }
+    this.rig.pivot.traverse((o) => { for (const m of [].concat(o.material || [])) if (m) skip.add(m); });
+    for (const o of [this.rig.jet, this.rig.spray, this.rig.mist, this.rig.splash, this.rig.cone, this.rig.arc, this.rig.spark]) if (o && o.material) skip.add(o.material);
+    const seen = new Set();
+    const hook = (m) => { if (!m || seen.has(m) || skip.has(m)) return; seen.add(m); if (m.transparent && m !== this.ferris.glassMat && m !== this.decor.waterMat) return; hookCutaway(m); };
+    this.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material || [])) hook(m); });
+    for (const m of Object.values(this.decor.matMap || {})) hook(m);
   }
 
   resize() {
@@ -1534,7 +1642,6 @@ function run(mode) {
 }
 window.run = run;
 window.destroy = () => { if (active) { active.destroy(); active = null; } };
-
 
 // dev:start
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {

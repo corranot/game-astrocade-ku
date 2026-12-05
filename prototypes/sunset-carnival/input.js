@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Dual-zone touch input (left half: floating walk stick, right half: look drag, action button: press/hold) plus
 // keyboard and mouse. Lost-lift safe: a pointerdown whose id is still tracked first releases that pointer (Android
 // reuses ids after a lost lift), a new press of the same role replaces an older pointer of that role (a finger the
@@ -14,7 +13,7 @@ export class Input {
     this.root = root; this.actionBtn = els.actionBtn; this.stickBase = els.stickBase; this.stickKnob = els.stickKnob;
     this.pointers = new Map(); this.keys = new Set(); this.stickRight = false;
     this.move = { x: 0, y: 0 }; this.look = { x: 0, y: 0 }; this.presses = 0; this.gestures = 0;
-    this.actionKey = false; this.actionMouse = false; this.actionTouch = false; this.enabled = true; this.lookOnly = false;
+    this.actionKey = false; this.actionMouse = false; this.actionTouch = false; this.actionDragLook = true; this.enabled = true; this.lookOnly = false;
     this.stickR = 56; this.moved = 0; this.looked = 0; this.drag = null; this.onDrag = null; this.onTapWorld = null;
     const on = (t, ty, f, o) => { t.addEventListener(ty, f, o); return () => t.removeEventListener(ty, f, o); };
     this.offs = [
@@ -46,6 +45,15 @@ export class Input {
     if (p.role === 'tapworld' && this.onTapWorld && Math.hypot(p.x - p.sx, p.y - p.sy) < 12) this.onTapWorld(p.x, p.y);
   }
   _releaseRole(role) { for (const [id, p] of [...this.pointers]) if (p.role === role) this._releasePointer(id); }
+  /** Ends a held action button (e.g. on tool swap); with keepLook, a finger still down seamlessly keeps panning the camera. */
+  releaseAction(keepLook = false) {
+    this.actionTouch = false; this.actionBtn.classList.remove('on');
+    for (const [id, p] of [...this.pointers]) {
+      if (p.role !== 'action') continue;
+      if (keepLook) { p.role = 'look'; p.dragged = true; }
+      else this.pointers.delete(id);
+    }
+  }
 
   _down(e) {
     const t = e.target; this.lastDownId = e.pointerId;
@@ -53,7 +61,7 @@ export class Input {
     // purge a stale pointer with the same id BEFORE anything else (Android lost-lift id reuse)
     if (this.pointers.has(e.pointerId)) this._releasePointer(e.pointerId);
     // HUD buttons other than the action button keep their own click path (the lost-lift shim covers them)
-    if (t && t.closest && t.closest('button,.dbar,.modal,.mbg,.ba,.pol,.pbar') && !(t.closest('button') === this.actionBtn)) return;
+    if (t && t.closest && t.closest('button,.dbar,.pal,.modal,.mbg,.ba,.pol,.pbar') && !(t.closest('button') === this.actionBtn)) return;
     e.preventDefault();
     if (!this.enabled) return;
     const r = this.actionBtn.getBoundingClientRect();
@@ -71,7 +79,7 @@ export class Input {
       this.stickKnob.style.transform = 'translate(0px, 0px)';
     } else role = 'look';
     if (this.tapWorld && role === 'look') role = 'tapworld';
-    this.pointers.set(e.pointerId, { role, touch: e.pointerType !== 'mouse', sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY });
+    this.pointers.set(e.pointerId, { role, touch: e.pointerType !== 'mouse', sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, dragged: false });
     if (role === 'drag' && this.onDrag) this.onDrag(this.pointers.get(e.pointerId), null);
   }
 
@@ -89,6 +97,7 @@ export class Input {
       if (k > 0) this.moved += 1;
     } else if (p.role === 'look' || p.role === 'tapworld' || (p.role === 'action' && this.actionDragLook)) {
       if (p.role === 'tapworld' && Math.hypot(p.x - p.sx, p.y - p.sy) < 12) return;
+      if (p.role === 'action' && !p.dragged) { if (Math.hypot(p.x - p.sx, p.y - p.sy) < 4) return; p.dragged = true; }
       this.look.x += dx; this.look.y += dy; this.looked += Math.abs(dx) + Math.abs(dy);
     } else if (p.role === 'drag' && this.onDrag) this.onDrag(p, null);
   }
@@ -129,13 +138,22 @@ export class Input {
 /** Tap helper for DOM buttons: fires on touch pointerup or on click (the shim's click after a lost lift), once. */
 let lastUp = 0; // one touch = one action: the click that trails a fired touch lift is dropped wherever it lands
 export function onTap(el, fn) {
-  let last = 0;
+  let last = 0, down = null;
   const fire = (e) => {
     const now = performance.now();
     if (e.type === 'click' && now - lastUp < 450) return; // a rebuilt button under the finger must not fire again
     if (now - last < 450) return; last = now; if (e.type === 'pointerup') lastUp = now; fn(e);
   };
-  const up = (e) => { if (e.pointerType !== 'mouse') fire(e); };
+  const onDown = (e) => { if (e.pointerType !== 'mouse') down = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
+  const up = (e) => {
+    if (e.pointerType === 'mouse') return;
+    if (down && down.id === e.pointerId) {
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
+      if (moved > 14) { lastUp = performance.now(); return; } // finger scrolled a carousel or modal sheet: drop tap and any trailing click
+    }
+    fire(e);
+  };
+  el.addEventListener('pointerdown', onDown, { passive: true });
   el.addEventListener('pointerup', up); el.addEventListener('click', fire);
-  return () => { el.removeEventListener('pointerup', up); el.removeEventListener('click', fire); };
+  return () => { el.removeEventListener('pointerdown', onDown); el.removeEventListener('pointerup', up); el.removeEventListener('click', fire); };
 }

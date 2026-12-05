@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Static geometry merger: parts are added with a transform and a vertex colour under a material key; finish() merges
 // every key into one BufferGeometry (position, normal, uv, color) so a whole landmark costs one draw per material.
 
@@ -65,7 +64,73 @@ export const KIT_RM = { matte: [0.8, 0], rubber: [0.8, 0], seat: [0.8, 0], metal
 /** Every kit material made so far (the world's day/derelict/night tint is copied into each). */
 export const KIT_MATS = [];
 /** Empties the module-level kit list so a later run() never keeps dead materials of an earlier one. */
-export function clearKitMats() { KIT_MATS.length = 0; }
+export function clearKitMats() { KIT_MATS.length = 0; if (_cutU) _cutU.uCutCfg.value.set(0, 0, 0, 0.28); }
+let _cutU = null;
+/** Shared shader uniforms for flexible camera-POV auto-transparency (dithered screen-door cutaway). */
+export function cutUniforms() {
+  if (!_cutU) _cutU = { uCutCam: { value: new THREE.Vector3() }, uCutFocus: { value: new THREE.Vector3() }, uCutCfg: { value: new THREE.Vector4(0, 0, 0, 0.28) } };
+  return _cutU;
+}
+/**
+ * Patches any opaque/basic/lambert/standard material with flexible screen-door dithered cutaway so objects between the
+ * camera and focus (or jamming into the lens) turn cleanly transparent without draw-call or z-sorting cost.
+ */
+export function hookCutaway(m) {
+  if (!m || m.userData._cutHooked) return m;
+  if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshBasicMaterial)) return m;
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(m, sh, r);
+    Object.assign(sh.uniforms, cutUniforms());
+    if (!sh.vertexShader.includes('vCutPos')) {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCutPos;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 scCutWp = vec4( transformed, 1.0 );\n#ifdef USE_INSTANCING\nscCutWp = instanceMatrix * scCutWp;\n#endif\nvCutPos = ( modelMatrix * scCutWp ).xyz; }');
+    }
+    if (!sh.fragmentShader.includes('uCutCfg')) {
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCutPos;\nuniform vec3 uCutCam;\nuniform vec3 uCutFocus;\nuniform vec4 uCutCfg;')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if ( uCutCfg.x > 0.001 && vCutPos.y > uCutCfg.w ) {
+  vec3 scAp = vCutPos - uCutCam;
+  float scDCam = length( scAp );
+  float scFade = 0.0;
+  if ( uCutCfg.z > 0.0 && scDCam < uCutCfg.z ) {
+    scFade = max( scFade, 1.0 - smoothstep( uCutCfg.z * 0.35, uCutCfg.z, scDCam ) );
+  }
+  if ( uCutCfg.y > 0.0 ) {
+    vec3 scAb = uCutFocus - uCutCam;
+    float scLen = length( scAb );
+    if ( scLen > 0.5 ) {
+      vec3 scDir = scAb / scLen;
+      float scT = dot( scAp, scDir );
+      if ( scT > 0.0 && scT < scLen - 0.8 ) {
+        float scPerp = length( scAp - scDir * scT );
+        float scRad = uCutCfg.y * mix( 1.25, 0.72, scT / scLen );
+        float scRF = 1.0 - smoothstep( scRad * 0.45, scRad, scPerp );
+        float scTF = smoothstep( scLen - 0.8, scLen - 2.0, scT );
+        scFade = max( scFade, scRF * scTF );
+      }
+    }
+  }
+  scFade *= uCutCfg.x;
+  if ( scFade > 0.02 ) {
+    vec2 scP = mod( floor( gl_FragCoord.xy ), 4.0 );
+    float scX0 = mod( scP.x, 2.0 ), scY0 = mod( scP.y, 2.0 );
+    float scX1 = floor( scP.x * 0.5 ), scY1 = floor( scP.y * 0.5 );
+    float scB = abs( scX0 - scY0 ) * 8.0 + scY0 * 4.0 + abs( scX1 - scY1 ) * 2.0 + scY1;
+    float scMax = scDCam < 1.35 ? 1.02 : 0.86;
+    if ( scFade * scMax > ( scB + 0.5 ) / 16.0 ) discard;
+  }
+}`);
+    }
+  };
+  const baseKey = prevKey ? prevKey.bind(m) : () => '';
+  m.customProgramCacheKey = () => baseKey() + '+cut';
+  m.userData._cutHooked = true;
+  m.needsUpdate = true;
+  return m;
+}
 export function kitMaterial(base, extra = {}) {
   const m = base.clone(); KIT_MATS.push(m); m.roughness = 1; m.metalness = 1; m.vertexColors = true; Object.assign(m, extra);
   m.onBeforeCompile = (sh) => {

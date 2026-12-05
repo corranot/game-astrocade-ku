@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // The 10 sculpted carnival decorations (umbrella, bench, cypress, palm, flower arch, lamp, balloon cluster, candy
 // cart, golden fountain, firework mortar). Placed decor is merged per material into one batch (rebuilt only when the
 // list changes); balloons sway in the vertex shader; a translucent green/red ghost shows placement in decorate mode.
@@ -42,11 +41,15 @@ function build(b, t, c) {
       for (let i = 0; i < 20; i++) { const p = arc[(i * 3) % 17]; b.add('leaf', new T.IcosahedronGeometry(0.09, 0), M(p[0] + 0.05, p[1] - 0.05, -0.06), 0x4f9a42); }
       break;
     }
-    case 'lantern_lamp':
+    case 'lantern_lamp': {
       b.add('metal', lathe([[0.16, 0], [0.12, 0.15], [0.05, 0.3], [0.045, 2.3], [0.08, 2.38], [0.04, 2.45]], 10), null, 0x2e2a30);
-      b.add('metal', lathe([[0.0, 0], [0.18, 0.05], [0.2, 0.1], [0.14, 0.4], [0.22, 0.46], [0.03, 0.62]], 6), M(0, 2.42, 0), 0x2e2a30);
+      // open 6-post lantern cage so the glowing bulb inside is clearly visible from every angle
+      b.add('metal', lathe([[0.0, 0], [0.18, 0.04], [0.2, 0.08], [0.0, 0.09]], 6), M(0, 2.42, 0), 0x2e2a30);
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; b.add('metal', new T.CylinderGeometry(0.015, 0.015, 0.34, 4), M(Math.cos(a) * 0.16, 2.66, Math.sin(a) * 0.16), 0x2e2a30); }
+      b.add('metal', lathe([[0.0, 0], [0.22, 0.0], [0.22, 0.04], [0.12, 0.14], [0.03, 0.22], [0.0, 0.24]], 6), M(0, 2.82, 0), 0x2e2a30);
       b.add('glow', new T.SphereGeometry(0.12, 10, 8), M(0, 2.66, 0), 0xffe8b0);
       break;
+    }
     case 'balloon_cluster': {
       b.add('metal', lathe([[0.2, 0], [0.18, 0.12], [0.06, 0.2]], 12), null, 0xd8b25a);
       const cols = [0xff5a5f, 0x18c2b4, 0xffb400, 0x8b5cf6, 0xff7ac6];
@@ -127,7 +130,7 @@ export class Decorations {
     const b = new Builder();
     for (const d of list) {
       const sub = new Builder(); build(sub, d.t, d.c);
-      const m = M(d.x, 0, d.z, 0, d.r || 0, 0);
+      const m = M(d.x, 0.09, d.z, 0, d.r || 0, 0); // flush on top of deck (0.068) and stone plaza (0.09), matching the placement ghost
       for (const [key, geos] of sub.parts) { if (!b.parts.has(key)) b.parts.set(key, []); for (const g of geos) { g.applyMatrix4(m); b.parts.get(key).push(g); } }
     }
     this.group = b.finish(this.matMap, { noCast: ['glow', 'water'] });

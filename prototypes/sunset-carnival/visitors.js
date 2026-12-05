@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Voxel guests in 5 instanced batches (block torso, head with a pixel face, hair, arms x2, legs x2): pelvis-rooted rig
 // with hip/shoulder swings clamped to natural ranges. State machine: enter (jump-wave under the arch, pays the ticket)
 // -> stroll / queue + ride the coaster (seated in the cars, arms up on the drops) / queue + ride a Ferris cabin /
@@ -237,8 +236,14 @@ export class Visitors {
     else { const p = STROLL[(Math.random() * STROLL.length) | 0]; g.state = 'stroll'; this._go(g, p[0] + (Math.random() - 0.5), p[1] + (Math.random() - 0.5)); }
   }
 
-  /** Coaster dispatch: seats queued guests (seat 0 stays free when the player rides). Returns riders seated. */
+  /** Coaster dispatch: seats queued guests (seat 0 stays free when the player rides; any guest in seat 0 is moved). Returns riders seated. */
   boardCoaster(playerRides) {
+    if (playerRides && this.coasterSeats[0]) {
+      const g = this.coasterSeats[0]; this.coasterSeats[0] = null;
+      const alt = this.coasterSeats.findIndex((s, i) => i > 0 && s === null);
+      if (alt > 0) { this.coasterSeats[alt] = g; g.seat = alt; }
+      else { g.state = 'idle'; g.seat = -1; g.x = 11.0; g.z = 6.2; g.wait = 0.5; }
+    }
     let n = 0;
     for (const g of this.list) {
       if (g.state !== 'queueC') continue;
@@ -246,6 +251,14 @@ export class Visitors {
       this.coasterSeats[seat] = g; g.state = 'rideC'; g.seat = seat; n++;
     }
     return n;
+  }
+  /** Steps any NPC out of Ferris cabin `cabin` when the player boards it so nobody clips inside the player camera. */
+  clearFerrisCabin(cabin) {
+    for (const g of this.list) {
+      if (g.state !== 'rideF' || g.cabin !== cabin) continue;
+      g.state = 'idle'; g.wait = 0.5; g.x = FERRIS.x + (g.side ? 0.6 : -0.6); g.z = FERRIS.z + 3.2;
+    }
+    this.ferrisSeats[cabin] = 0;
   }
   /** Coaster back at the station: riders step off at the gate; returns how many. */
   unloadCoaster() {

@@ -10,7 +10,7 @@ const RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-moti
 
 const P = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/>', hint: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14M12 17.5v.5"/>',
-  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2"/>',
+  coin: '<circle cx="12" cy="12" r="9.2" fill="currentColor" fill-opacity="0.18"/><circle cx="12" cy="12" r="9.2"/><path d="M12 5.6v1.9m0 9v1.9M14.6 9.3c-.4-1.1-1.4-1.8-2.6-1.8-1.6 0-2.7.9-2.7 2.1 0 1.4 1.3 1.9 2.7 2.4s2.7 1 2.7 2.4c0 1.2-1.1 2.1-2.7 2.1-1.2 0-2.2-.7-2.6-1.8"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   shop: '<path d="M4 9l1.5-5h13L20 9M4 9h16v2a3 3 0 0 1-5.3 2 3 3 0 0 1-5.4 0A3 3 0 0 1 4 11zM5.5 13.5V20h13v-6.5"/>',
   decor: '<path d="M12 21v-7M12 14c-4 0-6-3-6-6a6 6 0 0 1 12 0c0 3-2 6-6 6zM8 21h8"/>',
@@ -50,7 +50,21 @@ const P = {
 };
 /** Inline SVG icon (stroke follows the text colour). */
 export function ico(n) { return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.star}</svg>`; }
-const fmtCash = (n) => '$' + Math.floor(n).toLocaleString('en-US');
+const CASH_UNITS = ['', 'K', 'M', 'B', 'T', 'Qa'];
+/** Compact number formatter: 999 -> "999", 6267 -> "6.27K", 12500 -> "12.5K", 1500000 -> "1.5M". */
+export function fmtNum(n) {
+  const neg = n < 0 ? '-' : '';
+  let v = Math.floor(Math.abs(Number(n) || 0));
+  if (v < 1000) return neg + String(v);
+  let u = 0;
+  while (v >= 1000 && u < CASH_UNITS.length - 1) { v /= 1000; u++; }
+  const dec = v < 10 ? 2 : v < 100 ? 1 : 0;
+  const pow = 10 ** dec;
+  let r = Math.round(v * pow) / pow;
+  if (r >= 1000 && u < CASH_UNITS.length - 1) { r /= 1000; u++; }
+  return neg + String(r).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1') + CASH_UNITS[u];
+}
+const fmtCash = (n) => '$' + fmtNum(n);
 
 export class HUD {
   constructor(ui, onTap) {
