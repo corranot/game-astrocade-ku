@@ -1,0 +1,96 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 2,
+  "pr": 2,
+  "shadows": false,
+  "buf": 1123200
+ },
+ "after": {
+  "firstPr": 2,
+  "pr": 2,
+  "shadows": false,
+  "buf": 1123200
+ },
+ "frames": 107,
+ "mainThreadMs": {
+  "p50": 11.5,
+  "p95": 24.8,
+  "max": 40
+ },
+ "longTasks": 107,
+ "softwareGlFps": 8.8,
+ "hitches": 52,
+ "gpu": {
+  "callsP95": 19,
+  "trisP95": 31910,
+  "bufEnd": 1123200
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "FAIL",
+ "why": [
+  "52 hitch(es): frame gap > 100 ms after the first 3 s",
+  "drawing buffer 1123200 px at the end > 631800 (DPR 1.5 at 360x780)",
+  "potato cold load: interactive at 5514 ms > 5000"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 8.3,
+   "p95": 14.2,
+   "max": 20.6
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 9.8,
+   "p95": 21.3,
+   "max": 32.6
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.23
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 2026,
+  "firstFrameMs": 2026,
+  "ttiMs": 2418
+ },
+ "load": {
+  "kB": 316,
+  "titleMs": 828,
+  "firstFrameMs": 3172,
+  "ttiMs": 5514
+ },
+ "verdictRaw": "FAIL"
+}

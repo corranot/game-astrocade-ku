@@ -360,6 +360,12 @@ auto-sync):
     real players, on instanced meshes. Background music is an Astrocade `generate_music` asset loaded through
     `lib.getAsset` after the first frame, as one gapless loop that never stacks on a reset. Lesson
     `docs/lessons/2026-12-05-skate-3p-camera-npc-bgm.md`.
+  - **State-driven HUD is proven to show; buses return to 1.0; guards only on self-opening panels (5 Dec 2026, Dish
+    pre-release audit).** Every element that appears with game state (stack chips, badges) has a test that sees it
+    visible in that state and hidden otherwise (a `setHidden` call stranded in a `//` comment passed every screenshot
+    review); a duck or fanfare restores its own gain node to its default, never a literal on the 1.0 music bus; the
+    0.3 s tap guard is armed only for panels that open by themselves, never for a sheet the player tapped open. Lesson
+    `docs/lessons/2026-12-05-dish-chips-bgm-lowgpu-audit.md`.
   - **Swipe and slide are exact (Larisha, 4 Dec 2026).** "ghost touch di espresso, nembus di upper tray, swipe & slide
     harus lancar tanpa kesalahan": a finger that moves more than about 10 px is a swipe and picks nothing it passed
     over; a swipe acts on distance or on a quick flick (velocity from the last moves, not the lift's own point); one

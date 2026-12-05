@@ -11,8 +11,8 @@ much more, but stack too high and it spills.
 
 Fill the Sparkle meter for Fever (stacks never spill), find golden dishes, clear every rack for a bonus, and unlock
 4 kitchens. Spend coins on 5 upgrades and 12 dish sets, open the Daily Rinse Vault every day for a streak reward and a
-2x Golden Rinse, finish daily bounties and climb the weekly ranking. Progress saves automatically. Supports 7 languages
-(English, Arabic, Spanish, Vietnamese, Hindi, Bengali, Indonesian).
+2x Golden Rinse, finish daily bounties and climb the weekly ranking. Progress saves automatically. Supports 8 languages
+(English, Arabic, Spanish, French, Vietnamese, Hindi, Bengali, Indonesian).
 
 ## Code
 - `index.html` — page layout, HUD styling and the Three.js r187 import.

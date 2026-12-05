@@ -42,9 +42,9 @@
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js">
 <link rel="modulepreload" href="./fx-juice.js">
 <link rel="modulepreload" href="./audio-synth.js">
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css">
-<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css">
+<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-da-2@5.1.0/800.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" data-font href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-bhaijaan-2@5.1.0/800.css" media="print" onload="this.media='all'">
 <style>
 :root{--u:clamp(1.15px,min(0.32vw,0.1474vh),2.3px);--m:8px;--g:calc(var(--u)*8);--h:calc(var(--u)*44);--t:calc(var(--u)*46);--ink:#3b2a1e;--pill:rgba(58,40,28,.84);--cream:#fff4e3;--gold:#ffc83d;--coral:#e86352;--mint:#3ab09e;--sky:#3d8ce0}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e9dcc8;font-family:"Baloo 2","Baloo Da 2","Baloo Bhaijaan 2","Noto Sans","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;font-weight:800;color:#fff}
@@ -89,8 +89,9 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .goal-dot{width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:50%;background:#f2a33a;flex:0 0 calc(var(--u)*8)}
 .goal-t{flex:1;min-width:0;overflow:hidden;white-space:nowrap;line-height:1.45}
 .wl{position:absolute;z-index:13;transform:translate(-50%,0);padding:calc(var(--u)*4) calc(var(--u)*10);border-radius:calc(var(--u)*10);background:rgba(58,40,28,.86);border:calc(var(--u)*2) solid var(--c,#fff);font-size:calc(var(--u)*12);line-height:1.1;white-space:nowrap;pointer-events:none;box-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.25);transition:transform .15s}
-.wl.hot{background:var(--c,#f2a33a);color:#fff;transform:translate(-50%,0) scale(1.12);box-shadow:0 0 calc(var(--u)*12) var(--c)}
+.wl.hot{background:var(--c,#f2a33a);color:var(--ci,#fff);transform:translate(-50%,0) scale(1.12);box-shadow:0 0 calc(var(--u)*12) var(--c)}
 .wl.nudge{animation:dsf-nudge .45s}
+#labels.tight .wl.hot{transform:translate(-50%,0)} /* four cabinets: the highlight is the fill and glow, no growth into a neighbour */
 @keyframes dsf-nudge{0%,100%{translate:0 0}25%{translate:calc(var(--u)*-6) 0}75%{translate:calc(var(--u)*6) 0}}
 .act{position:absolute;height:calc(var(--u)*44);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*6);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*14);font-size:calc(var(--u)*14);line-height:1;white-space:nowrap;box-shadow:0 calc(var(--u)*4) calc(var(--u)*10) rgba(40,22,10,.3);touch-action:none;transform:translateY(-50%);z-index:13}
 #b-shelf{background:linear-gradient(180deg,#ffb347,#ef7a2f);border:calc(var(--u)*2) solid #fff1c4;min-width:calc(var(--u)*104)}
@@ -330,7 +331,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 @keyframes dsf-gbob{from{translate:0 0}to{translate:0 calc(var(--u)*-2)}}
 .wl{background:var(--glaze);color:#4a2a14;border-width:calc(var(--u)*2);display:flex;align-items:center;gap:calc(var(--u)*5);box-shadow:0 calc(var(--u)*3) 0 color-mix(in srgb,var(--c) 70%,#3b2a1e),0 0 calc(var(--u)*12) color-mix(in srgb,var(--c) 45%,transparent)}
 .wl::before{content:"";width:calc(var(--u)*9);height:calc(var(--u)*9);flex:0 0 calc(var(--u)*9);border-radius:50%;background:var(--c);box-shadow:0 0 0 calc(var(--u)*1.5) #fff,0 0 calc(var(--u)*6) var(--c)}
-.wl.hot{color:#fff;text-shadow:0 calc(var(--u)*1.5) 0 rgba(0,0,0,.35)}
+.wl.hot{color:var(--ci,#fff);text-shadow:0 calc(var(--u)*1.5) 0 rgba(0,0,0,.35)}
 .wl.hot::before{background:#fff}
 .motes{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .motes::before{content:"";position:absolute;left:0;right:0;top:0;height:200%;opacity:.55;background:radial-gradient(circle at 12% 18%,rgba(255,244,214,.9) 0 calc(var(--u)*1.4),transparent calc(var(--u)*2.4)),radial-gradient(circle at 63% 42%,rgba(255,236,190,.8) 0 calc(var(--u)*1),transparent calc(var(--u)*2)),radial-gradient(circle at 38% 77%,rgba(255,244,214,.85) 0 calc(var(--u)*1.6),transparent calc(var(--u)*2.6)),radial-gradient(circle at 86% 64%,rgba(255,236,190,.7) 0 calc(var(--u)*1.1),transparent calc(var(--u)*2));background-size:calc(var(--u)*170) calc(var(--u)*230);animation:dsf-motes 46s linear infinite;will-change:transform}

@@ -1,0 +1,92 @@
+{
+ "game": "dish-stack-frenzy",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "after": {
+  "firstPr": 1,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "frames": 277,
+ "mainThreadMs": {
+  "p50": 7.3,
+  "p95": 14.2,
+  "max": 290
+ },
+ "longTasks": 23,
+ "softwareGlFps": 23,
+ "hitches": 0,
+ "gpu": {
+  "callsP95": 18,
+  "trisP95": 31904,
+  "bufEnd": 280800
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "PASS",
+ "why": [],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 9.4,
+   "p95": 21.2,
+   "max": 30.5
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 8.5,
+   "p95": 16.1,
+   "max": 25.8
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.18
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 1919,
+  "firstFrameMs": 1919,
+  "ttiMs": 2272
+ },
+ "load": {
+  "kB": 318,
+  "titleMs": 540,
+  "firstFrameMs": 2711,
+  "ttiMs": 4161
+ },
+ "verdictRaw": "PASS"
+}

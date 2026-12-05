@@ -401,6 +401,12 @@ test('audio-synth: deterministic bounded ZzFX samples, monotonic pentatonic ladd
   eng.destroy();
   assert.equal(eng.getActiveVoices(), 0);
   assert.equal(triggerOptionalHaptic('tap'), false);
+  const played = [];
+  globalThis.lib = { haptics: { play: (p) => played.push(p) } };
+  try {
+    for (const k of ['tap', 'milestone', 'impact', 'bogus', 'warning']) assert.equal(triggerOptionalHaptic(k), true);
+    assert.deepEqual(played, ['tap', 'success', 'thud', 'tap', 'warning'], 'only valid Astrocade presets reach lib.haptics.play');
+  } finally { delete globalThis.lib; }
 });
 
 test('Astrocade upload-set & no-three-import pass cleanly with all shared kit modules copied into a game', () => {

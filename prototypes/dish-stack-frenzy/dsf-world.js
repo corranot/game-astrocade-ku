@@ -254,7 +254,7 @@ export class DishField {
     this.matBody = new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide });
     // the rim band hugs the body: a depth bias draws it on top instead of flickering with the glaze (z-fighting)
     this.matBand = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
-    this.matCrystal = new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+    this.matCrystal = new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }); // one pass, not two (back then front): a thin glass needs no sorted back faces
     this.matGold = new THREE.MeshStandardMaterial({ color: '#D9A73A', roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide });
     this.by = {};
     for (const type of TYPES) {
@@ -506,7 +506,7 @@ export class Kitchen {
       box(dw - 0.3, dw - 0.21, dh / 2 - 0.2, dh / 2 + 0.2, 0.03, 0.08, '#F2D27A')];
     this.doorFrame = new THREE.InstancedMesh(this.keep(merge(F)), this.keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1 })), n);
     const pane = new THREE.PlaneGeometry(dw - 0.26, dh - 0.26); pane.translate(dw / 2, dh / 2, 0);
-    this.doorGlass = new THREE.InstancedMesh(this.keep(pane), this.keep(new THREE.MeshPhysicalMaterial({ color: '#dff1f5', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })), n);
+    this.doorGlass = new THREE.InstancedMesh(this.keep(pane), this.keep(new THREE.MeshPhysicalMaterial({ color: '#dff1f5', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false })), n); // one pass for the thin pane
     this.doorFrame.castShadow = true;
     this.doors = [];
     for (let i = 0; i < n; i++) {

@@ -107,13 +107,14 @@ module.exports = async function steps(A) {
   await g(() => window.__game.closeModal()); await A.wait(400);
   A.check(!!sg, 'share sheet has its Share button');
   if (sg) {
+    // the sheet opens by itself (auto), as pumpShare opens it: the only sheets the 0.3 s guard covers
     await reset(); await A.press(sg[0], sg[1]); await A.wait(60);
-    await g(() => { const G = window.__game; G.shareAsk = { moment: 'best', n: 6 }; G.openModal('share'); });
+    await g(() => { const G = window.__game; G.shareAsk = { moment: 'best', n: 6 }; G.openModal('share', true); });
     await A.wait(90); await A.lift(); await A.wait(700);
     c = await n(); A.check(!c.modalAct && !c.share && !c.closeModal, 'a press begun before the sheet opened presses nothing on it (' + fmt(c) + ')');
     await g(() => window.__game.closeModal()); await A.wait(400);
     // the cloud host takes ~0.8 s per CDP round trip, so the guard is widened for this check only (the game uses 0.3 s)
-    await reset(); await g(() => { window.__panelGuardMs(2500); const G = window.__game; G.shareAsk = { moment: 'best', n: 6 }; G.openModal('share'); });
+    await reset(); await g(() => { window.__panelGuardMs(2500); const G = window.__game; G.shareAsk = { moment: 'best', n: 6 }; G.openModal('share', true); });
     await A.wait(120); await A.tap(sg[0], sg[1]); await A.wait(700);
     c = await n(); A.check(!c.modalAct && !c.share, 'a tap 0.12 s after the sheet appears presses nothing on it (' + fmt(c) + ')');
     await A.shot('popup-guard');

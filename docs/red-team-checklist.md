@@ -211,3 +211,8 @@ Add a line (with its lesson number) every time review or red team finds somethin
   jumps. Hold the stick still for 2 s and swipe the camera with a second finger: the stick keeps steering. There is one
   world indicator, no coin toast in play, and two resets never stack two music tracks (lesson
   2026-12-05-skate-3p-camera-npc-bgm, guard `tests/camera-npc-bgm.js`).
+- Every HUD element that depends on state (stack chips, badges, timers) is seen visible in the state that should show
+  it and hidden otherwise; a `setHidden` call inside a comment is invisible to screenshot review. Music bus gains read
+  1.0 after a fanfare or duck; a sheet the player opens takes an immediate tap; the low tier boots at DPR <= 1.25 with
+  one WebGL context (lesson 2026-12-05-dish-chips-bgm-lowgpu-audit, guards `tests/audit-guards.test.mjs`,
+  `tests/audit-steps.js`).
