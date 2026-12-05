@@ -6,7 +6,7 @@ export const STAGES = ['clear', 'wash', 'repair', 'paint', 'power', 'testride', 
 export const DEBRIS_TOTAL = 10;
 export const REPAIR_TOTAL = 8;
 export const AUTO_FINISH = 0.85;
-export const TOOL_OF = { clear: 'vac', wash: 'wash', repair: 'weld', paint: 'paint', power: 'weld', testride: 'none', open: 'shears', done: 'none' };
+export const TOOL_OF = { clear: 'vac', wash: 'wash', repair: 'weld', paint: 'paint', power: 'none', testride: 'none', open: 'shears', done: 'none' };
 export const ACTION_OF = { clear: 'a_grab', wash: 'a_spray', repair: 'a_weld', paint: 'a_paint', power: 'a_power', testride: 'a_board', open: 'a_cut', done: 'a_board' };
 export const TOAST_OF = { clear: 't_midway', wash: 't_plaza', repair: 't_rides', paint: 't_paint', power: 't_power', testride: 't_certified', open: 't_open' };
 

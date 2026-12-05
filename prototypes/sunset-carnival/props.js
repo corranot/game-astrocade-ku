@@ -93,7 +93,22 @@ export class Props {
     const rg = new T.RingGeometry(0.75, 1.05, 40); rg.rotateX(-Math.PI / 2);
     this.beacon = new T.Mesh(rg, new T.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.6, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
     this.beacon.visible = false; scene.add(this.beacon);
-    this._o = new T.Object3D(); this.t = 0;
+    // floor breadcrumb trail: 8 glowing golden chevrons flowing from the hero toward the goal (one instanced draw)
+    const tc = new T.Shape(); tc.moveTo(-0.26, -0.12); tc.lineTo(0, 0.14); tc.lineTo(0.26, -0.12); tc.lineTo(0.26, 0.02); tc.lineTo(0, 0.28); tc.lineTo(-0.26, 0.02); tc.closePath();
+    const tg = new T.ShapeGeometry(tc); tg.rotateX(Math.PI / 2); // flat on the deck, its point along +z (yawed toward the goal)
+    this.trail = new T.InstancedMesh(tg, new T.MeshBasicMaterial({ color: 0xffd04a, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide }), 8);
+    this.trail.instanceMatrix.setUsage(T.DynamicDrawUsage); this.trail.frustumCulled = false; this.trail.visible = false; this.trail.renderOrder = 4; this.trail.name = 'goal-trail';
+    scene.add(this.trail);
+    // sky beacon pillar: an open glowing column over far goals (seen from anywhere in the park)
+    const pg = new T.CylinderGeometry(0.55, 0.55, 30, 18, 1, true); pg.translate(0, 15, 0);
+    this.pillar = new T.Mesh(pg, new T.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uCol: { value: new T.Color(0xffc94a) } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false, forceSinglePass: true,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uTime; uniform vec3 uCol; varying vec2 vUv; void main(){ float edge = sin(vUv.x * 6.2831853 * 3.0) * 0.5 + 0.5; float fade = pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.04, vUv.y); float flow = 0.65 + 0.35 * sin(vUv.y * 40.0 - uTime * 6.0); gl_FragColor = vec4(uCol * (0.6 + 0.4 * edge) * flow, fade * 0.55); }',
+    }));
+    this.pillar.visible = false; this.pillar.frustumCulled = false; this.pillar.name = 'goal-pillar'; scene.add(this.pillar);
+    this._o = new T.Object3D(); this.t = 0; this.markP = new T.Vector3(); this.trailOn = false;
+    this._tmpM = new T.Matrix4(); this._tmpR = new T.Matrix4(); this._tmpS = new T.Matrix4(); this._tmpC = new T.Color(); this._jIdle = false;
     this.update(0, 0, null);
   }
 
@@ -106,7 +121,7 @@ export class Props {
   /** Fixes a repair target: springs the part back with overshoot. */
   fixTarget(tg) {
     if (tg.done) return false; tg.done = true;
-    if (tg.kind === 'joint') { this.joints[tg.i].fixed = true; this.joints[tg.i].anim = 0.0001; this.cracks.setColorAt(tg.i, new THREE.Color(0x000000)); this.cracks.instanceColor.needsUpdate = true; }
+    if (tg.kind === 'joint') { this._jIdle = false; this.joints[tg.i].fixed = true; this.joints[tg.i].anim = 0.0001; this.cracks.setColorAt(tg.i, new THREE.Color(0x000000)); this.cracks.instanceColor.needsUpdate = true; }
     else if (tg.kind === 'horse') this.carousel.fix(tg.i); else this.ferris.fix(tg.i);
     return true;
   }
@@ -115,19 +130,29 @@ export class Props {
     this.debris.forEach((d) => { d.alive = !cleared; d.suck = -1; });
     this.targets.forEach((tg) => { tg.done = repaired; });
     this.joints.forEach((j, i) => { j.fixed = repaired; j.anim = 0; this.cracks.setColorAt(i, new THREE.Color(repaired ? 0x000000 : 0xff7a1a)); });
+    this._jIdle = false; // one more upload shows the new state, then the sleeves sit still
     this.cracks.instanceColor.needsUpdate = true; this.cracks.visible = !repaired;
     if (repaired) { this.ferris.fixAll(); this.carousel.fixAll(); } else { this.ferris.breakAll(); this.carousel.breakAll(); }
   }
-  /** Starts the suction of debris i toward the nozzle tip. */
-  grab(i, tip) { const d = this.debris[i]; if (!d.alive || d.suck >= 0) return false; d.suck = 0; d.from = new THREE.Vector3(d.x, d.y, d.z); d.tip = tip.clone(); return true; }
+  /** Starts the suction of debris i toward the live nozzle tip (passed to update() each frame, so it never trails the hand). */
+  grab(i) { const d = this.debris[i]; if (!d.alive || d.suck >= 0) return false; d.suck = 0; d.from = d.from || new THREE.Vector3(); d.from.set(d.x, d.y, d.z); return true; }
   /** Places the goal chevron and beacon at p (null hides them). */
   mark(p, ground) {
     this.chevron.visible = !!p; this.beacon.visible = !!(p && ground);
-    if (!p) return; this.markP = p.clone(); if (ground) this.beacon.position.set(p.x, 0.08, p.z);
+    if (!p) return; this.markP.set(p.x, p.y, p.z); if (ground) this.beacon.position.set(p.x, 0.08, p.z);
   }
+  /** Breadcrumbs from the hero (hx, hz) to the goal, only when it is more than 3.5 m away (null hides them). */
+  setTrail(hx, hz, goal) {
+    const d = goal ? Math.hypot(goal.x - hx, goal.z - hz) : 0;
+    this.trailOn = !!goal && d > 3.5;
+    if (!this.trailOn) { this.trail.visible = false; return; }
+    this._tr = this._tr || {}; Object.assign(this._tr, { hx, hz, gx: goal.x, gz: goal.z, d });
+  }
+  /** Sky beacon pillar over p (null hides it). */
+  setPillar(p) { this.pillar.visible = !!p; if (p) this.pillar.position.set(p.x, 0, p.z); }
 
-  update(dt, t, cam) {
-    const T = THREE, o = this._o; this.t = t;
+  update(dt, t, cam, liveTip) {
+    const o = this._o; this.t = t;
     const pulse = 0.25 + 0.25 * Math.sin(t * 4);
     this.dMat.emissiveIntensity = pulse;
     // debris
@@ -138,7 +163,7 @@ export class Props {
         if (!d.alive) { o.scale.setScalar(0); o.position.set(0, -50, 0); }
         else if (d.suck >= 0) {
           const s = d.suck, k2 = Math.min(1, s / 0.5), e = k2 * k2;
-          o.position.lerpVectors(d.from, d.tip, e); o.position.y += Math.sin(k2 * Math.PI) * 0.6;
+          o.position.lerpVectors(d.from, liveTip || d.from, e); o.position.y += Math.sin(k2 * Math.PI) * 0.6;
           o.rotation.set(Math.sin(s * 30) * 0.4 * (1 - k2), d.yaw + s * 14, Math.cos(s * 26) * 0.3); o.scale.setScalar(Math.max(0.05, 1 - e * 0.92));
         } else { o.position.set(d.x, d.y, d.z); o.rotation.set(0, d.yaw, 0); o.scale.setScalar(1); }
         o.updateMatrix(); im.setMatrixAt(k, o.matrix);
@@ -146,18 +171,24 @@ export class Props {
       im.instanceMatrix.needsUpdate = true;
     }
     for (const d of this.debris) if (d.suck >= 0 && d.alive) { d.suck += dt; if (d.suck >= 0.5) { d.alive = false; d.suck = -1; } }
-    // joints: hot crack flicker until welded, then a springy chrome sleeve
-    const tmp = new T.Matrix4(), sc = new T.Vector3();
-    this.joints.forEach((j, i) => {
-      let s = 1;
-      if (j.anim > 0) { j.anim += dt; const k = Math.min(1, j.anim / 0.7); s = 1 + Math.sin(k * Math.PI) * 0.22 * (1 - k * 0.5); if (k >= 1) j.anim = 0; }
-      const wob = j.fixed ? 0 : Math.sin(t * 9 + i) * 0.03;
-      tmp.copy(j.base).multiply(new T.Matrix4().makeRotationZ(j.fixed ? 0 : 0.35 + wob)).multiply(new T.Matrix4().makeScale(s, s, s));
-      this.sleeves.setMatrixAt(i, tmp);
-      sc.setScalar(j.fixed ? 0 : 1); this.cracks.setMatrixAt(i, tmp.clone().multiply(new T.Matrix4().makeScale(sc.x, sc.y, sc.z)));
-      if (!j.fixed) this.cracks.setColorAt(i, new T.Color(0xff6a10).multiplyScalar(0.7 + 0.5 * Math.abs(Math.sin(t * 7 + i * 1.7))));
-    });
-    this.sleeves.instanceMatrix.needsUpdate = true; this.cracks.instanceMatrix.needsUpdate = true; this.cracks.instanceColor.needsUpdate = true;
+    // joints: hot crack flicker until welded, then a springy chrome sleeve; once all four are welded and still, the
+    // sleeves and cracks stop uploading (nothing about them changes any more)
+    if (!this._jIdle) {
+      const tmp = this._tmpM, rz = this._tmpR, scm = this._tmpS, col = this._tmpC;
+      let busy = false;
+      this.joints.forEach((j, i) => {
+        let s = 1;
+        if (j.anim > 0) { busy = true; j.anim += dt; const k = Math.min(1, j.anim / 0.7); s = 1 + Math.sin(k * Math.PI) * 0.22 * (1 - k * 0.5); if (k >= 1) j.anim = 0; }
+        if (!j.fixed) busy = true;
+        const wob = j.fixed ? 0 : Math.sin(t * 9 + i) * 0.03;
+        tmp.copy(j.base).multiply(rz.makeRotationZ(j.fixed ? 0 : 0.35 + wob)).multiply(scm.makeScale(s, s, s));
+        this.sleeves.setMatrixAt(i, tmp);
+        const c = j.fixed ? 0 : 1; this.cracks.setMatrixAt(i, tmp.multiply(scm.makeScale(c, c, c)));
+        if (!j.fixed) this.cracks.setColorAt(i, col.set(0xff6a10).multiplyScalar(0.7 + 0.5 * Math.abs(Math.sin(t * 7 + i * 1.7))));
+      });
+      this.sleeves.instanceMatrix.needsUpdate = true; this.cracks.instanceMatrix.needsUpdate = true; this.cracks.instanceColor.needsUpdate = true;
+      if (!busy) this._jIdle = true;
+    }
     // chevron bounce + face the camera
     if (this.chevron.visible && this.markP) {
       this.chevron.position.set(this.markP.x, this.markP.y + 0.9 + Math.abs(Math.sin(t * 3.2)) * 0.35, this.markP.z);
@@ -166,6 +197,17 @@ export class Props {
       this.chevron.scale.setScalar(near * (1 + Math.sin(t * 6.4) * 0.05));
     }
     if (this.beacon.visible) { this.beacon.material.opacity = 0.35 + 0.3 * Math.sin(t * 4); this.beacon.scale.setScalar(1 + (t * 0.8 % 1) * 0.3); }
+    // breadcrumbs: 8 chevrons spread over the way (up to 9 m), sliding toward the goal, swelling mid-way
+    if (this.trailOn && this._tr) {
+      const R = this._tr, ux = (R.gx - R.hx) / R.d, uz = (R.gz - R.hz) / R.d, yaw = Math.atan2(ux, uz), span = Math.min(R.d - 1.2, 9), flow = (t * 1.6) % 1;
+      for (let i = 0; i < 8; i++) {
+        const k = (i + flow) / 8, dist = 1.1 + k * span, a = Math.sin(k * Math.PI);
+        o.position.set(R.hx + ux * dist, 0.07, R.hz + uz * dist); o.rotation.set(0, yaw, 0); o.scale.setScalar(0.55 + 0.6 * a); o.updateMatrix();
+        this.trail.setMatrixAt(i, o.matrix);
+      }
+      this.trail.instanceMatrix.needsUpdate = true; this.trail.visible = true; this.trail.material.opacity = 0.55 + 0.3 * Math.sin(t * 5);
+    }
+    if (this.pillar.visible) this.pillar.material.uniforms.uTime.value = t;
   }
 }
 

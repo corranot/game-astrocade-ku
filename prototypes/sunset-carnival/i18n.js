@@ -30,6 +30,7 @@ export const STR = {
     ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'My Sunset Carnival', ph_share_text: 'I brought a whole carnival back to life! Can you beat my park?',
     ba_before: 'BEFORE', ba_after: 'AFTER', ba_drag: 'Drag to compare',
     ride_exit: 'Exit', ride_hint: 'Swipe to look, tap CHEER!', menu_title: 'Menu', guests_n: '{n} guests',
+    ftue_cut: "Tap CUT on the ribbon", ftue_power_go: "Follow the arrow to the power tower", ftue_board_go: "Follow the arrow to the coaster gate", ftue_cut_go: "Follow the arrow to the entrance arch", ftue_pick: "Pick an item in the bar", ftue_place: "Tap PLACE to set it down", ftue_step: "Step {n}/{t}", a_greet: "HIGH FIVE", a_wave: "WAVE", t_vip: "VIP Star Guest!", t_vip_hi: "VIP high five! +${n}", t_party: "Carnival Party! 2x cash", t_milestone: "★ {n} PARK! +${c}", t_zone_clean: "Zone Clear!", t_ride_painted: "Ride painted!", t_thrill: "Thrill Bonus!", s_party: "Party", ctx_lost: "Graphics paused. Tap to resume",
   },
   id: {
     b_reset: 'Ulang progres', b_reset_confirm: 'Yakin ulang?',
@@ -54,6 +55,7 @@ export const STR = {
     ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'Sunset Carnival-ku', ph_share_text: 'Aku menghidupkan lagi satu karnaval! Bisa kalahkan tamanku?',
     ba_before: 'SEBELUM', ba_after: 'SESUDAH', ba_drag: 'Geser untuk membandingkan',
     ride_exit: 'Keluar', ride_hint: 'Geser untuk melihat, ketuk SORAK!', menu_title: 'Menu', guests_n: '{n} tamu',
+    ftue_cut: "Ketuk GUNTING di pita", ftue_power_go: "Ikuti panah ke menara listrik", ftue_board_go: "Ikuti panah ke gerbang coaster", ftue_cut_go: "Ikuti panah ke gerbang masuk", ftue_pick: "Pilih barang di bilah", ftue_place: "Ketuk TARUH untuk memasang", ftue_step: "Langkah {n}/{t}", a_greet: "TOS", a_wave: "LAMBAI", t_vip: "Tamu Bintang VIP!", t_vip_hi: "Tos VIP! +${n}", t_party: "Pesta Karnaval! Uang 2x", t_milestone: "★ TAMAN {n}! +${c}", t_zone_clean: "Zona Bersih!", t_ride_painted: "Wahana dicat!", t_thrill: "Bonus Seru!", s_party: "Pesta", ctx_lost: "Grafis berhenti. Ketuk untuk lanjut",
   },
   ar: {
     b_reset: 'مسح التقدم', b_reset_confirm: 'تأكيد المسح؟',
@@ -78,6 +80,7 @@ export const STR = {
     ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'كرنفالي', ph_share_text: 'أعدت كرنفالًا كاملًا إلى الحياة! هل تتفوق على حديقتي؟',
     ba_before: 'قبل', ba_after: 'بعد', ba_drag: 'اسحب للمقارنة',
     ride_exit: 'خروج', ride_hint: 'اسحب للنظر واضغط هتاف!', menu_title: 'القائمة', guests_n: '{n} زائر',
+    ftue_cut: "اضغط قص على الشريط", ftue_power_go: "اتبع السهم إلى برج الكهرباء", ftue_board_go: "اتبع السهم إلى بوابة القطار", ftue_cut_go: "اتبع السهم إلى قوس المدخل", ftue_pick: "اختر غرضًا من الشريط", ftue_place: "اضغط ضع لتثبيته", ftue_step: "الخطوة {n}/{t}", a_greet: "كفّ عالٍ", a_wave: "لوّح", t_vip: "ضيف VIP نجم!", t_vip_hi: "تحية VIP! +${n}", t_party: "حفلة الكرنفال! مال مضاعف", t_milestone: "★ حديقة {n}! +${c}", t_zone_clean: "المنطقة نظيفة!", t_ride_painted: "تم طلاء اللعبة!", t_thrill: "مكافأة الإثارة!", s_party: "حفلة", ctx_lost: "توقفت الرسومات. اضغط للمتابعة",
   },
   es: {
     b_reset: 'Borrar progreso', b_reset_confirm: '¿Seguro? Borrar',
@@ -102,6 +105,7 @@ export const STR = {
     ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'Mi Sunset Carnival', ph_share_text: '¡Devolví la vida a una feria entera! ¿Superas mi parque?',
     ba_before: 'ANTES', ba_after: 'DESPUÉS', ba_drag: 'Arrastra para comparar',
     ride_exit: 'Salir', ride_hint: 'Desliza para mirar, ¡toca GRITAR!', menu_title: 'Menú', guests_n: '{n} visitas',
+    ftue_cut: "Toca CORTAR en la cinta", ftue_power_go: "Sigue la flecha a la torre", ftue_board_go: "Sigue la flecha a la montaña rusa", ftue_cut_go: "Sigue la flecha al arco", ftue_pick: "Elige un objeto en la barra", ftue_place: "Toca PONER para colocarlo", ftue_step: "Paso {n}/{t}", a_greet: "CHÓCALA", a_wave: "SALUDAR", t_vip: "¡Invitado VIP estrella!", t_vip_hi: "¡Chócala VIP! +${n}", t_party: "¡Fiesta de feria! Dinero x2", t_milestone: "★ ¡PARQUE {n}! +${c}", t_zone_clean: "¡Zona limpia!", t_ride_painted: "¡Atracción pintada!", t_thrill: "¡Bono de emoción!", s_party: "Fiesta", ctx_lost: "Gráficos en pausa. Toca para seguir",
   },
   fr: {
     b_reset: 'Tout effacer', b_reset_confirm: 'Effacer ?',
@@ -126,6 +130,7 @@ export const STR = {
     ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'Mon Sunset Carnival', ph_share_text: 'Toute une fête foraine revit grâce à moi ! Tu bats mon parc ?',
     ba_before: 'AVANT', ba_after: 'APRÈS', ba_drag: 'Glisse pour comparer',
     ride_exit: 'Sortir', ride_hint: 'Glisse pour regarder, touche HOURRA !', menu_title: 'Menu', guests_n: '{n} visiteurs',
+    ftue_cut: "Touche COUPER sur le ruban", ftue_power_go: "Suis la flèche vers la tour", ftue_board_go: "Suis la flèche vers le grand huit", ftue_cut_go: "Suis la flèche vers l’arche", ftue_pick: "Choisis un objet dans la barre", ftue_place: "Touche POSER pour le placer", ftue_step: "Étape {n}/{t}", a_greet: "TAPE-LÀ", a_wave: "SALUER", t_vip: "Invité VIP star !", t_vip_hi: "Tape VIP ! +${n}", t_party: "Fête foraine ! Gains x2", t_milestone: "★ PARC {n} ! +${c}", t_zone_clean: "Zone propre !", t_ride_painted: "Manège peint !", t_thrill: "Bonus frisson !", s_party: "Fête", ctx_lost: "Graphismes en pause. Touche pour reprendre",
   },
   vi: {
     b_reset: 'Đặt lại', b_reset_confirm: 'Chắc chưa?',
@@ -150,6 +155,7 @@ export const STR = {
     ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'Sunset Carnival của tôi', ph_share_text: 'Tôi đã hồi sinh cả một hội chợ! Bạn vượt được không?',
     ba_before: 'TRƯỚC', ba_after: 'SAU', ba_drag: 'Kéo để so sánh',
     ride_exit: 'Thoát', ride_hint: 'Vuốt để nhìn, chạm HÒ REO!', menu_title: 'Menu', guests_n: '{n} khách',
+    ftue_cut: "Chạm CẮT vào dải ruy băng", ftue_power_go: "Theo mũi tên đến tháp điện", ftue_board_go: "Theo mũi tên đến cổng tàu lượn", ftue_cut_go: "Theo mũi tên đến cổng vòm", ftue_pick: "Chọn một món trên thanh", ftue_place: "Chạm ĐẶT để đặt xuống", ftue_step: "Bước {n}/{t}", a_greet: "ĐẬP TAY", a_wave: "VẪY", t_vip: "Khách VIP ngôi sao!", t_vip_hi: "Đập tay VIP! +${n}", t_party: "Lễ hội Carnival! Tiền x2", t_milestone: "★ CÔNG VIÊN {n}! +${c}", t_zone_clean: "Khu vực sạch!", t_ride_painted: "Đã sơn trò chơi!", t_thrill: "Thưởng cảm giác mạnh!", s_party: "Lễ hội", ctx_lost: "Đồ họa tạm dừng. Chạm để tiếp tục",
   },
   hi: {
     b_reset: 'प्रगति रीसेट', b_reset_confirm: 'पक्का रीसेट?',
@@ -174,6 +180,7 @@ export const STR = {
     ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'मेरा Sunset Carnival', ph_share_text: 'मैंने पूरा मेला फिर से ज़िंदा कर दिया! क्या तुम मेरा पार्क हरा सकते हो?',
     ba_before: 'पहले', ba_after: 'बाद में', ba_drag: 'तुलना के लिए खींचो',
     ride_exit: 'बाहर', ride_hint: 'देखने के लिए स्वाइप करो, हुर्रे दबाओ!', menu_title: 'मेनू', guests_n: '{n} मेहमान',
+    ftue_cut: "फीते पर काटो दबाओ", ftue_power_go: "तीर के साथ बिजली टावर तक जाओ", ftue_board_go: "तीर के साथ कोस्टर गेट तक जाओ", ftue_cut_go: "तीर के साथ प्रवेश द्वार तक जाओ", ftue_pick: "पट्टी से कोई चीज़ चुनो", ftue_place: "रखने के लिए रखो दबाओ", ftue_step: "चरण {n}/{t}", a_greet: "हाई फाइव", a_wave: "हाथ हिलाओ", t_vip: "VIP स्टार मेहमान!", t_vip_hi: "VIP हाई फाइव! +${n}", t_party: "कार्निवल पार्टी! 2x पैसे", t_milestone: "★ {n} पार्क! +${c}", t_zone_clean: "ज़ोन साफ़!", t_ride_painted: "सवारी रंग गई!", t_thrill: "रोमांच बोनस!", s_party: "पार्टी", ctx_lost: "ग्राफ़िक्स रुके। जारी रखने को दबाओ",
   },
   bn: {
     b_reset: 'অগ্রগতি রিসেট', b_reset_confirm: 'নিশ্চিত রিসেট?',
@@ -198,6 +205,7 @@ export const STR = {
     ph_caption: 'SUNSET CARNIVAL', ph_share_title: 'আমার Sunset Carnival', ph_share_text: 'আমি একটা পুরো মেলা আবার জাগিয়ে তুলেছি! আমার পার্ককে হারাতে পারবে?',
     ba_before: 'আগে', ba_after: 'পরে', ba_drag: 'তুলনা করতে টানো',
     ride_exit: 'বের হও', ride_hint: 'দেখতে সোয়াইপ করো, হুররে চাপো!', menu_title: 'মেনু', guests_n: '{n} অতিথি',
+    ftue_cut: "ফিতায় কাটো চাপো", ftue_power_go: "তীর ধরে বিদ্যুৎ টাওয়ারে যাও", ftue_board_go: "তীর ধরে কোস্টার গেটে যাও", ftue_cut_go: "তীর ধরে প্রবেশ তোরণে যাও", ftue_pick: "বার থেকে একটি জিনিস বাছো", ftue_place: "বসাতে রাখো চাপো", ftue_step: "ধাপ {n}/{t}", a_greet: "হাই ফাইভ", a_wave: "হাত নাড়ো", t_vip: "VIP তারকা অতিথি!", t_vip_hi: "VIP হাই ফাইভ! +${n}", t_party: "কার্নিভাল পার্টি! 2x টাকা", t_milestone: "★ {n} পার্ক! +${c}", t_zone_clean: "এলাকা পরিষ্কার!", t_ride_painted: "রাইড রং হলো!", t_thrill: "রোমাঞ্চ বোনাস!", s_party: "পার্টি", ctx_lost: "গ্রাফিক্স থেমেছে। চালাতে চাপো",
   },
 };
 /* eslint-enable max-len */

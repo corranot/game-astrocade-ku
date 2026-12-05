@@ -380,7 +380,7 @@ export class World {
     this.mats.grass.color.copy(c('grass'));
     this.mats.wood.emissiveIntensity = night * (0.22 + 0.18 * revive); // string-light glow keeps the night deck readable
     this.hillMat.color.set('#8a7a70').lerp(new T.Color('#ffffff'), revive).lerp(new T.Color('#3a4060'), night);
-    this.shaftMat.opacity = revive * (1 - night) * 0.55; this.shafts.visible = this.shaftMat.opacity > 0.005;
+    this.shaftMat.opacity = revive * (1 - night) * 0.55; this.shafts.visible = !this.liteFx && this.shaftMat.opacity > 0.005; // lite effects keep the light shafts off for good
     for (const s of this.surfaces || []) s.ds.uniforms.uDirtTint.value.copy(tint);
   }
 
@@ -419,8 +419,8 @@ export class World {
       this.needle.rotation.z = 2.2 - Math.min(1, this.powerT / 1.6) * 4.0;
     }
     const arcOn = this.powerT >= 0 ? Math.max(0.15, 1 - this.powerT * 0.3) : 0;
-    this.arc.material.opacity = arcOn * (0.5 + 0.5 * Math.sin(t * 40));
-    if (arcOn > 0) {
+    this.arc.material.opacity = arcOn * (0.5 + 0.5 * Math.sin(t * 40)); this.arc.visible = arcOn > 0;
+    if (arcOn > 0 && this.powerT >= 0) { // no per-frame arc rebuild or upload before the lever is thrown
       const a = this.arc.geometry.attributes.position.array, [p0, p1] = this.arcEnds;
       for (let i = 0; i < 12; i++) { const u = i / 11, j = i === 0 || i === 11 ? 0 : 0.12; a[i * 3] = p0[0] + (p1[0] - p0[0]) * u; a[i * 3 + 1] = p0[1] + Math.sin(u * Math.PI) * 0.25 + (Math.random() - 0.5) * j; a[i * 3 + 2] = p0[2] + (Math.random() - 0.5) * j; }
       this.arc.geometry.attributes.position.needsUpdate = true;

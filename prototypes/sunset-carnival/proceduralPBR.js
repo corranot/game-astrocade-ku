@@ -112,13 +112,14 @@ const TEXELS = { cobble: true, cobbleBump: false, grime: true, stripe: true, woo
 
 /** Starts computeTexels(S) in a worker (not on the main thread, which builds the park meanwhile); resolves its result,
  *  or null when workers are unavailable. */
-function texelsInWorker(S) {
+function texelsInWorker(S, hold) {
   try {
     const src = [makeNoise, fbm, scaleCell, computeTexels].map(String).join('\n') +
       '\nonmessage = (e) => { const r = computeTexels(e.data); postMessage(r, Object.values(r).map((a) => a.buffer)); };';
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
     return new Promise((ok) => {
       const done = (r) => { ok(r); w.terminate(); URL.revokeObjectURL(url); };
+      if (hold) hold.kill = () => done(null); // cancel(): stop the bake and free the worker at once
       w.onmessage = (e) => done(e.data); w.onerror = (e) => { e.preventDefault && e.preventDefault(); done(null); }; w.postMessage(S);
     });
   } catch (e) { return Promise.resolve(null); }
@@ -130,15 +131,19 @@ function texelsInWorker(S) {
 export function bakeTextures(renderer, size = 256) {
   const t0 = performance.now(), T = THREE, out = {};
   const S = size;
-  const fill = (r) => { for (const k in TEXELS) { const t = out[k]; t.image.data.set(r[k]); t.needsUpdate = true; } };
+  let disposed = false;
+  const fill = (r) => { if (disposed || !r) return; for (const k in TEXELS) { const t = out[k]; t.image.data.set(r[k]); t.needsUpdate = true; } };
   for (const [k, srgb] of Object.entries(TEXELS)) {
     const t = new T.DataTexture(new Uint8Array(S * S * 4).fill(150), S, S, T.RGBAFormat);
     if (srgb) t.colorSpace = T.SRGBColorSpace;
     t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true;
     t.anisotropy = 4; t.needsUpdate = true; out[k] = t;
   }
-  const w = typeof Worker !== 'undefined' && typeof Blob !== 'undefined' ? texelsInWorker(S) : Promise.resolve(null);
-  out.ready = w.then((r) => { fill(r || computeTexels(S)); out.texelMs = Math.round(performance.now() - t0); });
+  const hold = {}, w = typeof Worker !== 'undefined' && typeof Blob !== 'undefined' ? texelsInWorker(S, hold) : Promise.resolve(null);
+  out.ready = w.then((r) => { if (disposed) return; fill(r || computeTexels(S)); out.texelMs = Math.round(performance.now() - t0); });
+  /** Stops a bake still running (game destroyed mid-boot): the worker ends, nothing writes into freed textures. */
+  out.cancel = () => { disposed = true; if (hold.kill) hold.kill(); };
+  out.dispose = () => { out.cancel(); for (const k in out) if (out[k] && out[k].isTexture) out[k].dispose(); };
   // 7. soft radial marquee glow / 8. water droplet (alpha in luminance, used with additive or alpha maps)
   const radial = (sz, f) => { const c = canvas(sz, sz), g = c.getContext('2d'), gr = g.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2); f(gr); g.fillStyle = gr; g.fillRect(0, 0, sz, sz); return c; };
   out.glow = tex(radial(64, (g) => { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,240,200,0.75)'); g.addColorStop(1, 'rgba(255,200,120,0)'); }), true);

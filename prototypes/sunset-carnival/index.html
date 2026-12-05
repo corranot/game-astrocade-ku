@@ -313,6 +313,52 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 button.warn{background-image:linear-gradient(180deg,#ff6a5a,#c2304a)!important;border-color:#ffd0c4!important}
 #fail button,#ctx-lost button{width:96px;height:96px;border-radius:50%;font-size:44px;background:#ff7a3a;border:3px solid #fff;color:#fff}
 #ctx-lost{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(44,24,64,.92);color:#fff;z-index:98;pointer-events:auto}
+/* ---- round 2 layout: 2-column palette, 2x3 side cluster under the HUD rows, scrolling sheets, decor carousel ---- */
+.top{grid-template-columns:calc(var(--u)*84) minmax(0,1fr) minmax(calc(var(--u)*84),max-content)} /* menu fixed, cash only as wide as its digits: the goal gets the rest */
+.row2{grid-template-columns:minmax(calc(var(--u)*84),max-content) minmax(0,1fr) calc(var(--u)*100)}
+.pal{display:grid;grid-template-columns:repeat(2,auto);gap:calc(var(--u)*6);align-content:start;max-height:calc(100% - var(--h)*2 - var(--u)*190);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.pal::-webkit-scrollbar{display:none}
+.palname{max-width:calc(var(--u)*54)}
+.side{top:calc(var(--m) + var(--h)*2 + var(--g)*3 + env(safe-area-inset-top,0px));display:grid;grid-template-columns:repeat(2,auto);gap:calc(var(--u)*6);max-height:calc(100% - var(--m) - var(--h)*2 - var(--g)*3 - var(--m) - var(--u)*112 - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+@media (max-height:660px){.act{inset-inline-end:calc(var(--m) + env(safe-area-inset-right,0px))}}
+.sideon .hint{left:auto;transform:none;inset-inline-start:calc(var(--m) + env(safe-area-inset-left,0px));inset-inline-end:calc(var(--m) + var(--u)*134 + var(--g) + env(safe-area-inset-right,0px));width:fit-content;max-width:none;margin-inline:auto}
+.modal{overflow:hidden;max-height:calc(100% - var(--m)*2)}
+.mbody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:calc(var(--u)*10);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding-right:2px}
+.mbody .list{max-height:none;overflow:visible}
+.mhead .mtitle{flex:1}
+.mcash{height:calc(var(--u)*36);min-height:0;font-size:calc(var(--u)*14);padding:0 calc(var(--u)*8);flex:0 0 auto}
+.dbar{display:flex;grid-template-columns:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;touch-action:pan-x;overscroll-behavior:contain;gap:var(--g);bottom:calc(var(--m) + var(--u)*162 + env(safe-area-inset-bottom,0px));max-width:none;margin:0;scrollbar-width:none;padding-block:calc(var(--u)*4)}
+.dc{flex:0 0 auto;min-width:calc(var(--u)*76);scroll-snap-align:start}
+#h-hint,#h-rate{grid-column:1}#h-rush{grid-column:2}#h-party{grid-column:3}
+#h-hint{justify-content:center}
+/* party meter, combo badge, distance pill */
+.party{padding:0 calc(var(--u)*6);gap:calc(var(--u)*4)}.party .ico{color:#ff8ad8}
+.pstack{display:flex;flex-direction:column;gap:calc(var(--u)*3);min-width:0;flex:1}.pstack .lbl{font-size:calc(var(--u)*10);line-height:1.2;overflow:hidden}
+.pbar2{display:block;height:calc(var(--u)*5);border-radius:calc(var(--u)*3);background:rgba(255,255,255,.16);overflow:hidden}.pbar2 b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8ad8,#ffd45a);transition:width .35s var(--spring)}
+.party.full{border-color:#ffd45a;animation:sc-call .6s ease-in-out infinite alternate}
+.partyfx{position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:calc(var(--u)*6);box-shadow:inset 0 0 0 calc(var(--u)*3) rgba(255,206,74,.9),inset 0 0 calc(var(--u)*16) rgba(255,170,60,.45);animation:sc-party 0.8s ease-in-out infinite alternate}
+@keyframes sc-party{from{opacity:.55;filter:hue-rotate(0deg)}to{opacity:1;filter:hue-rotate(-30deg)}}
+.combo{position:absolute;left:50%;top:calc(50% + var(--u)*30);transform:translateX(-50%);pointer-events:none;z-index:3;padding:calc(var(--u)*3) calc(var(--u)*10);border-radius:calc(var(--u)*12);background:linear-gradient(180deg,#ffd45a,#ff8a3a);border:calc(var(--u)*2) solid #fff2c4;color:#3a1600;font-size:calc(var(--u)*16);line-height:1.2;direction:ltr}
+.combo b{display:flex;align-items:center;gap:calc(var(--u)*3)}.combo .ico{width:calc(var(--u)*16);height:calc(var(--u)*16);flex:0 0 auto;color:#c2180b}
+.combo.hot{background:linear-gradient(180deg,#ff7a3a,#e8302f);color:#fff;box-shadow:0 0 calc(var(--u)*12) rgba(255,120,40,.8)}.combo.hot .ico{color:#ffe066}
+.combo.pop{animation:sc-pop .32s cubic-bezier(.3,1.6,.5,1)}
+.dpill{position:absolute;left:0;top:0;will-change:transform;margin:calc(var(--u)*26) 0 0 calc(var(--u)*-22);width:calc(var(--u)*44);text-align:center;font-size:calc(var(--u)*12);line-height:1.4;border-radius:calc(var(--u)*8);background:rgba(14,22,38,.82);color:#ffe27a;border:calc(var(--u)*1.5) solid rgba(255,194,58,.6);pointer-events:none;z-index:3;direction:ltr;opacity:.8;transition:opacity .25s,box-shadow .25s}
+.dpill.near{opacity:1;box-shadow:0 0 calc(var(--u)*10) rgba(255,214,90,.9);border-color:#ffe066}
+.mopen .combo,.mopen .dpill,.mopen .partyfx{visibility:hidden}
+/* tutorial card: shimmering gold border, step badge, reward chip */
+.ftue .card{border-color:transparent;background-image:linear-gradient(var(--glass),var(--glass)),linear-gradient(110deg,#ffe066,#ff9a3a,#fff6c4,#ffe066);background-origin:border-box;background-clip:padding-box,border-box;background-size:100% 100%,300% 100%;animation:sc-shim 2.4s linear infinite;padding-top:calc(var(--u)*14)}
+@keyframes sc-shim{from{background-position:0 0,0 0}to{background-position:0 0,300% 0}}
+.ftue .card .fbadge{position:absolute;top:calc(var(--u)*-1);inset-inline-start:calc(var(--u)*12);padding:0 calc(var(--u)*8);border-radius:0 0 calc(var(--u)*8) calc(var(--u)*8);background:#ffe066;color:#3a1600;font-size:calc(var(--u)*10);line-height:1.5;direction:ltr;unicode-bidi:isolate}
+.ftue .card .frew{flex:0 0 auto;padding:0 calc(var(--u)*6);border-radius:calc(var(--u)*8);background:rgba(125,255,179,.16);border:calc(var(--u)*1.5) solid #7dffb3;color:#7dffb3;font-size:calc(var(--u)*12);line-height:1.6;direction:ltr}
+.ftue .card .frew[hidden],.ftue .card .st{display:none}
+#ctx-lost .lbl{font-size:16px;font-weight:700;text-align:center;padding:0 16px}
+@media (prefers-reduced-motion:reduce){.partyfx,.ftue .card,.party.full{animation:none}}
+/* round 2: FTUE golden ring on the button to press, weld-complete ring flash */
+.fhl{position:relative;box-shadow:0 0 0 calc(var(--u)*3) #ffd23a,0 0 calc(var(--u)*14) rgba(255,210,58,.85)!important;animation:fhl 1s ease-in-out infinite}
+@keyframes fhl{50%{box-shadow:0 0 0 calc(var(--u)*5) #fff2b0,0 0 calc(var(--u)*22) rgba(255,210,58,1)}}
+.abtn.wdone .ring{background:conic-gradient(#ffffff 100%,transparent 0);animation:wdone .42s ease-out}
+@keyframes wdone{0%{filter:drop-shadow(0 0 0 #ffd23a)}40%{filter:drop-shadow(0 0 calc(var(--u)*10) #fff)}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){.fhl{animation:none}.abtn.wdone .ring{animation:none}}
 </style>
 </head>
 <body>

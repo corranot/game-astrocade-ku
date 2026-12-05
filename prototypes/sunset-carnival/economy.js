@@ -2,7 +2,7 @@
 // Pure tycoon economy: decor catalogue, 3x3 upgrades, park rating, guest fees and capacity, purchase rules, and a
 // Liang-Barsky segment-vs-box test that visitors use to route around landmarks.
 
-export const START_CASH = 400;
+export const START_CASH = 100; // round 2: restoration now pays as you go (debris, wash, welds, paint, FTUE steps: about $1,000 by opening day)
 export const MAX_DECOR = 45;
 export const DECOR = [
   { id: 'umbrella', price: 45, r: 0.9 }, { id: 'bench', price: 35, r: 0.8 }, { id: 'cypress', price: 60, r: 0.7 },
@@ -114,3 +114,20 @@ export function detour(ax, az, tx, tz, b, pad = 0.9) {
   for (const c of cs) { const d = Math.hypot(c[0] - ax, c[1] - az) + Math.hypot(tx - c[0], tz - c[1]); if (d < bd) { bd = d; best = c; } }
   return { x: best[0], z: best[1] };
 }
+
+/** Park star milestones and their one-time cash (2.5 stars first, then 150/200/300/400/500). */
+export const MILESTONES = [2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
+export const MILESTONE_CASH = [100, 150, 200, 300, 400, 500];
+/** Milestones reached at `stars` and not yet in `got`, lowest first: [{ m, cash }]. */
+export function newMilestones(stars, got) {
+  const out = [];
+  MILESTONES.forEach((m, i) => { if (stars >= m - 1e-6 && !got.includes(m)) out.push({ m, cash: MILESTONE_CASH[i] }); });
+  return out;
+}
+/** Guest pay multiplier: a VIP pays 3x, a Carnival Party doubles everything (stacks with a Golden Rush in earn()). */
+export function payMult(vip, party) { return (vip ? 3 : 1) * (party ? 2 : 1); }
+/** Party meter gain per event kind (meter 0..1; at 1 a 15 s Carnival Party starts). */
+export const PARTY_GAIN = { pay: 0.012, ride: 0.03, cheer: 0.05, firework: 0.04, decor: 0.08, vip: 0.12 };
+export const PARTY_SECS = 15;
+/** Debris pickup cash: $10 + $2 per combo step. */
+export function debrisCash(combo) { return 10 + 2 * Math.max(0, combo | 0); }

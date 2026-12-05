@@ -3,11 +3,15 @@
 // with hip/shoulder swings clamped to natural ranges. State machine: enter (jump-wave under the arch, pays the ticket)
 // -> stroll / queue + ride the coaster (seated in the cars, arms up on the drops) / queue + ride a Ferris cabin /
 // snack at a stall / watch fireworks (look up and clap) -> exit. Routing walks around landmark boxes (Liang-Barsky).
+// Round 2: emote bubbles (one billboard instanced draw on a 4x2 icon atlas), held snacks (cotton candy, popcorn,
+// balloon), hats on about 40% of guests and a crown on the VIP, carousel riders, an excited jog to the coaster, lively
+// queues, smooth steering around the hero, glances and waves at the hero, high-fives and a party dance.
 
 import { Builder, M, roundBox, kitMaterial } from './staticMerge.js';
 import { firstBlock, detour } from './economy.js';
-import { LANDMARKS } from './parks.js';
+import { LANDMARKS, DECK } from './parks.js';
 import { FERRIS } from './ferrisWheel.js';
+import { CAROUSEL } from './carousel.js';
 
 const MAXG = 20;
 const SHIRTS = [0xff5a5f, 0x18c2b4, 0xffb400, 0x8b5cf6, 0x34d399, 0xff7ac6, 0x3a8ee6, 0xffffff];
@@ -16,7 +20,58 @@ const SKIN = [0xffd9b8, 0xf1c09a, 0xd39a6e, 0xa8714a, 0x7a4e32, 0xffe2cc];
 const HAIR = [0x2a1a10, 0x6a3a1a, 0xd8a040, 0x1a1a1a, 0xb04a2a, 0xff5a5f];
 const SNACKS = [{ id: 'popcorn', x: 6.7, z: -0.4 }, { id: 'candy', x: -8.9, z: 11 }, { id: 'balloon', x: -8.9, z: 7.6 }];
 const STROLL = [[-3, 8], [3, 9], [-2, 4], [2.5, 3.6], [-8, 2], [-13, 0.8], [8, 3], [9.5, 8], [-9, 13], [7.5, 13], [0, 6.5], [-4, -10.5], [6.5, -9], [8.5, -4]];
-const GATE_IN = [0, 17.5], GATE = [0, 12.2], COASTER_Q = [10.6, 5.4], FERRIS_Q = [FERRIS.x, FERRIS.z + 3.0];
+const GATE_IN = [0, 17.5], GATE = [0, 12.2], COASTER_Q = [10.6, 5.4], FERRIS_Q = [FERRIS.x, FERRIS.z + 3.0], CAROUSEL_Q = [CAROUSEL.x + 1.2, CAROUSEL.z + CAROUSEL.stage + 0.9];
+/** Emote atlas cells, 4 x 2 (col, row). */
+export const EMOTES = { heart: [0, 0], star: [1, 0], coaster: [2, 0], popcorn: [3, 0], sparkle: [0, 1], party: [1, 1], wave: [2, 1], wow: [3, 1] };
+const EMO_T = 1.9, MAXE = 32;
+/** Carousel horses guests can ride (the two that start broken are welded first, so every horse works in tycoon). */
+export const CAROUSEL_SEATS = [1, 2, 3, 4, 5, 6, 0, 7];
+const HATS = ['cap', 'cone'], HAT_COL = [0xff5a5f, 0x3a8ee6, 0xffb400, 0x34d399, 0x8b5cf6, 0xff7ac6];
+
+/** Bubble pop scale for an emote of age a seconds: overshoot in, hold, shrink out. */
+export function emoteScale(a) {
+  if (a < 0 || a > EMO_T) return 0;
+  if (a < 0.28) { const k = a / 0.28, c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }
+  if (a > EMO_T - 0.25) return Math.max(0, (EMO_T - a) / 0.25);
+  return 1;
+}
+
+/** Keeps a ground guest out of the landmark boxes and on the deck (returns true when it moved). */
+export function clampGround(g, boxes = LANDMARKS, deck = DECK, pad = 0.3) {
+  let moved = false;
+  for (const b of boxes) {
+    if (g.x > b.x0 - pad && g.x < b.x1 + pad && g.z > b.z0 - pad && g.z < b.z1 + pad) {
+      const dl = g.x - (b.x0 - pad), dr = b.x1 + pad - g.x, dn = g.z - (b.z0 - pad), ds = b.z1 + pad - g.z, m = Math.min(dl, dr, dn, ds);
+      if (m === dl) g.x = b.x0 - pad; else if (m === dr) g.x = b.x1 + pad; else if (m === dn) g.z = b.z0 - pad; else g.z = b.z1 + pad;
+      moved = true;
+    }
+  }
+  const x = Math.max(deck.x0 + 0.4, Math.min(deck.x1 - 0.4, g.x)), z = Math.max(deck.z0 + 0.4, Math.min(deck.z1 + 2.5, g.z));
+  if (x !== g.x || z !== g.z) { g.x = x; g.z = z; moved = true; }
+  return moved;
+}
+
+/** Draws the 8 emote icons (no emoji glyphs: painted shapes on a white bubble with a dark rim) into a 256x128 canvas. */
+function emoteAtlas() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d');
+  const cell = (col, row, fn) => {
+    x.save(); x.translate(col * 64 + 32, row * 64 + 32);
+    x.beginPath(); x.arc(0, -2, 25, 0, Math.PI * 2); x.moveTo(-7, 20); x.lineTo(0, 30); x.lineTo(7, 20); x.closePath();
+    x.fillStyle = '#fffaf0'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#2a1a3a'; x.stroke();
+    x.lineJoin = 'round'; x.lineCap = 'round'; fn(); x.restore();
+  };
+  const star = (r1, r2, n, col) => { x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? r2 : r1; x.lineTo(Math.cos(a) * r, Math.sin(a) * r - 2); } x.closePath(); x.fillStyle = col; x.fill(); x.lineWidth = 2; x.strokeStyle = '#2a1a3a'; x.stroke(); };
+  cell(0, 0, () => { x.beginPath(); x.moveTo(0, 12); x.bezierCurveTo(-22, -2, -12, -22, 0, -10); x.bezierCurveTo(12, -22, 22, -2, 0, 12); x.fillStyle = '#ff4d6d'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#2a1a3a'; x.stroke(); });
+  cell(1, 0, () => star(17, 7.5, 5, '#ffc83a'));
+  cell(2, 0, () => { x.lineWidth = 4; x.strokeStyle = '#e8463c'; x.beginPath(); x.moveTo(-18, 10); x.quadraticCurveTo(-10, -26, -2, 4); x.arc(5, -2, 7, Math.PI, Math.PI * 3); x.quadraticCurveTo(14, 12, 18, -6); x.stroke(); x.fillStyle = '#3a8ee6'; x.fillRect(-20, 9, 8, 5); });
+  cell(3, 0, () => { x.fillStyle = '#fff4c2'; for (const [px, py] of [[-8, -12], [0, -16], [8, -12], [-4, -8], [5, -7]]) { x.beginPath(); x.arc(px, py, 6, 0, Math.PI * 2); x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#2a1a3a'; x.stroke(); } x.beginPath(); x.moveTo(-12, -6); x.lineTo(12, -6); x.lineTo(8, 16); x.lineTo(-8, 16); x.closePath(); x.fillStyle = '#ff5a5f'; x.fill(); x.stroke(); x.fillStyle = '#fff'; x.fillRect(-3, -5, 6, 20); });
+  cell(0, 1, () => { star(20, 5, 4, '#7ae0ff'); x.save(); x.translate(12, -12); x.scale(0.4, 0.4); star(16, 4, 4, '#ffe680'); x.restore(); });
+  cell(1, 1, () => { x.beginPath(); x.moveTo(-12, 14); x.lineTo(2, -18); x.lineTo(14, 10); x.closePath(); x.fillStyle = '#8b5cf6'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#2a1a3a'; x.stroke(); for (const [px, py, cc] of [[-16, -10, '#ffc83a'], [16, -14, '#34d399'], [-4, -2, '#ff7ac6'], [6, 4, '#ffc83a']]) { x.fillStyle = cc; x.fillRect(px - 2.5, py - 2.5, 5, 5); } });
+  cell(2, 1, () => { x.fillStyle = '#ffd9b8'; x.strokeStyle = '#2a1a3a'; x.lineWidth = 2; x.beginPath(); x.ellipse(0, 4, 10, 12, 0, 0, Math.PI * 2); x.fill(); x.stroke(); for (let i = 0; i < 4; i++) { x.beginPath(); x.ellipse(-7 + i * 4.7, -10, 2.6, 7, -0.15 + i * 0.1, 0, Math.PI * 2); x.fill(); x.stroke(); } x.beginPath(); x.ellipse(-12, 2, 3, 6, -0.9, 0, Math.PI * 2); x.fill(); x.stroke(); x.lineWidth = 2.5; x.strokeStyle = '#3a8ee6'; for (const s of [-1, 1]) { x.beginPath(); x.arc(0, -2, 20, s > 0 ? -0.6 : Math.PI - 0.1, s > 0 ? 0.1 : Math.PI + 0.6); x.stroke(); } });
+  cell(3, 1, () => { x.fillStyle = '#ffc83a'; x.strokeStyle = '#2a1a3a'; x.lineWidth = 2; x.beginPath(); x.arc(0, -2, 17, 0, Math.PI * 2); x.fill(); x.stroke(); x.fillStyle = '#2a1a3a'; x.beginPath(); x.arc(-6, -7, 2.6, 0, Math.PI * 2); x.arc(6, -7, 2.6, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(0, 4, 4.5, 6, 0, 0, Math.PI * 2); x.fill(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t;
+}
+
 
 /**
  * Shoulder angles for one arm (side sd = -1 left, +1 right). The guest faces -z and the arm hangs down -y, so a
@@ -38,7 +93,7 @@ export function armPose(sd, up, clap, clapSw, seated, sw) {
 
 export class Visitors {
   constructor(scene, mats) {
-    const T = THREE; this.list = []; this.t = 0; this.boxes = LANDMARKS; this.onPay = null; this.spawnT = 1;
+    const T = THREE; this.list = []; this.t = 0; this.boxes = LANDMARKS; this.onPay = null; this.onEmote = null; this.spawnT = 1; this.party = false; this._dt = 0.016;
     // each batch is one kit draw: the tinted keys take the guest's own shirt / skin / hair / pants colour, the rest
     // (eyes, brows, mouth, sneakers) keep their true colours
     const part = (fn, tint) => { const b = new Builder(); fn(b); b.kit(['skin', 'cloth', 'hair', 'eye', 'shoe'], tint); return b.geometry('kit'); };
@@ -77,12 +132,37 @@ export class Visitors {
       b.add('shoe', box(0.22, 0.09, 0.3), M(0, -0.565, -0.03), 0xf4f1ea);
       b.add('shoe', new T.BoxGeometry(0.225, 0.025, 0.305), M(0, -0.61, -0.03), 0x3a2a2a);
     }, ['cloth']);
+    // hats sit on the head pivot (top of the hair at y 0.57): a cap with a brim, a striped party cone, a gold crown
+    const cap = part((b) => { b.add('cloth', box(0.54, 0.14, 0.54), M(0, 0.63, 0), 0xffffff); b.add('cloth', box(0.44, 0.04, 0.24), M(0, 0.58, -0.34), 0xffffff); b.add('eye', new T.BoxGeometry(0.08, 0.04, 0.08), M(0, 0.71, 0), 0xffffff); }, ['cloth']);
+    const cone = part((b) => { b.add('cloth', new T.ConeGeometry(0.2, 0.5, 10), M(0, 0.82, 0, 0, 0, 0.12), 0xffffff); b.add('eye', new T.SphereGeometry(0.06, 8, 6), M(-0.03, 1.08, 0), 0xfff4c2); b.add('eye', new T.TorusGeometry(0.17, 0.02, 4, 12), M(0, 0.65, 0, Math.PI / 2, 0, 0), 0xffffff); }, ['cloth']);
+    const crown = part((b) => {
+      b.add('cloth', new T.CylinderGeometry(0.27, 0.25, 0.12, 12, 1, true), M(0, 0.64, 0), 0xffffff);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; b.add('cloth', new T.ConeGeometry(0.06, 0.16, 4), M(Math.sin(a) * 0.25, 0.77, Math.cos(a) * 0.25), 0xffffff); }
+      b.add('eye', new T.OctahedronGeometry(0.045), M(0, 0.66, -0.26), 0xff3a6a);
+    }, ['cloth']);
+    // held snacks: cotton candy on a stick and a striped popcorn cup at the right hand; a balloon on a string
+    const candy = part((b) => { b.add('shoe', new T.CylinderGeometry(0.012, 0.012, 0.34, 5), M(0, 0.12, 0), 0xfff4e0); b.add('cloth', new T.IcosahedronGeometry(0.15, 1), M(0, 0.34, 0, 0, 0, 0, [1, 1.15, 1]), 0xffb0d8); }, ['cloth']);
+    const pop = part((b) => { b.add('cloth', new T.CylinderGeometry(0.1, 0.075, 0.2, 8), M(0, 0.1, 0), 0xff5a5f); for (let i = 0; i < 4; i++) b.add('eye', new T.BoxGeometry(0.03, 0.2, 0.012), M(Math.sin(i * 1.57) * 0.09, 0.1, Math.cos(i * 1.57) * 0.09, 0, i * 1.57, 0), 0xffffff); for (let i = 0; i < 6; i++) b.add('eye', new T.IcosahedronGeometry(0.045, 0), M(Math.sin(i) * 0.05, 0.22 + (i % 2) * 0.03, Math.cos(i * 1.3) * 0.05), 0xfff4c2); }, []);
+    const balloon = part((b) => { b.add('eye', new T.CylinderGeometry(0.006, 0.006, 1.0, 3), M(0, 0.5, 0), 0xf4f1ea); b.add('cloth', new T.SphereGeometry(0.22, 12, 10), M(0, 1.22, 0, 0, 0, 0, [1, 1.18, 1]), 0xffffff); b.add('cloth', new T.ConeGeometry(0.04, 0.06, 6), M(0, 0.98, 0, Math.PI, 0, 0), 0xffffff); }, ['cloth']);
     const kitM = this.kitMat = kitMaterial(mats.matte);
-    const mk = (g, mat, n) => { const im = new T.InstancedMesh(g, mat, n); im.castShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.count = 0; im.visible = false; scene.add(im); return im; };
+    const mk = (g, mat, n, shadow = true) => { const im = new T.InstancedMesh(g, mat, n); im.castShadow = shadow; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.count = 0; im.visible = false; scene.add(im); return im; };
     this.mTorso = mk(torso, kitM, MAXG); this.mHead = mk(head, kitM, MAXG); this.mHair = mk(hair, kitM, MAXG);
     this.mArm = mk(arm, kitM, MAXG * 2); this.mLeg = mk(leg, kitM, MAXG * 2);
+    this.hats = { cap: mk(cap, kitM, MAXG, false), cone: mk(cone, kitM, MAXG, false), crown: mk(crown, kitM, 4, false) };
+    this.held = { candy: mk(candy, kitM, MAXG, false), popcorn: mk(pop, kitM, MAXG, false), balloon: mk(balloon, kitM, MAXG, false) };
+    for (const im of [...Object.values(this.hats), ...Object.values(this.held)]) im.setColorAt(0, new T.Color(1, 1, 1)); // allocates the colour buffer before the first compile
+    // emote bubbles: one billboard draw; aCell = (atlas column, atlas row, pop scale)
+    this.emoteTex = emoteAtlas();
+    const eg = new T.PlaneGeometry(0.62, 0.62); this.aCell = new T.InstancedBufferAttribute(new Float32Array(MAXE * 3), 3); this.aCell.setUsage(T.DynamicDrawUsage); eg.setAttribute('aCell', this.aCell);
+    this.emoteMat = new T.ShaderMaterial({
+      uniforms: { map: { value: this.emoteTex } }, transparent: true, depthWrite: false, toneMapped: false,
+      vertexShader: 'attribute vec3 aCell; varying vec2 vUv; void main(){ vUv = vec2((uv.x + aCell.x) * 0.25, (uv.y + 1.0 - aCell.y) * 0.5); vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy * aCell.z; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.04) discard; gl_FragColor = c; }',
+    });
+    this.emotes = new T.InstancedMesh(eg, this.emoteMat, MAXE); this.emotes.name = 'emotes'; this.emotes.frustumCulled = false; this.emotes.renderOrder = 5; this.emotes.count = 0; this.emotes.visible = false; this.emotes.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(this.emotes);
     this._root = new T.Matrix4(); this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._e = new T.Euler(); this._v = new T.Vector3(); this._s = new T.Vector3(1, 1, 1); this._c = new T.Color();
-    this.coasterSeats = new Array(12).fill(null); this.ferrisSeats = new Array(12).fill(0);
+    this._t1 = new T.Matrix4(); this._t2 = new T.Matrix4(); this._t3 = new T.Matrix4(); this._L = new T.Matrix4(); this._H = new T.Matrix4(); this._A = new T.Matrix4(); this._hp = new T.Vector3();
+    this.coasterSeats = new Array(12).fill(null); this.ferrisSeats = new Array(12).fill(0); this.carouselSeats = new Array(8).fill(null);
   }
 
   get count() { return this.list.length; }
@@ -93,14 +173,16 @@ export class Visitors {
     g.x = x; g.z = z; g.yaw = Math.PI; g.path.length = 0; g.clap = cheer; g.jump = cheer ? 0.8 : 0; this._next(g); return g;
   }
 
-  /** Adds one guest at the entrance (returns it). */
-  spawn(atGate = true) {
+  /** Adds one guest at the entrance (returns it). A VIP wears a crown, pays 3x and loves a high-five. */
+  spawn(atGate = true, vip = false) {
     if (this.list.length >= MAXG) return null;
     const r = Math.random, g = {
       x: atGate ? GATE_IN[0] + (r() - 0.5) * 2 : STROLL[(r() * STROLL.length) | 0][0], z: atGate ? GATE_IN[1] : STROLL[(r() * STROLL.length) | 0][1], yaw: Math.PI, speed: 1.15 + r() * 0.35, phase: r() * 6,
       state: atGate ? 'enter' : 'stroll', path: [], wait: 0, todo: 3 + ((r() * 3) | 0), arms: 0, armsUp: 0, clap: 0, seat: -1, jump: 0, paid: !atGate, s: 0.92 + r() * 0.16,
       shirt: SHIRTS[(r() * SHIRTS.length) | 0], pants: PANTS[(r() * PANTS.length) | 0], skin: SKIN[(r() * SKIN.length) | 0], hair: HAIR[(r() * HAIR.length) | 0], look: 0,
+      hat: vip ? 'crown' : r() < 0.4 ? HATS[(r() * HATS.length) | 0] : null, hatCol: HAT_COL[(r() * HAT_COL.length) | 0], hold: null, vip, emo: null, emoA: 0, wave: 0, waveCd: 2 + r() * 6, glance: 0, fived: 0,
     };
+    if (vip) { g.s = 1.08; g.todo = 5; g.shirt = 0x8b5cf6; }
     if (atGate) this._go(g, GATE[0] + (r() - 0.5) * 2, GATE[1]); else this._next(g);
     this.list.push(g); this._tint(this.list.length - 1); return g;
   }
@@ -111,7 +193,21 @@ export class Visitors {
     this.mLeg.setColorAt(i * 2, c.set(g.pants)); this.mLeg.setColorAt(i * 2 + 1, c.set(g.pants));
     for (const im of [this.mTorso, this.mHead, this.mHair, this.mArm, this.mLeg]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
-  clear() { this.list.length = 0; this.coasterSeats.fill(null); this.ferrisSeats.fill(0); this._sync(); }
+  clear() { this.list.length = 0; this.coasterSeats.fill(null); this.ferrisSeats.fill(0); this.carouselSeats.fill(null); this._sync(); }
+
+  /** Shows an emote bubble over a guest (name from EMOTES). */
+  emote(g, name) { if (!g || !EMOTES[name]) return; g.emo = name; g.emoA = 0; if (this.onEmote) this.onEmote(name, g); }
+
+  /** Nearest guest on the ground within r of (x, z) who is free for a high-five (null when none). */
+  nearest(x, z, r = 2.2) {
+    let best = null, bd = r * r;
+    for (const g of this.list) { if (g.state.startsWith('ride') || g.state === 'board' || g.fived > 0) continue; const d = (g.x - x) ** 2 + (g.z - z) ** 2; if (d < bd) { bd = d; best = g; } }
+    return best;
+  }
+  /** High-five / cheer with the hero: a jump, a clap and a party bubble. Returns the guest. */
+  highFive(g, hx, hz) {
+    if (!g) return null; g.jump = 0.8; g.clap = 1.2; g.fived = 8; g.wave = 0; g.yaw = Math.atan2(-(hx - g.x), -(hz - g.z)); this.emote(g, g.vip ? 'star' : 'party'); return g;
+  }
 
   /** Plans a walk to (x, z), adding detour corners around landmarks. */
   _go(g, x, z) {
@@ -126,9 +222,10 @@ export class Visitors {
     const r = Math.random();
     if (g.todo <= 0) { g.state = 'exit'; this._go(g, GATE_IN[0], GATE_IN[1] + 1); return; }
     g.todo--;
-    if (this.coasterOn && r < 0.32) { g.state = 'toCoaster'; this._go(g, COASTER_Q[0] + (Math.random() - 0.5) * 0.8, COASTER_Q[1] + (Math.random() - 0.5) * 2.4); }
-    else if (this.ferrisOn && r < 0.55) { g.state = 'toFerris'; this._go(g, FERRIS_Q[0] + (Math.random() - 0.5) * 2, FERRIS_Q[1] + Math.random() * 0.8); }
-    else if (r < 0.75) { const s = SNACKS[(Math.random() * SNACKS.length) | 0]; g.snack = s.id; g.state = 'toSnack'; this._go(g, s.x + (Math.random() - 0.5) * 0.4, s.z + (Math.random() - 0.5) * 1.2); }
+    if (this.coasterOn && r < 0.28) { g.state = 'toCoaster'; this.emote(g, 'coaster'); this._go(g, COASTER_Q[0] + (Math.random() - 0.5) * 0.8, COASTER_Q[1] + (Math.random() - 0.5) * 2.4); }
+    else if (this.ferrisOn && r < 0.46) { g.state = 'toFerris'; this._go(g, FERRIS_Q[0] + (Math.random() - 0.5) * 2, FERRIS_Q[1] + Math.random() * 0.8); }
+    else if (this.carouselOn && r < 0.62) { g.state = 'toCarousel'; this._go(g, CAROUSEL_Q[0] + (Math.random() - 0.5) * 3, CAROUSEL_Q[1] + Math.random() * 0.6); }
+    else if (r < 0.8) { const s = SNACKS[(Math.random() * SNACKS.length) | 0]; g.snack = s.id; g.state = 'toSnack'; this._go(g, s.x + (Math.random() - 0.5) * 0.4, s.z + (Math.random() - 0.5) * 1.2); }
     else { const p = STROLL[(Math.random() * STROLL.length) | 0]; g.state = 'stroll'; this._go(g, p[0] + (Math.random() - 0.5), p[1] + (Math.random() - 0.5)); }
   }
 
@@ -145,21 +242,52 @@ export class Visitors {
   /** Coaster back at the station: riders step off at the gate; returns how many. */
   unloadCoaster() {
     let n = 0;
-    this.coasterSeats.forEach((g, i) => { if (!g) return; this.coasterSeats[i] = null; g.state = 'idle'; g.seat = -1; g.x = 11.0; g.z = 6.2 + (i % 4) * 0.4; g.wait = 0.2; n++; if (this.onPay) this.onPay('ride', g); });
+    this.coasterSeats.forEach((g, i) => { if (!g) return; this.coasterSeats[i] = null; g.state = 'idle'; g.seat = -1; g.x = 11.0; g.z = 6.2 + (i % 4) * 0.4; g.wait = 0.4; g.jump = 0.6; this.emote(g, Math.random() < 0.5 ? 'star' : 'wow'); n++; if (this.onPay) this.onPay('ride', g); });
+    return n;
+  }
+  /** Coaster drop: every rider throws hands up; a few show a bubble. Returns riders. */
+  coasterCheer() {
+    let n = 0; for (const g of this.coasterSeats) if (g) { n++; g.clap = 0; if (Math.random() < 0.45) this.emote(g, Math.random() < 0.5 ? 'wow' : 'coaster'); }
     return n;
   }
   /** Firework burst: guests nearby stop to look up and clap. */
-  cheerFireworks() { for (const g of this.list) if ((g.state === 'stroll' || g.state === 'idle' || g.state === 'snack') && Math.random() < 0.8) g.clap = 3 + Math.random(); }
+  cheerFireworks() { for (const g of this.list) if ((g.state === 'stroll' || g.state === 'idle' || g.state === 'snack' || g.state.startsWith('queue')) && Math.random() < 0.8) { g.clap = 3 + Math.random(); if (Math.random() < 0.35) this.emote(g, Math.random() < 0.5 ? 'wow' : 'sparkle'); } }
+  /** Ferris riders near the hero's cabin wave back (returns how many). */
+  waveFerris(cabin) { let n = 0; for (const g of this.list) if (g.state === 'rideF' && Math.abs(g.cabin - cabin) <= 3) { g.wave = 1.6; this.emote(g, 'heart'); n++; } return n; }
 
-  update(dt, t, coaster, ferris) {
-    this.t = t; const r = Math.random;
+  update(dt, t, coaster, ferris, carousel) {
+    this.t = t; this._dt = dt; const r = Math.random, av = this.avoid;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const g = this.list[i]; g.phase += dt;
       if (g.clap > 0) g.clap -= dt;
+      if (g.jump > 0) g.jump = Math.max(0, g.jump - dt);
+      if (g.wave > 0) g.wave -= dt;
+      if (g.fived > 0) g.fived -= dt;
+      if (g.emo) { g.emoA += dt; if (g.emoA > EMO_T) g.emo = null; }
       if (g.state === 'rideC' || g.state === 'rideF') continue;
-      if (g.clap > 0 && g.state !== 'enter' && g.state !== 'exit') continue;
-      if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) { if (g.state === 'snack' && this.onPay) this.onPay('snack', g); if (g.state === 'idle' || g.state === 'snack') this._next(g); } continue; }
+      if (g.state === 'rideCarousel') { this._carouselRide(g, dt, carousel); continue; }
+      // the hero walks by: a glance, sometimes a wave and a bubble (cooldown so it never spams)
+      g.glance = 0; g.waveCd -= dt;
+      if (av) {
+        const hx = av.x - g.x, hz = av.z - g.z, hd = Math.hypot(hx, hz);
+        if (hd < 3.5) {
+          let rel = Math.atan2(-hx, -hz) - g.yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); g.glance = Math.max(-1.0, Math.min(1.0, rel));
+          if (g.waveCd <= 0 && g.state !== 'enter') { g.waveCd = 12 + r() * 8; if (r() < 0.6) { g.wave = 1.4; this.emote(g, r() < 0.5 ? 'wave' : 'heart'); } }
+        }
+      }
+      if (g.clap > 0 && g.state !== 'enter' && g.state !== 'exit' && !g.state.startsWith('queue')) continue;
+      if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) { if (g.state === 'snack') { if (this.onPay) this.onPay('snack', g); g.hold = g.snack; this.emote(g, g.snack === 'popcorn' ? 'popcorn' : 'heart'); } if (g.state === 'idle' || g.state === 'snack') this._next(g); } continue; }
+      if (g.state === 'queueC' || g.state === 'queueF' || g.state === 'queueK') {
+        // lively queue: bounce on the toes, the odd hop or clap, look up at the ride
+        if (r() < dt * 0.12 && g.jump <= 0) g.jump = 0.5;
+        if (r() < dt * 0.06 && g.clap <= 0) g.clap = 0.9;
+      }
       if (g.state === 'queueC') { g.yaw = Math.atan2(-(13 - g.x), -(5.4 - g.z)); continue; }
+      if (g.state === 'queueK') {
+        const seat = carousel && carousel.speed > 0.1 ? CAROUSEL_SEATS.find((k) => !this.carouselSeats[k] && !(carousel.broken && carousel.broken.has(k))) : undefined;
+        if (seat !== undefined) { this.carouselSeats[seat] = g; g.state = 'rideCarousel'; g.seat = seat; g.rideT = 0; g.fromX = g.x; g.fromZ = g.z; continue; }
+        g.yaw = Math.atan2(-(CAROUSEL.x - g.x), -(CAROUSEL.z - g.z)); continue;
+      }
       if (g.state === 'queueF') {
         if (ferris && Math.abs(ferris.speed) > 0.05) {
           const step = (Math.PI * 2) / FERRIS.cabins, b = ((Math.round(-ferris.angle / step) % 12) + 12) % 12;
@@ -172,28 +300,35 @@ export class Visitors {
       }
       // walking
       if (!g.path.length) {
-        if (g.state === 'enter') { g.jump = 0.8; g.wait = 0.9; g.state = 'idle'; if (this.onPay) this.onPay('ticket', g); }
+        if (g.state === 'enter') { g.jump = 0.8; g.wait = 0.9; g.state = 'idle'; this.emote(g, g.vip ? 'star' : r() < 0.5 ? 'party' : 'heart'); if (this.onPay) this.onPay('ticket', g); }
         else if (g.state === 'toCoaster') g.state = 'queueC';
         else if (g.state === 'toFerris') g.state = 'queueF';
+        else if (g.state === 'toCarousel') g.state = 'queueK';
         else if (g.state === 'toSnack') { g.state = 'snack'; g.wait = 2.5 + r() * 1.5; g.yaw = g.snack === 'popcorn' ? -Math.PI / 2 : Math.PI / 2; }
-        else if (g.state === 'exit') { this.list.splice(i, 1); this._retint(); continue; }
+        else if (g.state === 'exit') { this._drop(g); this.list.splice(i, 1); this._retint(); continue; }
         else { g.state = 'idle'; g.wait = 1.5 + r() * 3; }
         continue;
       }
       const [tx, tz] = g.path[0], dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz);
       if (d < 0.15) { g.path.shift(); continue; }
-      const st = Math.min(d, g.speed * dt); g.x += (dx / d) * st; g.z += (dz / d) * st;
-      // step around the player instead of walking through the camera
-      if (this.avoid) { const ax = g.x - this.avoid.x, az = g.z - this.avoid.z, ad = Math.hypot(ax, az); if (ad < 2.8 && ad > 1e-3) { g.x += (ax / ad) * (2.8 - ad); g.z += (az / ad) * (2.8 - ad); } }
-      const want = Math.atan2(-dx, -dz); let dy = want - g.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.yaw += dy * Math.min(1, dt * 8);
+      let ux = dx / d, uz = dz / d;
+      // steer smoothly around the hero (no teleport push): blend a sideways repulsion into the walk direction
+      if (av) {
+        const ax = g.x - av.x, az = g.z - av.z, ad = Math.hypot(ax, az);
+        if (ad < 2.8 && ad > 1e-3) { const k = ((2.8 - ad) / 2.8) * 1.8; ux += (ax / ad) * k; uz += (az / ad) * k; const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n; }
+      }
+      const fast = g.state === 'toCoaster' ? 1.25 : 1; // excited jog to the coaster
+      const st = Math.min(d, g.speed * fast * dt); g.x += ux * st; g.z += uz * st;
+      if (fast > 1 && g.jump <= 0 && r() < dt * 0.9) g.jump = 0.45;
+      const want = Math.atan2(-ux, -uz); let dy = want - g.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.yaw += dy * (1 - Math.exp(-dt * 8));
       g.walking = true;
     }
-    // guests keep a body width apart (no two people standing inside each other)
-    const L = this.list, onGround = (g) => g.state !== 'rideC' && g.state !== 'rideF';
+    // guests keep a body width apart (no two people standing inside each other), never pushed into a landmark or off the deck
+    const L = this.list, onGround = (g) => !g.state.startsWith('ride');
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b]; if (!onGround(A) || !onGround(B)) continue;
       const dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz), min = 0.62;
-      if (d < min) { const ux = d > 1e-4 ? dx / d : Math.cos(a + b), uz = d > 1e-4 ? dz / d : Math.sin(a + b), k = (min - d) * 0.5; A.x -= ux * k; A.z -= uz * k; B.x += ux * k; B.z += uz * k; }
+      if (d < min) { const ux = d > 1e-4 ? dx / d : Math.cos(a + b), uz = d > 1e-4 ? dz / d : Math.sin(a + b), k = (min - d) * 0.5; A.x -= ux * k; A.z -= uz * k; B.x += ux * k; B.z += uz * k; clampGround(A, this.boxes); clampGround(B, this.boxes); }
     }
     // ferris riders: one revolution, then step off when their cabin is back at the bottom
     for (const g of this.list) if (g.state === 'rideF') {
@@ -201,53 +336,100 @@ export class Visitors {
       const rev = ferris && Math.abs(ferris.speed) > 0.01 ? (Math.PI * 2) / Math.abs(ferris.speed) : 1e9;
       const a = ferris.angle + g.cabin * ((Math.PI * 2) / FERRIS.cabins) - Math.PI / 2;
       if (g.rideT > rev * 0.9 && Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < 0.08) {
-        this.ferrisSeats[g.cabin] = Math.max(0, this.ferrisSeats[g.cabin] - 1); g.state = 'idle'; g.wait = 0.4; g.x = FERRIS.x + (g.side ? 0.6 : -0.6); g.z = FERRIS.z + 3.2; if (this.onPay) this.onPay('ferris', g);
+        this.ferrisSeats[g.cabin] = Math.max(0, this.ferrisSeats[g.cabin] - 1); g.state = 'idle'; g.wait = 0.4; g.x = FERRIS.x + (g.side ? 0.6 : -0.6); g.z = FERRIS.z + 3.2; this.emote(g, 'heart'); if (this.onPay) this.onPay('ferris', g);
       }
     }
-    this._pose(coaster, ferris);
+    this._pose(coaster, ferris, carousel);
+  }
+  _drop(g) { for (const k in this.carouselSeats) if (this.carouselSeats[k] === g) this.carouselSeats[k] = null; }
+  /** Carousel rider: hop on (0.6 s lerp to the saddle), ride 12-16 s, hop off at the rim and tip. */
+  _carouselRide(g, dt, carousel) {
+    g.rideT += dt; g.rideLen = g.rideLen || 12 + Math.random() * 4;
+    if (!carousel || g.rideT > g.rideLen) {
+      this.carouselSeats[g.seat] = null; const a = carousel ? carousel.rot + (g.seat / 8) * Math.PI * 2 : 0;
+      g.x = CAROUSEL.x + Math.sin(a) * (CAROUSEL.stage + 0.7); g.z = CAROUSEL.z + Math.cos(a) * (CAROUSEL.stage + 0.7); clampGround(g, this.boxes);
+      g.state = 'idle'; g.seat = -1; g.rideLen = 0; g.wait = 0.5; g.jump = 0.6; this.emote(g, Math.random() < 0.5 ? 'star' : 'heart'); if (this.onPay) this.onPay('carousel', g);
+      return;
+    }
+    if (Math.random() < dt * 0.25 && g.wave <= 0) g.wave = 1.2; // one arm up while riding
   }
   _retint() { for (let i = 0; i < this.list.length; i++) this._tint(i); }
 
   /** Builds the instance matrices from each guest's state (pelvis root + clamped joint swings). */
-  _pose(coaster, ferris) {
-    const T = THREE, R = this._root, M4 = this._m, q = this._q, e = this._e, v = this._v, s = this._s, t = this.t;
+  _pose(coaster, ferris, carousel) {
+    const R = this._root, M4 = this._m, q = this._q, e = this._e, v = this._v, s = this._s, t = this.t, dt = this._dt, T1 = this._t1, T2 = this._t2, T3 = this._t3;
     const set = (im, idx, local) => { M4.multiplyMatrices(R, local); im.setMatrixAt(idx, M4); };
-    const L = new T.Matrix4();
-    const limb = (px, py, pz, rx, rz) => { e.set(rx, 0, rz); q.setFromEuler(e); v.set(px, py, pz); return L.compose(v, q, s); };
+    const L = this._L;
+    const limb = (px, py, pz, rx, rz, ry = 0) => { e.set(rx, ry, rz); q.setFromEuler(e); v.set(px, py, pz); return L.compose(v, q, s); };
+    const nHat = { cap: 0, cone: 0, crown: 0 }, nHeld = { candy: 0, popcorn: 0, balloon: 0 }; let nE = 0;
+    const lerp = 1 - Math.exp(-dt * 12);
     this.list.forEach((g, i) => {
-      let seated = false, armsUp = 0, clap = g.clap > 0 ? 1 : 0;
+      let seated = false, straddle = false, armsUp = 0, clap = g.clap > 0 ? 1 : 0, dance = 0;
       if (g.state === 'rideC' && coaster) {
         const k = Math.floor(g.seat / 4), j = g.seat % 4;
-        coaster.seatMatrix(k, j, R); R.multiply(new T.Matrix4().makeTranslation(0, -0.24, 0.05)).multiply(new T.Matrix4().makeScale(0.6, 0.6, 0.6)); // the blocky guests sit two to a 0.95 m bench, shoulders above the car rim
+        coaster.seatMatrix(k, j, R); R.multiply(T1.makeTranslation(0, -0.24, 0.05)).multiply(T2.makeScale(0.6, 0.6, 0.6)); // the blocky guests sit two to a 0.95 m bench, shoulders above the car rim
         seated = true; armsUp = coaster.sim.v > 7.5 || coaster.sim.dropped && coaster.sim.v > 6 ? 1 : 0;
       } else if (g.state === 'rideF' && ferris) {
         ferris.cabinHinge(g.cabin, v); const tl = ferris.tilt[g.cabin];
-        R.makeRotationZ(tl); R.setPosition(v.x + (g.side ? 0.34 : -0.34), v.y - 2.21, v.z - 0.1); R.multiply(new T.Matrix4().makeRotationY(Math.PI + (g.side ? -0.4 : 0.4))).multiply(new T.Matrix4().makeScale(0.68, 0.68, 0.68)); // head and shoulders in the open band between the low tub and the roof
-        seated = true; armsUp = Math.sin(t * 0.8 + i) > 0.85 ? 1 : 0;
+        R.makeRotationZ(tl); R.setPosition(v.x + (g.side ? 0.34 : -0.34), v.y - 2.21, v.z - 0.1); R.multiply(T1.makeRotationY(Math.PI + (g.side ? -0.4 : 0.4))).multiply(T2.makeScale(0.68, 0.68, 0.68)); // head and shoulders in the open band between the low tub and the roof
+        seated = true; armsUp = Math.sin(t * 0.8 + i) > 0.85 || g.wave > 0 ? 1 : 0;
+      } else if (g.state === 'rideCarousel' && carousel) {
+        // astride the horse: hop on from the queue spot, then bob with the horse (saddle top 0.38 above its origin)
+        carousel.horsePos(g.seat, this._hp); const a = carousel.rot + (g.seat / 8) * Math.PI * 2 - Math.PI / 2, k = Math.min(1, g.rideT / 0.6), sc = 0.72;
+        const y = this._hp.y + 0.36 - 0.62 * sc, hop = Math.sin(k * Math.PI) * 0.6;
+        v.set(g.fromX + (this._hp.x - g.fromX) * k, (y + hop) * k + 0.02 * (1 - k), g.fromZ + (this._hp.z - g.fromZ) * k);
+        q.setFromEuler(e.set(0, a, 0)); s.setScalar(sc * g.s); R.compose(v, q, s); s.setScalar(1);
+        seated = straddle = k >= 1; g.x = v.x; g.z = v.z; g.yaw = a;
       } else {
-        const moving = !!(g.path.length && g.wait <= 0 && !(g.clap > 0)) && g.state !== 'queueC' && g.state !== 'queueF' && g.state !== 'snack' && g.state !== 'idle';
-        const bob = moving ? Math.abs(Math.sin(g.phase * 7)) * 0.05 : 0;
-        if (g.jump > 0) g.jump = Math.max(0, g.jump - 0.016);
-        const jy = g.jump > 0 ? Math.sin((0.8 - g.jump) / 0.8 * Math.PI) * 0.35 : 0;
-        q.setFromEuler(e.set(0, g.yaw, 0)); v.set(g.x, 0.02 + bob + jy, g.z); s.setScalar(g.s); R.compose(v, q, s); s.setScalar(1);
+        const moving = !!(g.path.length && g.wait <= 0 && !(g.clap > 0)) && !g.state.startsWith('queue') && g.state !== 'snack' && g.state !== 'idle';
+        dance = this.party && !moving && !g.state.startsWith('queue') && g.state !== 'enter' ? 1 : 0;
+        const bob = moving ? Math.abs(Math.sin(g.phase * (g.state === 'toCoaster' ? 9 : 7))) * 0.05 : g.state.startsWith('queue') ? Math.abs(Math.sin(t * 4 + g.phase)) * 0.03 : dance ? Math.abs(Math.sin(t * 6 + i)) * 0.1 : 0;
+        const jl = g.jump > 0.5 ? 0.8 : 0.5, jy = g.jump > 0 ? Math.sin(Math.max(0, jl - g.jump) / jl * Math.PI) * 0.35 : 0;
+        q.setFromEuler(e.set(0, g.yaw + (dance ? Math.sin(t * 3 + i) * 0.5 : 0), 0)); v.set(g.x, 0.02 + bob + jy, g.z); s.setScalar(g.s); R.compose(v, q, s); s.setScalar(1);
         g.moving = moving;
       }
-      g.armsUp += ((clap || armsUp ? 1 : 0) - g.armsUp) * 0.2;
-      set(this.mTorso, i, L.identity()); set(this.mHead, i, limb(0, 1.18, 0, clap ? CHEER_HEAD_PITCH : (Math.sin(t * 0.7 + i) * 0.08), Math.sin(t * 0.43 + i * 1.7) * 0.06)); set(this.mHair, i, L);
+      const upT = clap || armsUp || (dance && Math.sin(t * 3 + i) > 0) ? 1 : 0;
+      g.armsUp += (upT - g.armsUp) * lerp;
+      set(this.mTorso, i, L.identity());
+      const lookUp = g.state.startsWith('queue') && Math.sin(t * 0.6 + g.phase) > 0.6 ? 0.25 : 0;
+      const hp = clap ? CHEER_HEAD_PITCH : lookUp || Math.sin(t * 0.7 + i) * 0.08, hy = g.glance || 0;
+      this._H.copy(limb(0, 1.18, 0, hp, Math.sin(t * 0.43 + i * 1.7) * 0.06, hy)); set(this.mHead, i, this._H); set(this.mHair, i, this._H);
+      if (g.hat) { const im = this.hats[g.hat], n = nHat[g.hat]++; if (n < im.instanceMatrix.count) { set(im, n, this._H); im.setColorAt(n, this._c.set(g.hat === 'crown' ? 0xffc83a : g.hatCol)); } }
       const sw = g.moving ? Math.sin(g.phase * 7) * 0.45 : 0;
       for (const sd of [-1, 1]) {
-        const up = g.armsUp, clapSw = clap ? Math.sin(t * 16) * 0.25 : 0;
-        const [rx, rz] = armPose(sd, up, clap, clapSw, seated, sw);
+        const waving = g.wave > 0 && sd > 0, up = waving ? 1 : g.armsUp, clapSw = clap ? Math.sin(t * 16) * 0.25 : 0;
+        let [rx, rz] = armPose(sd, up, clap && !waving, clapSw, seated, sw);
+        if (waving) rz = sd * (0.35 + Math.sin(t * 12) * 0.25); // a hello wave: the raised hand swings side to side
+        if (g.hold && sd > 0 && !waving && up < 0.5) { rx = Math.max(rx, 0.9); } // hold the snack out in front
         set(this.mArm, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.315, 1.12, 0, rx, rz));
-        const lx = seated ? 1.3 : -sd * sw; // straight block legs: a little under 90 deg keeps the sneakers inside the car
-        set(this.mLeg, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.11, 0.62, 0, Math.max(-0.7, Math.min(1.6, lx)), 0));
+        if (sd > 0 && g.hold) {
+          this._A.copy(M4); const im = this.held[g.hold], n = nHeld[g.hold]++;
+          if (n < MAXG) {
+            if (g.hold === 'balloon') { M4.copy(this._A).multiply(T3.makeTranslation(0, -0.56, 0)); v.setFromMatrixPosition(M4); T1.makeRotationZ(Math.sin(t * 1.3 + i) * 0.12); T1.setPosition(v); T1.multiply(T2.makeScale(g.s, g.s, g.s)); im.setMatrixAt(n, T1); }
+            else { M4.copy(this._A).multiply(T3.makeTranslation(0, -0.58, -0.04)); M4.multiply(T1.makeRotationX(-rx * 0.85)); im.setMatrixAt(n, M4); }
+            im.setColorAt(n, this._c.set(g.hold === 'balloon' ? g.hatCol : 0xffffff));
+          }
+        }
+        const lx = straddle ? 0.45 : seated ? 1.3 : dance ? Math.sin(t * 6 + i + sd) * 0.3 : -sd * sw; // straight block legs: a little under 90 deg keeps the sneakers inside the car
+        set(this.mLeg, i * 2 + (sd > 0 ? 1 : 0), limb(sd * 0.11, 0.62, 0, Math.max(-0.7, Math.min(1.6, lx)), straddle ? sd * 0.5 : 0));
+      }
+      // emote bubble above the head (head top ~1.75 m at scale 1), billboarded in the shader
+      if (g.emo && nE < MAXE) {
+        const sc = emoteScale(g.emoA); if (sc > 0.01) {
+          v.set(0, 2.15 + Math.sin(g.emoA * 4) * 0.04, 0).applyMatrix4(R); T1.makeTranslation(v.x, v.y, v.z); this.emotes.setMatrixAt(nE, T1);
+          const c = EMOTES[g.emo]; this.aCell.setXYZ(nE, c[0], c[1], sc); nE++;
+        }
       }
     });
+    for (const k in this.hats) { const im = this.hats[k]; im.count = nHat[k]; im.visible = nHat[k] > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    for (const k in this.held) { const im = this.held[k]; im.count = Math.min(MAXG, nHeld[k]); im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    this.emotes.count = nE; this.emotes.visible = nE > 0; if (nE) { this.emotes.instanceMatrix.needsUpdate = true; this.aCell.needsUpdate = true; }
     this._sync();
   }
   _sync() {
     const n = this.list.length;
     this.mTorso.count = this.mHead.count = this.mHair.count = n; this.mArm.count = this.mLeg.count = n * 2;
     for (const im of [this.mTorso, this.mHead, this.mHair, this.mArm, this.mLeg]) { im.instanceMatrix.needsUpdate = true; im.visible = n > 0; }
+    if (!n) { for (const im of [...Object.values(this.hats), ...Object.values(this.held), this.emotes]) { im.count = 0; im.visible = false; } }
   }
 }

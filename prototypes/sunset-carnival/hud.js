@@ -45,7 +45,9 @@ const P = {
   tasks: '<path d="M4 6l2 2 3-3M4 12l2 2 3-3M4 18l2 2 3-3M12 6h8M12 12h8M12 18h8"/>', exit: '<path d="M14 4h6v16h-6M10 8l-4 4 4 4M6 12h10"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', drone: '<path d="M5 5h4M15 5h4M7 5v3h10V5M9 8l-2 6h10l-2-6M10 14v3h4v-3"/>',
   turn: '<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 3v5h-5"/>', share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>',
-  back: '<path d="M15 5l-7 7 7 7"/>', done: '<path d="M5 12l5 5 9-10"/>', ferris: '<circle cx="12" cy="10" r="7"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8 22l4-5 4 5"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>', party: '<path d="M4 21l4-13 9 9z"/><path d="M8 8l9 9M13 3v2M18 6l1.5-1.5M21 11h-2M15 9c1-2 3-2 4-1"/>',
+  flame: '<path d="M12 22c4 0 7-3 7-7 0-5-4-7-5-12-2 3-3 5-3 7-1-1-2-2-2-4-2 2-4 5-4 9 0 4 3 7 7 7z"/>', crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>', heart: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+  wave: '<path d="M7 11V5a1.5 1.5 0 0 1 3 0v5M10 9V3.5a1.5 1.5 0 0 1 3 0V10M13 9.5V5a1.5 1.5 0 0 1 3 0v6M16 9a1.5 1.5 0 0 1 3 0v5c0 4-3 7-7 7-3 0-5-1.5-6.5-4L3.5 13a1.5 1.5 0 0 1 2.5-1.6L7 13"/>', done: '<path d="M5 12l5 5 9-10"/>', ferris: '<circle cx="12" cy="10" r="7"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8 22l4-5 4 5"/>',
 };
 /** Inline SVG icon (stroke follows the text colour). */
 export function ico(n) { return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.star}</svg>`; }
@@ -54,6 +56,8 @@ const fmtCash = (n) => '$' + Math.floor(n).toLocaleString('en-US');
 export class HUD {
   constructor(ui, onTap) {
     this.ui = ui; this.onTap = onTap; this.offs = []; this.texts = [];
+    // listeners of rebuilt controls live in scoped lists that are freed when their panel, palette or bar is rebuilt
+    this._modalOffs = []; this._palOffs = []; this._subOffs = []; this._barOffs = []; this._polOffs = [];
     ui.innerHTML = `
 <div class="goldaura" hidden></div>
 <div class="safe" id="h-safe">
@@ -61,15 +65,15 @@ export class HUD {
     <button class="hb" id="h-menu" aria-label="menu">${ico('menu')}<span class="lbl" data-t="b_menu"></span></button>
     <div class="pill goal" id="h-goal"><div class="gt"><i class="gdot"></i><span id="h-gt"></span></div><div class="gline"><div class="gbar"><b id="h-gb"></b></div><span class="gn num" id="h-gn"></span></div></div>
     <div id="h-right">
-      <button class="hb" id="h-hint">${ico('hint')}<span class="lbl" data-t="b_hint"></span></button>
       <div class="pill cash" id="h-cash" hidden>${ico('coin')}<span class="lbl num" id="h-cashv"></span></div>
       <div class="pill cash" id="h-timer" hidden>${ico('run')}<span class="lbl num" id="h-timerv"></span></div>
     </div>
   </div>
   <div class="row2" id="h-row2" hidden>
+    <button class="hb" id="h-hint">${ico('hint')}<span class="lbl" data-t="b_hint"></span></button>
     <div class="pill cash" id="h-rate">${ico('star')}<span class="rstack"><span class="lbl num" id="h-ratev"></span><span class="rl" data-t="s_rating"></span></span></div>
     <div class="pill rush" id="h-rush" hidden>${ico('coin')}<span class="lbl" id="h-rushv"></span></div>
-    <div></div>
+    <div class="pill party" id="h-party">${ico('party')}<span class="pstack"><span class="lbl" data-t="s_party"></span><i class="pbar2"><b id="h-partyb"></b></i></span></div>
   </div>
 </div>
 <div class="hint off" id="h-hintp"></div>
@@ -85,14 +89,17 @@ export class HUD {
 <div class="xh" id="h-xh"><i></i><b></b><div class="xr" id="h-xr"></div></div>
 <div class="act" id="h-act">
   <div class="subact" id="h-sub" hidden></div>
-  <button class="abtn" id="h-abtn"><span class="ring" id="h-ring"></span><span id="h-aico"></span><span class="lbl" id="h-alb"></span></button>
+  <button class="abtn" id="h-abtn" data-hold="1"><span class="ring" id="h-ring"></span><span id="h-aico"></span><span class="lbl" id="h-alb"></span></button>
 </div>
 <div class="dbar" id="h-dbar" hidden></div>
 <div class="pbar" id="h-pbar" hidden></div>
 <div class="stallhand" id="h-stall" hidden><svg class="shand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-1c-2 0-3.3-.9-4.4-2.4L4 14.6a1.5 1.5 0 0 1 2.3-1.9L9 15z"/></svg><span class="lbl" data-t="st_walk"></span></div>
+<div class="combo" id="h-combo" hidden><b class="num" id="h-combov"></b></div>
+<div class="dpill num" id="h-dist" hidden></div>
+<div class="partyfx" id="h-partyfx" hidden></div>
 <div class="edge" id="h-edge" hidden><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="rgba(14,22,38,.78)" stroke="#ffc23a" stroke-width="3"/><path d="M14 22h14M22 14l8 8-8 8" fill="none" stroke="#ffe27a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="stick" id="h-stick"><i id="h-knob"></i></div>
-<div class="ftue" id="h-ftue" hidden><div class="dim"></div><div class="fring"><svg class="fhand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-1c-2 0-3.3-.9-4.4-2.4L4 14.6a1.5 1.5 0 0 1 2.3-1.9L9 15z"/></svg></div><div class="card"><span class="fico" id="h-fico"></span><span class="tx" id="h-ftx"></span><span class="st num" id="h-fst"></span><button id="h-fskip"><span class="lbl" data-t="b_skip"></span></button><i class="fprog"><b id="h-fpb"></b></i></div></div>
+<div class="ftue" id="h-ftue" hidden><div class="dim"></div><div class="fring"><svg class="fhand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5c0 3.6-2.4 6.5-6 6.5h-1c-2 0-3.3-.9-4.4-2.4L4 14.6a1.5 1.5 0 0 1 2.3-1.9L9 15z"/></svg></div><div class="card"><span class="fbadge num" id="h-fbadge"></span><span class="fico" id="h-fico"></span><span class="tx" id="h-ftx"></span><span class="frew num" id="h-frew">+$20</span><span class="st num" id="h-fst"></span><button id="h-fskip"><span class="lbl" data-t="b_skip"></span></button><i class="fprog"><b id="h-fpb"></b></i></div></div>
 <div class="fcele" id="h-fcele" hidden><i class="fchk">${ico('done')}</i><b class="fok"></b><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span><span class="spk"></span></div>
 <div class="toast" id="h-toast" hidden></div>
 <div class="tstack" id="h-toast2"></div>`;
@@ -101,7 +108,7 @@ export class HUD {
       menu: q('#h-menu'), goal: q('#h-goal'), gt: q('#h-gt'), gb: q('#h-gb'), gn: q('#h-gn'), hint: q('#h-hint'), cash: q('#h-cash'), cashv: q('#h-cashv'), timer: q('#h-timer'), timerv: q('#h-timerv'),
       row2: q('#h-row2'), rate: q('#h-rate'), ratev: q('#h-ratev'), rush: q('#h-rush'), rushv: q('#h-rushv'), hintp: q('#h-hintp'), side: q('#h-side'), pal: q('#h-pal'),
       xh: q('#h-xh'), xr: q('#h-xr'), act: q('#h-act'), sub: q('#h-sub'), abtn: q('#h-abtn'), ring: q('#h-ring'), aico: q('#h-aico'), alb: q('#h-alb'), dbar: q('#h-dbar'), pbar: q('#h-pbar'),
-      edge: q('#h-edge'), stall: q('#h-stall'), stick: q('#h-stick'), knob: q('#h-knob'), ftue: q('#h-ftue'), ftx: q('#h-ftx'), fico: q('#h-fico'), fpb: q('#h-fpb'), fcele: q('#h-fcele'), fst: q('#h-fst'), fskip: q('#h-fskip'), toast: q('#h-toast'), toast2: q('#h-toast2'), aura: q('.goldaura'),
+      edge: q('#h-edge'), stall: q('#h-stall'), stick: q('#h-stick'), knob: q('#h-knob'), ftue: q('#h-ftue'), ftx: q('#h-ftx'), fico: q('#h-fico'), fpb: q('#h-fpb'), fcele: q('#h-fcele'), fst: q('#h-fst'), fskip: q('#h-fskip'), toast: q('#h-toast'), toast2: q('#h-toast2'), aura: q('.goldaura'), party: q('#h-party'), partyb: q('#h-partyb'), partyfx: q('#h-partyfx'), combo: q('#h-combo'), combov: q('#h-combov'), dist: q('#h-dist'), fbadge: q('#h-fbadge'), frew: q('#h-frew'),
       shop: q('#h-shop'), decor: q('#h-decor'), night: q('#h-night'), photo: q('#h-photo'), ride: q('#h-ride'), vault: q('#h-vault'),
     };
     this.refresh();
@@ -114,7 +121,13 @@ export class HUD {
   }
   /** Re-applies every static label (after a language change). */
   refresh() { for (const n of this.ui.querySelectorAll('[data-t]')) n.textContent = t(n.getAttribute('data-t')); if (this.actKey) this.setAction(this.actKey, this.actIco, true); }
-  tap(el, fn) { this.offs.push(this.onTap(el, fn)); }
+  /** Binds a tap; the listener lands in the list of the panel the control lives in (freed when that panel goes). */
+  tap(el, fn, scope) {
+    const sc = scope || (this.modalEl && (this.modalEl.contains(el) || !el.isConnected) ? 'modal' : this.el && this.el.pal.contains(el) ? 'pal' : this.el && this.el.sub.contains(el) ? 'sub' : this.el && (this.el.dbar.contains(el) || this.el.pbar.contains(el)) ? 'bar' : '');
+    const off = this.onTap(el, fn); (sc ? this['_' + sc + 'Offs'] : this.offs).push(off); return off;
+  }
+  /** Frees the listeners of one scope ('modal' | 'pal' | 'sub' | 'bar' | 'pol'). */
+  clearScope(sc) { const L = this['_' + sc + 'Offs']; if (!L) return; for (const f of L) f(); L.length = 0; }
 
   /** Goal pill: the words on one line (shrunk to fit, never wrapped), the count beside the progress bar. */
   setGoal(text, frac) {
@@ -126,7 +139,7 @@ export class HUD {
   }
   /** Steps the goal font down from 13 to 10 units until the words fit one line. */
   fitGoal() {
-    const sp = this.el.gt, u = Math.min(2, Math.max(1, innerWidth * 0.00278)); // the CSS --u unit
+    const sp = this.el.gt, u = Math.min(2, Math.max(1.1, Math.min(innerWidth * 0.00278, innerHeight * 0.0015))); // the CSS --u unit: clamp(1.1px, min(0.278vw, 0.15vh), 2px)
     sp.style.fontSize = '';
     for (let f = 13; f > 10 && sp.scrollWidth > sp.clientWidth + 0.5; f -= 0.5) sp.style.fontSize = (f - 0.5) * u + 'px';
     this._goalW = sp.clientWidth;
@@ -143,7 +156,9 @@ export class HUD {
   setActionHot(hot) { this.el.abtn.classList.toggle('hot', !!hot); }
   setRing(p) { this.el.ring.style.setProperty('--p', (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'); this.el.xr.style.setProperty('--p', (Math.max(0, Math.min(1, p)) * 100).toFixed(1) + '%'); }
   setXH(show, hot) { this.el.xh.hidden = !show; this.el.xh.classList.toggle('hot', !!hot); }
-  setRight(kind) { this.el.hint.hidden = kind !== 'hint'; this.el.cash.hidden = kind !== 'cash'; this.el.timer.hidden = kind !== 'timer'; }
+  setRight(kind) { this.el.cash.hidden = kind !== 'cash'; this.el.timer.hidden = kind !== 'timer'; }
+  /** Row 2 by phase: restoring shows the Hint button; the open park shows rating (+ rush) and the party meter. */
+  setRow2(park) { this.el.hint.hidden = park; this.el.rate.hidden = !park; this.el.party.hidden = !park; }
   /** Cash target; the pill counts up (or down) to it and bumps on every gain. */
   setCash(n) {
     if (this.cashT === null || RM) { this.cashS = n; this._showCash(); }
@@ -167,11 +182,30 @@ export class HUD {
     if (cel !== this._cele) { this._cele = cel; if (cel) this._showBig(cel.text); else this.el.toast.hidden = true; }
     this._renderRows(r.lines);
   }
+  /** Party meter 0..1 in the rating row; `on` plays the Carnival Party edge shimmer. */
+  setParty(frac, on, show = true) {
+    const P = this.el.party; P.hidden = !show; this.el.partyb.style.width = (Math.max(0, Math.min(1, frac)) * 100).toFixed(1) + '%';
+    P.classList.toggle('full', frac >= 0.999 || !!on); if (this.el.partyfx.hidden === !!on) this.el.partyfx.hidden = !on;
+  }
+  /** Combo badge near the crosshair: x2..x9, a flame from x10; 0 hides it. */
+  combo(n) {
+    const c = this.el.combo; if (n < 2) { if (!c.hidden) c.hidden = true; return; }
+    c.hidden = false; c.classList.toggle('hot', n >= 10); this.el.combov.innerHTML = (n >= 10 ? ico('flame') : '') + 'x' + n;
+    c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  }
+  /** Distance pill beside the edge arrow ("14m"); `bright` when the hero turns toward the goal; null hides it. */
+  dist(x, y, text, bright) {
+    const d = this.el.dist; if (x === null) { if (!d.hidden) d.hidden = true; return; }
+    if (d.hidden) d.hidden = false; if (d.textContent !== text) d.textContent = text; d.classList.toggle('near', !!bright);
+    d.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+  }
+  /** Banner for a big moment (star milestone, VIP, party): rides the celebration queue. */
+  banner(text) { this.toast(text); }
   setTimer(s) { if (this.el.timerv.textContent !== s) this.el.timerv.textContent = s; }
   setRating(r) { this.el.ratev.textContent = r.toFixed(1); }
   setRush(text) { this.el.rush.hidden = !text; this.el.aura.hidden = !text; if (text) this.el.rushv.textContent = text; }
   showRow2(on) { this.el.row2.hidden = !on; }
-  showSide(on) { const s = this.el.side; if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); } s.hidden = !on; }
+  showSide(on) { const s = this.el.side; if (on && s.hidden) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); } s.hidden = !on; this.ui.classList.toggle('sideon', !!on); }
   setNightBtn(isNight) { const b = this.el.night; b.querySelector('.ico').outerHTML = ico(isNight ? 'day' : 'night'); b.querySelector('.lbl').setAttribute('data-t', isNight ? 'b_day' : 'b_night'); b.querySelector('.lbl').textContent = t(isNight ? 'b_day' : 'b_night'); }
   setBadge(el, on) { el.classList.toggle('badge', !!on); }
 
@@ -242,7 +276,7 @@ export class HUD {
 
   /** Paint palette: colours [{hex, key}], selected index, unlock gold. */
   palette(cols, sel, onPick) {
-    const p = this.el.pal; p.innerHTML = '';
+    const p = this.el.pal; this.clearScope('pal'); p.innerHTML = '';
     cols.forEach((c, i) => {
       const b = document.createElement('button'); b.className = 'sw' + (i === sel ? ' on' : ''); b.style.background = c.hex; b.setAttribute('aria-label', t(c.key));
       const w = document.createElement('div'); w.style.display = 'flex'; w.style.flexDirection = 'column'; w.style.alignItems = 'center'; w.style.gap = 'calc(var(--u)*2)';
@@ -253,14 +287,16 @@ export class HUD {
   showPalette(on) { if (this.el.pal.hidden === !on) return; this.el.pal.hidden = !on; if (this.onPalette) this.onPalette(on); }
 
   /** Spotlight tutorial step at screen point (x, y) with radius r (px); null hides it. Skip is bound once. */
-  ftue(step, x, y, r, text, idx, total, onSkip, glyph = '', icon = '') {
+  ftue(step, x, y, r, text, idx, total, onSkip, glyph = '', icon = '', reward = 0) {
     const f = this.el.ftue;
     if (!step) { f.hidden = true; return; }
     if (f.dataset.g !== glyph) f.dataset.g = glyph; // 'drag' | 'swipe': an animated hand inside the ring shows the gesture
     const hs = x < (this.ui.clientWidth || 360) / 2 ? 'r' : 'l'; if (f.dataset.hs !== hs) f.dataset.hs = hs; // tap/hold hand comes in from the open side, never over the button's label
     f.hidden = false; f.style.setProperty('--fx', x + 'px'); f.style.setProperty('--fy', y + 'px'); f.style.setProperty('--fr', r + 'px');
     if (this.el.ftx.textContent !== text) { this.el.ftx.textContent = text; this.el.fico.innerHTML = icon ? ico(icon) : ''; const c = f.querySelector('.card'); c.classList.remove('fin'); void c.offsetWidth; c.classList.add('fin'); }
-    this.el.fst.textContent = `${idx}/${total}`; this.el.fpb.style.width = ((idx - 1) / total * 100).toFixed(1) + '%';
+    const bt = t('ftue_step', { n: idx, t: total }); if (this.el.fbadge.textContent !== bt) this.el.fbadge.textContent = bt;
+    this.el.frew.hidden = !reward; if (reward) this.el.frew.textContent = '+$' + reward;
+    this.el.fpb.style.width = ((idx - 1) / total * 100).toFixed(1) + '%';
     this._fx = x; this._fy = y;
     if (!this._skipBound) { this._skipBound = true; this.tap(this.el.fskip, () => onSkip()); }
   }
@@ -274,22 +310,25 @@ export class HUD {
   }
   /** Bottom sub-buttons above the action button [{icon, key, fn, id}]. */
   subButtons(list) {
-    const s = this.el.sub; s.innerHTML = ''; s.hidden = !list || !list.length; this.el.act.hidden = this.el.abtn.hidden && s.hidden; if (!list) return;
+    const s = this.el.sub; this.clearScope('sub'); s.innerHTML = ''; s.hidden = !list || !list.length; this.el.act.hidden = this.el.abtn.hidden && s.hidden; if (!list) return;
     for (const b of list) { const el = document.createElement('button'); el.className = 'hb'; el.innerHTML = ico(b.icon) + `<span class="lbl">${t(b.key)}</span>`; s.appendChild(el); this.tap(el, b.fn); }
   }
 
   /** A modal sheet; body(el) fills it. Returns close(). */
-  modal(titleKey, body, onClose) {
+  modal(titleKey, body, onClose, opts = {}) {
     this.closeModal();
     const bg = document.createElement('div'); bg.className = 'mbg';
-    bg.innerHTML = `<div class="modal" role="dialog"><div class="mhead"><div class="mtitle">${t(titleKey)}</div><button class="cbtn" id="m-close">${ico('close')}<span class="lbl">${t('b_close')}</span></button></div><div class="mbody" style="display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0"></div></div>`;
+    const cash = opts.cash !== undefined ? `<div class="pill cash mcash">${ico('coin')}<span class="lbl num" id="m-cash">${fmtCash(opts.cash)}</span></div>` : '';
+    bg.innerHTML = `<div class="modal" role="dialog"><div class="mhead"><div class="mtitle">${t(titleKey)}</div>${cash}<button class="cbtn" id="m-close">${ico('close')}<span class="lbl">${t('b_close')}</span></button></div><div class="mbody"></div></div>`;
     this.ui.appendChild(bg); this.modalEl = bg; this.modalClose = onClose; this.ui.classList.add('mopen');
     body(bg.querySelector('.mbody'));
     this.tap(bg.querySelector('#m-close'), () => this.closeModal());
     this.outside(bg, bg.querySelector('.modal'), () => this.closeModal());
     return () => this.closeModal();
   }
-  closeModal() { if (this.modalEl) { this._fadeOut(this.modalEl); this.modalEl = null; this.ui.classList.remove('mopen'); const f = this.modalClose; this.modalClose = null; if (f) f(); } }
+  /** Updates the cash badge in an open sheet's header. */
+  setModalCash(n) { const c = this.modalEl && this.modalEl.querySelector('#m-cash'); if (c) c.textContent = fmtCash(n); }
+  closeModal() { this.clearScope('modal'); if (this.modalEl) { this._fadeOut(this.modalEl); this.modalEl = null; this.ui.classList.remove('mopen'); const f = this.modalClose; this.modalClose = null; if (f) f(); } }
   /**
    * Tap outside a panel closes it. It closes on the press (so a finger whose lift never comes still closes it), and
    * that same finger's lift and click are then swallowed, so nothing under the panel fires from the same tap. A new
@@ -313,6 +352,6 @@ export class HUD {
     bg.classList.add('out'); setTimeout(() => bg.remove(), RM ? 0 : 200);
   }
   get modalOpen() { return !!this.modalEl; }
-  dispose() { this.disposed = true; cancelAnimationFrame(this.raf); for (const f of this.offs) f(); this.ui.innerHTML = ''; }
+  dispose() { this.disposed = true; cancelAnimationFrame(this.raf); for (const f of this.offs) f(); for (const sc of ['modal', 'pal', 'sub', 'bar', 'pol']) this.clearScope(sc); this.ui.innerHTML = ''; }
 }
 export { fmtCash };

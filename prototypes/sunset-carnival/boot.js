@@ -19,7 +19,7 @@
     if (wait) fire();
     block = null;
     if (e.pointerType !== 'touch') return;
-    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el || el.closest('[data-hold]')) return; // a hold control (the action button) acts on the press itself, never a synthetic click
     wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
   }, true);
   const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };

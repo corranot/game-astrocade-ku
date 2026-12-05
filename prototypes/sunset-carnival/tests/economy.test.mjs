@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { newEconomy, buyUpgrade, buyDecor, upgradeCost, rating, ticketFee, guestCap, earn, liangBarsky, firstBlock, detour, TOTAL_UPGRADE_COST, MAX_LEVEL, offlineEarnings, coasterSpeed, DECOR, MAX_DECOR, START_CASH } from '../economy.js';
 
 test('catalogue and upgrade sink match the design', () => {
-  assert.equal(DECOR.length, 10); assert.equal(TOTAL_UPGRADE_COST, 3650); assert.equal(START_CASH, 400);
+  assert.equal(DECOR.length, 10); assert.equal(TOTAL_UPGRADE_COST, 3650); assert.equal(START_CASH, 100);
   assert.deepEqual(DECOR.map((d) => d.price), [45, 35, 60, 90, 75, 40, 30, 110, 140, 120]);
 });
 test('upgrades cost, level and max out', () => {
@@ -16,7 +16,7 @@ test('upgrades cost, level and max out', () => {
 });
 test('decor purchase respects cash and the cap; rating grows and clamps', () => {
   const e = newEconomy(), list = [];
-  assert.ok(buyDecor(e, list, 'bench').ok); assert.equal(e.cash, 365);
+  assert.ok(buyDecor(e, list, 'bench').ok); assert.equal(e.cash, START_CASH - 35);
   assert.equal(buyDecor(e, list, 'nope').ok, false);
   const full = new Array(MAX_DECOR).fill({ t: 'bench' }); assert.equal(buyDecor(e, full, 'bench').reason, 'full');
   assert.equal(rating([], newEconomy()), 2);
