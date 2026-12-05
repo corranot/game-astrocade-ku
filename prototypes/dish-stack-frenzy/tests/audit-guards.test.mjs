@@ -118,3 +118,49 @@ test('BGM: asset bgm_cozy_kitchen in the asset map; no procedural music schedule
 test('README lists 8 languages', () => {
   assert.ok(/8 languages/.test(src('README.upload.md')) && /French/.test(src('README.upload.md')));
 });
+
+// ---- 5 Dec patch: BGM never warped, no navigator.vibrate, low-tier CSS, clean reset, away recovery ----
+const uploadFiles = () => fs.readdirSync(dir).filter((f) => /\.(js|mjs|html)$/.test(f));
+
+test('BGM keeps tempo and pitch at 1.0 through Sparkle Fever (owner rule)', async () => {
+  const { SoundEngine } = await import('../dsf-audio.js');
+  const a = new SoundEngine();
+  const param = { value: 1, setTargetAtTime(v) { this.value = v; }, setValueAtTime(v) { this.value = v; }, linearRampToValueAtTime(v) { this.value = v; } };
+  a.ctx = { currentTime: 0 }; a.bgmSrc = { playbackRate: param }; a.bgmEl = { playbackRate: 1 };
+  for (const on of [true, false, true]) { a.setFever(on); assert.equal(param.value, 1, `bgmSrc rate with fever ${on}`); assert.equal(a.bgmEl.playbackRate, 1, `bgmEl rate with fever ${on}`); }
+  const c = code('dsf-audio.js');
+  assert.ok(!/FEVER_RATE/.test(c), 'no fever rate constant');
+  assert.ok(!/bgm(Src|El)\.playbackRate\s*(\.\w+\s*)?(=|\.set|\(|\.linear)/.test(c.replace(/s\.playbackRate\.value = 1;/, '')), 'no playbackRate write on the BGM after it starts');
+  assert.ok(/if \(!this\.hidden\)[^\n]*el\.play\(\)/.test(c), 'the <audio> fallback plays only while visible');
+  assert.ok(/this\.duckT <= 0 && this\.bgmGain && this\.ctx/.test(c), 'duck restore reads ctx only when it exists');
+});
+
+test('upload set has zero navigator.vibrate (device features only through lib)', () => {
+  for (const f of uploadFiles()) assert.ok(!/navigator\s*\.\s*vibrate|\.vibrate\s*\(/.test(src(f)), f);
+});
+
+test('low tier CSS: no doubled .lite .lite selector (it never matches)', () => {
+  assert.ok(!/\.lite\s+\.lite\b/.test(src('index.html')));
+  assert.ok(/\.lite \.big-btn\.brag[,{]/.test(src('index.html')), 'the Share button stops animating on the low tier');
+});
+
+test('resetProgress clears session leftovers and starts one shift; a press clears a stuck away flag', () => {
+  const g = code('game.js');
+  const body = g.slice(g.indexOf('resetProgress() {'), g.indexOf('  toggleMute() {'));
+  for (const k of ['this.metaSeen.clear()', 'this.pendingShare = null', 'this.pendingSheet = null', 'this.shareAskAt = -1e9', 'this.lgoal = null', "this.chefLine = ''", 'this.pendingBanner = null', 'this.toastQ.length = 0', 'this.toastT = 0', 'this.toastOut = 0', 'this.cnt = {}']) assert.ok(body.includes(k), k);
+  assert.ok(body.includes('this.switchKitchen(1, false, true)'), 'kitchen switch carries first = true');
+  assert.ok(!/newShift\(/.test(body), 'no second newShift in resetProgress');
+  assert.ok(/switchKitchen\(id, fx = true, first = false\)[\s\S]{0,700}this\.newShift\(first\)/.test(g), 'switchKitchen starts the shift once with first');
+  const down = g.slice(g.indexOf('  onDown(e) {'), g.indexOf('  onDown(e) {') + 700);
+  assert.ok(/if \(this\.away && !\(typeof document !== 'undefined' && document\.hidden\)\) this\.away = false/.test(down), 'onDown recovers away');
+  const wrap = g.slice(g.indexOf("} else if (end === 'wrap') {"), g.indexOf("} else if (end === 'wrap') {") + 200);
+  assert.ok(wrap.includes('this.rumble(false)'), 'wrap stops the rumble');
+});
+
+test('haptics: wrap trip upgrade and dish sets give success on buy and warning when short', () => {
+  const g = code('game.js');
+  const up = g.slice(g.indexOf("if (up) onTap(up"), g.indexOf("if (up) onTap(up") + 600);
+  assert.ok(/!can\) \{ this\.haptic\('warning'\)/.test(up) && /buyUpgrade\(this\.s, 'trips'\)\) \{ this\.haptic\('success'\)/.test(up), '#w-up');
+  const set = g.slice(g.indexOf("if (a === 'set') {"), g.indexOf("if (a === 'set') {") + 700);
+  assert.ok(/if \(r\) \{ this\.haptic\('success'\)/.test(set) && /else \{ this\.haptic\('warning'\)/.test(set), 'dish sets');
+});

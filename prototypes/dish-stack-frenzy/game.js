@@ -406,6 +406,7 @@ class DishStackApp {
       this.transT = this.cfg.shift.transitionSec;
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
     } else if (end === 'wrap') {
+      this.rumble(false); // the load is over: no wobble rumble under the wrap card
       this.wrapOpen = true; this.wrapT = this.cfg.shift.wrapAutoSec; this.panelAt = performance.now(); armPanelGuard(); this.parkToast(); this.chefLine = ''; this.pendingShare = null; this.wrapFresh = true; this.renderWrap(); this.wrapFresh = false; this.askChef();
       const wb = this.el && this.el.wrap.firstElementChild; if (wb) wb.classList.add('enter');
       this.bridge.submitScore(this.s.weeklyScore, (rk) => { this.rank = rk; }, true);
@@ -418,7 +419,8 @@ class DishStackApp {
     this.wrapOpen = false; this.renderWrap(); this.audio.ui(); this.newShift(false);
   }
 
-  switchKitchen(id, fx = true) {
+  /** Moves to kitchen id; first = the new shift is the very first one (a progress reset starts the tutorial). */
+  switchKitchen(id, fx = true, first = false) {
     if (!setKitchen(this.s, id)) return;
     for (const p of this.piles) if (p) for (const v of p) this.dishes.release(v);
     this.piles = [];
@@ -429,7 +431,7 @@ class DishStackApp {
     this.kitchen = new Kitchen(this.scene, id, this.quality);
     if (this.lambert) this.setLambert(true); // the new kitchen joins the current tier's materials
     this.shift = null; this.shiftNo = 0;
-    this.newShift(false);
+    this.newShift(first);
     this.buildLabels(); this.resize();
     if (fx) {
       const sw = this.el.sweep; sw.classList.remove('go'); void sw.offsetWidth; sw.classList.add('go');
@@ -791,6 +793,7 @@ class DishStackApp {
     this.flushTap(); // the previous press, still pending, was a tap
     this.gesture = null; this.lastInput = performance.now(); if (!this.ftue && this.el && !this.el.hand.hidden) this.el.hand.hidden = true;
     this.audio.unlock();
+    if (this.away && !(typeof document !== 'undefined' && document.hidden)) this.away = false; // a blur with no focus back (app WebView)
     if (this.modal || this.wrapOpen) return;
     if (e.target && e.target.closest && e.target.closest('button,.modal,.modal-bg')) return;
     const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
@@ -1188,8 +1191,11 @@ class DishStackApp {
     this.s = createState(); this.s.lang = lang; ensureDaily(this.s, Date.now()); rollWeek(this.s, Date.now());
     this.rank = null; this.audio.setMuted(false); this.mods = playerMods(this.s, this.cfg);
     if (this.s.equippedSet !== prevSet) this.dishes.setSet(this.s.equippedSet);
-    this.switchKitchen(1, false); // fresh kitchen: shelves and piles cleared
-    this.shiftNo = 0; this.newShift(true); // first-ever shift: the tutorial starts
+    // session leftovers of the old run: sheets, share asks, goals, toasts and counters
+    if (this.metaSeen) this.metaSeen.clear();
+    this.pendingShare = null; this.pendingSheet = null; this.shareAskAt = -1e9; this.lgoal = null; this.chefLine = ''; this.pendingBanner = null;
+    this.toastQ.length = 0; this.toastT = 0; this.toastOut = 0; if (this.el) this.el.toast.hidden = true; this.cnt = {};
+    this.switchKitchen(1, false, true); // fresh kitchen and the first-ever shift (one newShift): the tutorial starts
     this.bridge.reset(this.s);
   }
 
@@ -1492,7 +1498,7 @@ class DishStackApp {
     onTap(this.el.wrap.querySelector('#w-next'), () => this.nextLoad());
     this.outside(this.el.wrap, () => this.nextLoad());
     const up = this.el.wrap.querySelector('#w-up');
-    if (up) onTap(up, () => { if (!can) { this.toast(T('wrapEarn', { n: fmt(tripC - this.s.coins) })); this.audio.kit('error', 0.2); return; } if (buyUpgrade(this.s, 'trips')) { this.mods = playerMods(this.s, this.cfg); this.audio.arpeggio(); this.toast(T('upgraded', { u: T('up_trips'), n: this.s.upgrades.trips }), 'cool'); this.save(); } this.renderWrap(); });
+    if (up) onTap(up, () => { if (!can) { this.haptic('warning'); this.toast(T('wrapEarn', { n: fmt(tripC - this.s.coins) })); this.audio.kit('error', 0.2); return; } if (buyUpgrade(this.s, 'trips')) { this.haptic('success'); this.mods = playerMods(this.s, this.cfg); this.audio.arpeggio(); this.toast(T('upgraded', { u: T('up_trips'), n: this.s.upgrades.trips }), 'cool'); this.save(); } this.renderWrap(); });
     onTap(this.el.wrap.querySelector('#w-share'), () => this.share());
   }
 
@@ -1772,8 +1778,8 @@ class DishStackApp {
     }
     if (a === 'set') {
       const r = buyOrEquipSet(s, v);
-      if (r) { this.dishes.setSet(s.equippedSet); this.mods = playerMods(s, this.cfg); this.audio.arpeggio(); this.toast(T('setOn', { s: T('set_' + v) }), 'cool'); this.save(); for (const vv of this.views) if (vv) this.vfx.glintAt(vv.x, vv.y + 0.1, vv.z, 0.4); }
-      else { const st = SETS.find((x) => x.id === v); this.toast(T('needCoins', { n: fmt(st.cost - s.coins) })); }
+      if (r) { this.haptic('success'); this.dishes.setSet(s.equippedSet); this.mods = playerMods(s, this.cfg); this.audio.arpeggio(); this.toast(T('setOn', { s: T('set_' + v) }), 'cool'); this.save(); for (const vv of this.views) if (vv) this.vfx.glintAt(vv.x, vv.y + 0.1, vv.z, 0.4); }
+      else { this.haptic('warning'); const st = SETS.find((x) => x.id === v); this.toast(T('needCoins', { n: fmt(st.cost - s.coins) })); }
       this.renderModal(); return;
     }
     if (a === 'claim') {

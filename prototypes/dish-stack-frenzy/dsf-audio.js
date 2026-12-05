@@ -1,12 +1,12 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Web Audio for Dish Stack Frenzy: the background track (asset bgm_cozy_kitchen, a seamless bossa nova loop, a little
-// faster in Sparkle Fever) plus synthesized ceramic foley: pentatonic stack clinks, whoosh, cabinet latch, wobble
+// Web Audio for Dish Stack Frenzy: the background track (asset bgm_cozy_kitchen, a seamless bossa nova loop, always at
+// normal speed and pitch) plus synthesized ceramic foley: pentatonic stack clinks, whoosh, cabinet latch, wobble
 // rattle, soft-spill boing, shift-clear arpeggio and coin cascade. Starts on the first pointerdown (autoplay rule).
 
 import { SFX_PRESETS, zzfxSamples } from './audio-synth.js';
 
 const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
-const BGM_ID = 'bgm_cozy_kitchen', BGM_GAIN = 0.65, BGM_DUCK = 0.28, FEVER_RATE = 1.08;
+const BGM_ID = 'bgm_cozy_kitchen', BGM_GAIN = 0.65, BGM_DUCK = 0.28;
 
 export class SoundEngine {
   constructor() {
@@ -35,7 +35,7 @@ export class SoundEngine {
     const bytes = this.bgmBytes; this.bgmBytes = null;
     const ok = (buf) => {
       if (this.disposed || this.bgmSrc || !this.ctx) return;
-      const s = this.ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = this.fever ? FEVER_RATE : 1;
+      const s = this.ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = 1; // constant tempo and pitch, never warped
       s.connect(this.bgmGain); s.start(this.ctx.currentTime + 0.05); this.bgmSrc = s;
     };
     const bad = () => { this.bgmDecodeFailed = true; this.bgmFallback(); };
@@ -48,7 +48,7 @@ export class SoundEngine {
     try {
       const el = new Audio(); el.crossOrigin = 'anonymous'; el.loop = true; el.preload = 'auto'; el.src = this.bgmUrl;
       this.ctx.createMediaElementSource(el).connect(this.bgmGain); this.bgmEl = el;
-      const p = el.play(); if (p && p.catch) p.catch(() => {});
+      if (!this.hidden) { const p = el.play(); if (p && p.catch) p.catch(() => {}); }
     } catch (e) { this.bgmEl = null; }
   }
 
@@ -77,12 +77,8 @@ export class SoundEngine {
   }
 
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.05); }
-  /** Sparkle Fever plays the track a little faster (1.08x), eased in and out. */
-  setFever(on) {
-    this.fever = on;
-    if (this.bgmSrc && this.ctx) this.bgmSrc.playbackRate.setTargetAtTime(on ? FEVER_RATE : 1, this.ctx.currentTime, 0.25);
-    if (this.bgmEl) this.bgmEl.playbackRate = on ? FEVER_RATE : 1;
-  }
+  /** Notes Sparkle Fever; the track keeps its normal tempo and pitch (owner rule: never warp the BGM). */
+  setFever(on) { this.fever = !!on; }
   /** Silences everything while the page is hidden or loses focus (another app, a closed tab) and picks up on return. */
   setHidden(h) {
     this.hidden = h;
@@ -111,7 +107,7 @@ export class SoundEngine {
   /** Per-frame timers: the fanfare's music duck and the rattle cooldown. */
   update(dt) {
     if (this.rattleT > 0) this.rattleT -= dt;
-    if (this.duckT > 0) { this.duckT -= dt; if (this.duckT <= 0 && this.bgmGain) this.bgmGain.gain.setTargetAtTime(BGM_GAIN, this.ctx.currentTime, 0.2); }
+    if (this.duckT > 0) { this.duckT -= dt; if (this.duckT <= 0 && this.bgmGain && this.ctx) this.bgmGain.gain.setTargetAtTime(BGM_GAIN, this.ctx.currentTime, 0.2); }
   }
 
   ok() { return this.ctx && this.ctx.state === 'running'; }

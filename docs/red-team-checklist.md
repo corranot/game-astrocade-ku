@@ -216,3 +216,8 @@ Add a line (with its lesson number) every time review or red team finds somethin
   1.0 after a fanfare or duck; a sheet the player opens takes an immediate tap; the low tier boots at DPR <= 1.25 with
   one WebGL context (lesson 2026-12-05-dish-chips-bgm-lowgpu-audit, guards `tests/audit-guards.test.mjs`,
   `tests/audit-steps.js`).
+- The background music keeps tempo and pitch at 1.0 in every mode (Fever, boost, rush): no `playbackRate` write on the
+  BGM source or element after it starts. The upload set has zero `navigator.vibrate` (device features only through
+  `lib`). No doubled low-tier selector (`.lite .lite`). A progress reset clears session leftovers (pending share and
+  sheet, toast queue, goals, seen sheets) and starts exactly one shift; a press on a visible page clears a stuck
+  "away" flag (lesson 2026-12-05-dish-chips-bgm-lowgpu-audit, patch section).

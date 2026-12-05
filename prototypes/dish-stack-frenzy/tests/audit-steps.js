@@ -89,7 +89,18 @@ const init = () => {
     const duck = await A.ev(async () => { const a = window.__game.audio; a.fanfare(); await new Promise((r) => setTimeout(r, 500)); const low = a.bgmGain.gain.value; await new Promise((r) => setTimeout(r, 2600)); return { low, back: a.bgmGain.gain.value, m: a.music.gain.value }; });
     ok(duck.low < 0.4 && Math.abs(duck.back - 0.65) < 0.02 && duck.m === 1, `fanfare ducks the track (${duck.low.toFixed(2)}) and it returns to 0.65 (${duck.back.toFixed(3)}); music bus ${duck.m}`);
     const fv = await A.ev(async () => { const a = window.__game.audio; a.setFever(true); await new Promise((r) => setTimeout(r, 1500)); const on = a.bgmSrc.playbackRate.value; a.setFever(false); await new Promise((r) => setTimeout(r, 1500)); return { on, off: a.bgmSrc.playbackRate.value }; });
-    ok(fv.on > 1.07 && fv.off < 1.01, `Fever speeds the track to ${fv.on.toFixed(3)} and back to ${fv.off.toFixed(3)}`);
+    ok(fv.on === 1 && fv.off === 1, `Fever keeps the track at 1.0 tempo and pitch (on ${fv.on}, off ${fv.off})`);
+    // reset hygiene: one newShift, session leftovers gone
+    const rs = await A.ev(async () => {
+      const G = window.__game; G.pendingShare = 'best'; G.pendingSheet = 'kitchens'; G.metaSeen = new Set(['up']); G.toastQ.push({ msg: 'x', pri: 1, at: 0 }); G.lgoal = { done: false }; G.chefLine = 'hi'; G.cnt = { a: 1 };
+      let n = 0; const ns = G.newShift; G.newShift = function (...a) { n++; return ns.apply(this, a); };
+      G.resetArmed = true; G.resetProgress(); G.newShift = ns; await new Promise((r) => setTimeout(r, 300));
+      return { n, ps: G.pendingShare, sh: G.pendingSheet, meta: G.metaSeen ? G.metaSeen.size : 0, q: G.toastQ.length, goal: G.lgoal, chef: G.chefLine, ftue: !!G.ftue };
+    });
+    ok(rs.n === 1 && rs.ps === null && rs.sh === null && rs.meta === 0 && rs.q === 0 && !rs.chef && rs.ftue, 'reset: one newShift, no leftover share/sheet/toasts/goal, tutorial on ' + JSON.stringify(rs));
+    // a window blur with no focus back (Android WebView) must not leave the game "away" after the next press
+    await A.ev(() => window.dispatchEvent(new Event('blur'))); await A.tap(180, 500); await A.wait(300);
+    ok((await A.ev(() => window.__game.away)) === false, 'a press on the visible page clears a stuck away flag');
     for (let r = 0; r < 2; r++) { await A.ev(() => { const G = window.__game; G.resetArmed = true; G.resetProgress(); }); await A.wait(2500); await A.tap(180, 120); await A.wait(800); }
     await A.ev(async () => { window.run('play'); await new Promise((r) => setTimeout(r, 2500)); const a = window.__game.audio; a.unlock(); a.bgmAsked = false; a.loadBgm(); await new Promise((r) => setTimeout(r, 1500)); });
     const b2 = await A.ev(() => ({ live: window.__bgmLive(), total: window.__bgm.length }));
