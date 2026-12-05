@@ -153,6 +153,8 @@ export class Props {
     if (!this.trailOn) { this.trail.visible = false; return; }
     this._tr = this._tr || {}; Object.assign(this._tr, { hx, hz, gx: goal.x, gz: goal.z, d });
   }
+  /** Brightens the breadcrumbs for ~0.8 s (goal pill tap). */
+  pulseTrail() { this.boost = 0.8; }
   /** Sky beacon pillar over p (null hides it). */
   setPillar(p) { this.pillar.visible = !!p; if (p) this.pillar.position.set(p.x, 0, p.z); }
 
@@ -210,7 +212,7 @@ export class Props {
         const px = R.hx + ux * dist, pz = R.hz + uz * dist; o.position.set(px, markerY(px, pz), pz); o.rotation.set(0, yaw, 0); o.scale.setScalar(0.55 + 0.6 * a); o.updateMatrix();
         this.trail.setMatrixAt(i, o.matrix);
       }
-      this.trail.instanceMatrix.needsUpdate = true; this.trail.visible = true; this.trail.material.opacity = 0.55 + 0.3 * Math.sin(t * 5);
+      this.trail.instanceMatrix.needsUpdate = true; this.trail.visible = true; this.boost = Math.max(0, (this.boost || 0) - dt); this.trail.material.opacity = Math.min(1, 0.55 + 0.3 * Math.sin(t * 5) + this.boost * 0.6);
     }
     if (this.pillar.visible) this.pillar.material.uniforms.uTime.value = t;
   }

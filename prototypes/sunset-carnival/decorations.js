@@ -119,7 +119,7 @@ export class Decorations {
     this.ghost = new T.Mesh(new T.BufferGeometry(), this.ghostMat); this.ghost.visible = false; this.ghost.renderOrder = 4; scene.add(this.ghost);
     const rg = new T.RingGeometry(0.9, 1.0, 40); rg.rotateX(-Math.PI / 2);
     this.ghostRing = new T.Mesh(rg, new T.MeshBasicMaterial({ color: 0x5aff8a, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); this.ghostRing.material.userData.noUnify = true; this.ghostRing.visible = false; scene.add(this.ghostRing);
-    this.ghostType = null;
+    this.ghostType = null; this._proto = new Map();
   }
 
   /** Rebuilds the merged decor batch from the save list [{t, x, z, r, c}]. */
@@ -129,13 +129,29 @@ export class Decorations {
     if (!list.length) return;
     const b = new Builder();
     for (const d of list) {
-      const sub = new Builder(); build(sub, d.t, d.c);
-      const m = M(d.x, 0.09, d.z, 0, d.r || 0, 0); // flush on top of deck (0.068) and stone plaza (0.09), matching the placement ghost
-      for (const [key, geos] of sub.parts) { if (!b.parts.has(key)) b.parts.set(key, []); for (const g of geos) { g.applyMatrix4(m); b.parts.get(key).push(g); } }
+      const parts = this._parts(d.t, d.c), m = M(d.x, 0.09, d.z, 0, d.r || 0, 0); // flush on top of deck (0.068) and stone plaza (0.09), matching the placement ghost
+      for (const [key, geos] of parts) { if (!b.parts.has(key)) b.parts.set(key, []); for (const g of geos) { const c = g.clone(); c.applyMatrix4(m); b.parts.get(key).push(c); } }
     }
     this.group = b.finish(this.matMap, { noCast: ['glow', 'water'] });
     this.group.traverse((o) => { if (o.isMesh && o.material === this.balloonMat) o.customDepthMaterial = this.balloonDepth; });
     this.scene.add(this.group);
+  }
+
+  /** Built parts of type t: untinted types are built once and cached (cloned per placement), so placing or undoing one
+   * piece never re-runs lathe / roundBox / sweep for the whole park. */
+  _parts(t, c) {
+    if (c) { const sub = new Builder(); build(sub, t, c); return sub.parts; }
+    let p = this._proto.get(t);
+    if (!p) { const sub = new Builder(); build(sub, t, null); p = sub.parts; this._proto.set(t, p); }
+    return p;
+  }
+  /** Frees the batch, the piece cache, the ghost and the own materials. */
+  dispose() {
+    if (this.group) { this.scene.remove(this.group); this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.group = null; }
+    for (const parts of this._proto.values()) for (const geos of parts.values()) for (const g of geos) g.dispose();
+    this._proto.clear();
+    this.ghost.geometry.dispose(); this.ghostRing.geometry.dispose();
+    for (const m of [this.ghostMat, this.ghostRing.material, this.balloonMat, this.balloonDepth, this.waterMat, this.lampMat]) m.dispose();
   }
 
   /** Shows the placement ghost of type t (null hides it). */

@@ -31,7 +31,7 @@ export class Audio {
       this._startBgm();
     } catch (e) { this.ctx = null; }
   }
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.02); if (this.bgmEl) this.bgmEl.muted = m; }
+  setMuted(m) { this.muted = m; if (m && this._crowd) this._crowd.g.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02); if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.02); if (this.bgmEl) this.bgmEl.muted = m; }
   suspend() { try { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); } catch (e) { /* closed */ } try { if (this.bgmEl) this.bgmEl.pause(); } catch (e) { /* gone */ } }
   resume() { try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) { /* closed */ } try { if (this.bgmEl && this.bgmEl.paused) { const p = this.bgmEl.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) { /* gone */ } }
 
@@ -153,6 +153,27 @@ export class Audio {
     if (name === 'weld') { L.osc.frequency.setTargetAtTime(110 + Math.random() * 30, t, 0.01); }
   }
 
+  /**
+   * Crowd murmur under the park (level 0..1 = guests / 16): looped noise through two band-passes (450 and 900 Hz),
+   * gain 0.025..0.055 with a slow swell. level 0 fades it out; mute silences it; suspend() pauses it with the context.
+   */
+  crowd(level) {
+    if (!this.ctx || this.disposed) return;
+    const c = this.ctx, t = c.currentTime, on = level > 0 && !this.muted;
+    if (on && !this._crowd) {
+      const src = c.createBufferSource(); src.buffer = this.noise; src.loop = true;
+      const g = c.createGain(); g.gain.value = 0.0001; g.connect(this.comp);
+      const sw = c.createGain(); sw.gain.value = 1; sw.connect(g);
+      const fs = [450, 900].map((fc) => { const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fc; f.Q.value = 1.4; src.connect(f); f.connect(sw); return f; });
+      const lfo = c.createOscillator(); lfo.frequency.value = 0.11; const lg = c.createGain(); lg.gain.value = 0.25; lfo.connect(lg); lg.connect(sw.gain); // slow swell
+      src.start(); lfo.start(); this._crowd = { src, g, sw, fs, lfo, lg };
+    }
+    const C = this._crowd; if (!C) return;
+    const k = Math.max(0, Math.min(1, level));
+    C.g.gain.setTargetAtTime(on ? 0.025 + 0.03 * k : 0.0001, t, 0.6);
+  }
+  _crowdOff() { const C = this._crowd; if (!C) return; this._crowd = null; try { C.src.stop(); C.lfo.stop(); for (const n of [C.src, C.g, C.sw, C.lfo, C.lg, ...C.fs]) n.disconnect(); } catch (e) { /* stopped */ } }
+
   /** Park power: the music lifts from soft to full (level only; tempo and pitch stay as recorded). */
   music(on) {
     this.musicOn = !!on;
@@ -162,6 +183,7 @@ export class Audio {
   dispose() {
     this.disposed = true;
     for (const k of Object.keys(this.loops)) this.loop(k, false);
+    this._crowdOff();
     try { if (this.bgmSrc) { this.bgmSrc.stop(); this.bgmSrc.disconnect(); } } catch (e) { /* stopped */ }
     try { if (this.bgmEl) { this.bgmEl.pause(); this.bgmEl.removeAttribute('src'); this.bgmEl.load(); } if (this.bgmElSrc) this.bgmElSrc.disconnect(); } catch (e) { /* gone */ }
     this.bgmSrc = null; this.bgmEl = null; this.bgmElSrc = null; this.bgmBuf = null; this.bgmBytes = null;

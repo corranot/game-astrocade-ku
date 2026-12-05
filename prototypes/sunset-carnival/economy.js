@@ -51,7 +51,7 @@ export function buyDecor(eco, decorList, id) {
 export function rating(decorList, eco) {
   const unique = new Set(decorList.map((d) => d.t)).size;
   const lv = UPGRADE_IDS.reduce((a, k) => a + (eco.up[k] | 0), 0);
-  const r = 2 + decorList.length * 0.2 + unique * 0.35 + lv * 0.18; // a restored, open park starts at 2 stars
+  const r = 2 + decorList.length * 0.12 + unique * 0.22 + lv * 0.14; // a restored, open park starts at 2 stars
   return Math.round(Math.max(2, Math.min(5, r)) * 10) / 10;
 }
 
@@ -60,9 +60,14 @@ export function ticketFee(eco) { const v = eco.up.vip | 0; return v <= 3 ? [12, 
 /** Active guest cap 6 -> 20. */
 export function guestCap(eco, ratingStars = 1) { return Math.min(20, [6, 10, 15, 20][Math.min(3, eco.up.vip | 0)] + Math.floor((ratingStars - 2) * 0.5)); }
 /** Extra tip per coaster rider. */
-export function rideTip(eco) { return 4 + 8 * (eco.up.coaster | 0); }
+export function rideTip(eco) { const c = eco.up.coaster | 0; return 4 + 8 * c + (c >= 5 ? 10 : 0); } // Neon Rails (Lv5+) thrill bonus
 /** Coaster speed multiplier. */
 export function coasterSpeed(eco) { return 1 + 0.06 * Math.min(5, eco.up.coaster | 0); }
+/** Ride evolution tier: 0 base, 1 Neon Rainbow Rails (coaster Lv5+), 2 Golden Express (Lv8+). */
+export function coasterEvo(eco) { const c = eco.up.coaster | 0; return c >= 8 ? 2 : c >= 5 ? 1 : 0; }
+/** VIP Golden Starburst (VIP Lv5+): VIPs come more often and a high-five tips $100 more. */
+export function vipStar(eco) { return (eco.up.vip | 0) >= 5; }
+export function vipHiFive(eco) { return 75 + (vipStar(eco) ? 100 : 0); }
 /** Snack spend per stall visit. */
 export function snackSpend(eco) { return (eco.up.stalls | 0) ? 3 + 4 * eco.up.stalls : 0; }
 

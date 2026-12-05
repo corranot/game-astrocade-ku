@@ -29,6 +29,9 @@ const SNACKS = [{ id: 'popcorn', x: 6.7, z: -0.4 }, { id: 'candy', x: -8.9, z: 1
 const STROLL = [[-3, 8], [3, 9], [-2, 4], [2.5, 3.6], [-8, 2], [-13, 0.8], [8, 3], [9.5, 8], [-9, 13], [7.5, 13], [0, 6.5], [-4, -10.5], [6.5, -9], [8.5, -4]];
 const GATE_IN = [0, 17.5], GATE = [0, 12.2], COASTER_Q = [10.6, 5.4], FERRIS_Q = [FERRIS.x, FERRIS.z + 3.0], CAROUSEL_Q = [CAROUSEL.x + 1.2, CAROUSEL.z + CAROUSEL.stage + 0.9];
 /** Emote atlas cells, 4 x 2 (col, row). */
+/** Placed decorations guests use, and the bench seat height in the world (plaza 0.09 + slats 0.45). */
+const DECOR_USE = { bench: 1, golden_fountain: 1, flower_arch: 1, cotton_cart: 1 };
+const BENCH_SEAT_Y = 0.54;
 export const EMOTES = { heart: [0, 0], star: [1, 0], coaster: [2, 0], popcorn: [3, 0], sparkle: [0, 1], party: [1, 1], wave: [2, 1], wow: [3, 1] };
 const EMO_T = 1.9, MAXE = 32;
 /** Carousel horses guests can ride (the two that start broken are welded first, so every horse works in tycoon). */
@@ -100,7 +103,7 @@ export function armPose(sd, up, clap, clapSw, seated, sw) {
 
 export class Visitors {
   constructor(scene, mats) {
-    const T = THREE; this.list = []; this.t = 0; this.boxes = LANDMARKS; this.onPay = null; this.onEmote = null; this.spawnT = 1; this.party = false; this._dt = 0.016;
+    const T = THREE; this.list = []; this.t = 0; this.boxes = LANDMARKS; this.decorList = []; this.onPay = null; this.onEmote = null; this.spawnT = 1; this.party = false; this._dt = 0.016;
     // each batch is one kit draw: the tinted keys take the guest's own shirt / skin / hair / pants colour, the rest
     // (eyes, brows, mouth, sneakers) keep their true colours
     const part = (fn, tint) => { const b = new Builder(); fn(b); b.kit(['skin', 'cloth', 'hair', 'eye', 'shoe'], tint); return b.geometry('kit'); };
@@ -225,10 +228,36 @@ export class Visitors {
     }
     path.push([x, z]); g.path = path;
   }
+  /** The placed decorations changed (load, place, move, sell, undo): guests heading to or using a piece that moved
+   * or is gone go back to idle at once, so nobody sits on a bench that is not there. */
+  decorChanged(list) {
+    this.decorList = list;
+    for (const g of this.list) if (g.dec && (list.indexOf(g.dec) < 0 || g.dec.x !== g.decX || g.dec.z !== g.decZ)) {
+      const wasSnack = g.state === 'toSnack' || g.state === 'snack';
+      g.dec = null; g.path.length = 0; g.state = 'idle'; g.wait = 0.2; if (wasSnack) g.hold = g.hold || null;
+    }
+  }
+  /** ~22% of choices: a placed bench (sit), golden fountain (wish coin), flower arch (pose) or candy cart (snack). */
+  _decorVisit(g) {
+    const pool = this.decorList.filter((d) => DECOR_USE[d.t] && (d.t !== 'bench' || this.list.filter((o) => o.dec === d).length < 2));
+    if (!pool.length || Math.random() > 0.22) return false;
+    const d = pool[(Math.random() * pool.length) | 0], fx = -Math.sin(d.r || 0), fz = -Math.cos(d.r || 0), rx = Math.cos(d.r || 0), rz = -Math.sin(d.r || 0);
+    g.dec = d; g.decX = d.x; g.decZ = d.z;
+    if (d.t === 'bench') { // walk to the front edge, then sit facing out along the bench's rotation
+      const slot = this.list.some((o) => o !== g && o.dec === d && o.slot === -1) ? 1 : -1; g.slot = slot;
+      g.state = 'toBench'; this._go(g, d.x + fx * 0.7 + rx * 0.35 * slot, d.z + fz * 0.7 + rz * 0.35 * slot);
+    } else if (d.t === 'golden_fountain') {
+      const a = Math.random() * Math.PI * 2; g.state = 'toFountain'; this._go(g, d.x + Math.sin(a) * 1.65, d.z + Math.cos(a) * 1.65);
+    } else if (d.t === 'flower_arch') {
+      const s = Math.random() < 0.5 ? 1 : -1; g.state = 'toArch'; this._go(g, d.x + fx * 1.0 * s, d.z + fz * 1.0 * s);
+    } else { g.snack = 'candy'; g.state = 'toSnack'; this._go(g, d.x + fx * 1.25, d.z + fz * 1.25); }
+    return true;
+  }
   _next(g) {
-    const r = Math.random();
+    const r = Math.random(); g.dec = null;
     if (g.todo <= 0) { g.state = 'exit'; this._go(g, GATE_IN[0], GATE_IN[1] + 1); return; }
     g.todo--;
+    if (this._decorVisit(g)) return;
     if (this.coasterOn && r < 0.28) { g.state = 'toCoaster'; this.emote(g, 'coaster'); this._go(g, COASTER_Q[0] + (Math.random() - 0.5) * 0.8, COASTER_Q[1] + (Math.random() - 0.5) * 2.4); }
     else if (this.ferrisOn && r < 0.46) { g.state = 'toFerris'; this._go(g, FERRIS_Q[0] + (Math.random() - 0.5) * 2, FERRIS_Q[1] + Math.random() * 0.8); }
     else if (this.carouselOn && r < 0.62) { g.state = 'toCarousel'; this._go(g, CAROUSEL_Q[0] + (Math.random() - 0.5) * 3, CAROUSEL_Q[1] + Math.random() * 0.6); }
@@ -297,7 +326,16 @@ export class Visitors {
         }
       }
       if (g.clap > 0 && g.state !== 'enter' && g.state !== 'exit' && !g.state.startsWith('queue')) continue;
-      if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) { if (g.state === 'snack') { if (this.onPay) this.onPay('snack', g); g.hold = g.snack; this.emote(g, g.snack === 'popcorn' ? 'popcorn' : 'heart'); } if (g.state === 'idle' || g.state === 'snack') this._next(g); } continue; }
+      if (g.wait > 0) {
+        g.wait -= dt;
+        if (g.state === 'wishF' && g.dec && !g.tossed && g.wait < 1.0) { g.tossed = true; this.emote(g, r() < 0.5 ? 'sparkle' : 'star'); if (this.onPay) this.onPay('fountain', g); }
+        if (g.wait <= 0) {
+          if (g.state === 'snack') { if (this.onPay) this.onPay('snack', g); g.hold = g.snack; this.emote(g, g.snack === 'popcorn' ? 'popcorn' : 'heart'); }
+          if (g.state === 'sitBench' && g.dec) { const d = g.dec; g.x = d.x - Math.sin(d.r || 0) * 0.7 + Math.cos(d.r || 0) * 0.35 * g.slot; g.z = d.z - Math.cos(d.r || 0) * 0.7 - Math.sin(d.r || 0) * 0.35 * g.slot; } // stand up in front of the bench
+          if (g.state === 'idle' || g.state === 'snack' || g.state === 'sitBench' || g.state === 'wishF' || g.state === 'poseArch') this._next(g);
+        }
+        continue;
+      }
       if (g.state === 'queueC' || g.state === 'queueF' || g.state === 'queueK') {
         // lively queue: bounce on the toes, the odd hop or clap, look up at the ride
         if (r() < dt * 0.12 && g.jump <= 0) g.jump = 0.5;
@@ -325,7 +363,14 @@ export class Visitors {
         else if (g.state === 'toCoaster') g.state = 'queueC';
         else if (g.state === 'toFerris') g.state = 'queueF';
         else if (g.state === 'toCarousel') g.state = 'queueK';
-        else if (g.state === 'toSnack') { g.state = 'snack'; g.wait = 2.5 + r() * 1.5; g.yaw = g.snack === 'popcorn' ? -Math.PI / 2 : Math.PI / 2; }
+        else if (g.state === 'toSnack') { g.state = 'snack'; g.wait = 2.5 + r() * 1.5; g.yaw = g.dec ? Math.atan2(-(g.dec.x - g.x), -(g.dec.z - g.z)) : g.snack === 'popcorn' ? -Math.PI / 2 : Math.PI / 2; }
+        else if (g.state === 'toBench' && g.dec) { // sit: hips on the slats (seat top 0.45 m over the 0.09 plaza), facing out
+          const d = g.dec; g.state = 'sitBench'; g.wait = 4 + r() * 2; g.yaw = d.r || 0;
+          g.x = d.x - Math.sin(d.r || 0) * 0.08 + Math.cos(d.r || 0) * 0.35 * g.slot; g.z = d.z - Math.cos(d.r || 0) * 0.08 - Math.sin(d.r || 0) * 0.35 * g.slot;
+          this.emote(g, r() < 0.5 ? 'heart' : 'popcorn');
+        }
+        else if (g.state === 'toFountain' && g.dec) { g.state = 'wishF'; g.wait = 2.2; g.tossed = false; g.wave = 1.0; g.yaw = Math.atan2(-(g.dec.x - g.x), -(g.dec.z - g.z)); }
+        else if (g.state === 'toArch' && g.dec) { g.state = 'poseArch'; g.wait = 2.5 + r(); g.yaw = Math.atan2(-(g.dec.x - g.x), -(g.dec.z - g.z)) + Math.PI; g.clap = 1.0; g.jump = 0.5; this.emote(g, r() < 0.5 ? 'wow' : 'heart'); }
         else if (g.state === 'exit') { this._drop(g); this.list.splice(i, 1); this._retint(); continue; }
         else { g.state = 'idle'; g.wait = 1.5 + r() * 3; }
         continue;
@@ -407,7 +452,10 @@ export class Visitors {
         dance = this.party && !moving && !g.state.startsWith('queue') && g.state !== 'enter' ? 1 : 0;
         const bob = moving ? Math.abs(Math.sin(g.phase * (g.state === 'toCoaster' ? 9 : 7))) * 0.05 : g.state.startsWith('queue') ? Math.abs(Math.sin(t * 4 + g.phase)) * 0.03 : dance ? Math.abs(Math.sin(t * 6 + i)) * 0.1 : 0;
         const jl = g.jump > 0.5 ? 0.8 : 0.5, jy = g.jump > 0 ? Math.sin(Math.max(0, jl - g.jump) / jl * Math.PI) * 0.35 : 0;
-        q.setFromEuler(e.set(0, g.yaw + (dance ? Math.sin(t * 3 + i) * 0.5 : 0), 0)); v.set(g.x, groundY(g.x, g.z) + bob + jy, g.z); s.setScalar(g.s); R.compose(v, q, s); s.setScalar(1);
+        const onBench = g.state === 'sitBench' && g.wait > 0;
+        q.setFromEuler(e.set(0, g.yaw + (dance && !onBench ? Math.sin(t * 3 + i) * 0.5 : 0), 0));
+        v.set(g.x, onBench ? BENCH_SEAT_Y - 0.6 * g.s : groundY(g.x, g.z) + bob + jy, g.z); s.setScalar(g.s); R.compose(v, q, s); s.setScalar(1);
+        if (onBench) seated = true;
         g.moving = moving;
       }
       const upT = clap || armsUp || (dance && Math.sin(t * 3 + i) > 0) ? 1 : 0;
