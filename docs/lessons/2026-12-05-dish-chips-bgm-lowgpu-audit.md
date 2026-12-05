@@ -41,3 +41,18 @@ never called `lowGpu()`, so the second context hid from the test.
 screenshots; a commented-out call reads as working code in review. Run a node test that strips comments and asserts
 the live call exists. **Avoid:** arming a tap guard for panels the player opened; restoring a bus to a literal other
 than its default.
+
+## Patch, same day (draft after 01M929S5P9TQQV5XMMRQRAW1HX)
+
+**Owner feedback:** the Fever BGM speed-up (`playbackRate` 1.08 on an AudioBufferSource) also raised the pitch about
+1.3 semitones and sounded wrong. Rule for every game: the BGM stays at 1.0 tempo and pitch; modes show on the HUD, VFX
+and SFX. **Audit P1s:** a `navigator.vibrate` fallback was left in the kit haptic helper (platform guide: device features
+only through `lib`); a doubled `.lite .lite` selector never matched, so the Share button kept animating on the low tier;
+`resetProgress()` kept the old run's pending share, pending sheet, toast queue, seen sheets, goal, chef line and number
+counters, and started two shifts (`switchKitchen` then `newShift(true)`); a window `blur` with no `focus` back left
+`away` true, so the wobble rumble never came back. **P2:** the `<audio>` fallback could start while hidden; wrap trip
+upgrades and dish sets had no haptics.
+
+**Guards:** five node tests (all FAIL on #670, PASS now) and three browser checks in `tests/audit-steps.js` (Fever rate
+stays 1, reset runs one `newShift` with no leftovers, a press clears `away`). **Repeat:** scan the whole upload set for
+banned device calls, not one file. **Avoid:** using playback rate as a "speed-up" cue on music.

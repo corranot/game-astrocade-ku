@@ -41,14 +41,14 @@
   "shadows": false,
   "buf": 280800
  },
- "frames": 277,
+ "frames": 259,
  "mainThreadMs": {
-  "p50": 7.3,
-  "p95": 14.2,
-  "max": 290
+  "p50": 8.1,
+  "p95": 14.7,
+  "max": 336.5
  },
- "longTasks": 23,
- "softwareGlFps": 23,
+ "longTasks": 42,
+ "softwareGlFps": 21.6,
  "hitches": 0,
  "gpu": {
   "callsP95": 18,
@@ -63,30 +63,30 @@
  "reference": {
   "before": {
    "hitches": 0,
-   "p50": 9.4,
-   "p95": 21.2,
-   "max": 30.5
+   "p50": 9.2,
+   "p95": 17.8,
+   "max": 21.9
   },
   "after": {
    "hitches": 0,
-   "p50": 8.5,
-   "p95": 16.1,
-   "max": 25.8
+   "p50": 9.6,
+   "p95": 14.6,
+   "max": 34.4
   },
   "healthyP50": 8,
-  "hostSlowdown": 1.18
+  "hostSlowdown": 1.2
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 1919,
-  "firstFrameMs": 1919,
-  "ttiMs": 2272
+  "titleMs": 2139,
+  "firstFrameMs": 2139,
+  "ttiMs": 2490
  },
  "load": {
-  "kB": 318,
-  "titleMs": 540,
-  "firstFrameMs": 2711,
-  "ttiMs": 4161
+  "kB": 319,
+  "titleMs": 504,
+  "firstFrameMs": 2771,
+  "ttiMs": 3957
  },
  "verdictRaw": "PASS"
 }

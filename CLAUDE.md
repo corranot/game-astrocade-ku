@@ -360,6 +360,11 @@ auto-sync):
     real players, on instanced meshes. Background music is an Astrocade `generate_music` asset loaded through
     `lib.getAsset` after the first frame, as one gapless loop that never stacks on a reset. Lesson
     `docs/lessons/2026-12-05-skate-3p-camera-npc-bgm.md`.
+  - **Background music never changes tempo or pitch; no `navigator.vibrate` (Larisha, 5 Dec 2026, all games).** The
+    BGM plays at `playbackRate` 1.0 the whole game: Fever, boost, rush or any other moment never speeds it up or bends
+    its pitch (a 1.08x Fever rate sounded wrong to her on Dish). Show a mode with the HUD, effects and SFX instead.
+    Nothing in an upload set calls `navigator.vibrate`; haptics go only through `lib.haptics` (`get_game_dev_guide`).
+    Guards: Dish `tests/audit-guards.test.mjs`; lesson `docs/lessons/2026-12-05-dish-chips-bgm-lowgpu-audit.md`.
   - **State-driven HUD is proven to show; buses return to 1.0; guards only on self-opening panels (5 Dec 2026, Dish
     pre-release audit).** Every element that appears with game state (stack chips, badges) has a test that sees it
     visible in that state and hidden otherwise (a `setHidden` call stranded in a `//` comment passed every screenshot

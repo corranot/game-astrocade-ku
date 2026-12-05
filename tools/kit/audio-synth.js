@@ -268,20 +268,17 @@ export class StudioAudioEngine {
   }
 }
 
-/** Optional haptic hint: silent no-op on web/unsupported hosts (never requires device capabilities). Maps a hint
+/** Optional haptic hint: silent no-op on web/unsupported hosts (never requires device capabilities); device features
+ * only go through lib, never a browser vibration call. Maps a hint
  * (milestone, impact, tap) to an Astrocade preset and plays it through lib.haptics.play; only the valid presets
  * (tick, tap, thud, success, warning, error) ever reach the host. */
 export const HAPTIC_PRESETS = ['tick', 'tap', 'thud', 'success', 'warning', 'error'];
 export function triggerOptionalHaptic(kind = 'tap') {
   const preset = HAPTIC_PRESETS.includes(kind) ? kind : kind === 'milestone' ? 'success' : kind === 'impact' ? 'thud' : 'tap';
-  const pattern = preset === 'success' ? [18, 36, 28] : preset === 'thud' ? 18 : 10;
   try {
     if (typeof lib !== 'undefined' && lib.haptics && typeof lib.haptics.play === 'function') {
       lib.haptics.play(preset);
       return true;
-    }
-    if (globalThis.navigator && typeof globalThis.navigator.vibrate === 'function') {
-      return Boolean(globalThis.navigator.vibrate(pattern));
     }
   } catch {}
   return false;
