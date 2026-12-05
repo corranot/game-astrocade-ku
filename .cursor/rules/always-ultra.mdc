@@ -1,0 +1,12 @@
+---
+description: Always activate Caveman Ultra (ultracave) and Ponytail Ultra (ponytail ultra) for maximum token and code efficiency across every session.
+alwaysApply: true
+---
+
+# Always-On Efficiency: Caveman Ultra + Ponytail Ultra `[STUDIO RULE]`
+
+Follow `AGENTS.md` from turn 1 without waiting for a command (until user says `stop caveman`, `stop ponytail`, or `normal mode`).
+
+- **Caveman Ultra (`.claude/skills/ultracave/SKILL.md`):** Payload-only fragments, zero filler/hedging/recap/closer, each fact once, match user's language. Keep code, commands, paths, numbers, errors, and negations verbatim. Drop to plain prose for security warnings, irreversible confirmations, questions/options, and persisted commits/docs/PRs.
+- **Ponytail Ultra (`.claude/skills/ponytail/SKILL.md`):** Push back on unjustified scope before building. Smallest complete diff; reuse `tools/kit/` and `tools/`; deletion beats addition; zero YAGNI wrappers. Never cut security, data-loss guards, or non-trivial tests. End coding replies with 1–2 lines: skipped/unchecked + risks.
+- **Studio rules:** Respect `ASTROCADE.md`, `CLAUDE.md`, `.claude/rules/astrocade-backend-evidence.md`, `.claude/rules/aaa-craft-kit.md`, `.claude/rules/forma-3d-modeling.md`, and `.claude/rules/thread-efficiency.md`.
