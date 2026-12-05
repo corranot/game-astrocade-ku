@@ -143,23 +143,23 @@
   "joystick": {
    "verdict": "PASS",
    "why": "",
-   "secs": 516,
-   "at": "2026-12-04T21:40:09.459Z",
-   "commit": "b7cd349"
+   "secs": 348,
+   "at": "2026-12-05T00:19:55.712Z",
+   "commit": "1f1ef79"
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 33,
-   "at": "2026-12-04T21:03:35.881Z",
-   "commit": "b7cd349"
+   "secs": 25,
+   "at": "2026-12-05T00:20:20.987Z",
+   "commit": "1f1ef79"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 46,
-   "at": "2026-12-04T21:04:21.577Z",
-   "commit": "b7cd349"
+   "secs": 41,
+   "at": "2026-12-05T00:21:01.790Z",
+   "commit": "1f1ef79"
   },
   "findings": {
    "verdict": "FAIL",
@@ -171,16 +171,16 @@
   "guidance": {
    "verdict": "PASS",
    "why": "",
-   "secs": 33,
-   "at": "2026-12-04T21:05:28.600Z",
-   "commit": "b7cd349"
+   "secs": 31,
+   "at": "2026-12-05T00:21:33.511Z",
+   "commit": "1f1ef79"
   },
   "ghost": {
    "verdict": "PASS",
    "why": "",
-   "secs": 589,
-   "at": "2026-12-04T21:15:17.572Z",
-   "commit": "b7cd349"
+   "secs": 499,
+   "at": "2026-12-05T00:29:52.569Z",
+   "commit": "1f1ef79"
   },
   "visible": {
    "verdict": "PASS",
@@ -188,6 +188,13 @@
    "secs": 66,
    "at": "2026-12-04T21:16:23.513Z",
    "commit": "b7cd349"
+  },
+  "perf": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 67,
+   "at": "2026-12-05T00:39:14.187Z",
+   "commit": "1f1ef79"
   }
  }
 }
