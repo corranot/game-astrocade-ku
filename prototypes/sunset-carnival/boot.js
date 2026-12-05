@@ -5,7 +5,8 @@
 // or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
 // one, or another shim's) is dropped until a new press starts, so the button never fires twice. Installed once, first.
 (function () {
-  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  if (typeof window === 'undefined' || !window.addEventListener || window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const addEventListener = window.addEventListener.bind(window);
   const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
   let wait = null, block = null, firing = false, timer = 0;
   const fire = () => {
