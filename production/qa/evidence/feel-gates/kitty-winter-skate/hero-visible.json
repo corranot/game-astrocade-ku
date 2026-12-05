@@ -17,7 +17,7 @@
     -7
    ],
    "reached": true,
-   "minDist": 1.57,
+   "minDist": 0.01,
    "way": true
   },
   {
@@ -34,7 +34,7 @@
     -6
    ],
    "reached": true,
-   "minDist": 0.18,
+   "minDist": 1.32,
    "way": true
   },
   {
@@ -51,7 +51,7 @@
     -8
    ],
    "reached": true,
-   "minDist": 0.27,
+   "minDist": 1.05,
    "way": true
   },
   {
@@ -60,7 +60,7 @@
     -9
    ],
    "reached": true,
-   "minDist": 0.73,
+   "minDist": 0.44,
    "way": true
   },
   {
@@ -77,7 +77,7 @@
     -35
    ],
    "reached": true,
-   "minDist": 1,
+   "minDist": 1.31,
    "way": true
   },
   {
@@ -86,7 +86,7 @@
     -43
    ],
    "reached": true,
-   "minDist": 0.83,
+   "minDist": 1.05,
    "way": true
   },
   {
@@ -103,7 +103,7 @@
     -41
    ],
    "reached": true,
-   "minDist": 0.11,
+   "minDist": 0.59,
    "way": true
   },
   {
@@ -115,13 +115,13 @@
    "minDist": 0.65
   }
  ],
- "frames": 143,
- "visibleFrames": 143,
+ "frames": 141,
+ "visibleFrames": 141,
  "pen": [],
  "maxRoll": 0,
- "fov0": 58.03533982024345,
- "maxFovDelta": 1.33,
- "why": "visible 100% of 143 frames, 0 clips, roll 0 deg, fov +1.33 deg, 6/6 props reached",
+ "fov0": 58.026135950245276,
+ "maxFovDelta": 1.34,
+ "why": "visible 100% of 141 frames, 0 clips, roll 0 deg, fov +1.34 deg, 6/6 props reached",
  "visiblePct": 100,
  "errors": []
 }

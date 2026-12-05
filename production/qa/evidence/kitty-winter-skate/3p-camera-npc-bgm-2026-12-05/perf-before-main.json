@@ -1,0 +1,94 @@
+{
+ "game": "kitty-winter-skate",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "after": {
+  "firstPr": 1,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "frames": 196,
+ "mainThreadMs": {
+  "p50": 12.9,
+  "p95": 22.8,
+  "max": 32.9
+ },
+ "longTasks": 181,
+ "softwareGlFps": 16,
+ "hitches": 0,
+ "gpu": {
+  "callsP95": 28,
+  "trisP95": 103330,
+  "bufEnd": 280800
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "FAIL",
+ "why": [
+  "potato cold load: interactive at 6644 ms > 5000"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 10.8,
+   "p95": 18.5,
+   "max": 25.5
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 10.9,
+   "p95": 18.5,
+   "max": 25.8
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.36
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 1972,
+  "firstFrameMs": 1972,
+  "ttiMs": 2391
+ },
+ "load": {
+  "kB": 331,
+  "titleMs": 444,
+  "firstFrameMs": 4163,
+  "ttiMs": 6644
+ },
+ "verdictRaw": "PASS"
+}

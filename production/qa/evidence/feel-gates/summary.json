@@ -143,44 +143,44 @@
   "joystick": {
    "verdict": "PASS",
    "why": "",
-   "secs": 348,
-   "at": "2026-12-05T00:19:55.712Z",
-   "commit": "1f1ef79"
+   "secs": 326,
+   "at": "2026-12-05T02:28:07.778Z",
+   "commit": "9b8a1d1"
   },
   "panel": {
    "verdict": "PASS",
    "why": "",
-   "secs": 25,
-   "at": "2026-12-05T00:20:20.987Z",
-   "commit": "1f1ef79"
+   "secs": 26,
+   "at": "2026-12-05T02:28:33.540Z",
+   "commit": "9b8a1d1"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 41,
-   "at": "2026-12-05T00:21:01.790Z",
-   "commit": "1f1ef79"
+   "secs": 42,
+   "at": "2026-12-05T02:29:15.571Z",
+   "commit": "9b8a1d1"
   },
   "findings": {
-   "verdict": "FAIL",
-   "why": "coast: hero still moving 800 ms after the thumb lifted (limit 600 ms; 2.18 units after the lift vs 17.59 during the 1.2 s hold)",
-   "secs": 35,
-   "at": "2026-12-04T21:20:27.724Z",
-   "commit": "b7cd349"
+   "verdict": "PASS",
+   "why": "",
+   "secs": 31,
+   "at": "2026-12-05T02:38:37.047Z",
+   "commit": "9b8a1d1"
   },
   "guidance": {
    "verdict": "PASS",
    "why": "",
-   "secs": 31,
-   "at": "2026-12-05T00:21:33.511Z",
-   "commit": "1f1ef79"
+   "secs": 32,
+   "at": "2026-12-05T02:29:47.553Z",
+   "commit": "9b8a1d1"
   },
   "ghost": {
    "verdict": "PASS",
    "why": "",
-   "secs": 499,
-   "at": "2026-12-05T00:29:52.569Z",
-   "commit": "1f1ef79"
+   "secs": 498,
+   "at": "2026-12-05T02:38:06.248Z",
+   "commit": "9b8a1d1"
   },
   "visible": {
    "verdict": "PASS",
@@ -190,11 +190,11 @@
    "commit": "b7cd349"
   },
   "perf": {
-   "verdict": "PASS",
-   "why": "",
+   "verdict": "FAIL",
+   "why": "potato cold load: interactive at 5371 ms > 5000",
    "secs": 67,
-   "at": "2026-12-05T00:39:14.187Z",
-   "commit": "1f1ef79"
+   "at": "2026-12-05T02:41:31.862Z",
+   "commit": "895c661"
   }
  }
 }
