@@ -2839,3 +2839,73 @@ framing fix is checked on the views a player ends up in (after walking, after a 
     - A tier reduction must never drop gameplay objects or collision. Filter by role, not by list order.
 
     **Guard:** red-team checklist line "no discard on ground + lowGpu() detection"; CLAUDE.md "Always sharp" rule updated.
+
+309. **One-way DPR, shadows never toggled, recorded BGM after the first frame** (Sunset Carnival, 05 Dec 2026).
+    *Broke:* the adaptive quality stepped DPR down and up mid-play (a visible blur) and switched shadows off mid-play (every
+    lit shader recompiled, a long hitch); the tier ignored the GPU, so an 8-core budget phone booted mid tier with MSAA;
+    destroy() freed geometry only (materials, textures, PMREM env and the module-level `KIT_MATS` list grew on every
+    run()); the share card was 600x900 with the caption inside the PLAY band; boot-fail retry called `location.reload()`
+    (dead in the sandbox); delayed `setTimeout` callbacks could land on a reset surface. *Worked:* tier from
+    `WEBGL_debug_renderer_info` before the first compile (low DPR 1.0, mid 1.5, high 2.0), one emergency DPR step after 4 s
+    under 28 FPS, slow frames shed bloom, then shadow refresh (every 4th, then 6th frame), then ambient motes; full GPU
+    disposal walk plus `clearKitMats()`; 720x1080 card with the band y 940-1041 clear and a no-image share retry; in-place
+    retry and WebGL context-loss recovery; a `later()` helper with a generation counter; held tools rumble through
+    `lib.haptics.start` (refreshed every 4 s, stopped on release, panel, hide); the calliope synth replaced by the
+    `generate_music` loop fetched after the first frame at `playbackRate` 1. *Rule:* a mid-play quality step never touches
+    `shadowMap.enabled`/`castShadow`; any delayed callback in a game goes through a generation-guarded helper.
+
+310. Sunset Carnival round 2: a HUD grid change broke the goal pill (5 Dec 2026)
+
+    - **What broke:** adding a third column to the top HUD row (`.top`, `.row2`) for the round-2 combo/party chips let the
+    cash pill take the free space; the goal pill was clipped and overlapped in 14 language x size cases, and the
+    "Hint" label was clipped in Indonesian.
+    - **Root cause:** fixed columns sized in px next to a `1fr` middle column with no `minmax(0, 1fr)`, so long words
+    pushed the grid wider than the screen.
+    - **What worked:** `minmax(0,1fr)` for the goal column, `minmax(<fixed>, max-content)` for the cash side, then
+    `node tools/ui-lint.js` went from 14 FAIL to 0 FAIL / 0 WARN in 8 languages x 3 sizes.
+    - **Rule:** any HUD grid change runs ui-lint before the draft is saved (already the SATSET table row "HUD/CSS
+    layout"); a middle column that holds text is always `minmax(0, 1fr)`.
+    - **Also:** the upload-set scanner flags a variable named `ai` (banned upload word); name loop indexes `aIdx`.
+    - **Guard:** existing `tools/ui-lint.js` caught it (overlap + clip checks), no new check needed.
+
+311. Sunset Carnival round 3: 16 visual fixes (2026-12-05)
+
+    Draft 01M93EKNE96QJZDS24MBTNEM15 (private). Unit 70/70, ui-lint 0 FAIL 0 WARN, lint-game 0.
+
+    ## What broke
+    - After adopting live `game.js` from `pull_game`, the local boot showed "E4 no run": the upload set strips
+    `// dev:start ... // dev:end` blocks, so the `?local` lib stub and `window.__game` hook were gone.
+    - Ferris seat view: eye 0.43 m behind the front wall showed the roof bar and the tub over ~45% of the screen.
+
+    ## What worked
+    - Restoring the dev blocks from `origin/main` after adopting live files.
+    - Seat eye moved toward the open front window (local z 0.42): clear view with only a rim hint.
+    - Shared floor helpers (`markerY`, `groundY`) instead of per-object magic heights; `userData.noUnify` to keep
+    transparent ghost materials out of the low-tier vertex-colour merge; `#include <colorspace_fragment>` in every
+    custom ShaderMaterial; point sprites scaled with the drawing buffer (`uScale`, `uDpr`).
+
+    ## Rule
+    - After adopting files from `pull_game`, diff `dev:start` block counts against `origin/main` and restore them before
+    any local gate. Guard: `tests/round3.test.mjs` source checks; red-team line below.
+    - A seated/in-vehicle camera keeps its eye within ~0.25 m of the window it faces.
+
+312. Sunset Carnival round 4 "Supernova" (5 Dec 2026)
+
+    What broke and the guard for each:
+
+    - **Instanced meshes on the shared gloss material rendered black.** The kit `gloss` material reads vertex colours;
+    a plain `SphereGeometry`/`IcosahedronGeometry` has no `color` attribute, so balloons and golden litter drew
+    black. Fix: give every geometry drawn with a kit material a white `color` attribute. Guard: the round's shot
+    sheet (balloons, cleanup); red-team line "event meshes show their instance colour".
+    - **The neon rail sleeve was invisible except at its edges.** `sweep()` tubes wind inward, so a front-side additive
+    sleeve only showed its far inner wall, which the rail hides. Fix: `side: DoubleSide` on the sleeve. Guard:
+    on/off shot pair in the round's evidence.
+    - **"prototype" in a code comment failed the upload-set workflow-word scan.** Use "piece cache" or "template".
+    Guard: `tools/astrocade-upload-set.sh` (already FAILs; run it before the upload step, not after).
+    - **A refund toast printed "$$35".** `t_refund` already has `$` in the string; pass `fmtNum`, not `fmtCash`.
+    Guard: `tests/round4.test.mjs` formats the strings through `t()`.
+    - **Source guard regexes need care with `\s*` and lookaheads.** `/=\s*(?!1\b)/` matches `= 1` because `\s*` backs
+    off; use a character class (`[^1\s]`).
+
+    Repeat on the next game: new per-event meshes are built on first use and freed in `_disposeGpu`; every self-opening
+    modal ignores presses for 0.3 s; speedrun invite is one tap and always has Later.
