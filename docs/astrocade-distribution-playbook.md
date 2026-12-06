@@ -41,7 +41,7 @@ people get to those 40 seconds.
 
 ## 0.1 Verified mandatory backend gates (`SEEN` only — no assumptions)
 
-- **Last verified:** `2026-12-05` (auto-synced live snapshot: `docs/backend-seen-live.md`; latest manual captures: `2026-12-02T1315-full-backend-deep-dig`, `2026-12-01T1735-leanrea-deep-dig`, `2026-12-02T0615-new-game-brainstorm`, `2026-12-02T1145-gif-thumbnails`).
+- **Last verified:** `2026-12-06` (auto-synced live snapshot: `docs/backend-seen-live.md`; latest manual captures: `2026-12-02T1315-full-backend-deep-dig`, `2026-12-01T1735-leanrea-deep-dig`, `2026-12-02T0615-new-game-brainstorm`, `2026-12-02T1145-gif-thumbnails`).
 - Owner standing rule (2 Dec 2026): mandatory Astrocade platform requirements MUST use only directly verified backend configs, production runtime JS, or live API responses (`SEEN`). Where `docs/backend-seen-live.md` has a newer live verbatim value than a row below, `docs/backend-seen-live.md` wins. Never promote `INFERRED` assumptions, sample correlations, or internal heuristics into mandatory platform gates.
 
 | Gate / Mechanism | Verbatim `SEEN` value / rule | Source |
