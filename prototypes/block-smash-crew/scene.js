@@ -1260,7 +1260,9 @@ export function createScene(cv, cfg) {
         }
       }
       for (let k = 0; k < 3; k++) D.r[o + k] += D.w[o + k] * dt;
-      const sc = s * Math.min(1, D.life[i] / FR.shrink);
+      // a piece flying at the lens shrinks away before it can fill the view (no flat colour wall over the screen)
+      const cdx = D.p[o] - camera.position.x, cdy = D.p[o + 1] - camera.position.y, cdz = D.p[o + 2] - camera.position.z, cd = Math.sqrt(cdx * cdx + cdy * cdy + cdz * cdz);
+      const sc = s * Math.min(1, D.life[i] / FR.shrink) * Math.min(1, Math.max(0, (cd - 0.5) / 1.2));
       // glass, gold and steel glint: brighter for a moment, flickering as the piece turns
       if (D.g[i] > 0) { D.g[i] -= dt; const gk = D.g[i] > 0 ? (D.g[i] / D.g0[i]) * (0.55 + 0.45 * Math.sin(D.r[o] * 3)) : 0; const gt = LK.glint; tmpC.setRGB(D.c[o] + Math.max(0, gt - D.c[o]) * gk, D.c[o + 1] + Math.max(0, gt - D.c[o + 1]) * gk, D.c[o + 2] + Math.max(0, gt - D.c[o + 2]) * gk); debris.setColorAt(i, tmpC); }
       tmpM.compose(tmpV.set(D.p[o], D.p[o + 1], D.p[o + 2]), tmpQ.setFromEuler(tmpE.set(D.r[o], D.r[o + 1], D.r[o + 2])), tmpS.set(sc * D.sh[o], sc * D.sh[o + 1], sc * D.sh[o + 2]));
