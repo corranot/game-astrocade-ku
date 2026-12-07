@@ -72,7 +72,7 @@ jobs:
     name: Each game starts as an Astrocade bundle
     needs: scope
     runs-on: ubuntu-latest # Ubuntu 26.04: needs Playwright 1.61 or newer
-    timeout-minutes: 30
+    timeout-minutes: 150 # a sync PR can touch 40+ games (ui-lint 24 runs each)
     steps:
       - uses: actions/checkout@v4
         if: needs.scope.outputs.dirs != ''
