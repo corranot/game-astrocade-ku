@@ -1,0 +1,1 @@
+{"player": {"speed": 3.5, "jump": 4.5}, "camera": {"sensitivity": 1.0}, "chain": {"maxEvents": 16, "maxHops": 8, "lifetime": 5, "idle": 2}, "props": {"resetQuiet": 6}, "persistent_storage_config": {"leaderboard": {"sort_ascending": false}}}

@@ -1,0 +1,17 @@
+{
+  "moveSpeed": 5.4,
+  "iceBoost": 1.6,
+  "snowGrowth": 0.18,
+  "pickupCount": 88,
+  "musicEnabled": true,
+  "layout": {
+    "home": { "x": -17.5, "z": 18.2 },
+    "tree": { "x": 0, "z": 0 },
+    "iceLake": { "x": 14, "z": 14 },
+    "canyonBridge": { "x": 14, "z": -14 },
+    "summit": { "x": -14, "z": -14 }
+  },
+  "persistent_storage_config": {
+    "leaderboard": { "sort_ascending": false }
+  }
+}

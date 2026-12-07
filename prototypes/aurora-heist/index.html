@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Aurora Heist: Egg Snatcher</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #7fd4ff; touch-action: none; -webkit-user-select: none; user-select: none; }
+      #boot-loader { position: fixed; inset: 0; z-index: 999999; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #fff; background: radial-gradient(ellipse at 50% 48%, #1864a2 0%, #123965 44%, #091b3d 100%); font-family: 'Trebuchet MS', system-ui, sans-serif; opacity: 1; transition: opacity .55s ease, visibility .55s ease; }
+      #boot-loader.boot-out { opacity: 0; visibility: hidden; pointer-events: none; }
+      .boot-sky { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(65,216,255,.28), transparent 55%), radial-gradient(ellipse at 50% 75%, rgba(49,130,202,.2), transparent 52%); }
+      .boot-aurora { position: absolute; left: -30%; top: -14%; width: 160%; height: 42%; border-radius: 50%; border: 42px solid transparent; border-top-color: rgba(57,255,218,.26); filter: blur(15px); transform: rotate(-9deg); animation: boot-wave 5s ease-in-out infinite alternate; }
+      .boot-aurora.a2 { top: -7%; left: -18%; border-top-color: rgba(147,116,255,.2); transform: rotate(12deg); animation-delay: -2s; }
+      .boot-stars { position: absolute; inset: 0; opacity: .75; background-image: radial-gradient(circle, #fff 0 1px, transparent 1.8px), radial-gradient(circle, #7ff3ff 0 1.4px, transparent 2px); background-size: 83px 97px, 137px 151px; background-position: 12px 20px, 44px 61px; animation: boot-stars 8s linear infinite; }
+      .boot-card { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; align-items: center; margin-top: -30px; }
+      .boot-title { text-align: center; font-weight: 1000; font-size: clamp(52px, 12vw, 84px); line-height: .84; letter-spacing: -3px; color: #eaffff; text-shadow: 0 4px 0 #317cbb, 0 8px 0 #153767, 0 12px 0 #101e48, 0 19px 28px rgba(0,0,0,.45); transform: rotate(-3deg); }
+      .boot-title span { display: block; color: #ffd24f; font-size: 1.05em; margin-top: 11px; text-shadow: 0 4px 0 #d47719, 0 8px 0 #8a4316, 0 13px 0 #442b44, 0 20px 25px rgba(0,0,0,.55); }
+      .boot-stage { position: relative; width: 340px; height: 310px; margin-top: 58px; perspective: 700px; }
+      .boot-halo { position: absolute; width: 300px; height: 300px; left: 20px; top: 4px; border-radius: 50%; border: 2px solid rgba(113,243,255,.38); box-shadow: 0 0 30px rgba(88,220,255,.15), inset 0 0 35px rgba(88,220,255,.12); transform: rotateX(64deg); animation: boot-halo 3s ease-in-out infinite; }
+      .boot-island { position: absolute; left: 44px; bottom: 23px; width: 252px; height: 84px; border-radius: 50%; background: linear-gradient(180deg, #fff 0 42%, #c7efff 45%, #75a9e1 100%); box-shadow: 0 21px 0 #445b9d, 0 31px 28px rgba(0,0,0,.32), inset 0 7px 7px rgba(255,255,255,.9); transform: rotateX(9deg); }
+      .boot-island:after { content: ''; position: absolute; left: 18px; right: 18px; top: -9px; height: 32px; border-radius: 50%; background: #f5fdff; box-shadow: inset 0 -5px 0 rgba(75,155,216,.2); }
+      .boot-crystal { position: absolute; left: 145px; top: 62px; width: 50px; height: 76px; background: linear-gradient(135deg, #fff 0%, #7ff3ff 30%, #5fbbff 55%, #bc8bff 100%); clip-path: polygon(50% 0, 100% 30%, 78% 100%, 22% 100%, 0 30%); filter: drop-shadow(0 0 18px #71efff); animation: boot-crystal 2s ease-in-out infinite; }
+      .boot-crystal:after { content: ''; }
+      .boot-tree { position: absolute; bottom: 83px; width: 0; height: 0; border-left: 22px solid transparent; border-right: 22px solid transparent; border-bottom: 60px solid #24a979; filter: drop-shadow(0 5px 0 #145d67); }
+      .boot-tree:before { content: ''; position: absolute; left: -17px; top: 18px; border-left: 17px solid transparent; border-right: 17px solid transparent; border-bottom: 48px solid #72e5bf; }
+      .boot-tree:after { content: ''; position: absolute; left: -5px; top: 50px; width: 10px; height: 15px; background: #8b5a42; }
+      .boot-tree.t1 { left: 82px; transform: scale(.85); }
+      .boot-tree.t2 { right: 72px; bottom: 90px; transform: scale(1.1); }
+      .boot-igloo { position: absolute; right: 88px; bottom: 80px; width: 56px; height: 35px; border-radius: 56px 56px 8px 8px; background: linear-gradient(145deg,#fff,#bdeeff); box-shadow: inset -5px -4px 0 rgba(65,143,206,.22), 0 5px 8px rgba(0,0,0,.18); }
+      .boot-igloo:after { content: ''; position: absolute; width: 16px; height: 20px; left: 20px; bottom: 0; border-radius: 16px 16px 0 0; background: #203762; }
+      .boot-egg { position: absolute; bottom: 108px; left: 159px; width: 32px; height: 43px; border-radius: 50% 50% 46% 46%; border: 3px solid #fff; box-shadow: 0 5px 9px rgba(0,0,0,.28), inset -5px -4px 0 rgba(0,0,0,.12); animation: boot-bob 1.05s ease-in-out infinite; }
+      .boot-egg.e1 { background: linear-gradient(135deg,#fff,#dbefff); transform: translateX(-37px) rotate(-9deg); animation-delay: -.28s; }
+      .boot-egg.e2 { background: linear-gradient(135deg,#fff36b,#ff9b32); transform: translateX(0) rotate(4deg); animation-delay: -.1s; }
+      .boot-egg.e3 { background: linear-gradient(135deg,#ef9fff,#8f51ff); transform: translateX(37px) rotate(12deg); animation-delay: -.42s; }
+      .boot-flake { position: absolute; color: #dffbff; font-size: 25px; text-shadow: 0 0 12px #7ff3ff; animation: boot-fall 4.4s linear infinite; }
+      .boot-flake.f1 { left: 13%; top: 20%; animation-delay: -1s; }
+      .boot-flake.f2 { right: 14%; top: 17%; animation-delay: -2.5s; font-size: 19px; }
+      .boot-flake.f3 { left: 22%; top: 52%; animation-delay: -3.2s; font-size: 15px; }
+      .boot-flake.f4 { right: 22%; top: 48%; animation-delay: -.6s; }
+      .boot-caption { margin-top: 20px; font-size: 18px; font-weight: 800; letter-spacing: 4px; color: #baf5ff; text-transform: uppercase; text-shadow: 0 2px 0 #153767; }
+      .boot-progress { width: 290px; height: 13px; margin-top: 18px; padding: 3px; border: 2px solid rgba(180,241,255,.6); border-radius: 20px; background: rgba(7,24,60,.65); box-shadow: 0 5px 12px rgba(0,0,0,.25), inset 0 2px 5px rgba(0,0,0,.3); overflow: hidden; }
+      .boot-progress i { display: block; height: 100%; width: 38%; border-radius: 20px; background: linear-gradient(90deg,#39d9ff,#a8fff0,#ffe36b); box-shadow: 0 0 14px #65eeff; animation: boot-load 1.9s ease-in-out infinite; }
+      .boot-spark { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 16px 5px #85efff; animation: boot-spark 1.5s ease-in-out infinite; }
+      .boot-spark.s1 { left: 74px; top: 110px; }
+      .boot-spark.s2 { right: 62px; top: 168px; animation-delay: -.75s; }
+      @keyframes boot-wave { to { transform: translateX(4%) rotate(5deg) scaleY(.86); filter: blur(22px); } }
+      @keyframes boot-stars { to { background-position: 12px 170px, 44px 221px; } }
+      @keyframes boot-halo { 50% { transform: rotateX(64deg) scale(1.05); opacity: .55; } }
+      @keyframes boot-crystal { 50% { transform: translateY(-9px) rotateY(15deg); filter: drop-shadow(0 0 26px #71efff); } }
+      @keyframes boot-bob { 50% { margin-bottom: 12px; } }
+      @keyframes boot-fall { 0% { transform: translateY(-16px) rotate(0deg); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(55px) rotate(120deg); opacity: 0; } }
+      @keyframes boot-load { 0% { width: 15%; transform: translateX(0); } 65% { width: 72%; } 100% { width: 88%; transform: translateX(14%); } }
+      @keyframes boot-spark { 50% { transform: scale(.45); opacity: .5; } }
+      @media (prefers-reduced-motion: reduce) { #boot-loader *, #boot-loader *:before, #boot-loader *:after { animation-duration: 5s !important; } }
+    </style>
+    <script defer src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+</head>
+<body>
+    <div id="boot-loader" aria-label="Loading Aurora Heist: Egg Snatcher">
+      <div class="boot-sky"></div><div class="boot-aurora"></div><div class="boot-aurora a2"></div><div class="boot-stars"></div>
+      <div class="boot-flake f1">✦</div><div class="boot-flake f2">❄</div><div class="boot-flake f3">✧</div><div class="boot-flake f4">✦</div>
+      <div class="boot-card">
+        <div class="boot-title">AURORA<span>HEIST</span></div>
+        <div class="boot-stage">
+          <div class="boot-halo"></div><div class="boot-island"></div>
+          <div class="boot-tree t1"></div><div class="boot-tree t2"></div><div class="boot-igloo"></div>
+          <div class="boot-crystal"></div><div class="boot-egg e1"></div><div class="boot-egg e2"></div><div class="boot-egg e3"></div>
+          <div class="boot-spark s1"></div><div class="boot-spark s2"></div>
+        </div>
+        <div class="boot-caption">Preparing Winter Wonderland</div>
+        <div class="boot-progress"><i></i></div>
+      </div>
+    </div>
+    <script type="module" src="./game.js"></script>
+</body>
+</html>

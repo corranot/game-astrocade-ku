@@ -1,0 +1,54 @@
+{
+  "settings": {
+    "playerSpeed": 9,
+    "guardSpeed": 7,
+    "eggValueScale": 1,
+    "rivalCount": 3,
+    "snowfall": true,
+    "music": true,
+    "reduceMotion": false
+  },
+  "world": {
+    "nests": [
+      { "x": 6, "z": 28, "tier": 1 },
+      { "x": -9, "z": 27, "tier": 0 },
+      { "x": 19, "z": 19, "tier": 0 },
+      { "x": -19, "z": 19, "tier": 1 },
+      { "x": 19, "z": -19, "tier": 1 },
+      { "x": -19, "z": -19, "tier": 0 },
+      { "x": 12, "z": 7, "tier": 3 },
+      { "x": 0, "z": 15, "tier": 2 },
+      { "x": -12, "z": 7, "tier": 2 },
+      { "x": -12, "z": -7, "tier": 3 },
+      { "x": 0, "z": -15, "tier": 2 },
+      { "x": 12, "z": -7, "tier": 2 },
+      { "x": 0, "z": 8, "tier": 4 },
+      { "x": -7, "z": -4, "tier": 4 },
+      { "x": 7, "z": -4, "tier": 3 },
+      { "x": 0, "z": 4, "tier": 5 }
+    ],
+    "guards": [
+      { "x": 9, "z": 11, "kind": "snowman" },
+      { "x": -9, "z": 11, "kind": "snowman" },
+      { "x": 0, "z": -16, "kind": "snowman" },
+      { "x": 3, "z": 6, "kind": "penguin" },
+      { "x": -6, "z": -6, "kind": "penguin" },
+      { "x": 7, "z": -6, "kind": "penguin" }
+    ],
+    "icePatches": [
+      { "x": 0, "z": 22, "r": 4 },
+      { "x": -28, "z": 10, "r": 3.5 },
+      { "x": 28, "z": -10, "r": 3.5 },
+      { "x": -12, "z": -27, "r": 3 },
+      { "x": 15, "z": 31, "r": 3 }
+    ],
+    "snowZones": [
+      { "x": -30, "z": 28, "r": 7 },
+      { "x": 30, "z": 27, "r": 6 },
+      { "x": -26, "z": -30, "r": 7 },
+      { "x": 28, "z": -28, "r": 6 },
+      { "x": 0, "z": -27, "r": 5 }
+    ]
+  },
+  "persistent_storage_config": { "leaderboard": { "sort_ascending": false } }
+}
