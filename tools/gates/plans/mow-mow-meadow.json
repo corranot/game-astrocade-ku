@@ -1,1 +1,0 @@
-{ "start": [], "stick": [180, 600], "radius": 60, "calibration": "mow-mow-meadow passes its own 16-angle 3 deg test (tools/mow-direction-test.js); used to validate tools/joystick-check.js" }

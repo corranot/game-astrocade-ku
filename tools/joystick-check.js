@@ -108,7 +108,7 @@ async function run(dir) {
     const angle = async (th, phase) => {
       const q0 = spawn && await A.ev(POS, best.k), startGap = q0 ? +Math.hypot(spawn[0] - q0[0], spawn[2] - q0[2]).toFixed(2) : null; // logged: how far from the start spot this angle began
       // position reads every ~150 ms through the hold; each step's direction is projected at the hero's own spot (local
-      // screen Jacobian, a 0.05-unit step, like tools/mow-direction-test.js), so camera follow lag and perspective drift
+      // screen Jacobian, a 0.05-unit step), so camera follow lag and perspective drift
       // do not count as error. The reading is the FIRST settled window: three steps in a row whose directions agree
       // within 3 deg (a turn-to-face vehicle is still turning before it). Taking the first one keeps a later wall slide
       // out of the reading on small decks (Sunset Carnival: the back rail is 3.5 u from spawn, a hold walks ~7 u).
