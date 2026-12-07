@@ -119,6 +119,7 @@ jobs:
           DIRS: ${{ needs.scope.outputs.dirs }}
         run: |
           sudo apt-get install -y -qq fonts-noto-core >/dev/null # Devanagari, Bengali, Arabic glyphs as phones have them
+          fc-cache -f >/dev/null # build the font cache now: a cold cache made the first page.screenshot of each run time out (30 s)
           fail=0
           for d in $DIRS; do
             if [ "$d" = tools/fixtures/ui-lint/ ]; then node tools/ui-lint.js --self-test || { echo "::error::ui-lint self-test failed"; fail=1; }; continue; fi
