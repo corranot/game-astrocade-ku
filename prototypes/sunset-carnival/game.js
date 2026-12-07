@@ -2008,7 +2008,8 @@ function run(mode) {
       const at = String((e && e.stack) || '').split('\n').find((l) => /:\d+:\d+/.test(l)) || '';
       console.warn('start failed', e); active = null;
       if (window.__bootFail) window.__bootFail('E3 ' + ((e && e.message) || String(e)) + (at ? ' @' + at.trim().split('/').pop().replace(/\)$/, '') : ''));
-    }    // dev:start
+    }
+    // dev:start
     window.__game = active;
     // dev:end
   };
