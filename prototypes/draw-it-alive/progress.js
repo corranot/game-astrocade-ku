@@ -1,4 +1,4 @@
-/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25, version 3 saves 30, version 4 saves 35, version 5 saves 40, version 6 saves 45; the current game has 50. */
+/** Pure save/progression helpers. Legacy saves contain 20-level rounds, version 2 saves 25, version 3 saves 30, version 4 saves 35, version 5 saves 40, version 6 saves 45, version 7 saves 50; the current game has 55. */
 export function migrateLegacyLevel(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   // Level 20 is the old first-run chapter-4 finish, so it now leads straight into Snowy Day.
@@ -35,6 +35,12 @@ export function migrateV5Level(level) {
 export function migrateV6Level(level) {
   if (!Number.isInteger(level) || level < 0) return 0;
   return Math.min(level, 45);
+}
+/** Saves of version 7 count rounds of 50 levels; the game now has 55. A player past Fix It Up's end goes straight
+ *  into the new chapter, Dino Land; everyone else keeps their level. */
+export function migrateV7Level(level) {
+  if (!Number.isInteger(level) || level < 0) return 0;
+  return Math.min(level, 50);
 }
 /** The next uncollected stickers in the earliest unfinished six-sticker set. */
 export function stickerChoices(collected, count, setSize = 6) {
