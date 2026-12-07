@@ -1,38 +1,30 @@
 {
  "game": "soap-carving",
  "gate": "findings",
- "commit": "4c1d321+dirty",
- "at": "2026-12-07T16:22:57.295Z",
+ "commit": "d92c5cc+dirty",
+ "at": "2026-12-07T17:46:47.527Z",
  "startTaps": 0,
- "fail": [
-  "boot: no perspective render seen (the game did not boot; any other gate run on this build is void)",
-  "sandbox: 1 problem(s) in the host's cross-origin frame: no first render inside the host frame"
- ],
+ "fail": [],
  "warn": [],
  "na": [
   "framed, idle, coast: no plan.hero",
   "herodraw: no plan.heroMesh",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 25.2,
+ "groundLumaStdev": 25.9,
  "hudCover": 0,
  "sandbox": {
   "tiers": [
    {
     "name": "boot",
-    "frames": 25,
+    "frames": 12,
     "err": null
    }
   ],
-  "errs": [
-   "no first render inside the host frame"
-  ],
+  "errs": [],
   "crossOrigin": true
  },
  "errors": [],
- "verdict": "FAIL",
- "why": [
-  "boot: no perspective render seen (the game did not boot; any other gate run on this build is void)",
-  "sandbox: 1 problem(s) in the host's cross-origin frame: no first render inside the host frame"
- ]
+ "verdict": "PASS",
+ "why": []
 }

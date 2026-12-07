@@ -1,4 +1,24 @@
 {
- "verdict": "NOT ASSESSED",
- "why": "runner: Cannot find module '/home/user/game-astrocade-ku/tools/gates/plans/draw-it-alive.json'\nRequire stack:\n- /home/user/game-astrocade-ku/tools/ftue-check.js\n- /home/user/game-astrocade-ku/tools/feel-gates.js"
+ "game": "draw-it-alive",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": true,
+  "skipWorks": "done before skip",
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "draw: Draw the bridge!",
+ "skipButton": true,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": "Draw a shell!"
+ },
+ "lingering": null,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
 }

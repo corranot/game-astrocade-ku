@@ -38,7 +38,7 @@ let view = 'play', S = null, lang = 'en', pen = null, penId = null, coinShown = 
 // tall phones: the canvas grows to HV high and the 1280-high game sits in the middle, OFF below the top;
 // the table art fills the extra height and the top HUD row moves up to the screen edge
 let HV = 1280, OFF = 0;
-let coinShake = 0, quality = 0, frameTimes = [], slow = 0, fast = 0, RES = 1, bootT = 0, photoSel = -1, coinsFlying = [];
+let coinShake = 0, quality = 0, frameTimes = [], slow = 0, fast = 0, RES = 0.75, bootT = 0, photoSel = -1, coinsFlying = [];
 let ac = null, noiseBuf = null, fizzNode = null, gift = null, giftPop = 9, claim = null, setFx = null, rank = null;
 const ALB = new Map(), ALB_SMALL = new Map(), THUMBS = new WeakMap(), throttle = {};
 const R = rng(12345); // looks only (curls, sparkles); rules are seeded per order
@@ -997,6 +997,7 @@ function update(dt) {
   if (view === 'gift') { gift.t += dt; if (gift.open >= 0) gift.open += dt; gift.hit = (gift.hit ?? 1) + dt; }
   if (view !== 'play') { S.lastAct += dt; S.idle = 0; return; } // time on the shelf does not count as waiting
   if (!pen) S.idle += dt;
+  if (S.stepUsed && S.k !== 'bath' && !save.learned.includes(S.k)) { save.learned.push(S.k); persist(); } // the gesture was done once: its lesson never comes back, even if the player leaves mid-step
   // dev:start
   if (window.__noBox) save.box = 0; // tests: no gift box unless a test asks for one
   // dev:end
@@ -1609,7 +1610,7 @@ function watchSpeed(dt) {
   if (mid > cfg.slowFrameMs + quality * 5) { fast = 0; if (++slow >= 2 && quality < 2) { quality++; slow = 0; } }
   else if (mid < 18) { slow = 0; if (++fast >= 5 && quality > 0) { quality--; fast = 0; } }
   else slow = fast = 0;
-  setRes([1, 0.8, 0.62][quality]);
+  setRes(cfg.resTiers[quality]); // top tier = DPR 1.5 on a 360-wide phone (the drawing-buffer budget), then lower
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
@@ -1710,7 +1711,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   const read = window.__slowSave ? () => new Promise((r) => { window.__resolveSave = r; }) : window.__saved ? async () => ({ state: window.__saved }) : none;
-  window.lib = { showGameParameters() {}, log() {}, getAsset: (id) => (window.__noAssets ? undefined : /^(sfx|music)_/.test(id) ? { url: './' + id + '.mp3', type: 'audio' } : /^font_/.test(id) ? { url: './' + id + '.woff2', type: 'other' } : { url: './' + id + '.webp', type: 'image' }), getUserGameState: read, saveUserGameState: (s) => { (window.__writes = window.__writes || []).push(JSON.parse(JSON.stringify(s))); return none(); }, addPlayerScoreToLeaderboard: none, share: async (options) => { window.__shared = options; }, haptics: { play() {}, start() {}, stop() {} } };
+  if (!window.__gates) window.lib = { showGameParameters() {}, log() {}, getAsset: (id) => (window.__noAssets ? undefined : /^(sfx|music)_/.test(id) ? { url: './' + id + '.mp3', type: 'audio' } : /^font_/.test(id) ? { url: './' + id + '.woff2', type: 'other' } : { url: './' + id + '.webp', type: 'image' }), getUserGameState: read, saveUserGameState: (s) => { (window.__writes = window.__writes || []).push(JSON.parse(JSON.stringify(s))); return none(); }, addPlayerScoreToLeaderboard: none, share: async (options) => { window.__shared = options; }, haptics: { play() {}, start() {}, stop() {} } };
   window.__game = {
     get S() { return S; }, get save() { return save; }, set save(v) { save = v; }, get view() { return view; }, set view(v) { view = v; }, get cfg() { return cfg; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; },
     get quality() { return quality; }, set quality(q) { quality = q; }, get fx() { return fx; }, get pen() { return pen; }, get coinShown() { return coinShown; }, set coinShown(v) { coinShown = v; },

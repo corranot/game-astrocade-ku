@@ -29,61 +29,66 @@
   "dprCap": false,
   "adaptive": true
  },
- "before": null,
- "after": null,
- "frames": 116,
- "mainThreadMs": {
-  "p50": 5.2,
-  "p95": 12,
-  "max": 25.8
+ "before": {
+  "firstPr": 1.5,
+  "pr": 0.8,
+  "shadows": false,
+  "buf": 179712
  },
- "longTasks": 110,
- "softwareGlFps": 9.6,
- "hitches": 44,
+ "after": {
+  "firstPr": 1.5,
+  "pr": 0.8,
+  "shadows": false,
+  "buf": 179712
+ },
+ "frames": 254,
+ "mainThreadMs": {
+  "p50": 5.3,
+  "p95": 9.3,
+  "max": 15.1
+ },
+ "longTasks": 67,
+ "softwareGlFps": 21.1,
+ "hitches": 0,
  "gpu": {
   "callsP95": 0,
   "trisP95": 0,
-  "bufEnd": 0
+  "bufEnd": 179712
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "NOT ASSESSED",
+ "verdict": "FAIL",
  "why": [
-  "host too noisy to judge play: reference p50 11.5/11.3 ms, p95 22.4/21.2 ms, hitches 3/1 (healthy ~8); re-run",
-  "unverified: 44 hitch(es): frame gap > 100 ms after the first 3 s",
-  "host too slow to judge load: reference interactive at 3921 ms (healthy ~2400); re-run",
-  "unverified: potato cold load: interactive at null ms > 5000"
+  "potato cold load: interactive at 5558 ms > 5000"
  ],
- "errors": [
-  "no perspective render seen"
- ],
+ "errors": [],
  "reference": {
   "before": {
-   "hitches": 3,
-   "p50": 11.5,
-   "p95": 22.4,
-   "max": 29.6
+   "hitches": 0,
+   "p50": 12.1,
+   "p95": 24,
+   "max": 30.2
   },
   "after": {
-   "hitches": 1,
-   "p50": 11.3,
-   "p95": 21.2,
-   "max": 30.1
+   "hitches": 2,
+   "p50": 10.1,
+   "p95": 20.3,
+   "max": 29.2
   },
   "healthyP50": 8,
-  "hostSlowdown": 1.44
+  "hostSlowdown": 1.51
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 2159,
-  "firstFrameMs": 2159,
-  "ttiMs": 3921
+  "titleMs": 2384,
+  "firstFrameMs": 2384,
+  "ttiMs": 3112
  },
  "load": {
-  "kB": 74,
-  "titleMs": 340,
-  "firstFrameMs": null,
-  "ttiMs": null
+  "kB": 75,
+  "titleMs": 312,
+  "firstFrameMs": 1935,
+  "ttiMs": 5558
  },
- "verdictRaw": "FAIL"
+ "verdictRaw": "PASS"
 }

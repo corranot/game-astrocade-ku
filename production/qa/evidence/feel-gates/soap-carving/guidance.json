@@ -1,4 +1,43 @@
 {
- "verdict": "NOT ASSESSED",
- "why": "runner: page.waitForTimeout: Target page, context or browser has been closed"
+ "game": "soap-carving",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": true,
+  "stuckHint": true,
+  "hintAnimated": true,
+  "hintNonBlocking": true,
+  "goalStill": true,
+  "hintClears": true,
+  "failSolution": "N/A"
+ },
+ "info": {
+  "goalAtStart": "Carve away the outside!",
+  "hintsBefore": 0,
+  "hintAfterMs": 2019,
+  "hint": [
+   {
+    "kind": "canvas",
+    "cls": "plan.hint",
+    "area": 0,
+    "intercepts": false,
+    "animated": true,
+    "hand": false
+   }
+  ],
+  "hintLater": [
+   {
+    "kind": "canvas",
+    "cls": "plan.hint",
+    "area": 0,
+    "intercepts": false,
+    "animated": null,
+    "hand": false
+   }
+  ],
+  "escalates": false,
+  "afterAction": []
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
 }

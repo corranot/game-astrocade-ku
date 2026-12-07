@@ -13,7 +13,7 @@
  "info": {
   "goalAtStart": "Draw a shell!",
   "hintsBefore": 0,
-  "hintAfterMs": 1005,
+  "hintAfterMs": 1004,
   "hint": [
    {
     "kind": "canvas",

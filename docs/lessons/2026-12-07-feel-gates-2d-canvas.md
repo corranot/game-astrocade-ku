@@ -11,3 +11,8 @@
   perf buffer FAIL) and its first tutorial step has no Skip.
 - **Rule:** a 2D game gets a gate plan with these hooks before its first full suite; never call a game ready on gates
   that could not see it.
+
+## Follow-up (same day): 2D games on the potato perf gate
+- A 2D canvas sized at DPR 2 (720 px wide design space x tall screen) breaks the 631,800 px buffer budget. Fix: a config render scale (`renderScale` / `resTiers`) whose top tier is 0.75 of the 720-wide design space.
+- A `?local` dev stub that replaces `window.lib` hides the gate harness's save stub, so FTUE "never repeats" reads false. Dev stubs must keep a host-provided `lib` (`if (!window.lib)` / `if (!window.__gates)`).
+- Soap Carving still shows rAF hitches under cloud software raster at 631,800 px (zero at ~180,000 px). Main thread is fine (p50 5.5 ms, p95 12 ms). It is raster-bound, so her phone play decides. It is not published on the cloud result alone.

@@ -21,6 +21,7 @@
  "priceBase": 50,
  "priceStep": 10,
  "idleHand": 4,
+ "resTiers": [0.75, 0.62, 0.5],
  "bevel": 6,
  "depth": 30,
  "margin": 20,

@@ -4,7 +4,5 @@
  "buttons": [],
  "verdict": "NOT ASSESSED",
  "why": "no DOM button acted (canvas-only UI is not seen)",
- "errors": [
-  "no perspective render seen"
- ]
+ "errors": []
 }

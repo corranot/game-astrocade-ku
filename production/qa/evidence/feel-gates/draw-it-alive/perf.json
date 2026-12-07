@@ -30,65 +30,63 @@
   "adaptive": true
  },
  "before": {
-  "firstPr": 2,
-  "pr": 2,
+  "firstPr": 1.5,
+  "pr": 1.5,
   "shadows": false,
-  "buf": 921600
+  "buf": 518400
  },
  "after": {
-  "firstPr": 2,
-  "pr": 2,
+  "firstPr": 1.5,
+  "pr": 1.5,
   "shadows": false,
-  "buf": 921600
+  "buf": 518400
  },
- "frames": 323,
+ "frames": 201,
  "mainThreadMs": {
-  "p50": 3.3,
-  "p95": 8.5,
-  "max": 13.2
+  "p50": 4.8,
+  "p95": 7.7,
+  "max": 16.2
  },
- "longTasks": 20,
- "softwareGlFps": 26.9,
+ "longTasks": 179,
+ "softwareGlFps": 16.7,
  "hitches": 0,
  "gpu": {
   "callsP95": 0,
   "trisP95": 0,
-  "bufEnd": 921600
+  "bufEnd": 518400
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
- "verdict": "FAIL",
- "why": [
-  "drawing buffer 921600 px at the end > 631800 (DPR 1.5 at 360x780)"
- ],
+ "verdict": "PASS",
+ "why": [],
  "errors": [],
  "reference": {
   "before": {
    "hitches": 1,
-   "p50": 12.2,
-   "p95": 22.6,
-   "max": 28.5
+   "p50": 12.6,
+   "p95": 24.3,
+   "max": 39
   },
   "after": {
-   "hitches": 6,
-   "p50": 12.4,
-   "p95": 21.1,
-   "max": 46.4
+   "hitches": 2,
+   "p50": 13.9,
+   "p95": 24,
+   "max": 31.3
   },
   "healthyP50": 8,
-  "hostSlowdown": 1.55
+  "hostSlowdown": 1.74
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 2220,
-  "firstFrameMs": 2220,
-  "ttiMs": 3905
+  "titleMs": 2217,
+  "firstFrameMs": 2217,
+  "ttiMs": 4265
  },
  "load": {
   "kB": 74,
-  "titleMs": 803,
-  "firstFrameMs": 803,
-  "ttiMs": 1139
+  "titleMs": 926,
+  "firstFrameMs": 926,
+  "ttiMs": 1467
  },
- "verdictRaw": "FAIL"
+ "verdictRaw": "PASS"
 }

@@ -4,7 +4,5 @@
  "panels": [],
  "verdict": "NOT ASSESSED",
  "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
- "errors": [
-  "no perspective render seen"
- ]
+ "errors": []
 }
