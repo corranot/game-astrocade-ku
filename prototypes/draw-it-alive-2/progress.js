@@ -15,3 +15,4 @@ export function stickerChoices(collected, count, setSize = 6) {
   }
   return [];
 }
+
