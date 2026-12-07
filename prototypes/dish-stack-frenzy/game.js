@@ -126,6 +126,9 @@ class DishStackApp {
     // cleanly here (low 1.0-1.25, med 1.5, high 2). It never rises mid-play; the only change is one emergency step
     // down (perf) on a phone that still runs under 28 FPS after 4 s of play.
     let forced = '';
+    // dev:start
+    forced = window.__forceTier || ''; // tests boot a chosen tier
+    // dev:end
     const tier = pickTier({ gpu: (this.gpu = gpuName(r.getContext())), coarse, cores, mem, forced }, cfg.quality);
     this.quality = tier.quality; this.dprCap = tier.dprCap; this.ultra = tier.ultra; this.emergency = false; this.slowN = 0;
     this.qTop = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0; this.highT = 0;
@@ -1939,6 +1942,9 @@ function run(mode) {
       try { if (typeof lib !== 'undefined' && lib.log) lib.log('start failed: ' + why); } catch (e2) { /* optional */ }
       if (window.__bootFail) window.__bootFail(why);
     }
+    // dev:start
+    window.__game = activeGame; window.__armPanelGuard = armPanelGuard; window.__panelGuardMs = (ms) => { PANEL_GUARD_MS = ms; };
+    // dev:end
   };
   if (window.THREE) go();
   else {
@@ -1954,3 +1960,20 @@ window.destroy = () => {
   if (activeGame) { activeGame.destroy(); activeGame = null; }
 };
 
+// dev:start
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
+  const store = { state: window.__preset || window.__saved || null };
+  window.lib = {
+    showGameParameters() {},
+    log() {},
+    getUserGameState: async () => ({ state: store.state }),
+    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
+    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: Math.max(1, 80 - Math.floor(score / 900)) }),
+    getTopNEntriesFromLeaderboard: async () => ({ userRank: 12, entries: [{ username: 'MugMaster', score: 48200 }, { username: 'PlateQueen', score: 39150 }, { username: 'BowlBoss', score: 30100 }] }),
+    share: async (o) => { (window.__shares = window.__shares || []).push(o); },
+    haptics: { supported: false, play() {} }
+  };
+  const go = () => { if (!window.__runCalled) run(new URLSearchParams(location.search).get('mode') || 'play'); };
+  fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; go(); }).catch(go);
+}
+// dev:end

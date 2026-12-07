@@ -1594,6 +1594,9 @@ function run(mode) {
       activeGame = null;
       if (window.__bootFail) window.__bootFail(why);
     }
+    // dev:start
+    window.__game = activeGame;
+    // dev:end
   };
   if (window.THREE) go();
   else {
@@ -1608,3 +1611,26 @@ window.run = run;
 try { prebakeGround(); } catch (e) { console.warn('ground prebake', e); }
 window.destroy = () => { if (activeGame) { activeGame.destroy(); activeGame = null; } };
 
+// dev:start
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
+  const store = { state: window.__preset || window.__saved || null };
+  window.lib = {
+    showGameParameters() {},
+    log() {},
+    getUserGameState: async () => ({ state: store.state }),
+    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
+    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: Math.max(1, 80 - Math.floor(score / 400)) }),
+    getTopNEntriesFromLeaderboard: async () => ({
+      userRank: 12,
+      entries: [{ rank: 1, username: 'FrostPaws', score: 48500 }, { rank: 2, username: 'MittenFlip', score: 34200 }, { rank: 3, username: 'SnowWhisker', score: 21900 }]
+    }),
+    share: async (payload) => { (window.__shares = window.__shares || []).push(payload); },
+    haptics: { play() {} },
+    getAsset: (id) => (window.__assets || {})[id]
+  };
+  fetch('./game_config.json').then((r) => r.json()).then((c) => {
+    window.gameConfig = c;
+    run(new URLSearchParams(location.search).get('mode') || 'play');
+  });
+}
+// dev:end

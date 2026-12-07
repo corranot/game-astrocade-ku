@@ -2008,10 +2008,27 @@ function run(mode) {
       const at = String((e && e.stack) || '').split('\n').find((l) => /:\d+:\d+/.test(l)) || '';
       console.warn('start failed', e); active = null;
       if (window.__bootFail) window.__bootFail('E3 ' + ((e && e.message) || String(e)) + (at ? ' @' + at.trim().split('/').pop().replace(/\)$/, '') : ''));
-    }
+    }    // dev:start
+    window.__game = active;
+    // dev:end
   };
   if (window.THREE) go(); else window.addEventListener('three-ready', go, { once: true });
 }
 window.run = run;
 window.destroy = () => { if (active) { active.destroy(); active = null; } };
 
+// dev:start
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
+  const store = { state: window.__preset || window.__saved || null };
+  window.lib = {
+    showGameParameters() {}, log() {},
+    getUserGameState: async () => ({ state: store.state }),
+    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
+    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: 7 }),
+    getTopNEntriesFromLeaderboard: async () => ({ userRank: 7, entries: [{ rank: 1, username: 'RideQueen', score: 7712 }, { rank: 2, username: 'CoasterKid', score: 7390 }, { rank: 3, username: 'SunnyBolt', score: 7004 }] }),
+    share: async (payload) => { (window.__shares = window.__shares || []).push({ title: payload.title, text: payload.text, image: !!payload.image }); },
+    haptics: { play() {} },
+  };
+  fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; run(new URLSearchParams(location.search).get('mode') || 'play'); });
+}
+// dev:end
