@@ -3,20 +3,109 @@
  "gate": "player-guidance",
  "checks": {
   "goal": true,
-  "stuckHint": false,
-  "failSolution": "N/A",
-  "hintClears": "no hint",
-  "goalStill": "no hint",
-  "hintNonBlocking": "no hint",
-  "hintAnimated": "no hint"
+  "stuckHint": true,
+  "hintAnimated": true,
+  "hintNonBlocking": true,
+  "goalStill": true,
+  "hintClears": true,
+  "failSolution": "N/A"
  },
  "info": {
   "goalAtStart": "Clear Midway 0/10",
-  "hintsBefore": 1
+  "hintsBefore": 1,
+  "hintAfterMs": 9524,
+  "hint": [
+   {
+    "kind": "dom",
+    "cx": 177,
+    "cy": 41,
+    "cls": "h-goal pill goal nudge gpop",
+    "text": "Clear Midway 0/10",
+    "area": 0.014,
+    "intercepts": true,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 63,
+    "cy": 104,
+    "cls": "h-hint hb nudge",
+    "text": "Hint",
+    "area": 0.019,
+    "intercepts": true,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 31,
+    "cy": 441,
+    "cls": "h-edge edge nudge",
+    "text": "",
+    "area": 0.014,
+    "intercepts": false,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   }
+  ],
+  "hintLater": [
+   {
+    "kind": "dom",
+    "cx": 177,
+    "cy": 41,
+    "cls": "h-goal pill goal nudge gpop",
+    "text": "Clear Midway 0/10",
+    "area": 0.022,
+    "intercepts": true,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 63,
+    "cy": 104,
+    "cls": "h-hint hb nudge",
+    "text": "Hint",
+    "area": 0.019,
+    "intercepts": true,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 132,
+    "cy": 613,
+    "cls": "h-stall stallhand",
+    "text": "Drag here to walk",
+    "area": 0.063,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 31,
+    "cy": 441,
+    "cls": "h-edge edge nudge",
+    "text": "",
+    "area": 0.014,
+    "intercepts": false,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   }
+  ],
+  "escalates": true,
+  "afterAction": []
  },
- "verdict": "FAIL",
- "why": [
-  "stuckHint"
- ],
+ "verdict": "PASS",
+ "why": [],
  "errors": []
 }

@@ -1,0 +1,43 @@
+{
+ "game": "draw-it-alive",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": true,
+  "stuckHint": true,
+  "hintAnimated": true,
+  "hintNonBlocking": true,
+  "goalStill": true,
+  "hintClears": true,
+  "failSolution": "N/A"
+ },
+ "info": {
+  "goalAtStart": "Draw a shell!",
+  "hintsBefore": 0,
+  "hintAfterMs": 1004,
+  "hint": [
+   {
+    "kind": "canvas",
+    "cls": "plan.hint",
+    "area": 0,
+    "intercepts": false,
+    "animated": true,
+    "hand": false
+   }
+  ],
+  "hintLater": [
+   {
+    "kind": "canvas",
+    "cls": "plan.hint",
+    "area": 0,
+    "intercepts": false,
+    "animated": null,
+    "hand": false
+   }
+  ],
+  "escalates": false,
+  "afterAction": []
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

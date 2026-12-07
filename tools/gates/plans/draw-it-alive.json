@@ -1,0 +1,9 @@
+{
+ "query": "?local",
+ "bootMs": 3000,
+ "start": [],
+ "notes": "2D canvas game (no three.js): the harness sees its render through the 2d-context hook (window.__gates.c2d). ?local exposes window.__game for the guidance plan. No joystick, no DOM panels (canvas UI: panel and ghost are NOT ASSESSED by design and covered by the game's touch-check.js).",
+ "ftueCanvas": "(() => { const g = window.__game; const s = g && g.tour; if (!s) return null; const r = document.getElementById('game').getBoundingClientRect(), k = r.width / 720, B = g.SKIPB; const tx = s === 'draw' ? g.T('L' + (g.S.i % g.LEVELS.length + 1)) : g.T(s === 'jar' ? 'hintJar' : 'hintWall'); return { text: s + ': ' + tx, spot: true, skip: [r.left + (B.x + B.s / 2) * k, r.top + (B.y + B.s / 2) * r.height / 1280] }; })()",
+ "ftueDrag": "(() => { const g = window.__game, r = document.getElementById('game').getBoundingClientRect(), t = g.target; return t.filter((_, i) => i % 2 === 0).concat([t[t.length - 1]]).map(([x, y]) => [r.left + x / 720 * r.width, r.top + y / 1280 * r.height]); })()",
+ "goalText": "(() => { const g = window.__game; if (!g || g.view !== 'play' || g.S.won >= 0) return ''; return g.T('L' + (g.S.i % g.LEVELS.length + 1) + (g.S.k ? 'b' : '')); })()"
+}

@@ -1,0 +1,30 @@
+{
+ "game": "draw-it-alive",
+ "gate": "findings",
+ "commit": "3279d30+dirty",
+ "at": "2026-12-07T17:22:09.217Z",
+ "startTaps": 0,
+ "fail": [],
+ "warn": [],
+ "na": [
+  "framed, idle, coast: no plan.hero",
+  "herodraw: no plan.heroMesh",
+  "groundband: no plan.ground"
+ ],
+ "groundLumaStdev": 22.3,
+ "hudCover": 0,
+ "sandbox": {
+  "tiers": [
+   {
+    "name": "boot",
+    "frames": 26,
+    "err": null
+   }
+  ],
+  "errs": [],
+  "crossOrigin": true
+ },
+ "errors": [],
+ "verdict": "PASS",
+ "why": []
+}

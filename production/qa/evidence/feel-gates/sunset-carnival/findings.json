@@ -1,15 +1,17 @@
 {
  "game": "sunset-carnival",
  "gate": "findings",
- "commit": "576445d+dirty",
- "at": "2026-12-03T22:34:49.902Z",
+ "commit": "58f6205+dirty",
+ "at": "2026-12-07T17:02:36.485Z",
+ "startTaps": 1,
  "fail": [],
  "warn": [],
  "na": [
-  "framed: first-person camera"
+  "framed: first-person camera",
+  "herodraw: no plan.heroMesh"
  ],
- "groundLumaStdev": 40.1,
- "hudCover": 0.117,
+ "groundLumaStdev": 47.3,
+ "hudCover": 0.172,
  "hero": {
   "start": {
    "world": [
@@ -48,6 +50,17 @@
    "share": 0.17
   }
  ],
+ "sandbox": {
+  "tiers": [
+   {
+    "name": "boot",
+    "frames": 11,
+    "err": null
+   }
+  ],
+  "errs": [],
+  "crossOrigin": true
+ },
  "errors": [],
  "verdict": "PASS",
  "why": []

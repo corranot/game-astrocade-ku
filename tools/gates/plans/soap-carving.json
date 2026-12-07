@@ -1,0 +1,9 @@
+{
+ "query": "?local",
+ "bootMs": 3000,
+ "start": [],
+ "ftueCanvas": "(() => { const g = window.__game, r = document.getElementById('game') ? document.getElementById('game').getBoundingClientRect() : document.querySelector('canvas').getBoundingClientRect(), k = r.width / 720, P = (x, y) => [r.left + x * k, r.top + (y + g.OFF) * k]; if (!g || !g.spotOn()) return null; const B = g.SKIPB(); const s = P(B.x + B.s / 2, B.y + B.s / 2); return { text: 'step ' + g.S.k + ': ' + g.T(g.S.k), spot: !!g.spotRect(), skip: s }; })()",
+ "ftueDrag": "(() => { const g = window.__game, r = document.getElementById('game') ? document.getElementById('game').getBoundingClientRect() : document.querySelector('canvas').getBoundingClientRect(), k = r.width / 720, P = (x, y) => [r.left + x * k, r.top + (y + g.OFF) * k]; const b = g.cfg.bar, pts = []; for (let row = 0; row < 4; row++) { const y = b.y + b.h * (0.3 + row * 0.15) + 56; for (let i = 0; i <= 10; i++) pts.push(P(b.x + b.w * (0.15 + 0.7 * (row % 2 ? 1 - i / 10 : i / 10)), y)); } return pts; })()",
+ "goalText": "(() => { const g = window.__game; if (!g || g.view !== 'play' || !g.S || g.S.reveal) return ''; const k = g.S.trim ? 'carve' : g.S.k; return g.T(k === 'carve' && g.S.order.free ? 'carveFree' : k); })()",
+ "notes": "2D canvas game (no three.js): seen through the 2d-context hook. ?local exposes window.__game. Coordinates: 720-wide design space, y offset OFF on tall screens. Canvas UI: panel and ghost are NOT ASSESSED by design (covered by the game's playtest.js touch run)."
+}

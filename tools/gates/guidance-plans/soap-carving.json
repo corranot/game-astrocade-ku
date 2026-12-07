@@ -1,0 +1,20 @@
+{
+ "query": "?local",
+ "start": [],
+ "goalText": "(() => { const g = window.__game; if (!g || g.view !== 'play' || !g.S || g.S.reveal) return ''; const k = g.S.trim ? 'carve' : g.S.k; return g.T(k === 'carve' && g.S.order.free ? 'carveFree' : k); })()",
+ "hint": "(() => { const g = window.__game; return !!(g && g.handShown()); })()",
+ "hintAnimated": "(() => { const g = window.__game; return +(g.S.t % 1.2).toFixed(2); })()",
+ "drag": "(() => { const g = window.__game, r = document.getElementById('game') ? document.getElementById('game').getBoundingClientRect() : document.querySelector('canvas').getBoundingClientRect(), k = r.width / 720, P = (x, y) => [r.left + x * k, r.top + (y + g.OFF) * k]; const b = g.cfg.bar, pts = []; for (let row = 0; row < 4; row++) { const y = b.y + b.h * (0.3 + row * 0.15) + 56; for (let i = 0; i <= 10; i++) pts.push(P(b.x + b.w * (0.15 + 0.7 * (row % 2 ? 1 - i / 10 : i / 10)), y)); } return pts; })()",
+ "noFail": true,
+ "notes": "Goal line is the step prompt pill drawn on the canvas. Stuck hint is the demonstrating hand (handShown) after cfg.idleHand s idle; the plan's save has the gestures learned (a returning player) so the hand is measured as a stuck detector. No-fail toy-like loop: a bad cut shows Oops and the hand again. afterStart zeroes the idle clock so the watch starts from a fresh moment, as a player who just arrived (boot time is not idle time in the gate).",
+ "save": {
+  "ftue": true,
+  "learned": [
+   "carve",
+   "smooth",
+   "stamp",
+   "sparkle"
+  ]
+ },
+ "afterStart": "window.__game.S.idle = 0"
+}

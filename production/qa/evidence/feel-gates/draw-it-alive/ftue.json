@@ -1,0 +1,24 @@
+{
+ "game": "draw-it-alive",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": true,
+  "skipWorks": "done before skip",
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "draw: Draw the bridge!",
+ "skipButton": true,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": "Draw a shell!"
+ },
+ "lingering": null,
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

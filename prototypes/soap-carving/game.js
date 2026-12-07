@@ -17,7 +17,7 @@ import { loadSprites, loadRest, loadedN, previewIn, ready, settled, cellCanvas, 
 import { rng, makeSoap, markDirty, carve, trimRows, carvedShare, sponge, edgeCells, meanRough, takeIslands, islandSprite, shapeScore, sparkleScore, verdict, soapCount, encodeMask, decodeMask, marbleAlbedo, attachPaint, paint, stamp as pressStamp } from './soap.js';
 import { POT, MAKE_STEPS, initMake, isMake, makeState, makeTray, makeDown, makeMove, makeUp, makeUpdate, makeProgress, drawMake, drawMakeTray, drawMakeTool, makeHand, perfectAge, makeStop, fillShare, potSide, landAt, fillCentre } from './make.js';
 import { createFx, ribbonShape, strokeCurl } from './fx.js';
-import { orderShape, winterMarble } from './winter.js';
+import { orderShape, winterMarble, sweetStart } from './winter.js';
 import { boxAdd, boxNeed, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain, weekRoll, todaySoap, setAdd, dayOfWeek } from './retain.js';
 
 const DEBUG = location.search.includes('local');
@@ -32,13 +32,13 @@ const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 const back3 = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0, base = null, tables = [], ti = 0, fx = null, vig = null, chrome = null, chromeKey = '';
-let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 }, set: { n: 0 }, wk: { id: 0, days: 0, stars: 0 } };
+let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], sweetFrom: null, made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 }, set: { n: 0 }, wk: { id: 0, days: 0, stars: 0 } };
 let saveRead = false, merged = false, muteTouched = false, touched = false;
 let view = 'play', S = null, lang = 'en', pen = null, penId = null, coinShown = 0, coinPulse = 0, wiggle = null, shake = 0, freeNext = false;
 // tall phones: the canvas grows to HV high and the 1280-high game sits in the middle, OFF below the top;
 // the table art fills the extra height and the top HUD row moves up to the screen edge
 let HV = 1280, OFF = 0;
-let coinShake = 0, quality = 0, frameTimes = [], slow = 0, fast = 0, RES = 1, bootT = 0, photoSel = -1, coinsFlying = [];
+let coinShake = 0, quality = 0, frameTimes = [], slow = 0, fast = 0, RES = 0.75, bootT = 0, photoSel = -1, coinsFlying = [];
 let ac = null, noiseBuf = null, fizzNode = null, gift = null, giftPop = 9, claim = null, setFx = null, rank = null;
 const ALB = new Map(), ALB_SMALL = new Map(), THUMBS = new WeakMap(), throttle = {};
 const R = rng(12345); // looks only (curls, sparkles); rules are seeded per order
@@ -283,6 +283,8 @@ const owns = (kind, id) => { const list = cfg[kind], it = list.find((x) => x.id 
 const price = () => cfg.priceBase + cfg.priceStep * save.buys;
 const shapeOf = (id) => cfg.shapes.find((s) => s.id === id) || cfg.shapes[0];
 const isWinterShape = (id) => !!(cfg.shapes.find((s) => s.id === id) || {}).winter;
+const isPackShape = (id) => { const s = cfg.shapes.find((x) => x.id === id) || {}; return !!(s.winter || s.sweet); }; // shapes that wear a NEW badge the first time
+const sweetFrom = () => sweetStart(save.n, cfg.freeAfter, cfg.shapes.filter((s) => s.winter).length, save.sweetFrom);
 
 /** The steps of order o: the first soap is short, every scratchEvery-th soap is made from scratch first
  *  (a few quick making steps, from cfg.quickMake), the rest arrive as a ready bar. ready: always start at the knife (a fresh load). */
@@ -303,7 +305,7 @@ function makeOrder(n) {
   let marble = golden ? 'gold' : n === 0 ? 'pink' : winterMarble(n, cfg.freeAfter) || pick(plain);
   // Six familiar soaps first; four winter silhouettes then arrive one by one. Free carve uses
   // them as a guide while retaining its original no-fail, player-made outline.
-  const shape = orderShape(n, freeCarve, cfg.freeAfter, cfg.shapes, (length) => Math.floor(r() * length));
+  const shape = orderShape(n, freeCarve, cfg.freeAfter, cfg.shapes, (length) => Math.floor(r() * length), sweetFrom());
   const o = { n, shape, marble, golden: golden && !freeCarve, customer: cfg.customers[n % cfg.customers.length], charm: null, glitter: null, gem: null, stamp: null, simple: n < 2, free: freeCarve, scratch: !freeCarve && n % cfg.scratchEvery === cfg.scratchEvery - 1 };
   if (n % 5 === 4) { const left = [...Array(8).keys()].filter((c) => !save.charms.includes(c)); o.charm = left.length ? left[Math.floor(r() * left.length) % left.length] : Math.floor(r() * 8) % 8; }
   const f = save.fresh;
@@ -387,7 +389,7 @@ function newOrder(n, enter, ready = false) {
     charm: o.charm === null ? null : placeCharm(soap, n, o.charm), mood: 'calm', moodT: 0, reveal: null, photo: null, oopsT: 9, pileFade: enter ? 1 : 0, speed: 0, done: false,
   };
   if (isMake(S.k)) S.make = makeState(S);
-  if (isWinterShape(o.shape) && !save.winterSeen.includes(o.shape)) {
+  if (isPackShape(o.shape) && !save.winterSeen.includes(o.shape)) {
     S.winterNew = true;
     save.winterSeen.push(o.shape);
     persist();
@@ -995,6 +997,7 @@ function update(dt) {
   if (view === 'gift') { gift.t += dt; if (gift.open >= 0) gift.open += dt; gift.hit = (gift.hit ?? 1) + dt; }
   if (view !== 'play') { S.lastAct += dt; S.idle = 0; return; } // time on the shelf does not count as waiting
   if (!pen) S.idle += dt;
+  if (S.stepUsed && S.k !== 'bath' && !save.learned.includes(S.k)) { save.learned.push(S.k); persist(); } // the gesture was done once: its lesson never comes back, even if the player leaves mid-step
   // dev:start
   if (window.__noBox) save.box = 0; // tests: no gift box unless a test asks for one
   // dev:end
@@ -1046,7 +1049,9 @@ function drawBack() {
 }
 function draw() {
   g.setTransform(RES, 0, 0, RES, 0, 0);
-  if (!ext) makeBase(); g.drawImage(ext, 0, 0); // the table above and below the game, and under a moving camera
+  if (!ext) makeBase();
+  if (cineCamera() || shake > 0) g.drawImage(ext, 0, 0); // the table above and below the game, and under a moving camera
+  else if (OFF > 0) { const b = Math.ceil(OFF) + 2; g.drawImage(ext, 0, 0, W, b, 0, 0, W, b); g.drawImage(ext, 0, HV - b, W, b, 0, HV - b, W, b); } // still camera: only the bands past the game's edges (one full-screen blit less per frame)
   g.setTransform(RES, 0, 0, RES, 0, OFF * RES);
   if (shake > 0 && !reduced()) { const k = shake * shake * 10; g.translate((R() - 0.5) * k, (R() - 0.5) * k); }
   if (cineCamera()) g.drawImage(ext, 0, -OFF); // a camera off centre shows past the game's edges
@@ -1607,7 +1612,7 @@ function watchSpeed(dt) {
   if (mid > cfg.slowFrameMs + quality * 5) { fast = 0; if (++slow >= 2 && quality < 2) { quality++; slow = 0; } }
   else if (mid < 18) { slow = 0; if (++fast >= 5 && quality > 0) { quality--; fast = 0; } }
   else slow = fast = 0;
-  setRes([1, 0.8, 0.62][quality]);
+  setRes(cfg.resTiers[quality]); // top tier = DPR 1.5 on a 360-wide phone (the drawing-buffer budget), then lower
 }
 function frame(now) {
   raf = requestAnimationFrame(frame);
@@ -1645,7 +1650,8 @@ function applySave(st) {
   if (Array.isArray(st.made)) for (const id of st.made) if (cfg.shapes.some((x) => x.id === id) && !save.made.includes(id)) save.made.push(id);
   save.ftue = save.ftue || st.ftue === true || n0 > 0; // a returning player has seen the basics
   if (Array.isArray(st.charms)) for (const c of st.charms) if (int(c, 0, 7) !== null && !save.charms.includes(c)) save.charms.push(c);
-  if (Array.isArray(st.winterSeen)) for (const id of st.winterSeen) if (isWinterShape(id) && !save.winterSeen.includes(id)) save.winterSeen.push(id);
+  if (Array.isArray(st.winterSeen)) for (const id of st.winterSeen) if (isPackShape(id) && !save.winterSeen.includes(id)) save.winterSeen.push(id);
+  save.sweetFrom = sweetStart(save.n, cfg.freeAfter, cfg.shapes.filter((s) => s.winter).length, int(st.sweetFrom, 0, 1e6)); // fixed once, so orders stay the same for the same n
   if (st.fresh && ['marbles', 'glitters', 'gems', 'stamps'].includes(st.fresh.k) && cfg[st.fresh.k].some((x) => x.id === st.fresh.id) && !save.fresh) save.fresh = { k: st.fresh.k, id: st.fresh.id };
   if (!muteTouched && typeof st.muted === 'boolean') save.muted = st.muted;
   if (!save.lang && typeof st.lang === 'string' && cfg.strings[st.lang]) lang = save.lang = st.lang;
@@ -1707,7 +1713,7 @@ window.run = run;
 if (DEBUG) {
   const none = async () => ({});
   const read = window.__slowSave ? () => new Promise((r) => { window.__resolveSave = r; }) : window.__saved ? async () => ({ state: window.__saved }) : none;
-  window.lib = { showGameParameters() {}, log() {}, getAsset: (id) => (window.__noAssets ? undefined : /^(sfx|music)_/.test(id) ? { url: './' + id + '.mp3', type: 'audio' } : /^font_/.test(id) ? { url: './' + id + '.woff2', type: 'other' } : { url: './' + id + '.webp', type: 'image' }), getUserGameState: read, saveUserGameState: (s) => { (window.__writes = window.__writes || []).push(JSON.parse(JSON.stringify(s))); return none(); }, addPlayerScoreToLeaderboard: none, share: async (options) => { window.__shared = options; }, haptics: { play() {}, start() {}, stop() {} } };
+  if (!window.__gates) window.lib = { showGameParameters() {}, log() {}, getAsset: (id) => (window.__noAssets ? undefined : /^(sfx|music)_/.test(id) ? { url: './' + id + '.mp3', type: 'audio' } : /^font_/.test(id) ? { url: './' + id + '.woff2', type: 'other' } : { url: './' + id + '.webp', type: 'image' }), getUserGameState: read, saveUserGameState: (s) => { (window.__writes = window.__writes || []).push(JSON.parse(JSON.stringify(s))); return none(); }, addPlayerScoreToLeaderboard: none, share: async (options) => { window.__shared = options; }, haptics: { play() {}, start() {}, stop() {} } };
   window.__game = {
     get S() { return S; }, get save() { return save; }, set save(v) { save = v; }, get view() { return view; }, set view(v) { view = v; }, get cfg() { return cfg; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; },
     get quality() { return quality; }, set quality(q) { quality = q; }, get fx() { return fx; }, get pen() { return pen; }, get coinShown() { return coinShown; }, set coinShown(v) { coinShown = v; },

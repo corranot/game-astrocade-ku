@@ -53,7 +53,7 @@ const ok = (c, what) => { console.log((c ? '  ok  ' : '  FAIL ') + what); if (!c
   const G = (fn, a) => fr.evaluate(fn, a);
   // stage point -> top-page CSS px, through the canvas rect and the iframe's own scale
   const toScreen = async (p) => {
-    const r = await G(() => { const c = document.getElementById('game').getBoundingClientRect(); const g = window.__game; return { l: c.left, t: c.top, w: c.width, h: c.height, OY: g.OY || 0, TH: g.TH || document.getElementById('game').height }; });
+    const r = await G(() => { const c = document.getElementById('game').getBoundingClientRect(); const g = window.__game; return { l: c.left, t: c.top, w: c.width, h: c.height, OY: g.OY || 0, TH: g.TH || document.getElementById('game').height / ((g.cfg && g.cfg.renderScale) || 1) }; });
     const k = FEED ? VW / 720 : 1;
     return [(r.l + p[0] / 720 * r.w) * k, (r.t + (p[1] + r.OY) / r.TH * r.h) * k];
   };

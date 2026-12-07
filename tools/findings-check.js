@@ -214,7 +214,7 @@ async function sandbox(dir, full) {
     const f = await (await p.waitForSelector('#g')).contentFrame();
     if (!f) { r.errs.push('no game frame'); return r; }
     r.crossOrigin = await f.evaluate(() => { try { return !window.parent.hostSecret; } catch (e) { return true; } });
-    const booted = await f.waitForFunction(() => window.__gates && window.__gates.cam, null, { timeout: full.bootTimeout || 90000 }).then(() => true).catch(() => false);
+    const booted = await f.waitForFunction(() => window.__gates && (window.__gates.cam || window.__gates.c2d), null, { timeout: full.bootTimeout || 90000 }).then(() => true).catch(() => false);
     if (!booted) r.errs.push('no first render inside the host frame');
     await p.waitForTimeout(Math.max(full.bootMs || 4000, 6000));
     for (const t of [{ name: 'boot' }].concat(full.sandboxTiers || [])) {
