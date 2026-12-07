@@ -1,5 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
-// (this header line is dropped from the upload set; the copy in each game must stay byte-identical to tools/kit/hud-tactile.js)
 // Shared game-native HUD, design tokens, 5-layer tactile candy buttons, 9-slice SVG frames, uniform duotone vector
 // icons, script-aware typography (Intl.Segmenter + Indic matra room + paint-order stroke + tabular-nums), canvas text
 // fitting with __uiBoxes telemetry, priority-merged toasts, and single-queue celebratory pops.

@@ -1,13 +1,12 @@
-// Stage props: 10 sculpted derelict debris pieces (prize crate, fallen pennant pole, crushed popcorn bucket, tangled
-// marquee cable) drawn as instanced batches, the 8 repair targets (4 cracked coaster joints as instanced splint
-// sleeves, 2 crooked Ferris cabins, 2 fallen carousel horses), and the bouncing golden goal chevron + beacon ring.
+// Stage props: sculpted derelict debris pieces drawn as instanced batches, the repair targets (cracked coaster joints
+// as instanced splint sleeves, crooked Ferris cabin, fallen carousel horse), and the bouncing golden goal chevron + beacon ring.
 
 import { Builder, M, sweep, roundBox, lathe, kitMaterial } from './staticMerge.js';
 import { frameAt } from './coasterRide.js';
 import { BROKEN_CABINS } from './ferrisWheel.js';
 
 import { DEBRIS, JOINT_S } from './parks.js';
-import { CAROUSEL } from './carousel.js';
+import { CAROUSEL, BROKEN_HORSES } from './carousel.js';
 
 /** Height a floor marker sits at: just above the deck/plaza (0.09) or the carousel stage top (0.42). */
 export function markerY(x, z) { return Math.hypot(x - CAROUSEL.x, z - CAROUSEL.z) < CAROUSEL.stage ? CAROUSEL.top + 0.03 : 0.13; }
@@ -70,9 +69,9 @@ export class Props {
     sl.add('m', new T.CylinderGeometry(0.17, 0.17, 0.7, 12, 1, true), M(0, 0, 0, Math.PI / 2, 0, 0), 0xffffff);
     for (const z of [-0.3, 0, 0.3]) sl.add('m', new T.TorusGeometry(0.17, 0.035, 6, 14), M(0, 0, z), 0xffffff);
     for (let k = 0; k < 4; k++) sl.add('m', new T.CylinderGeometry(0.03, 0.03, 0.12, 6), M(Math.cos(k * 1.57) * 0.19, Math.sin(k * 1.57) * 0.19, 0.15, 0, 0, k * 1.57 + Math.PI / 2), 0xffffff);
-    this.sleeves = new T.InstancedMesh(sl.geometry('m'), mats.metal, 4); this.sleeves.castShadow = true;
+    this.sleeves = new T.InstancedMesh(sl.geometry('m'), mats.metal, JOINT_S.length); this.sleeves.castShadow = true;
     const cr = new Builder(); cr.add('g', new T.TorusGeometry(0.2, 0.03, 5, 16, 5.2), M(0, 0, 0.05), 0xffffff);
-    this.cracks = new T.InstancedMesh(cr.geometry('g'), new T.MeshBasicMaterial({ toneMapped: false }), 4);
+    this.cracks = new T.InstancedMesh(cr.geometry('g'), new T.MeshBasicMaterial({ toneMapped: false }), JOINT_S.length);
     this.joints = JOINT_S.map((s) => ({ s, fixed: false, anim: 0, m: new T.Matrix4(), pos: new T.Vector3() }));
     this.joints.forEach((j, i) => {
       const f = frameAt(coaster.track, j.s, {});
@@ -86,7 +85,7 @@ export class Props {
     // repair targets in order of the walk route: joints near the station first, then carousel, then Ferris
     this.targets = [
       ...this.joints.map((j, i) => ({ kind: 'joint', i, done: false })),
-      ...[0, 7].map((i) => ({ kind: 'horse', i, done: false })),
+      ...BROKEN_HORSES.map((i) => ({ kind: 'horse', i, done: false })),
       ...BROKEN_CABINS.map((i) => ({ kind: 'cabin', i, done: false })),
     ];
     // goal chevron (bouncing gold arrow) + soft beacon ring on the ground

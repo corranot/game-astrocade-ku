@@ -26,7 +26,7 @@ import { grab, polaroid, splitPolaroid, beforeAfter } from './photoReveal.js';
 import { DirtGrid, combinedFraction, sprayUV } from './dirtGrid.js';
 import { DirtSurface } from './dirtSurface.js';
 import { stepWalker, clampPitch, wrapAngle } from './playerMotion.js';
-import { Progression, STAGES, AUTO_FINISH, TOAST_OF } from './progression.js';
+import { Progression, STAGES, AUTO_FINISH, AUTO_FINISH_WASH, AUTO_FINISH_PAINT, DEBRIS_TOTAL, REPAIR_TOTAL, TOAST_OF } from './progression.js';
 import { MiniEvents, nextEvent, EVENT_PAY } from './events.js';
 import { DECOR, DECOR_BY_ID, MAX_DECOR, UPGRADE_IDS, upgradeCost, buyUpgrade, buyDecor, rating, ticketFee, guestCap, rideTip, coasterSpeed, coasterEvo, vipStar, vipHiFive, snackSpend, earn, offlineEarnings, newMilestones, payMult, PARTY_GAIN, PARTY_SECS, debrisCash } from './economy.js';
 import { vaultStatus, claimVault, rushOn, ensureTasks, bumpTask, STREAK_CASH, streakShown } from './retention.js';
@@ -35,11 +35,11 @@ import { detectTier, AdaptiveResolution, TIERS, gpuName } from './performance.js
 import { defaultSave, mergeLateSave, canPlace, PARKS, DECK } from './parks.js';
 
 const DEFAULT_CFG = {
-  washer: { sprayPower: 10, sprayRadius: 1.2, range: 9.5 },
-  player: { moveSpeed: 3.1, lookSensitivity: 0.005, idleLevelSec: 2.5, idlePitch: 0.2, idleLevelRate: 1.2 },
+  washer: { sprayPower: 16, sprayRadius: 1.9, range: 12 },
+  player: { moveSpeed: 4.2, lookSensitivity: 0.005, idleLevelSec: 2.5, idlePitch: 0.2, idleLevelRate: 1.2 },
   stall: { lv1: 8, lv2: 16, lv3: 26 },
-  repair: { holdSeconds: 0.65 },
-  paint: { colors: ['#ff5a5f', '#ffb400', '#18c2b4', '#ff7ac6', '#8b5cf6', '#34d399'], flowStep: 0.05, flowRate: 1 },
+  repair: { holdSeconds: 0.4 },
+  paint: { colors: ['#ff5a5f', '#ffb400', '#18c2b4', '#ff7ac6', '#8b5cf6', '#34d399'], flowStep: 0.05, flowRate: 1.6 },
   quality: { tier: 'auto', bloomStrength: 0.42, bloomThreshold: 0.86 },
   photo: { droneRadius: 28, droneHeight: 18, droneLook: 4.5 },
   offline: { share: 0.25, capHours: 8, minSecs: 120, guestEvery: 3.2 },
@@ -48,8 +48,8 @@ const COL_KEYS = ['col_coral', 'col_gold', 'col_teal', 'col_pink', 'col_violet',
 const STAR_GOLD = '#ffd86a';
 /** Magnetic paint cone: [angle rad, right, up]: 3 deg left/right/up/down and 6 deg on the two lower diagonals. */
 const PAINT_CONE = [[0.0524, 1, 0], [0.0524, -1, 0], [0.0524, 0, 1], [0.0524, 0, -1], [0.1047, 0.7071, -0.7071], [0.1047, -0.7071, -0.7071]];
-const FTUE_N = 16; // 16-step end-to-end spotlight guide (restoration + every park feature); >= FTUE_N completes it
-const FTUE_CASH = 20; // each tutorial step pays a little, so the first upgrade and decor are in reach at steps 10-11
+const FTUE_N = 3; // 3-step lightweight spotlight guide (walk, GRAB, SPRAY); >= FTUE_N completes it
+const FTUE_CASH = 30; // each tutorial step pays cash without cluttering the screen
 const EYE = 1.65, START = { x: 0, z: 11.5 };
 const OPEN_CROWD = [[-2.2, 4.6], [-0.7, 3.6], [0.9, 4.2], [2.3, 3.2], [-1.6, 2.2], [1.5, 1.8]]; // the opening crowd in the mid-ground, 8-11 m ahead: the rides stay in frame
 const ARCH = new THREE_V(0, 1.3, 13.5), TOWER = new THREE_V(-6.5, 1.6, 5.7), GATE = new THREE_V(11.1, 1.0, 5.4), DOCK = new THREE_V(FERRIS.x, 1.0, FERRIS.z + 3.4);
@@ -146,6 +146,8 @@ class SunsetCarnival {
     this.revive = 0; this.reviveTarget = 0; this.night = 0; this.nightTarget = 0; this.time = 0; this.timeScale = 1; this.slowT = 0; this.shake = 0; this.fovKick = 0;
     this.combo = 0; this.comboT = 0; this.holdT = 0; this.prevSpray = null; this.cascadeT = -1; this.beats = []; this.beatCd = 0; this.ftueStep = 0;
     this.paintSel = 0; this.ride = null; this.run = null; this.guestT = 1; this.payT = 0; this.bootT = performance.now();
+    this._manualLookT = 0; this._wantRideSnap = false;
+    this._autoRun = new SpeedrunTimer(); this._autoRunValid = !this.edit && this.prog.stage === 'clear';
     this._v = new T.Vector3(); this._v2 = new T.Vector3(); this._f = new T.Vector3(); this._ray = new T.Raycaster(); this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._e = new T.Euler(0, 0, 0, 'YXZ');
     this.lights.onEvent = (k, x, z) => this._fireworkEvent(k, x, z);
     this.visitors.onPay = (kind, g) => this._guestPay(kind, g);
@@ -175,7 +177,10 @@ class SunsetCarnival {
     this.offs.push(on(window, 'pagehide', () => away(true)));
     this.offs.push(on(window, 'focus', back));
     this.bindContextEvents();
-    if (this.input) this.input.onGesture = () => { this.audio.unlock(); this.hadInput = true; };
+    if (this.input) this.input.onGesture = () => {
+      this.audio.unlock(); this.hadInput = true;
+      if (this._autoRunValid && !this._autoRun.running && this.prog.stage === 'clear' && !this.run && !this.edit) this._autoRun.start();
+    };
     // any first touch anywhere (a HUD button too, which never reaches the input layer) wakes the audio in the same gesture
     this.offs.push(on(this.root, 'pointerdown', () => this.audio.unlock(), { capture: true }));
     if (this.edit) { this._editShowcase(); this._editDrag(); }
@@ -252,7 +257,7 @@ class SunsetCarnival {
         const merged = mergeLateSave(live, raw);
         const moved = STAGES.indexOf(merged.stage) !== this.prog.index;
         this.s = merged; if (this.s.lang) setLang(this.s.lang);
-        if (moved && !this.run) { this.prog = new Progression(merged.stage); this.applyStage(true); if (this.prog.index > 0) this._toPlayerStart(); }
+        if (moved && !this.run) { this.prog = new Progression(merged.stage); if (this.prog.stage !== 'clear') { this._autoRunValid = false; this._autoRun.stop(); } this.applyStage(true); if (this.prog.index > 0) this._toPlayerStart(); }
         this.audio.setMuted(this.s.mute); this._langApply(); this.decor.rebuild(this.s.decor); this.visitors.decorChanged(this.s.decor); this._applyUpgrades();
         if (this.s.opened) this._welcomeBack();
       }
@@ -298,7 +303,7 @@ class SunsetCarnival {
     this.audio.music(!!on && !this.edit);
     // ribbon
     if (i > 6) { this.world.ribbon.visible = false; this.world.ribbonCut = 0; } else this.world.restoreRibbon();
-    this.reviveTarget = i >= 5 ? 1 : [0, 0.08, 0.16, 0.24, 0.3][i] ?? 1; if (instant) this.revive = this.reviveTarget;
+    this.reviveTarget = i >= 5 ? 1 : [0.12, 0.32, 0.54, 0.76, 0.88][i] ?? 1; if (instant) this.revive = this.reviveTarget;
     this.nightTarget = st === 'done' && this.s.night ? 1 : 0; if (instant) this.night = this.nightTarget;
     if (st !== 'done') this.visitors.clear();
     this.rig.show(this.toolFor(), true);
@@ -380,6 +385,8 @@ class SunsetCarnival {
     const I = this.input, P = this.player, cfg = this.cfg;
     // look + move
     const look = I.takeLook(); const sens = cfg.player.lookSensitivity * (this.mode === 'decor' ? 0 : (this.mode === 'rideC' || this.mode === 'rideF') ? 1.15 : 1);
+    this._manualLookT = Math.max(0, (this._manualLookT || 0) - rdt);
+    if (Math.abs(look.x) + Math.abs(look.y) > 0.5) this._manualLookT = 0.65;
     if (this.mode !== 'decor') { P.yaw = wrapAngle(P.yaw - look.x * sens); P.pitch = clampPitch(P.pitch - look.y * sens); }
     if (this._face) { // goal pill tap: ease toward the goal over 0.45 s; any swipe or a mode change hands control straight back
       const F = this._face;
@@ -431,6 +438,7 @@ class SunsetCarnival {
     this.hud.stall(stl, stl >= 3 ? t('h_' + this.prog.stage) : null);
     if (stl >= 1 && this.goalP && this.prog.stage !== 'done') this._coach('goal', 'hint', 'c_goal', 'cs_goal', 6500);
     if (this.run) { this.run.timer.tick(rdt); this.hud.setTimer(fmtTime(this.run.timer.t)); }
+    else if (this._autoRunValid && this._autoRun && this._autoRun.running && !this.hud.modalOpen) { this._autoRun.tick(rdt); }
     // ambience blends
     this.revive += (this.reviveTarget - this.revive) * Math.min(1, dt * (this.cascadeT >= 0 ? 1.2 : 0.8));
     this.night += (this.nightTarget - this.night) * Math.min(1, dt * 1.4);
@@ -462,19 +470,19 @@ class SunsetCarnival {
     if (st !== 'repair') { this.rig.setArc(null); this.audio.loop('weld', false); }
     if (this.rig.swapping) { held = false; presses = 0; } // let the tool swap finish before firing the new tool
     if (st === 'clear') {
-      // aim assist 8.5 m / 20 deg; holding GRAB keeps sucking the next piece every 0.18 s
+      // aim assist 11.5 m / 34 deg; holding GRAB keeps sucking the next piece every 0.11 s
       let best = -1, bi = -1, near = null, nd = 1e9;
       this.props.debris.forEach((d, i) => {
         if (!d.alive || d.suck >= 0) return; d.pos.set(d.x, 0.35, d.z);
-        const c = this._aim(d.pos, 8.5, 20); if (c > best) { best = c; bi = i; }
+        const c = this._aim(d.pos, 11.5, 34); if (c > best) { best = c; bi = i; }
         const dd = Math.hypot(d.x - this.player.x, d.z - this.player.z); if (dd < nd) { nd = dd; near = d.pos; }
       });
       hot = bi >= 0; goalP = near;
       const hp = hot ? this.props.debris[bi].pos : null;
       this.rig.setSuction(hp, this.time); if (hp) this.rig.setAimTarget(hp.x, hp.y, hp.z);
       let fire = false;
-      if (presses > 0) { fire = true; this.rig.kick = 1; this.audio.play('whoomp'); haptic('tap'); this.vacT = 0.18; }
-      else if (held && hot && (this.vacT = (this.vacT ?? 0) - dt) <= 0) { fire = true; this.vacT = 0.18; this.rig.kick = 0.6; this.audio.play('whoomp'); }
+      if (presses > 0) { fire = true; this.rig.kick = 1; this.audio.play('whoomp'); haptic('tap'); this.vacT = 0.11; }
+      else if (held && hot && (this.vacT = (this.vacT ?? 0) - dt) <= 0) { fire = true; this.vacT = 0.11; this.rig.kick = 0.6; this.audio.play('whoomp'); }
       if (fire && hot) {
         this.props.grab(bi);
         const d = this.props.debris[bi];
@@ -489,7 +497,7 @@ class SunsetCarnival {
       const pv = this._repV || (this._repV = new T.Vector3()), nv = this._repNear || (this._repNear = new T.Vector3());
       for (const tg of this.props.targets) {
         if (tg.done) continue; const p = this.props.targetPos(tg, pv);
-        const c = this._aim(p, 8.5, 20); if (c > best) { best = c; bt = tg; }
+        const c = this._aim(p, 11.5, 34); if (c > best) { best = c; bt = tg; }
         const dd = Math.hypot(p.x - this.player.x, p.z - this.player.z); if (dd < nd) { nd = dd; near = nv.copy(p); }
       }
       hot = !!bt; goalP = near; ground = false;
@@ -531,6 +539,22 @@ class SunsetCarnival {
     H.setActionHot(hot); H.setRing(ring); H.setXH((st !== 'done' && st !== 'testride') || evAim, hot);
     { const tl = evAim ? 'vac' : this.toolFor(); H.setXHMode(tl === 'vac' || tl === 'weld' || tl === 'wash' || tl === 'paint' ? tl : 'default', tl === 'paint' ? (this.paintCols[this.paintSel] || this.paintCols[0]).hex : null); }
     this.goalP = goalP; this.goalGround = ground;
+    // gentle mobile-friendly aim assist toward the current restoration goal while walking or holding an action
+    if (this._manualLookT <= 0 && !this._face && !this.hud.modalOpen && goalP && st !== 'wash' && st !== 'paint' && st !== 'done') {
+      const dx = goalP.x - this.player.x, dz = goalP.z - this.player.z, dist = Math.hypot(dx, dz);
+      const moving = Math.hypot(this._mvx || 0, this._mvy || 0) > 0.05;
+      if (dist > 0.8 && dist < 16) {
+        const rate = held && (st === 'clear' || st === 'repair') ? 4.2 : moving && dist < 13 ? 1.6 : 0;
+        if (rate > 0) {
+          const wantYaw = Math.atan2(-dx, -dz), dyaw = wrapAngle(wantYaw - this.player.yaw);
+          this.player.yaw = wrapAngle(this.player.yaw + dyaw * Math.min(1, dt * rate));
+          if (held && (st === 'clear' || st === 'repair') && dist < 12) {
+            const wantPitch = Math.atan2((goalP.y ?? 0.5) - EYE, dist);
+            this.player.pitch = clampPitch(this.player.pitch + (wantPitch - this.player.pitch) * Math.min(1, dt * 3.0));
+          }
+        }
+      }
+    }
   }
 
   _grabbed(d) {
@@ -539,7 +563,7 @@ class SunsetCarnival {
     this.audio.play('pop', this.combo - 1); this.audio.play('marimba', this.combo - 1); haptic('tap');
     if (d) this._addCash(debrisCash(this.combo - 1), d.x, 0.6, d.z);
     const r = this.prog.onGrab(); this.hud.popGoal();
-    if (this.ftueStep === 3) this._ftueDone(3);
+    if (this.ftueStep === 2) this._ftueDone(2);
     if (this.prog.cleared === 1) this.beat('first', 0.8);
     if (r.advanced) this._stageClear(r);
     this._refreshHUD();
@@ -573,7 +597,7 @@ class SunsetCarnival {
     this.audio.loop('wash', true, rate); this.startRumble('wash', { intensity: Math.round((0.25 + rate * 0.3) * 20) / 20, sharpness: 0.55 });
     const f2 = combinedFraction(this.world.surfaces.map((s) => s.grid));
     this._washRewards(f2, hx, hz);
-    if (this.ftueStep === 4 && (this.ftueHold = (this.ftueHold || 0) + dt) > 0.6) this._ftueDone(4);
+    if (this.ftueStep === 3 && (this.ftueHold = (this.ftueHold || 0) + dt) > 0.45) this._ftueDone(3);
     const r = this.prog.setWash(f2);
     if (r.advanced) {
       this.audio.loop('wash', false); rig.hideStream(); this.stopRumble();
@@ -654,7 +678,7 @@ class SunsetCarnival {
     const rig = this.rig;
     if (!held) { this.audio.loop('paint', false); rig.hideStream(); this.stopRumble(); return; }
     rig.firing = 1; this.startRumble('paint', { intensity: 0.2, sharpness: 0.65 });
-    const e = this._eye(); this._ray.set(e, this._f); this._ray.far = 24;
+    const e = this._eye(); this._ray.set(e, this._f); this._ray.far = 30;
     let hits;
     if (((this._pRayF = (this._pRayF || 0) + 1) & 1) === 1 || !this._pHits) {
       hits = this._ray.intersectObjects(this._paintMeshes, false);
@@ -676,14 +700,14 @@ class SunsetCarnival {
       if (pt) {
         const k = this.paintTargets.indexOf(pt);
         if (this.s.paint[k] !== col.hex || pt.ds.uniforms.uPaint.value.getHexString() !== col.hex.slice(1)) { pt.ds.setPaint(col.hex); this.s.paint[k] = col.hex; if (k === 0) this.stationMat.color.lerp(c, 0.5); }
-        sprayUV(pt.grid, h.uv.x / pt.sx, h.uv.y / pt.sy, pt.ru * 1.25, pt.rv * 1.25, 5.5 * dt); // a lush, forgiving brush
+        sprayUV(pt.grid, h.uv.x / pt.sx, h.uv.y / pt.sy, pt.ru * 2.1, pt.rv * 2.1, 9.5 * dt); // a lush, forgiving brush
         const pc = this.cfg.paint; this._spreadT = (this._spreadT || 0) + dt; // wet lacquer flows along the ride from where it lands
-        while (this._spreadT > (pc.flowStep || 0.05)) { this._spreadT -= pc.flowStep || 0.05; pt.grid.spread(pc.flowRate ?? 1); }
+        while (this._spreadT > (pc.flowStep || 0.05)) { this._spreadT -= pc.flowStep || 0.05; pt.grid.spread(pc.flowRate ?? 1.6); }
         for (let i = 0; i < 2; i++) this.fxA.emit(h.point.x, h.point.y, h.point.z, (Math.random() - 0.5) * 1.5, Math.random() * 1.2, (Math.random() - 0.5) * 1.5, 0.5, 0.25, c.r * 1.2, c.g * 1.2, c.b * 1.2, 0, 1, 1);
         if (k === 0) this.stationMat.color.lerp(c, dt * 0.3);
-        if (!this._painted) this._painted = new Set(this.paintTargets.map((q, j) => (q.grid.fraction() >= 0.95 ? j : -1)).filter((j) => j >= 0));
-        if (!this._painted.has(k) && pt.grid.fraction() >= 0.95) { // one landmark fully painted: a bright burst, a toast and cash
-          this._painted.add(k); this._addCash(40, pt.at.x, pt.at.y, pt.at.z); this.hud.toast(t('t_ride_painted'), true); this.audio.play('chime'); haptic('success');
+        if (!this._painted) this._painted = new Set(this.paintTargets.map((q, j) => (q.grid.fraction() >= 0.78 ? j : -1)).filter((j) => j >= 0));
+        if (!this._painted.has(k) && pt.grid.fraction() >= 0.78) { // one landmark painted: snap clean, bright burst, toast and cash
+          this._painted.add(k); pt.grid.finishAll(); pt.ds.upload(true); this._addCash(50, pt.at.x, pt.at.y, pt.at.z); this.hud.toast(t('t_ride_painted'), true); this.audio.play('chime'); haptic('success');
           for (let j = 0; j < 46; j++) this.fxA.emit(pt.at.x, pt.at.y, pt.at.z, (Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6, 1.0, 0.22, c.r * 1.5 + 0.3, c.g * 1.5 + 0.3, c.b * 1.5 + 0.3, 5, 0.6);
         }
       }
@@ -719,8 +743,8 @@ class SunsetCarnival {
     if (r.to === 'wash') { this.player.pitch = Math.min(this.player.pitch, -0.32); this._ftueAdvanceToHold(); }
     if (r.to === 'paint') this.hud.showPalette(true);
     if (r.to === 'testride') this.coaster.hold = true;
-    if (this.run && r.from === 'power') { /* handled in _powerOn */ }
-    this.reviveTarget = this.prog.index >= 5 ? 1 : [0, 0.08, 0.16, 0.24, 0.3][this.prog.index];
+    if (!this.run) this._addCash(r.from === 'open' ? 150 : 80, null);
+    this.reviveTarget = this.prog.index >= 5 ? 1 : [0.12, 0.32, 0.54, 0.76, 0.88][this.prog.index];
     this.save(true);
     this.hud.hint(t(this.prog.hintKey()), 5000);
   }
@@ -733,6 +757,16 @@ class SunsetCarnival {
     const tp = this.world.towerPos; for (let k = 0; k < 50; k++) this.fxA.emit(tp.x, tp.y + 1.5, tp.z, (Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6, 0.8, 0.15, 1.2, 1, 0.6, 9.8, 0.3);
     this.cascadeWave = 0;
     if (this.run) { const sec = this.run.timer.stop(); this._runDone(sec); }
+    else if (this._autoRunValid && this._autoRun && this._autoRun.running) {
+      this._autoRunValid = false;
+      const sec = this._autoRun.stop();
+      if (sec >= 5 && sec < 999) {
+        recordRun(this.s.speedrun, sec, Date.now());
+        const score = encodeSpeedrunScore(sec);
+        try { if (score > 0 && typeof lib !== 'undefined' && lib.addPlayerScoreToLeaderboard) Promise.resolve(lib.addPlayerScoreToLeaderboard(score)).catch(() => {}); } catch (e) { /* guest */ }
+        this.later(2200, () => { this.hud.toast(t('sr_done', { t: fmtTime(sec) }), true); });
+      }
+    }
   }
   _cascade(dt) {
     this.cascadeT += dt; const c = this.cascadeT, L = this.lights;
@@ -740,7 +774,7 @@ class SunsetCarnival {
     L.power.arch = ramp(0.2); this.world.setPower(L.power.arch);
     L.power.carousel = ramp(0.8); L.power.ferris = ramp(1.4); L.power.station = ramp(2.0);
     this.stalls.setPower(ramp(0.8)); this.decor.setPower(ramp(0.2));
-    this.reviveTarget = Math.min(1, 0.3 + c / 3 * 0.7);
+    this.reviveTarget = Math.min(1, 0.88 + c / 3 * 0.12);
     if (c >= 0.2 && this.cascadeWave < 1) { this.cascadeWave = 1; this.audio.play('ignite'); }
     if (c >= 0.8 && this.cascadeWave < 2) { this.cascadeWave = 2; this.carousel.targetSpeed = 0.55; this.audio.music(true); this.audio.play('ignite'); }
     if (c >= 1.4 && this.cascadeWave < 3) { this.cascadeWave = 3; this.ferris.targetSpeed = 0.18; this.audio.play('ignite'); }
@@ -783,13 +817,15 @@ class SunsetCarnival {
       const p = this.camera.position; for (let k = 0; k < 40; k++) this.fxN.emit(p.x, p.y + 0.5, p.z, (Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4, 1.6, 0.12, ...confetti(), 6, 0.6);
     }
     R.cheer = Math.max(0, R.cheer - dt);
-    if (sim.phase === 'ride' && sim.s > 150 && !R.flashed) { R.flashed = true; this.root.querySelector('#flash').classList.remove('go'); void this.root.offsetWidth; this.root.querySelector('#flash').classList.add('go'); this.audio.play('shutter'); this.hud.toast(t('t_flash'), true); }
+    if (sim.phase === 'ride' && sim.s > 150 && !R.flashed) { R.flashed = true; this._wantRideSnap = true; this.root.querySelector('#flash').classList.remove('go'); void this.root.offsetWidth; this.root.querySelector('#flash').classList.add('go'); this.audio.play('shutter'); this.hud.toast(t('t_flash'), true); }
     this.audio.loop('wind', sim.phase === 'ride', Math.min(1, sim.v / 15));
     if (sim.phase === 'done' || (sim.phase === 'idle' && R.started)) this.exitRide(true);
     if (sim.phase === 'ride') R.started = true;
   }
   exitRide(finished) {
     if (this.mode !== 'rideC') return;
+    const ridePhoto = finished && !this.run && this.ride && this.ride.photo ? this.ride.photo : null;
+    this._wantRideSnap = false; this.ride = null;
     this.mode = 'walk'; this.input.lookOnly = false; this.rideYaw0 = undefined; this.audio.loop('wind', false); this.hud.subButtons(null); this.hud.hideCoach();
     this.player.x = GATE.x - 0.4; this.player.z = GATE.z + 0.6; this.player.yaw = Math.PI / 2; this.player.pitch = -0.05;
     if (this.prog.stage === 'testride' && !finished) { this.coaster.hold = true; this.coaster.sim.reset(); this.coaster.sim.phase = 'idle'; } // early exit during test ride: keep train waiting at the gate
@@ -802,6 +838,7 @@ class SunsetCarnival {
     }
     if (!swapped) this.rig.show(this.toolFor(), true);
     this._refreshHUD(); this.save();
+    if (ridePhoto && !this.polEl) this.later(450, () => { if (!this.destroyed && this.mode === 'walk' && !this.hud.modalOpen && !this.polEl) this._showPolaroid(ridePhoto, false); });
   }
 
   // ---------- Ferris ride (a scenic cabin for one turn)
@@ -1021,17 +1058,18 @@ class SunsetCarnival {
     if (!p.on) p = { on: true, x: this._cw * 0.5, y: this._ch * 0.42 };
     this.hud.pop(p.x, p.y, '+' + fmtCash(n)); this.audio.play('coin');
   }
-  /** Wash rewards: every 15% of the plaza a sparkle + $15; each zone that reaches 95% a Zone Clear + $40. */
+  /** Wash rewards: every 10% of the plaza a sparkle + $20; each zone that reaches 78% snaps clean with Zone Clear + $40. */
   _washRewards(f, hx, hz) {
-    const step = Math.floor(f / 0.15 + 1e-6);
-    if (this._washStep === undefined) { this._washStep = step; for (const sf of this.world.surfaces) if (sf.grid.fraction() >= 0.95) sf._clean = true; } // a resumed save pays nothing twice
+    const step = Math.floor(f / 0.10 + 1e-6);
+    if (this._washStep === undefined) { this._washStep = step; for (const sf of this.world.surfaces) if (sf.grid.fraction() >= 0.78) sf._clean = true; } // a resumed save pays nothing twice
     if (step > this._washStep) {
-      this._washStep = step; this._addCash(15, hx, 0.5, hz); this.audio.play('sparkle');
+      this._washStep = step; this._addCash(20, hx, 0.5, hz); this.audio.play('sparkle');
       for (let k = 0; k < 24; k++) this.fxA.emit(hx + (Math.random() - 0.5) * 2, 0.3, hz + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 1.5, 1.5 + Math.random() * 2, (Math.random() - 0.5) * 1.5, 0.9, 0.12, 1.3, 1.25, 0.9, 0, 1);
     }
     for (const sf of this.world.surfaces) {
-      if (sf._clean || sf.grid.fraction() < 0.95) continue;
-      sf._clean = true; const c = sf.def, cx = c.x0 + c.sx / 2, cz = c.z0 + c.sz / 2;
+      if (sf._clean || sf.grid.fraction() < 0.78) continue;
+      sf._clean = true; sf.grid.finishAll(); sf.ds.upload(true);
+      const c = sf.def, cx = c.x0 + c.sx / 2, cz = c.z0 + c.sz / 2;
       this._addCash(40, cx, 0.6, cz); this.hud.toast(t('t_zone_clean'), true); this.audio.play('chime'); haptic('success');
       for (let k = 0; k < 40; k++) this.fxN.emit(cx, 0.6, cz, (Math.random() - 0.5) * 4, 3 + Math.random() * 3, (Math.random() - 0.5) * 4, 1.6, 0.12, ...confetti(), 6, 0.6);
     }
@@ -1380,8 +1418,12 @@ class SunsetCarnival {
   snap() {
     const fl = this.root.querySelector('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); this.audio.play('shutter'); haptic('tap');
     this.render(0.016); cutUniforms().uCutCfg.value.x = 0; const photo = grab(this.renderer, this.scene, this.camera, 600, 900); // enough pixels for the 720x1080 share card
+    this._showPolaroid(photo, true);
+  }
+  _showPolaroid(photo, countStat = true) {
+    if (!photo || this.polEl) return;
     const card = polaroid(photo, t('ph_caption'), rating(this.s.decor, this.s.eco));
-    this.s.stats.photos++; this._task('photo', 1); if (this.ftueStep === 13) this._ftueDone(13); this.save();
+    if (countStat) { this.s.stats.photos++; this._task('photo', 1); if (this.ftueStep === 13) this._ftueDone(13); this.save(); }
     const el = document.createElement('div'); el.className = 'pol';
     el.innerHTML = `<div class="card"><img alt=""><div class="cap">${ico('ferris')} ${t('ph_caption')} · ★ ${rating(this.s.decor, this.s.eco).toFixed(1)}</div></div><div class="btns"><button class="big" id="pol-share">${ico('share')}<span class="lbl">${t('b_share')}</span></button><button class="big off" id="pol-close">${ico('close')}<span class="lbl">${t('b_close')}</span></button></div>`;
     el.querySelector('img').src = photo.toDataURL('image/jpeg', 0.88);
@@ -1494,6 +1536,7 @@ class SunsetCarnival {
   /** Wipes the host save and starts the game again in place, back to the tutorial (the sandbox blocks a page reload). */
   resetProgress() {
     if (this.resetting) return; this.resetting = true; this.gen++;
+    this._autoRunValid = false; if (this._autoRun) this._autoRun.stop();
     this.stopRumble(); this.hud.closeModal(); clearTimeout(this.saveT);
     const fresh = defaultSave();
     this.writeChain.then(async () => {
@@ -1533,6 +1576,7 @@ class SunsetCarnival {
   // ---------- weekly speedrun (a fresh park; the saved park is never touched)
   startRun() {
     if (this.mode !== 'walk' || this.run) return;
+    this._autoRunValid = false; if (this._autoRun) this._autoRun.stop();
     if (this.events) { this.events.end(); this.hud.setEventGoal(null); }
     this.hud.hideCoach();
     this.flush(); this.gen++;
@@ -1555,9 +1599,9 @@ class SunsetCarnival {
     this.applyStage(true); this._toPlayerStart(); this.save(true);
   }
 
-  /** Replays the interactive guide from the current phase (restoration or full tycoon tour) + resets smart feature coaches. */
+  /** Replays the interactive guide from the current phase + resets smart feature coaches. */
   _replayGuide() {
-    const first = { clear: 0, wash: 3, repair: 4, paint: 5, power: 6, testride: 7, open: 8, done: 9 }[this.prog.stage] ?? 0;
+    const first = { clear: 0, wash: 2 }[this.prog.stage] ?? FTUE_N;
     this.s.ftue = first; this.s.tips = []; this._ftSpot = null; this._paintPicked = false;
     this.hud.toast(t('t_guide_on'), true); this.audio.play('chime'); haptic('tap'); this.save();
   }
@@ -1571,87 +1615,48 @@ class SunsetCarnival {
     return true;
   }
 
-  // ---------- tutorial spotlight (16 end-to-end interactive steps, educational sub-tips, skippable, replayable)
+  // ---------- tutorial spotlight (3 lightweight interactive steps, skippable, replayable)
   _ftue() {
-    // 16 steps: walk, look, GRAB, SPRAY, WELD, PAINT(color+spray), POWER, BOARD+CHEER, CUT, Shop, Decor(pick+place), Night, Photo(snap), Ride, Vault, Menu
+    // 3 steps: walk, GRAB, SPRAY; smart coaches guide later park features non-intrusively
     if (this.edit || this.run || this.s.ftue >= FTUE_N) {
       if (this.ftueStep || (this.hud.el.ftue && !this.hud.el.ftue.hidden)) { this.ftueStep = 0; this._ftSpot = null; this.hud.ftue(null); }
       return;
     }
     const st = this.prog.stage, w = this._cw, h = this._ch, I = this.input, f = this.s.ftue;
-    const first = { clear: 1, wash: 4, repair: 5, paint: 6, power: 7, testride: 8, open: 9, done: 10 }[st] || 10;
+    const first = { clear: 1, wash: 3 }[st] || (FTUE_N + 1);
     if (f < first - 1) this.s.ftue = first - 1; // a stage already past: its steps are done
-    const last = { clear: 3, wash: 4, repair: 5, paint: 6, power: 7, testride: 8, open: 9, done: FTUE_N }[st] || 0;
+    const last = { clear: 2, wash: 3 }[st] || 0;
     let step = this.s.ftue + 1; if (step > last) step = 0;
-    if (step === 1 && (I.moved > 25 || this.walkT > 0.5)) { this._ftueDone(1); return; }
-    if (step === 2 && I.looked > 90) { this._ftueDone(2); return; }
-    if (step === 3 && this.prog.cleared > 0) { this._ftueDone(3); return; }
-    if (step === 4 && this.prog.wash > 0.04) { this._ftueDone(4); return; }
-    if (step === 5 && this.prog.repaired > 0) { this._ftueDone(5); return; }
-    if (step === 6 && this.prog.paint > 0.04) { this._ftueDone(6); return; }
+    if (step === 1 && (I.moved > 12 || this.walkT > 0.35 || this.prog.cleared > 0)) { this._ftueDone(1); return; }
+    if (step === 2 && this.prog.cleared > 0) { this._ftueDone(2); return; }
+    if (step === 3 && this.prog.wash > 0.03) { this._ftueDone(3); return; }
     this.ftueStep = step;
-    const decorStep = step === 11 && this.mode === 'decor';
-    const photoStep = step === 13 && this.mode === 'photo';
-    const rideStep = step === 8 && this.mode === 'rideC';
-    if (!step || this.hud.modalOpen || this.polEl || (this.mode !== 'walk' && !decorStep && !photoStep && !rideStep)) { this._ftSpot = null; this.hud.ftue(null); return; }
+    if (!step || this.hud.modalOpen || this.polEl || this.mode !== 'walk') { this._ftSpot = null; this.hud.ftue(null); return; }
     const E = this.hud.el, rtl = isRTL(), u = this._u || 1.1;
-    // far from the tower / gate / arch: the ring rides the target on screen (or the edge arrow), the card stays up
-    const far = step >= 7 && step <= 9 && !rideStep && E.abtn.hidden;
-    const paintCol = step === 6 && !this._paintPicked && !E.pal.hidden;
-    const sub = decorStep ? (this.decorSel ? 'place' : 'pick') : photoStep ? 'snap' : rideStep ? 'cheer' : paintCol ? 'col' : far ? 'far' : '';
-    // layout reads force a reflow: reuse the spot for 1 s (or 50 ms when tracking a moving world target)
+    // layout reads force a reflow: reuse the spot for 1 s
     const now = performance.now(), C = this._ftSpot;
-    if (C && C.step === step && C.sub === sub && C.w === w && C.h === h && now - C.at < (far ? 50 : 1000)) return;
+    if (C && C.step === step && C.w === w && C.h === h && now - C.at < 1000) return;
     const rr = this.rootRc || this.root.getBoundingClientRect(), at = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); if (!r.width || el.closest('[hidden]')) return null; return [r.left - rr.left + r.width / 2, r.top - rr.top + r.height / 2, Math.max(r.width, r.height) * 0.62]; };
-    let spot, key = ['', 'ftue_move', 'ftue_look', 'ftue_act', 'ftue_hold', 'ftue_weld', 'ftue_paint', 'ftue_power', 'ftue_board', 'ftue_cut', 'ftue_shop', 'ftue_decor', 'ftue_night', 'ftue_photo', 'ftue_ride', 'ftue_vault', 'ftue_menu'][step];
-    let subKey = ['', 'fs_move', 'fs_look', 'fs_grab', 'fs_wash', 'fs_weld', 'fs_paint', 'fs_power', 'fs_board', 'fs_cut', 'fs_shop', 'fs_decor', 'fs_night', 'fs_photo', 'fs_ride', 'fs_vault', 'fs_menu'][step];
-    let glyph = step === 1 ? 'drag' : step === 2 ? 'swipe' : [3, 4, 6].includes(step) ? 'hold-drag' : step === 5 ? 'hold' : far ? '' : 'tap';
-    let icon = ['', 'map', 'eye', 'grab', 'spray', 'weld', 'paint', 'power', 'board', 'cut', 'shop', 'decor', 'night', 'photo', 'ride', 'vault', 'menu'][step];
-    let topCard = decorStep || photoStep || rideStep;
+    const key = ['', 'ftue_move', 'ftue_act', 'ftue_hold'][step];
+    const subKey = ['', 'fs_move', 'fs_grab', 'fs_wash'][step];
+    const glyph = step === 1 ? 'drag' : 'hold-drag';
+    const icon = ['', 'map', 'grab', 'spray'][step];
+    let spot;
     if (step === 1) {
       const cardTop = h - (12 + 96 + 24) * u - 60 * u;
       spot = [w * (rtl ? 0.76 : 0.24), Math.max(140 * u, Math.min(h * 0.72, cardTop - 70 * 0.8 - 16)), 70];
-    } else if (step === 2) {
-      spot = [w * (rtl ? 0.3 : 0.7), h * 0.5, 80];
-    } else if (paintCol) {
-      const sws = E.pal.querySelectorAll('.sw'), sw = sws[1] || sws[0];
-      spot = at(sw); key = 'ftue_paint_col'; subKey = 'fs_paint_col'; glyph = 'tap';
-    } else if (rideStep) {
-      spot = at(E.abtn); key = 'ftue_ride_cheer'; subKey = 'fs_ride_cheer'; glyph = 'tap'; icon = 'cheer';
-    } else if (far) {
-      const tg = [TOWER, GATE, ARCH][step - 7], p = this._project(tg.x, tg.y + 0.6, tg.z);
-      if (p.on && p.x > 24 * u && p.x < w - 24 * u && p.y > 130 * u && p.y < h - 160 * u) spot = [p.x, p.y, 46];
-      else if (this._edgeXY) spot = [this._edgeXY[0], this._edgeXY[1], 34];
-      key = ['ftue_power_go', 'ftue_board_go', 'ftue_cut_go'][step - 7];
-      subKey = ['fs_power_go', 'fs_board_go', 'fs_cut_go'][step - 7];
-    } else if (decorStep) {
-      if (this.decorSel) { spot = at(E.abtn); key = 'ftue_place'; subKey = 'fs_place'; glyph = 'tap'; icon = 'place'; }
-      else {
-        const cards = [...E.dbar.children], c = cards.find((x) => DECOR_BY_ID[x.dataset.id] && DECOR_BY_ID[x.dataset.id].price <= this.s.eco.cash) || cards[0];
-        if (c && (c.offsetLeft < E.dbar.scrollLeft || c.offsetLeft + c.offsetWidth > E.dbar.scrollLeft + E.dbar.clientWidth)) E.dbar.scrollLeft = Math.max(0, c.offsetLeft - Math.round(10 * u));
-        spot = at(c); key = 'ftue_pick'; subKey = 'fs_pick'; glyph = 'tap';
-      }
-    } else if (photoStep) {
-      const sn = E.pbar.querySelector('.snap') || E.pbar.children[2];
-      spot = at(sn); key = 'ftue_snap'; subKey = 'fs_snap'; glyph = 'tap'; icon = 'photo';
-    } else if (step >= 10) {
-      if (step >= 12 && step <= 15) this.hud.setDrawer(true);
-      else if (step === 16 && this.hud.drawerOpen) this.hud.setDrawer(false);
-      const el = [E.shop, E.decor, E.night, E.photo, E.ride, E.vault, E.menu][step - 10];
-      spot = at(el);
     } else {
       spot = at(E.abtn);
     }
     if (!spot) { this._ftSpot = null; this.hud.ftue(null); return; }
-    if (topCard) { this.hud.hideHint(); this.hud.hideCoach(); }
-    E.ftue.classList.remove('sidecard'); E.ftue.classList.toggle('topcard', topCard);
-    this._ftSpot = { step, sub, w, h, at: now };
+    E.ftue.classList.remove('sidecard', 'topcard');
+    this._ftSpot = { step, sub: '', w, h, at: now };
     const reward = step > (this.s.ftuePaid || 0) ? (step === FTUE_N ? 50 : FTUE_CASH) : 0;
     this.hud.ftue(step, spot[0], spot[1], spot[2], t(key), step, FTUE_N, () => { this.s.ftue = 99; this.ftueStep = 0; this._ftSpot = null; this.hud.ftue(null); this.hud.hideCoach(); this.save(true); }, glyph, icon, reward, subKey ? t(subKey) : '');
   }
   /** A tutorial step done by the real action: a check and a short cheer in the ring, a chime, and at the end a grand celebration. */
   _ftueDone(n) {
-    if (this.s.ftue >= n) return;
+    if (n > FTUE_N || this.s.ftue >= n) return;
     const shown = this.ftueStep === n && !this.hud.el.ftue.hidden;
     this.s.ftue = n; this.ftueStep = 0; this._ftSpot = null; this.hud.ftue(null);
     const fresh = n > (this.s.ftuePaid || 0), pay = fresh ? (n === FTUE_N ? 50 : FTUE_CASH) : 0;
@@ -1663,7 +1668,7 @@ class SunsetCarnival {
     if (shown) { this.hud.ftueCelebrate(t('ftue_ok')); this.audio.play('chime'); if (pay > 0) this.audio.play('coin'); haptic('success'); } else if (pay > 0) { this.audio.play('coin'); haptic('tap'); }
     if (n === FTUE_N) this._ftueGradPending = pay > 0 ? 'ftue_grad' : 'ftue_fin';
   }
-  _ftueAdvanceToHold() { if (this.s.ftue < 3) this.s.ftue = 3; }
+  _ftueAdvanceToHold() { if (this.s.ftue < 2) this.s.ftue = 2; }
 
   // ---------- cinematic beats (priority + cooldown, never block input)
   beat(name, dur, focus) {
@@ -1752,6 +1757,11 @@ class SunsetCarnival {
     if (!this.edit) this._guide();
     this.props.update(dt, this.time, cam, this.edit ? null : this.rig.tip(this._tipV || (this._tipV = new T.Vector3()))); // debris flies into the live nozzle
     this.post.render();
+    if (this._wantRideSnap && this.ride) {
+      this._wantRideSnap = false;
+      cutUniforms().uCutCfg.value.x = 0;
+      this.ride.photo = grab(this.renderer, this.scene, this.camera, 600, 900);
+    }
   }
   _guide() {
     const way = this.mode === 'walk' && !this.hud.modalOpen && !this.polEl, g = way ? this.goalP : null, P = this.player;
@@ -1786,7 +1796,7 @@ class SunsetCarnival {
   _refreshHUD(full) {
     const H = this.hud, st = this.prog.stage, done = st === 'done' && !this.run;
     const g = this.mode === 'rideC' ? { key: 'g_ride', p: null } : this.mode === 'rideF' ? { key: 'g_ferris', p: null } : this.prog.goal();
-    const frac = this.mode === 'rideC' || this.mode === 'rideF' ? -1 : st === 'clear' ? this.prog.cleared / 10 : st === 'wash' ? Math.min(1, this.prog.wash / AUTO_FINISH) : st === 'repair' ? this.prog.repaired / 8 : st === 'paint' ? Math.min(1, this.prog.paint / AUTO_FINISH) : -1;
+    const frac = this.mode === 'rideC' || this.mode === 'rideF' ? -1 : st === 'clear' ? this.prog.cleared / DEBRIS_TOTAL : st === 'wash' ? Math.min(1, this.prog.wash / AUTO_FINISH_WASH) : st === 'repair' ? this.prog.repaired / REPAIR_TOTAL : st === 'paint' ? Math.min(1, this.prog.paint / AUTO_FINISH_PAINT) : -1;
     const ride = this.mode === 'rideC' || this.mode === 'rideF';
     // reward beats at 25/50/75% of a restoration stage (a stage entered or a save reloaded mid-way never fires the past ones)
     if (frac >= 0 && !this.run) {
@@ -1985,8 +1995,8 @@ function showParams(isEdit) {
   try {
     lib.showGameParameters({ name: 'Fix a Theme Park!', params: {
       'Walk Speed': P('player.moveSpeed', 1.5, 6.5, 0.1),
-      'Washer Power': P('washer.sprayPower', 4, 16, 0.5),
-      'Spray Radius': P('washer.sprayRadius', 0.6, 2.2, 0.1),
+      'Washer Power': P('washer.sprayPower', 4, 22, 0.5),
+      'Spray Radius': P('washer.sprayRadius', 0.6, 2.6, 0.1),
       'Repair Hold Sec': P('repair.holdSeconds', 0.3, 1.5, 0.05),
       'Bloom Strength': P('quality.bloomStrength', 0, 1.0, 0.02, (g, n) => { g.post.opts.strength = n; g.post.setNight(g.night); }),
     } });

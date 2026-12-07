@@ -388,7 +388,7 @@ export class HUD {
       this.el.ftx.textContent = text; this.el.fsub.textContent = sub || ''; this.el.fico.innerHTML = icon ? ico(icon) : '';
       const c = f.querySelector('.card'); c.classList.remove('fin'); void c.offsetWidth; c.classList.add('fin');
     }
-    const bt = t('ftue_step', { n: idx, t: total }); if (this.el.fbadge.textContent !== bt) this.el.fbadge.textContent = bt;
+    this.el.fbadge.hidden = true;
     this.el.frew.hidden = !reward; if (reward) this.el.frew.textContent = '+$' + reward;
     this.el.fpb.style.width = ((idx - 1) / total * 100).toFixed(1) + '%';
     this._fx = ix; this._fy = iy;
