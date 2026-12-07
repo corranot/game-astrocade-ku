@@ -27,7 +27,7 @@
  */
 import { sticker, stick, shape, star, box, blob, heart, pointAt, dots, tuft, bloom, GRASS, borderScale, colourPass, resample, chaikin, pathLen, dist, upTo, STICKERS, WHITE, PEN, NAVY, SUNNY, CORAL, MINT, VIOLET, SKY, ORANGE } from './art.js';
 import { LEVELS, FILM, pineTree, seaweed, coral } from './levels.js';
-import { migrateLegacyLevel, migrateV2Level, migrateV3Level, migrateV4Level, migrateV5Level, migrateV6Level, stickerChoices } from './progress.js';
+import { migrateLegacyLevel, migrateV2Level, migrateV3Level, migrateV4Level, migrateV5Level, migrateV6Level, migrateV7Level, stickerChoices } from './progress.js';
 import { keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain } from './retain.js';
 
 const W = 720, H = 1280, STEP = 8, CHAPTER = 5, SET = 6;
@@ -51,7 +51,7 @@ const STRIP = { x: 40, y: 928, w: 640, h: 152 }; // the seven-day gift strip, ab
 const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0;
-let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 7, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
+let save = { level: 0, stars: {}, art: {}, muted: false, drops: 0, stickers: [], lang: null, day: 0, progressVersion: 8, ftue: {}, gold: -1, rt: null }, saveRead = false, muteTouched = false;
 let view = 'play', wall = null, gift = null, book = null; // 'play' a level, 'wall' the finished pictures, 'box' a surprise box, 'book' the stickers
 let lang = 'en', said = { key: '', t: 0 }; // the language shown; the command on screen and when it appeared
 let jarShown = 0, flyers = [], dropsSince = 0, dropsMerged = false; // drops in the jar as drawn, drops on their way to it, drops earned (less boxes opened) before the stored count was merged
@@ -122,7 +122,7 @@ function drawWords() {
 // ---------- host calls that must never stop the game ----------
 const buzz = (kind) => { try { if (lib.haptics && lib.haptics.play) lib.haptics.play(kind); } catch (e) { /* no vibration here */ } };
 /** Write the save, but only after the player's own save has been read, so it can never overwrite it. */
-/** Leaderboard score: all stars collected over the 50 pictures (best per picture, at most 150), so it only grows. */
+/** Leaderboard score: all stars collected over the 55 pictures (best per picture, at most 165), so it only grows. */
 const starTotal = () => Object.values(save.stars).reduce((a, v) => a + (Number(v) || 0), 0);
 /** Sends the star total once the save is read (an unread save would post a lower number); a new player with none posts nothing. */
 const postScore = () => { const n = starTotal(); if (n > 0 && mode === 'play' && saveRead && lib.addPlayerScoreToLeaderboard) Promise.resolve().then(() => lib.addPlayerScoreToLeaderboard(n)).catch(() => {}); };
@@ -365,7 +365,7 @@ function drawWall() {
   g.globalAlpha = 1;
   if (wall.big >= 0) drawBig();
   if (wall.opens && wall.unlocked >= 0 && wall.next % LEVELS.length > 0) {
-    const text = wall.next % LEVELS.length === CHAPTER * 4 ? T('snowOpen') : wall.next % LEVELS.length === CHAPTER * 5 ? T('seaOpen') : wall.next % LEVELS.length === CHAPTER * 6 ? T('nightOpen') : wall.next % LEVELS.length === CHAPTER * 7 ? T('farmOpen') : wall.next % LEVELS.length === CHAPTER * 8 ? T('rescueOpen') : wall.next % LEVELS.length === CHAPTER * 9 ? T('fixOpen') : T('open').replace('{n}', chapterOf(wall.next) + 1);
+    const text = wall.next % LEVELS.length === CHAPTER * 4 ? T('snowOpen') : wall.next % LEVELS.length === CHAPTER * 5 ? T('seaOpen') : wall.next % LEVELS.length === CHAPTER * 6 ? T('nightOpen') : wall.next % LEVELS.length === CHAPTER * 7 ? T('farmOpen') : wall.next % LEVELS.length === CHAPTER * 8 ? T('rescueOpen') : wall.next % LEVELS.length === CHAPTER * 9 ? T('fixOpen') : wall.next % LEVELS.length === CHAPTER * 10 ? T('dinoOpen') : T('open').replace('{n}', chapterOf(wall.next) + 1);
     banner(text, W / 2, 84, 46, 600, VIOLET, popIn(wall.t - wall.unlocked));
   } else if (wall.big < 0) drawAlbum(W / 2, 84); // the long goal: pictures alive so far
 }
@@ -466,7 +466,7 @@ function pressTarget(p) {
   if (view === 'wall') return shareShown() && onButton(SHAREB, p) ? 'share' : 'wall';
   if (view === 'box') return 'box';
   if (view === 'book') return 'book';
-  if (!S.lines.length && tour() && tour() !== 'draw' && onButton(SKIPB, p)) return 'skipTour';
+  if (!S.lines.length && (tourAtPress === 'draw' || (tour() && tour() !== 'draw')) && onButton(SKIPB, p)) return 'skipTour'; // the first-picture spotlight has its Skip too
   if (shareShown() && (onButton(SHAREB, p) || onPill(p))) return 'share';
   if (wallShown() && onButton(WALLB, p)) return 'toWall';
   if (muteShown() && onButton(JAR, p)) return 'jar';
@@ -500,7 +500,7 @@ function bindInput() {
     // so its line is judged, or waits to be carried on, as after a real lift.
     if (finger !== null) up({ pointerId: finger, type: 'pointerup' });
     finger = e.pointerId; fingerAt = performance.now(); press = null;
-    e.preventDefault(); startAudio(); touched = true;
+    tourAtPress = tour(); e.preventDefault(); startAudio(); touched = true;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
     const p = point(e), what = pressTarget(p);
     // buttons act on the press, so a tap whose lift is lost still works; the later lift finds no press and does nothing
@@ -948,7 +948,7 @@ function drawGiftBadge() {
 /** The step showing now: 'draw' on the very first level until the first touch; then, once each, the jar and the wall button. */
 function tour() {
   if (mode !== 'play' || view !== 'play' || S.won >= 0 || S.pen) return null;
-  if (S.i === 0 && save.level === 0 && !touched) return 'draw';
+  if (S.i === 0 && save.level === 0 && !touched && !(save.ftue || {}).skip) return 'draw';
   const F = save.ftue || (save.ftue = {});
   if (F.skip || !saveRead || S.t > cfg.spotSeconds) return null;
   const step = !F.jar && save.stickers.length && jarShown_() ? 'jar' : !F.wall && wallShown() ? 'wall' : null;
@@ -957,6 +957,7 @@ function tour() {
   if (spotLevels[step].n > cfg.spotLevels) { F[step] = true; persist(); return null; } // shown on a few levels: done for good, it never nags
   return step;
 }
+let tourAtPress = null; // the tutorial step showing when the current press began (the press itself ends the first step)
 const spotLevels = { jar: { last: -1, n: 0 }, wall: { last: -1, n: 0 } };
 /** Dim with a soft round hole at (x, y), radius r; alpha fades in. */
 let dim = 0, dimWas = 0; // the spotlight's shade this frame, carried past the picture's edges on tall and wide screens
@@ -971,6 +972,7 @@ function drawSpot() {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of target) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
   // the first picture stays bright for a moment (it is also the preview), then the rest dims gently
   spot((x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0) / 2 + 110, cfg.spotDim * cfg.spotFirstDim * Math.max(0, Math.min(1, (S.t - cfg.spotFirstDelay) / 0.6)));
+  skipButton();
 }
 /** HUD spotlights: the jar after the first sticker, the wall button once a chapter is done; a hand taps it, skip below. */
 function drawHudSpot() {
@@ -982,6 +984,10 @@ function drawHudSpot() {
   hand(cx + 18 + press * 0.5, cy + 22 + press);
   tag(T(step === 'jar' ? 'stickers' : 'pictures'), b); // the button's word stays readable over the hand
   banner(T(step === 'jar' ? 'hintJar' : 'hintWall'), W / 2, 336, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
+  skipButton();
+}
+/** The tutorial's Skip: a round button with a cross and its word, under the spotlight. */
+function skipButton() {
   disc(SKIPB); tag(T('skip'), SKIPB); g.strokeStyle = NAVY; g.lineWidth = 8; g.lineCap = 'round';
   const sx = SKIPB.x + SKIPB.s / 2, sy = SKIPB.y + SKIPB.s / 2; g.beginPath(); g.moveTo(sx - 16, sy - 16); g.lineTo(sx + 16, sy + 16); g.moveTo(sx + 16, sy - 16); g.lineTo(sx - 16, sy + 16); g.stroke();
 }
@@ -1164,13 +1170,15 @@ function paintBackdrop() {
   const key = view + '|' + (view === 'play' ? S.i : wall ? wall.c : '') + '|' + w + 'x' + h + '|' + film;
   if (key === bgFor) return; bgFor = key;
   bg.width = w; bg.height = h; const c = bg.getContext('2d'), r = cv.getBoundingClientRect(), k = r.width / W;
-  if (!scene) { c.drawImage(edgeStrip(src, 0, 0, 24, H, 1), 0, 0, 1, 1, 0, 0, w, h); return; } // book and box: their panel colour
+  if (!scene) { c.drawImage(edgeStrip(src, 0, 0, Math.round(24 * src.width / W), src.height, 1), 0, 0, 1, 1, 0, 0, w, h); return; } // book and box: their panel colour
   c.drawImage(edgeStrip(src, 0, H - 120, W, 120, 1), 0, 0, 1, 1, 0, 0, w, h); // ground everywhere first
   const sw = Math.min(W, Math.ceil(r.left / k) + 2), sh = Math.min(H, Math.ceil(r.top / k) + 2);
   if (r.left > 0.5) paintSides(c, src, r, k, view === 'play'); // wide screen: background bands and fresh decor, never the level's objects
   if (r.top > 0.5) { // tall screen: the sky mirrored upwards; the ground below stays the flat colour painted above
     c.save(); c.translate(r.left, r.top); c.scale(k, -k); c.drawImage(src, 0, 0, W, sh, 0, 0, W, sh); c.restore();
   }
+  const below = h - r.bottom; // tall screen: the ground below the scene gets soft pebbles, so it never reads as a dead flat band
+  if (below > 8) { c.fillStyle = 'rgba(255,255,255,0.22)'; for (let i = 0; i < Math.ceil(w / 60) * 2; i++) { c.beginPath(); c.ellipse((i * 97 + 30) % w, r.bottom + 10 + ((i * 53) % Math.max(1, below - 16)), 9 + (i % 3) * 4, 4 + (i % 2) * 2, 0, 0, 7); c.fill(); } }
   if (film) { c.globalAlpha = FILM.alpha; c.fillStyle = FILM.colour; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
 }
 
@@ -1200,7 +1208,7 @@ function applySave(st) {
   if (st.ftue && typeof st.ftue === 'object') for (const k of ['jar', 'wall', 'skip']) if (st.ftue[k] === true) (save.ftue || (save.ftue = {}))[k] = true;
   if (!(save.gold >= 0) && Number.isInteger(st.gold) && st.gold >= 0 && st.gold < LEVELS.length) save.gold = st.gold;
   if (Number.isInteger(st.level)) {
-    const incoming = st.progressVersion === 7 ? st.level : migrateV6Level(st.progressVersion === 6 ? st.level : migrateV5Level(st.progressVersion === 5 ? st.level : migrateV4Level(st.progressVersion === 4 ? st.level : migrateV3Level(st.progressVersion === 3 ? st.level : migrateV2Level(st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level))))));
+    const incoming = st.progressVersion === 8 ? st.level : migrateV7Level(st.progressVersion === 7 ? st.level : migrateV6Level(st.progressVersion === 6 ? st.level : migrateV5Level(st.progressVersion === 5 ? st.level : migrateV4Level(st.progressVersion === 4 ? st.level : migrateV3Level(st.progressVersion === 3 ? st.level : migrateV2Level(st.progressVersion === 2 ? st.level : migrateLegacyLevel(st.level)))))));
     if (incoming > save.level) { save.level = incoming; if (!touched && view === 'play') newLevel(incoming); }
   }
   // tasks and gift days: the stored ones win when they are further along; an older save's last gift day is carried over
@@ -1212,7 +1220,7 @@ function applySave(st) {
   } else if (Number.isInteger(st.day) && st.day > mine.dg.ymd && st.day < 30000000) mine.dg.ymd = st.day;
   rt();
   // New field is additive: all legacy stars, pictures, stickers, settings and daily state remain merged above.
-  save.progressVersion = 7;
+  save.progressVersion = 8;
 }
 
 /** Entry point. The host calls this on start and on every reload. */
@@ -1220,10 +1228,14 @@ function run(m) {
   const me = ++runs; // a reply that belongs to an earlier run is ignored
   mode = m; cfg = window.gameConfig;
   cv = document.getElementById('game') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'game' }));
-  cv.width = W; cv.height = H; cv.style.touchAction = 'none'; cv.style.position = 'relative'; cv.style.zIndex = '1';
+  const RS = cfg.renderScale || 1; cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); cv.style.touchAction = 'none'; cv.style.position = 'relative'; cv.style.zIndex = '1';
   if (!bg) { bg = document.getElementById('backdrop') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'backdrop' })); bg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none'; addEventListener('resize', () => { bgFor = ''; }); }
   bgFor = '';
   g = cv.getContext('2d', { alpha: false });
+  // the picture is drawn in 720x1280 units onto a smaller backing store (renderScale, DPR 1.5 at a 360-wide phone):
+  // every transform set on the screen context carries the scale, so no drawing code needs to know about it
+  if (RS !== 1 && !g.__rs) { const st = g.setTransform.bind(g); g.__rs = RS; g.setTransform = (a, b, c, d, e, f) => st(a * RS, b * RS, c * RS, d * RS, e * RS, f * RS); g.resetTransform = () => st(RS, 0, 0, RS, 0, 0); }
+  g.setTransform(1, 0, 0, 1, 0, 0);
   const slider = (key, min, max, step) => ({ key, type: 'slider', min, max, step });
   try {
     lib.showGameParameters({
@@ -1258,8 +1270,8 @@ window.run = run;
 // Local preview outside Astrocade: open index.html?local to stub the host.
 if (DEBUG) {
   const none = async () => ({});
-  window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  if (!window.lib) window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get tour() { return tour(); }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }

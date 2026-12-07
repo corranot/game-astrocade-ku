@@ -5,7 +5,8 @@
 // (Input.dispatchTouchEvent: touchstart + pointerdown with pointerType "touch"), at the 360x780 phone shape.
 // Per-game start flow and control positions: tools/gates/plans/<game>.json
 //   { "bootMs": 9000, "start": [[x, y, waitMs], ...], "stick": [x, y], "radius": 60, "cam": [x, y, dx, dy],
-//     "save": {...} (optional returning-player save), "ready": "js expr true when playable" }
+//     "save": {...} (optional returning-player save), "ready": "js expr true when playable",
+//     "query": "?local" (optional URL query, for a 2D canvas game whose state hooks need it) }
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 
 const HOST = (cfg, save) => `<script>
@@ -18,6 +19,14 @@ dt.addEventListener('observe', (e) => { const o = e.detail; if (!o) return;
   if (o.isWebGLRenderer || (o.domElement && typeof o.render === 'function' && typeof o.setPixelRatio === 'function')) { T.renderers.push(o); const r = o.render;
     o.render = function (scene, camera) { if (camera && camera.isPerspectiveCamera && scene && scene.isScene) { if (!T.scene || T.scene === scene || scene.children.length >= T.scene.children.length) { T.scene = scene; T.cam = camera; T.renderer = this; if (T.firstPr == null) { T.firstPr = this.getPixelRatio(); T.firstAt = performance.now(); } } } return r.apply(this, arguments); }; }
   else if (o.isScene) T.scenes.push(o); });
+// 2D canvas games (no three.js): the first large on-page canvas that gets a 2d context and draws counts as the render;
+// T.c2d is that canvas, T.firstAt its first draw. A 3D render, when present, still wins (T.cam).
+const gc = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (kind, o) { const c = gc.call(this, kind, o);
+  if (kind === '2d' && c && !c.__gated) { c.__gated = true; const cv = this; for (const m of ['drawImage', 'fill', 'fillRect', 'stroke']) { const f = c[m]; c[m] = function () {
+    if (!T.c2d && cv.isConnected && cv.clientWidth >= 200 && cv.clientHeight >= 200) { T.c2d = cv; if (T.firstAt == null) { T.firstAt = performance.now(); T.firstPr = cv.width / cv.clientWidth; } }
+    return f.apply(this, arguments); }; } }
+  return c; };
 // rAF: main-thread time of all callbacks run for one frame
 const raf = window.requestAnimationFrame.bind(window); let cur = null;
 window.requestAnimationFrame = (cb) => raf((ts) => { const t0 = performance.now(); try { cb(ts); } finally { const d = performance.now() - t0; if (!cur || cur.ts !== ts) { cur = { ts, ms: 0 }; T.frames.push(cur); if (T.frames.length > 4000) T.frames.splice(0, 1000); } cur.ms += d; } });
@@ -79,8 +88,8 @@ async function open(dir, opts = {}) {
     shot: (file) => p.screenshot({ path: file, type: 'jpeg', quality: 75, timeout: 60000 }).catch(() => null),
     close: async () => { await b.close(); srv.close(); },
   };
-  await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`, { timeout: 120000 });
-  await p.waitForFunction(() => window.__gates && window.__gates.cam, null, { timeout: plan.bootTimeout || 90000 }).catch(() => errs.push('no perspective render seen'));
+  await p.goto(`http://127.0.0.1:${srv.address().port}/index.html${plan.query || ''}`, { timeout: 120000 }); // plan.query: e.g. '?local' for a 2D game whose state hooks live behind its local flag
+  await p.waitForFunction(() => window.__gates && (window.__gates.cam || window.__gates.c2d), null, { timeout: plan.bootTimeout || 90000 }).catch(() => errs.push('no perspective render seen'));
   await p.waitForTimeout(plan.bootMs || 4000);
   return A;
 }

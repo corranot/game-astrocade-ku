@@ -2,7 +2,8 @@
 // Player guidance gate (Larisha, 4 Dec 2026: "pemain harus selalu dikasih solusi, dipermudah, dipandu, dibimbing";
 // standard: docs/player-guidance-retention-standard.md, rule: .claude/rules/player-guidance.md). No game code is touched.
 // A player who finished or skipped the tutorial (the plan's full start flow, skip taps included), REAL CDP touch at 360x780:
-//  1. goal: one goal line says what to do now (>= 2 words) (plan.goal selector, else id/class goal|objective|mission|quest|task).
+//  1. goal: one goal line says what to do now (>= 2 words) (plan.goal selector, else id/class goal|objective|mission|quest|task,
+//     else plan.goalText: a js expr returning the goal line a canvas game draws now).
 //  2. stuckHint: the player stops touching; within plan.idleMs (default 12 s) a NEW hint shows: an element whose
 //     id/class names a hint (hint|guide|hand|pointer|nudge|tip|arrow|coach|beckon|stall|idle|finger) appears or gains
 //     that class, or a scene object named that way turns visible, or the plan's canvas hook (plan.hint) turns true.
@@ -10,7 +11,7 @@
 //  3. hintAnimated: the hint (or its parent/child) runs a CSS/Web animation, or the scene hint moves.
 //  4. hintNonBlocking: the hint covers < 35% of the screen or lets taps through (elementFromPoint misses it).
 //  5. goalStill: the goal line is still visible while the hint shows (the hint never hides what to do).
-//  6. hintClears: after the plan's real action (plan.action taps, else the joystick plan.stick, else a tap on the
+//  6. hintClears: after the plan's real action (plan.drag stroke, plan.action taps, else the joystick plan.stick, else a tap on the
 //     centre of the DOM hint, doing what it shows), the idle hint is gone
 //     within 2.5 s (it never nags a player who is playing). NOT ASSESSED without an action.
 //  7. failSolution: plan.fail (js expr that forces the fail/out-of-moves state) shows a retry/continue CTA and a line of
@@ -29,7 +30,8 @@ const PAGE = new Function('a', `const V = ${VIS}; const [mode, hre, gre, goalSel
   const cls = (e) => (e.id || '') + ' ' + (typeof e.className === 'string' ? e.className : (e.className && e.className.baseVal) || '');
   const words = (e) => ((e.innerText || e.textContent || '').match(/[\\p{L}\\p{N}]{2,}/gu) || []).length;
   const goalEl = goalSel ? [...document.querySelectorAll(goalSel)].find(V) : [...document.body.querySelectorAll('*')].filter((e) => G.test(cls(e)) && V(e) && words(e) >= 2).sort((x, y) => (x.innerText || '').length - (y.innerText || '').length)[0];
-  const goal = goalEl && words(goalEl) >= 2 ? (goalEl.innerText || goalEl.textContent).replace(/\\s+/g, ' ').trim().slice(0, 80) : null;
+  let goal = goalEl && words(goalEl) >= 2 ? (goalEl.innerText || goalEl.textContent).replace(/\\s+/g, ' ').trim().slice(0, 80) : null;
+  if (!goal && a[5]) { try { const t = String((0, eval)(a[5]) || ''); if ((t.match(/[\\p{L}\\p{N}]{2,}/gu) || []).length >= 2) goal = t.slice(0, 80); } catch (e) {} } // a canvas-drawn goal line: plan.goalText returns the text on screen now
   const T = window.__gates || {}, sc = [];
   if (T.scene) T.scene.traverse((o) => { if (H.test(o.name || '')) { let v = true; for (let n = o; n; n = n.parent) if (!n.visible) v = false; if (v) sc.push(o); } });
   const dom = [...document.body.querySelectorAll('*')].filter((e) => H.test(cls(e)) && V(e));
@@ -55,7 +57,7 @@ const CTA = 'retry|again|try|continue|restart|replay|revive|undo|next|keep|play|
 async function run(dir, over) {
   dir = path.resolve(dir); const name = path.basename(dir), gp = Object.assign(guidePlan(name), over || {});
   const A = await open(dir, { plan: gp }); const out = /[\\/]fixtures[\\/]/.test(dir) ? fs.mkdtempSync(path.join(require('os').tmpdir(), 'gd-')) : outDir('guidance', name), rep = { game: name, gate: 'player-guidance', checks: {}, info: {} }, C = rep.checks;
-  const ev = (mode) => A.ev(PAGE, [mode, HINT, GOAL, gp.goal || null, gp.hint || null]);
+  const ev = (mode) => A.ev(PAGE, [mode, HINT, GOAL, gp.goal || null, gp.hint || null, gp.goalText || null]);
   try {
     await startFlow(A); await A.wait(gp.settleMs || 1500);
     const m = await ev('mark'); rep.info.goalAtStart = m.goal; rep.info.hintsBefore = m.marked; await A.shot(path.join(out, 'guidance-1-start.jpg'));
@@ -67,7 +69,7 @@ async function run(dir, over) {
       C.stuckHint = true; rep.info.hint = first.hints; await A.wait(700); await A.shot(path.join(out, 'guidance-2-idle-hint.jpg'));
       const sc = first.hints.filter((h) => h.kind === 'scene');
       if (sc.length) { const p0 = await A.ev(SCENE_POS, HINT); await A.wait(600); const p1 = await A.ev(SCENE_POS, HINT); for (const h of sc) h.animated = JSON.stringify(p0[h.cls]) !== JSON.stringify(p1[h.cls]); }
-      for (const h of first.hints.filter((x) => x.kind === 'canvas')) h.animated = gp.hintAnimated ? await A.ev((e) => !!(0, eval)(e), gp.hintAnimated) : 'NOT ASSESSED';
+      for (const h of first.hints.filter((x) => x.kind === 'canvas')) { if (!gp.hintAnimated) { h.animated = 'NOT ASSESSED'; continue; } const rd = () => A.ev((e) => JSON.stringify((0, eval)(e)), gp.hintAnimated); const v0 = await rd(); await A.wait(600); h.animated = v0 !== await rd(); } // plan.hintAnimated: js expr reading where the canvas hint is now; moved between two reads = animated
       const an = first.hints.map((h) => h.animated); C.hintAnimated = an.some((x) => x === true) ? true : an.every((x) => x === 'NOT ASSESSED') ? 'NOT ASSESSED' : false;
       C.hintNonBlocking = first.hints.every((h) => !(h.intercepts && h.area >= 0.35));
       const g = await ev('diff'); C.goalStill = !!g.goal;
@@ -78,7 +80,8 @@ async function run(dir, over) {
       await A.shot(path.join(out, 'guidance-3-idle-later.jpg'));
       // a real action must clear the idle hint
       const st = gp.stick || A.plan.stick; let acted = false;
-      if (gp.action) { for (const [x, y, w] of gp.action) { await A.tap(x, y); await A.wait(w || 300); } acted = true; }
+      if (gp.drag) { const pts = await A.ev((e) => (0, eval)(e), gp.drag); if (pts && pts.length > 1) { await A.down(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) { await A.move(q[0], q[1]); await A.wait(16); } await A.up(pts[pts.length - 1][0], pts[pts.length - 1][1]); acted = true; } } // a drawing game: the real action is a stroke (plan.drag: js expr returning CSS-pixel points)
+      else if (gp.action) { for (const [x, y, w] of gp.action) { await A.tap(x, y); await A.wait(w || 300); } acted = true; }
       else if (st) { await A.down(st[0], st[1]); for (let i = 1; i <= 6; i++) { await A.move(st[0], st[1] - i * 10); await A.wait(40); } for (let i = 0; i < 10; i++) { await A.move(st[0] + (i % 2), st[1] - 60); await A.wait(80); } await A.up(st[0], st[1] - 60); acted = true; }
       else { const h = first.hints.find((x) => x.kind === 'dom' && x.cx > 0 && x.cy > 0 && x.cx < 360 && x.cy < 780); if (h) { await A.tap(h.cx, h.cy); rep.info.actionAt = 'hint centre ' + h.cx + ',' + h.cy; acted = true; } } // do what the hint shows
       if (!acted) C.hintClears = 'NOT ASSESSED';

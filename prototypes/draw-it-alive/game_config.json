@@ -21,6 +21,7 @@
   "staleFinger": 0.4,
   "ghostIdleEasy": 2.5,
   "ghostIdle": 6,
+  "renderScale": 0.75,
   "morphSeconds": 0.4,
   "wallSeconds": 10,
   "cardRestSeconds": 4.5,
@@ -155,7 +156,15 @@
       "L49b": "Now the lamp!",
       "L50": "Draw the clock!",
       "L50b": "Now the pendulum!",
-      "fixOpen": "Fix It Up is open!"
+      "fixOpen": "Fix It Up is open!",
+      "L51": "Draw an egg!",
+      "L52": "Draw a long neck!",
+      "L53": "Draw the back spikes!",
+      "L54": "Draw a tail!",
+      "L54b": "Now a ball!",
+      "L55": "Draw a volcano!",
+      "L55b": "Now the smoke!",
+      "dinoOpen": "Dino Land is open!"
     },
     "ar": {
       "L1": "ارسم الجسر!",
@@ -268,7 +277,15 @@
       "L49b": "والآن المصباح!",
       "L50": "ارسم الساعة!",
       "L50b": "والآن البندول!",
-      "fixOpen": "لنُصلحها مفتوح!"
+      "fixOpen": "لنُصلحها مفتوح!",
+      "L51": "ارسم بيضة!",
+      "L52": "ارسم رقبة طويلة!",
+      "L53": "ارسم أشواك الظهر!",
+      "L54": "ارسم ذيلًا!",
+      "L54b": "والآن كرة!",
+      "L55": "ارسم بركانًا!",
+      "L55b": "والآن الدخان!",
+      "dinoOpen": "أرض الديناصورات مفتوحة!"
     },
     "es": {
       "L1": "¡Dibuja el puente!",
@@ -381,7 +398,15 @@
       "L49b": "¡Ahora la lámpara!",
       "L50": "¡Dibuja el reloj!",
       "L50b": "¡Ahora el péndulo!",
-      "fixOpen": "¡A arreglar abierto!"
+      "fixOpen": "¡A arreglar abierto!",
+      "L51": "¡Dibuja un huevo!",
+      "L52": "¡Dibuja un cuello largo!",
+      "L53": "¡Dibuja las púas!",
+      "L54": "¡Dibuja una cola!",
+      "L54b": "¡Ahora una pelota!",
+      "L55": "¡Dibuja un volcán!",
+      "L55b": "¡Ahora el humo!",
+      "dinoOpen": "¡Tierra Dino abierta!"
     },
     "vi": {
       "L1": "Vẽ cây cầu!",
@@ -494,7 +519,15 @@
       "L49b": "Giờ vẽ ngọn đèn!",
       "L50": "Vẽ đồng hồ!",
       "L50b": "Giờ vẽ quả lắc!",
-      "fixOpen": "Sửa sang đã mở!"
+      "fixOpen": "Sửa sang đã mở!",
+      "L51": "Vẽ quả trứng!",
+      "L52": "Vẽ cổ thật dài!",
+      "L53": "Vẽ gai trên lưng!",
+      "L54": "Vẽ cái đuôi!",
+      "L54b": "Giờ vẽ quả bóng!",
+      "L55": "Vẽ núi lửa!",
+      "L55b": "Giờ vẽ khói!",
+      "dinoOpen": "Xứ Khủng Long đã mở!"
     },
     "hi": {
       "L1": "पुल बनाओ!",
@@ -607,7 +640,15 @@
       "L49b": "अब लैंप!",
       "L50": "घड़ी बनाओ!",
       "L50b": "अब पेंडुलम!",
-      "fixOpen": "चलो ठीक करें खुल गया!"
+      "fixOpen": "चलो ठीक करें खुल गया!",
+      "L51": "एक अंडा बनाओ!",
+      "L52": "लंबी गर्दन बनाओ!",
+      "L53": "पीठ के काँटे बनाओ!",
+      "L54": "एक पूँछ बनाओ!",
+      "L54b": "अब एक गेंद!",
+      "L55": "ज्वालामुखी बनाओ!",
+      "L55b": "अब धुआँ!",
+      "dinoOpen": "डायनो लैंड खुल गया!"
     },
     "bn": {
       "L1": "সেতু আঁকো!",
@@ -720,7 +761,15 @@
       "L49b": "এবার বাতি!",
       "L50": "ঘড়ি আঁকো!",
       "L50b": "এবার দোলক!",
-      "fixOpen": "চলো সারাই খুলে গেছে!"
+      "fixOpen": "চলো সারাই খুলে গেছে!",
+      "L51": "একটা ডিম আঁকো!",
+      "L52": "লম্বা গলা আঁকো!",
+      "L53": "পিঠের কাঁটা আঁকো!",
+      "L54": "একটা লেজ আঁকো!",
+      "L54b": "এবার একটা বল!",
+      "L55": "আগ্নেয়গিরি আঁকো!",
+      "L55b": "এবার ধোঁয়া!",
+      "dinoOpen": "ডাইনো ল্যান্ড খুলে গেছে!"
     },
     "id": {
       "L1": "Gambar jembatan!",
@@ -833,7 +882,15 @@
       "L49b": "Sekarang lampunya!",
       "L50": "Gambar jamnya!",
       "L50b": "Sekarang bandulnya!",
-      "fixOpen": "Perbaiki Kota terbuka!"
+      "fixOpen": "Perbaiki Kota terbuka!",
+      "L51": "Gambar telur!",
+      "L52": "Gambar leher panjang!",
+      "L53": "Gambar duri punggung!",
+      "L54": "Gambar ekor!",
+      "L54b": "Sekarang bola!",
+      "L55": "Gambar gunung api!",
+      "L55b": "Sekarang asapnya!",
+      "dinoOpen": "Negeri Dino terbuka!"
     },
     "fr": {
       "L1": "Dessine le pont !",
@@ -946,7 +1003,15 @@
       "L49b": "Et la lampe !",
       "L50": "Dessine l'horloge !",
       "L50b": "Et le balancier !",
-      "fixOpen": "On répare ouvert !"
+      "fixOpen": "On répare ouvert !",
+      "L51": "Dessine un œuf !",
+      "L52": "Dessine un long cou !",
+      "L53": "Dessine les piques !",
+      "L54": "Dessine une queue !",
+      "L54b": "Et une balle !",
+      "L55": "Dessine un volcan !",
+      "L55b": "Et la fumée !",
+      "dinoOpen": "Terre des dinos ouverte !"
     }
   },
   "rtl": [

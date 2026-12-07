@@ -1,0 +1,8 @@
+{
+ "game": "draw-it-alive",
+ "gate": "ghost-touch",
+ "buttons": [],
+ "verdict": "NOT ASSESSED",
+ "why": "no DOM button acted (canvas-only UI is not seen)",
+ "errors": []
+}

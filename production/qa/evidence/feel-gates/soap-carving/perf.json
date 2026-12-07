@@ -1,0 +1,95 @@
+{
+ "game": "soap-carving",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": false,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1.5,
+  "pr": 1.5,
+  "shadows": false,
+  "buf": 631800
+ },
+ "after": {
+  "firstPr": 1.5,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "frames": 161,
+ "mainThreadMs": {
+  "p50": 6.1,
+  "p95": 16.5,
+  "max": 40
+ },
+ "longTasks": 145,
+ "softwareGlFps": 13.4,
+ "hitches": 10,
+ "gpu": {
+  "callsP95": 0,
+  "trisP95": 0,
+  "bufEnd": 280800
+ },
+ "runtimeDowngradeSeen": true,
+ "glErrors": [],
+ "verdict": "NOT ASSESSED",
+ "why": [
+  "host too noisy to judge play: reference p50 12.5/11.5 ms, p95 19.7/24.6 ms, hitches 2/1 (healthy ~8); re-run",
+  "unverified: 10 hitch(es): frame gap > 100 ms after the first 3 s"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 2,
+   "p50": 12.5,
+   "p95": 19.7,
+   "max": 29.3
+  },
+  "after": {
+   "hitches": 1,
+   "p50": 11.5,
+   "p95": 24.6,
+   "max": 27.3
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.56
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 2008,
+  "firstFrameMs": 2008,
+  "ttiMs": 2657
+ },
+ "load": {
+  "kB": 75,
+  "titleMs": 320,
+  "firstFrameMs": 2300,
+  "ttiMs": 4348
+ },
+ "verdictRaw": "FAIL"
+}

@@ -16,7 +16,7 @@ casual, relaxing. Ages: young children and up, no reading needed to start.
 
 ## What is inside
 
-- 50 drawing puzzles in ten chapters: the original four chapters and their 20 puzzles remain in order, followed
+- 55 drawing puzzles in eleven chapters: the original four chapters and their 20 puzzles remain in order, followed
   by Snowy Day (a scarf for a snowman, a sled hill for a penguin, a chimney, lights between trees, and ice for a skating duck)
   and Under the Sea (sea grass for two little fish, a bubble that carries a crab, a path for a sea turtle and her babies,
   a lantern fish whose light brightens the dark sea, and a sleepy whale that wakes with a smile and a fountain),
@@ -26,7 +26,7 @@ casual, relaxing. Ages: young children and up, no reading needed to start.
   of milk for a hungry kitten, a lily-pad path that brings a lost duckling home, a tub and a soap bubble that wash a muddy
   puppy, and a roof and a door for a cozy home where all the friends move in), then Fix It Up (a faded old town where each
   part you draw brings the colour back: a patch for a torn teddy, water for a dry fountain, a window for an old house, a
-  lamp post and its lamp at dusk, and a clock and its pendulum for the town clock tower).
+  lamp post and its lamp at dusk, and a clock and its pendulum for the town clock tower), then Dino Land (an egg that hatches a baby dino, a long neck that reaches the leaves, back spikes, a tail that swats a ball, and a volcano that puffs rainbow sparks while every dino dances).
 - Later levels have two parts to draw (a balloon and its string, a bike's two wheels, a boat's mast and sail).
 - A wall of your own pictures at the end of each chapter; tap a picture to see it big and play it again.
   Tap the padlock to open the next chapter.

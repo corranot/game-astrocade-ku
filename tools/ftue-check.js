@@ -12,7 +12,9 @@
 //  7. guidance after FTUE: a goal line (DOM text in goal|objective|mission|quest|hint|task) or a guide object in
 //     the scene (name arrow|guide|pointer|marker|beacon|trail) is present.
 // Verdict PASS only when 1-3, 5-7 pass and 4 passes or is NOT ASSESSED (no plan action). A tutorial drawn only on
-// the canvas is not seen here: name its DOM layer in plan.ftue, or check it in the touch audit.
+// the canvas is seen only through the plan's hooks: plan.ftueCanvas (js expr returning { text, spot, skip: [cssX, cssY] } while
+// the tutorial shows, else null), plan.ftueDrag (js expr returning the CSS points of the first real stroke) and
+// plan.goalText (the goal line the canvas draws); without them name its DOM layer in plan.ftue, or check it in the touch audit.
 // Start taps marked with a 4th item (e.g. [x, y, ms, "ftue-skip"]) are left out here, so the tutorial is seen.
 // Usage: node tools/ftue-check.js <gameDir>     node tools/ftue-check.js --self-test
 const path = require('path'), fs = require('fs');
@@ -51,7 +53,7 @@ async function run(dir) {
   const plan = Object.assign({}, A.plan, require('./gates/common').loadPlan ? {} : {}); const full = JSON.parse(JSON.stringify(require(path.join(__dirname, 'gates/plans', name + '.json'))));
   const sel = full.ftue || null; let hadSkip = false;
   // once the first step showed a Skip, only a Skip-anchored layer is the tutorial (a HUD label that matches the regex is not)
-  const find = async () => { const g = await A.ev(FIND, [sel, RE]); return hadSkip && g && !g.skip ? null : g; };
+  const find = async () => { const g = full.ftueCanvas ? await A.ev((e) => (0, eval)(e), full.ftueCanvas) : await A.ev(FIND, [sel, RE]); return hadSkip && g && !g.skip ? null : g; };
   // a tutorial hidden for a moment (a cinematic card, a camera beat) is not gone: poll until it shows again or SETTLE_MS pass
   const settle = async () => { let g = await find(); for (let t = 0; !g && t < SETTLE_MS; t += 500) { await A.wait(500); g = await find(); } return g; };
   try {
@@ -62,7 +64,8 @@ async function run(dir) {
     C.spotlight = f.spot; C.labelled = (f.text.match(/\p{L}{2,}/gu) || []).length >= 2; rep.firstStep = f.text; hadSkip = !!f.skip; rep.skipButton = hadSkip;
     if (full.ftueIdle) { await A.tap(...full.ftueIdle); await A.wait(900); const g = await find(); C.noTapToContinue = !!g && g.text === f.text; }
     const st = full.stick; let acted = false;
-    if (full.ftueAction) { for (const [x, y, w] of full.ftueAction) { await A.tap(x, y); await A.wait(w || 900); } acted = true; }
+    if (full.ftueDrag) { const pts = await A.ev((e) => (0, eval)(e), full.ftueDrag); if (pts && pts.length > 1) { await A.down(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) { await A.move(q[0], q[1]); await A.wait(16); } await A.up(pts[pts.length - 1][0], pts[pts.length - 1][1]); await A.wait(1200); acted = true; } }
+    else if (full.ftueAction) { for (const [x, y, w] of full.ftueAction) { await A.tap(x, y); await A.wait(w || 900); } acted = true; }
     else if (st) { await A.down(st[0], st[1]); for (let i = 1; i <= 6; i++) { await A.move(st[0], st[1] - i * 10); await A.wait(40); } for (let i = 0; i < 25; i++) { await A.move(st[0] + (i % 2), st[1] - 60); await A.wait(80); } await A.up(st[0], st[1] - 60); await A.wait(1200); acted = true; }
     if (acted) { const g = await settle(); C.learnByDoing = !g || g.text !== f.text; await A.shot(path.join(out, 'ftue-2-after-action.jpg')); } else C.learnByDoing = 'NOT ASSESSED';
     f = await find();
@@ -71,7 +74,7 @@ async function run(dir) {
     if (f && f.skip) { const t = f.text; await A.tap(...f.skip); await A.wait(1100); C.skipWorks = await gone(t); } else C.skipWorks = f ? false : (hadSkip ? 'done before skip' : false);
     const finished = !(await settle()); // tutorial off screen and stays off (skipped or completed by doing)
     await A.wait(1500); const saved = await A.ev(() => window.__gates.state()); rep.saveWritten = !!saved;
-    const g = await A.ev(GUIDE); rep.guidance = g; C.guidanceAfter = !!(g.sceneGuide || g.goalLine); await A.shot(path.join(out, 'ftue-3-after.jpg'));
+    const g = await A.ev(GUIDE); if (!g.goalLine && full.goalText) g.goalLine = await A.ev((e) => String((0, eval)(e) || '') || null, full.goalText).catch(() => null); rep.guidance = g; C.guidanceAfter = !!(g.sceneGuide || (g.goalLine && g.goalLine.trim().split(/\s+/).length >= 2)); await A.shot(path.join(out, 'ftue-3-after.jpg'));
     await A.close();
     A = await open(dir, { plan: { save: saved, start: [] } }); for (const [x, y, w] of (full.start || []).filter((s) => !s[3])) { await A.tap(x, y); await A.wait(w || 1200); } await A.wait(2000);
     // never repeats is only judged once the tutorial was finished (skipped or done); otherwise NOT ASSESSED. A tutorial

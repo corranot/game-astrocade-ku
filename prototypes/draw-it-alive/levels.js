@@ -743,6 +743,64 @@ function tower(ctx) {
 }
 const windowShape = loop([[230, 620], [390, 620], [390, 760], [230, 760]]);
 
+
+// ---------- chapter 11: dino land ----------
+const DINO_SKY = '#9BE7D8', DINO = '#6FD36A', DINO_DARK = '#3FAE52', DINO_BELLY = '#F4F7B8', BABY = '#7FD3FF', BABY_DARK = '#3FA3E0', EGG = '#FFF4DA', EGG_SPOT = '#FFB35C', LAVA = '#FF6A2B', JUNGLE = '#2FB57A', DIRT = '#F2C98A';
+/** The dino valley: a far blue volcano (smoke true puffs grey clouds), fern tufts, warm dirt ground. */
+function valley(ctx, volcano = true) {
+  dots(ctx);
+  if (volcano) {
+    sticker(() => shape(ctx, [[400, 700], [520, 520], [580, 520], [700, 700]], '#8FB8E8'));
+    sticker(() => { blob(ctx, 550, 490, 34, 22, WHITE); blob(ctx, 580, 460, 26, 18, WHITE); });
+  }
+  sticker(() => { blob(ctx, 120, 700, 150, 60, JUNGLE); blob(ctx, 600, 712, 170, 60, JUNGLE); });
+  sticker(() => box(ctx, -40, 900, 800, 500, 0, DIRT));
+  ctx.fillStyle = '#E3B676'; for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.ellipse((i * 173 + 40) % 720, 960 + (i * 61) % 180, 22, 8, 0, 0, 7); ctx.fill(); }
+  for (const [x, y, k] of [[40, 900, 1], [680, 900, 1.1]]) fern(ctx, x, y, k);
+  front(ctx, JUNGLE, SUNNY);
+}
+/** A fern: a fan of thick green fronds standing on (x, y). */
+function fern(ctx, x, y, k = 1) {
+  sticker(() => { for (const a of [-1.1, -0.55, 0, 0.55, 1.1]) stick(ctx, [[x, y], [x + Math.sin(a) * 60 * k, y - Math.cos(a) * 90 * k], [x + Math.sin(a) * 90 * k, y - Math.cos(a) * 110 * k + 30 * k]], 16 * k, GRASS); });
+}
+/**
+ * A round, friendly dinosaur with its feet on (x, y); dir 1 faces right. neck lifts the head (0 low, 1 tall),
+ * spikes (0-1) grows back plates, color picks the skin (big green mum or the little blue baby).
+ */
+function dino(ctx, x, y, t, mood, k = 1, dir = 1, neck = 0, spikes = 0, color = DINO, dark = DINO_DARK) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * k, k); const was = borderScale(1 / k);
+  shadow(ctx, 0, 4, 80);
+  const sway = Math.sin(t * 2.2) * 6, hy = -150 - neck * 120;
+  sticker(() => {
+    stick(ctx, [[-60, -60], [-110, -50 + sway * 0.3], [-150, -30 + sway]], 30, color);
+    for (const lx of [-40, -14, 24, 50]) box(ctx, lx - 13, -44, 26, 46, 12, color);
+    if (spikes > 0) for (let i = 0; i < 4; i++) { const sx = -52 + i * 30, h = 34 * spikes; shape(ctx, [[sx - 14, -100 + Math.abs(sx) * 0.12], [sx, -100 - h + Math.abs(sx) * 0.12], [sx + 14, -100 + Math.abs(sx) * 0.12]], CORAL); }
+    blob(ctx, 0, -66, 80, 52, color);
+    stick(ctx, [[46, -86], [66, (hy - 86) / 2], [70, hy + 14]], 34, color);
+    blob(ctx, 84, hy, 44, 34, color);
+  });
+  ctx.fillStyle = DINO_BELLY; ctx.beginPath(); ctx.ellipse(10, -50, 52, 26, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = dark; for (const [a, b, r] of [[-30, -92, 9], [-4, -100, 7], [-50, -74, 6]]) { ctx.beginPath(); ctx.arc(a, b, r, 0, 7); ctx.fill(); }
+  ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(118, hy - 4, 4, 0, 7); ctx.fill();
+  ctx.scale(dir, 1); face(ctx, 84 * dir, hy - 4, 30, mood, t, null);
+  borderScale(was); ctx.restore();
+}
+/** A spotted dino egg standing on (x, y); crack (0-1) opens a zigzag; wob shakes it. */
+function dinoEgg(ctx, x, y, crack, wob = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(wob * 20) * 0.12 * Math.min(1, wob * 4));
+  sticker(() => blob(ctx, 0, -56, 44, 56, EGG));
+  ctx.fillStyle = EGG_SPOT; for (const [a, b, r] of [[-16, -80, 9], [14, -50, 11], [-10, -30, 7], [20, -92, 6]]) { ctx.beginPath(); ctx.arc(a, b, r, 0, 7); ctx.fill(); }
+  if (crack > 0) { ctx.strokeStyle = NAVY; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath(); const n = Math.ceil(crack * 6); for (let i = 0; i <= n; i++) ctx.lineTo(-40 + i * 14, -62 + (i % 2 ? -10 : 8)); ctx.stroke(); }
+  ctx.restore();
+}
+/** A short trail of hopping footprints from (x0) to (x1) at height y, shown up to share k. */
+function prints(ctx, x0, x1, y, k) {
+  ctx.fillStyle = 'rgba(155,106,69,0.45)'; const n = 6;
+  for (let i = 0; i < n * k; i++) { const x = x0 + (x1 - x0) * i / (n - 1); ctx.beginPath(); ctx.ellipse(x, y + (i % 2 ? 8 : -8), 12, 7, 0, 0, 7); ctx.fill(); }
+}
+const eggShape = (cx, cy) => { const out = []; for (let i = 0; i <= 44; i++) { const a = -Math.PI / 2 + i / 44 * Math.PI * 2, s = Math.sin(a); out.push([cx + Math.cos(a) * 62, cy + s * (s < 0 ? 92 : 70)]); } return out; };
+const volcanoShape = loop([[180, 900], [310, 620], [410, 620], [540, 900]]);
+
 export const LEVELS = [
   // 1 -------- a bridge for the chick: one short, level line
   {
@@ -1959,6 +2017,134 @@ export const LEVELS = [
       hearts(ctx, w, 2.2, 360, 470);
       if (w > 2.0) S.once('town', () => { S.burst(200, 760, 50); S.burst(520, 760, 50); });
       restoreVeil(ctx, S, 360, 580, clock);
+    },
+  },
+  // ======== chapter 11: Dino Land ========
+  // 51 -------- an egg for the empty nest: one closed oval; it wobbles, cracks and a baby dino pops out
+  {
+    bg: DINO_SKY, target: eggShape(360, 790), closed: true, notes: [523, 659, 784, 1047],
+    cues: [[0.05, 600, 0.6, 'sine', 900], [0.4, 300, 0.08, 'triangle', 0], [0.7, 320, 0.08, 'triangle', 0], [1.0, 340, 0.08, 'triangle', 0], [1.3, 1200, 0.2, 'square', -600], [1.6, 1319, 0.4, 'triangle', 0]],
+    back(ctx) { valley(ctx); sticker(() => { blob(ctx, 360, 878, 150, 34, '#C9873F'); }); ctx.strokeStyle = '#8C5A3C'; ctx.lineWidth = 6; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(230 + i * 30, 860); ctx.lineTo(250 + i * 30, 896); ctx.stroke(); } },
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0], hatch = w > 1.3;
+      if (line && !hatch) {
+        const wob = w >= 0 ? w : 0;
+        ctx.save(); ctx.translate(360, 860); ctx.rotate(Math.sin(wob * 20) * 0.1 * Math.min(1, wob * 3)); ctx.translate(-360, -860);
+        sticker(() => shape(ctx, line, EGG)); sticker(() => S.part(ctx, 12, EGG));
+        ctx.fillStyle = EGG_SPOT; const [cx, cy] = centroid(line); for (const [a, b, r] of [[-22, -30, 12], [18, 10, 14], [-12, 34, 9]]) { ctx.beginPath(); ctx.arc(cx + a, cy + b, r, 0, 7); ctx.fill(); }
+        if (w > 0.4) { ctx.strokeStyle = NAVY; ctx.lineWidth = 5; ctx.beginPath(); const n = Math.min(6, Math.ceil((w - 0.4) * 8)); for (let i = 0; i <= n; i++) ctx.lineTo(cx - 50 + i * 17, cy - 10 + (i % 2 ? -12 : 10)); ctx.stroke(); }
+        ctx.restore();
+      }
+      if (hatch) {
+        const up = ease((w - 1.3) / 0.5), j = w > 1.8 ? hop(w, 6, 22) : 0;
+        sticker(() => { shape(ctx, [[300, 880], [306, 820], [330, 836], [352, 812], [374, 836], [400, 814], [420, 880]], EGG); });
+        dino(ctx, 360, 870 - up * 20 - j, S.t, 'happy', 0.7 * up + 0.01, 1, 0, 0, BABY, BABY_DARK);
+        const fly = clamp01((w - 1.3) / 0.9); // the top half of the shell pops off, spins away and fades
+        if (fly < 1) { ctx.save(); ctx.globalAlpha = 1 - fly; ctx.translate(420 + fly * 160, 740 - fly * 220); ctx.rotate(fly * 5); sticker(() => shape(ctx, [[-60, 30], [-40, -20], [-14, 0], [10, -28], [36, -4], [60, 30]], EGG)); ctx.restore(); }
+      }
+      dino(ctx, 140, 940, S.t, hatch ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', 0.75, 1, w > 1.6 ? 0.4 : 0);
+      hearts(ctx, w, 1.7, 360, 640);
+      if (w > 1.3) S.once('hatch', () => S.burst(360, 780, 44));
+    },
+  },
+  // 52 -------- a long neck for the hungry dino: a curve up to the tree top; it reaches the leaves and munches
+  {
+    bg: DINO_SKY, target: curve([[300, 830], [320, 700], [380, 590], [470, 520]]), notes: [587, 740, 880, 1175],
+    cues: [[0.05, 600, 0.6, 'sine', 900], [0.5, 220, 0.12, 'square', 0], [0.75, 240, 0.12, 'square', 0], [1.0, 220, 0.12, 'square', 0], [1.6, 1568, 0.4, 'triangle', 0]],
+    back(ctx) {
+      valley(ctx, false);
+      sticker(() => { box(ctx, 540, 560, 40, 340, 14, '#9B5E3C'); blob(ctx, 560, 520, 110, 70, JUNGLE); blob(ctx, 500, 500, 60, 46, GRASS); blob(ctx, 620, 480, 60, 46, GRASS); });
+    },
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0], munch = w > 0.4;
+      ctx.save(); ctx.translate(250, 940);
+      sticker(() => { stick(ctx, [[-60, -60], [-120, -40], [-160, -20 + Math.sin(S.t * 2) * 6]], 34, DINO); for (const lx of [-40, -14, 24, 50]) box(ctx, lx - 14, -50, 28, 52, 12, DINO); blob(ctx, 0, -76, 90, 58, DINO); });
+      ctx.fillStyle = DINO_BELLY; ctx.beginPath(); ctx.ellipse(10, -56, 58, 28, 0, 0, 7); ctx.fill();
+      ctx.restore();
+      if (line) {
+        const top = line[0][1] < line[line.length - 1][1] ? line[0] : line[line.length - 1], nod = munch ? Math.sin(w * 9) * 6 : 0;
+        sticker(() => S.part(ctx, 40, DINO));
+        sticker(() => blob(ctx, top[0] + 10, top[1] + nod, 46, 34, DINO));
+        ctx.save(); ctx.scale(1, 1); face(ctx, top[0] + 10, top[1] - 4 + nod, 30, munch ? 'happy' : 'draw', S.t, null); ctx.restore();
+        if (munch) for (let i = 0; i < 5; i++) { const a = (w * 1.2 + i / 5) % 1; ctx.save(); ctx.globalAlpha = 1 - a; sticker(() => blob(ctx, top[0] + 40 + i * 12, top[1] + 20 + a * 260, 12, 7, GRASS, a * 6)); ctx.restore(); }
+      } else face(ctx, 330, 840, 30, S.mood === 'sad' ? 'sad' : 'wait', S.t, [470, 520]);
+      dino(ctx, 600, 960 - (w > 1.2 ? hop(w, 6, 20) : 0), S.t + 0.5, w > 1.2 ? 'happy' : 'wait', 0.45, -1, 0, 0, BABY, BABY_DARK);
+      hearts(ctx, w, 1.4, 420, 620);
+      if (w > 1.2) S.once('munch', () => S.burst(480, 560, 36));
+    },
+  },
+  // 53 -------- back plates for the plain dino: a zigzag along its back; the plates pop up and it struts
+  {
+    bg: DINO_SKY, target: [[190, 780], [240, 720], [290, 770], [340, 700], [390, 760], [440, 700], [490, 770], [540, 730]], notes: [523, 659, 784, 988],
+    cues: [[0.05, 600, 0.6, 'sine', 900], [0.3, 700, 0.06, 'square', 0], [0.45, 800, 0.06, 'square', 0], [0.6, 900, 0.06, 'square', 0], [0.75, 1000, 0.06, 'square', 0], [1.5, 1319, 0.4, 'triangle', 0]],
+    back: (ctx) => valley(ctx),
+    live(ctx, S) {
+      const w = S.won, line = S.lines[0], strut = w > 0.8, dx = strut ? Math.sin((w - 0.8) * 2.4) * 60 : 0, b = strut ? hop(w, 5, 14) : 0;
+      ctx.save(); ctx.translate(dx, -b);
+      if (line) { const k = w >= 0 ? Math.min(1, w / 0.6) : 0.6; sticker(() => S.part(ctx, 26 * k + 4, CORAL)); }
+      ctx.save(); ctx.translate(360, 940); ctx.scale(1.25, 1.25); const was = borderScale(1 / 1.25);
+      sticker(() => { stick(ctx, [[-100, -70], [-180, -50], [-230, -20 + Math.sin(S.t * 2) * 6]], 36, DINO); for (const lx of [-70, -30, 40, 80]) box(ctx, lx - 15, -54, 30, 56, 12, DINO); blob(ctx, 0, -110, 150, 72, DINO); blob(ctx, 170, -110, 54, 40, DINO); });
+      ctx.fillStyle = DINO_BELLY; ctx.beginPath(); ctx.ellipse(20, -78, 100, 30, 0, 0, 7); ctx.fill();
+      face(ctx, 172, -114, 34, strut ? 'happy' : S.mood === 'sad' ? 'sad' : line ? 'draw' : 'wait', S.t, null);
+      borderScale(was); ctx.restore();
+      ctx.restore();
+      dino(ctx, 640, 960 - (strut ? hop(w + 0.2, 7, 22) : 0), S.t + 0.3, strut ? 'happy' : 'wait', 0.42, -1, 0, 0, BABY, BABY_DARK);
+      hearts(ctx, w, 1.3, 360, 600);
+      if (w > 0.8) S.once('plates', () => S.burst(360, 700, 40));
+    },
+  },
+  // 54 -------- a tail for the big dino, then a ball: the tail swats the ball and the baby catches it
+  {
+    bg: DINO_SKY, notes: [587, 740, 880, 1175, 1397],
+    parts: [{ target: curve([[300, 860], [220, 860], [150, 820], [100, 740]]) }, { target: circle(560, 600, 50), closed: true }],
+    cues: [[0.05, 600, 0.6, 'sine', 900], [0.4, 180, 0.15, 'square', 300], [0.6, 900, 0.3, 'sine', 400], [1.3, 600, 0.1, 'triangle', 0], [1.8, 1397, 0.4, 'triangle', 0]],
+    back: (ctx) => valley(ctx),
+    live(ctx, S) {
+      const w = S.won, tail = S.lines[0], ball = S.lines[1], swat = w >= 0 ? Math.sin(Math.min(1, w / 0.5) * Math.PI) * 0.3 : 0;
+      if (tail) { ctx.save(); ctx.translate(320, 860); ctx.rotate(-swat); ctx.translate(-320, -860); sticker(() => S.part(ctx, 34, DINO, 0)); ctx.restore(); }
+      ctx.save(); ctx.translate(440, 940);
+      sticker(() => { for (const lx of [-70, -30, 40, 80]) box(ctx, lx - 15, -54, 30, 56, 12, DINO); blob(ctx, 0, -110, 140, 74, DINO); stick(ctx, [[90, -150], [120, -230], [130, -280]], 40, DINO); blob(ctx, 150, -300, 54, 40, DINO); });
+      ctx.fillStyle = DINO_BELLY; ctx.beginPath(); ctx.ellipse(20, -80, 96, 30, 0, 0, 7); ctx.fill();
+      face(ctx, 152, -304, 34, w > 0.5 ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', S.t, ball ? null : [560, 600]);
+      ctx.restore();
+      if (ball) {
+        const [bx, by] = centroid(ball), f = w >= 0 ? ease(Math.min(1, w / 1.3)) : 0, px = bx + (150 - bx) * f, py = by + (700 - by) * f - Math.sin(f * Math.PI) * 220;
+        ctx.save(); ctx.translate(px - bx, py - by); ctx.translate(bx, by); ctx.rotate(f * 8); ctx.translate(-bx, -by);
+        sticker(() => shape(ctx, ball, CORAL)); ctx.strokeStyle = WHITE; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(bx, by, 26, 0.3, 2.6); ctx.stroke();
+        ctx.restore();
+      }
+      dino(ctx, 160, 960 - (w > 1.3 ? hop(w, 6, 26) : 0), S.t + 0.4, w > 1.3 ? 'happy' : 'wait', 0.5, 1, 0.3, 0, BABY, BABY_DARK);
+      hearts(ctx, w, 1.6, 200, 620);
+      if (w > 1.3) S.once('catch', () => S.burst(160, 700, 40));
+    },
+  },
+  // 55 -------- the volcano, then its plume: it puffs a rainbow of sparks and every dino dances
+  {
+    bg: DINO_SKY, notes: [523, 659, 784, 1047, 1319],
+    parts: [{ target: volcanoShape, closed: true }, { target: curve([[360, 610], [330, 540], [390, 480], [360, 410]]) }],
+    cues: [[0.05, 600, 0.6, 'sine', 900], [0.3, 110, 0.6, 'sawtooth', 200], [0.9, 1047, 0.2, 'triangle', 0], [1.1, 1319, 0.2, 'triangle', 0], [1.3, 1568, 0.2, 'triangle', 0], [1.8, 2093, 0.5, 'triangle', 0]],
+    back: (ctx) => valley(ctx, false),
+    live(ctx, S) {
+      const w = S.won, cone = S.lines[0], plume = S.lines[1], party = w > 0.8;
+      if (cone) {
+        sticker(() => shape(ctx, cone, '#B07A5A'));
+        ctx.fillStyle = LAVA; ctx.beginPath(); ctx.moveTo(320, 628); ctx.lineTo(400, 628); ctx.lineTo(380, 700); ctx.lineTo(360, 660); ctx.lineTo(340, 720); ctx.closePath(); ctx.fill();
+      }
+      if (plume) {
+        const k = w >= 0 ? 1 + Math.sin(w * 6) * 0.08 : 1;
+        sticker(() => S.part(ctx, 30 * k, '#E6E9F2', 1));
+        if (w >= 0) {
+          const cols = [CORAL, SUNNY, MINT, SKY, VIOLET, BLUSH];
+          for (let i = 0; i < 18; i++) { const a = (w * 0.9 + i / 18) % 1, ang = -Math.PI / 2 + Math.sin(i * 2.3) * 1.1, r = a * 320; ctx.save(); ctx.globalAlpha = 1 - a; sticker(() => star(ctx, 360 + Math.cos(ang) * r, 420 + Math.sin(ang) * r * 0.6 + a * a * 260, 12, cols[i % 6], a * 4)); ctx.restore(); }
+        }
+      }
+      const mood = party ? 'happy' : S.mood === 'sad' ? 'sad' : 'wait', j = (o) => (party ? hop(w + o, 6, 24) : 0);
+      dino(ctx, 110, 960 - j(0), S.t, mood, 0.55, 1, 0.3, 1);
+      dino(ctx, 250, 980 - j(0.3), S.t + 0.3, mood, 0.4, 1, 0, 0, BABY, BABY_DARK);
+      dino(ctx, 600, 960 - j(0.15), S.t + 0.6, mood, 0.55, -1, 0.6, 0);
+      dino(ctx, 470, 990 - j(0.45), S.t + 0.9, mood, 0.38, -1, 0, 0, BABY, BABY_DARK);
+      hearts(ctx, w, 2.0, 360, 520);
+      if (w > 0.8) S.once('erupt', () => { S.burst(220, 700, 44); S.burst(500, 700, 44); });
     },
   },
 ];

@@ -1,8 +1,8 @@
 {
  "game": "kitty-winter-skate",
  "gate": "findings",
- "commit": "9b8a1d1+dirty",
- "at": "2026-12-05T02:38:11.767Z",
+ "commit": "58f6205+dirty",
+ "at": "2026-12-07T17:02:35.577Z",
  "startTaps": 1,
  "fail": [],
  "warn": [],
@@ -10,8 +10,8 @@
   "herodraw: no plan.heroMesh",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 26,
- "hudCover": 0.193,
+ "groundLumaStdev": 25.9,
+ "hudCover": 0.197,
  "hero": {
   "start": {
    "world": [
@@ -37,14 +37,14 @@
   }
  },
  "idleDrift": 0,
- "coastMs": 512,
- "heldTravel": 13.72,
- "travelAfterLift": 2.18,
+ "coastMs": 524,
+ "heldTravel": 13.87,
+ "travelAfterLift": 2.34,
  "sandbox": {
   "tiers": [
    {
     "name": "boot",
-    "frames": 24,
+    "frames": 13,
     "err": null
    }
   ],
