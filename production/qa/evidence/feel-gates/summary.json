@@ -196,5 +196,56 @@
    "at": "2026-12-05T02:41:31.862Z",
    "commit": "895c661"
   }
+ },
+ "block-smash-crew": {
+  "joystick": {
+   "verdict": "NOT ASSESSED",
+   "why": "hero blocked at too many angles",
+   "secs": 171,
+   "at": "2026-12-07T22:57:29.692Z",
+   "commit": "6a4dc09c"
+  },
+  "perf": {
+   "verdict": "FAIL",
+   "why": "potato main thread p50 19.1 ms > 16.7; potato main thread p95 35.8 ms > 25; draw calls p95 320 > 150; potato cold load: interactive at 11450 ms > 5000",
+   "secs": 75,
+   "at": "2026-12-07T22:58:44.950Z",
+   "commit": "6a4dc09c"
+  },
+  "panel": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 22,
+   "at": "2026-12-07T22:59:06.874Z",
+   "commit": "6a4dc09c"
+  },
+  "ftue": {
+   "verdict": "FAIL",
+   "why": "skipWorks; neverRepeats; guidanceAfter",
+   "secs": 44,
+   "at": "2026-12-07T22:59:51.049Z",
+   "commit": "6a4dc09c"
+  },
+  "findings": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 28,
+   "at": "2026-12-07T23:00:19.267Z",
+   "commit": "6a4dc09c"
+  },
+  "guidance": {
+   "verdict": "FAIL",
+   "why": "goal; goalStill; hintClears",
+   "secs": 34,
+   "at": "2026-12-07T23:00:53.285Z",
+   "commit": "6a4dc09c"
+  },
+  "ghost": {
+   "verdict": "FAIL",
+   "why": "#gear: long press acts 3x vs tap 2x; #gear: long press acts 3x vs tap 2x",
+   "secs": 418,
+   "at": "2026-12-07T23:07:51.034Z",
+   "commit": "6a4dc09c"
+  }
  }
 }

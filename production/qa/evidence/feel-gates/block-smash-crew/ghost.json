@@ -1,0 +1,290 @@
+{
+ "game": "block-smash-crew",
+ "gate": "ghost-touch",
+ "buttons": [
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#gear",
+   "tap": [
+    "click",
+    "loadingdone"
+   ],
+   "long": [
+    "click",
+    "loadingdone",
+    "click"
+   ],
+   "verdict": "FAIL",
+   "why": "long press acts 3x vs tap 2x"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#gear"
+   ],
+   "button": "#setX",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#gear"
+   ],
+   "button": "#mute",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#gear"
+   ],
+   "button": "English",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#gear"
+   ],
+   "button": "العربية",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#gear"
+   ],
+   "button": "Español",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#gear"
+   ],
+   "button": "Français",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#gear",
+   "tap": [
+    "click",
+    "loadingdone"
+   ],
+   "long": [
+    "click",
+    "loadingdone",
+    "click"
+   ],
+   "verdict": "FAIL",
+   "why": "long press acts 3x vs tap 2x"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#gear"
+   ],
+   "button": "#setX",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#gear"
+   ],
+   "button": "#mute",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#gear"
+   ],
+   "button": "English",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#gear"
+   ],
+   "button": "العربية",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#gear"
+   ],
+   "button": "Español",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#gear"
+   ],
+   "button": "Français",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#hit",
+   "tap": [],
+   "long": [],
+   "verdict": "N/A",
+   "why": "no DOM change (canvas-only or inert)"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "Hammer",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "Bomb",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "Rocket FREE 8000",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "Ball FREE 25k",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "Hole FREE 60k",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "Meteor FREE 110k",
+   "tap": [
+    "click"
+   ],
+   "long": [
+    "click"
+   ],
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "FAIL",
+ "why": "#gear: long press acts 3x vs tap 2x; #gear: long press acts 3x vs tap 2x",
+ "errors": []
+}

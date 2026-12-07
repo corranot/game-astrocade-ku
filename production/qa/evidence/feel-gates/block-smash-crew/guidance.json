@@ -1,0 +1,68 @@
+{
+ "game": "block-smash-crew",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": false,
+  "stuckHint": true,
+  "hintAnimated": true,
+  "hintNonBlocking": true,
+  "goalStill": false,
+  "hintClears": false,
+  "failSolution": "NOT ASSESSED"
+ },
+ "info": {
+  "goalAtStart": null,
+  "hintsBefore": 2,
+  "hintAfterMs": 6075,
+  "hint": [
+   {
+    "kind": "dom",
+    "cx": 226,
+    "cy": 311,
+    "cls": "hand hand",
+    "text": "",
+    "area": 0.006,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   }
+  ],
+  "hintLater": [
+   {
+    "kind": "dom",
+    "cx": 226,
+    "cy": 309,
+    "cls": "hand hand",
+    "text": "",
+    "area": 0.007,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   }
+  ],
+  "escalates": false,
+  "afterAction": [
+   {
+    "kind": "dom",
+    "cx": 245,
+    "cy": 211,
+    "cls": "hand hand",
+    "text": "",
+    "area": 0.008,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   }
+  ]
+ },
+ "verdict": "FAIL",
+ "why": [
+  "goal",
+  "goalStill",
+  "hintClears"
+ ],
+ "errors": []
+}

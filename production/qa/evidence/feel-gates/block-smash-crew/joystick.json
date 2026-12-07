@@ -7,145 +7,169 @@
    "deg": 0,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 180,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 23,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 202,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 45,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 225,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 68,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 247,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 90,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 270,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 113,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 293,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 135,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 315,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 158,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 337,
    "phase": "start",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 0,
    "phase": "after camera turn",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 180,
    "phase": "after camera turn",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 90,
    "phase": "after camera turn",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": -90,
    "phase": "after camera turn",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 45,
    "phase": "after camera turn",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": -135,
    "phase": "after camera turn",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": 135,
    "phase": "after camera turn",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   },
   {
    "deg": -45,
    "phase": "after camera turn",
    "measured": false,
-   "why": "hero gone"
+   "why": "hero gone",
+   "retryOf": "hero gone"
   }
  ],
  "hero": {
@@ -153,12 +177,12 @@
   "depth": 2,
   "meshes": 1,
   "idleMove": 0,
-  "moveRight": 0.92,
-  "moveLeft": 1.07,
-  "reversesWithThumb": true
+  "moveRight": 0.66,
+  "moveLeft": 1.35,
+  "reversesWithThumb": true,
+  "camGap": 3.08
  },
  "measured": "0/24",
- "framesPerWindow": 8,
  "maxScreenErrDeg": 0,
  "maxYawErrDeg": 0,
  "verdict": "NOT ASSESSED",
