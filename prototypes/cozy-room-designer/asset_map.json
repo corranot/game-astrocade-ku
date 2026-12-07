@@ -1,0 +1,781 @@
+{
+  "room_floor_wood": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/room_floor_wood_52cfabf5-2edc-4694-8b58-bbe245ae9481.webp",
+    "type": "image",
+    "prompt": "Generate a high-quality, seamless tileable texture of light natural wood planks. 30-degree isometric perspective, subtle grain pattern, soft-shaded 3D look, dreamy pastel aesthetic. The image must repeat perfectly in all directions without visible seams. Clean, polished game-ready asset.",
+    "description": "Seamlessly tiling isometric light wood floor texture with a soft aesthetic.",
+    "subtype": "ground",
+    "aspect_ratio": [
+      1024,
+      1024
+    ],
+    "compression_suggestion": "original",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "room_floor_carpet": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/room_floor_carpet_e57e196d-bdea-455c-aa15-e7ea94b422b4.webp",
+    "type": "image",
+    "prompt": "Generate a seamless tileable texture of a plush, soft blush pink (#FFB6C1) carpet. 30-degree isometric perspective, subtle fabric texture, cozy and luxurious feel. Dreamy pastel girly aesthetic. The image must repeat perfectly in all directions without visible seams.",
+    "description": "Seamlessly tiling isometric plush blush pink carpet texture.",
+    "subtype": "ground",
+    "aspect_ratio": [
+      1024,
+      1024
+    ],
+    "compression_suggestion": "original",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "room_wall_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/room_wall_pink_cb48e390-c933-407a-80da-00ec17d5df24.webp",
+    "type": "image",
+    "prompt": "Generate an isometric wall section, soft pink (#FFC0CB) matte finish with white floor trim at the bottom. 30-degree isometric angle, subtle texture, dreamy girly aesthetic. Professional game asset on a transparent background.",
+    "description": "Isometric wall section in soft pink with white bottom trim.",
+    "subtype": "background",
+    "aspect_ratio": [
+      615,
+      925
+    ],
+    "compression_suggestion": "original",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "canopy_bed": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/canopy_bed_200ab7ab-f40a-49bf-a187-8d6607bca304.webp",
+    "type": "image",
+    "prompt": "Generate a full-body isometric canopy bed, white frame, pink bedding, sheer white draped curtains. 30-degree isometric perspective, 2x2 grid scale. Dreamy princess aesthetic, soft-shaded 3D style, transparent background.",
+    "description": "Large princess-style canopy bed with white frame and pink bedding.",
+    "subtype": "object",
+    "aspect_ratio": [
+      740,
+      922
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "vanity_table": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/vanity_table_fbc645fe-80de-4689-ae30-0df64b418337.webp",
+    "type": "image",
+    "prompt": "Generate an isometric white vanity table with gold accents and an oval mirror. Elegant feminine design, 30-degree isometric angle, 2x1 grid scale. Soft highlights and dreamy glow, transparent background.",
+    "description": "Elegant white and gold vanity table with an oval mirror.",
+    "subtype": "object",
+    "aspect_ratio": [
+      755,
+      1281
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "pink_armchair": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/pink_armchair_0e6b5b70-4e14-4ba4-ba0a-2ce2fa6a4dac.webp",
+    "type": "image",
+    "prompt": "Generate an isometric plush armchair, hot pink (#FF69B4) velvet, tufted back, small gold legs. 30-degree isometric angle, 1x1 grid scale. Cozy and luxurious feel, soft-shaded 3D look, transparent background.",
+    "description": "Hot pink velvet tufted armchair with gold legs.",
+    "subtype": "object",
+    "aspect_ratio": [
+      835,
+      878
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "round_side_table": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/round_side_table_c8f7d09c-279a-4049-ad3a-c354c7adec44.webp",
+    "type": "image",
+    "prompt": "Generate an isometric small round side table, white top with gold trim. Minimalist elegant design, 30-degree isometric angle, 1x1 grid scale. Soft lighting, transparent background.",
+    "description": "Minimalist white round side table with gold trim.",
+    "subtype": "object",
+    "aspect_ratio": [
+      649,
+      812
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "potted_plant_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/potted_plant_pink_1f2ae653-acfe-41b4-a9e0-010369ef3903.webp",
+    "type": "image",
+    "prompt": "Generate an isometric potted plant with lush pink flowers like roses or peonies. White ceramic pot with a gold rim. 30-degree isometric angle, 1x1 grid scale. Decorative and vibrant, transparent background.",
+    "description": "Potted pink peonies or roses in a white and gold ceramic pot.",
+    "subtype": "object",
+    "aspect_ratio": [
+      716,
+      868
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "floor_lamp_gold": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/floor_lamp_gold_29d81f39-41b3-4c58-a9d6-3fb573476da9.webp",
+    "type": "image",
+    "prompt": "Generate a tall isometric floor lamp, gold stand, soft pink fabric shade. 30-degree isometric angle, 1x1 grid scale. Ambient lighting aesthetic, soft glow, transparent background.",
+    "description": "Tall gold floor lamp with a pink fabric shade.",
+    "subtype": "object",
+    "aspect_ratio": [
+      384,
+      1209
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "fluffy_rug_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/fluffy_rug_pink_d9c9a57e-edae-49e6-a202-f2df691ab4c1.webp",
+    "type": "image",
+    "prompt": "Generate a round isometric fluffy rug, light pink color, shaggy texture. 30-degree isometric view, 2x2 grid scale. Cozy appearance, soft-shaded, transparent background.",
+    "description": "Round shaggy light pink rug.",
+    "subtype": "object",
+    "aspect_ratio": [
+      1273,
+      807
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "bookshelf_white": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/bookshelf_white_1d4e418c-f367-4a43-bf9c-8d4b322fa9c0.webp",
+    "type": "image",
+    "prompt": "Generate an isometric white bookshelf with 3 shelves, filled with pink books, small plants, and cute decorative objects. 30-degree isometric angle, 1x2 grid scale. Aesthetic and organized look, transparent background.",
+    "description": "White bookshelf with pink books and decorative items.",
+    "subtype": "object",
+    "aspect_ratio": [
+      703,
+      1166
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "bean_bag_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/bean_bag_pink_35fb3db1-60e5-490b-a872-c30587aff6a4.webp",
+    "type": "image",
+    "prompt": "Generate an isometric large bean bag chair, baby pink (#FFC0CB), soft slouchy appearance. 30-degree isometric angle, 1x1 grid scale. Casual cozy vibe, transparent background.",
+    "description": "Slouchy baby pink bean bag chair.",
+    "subtype": "object",
+    "aspect_ratio": [
+      758,
+      791
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_mirror_ornate": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_mirror_ornate_4829c546-cfb1-41b6-ba3d-5f5f1bc00147.webp",
+    "type": "image",
+    "prompt": "Generate an isometric ornate wall mirror, white baroque frame with gold details. 30-degree isometric angle, fits 1x1 wall space. Elegant and decorative, transparent background.",
+    "description": "Baroque-style white and gold wall mirror.",
+    "subtype": "object",
+    "aspect_ratio": [
+      717,
+      1348
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "desk_white_gold": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/desk_white_gold_9367cac2-e381-4d57-928f-f526526d3822.webp",
+    "type": "image",
+    "prompt": "Generate an isometric writing desk, white top, gold handles and legs. Clean feminine design, 30-degree isometric angle, 2x1 grid scale. Professional game asset, transparent background.",
+    "description": "Modern white writing desk with gold hardware.",
+    "subtype": "object",
+    "aspect_ratio": [
+      812,
+      891
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "cushion_pile": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/cushion_pile_b912ab79-741f-400f-bf2c-cbd8a66c4d81.webp",
+    "type": "image",
+    "prompt": "Generate a pile of isometric decorative throw pillows, various pink shades and patterns like florals and stripes. 30-degree isometric angle, 1x1 grid scale. Cozy layered look, transparent background.",
+    "description": "A pile of decorative pink and floral throw pillows.",
+    "subtype": "object",
+    "aspect_ratio": [
+      965,
+      844
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "string_lights": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/string_lights_5eaf897f-b80d-44ff-9dae-2bd7ce30cf64.webp",
+    "type": "image",
+    "prompt": "Generate isometric string fairy lights, warm white glowing bulbs, draped in a gentle curve. 30-degree isometric angle, fits 2x1 space. Magical dreamy aesthetic, transparent background.",
+    "description": "Warm white fairy lights in a gentle curve.",
+    "subtype": "object",
+    "aspect_ratio": [
+      1362,
+      761
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "vanity_stool": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/vanity_stool_6aef921b-5e6f-47c8-8969-b031625bf5cd.webp",
+    "type": "image",
+    "prompt": "Generate a small isometric round stool, pink velvet cushion top, gold legs. Matches vanity aesthetic, 30-degree isometric angle, 1x1 grid scale. Transparent background.",
+    "description": "Small round vanity stool with pink velvet and gold legs.",
+    "subtype": "object",
+    "aspect_ratio": [
+      605,
+      831
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_art_abstract": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_art_abstract_c0074cc5-de49-4901-81ba-43d335c3c8b9.webp",
+    "type": "image",
+    "prompt": "Generate an isometric framed abstract art print, pink and gold tones, white frame. 30-degree isometric angle, fits 1x1 wall space. Modern aesthetic look, transparent background.",
+    "description": "Framed pink and gold abstract art print.",
+    "subtype": "object",
+    "aspect_ratio": [
+      699,
+      977
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "nightstand_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/nightstand_pink_d5b5df40-ad32-4f1a-9720-2e96f38d3664.webp",
+    "type": "image",
+    "prompt": "Generate a small isometric nightstand, blush pink color, gold knob, single drawer. 30-degree isometric angle, 1x1 grid scale. Cute and functional, transparent background.",
+    "description": "Blush pink nightstand with one drawer and gold knob.",
+    "subtype": "object",
+    "aspect_ratio": [
+      731,
+      940
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "table_lamp_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/table_lamp_pink_49c677e1-af23-4c8a-b7c0-893c76022ef5.webp",
+    "type": "image",
+    "prompt": "Generate a small isometric table lamp, gold base, pink fabric shade. 30-degree isometric angle, designed to sit on surfaces. Soft ambient glow, transparent background.",
+    "description": "Small gold table lamp with a pink shade.",
+    "subtype": "object",
+    "aspect_ratio": [
+      501,
+      839
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "ambient_music": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/ambient_music_b4055cbf-ecc7-4a15-a531-8466534abab6.mp3",
+    "type": "audio",
+    "prompt": "Dreamy and relaxing ambient background music for a cozy interior design game. Featuring soft, ethereal piano melodies, lush warm synth pads, and delicate twinkling sparkle effects. A calming, spa-like, and feminine atmosphere that is peaceful and uplifting. Slow tempo (70 BPM), in a bright major key. Smooth transitions, instrumental only, perfect for creative relaxation.",
+    "description": "Dreamy, relaxing background music for the sandbox design environment.",
+    "subtype": "music",
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "duration_secs": 90.04408163265306,
+    "loop": true,
+    "opus_url": null,
+    "animation": null
+  },
+  "place_item_sfx": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/place_item_sfx_d43fbfd0-8b66-4e29-bbec-43799d7bc630.mp3",
+    "type": "audio",
+    "prompt": "A soft and satisfying 'plop' sound effect for placing a soft item. It should have a gentle, cushioned impact feel followed by a very subtle, high-pitched magical sparkle or shimmer. Non-intrusive, organic, and pleasant. Designed for frequent use in a cozy sandbox game.",
+    "description": "A soft, satisfying cushioned sound when furniture is placed in the room.",
+    "subtype": "effect",
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "duration_secs": 2.0,
+    "loop": false,
+    "opus_url": null,
+    "animation": null
+  },
+  "rotate_item_sfx": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/rotate_item_sfx_4d45b887-b757-4b71-b027-8caa8f9cd9c3.mp3",
+    "type": "audio",
+    "prompt": "A quick, light, and airy 'whoosh' sound effect. It should sound like a smooth movement through air, very short and snappy. Minimalist and clean, with no heavy low-end. High-frequency texture to convey agility and speed without being harsh.",
+    "description": "A quick, airy whoosh sound for rotating furniture items.",
+    "subtype": "effect",
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "duration_secs": 0.78,
+    "loop": false,
+    "opus_url": null,
+    "animation": null
+  },
+  "delete_item_sfx": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/delete_item_sfx_142351cd-dc43-4585-a2b0-1e66cbae7b71.mp3",
+    "type": "audio",
+    "prompt": "A gentle 'poof' sound effect for an object vanishing. Incorporates a soft, airy burst with a slight reverse chime or crystalline tail. It should feel magical and clean rather than destructive or negative. Very short decay, suitable for a lighthearted pastel aesthetic.",
+    "description": "A gentle magical disappearance sound for removing items.",
+    "subtype": "effect",
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "duration_secs": 0.89,
+    "loop": false,
+    "opus_url": null,
+    "animation": null
+  },
+  "clear_room_sfx": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/clear_room_sfx_977100a2-15fb-4367-a18d-294c7717ed06.mp3",
+    "type": "audio",
+    "prompt": "A satisfying, wide 'sweep' sound effect. A smooth, panning air whoosh layered with gentle, cascading magical sparkles that slowly fade out. It should feel refreshing, like a clean slate or a breeze blowing through a room. Soft attack and a graceful 1-second decay.",
+    "description": "A refreshing sweep sound for clearing the entire design space.",
+    "subtype": "effect",
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "duration_secs": 1.93,
+    "loop": false,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_texture_stripe": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_texture_stripe_4e590cd6-d016-4e48-b689-819e200efbcd.webp",
+    "type": "image",
+    "prompt": "Generate a perfectly flat, seamless tileable wallpaper texture for a girly bedroom. The pattern consists of soft vertical candy stripes alternating between creamy white and light blush pink. The view must be straight-on with no perspective, no 3D shading, and no shadows. The stripes must be exactly vertical and evenly spaced to ensure seamless tiling in both horizontal and vertical directions. Bright, airy, pastel aesthetic with a very subtle paper grain texture. Edge-to-edge pattern with no borders or vignettes.",
+    "description": "A flat, seamless, tileable vertical stripe wallpaper texture for room customization.",
+    "subtype": "ground",
+    "aspect_ratio": [
+      1024,
+      1024
+    ],
+    "compression_suggestion": "low",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_texture_floral": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_texture_floral_d55d2500-245c-4aef-bcdf-651d2cf3c7c1.webp",
+    "type": "image",
+    "prompt": "Generate a fully tileable flat wallpaper texture with a dainty floral pattern, designed to repeat seamlessly in all directions. The design features small ditsy roses, tiny leaves, and delicate gold dots scattered over a creamy off-white background in blush pink and soft sage green. Perfectly flat, straight-on top-down view with no perspective or 3D shading. Bright, airy, pastel aesthetic with low contrast, edge-to-edge pattern with no borders or vignettes. High quality, professional interior design texture.",
+    "description": "A flat, seamless, tileable floral wallpaper texture for an isometric room-design game.",
+    "subtype": "ground",
+    "aspect_ratio": [
+      1024,
+      1024
+    ],
+    "compression_suggestion": "low",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "room_floor_marble": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/room_floor_marble_d14d59f3-627f-48ad-96f4-18be7d36e3eb.webp",
+    "type": "image",
+    "prompt": "Generate a flat, seamless, tileable marble floor texture for a luxury game environment. The pattern should feature creamy white marble with delicate soft pink and pale gold veining. Perfectly flat top-down view, no perspective or isometric skew, no 3D shading, no borders. The design must repeat seamlessly in all directions (top-to-bottom and left-to-right). Light, bright, and low contrast aesthetic with a polished matte-soft look. Professional game-ready texture, edge-to-edge pattern only, no text, no watermark.",
+    "description": "A seamless, flat marble floor texture with pink and gold veining for an isometric room floor.",
+    "subtype": "ground",
+    "aspect_ratio": [
+      1024,
+      1024
+    ],
+    "compression_suggestion": "low",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "room_floor_checkered": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/room_floor_checkered_4fd37e64-dc4d-42f6-814a-b92115218202.webp",
+    "type": "image",
+    "prompt": "Generate a flat, seamless, tileable checkerboard floor texture for a cute pastel bedroom. Perfectly flat top-down view, no perspective, no isometric skew. The pattern should be a clean checkerboard of soft blush pink and creamy white squares with a very subtle ceramic sheen and faint grout lines. Squares must be perfectly aligned to the image edges so the texture tiles seamlessly in both directions. Bright pastel, low contrast, professional game-ready asset, square image, edge-to-edge pattern only, no text, no watermark.",
+    "description": "A flat, seamless, tileable checkerboard floor texture in blush pink and creamy white for a room floor.",
+    "subtype": "ground",
+    "aspect_ratio": [
+      1024,
+      1024
+    ],
+    "compression_suggestion": "low",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_window_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_window_pink_54dd9d08-433d-46f8-8cdb-91dbde09a7fd.webp",
+    "type": "image",
+    "prompt": "Generate a professional game asset of a cute arched window, straight-on front view elevation. The window has a clean white frame, elegant gold hardware, and features gathered blush pink curtains tied back on both sides. Through the glass, show a softly glowing pale blue and pink daylight sky with tiny clouds. Style is cozy pastel illustration, clean cel-shaded edges, matching a dainty pink and gold aesthetic. Fully transparent background, no shadows, no walls, centered composition.",
+    "description": "A front-view arched window sprite with pink curtains for wall decoration.",
+    "subtype": "object",
+    "aspect_ratio": [
+      658,
+      903
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_shelf_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_shelf_pink_50fc0b66-dbc9-4cb5-a496-f5dd4ea9f500.webp",
+    "type": "image",
+    "prompt": "Generate a front-facing, straight-on view illustration of a slim white wooden floating shelf with elegant gold brackets. The shelf holds a small potted succulent, two little blush pink books, and a tiny cute teddy bear. Soft cel-shaded cozy pastel illustration style, white, gold, and blush pink color palette. Transparent background, no shadows, no walls, no perspective or isometric skew. High quality, clean edges, game-ready asset.",
+    "description": "A front-view white and gold floating wall shelf with cute decorative items for a girly bedroom.",
+    "subtype": "object",
+    "aspect_ratio": [
+      894,
+      470
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_neon_heart": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_neon_heart_f97901a8-d282-4887-8601-6f42dbb7e2cd.webp",
+    "type": "image",
+    "prompt": "Generate a cute wall-mounted neon heart sign sprite. Straight-on front view elevation, no perspective, no isometric skew. The design is a glowing hot-pink neon tube shaped into a rounded heart outline with a subtle warm pink halo bloom and a tiny thin white cable at the bottom. Soft cartoon cozy illustration style, dreamy pastel aesthetic. Fully transparent background with the glow fading into transparency, no wall, no floor, no shadow, centered square composition, high resolution.",
+    "description": "A wall-mounted glowing hot-pink neon heart sign with a transparent glow effect.",
+    "subtype": "object",
+    "aspect_ratio": [
+      674,
+      726
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "pink_piano": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/pink_piano_de558827-5833-42e3-a853-c10f8d02f0ad.webp",
+    "type": "image",
+    "prompt": "Generate a high-quality isometric 3/4 view illustration of a white upright piano. The piano features blush pink accents and elegant gold pedals and hardware. The key lid is partially closed, showing white and pink keys. Include a small gold candelabra-style detail on top. The art style must be a soft cel-shaded pastel illustration with clean edges and gentle shading, matching the visual style of image 1 and image 2. The colors should be primarily white, blush pink, and hot pink with gold trim. Transparent background, single object centered, game-ready furniture sprite.",
+    "description": "An isometric white upright piano with blush pink accents and gold hardware, designed for a girly bedroom aesthetic.",
+    "subtype": "object",
+    "aspect_ratio": [
+      771,
+      1070
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "cat_bed_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/cat_bed_pink_c01d61ed-34f0-419c-87b3-2f4a9871bb7e.webp",
+    "type": "image",
+    "prompt": "Generate a high-quality isometric 3/4 view illustration of a round fluffy pink pet bed with a tiny sleeping white kitten curled inside, kitten wearing a small pink ribbon. Use a soft cel-shaded pastel art style matching the aesthetic of image 1. Girly pastel palette with baby pink, blush, cream, and white. Clean edges, professional game-ready asset, transparent background, no ground shadow. The object should be centered and occupy most of the frame.",
+    "description": "A cute, isometric fluffy pink pet bed with a sleeping white kitten, designed for room decoration.",
+    "subtype": "object",
+    "aspect_ratio": [
+      1006,
+      828
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "heart_balloons": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/heart_balloons_3b0844f1-4dcb-4972-a60e-12fe911d130f.webp",
+    "type": "image",
+    "prompt": "Generate a high-quality game asset of three heart-shaped balloons (hot pink, baby pink, and pearly white) tied with thin gold ribbons to a small gold heart-shaped weight. The balloons should be standing upright in a tall vertical composition. Style: soft cel-shaded pastel illustration, clean edges, matching the visual aesthetic of 'potted_plant_pink' and 'nightstand_pink'. Perspective: slight 3/4 isometric view. Transparent background, no ground shadows, no text, no watermark.",
+    "description": "A decorative floor sprite featuring three heart-shaped balloons on gold ribbons.",
+    "subtype": "object",
+    "aspect_ratio": [
+      406,
+      1091
+    ],
+    "compression_suggestion": "high",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "vinyl_player_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/vinyl_player_pink_5b62c760-a502-4642-ad7b-20e2aa7e7c23.webp",
+    "type": "image",
+    "prompt": "Generate a small pink retro suitcase-style record player in a 3/4 isometric view, lid open, showing a black vinyl record, gold tonearm, and a tiny gold speaker grille. Use a soft cel-shaded pastel illustration style. The object should be a single standalone item with its base sitting flat at the bottom of the frame, designed to be placed on top of furniture. Match the artistic style, lighting, and pastel color palette of nightstand_pink and table_lamp_pink. Professional quality game asset, clean edges, bold readable shapes, transparent background.",
+    "description": "A small pink retro suitcase record player for tabletop decoration.",
+    "subtype": "object",
+    "aspect_ratio": [
+      779,
+      912
+    ],
+    "compression_suggestion": "high",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "teacup_set_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/teacup_set_pink_eba8a939-a6ad-468b-8dff-d8311a8a873c.webp",
+    "type": "image",
+    "prompt": "Generate a 3/4 isometric view illustration of a tiny tea set on a gold tray, featuring a white teapot with pink floral patterns, two dainty teacups, and a plate with a pink macaron. Style: soft cel-shaded pastel illustration with clean edges, matching the aesthetic of image 1 and image 2. The tray should sit flat at the bottom of the frame. High-quality game asset, bold and readable shapes, transparent background, no shadows, no text.",
+    "description": "A tiny pink floral tea set on a gold tray for tabletop decoration.",
+    "subtype": "object",
+    "aspect_ratio": [
+      792,
+      599
+    ],
+    "compression_suggestion": "high",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "photo_frame_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/photo_frame_pink_ff11734f-d9cf-4612-bd98-d6d28841aacf.webp",
+    "type": "image",
+    "prompt": "Generate a 3/4 isometric view of a small standing photo frame with a white and gold border. Inside the frame is a simple pink heart illustration. The frame has a visible fold-out stand at the back. Use a soft cel-shaded pastel illustration style to match the aesthetic of image 1 and image 2. The base of the frame should sit flat at the bottom of the frame for tabletop placement. High-quality game asset, clean lines, transparent background, no ground shadow, no text, no watermark.",
+    "description": "A small isometric standing photo frame with a gold border and heart illustration for tabletop decoration.",
+    "subtype": "object",
+    "aspect_ratio": [
+      824,
+      966
+    ],
+    "compression_suggestion": "high",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_texture_hearts": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_texture_hearts_c455c0f8-2fd1-40ad-a572-2e3ff4f71eb5.webp",
+    "type": "image",
+    "prompt": "Generate a flat, seamless, perfectly tileable wallpaper texture. The pattern consists of small, evenly-spaced pink hearts arranged in a regular diagonal grid on a creamy off-white background, interspersed with tiny gold dots. Style must be completely flat, front-facing 2D pattern, no perspective, no shading, no lighting, no vignette. Must loop seamlessly in both horizontal and vertical directions to match wall_texture_stripe and wall_texture_floral. Low contrast pastel aesthetic, professional game-ready asset.",
+    "description": "A flat, seamless, tileable wallpaper texture with pink hearts and gold dots for isometric room walls.",
+    "subtype": "other",
+    "aspect_ratio": [
+      1024,
+      1024
+    ],
+    "compression_suggestion": "low",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "visitor_bunny": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/visitor_bunny_7516700f-bca3-4b43-b021-5625e62c308e.webp",
+    "type": "image",
+    "prompt": "Generate a full-body, front-view chibi cute girl character illustration. She is wearing a pastel pink bunny hoodie with long floppy ears, featuring big sparkly eyes and rosy cheeks, holding a small gift box with a pink ribbon. Style: Kawaii pastel illustration with soft cel shading and clean outlines, matching the aesthetic of a pink princess bedroom. The character should be standing with feet together at the bottom of the frame. High resolution, professional quality, transparent background.",
+    "description": "A cute chibi girl in a pink bunny hoodie holding a gift, used as a visitor character.",
+    "subtype": "character",
+    "aspect_ratio": [
+      794,
+      1124
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "visitor_kitty": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/visitor_kitty_fdc5edc2-2035-4249-9e52-b9c3c8d5c73e.webp",
+    "type": "image",
+    "prompt": "Generate a full-body, front-facing chibi cat-girl character in a kawaii pastel illustration style. She has fluffy cream-colored cat ears and a tail, wears a mint-and-white dress with a pink bow, and holds a tiny teacup. Use soft cel-shading and clean outlines, matching the aesthetic of canopy_bed and bean_bag_pink. The character should be standing with feet at the bottom edge of the frame. Transparent background, high resolution, professional game asset, no ground shadow, no text.",
+    "description": "A chibi cat-girl character sprite in a mint and white dress for the room design game.",
+    "subtype": "character",
+    "aspect_ratio": [
+      721,
+      1156
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "visitor_fairy": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/visitor_fairy_7c1ca5c4-291b-4615-8bc6-ed5c7590216b.webp",
+    "type": "image",
+    "prompt": "Generate a full-body, front-view chibi star fairy character illustration. She has silver-lilac hair in twin buns, a lavender dress with sparkles, translucent pastel wings, and is holding a tiny gold star wand. Use a kawaii pastel illustration style with soft cel shading and clean outlines, matching the aesthetic of existing assets like the canopy_bed and string_lights. The character should be standing or slightly hovering with feet/dress near the bottom edge. High resolution, professional quality, transparent background, no ground shadows, no text.",
+    "description": "A chibi star fairy character sprite in a lavender dress for the isometric room-design game.",
+    "subtype": "character",
+    "aspect_ratio": [
+      597,
+      763
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "cake_stand_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/cake_stand_pink_8bb550a0-f607-48bc-945a-f54698a56344.webp",
+    "type": "image",
+    "prompt": "Generate a high-quality tabletop game sprite of a two-tier white and gold cake stand. The stand holds pink strawberry cupcakes and a small heart-topped cake. Match the soft-shaded cartoon/illustrated art style and blush pink, white, and gold color palette of image 1 and image 2. The asset should be rendered from a 3/4 isometric front angle, featuring gentle highlights and no harsh outlines. Designed for a girly pastel room-design game, transparent background, subject centered, no baked-in shadows.",
+    "description": "A decorative tabletop cake stand with cupcakes and a heart cake for room customization.",
+    "subtype": "object",
+    "aspect_ratio": [
+      676,
+      912
+    ],
+    "compression_suggestion": "high",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "pastry_cart_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/pastry_cart_pink_7fefd4ce-3688-4b44-be62-b8b47aa23be8.webp",
+    "type": "image",
+    "prompt": "Generate a high-quality isometric furniture sprite of a cute rolling pastry cart. The cart features a white and blush-pink frame with elegant gold trim and small gold wheels. It has a flat empty top surface and a lower shelf containing pink macarons. A small striped awning-style pink-and-cream canopy is attached to the top. The style must be a clean, soft-shaded cartoon illustration with gentle highlights and no harsh outlines, matching the aesthetic of `vanity_table` and `desk_white_gold`. 3/4 isometric view from above-front, transparent background, no ground shadow, professional game asset quality.",
+    "description": "An isometric pink and gold pastry cart with a canopy and display shelf for room decoration.",
+    "subtype": "object",
+    "aspect_ratio": [
+      459,
+      719
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "cloud_sofa_pink": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/cloud_sofa_pink_2d9b12d1-ea95-49ad-a621-bc3559affe5e.webp",
+    "type": "image",
+    "prompt": "Generate an isometric furniture sprite of a dreamy two-seat sofa shaped like a fluffy cloud. The sofa is soft white and baby pink with subtle lavender tints in the shadows, featuring tiny gold legs and one small yellow star-shaped cushion. Match the art style of image 1 and image 2: soft cartoon illustration, gentle shading, clean edges, and no harsh outlines. Perspective: 3/4 isometric view from above-front. High resolution, professional quality, transparent background, no ground shadows.",
+    "description": "A dreamy, cloud-shaped pink and white two-seat sofa for a girly isometric room.",
+    "subtype": "object",
+    "aspect_ratio": [
+      850,
+      679
+    ],
+    "compression_suggestion": "medium",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "sakura_tree_pot": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/sakura_tree_pot_801e895d-6679-466f-8f53-d07ba3c633b8.webp",
+    "type": "image",
+    "prompt": "Generate a professional quality isometric game asset of a small indoor cherry blossom (sakura) tree in a white and gold ceramic pot. The tree should have delicate pink blossom clusters and a slim pale trunk, with a few petals resting on the pot rim. Match the soft cartoon illustration style, gentle shading, and blush pink / white / gold palette of image 1. Standard isometric 3/4 view from above-front. Taller than wide, high resolution, transparent background, no ground shadow, clean edges.",
+    "description": "An isometric indoor cherry blossom tree in a decorative pot for room customization.",
+    "subtype": "object",
+    "aspect_ratio": [
+      511,
+      1240
+    ],
+    "compression_suggestion": "high",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_cloud_moon": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_cloud_moon_84094a1c-9854-4d3d-9204-7bf97c081a1c.webp",
+    "type": "image",
+    "prompt": "Generate a flat front-view wall decoration sprite for a girly room-design game. The asset features a glowing pale-gold crescent moon hanging from a thin pink ribbon, flanked by two soft fluffy white-and-pink clouds and a few tiny gold stars. The moon should have a gentle warm glow effect. Style must match the soft cartoon illustration and pastel pink, white, lavender, and gold palette of `wall_neon_heart` and `wall_art_abstract`. Clean edges, soft shading, no harsh outlines. The composition is wider than tall. Transparent background, no wall behind, no drop shadow.",
+    "description": "A wall-mounted glowing crescent moon and clouds decoration sprite in flat front view.",
+    "subtype": "ui",
+    "aspect_ratio": [
+      966,
+      606
+    ],
+    "compression_suggestion": "high",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "wall_sakura_branch": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/wall_sakura_branch_be4098ad-5a80-4825-ae20-e5b4ba4ec369.webp",
+    "type": "image",
+    "prompt": "Generate a flat front-view wall decoration sprite of a long horizontal cherry-blossom (sakura) branch garland. The design should feature delicate pink blossoms, tiny gold accents, and a few falling petals, stretching across the width of the frame. Style should match the existing 'string_lights' asset: a soft cartoon illustration, delicate and airy, with a pastel pink and cream palette. Very wide 3:1 aspect ratio. Transparent background, no wall behind, no drop shadow, clean edges, high resolution.",
+    "description": "A flat front-view cherry blossom branch garland for wall decoration, matching the string lights style.",
+    "subtype": "other",
+    "aspect_ratio": [
+      1264,
+      463
+    ],
+    "compression_suggestion": "high",
+    "duration_secs": null,
+    "loop": null,
+    "opus_url": null,
+    "animation": null
+  },
+  "ambience_day": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/ambience_day_8fdf7cda-2e6d-4527-b1e7-4df66b62afcf.mp3",
+    "type": "audio",
+    "prompt": "Soft and seamless daytime room ambience for a relaxing pastel-colored interior game. Very gentle and unobtrusive background texture featuring distant, muffled soft birdsong, a faint warm breeze, and occasional tiny, delicate wind-chime twinkles. Low-fidelity, ethereal, and airy atmosphere. No melody, no percussion, no beats, and no voices. Consistent low volume throughout with a very smooth fade for looping. High-quality field recording style designed to sit quietly under background music.",
+    "description": "Soft, unobtrusive daytime room ambience with gentle birdsong and warm breeze for a relaxing atmosphere.",
+    "subtype": "effect",
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "duration_secs": 30.0,
+    "loop": true,
+    "opus_url": null,
+    "animation": null
+  },
+  "ambience_night": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/ambience_night_c2472491-6204-4957-9025-8a0d67235208.mp3",
+    "type": "audio",
+    "prompt": "Create a seamless, loopable nighttime interior room ambience for a relaxing pastel-colored game. The soundscape should be very gentle and airy, featuring a soft low-frequency pad hum, extremely faint and distant crickets chirping, and occasional delicate music-box twinkles that act as textures rather than melody. No beats, no rhythm, no vocals. Low-intensity, soothing, and unobtrusive to sit under background music. Consistent volume with a smooth crossfade loop point.",
+    "description": "A soft, dreamy nighttime room ambience with distant crickets and ethereal pads for a relaxing decoration game.",
+    "subtype": "effect",
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "duration_secs": 25.000249433106575,
+    "loop": true,
+    "opus_url": null,
+    "animation": null
+  }
+}
