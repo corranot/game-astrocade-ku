@@ -20,11 +20,11 @@ before the change (baseline) and after it. Verdict: `pending`, `kept`, `reverted
 
 ## Automated 24 h GitHub Health Snapshot
 
-- **Date (UTC):** `2026-12-06`
-- **Checks (24 h):** 100% pass (16 ok, 0 fail, 5 cancelled)
+- **Date (UTC):** `2026-12-07`
+- **Checks (24 h):** 100% pass (6 ok, 0 fail, 0 cancelled)
 - **Open PRs:** 0 total, **0 DIRTY** (0 stuck > 12 h)
-- **Branches:** 4 total, 2 orphan unmerged
-- **Lessons log:** 312 numbered (0 pending drop-in)
-- **Schedules:** Backend SEEN drift watch: ok (1.9h ago, 0 fail); Traffic snapshot: ok (5.6h ago, 0 fail); Auto Sync Game Studios & Skills: ok (0.7h ago, 0 fail)
+- **Branches:** 6 total, 4 orphan unmerged
+- **Lessons log:** 313 numbered (0 pending drop-in)
+- **Schedules:** Backend SEEN drift watch: ok (2.1h ago, 0 fail); Traffic snapshot: ok (6.4h ago, 0 fail); Auto Sync Game Studios & Skills: ok (0.8h ago, 0 fail)
 
 <!-- github-rsi-snapshot:end -->

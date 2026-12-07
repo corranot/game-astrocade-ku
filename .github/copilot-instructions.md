@@ -18,3 +18,4 @@ Follow `AGENTS.md` automatically on every chat, edit, PR review, and coding-agen
 - Reuse `tools/kit/` and pass `tools/ui-lint.mjs` (`.claude/rules/aaa-craft-kit.md`).
 - Use Forma MCP/CLI offline (`0 KB` runtime) for hard-surface/modular 3D `.glb` assets (`.claude/rules/forma-3d-modeling.md`).
 - Follow SATSET tiered QA gates (`.claude/rules/thread-efficiency.md`).
+- Enforce the mandatory zero-lag 3D performance stack (`.claude/rules/potato-perf.md`, `docs/architecture/zero-lag-3d-perf-stack.md`) on every 3D game.

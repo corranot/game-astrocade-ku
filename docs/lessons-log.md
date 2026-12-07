@@ -2909,3 +2909,6 @@ framing fix is checked on the views a player ends up in (after walking, after a 
 
     Repeat on the next game: new per-event meshes are built on first use and freed in `_disposeGpu`; every self-opening
     modal ignores presses for 0.3 s; speedrun invite is one tap and always has Later.
+
+313. **Zero-lag 3D performance stack locked as studio standard** (Fix a Theme Park! Ride Coasters, 7 Dec 2026).
+    *Broke:* Earlier 3D games lagged and booted slowly on potato phones due to MSAA, full PBR/PMREM shaders on mobile GPUs, unmerged draw calls, shader variant explosion, and main-thread texture/audio/PostFX boot stalls. *Worked:* `Fix a Theme Park! Ride Coasters` eliminated lag using `antialias: false`, GPU-first `detectTier` booting mobile/integrated GPUs on an in-place Lambert `toLite` pipeline (`shadows: false`, `128px` Web Worker procedural textures, zero PMREM), `consolidateStatic` + `shareMaterials` + `mergeUnpinned` + `unifyVariants`, `compileAsync` capped at `900 ms` with `checkShaderErrors = false` at boot, deferred PostFX/audio, and one-way `AdaptiveResolution` DPR shedding (`1.0–1.5`). *Rule:* All future 3D games MUST implement `docs/architecture/zero-lag-3d-perf-stack.md` and pass `.claude/rules/potato-perf.md` budgets.
