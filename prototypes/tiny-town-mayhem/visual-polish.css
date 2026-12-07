@@ -1,0 +1,135 @@
+/* Tiny Town Mayhem visual QA layer — focused, low-risk polish on the existing toy-box UI. */
+#stage {
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#stage button {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+/* Let live chain points and the multiplier read as two distinct beats. */
+#pending .mul {
+  display: inline-block;
+  margin-inline-start: 8px;
+}
+
+/* Keyboard users get an unmistakable ring without shifting the layout. */
+#stage :is(button, [role='button'], a, input, select, textarea):focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px #24305e, 0 5px 0 rgba(29, 35, 64, 0.28);
+  z-index: 40;
+}
+
+/* Compact daily mission chip, shown only during play; taps open the existing Goals screen. */
+#dailyChip {
+  left: 10px;
+  top: 98px;
+  width: 132px;
+  height: 54px;
+  gap: 5px;
+  padding: 0 7px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: rgba(255, 248, 238, 0.96);
+  box-shadow: 0 4px 0 rgba(29, 35, 64, 0.24);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#dailyChip [data-ic] { width: 25px; height: 25px; flex: none; }
+#dailyChip b { font-size: 13px; }
+
+.daily-card {
+  margin: 8px 8px 14px;
+  padding: 12px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fff4ca, #fffaf0);
+  box-shadow: 0 4px 0 rgba(29, 35, 64, 0.18);
+  color: var(--ink);
+}
+.daily-title, .daily-bottom { display: flex; align-items: center; gap: 8px; }
+.daily-title { font-family: var(--d); font-size: 20px; }
+.daily-title [data-ic] { width: 28px; height: 28px; flex: none; }
+#dailyTask { margin: 7px 0; font-size: 17px; font-weight: 800; line-height: 1.2; }
+.daily-bottom { justify-content: space-between; font-size: 15px; }
+#dailyReward { color: #c06a13; white-space: nowrap; }
+
+/* Share controls use the same cream, ink and toy-yellow language as the existing HUD. */
+#stage.photo-mode :is(#hintHand, #callout, #toast, #cele, #pops, #comic) {
+  display: none !important;
+}
+#photoTools {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 32;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+#photoTools .hit {
+  position: static;
+  min-width: 132px;
+  height: 54px;
+  gap: 7px;
+  padding: 0 15px;
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  background: #fff8ee;
+  box-shadow: 0 4px 0 rgba(29, 35, 64, 0.28);
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+#photoTools .hit .ico { width: 27px; height: 27px; }
+#shareChain {
+  position: absolute;
+  left: 50%;
+  top: 176px;
+  transform: translateX(-50%);
+  z-index: 24;
+  min-width: 236px;
+  height: 54px;
+  gap: 8px;
+  padding: 0 18px;
+  border: 3px solid var(--ink);
+  border-radius: 25px;
+  background: #ffd23f;
+  box-shadow: 0 5px 0 rgba(29, 35, 64, 0.28);
+  font-size: 17px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+#shareChain .ico { width: 26px; height: 26px; }
+#shareChain:active { transform: translateX(-50%) translateY(2px) scale(0.98); }
+#photoTools .hit:active { transform: translateY(2px) scale(0.98); }
+#stage.ar #dailyChip, #stage.ar #photoTools, #stage.ar #shareChain { direction: rtl; }
+
+/* Keep touch feedback tactile while respecting each component's designed geometry. */
+#stage :is(button.big, button.tog, button.hit, button.wTile):active {
+  filter: brightness(0.94);
+}
+
+/* The in-game Calm toggle adds .calm to #stage. This affects decorative CSS motion only;
+   Three.js gameplay and player controls remain unchanged. */
+#stage.calm * {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stage * {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
