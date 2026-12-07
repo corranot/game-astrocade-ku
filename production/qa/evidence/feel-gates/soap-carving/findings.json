@@ -1,8 +1,8 @@
 {
  "game": "soap-carving",
  "gate": "findings",
- "commit": "d92c5cc+dirty",
- "at": "2026-12-07T17:46:47.527Z",
+ "commit": "9051f71+dirty",
+ "at": "2026-12-07T18:09:08.635Z",
  "startTaps": 0,
  "fail": [],
  "warn": [],
@@ -11,13 +11,13 @@
   "herodraw: no plan.heroMesh",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 25.9,
+ "groundLumaStdev": 25.1,
  "hudCover": 0,
  "sandbox": {
   "tiers": [
    {
     "name": "boot",
-    "frames": 12,
+    "frames": 32,
     "err": null
    }
   ],

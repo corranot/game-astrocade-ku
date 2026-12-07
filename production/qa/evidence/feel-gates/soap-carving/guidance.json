@@ -13,7 +13,7 @@
  "info": {
   "goalAtStart": "Carve away the outside!",
   "hintsBefore": 0,
-  "hintAfterMs": 2019,
+  "hintAfterMs": 2013,
   "hint": [
    {
     "kind": "canvas",

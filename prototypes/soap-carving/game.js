@@ -1049,7 +1049,9 @@ function drawBack() {
 }
 function draw() {
   g.setTransform(RES, 0, 0, RES, 0, 0);
-  if (!ext) makeBase(); g.drawImage(ext, 0, 0); // the table above and below the game, and under a moving camera
+  if (!ext) makeBase();
+  if (cineCamera() || shake > 0) g.drawImage(ext, 0, 0); // the table above and below the game, and under a moving camera
+  else if (OFF > 0) { const b = Math.ceil(OFF) + 2; g.drawImage(ext, 0, 0, W, b, 0, 0, W, b); g.drawImage(ext, 0, HV - b, W, b, 0, HV - b, W, b); } // still camera: only the bands past the game's edges (one full-screen blit less per frame)
   g.setTransform(RES, 0, 0, RES, 0, OFF * RES);
   if (shake > 0 && !reduced()) { const k = shake * shake * 10; g.translate((R() - 0.5) * k, (R() - 0.5) * k); }
   if (cineCamera()) g.drawImage(ext, 0, -OFF); // a camera off centre shows past the game's edges

@@ -267,46 +267,46 @@
    "why": "2D canvas game (no three.js): seen through the 2d-context hook. ?local exposes window.__game. Coordinates: 720-wide design space, y offset OFF on tall screens. Canvas UI: panel and ghost are NOT ASSESSED by design (covered by the game's playtest.js touch run)."
   },
   "perf": {
-   "verdict": "FAIL",
-   "why": "potato cold load: interactive at 5558 ms > 5000",
-   "secs": 63,
-   "at": "2026-12-07T17:56:59.054Z",
-   "commit": "d92c5cc"
+   "verdict": "NOT ASSESSED",
+   "why": "host too noisy to judge play: reference p50 12.5/11.5 ms, p95 19.7/24.6 ms, hitches 2/1 (healthy ~8); re-run; unverified: 10 hitch(es): frame gap > 100 ms after the first 3 s",
+   "secs": 62,
+   "at": "2026-12-07T18:18:04.709Z",
+   "commit": "9051f71"
   },
   "panel": {
    "verdict": "NOT ASSESSED",
    "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
    "secs": 3,
-   "at": "2026-12-07T17:46:11.922Z",
-   "commit": "d92c5cc"
+   "at": "2026-12-07T18:08:24.845Z",
+   "commit": "9051f71"
   },
   "ftue": {
    "verdict": "PASS",
    "why": "",
    "secs": 40,
-   "at": "2026-12-07T17:49:48.218Z",
-   "commit": "d92c5cc"
+   "at": "2026-12-07T18:09:05.116Z",
+   "commit": "9051f71"
   },
   "findings": {
    "verdict": "PASS",
    "why": "",
-   "secs": 21,
-   "at": "2026-12-07T17:47:04.609Z",
-   "commit": "d92c5cc"
+   "secs": 20,
+   "at": "2026-12-07T18:09:25.094Z",
+   "commit": "9051f71"
   },
   "guidance": {
    "verdict": "PASS",
    "why": "",
    "secs": 26,
-   "at": "2026-12-07T17:50:40.134Z",
-   "commit": "d92c5cc"
+   "at": "2026-12-07T18:09:50.746Z",
+   "commit": "9051f71"
   },
   "ghost": {
    "verdict": "NOT ASSESSED",
    "why": "no DOM button acted (canvas-only UI is not seen)",
    "secs": 7,
-   "at": "2026-12-07T17:47:29.569Z",
-   "commit": "d92c5cc"
+   "at": "2026-12-07T18:09:57.510Z",
+   "commit": "9051f71"
   }
  }
 }

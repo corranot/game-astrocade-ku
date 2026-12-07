@@ -5,5 +5,5 @@
 | holopop-card-shop | N/A | PASS | PASS | PASS | PASS | PASS | - | - |
 | kitty-winter-skate | PASS | FAIL | PASS | PASS | PASS | PASS | PASS | PASS |
 | reel-and-hatch | PASS | FAIL | PASS | PASS | PASS | PASS | - | - |
-| soap-carving | N/A | FAIL | NOT ASSESSED | PASS | PASS | PASS | NOT ASSESSED | - |
+| soap-carving | N/A | NOT ASSESSED | NOT ASSESSED | PASS | PASS | PASS | NOT ASSESSED | - |
 | sunset-carnival | - | - | - | PASS | PASS | PASS | - | - |
