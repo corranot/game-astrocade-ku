@@ -1171,6 +1171,8 @@ function paintBackdrop() {
   if (r.top > 0.5) { // tall screen: the sky mirrored upwards; the ground below stays the flat colour painted above
     c.save(); c.translate(r.left, r.top); c.scale(k, -k); c.drawImage(src, 0, 0, W, sh, 0, 0, W, sh); c.restore();
   }
+  const below = h - r.bottom; // tall screen: the ground below the scene gets soft pebbles, so it never reads as a dead flat band
+  if (below > 8) { c.fillStyle = 'rgba(255,255,255,0.22)'; for (let i = 0; i < Math.ceil(w / 60) * 2; i++) { c.beginPath(); c.ellipse((i * 97 + 30) % w, r.bottom + 10 + ((i * 53) % Math.max(1, below - 16)), 9 + (i % 3) * 4, 4 + (i % 2) * 2, 0, 0, 7); c.fill(); } }
   if (film) { c.globalAlpha = FILM.alpha; c.fillStyle = FILM.colour; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
 }
 
