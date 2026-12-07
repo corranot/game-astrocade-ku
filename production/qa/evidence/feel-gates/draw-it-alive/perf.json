@@ -1,0 +1,86 @@
+{
+ "game": "draw-it-alive",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": false,
+  "adaptive": true
+ },
+ "before": null,
+ "after": null,
+ "frames": 255,
+ "mainThreadMs": {
+  "p50": 3.9,
+  "p95": 7.8,
+  "max": 9.4
+ },
+ "longTasks": 67,
+ "softwareGlFps": 21.2,
+ "hitches": 0,
+ "gpu": {
+  "callsP95": 0,
+  "trisP95": 0,
+  "bufEnd": 0
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "FAIL",
+ "why": [
+  "potato cold load: interactive at null ms > 5000"
+ ],
+ "errors": [
+  "no perspective render seen"
+ ],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 10.1,
+   "p95": 20.8,
+   "max": 25.7
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 11.6,
+   "p95": 19.8,
+   "max": 29.3
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.45
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 2085,
+  "firstFrameMs": 2085,
+  "ttiMs": 3476
+ },
+ "load": {
+  "kB": 74,
+  "titleMs": 1140,
+  "firstFrameMs": null,
+  "ttiMs": null
+ },
+ "verdictRaw": "PASS"
+}

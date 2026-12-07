@@ -1,0 +1,4 @@
+{
+ "verdict": "NOT ASSESSED",
+ "why": "runner: Cannot find module '/home/user/game-astrocade-ku/tools/gates/plans/draw-it-alive.json'\nRequire stack:\n- /home/user/game-astrocade-ku/tools/ftue-check.js\n- /home/user/game-astrocade-ku/tools/feel-gates.js"
+}

@@ -196,5 +196,101 @@
    "at": "2026-12-05T02:41:31.862Z",
    "commit": "895c661"
   }
+ },
+ "draw-it-alive": {
+  "joystick": {
+   "verdict": "N/A",
+   "why": "no movement joystick"
+  },
+  "perf": {
+   "verdict": "FAIL",
+   "why": "potato cold load: interactive at null ms > 5000",
+   "secs": 177,
+   "at": "2026-12-07T15:49:48.168Z",
+   "commit": "4c1d321"
+  },
+  "panel": {
+   "verdict": "NOT ASSESSED",
+   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
+   "secs": 94,
+   "at": "2026-12-07T15:51:22.358Z",
+   "commit": "4c1d321"
+  },
+  "ftue": {
+   "verdict": "NOT ASSESSED",
+   "why": "runner: Cannot find module '/home/user/game-astrocade-ku/tools/gates/plans/draw-it-alive.json'\nRequire stack:\n- /home/user/game-astrocade-ku/tools/ftue-check.js\n- /home/user/game-astrocade-ku/tools/feel-gates.js",
+   "secs": 94,
+   "at": "2026-12-07T15:52:56.495Z",
+   "commit": "4c1d321"
+  },
+  "findings": {
+   "verdict": "FAIL",
+   "why": "boot: no perspective render seen (the game did not boot; any other gate run on this build is void); sandbox: 1 problem(s) in the host's cross-origin frame: no first render inside the host frame",
+   "secs": 199,
+   "at": "2026-12-07T15:56:15.268Z",
+   "commit": "4c1d321"
+  },
+  "guidance": {
+   "verdict": "FAIL",
+   "why": "goal; stuckHint",
+   "secs": 108,
+   "at": "2026-12-07T15:58:03.072Z",
+   "commit": "4c1d321"
+  },
+  "ghost": {
+   "verdict": "NOT ASSESSED",
+   "why": "no DOM button acted (canvas-only UI is not seen)",
+   "secs": 188,
+   "at": "2026-12-07T16:01:11.441Z",
+   "commit": "4c1d321"
+  }
+ },
+ "soap-carving": {
+  "joystick": {
+   "verdict": "N/A",
+   "why": "no movement joystick"
+  },
+  "perf": {
+   "verdict": "NOT ASSESSED",
+   "why": "host too noisy to judge play: reference p50 11.5/11.3 ms, p95 22.4/21.2 ms, hitches 3/1 (healthy ~8); re-run; unverified: 44 hitch(es): frame gap > 100 ms after the first 3 s; host too slow to judge load: reference interactive at 3921 ms (healthy ~2400); re-run; unverified: potato cold load: interactive at null ms > 5000",
+   "secs": 178,
+   "at": "2026-12-07T16:18:14.383Z",
+   "commit": "4c1d321"
+  },
+  "panel": {
+   "verdict": "NOT ASSESSED",
+   "why": "no DOM panel opened from any HUD button (canvas panels are not seen)",
+   "secs": 94,
+   "at": "2026-12-07T16:19:48.710Z",
+   "commit": "4c1d321"
+  },
+  "ftue": {
+   "verdict": "NOT ASSESSED",
+   "why": "runner: Cannot find module '/home/user/game-astrocade-ku/tools/gates/plans/soap-carving.json'\nRequire stack:\n- /home/user/game-astrocade-ku/tools/ftue-check.js\n- /home/user/game-astrocade-ku/tools/feel-gates.js",
+   "secs": 94,
+   "at": "2026-12-07T16:21:22.965Z",
+   "commit": "4c1d321"
+  },
+  "findings": {
+   "verdict": "FAIL",
+   "why": "boot: no perspective render seen (the game did not boot; any other gate run on this build is void); sandbox: 1 problem(s) in the host's cross-origin frame: no first render inside the host frame",
+   "secs": 200,
+   "at": "2026-12-07T16:24:43.240Z",
+   "commit": "4c1d321"
+  },
+  "guidance": {
+   "verdict": "NOT ASSESSED",
+   "why": "runner: page.waitForTimeout: Target page, context or browser has been closed",
+   "secs": 16,
+   "at": "2026-12-07T16:24:59.437Z",
+   "commit": "4c1d321"
+  },
+  "ghost": {
+   "verdict": "NOT ASSESSED",
+   "why": "runner: browserType.launch: Target page, context or browser has been closed\nBrowser logs:\n\n<launching> /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --autoplay-policy=no-user-gesture-required --user-data-dir=/tmp/playwright_chromiumdev_profile-ZzCCuj --remote-debugging-pipe --no-startup-window\n<launched> pid=8951\n[pid=8951] <process did exit: exitCode=null, signal=SIGTERM>\n[pid=8951] starting temporary directories cleanup\nCall log:\n\u001b[2m  - <launching> /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --autoplay-policy=no-user-gesture-required --user-data-dir=/tmp/playwright_chromiumdev_profile-ZzCCuj --remote-debugging-pipe --no-startup-window\u001b[22m\n\u001b[2m  - <launched> pid=8951\u001b[22m\n\u001b[2m  - [pid=8951] <process did exit: exitCode=null, signal=SIGTERM>\u001b[22m\n\u001b[2m  - [pid=8951] starting temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=8951] <gracefully close start>\u001b[22m\n\u001b[2m  - [pid=8951] <kill>\u001b[22m\n\u001b[2m  - [pid=8951] <skipped force kill spawnedProcess.killed=false processClosed=true>\u001b[22m\n\u001b[2m  - [pid=8951] finished temporary directories cleanup\u001b[22m\n\u001b[2m  - [pid=8951] <gracefully close end>\u001b[22m\n",
+   "secs": 0,
+   "at": "2026-12-07T16:24:59.477Z",
+   "commit": "4c1d321"
+  }
  }
 }

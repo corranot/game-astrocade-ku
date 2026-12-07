@@ -1,0 +1,4 @@
+{
+ "verdict": "NOT ASSESSED",
+ "why": "runner: page.waitForTimeout: Target page, context or browser has been closed"
+}

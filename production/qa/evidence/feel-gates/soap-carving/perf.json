@@ -1,0 +1,89 @@
+{
+ "game": "soap-carving",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": false,
+  "adaptive": true
+ },
+ "before": null,
+ "after": null,
+ "frames": 116,
+ "mainThreadMs": {
+  "p50": 5.2,
+  "p95": 12,
+  "max": 25.8
+ },
+ "longTasks": 110,
+ "softwareGlFps": 9.6,
+ "hitches": 44,
+ "gpu": {
+  "callsP95": 0,
+  "trisP95": 0,
+  "bufEnd": 0
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "NOT ASSESSED",
+ "why": [
+  "host too noisy to judge play: reference p50 11.5/11.3 ms, p95 22.4/21.2 ms, hitches 3/1 (healthy ~8); re-run",
+  "unverified: 44 hitch(es): frame gap > 100 ms after the first 3 s",
+  "host too slow to judge load: reference interactive at 3921 ms (healthy ~2400); re-run",
+  "unverified: potato cold load: interactive at null ms > 5000"
+ ],
+ "errors": [
+  "no perspective render seen"
+ ],
+ "reference": {
+  "before": {
+   "hitches": 3,
+   "p50": 11.5,
+   "p95": 22.4,
+   "max": 29.6
+  },
+  "after": {
+   "hitches": 1,
+   "p50": 11.3,
+   "p95": 21.2,
+   "max": 30.1
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.44
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 2159,
+  "firstFrameMs": 2159,
+  "ttiMs": 3921
+ },
+ "load": {
+  "kB": 74,
+  "titleMs": 340,
+  "firstFrameMs": null,
+  "ttiMs": null
+ },
+ "verdictRaw": "FAIL"
+}
