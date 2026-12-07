@@ -99,6 +99,8 @@ body{display:flex;align-items:center;justify-content:center}
 .hud .ftue-card .ftue-skip:active{transform:translateY(calc(var(--u)*3px));box-shadow:none}
 [lang=hi] .ftue-card .ft,[lang=bn] .ftue-card .ft{line-height:1.55}
 @media (prefers-reduced-motion: reduce){.ftue-card,.ftue-card .fi,.ftue-dim{animation:none}}
+/* the tutorial card owns the top: the title words step aside while it shows */
+.hud:has(#ftue:not([hidden])) #t1,.hud:has(#ftue:not([hidden])) #t2{visibility:hidden}
 .chip{min-width:0;height:calc(var(--u)*112px);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--u)*8px);padding:0 calc(var(--u)*16px);border-radius:calc(var(--u)*32px);background:#fffaee;border:calc(var(--u)*3px) solid #fff;box-shadow:0 calc(var(--u)*4px) 0 #e5c39e;overflow:hidden}
 .chip .ci{flex:none;width:calc(var(--u)*48px);height:calc(var(--u)*48px);border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
 .chip .ci svg{width:100%;height:100%}
