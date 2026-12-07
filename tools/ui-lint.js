@@ -323,6 +323,12 @@ async function lint(dir, out, opts = {}) {
   const cropDir = path.join(out, 'crops'); fs.mkdirSync(cropDir, { recursive: true });
   const srv = await serve(dir), base = `http://127.0.0.1:${srv.address().port}/${page}`;
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  // warm the browser once before the timed runs: on a cold CI runner the first pages' screenshots (font cache, raster
+  // and GPU process start-up) could exceed 30 s while later ones took a second. One page draws text in every script
+  // the languages use and is shot once; no finding comes from it.
+  try { const wc = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 }), wp = await wc.newPage();
+    await wp.setContent('<p style="font:20px system-ui">Aa Ếế ÄÖ عربي हिन्दी বাংলা</p><canvas id=c width=64 height=64></canvas><script>const g=c.getContext("2d");g.font="20px system-ui";g.fillText("Aa عربي हिन्दी বাংলা",0,30)</script>');
+    await wp.screenshot({ timeout: 120000 }); await wc.close(); } catch (e) { /* warm-up only */ }
   const jobs = []; for (const l of langs) for (const s of sizes) jobs.push([l, s]);
   const crops = new Map(), all = [];
   const worker = async () => { for (let j; (j = jobs.shift());) all.push(...await run(browser, base, j[0], j[1], flow, cropDir, crops, opts)); };
