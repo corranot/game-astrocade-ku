@@ -294,7 +294,7 @@ function startGame(mode) {
   // ---- HUD
   const toolEls = {};
   const TN_W = 64; // a tool name's widest run (frame units): the 96-unit inside of a tool less 16 units (8 px) each side
-  $('tools').innerHTML = cfg.tools.map((t) => `<button class="tool gloss" data-t="${t.id}" aria-label="${t.id}"><span class="ic">${UI.icon(t.id)}</span><span class="tn"></span><i class="tp" hidden><b></b></i><span class="free" hidden></span><span class="lock" hidden><i class="coin"></i><b></b></span></button>`).join('');
+  $('tools').innerHTML = cfg.tools.map((t) => `<button class="tool gloss" data-t="${t.id}" aria-label="${t.id}"><span class="ic">${UI.icon(t.id)}</span><span class="tn"></span><i class="cd"></i><i class="tp" hidden><b></b></i><span class="free" hidden></span><span class="lock" hidden><i class="coin"></i><b></b></span></button>`).join('');
   for (const b of $('tools').querySelectorAll('.tool')) toolEls[b.dataset.t] = b;
   // the HIT button's verb follows the tool (BONK, BOOM, FIRE, SWING, PULL, CRASH); its ready pulse is tuned in the config
   const VERB = { hammer: 'vHammer', bomb: 'vBomb', rocket: 'vRocket', ball: 'vBall', hole: 'vHole', meteor: 'vMeteor' };
