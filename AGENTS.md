@@ -55,3 +55,4 @@ Lazy senior dev mode. Best code is code never written. Solve the full problem wi
 | `.claude/rules/aaa-craft-kit.md` + `tools/kit/` | Mandatory shared runtime kit (`render-preset.js`, `fx-juice.js`, `hud-tactile.js`, `audio-synth.js`, `bake.js`) + `tools/ui-lint.mjs` |
 | `.claude/rules/forma-3d-modeling.md` + `.claude/skills/forma-3d/SKILL.md` | Hard-surface & modular 3D `.glb` authoring via Forma MCP (`.mcp.json`) / CLI (`0 KB` runtime, GPL-3.0 dev-only) |
 | `.claude/rules/thread-efficiency.md` | SATSET tiered QA gates, one-game-at-a-time rule, fast autonomous loop |
+| `.claude/rules/potato-perf.md` + `docs/architecture/zero-lag-3d-perf-stack.md` | Mandatory zero-lag 3D performance tech stack (`Fix a Theme Park!` Lambert/merge/Worker/GPU-tier architecture) & 10x potato-phone FPS budgets |

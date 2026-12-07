@@ -31,3 +31,25 @@ A fixed reference (`tools/fixtures/perf-ref`, never edited) runs before and afte
 and cold-loads once (healthy ~2.4 s to interactive). A slow or hitching reference turns a FAIL into `NOT ASSESSED`
 (re-run), never into PASS. Real-device FPS stays `NOT ASSESSED` until measured on hardware (memory
 `real-gpu-fps-probe`). Owner of the perf gate: the potato-perf thread (coordinator names a new owner when it ends).
+
+## Mandatory Zero-Lag 3D Tech Stack (All Future 3D Games)
+
+Owner rule (Larisha, 7 Dec 2026): Every new 3D game MUST use the proven zero-lag performance architecture from
+`Fix a Theme Park! Ride Coasters` (full reference: `docs/architecture/zero-lag-3d-perf-stack.md`) so games never lag
+on mobile or potato phones:
+
+- **Lean renderer:** `WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false })`,
+  pure Early-Z opaque rendering (no global fragment `discard`), `shadowMap.autoUpdate = false` + `PCFShadowMap`.
+- **GPU-first 3-tier boot (`detectTier`):** Read `WEBGL_debug_renderer_info` from the renderer's own context (no second
+  context). `low` (budget/mobile/integrated/software GPUs, `<= 4 GB` RAM, or `<= 4` cores) and `mid` (default mobile /
+  integrated desktop) MUST boot on the `lite` Lambert pipeline (`toLite` in-place PBR → Lambert), `shadows: false`,
+  `bloom: false`, `128x128` Worker-baked textures, and zero `PMREMGenerator` overhead. Only dedicated desktop GPUs boot
+  `high` (`dprCap: 1.5`, `512` shadow map refreshed every 4th frame).
+- **One-way adaptive shedding (`AdaptiveResolution`):** Ignore `dt > 0.25 s`. On sustained `< 50 FPS`, shed in order:
+  `bloom-off` → `lite-fx` → `shadow-off` → one-way DPR step to `1.0` (never climb DPR back mid-play).
+- **Draw-call & shader collapse before frame 1:** Run `consolidateStatic` + (on `lite`) `toLite` → `shareMaterials` →
+  `mergeUnpinned` (`mergeBaked`) → `unifyVariants`, pack multi-surface props via per-vertex `rm` (`kitMaterial`), use
+  `InstancedMesh` (`DynamicDrawUsage`) for crowds/props, and pre-allocate scratch `Vector3`/`Matrix4`/`Quaternion`.
+- **Zero-block boot:** `modulepreload` Three.js, non-blocking `@fontsource`, Blob `Worker` procedural texture baking,
+  `renderer.debug.checkShaderErrors = false` during boot, `renderer.initTexture()` pre-upload, `compileAsync` capped at
+  `900 ms`, and lazy-load PostFX (`1500 ms`) & audio (`900–1400 ms`) after the first frame.
