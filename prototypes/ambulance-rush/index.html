@@ -12521,14 +12521,14 @@
             else if (nightMix > 0.998) nightMix = 1;
             const rate = (0.97 + shiftTempo + 0.13 * urgency) * (slowmo > 0 ? 0.82 : 1);
             musicNode.gain.gain.setTargetAtTime(target * (1 - nightMix), audioCtx.currentTime, 0.4);
-            musicNode.source.playbackRate.setTargetAtTime(rate, audioCtx.currentTime, 0.7);
+            musicNode.source.playbackRate.setTargetAtTime(1, audioCtx.currentTime, 0.7);
             if (musicNodeB) {
               musicNodeB.gain.gain.setTargetAtTime(
                 target * nightMix * 1.05,
                 audioCtx.currentTime,
                 0.4
               );
-              musicNodeB.source.playbackRate.setTargetAtTime(rate, audioCtx.currentTime, 0.7);
+              musicNodeB.source.playbackRate.setTargetAtTime(1, audioCtx.currentTime, 0.7);
             }
           } catch (e) {}
         }
