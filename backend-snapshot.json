@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-06T08:50:53.204Z",
+  "capturedAt": "2026-12-07T09:48:26.530Z",
   "counts": {
     "vardata": 158,
     "statsigConfigs": 74,
     "statsigGates": 65
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "control",
+    "ad-e2e-tiny-planet-chopper": "gallery",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "agentic-gcm": "pydantic_ai",
@@ -51,6 +51,7 @@
       "value": "stream"
     },
     "block-user": "on",
+    "cache-game-assets": "control",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -110,8 +111,7 @@
     "homepage-feed-variants-experiment": "gallery-v0-hybrid",
     "include-technical-details-in-history": "on",
     "leaderboard-share-experiment": "share-to-compete-dynamic-thumbnail",
-    "leaderboard-share-prompt-app": "control",
-    "leaderboard-share-prompt-web": "control",
+    "leaderboard-share-prompt-app": "hidden",
     "memory-recycle": "deferred",
     "meta-conversions-enabled": "on",
     "nav-bar-redesign": "treatment",
@@ -139,7 +139,7 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "liked_maker_published",
+    "push_d1_content": "liked_maker",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
@@ -169,9 +169,9 @@
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
     "theme-affinity-ordering": "treatment",
-    "top-picks-realtime-v2": "treatment",
+    "top-picks-realtime-v2": "control",
     "use-feed-path": "treatment",
-    "w2a-gallery-pill": "control",
+    "w2a-game-chip": "chip",
     "watchdog-after-inject": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
@@ -7729,7 +7729,7 @@
           },
           "user:pydantic_ai_codex_sub_gcm_request:expensive:week": {
             "tiers": {
-              "free": 500000000,
+              "free": 200000000,
               "internal": -1,
               "shadowbanned": 0
             },
@@ -7738,7 +7738,7 @@
           },
           "user:pydantic_ai_codex_sub_gcm_request:medium:week": {
             "tiers": {
-              "free": 500000000,
+              "free": 600000000,
               "internal": -1,
               "shadowbanned": 0
             },
