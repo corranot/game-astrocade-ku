@@ -7,7 +7,7 @@ import { DirtGrid } from './dirtGrid.js';
 import { DirtSurface } from './dirtSurface.js';
 
 export const CAROUSEL = { x: 1, z: -2.5, r: 3.2, stage: 4.6, top: 0.42 };
-export const BROKEN_HORSES = [0, 7];
+export const BROKEN_HORSES = [0];
 
 function horseParts() {
   const T = THREE, b = new Builder();

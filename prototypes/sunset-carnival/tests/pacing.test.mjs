@@ -9,9 +9,9 @@ import { WASH_DEFS } from '../world.js';
 import { AUTO_FINISH } from '../progression.js';
 
 const CFG = JSON.parse(readFileSync(new URL('../game_config.json', import.meta.url)));
-const DT = 1 / 60, WALK = 3.5; // m/s, the default player.moveSpeed
+const DT = 1 / 60, WALK = CFG.player.moveSpeed; // m/s
 
-test('washing every surface by walking rows takes 30-70 s', () => {
+test('washing every surface by walking rows takes 8-30 s (fast first-minute wash)', () => {
   const { sprayPower, sprayRadius } = CFG.washer, cpm = 6;
   const grids = WASH_DEFS.map((w) => new DirtGrid({ w: Math.round(w.sx * cpm), h: Math.round(w.sz * cpm), x0: w.x0, z0: w.z0, sx: w.sx, sz: w.sz, inside: w.round ? (u, v) => Math.hypot(u - 0.5, v - 0.5) < 0.5 : null }));
   let t = 0, px = 0, pz = 9;
@@ -31,7 +31,7 @@ test('washing every surface by walking rows takes 30-70 s', () => {
     }
   }
   assert.ok(done(), 'the rows reach the auto-finish');
-  assert.ok(t >= 30 && t <= 70, `wash took ${t.toFixed(1)} s`);
+  assert.ok(t >= 8 && t <= 30, `wash took ${t.toFixed(1)} s`);
 });
 
 test('painting the four rides (aim, hold, walk on) takes 30-70 s', () => {
