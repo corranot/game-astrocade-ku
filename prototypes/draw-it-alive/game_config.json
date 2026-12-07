@@ -21,6 +21,7 @@
   "staleFinger": 0.4,
   "ghostIdleEasy": 2.5,
   "ghostIdle": 6,
+  "renderScale": 0.75,
   "morphSeconds": 0.4,
   "wallSeconds": 10,
   "cardRestSeconds": 4.5,

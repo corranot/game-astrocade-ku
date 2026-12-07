@@ -466,7 +466,7 @@ function pressTarget(p) {
   if (view === 'wall') return shareShown() && onButton(SHAREB, p) ? 'share' : 'wall';
   if (view === 'box') return 'box';
   if (view === 'book') return 'book';
-  if (!S.lines.length && tour() && tour() !== 'draw' && onButton(SKIPB, p)) return 'skipTour';
+  if (!S.lines.length && (tourAtPress === 'draw' || (tour() && tour() !== 'draw')) && onButton(SKIPB, p)) return 'skipTour'; // the first-picture spotlight has its Skip too
   if (shareShown() && (onButton(SHAREB, p) || onPill(p))) return 'share';
   if (wallShown() && onButton(WALLB, p)) return 'toWall';
   if (muteShown() && onButton(JAR, p)) return 'jar';
@@ -500,7 +500,7 @@ function bindInput() {
     // so its line is judged, or waits to be carried on, as after a real lift.
     if (finger !== null) up({ pointerId: finger, type: 'pointerup' });
     finger = e.pointerId; fingerAt = performance.now(); press = null;
-    e.preventDefault(); startAudio(); touched = true;
+    tourAtPress = tour(); e.preventDefault(); startAudio(); touched = true;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
     const p = point(e), what = pressTarget(p);
     // buttons act on the press, so a tap whose lift is lost still works; the later lift finds no press and does nothing
@@ -948,7 +948,7 @@ function drawGiftBadge() {
 /** The step showing now: 'draw' on the very first level until the first touch; then, once each, the jar and the wall button. */
 function tour() {
   if (mode !== 'play' || view !== 'play' || S.won >= 0 || S.pen) return null;
-  if (S.i === 0 && save.level === 0 && !touched) return 'draw';
+  if (S.i === 0 && save.level === 0 && !touched && !(save.ftue || {}).skip) return 'draw';
   const F = save.ftue || (save.ftue = {});
   if (F.skip || !saveRead || S.t > cfg.spotSeconds) return null;
   const step = !F.jar && save.stickers.length && jarShown_() ? 'jar' : !F.wall && wallShown() ? 'wall' : null;
@@ -957,6 +957,7 @@ function tour() {
   if (spotLevels[step].n > cfg.spotLevels) { F[step] = true; persist(); return null; } // shown on a few levels: done for good, it never nags
   return step;
 }
+let tourAtPress = null; // the tutorial step showing when the current press began (the press itself ends the first step)
 const spotLevels = { jar: { last: -1, n: 0 }, wall: { last: -1, n: 0 } };
 /** Dim with a soft round hole at (x, y), radius r; alpha fades in. */
 let dim = 0, dimWas = 0; // the spotlight's shade this frame, carried past the picture's edges on tall and wide screens
@@ -971,6 +972,7 @@ function drawSpot() {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of target) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
   // the first picture stays bright for a moment (it is also the preview), then the rest dims gently
   spot((x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0) / 2 + 110, cfg.spotDim * cfg.spotFirstDim * Math.max(0, Math.min(1, (S.t - cfg.spotFirstDelay) / 0.6)));
+  skipButton();
 }
 /** HUD spotlights: the jar after the first sticker, the wall button once a chapter is done; a hand taps it, skip below. */
 function drawHudSpot() {
@@ -982,6 +984,10 @@ function drawHudSpot() {
   hand(cx + 18 + press * 0.5, cy + 22 + press);
   tag(T(step === 'jar' ? 'stickers' : 'pictures'), b); // the button's word stays readable over the hand
   banner(T(step === 'jar' ? 'hintJar' : 'hintWall'), W / 2, 336, 40, 520, CORAL, popIn(S.t)); // one short line says what the lit button is
+  skipButton();
+}
+/** The tutorial's Skip: a round button with a cross and its word, under the spotlight. */
+function skipButton() {
   disc(SKIPB); tag(T('skip'), SKIPB); g.strokeStyle = NAVY; g.lineWidth = 8; g.lineCap = 'round';
   const sx = SKIPB.x + SKIPB.s / 2, sy = SKIPB.y + SKIPB.s / 2; g.beginPath(); g.moveTo(sx - 16, sy - 16); g.lineTo(sx + 16, sy + 16); g.moveTo(sx + 16, sy - 16); g.lineTo(sx - 16, sy + 16); g.stroke();
 }
@@ -1164,7 +1170,7 @@ function paintBackdrop() {
   const key = view + '|' + (view === 'play' ? S.i : wall ? wall.c : '') + '|' + w + 'x' + h + '|' + film;
   if (key === bgFor) return; bgFor = key;
   bg.width = w; bg.height = h; const c = bg.getContext('2d'), r = cv.getBoundingClientRect(), k = r.width / W;
-  if (!scene) { c.drawImage(edgeStrip(src, 0, 0, 24, H, 1), 0, 0, 1, 1, 0, 0, w, h); return; } // book and box: their panel colour
+  if (!scene) { c.drawImage(edgeStrip(src, 0, 0, Math.round(24 * src.width / W), src.height, 1), 0, 0, 1, 1, 0, 0, w, h); return; } // book and box: their panel colour
   c.drawImage(edgeStrip(src, 0, H - 120, W, 120, 1), 0, 0, 1, 1, 0, 0, w, h); // ground everywhere first
   const sw = Math.min(W, Math.ceil(r.left / k) + 2), sh = Math.min(H, Math.ceil(r.top / k) + 2);
   if (r.left > 0.5) paintSides(c, src, r, k, view === 'play'); // wide screen: background bands and fresh decor, never the level's objects
@@ -1222,10 +1228,14 @@ function run(m) {
   const me = ++runs; // a reply that belongs to an earlier run is ignored
   mode = m; cfg = window.gameConfig;
   cv = document.getElementById('game') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'game' }));
-  cv.width = W; cv.height = H; cv.style.touchAction = 'none'; cv.style.position = 'relative'; cv.style.zIndex = '1';
+  const RS = cfg.renderScale || 1; cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); cv.style.touchAction = 'none'; cv.style.position = 'relative'; cv.style.zIndex = '1';
   if (!bg) { bg = document.getElementById('backdrop') || document.body.appendChild(Object.assign(document.createElement('canvas'), { id: 'backdrop' })); bg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none'; addEventListener('resize', () => { bgFor = ''; }); }
   bgFor = '';
   g = cv.getContext('2d', { alpha: false });
+  // the picture is drawn in 720x1280 units onto a smaller backing store (renderScale, DPR 1.5 at a 360-wide phone):
+  // every transform set on the screen context carries the scale, so no drawing code needs to know about it
+  if (RS !== 1 && !g.__rs) { const st = g.setTransform.bind(g); g.__rs = RS; g.setTransform = (a, b, c, d, e, f) => st(a * RS, b * RS, c * RS, d * RS, e * RS, f * RS); g.resetTransform = () => st(RS, 0, 0, RS, 0, 0); }
+  g.setTransform(1, 0, 0, 1, 0, 0);
   const slider = (key, min, max, step) => ({ key, type: 'slider', min, max, step });
   try {
     lib.showGameParameters({
@@ -1260,8 +1270,8 @@ window.run = run;
 // Local preview outside Astrocade: open index.html?local to stub the host.
 if (DEBUG) {
   const none = async () => ({});
-  window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
-  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get canvases() { return cardImgs.length + cardBacks.length; } };
+  if (!window.lib) window.lib = { showGameParameters() {}, log() {}, getUserGameState: none, saveUserGameState: none, haptics: { play() {}, start() {}, stop() {} } };
+  window.__game = { discColour: STICKER_BG, panelColour: STICKER_BG, today, LEVELS, newLevel, get backLayer() { return back; }, get S() { return S; }, get target() { return S.flip ? mirror(target) : target; }, get quality() { return quality; }, set quality(q) { quality = q; }, get save() { return save; }, set save(v) { save = v; }, applySave, get view() { return view; }, get wall() { return wall; }, get gift() { return gift; }, get lang() { return lang; }, setLang(l) { lang = save.lang = l; }, detectLang, T, LANGB, get jarShown() { return jarShown; }, MUTE, WALLB, JAR, BACK, CARD, CHAPTER, STICKERS, cardAt, slotAt, openWall, openBox, openBook, partsOf, CHIP, STRIP, panelAt, badgeAt, SHAREB, SKIPB, chipAt, rt, countTask, get chipInk() { return chipInk; }, get chipFx() { return chipFx; }, wallProgress, artKey, get cfg() { return cfg; }, get tour() { return tour(); }, get canvases() { return cardImgs.length + cardBacks.length; } };
   const q = new URLSearchParams(location.search);
   fetch('game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = { ...c, ...JSON.parse(q.get('cfg') || '{}') }; run(q.get('mode') || 'play'); });
 }
