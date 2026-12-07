@@ -12,7 +12,7 @@ import { LANDMARKS, DECK } from './parks.js';
 export const PAL = {
   // signature look: a faded sepia postcard (derelict) that warms into a golden-hour tin-toy park: cobalt-teal sky over a
   // hot apricot horizon, coral haze, plum shade and a low raking western sun; night goes indigo-violet, never grey
-  derelict: { top: '#7a6a80', hor: '#c9a08a', bot: '#5a4446', sun: '#e6c8a6', sunI: 1.25, hs: '#c6b0bf', hg: '#54403e', hI: 0.85, fog: '#b39488', fn: 26, ff: 95, exp: 0.74, tint: '#a39286', grass: '#7a7350' },
+  derelict: { top: '#4e73a0', hor: '#e8b38a', bot: '#7a5254', sun: '#ffd4a0', sunI: 1.65, hs: '#c8dce8', hg: '#705854', hI: 0.95, fog: '#d8b29a', fn: 38, ff: 122, exp: 0.92, tint: '#d2c6ba', grass: '#708d5a' },
   revived: { top: '#2a5f9e', hor: '#ff9f5e', bot: '#8c4a52', sun: '#ffc27e', sunI: 2.2, hs: '#9ed0e0', hg: '#8c4b5c', hI: 1.0, fog: '#f6b48e', fn: 42, ff: 145, exp: 1.0, tint: '#ffffff', grass: '#79b862' },
   night: { top: '#0b0a2e', hor: '#3d2468', bot: '#120a22', sun: '#9fb0ff', sunI: 0.75, hs: '#5a5cb0', hg: '#1f1236', hI: 0.8, fog: '#1c1440', fn: 38, ff: 140, exp: 1.12, tint: '#cfc4ea', grass: '#3a5a3c' },
 };

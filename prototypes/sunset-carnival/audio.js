@@ -58,7 +58,7 @@ export class Audio {
         .catch(() => { if (useOpus && !this.disposed) grab(a.url).then((b) => { if (!b || this.disposed) return; this.bgmBytes = b; this._startBgm(); }).catch(() => {}); });
     } catch (e) { /* no fetch: stays silent */ }
   }
-  _bgmLevel() { return this.musicOn ? 0.62 : 0.38; } // soft while the park is derelict, fuller once it has power
+  _bgmLevel() { return this.musicOn ? 0.72 : 0.54; } // warm while the park is derelict, fuller once it has power
   /** Decodes and starts the loop once both the bytes and an unlocked context exist; never two at once. */
   _startBgm() {
     const c = this.ctx; if (!c || this.disposed || this.bgmSrc || this.bgmEl || this.bgmDecoding) return;
