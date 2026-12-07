@@ -34,3 +34,16 @@ assert.ok(Math.max(...blues) - Math.min(...blues) > 70, 'candy-cane bands have c
 
 console.log('winter shape and marble tests passed');
 
+
+// Sweets pack: off before sweetFrom, then its four shapes one by one, then part of the random pool.
+import { sweetStart } from '../winter.js';
+const sweets = ['cupcake', 'icecream', 'strawberry', 'candy'].map((id) => ({ id, sweet: true }));
+const withSweets = [...allShapes, ...sweets];
+assert.deepEqual([6, 7, 8, 9].map((n) => orderShape(n, false, 6, withSweets, () => 0, 10)), ['snowman', 'penguin', 'mitten', 'snowflake']);
+assert.deepEqual([10, 11, 12, 13].map((n) => orderShape(n, false, 6, withSweets, () => 0, 10)), ['cupcake', 'icecream', 'strawberry', 'candy']);
+for (let n = 2; n < 10; n++) assert.ok(!sweets.some((s) => s.id === orderShape(n, false, 6, withSweets, () => n % 3, 10)), 'no sweet before it opens');
+assert.equal(orderShape(2, false, 6, withSweets, () => 0, 10), familiar[(2 * 3) % 8].id, 'early orders unchanged');
+assert.equal(sweetStart(0, 6, 4, null), 10);
+assert.equal(sweetStart(37, 6, 4, null), 37, 'a returning player meets the sweets at the next soap');
+assert.equal(sweetStart(40, 6, 4, 37), 37, 'a stored start never moves');
+console.log('sweets pack tests passed');

@@ -17,7 +17,7 @@ import { loadSprites, loadRest, loadedN, previewIn, ready, settled, cellCanvas, 
 import { rng, makeSoap, markDirty, carve, trimRows, carvedShare, sponge, edgeCells, meanRough, takeIslands, islandSprite, shapeScore, sparkleScore, verdict, soapCount, encodeMask, decodeMask, marbleAlbedo, attachPaint, paint, stamp as pressStamp } from './soap.js';
 import { POT, MAKE_STEPS, initMake, isMake, makeState, makeTray, makeDown, makeMove, makeUp, makeUpdate, makeProgress, drawMake, drawMakeTray, drawMakeTool, makeHand, perfectAge, makeStop, fillShare, potSide, landAt, fillCentre } from './make.js';
 import { createFx, ribbonShape, strokeCurl } from './fx.js';
-import { orderShape, winterMarble } from './winter.js';
+import { orderShape, winterMarble, sweetStart } from './winter.js';
 import { boxAdd, boxNeed, keepTasks, taskAdd, taskNext, takeDaily, dailyNext, cleanRetain, weekRoll, todaySoap, setAdd, dayOfWeek } from './retain.js';
 
 const DEBUG = location.search.includes('local');
@@ -32,7 +32,7 @@ const ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
 const back3 = (k) => { k = Math.max(0, Math.min(1, k)); const c = 1.7; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 
 let cv, g, cfg, mode, raf = 0, last = 0, runs = 0, base = null, tables = [], ti = 0, fx = null, vig = null, chrome = null, chromeKey = '';
-let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 }, set: { n: 0 }, wk: { id: 0, days: 0, stars: 0 } };
+let save = { n: 0, coins: 0, stars: 0, buys: 0, gifts: 0, giftDue: false, learned: [], owned: { marbles: [], glitters: [], gems: [], stamps: [] }, shelf: [], charms: [], fresh: null, lang: null, muted: false, winterSeen: [], sweetFrom: null, made: [], ftue: false, box: 0, boxes: 0, tasks: [], taskN: 0, dg: { day: 0, ymd: 0 }, set: { n: 0 }, wk: { id: 0, days: 0, stars: 0 } };
 let saveRead = false, merged = false, muteTouched = false, touched = false;
 let view = 'play', S = null, lang = 'en', pen = null, penId = null, coinShown = 0, coinPulse = 0, wiggle = null, shake = 0, freeNext = false;
 // tall phones: the canvas grows to HV high and the 1280-high game sits in the middle, OFF below the top;
@@ -283,6 +283,8 @@ const owns = (kind, id) => { const list = cfg[kind], it = list.find((x) => x.id 
 const price = () => cfg.priceBase + cfg.priceStep * save.buys;
 const shapeOf = (id) => cfg.shapes.find((s) => s.id === id) || cfg.shapes[0];
 const isWinterShape = (id) => !!(cfg.shapes.find((s) => s.id === id) || {}).winter;
+const isPackShape = (id) => { const s = cfg.shapes.find((x) => x.id === id) || {}; return !!(s.winter || s.sweet); }; // shapes that wear a NEW badge the first time
+const sweetFrom = () => sweetStart(save.n, cfg.freeAfter, cfg.shapes.filter((s) => s.winter).length, save.sweetFrom);
 
 /** The steps of order o: the first soap is short, every scratchEvery-th soap is made from scratch first
  *  (a few quick making steps, from cfg.quickMake), the rest arrive as a ready bar. ready: always start at the knife (a fresh load). */
@@ -303,7 +305,7 @@ function makeOrder(n) {
   let marble = golden ? 'gold' : n === 0 ? 'pink' : winterMarble(n, cfg.freeAfter) || pick(plain);
   // Six familiar soaps first; four winter silhouettes then arrive one by one. Free carve uses
   // them as a guide while retaining its original no-fail, player-made outline.
-  const shape = orderShape(n, freeCarve, cfg.freeAfter, cfg.shapes, (length) => Math.floor(r() * length));
+  const shape = orderShape(n, freeCarve, cfg.freeAfter, cfg.shapes, (length) => Math.floor(r() * length), sweetFrom());
   const o = { n, shape, marble, golden: golden && !freeCarve, customer: cfg.customers[n % cfg.customers.length], charm: null, glitter: null, gem: null, stamp: null, simple: n < 2, free: freeCarve, scratch: !freeCarve && n % cfg.scratchEvery === cfg.scratchEvery - 1 };
   if (n % 5 === 4) { const left = [...Array(8).keys()].filter((c) => !save.charms.includes(c)); o.charm = left.length ? left[Math.floor(r() * left.length) % left.length] : Math.floor(r() * 8) % 8; }
   const f = save.fresh;
@@ -387,7 +389,7 @@ function newOrder(n, enter, ready = false) {
     charm: o.charm === null ? null : placeCharm(soap, n, o.charm), mood: 'calm', moodT: 0, reveal: null, photo: null, oopsT: 9, pileFade: enter ? 1 : 0, speed: 0, done: false,
   };
   if (isMake(S.k)) S.make = makeState(S);
-  if (isWinterShape(o.shape) && !save.winterSeen.includes(o.shape)) {
+  if (isPackShape(o.shape) && !save.winterSeen.includes(o.shape)) {
     S.winterNew = true;
     save.winterSeen.push(o.shape);
     persist();
@@ -1645,7 +1647,8 @@ function applySave(st) {
   if (Array.isArray(st.made)) for (const id of st.made) if (cfg.shapes.some((x) => x.id === id) && !save.made.includes(id)) save.made.push(id);
   save.ftue = save.ftue || st.ftue === true || n0 > 0; // a returning player has seen the basics
   if (Array.isArray(st.charms)) for (const c of st.charms) if (int(c, 0, 7) !== null && !save.charms.includes(c)) save.charms.push(c);
-  if (Array.isArray(st.winterSeen)) for (const id of st.winterSeen) if (isWinterShape(id) && !save.winterSeen.includes(id)) save.winterSeen.push(id);
+  if (Array.isArray(st.winterSeen)) for (const id of st.winterSeen) if (isPackShape(id) && !save.winterSeen.includes(id)) save.winterSeen.push(id);
+  save.sweetFrom = sweetStart(save.n, cfg.freeAfter, cfg.shapes.filter((s) => s.winter).length, int(st.sweetFrom, 0, 1e6)); // fixed once, so orders stay the same for the same n
   if (st.fresh && ['marbles', 'glitters', 'gems', 'stamps'].includes(st.fresh.k) && cfg[st.fresh.k].some((x) => x.id === st.fresh.id) && !save.fresh) save.fresh = { k: st.fresh.k, id: st.fresh.id };
   if (!muteTouched && typeof st.muted === 'boolean') save.muted = st.muted;
   if (!save.lang && typeof st.lang === 'string' && cfg.strings[st.lang]) lang = save.lang = st.lang;
