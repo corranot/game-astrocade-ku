@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: one collectible card as a 5-layer 2.5D mesh stack.
 // L0 back (z -), L1 element background + rarity frame, L2 foil sheen, L3 character (Frame Break from tier 2),
 // L4 printed info + sparkles, L5 laminate gloss. Under them: a soft drop shadow on the table, a rarity glow rim and
@@ -210,7 +209,7 @@ function slabGeo(w, h) {
   sh.lineTo(x, y + r);
   sh.quadraticCurveTo(x, y, x + r, y);
   const d = Math.max(3, w * 0.03);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 5 });
+  const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 2 });
   g.translate(0, 0, -d - 1.5);
   slabCache.set(k, g);
   return g;
@@ -421,8 +420,15 @@ export class Card25D {
     this.shadow.material.opacity = Math.max(0.12, 0.5 - 0.22 * L) * a;
     const pulse = 0.82 + 0.18 * Math.sin(time * 2.4 + this.seed);
     const lite = Card25D.lite;
-    this.rim.visible = this.halo.visible = !lite && !this.masked;
-    this.sparks.visible = this.tier >= 4 && !lite;
+    const showBack = Math.cos(this.spin.rotation.y) < 0;
+    this.back.visible = !this.masked && showBack;
+    this.base.visible = !showBack;
+    this.char.visible = !showBack;
+    this.info.visible = !showBack;
+    this.sheen.visible = !showBack && this.tier >= 3;
+    this.gloss.visible = !showBack && this.tier >= 2;
+    this.rim.visible = this.halo.visible = !lite && !this.masked && !showBack;
+    this.sparks.visible = !showBack && this.tier >= 4 && !lite;
     this.rim.material.opacity = this.rimBase * pulse * a;
     this.halo.material.opacity = this.haloBase * (0.85 + 0.15 * pulse) * a;
     if (this.flipT < 1) {
@@ -468,6 +474,18 @@ export class Card25D {
     this.halo.geometry.dispose();
     this.halo.material.dispose();
   }
+}
+
+/** Frees module-level card caches on destroy() so a second run() binds fresh textures/geometries to the new WebGL context. */
+export function clearCardCaches() {
+  for (const t of infoCache.values()) if (t && t.dispose) t.dispose();
+  infoCache.clear();
+  for (const g of slabCache.values()) if (g && g.dispose) g.dispose();
+  slabCache.clear();
+  if (sparkTex) { sparkTex.dispose(); sparkTex = null; }
+  if (haloTex) { haloTex.dispose(); haloTex = null; }
+  if (shadowTex) { shadowTex.dispose(); shadowTex = null; }
+  if (rimTex) { rimTex.dispose(); rimTex = null; }
 }
 /** Low quality tier: rarity glows and sparkles off (set by the game loop from the stage's tier). */
 Card25D.lite = false;

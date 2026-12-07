@@ -1,26 +1,40 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: Web Audio mixer. Two music loops (shop, duel) with crossfades, one-shot SFX with light pitch
 // variation so repeats never sound copied, a looping rub bed whose volume follows finger speed, and a tiny synth
 // tick for taps before the samples arrive. Samples load after the first frame. Suspends when the tab is hidden.
 import { assetUrl } from './AssetBank.js';
 
-const SFX = ['sfx_rip', 'sfx_flip', 'sfx_coins', 'sfx_bell', 'sfx_rub', 'sfx_sparkle', 'sfx_levelup', 'sfx_tap', 'sfx_rare', 'sfx_camera', 'sfx_win', 'sfx_whoosh'];
+const SFX_WAVE1 = ['sfx_rip', 'sfx_flip', 'sfx_tap', 'sfx_sparkle', 'music_shop'];
+const SFX_WAVE2 = ['sfx_coins', 'sfx_bell', 'sfx_rare', 'sfx_whoosh', 'sfx_rub', 'sfx_levelup', 'sfx_camera', 'sfx_win', 'music_clash'];
 
 export class AsmrAudio {
   constructor(vol = { music: 0.42, sfx: 0.8 }) {
     this.vol = vol;
     this.ctx = null;
     this.buf = new Map();
+    this._fetching = new Set();
     this.muted = false;
     this.music = null; // { key, src, gain }
     this.want = null;
     this.rub = null;
+    this.disposed = false;
+    this._timers = new Set();
     this.onVis = () => {
       if (!this.ctx) return;
       if (document.hidden) this.ctx.suspend().catch(() => {});
       else if (!this.muted) this.ctx.resume().catch(() => {});
     };
+    this.onBlur = () => { if (this.ctx) this.ctx.suspend().catch(() => {}); };
+    this.onFocus = () => { if (this.ctx && !document.hidden && !this.muted) this.ctx.resume().catch(() => {}); };
     document.addEventListener('visibilitychange', this.onVis);
+    window.addEventListener('blur', this.onBlur);
+    window.addEventListener('pagehide', this.onBlur);
+    window.addEventListener('focus', this.onFocus);
+  }
+  _later(fn, ms) {
+    if (this.disposed) return 0;
+    const id = setTimeout(() => { this._timers.delete(id); if (!this.disposed) fn(); }, ms);
+    this._timers.add(id);
+    return id;
   }
 
   /** Creates the context on the first user gesture (browsers need one), then fetches every sample. */
@@ -44,22 +58,26 @@ export class AsmrAudio {
     this.load();
   }
 
+  _fetchKey(k) {
+    if (!this.ctx || this.disposed || this.buf.has(k) || this._fetching.has(k)) return;
+    const url = assetUrl(k);
+    if (!url) return;
+    this._fetching.add(k);
+    fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((a) => (a && this.ctx && !this.disposed ? this.ctx.decodeAudioData(a) : null))
+      .then((b) => {
+        if (!b || this.disposed) return;
+        this.buf.set(k, b);
+        if (this.want === k) this.playMusic(k);
+      })
+      .catch(() => { this._fetching.delete(k); });
+  }
+
+  /** Two-stage priority lazy load: first-10s pack-rip sounds first, secondary shop/clash audio 2.8s later (or on demand). */
   load() {
-    const keys = ['music_shop', ...SFX, 'music_clash'];
-    keys.forEach((k, i) => {
-      const url = assetUrl(k);
-      if (!url) return;
-      setTimeout(() => {
-        fetch(url)
-          .then((r) => r.arrayBuffer())
-          .then((a) => this.ctx.decodeAudioData(a))
-          .then((b) => {
-            this.buf.set(k, b);
-            if (this.want === k) this.playMusic(k);
-          })
-          .catch(() => {});
-      }, i * 60);
-    });
+    SFX_WAVE1.forEach((k, i) => this._later(() => this._fetchKey(k), i * 110));
+    SFX_WAVE2.forEach((k, i) => this._later(() => this._fetchKey(k), 2800 + i * 180));
   }
 
   setMuted(m) {
@@ -74,12 +92,15 @@ export class AsmrAudio {
     this.want = key;
     if (!this.ctx || (this.music && this.music.key === key)) return;
     const b = this.buf.get(key);
-    if (!b) return;
+    if (!b) {
+      this._fetchKey(key);
+      return;
+    }
     const now = this.ctx.currentTime;
     if (this.music) {
       const old = this.music;
       old.gain.gain.setTargetAtTime(0, now, 0.35);
-      setTimeout(() => {
+      this._later(() => {
         try { old.src.stop(); } catch (e) { /* already stopped */ }
       }, 2000);
     }
@@ -108,6 +129,7 @@ export class AsmrAudio {
     if (!this.ctx || this.muted) return;
     const b = this.buf.get(key);
     if (!b) {
+      this._fetchKey(key);
       if (key === 'sfx_tap') this.tick();
       return;
     }
@@ -139,7 +161,7 @@ export class AsmrAudio {
   chime(steps = 3) {
     if (!this.ctx || this.muted) return;
     const base = [784, 988, 1175, 1568, 1976];
-    for (let i = 0; i < steps; i++) setTimeout(() => this.tick(base[i % base.length]), i * 70);
+    for (let i = 0; i < steps; i++) this._later(() => this.tick(base[i % base.length]), i * 70);
   }
 
   /** The rub bed: speed 0..1 sets its loudness and brightness while the finger moves. */
@@ -163,12 +185,22 @@ export class AsmrAudio {
   }
 
   stopRub() {
-    if (!this.rub) return;
+    if (!this.rub || !this.ctx) return;
     this.rub.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
   }
 
   dispose() {
+    this.disposed = true;
+    for (const id of this._timers) clearTimeout(id);
+    this._timers.clear();
     document.removeEventListener('visibilitychange', this.onVis);
+    window.removeEventListener('blur', this.onBlur);
+    window.removeEventListener('pagehide', this.onBlur);
+    window.removeEventListener('focus', this.onFocus);
+    try { if (this.music) this.music.src.stop(); } catch (e) { /* stopped */ }
+    try { if (this.rub) this.rub.src.stop(); } catch (e) { /* stopped */ }
+    this.music = null;
+    this.rub = null;
     if (this.ctx) this.ctx.close().catch(() => {});
     this.ctx = null;
   }

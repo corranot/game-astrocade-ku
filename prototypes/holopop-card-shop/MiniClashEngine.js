@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the 35-second Mini-Clash, kid friendly and pure. Three coaster lanes each carry one bonus
 // (an element +2, a star ×2, or "first card +3"). Both sides put one card on each lane; the side with more power
 // wins a lane, two lanes win the clash. Losing still pays (zero punishment). No DOM, no three.js.

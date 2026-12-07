@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the whole economy as pure functions over one compact, JSON-safe state object (what
 // lib.saveUserGameState stores). Packs with a kid-friendly pity system, duplicates to starflakes, customers and
 // 3-icon haggling, polish costs, shop levels, showcase tips, album chests, the overnight Prism Box, the cumulative
@@ -79,8 +78,51 @@ export function normalizeState(raw, opts = {}) {
   return out;
 }
 
+/**
+ * Merges a cloud save that arrived after the player already started playing:
+ * keeps the higher progress across cards, tiers, level/XP, currencies, chests, decor, VIP, Prism Box, and tutorial flags
+ * so a slow network read can never wipe an existing player's shop or lose fresh tutorial progress.
+ */
+export function mergeLateSave(live, stored, opts = {}) {
+  const a = normalizeState(live, opts);
+  const b = normalizeState(stored, opts);
+  const out = b.level > a.level || (b.level === a.level && b.xp >= a.xp) ? { ...b } : { ...a };
+  out.coins = Math.max(a.coins, b.coins);
+  out.flakes = Math.max(a.flakes, b.flakes);
+  out.packsOpened = Math.max(a.packsOpened, b.packsOpened);
+  out.sales = Math.max(a.sales, b.sales);
+  out.clashWins = Math.max(a.clashWins, b.clashWins);
+  out.best = Math.max(a.best, b.best);
+  out.duelSeen = a.duelSeen || b.duelSeen;
+  out.owned = a.owned.map((oa, i) => {
+    const ob = b.owned[i] || [0, 1];
+    return [Math.max(oa[0], ob[0]), Math.max(oa[1], ob[1])];
+  });
+  out.display = [0, 1, 2].map((i) => {
+    const pick = b.display[i] >= 0 ? b.display[i] : a.display[i];
+    return pick >= 0 && out.owned[pick] && out.owned[pick][0] > 0 ? pick : -1;
+  });
+  out.chests = a.chests.map((v, i) => (v || b.chests[i] ? 1 : 0));
+  out.decor = a.decor.map((v, i) => (v || b.decor[i] ? 1 : 0));
+  out.pity = { epic: Math.max(a.pity.epic || 0, b.pity.epic || 0), foil: Math.max(a.pity.foil || 0, b.pity.foil || 0) };
+  out.prism = b.prism.card >= 0 ? { ...b.prism } : { ...a.prism };
+  out.vip = (b.vip.day || 0) >= (a.vip.day || 0) ? { ...b.vip } : { ...a.vip };
+  out.pendingPacks = (b.pendingPacks.length >= a.pendingPacks.length ? b.pendingPacks : a.pendingPacks).slice(0, 10);
+  out.tut = {
+    rip: !!(a.tut.rip || b.tut.rip),
+    sold: !!(a.tut.sold || b.tut.sold),
+    show: !!(a.tut.show || b.tut.show),
+    polish: !!(a.tut.polish || b.tut.polish),
+    skip: !!(a.tut.skip || b.tut.skip),
+  };
+  out.mute = typeof b.mute === 'boolean' ? b.mute : a.mute;
+  out.lastSeen = Math.max(a.lastSeen || 0, b.lastSeen || 0);
+  return out;
+}
+
 export function todayKey(d = new Date()) {
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
 }
 
 // ---------- levels ----------
@@ -344,6 +386,7 @@ export const VIP = [
 /** The VIP day waiting today (0..6, the week repeats after day 7), or -1 once today's gift is claimed. */
 export function pendingVip(s, key) {
   if (s.vip.last === key) return -1;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(key) && /^\d{4}-\d{2}-\d{2}$/.test(s.vip.last || '') && key < s.vip.last) return -1;
   return s.vip.day % VIP.length;
 }
 /** Which VIP week the next claim belongs to (1 = the first). */
@@ -379,7 +422,7 @@ export function claimVip(s, key) {
   }
   if (r.pack != null) {
     out.pack = r.pack;
-    s.pendingPacks.push(r.pack); // owed until opened
+    if (s.pendingPacks.length < 10) s.pendingPacks.push(r.pack); // owed until opened, bounded to 10
   }
   if (r.flakes) {
     s.flakes += r.flakes;

@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: card catalog. 5 series of 6 original characters (30 cards), each with a power (1-12), an
 // element, an effect badge and a rarity. Pure data plus small lookups; no DOM, no three.js.
 

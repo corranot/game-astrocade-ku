@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Stage props: 10 sculpted derelict debris pieces (prize crate, fallen pennant pole, crushed popcorn bucket, tangled
 // marquee cable) drawn as instanced batches, the 8 repair targets (4 cracked coaster joints as instanced splint
 // sleeves, 2 crooked Ferris cabins, 2 fallen carousel horses), and the bouncing golden goal chevron + beacon ring.
@@ -113,7 +112,7 @@ export class Props {
     }));
     this.pillar.visible = false; this.pillar.frustumCulled = false; this.pillar.name = 'goal-pillar'; scene.add(this.pillar);
     this._o = new T.Object3D(); this.t = 0; this.markP = new T.Vector3(); this.trailOn = false;
-    this._tmpM = new T.Matrix4(); this._tmpR = new T.Matrix4(); this._tmpS = new T.Matrix4(); this._tmpC = new T.Color(); this._jIdle = false;
+    this._tmpM = new T.Matrix4(); this._tmpR = new T.Matrix4(); this._tmpS = new T.Matrix4(); this._tmpC = new T.Color(); this._jIdle = false; this._dDirty = true;
     this.update(0, 0, null);
   }
 
@@ -133,6 +132,7 @@ export class Props {
   /** Sets every debris/target to a stage-consistent state (load or speedrun reset). */
   setState(cleared, repaired) {
     this.debris.forEach((d) => { d.alive = !cleared; d.suck = -1; });
+    this._dDirty = true;
     this.targets.forEach((tg) => { tg.done = repaired; });
     this.joints.forEach((j, i) => { j.fixed = repaired; j.anim = 0; this.cracks.setColorAt(i, new THREE.Color(repaired ? 0x000000 : 0xff7a1a)); });
     this._jIdle = false; // one more upload shows the new state, then the sleeves sit still
@@ -140,7 +140,7 @@ export class Props {
     if (repaired) { this.ferris.fixAll(); this.carousel.fixAll(); } else { this.ferris.breakAll(); this.carousel.breakAll(); }
   }
   /** Starts the suction of debris i toward the live nozzle tip (passed to update() each frame, so it never trails the hand). */
-  grab(i) { const d = this.debris[i]; if (!d.alive || d.suck >= 0) return false; d.suck = 0; d.from = d.from || new THREE.Vector3(); d.from.set(d.x, d.y, d.z); return true; }
+  grab(i) { const d = this.debris[i]; if (!d.alive || d.suck >= 0) return false; d.suck = 0; d.from = d.from || new THREE.Vector3(); d.from.set(d.x, d.y, d.z); this._dDirty = true; return true; }
   /** Places the goal chevron and beacon at p (null hides them). */
   mark(p, ground) {
     this.chevron.visible = !!p; this.beacon.visible = !!(p && ground);
@@ -162,22 +162,26 @@ export class Props {
     const o = this._o; this.t = t;
     const pulse = 0.25 + 0.25 * Math.sin(t * 4);
     this.dMat.emissiveIntensity = pulse;
-    // debris
-    for (const { im, ids } of this.batches) {
-      im.visible = ids.some((id) => this.debris[id].alive); if (!im.visible) continue; // a cleared kind costs no draw
-      ids.forEach((id, k) => {
-        const d = this.debris[id];
-        if (!d.alive) { o.scale.setScalar(0); o.position.set(0, -50, 0); }
-        else if (d.suck >= 0) {
-          const s = d.suck, k2 = Math.min(1, s / 0.5), e = k2 * k2;
-          o.position.lerpVectors(d.from, liveTip || d.from, e); o.position.y += Math.sin(k2 * Math.PI) * 0.6;
-          o.rotation.set(Math.sin(s * 30) * 0.4 * (1 - k2), d.yaw + s * 14, Math.cos(s * 26) * 0.3); o.scale.setScalar(Math.max(0.05, 1 - e * 0.92));
-        } else { o.position.set(d.x, d.y, d.z); o.rotation.set(0, d.yaw, 0); o.scale.setScalar(1); }
-        o.updateMatrix(); im.setMatrixAt(k, o.matrix);
-      });
-      im.instanceMatrix.needsUpdate = true;
+    // debris: upload instance matrices only when state changed or a piece is actively flying into the nozzle
+    const sucking = this.debris.some((d) => d.alive && d.suck >= 0);
+    if (this._dDirty || sucking) {
+      this._dDirty = false;
+      for (const { im, ids } of this.batches) {
+        im.visible = ids.some((id) => this.debris[id].alive); if (!im.visible) continue;
+        ids.forEach((id, k) => {
+          const d = this.debris[id];
+          if (!d.alive) { o.scale.setScalar(0); o.position.set(0, -50, 0); }
+          else if (d.suck >= 0) {
+            const s = d.suck, k2 = Math.min(1, s / 0.5), e = k2 * k2;
+            o.position.lerpVectors(d.from, liveTip || d.from, e); o.position.y += Math.sin(k2 * Math.PI) * 0.6;
+            o.rotation.set(Math.sin(s * 30) * 0.4 * (1 - k2), d.yaw + s * 14, Math.cos(s * 26) * 0.3); o.scale.setScalar(Math.max(0.05, 1 - e * 0.92));
+          } else { o.position.set(d.x, d.y, d.z); o.rotation.set(0, d.yaw, 0); o.scale.setScalar(1); }
+          o.updateMatrix(); im.setMatrixAt(k, o.matrix);
+        });
+        im.instanceMatrix.needsUpdate = true;
+      }
     }
-    for (const d of this.debris) if (d.suck >= 0 && d.alive) { d.suck += dt; if (d.suck >= 0.5) { d.alive = false; d.suck = -1; } }
+    for (const d of this.debris) if (d.suck >= 0 && d.alive) { d.suck += dt; if (d.suck >= 0.5) { d.alive = false; d.suck = -1; this._dDirty = true; } }
     // joints: hot crack flicker until welded, then a springy chrome sleeve; once all four are welded and still, the
     // sleeves and cracks stop uploading (nothing about them changes any more)
     if (!this._jIdle) {

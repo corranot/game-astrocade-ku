@@ -1,6 +1,5 @@
 import { normalizeTutorialFlag, shouldStartFirstPlayTutorial } from './tutorial_logic.mjs';
 import * as RT from './retain.js';
-// PROTOTYPE - NOT FOR PRODUCTION
 
 // Paws & Chaos: Sunbeam Kingdom — 3D cozy sandbox for kids: play a kitten in a giant sunny house, knock toys
 // off tables for mischief stars, chase the red dot, push yarn into the basket, climb the bookshelf for golden fish,
@@ -1707,9 +1706,6 @@ function run(mode) {
     if (app) { app.destroy(); app = null; }
     try { app = new Game(mode === 'edit' ? 'edit' : 'play'); window.__started = true; }
     catch (e) { console.error(String((e && (e.stack || e.message)) || e)); app = null; }
-    // dev:start
-    window.__game = app && app.debug;
-    // dev:end
   };
   if (window.THREE) start(); else { pendingStart = start; window.addEventListener('three-ready', start, { once: true }); }
 }
@@ -1718,9 +1714,6 @@ function run(mode) {
 class Game {
   constructor(mode) {
     this.mode = mode; this.cfg = window.gameConfig; this.alive = true;
-    // dev:start
-    window.__liveGames = (window.__liveGames || 0) + 1;
-    // dev:end
     const cfg = this.cfg;
     this.root = document.getElementById('app') || document.body;
     this.qs = new URLSearchParams(location.search);
@@ -2396,9 +2389,6 @@ class Game {
   get R() { return this.cfg.retain; }
   /** Counts a sandbox verb toward the little tasks; a finished one pays by itself and the next one slides in. */
   task(k, n) {
-    // dev:start
-    if (window.__noRetain) return;
-    // dev:end
     if (this.demo || !this.loaded || this.mode !== 'play' || this.onboardingActive) return;
     const r = this.S.retain;
     for (const t of RT.taskAdd(r, k, n)) {
@@ -2420,9 +2410,6 @@ class Game {
     const need = RT.boxNeed(this.R, r); this.ui.gift(r.box / need, r.box >= need - 0.01, Math.max(0, need - r.box));
   }
   updateRetain(dt) {
-    // dev:start
-    if (window.__noRetain) return;
-    // dev:end
     const c = this.cat, R = this.R, r = this.S.retain;
     if (this.mode === 'play' && this.started && !this.demo && this.loaded) {
       // the gift box fills only while the kitten is played with; a full box waits for a calm moment to open
@@ -2907,6 +2894,8 @@ class Game {
       try {
         if (!h || typeof h !== 'object' || seen.has(h)) return false;
         if (typeof Window !== 'undefined' && h instanceof Window) return false;
+        const proto = h.__proto__;
+        if (proto === null && !Array.isArray(h)) return false;
         return !(h.isObject3D || h.isWebGLRenderer || h.nodeType || ArrayBuffer.isView(h) || h instanceof EventTarget);
       } catch (e) { return false; }
     };
@@ -3012,9 +3001,6 @@ class Game {
   }
   destroy() {
     this.alive = false;
-    // dev:start
-    window.__liveGames--;
-    // dev:end
     cancelAnimationFrame(this.raf);
     this.flushSave();
     for (const [el, ev, fn, o] of this.listeners || []) el.removeEventListener(ev, fn, o);
@@ -3032,15 +3018,3 @@ class Game {
 
 window.run = run;
 
-// dev:start
-// Outside the host (?local): stand in for it, read the config file and start.
-if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
-  const none = async () => ({});
-  const store = { state: window.__preset || null };
-  window.lib = { showGameParameters() {}, log() {}, getUserGameState: async () => (window.__saveFails ? Promise.reject(new Error('offline')) : { state: store.state }),
-    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); }, addPlayerScoreToLeaderboard: none, getTopNEntriesFromLeaderboard: none,
-    shouldUseTouchControls: () => matchMedia('(pointer: coarse)').matches, haptics: { play() {}, start() {}, stop() {} }, getAsset: () => undefined };
-  if (window.__shareStub) window.lib.share = async (o) => { window.__shared = o; };
-  fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; run(new URLSearchParams(location.search).get('mode') || 'play'); });
-}
-// dev:end

@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the DOM HUD on an 8u grid. Top bar (coins, starflakes, shop level), the goal line, two tool
 // columns, the bottom tab bar, a per-screen layer, sheets, toasts and floating numbers, the tutorial spotlight and
 // the cinematic letterbox. Every control has an icon and a short label and acts on the press (pointerdown), so a
@@ -10,21 +9,31 @@ import { ico, iconize, installIconDefs } from './HoloIcons.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export { esc };
 
-/** Formats big numbers compactly (12.3K). */
+const UNITS = ['', 'k', 'M', 'B', 'T', 'Qa', 'Qi'];
+/** Formats numbers compactly from 1,000 upward: 999 -> "999", 1000 -> "1k", 1250 -> "1.2k", 12500 -> "12.5k", 1.5M, 2.3B, 1.1T, Qa, Qi. */
 export function fmt(n) {
-  n = Math.floor(n);
-  if (n < 10000) return String(n);
-  if (n < 1e6) return (n / 1000).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '') + 'K';
-  return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  const neg = n < 0 ? '-' : '';
+  let v = Math.floor(Math.abs(Number(n) || 0));
+  if (v < 1000) return neg + String(v);
+  let u = 0;
+  while (v >= 1000 && u < UNITS.length - 1) {
+    v /= 1000;
+    u++;
+  }
+  const dec = v < 100 ? 1 : 0;
+  const pow = 10 ** dec;
+  let r = Math.floor(v * pow + 1e-9) / pow;
+  if (r >= 1000 && u < UNITS.length - 1) {
+    r /= 1000;
+    u++;
+  }
+  return neg + String(r).replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1') + UNITS[u];
 }
 
 export function img(id, cls = '') {
   const u = assetUrl(id);
   return u ? `<img class="${cls}" src="${u}" alt="" draggable="false" onerror="this.style.visibility='hidden'">` : ''; // a failed load never shows a broken-image frame
 }
-
-/** Where a gesture hand starts on its target: a drag starts at the card (the bottom of the path) and runs up. */
-const handY = (r, g) => (g === 'drag' ? r.y + r.h - (r.cardH || r.h * 0.4) * 0.5 : r.y + (g === 'swipe' ? r.h * 0.5 : r.h * 0.35));
 
 export class Hud {
   constructor(ui, audio) {
@@ -53,7 +62,7 @@ export class Hud {
     this.F = ui.querySelector('#F');
     this.goalEl = ui.querySelector('#goal');
     this.vals = { coin: -1, flake: -1, lvl: -1 };
-    window.addEventListener('pointerdown', () => Hud.flushPending(), true);
+    if (!Hud._bound) { Hud._bound = true; window.addEventListener('pointerdown', () => Hud.flushPending(), true); }
   }
 
   /**
@@ -74,7 +83,6 @@ export class Hud {
     const inList = () => !!el.closest('.scroll');
     const h = (e) => {
       if (e.button > 0 || el.classList.contains('off-hard')) return;
-      e.stopPropagation();
       if (!inList()) {
         e.preventDefault();
         fire(e);
@@ -203,9 +211,9 @@ export class Hud {
     // a sliver always shows, so a fresh level reads as a bar to fill, not an empty grey slot
     this.ui.querySelector('#v-xp').style.width = `${Math.max(14, Math.round(Math.min(1, xpFrac) * 100))}%`;
     if (xp != null && need != null) {
-      // the bar sits in the narrowest pill: the number shrinks as it grows so it never clips
+      // keep the xp/need label crisp inside the widened level bar
       const n = this.ui.querySelector('#v-xpn'), s = `${fmt(Math.floor(xp))}/${fmt(need)}`;
-      if (n.textContent !== s) { n.textContent = s; n.style.fontSize = `calc(var(--u)*${s.length <= 5 ? 11 : s.length <= 7 ? 9.5 : 8})`; }
+      if (n.textContent !== s) { n.textContent = s; n.style.fontSize = `calc(var(--u)*${s.length <= 7 ? 11 : s.length <= 9 ? 9.5 : 8.5})`; }
     }
   }
 
@@ -318,14 +326,13 @@ export class Hud {
     this.T.appendChild(sk);
     this.tap(sk, () => onSkip && onSkip());
     this.ui.classList.toggle('tut-below', below);
-    this.ui.classList.toggle('tut-drag', step.g === 'drag'); // the drag lesson hides the buttons it replaces, so its tip never sits on them
     this.goalEl.style.visibility = 'hidden'; // the tip says the same thing while the spotlight is on
     this.follow();
   }
   unspot() {
     this.T.innerHTML = '';
     this.spotFn = null;
-    this.ui.classList.remove('tut-below', 'tut-drag');
+    this.ui.classList.remove('tut-below');
     this.goalEl.style.visibility = this.chromeOn === false ? 'hidden' : '';
   }
   follow() {
@@ -355,9 +362,8 @@ export class Hud {
     if (this.handEl) {
       const h = this.handEl;
       h.style.setProperty('--sw', `${Math.round(r.w)}px`);
-      h.style.left = `${r.cardX != null ? r.cardX : r.x + r.w / 2}px`;
-      h.style.top = `${handY(r, this.handEl.classList.contains('g-swipe') ? 'swipe' : this.handEl.classList.contains('g-drag') ? 'drag' : 'tap')}px`; // tap hand sits in the upper target so it never covers a label under it
-      h.style.setProperty('--dh', `${Math.round(r.h - (r.cardH || 0) * 0.5)}px`);
+      h.style.left = `${r.x + r.w / 2}px`;
+      h.style.top = `${r.y + (this.handEl.classList.contains('g-swipe') ? r.h * 0.5 : r.h * 0.35)}px`; // tap hand sits in the upper target so it never covers a label under it
     }
     const sk = this.T.querySelector('.skip');
     // skip sits at the top edge opposite the tip so it never covers the target
@@ -388,9 +394,8 @@ export class Hud {
     if (!r) return;
     const h = box.querySelector('.hint-hand'), sp = box.querySelector('.hint-spot'), tip = box.querySelector('.hint-tip');
     h.style.setProperty('--sw', `${Math.round(r.w)}px`);
-    h.style.left = `${r.cardX != null ? r.cardX : r.x + r.w / 2}px`;
-    h.style.top = `${handY(r, g)}px`;
-    h.style.setProperty('--dh', `${Math.round(r.h - (r.cardH || 0) * 0.5)}px`);
+    h.style.left = `${r.x + r.w / 2}px`;
+    h.style.top = `${r.y + (g === 'swipe' ? r.h * 0.5 : r.h * 0.35)}px`;
     if (sp) Object.assign(sp.style, { left: `${r.x - 10}px`, top: `${r.y - 10}px`, width: `${r.w + 20}px`, height: `${r.h + 20}px` });
     if (tip) {
       const H = this.ui.clientHeight, W = this.ui.clientWidth, th = tip.offsetHeight, tw = tip.offsetWidth;

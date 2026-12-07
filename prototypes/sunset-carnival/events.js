@@ -1,7 +1,8 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Park mini-events (about every 65 s once the park is open): a balloon swarm to pop, golden litter to sweep up, and a
 // VIP parade. This module owns only the event meshes and their timers; payouts, the action button and banners live
 // in game.js. Built on first use, hidden on any mode switch, freed by dispose().
+
+import { DECK } from './parks.js';
 
 export const EVENT_KINDS = ['balloons', 'cleanup', 'parade'];
 export const EVENT_SECS = { balloons: 18, cleanup: 22, parade: 14 };
@@ -47,7 +48,12 @@ export class MiniEvents {
     this.end(); this._build();
     const items = [];
     if (kind === 'balloons') {
-      for (let i = 0; i < BALLOONS; i++) { const a = rand() * Math.PI * 2, d = 5 + rand() * 6; items.push({ x: px + Math.cos(a) * d, y: 2 + rand() * 2.2, z: pz + Math.sin(a) * d, ph: rand() * 6, alive: true }); }
+      for (let i = 0; i < BALLOONS; i++) {
+        const a = rand() * Math.PI * 2, d = 4.5 + rand() * 5.5;
+        const x = Math.max(DECK.x0 + 2, Math.min(DECK.x1 - 2, px + Math.cos(a) * d));
+        const z = Math.max(DECK.z0 + 2, Math.min(DECK.z1 - 2.5, pz + Math.sin(a) * d));
+        items.push({ x, y: 2 + rand() * 2.2, z, ph: rand() * 6, alive: true });
+      }
     } else if (kind === 'cleanup') {
       for (let k = 0; k < 40 && items.length < GOLD_PIECES; k++) {
         const a = rand() * Math.PI * 2, d = 3 + rand() * 6, x = px + Math.cos(a) * d, z = pz + Math.sin(a) * d;

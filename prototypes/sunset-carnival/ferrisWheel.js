@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Giant 12-cabin Sunset Ferris Wheel: riveted A-frame legs, brass starburst hub, double lattice rims and spokes (one
 // paintable mesh), 12 counter-levelled cabins with pendulum sway (3 instanced meshes), boarding dock, rim bulbs, and a
 // first-person scenic ride. Two cabins hang crooked until welded.
@@ -33,11 +32,11 @@ export class FerrisWheel {
     // rotating wheel
     this.wheel = new T.Group(); this.wheel.position.set(0, F.hub, 0); this.group.add(this.wheel);
     const wg = [], R = F.R, Ri = R - 0.85;
-    const circle = (r, z, n = 72) => { const p = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; p.push([Math.cos(a) * r, Math.sin(a) * r, z]); } return p; };
+    const circle = (r, z, n = 44) => { const p = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; p.push([Math.cos(a) * r, Math.sin(a) * r, z]); } return p; };
     for (const z of [-0.6, 0.6]) {
-      wg.push(sweep(circle(R, z), 0.11, 6, true), sweep(circle(Ri, z), 0.08, 5, true));
-      for (let i = 0; i < 36; i++) { const a0 = (i / 36) * Math.PI * 2, a1 = ((i + 0.5) / 36) * Math.PI * 2; wg.push(sweep([[Math.cos(a0) * R, Math.sin(a0) * R, z], [Math.cos(a1) * Ri, Math.sin(a1) * Ri, z]], 0.04, 4)); wg.push(sweep([[Math.cos(a1) * Ri, Math.sin(a1) * Ri, z], [Math.cos(a0 + Math.PI * 2 / 36) * R, Math.sin(a0 + Math.PI * 2 / 36) * R, z]], 0.04, 4)); }
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; wg.push(sweep([[Math.cos(a) * 0.5, Math.sin(a) * 0.5, z * 0.6], [Math.cos(a) * Ri, Math.sin(a) * Ri, z]], 0.07, 5)); }
+      wg.push(sweep(circle(R, z), 0.11, 5, true), sweep(circle(Ri, z), 0.08, 4, true));
+      for (let i = 0; i < 24; i++) { const a0 = (i / 24) * Math.PI * 2, a1 = ((i + 0.5) / 24) * Math.PI * 2; wg.push(sweep([[Math.cos(a0) * R, Math.sin(a0) * R, z], [Math.cos(a1) * Ri, Math.sin(a1) * Ri, z]], 0.04, 4)); wg.push(sweep([[Math.cos(a1) * Ri, Math.sin(a1) * Ri, z], [Math.cos(a0 + Math.PI * 2 / 24) * R, Math.sin(a0 + Math.PI * 2 / 24) * R, z]], 0.04, 4)); }
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; wg.push(sweep([[Math.cos(a) * 0.5, Math.sin(a) * 0.5, z * 0.6], [Math.cos(a) * Ri, Math.sin(a) * Ri, z]], 0.07, 4)); }
     }
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; wg.push(sweep([[Math.cos(a) * R, Math.sin(a) * R, -0.6], [Math.cos(a) * R, Math.sin(a) * R, 0.6]], 0.06, 5)); }
     const C = 2 * Math.PI * R;
@@ -48,7 +47,7 @@ export class FerrisWheel {
     }
     this.grid = new DirtGrid({ w: 128, h: 4 });
     this.paint = new DirtSurface(this.grid, { mode: 'paint', map: tex.rust, grime: tex.grime, grimeRepeat: 30, rough: 0.55, metal: 0.55, env: tex.env, uvScaleX: C, uvScaleY: 1.1, paintColor: '#ffb400' });
-    this.rims = new T.Mesh(mergeGeos(wg)); this.paint.attach(this.rims); this.rims.castShadow = true; this.rims.name = 'ferris-rims';
+    this.rims = new T.Mesh(mergeGeos(wg)); this.paint.attach(this.rims); this.rims.castShadow = false; this.rims.name = 'ferris-rims';
     this.wheel.add(this.rims);
     const hub = new Builder();
     hub.add('metal', lathe([[0.0, -0.75], [0.9, -0.7], [1.0, -0.5], [0.7, -0.3], [0.75, 0.3], [1.0, 0.5], [0.9, 0.7], [0.0, 0.75]], 20), M(0, 0, 0, Math.PI / 2, 0, 0), 0xd8b25a);
@@ -57,7 +56,7 @@ export class FerrisWheel {
     // cabins: hang point at the origin, body below
     const cb = new Builder();
     cb.add('body', roundBox(1.5, 0.62, 1.3, 0.2, 2), M(0, -1.89, 0), 0xffffff); // low tub: riders show head and shoulders
-    cb.add('body', lathe([[0.0, 0.42], [0.55, 0.3], [0.78, 0.1], [0.8, 0.0]], 16), M(0, -1.08, 0, 0, 0, 0, [1, 1, 0.85]), 0xffffff);
+    cb.add('body', lathe([[0.8, 0.0], [0.78, 0.1], [0.55, 0.3], [0.0, 0.42]], 16), M(0, -1.08, 0, 0, 0, 0, [1, 1, 0.85]), 0xffffff); // bottom-to-top profile: outward normals so roof shades cleanly outside and never blocks inside view
     cb.add('frame', roundBox(1.58, 0.1, 1.38, 0.04), M(0, -1.58, 0), 0xf6efe2);
     cb.add('frame', roundBox(1.58, 0.1, 1.38, 0.04), M(0, -2.18, 0), 0xf6efe2);
     cb.add('frame', new T.CylinderGeometry(0.05, 0.05, 0.75, 6), M(0, -0.4, 0), 0xd8b25a);
@@ -73,7 +72,7 @@ export class FerrisWheel {
     for (let i = 0; i < n; i++) this.cabins[0].setColorAt(i, new T.Color(cols[i % 6]));
     // one fixed sphere around the whole wheel, so the cabins are culled when the camera looks away
     const wheel = new T.Sphere(new T.Vector3(0, F.hub, 0), F.R + 1.8);
-    for (const im of this.cabins) { im.castShadow = im !== this.cabins[1]; im.boundingSphere = wheel; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
+    for (const im of this.cabins) { im.castShadow = false; im.boundingSphere = wheel; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
     this.cabins[1].renderOrder = 2;
     this.dockPos = new T.Vector3(F.x, 0, F.z + 3.4);
     this._o = new T.Object3D(); this._h = new T.Vector3(); this.rideCabin = -1;
@@ -126,7 +125,9 @@ export class FerrisWheel {
       this.cabinHinge(i, h);
       o.position.set(h.x - FERRIS.x, h.y, h.z - FERRIS.z);
       const sway = Math.sin(t * 1.3 + i * 0.7) * 0.04 * (0.4 + Math.min(1, Math.abs(this.speed) * 5));
-      this.rotZ[i] = this.tilt[i] + sway; o.rotation.set(0, 0, this.rotZ[i]); o.updateMatrix();
+      this.rotZ[i] = this.tilt[i] + sway; o.rotation.set(0, 0, this.rotZ[i]);
+      o.scale.setScalar(i === this.rideCabin ? 0 : 1); // hide the player's own cabin shell while riding so 360° scenery is 100% unobstructed
+      o.updateMatrix();
       for (const im of this.cabins) im.setMatrixAt(i, o.matrix);
     }
     for (const im of this.cabins) im.instanceMatrix.needsUpdate = true;

@@ -24,4 +24,10 @@ assert.ok(boot.includes('function warmAudio()'), 'audio warm-up is reusable and 
 assert.ok(!bootBody.includes('auFetch(') && !bootBody.includes('auRender().catch'), 'sample downloads and synthesis stay off the critical boot path');
 assert.ok(boot.includes('MODE==="play"&&setTimeout(warmAudio,1500)'), 'audio warm-up begins after the title has appeared');
 assert.ok(boot.includes('auUnlock(),warmAudio()'), 'a player tap starts audio warm-up immediately if needed');
+assert.ok(boot.includes('scales:[1,1,1]'), 'adaptive quality never downscales canvas resolution into blur');
+assert.ok(boot.includes('antialias:!0'), 'main WebGL canvas renders with antialiasing enabled');
+assert.ok(boot.includes('GFX.cpuLow'), 'CPU throttling does not downgrade canvas resolution');
+assert.ok(boot.includes('webglcontextlost') && boot.includes('webglcontextrestored'), 'WebGL context loss recovery is wired');
+assert.ok(!boot.includes('W.scene.traverse(singlePass)'), 'frame loop avoids periodic full-scene singlePass traverses');
+assert.ok(art.includes('PX:160'), 'shop, farm, incubator, and codex item icons render at crisp 160px with live 3D animation');
 console.log('performance guards ok');

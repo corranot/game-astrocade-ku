@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the 35-second Mini-Clash table. Three glowing coasters (each with a labelled bonus), the
 // rival's three cards above (one shown), your hand of four below. Tap a card, then a coaster; Duel! flips the
 // rival cards one by one, the bigger number wins the lane with a burst, two lanes win the clash. Time running
@@ -48,6 +47,7 @@ export class ClashView {
     this.c = createClash(app.s, app.rng);
     this.sel = -1;
     this.phase = 'place'; // place | reveal | end
+    this._ts = [];
     this.group = new THREE.Group();
     this.group.renderOrder = 60;
     this.st.scene.add(this.group);
@@ -114,7 +114,7 @@ export class ClashView {
     this.ui.innerHTML = iconize(`
       <div class="timer" id="tm" style="top:${timerY}px"><span class="i">⏱</span><span class="num" id="tmv">${Math.ceil(this.left)}</span></div>
       <div class="sidel foe" style="top:${foeY}px"><span class="lbl">${esc(t('foe'))}</span></div>
-      <div class="sidel you" style="top:${y(0.69)}px"><span class="lbl">${esc(t('you'))}</span></div>
+      <div class="sidel you" style="top:${Math.min(this.app.hud.ui.clientHeight - this.app.u * 168, y(0.69))}px"><span class="lbl">${esc(t('you'))}</span></div>
       ${labels}
       <div class="nums" id="nums"></div>`);
     this.tmv = this.ui.querySelector('#tmv');
@@ -128,72 +128,38 @@ export class ClashView {
     return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
   }
 
-  down(e, w) {
+  down(e) {
     if (this.phase !== 'place') return;
-    if (this.dr) this.endDrag(this.dr.lane >= 0); // a finger whose lift was lost: over a lane it lands there
     const hit = this.st.pick(e.clientX, e.clientY);
     if (!hit) return;
     if (hit.kind === 'hand') {
       this.sel = this.sel === hit.i ? -1 : hit.i;
       this.app.audio.play('sfx_flip', { vol: 0.5, rate: 1.25 });
-      this.app.haptic('light');
+      this.app.haptic('tick');
       // a card already on a lane goes back to the hand when tapped again
       const at = this.c.placed.indexOf(hit.i);
       if (at >= 0 && this.sel === -1) {
         this.c.placed[at] = null;
         this.c.order = this.c.order.filter((x) => x !== hit.i);
       }
-      // the same press can carry the card straight onto a lane
-      if (at < 0 && w) this.dr = { i: hit.i, w0: w, w, moved: false, lane: -1, at: 0 };
     } else if (hit.kind === 'lane') {
       let h = this.sel;
       if (h < 0) h = [0, 1, 2, 3].find((i) => !this.c.placed.includes(i));
       if (h == null || h < 0) return;
-      this.placeAt(h, hit.l);
-    }
-    this.syncGo();
-  }
-  /** Puts hand card h on lane l (whatever sat there goes back to the hand) with the slam. */
-  placeAt(h, l) {
-    if (this.c.placed[l] != null && this.c.placed[l] !== h) this.c.placed[l] = null; // swap out whatever sat there
-    place(this.c, h, l);
-    this.sel = -1;
-    this.hand[h].slam = { t: 0, l, hit: false };
-    this.app.audio.play('sfx_whoosh', { vol: 0.35, rate: 1.4 });
-  }
-  /** The lane whose coaster is under world point w, or -1. */
-  laneAt(w) {
-    const r = this.app.cfg.clash.cardWidth * 0.8;
-    return this.lanes.findIndex((m) => Math.abs(w.x - m.home.x) < r && Math.abs(w.y - m.home.y) < r * 1.3);
-  }
-  move(e, w) {
-    const d = this.dr;
-    if (!d || !w) return;
-    if (!d.moved && Math.hypot(w.x - d.w0.x, w.y - d.w0.y) < 12) return;
-    d.moved = true;
-    d.w = w;
-    const l = this.laneAt(w);
-    if (l !== d.lane) {
-      d.lane = l;
-      d.at = performance.now();
-      if (l >= 0) {
-        this.lanes[l].flash = 1;
-        this.app.audio.tick(990);
-        this.app.haptic('light');
+      if (this.c.placed[hit.l] != null && this.c.placed[hit.l] !== h) {
+        // swap out whatever sat there
+        this.c.placed[hit.l] = null;
       }
+      place(this.c, h, hit.l);
+      this.sel = -1;
+      const hc = this.hand[h];
+      hc.slam = { t: 0, l: hit.l, hit: false };
+      this.app.audio.play('sfx_whoosh', { vol: 0.35, rate: 1.4 });
     }
-  }
-  up() {
-    if (this.dr) this.endDrag(true);
-  }
-  /** Ends a card drag: let go over a lane, it lands there; anywhere else it stays picked in the hand. */
-  endDrag(drop) {
-    const d = this.dr;
-    this.dr = null;
-    if (!d || !d.moved) return;
-    if (drop && d.lane >= 0) this.placeAt(d.i, d.lane);
     this.syncGo();
   }
+  move() {}
+  up() {}
 
   /** The moment a slammed card lands on its coaster. */
   slamHit(l) {
@@ -209,7 +175,7 @@ export class ClashView {
       this.st.fx.emit({ x: p.x + dir * 30, y: p.y - 70, z: 40, vx: dir * (140 + Math.random() * 160), vy: 20 + Math.random() * 50, life: 0.45, size: 26 + Math.random() * 14, color: [1, 0.9, 0.95], drag: 0.86, grav: 0 });
     }
     this.app.audio.play('sfx_tap', { vol: 0.9, rate: 0.7 });
-    this.app.haptic('medium');
+    this.app.haptic('tap');
   }
 
   /** A big power number that pops over a card and floats away. */
@@ -241,26 +207,27 @@ export class ClashView {
     this.app.audio.play('sfx_whoosh', { vol: 0.6 });
     const nums = this.ui.querySelector('#nums');
     const STEP = 950;
+    const later = (fn, ms) => { const id = setTimeout(fn, ms); this._ts.push(id); };
     this.res.lanes.forEach((r, l) => {
-      setTimeout(() => {
+      later(() => {
         if (this.phase === 'end') return;
         const foe = this.foe[l];
         if (!foe.faceUp) foe.flip(true);
         this.app.audio.play('sfx_flip', { vol: 0.8 });
         const p = this.lanes[l].home;
         const mine = this.hand[this.c.placed[l]];
-        setTimeout(() => {
+        later(() => {
           if (this.phase === 'end') return;
           this.popNum(mine, r.me, r.win ? 'w' : 'l');
           this.popNum(foe, r.foe, r.win ? 'l' : 'w');
           this.app.audio.play('sfx_tap', { vol: 0.6, rate: 1.3 });
         }, 280);
-        setTimeout(() => {
+        later(() => {
           if (this.phase === 'end') return;
           mine.lunge = 0;
           foe.lunge = 0;
         }, 460);
-        setTimeout(() => {
+        later(() => {
           if (this.phase === 'end') return;
           // the score takes the lane label's place under the cards, never on top of them
           const cw = this.app.cfg.clash.cardWidth;
@@ -282,7 +249,7 @@ export class ClashView {
         }, 640);
       }, 300 + l * STEP);
     });
-    setTimeout(() => this.end(), 300 + 3 * STEP + 500);
+    later(() => this.end(), 300 + 3 * STEP + 500);
   }
 
   end() {
@@ -301,8 +268,6 @@ export class ClashView {
 
   update(dt) {
     this.time += dt;
-    // a card held still over a lane for a moment lands by itself (a phone that loses the lift still places it)
-    if (this.dr && (this.phase !== 'place' || (this.dr.lane >= 0 && performance.now() - this.dr.at > this.app.cfg.dragDwellMs))) this.endDrag(this.phase === 'place');
     if (this.phase === 'place') {
       this.left -= dt;
       if (this.tmv) {
@@ -341,10 +306,9 @@ export class ClashView {
     });
     this.hand.forEach((c, i) => {
       const lane = this.c.placed.indexOf(i);
-      const held = this.dr && this.dr.moved && this.dr.i === i; // a dragged card rides the finger
-      const target = held ? this.dr.w : lane >= 0 ? { x: this.lanes[lane].home.x, y: this.lanes[lane].home.y } : { x: c.home.x, y: c.home.y + (this.sel === i ? 40 : 0) };
-      c.at.x += (target.x - c.at.x) * Math.min(1, dt * (held ? 30 : 12));
-      c.at.y += (target.y - c.at.y) * Math.min(1, dt * (held ? 30 : 12));
+      const target = lane >= 0 ? { x: this.lanes[lane].home.x, y: this.lanes[lane].home.y } : { x: c.home.x, y: c.home.y + (this.sel === i ? 40 : 0) };
+      c.at.x += (target.x - c.at.x) * Math.min(1, dt * 12);
+      c.at.y += (target.y - c.at.y) * Math.min(1, dt * 12);
       c.pop = Math.max(0, (c.pop || 0) - dt * 2);
       // slam: lift and lean back for 0.14 s, then drive down onto the coaster, squash, settle
       let lift = this.sel === i ? 0.35 : 0, sS = 1, sq = 0;
@@ -401,6 +365,8 @@ export class ClashView {
 
   dispose() {
     this.phase = 'end';
+    (this._ts || []).forEach((id) => clearTimeout(id));
+    this._ts = [];
     this.lanes.forEach((m) => {
       this.st.removePick(m);
       m.material.map.dispose();

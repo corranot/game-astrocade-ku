@@ -1,9 +1,8 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Living environment layer: rippling pennant bunting (one InstancedMesh + one line batch), swaying cypress and palm
 // trees with marigold beds (vertex-shader sway, one mesh per material), 140 drifting motes (dust when derelict,
 // iridescent bubbles when revived) and circling gulls by day. Everything here is decoration: no gameplay state.
 
-import { Builder, M, lathe } from './staticMerge.js';
+import { Builder, M, lathe, sweep, palmFrond } from './staticMerge.js';
 
 const GARLANDS = [
   [[-6, 4.3, 10], [6, 4.3, 10], 0.54], [[-6, 4.3, 4], [6, 4.3, 4], 0.54], [[-6, 4.3, 15], [-4.6, 5.1, 13.6], 0.18],
@@ -40,13 +39,25 @@ export class Ambient {
     for (const [x, z, k] of trees) {
       const s = 0.9 + ((x * 7 + z * 3) % 3 + 3) % 3 * 0.12;
       if (k === 'c') {
-        tb.add('bark', lathe([[0.16, 0], [0.12, 0.8], [0.0, 0.85]], 6), M(x, 0, z, 0, 0, 0, s), 0x6a4a32);
-        tb.add('bark', lathe([[0.0, 0.5], [0.62, 1.2], [0.72, 2.2], [0.55, 3.6], [0.3, 4.6], [0.0, 5.3]], 9), M(x, 0, z, 0, 0, 0, s), 0x3f7a3a);
+        // flared trunk + 4 sculpted Mediterranean cypress foliage tiers with warm-to-fresh green shading
+        tb.add('bark', lathe([[0.22, 0], [0.15, 0.35], [0.12, 1.1], [0.0, 1.2]], 7), M(x, 0, z, 0, 0, 0, s), 0x6a4a32);
+        tb.add('bark', lathe([[0.0, 0.85], [0.68, 1.35], [0.52, 2.25], [0.0, 2.5]], 10), M(x, 0, z, 0, 0, 0, s), 0x2f6b32);
+        tb.add('bark', lathe([[0.0, 1.85], [0.64, 2.35], [0.46, 3.25], [0.0, 3.5]], 10), M(x, 0, z, 0, 0.4, 0, s), 0x3b7f3a);
+        tb.add('bark', lathe([[0.0, 2.9], [0.52, 3.35], [0.32, 4.25], [0.0, 4.5]], 10), M(x, 0, z, 0, 0.8, 0, s), 0x479142);
+        tb.add('bark', lathe([[0.0, 3.9], [0.34, 4.3], [0.14, 4.95], [0.0, 5.45]], 9), M(x, 0, z, 0, 1.2, 0, s), 0x52a04a);
       } else {
-        const tp = []; for (let i = 0; i <= 8; i++) tp.push([0.15 - i * 0.01, i * 0.55]);
-        tb.add('bark', lathe(tp, 7), M(x, 0, z, 0, 0, 0.08, s), 0x8a6a48);
-        for (let f = 0; f < 7; f++) { const a = f / 7 * Math.PI * 2; tb.add('bark', new T.ConeGeometry(0.35, 2.4, 4, 1), M(x + Math.cos(a) * 1.0 * s + 0.36, 4.45 * s, z + Math.sin(a) * 1.0 * s, Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25, [1, 1, 0.25]), 0x4f9a42); }
-        for (let c = 0; c < 3; c++) tb.add('bark', new T.SphereGeometry(0.12, 6, 5), M(x + 0.36 + Math.cos(c * 2.1) * 0.15, 4.3 * s, z + Math.sin(c * 2.1) * 0.15), 0x7a5a2a);
+        // naturally leaning curved trunk + coconuts + 9 smooth arched V-creased palm fronds anchored directly to trunk apex
+        const leanA = ((x * 0.7 + z * 0.5) % (Math.PI * 2)), lx = Math.cos(leanA), lz = Math.sin(leanA);
+        const pts = [];
+        for (let i = 0; i <= 8; i++) { const u = i / 8, curve = Math.sin(u * 1.15) * 0.44 * s; pts.push([x + lx * curve, u * 4.35 * s, z + lz * curve]); }
+        tb.add('bark', sweep(pts, (i) => (0.21 - (i / 8) * 0.09) * s, 8), null, 0x8a6544);
+        const top = pts[pts.length - 1];
+        for (let c = 0; c < 3; c++) { const ca = c * 2.1 + leanA; tb.add('bark', new T.SphereGeometry(0.13 * s, 7, 6), M(top[0] + Math.cos(ca) * 0.16 * s, top[1] - 0.15 * s, top[2] + Math.sin(ca) * 0.16 * s), 0x624222); }
+        const lowFrond = palmFrond(2.15 * s, 0.42 * s, 0.62 * s, 1.18 * s, 6);
+        const hiFrond = palmFrond(1.68 * s, 0.34 * s, 0.86 * s, 0.72 * s, 5);
+        for (let f = 0; f < 5; f++) { const a = leanA + (f / 5) * Math.PI * 2; tb.add('bark', lowFrond, M(top[0], top[1] - 0.04 * s, top[2], 0, -a, 0), 0x3f8c38); }
+        for (let f = 0; f < 4; f++) { const a = leanA + ((f + 0.5) / 4) * Math.PI * 2; tb.add('bark', hiFrond, M(top[0], top[1] + 0.04 * s, top[2], 0, -a, 0), 0x55a846); }
+        lowFrond.dispose(); hiFrond.dispose();
       }
     }
     for (const [x, z] of [[-6.6, 14.6], [6.6, 14.6], [-10.5, 14.6], [10.5, 14.6]]) {
@@ -58,27 +69,16 @@ export class Ambient {
       const m = base.clone(); m.onBeforeCompile = (sh) => {
         sh.uniforms.uSway = this.sway;
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>
-{ float h = max(0.0, position.y - 0.6); vec4 wp = modelMatrix * vec4(position, 1.0);
-  transformed.x += sin(uSway * 1.1 + wp.x * 0.7 + wp.z * 0.3) * 0.022 * h * h * 0.5;
-  transformed.z += sin(uSway * 1.7 + wp.z * 0.6) * 0.016 * h * h * 0.5; }`);
+{ float h = min(4.6, max(0.0, position.y - 0.6)); vec4 wp = modelMatrix * vec4(position, 1.0);
+  transformed.x += sin(uSway * 1.1 + wp.x * 0.14 + wp.z * 0.10) * 0.011 * h * h * 0.5;
+  transformed.z += sin(uSway * 1.5 + wp.z * 0.12) * 0.008 * h * h * 0.5; }`);
       }; m.customProgramCacheKey = () => 'sway'; return m;
     };
     this.barkMat = swayMat(mats.matte);
-    this.trees = tb.finish({ bark: this.barkMat }); // trunks, crowns and flowerbeds: one swaying draw
-    // the shadow sways with the crowns: a depth material with the same vertex sway
-    const dm = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), sway = this.sway;
-    dm.onBeforeCompile = (sh) => {
-      sh.uniforms.uSway = sway;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uSway;').replace('#include <begin_vertex>', `#include <begin_vertex>
-{ float h = max(0.0, position.y - 0.6); vec4 wp = modelMatrix * vec4(position, 1.0);
-  transformed.x += sin(uSway * 1.1 + wp.x * 0.7 + wp.z * 0.3) * 0.022 * h * h * 0.5;
-  transformed.z += sin(uSway * 1.7 + wp.z * 0.6) * 0.016 * h * h * 0.5; }`);
-    };
-    dm.customProgramCacheKey = () => 'sway-depth';
-    this.trees.traverse((o) => { if (o.isMesh) o.customDepthMaterial = dm; });
+    this.trees = tb.finish({ bark: this.barkMat }, { cast: false }); // perimeter trees skip shadow pass (no custom depth shader overhead)
     scene.add(this.trees);
-    // --- motes / bubbles
-    const N = 140; this.mN = N; this.mp = new Float32Array(N * 3); this.mc = new Float32Array(N * 3); this.mv = new Float32Array(N * 3);
+    // --- motes / bubbles (compact 72-mote cloud)
+    const N = 72; this.mN = N; this.mp = new Float32Array(N * 3); this.mc = new Float32Array(N * 3); this.mv = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { this.mp[i * 3] = (Math.random() - 0.5) * 30; this.mp[i * 3 + 1] = Math.random() * 7; this.mp[i * 3 + 2] = (Math.random() - 0.5) * 28; this.mv[i * 3] = Math.random() * 6.28; }
     const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(this.mp, 3).setUsage(T.DynamicDrawUsage)); mg.setAttribute('color', new T.BufferAttribute(this.mc, 3));
     this.motes = new T.Points(mg, new T.PointsMaterial({ map: tex.glow, size: 0.16, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, opacity: 0.8 }));

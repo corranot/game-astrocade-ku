@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: short camera beats for key moments (rare pull, tier up, level up, sale, chest, VIP, duel win).
 // A beat eases the camera onto a point, adds letterbox bars and a vignette, a hit-stop or slow motion, then eases
 // back. Beats run one at a time through a priority queue with a cooldown so the core loop never feels interrupted,

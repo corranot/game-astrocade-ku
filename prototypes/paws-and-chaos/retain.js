@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 /**
  * Small goals and gifts that keep a play going: a gift box that fills while the kitten plays, two little tasks that
  * always have a next one, and a seven-day gift. Pure rules: R is game_config.json's "retain", r is the save's

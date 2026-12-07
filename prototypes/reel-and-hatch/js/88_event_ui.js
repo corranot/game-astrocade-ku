@@ -3,7 +3,7 @@ import { LG, S, TN, TX, fitTx, saveSoon } from "./00_core.js";
 import { BIOMES, RAR, rar } from "./05_data.js";
 import { FESTIVAL_START_MS, festivalActive, festivalDaysLeft } from "./event_rules.js";
 
-let badge = null, offer = null, hideTimer = 0, lastBadgeText = "";
+let badge = null, offer = null, hideTimer = 0, lastBadgeText = "", lastFestTick = -1e9, lastFestPhase = "";
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 export function festivalEnsureStart() {
@@ -28,6 +28,9 @@ export function festivalUiInit() {
 }
 
 export function festivalUiUpdate(phase = "play") {
+  const nowPerf = performance.now();
+  if (badge && phase === lastFestPhase && nowPerf - lastFestTick < 500) return;
+  lastFestTick = nowPerf; lastFestPhase = phase;
   if (!badge) festivalUiInit();
   if (!badge) return;
   festivalEnsureStart();
@@ -84,6 +87,38 @@ function drawCard(canvas, creature, sea) {
   ctx.font = "16px sans-serif"; ctx.fillStyle = "#d9edff"; ctx.fillText(`${TX("Sea {n}", { n: sea })} · ${BIOMES[sea - 1]?.name || ""} · ${rar(creature.rarity).name}`, 240, 281, 450);
 }
 
+function drawShareCard(creature, sea) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  const w = canvas.width = 720, h = canvas.height = 1080, color = creature.colour || rar(creature.rarity).colour;
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#071a3c"); bg.addColorStop(.52, "#1f326b"); bg.addColorStop(1, "#5c257d");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  const glow = ctx.createRadialGradient(360, 440, 24, 360, 440, 320);
+  glow.addColorStop(0, color + "ee"); glow.addColorStop(.48, color + "55"); glow.addColorStop(1, "#ffffff00");
+  ctx.fillStyle = glow; ctx.fillRect(0, 80, w, 740);
+  for (let i = 0; i < 48; i++) {
+    const x = (i * 197 + 43) % w, y = (i * 131 + 29) % 880;
+    ctx.fillStyle = i % 3 ? "#ffffff99" : "#fff0a8";
+    ctx.beginPath(); ctx.arc(x, y, i % 5 === 0 ? 4 : 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  const g = ctx.createRadialGradient(360, 440, 14, 360, 440, 190);
+  g.addColorStop(0, "#ffffff"); g.addColorStop(.32, color); g.addColorStop(1, color + "00");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(360, 440, 195, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.translate(360, 440); ctx.fillStyle = color; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.ellipse(0, 0, 130, 106, -.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff"; for (const x of [-44, 44]) { ctx.beginPath(); ctx.ellipse(x, -12, 24, 31, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = "#102142"; for (const x of [-39, 49]) { ctx.beginPath(); ctx.arc(x, -7, 10, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+  ctx.textAlign = "center"; ctx.direction = document.documentElement.lang === "ar" ? "rtl" : "ltr";
+  ctx.font = "bold 40px sans-serif"; ctx.fillStyle = "#ffe88c"; ctx.fillText(TX("RARE HATCH!"), 360, 150, 620);
+  ctx.font = "bold 54px sans-serif"; ctx.fillStyle = "#fff"; ctx.fillText(creature.name, 360, 740, 640);
+  ctx.font = "bold 32px sans-serif"; ctx.fillStyle = "#d9edff";
+  ctx.fillText(`${TX("Sea {n}", { n: sea })} · ${BIOMES[sea - 1]?.name || ""} · ${rar(creature.rarity).name}`, 360, 810, 640);
+  return canvas;
+}
+
 export function hideRareShare() { if (!offer) return; offer.hidden = true; clearTimeout(hideTimer); }
 export function shareRareCatch(creature, sea = creature?.biome || 1) {
   if (!creature) return;
@@ -99,7 +134,13 @@ export function shareRareCatch(creature, sea = creature?.biome || 1) {
     const btn = e.currentTarget; btn.disabled = true;
     try {
       if (!window.lib?.share) throw new Error("Share unavailable");
-      await window.lib.share({ title: TX("Reel & Hatch — {name}", { name: creature.name }), text: TX("I hatched {name} in {sea}!", { name: creature.name, sea: BIOMES[sea - 1]?.name || "Crystal Reef" }) });
+      const shareSea = Math.max(1, Math.min(BIOMES.length, sea | 0));
+      const shareImg = drawShareCard(creature, shareSea);
+      await window.lib.share({
+        image: shareImg,
+        title: TX("Fish an Egg! — {name}", { name: creature.name }).slice(0, 48),
+        text: TX("I hatched {name} in {sea}!", { name: creature.name, sea: BIOMES[shareSea - 1]?.name || "Crystal Reef" }).slice(0, 140),
+      });
       hideRareShare();
     } catch { btn.textContent = TX("Share unavailable"); setTimeout(() => { if (btn.isConnected) btn.disabled = false; }, 900); }
   });

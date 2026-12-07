@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: host entry and the game director. A cozy first-person card shop: rip packs, sell to visitors
 // at the window with a 3-icon haggle, polish cards up six visual tiers, fill the album, show off on three stands,
 // duel in a 35 s Mini-Clash, and come back for the Prism Box and the 7-day VIP week.
@@ -10,7 +9,7 @@ import { Hud, img, esc, fmt } from './LayeredHud.js';
 import { ico } from './HoloIcons.js';
 import { AsmrAudio } from './AsmrAudioEngine.js';
 import { Cinematics } from './CinematicBeats.js';
-import { Card25D } from './Card25DEntity.js';
+import { Card25D, clearCardCaches } from './Card25DEntity.js';
 import { Visitor, VISITORS, bubbleHtml } from './CustomerCounter.js';
 import { PackOpening } from './PackRipSystem.js';
 import { PolishBench } from './PolishBenchSystem.js';
@@ -18,7 +17,7 @@ import { AlbumView, InspectView } from './AlbumView.js';
 import { ClashView } from './ClashView.js';
 import { clashReward } from './MiniClashEngine.js';
 import { drawPoster } from './PhotoShareStudio.js';
-import { texture, assetUrl } from './AssetBank.js';
+import { texture, assetUrl, clearTextureCache } from './AssetBank.js';
 import { CARDS, SERIES, RARITY_COLOR, MAX_TIER } from './CardCatalog.js';
 import * as P from './ProgressionStore.js';
 
@@ -33,7 +32,6 @@ const DEFAULT_CFG = {
   economy: { priceMult: 1, packMult: 1, visitorGap: 1.6, clashChance: 0.22 },
   audio: { music: 0.42, sfx: 0.8 },
   cooldown: 3.5,
-  dragDwellMs: 450, // a dragged card held over its drop place this long drops itself
   help: { popMs: 6000, handMs: 12000, spotMs: 22000, afterSkipMs: 1200 }, // stuck help steps (ms with no touch)
 };
 const DECOR = [ // fx: fraction of the visible frame, or bx: of the painting; fy: of the painting (counter edge 0.56, sill 0.47)
@@ -57,6 +55,8 @@ class HoloPopShop {
     this.edit = mode === 'edit';
     this.destroyed = false;
     this.offs = [];
+    this._timers = new Set();
+    this._shopGoalKey = '';
     this.rng = Math.random;
     // any press resets the stuck help; the first press in a pack after a tutorial Skip ends the early hand
     const touch = () => { this.lastTouch = performance.now(); if (this.mode === 'pack') this.helpUsed = true; };
@@ -86,16 +86,68 @@ class HoloPopShop {
     this.onHide = () => {
       if (document.hidden) this.save(true);
     };
+    this.onPageHide = () => this.flush(true);
     document.addEventListener('visibilitychange', this.onHide);
+    window.addEventListener('pagehide', this.onPageHide);
+    this.ctxLost = false;
+    this.bindContextEvents();
     this.onResize = () => this.resize();
     window.addEventListener('resize', this.onResize);
     this.resize();
     this.buildChrome();
     this.title();
     this.loadSave();
-    this.last = performance.now();
-    this.raf = requestAnimationFrame((n) => this.frame(n));
+    const startLoop = () => {
+      if (this.destroyed || this.raf) return;
+      this.last = performance.now();
+      this.raf = requestAnimationFrame((n) => this.frame(n));
+    };
+    const r = this.stage.r;
+    const ca = r.compileAsync ? r.compileAsync(this.stage.scene, this.stage.cam).catch(() => {}) : null;
+    if (ca) Promise.race([ca, new Promise((k) => setTimeout(k, 900))]).then(startLoop);
+    else startLoop();
     window.__started = true;
+  }
+
+  _later(fn, ms) {
+    if (this.destroyed) return 0;
+    const id = setTimeout(() => { this._timers.delete(id); if (!this.destroyed) fn(); }, ms);
+    this._timers.add(id);
+    return id;
+  }
+
+  bindContextEvents() {
+    const cv = this.root.querySelector('#cv');
+    const onLost = (e) => {
+      e.preventDefault();
+      this.ctxLost = true;
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+      this.audio.stopRub();
+      if (this.root.querySelector('#ctx-lost')) return;
+      const el = document.createElement('div');
+      el.id = 'ctx-lost';
+      el.innerHTML = `<button aria-label="resume">&#8635;</button><div class="lbl">${esc(t('loading'))}</div>`;
+      this.root.appendChild(el);
+      this.hud.tap(el.querySelector('button'), () => {
+        if (window.run) window.run(this.edit ? 'edit' : 'play');
+      });
+    };
+    const onRestored = () => {
+      this.ctxLost = false;
+      const el = this.root.querySelector('#ctx-lost');
+      if (el) el.remove();
+      if (!this.destroyed && !this.raf) {
+        this.last = performance.now();
+        this.raf = requestAnimationFrame((n) => this.frame(n));
+      }
+    };
+    cv.addEventListener('webglcontextlost', onLost, false);
+    cv.addEventListener('webglcontextrestored', onRestored, false);
+    this.offs.push(() => {
+      cv.removeEventListener('webglcontextlost', onLost, false);
+      cv.removeEventListener('webglcontextrestored', onRestored, false);
+    });
   }
 
   haptic(k) {
@@ -121,12 +173,16 @@ class HoloPopShop {
       }
       if (this.destroyed) return;
       if (!ok) {
+        if (!this.loaded) {
+          this.loaded = true;
+          this.titleReady(); // never trap players on the title screen if cloud read hiccups; retry keeps running safely
+        }
         this.saveRetry = setTimeout(read, 5000);
         return;
       }
       this.readDone = true;
-      if (raw && typeof raw === 'object' && raw.v === P.SAVE_VERSION && this.mode === 'title') {
-        this.s = P.normalizeState(raw);
+      if (raw && typeof raw === 'object' && raw.v === P.SAVE_VERSION) {
+        this.s = this.mode === 'title' ? P.normalizeState(raw) : P.mergeLateSave(this.s, raw);
         this.audio.setMuted(!!this.s.mute);
         this.syncStands(true);
         this.syncDecor(true);
@@ -139,6 +195,13 @@ class HoloPopShop {
       this.loaded = true;
       this.titleReady();
     };
+    // non-blocking 650ms grace window: never trap the player on the title screen if cloud save is slow (mergeLateSave handles late arrivals)
+    this.saveGraceT = setTimeout(() => {
+      if (!this.loaded && !this.destroyed) {
+        this.loaded = true;
+        this.titleReady();
+      }
+    }, 650);
     read();
   }
   save(now) {
@@ -151,7 +214,7 @@ class HoloPopShop {
     if (now) this.flush();
     else this.saveT = setTimeout(() => this.flush(), 400);
   }
-  flush() {
+  flush(immediate = false) {
     if (this.edit || !this.readDone) return;
     this.s.lastSeen = Date.now();
     const snap = JSON.parse(JSON.stringify(this.s));
@@ -160,18 +223,27 @@ class HoloPopShop {
         if (hasLib() && lib.saveUserGameState) await lib.saveUserGameState(snap);
       } catch (e) { /* guest or offline */ }
     });
-    this.submitScore();
+    this.submitScore(immediate);
   }
-  submitScore() {
+  submitScore(immediate = false) {
     const p = P.collectorPower(this.s);
-    if (p <= this.s.best || this.edit) return;
-    this.s.best = p;
-    clearTimeout(this.lbT);
-    this.lbT = setTimeout(() => {
+    if (this.edit) return;
+    const send = () => {
+      this._lbPending = false;
       try {
-        if (hasLib() && lib.addPlayerScoreToLeaderboard) Promise.resolve(lib.addPlayerScoreToLeaderboard(this.s.best)).catch(() => {});
+        if (hasLib() && lib.addPlayerScoreToLeaderboard && this.s.best > 0) Promise.resolve(lib.addPlayerScoreToLeaderboard(this.s.best)).catch(() => {});
       } catch (e) { /* guest */ }
-    }, 1500);
+    };
+    if (p > this.s.best) {
+      this.s.best = p;
+      this._lbPending = true;
+      clearTimeout(this.lbT);
+      if (immediate) { send(); return; }
+      this.lbT = setTimeout(send, 1500);
+    } else if (immediate && this._lbPending) {
+      clearTimeout(this.lbT);
+      send();
+    }
   }
 
   // ---------- layout
@@ -374,16 +446,17 @@ class HoloPopShop {
       return c;
     });
     this.titleEl = this.hud.add(`<div class="title">
-      <div class="logo"><div class="a">HoloPop</div><div class="b">Card Shop</div></div>
+      <div class="logo"><div class="a">Card Shop</div><div class="b">Simulator</div></div>
       <div class="feats">${[['🎁', 'tab_packs'], ['🤝', 'h_sell'], ['✨', 'tab_polish'], ['⚔️', 'duel']].map(([i, k]) => `<div class="feat"><span class="i">${i}</span><span class="lbl">${esc(t(k))}</span></div>`).join('')}</div>
       <div class="load" id="ld"><b></b></div>
       <button class="play" id="play" hidden><span>▶</span><span class="lbl">${esc(t('play'))}</span></button>
       <div class="loadt" id="ldt"><span class="lbl">${esc(t('loading'))}</span></div>
     </div>`);
     this.hud.tap(this.titleEl.querySelector('#play'), () => this.start());
-    // the play button needs the first three card arts and the shop painting in, or a short timeout
+    // fast 0-10s boot: only wait on the backdrop + foil pack (or 2.2s hard cap) so Play unlocks immediately; title cards stream in parallel
     let n = 0;
-    const need = ['bg_shop2', 'c_toast_pup', 'c_honey_bear', 'c_volt_raptor', 'foil_pack']; // the first pack's cards stream in while it is ripped
+    const bgMax = this.stage.dpr <= 1 ? 1024 : 1400;
+    const need = ['bg_shop2', 'foil_pack'];
     need.forEach((k) => texture(k, () => {
       n++;
       const b = this.titleEl && this.titleEl.querySelector('#ld b');
@@ -392,14 +465,17 @@ class HoloPopShop {
         this.artReady = true;
         this.titleReady();
       }
-    }, k === 'bg_shop2' ? 1400 : k === 'foil_pack' ? 768 : 512));
-    setTimeout(() => {
+    }, k === 'bg_shop2' ? bgMax : 640, true));
+    this.titleT = setTimeout(() => {
+      if (this.destroyed) return;
       this.artReady = true;
       this.titleReady();
-    }, 6000);
+    }, 2200);
   }
   titleReady() {
     if (!this.artReady || !this.loaded || !this.titleEl || this.mode !== 'title') return;
+    clearTimeout(this.titleT);
+    clearTimeout(this.saveGraceT);
     this.titleEl.querySelector('#ld').hidden = true;
     this.titleEl.querySelector('#ldt').hidden = true;
     this.titleEl.querySelector('#play').hidden = false;
@@ -407,8 +483,8 @@ class HoloPopShop {
       this.loadDone = true;
       try { window.__load && window.__load.done && window.__load.done(); } catch (e) { /* load timing hook only */ }
     }
-    // warm the rest of the series-1 art in the background
-    CARDS.slice(0, 6).forEach((c) => texture(c.art));
+    // warm the exact 3 unique cards of the scripted Welcome Pack first so Pack #1 reveals with zero pop-in
+    ['c_pudding_slime', 'c_toast_pup', 'c_acorn_fox'].forEach((k) => texture(k, null, 512, true));
   }
   start() {
     if (this.mode !== 'title') return;
@@ -440,6 +516,7 @@ class HoloPopShop {
     if (this.mode === 'pack' && mode !== 'pack' && this.view && this.view.phase !== 'done') return; // finish the pack first
     if (this.mode === 'clash' && this.view && this.view.phase !== 'end') return;
     this.hud.closeSheet(true);
+    if (this.view && this.view._lifted) { this.view.lift(-this.view._lifted); this.view._lifted = 0; }
     if (this.view) this.view.dispose();
     if (this.inspectView) {
       this.inspectView.dispose();
@@ -586,11 +663,15 @@ class HoloPopShop {
     this.holdCard(can ? this.cu.want : -1);
   }
   placeBubble(el, sp) {
-    const W = this.ui.clientWidth;
-    const bw = el.offsetWidth || this.u * 124;
+    const W = this.ui.clientWidth, H = this.ui.clientHeight, u = this.u;
+    const bw = el.offsetWidth || u * 96, bh = el.offsetHeight || u * 136;
     const tools = this.ui.querySelector('#side-r').getBoundingClientRect();
-    const top = Math.max(sp.y - this.u * 40, tools.bottom - this.ui.getBoundingClientRect().top + this.u * 8);
-    el.style.left = `${W - bw - this.u * 8}px`; // pinned to the right margin, clear of the stands
+    const uiRect = this.ui.getBoundingClientRect();
+    const minTop = (tools.bottom ? tools.bottom - uiRect.top : u * 100) + u * 8;
+    const maxTop = H - u * 156 - bh;
+    const rawTop = sp.y - u * 40;
+    const top = maxTop >= minTop ? Math.max(minTop, Math.min(maxTop, rawTop)) : Math.max(u * 92, Math.min(H - u * 144 - bh, rawTop));
+    el.style.left = `${Math.max(u * 8, W - bw - u * 8)}px`; // pinned cleanly to the right margin inside frame
     el.style.top = `${top}px`;
   }
 
@@ -641,8 +722,8 @@ class HoloPopShop {
     [...this.hud.L.querySelectorAll('.bubble,.haggle,.duel')].forEach((e) => e.remove());
     this.visitor.happy();
     const a = this.stage.toScreen(this.visitor.anchor().x, this.visitor.anchor().y);
-    this.hud.float(`+${res.coins} ${img('icon_coin', 'fi')}`, a.x, a.y, '#ffe28a');
-    if (res.tip) setTimeout(() => this.hud.float(`${esc(t('tip', { n: res.tip }))}`, a.x, a.y + 30, '#9effc8'), 250);
+    this.hud.float(`+${fmt(res.coins)} ${img('icon_coin', 'fi')}`, a.x, a.y, '#ffe28a');
+    if (res.tip) this._later(() => this.hud.float(`${esc(t('tip', { n: fmt(res.tip) }))}`, a.x, a.y + 30, '#9effc8'), 250);
     this.audio.play('sfx_coins', { vol: 0.9 });
     this.haptic('success');
     const hp = this.heldHome();
@@ -653,7 +734,7 @@ class HoloPopShop {
     } else this.hud.toast(t('sold'));
     this.handleLevels(res.levels);
     this.save();
-    setTimeout(() => this.visitor.leave(() => (this.visitorWait = this.cfg.economy.visitorGap)), 700);
+    this._later(() => this.visitor.leave(() => (this.visitorWait = this.cfg.economy.visitorGap)), 700);
     this.syncCounts();
   }
   doRaise() {
@@ -664,9 +745,9 @@ class HoloPopShop {
     if (r === 'up') {
       this.visitor.happy();
       this.audio.play('sfx_coins', { vol: 0.5, rate: 1.3 });
-      this.hud.toast(t('raise_up', { n: cu.offer }), '#9effc8');
+      this.hud.toast(t('raise_up', { n: fmt(cu.offer) }), '#9effc8');
       if (off) {
-        off.textContent = cu.offer;
+        off.textContent = fmt(cu.offer);
         off.animate([{ transform: 'scale(1.6)', color: '#1f9e5a' }, { transform: 'scale(1)' }], { duration: 400 });
       }
     } else {
@@ -700,20 +781,20 @@ class HoloPopShop {
     // every gift is listed on the sheet (the pack itself is saved as owed, so closing the app never loses it)
     const parts = this.rewardParts(r);
     if (r.decor != null) this.syncDecor(false);
-    setTimeout(() => {
+    this._later(() => {
       this.syncStands();
       this.rewardSheet(t('vip_title'), parts, r.pack != null ? () => this.openFreePack(r.pack) : null, P.VIP[r.day].who);
     }, 900);
     this.cu = null;
     this.save();
     this.syncCounts();
-    setTimeout(() => this.visitor.leave(() => (this.visitorWait = this.cfg.economy.visitorGap)), 1600);
+    this._later(() => this.visitor.leave(() => (this.visitorWait = this.cfg.economy.visitorGap)), 1600);
   }
   /** Short labelled lines for a reward: coins, starflakes, a pack, a card and its tier, a decor piece. */
   rewardParts(r) {
     const parts = [];
-    if (r.coins) parts.push(`${img('icon_coin', 'fi')} +${r.coins}`);
-    if (r.flakes) parts.push(`${img('icon_flake', 'fi')} ${esc('+' + t('r_flakes', { n: r.flakes }))}`);
+    if (r.coins) parts.push(`${img('icon_coin', 'fi')} +${fmt(r.coins)}`);
+    if (r.flakes) parts.push(`${img('icon_flake', 'fi')} ${esc('+' + t('r_flakes', { n: fmt(r.flakes) }))}`);
     if (r.pack != null && r.pack >= 0) parts.push(`${img('foil_pack', 'fi')} ${esc(t('r_pack', { s: t('s_' + SERIES[r.pack].key) }))}`);
     if (r.card != null) parts.push(`${img(CARDS[r.card].art, 'fi')} ${esc(CARDS[r.card].name)} · ${esc(t('tier' + this.s.owned[r.card][1]))}`);
     if (r.decor != null) parts.push(`${img(['decor_lamp', 'decor_cocoa', 'decor_register', 'decor_cloud'][r.decor], 'fi')} ${esc(t('dec_' + r.decor))}`);
@@ -792,7 +873,10 @@ class HoloPopShop {
       const top = this.hud.S.getBoundingClientRect().top + sh.offsetTop + Math.min(0, cl ? cl.offsetTop : 0); // the Close tab overhangs the sheet
       const foot = Math.max(...pills.map((e) => e.getBoundingClientRect().bottom));
       const d = foot + this.u * 8 - top;
-      if (d > 0) this.view.lift(d);
+      if (d > 0 && this.view) {
+        this.view.lift(d);
+        this.view._lifted = (this.view._lifted || 0) + d;
+      }
     }
   }
 
@@ -800,7 +884,7 @@ class HoloPopShop {
     if (!levels || !levels.length) return;
     const lv = levels[levels.length - 1];
     const unlocked = SERIES.find((s) => s.unlock === lv);
-    setTimeout(() => {
+    this._later(() => {
       this.cine.beat({ x: 0, y: this.stage.FH * 0.38, zoom: 1.12, dur: 1.2, prio: 2, slow: 0.7, onPeak: () => {
         this.hud.toast(t('levelup', { n: lv }), '#ffe28a');
         this.audio.play('sfx_levelup', { vol: 1 });
@@ -813,7 +897,7 @@ class HoloPopShop {
           lvEl.classList.add('bump');
         }
       } });
-      if (unlocked) setTimeout(() => this.hud.toast(t('unlocked'), '#9ee7ff'), 1500);
+      if (unlocked) this._later(() => this.hud.toast(t('unlocked'), '#9ee7ff'), 1500);
     }, 400);
     this.syncCounts();
   }
@@ -835,7 +919,7 @@ class HoloPopShop {
       const tint = `rgb(${ser.tint.map((v) => Math.round(v * 255)).join(',')})`;
       return `<div class="row"><span class="packwrap" style="--pc:${tint}">${img('foil_pack', 'packimg')}</span>
         <div class="grow"><div class="t1">${esc(t('s_' + ser.key))}</div><div class="t2">${esc(t('p_4cards'))} · ${esc(t('alb_count', { a: n, b: 6 }))}</div></div>
-        <button class="big ${un ? (s.coins >= cost ? 'gold' : 'off') : 'off'}" data-sid="${ser.id}">${un ? `${img('icon_coin')}<span class="num">${cost}</span>` : `🔒 <span class="lbl">${esc(t('locked', { n: ser.unlock }))}</span>`}</button></div>`;
+        <button class="big ${un ? (s.coins >= cost ? 'gold' : 'off') : 'off'}" data-sid="${ser.id}">${un ? `${img('icon_coin')}<span class="num">${fmt(cost)}</span>` : `🔒 <span class="lbl">${esc(t('locked', { n: ser.unlock }))}</span>`}</button></div>`;
     }).join('');
     const body = this.hud.sheet(t('packs_title'), `<div class="scroll packs">${rows}</div>`);
     body.querySelectorAll('[data-sid]').forEach((b) => this.hud.tap(b, () => {
@@ -936,9 +1020,9 @@ class HoloPopShop {
     const rows = P.VIP.map((v, i) => {
       const pv = P.vipPreview(s, i);
       const gifts = [];
-      if (pv.coins) gifts.push(`${img('icon_coin', 'gi')}<span class="num">${pv.coins}</span>`);
+      if (pv.coins) gifts.push(`${img('icon_coin', 'gi')}<span class="num">${fmt(pv.coins)}</span>`);
       if (pv.pack != null) gifts.push(`${img('foil_pack', 'gi')}<span>${esc(t('r_pack', { s: t('s_' + SERIES[pv.pack].key) }))}</span>`);
-      if (pv.flakes) gifts.push(`${img('icon_flake', 'gi')}<span>${esc(t('r_flakes', { n: pv.flakes }))}</span>`);
+      if (pv.flakes) gifts.push(`${img('icon_flake', 'gi')}<span>${esc(t('r_flakes', { n: fmt(pv.flakes) }))}</span>`);
       if (pv.card != null) gifts.push(`${img(CARDS[pv.card].art, 'gi')}<span>${esc(CARDS[pv.card].name)} · ${esc(t('tier' + pv.tier))}</span>`);
       if (pv.foil) gifts.push(`<span>🌈 ${esc(t('tier5'))}</span>`);
       if (pv.decor != null) gifts.push(`${img(['decor_lamp', 'decor_cocoa', 'decor_register', 'decor_cloud'][pv.decor], 'gi')}<span>${esc(t('dec_' + pv.decor))}</span>`);
@@ -1011,7 +1095,7 @@ class HoloPopShop {
       const own = s.decor[i];
       const cost = P.DEFAULTS.decorCost[i];
       return `<div class="row">${img(k, 'decimg')}<div class="grow"><div class="t1">${esc(t('dec_' + i))}</div><div class="t2">${esc(t('decor_tip'))}</div></div>
-        <button class="big ${own ? 'green off' : s.coins >= cost ? 'gold' : 'off'}" data-i="${i}">${own ? `✓ <span class="lbl">${esc(t('owned'))}</span>` : `${img('icon_coin')}<span class="num">${cost}</span>`}</button></div>`;
+        <button class="big ${own ? 'green off' : s.coins >= cost ? 'gold' : 'off'}" data-i="${i}">${own ? `✓ <span class="lbl">${esc(t('owned'))}</span>` : `${img('icon_coin')}<span class="num">${fmt(cost)}</span>`}</button></div>`;
     }).join('');
     const body = this.hud.sheet(t('decor_title'), `<div class="scroll">${rows}</div>`);
     body.querySelectorAll('[data-i]').forEach((b) => this.hud.tap(b, () => {
@@ -1026,7 +1110,7 @@ class HoloPopShop {
       this.hud.closeSheet(true);
       this.syncDecor(false);
       const m = this.decorMeshes[i];
-      setTimeout(() => {
+      this._later(() => {
         const bs = m.userData.base;
         if (!bs) return;
         this.cine.beat({ x: bs.x, y: bs.y, zoom: 1.3, dur: 1, prio: 2, slow: 0.7, bars: 0.5, onPeak: () => {
@@ -1076,7 +1160,7 @@ class HoloPopShop {
   }
   flash() {
     const f = this.hud.add('<div class="flash"></div>', this.hud.F);
-    setTimeout(() => f.remove(), 500);
+    this._later(() => f.remove(), 500);
   }
 
   claimChest(sid) {
@@ -1090,7 +1174,7 @@ class HoloPopShop {
       this.audio.play('sfx_win', { vol: 0.9 });
       this.haptic('success');
     } });
-    this.rewardSheet(t('chest'), [`+${r.coins} ${img('icon_coin', 'fi')}`, `+${r.flakes} ${img('icon_flake', 'fi')}`], () => {
+    this.rewardSheet(t('chest'), [`+${fmt(r.coins)} ${img('icon_coin', 'fi')}`, `+${fmt(r.flakes)} ${img('icon_flake', 'fi')}`], () => {
       this.handleLevels(r.levels);
       if (this.view && this.view.renderUi) this.view.renderUi();
     });
@@ -1131,8 +1215,8 @@ class HoloPopShop {
       return null;
     }
     if (this.mode === 'shop' && !s.tut.sold) {
-      // learn the gesture: the hand drags the card up to the visitor (the Sell button still works too)
-      if (this.cu && this.cu.vip == null && P.spare(s, this.cu.want) > 0 && this.held && !this.held.leaving) return { rect: () => this.sellPath(), text: t('g_drag_sell'), n: 4, g: 'drag' };
+      const b = this.ui.querySelector('.hg.ok');
+      if (b && this.cu && P.spare(s, this.cu.want) > 0) return { rect: () => this.hud.rectOf(b), text: t('g_sell'), n: 4 };
       return null;
     }
     if (this.mode === 'shop' && !s.tut.show && !this.cu && s.tut.sold) {
@@ -1181,7 +1265,7 @@ class HoloPopShop {
       if (!st && prev && this.s.tut.polish && !this.s.tut.skip && !this.tutCheered) {
         this.tutCheered = true;
         this.tutPrev = null;
-        setTimeout(() => {
+        this._later(() => {
           this.hud.toast(t('tut_done'), '#ffe28a');
           this.audio.play('sfx_rare', { vol: 0.7 });
           this.haptic('success');
@@ -1212,7 +1296,7 @@ class HoloPopShop {
   updateStuck(now) {
     const s = this.s, H = this.cfg.help;
     if (!this.lastTouch) this.lastTouch = now;
-    const quiet = this.mode === 'title' || this.tutKey || this.hud.sheetOpen || this.cine.busy || this.inspectView;
+    const quiet = this.edit || this.mode === 'title' || this.tutKey || this.hud.sheetOpen || this.cine.busy || this.inspectView;
     const tg = quiet ? null : this.helpTarget();
     const idle = now - this.lastTouch;
     const early = this.mode === 'pack' && s.tut.skip && !this.helpUsed; // just skipped: show the move straight away
@@ -1234,7 +1318,6 @@ class HoloPopShop {
     }
     if (this.mode === 'polish' && v && v.cardRect) return { rect: () => v.cardRect(), text: t('g_polish'), g: 'rub' };
     if (this.mode === 'clash' && v && v.phase === 'place') return v.goEl ? dom(v.goEl) : { rect: () => v.handRect(), text: goal(), g: 'tap' };
-    if (this.mode === 'shop' && this.cu && this.cu.vip == null && P.spare(this.s, this.cu.want) > 0 && this.heldRect()) return { rect: () => this.sellPath(), text: t('g_drag_sell'), g: 'drag' };
     if (this.mode === 'shop') return dom(this.nudged || this.ui.querySelector('.hg.ok:not(.off)') || this.hud.el('packs'));
     return null;
   }
@@ -1244,100 +1327,6 @@ class HoloPopShop {
     this.hud.unspot();
     this.tutKey = null;
     this.helpUsed = false; // the Skip press itself is not the move: the hand still shows it
-  }
-
-  // ---------- drag the counter card: up onto the visitor to sell, onto a stand to show it off
-  /** Where the held card can go now: the visitor while it wants this card, the stands between visitors. */
-  dropZones() {
-    const c = this.drag && this.drag.c, cu = this.cu, st = this.stage;
-    if (!c || c !== this.held) return [];
-    if (cu && cu.vip == null && !this.heldFeatured && this.visitor.here && P.spare(this.s, cu.want) > 0) {
-      const v = this.visitor, hw = v.hgt * v.ar * 0.42;
-      const a = st.toScreen(v.x - hw, v.home.y + v.hgt), b = st.toScreen(v.x + hw, v.home.y + v.hgt * 0.3);
-      return [{ key: 'sell', label: t('drop_sell'), r: { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y } }];
-    }
-    if (!cu && this.heldFeatured) return this.standPos.map((_, i) => ({ key: i, label: t('drop_show'), r: this.standRect(i) }));
-    return [];
-  }
-  moveDrag(e, w) {
-    const d = this.drag, c = d.c, u = this.ui.getBoundingClientRect();
-    const dx = w.x - d.w0.x, dy = w.y - d.w0.y;
-    if (!d.moved && Math.hypot(dx, dy) < 10) return;
-    if (!d.moved) {
-      d.moved = true;
-      d.zones = this.dropZones();
-      // each place the card can go lights up, labelled, while the card is in the hand
-      d.els = d.zones.map((z) => {
-        const el = this.hud.add(`<div class="dropz"><span class="lbl">${esc(z.label)}</span></div>`, this.hud.T); // above the tutorial dim
-        Object.assign(el.style, { left: `${z.r.x - 6}px`, top: `${z.r.y - 6}px`, width: `${z.r.w + 12}px`, height: `${z.r.h + 12}px` });
-        return el;
-      });
-      this.audio.play('sfx_whoosh', { vol: 0.35, rate: 1.4 });
-      this.ui.classList.add('dragging'); // the tutorial hand steps aside while the real finger does the move
-    }
-    c.dx = dx;
-    c.dy = dy;
-    // the foil leans into the move, so the holo sheen slides under the finger
-    const vx = w.x - d.px;
-    d.px = w.x;
-    c.setTilt(Math.max(-1, Math.min(1, vx / 14)), Math.max(-1, Math.min(1, dy / 260)));
-    if (Math.random() < 0.35) this.stage.glints(this.heldHome().x + dx, this.heldHome().y + dy, c.w * 0.6, c.h * 0.6, 1);
-    const x = e.clientX - u.left, y = e.clientY - u.top;
-    const hit = d.zones.findIndex((z) => x > z.r.x - 20 && x < z.r.x + z.r.w + 20 && y > z.r.y - 20 && y < z.r.y + z.r.h + 20);
-    const tgt = hit >= 0 ? d.zones[hit].key : null;
-    if (tgt !== d.tgt) {
-      d.tgt = tgt;
-      d.tgtAt = performance.now();
-      d.els.forEach((el, i) => el.classList.toggle('hot', i === hit));
-      if (tgt != null) {
-        this.audio.tick(990);
-        this.haptic('medium');
-      }
-    }
-  }
-  /**
-   * Ends a card drag. `lift` is a real finger lift: dropped on a lit place, the card is sold or shown off; lifted
-   * without moving, it was a tap (the featured card opens for a closer look). Returns true when that tap opened it.
-   */
-  endDrag(lift) {
-    const d = this.drag;
-    if (!d) return false;
-    if (!d.moved && !lift && this.heldFeatured && !this.cu && d.c === this.held) lift = true; // a lost lift after a still press was a tap
-    this.drag = null;
-    (d.els || []).forEach((el) => el.remove());
-    this.ui.classList.remove('dragging');
-    const c = d.c;
-    if (d.moved && lift && d.tgt != null && c === this.held) {
-      c.press = 1;
-      if (d.tgt === 'sell') this.doSell(); // the card flies on from where it was dropped
-      else {
-        this.pickStand(c.id, d.tgt);
-        c.dx = 0;
-        c.dy = 0;
-      }
-      return false;
-    }
-    if (!d.moved && this.heldFeatured && !this.cu && c === this.held) {
-      this.inspect(c.id, 'shop');
-      return true;
-    }
-    if (d.moved) this.audio.play('sfx_whoosh', { vol: 0.25, rate: 0.9 }); // springs back to the counter
-    return false;
-  }
-  /** The card and the visitor in one rect: the drag tutorial lights the whole path, the hand runs up it. */
-  sellPath() {
-    const r = this.heldRect(), v = this.visitor;
-    if (!r || !v.here) return r;
-    const hw = v.hgt * v.ar * 0.42, a = this.stage.toScreen(v.x - hw, v.home.y + v.hgt * 0.95);
-    const x = Math.min(r.x, a.x), y = Math.min(r.y, a.y), x2 = Math.max(r.x + r.w, this.stage.toScreen(v.x + hw, 0).x);
-    return { x, y, w: x2 - x, h: r.y + r.h - y, cardH: r.h, cardX: r.x + r.w / 2 };
-  }
-  /** The held card's rect on screen. */
-  heldRect() {
-    const c = this.held, h = this.heldHome();
-    if (!c || c.leaving) return null;
-    const a = this.stage.toScreen(h.x - c.w / 2, h.y + c.h / 2), b = this.stage.toScreen(h.x + c.w / 2, h.y - c.h / 2);
-    return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
   }
 
   // ---------- input
@@ -1364,16 +1353,11 @@ class HoloPopShop {
           this.sheetStand(hit.slot);
           return;
         }
-        // a drag the browser never lifted ends here: held over a lit place it drops there, a still one was a tap
-        // (look closer), any other goes home
-        if (this.drag && this.endDrag(this.drag.tgt != null)) return;
-        const c = this.held, h = this.heldHome();
-        if (c && !c.leaving && Math.abs(w.x - h.x) < c.w / 2 + 12 && Math.abs(w.y - h.y) < c.h / 2 + 12) {
-          c.press = 1;
-          this.drag = { c, w0: w, px: w.x, moved: false, tgt: null, zones: null };
-          try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* the finger may already be gone */ } // moves over the bubble still reach the drag
-          this.audio.tick(620);
-          this.haptic('light');
+        if (this.held) this.held.press = 1;
+        // between visitors the counter shows your best card; tap it to look closer
+        if (this.held && this.heldFeatured && !this.cu) {
+          const w = this.stage.toWorld(e.clientX, e.clientY), h = this.heldHome(), c = this.held;
+          if (Math.abs(w.x - h.x) < c.w / 2 && Math.abs(w.y - h.y) < c.h / 2) this.inspect(c.id, 'shop');
         }
       }
     });
@@ -1381,7 +1365,6 @@ class HoloPopShop {
       const w = this.stage.toWorld(e.clientX, e.clientY);
       const v = this.inspectView || this.view;
       if (v && v.move) v.move(e, w);
-      else if (this.drag) this.moveDrag(e, w);
       else if (this.mode === 'shop') {
         if (this.held) this.held.setTilt((w.x - this.heldHome().x) / 300, (w.y - this.heldHome().y) / 400);
         this.visitor.lookX = Math.max(-14, Math.min(14, (w.x - this.visitor.home.x) * 0.03));
@@ -1390,7 +1373,6 @@ class HoloPopShop {
     const up = (e) => {
       const v = this.inspectView || this.view;
       if (v && v.up) v.up(e);
-      else if (this.drag && e.type !== 'lostpointercapture') this.endDrag(e.type === 'pointerup'); // a lost capture is not a lift: the drag goes on
     };
     on('pointerup', up);
     on('pointercancel', up);
@@ -1401,6 +1383,10 @@ class HoloPopShop {
   frame(now) {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame((n) => this.frame(n));
+    if (document.hidden || this.ctxLost) {
+      this.last = now;
+      return;
+    }
     const rawDt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     const scale = this.cine.update(rawDt) * this.stage.timeScale;
@@ -1415,12 +1401,18 @@ class HoloPopShop {
     // visitors
     if (this.mode === 'shop' && !this.cu) {
       const s = this.s;
-      if ((s.tut.polish || s.tut.skip) && !this.inspectView && !this.hud.L.querySelector('.matprop.pad')) this.renderStandTags(); // the pad comes back once a duel offer has gone
-      if (s.tut.sold && !s.tut.show) this.hud.setGoal(t('g_show'), '🖼️');
-      else if (s.tut.show && !s.tut.polish && !s.tut.skip) this.hud.setGoal(t('g_polish'), '✨');
-      else this.waitGoal();
+      const gk = `${s.tut.sold ? 1 : 0}${s.tut.show ? 1 : 0}${s.tut.polish || s.tut.skip ? 1 : 0}${this.inspectView ? 1 : 0}${s.coins >= P.packCost(0, this.cfg.economy.packMult) ? 1 : 0}`;
+      if (gk !== this._shopGoalKey) {
+        this._shopGoalKey = gk;
+        if ((s.tut.polish || s.tut.skip) && !this.inspectView && !this.hud.L.querySelector('.matprop.pad')) this.renderStandTags();
+        if (s.tut.sold && !s.tut.show) this.hud.setGoal(t('g_show'), '🖼️');
+        else if (s.tut.show && !s.tut.polish && !s.tut.skip) this.hud.setGoal(t('g_polish'), '✨');
+        else this.waitGoal();
+      }
+    } else {
+      this._shopGoalKey = '';
     }
-    if (this.mode === 'shop' && !this.cu && this.visitor.state === 'away' && !this.inspectView) {
+    if (!this.edit && this.mode === 'shop' && !this.cu && this.visitor.state === 'away' && !this.inspectView) {
       this.visitorWait -= rawDt;
       if (this.visitorWait <= 0) this.nextVisitor();
     }
@@ -1430,8 +1422,6 @@ class HoloPopShop {
       this.holdCard(this.bestCard());
       this.heldFeatured = true;
     }
-    // a card held still over a lit place for a moment drops itself (a phone that loses the lift still sells)
-    if (this.drag && this.drag.tgt != null && now - this.drag.tgtAt > this.cfg.dragDwellMs) this.endDrag(true);
     // held card
     (this.heldAll || []).forEach((c) => {
       const h = this.heldHome();
@@ -1443,8 +1433,7 @@ class HoloPopShop {
         L.t = Math.min(1, L.t + dt / 0.6);
         const k = L.t * L.t;
         const to = L.to || { x: h.x, y: h.y - 400 };
-        const fx = h.x + (c.dx || 0), fy = h.y + (c.dy || 0); // from where it was let go
-        c.group.position.set(fx + (to.x - fx) * k, fy + (to.y - fy) * k + Math.sin(L.t * Math.PI) * 80, 0);
+        c.group.position.set(h.x + (to.x - h.x) * k, h.y + (to.y - h.y) * k + Math.sin(L.t * Math.PI) * 80, 0);
         c.group.scale.setScalar(1 - 0.7 * k);
         c.setAlpha(1 - Math.max(0, L.t - 0.6) / 0.4);
         if (L.t >= 1) {
@@ -1452,15 +1441,8 @@ class HoloPopShop {
           c.dead = true;
         }
       } else {
-        // a dragged card rides the finger; let go, it springs back to the counter
-        if (!this.drag || this.drag.c !== c) {
-          const k = Math.exp(-rawDt * 14);
-          c.dx = (c.dx || 0) * k;
-          c.dy = (c.dy || 0) * k;
-        }
-        const lift = this.drag && this.drag.c === c && this.drag.moved ? (this.drag.tgt != null ? 1.12 : 1.06) : 1;
-        c.group.position.set(h.x + (c.dx || 0), h.y + (c.dy || 0) - (1 - e) * 220 + Math.sin(time * 1.5) * 5, 0);
-        c.group.scale.setScalar((0.7 + 0.3 * e) * (1 - c.press * 0.05) * lift);
+        c.group.position.set(h.x, h.y - (1 - e) * 220 + Math.sin(time * 1.5) * 5, 0);
+        c.group.scale.setScalar((0.7 + 0.3 * e) * (1 - c.press * 0.05));
         // the showpiece card steps aside while a camera beat frames something else
         c.group.visible = this.mode === 'shop' && !this.inspectView && !(this.heldFeatured && c === this.held && this.cine.busy);
         if (Math.random() < dt * (c.tier >= 3 ? 6 : 2)) this.stage.glints(h.x, h.y, c.w, c.h, 1);
@@ -1524,6 +1506,7 @@ class HoloPopShop {
       this.syncCounts();
     }
     this.stage.render();
+    if (!this._firstRendered) { this._firstRendered = true; this.stage.r.debug.checkShaderErrors = true; }
   }
 
   destroy() {
@@ -1531,12 +1514,31 @@ class HoloPopShop {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.saveT);
     clearTimeout(this.saveRetry);
-    this.flush();
+    clearTimeout(this.lbT);
+    clearTimeout(this.pendT);
+    clearTimeout(this.titleT);
+    clearTimeout(this.saveGraceT);
+    this.flush(true);
     this.offs.forEach((f) => f());
     window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('pagehide', this.onPageHide);
     document.removeEventListener('visibilitychange', this.onHide);
+    const cl = this.root.querySelector('#ctx-lost');
+    if (cl) cl.remove();
     if (this.view) this.view.dispose();
+    if (this.inspectView) this.inspectView.dispose();
+    (this.heldAll || []).forEach((c) => c && c.dispose());
+    (this.stands || []).forEach((c) => c && c.dispose());
+    (this.titleCards || []).forEach((c) => c && c.dispose());
+    (this.decorMeshes || []).forEach((m) => { if (m) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } });
+    (this.standSlots || []).forEach((m) => { if (m) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } });
+    if (this.dim) { this.dim.removeFromParent(); this.dim.geometry.dispose(); this.dim.material.dispose(); }
+    if (this.visitor && this.visitor.dispose) this.visitor.dispose();
     this.audio.dispose();
+    for (const id of this._timers) clearTimeout(id);
+    this._timers.clear();
+    clearCardCaches();
+    clearTextureCache();
     this.stage.dispose();
     this.ui.innerHTML = '';
   }
@@ -1551,9 +1553,9 @@ function run(mode) {
   }
   window.__runCalled = true;
   const isEdit = mode === 'edit';
-  if (isEdit && hasLib() && lib.showGameParameters) {
+  if (hasLib() && lib.showGameParameters) {
     try {
-      lib.showGameParameters({ name: 'HoloPop Card Shop', params: {
+      lib.showGameParameters({ name: 'Card Shop Simulator', params: {
         'Pack Price': { key: 'economy.packMult', type: 'slider', min: 0.5, max: 2, step: 0.05 },
         'Visitor Offers': { key: 'economy.priceMult', type: 'slider', min: 0.5, max: 2, step: 0.05 },
         'Duel Seconds': { key: 'clash.seconds', type: 'slider', min: 20, max: 60, step: 1 },
@@ -1568,12 +1570,13 @@ function run(mode) {
     cv.id = 'cv';
     old.replaceWith(cv);
     active = new HoloPopShop(root, deep(DEFAULT_CFG, window.gameConfig), isEdit ? 'edit' : 'play');
-    // dev:start
-    window.__hp = active;
-    // dev:end
   };
+  run._go = go;
   if (window.THREE) go();
-  else window.addEventListener('three-ready', go, { once: true });
+  else if (!run._wait) {
+    run._wait = true;
+    window.addEventListener('three-ready', () => { run._wait = false; if (run._go) run._go(); }, { once: true });
+  }
 }
 window.run = run;
 window.destroy = () => {
@@ -1583,24 +1586,3 @@ window.destroy = () => {
   }
 };
 
-// dev:start
-if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
-  const store = { state: window.__preset || window.__saved || null };
-  const map = window.__assetMap || {};
-  window.lib = {
-    showGameParameters() {}, log() {},
-    getAsset: (id) => (map[id] ? { url: map[id].url } : null),
-    getUserGameState: async () => ({ state: store.state }),
-    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
-    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: 7 }),
-    getTopNEntriesFromLeaderboard: async () => ({ entries: window.__lb || [] }),
-    share: async (payload) => { (window.__shares = window.__shares || []).push({ title: payload.title, text: payload.text, image: !!payload.image }); },
-    haptics: { play() {} },
-  };
-  Promise.all([fetch('./game_config.json').then((r) => r.json()), fetch('./asset_map.json').then((r) => r.json())]).then(([c, m]) => {
-    Object.assign(map, m);
-    window.gameConfig = c;
-    run(new URLSearchParams(location.search).get('mode') || 'play');
-  });
-}
-// dev:end

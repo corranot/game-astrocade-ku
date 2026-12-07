@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the game's own icon set. Chunky candy shapes with a plum outline and a foil gradient, the same
 // look as the card frames, drawn as SVG in the HUD and as Path2D on card textures, so no system emoji is ever shown
 // (emoji differ per phone and read as generic). Every icon is on a 24-unit grid.
