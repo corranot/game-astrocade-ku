@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Pure grime/paint grid: one byte per cell (0 = dirty, 255 = clean) plus a wetness byte that decays.
 // A grid covers a rectangle of the ground (x0..x0+sx, z0..z0+sz) at `cpm` cells per metre, or any UV space
 // (sx = sz = 1) when used for paint. An optional `inside(u, v)` mask (u, v in 0..1) drops cells that are not part

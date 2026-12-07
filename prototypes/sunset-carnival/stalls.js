@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Animated midway booths: Cotton Candy (spinning bowl puffing pink floss), Popcorn Kettle (glass dome of bouncing
 // kernels) and Balloons (bobbing glossy cluster). Each booth: wood counter with warm under-glow, turned posts,
 // scalloped striped awning, icon sign. Midway Stalls upgrades add flags, a golden crest and an ice cream cart (Lv3).
@@ -61,21 +60,31 @@ export class Stalls {
         const dome = new T.Mesh(lathe([[0.36, 0], [0.38, 0.35], [0.3, 0.62], [0.0, 0.7]], 16), mats.glass); dome.applyMatrix4(at(0, 1.72, 0.15)); this.group.add(dome);
         const kg = new T.SphereGeometry(0.045, 6, 5);
         this.kernels = new T.InstancedMesh(kg, new T.MeshStandardMaterial({ color: 0xfff1c0, roughness: 0.8, emissive: 0x332200 }), 26); this.kernelBase = at(0, 1.76, 0.15); this.group.add(this.kernels);
-        // Lv3 ice cream cart beside the booth
+        // Lv3 ice cream cart beside the booth: 4 spoked wheels resting cleanly on deck top (y=0.07 + r=0.245 -> 0.315) & proper parasol
         const ic = new Builder();
-        ic.add('cart', roundBox(1.1, 0.8, 0.7, 0.1), at(1.9, 0.75, 0.6), 0xffe1ec); ic.add('cart', roundBox(1.2, 0.08, 0.8, 0.03), at(1.9, 1.18, 0.6), 0xffffff);
-        for (const x of [1.5, 2.3]) ic.add('metal', new T.TorusGeometry(0.2, 0.05, 6, 14), at(x, 0.22, 0.98), 0x444444);
-        ic.add('cart', lathe([[0, 0], [0.5, 0.15], [0.55, 0.3], [0, 0.4]], 12), at(1.9, 2.05, 0.6), 0x18c2b4);
-        ic.add('metal', new T.CylinderGeometry(0.03, 0.03, 0.9, 6), at(1.9, 1.62, 0.6), 0xe0e0e0);
-        for (const [x, c] of [[1.65, 0xff7ac6], [1.9, 0xfff1c0], [2.15, 0x8b5a3a]]) ic.add('cart', new T.SphereGeometry(0.11, 10, 8), at(x, 1.3, 0.6), c);
+        ic.add('cart', roundBox(1.1, 0.78, 0.7, 0.1), at(1.9, 0.78, 0.6), 0xffe1ec); ic.add('cart', roundBox(1.2, 0.08, 0.8, 0.03), at(1.9, 1.2, 0.6), 0xffffff);
+        for (const x of [1.5, 2.3]) {
+          ic.add('metal', new T.CylinderGeometry(0.025, 0.025, 0.82, 6), at(x, 0.315, 0.6, Math.PI / 2, 0, 0), 0x4a4248);
+          for (const z of [0.22, 0.98]) {
+            ic.add('metal', new T.TorusGeometry(0.2, 0.045, 6, 14), at(x, 0.315, z), 0x444444);
+            ic.add('metal', new T.CylinderGeometry(0.055, 0.055, 0.045, 8), at(x, 0.315, z, Math.PI / 2, 0, 0), 0xd8b25a);
+            for (let k = 0; k < 2; k++) ic.add('metal', new T.BoxGeometry(0.36, 0.022, 0.022), at(x, 0.315, z, 0, 0, k * Math.PI / 2), 0xd8b25a);
+          }
+        }
+        ic.add('metal', new T.CylinderGeometry(0.03, 0.03, 0.92, 6), at(1.9, 1.66, 0.6), 0xe0e0e0);
+        ic.add('cart', lathe([[0.64, 0], [0.56, 0.12], [0.34, 0.24], [0, 0.32]], 14), at(1.9, 2.04, 0.6), 0x18c2b4);
+        ic.add('metal', new T.SphereGeometry(0.05, 8, 6), at(1.9, 2.38, 0.6), 0xd8b25a);
+        for (const [x, c] of [[1.65, 0xff7ac6], [1.9, 0xfff1c0], [2.15, 0x8b5a3a]]) ic.add('cart', new T.SphereGeometry(0.11, 10, 8), at(x, 1.32, 0.6), c);
         this.iceCart = ic.finish({ cart: mats.gloss, metal: mats.metal }); this.iceCart.visible = false; this.group.add(this.iceCart);
       }
       if (s.id === 'balloon') {
-        const bg = new T.SphereGeometry(1, 14, 10); bg.scale(0.24, 0.3, 0.24);
+        // brass anchor weight sitting squarely on the counter top; balloons float cleanly under the striped awning
+        b.add('metal', lathe([[0.22, 0], [0.18, 0.1], [0.07, 0.18], [0, 0.2]], 12), at(0, 1.1, 0.25), 0xd8b25a);
+        const bg = new T.SphereGeometry(1, 14, 10); bg.scale(0.21, 0.26, 0.21);
         this.balloons = new T.InstancedMesh(bg, new T.MeshStandardMaterial({ roughness: 0.18, metalness: 0.05, envMap: mats.gloss.envMap, envMapIntensity: 1.0 }), 9);
         const cols = [0xff5a5f, 0xffb400, 0x18c2b4, 0xff7ac6, 0x8b5cf6, 0x34d399, 0xff5a5f, 0xffb400, 0x18c2b4];
         for (let i = 0; i < 9; i++) this.balloons.setColorAt(i, new T.Color(cols[i]));
-        this.balloonBase = at(0, 1.05, 1.45); this.group.add(this.balloons);
+        this.balloonBase = at(0, 1.26, 0.25); this.group.add(this.balloons);
         const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(new Float32Array(9 * 6), 3));
         this.strings = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0xf6efe2, transparent: true, opacity: 0.7 })); this.strings.frustumCulled = false; this.group.add(this.strings);
       }
@@ -104,10 +113,10 @@ export class Stalls {
     if (this.balloons) {
       const s = this.strings.geometry.attributes.position.array, v = this._v;
       for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2, r = 0.2 + (i % 3) * 0.12, y = 0.45 + (i % 3) * 0.2 + Math.sin(t * 1.6 + i) * 0.05;
-        o.position.set(Math.cos(a) * r + Math.sin(t * 0.9 + i) * 0.05, y, Math.sin(a) * r); o.rotation.set(Math.sin(t + i) * 0.15, 0, Math.cos(t * 1.2 + i) * 0.15); o.updateMatrix();
+        const a = (i / 9) * Math.PI * 2, r = 0.16 + (i % 3) * 0.11, y = 0.42 + (i % 3) * 0.18 + Math.sin(t * 1.6 + i) * 0.04;
+        o.position.set(Math.cos(a) * r + Math.sin(t * 0.9 + i) * 0.035, y, Math.sin(a) * r); o.rotation.set(Math.sin(t + i) * 0.12, 0, Math.cos(t * 1.2 + i) * 0.12); o.updateMatrix();
         o.matrix.premultiply(this.balloonBase); this.balloons.setMatrixAt(i, o.matrix);
-        v.set(0, -0.3, 0).applyMatrix4(o.matrix); s[i * 6] = v.x; s[i * 6 + 1] = v.y; s[i * 6 + 2] = v.z;
+        v.set(0, -0.25, 0).applyMatrix4(o.matrix); s[i * 6] = v.x; s[i * 6 + 1] = v.y; s[i * 6 + 2] = v.z;
         v.set(0, 0, 0).applyMatrix4(this.balloonBase); s[i * 6 + 3] = v.x; s[i * 6 + 4] = v.y; s[i * 6 + 5] = v.z;
       }
       this.balloons.instanceMatrix.needsUpdate = true; this.strings.geometry.attributes.position.needsUpdate = true;

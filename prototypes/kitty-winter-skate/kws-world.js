@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Procedural 3D winter skate park: sky, snow ground with the sunk bowl and channel, three zones of ramps, rails and
 // landmarks merged into a few vertex-coloured meshes (built from the same layout the physics reads), instanced
 // pines, coins, bags and gates, the snow globe, ice crane, waterfall, aurora ring, soccer ball and 4 ghost skaters.
@@ -104,7 +103,7 @@ function rampMesh(ms, s) {
       if (flip) ms.quad(b, a, d, c, col); else ms.quad(a, b, c, d, col);
     }
   };
-  back(1, hs[steps], false); back(0, hs[0], true);
+  back(1, hs[steps], true); back(0, hs[0], false);
   // coping pipe along the high edge
   const T = window.THREE, hi = hs[steps] >= hs[0] ? 1 : 0, hh = Math.max(hs[0], hs[steps]);
   if (s.noCope) { /* a spine: its twin ramp carries the one coping on the shared ridge */ } else if (hh > 0.8 && ice) {
@@ -179,9 +178,9 @@ function houseMesh(ms) {
   ms.quad([-6.6, y, -34.2], [-6.6, y, -33.6], [6.6, y, -33.6], [6.6, y, -34.2], lil);
   ms.quad([-2.2, y, -33.2], [-2.2, y, -25.8], [2.2, y, -25.8], [2.2, y, -33.2], lane);
   for (const x of [-2.2, 2.0]) ms.quad([x, y + 0.002, -33.2], [x, y + 0.002, -25.8], [x + 0.2, y + 0.002, -25.8], [x + 0.2, y + 0.002, -33.2], cor);
-  for (const z of [-31.6, -29.6, -27.6]) { // chevrons pointing down the launch ramp
-    ms.quad([-1.3, y + 0.003, z], [0, y + 0.003, z + 1.0], [0, y + 0.003, z + 1.45], [-1.3, y + 0.003, z + 0.45], cor);
-    ms.quad([0, y + 0.003, z + 1.0], [1.3, y + 0.003, z], [1.3, y + 0.003, z + 0.45], [0, y + 0.003, z + 1.45], cor);
+  for (const z of [-31.6, -29.6, -27.6]) { // chevrons pointing down the launch ramp (CCW upward)
+    ms.quad([-1.3, y + 0.003, z], [-1.3, y + 0.003, z + 0.45], [0, y + 0.003, z + 1.45], [0, y + 0.003, z + 1.0], cor);
+    ms.quad([0, y + 0.003, z + 1.0], [0, y + 0.003, z + 1.45], [1.3, y + 0.003, z + 0.45], [1.3, y + 0.003, z], cor);
   }
   boxMesh(ms, -6.1, -4.9, -33.3, -32.1, 4.2, 4.75, '#8f86b8', '#d9d4ee');
   for (const [x, z, r] of [[-6.1, -26.7, 1.1], [6.0, -27.0, 0.9], [-5.8, -30.2, 0.7]]) ms.put(shape(T.SphereGeometry, r, 14, 8), M(x, 4.2, z, 0, 0, 0, 1, 0.32, 1), C(PAL.white));
@@ -195,9 +194,10 @@ function chaletMesh(ms) {
   ms.geo(roof, M(-26, 6.6, -6, 0, 0, 0, 1.0, 1, 1.0), (x, y, z, nx, ny) => (ny > 0.3 ? C(PAL.white) : C(PAL.roof)));
   boxMesh(ms, -22.1, -21.9, -8.6, -6.6, 1.6, 3.2, PAL.window); boxMesh(ms, -22.1, -21.9, -5.4, -3.4, 1.6, 3.2, PAL.window);
   boxMesh(ms, -22.15, -21.85, -7.2, -4.8, 0, 2.3, PAL.coral);
-  // awning over the rail side
+  // awning over the rail side (top and underside for FrontSide culling)
   ms.quad([-22, 3.4, -11], [-22, 3.4, -1], [-19.6, 2.6, -1], [-19.6, 2.6, -11], C(PAL.coral));
-  for (let i = 0; i < 6; i++) ms.quad([-22, 3.39, -11 + i * 1.67], [-22, 3.39, -11 + i * 1.67 + 0.83], [-19.6, 2.59, -11 + i * 1.67 + 0.83], [-19.6, 2.59, -11 + i * 1.67], C(PAL.white));
+  ms.quad([-22, 3.37, -11], [-19.6, 2.57, -11], [-19.6, 2.57, -1], [-22, 3.37, -1], C('#b8443a'));
+  for (let i = 0; i < 6; i++) ms.quad([-22, 3.41, -11 + i * 1.67], [-22, 3.41, -11 + i * 1.67 + 0.83], [-19.6, 2.61, -11 + i * 1.67 + 0.83], [-19.6, 2.61, -11 + i * 1.67], C(PAL.white));
   // gear stand booth
   boxMesh(ms, -32, -29, -16, -13, 0, 2, PAL.coral, PAL.white);
   boxMesh(ms, -32.2, -28.8, -16.2, -12.8, 3.1, 3.3, PAL.gold);
@@ -243,8 +243,8 @@ function soccerMesh(ms) {
   const line = C(PAL.teal2);
   ms.quad([p.x0, 0.03, p.z0], [p.x0, 0.03, p.z1], [p.x0 + 0.25, 0.03, p.z1], [p.x0 + 0.25, 0.03, p.z0], line);
   ms.quad([p.x1 - 0.25, 0.03, p.z0], [p.x1 - 0.25, 0.03, p.z1], [p.x1, 0.03, p.z1], [p.x1, 0.03, p.z0], line);
-  ms.quad([p.x0, 0.03, p.z0], [p.x1, 0.03, p.z0], [p.x1, 0.03, p.z0 + 0.25], [p.x0, 0.03, p.z0 + 0.25], line);
-  ms.quad([p.x0, 0.03, (p.z0 + p.z1) / 2 - 0.12], [p.x1, 0.03, (p.z0 + p.z1) / 2 - 0.12], [p.x1, 0.03, (p.z0 + p.z1) / 2 + 0.12], [p.x0, 0.03, (p.z0 + p.z1) / 2 + 0.12], line);
+  ms.quad([p.x0, 0.03, p.z0], [p.x0, 0.03, p.z0 + 0.25], [p.x1, 0.03, p.z0 + 0.25], [p.x1, 0.03, p.z0], line);
+  ms.quad([p.x0, 0.03, (p.z0 + p.z1) / 2 - 0.12], [p.x0, 0.03, (p.z0 + p.z1) / 2 + 0.12], [p.x1, 0.03, (p.z0 + p.z1) / 2 + 0.12], [p.x1, 0.03, (p.z0 + p.z1) / 2 - 0.12], line);
   for (const x of [g.x0, g.x1]) ms.put(shape(T.CylinderGeometry, 0.15, 0.15, 2.6, 8), M(x, 1.3, g.z0), C(PAL.white));
   ms.put(shape(T.CylinderGeometry, 0.15, 0.15, g.x1 - g.x0, 8), M((g.x0 + g.x1) / 2, 2.6, g.z0, 0, 0, Math.PI / 2), C(PAL.coral));
 }
@@ -349,10 +349,10 @@ export function groundYAt(x, z) {
 export class SnowPark {
   constructor(scene, W, quality, haloOpacity = 0.55) {
     this.haloOpacity = haloOpacity;
-    this.scene = scene; this.W = W; this.t = 0; this.zoneObjs = { 1: [], 2: [], 3: [] }; this.disposables = [];
+    this.scene = scene; this.W = W; this.t = 0; this.zoneObjs = { 1: [], 2: [], 3: [] }; this.addedObjs = []; this.disposables = [];
     const n0 = scene.children.length;
     const T = window.THREE;
-    this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.DoubleSide }); // procedural quads mix windings
+    this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.FrontSide }); // consistent CCW winding enables backface culling on mobile GPUs
     // the ground has its own material: one-sided, no sight-line dissolve (no discard, so mobile GPUs keep early-Z on the
     // biggest surface on screen) and the only one that draws the plaza stones
     this.groundMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, side: T.FrontSide });
@@ -391,7 +391,7 @@ export class SnowPark {
     c(40, -27, 2.1, 2.6, 2); c(55, -27, 2.1, 2.6, 2); // side boulders
   }
 
-  add(obj, zone) { this.scene.add(obj); if (zone) this.zoneObjs[zone].push(obj); return obj; }
+  add(obj, zone) { this.scene.add(obj); this.addedObjs.push(obj); if (zone) this.zoneObjs[zone].push(obj); return obj; }
   keep(...xs) { this.disposables.push(...xs); return xs[0]; }
 
   /** Round soft dot for snowflakes (plain points draw as squares). */
@@ -626,12 +626,21 @@ export class SnowPark {
     const T = window.THREE, ms = new Mesher(); pineGeo(ms, 0, 0, 0, 1);
     const g = ms.build(); this.keep(g);
     const spots = pineSpotsFor(quality), n = spots.length;
+    this.windU = { value: 0 };
+    const windPatch = '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 0.3 + instanceMatrix[3].z * 0.2; transformed.x += sin(uTime * 1.3 + ph) * 0.03 * position.y * position.y / 5.0; transformed.z += cos(uTime * 1.1 + ph) * 0.02 * position.y * position.y / 5.0;';
     const mat = this.keep(this.mat.clone());
+    mat.customProgramCacheKey = () => 'kws-pines-wind';
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = this.windU = { value: 0 }; this.seeThrough(sh);
-      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float ph = instanceMatrix[3].x * 0.3 + instanceMatrix[3].z * 0.2; transformed.x += sin(uTime * 1.3 + ph) * 0.03 * position.y * position.y / 5.0; transformed.z += cos(uTime * 1.1 + ph) * 0.02 * position.y * position.y / 5.0;');
+      sh.uniforms.uTime = this.windU; this.seeThrough(sh);
+      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', windPatch);
     };
-    const im = new T.InstancedMesh(g, mat, n); im.castShadow = true;
+    const depthMat = this.keep(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }));
+    depthMat.customProgramCacheKey = () => 'kws-pines-depth';
+    depthMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = this.windU;
+      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', windPatch);
+    };
+    const im = new T.InstancedMesh(g, mat, n); im.castShadow = true; im.customDepthMaterial = depthMat;
     for (let i = 0; i < n; i++) { const [x, z, s] = spots[i]; im.setMatrixAt(i, M(x, 0, z, 0, hash(x, z) * 6, 0, s, s, s)); }
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); this.add(im); this.pines = im;
   }
@@ -774,11 +783,18 @@ export class SnowPark {
     this.coinMesh.instanceMatrix.needsUpdate = true;
     BAGS.forEach((b, i) => { e.set(0, t * 1.2 + i, Math.sin(t * 2 + i) * 0.1); q.setFromEuler(e); v.set(b.x, b.y - 0.5 + Math.sin(t * 1.6 + i) * 0.15, b.z); const hid = bagTaken(i) || (this.W.locked[b.x > 28 ? 2 : b.z > 28 ? 3 : 1]); s.setScalar(hid ? 0 : 1.1 * this.nearFade(b.x, b.y, b.z, 1.4)); m.compose(v, q, s); this.bagMesh.setMatrixAt(i, m); });
     this.bagMesh.instanceMatrix.needsUpdate = true;
-    GATES.forEach((g, i) => { const on = gateNext === i; e.set(0, g.yaw, 0); q.setFromEuler(e); v.set(g.x, 0, g.z); s.setScalar(gateNext < 0 ? (i === 0 ? 1 : 0.85) : on ? 1 + 0.06 * Math.sin(t * 8) : i < gateNext ? 0.0 : 0.85); m.compose(v, q, s); this.gateMesh.setMatrixAt(i, m); });
-    this.gateMesh.instanceMatrix.needsUpdate = true;
+    if (gateNext >= 0 || this._lastGateNext !== gateNext) {
+      this._lastGateNext = gateNext;
+      GATES.forEach((g, i) => { const on = gateNext === i; e.set(0, g.yaw, 0); q.setFromEuler(e); v.set(g.x, 0, g.z); s.setScalar(gateNext < 0 ? (i === 0 ? 1 : 0.85) : on ? 1 + 0.06 * Math.sin(t * 8) : i < gateNext ? 0.0 : 0.85); m.compose(v, q, s); this.gateMesh.setMatrixAt(i, m); });
+      this.gateMesh.instanceMatrix.needsUpdate = true;
+    }
     for (const L of this.letters) { L.mesh.visible = !letterTaken(L.l); L.mesh.rotation.y = t * 1.6; L.mesh.position.y = L.y + Math.sin(t * 2 + L.x) * 0.18; L.mesh.scale.setScalar(this.nearFade(L.x, L.y, L.z, 2.2, 0.9)); }
-    UNLOCK_PADS.forEach((p, i) => { const st = padStates[i]; e.set(0, p.zone === 2 ? Math.PI / 2 : 0, 0); q.setFromEuler(e); v.set(p.x, 0, p.z); s.set(st === 'open' ? 0 : 1, st === 'ready' ? 1 + 0.4 * (0.5 + 0.5 * Math.sin(t * 6)) : 1, st === 'open' ? 0 : 1); m.compose(v, q, s); this.padMesh.setMatrixAt(i, m); });
-    this.padMesh.instanceMatrix.needsUpdate = true;
+    const padKey = padStates.join(',');
+    if (padKey !== this._lastPadKey || padStates.includes('ready')) {
+      this._lastPadKey = padKey;
+      UNLOCK_PADS.forEach((p, i) => { const st = padStates[i]; e.set(0, p.zone === 2 ? Math.PI / 2 : 0, 0); q.setFromEuler(e); v.set(p.x, 0, p.z); s.set(st === 'open' ? 0 : 1, st === 'ready' ? 1 + 0.4 * (0.5 + 0.5 * Math.sin(t * 6)) : 1, st === 'open' ? 0 : 1); m.compose(v, q, s); this.padMesh.setMatrixAt(i, m); });
+      this.padMesh.instanceMatrix.needsUpdate = true;
+    }
     this.glow.emissiveIntensity = 0.45 + 0.2 * Math.sin(t * 4);
     // globe snow swirl
     // globe snow swirl: only near the globe (within 38 m of the lens), every 2nd frame
@@ -845,7 +861,15 @@ export class SnowPark {
     return false;
   }
 
-  dispose() { for (const d of this.disposables) if (d && d.dispose) d.dispose(); }
+  dispose() {
+    for (const o of this.addedObjs) {
+      this.scene.remove(o);
+      if (o && o.isInstancedMesh && o.dispose) o.dispose();
+    }
+    this.addedObjs.length = 0;
+    for (const d of this.disposables) if (d && d.dispose) d.dispose();
+    this.disposables.length = 0;
+  }
 }
 
 // ---- NPC skaters: 4 (low tier) or 6 riders that act like real players. Four instanced meshes (tinted jacket, body,

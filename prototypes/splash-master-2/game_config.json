@@ -1,0 +1,14 @@
+{
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  },
+  "tuning": {
+    "coinMult": 1,
+    "dayLength": 180,
+    "dayNight": true,
+    "rainbow": true,
+    "haptics": true
+  }
+}

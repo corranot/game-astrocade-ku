@@ -8,6 +8,7 @@ import { sfx } from "./10_audio.js";
 import { misTap } from "./57_mission.js";
 import { addMoney, farmRate } from "./60_farm.js";
 import { PANEL, icoSvg, openPanel, pic, renderPanel, rowHtml } from "./65_shop.js";
+import { iaFresh } from "./66_itemart.js";
 import { GAME, SEL } from "./70_play.js";
 import { coinFly, hudRefresh, popup, refreshHotbar, toast } from "./80_ui.js";
 import { FESTIVAL_CREATURE_IDS, FESTIVAL_DURATION_MS, FESTIVAL_EGG_ID, festivalActive, festivalDaysLeft, festivalWeek } from "./event_rules.js";
@@ -70,7 +71,7 @@ function fwRender() {
       (done ? TX("DONE") : fwHave(f, i) + "/" + g.need) + "</div></div>";
   });
   h += '<div class="fwFoot tx">' + TX("New goals in {d}d", { d: festivalDaysLeft(S.festivalStart, now) }) + "</div>";
-  l.innerHTML !== h && (l.innerHTML = h);
+  l.innerHTML !== h && (l.innerHTML = h, iaFresh());
 }
 
 /** Catch and hatch events from the mission bus. */

@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the polish bench. The chosen card lies on the mat; the next visual tier sits on top of it,
 // hidden by a rub mask (a small canvas the finger paints into). Rubbing reveals the new tier where the finger
 // goes, with glints, a rub sound that follows finger speed and light haptics. At the reveal threshold the rest
@@ -18,6 +17,8 @@ export class PolishBench {
     this.app = app;
     this.st = app.stage;
     this.time = 0;
+    this.disposed = false;
+    this._loadT = 0;
     this.group = new THREE.Group();
     this.group.renderOrder = 60;
     this.st.scene.add(this.group);
@@ -28,6 +29,8 @@ export class PolishBench {
     this.mtex = new THREE.CanvasTexture(this.mask);
     this.mtex.minFilter = THREE.LinearFilter;
     this.mtex.generateMipmaps = false;
+    this.covGrid = new Uint8Array(MW * MH);
+    this.covOn = 0;
     this.ui = app.hud.add('<div class="polui"></div>');
     this.list = this.owned();
     this.idx = Math.max(0, this.list.indexOf(startId));
@@ -40,6 +43,8 @@ export class PolishBench {
   }
 
   load() {
+    if (this.disposed) return;
+    clearTimeout(this._loadT);
     this.clearCards();
     const id = this.list[this.idx];
     if (id == null) return;
@@ -64,6 +69,8 @@ export class PolishBench {
       this.nxt.setMask(this.mtex);
       this.nxt.seed = this.cur.seed; // the same idle sway, so the two tiers stay in register
     }
+    this.covGrid.fill(0);
+    this.covOn = 0;
     this.cov = 0;
     this.done = false;
     this.renderUi();
@@ -99,6 +106,8 @@ export class PolishBench {
         <button class="big blue" id="pn"><span class="i">▶</span><span class="lbl">${esc(t('next'))}</span></button>
       </div>`);
     const hud = this.app.hud;
+    const gRect = hud.rectOf(hud.goalEl);
+    const topFloor = gRect ? gRect.y + gRect.h + this.app.u * 6 : this.app.u * 96;
     const step = (d) => {
       if (this.list.length < 2) return;
       this.idx = (this.idx + d + this.list.length) % this.list.length;
@@ -112,10 +121,11 @@ export class PolishBench {
     const capEl = this.ui.querySelector('.caption');
     const headroom = tier + (max ? 0 : 1) >= 2 ? this.cur.h * 0.25 : 6;
     const capFoot = this.st.toScreen(0, this.pos.y + this.cur.h / 2 + headroom).y - this.app.u * 4;
-    capEl.style.top = `${Math.max(this.app.hud.rectOf(this.app.hud.goalEl) ? this.app.hud.rectOf(this.app.hud.goalEl).y + this.app.hud.rectOf(this.app.hud.goalEl).h + this.app.u * 4 : 0, capFoot - capEl.offsetHeight)}px`;
+    capEl.style.top = `${Math.max(topFloor, capFoot - capEl.offsetHeight)}px`;
     const b = this.st.toScreen(0, this.pos.y - this.cur.h / 2 - 16).y;
-    this.ui.querySelector('.polh').style.top = `${b}px`;
-    this.ui.querySelector('.polacts').style.top = `${b + this.app.u * 48}px`;
+    const actsTop = Math.min(this.app.hud.ui.clientHeight - this.app.u * 136, b + this.app.u * 48);
+    this.ui.querySelector('.polh').style.top = `${Math.min(actsTop - this.app.u * 38, b)}px`;
+    this.ui.querySelector('.polacts').style.top = `${actsTop}px`;
   }
 
   /** Screen rect of the card, for the tutorial spotlight. */
@@ -177,17 +187,23 @@ export class PolishBench {
     if (Math.random() < 0.5) this.st.glints(w.x, w.y, 30, 30, 1, Math.random() < 0.5 ? '#fff6d0' : '#c8f0ff');
     if (speed > 0) {
       this.app.audio.rubLevel(0.25 + speed * 0.75);
-      if (Math.random() < 0.25) this.app.haptic('light');
+      if (Math.random() < 0.25) this.app.haptic('tick');
     }
-    this.measureT = (this.measureT || 0) + 1;
-    if (this.measureT % 4 === 0) this.measure();
-  }
-
-  measure() {
-    const d = this.mctx.getImageData(0, 0, MW, MH).data;
-    let on = 0;
-    for (let i = 0; i < d.length; i += 16) if (d[i] > 140) on++;
-    this.cov = on / (d.length / 16);
+    // zero-readback CPU coverage stamp (replaces sync getImageData GPU stall)
+    const rEff = r * 0.78, r2 = rEff * rEff;
+    const x0 = Math.max(0, Math.floor(x - rEff)), x1 = Math.min(MW - 1, Math.ceil(x + rEff));
+    const y0 = Math.max(0, Math.floor(y - rEff)), y1 = Math.min(MH - 1, Math.ceil(y + rEff));
+    for (let py = y0; py <= y1; py++) {
+      const dy = py + 0.5 - y;
+      for (let px = x0; px <= x1; px++) {
+        const dx = px + 0.5 - x;
+        if (dx * dx + dy * dy <= r2) {
+          const idx = py * MW + px;
+          if (!this.covGrid[idx]) { this.covGrid[idx] = 1; this.covOn++; }
+        }
+      }
+    }
+    this.cov = this.covOn / (MW * MH);
     if (this.cov >= this.app.cfg.polish.revealAt) this.finish();
   }
 
@@ -230,7 +246,8 @@ export class PolishBench {
       if (this.wipe >= 1) {
         this.wipe = null;
         // the polished card becomes the base and the bench loads the next tier
-        setTimeout(() => this.app.mode === 'polish' && this.load(), 700);
+        clearTimeout(this._loadT);
+        this._loadT = setTimeout(() => { if (!this.disposed && this.app.mode === 'polish') this.load(); }, 700);
       }
     }
     [this.cur, this.nxt].forEach((c) => {
@@ -243,6 +260,8 @@ export class PolishBench {
   }
 
   dispose() {
+    this.disposed = true;
+    clearTimeout(this._loadT);
     this.clearCards();
     this.mtex.dispose();
     this.ui.remove();

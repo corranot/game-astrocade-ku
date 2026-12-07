@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: rip and peel. A foil pack (tinted per series, with a moving sheen) waits on the play mat; a
 // swipe across its top tears the strip off along the finger (sparks follow the tear), the strip flies away, the
 // pack drops and four cards rise face down. Each tap flips the next card; Frame Break and rare pulls get a camera
@@ -48,6 +47,8 @@ export class PackOpening {
     this.phase = 'rip'; // rip | rise | peel | done
     this.prog = 0;
     this.time = 0;
+    this._ts = [];
+    this.disposed = false;
     this.group = new THREE.Group();
     this.group.renderOrder = 60;
     this.st.scene.add(this.group);
@@ -102,7 +103,10 @@ export class PackOpening {
 
   placeHint() {
     const p = this.st.toScreen(this.cx, this.cy + this.ph / 2 + 30);
-    this.hint.style.top = `${p.y - 40}px`;
+    const gRect = this.app.hud.rectOf(this.app.hud.goalEl);
+    const minY = gRect ? gRect.y + gRect.h + this.app.u * 6 : this.app.u * 96;
+    const maxY = this.app.hud.ui.clientHeight - this.app.u * 132;
+    this.hint.style.top = `${Math.max(minY, Math.min(maxY, p.y - 40))}px`;
   }
 
   /** Screen rect of the tear zone, for the tutorial spotlight. */
@@ -141,7 +145,7 @@ export class PackOpening {
         for (let i = 0; i < Math.min(6, 1 + step * 40); i++) {
           this.st.fx.emit({ x: w.x, y: top + (Math.random() - 0.5) * 8, z: 70, vx: (Math.random() - 0.5) * 160, vy: 60 + Math.random() * 160, grav: 420, life: 0.6, size: 14 + Math.random() * 10, color: [1, 0.9, 0.6], drag: 0.94, tw: 30 });
         }
-        this.app.haptic('light');
+        this.app.haptic('tick');
       }
       this.drag.last = w.x;
       this.lean = Math.max(-1, Math.min(1, (w.x - this.cx) / this.pw));
@@ -174,7 +178,7 @@ export class PackOpening {
     this.st.impact(0.5, 0.06);
     this.app.audio.play('sfx_rip', { vol: 1, rate: 1.15 });
     this.app.audio.play('sfx_whoosh', { vol: 0.5 });
-    this.app.haptic('medium');
+    this.app.haptic('tap');
     this.app.onTut('rip');
     // cards rise out of the pack
     const w = this.app.cfg.pack.cardWidth;
@@ -228,10 +232,10 @@ export class PackOpening {
     } else {
       this.st.burst(p.x, p.y, { n: 16, color: col, speed: 320, size: 20 });
       this.app.audio.chime(card.rarity === 'rare' ? 3 : 2);
-      this.app.haptic('light');
+      this.app.haptic('tick');
     }
     if (this.next >= this.cards.length) {
-      setTimeout(() => this.showCollect(), big ? 1300 : 500);
+      this._ts.push(setTimeout(() => { if (!this.disposed) this.showCollect(); }, big ? 1300 : 500));
     }
   }
 
@@ -242,14 +246,14 @@ export class PackOpening {
     c.setTilt(0, 0);
     const r = this.results[i];
     const tag = r.isNew ? `<span class="tagnew">${esc(t('new'))}</span>` : `<span class="tagdup">${esc(t('flakes_n', { n: r.flakes }))}</span>`;
-    setTimeout(() => {
-      if (this.phase === 'done') return;
+    this._ts.push(setTimeout(() => {
+      if (this.phase === 'done' || this.disposed) return;
       const s = this.st.toScreen(slot.x, slot.y + (c.h * 0.36) / 2);
       const el = this.app.hud.add(`<div class="rowtag">${tag}</div>`);
       el.style.left = `${s.x}px`;
       el.style.top = `${s.y - el.offsetHeight - 4}px`; // above the mini card, never over it
       (this.tags = this.tags || []).push(el);
-    }, 380);
+    }, 380));
   }
 
   showCollect() {
@@ -266,14 +270,14 @@ export class PackOpening {
       c.setTilt(0, 0);
       const r = this.results[i];
       const tag = r.isNew ? `<span class="tagnew">${esc(t('new'))}</span>` : `<span class="tagdup">${esc(t('flakes_n', { n: r.flakes }))}</span>`;
-      setTimeout(() => {
-        if (this.phase === 'done') return;
+      this._ts.push(setTimeout(() => {
+        if (this.phase === 'done' || this.disposed) return;
         const p = this.st.toScreen(slot.x, slot.y + (c.h * s) / 2);
         const el = this.app.hud.add(`<div class="rowtag">${tag}</div>`);
         el.style.left = `${p.x}px`;
         el.style.top = `${p.y - el.offsetHeight - 6}px`;
         this.tags.push(el);
-      }, 400);
+      }, 400));
     });
     this.app.hud.setGoal(t('collect'), '📖');
     this.collectEl = this.app.hud.add(`<button class="big gold collect"><span class="i">📖</span><span class="lbl">${esc(t('collect'))}</span></button>`);
@@ -298,10 +302,11 @@ export class PackOpening {
       c.fly = { x0: c.group.position.x, y0: c.group.position.y, x: target.x, y: target.y, t: -i * 0.07, s0: c.group.scale.x };
     });
     this.app.audio.play('sfx_whoosh', { vol: 0.6 });
-    setTimeout(() => {
+    this._ts.push(setTimeout(() => {
+      if (this.disposed) return;
       this.dispose();
       this.onDone();
-    }, 750);
+    }, 750));
   }
 
   update(dt) {
@@ -384,7 +389,11 @@ export class PackOpening {
   }
 
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
     this.phase = 'done';
+    (this._ts || []).forEach((id) => clearTimeout(id));
+    this._ts = [];
     if (this.hint) this.hint.remove();
     if (this.collectEl) this.collectEl.remove();
     (this.tags || []).forEach((e) => e.remove());
@@ -395,7 +404,10 @@ export class PackOpening {
       m.geometry.dispose();
       m.material.dispose();
     });
-    this.halo.material.dispose();
+    if (this.halo) {
+      if (this.halo.geometry) this.halo.geometry.dispose();
+      if (this.halo.material) this.halo.material.dispose();
+    }
     this.group.removeFromParent();
   }
 }

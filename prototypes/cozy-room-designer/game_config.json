@@ -1,0 +1,159 @@
+{
+  "room": {
+    "floorType": "wood",
+    "wallPattern": "stripe",
+    "wallColor": "blush",
+    "timeOfDay": "day",
+    "roomSize": 8,
+    "musicVolume": 70,
+    "gridVisible": false
+  },
+  "defaultItems": [],
+  "inspirations": [
+    {
+      "title": "Sleepover Night",
+      "desc": "Soft floor, low light, everybody on the ground.",
+      "floor": "carpet",
+      "wall": "blush",
+      "pattern": "stripe",
+      "time": "night",
+      "picks": [
+        "bean_bag_pink",
+        "cushion_pile",
+        "string_lights",
+        "fluffy_rug_pink"
+      ]
+    },
+    {
+      "title": "Glam Vanity Corner",
+      "desc": "Mirror, stool and a warm little lamp.",
+      "floor": "marble",
+      "wall": "rose",
+      "pattern": "floral",
+      "time": "day",
+      "picks": [
+        "vanity_table",
+        "vanity_stool",
+        "wall_mirror_ornate",
+        "table_lamp_pink"
+      ]
+    },
+    {
+      "title": "Study & Daydream",
+      "desc": "A desk by the wall and something clever to read.",
+      "floor": "wood",
+      "wall": "lavender",
+      "pattern": "stripe",
+      "time": "day",
+      "picks": [
+        "desk_white_gold",
+        "bookshelf_white",
+        "floor_lamp_gold",
+        "wall_art_abstract"
+      ]
+    },
+    {
+      "title": "Botanical Blush",
+      "desc": "Bring the garden inside and keep it airy.",
+      "floor": "wood",
+      "wall": "mint",
+      "pattern": "floral",
+      "time": "day",
+      "picks": [
+        "potted_plant_pink",
+        "wall_shelf_pink",
+        "pink_armchair",
+        "round_side_table"
+      ]
+    },
+    {
+      "title": "Neon Sweetheart",
+      "desc": "Checkers, glow and zero rules.",
+      "floor": "checkered",
+      "wall": "magenta",
+      "pattern": "plain",
+      "time": "night",
+      "picks": [
+        "wall_neon_heart",
+        "bean_bag_pink",
+        "string_lights",
+        "cushion_pile"
+      ]
+    },
+    {
+      "title": "Princess Suite",
+      "desc": "Canopy bed centre stage, everything else whispers.",
+      "floor": "carpet",
+      "wall": "rose",
+      "pattern": "floral",
+      "time": "dusk",
+      "picks": [
+        "canopy_bed",
+        "nightstand_pink",
+        "table_lamp_pink",
+        "fluffy_rug_pink"
+      ]
+    },
+    {
+      "title": "Minimal Cream",
+      "desc": "Three lovely things, nothing more.",
+      "floor": "marble",
+      "wall": "cream",
+      "pattern": "plain",
+      "time": "day",
+      "picks": [
+        "round_side_table",
+        "bookshelf_white",
+        "potted_plant_pink",
+        "wall_art_abstract"
+      ]
+    },
+    {
+      "title": "Golden Hour Lounge",
+      "desc": "A window, a chair, and the light doing the work.",
+      "floor": "wood",
+      "wall": "blush",
+      "pattern": "stripe",
+      "time": "dusk",
+      "picks": [
+        "pink_armchair",
+        "floor_lamp_gold",
+        "wall_window_pink",
+        "cushion_pile"
+      ]
+    },
+    {
+      "title": "Shelfie Corner",
+      "desc": "A shelf, a nightstand, and little things resting on top.",
+      "floor": "wood",
+      "wall": "cream",
+      "pattern": "plain",
+      "time": "day",
+      "picks": [
+        "wall_shelf_pink",
+        "nightstand_pink",
+        "table_lamp_pink",
+        "potted_plant_pink"
+      ]
+    },
+    {
+      "title": "Cat Nap Club",
+      "desc": "Soft floor, low seats, very sleepy vibes.",
+      "floor": "carpet",
+      "wall": "blush",
+      "pattern": "floral",
+      "time": "dusk",
+      "picks": [
+        "bean_bag_pink",
+        "fluffy_rug_pink",
+        "cushion_pile",
+        "potted_plant_pink"
+      ]
+    }
+  ],
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "font_subset_c0cf2b85bb": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799659086_01M8F00CJEDN91CWBFKGPQ2VTT.woff2",
+    "type": "other",
+    "description": "Font subset (SIL Open Font License 1.1)"
+  },
+  "font_subset_d992ae9a8a": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799660746_01M8F00E6APQ622FXKZ264Z7M5.woff2",
+    "type": "other",
+    "description": "Font subset (SIL Open Font License 1.1)"
+  },
+  "font_subset_e4f93cdb44": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799662326_01M8F00FQPDR33DPQ3XJF6JATH.woff2",
+    "type": "other",
+    "description": "Font subset (SIL Open Font License 1.1)"
+  },
+  "model_data_hero": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799621895_01M8EZZ88788Q928KPT2JBRB2S.txt",
+    "type": "other",
+    "description": "Character model data (base64 gzip)"
+  },
+  "model_data_clips": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799623869_01M8EZZA5XTCDVABPAEJ81NQ62.txt",
+    "type": "other",
+    "description": "Character model data (base64 gzip)"
+  },
+  "model_data_char": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799624740_01M8EZZB148BCWFQRRT9VSSGZZ.txt",
+    "type": "other",
+    "description": "Character model data (base64 gzip)"
+  }
+}

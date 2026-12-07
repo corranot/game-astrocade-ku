@@ -1,0 +1,10 @@
+{
+  "busSpeedMultiplier": 1,
+  "fuelConsumption": 1,
+  "trafficDensity": 1,
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}

@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the album (one series page of six live 3D cards, missing ones face down, a chest for a full
 // page) and the inspect view (one big card that tilts under the finger, with Showcase, Polish and Share).
 // THREE is the global the page's library script sets (window.THREE), read only at call time.

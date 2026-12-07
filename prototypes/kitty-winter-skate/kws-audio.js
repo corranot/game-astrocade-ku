@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Web Audio: the background track (asset bgm_snow_park, a seamless loop) plus speed-driven board roll, rail grind
 // shimmer and pitch-jittered procedural one-shot effects.
 

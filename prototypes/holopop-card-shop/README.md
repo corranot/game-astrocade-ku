@@ -1,14 +1,19 @@
-<!-- PROTOTYPE - NOT FOR PRODUCTION -->
-# HoloPop Card Shop (studio build)
+# Card Shop Simulator: Open Packs!
 
-Built from scratch from the owner's Master GDD v1.0 so it can be compared with the wish-made draft of the same
-name (game `01M8WFSP7GJ6ZG2J14D2SN6YZC`, left untouched). Astrocade game: "HoloPop Card Shop Studio" (private).
+A cozy first-person card shop. Rip foil packs, sell cards to visitors at the window with a three-button haggle,
+polish cards up six visual tiers (Matte, Frame Break, 3D Depth, Alive FX, Rainbow Foil, Mythic Gold), fill a
+30-card album, show your best cards on three stands, win 35-second Mini Duels, and come back for the overnight
+Prism Box and the 7-day VIP week. Weekly Collector Power leaderboard, shareable card posters, 8 languages.
 
-- **Hypothesis**: a 2.5D Three.js card shop (rip, sell, polish, collect, duel) with AAA card holo layers holds
-  sessions past 5 minutes and gives D1-D7 reasons to return (Prism Box, VIP week, chests).
-- **Run**: `python3 -m http.server` in this folder, open `index.html?local` (dev mock of `lib`).
-- **Tests**: `node tests/logic.test.mjs`; touch audit `MODE=plain|stuck|held|reuse node tools/touch-audit/audit.js
-  prototypes/holopop-card-shop tools/touch-audit/holopop-card-shop.js <out>`.
-- **Upload**: `tools/astrocade-upload-set.sh` plus `game_config.json` and `asset_map.json`.
-- **Status**: in progress (draft only, no publish, thumbnail is the owner's).
-- **Plan**: `plan.md`.
+## Code structure
+
+- `index.html`: page, fonts, styles for the HUD (8-unit grid), lost-lift tap guard.
+- `game.js`: entry (`window.run`), the game director: modes, counter loop, sheets, tutorial, saving.
+- `ProgressionStore.js`: the whole economy as pure functions over one save object.
+- `CardCatalog.js`: the 30 cards, elements, effects, series.
+- `MiniClashEngine.js`: duel rules and rewards.
+- `Scene25DManager.js`: renderer, camera, painted shop layers, particles, rings, rays, adaptive resolution.
+- `Card25DEntity.js` + `CardHoloShader.js`: a card as a 5-layer mesh stack with holo shaders per tier.
+- `PackRipSystem.js`, `PolishBenchSystem.js`, `AlbumView.js`, `ClashView.js`: the play screens.
+- `CustomerCounter.js`: visitors at the window and their request bubble.
+- `LayeredHud.js`, `CinematicBeats.js`, `AsmrAudioEngine.js`, `PhotoShareStudio.js`, `LocaleManager.js`, `AssetBank.js`.

@@ -1,0 +1,171 @@
+{
+  "character": {
+    "swimsuitColor": "#ff0000",
+    "shirtColor": "#ffffff",
+    "skinColor": "#f2c29b",
+    "hairColor": "#3b2a1f"
+  },
+  "settings": {
+    "runSpeedMult": 1,
+    "foodMult": 1,
+    "coinMult": 1,
+    "vibration": true
+  },
+  "npcs": [
+    {
+      "name": "Chad",
+      "quotes": {
+        "idle": [
+          "Watch this!",
+          "I'm the BEST diver!",
+          "Check my gains 💪"
+        ],
+        "eat": [
+          "NOM NOM NOM",
+          "GAINS!",
+          "Protein shake time"
+        ],
+        "jump": [
+          "CANNONBALL!",
+          "YEEEET!",
+          "Watch me fly!"
+        ],
+        "splash": [
+          "MEGA SPLASH! 🌊",
+          "Beat THAT!",
+          "I'm a LEGEND!"
+        ],
+        "react_player": [
+          "Not bad...",
+          "I'll do better!",
+          "Lucky shot!"
+        ]
+      }
+    },
+    {
+      "name": "Luna",
+      "quotes": {
+        "idle": [
+          "Calculating...",
+          "Hmm... which tower?",
+          "Processing..."
+        ],
+        "eat": [
+          "Fuel acquired",
+          "Optimal nutrition",
+          "Data logged"
+        ],
+        "jump": [
+          "Executing dive",
+          "Trajectory locked",
+          "Initiating descent"
+        ],
+        "splash": [
+          "Precision: 98.7%",
+          "As calculated",
+          "QED 📐"
+        ],
+        "react_player": [
+          "Interesting",
+          "Noted",
+          "Statistical outlier"
+        ]
+      }
+    },
+    {
+      "name": "Bubba",
+      "quotes": {
+        "idle": [
+          "Where's the food?",
+          "So hungry...",
+          "Snack break!"
+        ],
+        "eat": [
+          "YUMMY!",
+          "More more MORE!",
+          "Can't stop!"
+        ],
+        "jump": [
+          "Oh no...",
+          "AAAHHHH!",
+          "Why?!"
+        ],
+        "splash": [
+          "BELLY FLOP! 😂",
+          "That hurt...",
+          "Worth it!"
+        ],
+        "react_player": [
+          "Wow!",
+          "You splashed me!",
+          "Cool!"
+        ]
+      }
+    },
+    {
+      "name": "Pixel",
+      "quotes": {
+        "idle": [
+          "Gotta go FAST!",
+          "*zooming*",
+          "Can't catch me!"
+        ],
+        "eat": [
+          "Speed fuel!",
+          "Quick bite!",
+          "On the go!"
+        ],
+        "jump": [
+          "WOOOOSH!",
+          "TURBO DIVE!",
+          "Speed boost!"
+        ],
+        "splash": [
+          "SPLASH DASH!",
+          "Speedrun PB!",
+          "TOO FAST! ⚡"
+        ],
+        "react_player": [
+          "Fast!",
+          "Race me!",
+          "Speed check!"
+        ]
+      }
+    },
+    {
+      "name": "Nova",
+      "quotes": {
+        "idle": [
+          "All eyes on me!",
+          "Ready for close-up",
+          "💅 Fabulous"
+        ],
+        "eat": [
+          "Beauty fuel!",
+          "Glow up!",
+          "Eating gracefully"
+        ],
+        "jump": [
+          "STAR DIVE! ⭐",
+          "Graceful!",
+          "Watch the form!"
+        ],
+        "splash": [
+          "STUNNING! ✨",
+          "10/10 style!",
+          "Gorgeous!"
+        ],
+        "react_player": [
+          "Cute attempt!",
+          "Not as pretty!",
+          "Decent~"
+        ]
+      }
+    }
+  ],
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}

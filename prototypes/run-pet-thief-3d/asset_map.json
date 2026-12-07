@@ -1,0 +1,22 @@
+{
+  "physics_data_a2c40755": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795798356014_01M8EYRM1ESM1A85DAXATR3BT9.txt",
+    "type": "other",
+    "description": "Physics engine data (base64 gzip)"
+  },
+  "font_subset_a3a2e39aa8": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799051371_01M8EZDV3BPZAN4Y3HAQP8V0ZF.woff2",
+    "type": "other",
+    "description": "Baloo font subset (SIL Open Font License 1.1)"
+  },
+  "font_subset_708ce68470": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799053011_01M8EZDWPKFRGGZB7B071F3M4K.woff2",
+    "type": "other",
+    "description": "Baloo font subset (SIL Open Font License 1.1)"
+  },
+  "font_subset_de86ecbab7": {
+    "url": "https://d16qq0o35va7kz.cloudfront.net/images/Google_110121609879044057577/1795799054157_01M8EZDXTDYSSPB449E6FXVN59.woff2",
+    "type": "other",
+    "description": "Baloo font subset (SIL Open Font License 1.1)"
+  }
+}

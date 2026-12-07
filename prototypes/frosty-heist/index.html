@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Frosty Heist</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet"></noscript>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #6cc4ff; touch-action: none; }
+      #boot-screen { position: fixed; inset: 0; z-index: 100000; overflow: hidden; display: grid; place-items: center;
+        font-family: 'Fredoka','Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif; color: white;
+        background: radial-gradient(ellipse at 50% 55%, #54ccff 0%, #257be5 43%, #113376 100%); opacity: 1;
+        transition: opacity .48s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+      #boot-screen.exit { opacity: 0; transform: scale(1.035); pointer-events: none; }
+      #boot-screen:before { content:''; position:absolute; inset:-18% -15% 25%; background:
+        radial-gradient(ellipse at 30% 20%,rgba(116,255,236,.3),transparent 39%),
+        radial-gradient(ellipse at 73% 34%,rgba(207,139,255,.32),transparent 42%);
+        filter:blur(16px); animation: auroraDrift 7s ease-in-out infinite alternate; }
+      #boot-screen:after { content:''; position:absolute; left:-10%; right:-10%; bottom:-11%; height:41%;
+        background:linear-gradient(180deg,#c9f5ff 0%,#f7feff 60%,#e3f8ff 100%); border-radius:50% 50% 0 0 / 14% 14% 0 0;
+        box-shadow:0 -18px 60px rgba(171,247,255,.55); }
+      @keyframes auroraDrift { to { transform:translate3d(3%,5%,0) scale(1.1); opacity:.8; } }
+      .boot-wrap { position:relative; z-index:2; width:min(620px,92vw); height:min(1110px,92vh); display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:40px 12px 25px; }
+      .boot-logo { text-align:center; transform:rotate(-2deg); filter:drop-shadow(0 9px 0 #13284d); margin-top:4px; }
+      .boot-logo .frosty,.boot-logo .heist { display:block; font-size:clamp(70px,13vw,112px); font-weight:700; line-height:.84; letter-spacing:1px; -webkit-text-stroke:4px #13284d; paint-order:stroke fill; }
+      .boot-logo .frosty { color:#fff; }
+      .boot-logo .heist { color:#ffd23a; font-size:clamp(80px,15vw,130px); transform:rotate(2deg); }
+      .boot-sub { margin-top:20px; color:#dffaff; font-size:25px; font-weight:700; letter-spacing:4px; text-shadow:0 3px 0 #13284d; }
+      .boot-scene { width:100%; max-width:560px; height:auto; flex:1; max-height:580px; margin:10px 0 0; filter:drop-shadow(0 24px 18px rgba(13,39,85,.28)); animation:sceneBob 3s ease-in-out infinite; }
+      @keyframes sceneBob { 50% { transform:translateY(-9px); } }
+      .boot-scene svg { width:100%; height:100%; overflow:visible; }
+      .egg-shimmer { transform-origin:250px 190px; animation:eggPulse 1.6s ease-in-out infinite; }
+      @keyframes eggPulse { 50% { transform:scale(1.055); filter:brightness(1.15); } }
+      .ring-spin { transform-origin:250px 222px; animation:ringSpin 6s linear infinite; }
+      @keyframes ringSpin { to { transform:rotate(360deg); } }
+      .boot-bottom { width:min(500px,90%); margin-top:0; color:#173563; text-align:center; position:relative; z-index:2; }
+      .boot-status { display:flex; justify-content:space-between; align-items:center; font-size:25px; font-weight:700; margin:0 8px 13px; color:#fff; text-shadow:0 3px 0 #173563; }
+      .boot-percent { color:#ffe16b; font-size:28px; }
+      .boot-track { height:28px; border:5px solid #13284d; border-radius:20px; background:rgba(19,40,77,.35); overflow:hidden; box-shadow:0 6px 0 rgba(19,40,77,.45),inset 0 3px 5px rgba(0,0,0,.25); }
+      .boot-fill { width:4%; height:100%; border-radius:14px; background:linear-gradient(90deg,#6cf4ff,#36dcba,#ffd23a); box-shadow:0 0 18px #8bfff0; transition:width .42s cubic-bezier(.2,.8,.2,1); position:relative; }
+      .boot-fill:after { content:''; position:absolute; inset:0; background:linear-gradient(110deg,transparent 18%,rgba(255,255,255,.72) 49%,transparent 72%); transform:translateX(-100%); animation:barShine 1s ease-in-out infinite; }
+      @keyframes barShine { to { transform:translateX(100%); } }
+      .boot-tip { color:#173563; font-size:23px; font-weight:700; margin:18px 0 0; letter-spacing:.2px; }
+      .boot-tip strong { color:#e88718; }
+      .snowfield { position:absolute; inset:0; z-index:1; pointer-events:none; }
+      .snowfield i { position:absolute; top:-7vh; left:var(--x); width:var(--s); height:var(--s); background:#fff; opacity:var(--o); transform:rotate(45deg); border-radius:2px; box-shadow:0 0 8px rgba(206,249,255,.9); animation:snowDrift var(--d) linear infinite; animation-delay:var(--delay); }
+      @keyframes snowDrift { to { transform:translate3d(45px,115vh,0) rotate(405deg); } }
+      .boot-glow { position:absolute; top:33%; left:50%; width:60vw; height:38vw; max-width:420px; max-height:280px; border-radius:50%; transform:translate(-50%,-50%); background:rgba(86,255,228,.17); filter:blur(40px); z-index:0; }
+      @media (max-height:800px) { .boot-wrap{height:96vh;padding-top:12px}.boot-logo .frosty{font-size:70px}.boot-logo .heist{font-size:80px}.boot-sub{font-size:19px;margin-top:10px}.boot-scene{max-height:42vh}.boot-tip{font-size:18px;margin-top:10px}.boot-status{font-size:20px} }
+    </style>
+</head>
+<body>
+    <div id="boot-screen" aria-label="Loading Frosty Heist">
+      <div class="boot-glow"></div>
+      <div class="snowfield" aria-hidden="true">
+        <i style="--x:6%;--s:7px;--o:.85;--d:8s;--delay:-2s"></i><i style="--x:15%;--s:4px;--o:.65;--d:11s;--delay:-8s"></i>
+        <i style="--x:27%;--s:8px;--o:.8;--d:9s;--delay:-5s"></i><i style="--x:39%;--s:5px;--o:.75;--d:12s;--delay:-1s"></i>
+        <i style="--x:52%;--s:7px;--o:.9;--d:10s;--delay:-7s"></i><i style="--x:64%;--s:4px;--o:.65;--d:8s;--delay:-4s"></i>
+        <i style="--x:76%;--s:9px;--o:.85;--d:12s;--delay:-9s"></i><i style="--x:89%;--s:5px;--o:.72;--d:9s;--delay:-3s"></i>
+        <i style="--x:96%;--s:7px;--o:.75;--d:11s;--delay:-6s"></i><i style="--x:21%;--s:3px;--o:.55;--d:7s;--delay:-1s"></i>
+        <i style="--x:84%;--s:4px;--o:.6;--d:13s;--delay:-5s"></i><i style="--x:47%;--s:3px;--o:.65;--d:8s;--delay:-6s"></i>
+      </div>
+      <div class="boot-wrap">
+        <div class="boot-logo"><span class="frosty">FROSTY</span><span class="heist">HEIST</span><div class="boot-sub">THE WINTER WONDERLAND AWAITS</div></div>
+        <div class="boot-scene" aria-hidden="true">
+          <svg viewBox="0 0 500 430" role="img">
+            <defs>
+              <linearGradient id="iceBase" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#bff9ff"/><stop offset=".55" stop-color="#67d8f4"/><stop offset="1" stop-color="#2f8cdb"/></linearGradient>
+              <linearGradient id="eggGold" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fffbd1"/><stop offset=".35" stop-color="#ffd23a"/><stop offset="1" stop-color="#ff8d21"/></linearGradient>
+              <linearGradient id="penguinBlue" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#5fe6ff"/><stop offset=".45" stop-color="#247bed"/><stop offset="1" stop-color="#123d9c"/></linearGradient>
+              <radialGradient id="eggGlow"><stop stop-color="#fff8ac" stop-opacity=".85"/><stop offset=".42" stop-color="#52ffe0" stop-opacity=".38"/><stop offset="1" stop-color="#47baff" stop-opacity="0"/></radialGradient>
+              <filter id="blurGlow"><feGaussianBlur stdDeviation="12"/></filter>
+            </defs>
+            <!-- floating ice island -->
+            <ellipse cx="250" cy="374" rx="218" ry="43" fill="#123d83" opacity=".22"/>
+            <path d="M37 302 Q52 260 99 266 L421 266 Q459 270 470 307 L440 353 Q400 381 250 378 Q96 379 60 349Z" fill="url(#iceBase)" stroke="#e6fdff" stroke-width="7"/>
+            <path d="M60 329 Q250 368 440 329" fill="none" stroke="#ffffff" stroke-width="7" opacity=".68"/>
+            <!-- snowy pines -->
+            <g transform="translate(64 235)"><path d="M20 80V122" stroke="#79502c" stroke-width="13"/><path d="M20 0L-12 56H52Z" fill="#24a96b"/><path d="M20 20L-4 61H44Z" fill="#f5feff"/><path d="M20 36L-22 92H62Z" fill="#199558"/><path d="M20 48L-10 94H50Z" fill="#ffffff"/></g>
+            <g transform="translate(392 237) scale(.9)"><path d="M20 80V122" stroke="#79502c" stroke-width="13"/><path d="M20 0L-12 56H52Z" fill="#24a96b"/><path d="M20 20L-4 61H44Z" fill="#f5feff"/><path d="M20 36L-22 92H62Z" fill="#199558"/><path d="M20 48L-10 94H50Z" fill="#ffffff"/></g>
+            <!-- frozen fountain -->
+            <ellipse cx="250" cy="316" rx="92" ry="25" fill="#6ebff0" stroke="#ffffff" stroke-width="6"/>
+            <path d="M164 313 L179 274 Q250 258 321 274 L337 313Z" fill="#c9f6ff" stroke="#fff" stroke-width="6"/>
+            <path d="M194 275 L207 235 Q250 220 293 235 L306 275Z" fill="#8eeaff" stroke="#eaffff" stroke-width="5"/>
+            <ellipse cx="250" cy="233" rx="60" ry="17" fill="#dffbff" stroke="#ffffff" stroke-width="5"/>
+            <ellipse cx="250" cy="210" rx="87" ry="87" fill="url(#eggGlow)" filter="url(#blurGlow)"/>
+            <g class="ring-spin" fill="none" stroke-width="7"><ellipse cx="250" cy="218" rx="73" ry="21" stroke="#8affe8"/><ellipse cx="250" cy="218" rx="87" ry="27" stroke="#d394ff" transform="rotate(-24 250 218)"/></g>
+            <g class="egg-shimmer"><path d="M250 137 C216 174 219 212 250 223 C281 212 284 174 250 137Z" fill="url(#eggGold)" stroke="#fff6b2" stroke-width="5"/><path d="M239 157 Q224 185 241 196" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity=".84"/><path d="M250 219 Q270 213 276 195" fill="none" stroke="#ff7f2d" stroke-width="4" opacity=".5"/></g>
+            <!-- cheerful blocky penguin mascot -->
+            <g transform="translate(333 257)">
+              <ellipse cx="40" cy="96" rx="47" ry="12" fill="#274d7e" opacity=".25"/>
+              <rect x="2" y="20" width="76" height="83" rx="30" fill="#172b48" stroke="#ffffff" stroke-width="5"/>
+              <path d="M17 58 Q40 42 64 58 L64 91 Q40 102 17 91Z" fill="#f4fcff"/>
+              <circle cx="29" cy="48" r="5" fill="#ffffff"/><circle cx="52" cy="48" r="5" fill="#ffffff"/>
+              <path d="M33 60 L47 60 L40 70Z" fill="#ff9d22"/>
+              <path d="M7 27 Q40 0 73 27 L68 42 Q40 30 12 42Z" fill="url(#penguinBlue)" stroke="#13284d" stroke-width="5"/>
+              <rect x="27" y="11" width="28" height="15" rx="7" fill="#2f8cff"/><circle cx="41" cy="9" r="9" fill="#f3fdff"/>
+              <path d="M4 81 Q-12 72 -11 58" fill="none" stroke="#172b48" stroke-width="13" stroke-linecap="round"/>
+              <path d="M67 102 L85 108 M14 102 L-4 108" stroke="#ff9d22" stroke-width="9" stroke-linecap="round"/>
+            </g>
+            <!-- candy cane on the horizon -->
+            <path d="M119 299 V256 Q119 231 141 231 Q164 231 164 255" fill="none" stroke="#e93652" stroke-width="17" stroke-linecap="round"/>
+            <path d="M119 275 H143 M119 252 H128 M152 239 L160 248 M119 292 H138" stroke="#fff" stroke-width="9"/>
+            <!-- snow sparkle -->
+            <g fill="#fff"><path d="M105 174l5 15 15 5-15 5-5 15-5-15-15-5 15-5Z"/><path d="M391 173l4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/><circle cx="180" cy="255" r="4"/><circle cx="310" cy="159" r="4"/></g>
+          </svg>
+        </div>
+        <div class="boot-bottom">
+          <div class="boot-status"><span id="boot-label">Preparing the snowy island…</span><b id="boot-percent" class="boot-percent">4%</b></div>
+          <div class="boot-track"><div id="boot-fill" class="boot-fill"></div></div>
+          <div class="boot-tip">🥚 Steal eggs. Dodge guards. <strong>Bring them home!</strong></div>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+    <script type="module" src="./game.js"></script>
+</body>
+</html>

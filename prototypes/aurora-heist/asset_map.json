@@ -1,0 +1,15 @@
+{
+  "music": {
+    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/uploaded/4c8bf2710855470e969825f37375a763.mp3",
+    "type": "audio",
+    "prompt": null,
+    "description": "Bouncy winter toy-box background loop",
+    "subtype": null,
+    "aspect_ratio": null,
+    "compression_suggestion": "original",
+    "duration_secs": null,
+    "loop": true,
+    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/uploaded/4c8bf2710855470e969825f37375a763.ogg",
+    "animation": null
+  }
+}

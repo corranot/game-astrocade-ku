@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Chibi base: a reusable, code-built 3D chibi (big round head, small body, mitten hands, short legs), matching the
 // round toy silhouette. One skinned body mesh (skin and painted clothes as vertex colours) on a 31-bone skeleton,
 // rigid face/hair/hat parts on the head bone, and optional puffy coat layers that share the skeleton.
@@ -239,6 +238,13 @@ export function chibiMaterials() {
   };
   MATS = { body: toy(0.72, 0.42), hair: toy(0.42, 0.32), eye: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0 }) };
   return MATS;
+}
+
+/** Disposes cached chibi materials so full game restarts/resets leave no GPU material leak. */
+export function disposeChibiMaterials() {
+  if (!MATS) return;
+  for (const m of Object.values(MATS)) if (m && m.dispose) m.dispose();
+  MATS = null;
 }
 
 const mergeLook = (look) => {
@@ -538,11 +544,13 @@ export const POSES = {
   lookAround: (B, w, t) => { B.neck.rotation.y = 1.2 * w; B.head.rotation.y = 0.8 * w; B.head.rotation.x = -0.25 * w; B.spine3.rotation.y = 0.3 * w; B.neck.rotation.z = 0.2 * w; }, // beyond the neck's range on purpose: the clamp must hold it
 };
 
+let _gfV = null, _gfM = null;
 /** Moves the root so the lowest point of either foot (ankle or ball) rests on the ground. */
 function groundFeet(c) {
-  const B = c.bones, m = c.mesh, v = new THREE.Vector3();
+  const B = c.bones, m = c.mesh;
+  const v = _gfV || (_gfV = new THREE.Vector3()), inv = _gfM || (_gfM = new THREE.Matrix4());
   m.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+  inv.copy(m.matrixWorld).invert();
   let low = Infinity;
   for (const k of ['L', 'R']) for (const [b, rest] of [['foot', c.groundRest.ankle], ['toe', c.groundRest.toe]]) { v.setFromMatrixPosition(B[b + k].matrixWorld).applyMatrix4(inv); low = Math.min(low, v.y - rest); }
   B.root.position.y -= low;

@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Direct Astrocade host persistence, weekly leaderboard, and share integration.
 // Never writes before a successful initial read (prevents wiping returning players on failed reads).
 
@@ -151,12 +150,28 @@ export class SaveBridge {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (now - this.lastHaptic < 50) return false;
     this.lastHaptic = now;
-    try {
-      if (typeof lib !== 'undefined' && lib.haptics && lib.haptics.play) {
-        lib.haptics.play(kind);
-        return true;
-      }
-    } catch (e) { /* web haptics unsupported */ }
+    if (typeof lib !== 'undefined') {
+      lib.haptics.play(kind);
+      return true;
+    }
+    return false;
+  }
+
+  /** Starts or steers a continuous rumble for held physical actions (grinding, boost). */
+  hapticStart(level) {
+    if (typeof lib !== 'undefined') {
+      lib.haptics.start(level);
+      return true;
+    }
+    return false;
+  }
+
+  /** Stops any running continuous rumble (grind end, boost end, bail, pause, destroy). */
+  hapticStop() {
+    if (typeof lib !== 'undefined') {
+      lib.haptics.stop();
+      return true;
+    }
     return false;
   }
 
@@ -175,6 +190,7 @@ export class SaveBridge {
 
   dispose() {
     this.destroyed = true;
+    this.hapticStop();
     if (this.saveTimer) {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;

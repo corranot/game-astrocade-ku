@@ -1,0 +1,23 @@
+{
+  "player": {
+    "speed": 3.6
+  },
+  "round": {
+    "hideSecs": 15,
+    "seekSecs": 60,
+    "huntSecs": 50
+  },
+  "seeker": {
+    "sight": 6,
+    "catchRate": 1
+  },
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  },
+  "layout": {
+    "blocks": {},
+    "pots": {}
+  }
+}

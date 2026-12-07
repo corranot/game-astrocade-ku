@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the card shaders. One material per card layer, all sharing the card-space helpers:
 // rounded-card mask, the art window, the rub mask (Polish Bench preview) and the 6 visual tiers:
 // 1 Matte Paper, 2 Frame Break, 3 3D Depth, 4 Alive FX, 5 Rainbow Prism Foil, 6 Mythic Gold / Starry Ink.

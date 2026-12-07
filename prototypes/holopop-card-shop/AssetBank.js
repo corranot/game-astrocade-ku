@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: loads platform assets through lib.getAsset and caches three.js textures and <img> urls.
 // Card art loads on demand (only the first series before the first frame), so the first picture comes fast.
 // THREE is the global the page's library script sets (window.THREE), read only at call time.
@@ -18,7 +17,7 @@ export function assetUrl(id) {
  * A cached texture (sRGB, mipmapped). Big images are drawn down to `max` px on their long side first, so 30 card
  * characters stay small in GPU memory on phones. onLoad fires once the image is in (null on failure).
  */
-export function texture(id, onLoad, max = 512) {
+export function texture(id, onLoad, max = 512, high = false) {
   let e = cache.get(id);
   if (!e) {
     const url = assetUrl(id);
@@ -33,6 +32,7 @@ export function texture(id, onLoad, max = 512) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.decoding = 'async';
+      if (high && 'fetchPriority' in img) img.fetchPriority = 'high';
       img.onload = () => {
         let src = img;
         const k = Math.min(1, max / Math.max(img.width, img.height));
@@ -65,4 +65,12 @@ export function texture(id, onLoad, max = 512) {
 /** Resolves once every listed texture is loaded (or failed). */
 export function preload(ids) {
   return Promise.all(ids.map((id) => new Promise((r) => texture(id, r))));
+}
+
+/** Disposes and clears cached GPU textures on destroy() so a subsequent run() binds cleanly to the new WebGL context. */
+export function clearTextureCache() {
+  for (const e of cache.values()) {
+    if (e.tex && e.tex.dispose) e.tex.dispose();
+  }
+  cache.clear();
 }

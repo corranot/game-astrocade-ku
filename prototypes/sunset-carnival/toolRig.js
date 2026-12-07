@@ -175,10 +175,10 @@ export class ToolRig {
     this.spray.frustumCulled = false; this.spray.visible = false; this.spray.renderOrder = 6;
     // nozzle aim: the active tool turns at the wrist so its nozzle points at the target (clamped to a real wrist range)
     this._aimOn = false; this._aimP = new T.Vector3(); this._lv = new T.Vector3(); this._aq = new T.Quaternion(); this._ae = new T.Euler(0, 0, 0, 'YXZ'); this._dt = 0.016;
-    this.light = new T.PointLight(0x9fd8ff, 0, 7, 2);
+    this.light = { intensity: 0, position: new T.Vector3() }; // additive arc & spark sprite provide weld glow with zero PointLight shader cost
     this.show('vac', true);
   }
-  addToScene(scene) { scene.add(this.jet, this.spray, this.mist, this.splash, this.cone, this.arc, this.spark, this.light); }
+  addToScene(scene) { scene.add(this.jet, this.spray, this.mist, this.splash, this.cone, this.arc, this.spark); }
   /** Points the active nozzle at world point (x, y, z) from this frame on (wrist-clamped), until clearAimTarget(). */
   setAimTarget(x, y, z) { this._aimOn = true; this._aimP.set(x, y, z); }
   /** The tool eases back to its rest pose in the hand. */
