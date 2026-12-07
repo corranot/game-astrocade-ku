@@ -263,6 +263,11 @@ async function run(browser, base, lang, [w, h], flow, cropDir, crops, opts) {
     probe: (f, a) => p.evaluate(f, a),
     check: async (name) => {
       await p.evaluate(() => new Promise((ok) => { window.__uilDraws = []; if (Array.isArray(window.__kitCanvasBoxes)) window.__kitCanvasBoxes.length = 0; requestAnimationFrame(() => requestAnimationFrame(ok)); }));
+      // hold the game's frame loop while this check measures and shoots: a canvas game redrawing every frame on a slow
+      // runner can starve the compositor so page.screenshot never gets a frame (30 s timeout); held, the measured frame
+      // is also exactly the shot frame. Released (queued callbacks run) before the flow continues.
+      await p.evaluate(() => { if (window.__uilHold) return; const q = [], raf = window.requestAnimationFrame; window.__uilHold = { raf, q }; window.requestAnimationFrame = (cb) => { q.push(cb); return -q.length; }; });
+      try {
       const m = await p.evaluate(measure);
       cover.dom += m.nDom; cover.canvas += m.nCanvas;
       const png = (await p.screenshot({ scale: 'css', type: 'png' })).toString('base64');
@@ -293,6 +298,7 @@ async function run(browser, base, lang, [w, h], flow, cropDir, crops, opts) {
           await p.screenshot({ path: path.join(cropDir, file), type: 'jpeg', quality: 70, clip: { x, y, width: Math.max(8, Math.min(w - x, f.rect.w + 32)), height: Math.max(8, Math.min(h - y, f.rect.h + 32)) } }).catch(() => {});
         } else if (crops.has(key)) f.crop = 'crops/' + crops.get(key);
       }
+      } finally { await p.evaluate(() => { const h = window.__uilHold; if (!h) return; delete window.__uilHold; window.requestAnimationFrame = h.raf; for (const cb of h.q) h.raf.call(window, () => cb(performance.now())); }).catch(() => {}); }
     },
   };
   try {
