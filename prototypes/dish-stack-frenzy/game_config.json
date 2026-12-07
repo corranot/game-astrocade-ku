@@ -31,7 +31,7 @@
     "fov": 46
   },
   "quality": {
-    "exposure": 0.94,
+    "exposure": 0.85,
     "lowFps": 45
   },
   "persistent_storage_config": {

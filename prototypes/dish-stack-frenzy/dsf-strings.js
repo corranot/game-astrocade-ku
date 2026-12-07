@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Every player-facing string in 8 languages (en, ar RTL, es, fr, vi, hi, bn, id). T(key, vars) fills {name} slots.
 
 import { LANGS } from './dsf-config.js';
@@ -7,7 +8,7 @@ const EN = {
   wrapLeftN: '{n} dishes left: stack bigger next time!',
   wrapLeft: '{n} dishes left: so close!', wrapTip: 'Bigger stacks save trips: stack 4+ of a kind, then shelf.', wrapEarn: 'Need {n} more coins: clear loads and daily tasks.',
   menu: 'Menu',
-  title: 'Wobbly Dish Tower 3D', coins: 'Coins', trips: 'Trips', tripsLeft: 'Trips left', kitchen: 'Kitchen {n}', fever: 'Fever', feverReady: 'FEVER!',
+  title: 'Dish Stack Frenzy', coins: 'Coins', trips: 'Trips', tripsLeft: 'Trips left', kitchen: 'Kitchen {n}', fever: 'Fever', feverReady: 'FEVER!',
   feverActive: 'Fever {s}s', shelfIt: 'SHELF IT!', drop: 'Drop', upperTray: 'Upper Tray', kitchens: 'Kitchens', upgrades: 'Upgrades',
   sets: 'Sets', rank: 'Rank', vault: 'Vault', sound: 'Sound', muted: 'Muted', reset: "Reset progress", resetConfirm: "Tap again to reset", close: 'Close', skip: 'Skip', share: 'Share',
   buy: 'Buy', equip: 'Use', equipped: 'In use', locked: 'Locked', max: 'Max', open: 'Open', active: 'Here', go: 'Go', lv: 'Lv.{n}',
@@ -40,7 +41,7 @@ const EN = {
   lgStack: 'Goal: stack {n} {d} (+{c})', lgMega: 'Goal: a 5-dish stack (+{c})', lgTrips: 'Goal: clear with {n} trips left (+{c})', lgCombo: 'Goal: shelf {n} stacks of 3+ (+{c})', goalDone: 'Goal done! +{c} coins',
   shareAsk: 'Show off your stack!', later: 'Later',
   shareHead: '{n} dishes stacked!', shareBeat: 'Can you beat it?',
-  shareTitle: 'Wobbly Dish Tower 3D: Kitchen', shareText: 'I stacked a {n}-dish tower & hit {s} pts in Wobbly Dish Tower 3D! Can you beat my weekly rank?',
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: 'I stacked a {n}-dish tower & hit {s} pts in Dish Stack Frenzy! Can you beat my weekly rank?',
   kitchenUnlocked: '{k} open!', upgraded: '{u} Lv.{n}!', setOn: '{s} on!', needCoins: 'Need {n} coins', bountyDone: 'Bounty done! +{c}',
   rushWave: 'Rush wave! +{n} trips', masterRush: 'Master Rush load!', goldenDish: 'Golden dish 2.5x!', lang: 'Language', newBest: 'New best stack!',
   ready: 'Ready!', unlockFor: 'Open for {n}'
@@ -51,7 +52,7 @@ const AR = {
   wrapLeftN: 'بقي {n} أطباق: ارصص أكثر المرة القادمة!',
   wrapLeft: 'بقي {n} أطباق: قريب جدًا!', wrapTip: 'الرصّات الأكبر توفّر الرحلات: رصّ 4+ من نوع واحد ثم إلى الرف.', wrapEarn: 'تحتاج {n} عملة أخرى: أنهِ الحمولات والمهام اليومية.',
   menu: 'القائمة',
-  title: 'برج الأطباق 3D', coins: 'عملات', trips: 'رحلات', tripsLeft: 'الرحلات', kitchen: 'مطبخ {n}', fever: 'حماس', feverReady: 'حماس!',
+  title: 'جنون رصّ الأطباق', coins: 'عملات', trips: 'رحلات', tripsLeft: 'الرحلات', kitchen: 'مطبخ {n}', fever: 'حماس', feverReady: 'حماس!',
   feverActive: 'حماس {s}ث', shelfIt: 'إلى الرف!', drop: 'إرجاع', upperTray: 'الرف العلوي', kitchens: 'المطابخ', upgrades: 'ترقيات',
   sets: 'أطقم', rank: 'الترتيب', vault: 'الخزنة', sound: 'الصوت', muted: 'صامت', reset: "إعادة التقدم", resetConfirm: "اضغط مجددًا للإعادة", close: 'إغلاق', skip: 'تخطٍّ', share: 'مشاركة',
   buy: 'شراء', equip: 'استخدام', equipped: 'مستخدم', locked: 'مقفل', max: 'الأقصى', open: 'افتح', active: 'هنا', go: 'اذهب', lv: 'مستوى {n}',
@@ -84,7 +85,7 @@ const AR = {
   lgStack: 'رصّ {n} {d} (+{c})', lgMega: 'رصّة من 5 أطباق (+{c})', lgTrips: 'أنهِ ومعك {n} رحلات (+{c})', lgCombo: '{n} رصّات من 3+ (+{c})', goalDone: 'تم الهدف! +{c} عملة',
   shareAsk: 'تباهَ برصّتك!', later: 'لاحقًا',
   shareHead: 'رصصت {n} أطباق!', shareBeat: 'هل تستطيع التفوق؟',
-  shareTitle: 'Wobbly Dish Tower 3D: Kitchen', shareText: 'رصصت برجًا من {n} أطباق وجمعت {s} نقطة في Wobbly Dish Tower 3D! هل تتفوق على ترتيبي الأسبوعي؟',
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: 'رصصت برجًا من {n} أطباق وجمعت {s} نقطة في Dish Stack Frenzy! هل تتفوق على ترتيبي الأسبوعي؟',
   kitchenUnlocked: 'فُتح {k}!', upgraded: '{u} مستوى {n}!', setOn: 'طقم {s} مفعّل!', needCoins: 'تحتاج {n} عملة', bountyDone: 'مهمة منجزة! +{c}',
   rushWave: 'موجة اندفاع! +{n} رحلات', masterRush: 'حمولة اندفاع الشيف!', goldenDish: 'طبق ذهبي 2.5x!', lang: 'اللغة', newBest: 'أفضل رصّة جديدة!',
   ready: 'جاهز!', unlockFor: 'افتح بـ{n}'
@@ -95,7 +96,7 @@ const ES = {
   wrapLeftN: 'Quedan {n} platos: ¡apila más la próxima!',
   wrapLeft: '¡Quedan {n} platos: casi!', wrapTip: 'Pilas más altas ahorran viajes: apila 4+ iguales y al estante.', wrapEarn: 'Faltan {n} monedas: termina cargas y tareas diarias.',
   menu: 'Menú',
-  title: 'Wobbly Dish Tower 3D', coins: 'Monedas', trips: 'Viajes', tripsLeft: 'Te quedan', kitchen: 'Cocina {n}', fever: 'Fiebre', feverReady: '¡FIEBRE!',
+  title: 'Dish Stack Frenzy', coins: 'Monedas', trips: 'Viajes', tripsLeft: 'Te quedan', kitchen: 'Cocina {n}', fever: 'Fiebre', feverReady: '¡FIEBRE!',
   feverActive: 'Fiebre {s}s', shelfIt: '¡AL ESTANTE!', drop: 'Soltar', upperTray: 'Bandeja alta', kitchens: 'Cocinas', upgrades: 'Mejoras',
   sets: 'Vajillas', rank: 'Ranking', vault: 'Cofre', sound: 'Sonido', muted: 'Silencio', reset: "Reiniciar progreso", resetConfirm: "Toca otra vez", close: 'Cerrar', skip: 'Saltar', share: 'Compartir',
   buy: 'Comprar', equip: 'Usar', equipped: 'En uso', locked: 'Bloqueado', max: 'Máx', open: 'Abrir', active: 'Aquí', go: 'Ir', lv: 'Nv.{n}',
@@ -128,7 +129,7 @@ const ES = {
   lgStack: 'Meta: apila {n} {d} (+{c})', lgMega: 'Meta: pila de 5 platos (+{c})', lgTrips: 'Meta: termina con {n} viajes (+{c})', lgCombo: 'Meta: {n} pilas de 3+ (+{c})', goalDone: '¡Meta lograda! +{c} monedas',
   shareAsk: '¡Presume tu pila!', later: 'Luego',
   shareHead: '¡{n} platos apilados!', shareBeat: '¿Puedes superarlo?',
-  shareTitle: 'Wobbly Dish Tower 3D: Kitchen', shareText: '¡Apilé una torre de {n} platos y logré {s} pts en Wobbly Dish Tower 3D! ¿Superas mi puesto semanal?',
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: '¡Apilé una torre de {n} platos y logré {s} pts en Dish Stack Frenzy! ¿Superas mi puesto semanal?',
   kitchenUnlocked: '¡{k} abierta!', upgraded: '¡{u} Nv.{n}!', setOn: '¡{s} puesta!', needCoins: 'Faltan {n} monedas', bountyDone: '¡Reto hecho! +{c}',
   rushWave: '¡Oleada! +{n} viajes', masterRush: '¡Carga del chef!', goldenDish: '¡Plato dorado 2.5x!', lang: 'Idioma', newBest: '¡Nueva mejor pila!',
   ready: '¡Listo!', unlockFor: 'Abrir por {n}'
@@ -139,7 +140,7 @@ const VI = {
   wrapLeftN: 'Còn {n} món: lần sau xếp cao hơn!',
   wrapLeft: 'Còn {n} món: suýt nữa!', wrapTip: 'Chồng cao tiết kiệm lượt: xếp 4+ món giống nhau rồi cất.', wrapEarn: 'Cần thêm {n} xu: dọn mẻ và làm nhiệm vụ ngày.',
   menu: 'Menu',
-  title: 'Wobbly Dish Tower 3D', coins: 'Xu', trips: 'Lượt', tripsLeft: 'Lượt còn lại', kitchen: 'Bếp {n}', fever: 'Sốt', feverReady: 'SỐT!',
+  title: 'Dish Stack Frenzy', coins: 'Xu', trips: 'Lượt', tripsLeft: 'Lượt còn lại', kitchen: 'Bếp {n}', fever: 'Sốt', feverReady: 'SỐT!',
   feverActive: 'Sốt {s}s', shelfIt: 'CẤT LÊN!', drop: 'Bỏ lại', upperTray: 'Khay trên', kitchens: 'Nhà bếp', upgrades: 'Nâng cấp',
   sets: 'Bộ đĩa', rank: 'Hạng', vault: 'Rương', sound: 'Âm thanh', muted: 'Tắt tiếng', reset: "Chơi lại từ đầu", resetConfirm: "Chạm lần nữa", close: 'Đóng', skip: 'Bỏ qua', share: 'Chia sẻ',
   buy: 'Mua', equip: 'Dùng', equipped: 'Đang dùng', locked: 'Khóa', max: 'Tối đa', open: 'Mở', active: 'Đang ở', go: 'Đi', lv: 'Cấp {n}',
@@ -172,7 +173,7 @@ const VI = {
   lgStack: 'Mục tiêu: chồng {n} {d} (+{c})', lgMega: 'Mục tiêu: chồng 5 đĩa (+{c})', lgTrips: 'Mục tiêu: xong còn {n} lượt (+{c})', lgCombo: 'Mục tiêu: {n} chồng từ 3+ (+{c})', goalDone: 'Xong mục tiêu! +{c} xu',
   shareAsk: 'Khoe chồng đĩa nào!', later: 'Để sau',
   shareHead: 'Chồng {n} đĩa!', shareBeat: 'Bạn vượt nổi không?',
-  shareTitle: 'Wobbly Dish Tower 3D: Kitchen', shareText: 'Mình xếp tháp {n} đĩa và đạt {s} điểm trong Wobbly Dish Tower 3D! Bạn vượt hạng tuần của mình nổi không?',
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: 'Mình xếp tháp {n} đĩa và đạt {s} điểm trong Dish Stack Frenzy! Bạn vượt hạng tuần của mình nổi không?',
   kitchenUnlocked: 'Đã mở {k}!', upgraded: '{u} cấp {n}!', setOn: 'Dùng {s}!', needCoins: 'Cần {n} xu', bountyDone: 'Xong nhiệm vụ! +{c}',
   rushWave: 'Đợt gấp! +{n} lượt', masterRush: 'Mẻ gấp của bếp trưởng!', goldenDish: 'Đĩa vàng 2.5x!', lang: 'Ngôn ngữ', newBest: 'Kỷ lục chồng mới!',
   ready: 'Sẵn sàng!', unlockFor: 'Mở giá {n}'
@@ -183,7 +184,7 @@ const HI = {
   wrapLeftN: '{n} बर्तन बाकी: अगली बार बड़ा ढेर!',
   wrapLeft: '{n} बर्तन बाकी: बस थोड़ा!', wrapTip: 'बड़े ढेर फेरे बचाते हैं: 4+ एक जैसे जमाओ, फिर शेल्फ में।', wrapEarn: '{n} सिक्के और चाहिए: लोड पूरे करो और रोज़ के काम।',
   menu: 'मेनू',
-  title: 'वॉबली डिश टॉवर 3D', coins: 'सिक्के', trips: 'फेरे', tripsLeft: 'बचे फेरे', kitchen: 'रसोई {n}', fever: 'फीवर', feverReady: 'फीवर!',
+  title: 'डिश स्टैक फ्रेंज़ी', coins: 'सिक्के', trips: 'फेरे', tripsLeft: 'बचे फेरे', kitchen: 'रसोई {n}', fever: 'फीवर', feverReady: 'फीवर!',
   feverActive: 'फीवर {s}s', shelfIt: 'शेल्फ में!', drop: 'वापस', upperTray: 'ऊपरी ट्रे', kitchens: 'रसोइयाँ', upgrades: 'अपग्रेड',
   sets: 'सेट', rank: 'रैंक', vault: 'तिजोरी', sound: 'आवाज़', muted: 'म्यूट', reset: "प्रगति रीसेट", resetConfirm: "फिर से टैप करें", close: 'बंद', skip: 'छोड़ें', share: 'शेयर',
   buy: 'खरीदें', equip: 'लगाएँ', equipped: 'लगा है', locked: 'लॉक', max: 'अधिकतम', open: 'खोलें', active: 'यहाँ', go: 'चलें', lv: 'स्तर {n}',
@@ -216,7 +217,7 @@ const HI = {
   lgStack: 'लक्ष्य: {n} {d} का ढेर (+{c})', lgMega: 'लक्ष्य: 5 बर्तनों का ढेर (+{c})', lgTrips: 'लक्ष्य: {n} फेरे बचाकर पूरा करें (+{c})', lgCombo: 'लक्ष्य: 3+ के {n} ढेर (+{c})', goalDone: 'लक्ष्य पूरा! +{c} सिक्के',
   shareAsk: 'अपना ढेर दिखाओ!', later: 'बाद में',
   shareHead: '{n} बर्तनों का ढेर!', shareBeat: 'क्या आप हरा सकते हैं?',
-  shareTitle: 'Wobbly Dish Tower 3D: Kitchen', shareText: 'मैंने Wobbly Dish Tower 3D में {n} बर्तनों की मीनार बनाकर {s} अंक पाए! क्या आप मेरी साप्ताहिक रैंक हरा सकते हैं?',
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: 'मैंने Dish Stack Frenzy में {n} बर्तनों की मीनार बनाकर {s} अंक पाए! क्या आप मेरी साप्ताहिक रैंक हरा सकते हैं?',
   kitchenUnlocked: '{k} खुली!', upgraded: '{u} स्तर {n}!', setOn: '{s} लगा!', needCoins: '{n} सिक्के चाहिए', bountyDone: 'इनाम पूरा! +{c}',
   rushWave: 'रश लहर! +{n} फेरे', masterRush: 'शेफ़ रश लोड!', goldenDish: 'सुनहरा बर्तन 2.5x!', lang: 'भाषा', newBest: 'नया सबसे ऊँचा ढेर!',
   ready: 'तैयार!', unlockFor: '{n} में खोलें'
@@ -227,7 +228,7 @@ const BN = {
   wrapLeftN: 'আর {n}টা থালা: পরের বার বড় স্তূপ!',
   wrapLeft: 'আর {n}টা থালা: প্রায় হয়ে গেছে!', wrapTip: 'বড় স্তূপ ট্রিপ বাঁচায়: একই রকম 4+ সাজাও, তারপর তাকে।', wrapEarn: 'আরও {n} কয়েন লাগবে: লোড শেষ করো আর রোজের কাজ।',
   menu: 'মেনু',
-  title: 'ডিশ টাওয়ার 3D', coins: 'কয়েন', trips: 'ট্রিপ', tripsLeft: 'বাকি ট্রিপ', kitchen: 'রান্নাঘর {n}', fever: 'ফিভার', feverReady: 'ফিভার!',
+  title: 'ডিশ স্ট্যাক ফ্রেঞ্জি', coins: 'কয়েন', trips: 'ট্রিপ', tripsLeft: 'বাকি ট্রিপ', kitchen: 'রান্নাঘর {n}', fever: 'ফিভার', feverReady: 'ফিভার!',
   feverActive: 'ফিভার {s}s', shelfIt: 'তাকে রাখো!', drop: 'ফেরত', upperTray: 'উপরের ট্রে', kitchens: 'রান্নাঘর', upgrades: 'আপগ্রেড',
   sets: 'সেট', rank: 'র‍্যাঙ্ক', vault: 'সিন্দুক', sound: 'শব্দ', muted: 'নীরব', reset: "অগ্রগতি রিসেট", resetConfirm: "আবার ট্যাপ করুন", close: 'বন্ধ', skip: 'বাদ দাও', share: 'শেয়ার',
   buy: 'কেনো', equip: 'ব্যবহার', equipped: 'চালু', locked: 'তালা', max: 'সর্বোচ্চ', open: 'খোলো', active: 'এখানে', go: 'চলো', lv: 'স্তর {n}',
@@ -260,7 +261,7 @@ const BN = {
   lgStack: 'লক্ষ্য: {n}টি {d} স্তূপ (+{c})', lgMega: 'লক্ষ্য: ৫ থালার স্তূপ (+{c})', lgTrips: 'লক্ষ্য: {n} ট্রিপ বাকি রেখে শেষ (+{c})', lgCombo: 'লক্ষ্য: ৩+ এর {n}টি স্তূপ (+{c})', goalDone: 'লক্ষ্য পূরণ! +{c} কয়েন',
   shareAsk: 'তোমার স্তূপ দেখাও!', later: 'পরে',
   shareHead: '{n} থালার স্তূপ!', shareBeat: 'তুমি হারাতে পারবে?',
-  shareTitle: 'Wobbly Dish Tower 3D: Kitchen', shareText: 'Wobbly Dish Tower 3D-তে আমি {n} থালার টাওয়ার বানিয়ে {s} পয়েন্ট পেয়েছি! আমার সাপ্তাহিক র‍্যাঙ্ক হারাতে পারবে?',
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: 'Dish Stack Frenzy-তে আমি {n} থালার টাওয়ার বানিয়ে {s} পয়েন্ট পেয়েছি! আমার সাপ্তাহিক র‍্যাঙ্ক হারাতে পারবে?',
   kitchenUnlocked: '{k} খুলল!', upgraded: '{u} স্তর {n}!', setOn: '{s} চালু!', needCoins: '{n} কয়েন লাগবে', bountyDone: 'পুরস্কার শেষ! +{c}',
   rushWave: 'রাশ ঢেউ! +{n} ট্রিপ', masterRush: 'শেফ রাশ লোড!', goldenDish: 'সোনালি থালা 2.5x!', lang: 'ভাষা', newBest: 'নতুন সেরা স্তূপ!',
   ready: 'তৈরি!', unlockFor: '{n}-এ খোলো'
@@ -271,7 +272,7 @@ const ID = {
   wrapLeftN: 'Tinggal {n} piring: tumpuk lebih banyak nanti!',
   wrapLeft: 'Tinggal {n} piring: hampir!', wrapTip: 'Tumpukan besar hemat trip: tumpuk 4+ yang sama, lalu ke rak.', wrapEarn: 'Kurang {n} koin: selesaikan muatan dan tugas harian.',
   menu: 'Menu',
-  title: 'Wobbly Dish Tower 3D', coins: 'Koin', trips: 'Trip', tripsLeft: 'Sisa trip', kitchen: 'Dapur {n}', fever: 'Demam', feverReady: 'DEMAM!',
+  title: 'Dish Stack Frenzy', coins: 'Koin', trips: 'Trip', tripsLeft: 'Sisa trip', kitchen: 'Dapur {n}', fever: 'Demam', feverReady: 'DEMAM!',
   feverActive: 'Demam {s}d', shelfIt: 'KE RAK!', drop: 'Taruh', upperTray: 'Rak Atas', kitchens: 'Dapur', upgrades: 'Upgrade',
   sets: 'Set', rank: 'Peringkat', vault: 'Brankas', sound: 'Suara', muted: 'Senyap', reset: "Ulang progres", resetConfirm: "Ketuk lagi untuk ulang", close: 'Tutup', skip: 'Lewati', share: 'Bagikan',
   buy: 'Beli', equip: 'Pakai', equipped: 'Dipakai', locked: 'Terkunci', max: 'Maks', open: 'Buka', active: 'Di sini', go: 'Pergi', lv: 'Lv.{n}',
@@ -304,7 +305,7 @@ const ID = {
   lgStack: 'Target: tumpuk {n} {d} (+{c})', lgMega: 'Target: tumpukan 5 piring (+{c})', lgTrips: 'Target: selesai sisa {n} trip (+{c})', lgCombo: 'Target: {n} tumpukan 3+ (+{c})', goalDone: 'Target beres! +{c} koin',
   shareAsk: 'Pamerkan tumpukanmu!', later: 'Nanti',
   shareHead: '{n} piring bertumpuk!', shareBeat: 'Bisa kalahkan?',
-  shareTitle: 'Wobbly Dish Tower 3D: Kitchen', shareText: 'Aku menumpuk menara {n} piring & dapat {s} poin di Wobbly Dish Tower 3D! Bisa kalahkan peringkat mingguanku?',
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: 'Aku menumpuk menara {n} piring & dapat {s} poin di Dish Stack Frenzy! Bisa kalahkan peringkat mingguanku?',
   kitchenUnlocked: '{k} terbuka!', upgraded: '{u} Lv.{n}!', setOn: '{s} dipakai!', needCoins: 'Perlu {n} koin', bountyDone: 'Misi beres! +{c}',
   rushWave: 'Gelombang kilat! +{n} trip', masterRush: 'Muatan kilat chef!', goldenDish: 'Piring emas 2.5x!', lang: 'Bahasa', newBest: 'Tumpukan terbaik baru!',
   ready: 'Siap!', unlockFor: 'Buka {n}'
@@ -315,7 +316,7 @@ const FR = {
   wrapLeftN: 'Il reste {n} plats : fais des piles plus hautes !',
   wrapLeft: 'Il reste {n} plats : presque !', wrapTip: 'Les grandes piles économisent des trajets : empile 4+ pareils, puis range.', wrapEarn: 'Il manque {n} pièces : finis des services et des missions.',
   menu: 'Menu',
-  title: 'Wobbly Dish Tower 3D', coins: 'Pièces', trips: 'Trajets', tripsLeft: 'Trajets restants', kitchen: 'Cuisine {n}', fever: 'Fièvre', feverReady: 'FIÈVRE !',
+  title: 'Dish Stack Frenzy', coins: 'Pièces', trips: 'Trajets', tripsLeft: 'Trajets restants', kitchen: 'Cuisine {n}', fever: 'Fièvre', feverReady: 'FIÈVRE !',
   feverActive: 'Fièvre {s}s', shelfIt: 'RANGE !', drop: 'Poser', upperTray: 'Bac du haut', kitchens: 'Cuisines', upgrades: 'Améliorations',
   sets: 'Services', rank: 'Classement', vault: 'Coffre', sound: 'Son', muted: 'Muet', reset: 'Réinitialiser', resetConfirm: 'Touche encore pour effacer', close: 'Fermer', skip: 'Passer', share: 'Partager',
   buy: 'Acheter', equip: 'Utiliser', equipped: 'Utilisé', locked: 'Verrouillé', max: 'Max', open: 'Ouvrir', active: 'Ici', go: 'Aller', lv: 'Niv.{n}',
@@ -348,7 +349,7 @@ const FR = {
   lgStack: 'Objectif : empile {n} {d} (+{c})', lgMega: 'Objectif : une pile de 5 (+{c})', lgTrips: 'Objectif : finir avec {n} trajets restants (+{c})', lgCombo: 'Objectif : range {n} piles de 3+ (+{c})', goalDone: 'Objectif atteint ! +{c} pièces',
   shareAsk: 'Montre ta pile !', later: 'Plus tard',
   shareHead: '{n} plats empilés !', shareBeat: 'Tu peux faire mieux ?',
-  shareTitle: 'Wobbly Dish Tower 3D: Kitchen', shareText: "Ma tour : {n} plats et {s} pts dans Wobbly Dish Tower 3D ! Tu bats mon rang de la semaine ?",
+  shareTitle: 'Dish Stack Frenzy: Cozy Kitchen', shareText: "Ma tour : {n} plats et {s} pts dans Dish Stack Frenzy ! Tu bats mon rang de la semaine ?",
   kitchenUnlocked: '{k} ouverte !', upgraded: '{u} Niv.{n} !', setOn: '{s} activé !', needCoins: 'Il faut {n} pièces', bountyDone: 'Mission réussie ! +{c}',
   rushWave: 'Vague rush ! +{n} trajets', masterRush: 'Service rush du chef !', goldenDish: 'Plat doré 2,5x !', lang: 'Langue', newBest: 'Nouvelle meilleure pile !',
   ready: 'Prêt !', unlockFor: 'Ouvrir pour {n}'

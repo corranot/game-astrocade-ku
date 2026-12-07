@@ -1,4 +1,5 @@
-// Snow Skate Park 3D: Flip & Grind: every tuning value, the park layout (surfaces, rails, pickups, pads), tricks, quests and gear.
+// PROTOTYPE - NOT FOR PRODUCTION
+// Skateboard Snow Park: Tricks & Grinds: every tuning value, the park layout (surfaces, rails, pickups, pads), tricks, quests and gear.
 // Pure data, no THREE: the physics, quests and tests import it in Node too.
 
 export const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
@@ -59,7 +60,7 @@ export const DEFAULT_CFG = {
   // behind the hero, recenterDelay / manualHold (s) how long it keeps its heading after the stick lifts / after a swipe,
   // swipeYaw / swipePitch (rad per CSS px) of a camera swipe, groundClear (m) lens height over the ground under it
   camera: { distance: 8.5, height: 4.8, fov: 58, boostFov: 63, fovMax: 6, recenterDelay: 1.4, pitch: 0.4, pitchMin: 0.18, pitchMax: 0.72, minDist: 2.6, maxAutoYaw: 3.6, manualHold: 1.4, swipeYaw: 0.0085, swipePitch: 0.005, groundClear: 0.85 },
-  quality: { exposure: 0.96, shadowRefreshFrames: 2, lowFps: 45, highFps: 57, minDpr: 0.75, warmupSec: 3, bigDropFrac: 0.66, maxSubsteps: 3, adaptWindow: 0.75, potatoBootMs: 500, emergencyFps: 28 }, // potatoBootMs: world build time (ms) above which the game starts at the floor tier
+  quality: { exposure: 0.9, shadowRefreshFrames: 2, lowFps: 45, highFps: 57, minDpr: 0.75, warmupSec: 3, bigDropFrac: 0.66, maxSubsteps: 3, adaptWindow: 0.75, potatoBootMs: 500, emergencyFps: 28 }, // potatoBootMs: world build time (ms) above which the game starts at the floor tier
   guide: { l1: 7, l2: 14, l3: 24 }, // seconds without a touch before each stuck-player hint level (updateIdleHint)
   // scene grade: lighter fog, blue sky-fill shadows on snow, warm sun, glow halos on pickups
   look: { fogColor: '#f8d9e6', fogNear: 115, fogFar: 235, hemiSky: '#ffe8f2', hemiGround: '#7c6cc0', hemiIntensity: 1.0, sunColor: '#ffd4b0', sunIntensity: 2.6, haloOpacity: 0.55 }

@@ -25,17 +25,17 @@
     "fov": 58
   },
   "quality": {
-    "exposure": 0.96,
+    "exposure": 0.9,
     "shadowRefreshFrames": 2
-  },
-  "capabilities": {
-    "needs": {
-      "haptics": "optional"
-    }
   },
   "persistent_storage_config": {
     "leaderboard": {
       "sort_ascending": false
+    }
+  },
+  "capabilities": {
+    "needs": {
+      "haptics": "optional"
     }
   }
 }

@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Pure park definitions (Park 1 live, Park 2 Frostbite Carnival reserved), landmark footprints, and the versioned save
 // (v1, with a `p2` slot kept intact for World 2) plus sanitising and the late-read merge.
 
@@ -31,7 +32,7 @@ export const LANDMARKS = [
 /** Debris spots on the front plaza [x, z, yaw, type]. Types: 0 crate, 1 pole, 2 bucket, 3 cable. */
 export const DEBRIS = [
   [-2.4, 10.2, 0.4, 0], [2.9, 9.3, 1.9, 1], [-3.7, 6.9, 2.6, 2], [1.1, 7.3, 0.9, 3], [3.9, 4.7, 2.2, 0],
-  [-1.3, 4.1, 0.3, 2], [4.3, 11.6, 1.2, 3], [-4.2, 11.8, 2.9, 1], [0.3, 3.2, 1.5, 0], [-0.25, 6.4, 0.8, 2],
+  [-1.3, 4.1, 0.3, 2], [4.3, 11.6, 1.2, 3], [-4.2, 11.8, 2.9, 1], [0.3, 3.2, 1.5, 0], [-0.6, 8.4, 0.8, 2],
 ];
 /** Arc-length spots of the 4 cracked coaster joints: on the lift south of the station and the last turn north of it,
  *  the only track stretches the walkable deck reaches (tests/reach.test.mjs walks to each one). */
@@ -49,12 +50,11 @@ export function canPlace(x, z, r, decorList, decorR) {
 
 export function defaultSave() {
   return {
-    v: SAVE_V, park: 1, stage: 'clear', opened: false, night: false, lang: '', mute: false, ftue: 0, ftuePaid: 0, seen: 0,
+    v: SAVE_V, park: 1, stage: 'clear', opened: false, night: false, lang: '', mute: false, ftue: 0, seen: 0,
     eco: newEconomy(), paint: ['#ff5a5f', '#ffb400', '#18c2b4', '#ff7ac6'], decor: [],
     speedrun: { weekKey: '', bestSec: 0 }, retention: newRetention(),
     stats: { rides: 0, ferris: 0, fireworks: 0, photos: 0, vips: 0, fives: 0, parties: 0 },
     milestones: [], // star ratings already rewarded (MILESTONES in economy.js)
-    tips: [], // contextual first-time feature coach IDs already shown
     p2: null,
   };
 }
@@ -70,7 +70,7 @@ export function sanitizeSave(raw) {
   s.opened = !!raw.opened || s.stage === 'done';
   s.night = !!raw.night; s.mute = !!raw.mute;
   s.lang = LANGS.includes(raw.lang) ? raw.lang : '';
-  s.ftue = num(raw.ftue, 0, 0, 99) | 0; s.ftuePaid = Math.max(s.ftue, num(raw.ftuePaid, s.ftue, 0, 99) | 0); s.seen = num(raw.seen, 0, 0, 9e15);
+  s.ftue = num(raw.ftue, 0, 0, 99) | 0; s.seen = num(raw.seen, 0, 0, 9e15);
   if (raw.eco && typeof raw.eco === 'object') {
     s.eco.cash = Math.round(num(raw.eco.cash, s.eco.cash, 0, 1e9));
     s.eco.earned = Math.round(num(raw.eco.earned, 0, 0, 1e10));
@@ -99,7 +99,6 @@ export function sanitizeSave(raw) {
   }
   if (raw.stats && typeof raw.stats === 'object') for (const k of Object.keys(s.stats)) s.stats[k] = num(raw.stats[k], 0, 0, 1e7) | 0;
   if (Array.isArray(raw.milestones)) s.milestones = [...new Set(raw.milestones.map(Number).filter((m) => MILESTONES.includes(m)))].sort((x, y) => x - y);
-  if (Array.isArray(raw.tips)) s.tips = [...new Set(raw.tips.filter((k) => typeof k === 'string' && /^[a-z0-9_]{1,24}$/i.test(k)))].slice(0, 32);
   // World 2 slot: kept verbatim (an object from a future build), never invented here
   s.p2 = raw.p2 && typeof raw.p2 === 'object' ? raw.p2 : null;
   return s;
@@ -120,9 +119,6 @@ export function mergeLateSave(live, stored) {
   if (other.retention.lastVaultAt > out.retention.lastVaultAt) out.retention = other.retention;
   for (const k of Object.keys(out.stats)) out.stats[k] = Math.max(a.stats[k], b.stats[k]);
   out.milestones = [...new Set([...a.milestones, ...b.milestones])].sort((x, y) => x - y); // a reward claimed in either copy is never paid twice
-  out.ftue = Math.max(a.ftue || 0, b.ftue || 0); // late save read never rewinds tutorial progress or undoes Skip (99)
-  out.tips = [...new Set([...(a.tips || []), ...(b.tips || [])])].slice(0, 32);
-  out.ftuePaid = Math.max(a.ftuePaid || 0, b.ftuePaid || 0, out.ftue || 0);
   out.p2 = b.p2 || a.p2; out.seen = Math.max(a.seen, b.seen);
   return out;
 }

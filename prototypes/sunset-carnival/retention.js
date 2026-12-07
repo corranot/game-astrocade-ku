@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Pure retention kit: Daily Return Vault (16 h or next UTC day), 7-day streak, 2x Golden Rush, 3 daily tasks.
 
 export const VAULT_COOLDOWN_MS = 16 * 3600 * 1000;

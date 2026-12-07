@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Host save (lib.saveUserGameState), weekly leaderboard and share for Dish Stack Frenzy.
 // Never writes before a successful initial read (prevents wiping returning players on failed reads).
 
@@ -165,7 +166,9 @@ export class SaveBridge {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (now - (this.lastHaptic || -1e9) < 50) return false;
     this.lastHaptic = now;
-    if (typeof lib !== 'undefined') { lib.haptics.play(kind); return true; }
+    try {
+      if (typeof lib !== 'undefined' && lib.haptics && typeof lib.haptics.play === 'function') { lib.haptics.play(kind); return true; }
+    } catch (e) { /* web haptics unsupported */ }
     return false;
   }
 

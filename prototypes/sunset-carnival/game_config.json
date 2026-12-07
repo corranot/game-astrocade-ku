@@ -1,6 +1,6 @@
 {
   "washer": { "sprayPower": 10, "sprayRadius": 1.2, "range": 9.5 },
-  "player": { "moveSpeed": 3.1, "lookSensitivity": 0.005, "idleLevelSec": 2.5, "idlePitch": 0.2, "idleLevelRate": 1.2 },
+  "player": { "moveSpeed": 3.5, "lookSensitivity": 0.005, "idleLevelSec": 2.5, "idlePitch": 0.2, "idleLevelRate": 1.2 },
   "stall": { "lv1": 8, "lv2": 16, "lv3": 26 },
   "repair": { "holdSeconds": 0.65 },
   "paint": { "colors": ["#ff5a5f", "#ffb400", "#18c2b4", "#ff7ac6", "#8b5cf6", "#34d399"], "flowStep": 0.05, "flowRate": 1 },

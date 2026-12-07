@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Roller coaster visuals: twin tubular running rails + spine (one paintable mesh), instanced cross-ties, A-frame
 // pylons and footings, the Victorian boarding station, and the 3-car train (instanced bodies, nose cone, lap bars,
 // headlights). The train rides the pure RideSim from coasterRide.js.
@@ -18,7 +19,7 @@ export class Coaster {
     this.group = new T.Group(); scene.add(this.group);
     this.f = {}; this._m = new T.Matrix4(); this._q = new T.Quaternion();
     // --- rails + spine, sampled every 3rd point, one geometry with uv.x = metres along the loop
-    const step = 4, lp = [], rp = [], sp = [];
+    const step = GEO.lite ? 4 : 3, lp = [], rp = [], sp = []; // low tier: a coarser sweep (the rails stay round)
     for (let i = 0; i < t.N; i += step) {
       const f = frameAt(t, i * t.ds, {});
       lp.push([f.x - f.rx * GAUGE, f.y - f.ry * GAUGE, f.z - f.rz * GAUGE]);
@@ -26,18 +27,18 @@ export class Coaster {
       sp.push([f.x - f.ux * 0.32, f.y - f.uy * 0.32, f.z - f.uz * 0.32]);
     }
     const L = t.L;
-    const rs = 5, geos = [sweep(lp, 0.08, rs, true), sweep(rp, 0.08, rs, true), sweep(sp, 0.14, rs, true)];
+    const rs = GEO.lite ? 5 : 6, geos = [sweep(lp, 0.08, rs, true), sweep(rp, 0.08, rs, true), sweep(sp, 0.14, rs, true)];
     for (const g of geos) { g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); }
     const railGeo = mergeGeos(geos);
     this.railGrid = new DirtGrid({ w: 256, h: 1 });
     this.railPaint = new DirtSurface(this.railGrid, { mode: 'paint', map: tex.rust, grime: tex.grime, grimeRepeat: 40, rough: 0.55, metal: 0.55, env: tex.env, uvScaleX: L, uvScaleY: 1, paintColor: '#ff5a5f' });
-    this.rails = new T.Mesh(railGeo); this.railPaint.attach(this.rails); this.rails.castShadow = true; this.rails.receiveShadow = false; this.rails.name = 'coaster-rails';
+    this.rails = new T.Mesh(railGeo); this.railPaint.attach(this.rails); this.rails.castShadow = true; this.rails.receiveShadow = true; this.rails.name = 'coaster-rails';
     this.group.add(this.rails);
     this._lp = lp; this._rp = rp; this.evo = 0; // neon sleeve built on first unlock (Lv5+)
-    // --- cross-ties every ~1.1 m (12-tri boxes instead of 200-tri bevelled extrusions: saves ~34k tris!)
+    // --- cross-ties every ~1.1 m (instanced, bevelled)
     const tieStep = Math.max(1, Math.round(1.1 / t.ds)), nTies = Math.floor(t.N / tieStep);
-    const tieGeo = bake(new T.BoxGeometry(0.16, 0.1, 1.15), null, 0xffffff);
-    this.ties = new T.InstancedMesh(tieGeo, mats.wood, nTies); this.ties.castShadow = false;
+    const tieGeo = bake(GEO.lite ? new T.BoxGeometry(0.16, 0.1, 1.15) : roundBox(0.16, 0.1, 1.15, 0.03, 1), null, 0xffffff); // 180 ties: plain blocks on low tier
+    this.ties = new T.InstancedMesh(tieGeo, mats.wood, nTies); this.ties.castShadow = true;
     const m = new T.Matrix4(), basis = new T.Matrix4();
     for (let k = 0; k < nTies; k++) {
       const f = frameAt(t, k * tieStep * t.ds, {});
@@ -52,8 +53,8 @@ export class Coaster {
       for (let j = 0; j < p.top.length; j++) { legs.push([p.top[j], p.foot[j], p.kind === 'a' ? 0.09 : 0.11]); foots.push(p.foot[j]); }
       if (p.kind === 'a') { const a = p.top[0], b = p.top[1], ya = a[1] * 0.45; legs.push([[a[0] + (p.foot[0][0] - a[0]) * 0.55, ya, a[2] + (p.foot[0][2] - a[2]) * 0.55], [b[0] + (p.foot[1][0] - b[0]) * 0.55, ya, b[2] + (p.foot[1][2] - b[2]) * 0.55], 0.06]); }
     }
-    const cyl = bake(new T.CylinderGeometry(1, 1, 1, 6, 1), null, 0xffffff);
-    this.legs = new T.InstancedMesh(cyl, mats.metal, legs.length); this.legs.castShadow = false;
+    const cyl = bake(new T.CylinderGeometry(1, 1, 1, 7, 1), null, 0xffffff);
+    this.legs = new T.InstancedMesh(cyl, mats.metal, legs.length); this.legs.castShadow = true;
     const up = new T.Vector3(0, 1, 0);
     legs.forEach(([a, b, r], k) => {
       const va = new T.Vector3(...a), vb = new T.Vector3(...b), d = vb.clone().sub(va), len = d.length();
@@ -175,8 +176,7 @@ export class Coaster {
       const W = 32, d = new Uint8Array(W * 4), c = new T.Color();
       for (let i = 0; i < W; i++) { c.setHSL(i / W, 1, 0.58); d[i * 4] = c.r * 255; d[i * 4 + 1] = c.g * 255; d[i * 4 + 2] = c.b * 255; d[i * 4 + 3] = 255; }
       const tx = new T.DataTexture(d, W, 1); tx.wrapS = T.RepeatWrapping; tx.magFilter = T.LinearFilter; tx.colorSpace = T.SRGBColorSpace; tx.repeat.set(1 / 12, 1); tx.needsUpdate = true;
-      const sg = [sweep(this._lp, 0.1, 5, true), sweep(this._rp, 0.1, 5, true)];
-      const g = mergeGeos(sg); for (const x of sg) x.dispose();
+      const g = mergeGeos([sweep(this._lp, 0.1, 5, true), sweep(this._rp, 0.1, 5, true)]);
       this.neonMat = new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
       this.neon = new T.Mesh(g, this.neonMat); this.neon.name = 'coaster-neon'; this.neon.renderOrder = 2; this.group.add(this.neon);
     }
@@ -194,25 +194,20 @@ export class Coaster {
     const ev = this.running ? this.sim.step(dt) : NO_EV;
     if (this.running && this.sim.phase === 'done' && !this.hold) { this.sim.phase = 'idle'; this.idleT = 0; }
     if (this.running && this.sim.phase === 'idle' && !this.hold) { this.idleT = (this.idleT || 0) + dt; if (this.idleT > 2.5) this.dispatch(); }
-    // lap bars down while riding; skip matrix uploads while train and bars sit still at station
-    const target = this.sim.phase === 'ride' ? 1 : 0, prevBar = this.barDown;
-    this.barDown += (target - this.barDown) * Math.min(1, dt * 5);
-    const moved = !this._cInit || this.sim.phase === 'ride' || Math.abs(this.barDown - prevBar) > 1e-4 || this.sim.s !== this._lastS;
-    if (moved) {
-      this._cInit = true; this._lastS = this.sim.s;
-      const m = this._m, bm = this._bm, barQ = this._barQ.setFromEuler(this._barE.set(0.15 + this.barDown * 0.9, 0, 0));
-      for (let k = 0; k < CARS; k++) {
-        this.carMatrix(k, m);
-        for (const im of this.carMeshes) im.setMatrixAt(k, m);
-        for (let j = 0; j < 2; j++) {
-          bm.copy(m).multiply(this._barM.compose(this._barPos.set(0, 0.74, j ? 0.16 : -0.72), barQ, this._one));
-          this.bars.setMatrixAt(k * 2 + j, bm);
-        }
-        if (k === 0) { this.nose.matrix.copy(m); this.nose.matrixWorldNeedsUpdate = true; }
+    // lap bars down while riding
+    const target = this.sim.phase === 'ride' ? 1 : 0; this.barDown += (target - this.barDown) * Math.min(1, dt * 5);
+    const m = this._m, bm = this._bm, barQ = this._barQ.setFromEuler(this._barE.set(0.15 + this.barDown * 0.9, 0, 0));
+    for (let k = 0; k < CARS; k++) {
+      this.carMatrix(k, m);
+      for (const im of this.carMeshes) im.setMatrixAt(k, m);
+      for (let j = 0; j < 2; j++) {
+        bm.copy(m).multiply(this._barM.compose(this._barPos.set(0, 0.74, j ? 0.16 : -0.72), barQ, this._one));
+        this.bars.setMatrixAt(k * 2 + j, bm);
       }
-      for (const im of this.carMeshes) im.instanceMatrix.needsUpdate = true;
-      this.bars.instanceMatrix.needsUpdate = true;
+      if (k === 0) { this.nose.matrix.copy(m); this.nose.matrixWorldNeedsUpdate = true; }
     }
+    for (const im of this.carMeshes) im.instanceMatrix.needsUpdate = true;
+    this.bars.instanceMatrix.needsUpdate = true;
     this.railPaint.update(dt);
     if (this.neon && this.neon.visible) { const m = this.neonMat.map; m.offset.x = (m.offset.x - dt * (this.sim.phase === 'ride' ? 0.9 : 0.25)) % 1; this.neonMat.opacity = 0.45 + 0.15 * Math.sin(t * 3); } // chasing glow, faster while the train runs
     return ev;

@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Web Audio for Dish Stack Frenzy: the background track (asset bgm_cozy_kitchen, a seamless bossa nova loop, always at
 // normal speed and pitch) plus synthesized ceramic foley: pentatonic stack clinks, whoosh, cabinet latch, wobble
 // rattle, soft-spill boing, shift-clear arpeggio and coin cascade. Starts on the first pointerdown (autoplay rule).

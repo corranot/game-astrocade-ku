@@ -1,34 +1,32 @@
-# Fix a Theme Park! Ride Coasters
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+# Sunset Carnival: Theme Park Revival
 
-Genre: 3D first-person restoration and theme park tycoon. A grand seaside carnival sits silent under a golden sunset.
-Vacuum the junk off the midway, power-wash the stone plaza, weld the broken rides, spray fresh paint on the coaster,
-Ferris wheel, carousel and entrance arch, pull the giant power switch and watch the whole park light up in a wave.
-Test-ride the coaster in first person, cut the opening ribbon, then run your park as guests pour in.
+One-shot 3D Three.js game for Astrocade (plan: `plan.md`, approved). First-person carnival restoration in seven
+stages (clear, wash, repair, paint, power, test ride, ribbon) followed by an open-ended tycoon loop.
 
-## How to play
-- Phone and tablet: drag on one side to walk and on the other to look. Tap or hold the big action button: GRAB, SPRAY,
-  WELD, PAINT, POWER, BOARD, CUT, PLACE, CHEER. Every button has a short label.
-- Desktop: WASD or arrow keys to walk, drag the mouse to look, Space, E or Enter for the action button.
+- **Hypothesis**: an AAA-looking 3D restoration-to-tycoon loop with daily return reasons (vault, streak, tasks) and a
+  weekly speedrun ranking holds sessions past 5 minutes on web and app.
+- **Status**: in progress (draft build).
 
-After the grand opening, guests buy tickets, ride the coaster and the Ferris wheel and buy snacks. Spend your cash on
-three upgrades and ten decorations (placed from a raised camera), switch between sunset and a firework night, take
-Polaroid photos to share, open the Daily Vault for a 7-day streak and a 2x Golden Rush, finish 3 daily tasks, and race
-the weekly Speedrun ranking on a fresh park while your own park stays safe. Progress saves automatically. Supports 8
-languages (English, Indonesian, Arabic, Spanish, French, Vietnamese, Hindi, Bengali).
+## Run
+- `python3 -m http.server` at the repo root, open `/prototypes/sunset-carnival/index.html?local` (the `?local` flag
+  loads a mock `lib` with saves, leaderboard and share; it is stripped from the upload set).
+- Unit tests: `node --test prototypes/sunset-carnival/tests/*.test.mjs`
+- Touch audit (360x780, real CDP touch): `MODE=plain|stuck|held|reuse node tools/touch-audit/audit.js
+  prototypes/sunset-carnival prototypes/sunset-carnival/tests/touch-steps.js <shot dir> [lang]`
+- Gates: `bash tools/ci-checks.sh prototypes/sunset-carnival/`, `node tools/astrocade-bundle-test.js prototypes/sunset-carnival/`
 
-## Code
-- `index.html` — page layout, HUD styling and the Three.js r187 import.
-- `boot.js` — imported first by `game.js`: a touch on a button whose lift never arrives still presses it, once.
-- `game.js` — main loop, stages, rides, tycoon, menus, tutorial spotlight, camera and save.
-- `world.js`, `coasterTrack.js`, `ferrisWheel.js`, `carousel.js`, `stalls.js`, `props.js` — the park and its rides.
-- `ambientAnim.js`, `nightFireworks.js`, `visitors.js`, `decorations.js` — living details, lights, fireworks, guests, decor.
-- `toolRig.js`, `audio.js`, `postFX.js`, `photoReveal.js`, `hud.js`, `input.js` — tools and effects, sound, glow,
-  photos, HUD and touch controls.
-- `proceduralPBR.js`, `staticMerge.js`, `dirtGrid.js`, `dirtSurface.js` — textures, mesh merging and the clean/paint masks.
-- `progression.js`, `economy.js`, `retention.js`, `speedrun.js`, `parks.js`, `coasterRide.js`, `playerMotion.js`,
-  `performance.js`, `i18n.js` — rules, economy, daily rewards, ranking, saves, ride physics, movement, quality, strings.
-- `game_config.json` — tuning parameters (walk speed, washer power and radius, repair hold, bloom), live in the
-  settings panel.
-- `asset_map.json` — `bgm_sunset_carnival`, the golden-hour carnival music loop. `audio.js` fetches it after the first
-  frame and plays it as one gapless loop at its recorded tempo and pitch: soft while the park is derelict, fuller once
-  the power is on, dipping briefly under fanfares. Without the file the game simply has no music.
+## Deviations from plan.md
+- Flat module layout in the game root (repo upload tools take top-level files only); plan's `src/` paths map 1:1.
+- Three.js r187 from cdnjs (importmap) instead of `vendor/`: Astrocade games load libraries from the CDN; bloom
+  passes load from jsDelivr after the first frame.
+- r187 removed `PCFSoftShadowMap`; `PCFShadowMap` is its soft filter now.
+- Procedural textures bake at 256 px (not 512) to keep the first frame inside the load budget.
+- Draw calls (plan budget 55): 46 at the start park, 48 in the restored park, 54 worst case (night, fireworks and
+  every particle pool live). How: static landmarks merged per material; a shared "kit" material carries roughness,
+  metalness and an instance-tint mask per vertex, so each debris kind, tool, coaster train, Ferris cabin set and horse
+  set is one instanced draw; idle particle pools, empty guest batches, cleared debris and faded light shafts are
+  hidden; additive double-sided beams draw in one pass.
+
+## Findings
+Pending live data after the draft is reviewed.

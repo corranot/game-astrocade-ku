@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Pure 7-stage restoration state machine: clear -> wash -> repair -> paint -> power -> testride -> open -> done.
 // Wash and paint finish themselves at AUTO_FINISH (85%). Every advance returns an event the app turns into a beat.
 

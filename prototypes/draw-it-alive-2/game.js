@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 /**
  * Fix & Rescue. A drawing puzzle game for kids (finish-the-picture, creative, casual):
  * draw the one missing part with a finger and the scene comes alive, using the line you drew.
@@ -1111,7 +1112,7 @@ function shareGame() {
   sharePending = true; nudge = -1; pill = -1; shared = true; setTimeout(() => { sharePending = false; }, 3000); // never a dead button if the sheet never answers
   beep(880, 0.08, 'triangle'); buzz('tap');
   const alive = LEVELS.filter((_, n) => drawnAll(n)).length;
-  Promise.resolve().then(() => lib.share({ title: 'Draw to Save: Cute Pet Puzzle', text: alive >= 2 ? T('shareCount').replace('{n}', alive) : T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
+  Promise.resolve().then(() => lib.share({ title: 'Fix It Doodle: Pet Rescue', text: alive >= 2 ? T('shareCount').replace('{n}', alive) : T('shareText') })).catch(() => {}).finally(() => { sharePending = false; });
 }
 
 let bgVeiled = false;

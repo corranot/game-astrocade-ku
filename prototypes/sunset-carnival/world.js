@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // The park shell: shared materials, light rig with derelict -> sunset -> night ambience, r=180 sky dome with clouds
 // and sun shafts, grass and distant hills, the wooden deck, the four washable stone surfaces (DirtSurface), the Grand
 // Ticket Arch (lathe pillars, truss header, lit sign, silk ribbon), the Master Power Tower (gauge, lever, insulator
@@ -25,9 +26,9 @@ export function createMaterials(tex) {
     matte: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }),
     metal: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.75, envMap: env, envMapIntensity: 0.9 }),
     gloss: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.05, envMap: env, envMapIntensity: 0.7 }),
-    wood: new T.MeshStandardMaterial({ map: tex.wood, roughness: 0.82, vertexColors: true, emissive: 0xffa860, emissiveMap: tex.wood, emissiveIntensity: 0 }),
+    wood: new T.MeshStandardMaterial({ map: tex.wood, bumpMap: tex.woodBump, bumpScale: 0.7, roughness: 0.82, vertexColors: true, emissive: 0xffa860, emissiveMap: tex.wood, emissiveIntensity: 0 }),
     stripe: new T.MeshStandardMaterial({ map: tex.stripe, roughness: 0.86, side: T.DoubleSide, vertexColors: true }),
-    stone: new T.MeshStandardMaterial({ map: tex.cobble, roughness: 0.86, vertexColors: true }),
+    stone: new T.MeshStandardMaterial({ map: tex.cobble, bumpMap: tex.cobbleBump, bumpScale: 1.0, roughness: 0.86, vertexColors: true }),
     glow: new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     glass: new T.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.38, envMap: env, envMapIntensity: 1.2, depthWrite: false }),
     grass: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: tex.grime }),
@@ -50,13 +51,12 @@ void main(){
   vec3 c = mix(uHor, uTop, smoothstep(0.0, 0.6, h));
   c = mix(c, uBot, smoothstep(0.02, -0.2, h));
   float sd = max(dot(d, uSun), 0.0);
-  float sd2 = sd * sd, sd4 = sd2 * sd2;
-  c += uSunCol * (smoothstep(0.9965, 0.9994, sd) * 2.6 + sd4 * sd4 * sd4 * 0.45 + sd4 * 0.12) * (1.0 - uNight);
-  if (h > 0.01) {
+  c += uSunCol * (pow(sd, 900.0) * 3.0 + pow(sd, 24.0) * 0.45 + pow(sd, 4.0) * 0.12) * (1.0 - uNight);
+  if (h > 0.0) {
     vec2 q = d.xz / (h + 0.18) * 1.6 + vec2(uTime * 0.004, 0.0);
-    float n = vn(q) * 0.65 + vn(q * 2.4) * 0.35;
-    float cl = smoothstep(0.52, 0.8, n) * smoothstep(0.01, 0.09, h) * (1.0 - smoothstep(0.45, 0.9, h));
-    vec3 cc = mix(uCloud, uSunCol * 1.1, sd2 * sd * 0.8);
+    float n = vn(q) * 0.55 + vn(q * 2.3) * 0.3 + vn(q * 5.1) * 0.15;
+    float cl = smoothstep(0.52, 0.8, n) * smoothstep(0.0, 0.08, h) * (1.0 - smoothstep(0.45, 0.9, h));
+    vec3 cc = mix(uCloud, uSunCol * 1.1, pow(sd, 3.0) * 0.8);
     c = mix(c, cc * mix(1.0, 0.25, uNight), cl * mix(0.75, 0.45, uNight));
   }
   gl_FragColor = vec4(c, 1.0);
@@ -90,14 +90,8 @@ export class World {
     this.group = new T.Group(); scene.add(this.group);
     this.time = 0; this.revive = 0; this.night = 0;
     this._lights(); this._sky(); this._ground(); this._deck(); this._wash(); this._arch(); this._tower(); this._fence();
-    this.colliders = LANDMARKS.map((L) => {
-      if (L.id === 'carousel') return { kind: 'circle', x: 1, z: -2.5, r: 4.55, id: L.id }; // round stage: no 2 m invisible corners
-      if (L.id === 'archL') return { kind: 'circle', x: -4.6, z: 13.5, r: 0.78, id: L.id };
-      if (L.id === 'archR') return { kind: 'circle', x: 4.6, z: 13.5, r: 0.78, id: L.id };
-      if (L.id === 'power') return { kind: 'box', x0: -7.35, z0: 4.65, x1: -5.65, z1: 5.75, id: L.id };
-      return { kind: 'box', x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1, id: L.id };
-    });
-    for (const l of this.lampPos) this.colliders.push({ kind: 'circle', x: l[0], z: l[1], r: 0.12 }); // slim poles: never snag shoulders on the plaza path
+    this.colliders = LANDMARKS.map((L) => ({ kind: 'box', x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1, id: L.id }));
+    for (const l of this.lampPos) this.colliders.push({ kind: 'circle', x: l[0], z: l[1], r: 0.25 });
     this.bounds = { x0: DECK.x0 + 0.2, z0: DECK.z0 + 0.2, x1: DECK.x1 - 0.2, z1: DECK.z1 - 0.2 };
     this.setAmbience(0, 0);
   }
@@ -106,7 +100,7 @@ export class World {
     const T = THREE;
     this.sun = new T.DirectionalLight(0xffffff, 2); this.sun.position.set(-28, 12, -19); this.sun.target.position.set(0, 0, -2); // along SUN_DIR, so shadows agree with the sky sun and shafts // low western sun: long raking shadows across the deck
     const sc = this.sun.shadow.camera; sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24; sc.near = 4; sc.far = 80;
-    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 1;
+    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 3;
     this.hemi = new T.HemisphereLight(0xffffff, 0x444444, 1);
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.scene.fog = new T.Fog(0x9da6a4, 26, 95);
@@ -115,7 +109,7 @@ export class World {
   _sky() {
     const T = THREE;
     this.skyMat = skyMaterial();
-    this.sky = new T.Mesh(new T.SphereGeometry(180, 20, 12), this.skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = 1; // draws after opaque so Early-Z skips occluded sky pixels
+    this.sky = new T.Mesh(new T.SphereGeometry(180, 32, 16), this.skyMat); this.sky.frustumCulled = false; this.sky.renderOrder = -10;
     this.scene.add(this.sky);
     // three soft angled sun shafts behind the Ferris wheel, one merged mesh
     const st = shaftTexture(), b = new Builder(), sd = new T.Vector3(...SUN_DIR).normalize();
@@ -163,19 +157,16 @@ export class World {
     // trees: rounded broadleaf crowns (3 jittered lumps) and tiered pines
     const gc = new Map(), cached = (k, mk) => gc.get(k) || gc.set(k, mk()).get(k); // ~100 trees share a handful of source shapes (the builder copies them)
     const lump = (r, det) => cached('l' + r + ':' + det, () => { const g = new T.IcosahedronGeometry(r, det); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7.1 + p.getY(i) * 5.3 + p.getZ(i) * 3.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.9, p.getZ(i) * k); } g.computeVertexNormals(); return g; });
-    const LD = 0; // distant fog-layered background trees: low-poly facets look crisp and save ~28k tris
+    const LD = this.cfg && this.cfg.lite ? 0 : 1; // low-tier phones: lighter far trees (the fog hides the facets)
     const greens = [0x4f8a3c, 0x5d9a44, 0x3f7a3a, 0x6aa04a, 0x7fae4e, 0x8a9a3a];
     const tree = (x, z, sc, pine) => {
       const c = greens[(rnd() * greens.length) | 0], ry = rnd() * 6.28;
-      b.add('hill', cached('trunk', () => new T.CylinderGeometry(0.18, 0.32, 2.0, 6)), M(x, 1.0 * sc, z, 0, ry, 0, [sc, sc, sc]), 0x6b4a32);
-      if (pine) {
-        const pCols = [0x356f34, c, 0x60a349];
-        for (let k = 0; k < 3; k++) b.add('hill', cached('cone' + k, () => new T.ConeGeometry(1.5 - k * 0.38, 1.9, 6)), M(x, (2.0 + k * 1.05) * sc, z, 0, ry + k, 0, [sc, sc, sc]), pCols[k]);
-      }
-      else { b.add('hill', lump(1.35, LD), M(x, 2.75 * sc, z, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.95, LD), M(x + 0.8 * sc, 2.35 * sc, z + 0.3 * sc, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.9, LD), M(x - 0.72 * sc, 2.4 * sc, z + 0.45 * sc, 0, ry + 1.2, 0, [sc, sc, sc]), c); b.add('hill', lump(0.9, LD), M(x - 0.45 * sc, 3.4 * sc, z - 0.35 * sc, 0, ry, 0, [sc, sc, sc]), c); }
+      b.add('hill', cached('trunk', () => new T.CylinderGeometry(0.16, 0.26, 1.8, 6)), M(x, 0.9 * sc, z, 0, ry, 0, [sc, sc, sc]), 0x6b4a32);
+      if (pine) for (let k = 0; k < 3; k++) b.add('hill', cached('cone' + k, () => new T.ConeGeometry(1.5 - k * 0.38, 1.9, LD ? 8 : 6)), M(x, (1.9 + k * 1.05) * sc, z, 0, ry + k, 0, [sc, sc, sc]), c);
+      else { b.add('hill', lump(1.35, LD), M(x, 2.6 * sc, z, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.95, LD), M(x + 0.8 * sc, 2.2 * sc, z + 0.3 * sc, 0, ry, 0, [sc, sc, sc]), c); b.add('hill', lump(0.9, LD), M(x - 0.6 * sc, 3.3 * sc, z - 0.4 * sc, 0, ry, 0, [sc, sc, sc]), c); }
     };
-    for (let k = 0; k < 14; k++) {
-      const a = rnd() * Math.PI * 2, r = 26 + rnd() * 62, cx = Math.cos(a) * r, cz = Math.sin(a) * r, n = 3 + ((rnd() * 5) | 0), pine = rnd() < 0.35;
+    for (let k = 0; k < 22; k++) {
+      const a = rnd() * Math.PI * 2, r = 26 + rnd() * 62, cx = Math.cos(a) * r, cz = Math.sin(a) * r, n = 4 + ((rnd() * 7) | 0), pine = rnd() < 0.35;
       for (let i = 0; i < n; i++) {
         const x = cx + (rnd() - 0.5) * 11, z = cz + (rnd() - 0.5) * 11;
         if (clear(x, z, 3) || inLake(x, z, 3) || Math.hypot(x - 8, z - 32) < 16) continue; // and off the aerial camera's foreground
@@ -366,7 +357,7 @@ export class World {
       this.lampPos.push([x, z]);
     }
     this.lampMat = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: 0x555555 });
-    this.group.add(b.finish({ metal: mats.metal, lamp: this.lampMat }, { cast: false, merge: true }));
+    this.group.add(b.finish({ metal: mats.metal, lamp: this.lampMat }, { noCast: ['lamp'], merge: true }));
     // halo sprites over the lamps (lit with power)
     const hp = new Float32Array(this.lampPos.length * 3); this.lampPos.forEach(([x, z], i) => hp.set([x, 4.44, z], i * 3));
     const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.BufferAttribute(hp, 3));
@@ -384,9 +375,8 @@ export class World {
     const c = (k) => new T.Color(A[k]).lerp(new T.Color(B[k]), revive).lerp(new T.Color(N[k]), night);
     const n = (k) => (A[k] + (B[k] - A[k]) * revive) * (1 - night) + N[k] * night;
     const u = this.skyMat.uniforms; u.uTop.value.copy(c('top')); u.uHor.value.copy(c('hor')); u.uBot.value.copy(c('bot')); u.uNight.value = night; u.uRevive.value = revive;
-    const sc = this._sc || (this._sc = [new T.Color('#ffcf8a'), new T.Color('#ffe2c4'), new T.Color('#ffffff'), new T.Color('#3a4060')]);
-    u.uSunCol.value.set('#d8c2ae').lerp(sc[0], revive);
-    u.uCloud.value.set('#b5a39c').lerp(sc[1], revive);
+    u.uSunCol.value.set('#d8c2ae').lerp(new T.Color('#ffcf8a'), revive);
+    u.uCloud.value.set('#b5a39c').lerp(new T.Color('#ffe2c4'), revive);
     this.sun.color.copy(c('sun')); this.sun.intensity = n('sunI');
     this.hemi.color.copy(c('hs')); this.hemi.groundColor.copy(c('hg')); this.hemi.intensity = n('hI');
     this.scene.fog.color.copy(c('fog')); this.scene.fog.near = n('fn'); this.scene.fog.far = n('ff');
@@ -395,7 +385,7 @@ export class World {
     this.trimMat && this.trimMat.color.copy(tint);
     this.mats.grass.color.copy(c('grass'));
     this.mats.wood.emissiveIntensity = night * (0.22 + 0.18 * revive); // string-light glow keeps the night deck readable
-    this.hillMat.color.set('#8a7a70').lerp(sc[2], revive).lerp(sc[3], night);
+    this.hillMat.color.set('#8a7a70').lerp(new T.Color('#ffffff'), revive).lerp(new T.Color('#3a4060'), night);
     this.shaftMat.opacity = revive * (1 - night) * 0.55; this.shafts.visible = !this.liteFx && this.shaftMat.opacity > 0.005; // lite effects keep the light shafts off for good
     for (const s of this.surfaces || []) s.ds.uniforms.uDirtTint.value.copy(tint);
   }

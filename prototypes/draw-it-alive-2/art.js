@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 /**
  * Sticker-style drawing kit and path maths. Every shape is flat colour with a thick white border.
  * A scene part is drawn inside sticker(): the callback runs twice, first laying all white borders,
@@ -240,4 +241,3 @@ export const STICKERS = [
   (ctx, x, y, r) => { sticker(() => { shape(ctx, [[x - r * 0.5, y], [x - r * 0.95, y - r * 0.4], [x - r * 0.95, y + r * 0.4]], ORANGE); blob(ctx, x, y, r * 0.68, r * 0.5, ORANGE); }); ctx.fillStyle = WHITE; for (const d of [-0.25, 0.2]) { ctx.beginPath(); ctx.ellipse(x + d * r, y, r * 0.09, r * 0.46, 0, 0, TAU); ctx.fill(); } eye(ctx, x + r * 0.42, y - r * 0.1, r * 0.09); },
   (ctx, x, y, r) => { sticker(() => { box(ctx, x - r * 0.75, y - r * 0.1, r * 1.5, r * 0.75, r * 0.12, ORANGE); box(ctx, x - r * 0.75, y - r * 0.55, r * 1.5, r * 0.45, r * 0.22, '#D9690A'); }); ctx.fillStyle = SUNNY; ctx.fillRect(x - r * 0.75, y - r * 0.14, r * 1.5, r * 0.1); ctx.beginPath(); ctx.arc(x, y + r * 0.2, r * 0.13, 0, TAU); ctx.fill(); for (const [a, b] of [[-0.4, -0.7], [0.1, -0.78], [0.45, -0.66]]) { ctx.beginPath(); ctx.arc(x + a * r, y + b * r, r * 0.12, 0, TAU); ctx.fill(); } },
 ];
-

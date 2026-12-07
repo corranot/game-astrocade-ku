@@ -1,7 +1,7 @@
-// Snow Skate Park 3D: Flip & Grind. App shell: renderer, fixed-step loop, touch and keyboard input, follow camera with
+// PROTOTYPE - NOT FOR PRODUCTION
+// Skateboard Snow Park: Tricks & Grinds. App shell: renderer, fixed-step loop, touch and keyboard input, follow camera with
 // cinematic beats, pickups and quests, HUD, spotlight tutorial, modals (Quests, Gear, Rank, Vault), save and leaderboard.
 
-import './kws-boot.js';
 import {
   BAGS, COCOA, DEFAULT_CFG, GATES, ITEMS, LANGS, LETTERS, QUESTS, RAILS, RING, SOCCER, SPAWN, SURFACES, UNLOCK_PADS,
   VAULT_POS, WATERFALL, mergeCfg, zoneAt
@@ -19,7 +19,6 @@ import { Skater } from './kws-chibi.js';
 import { VFX } from './kws-vfx.js';
 import { JuiceDirector, SecondOrderSpring, prefersReducedMotion } from './fx-juice.js';
 import { ICON_PATHS } from './hud-tactile.js';
-import { createBlobShadow, prewarmScene, resolveToneMapping } from './render-preset.js';
 
 const DT = 1 / 60;
 const NF = new Intl.NumberFormat('en-US'); // one formatter: toLocaleString builds a new one per call
@@ -146,9 +145,7 @@ class KittySkateApp {
     this.canvas = root.querySelector('#cv');
     // phones draw without MSAA (their pixel ratio does the smoothing); desktops keep it
     const r = this.renderer = new T3.WebGLRenderer({ canvas: this.canvas, antialias: !coarse && (window.devicePixelRatio || 1) < 1.75, powerPreference: 'high-performance' });
-    r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = resolveToneMapping(T3, 'neutral'); r.toneMappingExposure = cfg.quality.exposure;
-    this.ctxLost = false; this._rumbleMode = '';
-    this.bindContextEvents();
+    r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     // tier picked once at boot from the GPU name (read from the renderer's own context: no extra context, no boot cost),
     // cores and memory; the pixel ratio is capped cleanly here and never moves mid-play (no sudden blur)
     const gpu = this.gpu = gpuName(r.getContext()), lg = lowGpu(gpu);
@@ -173,13 +170,14 @@ class KittySkateApp {
     this.ghosts = new GhostSkaters(this.scene, this.W, this.quality === 'low' ? 4 : 6); // NPC riders: 4 on the low tier
     this.sk = createSkater(SPAWN);
     this.skater = new Skater(this.scene, this.s.equipped);
-    // single-quad soft contact shadow (2 triangles, zero 14x overdraw) for tiers without sun shadows
-    this.blob = createBlobShadow(T3, { radius: 0.9, opacity: 0.45, yOffset: 0.04 });
-    this.blob.material.polygonOffset = true;
-    this.blob.material.polygonOffsetFactor = -2;
-    this.blob.material.polygonOffsetUnits = -2;
-    this.blob.visible = false;
-    this.scene.add(this.blob);
+    { // contact shadow under the skater for tiers without sun shadows: fourteen stacked faint discs in one mesh (darker in the
+      // middle), instanced like the board tracks with the same material type, so it shares their shader (none to compile); it shrinks and fades with height
+      const g = new T3.BufferGeometry(), p = [], n = 24;
+      for (let q = 0; q < 14; q++) { const r = 0.88 - q * 0.055; for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2; p.push(0, 0, 0, Math.cos(a1) * r, 0, Math.sin(a1) * r, Math.cos(a0) * r, 0, Math.sin(a0) * r); } }
+      g.setAttribute('position', new T3.Float32BufferAttribute(p, 3));
+      this.blob = new T3.InstancedMesh(g, new T3.MeshBasicMaterial({ color: '#3a246e', transparent: true, opacity: 0.04, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 1);
+      this.blob.frustumCulled = false; this.blobM = new T3.Matrix4(); this.blob.visible = false; this.scene.add(this.blob);
+    }
     this.vfx = new VFX(this.scene, this.quality);
     if (this.quality !== 'high') this.park.pines.castShadow = false;
     this.ghosts.setShadows(this.quality === 'high');
@@ -205,13 +203,6 @@ class KittySkateApp {
     // low: Lambert and lite snow from the start (compiled once, never swapped mid-play); med: lite snow unless a flagship GPU
     if (this.quality === 'low') { this.potato = true; this.liteSnow = true; this.park.setLiteSnow(true); this.setLambert(true); }
     else if (this.quality === 'med' && !this.flagship) { this.liteSnow = true; this.park.setLiteSnow(true); }
-    // CPU glint points run only when the fragment shader's per-pixel glints are off (med + liteSnow), avoiding duplicate sparkles
-    this.vfx.setTier(this.quality, !!this.liteSnow);
-    this._hasLetter = (l) => this.s.letters.includes(l);
-    this._hasBag = (i) => this.s.bags.includes(i);
-    this._tags = [];
-    this._letterTag = { x: 0, y: 0, z: 0, tag: '', l: '' };
-    this._vaultTag = { x: VAULT_POS.x, y: 4.5, z: VAULT_POS.z, tag: '' };
     root.classList.toggle('low-tier', this.quality === 'low');
     const sg = this.skater.setGear.bind(this.skater); // new gear brings new materials: keep them on the current tier
     this.skater.setGear = (eq) => { sg(eq); if (this.lambert) this.setLambert(true); };
@@ -226,59 +217,14 @@ class KittySkateApp {
     if (!this.edit) {
       this.bindInput();
       this.bridge.loadInto(() => this.s, (m) => { this.s = m; this.applyState(true); this.welcomeBack(); if (m.weeklyScore > 0) this.bridge.getLeaderboard(1, (r) => this.setRank(r, true)).catch(() => {}); }); // the Rank pill shows the saved week's rank, not Go
-    } else {
-      this.hud.classList.add('edit');
-      this.bindEditInput();
-    }
+    } else this.hud.classList.add('edit');
     window.__started = true;
-    // Prewarm every shader program and upload procedural textures behind the boot splash so frame 1 never hitches;
-    // a driver that never resolves still starts after 4 s.
-    const go = () => { if (this.destroyed || this.raf || this.ctxLost) return; this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.loop(t)); };
+    // where the driver compiles shaders in parallel, they compile before the first picture (no long first frames);
+    // without that extension compileAsync only adds main-thread work, so the first frame compiles them; a driver that
+    // never reports back still starts after 4 s
+    const go = () => { if (this.destroyed || this.raf) return; this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.loop(t)); };
     const par = this.renderer.compileAsync && this.renderer.extensions.has('KHR_parallel_shader_compile');
-    if (par) { prewarmScene(T3, this.renderer, this.scene, this.camera).catch(() => {}).then(go); setTimeout(go, 4000); }
-    else { prewarmScene(T3, this.renderer, this.scene, this.camera).catch(() => {}); go(); }
-  }
-
-  /** Handles mobile WebGL context loss/restore cleanly without leaving a black screen. */
-  bindContextEvents() {
-    this.on(this.canvas, 'webglcontextlost', (ev) => {
-      if (this.destroyed) return;
-      ev.preventDefault();
-      this.ctxLost = true;
-      cancelAnimationFrame(this.raf);
-      this.raf = 0;
-      this.stopRumble();
-      this.audio.suspend();
-      if (!document.getElementById('ctx-lost')) {
-        const el = document.createElement('div');
-        el.id = 'ctx-lost';
-        el.innerHTML = '<button aria-label="reload">&#8635;</button><div style="font-size:15px">3D paused — tap to reload</div>';
-        el.querySelector('button').addEventListener('click', () => { el.remove(); if (window.__retry) window.__retry(); });
-        this.root.appendChild(el);
-      }
-    });
-    this.on(this.canvas, 'webglcontextrestored', () => {
-      if (this.destroyed) return;
-      this.ctxLost = false;
-      const el = document.getElementById('ctx-lost');
-      if (el) el.remove();
-      this.resize();
-      if (!this.paused) this.audio.resume();
-      this.last = performance.now();
-      if (!this.raf) this.raf = requestAnimationFrame((t) => this.loop(t));
-    });
-  }
-
-  startRumble(mode, level) {
-    if (this.edit) return;
-    this._rumbleMode = mode;
-    this.bridge.hapticStart(level);
-  }
-
-  stopRumble() {
-    if (!this._rumbleMode) return;
-    this._rumbleMode = '';
-    this.bridge.hapticStop();
+    if (par) { this.renderer.compileAsync(this.scene, this.camera).catch(() => {}).then(go); setTimeout(go, 4000); } else { this.renderer.compile(this.scene, this.camera); go(); }
   }
 
   /**
@@ -551,24 +497,6 @@ class KittySkateApp {
   }
 
   // ---------------------------------------------------------------- input
-  /** Edit-mode camera orbit: lets the creator inspect the park while gameplay physics/scoring stay disabled. */
-  bindEditInput() {
-    const R = this.root;
-    this.on(R, 'pointerdown', (ev) => {
-      const rc = this.rootRc;
-      this.camDrag = { id: ev.pointerId, x: ev.clientX - rc.left, y: ev.clientY - rc.top };
-    });
-    this.on(R, 'pointermove', (ev) => {
-      const cd = this.camDrag; if (!cd || ev.pointerId !== cd.id) return;
-      const rc = this.rootRc, x = ev.clientX - rc.left, y = ev.clientY - rc.top, C = this.cfg.camera;
-      this.camYaw = wrapA(this.camYaw - (x - cd.x) * C.swipeYaw);
-      this.camPitch = clamp(this.camPitch + (y - cd.y) * C.swipePitch, C.pitchMin, C.pitchMax);
-      cd.x = x; cd.y = y; this.camManualT = this.time;
-    });
-    const up = (ev) => { if (this.camDrag && ev.pointerId === this.camDrag.id) this.endCamDrag(); };
-    this.on(R, 'pointerup', up); this.on(R, 'pointercancel', up);
-  }
-
   bindInput() {
     // An outside tap closes a panel on its lift; the browser's follow-up click
     // must not land on whatever sits under the closed backdrop.
@@ -618,7 +546,7 @@ class KittySkateApp {
     };
     this.on(R, 'pointerdown', dn); this.on(R, 'pointermove', mv); this.on(R, 'pointerup', up); this.on(R, 'pointercancel', up);
     this.on(R, 'lostpointercapture', up);
-    const drop = () => { this.endStick(); this.endCamDrag(); this.grindHold = null; this.keys = {}; this.stopRumble(); };
+    const drop = () => { this.endStick(); this.endCamDrag(); this.grindHold = null; this.keys = {}; };
     this.on(window, 'blur', () => { drop(); this.audio.suspend(); }); // the app went to the background: music and effects pause
     this.on(window, 'focus', () => { if (!document.hidden) this.audio.resume(); });
     this.on(window, 'pagehide', () => { drop(); this.audio.suspend(); }); // an app pause ends any followed finger
@@ -656,7 +584,7 @@ class KittySkateApp {
   stickR() { return Math.max(36, this.vw * 0.12); } // vw/vh are cached on resize: a clientWidth read per step forced a layout per frame
   endStick() { if (this.stick) this.stickEndT = this.time; this.stick = null; this.el.stick.hidden = true; }
 
-  /** Reads this step's input from stick, keys and button presses. */
+  /** Builds this step's input from stick, keys and button presses. */
   readInput() {
     const k = this.keys, inp = this._inp || (this._inp = { dx: 0, dz: 0, mag: 0, back: false, jump: false, grind: false, grindHeld: false, boost: false });
     let sx = 0, sy = 0, yaw = this.camYaw;
@@ -684,9 +612,24 @@ class KittySkateApp {
     return inp;
   }
 
+  /** Edit-mode demo: rides a loop through the plaza with jumps, tricks and the rail. */
+  autoInput() {
+    const sk = this.sk, inp = this._inp || (this._inp = {});
+    const WP = [[0, -14], [6, -4], [8, 8], [0, 20], [-12, 12], [-14, -4], [-4, -12]];
+    this.wp = this.wp || 0; const [tx, tz] = WP[this.wp % WP.length];
+    if (Math.hypot(tx - sk.x, tz - sk.z) < 4) this.wp++;
+    const dx = tx - sk.x, dz = tz - sk.z, d = Math.hypot(dx, dz) || 1;
+    Object.assign(inp, { dx: dx / d, dz: dz / d, mag: 1, back: false, boost: false, grindHeld: false, grind: false, jump: false });
+    this.demoT = (this.demoT || 0) + DT;
+    if (sk.mode === 'GROUND' && this.demoT > 2.6) { inp.jump = true; this.demoT = 0; }
+    if (sk.mode === 'AIR' && sk.airTime > 0.15 && !sk.trick && sk.airTricks === 0) inp.jump = true;
+    if (sk.mode !== 'GRIND' && this.nearRail() && sk.mode === 'GROUND') inp.grind = true;
+    return inp;
+  }
+
   // ---------------------------------------------------------------- loop
   loop(tms) {
-    if (this.destroyed || this.ctxLost) return;
+    if (this.destroyed) return;
     this.raf = requestAnimationFrame((t) => this.loop(t));
     if (this.paused) { this.last = tms; return; }
     let dt = Math.min(0.1, (tms - this.last) / 1000); this.last = tms;
@@ -696,10 +639,10 @@ class KittySkateApp {
     const now = Date.now(), frenzy = frenzyOn(this.s, now);
     if (this.slowT > 0) { this.slowT -= dt; dt *= 0.35; }
     if (this.hitStop > 0) this.hitStop -= dt;
-    else if (!this.modalKind && !this.edit) {
+    else if (!this.modalKind) {
       this.acc += dt; let n = 0;
       while (this.acc >= DT && n < this.cfg.quality.maxSubsteps) {
-        const inp = this.readInput();
+        const inp = this.edit ? this.autoInput() : this.readInput();
         this.prevYaw = this.sk.yaw;
         step(this.W, this.sk, inp, this.cfg, this.mods, DT, frenzy);
         this.handleEvents(frenzy);
@@ -709,27 +652,23 @@ class KittySkateApp {
       if (n >= this.cfg.quality.maxSubsteps) this.acc = 0; // a very slow frame runs the world a touch slower instead of spiralling
     }
     const sk = this.sk;
-    if (this._rumbleMode === 'boost' && sk.boostT <= 0) this.stopRumble();
-    if (!this.edit && (sk.y < -6 || Math.abs(sk.x) > 72 || Math.abs(sk.z) > 72)) this.respawn();
+    if (sk.y < -6 || Math.abs(sk.x) > 72 || Math.abs(sk.z) > 72) this.respawn();
     if (!this.edit) { this.world(dt, now); this.updateFtue(); this.updateIdleHint(dt); }
     this.comboShowT = Math.max(0, this.comboShowT - dt);
     // visuals
-    const turn = this.edit ? 0 : wrapA(sk.yaw - this.prevYaw) / DT;
-    const pushing = !this.edit && !!(this.stick || this.keys.w || this.keys.arrowup) && sk.speed < this.cfg.skate.baseCruiseSpeed * this.mods.speed - 0.3;
+    const turn = wrapA(sk.yaw - this.prevYaw) / DT;
+    const pushing = !!(this.stick || this.keys.w || this.keys.arrowup) && sk.speed < this.cfg.skate.baseCruiseSpeed * this.mods.speed - 0.3;
     this.skater.update(sk, dt, { turn, pushing, frenzy });
     if (!this.sun.castShadow && sk.mode !== 'GRIND') {
       const gy = sampleGround(this.W, sk.x, sk.z, sk.y + 0.3, this._bg || (this._bg = {})).y, h = Math.max(0, sk.y - gy), k = Math.max(0.35, 1 - h / 4);
-      this.blob.position.set(sk.x, gy + 0.04, sk.z);
-      this.blob.scale.set(k, k, 1);
-      this.blob.material.opacity = 0.72 * k;
-      this.blob.visible = true;
+      this.blob.setMatrixAt(0, this.blobM.makeScale(k, 1, k).setPosition(sk.x, gy + 0.04, sk.z)); this.blob.instanceMatrix.needsUpdate = true; this.blob.material.opacity = 0.04 * k; this.blob.visible = true;
     } else this.blob.visible = false;
     const menu = !!this.modalKind; // behind an open menu the world is frozen: no effect updates, a picture every 3rd frame
-    if (!menu && !this.edit) this.ghosts.update(dt, this.time, sk.x, sk.y, sk.z);
+    if (!menu) this.ghosts.update(dt, this.time, sk.x, sk.y, sk.z);
     const s = this.s;
     if (!this.padStates || this.frame % 10 === 0) this.padStates = UNLOCK_PADS.map((p) => (s.zonesUnlocked.includes(p.zone) ? 'open' : zoneOffer(s, this.cfg, p.zone).can ? 'ready' : 'locked'));
     const padStates = this.padStates;
-    if (!menu) this.park.update(dt, this.time, this._hasLetter, this._hasBag, this.trial ? this.trial.next : -1, padStates);
+    if (!menu) this.park.update(dt, this.time, (l) => s.letters.includes(l), (i) => s.bags.includes(i), this.trial ? this.trial.next : -1, padStates);
     if (sk.mode === 'GROUND' && sk.speed > 4 && this.frame % 2 === 0) this.vfx.spray(sk.x, sk.y, sk.z, sk.yaw, clamp(sk.speed / 16, 0, 1), frenzy || sk.boostT > 0);
     if (sk.mode === 'GRIND') this.vfx.grind(sk.x, sk.y, sk.z, sk.yaw);
     // board tracks every ~0.4 m of ground riding
@@ -750,7 +689,6 @@ class KittySkateApp {
   }
 
   respawn() {
-    this.stopRumble();
     const sk = createSkater(SPAWN); sk.boost = this.sk.boost; this.sk = sk; this.flight = null; this.camHomeNow();
     if (this.carry) { this.carry = null; this.dropCocoa(true); }
   }
@@ -768,23 +706,22 @@ class KittySkateApp {
     if (this.fpsT < Q.adaptWindow) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0; this.fpsNow = fps;
     const log = (k) => (this.qLog || (this.qLog = [])).push({ t: +this.time.toFixed(1), fps: +fps.toFixed(1), k, dpr: +this.dprCap.toFixed(2) });
-    // emergency, once per session and one way: after 4 s of play two windows in a row under 28 FPS lower DPR,
-    // shadow update cadence, VFX, NPC count and HUD loops — zero shader defines or shadowMap toggles (zero recompile freeze)
+    // emergency, once per session and one way: after 4 s of play two windows in a row under 28 FPS drop the pixel ratio
+    // to 1.15, sun shadows, glints and the full snow shader together (one clean step, never back up mid-play)
     this.slowN = fps < Q.emergencyFps ? this.slowN + 1 : 0;
     if (!this.emergency && this.time >= 4 && this.slowN >= 2) {
-      this.emergency = true; this.dprCap = Math.min(this.dprCap, 1.0); this.resize();
-      if (this.sun.castShadow) this.shadowEvery = 6;
-      this.vfx.setTier('low', false);
-      this.ghosts.setCount(3);
-      this.root.classList.add('low-tier');
+      this.emergency = true; this.dprCap = Math.min(this.dprCap, 1.15); this.resize();
+      this.sun.castShadow = false; this.renderer.shadowMap.enabled = false; this.vfx.glints.visible = false; this.vfx.glintG = 0;
+      if (!this.liteSnow) { this.liteSnow = true; this.park.setLiteSnow(true); }
       log('emergency'); return;
     }
     if (fps < Q.lowFps) {
       this.fastN = 0;
-      // Only recompile-free steps mid-play: rarer shadow refresh, lighter VFX tier, fewer NPCs (never flip shader defines)
+      // a very slow window (a weak phone) drops straight to the floor render scale and rarer shadows in one step,
+      // so the game is smooth within about a second instead of stepping down for ~10 s; a phone far too slow for shadows drops them at once
+      // only cheap steps mid-play: rarer shadow refresh, then lite snow; never resolution (a blur) or shadow-off (a shader recompile freeze)
       if (this.shadowEvery !== 4 && this.sun.castShadow) { this.shadowEvery = 4; log('shadow-rate'); }
-      else if (this.vfx.tier !== 'low') { this.vfx.setTier('low', false); log('vfx-low'); }
-      else if (this.ghosts.n > 4) { this.ghosts.setCount(4); log('npc-4'); }
+      else if (!this.liteSnow) { this.liteSnow = true; this.park.setLiteSnow(true); log('lite-snow'); }
     }
     // a phone that booted at the floor tier keeps its floor shaders for the session (it still wins back render scale):
     // switching to PBR, sun shadows and full snow mid-play compiles a dozen shaders at once, a visible freeze
@@ -800,7 +737,7 @@ class KittySkateApp {
 
   onVisibility() {
     this.paused = document.hidden;
-    if (this.paused) { this.stopRumble(); this.audio.suspend(); if (!this.edit) this.bridge.flush(this.s); this.endStick(); this.endCamDrag(); this.grindHold = null; this.keys = {}; } else this.audio.resume();
+    if (this.paused) { this.audio.suspend(); if (!this.edit) this.bridge.flush(this.s); this.endStick(); this.endCamDrag(); this.grindHold = null; this.keys = {}; } else this.audio.resume();
   }
 
   // ---------------------------------------------------------------- camera + beats
@@ -828,7 +765,7 @@ class KittySkateApp {
     const steering = !!this.stick || this.time < (this.stickEndT ?? -1e9) + C.recenterDelay;
     const manual = !!this.camDrag || this.time < (this.camManualT ?? -1e9) + C.manualHold;
     let want = this.camYaw;
-    if (this.edit) want = manual ? this.camYaw : sk.yaw + Math.sin(this.time * 0.25) * 0.5;
+    if (this.edit) want = sk.yaw + Math.sin(this.time * 0.25) * 0.5;
     else if (this.camHome) { want = sk.yaw; if (Math.abs(wrapA(want - this.camYaw)) < 0.03) this.camHome = false; }
     else if (!manual && this.time > (this.camFlipT ?? -1) && (sk.mode === 'GRIND' || (!steering && sk.speed > 1.5))) want = sk.mode === 'AIR' && Math.hypot(sk.vx || 0, sk.vz || 0) > 1 ? Math.atan2(sk.vx, sk.vz) : sk.yaw;
     const rate = sk.mode === 'AIR' ? 1.2 : sk.mode === 'GRIND' ? 3 : 2.4 + sk.speed * 0.08, mx = C.maxAutoYaw * dt;
@@ -921,7 +858,7 @@ class KittySkateApp {
     for (let i = 0; i < ev.length; i++) {
       const { type, a, b } = ev[i];
       switch (type) {
-        case 'boost': this.audio.play('boost'); this.vfx.ring(sk.x, sk.y + 0.3, sk.z, 3, '#7ff0ff'); this.bridge.haptic('tap'); this.startRumble('boost', { intensity: 0.42, sharpness: 0.55 }); break;
+        case 'boost': this.audio.play('boost'); this.vfx.ring(sk.x, sk.y + 0.3, sk.z, 3, '#7ff0ff'); this.bridge.haptic('tap'); break;
         case 'ollie': this.audio.play('pop'); this.vfx.pop(sk.x, sk.y, sk.z); this.bridge.haptic('tick'); this.flight = this.flight || { surf: sk.launchSurf && sk.launchSurf.id, back: false, ring: false, x0: sk.x }; break;
         case 'launch': this.flight = { surf: b, back: false, ring: false, x0: sk.x }; this.shake = Math.max(this.shake, 0.25); if (b === 'bowl2' && a > 6) this.hint('hop', T('hopOut'), 30); break;
         case 'trick': {
@@ -934,9 +871,8 @@ class KittySkateApp {
           if (a === 'dbackflip' || a === 'aurora') this.beat(sk.x, sk.y + 1, sk.z, 0.9, 1, true);
           break;
         }
-        case 'grindStart': this.audio.play('grindStart'); this.bridge.haptic('tick'); this.startRumble('grind', { intensity: 0.28, sharpness: 0.85 }); this.lastTrick = T('grindT'); this.comboShowT = 1; this.popCombo(); this.did.grind = true; this.flight = null; break;
+        case 'grindStart': this.audio.play('grindStart'); this.bridge.haptic('tick'); this.lastTrick = T('grindT'); this.comboShowT = 1; this.popCombo(); this.did.grind = true; this.flight = null; break;
         case 'grindEnd': {
-          if (this._rumbleMode === 'grind') this.stopRumble();
           s.stats.grindM += Math.round(b); this.bumpB('grindM', Math.round(b));
           const r = this.W.rails.find((x) => x.id === a);
           if (a === 'r5' && r && sk.railS >= r.len - 0.8) this.quest('c1_crane');
@@ -947,7 +883,6 @@ class KittySkateApp {
         case 'manualEnd': this.bumpB('manualS', a); break;
         case 'bank': this.onBanked(a, b); this.bridge.haptic(b && b.mult >= 4 ? 'success' : 'tap'); break;
         case 'bail':
-          this.stopRumble();
           this.audio.play('bail'); this.vfx.bail(sk.x, sk.y, sk.z); this.shake = 0.6; this.bridge.haptic('thud');
           // the toast says how to land it; three bails in a row turn on a one-landing assist
           this.bailRun = (this.bailRun || 0) + 1;
@@ -1033,18 +968,18 @@ class KittySkateApp {
     for (const c of this.park.coins) if (!c.taken && !c.hidden && near(c.x, c.y, c.z, 1.4)) {
       c.taken = true; c.back = this.time + cfg.scoring.coinRespawnSec;
       s.coins += Math.round(cfg.scoring.coinPickup * this.mods.coins); this.coinN = (this.coinN || 0) + 1;
-      this.audio.play('coin', this.coinN); this.bridge.haptic('tick'); this.vfx.coin(c.x, c.y, c.z); this.bumpCoins(); this.bumpB('pickups', 1); this.save();
+      this.audio.play('coin', this.coinN); this.vfx.coin(c.x, c.y, c.z); this.bumpCoins(); this.bumpB('pickups', 1); this.save();
     }
     // letters
     for (const L of LETTERS) if (!s.letters.includes(L.l) && near(L.x, L.y, L.z, 2)) {
-      const r = onLetter(s, L.l); this.audio.play('letter', s.letters.length); this.bridge.haptic('tap'); this.vfx.confettiBurst(L.x, L.y, L.z, 24); this.skater.cheer();
+      const r = onLetter(s, L.l); this.audio.play('letter', s.letters.length); this.vfx.confettiBurst(L.x, L.y, L.z, 24); this.skater.cheer();
       this.showToast(`${T('tLetter', { l: L.l })}  ${s.letters.length}/4`, true, false, 1.4);
       if (r && r.coins) this.questDone(r); this.save();
     }
     // snow bags
     BAGS.forEach((b, i) => {
       if (s.bags.includes(i) || this.W.locked[zoneAt(b.x, b.z)] || !near(b.x, b.y, b.z, 1.8)) return;
-      const r = onBag(s, i); this.audio.play('letter', i); this.bridge.haptic('tap'); this.vfx.confettiBurst(b.x, b.y, b.z, 30);
+      const r = onBag(s, i); this.audio.play('letter', i); this.vfx.confettiBurst(b.x, b.y, b.z, 30);
       this.showToast(`${T('tBag')}  ${s.bags.length}/5`, true, false, 1.4);
       if (r && r.coins) this.questDone(r); this.save();
     });
@@ -1054,11 +989,11 @@ class KittySkateApp {
       tr.t -= dt;
       const g = GATES[tr.next];
       if (Math.hypot(sk.x - g.x, sk.z - g.z) < 2.6 && sk.y < 4) {
-        tr.next++; this.audio.play('gate', tr.next); this.bridge.haptic('tick'); this.vfx.ring(g.x, 1.2, g.z, 3, '#3fe6ff');
+        tr.next++; this.audio.play('gate', tr.next); this.vfx.ring(g.x, 1.2, g.z, 3, '#3fe6ff');
         if (tr.next >= GATES.length) { this.trial = null; this.quest('q5_timetrial'); this.vfx.confettiBurst(g.x, 2, g.z); }
       } else if (tr.t <= 0) { this.trial = null; this.showToast(T('trialFail'), true); this.audio.play('bail'); }
     } else if (Math.hypot(sk.x - GATES[0].x, sk.z - GATES[0].z) < 2.6 && sk.y < 4 && (this.msgCool.trial || 0) < this.time) {
-      this.trial = { next: 1, t: 45 }; this.msgCool.trial = this.time + 3; this.audio.play('gate', 0); this.bridge.haptic('tick'); this.showToast(T('trialGo'), true);
+      this.trial = { next: 1, t: 45 }; this.msgCool.trial = this.time + 3; this.audio.play('gate', 0); this.showToast(T('trialGo'), true);
     }
     // cocoa delivery
     if (this.carry) {
@@ -1066,7 +1001,7 @@ class KittySkateApp {
       if (Math.hypot(sk.x - COCOA.drop.x, sk.z - COCOA.drop.z) < COCOA.drop.r) { this.carry = null; this.dropCocoa(false); this.quest('q6_delivery'); }
       else if (this.carry.t <= 0) { this.carry = null; this.dropCocoa(true); }
     } else if (Math.hypot(sk.x - COCOA.pick.x, sk.z - COCOA.pick.z) < 1.8 && sk.y < 3 && (this.msgCool.cocoa || 0) < this.time) {
-      this.carry = { t: COCOA.limit }; this.audio.play('buy'); this.bridge.haptic('tick');
+      this.carry = { t: COCOA.limit }; this.audio.play('buy');
     }
     // unlock pads
     for (const p of UNLOCK_PADS) {
@@ -1132,14 +1067,10 @@ class KittySkateApp {
     const gk = (g.tag || '') + (g.free ? 'f' : '');
     if (this.goalTag !== gk) { if (this.goalTag !== undefined && this.frame > 30) { replay(e.goal.parentNode, 'flash'); this.audio.play('gate', 4); } this.goalTag = gk; }
     this.vfx.guide(sk.x, sk.y, sk.z, g.x, g.z, this.time, !g.free && sk.mode !== 'AIR' && !this.modalKind); // the only world indicator
-    // world tags: the goal, plus nearby labelled pickups (pre-allocated array & objects: zero per-frame garbage)
-    const tags = this._tags; tags.length = 0; tags.push(g);
-    for (const L of LETTERS) if (!this.s.letters.includes(L.l) && L.l !== g.l && Math.hypot(L.x - sk.x, L.z - sk.z) < 22) {
-      const lt = this._letterTag; lt.x = L.x; lt.y = L.y; lt.z = L.z; lt.l = L.l; lt.tag = T('tLetter', { l: L.l }); tags.push(lt); break;
-    }
-    if (vaultStatus(this.s, this.cfg, Date.now()) !== 'off' && g.tag !== T('tVault') && Math.hypot(VAULT_POS.x - sk.x, VAULT_POS.z - sk.z) < 22) {
-      this._vaultTag.tag = T('tVault'); tags.push(this._vaultTag);
-    }
+    // world tags: the goal, plus nearby labelled pickups
+    const tags = [g];
+    for (const L of LETTERS) if (!this.s.letters.includes(L.l) && L.l !== g.l && Math.hypot(L.x - sk.x, L.z - sk.z) < 22) { tags.push({ ...L, tag: T('tLetter', { l: L.l }) }); break; }
+    if (vaultStatus(this.s, this.cfg, Date.now()) !== 'off' && g.tag !== T('tVault') && Math.hypot(VAULT_POS.x - sk.x, VAULT_POS.z - sk.z) < 22) tags.push({ ...VAULT_POS, y: 4.5, tag: T('tVault') });
     const w = this.vw, h = this.vh; // cached on resize: reading clientWidth here forced a layout every frame
     e.tags.forEach((el, i) => {
       const t = tags[i];
@@ -1150,7 +1081,7 @@ class KittySkateApp {
       const off = behind || x < 24 || x > w - 24 || y < h * 0.18 || y > h - 24 || (tb && y > tb[0] && y - 34 < tb[1] && x > tb[2] - 60 && x < tb[3] + 60);
       el.hidden = off; if (off) return;
       el.classList.toggle('pad', !!t.pad); this.setT(el, t.tag);
-      el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)`;
+      el.style.left = x.toFixed(1) + 'px'; el.style.top = y.toFixed(1) + 'px';
     });
   }
 
@@ -1254,7 +1185,7 @@ class KittySkateApp {
     if (this.edit) return;
     if (this.modalKind && !refresh && this.modalKind === kind) return;
     const opening = !this.modalKind;
-    this.modalKind = kind; this.endStick(); this.grindHold = null; this.stopRumble(); this.el.toast.hidden = true; this.toastT = 0;
+    this.modalKind = kind; this.endStick(); this.grindHold = null; this.el.toast.hidden = true; this.toastT = 0;
     if (opening && auto) armPanelGuard(); // a sheet that opens by itself ignores a press already under way; a tapped one does not (a lost lift's late click must not eat the next tap)
     this.hud.classList.add('panel-on'); // HUD behind the dim fades out fully: no half-visible pills or round buttons
     const m = this.el.modal, title = { share: T('shareAsk'), quests: T('quests'), gear: T('gear'), rank: T('weeklyTitle'), vault: T('vaultTitle'), opts: T('opts') }[kind];
@@ -1507,24 +1438,9 @@ class KittySkateApp {
   destroy() {
     if (this.destroyed) return;
     if (!this.edit) this.bridge.flush(this.s);
-    this.stopRumble();
     this.destroyed = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect();
-    const cl = document.getElementById('ctx-lost'); if (cl) cl.remove();
     for (const off of this.offs) off();
     this.bridge.dispose(); this.audio.dispose();
-    if (this.blob) {
-      this.scene.remove(this.blob);
-      this.blob.geometry.dispose();
-      if (this.blob.material.map) this.blob.material.map.dispose();
-      this.blob.material.dispose();
-    }
-    if (this.matTwin) {
-      const seen = new Set();
-      for (const m of this.matTwin.values()) {
-        if (m && m.type === 'MeshLambertMaterial' && !seen.has(m)) { seen.add(m); m.dispose(); }
-      }
-      this.matTwin.clear();
-    }
     this.skater.dispose(); this.ghosts.dispose(); this.vfx.dispose(); this.park.dispose();
     this.hud.innerHTML = ''; this.hud.classList.remove('edit', 'panel-on');
     for (const id of ['#lbox-t', '#lbox-b']) this.root.querySelector(id).classList.remove('on');
@@ -1536,46 +1452,19 @@ class KittySkateApp {
 let activeGame = null;
 let pendingGo = null;
 
-/** Updates a dotted path on an object in place (returns false if object is read-only). */
-function setPath(obj, path, val) {
-  if (!obj || typeof obj !== 'object') return false;
-  const parts = path.split('.');
-  let cur = obj;
-  try {
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
-      cur = cur[parts[i]];
-    }
-    cur[parts[parts.length - 1]] = val;
-    return true;
-  } catch (e) { return false; }
-}
-
 /** Host entry point: run('play') or run('edit'); safe when called more than once. */
 function run(mode) {
   if (activeGame) { activeGame.destroy(); activeGame = null; }
   window.__runCalled = true;
   const isEdit = mode === 'edit';
-  const liveParam = (key, apply) => (v) => {
-    const num = Number(v);
-    if (!Number.isFinite(num)) return;
-    if (isEdit && window.gameConfig) setPath(window.gameConfig, key, num);
-    if (activeGame) {
-      setPath(activeGame.cfg, key, num);
-      if (apply) apply(activeGame, num);
-    }
-  };
   if (typeof lib !== 'undefined' && lib.showGameParameters) { // both modes: the host lists the tunables in play too
     try {
       lib.showGameParameters({
-        name: 'Snow Skate Park 3D',
+        name: 'Skateboard Snow Park',
         params: {
-          'Cruise Speed': { key: 'skate.baseCruiseSpeed', type: 'slider', min: 7, max: 14, step: 0.5, onChange: liveParam('skate.baseCruiseSpeed') },
-          'Jump Power': { key: 'skate.ollieImpulse', type: 'slider', min: 8, max: 14, step: 0.2, onChange: liveParam('skate.ollieImpulse') },
-          'Coin Pickup': { key: 'scoring.coinPickup', type: 'slider', min: 1, max: 20, step: 1, onChange: liveParam('scoring.coinPickup') },
-          'Camera Distance': { key: 'camera.distance', type: 'slider', min: 5, max: 14, step: 0.5, onChange: liveParam('camera.distance') },
-          'Camera FOV': { key: 'camera.fov', type: 'slider', min: 48, max: 72, step: 1, onChange: liveParam('camera.fov', (g, n) => { g.camera.fov = n; g.camera.updateProjectionMatrix(); }) },
-          'Exposure': { key: 'quality.exposure', type: 'slider', min: 0.6, max: 1.4, step: 0.02, onChange: liveParam('quality.exposure', (g, n) => { g.renderer.toneMappingExposure = n; }) }
+          'Cruise Speed': { key: 'skate.baseCruiseSpeed', type: 'slider', min: 7, max: 14, step: 0.5 },
+          'Jump Power': { key: 'skate.ollieImpulse', type: 'slider', min: 8, max: 14, step: 0.2 },
+          'Coin Pickup': { key: 'scoring.coinPickup', type: 'slider', min: 1, max: 20, step: 1 }
         }
       });
     } catch (e) { /* optional */ }
@@ -1594,6 +1483,9 @@ function run(mode) {
       activeGame = null;
       if (window.__bootFail) window.__bootFail(why);
     }
+    // dev:start
+    window.__game = activeGame;
+    // dev:end
   };
   if (window.THREE) go();
   else {
@@ -1608,3 +1500,26 @@ window.run = run;
 try { prebakeGround(); } catch (e) { console.warn('ground prebake', e); }
 window.destroy = () => { if (activeGame) { activeGame.destroy(); activeGame = null; } };
 
+// dev:start
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
+  const store = { state: window.__preset || window.__saved || null };
+  window.lib = {
+    showGameParameters() {},
+    log() {},
+    getUserGameState: async () => ({ state: store.state }),
+    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
+    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: Math.max(1, 80 - Math.floor(score / 400)) }),
+    getTopNEntriesFromLeaderboard: async () => ({
+      userRank: 12,
+      entries: [{ rank: 1, username: 'FrostPaws', score: 48500 }, { rank: 2, username: 'MittenFlip', score: 34200 }, { rank: 3, username: 'SnowWhisker', score: 21900 }]
+    }),
+    share: async (payload) => { (window.__shares = window.__shares || []).push(payload); },
+    haptics: { play() {} },
+    getAsset: (id) => (window.__assets || {})[id]
+  };
+  fetch('./game_config.json').then((r) => r.json()).then((c) => {
+    window.gameConfig = c;
+    run(new URLSearchParams(location.search).get('mode') || 'play');
+  });
+}
+// dev:end

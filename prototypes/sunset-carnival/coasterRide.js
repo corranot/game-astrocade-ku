@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Pure roller coaster: the closed track (centripetal Catmull-Rom through hand-placed points plus a 360 deg helix),
 // resampled by arc length, a speed profile from energy (chain lift, gravity, rolling loss, magnetic brake), banking
 // from curvature, and a ride stepper that both the 3-car train and the first-person ride use. No THREE here.

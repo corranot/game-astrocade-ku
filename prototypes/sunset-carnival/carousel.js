@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // 8-Horse Golden Carousel: chamfered stone stage (its top is a washable surface in world.js), mirrored octagonal
 // column, 16-facet scalloped canopy (paintable), spinning crown finial, brass poles and 8 sculpted multi-part horses
 // (3 instanced meshes) galloping in staggered sine waves. Two horses lie tilted off their poles until welded.
@@ -12,12 +13,12 @@ export const BROKEN_HORSES = [0, 7];
 function horseParts() {
   const T = THREE, b = new Builder();
   // body, chest and rump (local: forward -z, saddle at y 0)
-  b.add('body', new T.SphereGeometry(1, 9, 7), M(0, 0, 0, 0, 0, 0, [0.3, 0.33, 0.66]), 0xffffff);
-  b.add('body', new T.SphereGeometry(1, 8, 6), M(0, 0.06, -0.42, 0, 0, 0, [0.28, 0.32, 0.34]), 0xffffff);
-  b.add('body', new T.SphereGeometry(1, 8, 6), M(0, 0.04, 0.42, 0, 0, 0, [0.29, 0.31, 0.32]), 0xffffff);
-  b.add('body', new T.CylinderGeometry(0.13, 0.19, 0.62, 7), M(0, 0.42, -0.7, -0.75, 0, 0), 0xffffff);
-  b.add('body', new T.SphereGeometry(1, 8, 6), M(0, 0.78, -0.9, -0.5, 0, 0, [0.14, 0.15, 0.3]), 0xffffff);
-  b.add('body', new T.SphereGeometry(1, 7, 5), M(0, 0.66, -1.12, -0.5, 0, 0, [0.11, 0.1, 0.13]), 0xffffff);
+  b.add('body', new T.SphereGeometry(1, 14, 10), M(0, 0, 0, 0, 0, 0, [0.3, 0.33, 0.66]), 0xffffff);
+  b.add('body', new T.SphereGeometry(1, 12, 10), M(0, 0.06, -0.42, 0, 0, 0, [0.28, 0.32, 0.34]), 0xffffff);
+  b.add('body', new T.SphereGeometry(1, 12, 10), M(0, 0.04, 0.42, 0, 0, 0, [0.29, 0.31, 0.32]), 0xffffff);
+  b.add('body', new T.CylinderGeometry(0.13, 0.19, 0.62, 10), M(0, 0.42, -0.7, -0.75, 0, 0), 0xffffff);
+  b.add('body', new T.SphereGeometry(1, 12, 10), M(0, 0.78, -0.9, -0.5, 0, 0, [0.14, 0.15, 0.3]), 0xffffff);
+  b.add('body', new T.SphereGeometry(1, 10, 8), M(0, 0.66, -1.12, -0.5, 0, 0, [0.11, 0.1, 0.13]), 0xffffff);
   for (const x of [-0.07, 0.07]) b.add('body', new T.ConeGeometry(0.04, 0.14, 6), M(x, 0.97, -0.84, -0.3, 0, 0), 0xffffff);
   // legs in a gallop pose: fronts tucked, hinds reaching back (upper + lower segments)
   const leg = (x, z, a1, a2) => {
@@ -78,7 +79,7 @@ export class Carousel {
     for (let i = 0; i < 8; i++) { this.horses[0].setColorAt(i, new T.Color(bodyCols[i])); this.horses[1].setColorAt(i, new T.Color(sad[i % 4])); }
     // one fixed sphere around the whole horse ring, so the ride is culled when the camera looks away (it was drawn every frame)
     const ring = new T.Sphere(new T.Vector3(0, C.top + 1.35, 0), C.r + 1.8);
-    for (const im of this.horses) { im.castShadow = false; im.boundingSphere = ring; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
+    for (const im of this.horses) { im.castShadow = true; im.boundingSphere = ring; im.instanceMatrix.setUsage(T.DynamicDrawUsage); this.group.add(im); }
     this._o = new T.Object3D();
     this.update(0, 0);
   }
@@ -104,19 +105,15 @@ export class Carousel {
     this.lift += ((this.targetSpeed > 0 ? 1 : 0) - this.lift) * Math.min(1, dt * 1.5);
     this.rot += this.speed * dt; this.spin.rotation.y = this.rot;
     const o = this._o, C = CAROUSEL;
-    let animating = false; for (let i = 0; i < 8; i++) if (this.fixAnim[i] > 0) { animating = true; break; }
-    if (!this._hInit || this.speed > 0.001 || this.lift > 0.001 || animating) {
-      this._hInit = true;
-      for (let i = 0; i < 8; i++) {
-        if (this.fixAnim[i] > 0) { this.fixAnim[i] += dt; const k = Math.min(1, this.fixAnim[i] / 0.7); this.fall[i] = (1 - k) * (1 - Math.sin(k * Math.PI) * 0.22); if (k >= 1) { this.fixAnim[i] = 0; this.fall[i] = 0; } }
-        const a = this.rot + (i / 8) * Math.PI * 2, f = this.fall[i];
-        o.position.set(Math.sin(a) * C.r, C.top + 1.35 + this.bob(i) - f * 0.55, Math.cos(a) * C.r);
-        o.rotation.set(Math.cos(this.t * 2.2 + i * 0.78) * 0.08 * this.lift, a - Math.PI / 2, f * 0.62, 'YXZ');
-        o.updateMatrix();
-        for (const im of this.horses) im.setMatrixAt(i, o.matrix);
-      }
-      for (const im of this.horses) im.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < 8; i++) {
+      if (this.fixAnim[i] > 0) { this.fixAnim[i] += dt; const k = Math.min(1, this.fixAnim[i] / 0.7); this.fall[i] = (1 - k) * (1 - Math.sin(k * Math.PI) * 0.22); if (k >= 1) { this.fixAnim[i] = 0; this.fall[i] = 0; } }
+      const a = this.rot + (i / 8) * Math.PI * 2, f = this.fall[i];
+      o.position.set(Math.sin(a) * C.r, C.top + 1.35 + this.bob(i) - f * 0.55, Math.cos(a) * C.r);
+      o.rotation.set(Math.cos(this.t * 2.2 + i * 0.78) * 0.08 * this.lift, a - Math.PI / 2, f * 0.62, 'YXZ');
+      o.updateMatrix();
+      for (const im of this.horses) im.setMatrixAt(i, o.matrix);
     }
+    for (const im of this.horses) im.instanceMatrix.needsUpdate = true;
     this.paint.update(dt);
   }
 }

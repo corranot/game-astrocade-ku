@@ -1,11 +1,11 @@
-// Wobbly Dish Tower 3D: Kitchen. App shell: renderer, fixed-step loop, HUD-aware camera framing, touch/mouse/keyboard
+// PROTOTYPE - NOT FOR PRODUCTION
+// Dish Stack Frenzy: Cozy Kitchen. App shell: renderer, fixed-step loop, HUD-aware camera framing, touch/mouse/keyboard
 // input (tap to stack, swipe up or tap the cabinet / SHELF IT! to deliver), dish animation, cinematic beats, HUD,
 // spotlight tutorial, modals (Kitchens, Upgrades, Sets, Rank, Vault), save, weekly leaderboard and share.
 
-import './dsf-boot.js';
 import { DEFAULT_CFG, DISHES, KITCHENS, LANGS, MAX_LEVEL, SETS, UPGRADES, BOUNTIES, gpuName, mergeCfg, pickTier } from './dsf-config.js';
 import {
-  LOWER, SLOTS, createShift, deliver, dishesLeft, dropStack, makeRng, stackHeight, stackValue, startFever, stepShift,
+  LOWER, SLOTS, createShift, deliver, dishesLeft, dropStack, makeRng, rackLeft, stackHeight, stackValue, startFever, stepShift,
   tapSlot, wobbleLevel, loadStars
 } from './dsf-logic.js';
 import {
@@ -106,8 +106,7 @@ class DishStackApp {
     this.gesture = null; this.modal = null; this.wrapOpen = false; this.toastQ = []; this.toastT = 0; this.bannerT = 0; this.comboT = 0;
     this.beatQ = []; this.beat = null; this.beatCool = 0; this.shiftNo = 0; this.sessionClears = 0; this.transT = 0; this.wrapT = 0;
     this.ev = {}; this.txt = new Map(); this.rank = null; this.lb = null; this.ftue = 0; this.ftueHint = false; this.pulseCab = -1; this.pulseT = 0;
-    this.weekT = 0; this.fpsT = 0; this.fpsN = 0; this.lowT = 0; this.qStep = 0; this.saveT = 0;
-    this.gen = 0; this.ctxLost = false; this.editYaw = 0; this.editPitch = 0; this.editDrag = null;
+    this.demoT = 0; this.demoStep = 0; this.weekT = 0; this.fpsT = 0; this.fpsN = 0; this.lowT = 0; this.qStep = 0; this.saveT = 0;
     this.rnd = makeRng((Date.now() ^ 0x5bd1e995) >>> 0);
 
     this.s = createState(); this.bridge = new SaveBridge();
@@ -126,6 +125,9 @@ class DishStackApp {
     // cleanly here (low 1.0-1.25, med 1.5, high 2). It never rises mid-play; the only change is one emergency step
     // down (perf) on a phone that still runs under 28 FPS after 4 s of play.
     let forced = '';
+    // dev:start
+    forced = window.__forceTier || ''; // tests boot a chosen tier
+    // dev:end
     const tier = pickTier({ gpu: (this.gpu = gpuName(r.getContext())), coarse, cores, mem, forced }, cfg.quality);
     this.quality = tier.quality; this.dprCap = tier.dprCap; this.ultra = tier.ultra; this.emergency = false; this.slowN = 0;
     this.qTop = this.quality === 'low' ? 2 : this.quality === 'med' ? 1 : 0; this.highT = 0;
@@ -133,10 +135,7 @@ class DishStackApp {
     this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
     root.classList.toggle('lite', this.qStep >= 2);
     TEX.aniso = this.qStep >= 2 ? 1 : cfg.quality.aniso; // before the kitchen paints its textures
-    r.outputColorSpace = T3.SRGBColorSpace;
-    r.toneMapping = T3.NeutralToneMapping !== undefined ? T3.NeutralToneMapping : T3.ACESFilmicToneMapping;
-    r.toneMappingExposure = cfg.quality.exposure;
-    this.bindContextEvents();
+    r.outputColorSpace = T3.SRGBColorSpace; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = cfg.quality.exposure;
     // Low tier: no shadow map (no second scene pass, no shadow lookups per pixel: about a third of a low-end GPU's
     // frame here, and the kitchen's soft shadows barely show at phone size). Chosen at boot, never switched.
     r.shadowMap.enabled = this.quality !== 'low'; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
@@ -151,7 +150,7 @@ class DishStackApp {
     this.scene.add(this.hemi, sun, sun.target, this.fill);
 
     this.kitchen = new Kitchen(this.scene, this.s.activeKitchen, this.quality);
-    this.dishes = new DishField(this.scene, this.s.equippedSet, this.quality);
+    this.dishes = new DishField(this.scene, this.s.equippedSet);
     this.vfx = new VFX(this.scene); this.vfx.lite = this.quality === 'low';
     this.audio = new SoundEngine();
     this.v3 = new T3.Vector3(); this.p3 = { x: 0, y: 0, z: 0 };
@@ -176,10 +175,7 @@ class DishStackApp {
     if (!this.edit) {
       this.bindInput();
       this.bridge.loadInto(() => this.s, (m) => this.adoptSave(m));
-    } else {
-      this.hud.classList.add('edit');
-      this.bindEditInput();
-    }
+    } else this.hud.classList.add('edit');
     window.__started = true;
     try { if (typeof lib !== 'undefined' && lib.log) lib.log('ready: ' + (this.edit ? 'edit' : 'play') + ', ' + this.quality); } catch (e) { /* optional */ }
     this.last = performance.now();
@@ -191,50 +187,6 @@ class DishStackApp {
   }
 
   on(t, ev, fn, opt) { t.addEventListener(ev, fn, opt); this.offs.push(() => t.removeEventListener(ev, fn, opt)); }
-
-  /** Handles mobile WebGL context loss/restore cleanly without leaving a black screen. */
-  bindContextEvents() {
-    this.on(this.canvas, 'webglcontextlost', (ev) => {
-      if (this.destroyed) return;
-      ev.preventDefault();
-      this.ctxLost = true;
-      cancelAnimationFrame(this.raf);
-      this.raf = 0;
-      this.rumble(false);
-      this.audio.setHidden(true);
-      if (!document.getElementById('ctx-lost')) {
-        const el = document.createElement('div');
-        el.id = 'ctx-lost';
-        el.innerHTML = '<button aria-label="reload">&#8635;</button><div style="font-size:15px">3D paused — tap to reload</div>';
-        el.querySelector('button').addEventListener('click', () => { el.remove(); if (window.__retry) window.__retry(); });
-        this.root.appendChild(el);
-      }
-    });
-    this.on(this.canvas, 'webglcontextrestored', () => {
-      if (this.destroyed) return;
-      this.ctxLost = false;
-      const el = document.getElementById('ctx-lost');
-      if (el) el.remove();
-      this.resize();
-      if (!this.away) this.audio.setHidden(false);
-      this.last = performance.now();
-      if (!this.raf) this.raf = requestAnimationFrame((t) => this.loop(t));
-    });
-  }
-
-  /** Edit-mode camera drag: lets the creator inspect the kitchen while gameplay/scoring stay disabled. */
-  bindEditInput() {
-    const root = this.root;
-    this.on(root, 'pointerdown', (e) => { this.editDrag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-    this.on(root, 'pointermove', (e) => {
-      const d = this.editDrag; if (!d || e.pointerId !== d.id) return;
-      this.editYaw = clamp(this.editYaw + (e.clientX - d.x) * 0.004, -0.5, 0.5);
-      this.editPitch = clamp(this.editPitch + (e.clientY - d.y) * 0.003, -0.35, 0.35);
-      d.x = e.clientX; d.y = e.clientY;
-    });
-    const end = (e) => { if (this.editDrag && e.pointerId === this.editDrag.id) this.editDrag = null; };
-    this.on(root, 'pointerup', end); this.on(root, 'pointercancel', end);
-  }
 
   // ---------- save ----------
   adoptSave(m) {
@@ -254,7 +206,6 @@ class DishStackApp {
 
   // ---------- shifts and dish views ----------
   newShift(first) {
-    this.gen++;
     this.shiftNo++;
     const firstEver = first && !this.s.ftueDone && this.s.activeKitchen === 1;
     const charge = this.shift ? (this.shift.fever.on ? 0 : this.shift.fever.charge) : 0;
@@ -298,7 +249,6 @@ class DishStackApp {
     if (r.kind === 'full') { this.toast(T('full')); this.audio.mismatch(); return r; }
     if (r.kind !== 'add') return r;
     this.audio.unlock();
-    const gen = this.gen;
     r.moved.forEach((si, k) => {
       const v = this.views[si]; this.views[si] = null;
       if (!v) return;
@@ -307,7 +257,7 @@ class DishStackApp {
       v.squash = 0;
       this.vfx.ringAt(v.x, v.y + 0.02, v.z, 0.9, '#fff1c4', 0.35);
       v.sy = 0.86;
-      setTimeout(() => { if (!this.destroyed && this.gen === gen) this.audio.clink(n); }, k * 60);
+      setTimeout(() => { if (!this.destroyed) this.audio.clink(n); }, k * 60);
       this.arc(v, 'stack', 0.18 + k * 0.05, 0.9, () => {
         const b = this.stackBase(), y = b.y + this.stackH(this.stackViews.indexOf(v));
         this.vfx.bubbles(b.x, y + 0.1, b.z, 6, 0.6);
@@ -334,15 +284,14 @@ class DishStackApp {
     this.audio.unlock(); this.audio.whoosh(); this.audio.latch(n); this.haptic('success');
     const cab = this.kitchen.cabinetRect(ci), views = this.stackViews.splice(0);
     this.kitchen.setDoor(ci, 1);
-    const pile = this.piles[ci] || (this.piles[ci] = []), gen = this.gen;
+    const pile = this.piles[ci] || (this.piles[ci] = []);
     views.forEach((v, k) => {
       const slot = pile.length; pile.push(v);
       const target = this.pilePos(ci, slot, v.type);
       v.anim = null;
       setTimeout(() => {
-        if (this.destroyed || this.gen !== gen) return;
+        if (this.destroyed) return;
         this.arc(v, target, 0.34 + k * 0.03, 1.6, () => {
-          if (this.destroyed || this.gen !== gen) return;
           if (k === views.length - 1) {
             this.kitchen.setDoor(ci, 0.06);
             this.vfx.confetti(cab.cx, 3.1, cab.z + 0.3, n >= 6 ? 22 : 14, ['#ffd04a', '#ffffff', DISHES[res.type].col, '#ff9fb3']);
@@ -353,7 +302,7 @@ class DishStackApp {
         });
       }, k * 30);
       if (k % 2 === 0) this.vfx.puffAt(v.x, v.y, v.z, { col: '#fff6e0', a: 0.35, life: 0.5, s0: 0.2, s1: 0.6, vy: 0.2 });
-      for (let j = 1; j <= 3; j++) setTimeout(() => { if (!this.destroyed && this.gen === gen) this.vfx.glintAt(v.x, v.y + 0.1, v.z, 0.35 + 0.1 * j, '#fff4d6', 0.4); }, k * 30 + j * 90); // sparkle trail along the arc
+      for (let j = 1; j <= 3; j++) setTimeout(() => { if (!this.destroyed) this.vfx.glintAt(v.x, v.y + 0.1, v.z, 0.35 + 0.1 * j, '#fff4d6', 0.4); }, k * 30 + j * 90); // sparkle trail along the arc
     });
     // score, coins, weekly, stats
     this.s.coins += res.coins; this.s.weeklyScore += res.points; this.s.bestCombo = Math.max(this.s.bestCombo, res.points);
@@ -419,20 +368,20 @@ class DishStackApp {
       restPos(v.type, si, this.kitchen.trayK, this.p3);
       this.arc(v, { x: this.p3.x, y: this.p3.y, z: this.p3.z, rx: this.dishes.rackTilt(v.type) }, 0.3, 1.0, () => { v.land = 0.15; });
     });
-    this.audio.tray(); this.haptic('tick');
+    this.audio.tray();
     this.save();
   }
 
   setTray(open) {
     if (!this.kitchen.tray) return;
-    this.shift.trayOpen = open; this.kitchen.trayTarget = open ? 1 : 0; this.audio.tray(); this.haptic('tick');
+    this.shift.trayOpen = open; this.kitchen.trayTarget = open ? 1 : 0; this.audio.tray();
   }
 
   fever() {
     if (startFever(this.shift, this.mods)) this.onFeverStart();
   }
   onFeverStart() {
-    this.audio.setFever(true); this.audio.fanfare(); this.haptic('success'); this.root.classList.add('dsf-fever'); this.juice.triggerHit({ trauma: 0.4, hitStop: 0 });
+    this.audio.setFever(true); this.audio.fanfare(); this.root.classList.add('dsf-fever'); this.juice.triggerHit({ trauma: 0.4, hitStop: 0 });
     const b = this.stackBase();
     this.vfx.bubbles(b.x, b.y + 0.6, b.z, 24, 3.5);
     this.vfx.confetti(b.x, b.y + 1.2, b.z, 30, ['#ffd04a', '#ff8a5b', '#ffffff', '#ffb347', '#ff9fb3'], 3.2);
@@ -478,13 +427,9 @@ class DishStackApp {
     for (const v of this.fly) this.dishes.release(v);
     this.fly.length = 0;
     if (this.shift && this.shift.fever.on) { this.audio.setFever(false); this.root.classList.remove('dsf-fever'); }
-    this.gen++;
-    this.disposeTwinsFor(this.kitchen.disp);
     this.kitchen.dispose();
     this.kitchen = new Kitchen(this.scene, id, this.quality);
     if (this.lambert) this.setLambert(true); // the new kitchen joins the current tier's materials
-    this.setAniso();
-    this.prewarm();
     this.shift = null; this.shiftNo = 0;
     this.newShift(first);
     this.buildLabels(); this.resize();
@@ -498,9 +443,8 @@ class DishStackApp {
 
   // ---------- frame loop ----------
   loop(t) {
-    if (this.destroyed || this.ctxLost) return;
+    if (this.destroyed) return;
     this.raf = requestAnimationFrame((x) => this.loop(x));
-    if (this.away && typeof document !== 'undefined' && document.hidden) { this.last = t; return; }
     let dt = Math.min(0.05, (t - this.last) / 1000); this.last = t;
     this.perf(dt);
     if (this.hitStop > 0) { this.hitStop -= dt; dt *= 0.05; }
@@ -518,7 +462,7 @@ class DishStackApp {
       const fz = this.s.vault.frenzyLeft > 0;
       tickFrenzy(this.s, gdt);
       if (fz && this.s.vault.frenzyLeft <= 0) { this.mods = playerMods(this.s, this.cfg); this.save(); }
-    }
+    } else if (this.edit) this.demo(gdt);
     this.timers(dt);
     this.animate(gdt);
     // Sparkle Fever keeps the kitchen's normal light: no screen tint (owner, 4 Dec); the HUD Fever pill shows it
@@ -617,17 +561,20 @@ class DishStackApp {
     return { x: v.x + 0.25, y: v.y + 0.12, z: v.z };
   }
 
-  /** Disposes any Lambert twins paired with materials in `list` and removes them from this.matTwin. */
-  disposeTwinsFor(list) {
-    if (!this.matTwin || !list) return;
-    for (const item of list) {
-      if (!item || !item.isMaterial) continue;
-      const twin = this.matTwin.get(item);
-      if (twin) {
-        if (twin.type === 'MeshLambertMaterial') twin.dispose();
-        this.matTwin.delete(item);
-        this.matTwin.delete(twin);
-      }
+  /** Muted preview (run('edit')): 3 plates hop into a stack, then into their cabinet, every 2.4 s. */
+  demo(dt) {
+    this.demoT -= dt;
+    if (this.demoT > 0) return;
+    const sh = this.shift;
+    if (sh.phase !== 'play') { this.newShift(false); this.demoT = 0.6; return; }
+    if (this.demoStep < 3) {
+      const t = sh.stack.length ? sh.stackType : (sh.types.find((ty) => sh.slots.filter((d) => d && d.type === ty).length >= 3) || sh.types[0]);
+      const i = sh.slots.findIndex((d, k) => d && d.type === t && k < LOWER);
+      if (i >= 0) this.tapDish(i);
+      this.demoStep++; this.demoT = 0.3;
+    } else {
+      this.shelfIt(); this.demoStep = 0; this.demoT = 1.5;
+      if (rackLeft(sh) < 4 || sh.trips < 1) { this.transT = 0.9; }
     }
   }
 
@@ -680,18 +627,8 @@ class DishStackApp {
    * first shadow refresh after the tray is dealt compiled 5 shaders mid-play (potato gate hitch).
    */
   prewarm() {
-    const empty = [], textures = new Set();
-    const collectTex = (mat) => {
-      if (!mat) return;
-      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (mat[k]) textures.add(mat[k]);
-    };
-    this.scene.traverse((o) => {
-      if (o.isInstancedMesh && o.count === 0) { empty.push(o); o.count = 1; }
-      if (o.material) { if (Array.isArray(o.material)) o.material.forEach(collectTex); else collectTex(o.material); }
-    });
-    if (typeof this.renderer.initTexture === 'function') {
-      for (const tex of textures) this.renderer.initTexture(tex);
-    }
+    const empty = [];
+    this.scene.traverse((o) => { if (o.isInstancedMesh && o.count === 0) { empty.push(o); o.count = 1; } });
     this.renderer.shadowMap.needsUpdate = true; this.present();
     for (const o of empty) o.count = 0;
     this.renderer.shadowMap.needsUpdate = true;
@@ -704,7 +641,6 @@ class DishStackApp {
   /** Re-fits every HUD text the game wrote (after a font load or a resize). */
   refit() { if (this.el) for (const el of this.txt.keys()) if (el.nodeType === 1 && el.isConnected) this.fit(el); }
   resize() {
-    this.rootRc = this.root.getBoundingClientRect();
     const w = Math.max(1, this.root.clientWidth), h = Math.max(1, this.root.clientHeight);
     this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false);
@@ -724,7 +660,7 @@ class DishStackApp {
     const u = this.uiScale(), mpx = cfg.edgePx || 8;
     // The kitchen runs from under the HUD to the screen's bottom edge: the open door's lip may sit under the action bar,
     // the rack's dishes may not. Every cabinet (open doors included) stays whole with an edge margin.
-    const yTop = 1 - 2 * (hudBottom + 6) / h, yDoor = 1 - 2 * (h - mpx) / h, yDish = 1 - 2 * (h - (this.edit ? mpx : 76 * u)) / h;
+    const yTop = 1 - 2 * (hudBottom + 6) / h, yDoor = 1 - 2 * (h - mpx) / h, yDish = 1 - 2 * (h - (this.edit ? mpx : 68 * u)) / h;
     const xLim = 1 - 2 * mpx / w;
     const { xs, w: cw } = this.kitchen.cab, L = LAYOUT;
     const pts = [], wpts = [], dpts = [];
@@ -783,9 +719,8 @@ class DishStackApp {
     this.camOff.set(0, 0, 0);
     if (tgt) { this.camOff.set(tgt.x - this.camLook.x, tgt.y - this.camLook.y, tgt.z - this.camLook.z).multiplyScalar(0.12 * k); }
     cam.position.copy(this.camBase).add(this.camOff);
-    const sway = this.edit ? 0 : Math.sin(this.time * 0.35) * 0.04;
-    cam.position.x += sway + (this.edit ? this.editYaw * 3.2 : 0);
-    cam.position.y += this.edit ? this.editPitch * 2.2 : 0;
+    const sway = Math.sin(this.time * 0.35) * 0.04;
+    cam.position.x += sway;
     cam.lookAt(this.camLook.x + this.camOff.x, this.camLook.y + this.camOff.y, this.camLook.z + this.camOff.z);
     const j = this.juice.stepFrame(dt); // trauma shake: tiny, decays in ~0.4 s, never moves the HUD
     if (j.trauma > 0) { cam.position.x += j.offsetX; cam.position.y += j.offsetY; cam.rotateZ(j.roll); }
@@ -816,15 +751,12 @@ class DishStackApp {
     this.fpsT += dt; this.fpsN++;
     if (this.fpsT < 0.5) return;
     const fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0; this.fpsNow = fps;
-    // Safety net, once per session and one way: after 4 s of play, two windows in a row under 28 FPS lower DPR,
-    // shadow update cadence, VFX, light shaft and decorative CSS loops — zero shader recompiles mid-play.
+    // Safety net, once per session and one way: after 4 s of play, two windows in a row under 28 FPS drop the pixel
+    // ratio to 1.15, the shadow map and the full particle counts together (one clean step, never back up mid-play).
     this.slowN = fps < Q.emergencyFps ? this.slowN + 1 : 0;
     if (!this.emergency && this.playT >= Q.emergencyAfterSec && this.slowN >= 2) {
       this.emergency = true; this.dprCap = Math.min(this.dprCap, Q.emergencyDpr); this.resize();
-      if (this.renderer.shadowMap.enabled) this.shadowEvery = Math.max(this.shadowEvery, 6);
-      this.vfx.lite = true;
-      if (this.kitchen && this.kitchen.shaft) this.kitchen.shaft.visible = false;
-      this.root.classList.add('lite');
+      this.renderer.shadowMap.enabled = false; this.sun.castShadow = false; this.vfx.lite = true;
       try { if (typeof lib !== 'undefined' && lib.log) lib.log('quality: emergency step-down at ' + fps.toFixed(1) + ' fps'); } catch (e) { /* optional */ }
       return;
     }
@@ -864,7 +796,7 @@ class DishStackApp {
     if (this.away && !(typeof document !== 'undefined' && document.hidden)) this.away = false; // a blur with no focus back (app WebView)
     if (this.modal || this.wrapOpen) return;
     if (e.target && e.target.closest && e.target.closest('button,.modal,.modal-bg')) return;
-    const r = this.rootRc || this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
+    const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
     const g = this.gesture = { id: e.pointerId, x, y, t, lx: x, ly: y, lt: t, px: x, py: y, pt: t, done: false, moved: false, tap: null };
     if (this.shift.phase !== 'play') return;
     const cab = this.hitCabinet(x, y);
@@ -885,7 +817,7 @@ class DishStackApp {
   onMove(e) {
     const g = this.gesture;
     if (!g || e.pointerId !== g.id) return;
-    const r = this.rootRc || this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
+    const r = this.root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
     g.px = g.lx; g.py = g.ly; g.pt = g.lt; g.lx = x; g.ly = y; g.lt = t;
     if (g.timer && Math.hypot(x - g.x, y - g.y) > 3) { clearTimeout(g.timer); g.timer = 0; } // a moving finger is never a still hold
     if (!g.moved && Math.hypot(x - g.x, y - g.y) > this.cfg.input.tapSlop) { g.moved = true; g.tap = null; clearTimeout(g.timer); }
@@ -990,7 +922,7 @@ class DishStackApp {
 <div class="slam" id="slam" hidden></div>`;
     const q = (s) => hud.querySelector(s);
     this.el = {
-      coins: q('#v-coins'), trips: q('#v-trips'), tripsCell: q('#c-trips'), fever: q('#c-fever'), feverT: q('#t-fever'), feverF: q('#f-fever'),
+      coins: q('#v-coins'), trips: q('#v-trips'), fever: q('#c-fever'), feverT: q('#t-fever'), feverF: q('#f-fever'),
       up: q('#b-up'), menu: q('#b-menu'), goal: q('#goal'),
       labels: q('#labels'), drop: q('#b-drop'), shelf: q('#b-shelf'), tray: q('#b-tray'), chipN: q('#chip-n'), chipW: q('#chip-w'),
       combo: q('#combo'), comboN: q('#combo-n'), comboC: q('#combo-c'), comboB: q('#combo-b'), banner: q('#banner'), bannerT: q('#banner-t'), bannerS: q('#banner-s'), bannerSt: q('#banner-st'),
@@ -1043,7 +975,7 @@ class DishStackApp {
     // one layout for every language: Arabic flips only its text, never the controls (owner, 4 Dec)
     const left = this.el.drop, right = this.el.shelf;
     // Drop, Upper Tray and SHELF IT! sit in one action bar along the bottom edge; the chips sit beside the stack.
-    const by = this.H - m - 26 * u;
+    const by = this.H - m - 22 * u;
     for (const el of [left, right, this.el.tray]) { el.style.top = by + 'px'; el.style.maxWidth = ''; }
     const side = Math.max(m, (this.W - 420 * u) / 2); // wide screens keep the bar under the HUD's width
     left.style.left = side + 'px'; left.style.right = 'auto';
@@ -1113,7 +1045,7 @@ class DishStackApp {
     this.root.classList.toggle('panel-open', !!this.modal || this.wrapOpen); // the HUD behind a sheet fades back
     this.countUp('coins', e.coins, s.coins, '#c-coins');
     this.countUp('trips', e.trips, Math.max(0, sh.trips), '#c-trips');
-    this.setCls(e.tripsCell, 'low', sh.phase === 'play' && sh.trips <= 1 && !sh.fever.on);
+    this.setCls(this.root.querySelector('#c-trips'), 'low', sh.phase === 'play' && sh.trips <= 1 && !sh.fever.on);
     const f = sh.fever;
     const ready = !f.on && f.charge >= 1;
     this.setCls(e.fever, 'ready', ready); this.setCls(e.fever, 'on', f.on);
@@ -1232,16 +1164,18 @@ class DishStackApp {
       config: { temperature: 0.9, maxOutputTokens: 40 } });
     Promise.race([ask, new Promise((r) => setTimeout(() => r(null), 5000))]).then((res) => {
       const t = res && typeof res.text === 'string' ? res.text.replace(/["\u201c\u201d]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) : '';
-      if (!this.destroyed && t && this.wrapOpen && this.shiftNo === id) { this.chefLine = t; this.renderWrap(); }
+      if (t && this.wrapOpen && this.shiftNo === id) { this.chefLine = t; this.renderWrap(); }
     }).catch(() => {});
   }
 
   /** Low rumble only while the stack is about to spill (coral wobble); stops the moment it is safe or gone. */
   rumble(on) {
-    if (typeof lib === 'undefined') { this.rumbling = false; return; }
+    if (typeof lib === 'undefined' || !lib.haptics) { this.rumbling = false; return; }
     const now = performance.now();
-    if (on && (!this.rumbling || now - this.rumbleAt > 4000)) { this.rumbleAt = now; lib.haptics.start({ intensity: 0.35, sharpness: 0.3 }); }
-    else if (!on && this.rumbling) lib.haptics.stop();
+    try {
+      if (on && (!this.rumbling || now - this.rumbleAt > 4000)) { this.rumbleAt = now; if (typeof lib.haptics.start === 'function') lib.haptics.start({ intensity: 0.35, sharpness: 0.3 }); }
+      else if (!on && this.rumbling && typeof lib.haptics.stop === 'function') lib.haptics.stop();
+    } catch (e) { /* haptics unsupported here */ }
     this.rumbling = on;
   }
 
@@ -1861,14 +1795,8 @@ class DishStackApp {
     if (!this.edit) this.bridge.flush(this.s);
     this.rumble(false);
     this.destroyed = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect();
-    const cl = document.getElementById('ctx-lost'); if (cl) cl.remove();
     for (const off of this.offs) off();
     this.bridge.dispose(); this.audio.dispose();
-    if (this.matTwin) {
-      const seen = new Set();
-      for (const m of this.matTwin.values()) { if (m && m.dispose && !seen.has(m)) { seen.add(m); m.dispose(); } }
-      this.matTwin.clear();
-    }
     this.dishes.dispose(); this.vfx.dispose(); this.kitchen.dispose();
     this.hud.innerHTML = ''; this.hud.classList.remove('edit');
     this.root.classList.remove('dsf-fever', 'dsf-rinse', 'panel-open');
@@ -1881,46 +1809,19 @@ class DishStackApp {
 let activeGame = null;
 let pendingGo = null;
 
-/** Updates a dotted path on an object in place (returns false if read-only). */
-function setPath(obj, path, val) {
-  if (!obj || typeof obj !== 'object') return false;
-  const parts = path.split('.');
-  let cur = obj;
-  try {
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
-      cur = cur[parts[i]];
-    }
-    cur[parts[parts.length - 1]] = val;
-    return true;
-  } catch (e) { return false; }
-}
-
 /** Host entry point: run('play') or run('edit'); safe when called more than once. */
 function run(mode) {
   if (activeGame) { activeGame.destroy(); activeGame = null; }
   window.__runCalled = true;
   const isEdit = mode === 'edit';
-  const liveParam = (key, apply) => (v) => {
-    const num = Number(v);
-    if (!Number.isFinite(num)) return;
-    if (isEdit && window.gameConfig) setPath(window.gameConfig, key, num);
-    if (activeGame) {
-      setPath(activeGame.cfg, key, num);
-      activeGame.mods = playerMods(activeGame.s, activeGame.cfg);
-      if (apply) apply(activeGame, num);
-    }
-  };
   if (typeof lib !== 'undefined' && lib.showGameParameters) { // play and edit: the host decides where the sliders show
     try {
       lib.showGameParameters({
-        name: 'Wobbly Dish Tower 3D',
+        name: 'Dish Stack Frenzy',
         params: {
-          'Safe Stack Height': { key: 'stack.baseSafeHeight', type: 'slider', min: 3, max: 7, step: 1, onChange: liveParam('stack.baseSafeHeight') },
-          'Trips per Load': { key: 'shift.baseTrips', type: 'slider', min: 3, max: 9, step: 1, onChange: liveParam('shift.baseTrips') },
-          'Fever Seconds': { key: 'fever.durationSec', type: 'slider', min: 4, max: 14, step: 0.5, onChange: liveParam('fever.durationSec') },
-          'Camera FOV': { key: 'camera.fov', type: 'slider', min: 38, max: 58, step: 1, onChange: liveParam('camera.fov', (g) => { g.fitCamera(); g.layoutWorldUi(); }) },
-          'Exposure': { key: 'quality.exposure', type: 'slider', min: 0.65, max: 1.35, step: 0.02, onChange: liveParam('quality.exposure', (g, n) => { g.renderer.toneMappingExposure = n; }) }
+          'Safe Stack Height': { key: 'stack.baseSafeHeight', type: 'slider', min: 3, max: 7, step: 1 },
+          'Trips per Load': { key: 'shift.baseTrips', type: 'slider', min: 3, max: 9, step: 1 },
+          'Fever Seconds': { key: 'fever.durationSec', type: 'slider', min: 4, max: 14, step: 0.5 }
         }
       });
     } catch (e) { /* optional */ }
@@ -1939,6 +1840,9 @@ function run(mode) {
       try { if (typeof lib !== 'undefined' && lib.log) lib.log('start failed: ' + why); } catch (e2) { /* optional */ }
       if (window.__bootFail) window.__bootFail(why);
     }
+    // dev:start
+    window.__game = activeGame; window.__armPanelGuard = armPanelGuard; window.__panelGuardMs = (ms) => { PANEL_GUARD_MS = ms; };
+    // dev:end
   };
   if (window.THREE) go();
   else {
@@ -1954,3 +1858,20 @@ window.destroy = () => {
   if (activeGame) { activeGame.destroy(); activeGame = null; }
 };
 
+// dev:start
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('local') && !window.lib) {
+  const store = { state: window.__preset || window.__saved || null };
+  window.lib = {
+    showGameParameters() {},
+    log() {},
+    getUserGameState: async () => ({ state: store.state }),
+    saveUserGameState: async (s) => { store.state = s; (window.__writes = window.__writes || []).push(s); },
+    addPlayerScoreToLeaderboard: async (score) => ((window.__scores = window.__scores || []).push(score), { userRank: Math.max(1, 80 - Math.floor(score / 900)) }),
+    getTopNEntriesFromLeaderboard: async () => ({ userRank: 12, entries: [{ username: 'MugMaster', score: 48200 }, { username: 'PlateQueen', score: 39150 }, { username: 'BowlBoss', score: 30100 }] }),
+    share: async (o) => { (window.__shares = window.__shares || []).push(o); },
+    haptics: { supported: false, play() {} }
+  };
+  const go = () => { if (!window.__runCalled) run(new URLSearchParams(location.search).get('mode') || 'play'); };
+  fetch('./game_config.json').then((r) => r.json()).then((c) => { window.gameConfig = c; go(); }).catch(go);
+}
+// dev:end

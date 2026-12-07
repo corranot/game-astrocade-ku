@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Pure Weekly Speedrun: single-park score (10000 - deciseconds, higher = faster), ISO week key that rolls over on
 // Monday 00:00 UTC, and a pausable timer that ignores hidden-tab time.
 

@@ -1,10 +1,42 @@
 <!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// Lost-lift tap shim: a touch on a button whose lift never arrives (the Android app can lose it) still presses the
+// button. On a touch pointerdown over a button the shim waits for that finger's pointerup; if none comes within 450 ms,
+// or the next pointerdown comes first, the button gets el.click(). A click on that button after that (the late real
+// one, or another shim's) is dropped until a new press starts, so the button never fires twice. Paste once, first.
+(function () {
+  if (window.__lostLiftTap) return; window.__lostLiftTap = 1;
+  const SEL = 'button,[role=button],a[href],input[type=button],input[type=submit],summary';
+  let wait = null, block = null, firing = false, timer = 0;
+  const fire = () => {
+    clearTimeout(timer); const w = wait; wait = null;
+    if (!w || !w.el.isConnected || w.el.disabled) return;
+    firing = true; try { w.el.click(); } finally { firing = false; }
+    block = { el: w.el, until: performance.now() + 10000 };
+  };
+  addEventListener('pointerdown', (e) => {
+    if (wait) fire();
+    block = null;
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
+    wait = { el, id: e.pointerId, x: e.clientX, y: e.clientY }; timer = setTimeout(fire, 450);
+  }, true);
+  const lift = (e) => { if (wait && e.pointerId === wait.id) { clearTimeout(timer); wait = null; } };
+  addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+  addEventListener('pointermove', (e) => { if (wait && e.pointerId === wait.id && Math.hypot(e.clientX - wait.x, e.clientY - wait.y) > 24) { clearTimeout(timer); wait = null; } }, true);
+  addEventListener('click', (e) => {
+    if (firing || !block || performance.now() > block.until || !block.el.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
+</script>
 <!-- fonts load without blocking the first picture; each file only downloads for the script it covers (unicode-range) -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Snow Skate Park 3D: Flip &amp; Grind</title>
+<title>Skateboard Snow Park: Tricks &amp; Grinds</title>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js">
@@ -69,22 +101,23 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .toast .tp{display:block}
 .toast.multi .tp+.tp{font-size:.82em;opacity:.92}
 .toast.cool{background:linear-gradient(180deg,#29d3f2,#1488c4);border-color:#e6fbff}
-.toast .sh{pointer-events:auto;min-height:calc(var(--u)*50);min-width:calc(var(--u)*56);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*10);background:rgba(16,43,70,.7);border:calc(var(--u)*1.5) solid #fff;font-size:calc(var(--u)*12);display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*4);flex:0 0 auto}
-.tag{position:absolute;left:0;top:0;will-change:transform;padding:calc(var(--u)*5) calc(var(--u)*10);border-radius:calc(var(--u)*10);background:linear-gradient(180deg,#ffe066,#f5a50b);color:#102b46;border:calc(var(--u)*2) solid #fff;font-size:calc(var(--u)*12);line-height:1;pointer-events:none;z-index:4;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.toast .sh{pointer-events:auto;height:calc(var(--u)*34);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*10);background:rgba(16,43,70,.7);border:calc(var(--u)*1.5) solid #fff;font-size:calc(var(--u)*12);display:inline-flex;align-items:center;gap:calc(var(--u)*4);flex:0 0 auto}
+.tag{position:absolute;transform:translate(-50%,-100%);padding:calc(var(--u)*5) calc(var(--u)*10);border-radius:calc(var(--u)*10);background:linear-gradient(180deg,#ffe066,#f5a50b);color:#102b46;border:calc(var(--u)*2) solid #fff;font-size:calc(var(--u)*12);line-height:1;pointer-events:none;z-index:4;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.25)}
 .tag.pad{background:linear-gradient(180deg,#9b7bff,#6a4ae0);color:#fff}
 .ftue-layer{position:absolute;inset:0;pointer-events:none;z-index:12;background:radial-gradient(circle calc(var(--u)*70) at var(--fx,50%) var(--fy,50%),transparent 85%,rgba(8,24,42,.22) 100%)}
 .ftue-ring{position:absolute;left:var(--fx,50%);top:var(--fy,50%);width:var(--fs,calc(var(--u)*120));height:var(--fs,calc(var(--u)*120));transform:translate(-50%,-50%);border-radius:50%;border:calc(var(--u)*3) solid #ffe066;box-shadow:0 0 calc(var(--u)*14) rgba(255,230,109,.7);animation:kws-ipulse 1s ease-in-out infinite alternate}
+@keyframes kws-ring{from{transform:translate(-50%,-50%) scale(.94)}to{transform:translate(-50%,-50%) scale(1.04)}}
 .ftue-card{position:absolute;left:50%;bottom:calc(var(--m) + var(--h) + var(--g)*2 + var(--u)*84 + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--u)*10);width:min(calc(var(--u)*328),calc(100% - var(--m)*2));box-sizing:border-box;padding:calc(var(--u)*10) calc(var(--u)*12);border-radius:calc(var(--u)*16);background:var(--pill);border:calc(var(--u)*2) solid #ffe066;box-shadow:0 6px 18px rgba(8,28,48,.36);font-size:calc(var(--u)*14);line-height:1.25;pointer-events:none}
 .ftue-card .st{flex:0 0 auto;font-size:calc(var(--u)*11);color:#ffe066}
 .ftue-card .tx{flex:1;min-width:0;overflow-wrap:anywhere}
-.ftue-skip{pointer-events:auto;min-height:calc(var(--u)*50);min-width:calc(var(--u)*56);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*10);background:rgba(255,255,255,.18);border:calc(var(--u)*1.5) solid rgba(255,255,255,.55);font-size:calc(var(--u)*12);flex:0 0 auto}
+.ftue-skip{pointer-events:auto;height:calc(var(--u)*34);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*10);background:rgba(255,255,255,.18);border:calc(var(--u)*1.5) solid rgba(255,255,255,.55);font-size:calc(var(--u)*12);flex:0 0 auto}
 .modal-bg{position:absolute;inset:0;background:rgba(8,24,42,.5);display:flex;align-items:center;justify-content:center;padding:var(--m);pointer-events:auto;z-index:30}
 .modal{width:min(calc(var(--u)*336),100%);max-height:86%;background:#2e2170;border:calc(var(--u)*2) solid rgba(255,255,255,.5);border-radius:calc(var(--u)*20);padding:calc(var(--u)*16);box-shadow:0 12px 28px rgba(5,18,32,.5);display:flex;flex-direction:column;gap:calc(var(--u)*10);box-sizing:border-box}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8)}
 .modal-title{font-size:calc(var(--u)*18);color:#ffe066}
-.close-btn{min-height:calc(var(--u)*50);min-width:calc(var(--u)*50);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*12);background:rgba(255,255,255,.16);border:calc(var(--u)*1.5) solid rgba(255,255,255,.45);font-size:calc(var(--u)*13);flex:0 0 auto}
+.close-btn{height:calc(var(--u)*36);padding:0 calc(var(--u)*12);border-radius:calc(var(--u)*12);background:rgba(255,255,255,.16);border:calc(var(--u)*1.5) solid rgba(255,255,255,.45);font-size:calc(var(--u)*13);flex:0 0 auto}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*8)}
-.tab{min-height:calc(var(--u)*50);border-radius:calc(var(--u)*12);background:rgba(255,255,255,.1);border:calc(var(--u)*1.5) solid rgba(255,255,255,.3);font-size:calc(var(--u)*13)}
+.tab{height:calc(var(--u)*36);border-radius:calc(var(--u)*12);background:rgba(255,255,255,.1);border:calc(var(--u)*1.5) solid rgba(255,255,255,.3);font-size:calc(var(--u)*13)}
 .tab.on{background:#ffca28;color:#3a2600;border-color:#fff3c4}
 .list{display:flex;flex-direction:column;gap:calc(var(--u)*8);overflow-y:auto;max-height:58vh;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:calc(var(--u)*24);-webkit-mask-image:linear-gradient(#000 calc(100% - var(--u)*28),transparent);mask-image:linear-gradient(#000 calc(100% - var(--u)*28),transparent)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*8);padding:calc(var(--u)*8) calc(var(--u)*10);border-radius:calc(var(--u)*12);background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18)}
@@ -93,11 +126,11 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .row-name{font-size:calc(var(--u)*14);line-height:1.15}
 .row-sub{font-size:calc(var(--u)*11);color:#bfeaff;line-height:1.2}
 .sw{width:calc(var(--u)*22);height:calc(var(--u)*22);border-radius:calc(var(--u)*7);flex:0 0 auto;border:calc(var(--u)*2) solid rgba(255,255,255,.7)}
-.rb{min-height:calc(var(--u)*50);min-width:calc(var(--u)*80);padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*12);background:linear-gradient(180deg,#2ad47d,#1aa85f);border:calc(var(--u)*2) solid #c9ffde;font-size:calc(var(--u)*13);display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*4);flex:0 0 auto}
+.rb{height:calc(var(--u)*38);min-width:calc(var(--u)*80);padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*12);background:linear-gradient(180deg,#2ad47d,#1aa85f);border:calc(var(--u)*2) solid #c9ffde;font-size:calc(var(--u)*13);display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*4);flex:0 0 auto}
 .rb.off{background:#47647d;border-color:#7d9ab3;opacity:.8}
 .rb.eq{background:linear-gradient(180deg,#ffca28,#f59e0b);color:#3a2600;border-color:#fff3c4}
 .rb.ok{background:rgba(125,255,179,.18);border-color:#7dffb3;color:#7dffb3}
-.big-btn{min-height:calc(var(--u)*50);border-radius:calc(var(--u)*14);font-size:calc(var(--u)*15);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*6);background:linear-gradient(180deg,#ff9f43,#ff6b57);border:calc(var(--u)*2) solid #fff5c0}
+.big-btn{height:calc(var(--u)*46);border-radius:calc(var(--u)*14);font-size:calc(var(--u)*15);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*6);background:linear-gradient(180deg,#ff9f43,#ff6b57);border:calc(var(--u)*2) solid #fff5c0}
 .big-btn.off{background:#47647d;border-color:#7d9ab3}
 .stat{display:flex;justify-content:space-between;gap:calc(var(--u)*8);font-size:calc(var(--u)*13);padding:calc(var(--u)*6) calc(var(--u)*10);border-radius:calc(var(--u)*10);background:rgba(255,255,255,.07)}
 .dots{display:flex;gap:calc(var(--u)*6);justify-content:center}
@@ -175,7 +208,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 #btn-jump.air .t{color:#5a2600;text-shadow:0 calc(var(--u)*1) 0 rgba(255,244,200,.6)}
 #btn-grind .t{text-shadow:0 calc(var(--u)*1.5) 0 rgba(4,40,70,.55)}
 .meow b{color:#b5d0e3}
-.ftue-skip{min-height:calc(var(--u)*50);box-shadow:inset 0 calc(var(--u)*1.5) 0 rgba(255,255,255,.25),0 calc(var(--u)*3) 0 rgba(0,0,0,.3)}
+.ftue-skip{height:calc(var(--u)*44);box-shadow:inset 0 calc(var(--u)*1.5) 0 rgba(255,255,255,.25),0 calc(var(--u)*3) 0 rgba(0,0,0,.3)}
 #btn-jump{box-shadow:inset 0 calc(var(--u)*-5) 0 rgba(0,0,0,.14),0 calc(var(--u)*5) 0 #a8362a,0 calc(var(--u)*9) calc(var(--u)*16) rgba(8,28,48,.32)}
 #btn-grind{box-shadow:inset 0 calc(var(--u)*-4) 0 rgba(0,0,0,.14),0 calc(var(--u)*4) 0 #0a5a86,0 calc(var(--u)*8) calc(var(--u)*14) rgba(8,28,48,.32)}
 #btn-jump:active,#btn-jump.down{transform:translateY(calc(var(--u)*4)) scale(.97);box-shadow:inset 0 calc(var(--u)*-3) 0 rgba(0,0,0,.14),0 calc(var(--u)*1) 0 #a8362a}
@@ -285,8 +318,8 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 .goal .meow .num{color:#ffe066;margin-inline-start:calc(var(--u)*4)}
 .big-btn.opt.hi{background:linear-gradient(180deg,#a68bff,#6343d8);border-color:#e6dcff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-#fail,#ctx-lost{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(46,33,112,.94);color:#fff;z-index:99;text-align:center;padding:24px}
-#fail button,#ctx-lost button{width:96px;height:96px;border-radius:50%;font-size:40px;background:#ff7043;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#fail{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#2e2170;color:#fff;z-index:99}
+#fail button{width:64px;height:64px;border-radius:50%;font-size:32px;background:#ff7043;border:3px solid #fff}
 .stick-rest{position:absolute;left:25%;top:77%;width:calc(var(--u)*88);height:calc(var(--u)*88);transform:translate(-50%,-50%);border-radius:50%;border:calc(var(--u)*2) dashed rgba(255,255,255,.5);pointer-events:none;z-index:5}
 .stick-rest i{position:absolute;left:50%;top:50%;width:calc(var(--u)*36);height:calc(var(--u)*36);transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,224,102,.32);border:calc(var(--u)*2) solid rgba(255,255,255,.5)}
 .idle-hint{position:absolute;inset:0;pointer-events:none;z-index:11}
@@ -312,7 +345,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 @keyframes kws-bootspin{to{rotate:360deg}}
 /* compact chips: the four side controls are small icon-over-label tiles, so the top HUD is light and the goal gets the width */
 .top-bar{grid-template-columns:calc(var(--u)*64) 1fr calc(var(--u)*64)}
-.top-bar .pill,.top-bar .hud-btn{height:calc(var(--u)*50);flex-direction:column;justify-content:center;gap:calc(var(--u)*2);padding:calc(var(--u)*4) calc(var(--u)*4);border-radius:calc(var(--u)*12);--panel-t:rgba(104,80,190,.74);--panel-b:rgba(58,42,128,.8)}
+.top-bar .pill,.top-bar .hud-btn{height:calc(var(--u)*48);flex-direction:column;justify-content:center;gap:calc(var(--u)*2);padding:calc(var(--u)*4) calc(var(--u)*4);border-radius:calc(var(--u)*12);--panel-t:rgba(104,80,190,.74);--panel-b:rgba(58,42,128,.8)}
 .top-bar .stack{flex:0 0 auto;width:100%;align-items:center;gap:calc(var(--u)*1)}
 .top-bar .hud-btn .lbl,.top-bar .stack .lbl{flex:0 0 auto;width:100%;text-align:center;font-size:var(--fs-xs);overflow:hidden}
 .top-bar .pill .ico,.top-bar .hud-btn .ico{width:calc(var(--u)*20);height:calc(var(--u)*20);flex:0 0 calc(var(--u)*20)}
@@ -324,7 +357,7 @@ button{font-family:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;-w
 </style>
 </head>
 <body>
-<div id="boot" aria-hidden="true"><b>Snow Skate<br>Park 3D</b><i></i></div>
+<div id="boot" aria-hidden="true"><b>Skateboard<br>Snow Park</b><i></i></div>
 <div id="app">
   <canvas id="cv"></canvas>
   <div class="vig"></div>

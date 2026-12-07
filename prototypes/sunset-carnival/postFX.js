@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Post-processing: AgX tone mapping (golden-hour coral and firework hues keep their colour, no orange shift; Neutral
 // or ACES where AgX is missing); a threshold-selective UnrealBloomPass (only the brightest pixels:
 // bulbs, neon, fireworks) on tiers that allow it, switched on when the deferred bloom modules arrive (they are not

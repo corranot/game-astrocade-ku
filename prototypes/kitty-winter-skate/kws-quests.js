@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Progress rules: save shape, 16 quests and challenges, 18-item gear shop, zone unlocks, Overnight Frost Vault with a
 // 7-day streak (date keys, clock-rollback safe), daily bounties and the Monday 00:00 UTC weekly score. Pure, no THREE.
 

@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Pure tycoon economy: decor catalogue, 3x3 upgrades, park rating, guest fees and capacity, purchase rules, and a
 // Liang-Barsky segment-vs-box test that visitors use to route around landmarks.
 

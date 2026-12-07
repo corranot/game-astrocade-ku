@@ -1,9 +1,10 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // The skater: the shared anatomical chibi (chibi.js, 31 bones, clamped joints) in a cat-mouth puffer look, six
 // helmets/hats on the head bone, a procedural skateboard on its own pivot (flips spin it under tucked knees) and a
 // skate pose solver for cruise, push, turn lean, air tuck, cat grab, grind balance, manual, bail and cheer.
 
 import { ITEMS } from './kws-config.js';
-import { POSES, animateChibi, buildChibi, disposeChibiMaterials } from './chibi.js';
+import { POSES, animateChibi, buildChibi } from './chibi.js';
 
 const C = (h) => new window.THREE.Color(h);
 const HEADC = 0.2;
@@ -119,7 +120,7 @@ export class Skater {
     const g = this.gear;
     if (g && g.jacket === eq.jacket && g.hat === eq.hat && g.deck === eq.deck) return; // a rebuild costs ~0.3 s on a slow phone
     if (g && g.jacket === eq.jacket) { this.setTrim(eq); return; }
-    if (this.c) { this.wrap.remove(this.c.group); this.c.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    if (this.c) { this.wrap.remove(this.c.group); this.c.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of this.c.mats || []) m.dispose && m.dispose(); }
     this.c = buildChibi({ mouth: 'cat', hair: { style: 'none', color: '#5a3424' }, top: { color: jacket.col, sleeve: 0.9 }, bottom: { color: '#24365e', length: 0.9 },
       shoes: '#f4fbff', mitts: '#ff7a6b', coat: { color: jacket.col, trim: jacket.col2 }, eyes: { color: '#3a6fd8', size: 1.05 } });
     this.c.group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -185,6 +186,5 @@ export class Skater {
     this.scene.remove(this.root);
     this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     this.mat.dispose();
-    disposeChibiMaterials();
   }
 }

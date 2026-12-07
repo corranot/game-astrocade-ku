@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 /**
  * Fix & Rescue pictures, five to a chapter. Each picture starts broken, faded or with a friend in trouble; the
  * game lays a dusty film over it until it comes alive (game.js). Each picture has one or two parts missing; the player draws them

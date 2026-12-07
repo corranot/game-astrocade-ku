@@ -1,4 +1,5 @@
-// Wobbly Dish Tower 3D: every tuning value, the 4 kitchens, dish types, 5 upgrades, 12 dish sets and daily bounties.
+// PROTOTYPE - NOT FOR PRODUCTION
+// Dish Stack Frenzy: every tuning value, the 4 kitchens, dish types, 5 upgrades, 12 dish sets and daily bounties.
 // Pure data, no THREE: the logic, progress and tests import it in Node too.
 
 export const LANGS = ['en', 'ar', 'es', 'fr', 'vi', 'hi', 'bn', 'id'];
@@ -70,7 +71,7 @@ export const DEFAULT_CFG = {
     edgePx: 8
   },
   quality: {
-    exposure: 0.94,
+    exposure: 0.85,
     // pixel ratio per tier, picked once at boot and never raised mid-play (no sudden blur): smooth 60 fps beats DPR 2
     dprUltra: 1, // the weakest GPUs (PowerVR, Mali-4xx/G3x, Adreno 3xx-50x, software GL)
     dprLow: 1.25, // other budget GPUs, <= 4 cores or <= 3 GB

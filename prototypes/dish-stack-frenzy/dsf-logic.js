@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Dish Stack Frenzy core rules: one dishwasher load ("shift"), tap-to-stack matching, the spring-damper stack wobble
 // (fixed 1/60 s step, no allocations per tick), soft spill, Sparkle Fever, trips, the stack multiplier and coin math.
 // Pure and deterministic (seeded rng passed in): no THREE, no DOM, unit-tested in Node.

@@ -11,57 +11,5 @@
     "subtype": "music",
     "type": "audio",
     "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/music/direct_asset_generation_01M9368DGT841ZHF2WMCZHB54Z_2d87a23f-fd24-4f46-8488-d71cac17a4cc_fa9ce259-baef-4ec7-8949-3fb5b7eb7959.mp3"
-  },
-  "sfx_crowd_cheer": {
-    "animation": null,
-    "aspect_ratio": null,
-    "compression_suggestion": "original",
-    "description": "Joyful theme park crowd cheering and applause for grand opening, carnival party, and big milestones",
-    "duration_secs": 3.95,
-    "loop": false,
-    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M977PYES2C14AFGJ7AHHHX5N_8cb4750a-7cbe-4cce-ba32-660f5899ef4d_29c1f52a-9ed9-43a1-92ad-03235eedb142.ogg",
-    "prompt": "Joyful excited theme park crowd cheering loudly with happy whoops, energetic clapping, and festive carnival celebration energy, bright warm outdoor acoustics, kid-friendly and uplifting",
-    "subtype": "effect",
-    "type": "audio",
-    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M977PYES2C14AFGJ7AHHHX5N_8cb4750a-7cbe-4cce-ba32-660f5899ef4d_29c1f52a-9ed9-43a1-92ad-03235eedb142.mp3"
-  },
-  "sfx_coaster_whee": {
-    "animation": null,
-    "aspect_ratio": null,
-    "compression_suggestion": "original",
-    "description": "Happy excited roller coaster riders cheering woohoo on drops and cheering in rides",
-    "duration_secs": 3.42,
-    "loop": false,
-    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M977PZHK0SAWQ86GVX4FSV9J_427c6266-f394-40e1-b12b-03344abf34cd_4d8c03a3-1d8b-44f2-9693-8e2268eb3b7a.ogg",
-    "prompt": "Happy excited kids and theme park riders joyfully shouting woohoo and laughing with thrill on a sunny roller coaster drop, fun upbeat amusement park energy, no scary screams",
-    "subtype": "effect",
-    "type": "audio",
-    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M977PZHK0SAWQ86GVX4FSV9J_427c6266-f394-40e1-b12b-03344abf34cd_4d8c03a3-1d8b-44f2-9693-8e2268eb3b7a.mp3"
-  },
-  "sfx_park_ambience": {
-    "animation": null,
-    "aspect_ratio": null,
-    "compression_suggestion": "original",
-    "description": "Seamless looping lively sunlit theme park crowd ambience with cheerful chatter and distant happy laughter",
-    "duration_secs": 15,
-    "loop": true,
-    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M977Q0CF4D85P5MH62MW1Z5K_1b162f79-f3ec-4fee-906b-37046a724579_391eb6bf-4dbb-4e77-8285-17031484f5d4.ogg",
-    "prompt": "Warm lively sunlit seaside amusement park crowd ambience, cheerful distant happy chatter, occasional playful kids laughter and light joyful bustle, soft warm outdoor atmosphere, seamless loopable",
-    "subtype": "effect",
-    "type": "audio",
-    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M977Q0CF4D85P5MH62MW1Z5K_1b162f79-f3ec-4fee-906b-37046a724579_391eb6bf-4dbb-4e77-8285-17031484f5d4.mp3"
-  },
-  "sfx_yay_pop": {
-    "animation": null,
-    "aspect_ratio": null,
-    "compression_suggestion": "original",
-    "description": "Short punchy joyful yay cheer and clapping burst for high-fives, ride cheers, and mini-event wins",
-    "duration_secs": 2.11,
-    "loop": false,
-    "opus_url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M977Q1K6XR8HD5WKZA5CMJNF_70c277dc-9573-4a3f-92d4-049486d4d4b5_9a29182a-d932-45ee-a4d1-d5216c76f9b1.ogg",
-    "prompt": "Short punchy happy group cheering yay and woohoo with quick joyful clapping and giggles, bright playful cartoon carnival vibe, crisp clean recording",
-    "subtype": "effect",
-    "type": "audio",
-    "url": "https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/direct_asset_generation_01M977Q1K6XR8HD5WKZA5CMJNF_70c277dc-9573-4a3f-92d4-049486d4d4b5_9a29182a-d932-45ee-a4d1-d5216c76f9b1.mp3"
   }
 }

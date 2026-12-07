@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 /**
  * Small goals and gifts that keep a sitting going: two little tasks that always have a next one, and a
  * seven-day gift. Pure rules: R is game_config.json's "retain", save is the player's save.rt. Nothing here
@@ -46,4 +47,3 @@ export function cleanRetain(R, raw) {
     dg: { day: Math.floor(num(dg.day, 0, 7)), ymd: Math.floor(num(dg.ymd, 0, 29991231)) },
   };
 }
-

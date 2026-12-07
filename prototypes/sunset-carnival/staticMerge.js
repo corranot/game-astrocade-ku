@@ -230,8 +230,8 @@ export function toLite(m) {
 
 /** Rounded box via an extruded rounded rectangle (bevelled edges, never a bare cube). */
 const RB = new Map(); // one extruded template per bevel setting; every size is re-placed from it (see roundBox)
-export function roundBox(w, h, d, r = 0.06, seg = 1) {
-  seg = 1; // crisp single-bevel rounded box: cuts scene triangles by 3x with the same clean silhouette
+export function roundBox(w, h, d, r = 0.06, seg = 2) {
+  if (GEO.lite) seg = 1;
   // Each vertex coordinate of the extruded box is +-half size + k * r with k fixed by the template (the outline,
   // bevel and earcut triangulation of a convex outline do not change with size), so a 10x20x30 r=1 template is
   // extruded once and each box only re-places its vertices: extruding + triangulating every box cost ~5% of boot.
@@ -259,44 +259,13 @@ function roundBoxRaw(w, h, d, r, seg) {
   s.moveTo(x, y - r); s.lineTo(x + W, y - r); s.quadraticCurveTo(x + W + r, y - r, x + W + r, y); s.lineTo(x + W + r, y + H);
   s.quadraticCurveTo(x + W + r, y + H + r, x + W, y + H + r); s.lineTo(x, y + H + r); s.quadraticCurveTo(x - r, y + H + r, x - r, y + H);
   s.lineTo(x - r, y); s.quadraticCurveTo(x - r, y - r, x, y - r);
-  const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: 1, curveSegments: 1 });
+  const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r * 0.6, bevelSegments: seg, curveSegments: GEO.lite ? 1 : 3 });
   g.translate(0, 0, -(d - 2 * r) / 2);
   return g;
 }
 
 /** Lathe from a [radius, y] profile (mouldings, finials, pillars, buckets). */
 export function lathe(profile, seg = 16) { return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg); }
-
-/** Curved, V-creased, tapered 3D palm frond blade from (0,0,0) along +X; closed diamond cross-section so both sides shade cleanly. */
-export function palmFrond(len = 1.9, width = 0.36, arch = 0.55, droop = 1.0, segs = 6) {
-  const T = THREE, pos = [], uv = [], idx = [];
-  for (let i = 0; i <= segs; i++) {
-    const u = i / segs, x = u * len;
-    const y = Math.sin(u * Math.PI * 0.68) * arch - u * u * droop;
-    const hw = i === 0 ? 0.035 : i === segs ? 0.004 : Math.max(0.015, width * Math.sin(Math.pow(u, 0.72) * Math.PI));
-    const th = (0.032 - u * 0.024), drop = hw * 0.3;
-    // 0: top spine, 1: right edge, 2: bottom spine, 3: left edge (outward winding along +X)
-    pos.push(
-      x, y + th, 0,
-      x, y - drop, hw,
-      x, y - th * 0.85, 0,
-      x, y - drop, -hw,
-    );
-    uv.push(u, 0.5, u, 1, u, 0.5, u, 0);
-  }
-  for (let i = 0; i < segs; i++) {
-    const r0 = i * 4, r1 = (i + 1) * 4;
-    for (let k = 0; k < 4; k++) {
-      const k1 = (k + 1) & 3;
-      idx.push(r0 + k, r0 + k1, r1 + k, r0 + k1, r1 + k1, r1 + k);
-    }
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx); g.computeVertexNormals();
-  return g;
-}
 
 /**
  * Draw-call pass: every mesh a Builder finished with { merge: true } (static landmarks that never move or hide) is baked

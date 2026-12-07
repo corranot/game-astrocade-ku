@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Pooled effects for Dish Stack Frenzy (no allocation per frame): soft puffs (steam, dust, gleams), soap bubbles,
 // star confetti, flat landing rings and the flowing chevrons that point from the stack to its cabinet.
 // Each pool is one InstancedMesh, so all effects cost 5 draw calls.
@@ -17,7 +18,6 @@ function withAlpha(mat, mesh, n) {
   const THREE = T();
   const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage);
   mesh.geometry.setAttribute('aAlpha', a);
-  mat.customProgramCacheKey = () => 'dsf-instanced-alpha';
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAlpha;\nvarying float vAlpha;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlpha = aAlpha;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlpha;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vAlpha;');
@@ -33,7 +33,7 @@ class Pool {
     for (let i = 0; i < n; i++) this.mesh.setColorAt(i, new THREE.Color(1, 1, 1));
     this.alpha = alpha ? withAlpha(mat, this.mesh, n) : null;
     this.p = []; for (let i = 0; i < n; i++) this.p.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, life: 0, max: 1, s0: 1, s1: 1, rx: 0, ry: 0, rz: 0, spin: 0, a0: 1, col: new THREE.Color(), drag: 0 });
-    this.next = 0; this.lastN = -1; scene.add(this.mesh); this.scene = scene;
+    this.next = 0; scene.add(this.mesh); this.scene = scene;
   }
   spawn() { const p = this.p[this.next]; this.next = (this.next + 1) % this.p.length; p.on = true; p.life = 0; return p; }
 }
@@ -125,13 +125,9 @@ export class VFX {
         if (pool.alpha) pool.alpha.setX(n, fade ? p.a0 * (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85) : p.a0);
         n++;
       }
-      pool.mesh.count = n;
-      if (n > 0 || pool.lastN > 0) {
-        pool.mesh.instanceMatrix.needsUpdate = true;
-        if (pool.mesh.instanceColor) pool.mesh.instanceColor.needsUpdate = true;
-        if (pool.alpha) pool.alpha.needsUpdate = true;
-      }
-      pool.lastN = n;
+      pool.mesh.count = n; pool.mesh.instanceMatrix.needsUpdate = true;
+      if (pool.mesh.instanceColor) pool.mesh.instanceColor.needsUpdate = true;
+      if (pool.alpha) pool.alpha.needsUpdate = true;
     };
     run(this.puff, true, true); run(this.glint, true, true); run(this.bub, false, false); run(this.conf, false, false); run(this.ring, false, true);
     // chevrons along a raised arc from the stack to the cabinet, flowing toward the cabinet

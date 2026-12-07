@@ -107,8 +107,8 @@ export class Visitors {
     // each batch is one kit draw: the tinted keys take the guest's own shirt / skin / hair / pants colour, the rest
     // (eyes, brows, mouth, sneakers) keep their true colours
     const part = (fn, tint) => { const b = new Builder(); fn(b); b.kit(['skin', 'cloth', 'hair', 'eye', 'shoe'], tint); return b.geometry('kit'); };
-    // voxel guests: crisp chunky blocks with a pixel face (12-tri BoxGeometry cuts guest triangles by 16x!)
-    const box = (w, h, d) => new T.BoxGeometry(w, h, d), px = (w, h) => new T.BoxGeometry(w * 0.06, h * 0.06, 0.016);
+    // voxel guests: square blocks with a pixel face (1 px = 0.06 m on the 8x8 head); faces look down -z
+    const box = (w, h, d) => roundBox(w, h, d, 0.018, 1), px = (w, h) => new T.BoxGeometry(w * 0.06, h * 0.06, 0.016);
     const torso = part((b) => { // t-shirt block with short-sleeve caps over the shoulders and a belt
       b.add('cloth', box(0.44, 0.5, 0.26), M(0, 0.93, 0), 0xffffff);
       for (const s of [-1, 1]) b.add('cloth', box(0.21, 0.17, 0.27), M(s * 0.315, 1.095, 0), 0xffffff);
@@ -156,9 +156,9 @@ export class Visitors {
     const balloon = part((b) => { b.add('eye', new T.CylinderGeometry(0.006, 0.006, 1.0, 3), M(0, 0.5, 0), 0xf4f1ea); b.add('cloth', new T.SphereGeometry(0.22, 12, 10), M(0, 1.22, 0, 0, 0, 0, [1, 1.18, 1]), 0xffffff); b.add('cloth', new T.ConeGeometry(0.04, 0.06, 6), M(0, 0.98, 0, Math.PI, 0, 0), 0xffffff); }, ['cloth']);
     const kitM = this.kitMat = kitMaterial(mats.matte);
     const mk = (g, mat, n, shadow = true) => { const im = new T.InstancedMesh(g, mat, n); im.castShadow = shadow; im.frustumCulled = false; im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.count = 0; im.visible = false; scene.add(im); return im; };
-    this.mTorso = mk(torso, kitM, MAXG, true); this.mHead = mk(head, kitM, MAXG, false); this.mHair = mk(hair, kitM, MAXG, false);
-    this.mArm = mk(arm, kitM, MAXG * 2, false); this.mLeg = mk(leg, kitM, MAXG * 2, false);
-    this.hats = { cap: mk(cap, kitM, MAXG, false), cone: mk(cone, kitM, MAXG, false), crown: mk(crown, kitM, 8, false) };
+    this.mTorso = mk(torso, kitM, MAXG); this.mHead = mk(head, kitM, MAXG); this.mHair = mk(hair, kitM, MAXG);
+    this.mArm = mk(arm, kitM, MAXG * 2); this.mLeg = mk(leg, kitM, MAXG * 2);
+    this.hats = { cap: mk(cap, kitM, MAXG, false), cone: mk(cone, kitM, MAXG, false), crown: mk(crown, kitM, 4, false) };
     this.held = { candy: mk(candy, kitM, MAXG, false), popcorn: mk(pop, kitM, MAXG, false), balloon: mk(balloon, kitM, MAXG, false) };
     for (const im of [...Object.values(this.hats), ...Object.values(this.held)]) im.setColorAt(0, new T.Color(1, 1, 1)); // allocates the colour buffer before the first compile
     // emote bubbles: one billboard draw; aCell = (atlas column, atlas row, pop scale)
@@ -183,27 +183,17 @@ export class Visitors {
     g.x = x; g.z = z; g.yaw = Math.PI; g.path.length = 0; g.clap = cheer; g.jump = cheer ? 0.8 : 0; this._next(g); return g;
   }
 
-  /** Frees one guest slot when at MAXG so a VIP Parade star always enters (prefers an exiting or strolling non-VIP). */
-  _freeSlot() {
-    if (this.list.length < MAXG) return true;
-    let idx = this.list.findIndex((g) => !g.vip && g.state === 'exit');
-    if (idx < 0) idx = this.list.findIndex((g) => !g.vip && !g.state.startsWith('ride') && g.state !== 'sitBench');
-    if (idx < 0) return false;
-    this._drop(this.list[idx]); this.list.splice(idx, 1); this._retint();
-    return true;
-  }
   /** Adds one guest at the entrance (returns it). A VIP wears a crown, pays 3x and loves a high-five. */
-  spawn(atGate = true, vip = false, force = false) {
-    if (this.list.length >= MAXG && !(force && this._freeSlot())) return null;
+  spawn(atGate = true, vip = false) {
+    if (this.list.length >= MAXG) return null;
     const r = Math.random, g = {
-      x: atGate ? GATE_IN[0] + (r() - 0.5) * 3.2 : STROLL[(r() * STROLL.length) | 0][0], z: atGate ? GATE_IN[1] : STROLL[(r() * STROLL.length) | 0][1], yaw: Math.PI, speed: 1.35 + r() * 0.4, phase: r() * 6,
-      state: atGate ? 'enter' : 'stroll', path: [], wait: 0, todo: 6 + ((r() * 4) | 0), arms: 0, armsUp: 0, clap: 0, seat: -1, jump: 0, paid: !atGate, s: 0.92 + r() * 0.16,
+      x: atGate ? GATE_IN[0] + (r() - 0.5) * 2 : STROLL[(r() * STROLL.length) | 0][0], z: atGate ? GATE_IN[1] : STROLL[(r() * STROLL.length) | 0][1], yaw: Math.PI, speed: 1.15 + r() * 0.35, phase: r() * 6,
+      state: atGate ? 'enter' : 'stroll', path: [], wait: 0, todo: 3 + ((r() * 3) | 0), arms: 0, armsUp: 0, clap: 0, seat: -1, jump: 0, paid: !atGate, s: 0.92 + r() * 0.16,
       shirt: SHIRTS[(r() * SHIRTS.length) | 0], pants: PANTS[(r() * PANTS.length) | 0], skin: SKIN[(r() * SKIN.length) | 0], hair: HAIR[(r() * HAIR.length) | 0], look: 0,
       hat: vip ? 'crown' : r() < 0.4 ? HATS[(r() * HATS.length) | 0] : null, hatCol: HAT_COL[(r() * HAT_COL.length) | 0], hold: null, vip, emo: null, emoA: 0, wave: 0, waveCd: 2 + r() * 6, glance: 0, fived: 0,
-      lastAct: '', rode: { coaster: false, ferris: false, carousel: false }, queueT: 0, stuckT: 0, sx: 0, sz: 0,
     };
-    if (vip) { g.s = 1.08; g.todo = 8; g.shirt = 0x8b5cf6; }
-    if (atGate) this._go(g, GATE[0] + (r() - 0.5) * 4.2, GATE[1] - r() * 1.4); else this._next(g);
+    if (vip) { g.s = 1.08; g.todo = 5; g.shirt = 0x8b5cf6; }
+    if (atGate) this._go(g, GATE[0] + (r() - 0.5) * 2, GATE[1]); else this._next(g);
     this.list.push(g); this._tint(this.list.length - 1); return g;
   }
   _tint(i) {
@@ -236,7 +226,7 @@ export class Visitors {
       const b = firstBlock(ax, az, x, z, this.boxes, 0.45); if (!b) break;
       const c = detour(ax, az, x, z, b, 0.9); path.push([c.x, c.z]); ax = c.x; az = c.z;
     }
-    path.push([x, z]); g.path = path; g.stuckT = 0; g.sx = g.x; g.sz = g.z; g.queueT = 0;
+    path.push([x, z]); g.path = path;
   }
   /** The placed decorations changed (load, place, move, sell, undo): guests heading to or using a piece that moved
    * or is gone go back to idle at once, so nobody sits on a bench that is not there. */
@@ -263,80 +253,16 @@ export class Visitors {
     } else { g.snack = 'candy'; g.state = 'toSnack'; this._go(g, d.x + fx * 1.25, d.z + fz * 1.25); }
     return true;
   }
-  /** Counts guests currently heading to or queuing at a ride (keeps queues short and spreads guests across all rides). */
-  _qCount(kind) {
-    const to = kind === 'coaster' ? 'toCoaster' : kind === 'ferris' ? 'toFerris' : 'toCarousel';
-    const q = kind === 'coaster' ? 'queueC' : kind === 'ferris' ? 'queueF' : 'queueK';
-    let n = 0; for (const o of this.list) if (o.state === to || o.state === q) n++;
-    return n;
-  }
-  /** Picks a stroll point far from other guests so nobody clumps in one corner. */
-  _spreadStroll() {
-    let best = STROLL[0], bestScore = -1;
-    for (let k = 0; k < 6; k++) {
-      const p = STROLL[(Math.random() * STROLL.length) | 0];
-      let minD = 99;
-      for (const o of this.list) { if (o.state.startsWith('ride')) continue; const d = Math.hypot(o.x - p[0], o.z - p[1]); if (d < minD) minD = d; }
-      if (minD > bestScore) { bestScore = minD; best = p; }
-    }
-    return best;
-  }
-  /** Next activity: enforces ride rotation (Coaster -> Ferris -> Carousel), caps queues, and spreads guests across the park. */
   _next(g) {
-    g.dec = null; g.queueT = 0;
-    if (g.todo <= 0) { g.state = 'exit'; this._go(g, GATE_IN[0] + (Math.random() - 0.5) * 2.4, GATE_IN[1] + 1); return; }
+    const r = Math.random(); g.dec = null;
+    if (g.todo <= 0) { g.state = 'exit'; this._go(g, GATE_IN[0], GATE_IN[1] + 1); return; }
     g.todo--;
-    const last = g.lastAct || '';
-    if (!g.rode) g.rode = { coaster: false, ferris: false, carousel: false };
-    // reset ride checklist once the guest has ridden all 3 open rides so they keep rotating
-    const openRides = [];
-    if (this.coasterOn) openRides.push('coaster');
-    if (this.ferrisOn) openRides.push('ferris');
-    if (this.carouselOn) openRides.push('carousel');
-    if (openRides.length && openRides.every((k) => g.rode[k])) for (const k of openRides) g.rode[k] = false;
-
-    // 1) Prioritize an uncrowded ride the guest hasn't ridden yet (and never the same ride twice in a row)
-    const caps = { coaster: 5, ferris: 4, carousel: 4 };
-    const avail = openRides.filter((k) => k !== last && this._qCount(k) < caps[k]);
-    const fresh = avail.filter((k) => !g.rode[k]);
-    const ridePool = fresh.length ? fresh : avail;
-    if (ridePool.length && Math.random() < (fresh.length ? 0.68 : 0.45)) {
-      // pick the ride with the shortest current queue for balanced park-wide distribution
-      ridePool.sort((a, b) => this._qCount(a) - this._qCount(b) + (Math.random() - 0.5) * 0.8);
-      const pick = ridePool[0], idx = this._qCount(pick);
-      g.lastAct = pick;
-      if (pick === 'coaster') {
-        g.state = 'toCoaster'; this.emote(g, 'coaster');
-        this._go(g, COASTER_Q[0] - (idx % 2) * 0.9, COASTER_Q[1] - 1.6 + idx * 0.95);
-      } else if (pick === 'ferris') {
-        g.state = 'toFerris';
-        this._go(g, FERRIS_Q[0] - 1.6 + idx * 1.1, FERRIS_Q[1] + 0.25 + (idx % 2) * 0.6);
-      } else {
-        g.state = 'toCarousel';
-        const ang = -0.55 + idx * 0.42;
-        this._go(g, CAROUSEL.x + Math.sin(ang) * (CAROUSEL.stage + 1.05), CAROUSEL.z + Math.cos(ang) * (CAROUSEL.stage + 1.05));
-      }
-      return;
-    }
-
-    // 2) Placed interactive decor (bench, fountain, flower arch, candy cart) — never twice in a row
-    if (last !== 'decor' && this._decorVisit(g)) { g.lastAct = 'decor'; return; }
-
-    // 3) Uncrowded snack stall (max 2 guests per booth, never twice in a row)
-    if (last !== 'snack' && Math.random() < 0.55) {
-      const openStalls = SNACKS.filter((s) => this.list.filter((o) => (o.state === 'toSnack' || o.state === 'snack') && o.snack === s.id).length < 2);
-      if (openStalls.length) {
-        const s = openStalls[(Math.random() * openStalls.length) | 0];
-        const cnt = this.list.filter((o) => (o.state === 'toSnack' || o.state === 'snack') && o.snack === s.id).length;
-        g.snack = s.id; g.lastAct = 'snack'; g.state = 'toSnack';
-        this._go(g, s.x + (Math.random() - 0.5) * 0.4, s.z + (cnt ? 0.85 : -0.65));
-        return;
-      }
-    }
-
-    // 4) Fallback: stroll to the least-crowded point in the park
-    const p = this._spreadStroll(); g.lastAct = 'stroll'; g.state = 'stroll';
-    this._go(g, p[0] + (Math.random() - 0.5) * 1.2, p[1] + (Math.random() - 0.5) * 1.2);
+    if (this._decorVisit(g)) return;
+    if (this.coasterOn && r < 0.28) { g.state = 'toCoaster'; this.emote(g, 'coaster'); this._go(g, COASTER_Q[0] + (Math.random() - 0.5) * 0.8, COASTER_Q[1] + (Math.random() - 0.5) * 2.4); }
+    else if (this.ferrisOn && r < 0.46) { g.state = 'toFerris'; this._go(g, FERRIS_Q[0] + (Math.random() - 0.5) * 2, FERRIS_Q[1] + Math.random() * 0.8); }
+    else if (this.carouselOn && r < 0.62) { g.state = 'toCarousel'; this._go(g, CAROUSEL_Q[0] + (Math.random() - 0.5) * 3, CAROUSEL_Q[1] + Math.random() * 0.6); }
+    else if (r < 0.8) { const s = SNACKS[(Math.random() * SNACKS.length) | 0]; g.snack = s.id; g.state = 'toSnack'; this._go(g, s.x + (Math.random() - 0.5) * 0.4, s.z + (Math.random() - 0.5) * 1.2); }
+    else { const p = STROLL[(Math.random() * STROLL.length) | 0]; g.state = 'stroll'; this._go(g, p[0] + (Math.random() - 0.5), p[1] + (Math.random() - 0.5)); }
   }
 
   /** Coaster dispatch: seats queued guests (seat 0 stays free when the player rides; any guest in seat 0 is moved). Returns riders seated. */
@@ -366,14 +292,7 @@ export class Visitors {
   /** Coaster back at the station: riders step off at the gate; returns how many. */
   unloadCoaster() {
     let n = 0;
-    this.coasterSeats.forEach((g, i) => {
-      if (!g) return;
-      this.coasterSeats[i] = null; g.state = 'idle'; g.seat = -1;
-      if (g.rode) g.rode.coaster = true; g.lastAct = 'coaster';
-      g.x = 9.5 + (i % 3) * 0.85; g.z = 4.6 + Math.floor(i / 3) * 1.05; clampGround(g, this.boxes);
-      g.wait = 0.15 + (i % 4) * 0.18; g.jump = 0.6; this.emote(g, Math.random() < 0.5 ? 'star' : 'wow'); n++;
-      if (this.onPay) this.onPay('ride', g);
-    });
+    this.coasterSeats.forEach((g, i) => { if (!g) return; this.coasterSeats[i] = null; g.state = 'idle'; g.seat = -1; g.x = 11.0; g.z = 6.2 + (i % 4) * 0.4; g.wait = 0.4; g.jump = 0.6; this.emote(g, Math.random() < 0.5 ? 'star' : 'wow'); n++; if (this.onPay) this.onPay('ride', g); });
     return n;
   }
   /** Coaster drop: every rider throws hands up; a few show a bubble. Returns riders. */
@@ -382,7 +301,7 @@ export class Visitors {
     return n;
   }
   /** Firework burst: guests nearby stop to look up and clap. */
-  cheerFireworks() { for (const g of this.list) if ((g.state === 'stroll' || g.state === 'idle' || g.state === 'snack' || g.state.startsWith('queue')) && Math.random() < 0.35) { g.clap = 1.2 + Math.random() * 0.6; if (Math.random() < 0.4) this.emote(g, Math.random() < 0.5 ? 'wow' : 'sparkle'); } }
+  cheerFireworks() { for (const g of this.list) if ((g.state === 'stroll' || g.state === 'idle' || g.state === 'snack' || g.state.startsWith('queue')) && Math.random() < 0.8) { g.clap = 3 + Math.random(); if (Math.random() < 0.35) this.emote(g, Math.random() < 0.5 ? 'wow' : 'sparkle'); } }
   /** Ferris riders near the hero's cabin wave back (returns how many). */
   waveFerris(cabin) { let n = 0; for (const g of this.list) if (g.state === 'rideF' && Math.abs(g.cabin - cabin) <= 3) { g.wave = 1.6; this.emote(g, 'heart'); n++; } return n; }
 
@@ -418,24 +337,22 @@ export class Visitors {
         continue;
       }
       if (g.state === 'queueC' || g.state === 'queueF' || g.state === 'queueK') {
-        // lively queue + patience timeout (never stuck forever in one queue)
-        g.queueT = (g.queueT || 0) + dt;
-        if (g.queueT > 11.5) { this._next(g); continue; }
+        // lively queue: bounce on the toes, the odd hop or clap, look up at the ride
         if (r() < dt * 0.12 && g.jump <= 0) g.jump = 0.5;
         if (r() < dt * 0.06 && g.clap <= 0) g.clap = 0.9;
       }
       if (g.state === 'queueC') { g.yaw = Math.atan2(-(13 - g.x), -(5.4 - g.z)); continue; }
       if (g.state === 'queueK') {
         const seat = carousel && carousel.speed > 0.1 ? CAROUSEL_SEATS.find((k) => !this.carouselSeats[k] && !(carousel.broken && carousel.broken.has(k))) : undefined;
-        if (seat !== undefined) { this.carouselSeats[seat] = g; g.state = 'rideCarousel'; g.seat = seat; g.rideT = 0; g.queueT = 0; g.fromX = g.x; g.fromZ = g.z; continue; }
+        if (seat !== undefined) { this.carouselSeats[seat] = g; g.state = 'rideCarousel'; g.seat = seat; g.rideT = 0; g.fromX = g.x; g.fromZ = g.z; continue; }
         g.yaw = Math.atan2(-(CAROUSEL.x - g.x), -(CAROUSEL.z - g.z)); continue;
       }
       if (g.state === 'queueF') {
         if (ferris && Math.abs(ferris.speed) > 0.05) {
           const step = (Math.PI * 2) / FERRIS.cabins, b = ((Math.round(-ferris.angle / step) % 12) + 12) % 12;
           const a = ferris.angle + b * step - Math.PI / 2;
-          if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < 0.15 && this.ferrisSeats[b] < 2 && !(this.playerCabin === b)) {
-            g.state = 'rideF'; g.cabin = b; g.side = this.ferrisSeats[b]++; g.rideT = 0; g.queueT = 0; continue;
+          if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < 0.06 && this.ferrisSeats[b] < 2 && !(this.playerCabin === b)) {
+            g.state = 'rideF'; g.cabin = b; g.side = this.ferrisSeats[b]++; g.rideT = 0; continue;
           }
         }
         g.yaw = Math.atan2(-(FERRIS.x - g.x), -(FERRIS.z - g.z)); continue;
@@ -459,51 +376,33 @@ export class Visitors {
         continue;
       }
       const [tx, tz] = g.path[0], dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz);
-      const arrive = g.path.length > 1 ? 0.55 : 0.38;
-      if (d < arrive) { g.path.shift(); g.stuckT = 0; g.sx = g.x; g.sz = g.z; continue; }
+      if (d < 0.15) { g.path.shift(); continue; }
       let ux = dx / d, uz = dz / d;
-      // steer smoothly around the hero (tangential sidestep so nobody gets pushed back into an endless loop)
+      // steer smoothly around the hero (no teleport push): blend a sideways repulsion into the walk direction
       if (av) {
         const ax = g.x - av.x, az = g.z - av.z, ad = Math.hypot(ax, az);
-        if (ad < 1.9 && ad > 1e-3) {
-          const k = ((1.9 - ad) / 1.9) * 1.1, side = (i % 2 ? 1 : -1);
-          ux += (ax / ad) * k * 0.65 - (az / ad) * k * 0.65 * side;
-          uz += (az / ad) * k * 0.65 + (ax / ad) * k * 0.65 * side;
-          const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n;
-        }
+        if (ad < 2.8 && ad > 1e-3) { const k = ((2.8 - ad) / 2.8) * 1.8; ux += (ax / ad) * k; uz += (az / ad) * k; const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n; }
       }
-      const fast = g.state === 'toCoaster' || g.state === 'toFerris' || g.state === 'toCarousel' ? 1.22 : 1; // excited jog to rides
+      const fast = g.state === 'toCoaster' ? 1.25 : 1; // excited jog to the coaster
       const st = Math.min(d, g.speed * fast * dt); g.x += ux * st; g.z += uz * st;
-      if (fast > 1 && g.jump <= 0 && r() < dt * 0.7) g.jump = 0.45;
+      if (fast > 1 && g.jump <= 0 && r() < dt * 0.9) g.jump = 0.45;
       const want = Math.atan2(-ux, -uz); let dy = want - g.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.yaw += dy * (1 - Math.exp(-dt * 8));
       g.walking = true;
-      // stuck watchdog: if blocked by a landmark or crowd for 1.6 s, re-route to a fresh activity
-      g.stuckT = (g.stuckT || 0) + dt;
-      if (g.stuckT > 1.6) {
-        if (Math.hypot(g.x - (g.sx ?? g.x), g.z - (g.sz ?? g.z)) < 0.3) {
-          if (g.state === 'exit') { this._drop(g); this.list.splice(i, 1); this._retint(); continue; }
-          g.path.length = 0; this._next(g); continue;
-        }
-        g.stuckT = 0; g.sx = g.x; g.sz = g.z;
-      }
     }
-    // guests keep comfortable personal space apart (no clumping or overlapping), never pushed into a landmark or off the deck
-    const L = this.list, onGround = (g) => !g.state.startsWith('ride') && g.state !== 'sitBench', min = 0.92, min2 = min * min;
+    // guests keep a body width apart (no two people standing inside each other), never pushed into a landmark or off the deck
+    const L = this.list, onGround = (g) => !g.state.startsWith('ride');
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const A = L[a], B = L[b]; if (!onGround(A) || !onGround(B)) continue;
-      const dx = B.x - A.x, dz = B.z - A.z, d2 = dx * dx + dz * dz;
-      if (d2 < min2) { const d = Math.sqrt(d2), ux = d > 1e-4 ? dx / d : Math.cos(a + b), uz = d > 1e-4 ? dz / d : Math.sin(a + b), k = (min - d) * 0.5; A.x -= ux * k; A.z -= uz * k; B.x += ux * k; B.z += uz * k; clampGround(A, this.boxes); clampGround(B, this.boxes); }
+      const dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz), min = 0.62;
+      if (d < min) { const ux = d > 1e-4 ? dx / d : Math.cos(a + b), uz = d > 1e-4 ? dz / d : Math.sin(a + b), k = (min - d) * 0.5; A.x -= ux * k; A.z -= uz * k; B.x += ux * k; B.z += uz * k; clampGround(A, this.boxes); clampGround(B, this.boxes); }
     }
     // ferris riders: one revolution, then step off when their cabin is back at the bottom
     for (const g of this.list) if (g.state === 'rideF') {
       g.rideT += dt;
       const rev = ferris && Math.abs(ferris.speed) > 0.01 ? (Math.PI * 2) / Math.abs(ferris.speed) : 1e9;
       const a = ferris.angle + g.cabin * ((Math.PI * 2) / FERRIS.cabins) - Math.PI / 2;
-      if (g.rideT > rev * 0.85 && Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < 0.16) {
-        this.ferrisSeats[g.cabin] = Math.max(0, this.ferrisSeats[g.cabin] - 1); g.state = 'idle'; g.wait = 0.2 + Math.random() * 0.3;
-        if (g.rode) g.rode.ferris = true; g.lastAct = 'ferris';
-        g.x = FERRIS.x + (g.side ? 1.1 : -1.1); g.z = FERRIS.z + 3.4 + Math.random() * 0.8; clampGround(g, this.boxes);
-        this.emote(g, 'heart'); if (this.onPay) this.onPay('ferris', g);
+      if (g.rideT > rev * 0.9 && Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < 0.08) {
+        this.ferrisSeats[g.cabin] = Math.max(0, this.ferrisSeats[g.cabin] - 1); g.state = 'idle'; g.wait = 0.4; g.x = FERRIS.x + (g.side ? 0.6 : -0.6); g.z = FERRIS.z + 3.2; this.emote(g, 'heart'); if (this.onPay) this.onPay('ferris', g);
       }
     }
     this._pose(coaster, ferris, carousel);
@@ -515,9 +414,7 @@ export class Visitors {
     if (!carousel || g.rideT > g.rideLen) {
       this.carouselSeats[g.seat] = null; const a = carousel ? carousel.rot + (g.seat / 8) * Math.PI * 2 : 0;
       g.x = CAROUSEL.x + Math.sin(a) * (CAROUSEL.stage + 0.7); g.z = CAROUSEL.z + Math.cos(a) * (CAROUSEL.stage + 0.7); clampGround(g, this.boxes);
-      g.state = 'idle'; g.seat = -1; g.rideLen = 0; g.wait = 0.2 + Math.random() * 0.3; g.jump = 0.6;
-      if (g.rode) g.rode.carousel = true; g.lastAct = 'carousel';
-      this.emote(g, Math.random() < 0.5 ? 'star' : 'heart'); if (this.onPay) this.onPay('carousel', g);
+      g.state = 'idle'; g.seat = -1; g.rideLen = 0; g.wait = 0.5; g.jump = 0.6; this.emote(g, Math.random() < 0.5 ? 'star' : 'heart'); if (this.onPay) this.onPay('carousel', g);
       return;
     }
     if (Math.random() < dt * 0.25 && g.wave <= 0) g.wave = 1.2; // one arm up while riding
@@ -594,8 +491,8 @@ export class Visitors {
         }
       }
     });
-    for (const k in this.hats) { const im = this.hats[k], c = nHat[k]; im.count = c; im.visible = c > 0; if (c > 0) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
-    for (const k in this.held) { const im = this.held[k], c = Math.min(MAXG, nHeld[k]); im.count = c; im.visible = c > 0; if (c > 0) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
+    for (const k in this.hats) { const im = this.hats[k]; im.count = nHat[k]; im.visible = nHat[k] > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    for (const k in this.held) { const im = this.held[k]; im.count = Math.min(MAXG, nHeld[k]); im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     this.emotes.count = nE; this.emotes.visible = nE > 0; if (nE) { this.emotes.instanceMatrix.needsUpdate = true; this.aCell.needsUpdate = true; }
     this._sync();
   }

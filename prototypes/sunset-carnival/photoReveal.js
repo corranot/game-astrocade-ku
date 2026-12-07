@@ -1,3 +1,4 @@
+// PROTOTYPE - NOT FOR PRODUCTION
 // Photos: grabs the rendered frame from any camera (tone mapped, straight from the canvas in the same task), the
 // draggable aerial BEFORE | AFTER wipe, and the 2:3 Polaroid card (white frame, tilted on screen, caption + rating)
 // that the Share button hands to lib.share as its image, and the split BEFORE | AFTER card shared from the wipe.
@@ -79,39 +80,16 @@ export function beforeAfter(ui, before, after, L, onOpen, onTapFn, onShare) {
   const pics = el.querySelector('.pics'); let cut = 0.5, auto = 0, dragging = null;
   const set = (k) => { cut = Math.max(0.03, Math.min(0.97, k)); el.style.setProperty('--cut', (cut * 100).toFixed(1) + '%'); };
   set(0.5);
-  const at = (x) => { const r = pics.getBoundingClientRect(); if (r.width > 0) set((x - r.left) / r.width); };
-  const onDown = (e) => {
-    if (e.cancelable) e.preventDefault();
-    dragging = e.pointerId; auto = -1; at(e.clientX);
-    try { pics.setPointerCapture && pics.setPointerCapture(e.pointerId); } catch (_) { /* ok */ }
-  };
-  const onMove = (e) => {
-    if (dragging === null || e.pointerId !== dragging) return;
-    if (e.cancelable) e.preventDefault();
-    at(e.clientX);
-  };
+  const at = (e) => { const r = pics.getBoundingClientRect(); set((e.clientX - r.left) / r.width); };
+  pics.addEventListener('pointerdown', (e) => { dragging = e.pointerId; auto = -1; at(e); });
+  pics.addEventListener('pointermove', (e) => { if (dragging !== null && e.pointerId === dragging) at(e); });
   const end = (e) => { if (e.pointerId === dragging) dragging = null; };
-  const onTouch = (e) => {
-    if (!e.touches || !e.touches.length) return;
-    if (e.cancelable) e.preventDefault();
-    auto = -1; at(e.touches[0].clientX);
-  };
-  pics.addEventListener('pointerdown', onDown, { passive: false });
-  pics.addEventListener('touchmove', onTouch, { passive: false });
-  window.addEventListener('pointermove', onMove, { passive: false });
-  window.addEventListener('pointerup', end);
-  window.addEventListener('pointercancel', end);
+  pics.addEventListener('pointerup', end); pics.addEventListener('pointercancel', end);
   // a slow auto sweep shows what the handle does until the player touches it
   let raf = 0; const sweep = () => { if (auto < 0) return; auto += 0.016; set(0.5 + Math.sin(auto * 1.6) * 0.32); raf = requestAnimationFrame(sweep); };
   raf = requestAnimationFrame(sweep);
   onTapFn(el.querySelector('#ba-open'), () => { cancelAnimationFrame(raf); onOpen(); });
   if (onShare) onTapFn(el.querySelector('#ba-share'), () => { auto = -1; onShare(cut); }); // splits where the player left the handle
   ui.appendChild(el);
-  return () => {
-    cancelAnimationFrame(raf);
-    window.removeEventListener('pointermove', onMove);
-    window.removeEventListener('pointerup', end);
-    window.removeEventListener('pointercancel', end);
-    el.remove();
-  };
+  return () => { cancelAnimationFrame(raf); el.remove(); };
 }
