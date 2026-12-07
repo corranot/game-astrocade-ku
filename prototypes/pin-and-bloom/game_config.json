@@ -1,0 +1,10 @@
+{
+  "sound": true,
+  "music": true,
+  "renderer": "auto",
+  "physics": { "gravity": 1800 },
+  "pins": { "pullSpeed": 1800 },
+  "winPanelDelay": 1.2,
+  "retryDelay": 1.5,
+  "persistent_storage_config": { "leaderboard": { "sort_ascending": false } }
+}

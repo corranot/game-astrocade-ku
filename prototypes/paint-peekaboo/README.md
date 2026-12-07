@@ -1,0 +1,25 @@
+# Paint Peekaboo: Hide & Seek
+
+3D hide-and-seek (Three.js). Players paint themselves to match the walls and hide, then swap roles and find the painted kids with soap balloons. Includes 46 localized UI variants, daily gifts, missions, a collection of styles and parks, a leaderboard, and saved progress.
+
+This game predates the workspace layout: its code lives inline in index.html (the main module is the last `<script type="module">`).
+
+## Haptics
+`lib.haptics.play` fires at these physical moments: painting yourself (paintPress), throwing a balloon (splashPress), finding a hider (catchBot), being splashed (playerCaught), combos, surviving a round (roundEnd), the daily gift, and the champion trophy (matchEnd).
+
+## Extras
+- **Music**: asset ids `pp_music_hide` (walk layer) and `pp_music_seek` (chase layer) in asset_map.json. They crossfade by game state (musicTick).
+- **Close-call tension** (`tenseTick`): while the player hides during the seek phase and a seeker is within ~6 m, a heartbeat plays (WebAudio thump + haptic) and a pink vignette (`#tense`) pulses. Both get faster and stronger as the seeker gets closer.
+- **Weekly challenge** (`weekRoll` / `weekAdd`): the 5th park, "Weekly Park", is free and its palette rotates each week (`WEEK_PALS`). Finds (+1) and survived rounds (+3) played there fill 15 points for a 250-star prize. Its featured button is shown above the styles in Collection with the progress, reward, and score rules; it sets the selected park. Save fields: `wk`, `wkP`, `wkDone`.
+- **Editor mode** (`edOpen` / `edSync`): a top-down map overlay where the creator drags walls, blocks and pots. Moved items are written to `gameConfig.layout = { blocks: {i: [x, z]}, pots: {i: [x, z]} }`. `applyLayoutCfg()` applies them to PARK_LAYOUT / POTS before `park()` builds the world (positions are clamped to the arena and snapped to 0.25 m). Gameplay is frozen while editing.
+- **Collection UI**: `#pnColl` has a bounded scroll region so every look and park remains reachable on a portrait screen. Header and close button stay visible; touch dragging is handled with pointer events (without suppressing Astrocade tracking), mouse wheel, keyboard focus, and Arrow/Page/Home/End navigation. The Weekly Park shortcut sits at the top.
+- **Layering and phase callouts**: modal veil and panels have explicit stacking order so the tutorial hand/bubble cannot cover modal controls. `#ban` is now a compact horizontal pill under the HUD rather than a tall stack over Kubo; its label fits long translations and receives the correct RTL direction.
+- **Accessibility**: Pause includes a localized, persistent “Less Motion” toggle wired to existing particle, camera-shake, and reward-animation reduction; all four settings expose `aria-pressed`. Keyboard focus is visibly outlined, closed panels are inert, focus is returned after closing, and modal Tab navigation is contained.
+- **First-session coach**: `COACH_WORD` points players to move, hide at a wall, paint, stay still, and splash while seeking; each step is localized through the game's existing strings. The phase-specific words replace the former generic "Here!" / "Tap!" prompts.
+- **Discovery card**: title is "Paint Peekaboo: Hide & Seek". Description identifies this as a colorful 3D hide-and-seek game against bot seekers, then names paint camouflage, soap balloons, unlockable parks and the weekly challenge. Cover thumbnail is unchanged.
+- **Upgrade plan**: `UPGRADE_PROMPT.md` contains the explicit staged meta-prompt, guardrails, acceptance criteria, completed implementation notes, and the human-playtest gates that cannot be simulated from the workspace.
+- **Instant first match**: the first tap starts the live round without the intro cutscene; the existing coach appears immediately and the first-visit auto-paint remains enabled.
+- **Daily Color**: `dailyColorIndex()` rotates through six bright palette slots from the existing local calendar day. Surviving a hide round with that primary paint awards +10 stars once per day. Save field `dailyColorPaidDay` defaults to `-1`; all other save fields are preserved.
+- **Share card**: a successful painted hide schedules a local canvas capture after the WebGL render; the canvas adds the localized "Can you find me?" line and an arrow aimed at Kubo, then passes directly to `lib.share`. It is non-modal and disappears at the next round/match end; no network asset is fetched.
+- **Juicier effects / ambience**: procedural WebAudio splat/shimmer/fwip/foam/find-pop sounds respect SFX volume. Paint wraps Kubo with pooled drops; balloons reuse a fixed eight-slot instance pool with wobble and a low-density bubble trail; foam/sparkles use the existing particle system. Existing merged wall/foliage meshes remain; foliage shader sway now includes flowers, while one instanced batch each animates butterflies, kites and fountain droplets outside the arena. Water rings ripple at the decorative fountain.
+- **Adaptive effects**: sustained low FPS reduces particle admission and shadow-map resolution in two stages before lowering render resolution; the existing Less Motion setting further cuts transient particles.

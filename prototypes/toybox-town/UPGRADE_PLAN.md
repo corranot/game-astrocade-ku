@@ -1,0 +1,17 @@
+# Toybox Town — expansion meta-prompt and delivery notes
+
+## Explicit meta-prompt
+
+> Act as a senior mobile game-studio team: creative director, gameplay/physics engineer, UI/VFX artist, audio designer, performance engineer, accessibility specialist, and QA lead. Preserve Toybox Town's existing title, thumbnail, controls, rounds, Free Play, scoring/rewards, leaderboard, saved progress, toys, upgrades, daily goals, rooms and languages. Add a third Garden room unlocked by 12 existing stars with eight new collectibles; keep old star bits and save fields intact. Give Round results a one-tap local snapshot share card through the platform's built-in `lib.share`; add pooled knockdown/mega/fever/car feedback and lightweight room ambience; make a first-time start immediate with no tutorial text in the opening seconds. Do not add network calls, ads, energy limits, or paywalls. Use instancing/pools, sleep resting bodies, respect Reduce Motion and adaptive quality. Work in small stages: inspect → implement → run unit tests and production compose → visually/input-test mobile-sized Play and Edit → fix regressions. Never claim guaranteed zero bugs; report device-only checks and known limits.
+
+## Stages and implementation
+
+1. **Safe migration & Garden:** increased star-mask width without changing lower 24 saved bits. Garden gate and car/player bounds open at 12 found stars. Added eight stars at indices 24–31; existing title/card name, stars, toys, currencies, upgrades, settings and leaderboard are preserved. Garden contains a sandbox, wooden fort, hose, small blooms, peeking cat and looping low-poly train.
+2. **Instant play & share:** removed the start countdown toast and suppressed opening tutorial prompts. The result card records score, best chain and new-best status; its Share button builds a snapshot card from the frozen renderer canvas and calls `lib.share` asynchronously. Retry and Free Play remain visible.
+3. **Feel, audio & room life:** impact shock rings and score pops are pooled; mega collapse briefly slows physics, emits a MEGA toast/flash and pooled scatter. Fever speeds existing loop playback and adds colored thrown-prop trails. Car mount horns, periodic exhaust puffs, pooled instanced skid marks and bounce-pad interactions were added. Fan, curtains, train, cat and sun motes are low-poly/low-count and stop moving with Reduce Motion.
+4. **Performance & persistence:** tower fort blocks, stars, train motes and skid marks use instancing; the existing quality ladder halves particles/reduces shadows before render resolution. Existing star-save bits are unsigned 32-bit, including the final star; new Garden fort props are appended after legacy props to preserve saved editor-layout IDs.
+5. **Validation:** helper unit tests verify layout clamping, star-bit migration and reward threshold. Production Play/Edit composes and browser boot/input screenshots were checked. The Astrocade stub exposes `lib.share`; real share-sheet completion and 60-FPS behavior still require a physical device.
+
+## Known limits
+
+The workspace is a legacy ~3 MB inline game. Garden is a compact primitive-built backyard room, not a new external asset pack; the hose is decorative. Share-card composition is implemented, but the local harness cannot exercise a real OS share sheet. Performance was checked only in headless Chromium, not on a mid-range phone. The thumbnail remains unchanged.

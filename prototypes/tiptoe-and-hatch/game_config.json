@@ -1,0 +1,11 @@
+{
+  "rexSpeed": 1,
+  "coinMult": 1,
+  "mutLuck": 1,
+  "assist": true,
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}

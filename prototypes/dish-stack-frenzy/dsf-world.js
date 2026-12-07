@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Dish Stack Frenzy 3D kitchen, built in code (no model files): tiled backsplash, counter, 3-4 glass wall cabinets,
 // the island with its open dishwasher (lower rack + pull-out upper tray), the stack tray, props, 4 kitchen themes,
 // and the porcelain dishes (LatheGeometry, one InstancedMesh per dish type) with 12 painted glaze sets.
@@ -247,15 +246,19 @@ const CAP = 44;
  * espresso handles. Views are plain objects { type, golden, x, y, z, rx, ry, rz, s, vis }.
  */
 export class DishField {
-  constructor(scene, setId) {
+  constructor(scene, setId, quality = 'high') {
     const THREE = T();
     this.scene = scene; this.views = []; this.meshes = [];
     this.tex = paintSet(SETS.find((s) => s.id === setId) || SETS[0]);
     this.matBody = new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.32, metalness: 0.05, side: THREE.DoubleSide });
     // the rim band hugs the body: a depth bias draws it on top instead of flickering with the glaze (z-fighting)
     this.matBand = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
-    this.matCrystal = new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }); // one pass, not two (back then front): a thin glass needs no sorted back faces
+    // Physical clearcoat on desktop only; mobile uses MeshStandardMaterial to keep fragment cost low
+    this.matCrystal = quality === 'high'
+      ? new THREE.MeshPhysicalMaterial({ color: '#cfeaf2', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.1, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false })
+      : new THREE.MeshStandardMaterial({ color: '#cfeaf2', roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.62, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });
     this.matGold = new THREE.MeshStandardMaterial({ color: '#D9A73A', roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide });
+    this.origMats = [this.matBody, this.matBand, this.matCrystal, this.matGold];
     this.by = {};
     for (const type of TYPES) {
       const { g, b, h } = dishGeometry(type);
@@ -268,7 +271,7 @@ export class DishField {
       let handle = null;
       if (h) { handle = new THREE.InstancedMesh(h, bodyMat, CAP); handle.castShadow = true; parts.push(handle); }
       for (const m of parts) { m.userData.dishType = type; m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); this.meshes.push(m); }
-      this.by[type] = { body, band, handle, list: [] };
+      this.by[type] = { body, band, handle, list: [], lastN: -1 };
     }
     this.dummy = new THREE.Object3D();
     this.white = new THREE.Color(1, 1, 1); this.goldTint = new THREE.Color('#FFC13B'); // saturated gold: reads as a 2.5x treasure at phone size
@@ -304,8 +307,11 @@ export class DishField {
         b.body.setMatrixAt(i, d.matrix); b.band.setMatrixAt(i, d.matrix); if (b.handle) b.handle.setMatrixAt(i, d.matrix);
         b.body.setColorAt(i, v.golden ? this.goldTint : this.white);
       }
-      for (const m of [b.body, b.band, b.handle]) if (m) { m.count = n; m.instanceMatrix.needsUpdate = true; }
-      if (b.body.instanceColor) b.body.instanceColor.needsUpdate = true;
+      if (n > 0 || b.lastN > 0) {
+        for (const m of [b.body, b.band, b.handle]) if (m) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+        if (b.body.instanceColor) b.body.instanceColor.needsUpdate = true;
+      }
+      b.lastN = n;
     }
   }
 
@@ -318,7 +324,8 @@ export class DishField {
     hits.length = 0;
     for (const t of TYPES) {
       const b = this.by[t];
-      for (const m of [b.body, b.band, b.handle]) if (m && m.count) { m.boundingSphere = null; m.boundingBox = null; ray.intersectObject(m, false, hits); }
+      // body + handle cover the full pick silhouette; skipping rim band saves ~30% triangle raycast checks per tap
+      for (const m of [b.body, b.handle]) if (m && m.count) { m.boundingSphere = null; m.boundingBox = null; ray.intersectObject(m, false, hits); }
     }
     hits.sort((a, c) => a.distance - c.distance);
     for (const h of hits) { const v = this.by[h.object.userData.dishType].list[h.instanceId]; if (v && keep(v)) return v; }
@@ -327,7 +334,8 @@ export class DishField {
 
   dispose() {
     for (const m of this.meshes) { this.scene.remove(m); m.geometry.dispose(); m.dispose(); }
-    for (const mat of [this.matBody, this.matBand, this.matCrystal, this.matGold]) mat.dispose();
+    const mats = new Set([...this.origMats, this.matBody, this.matBand, this.matCrystal, this.matGold]);
+    for (const mat of mats) if (mat && mat.dispose) mat.dispose();
     this.tex.dispose();
   }
 }
@@ -506,7 +514,10 @@ export class Kitchen {
       box(dw - 0.3, dw - 0.21, dh / 2 - 0.2, dh / 2 + 0.2, 0.03, 0.08, '#F2D27A')];
     this.doorFrame = new THREE.InstancedMesh(this.keep(merge(F)), this.keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1 })), n);
     const pane = new THREE.PlaneGeometry(dw - 0.26, dh - 0.26); pane.translate(dw / 2, dh / 2, 0);
-    this.doorGlass = new THREE.InstancedMesh(this.keep(pane), this.keep(new THREE.MeshPhysicalMaterial({ color: '#dff1f5', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false })), n); // one pass for the thin pane
+    const glassMat = quality === 'high'
+      ? new THREE.MeshPhysicalMaterial({ color: '#dff1f5', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, clearcoat: 1, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false })
+      : new THREE.MeshStandardMaterial({ color: '#dff1f5', roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.22, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });
+    this.doorGlass = new THREE.InstancedMesh(this.keep(pane), this.keep(glassMat), n); // one pass for the thin pane
     this.doorFrame.castShadow = true;
     this.doors = [];
     for (let i = 0; i < n; i++) {
@@ -532,6 +543,19 @@ export class Kitchen {
 
     this.dummy = new THREE.Object3D(); this.col = new THREE.Color(); this.t = 0;
     this.trayK = 0; this.trayTarget = 0;
+    // Static glow panel transforms uploaded once (never move); static kitchen meshes freeze matrices
+    for (let i = 0; i < n; i++) {
+      this.dummy.position.set(xs[i], L.cabBottom + 0.02 + dh / 2, L.wallZ + 0.07);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.set(1, 1, 1);
+      this.dummy.updateMatrix();
+      this.glow.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.glow.instanceMatrix.needsUpdate = true;
+    for (const o of [wall, floor, solid, steelM, win, tubGlow, this.shaft]) {
+      o.updateMatrix();
+      o.matrixAutoUpdate = false;
+    }
     this.update(0);
   }
 
@@ -550,6 +574,7 @@ export class Kitchen {
   update(dt) {
     const L = LAYOUT, d = this.dummy, dh = L.cabTop - L.cabBottom - 0.04;
     this.t += dt;
+    let glowDirty = dt === 0;
     this.doors.forEach((o, i) => {
       o.open += (o.target - o.open) * Math.min(1, dt * 9);
       const sway = 0.025 * Math.sin(this.t * 1.3 + o.sway) * (o.target < 0.2 ? 1 : 0.3);
@@ -557,19 +582,23 @@ export class Kitchen {
       d.position.set(o.x, L.cabBottom + 0.02, L.cabFront + 0.04);
       d.rotation.set(0, o.right ? Math.PI + ang : -ang, 0); d.scale.set(1, 1, 1); d.updateMatrix();
       this.doorFrame.setMatrixAt(i, d.matrix); this.doorGlass.setMatrixAt(i, d.matrix);
-      d.position.set(this.cab.xs[i], L.cabBottom + 0.02 + dh / 2, L.wallZ + 0.07); d.rotation.set(0, 0, 0); d.updateMatrix();
-      this.glow.setMatrixAt(i, d.matrix);
-      const g = 0.22 + 0.78 * this.glowK[i] * (0.8 + 0.2 * Math.sin(this.t * 6));
-      this.col.setRGB(g, g * 0.92, g * 0.75); this.glow.setColorAt(i, this.col);
+      const gk = this.glowK[i];
+      if (gk > 0 || dt === 0 || (this._lastGlowK && this._lastGlowK[i] !== gk)) {
+        const g = 0.22 + 0.78 * gk * (0.8 + 0.2 * Math.sin(this.t * 6));
+        this.col.setRGB(g, g * 0.92, g * 0.75); this.glow.setColorAt(i, this.col);
+        glowDirty = true;
+      }
     });
-    this.doorFrame.instanceMatrix.needsUpdate = true; this.doorGlass.instanceMatrix.needsUpdate = true; this.glow.instanceMatrix.needsUpdate = true;
-    if (this.glow.instanceColor) this.glow.instanceColor.needsUpdate = true;
+    if (!this._lastGlowK) this._lastGlowK = new Float32Array(this.glowK.length);
+    this._lastGlowK.set(this.glowK);
+    this.doorFrame.instanceMatrix.needsUpdate = true; this.doorGlass.instanceMatrix.needsUpdate = true;
+    if (glowDirty && this.glow.instanceColor) this.glow.instanceColor.needsUpdate = true;
     if (this.tray) {
       this.trayK += (this.trayTarget - this.trayK) * Math.min(1, dt * 12);
       this.tray.position.z = L.upper.zClosed + (L.upper.zOpen - L.upper.zClosed) * this.trayK;
       this.tray.position.y = L.upper.lift * this.trayK;
     }
-    this.shaft.material.opacity = 0.26 + 0.05 * Math.sin(this.t * 0.7);
+    if (this.shaft.visible) this.shaft.material.opacity = 0.26 + 0.05 * Math.sin(this.t * 0.7);
   }
 
   dispose() {

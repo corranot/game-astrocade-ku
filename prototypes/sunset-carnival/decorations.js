@@ -2,7 +2,7 @@
 // cart, golden fountain, firework mortar). Placed decor is merged per material into one batch (rebuilt only when the
 // list changes); balloons sway in the vertex shader; a translucent green/red ghost shows placement in decorate mode.
 
-import { Builder, M, sweep, roundBox, lathe, mergeGeos } from './staticMerge.js';
+import { Builder, M, sweep, roundBox, lathe, mergeGeos, palmFrond } from './staticMerge.js';
 import { DECOR_BY_ID } from './economy.js';
 
 function build(b, t, c) {
@@ -23,14 +23,29 @@ function build(b, t, c) {
       for (const x of [-0.62, 0.62]) b.add('metal', sweep([[x, 0, 0.22], [x, 0.43, 0.2]], 0.035, 5), null, 0x2e2a30);
       break;
     }
-    case 'cypress':
-      b.add('wood', lathe([[0.42, 0], [0.4, 0.3], [0.3, 0.35]], 12), null, 0xb07a4a);
-      b.add('leaf', lathe([[0.0, 0.3], [0.38, 0.7], [0.42, 1.4], [0.32, 2.3], [0.16, 3.0], [0.0, 3.4]], 10), null, 0x3f7a3a);
+    case 'cypress': {
+      // terracotta planter pot + visible trunk + 4 crisp tiered Mediterranean cypress whorls
+      b.add('wood', lathe([[0.32, 0], [0.38, 0.34], [0.42, 0.36], [0.42, 0.42], [0.34, 0.42], [0.34, 0.36], [0, 0.36]], 14), null, 0xb87648);
+      b.add('wood', new T.CylinderGeometry(0.08, 0.1, 0.42, 8), M(0, 0.55, 0), 0x6b4a32);
+      b.add('leaf', lathe([[0.0, 0.62], [0.46, 0.94], [0.34, 1.48], [0.0, 1.62]], 11), null, 0x2f6b32);
+      b.add('leaf', lathe([[0.0, 1.22], [0.42, 1.56], [0.30, 2.15], [0.0, 2.3]], 11), null, 0x3b7f3a);
+      b.add('leaf', lathe([[0.0, 1.88], [0.34, 2.2], [0.20, 2.82], [0.0, 2.98]], 10), null, 0x479142);
+      b.add('leaf', lathe([[0.0, 2.58], [0.22, 2.85], [0.08, 3.3], [0.0, 3.55]], 9), null, 0x54a24a);
       break;
+    }
     case 'palm': {
-      const tp = []; for (let i = 0; i <= 7; i++) tp.push([0.13 - i * 0.008, i * 0.45]);
-      b.add('wood', lathe(tp, 7), M(0, 0, 0, 0, 0, 0.06), 0x8a6a48);
-      for (let f = 0; f < 7; f++) { const a = f / 7 * Math.PI * 2; b.add('leaf', new T.ConeGeometry(0.3, 2.0, 4, 1), M(Math.cos(a) * 0.85 + 0.2, 3.15, Math.sin(a) * 0.85, Math.sin(a) * 1.25, 0, -Math.cos(a) * 1.25, [1, 1, 0.25]), 0x4f9a42); }
+      // planter pot + gently curved tapered trunk + coconuts + 9 smooth arched V-creased palm fronds
+      b.add('wood', lathe([[0.36, 0], [0.44, 0.36], [0.48, 0.38], [0.48, 0.44], [0.38, 0.44], [0.38, 0.38], [0, 0.38]], 14), null, 0xb87648);
+      const pts = [];
+      for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([Math.sin(u * 1.1) * 0.24, 0.36 + u * 2.74, 0]); }
+      b.add('wood', sweep(pts, (i) => 0.16 - (i / 8) * 0.065, 8), null, 0x8a6544);
+      const top = pts[pts.length - 1];
+      for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; b.add('wood', new T.SphereGeometry(0.1, 8, 6), M(top[0] + Math.cos(a) * 0.12, top[1] - 0.12, top[2] + Math.sin(a) * 0.12), 0x5c3b20); }
+      const lowFrond = palmFrond(1.58, 0.32, 0.46, 0.88, 6);
+      const hiFrond = palmFrond(1.24, 0.26, 0.64, 0.54, 5);
+      for (let f = 0; f < 5; f++) { const a = (f / 5) * Math.PI * 2; b.add('leaf', lowFrond, M(top[0], top[1] - 0.03, top[2], 0, -a, 0), 0x3f8c38); }
+      for (let f = 0; f < 4; f++) { const a = ((f + 0.5) / 4) * Math.PI * 2; b.add('leaf', hiFrond, M(top[0], top[1] + 0.03, top[2], 0, -a, 0), 0x55a846); }
+      lowFrond.dispose(); hiFrond.dispose();
       break;
     }
     case 'flower_arch': {
@@ -56,20 +71,27 @@ function build(b, t, c) {
       for (let i = 0; i < 5; i++) {
         const a = i * 1.26, x = Math.cos(a) * 0.3, z = Math.sin(a) * 0.3, y = 1.9 + (i % 3) * 0.28;
         b.add('balloon', new T.SphereGeometry(0.24, 14, 10), M(x, y, z, 0, 0, 0, [1, 1.18, 1]), cols[i]);
-        b.add('balloon', new T.ConeGeometry(0.05, 0.08, 6), M(x, y - 0.3, z, Math.PI, 0, 0), cols[i]);
+        b.add('balloon', new T.ConeGeometry(0.045, 0.07, 6), M(x, y - 0.29, z), cols[i]);
         b.add('matte', sweep([[0, 0.2, 0], [x * 0.5, y * 0.5, z * 0.5], [x, y - 0.32, z]], 0.006, 3), null, 0xeeeeee);
       }
       break;
     }
     case 'cotton_cart': {
-      b.add('gloss', roundBox(1.3, 0.75, 0.75, 0.08), M(0, 0.68, 0), tint ?? 0xff7ac6);
-      b.add('wood', roundBox(1.4, 0.08, 0.85, 0.03), M(0, 1.08, 0), 0xffffff);
-      for (const x of [-0.45, 0.45]) b.add('metal', new T.TorusGeometry(0.24, 0.04, 6, 16), M(x, 0.25, 0.4), 0x3a3238);
-      for (const x of [-0.45, 0.45]) b.add('metal', new T.TorusGeometry(0.24, 0.04, 6, 16), M(x, 0.25, -0.4), 0x3a3238);
-      for (const x of [-0.6, 0.6]) b.add('metal', new T.CylinderGeometry(0.025, 0.025, 1.0, 6), M(x, 1.6, 0), 0xd8b25a);
-      b.add('stripe', new T.ConeGeometry(0.95, 0.4, 12, 1, true), M(0, 2.25, 0), 0xffffff);
-      b.add('metal', lathe([[0, 0], [0.32, 0.05], [0.36, 0.22], [0.3, 0.26]], 14), M(0, 1.12, 0), 0xe0e0e0);
-      for (let i = 0; i < 5; i++) b.add('gloss', new T.IcosahedronGeometry(0.16, 1), M(Math.cos(i * 1.3) * 0.12, 1.45 + i * 0.05, Math.sin(i * 1.3) * 0.12), 0xffb3d9);
+      // wheels rest flush on ground (outer r = 0.24 + 0.04 = 0.28 -> center y = 0.28), with hubs, spokes & axles
+      b.add('gloss', roundBox(1.3, 0.75, 0.75, 0.08), M(0, 0.72, 0), tint ?? 0xff7ac6);
+      b.add('wood', roundBox(1.4, 0.08, 0.85, 0.03), M(0, 1.12, 0), 0xffffff);
+      for (const x of [-0.45, 0.45]) {
+        b.add('metal', new T.CylinderGeometry(0.025, 0.025, 0.86, 6), M(x, 0.28, 0, Math.PI / 2, 0, 0), 0x4a4248);
+        for (const z of [-0.4, 0.4]) {
+          b.add('metal', new T.TorusGeometry(0.24, 0.04, 6, 16), M(x, 0.28, z), 0x3a3238);
+          b.add('metal', new T.CylinderGeometry(0.06, 0.06, 0.05, 8), M(x, 0.28, z, Math.PI / 2, 0, 0), 0xd8b25a);
+          for (let k = 0; k < 2; k++) b.add('metal', new T.BoxGeometry(0.44, 0.025, 0.025), M(x, 0.28, z, 0, 0, k * Math.PI / 2), 0xd8b25a);
+        }
+      }
+      for (const x of [-0.6, 0.6]) b.add('metal', new T.CylinderGeometry(0.025, 0.025, 1.0, 6), M(x, 1.64, 0), 0xd8b25a);
+      b.add('stripe', new T.ConeGeometry(0.95, 0.4, 12, 1, true), M(0, 2.29, 0), 0xffffff);
+      b.add('metal', lathe([[0, 0], [0.32, 0.05], [0.36, 0.22], [0.3, 0.26]], 14), M(0, 1.16, 0), 0xe0e0e0);
+      for (let i = 0; i < 5; i++) b.add('gloss', new T.IcosahedronGeometry(0.16, 1), M(Math.cos(i * 1.3) * 0.12, 1.49 + i * 0.05, Math.sin(i * 1.3) * 0.12), 0xffb3d9);
       break;
     }
     case 'golden_fountain':
@@ -158,8 +180,8 @@ export class Decorations {
   showGhost(t) {
     this.ghost.visible = this.ghostRing.visible = !!t;
     if (!t || t === this.ghostType) return;
-    this.ghostType = t; const b = new Builder(); build(b, t, null);
-    const geos = []; for (const [, list] of b.parts) geos.push(...list);
+    this.ghostType = t; const parts = this._parts(t, null);
+    const geos = []; for (const [, list] of parts) geos.push(...list);
     this.ghost.geometry.dispose(); this.ghost.geometry = mergeGeos(geos);
     const r = DECOR_BY_ID[t].r; this.ghostRing.scale.setScalar(r);
   }

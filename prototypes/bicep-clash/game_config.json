@@ -1,0 +1,16 @@
+{
+  "settings": {
+    "power_multiplier": 1,
+    "boss_resistance_multiplier": 2,
+    "timer_duration": 15,
+    "egg_cost": 10,
+    "volume_master": 1,
+    "auto_train_speed": 0.5,
+    "muscle_growth_mode": "gradual"
+  },
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}

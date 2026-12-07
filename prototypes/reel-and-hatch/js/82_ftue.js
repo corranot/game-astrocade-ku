@@ -5,10 +5,10 @@ import"./81_hudctx.js";import{$,DATA,FT,S,TX,clamp,hasKind,hyp,saveSoon}from"./0
 const SPOT={el:null,sk:null,a:0,x:202,y:400,r:64,v:{x:0,y:0,vis:!1},bound:!1,at:0};
 function tutSkipped(){return(S.coach&128)!==0}
 function spotTick(){const now=performance.now(),dt=Math.min(.1,(now-(SPOT.at||now))/1e3);SPOT.at=now;const el=SPOT.el||(SPOT.el=$("spot")),sk=SPOT.sk||(SPOT.sk=$("tutSkip"));if(!el||!sk)return;SPOT.bound||(SPOT.bound=!0,sk.addEventListener("click",()=>{S.coach|=128,saveSoon(!0),sfx("click",.5),coachShow("",null,""),FT("coach","skip")}));
-const live=GAME.phase==="play"&&S.tut<TUT.DONE&&!tutSkipped(),on=live&&!CUT.on&&!document.querySelector(".panel.on")&&!PLAYER.tread;sk.classList.contains("hide")!==!live&&sk.classList.toggle("hide",!live);
+const live=GAME.phase==="play"&&S.tut<TUT.DONE&&!tutSkipped();sk.classList.contains("hide")!==!live&&sk.classList.toggle("hide",!live);if(!live&&SPOT.a<.01&&SPOT._off)return;const on=live&&!CUT.on&&!document.querySelector(".panel.on")&&!PLAYER.tread;
 let tx=null,ty=0,r=54;if(on&&FTUE.coachKey&&FTUE.coachPt)tx=FTUE.coachPt[0],ty=FTUE.coachPt[1];else if(on&&FTUE.ringAt){const v=worldToStage(FTUE.ringAt[0],.6,FTUE.ringAt[1],SPOT.v);v.vis&&v.y>150&&v.y<(window.__stageH||720)-150&&(tx=v.x,ty=v.y,r=74)}
 const k=1-Math.exp(-(tx==null?6:9)*dt);SPOT.a+=((tx==null?0:1)-SPOT.a)*k;if(tx!=null){const m=SPOT.a<.05?1:1-Math.exp(-16*dt);SPOT.x+=(tx-SPOT.x)*m,SPOT.y+=(ty-SPOT.y)*m,SPOT.r+=(r-SPOT.r)*m}
-const pr=SPOT.r*(1+.05*Math.sin(now/260));el.style.opacity=SPOT.a<.01?"0":SPOT.a.toFixed(3);el.style.setProperty("--x",SPOT.x.toFixed(1)+"px"),el.style.setProperty("--y",SPOT.y.toFixed(1)+"px"),el.style.setProperty("--r",pr.toFixed(1)+"px")}
+if(SPOT.a<.01){SPOT._off||(SPOT._off=!0,el.style.opacity="0");return}SPOT._off=!1;const pr=SPOT.r*(1+.05*Math.sin(now/260));el.style.opacity=SPOT.a.toFixed(3);el.style.setProperty("--x",SPOT.x.toFixed(1)+"px"),el.style.setProperty("--y",SPOT.y.toFixed(1)+"px"),el.style.setProperty("--r",pr.toFixed(1)+"px")}
 // every finished tutorial step gets a small cheer at the hero: a star burst and a rising chime (no text over cards)
 function tutCheer(step){CUT.on||(emitBurst("star",PLAYER.pos.x,PLAYER.pos.y+1.8,PLAYER.pos.z,14,["#ffd23c","#7fe8ff","#ffffff"],{speed:[1.6,3],up:2,life:[.6,1]}),sfx("perfect",.45,1.1+step*.06)),FT("step",step)}
 export{tutCheer,spotTick,tutSkipped,SPOT,CARD_GAP,COACH_LABEL_GAP,COACH_TIP,COACH_WORD,FTUE,UNL,UNL_CARD,UNL_HUD,cardGapOk,coachMoveCheck,coachOwnWord,coachRing,coachShow,coachWordOf,ftueCards,ftueTick,qLoad,qSave,spotOpen,unl,unlFromProgress,unlock};
@@ -18,7 +18,7 @@ export{tutCheer,spotTick,tutSkipped,SPOT,CARD_GAP,COACH_LABEL_GAP,COACH_TIP,COAC
 const STALL={el:null,tx:null,lvl:0,say:""};
 for(const ev of["keydown","pointerdown","touchstart"])addEventListener(ev,()=>{DATA.lastIn=performance.now()},{capture:!0,passive:!0});
 function stallTick(){const el=STALL.el||(STALL.el=$("stall"));if(!el)return;const now=performance.now(),idle=(now-(DATA.lastIn||now))/1e3,
-busy=GAME.phase!=="play"||CUT.on||FISH.st!=="idle"||PLAYER.tread||hyp(PLAYER.vx,PLAYER.vz)>.4||!!document.querySelector(".panel.on,.card.on"),
+busy=idle<8||GAME.phase!=="play"||CUT.on||FISH.st!=="idle"||PLAYER.tread||hyp(PLAYER.vx,PLAYER.vz)>.4||!!document.querySelector(".panel.on,.card.on"),
 lvl=busy?0:idle>=18?2:idle>=8?1:0;
 if(lvl){const say=GUIDE.hint||FTUE.say||($("vMis")&&$("vMis").textContent)||TX("To the pier!");say!==STALL.say&&(STALL.say=say,(STALL.tx||(STALL.tx=$("stallTx"))).textContent=say)}
 /* when the hint card already says the goal, that card itself pulses (no second card with the same words) */

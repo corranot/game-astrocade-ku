@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { dailySpec, dailyAvailable, shouldAutoStart } from '../src/daily.js';
+assert.deepEqual(dailySpec(100), dailySpec(100));
+assert.equal(dailySpec(100).id, 'candy');
+assert.equal(dailySpec(101).id, 'snow');
+assert.equal(dailySpec(102).id, 'tree');
+assert.equal(dailySpec(103).id, 'light');
+assert.equal(dailySpec(104).id, 'candy');
+assert.equal(dailyAvailable(100, 0), true);
+assert.equal(dailyAvailable(100, 100), false);
+assert.equal(dailyAvailable(101, 100), true);
+assert.equal(dailyAvailable(0, 0), false);
+assert.equal(shouldAutoStart({ level: 0, houses: 0, stars: 0, coins: 0, autoStarted: 0 }), true);
+assert.equal(shouldAutoStart({ level: 1, houses: 0, stars: 0, coins: 0, autoStarted: 0 }), false);
+assert.equal(shouldAutoStart({ level: 0, houses: 1, stars: 0, coins: 0, autoStarted: 0 }), false);
+assert.equal(shouldAutoStart({ level: 0, houses: 0, stars: 0, coins: 12, autoStarted: 0 }), false);
+console.log('daily tests ok');

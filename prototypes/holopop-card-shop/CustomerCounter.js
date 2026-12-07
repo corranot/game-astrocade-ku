@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the visitor at the shop window. The visitor is a painted sprite clipped to the window opening
 // (they walk past the glass and stop at the sill, legs hidden behind it). They breathe, blink by squash, look at
 // the card you hold up, hop when happy, droop when a deal misses, and leave with a wave. The request bubble shows
@@ -7,7 +6,7 @@
 import { texture, assetUrl } from './AssetBank.js';
 import { CARDS, RARITY_COLOR } from './CardCatalog.js';
 import { t } from './LocaleManager.js';
-import { esc, img } from './LayeredHud.js';
+import { esc, img, fmt } from './LayeredHud.js';
 
 export const VISITORS = ['cust_bunny', 'cust_panda', 'cust_owl', 'vip_milo', 'vip_rexy', 'vip_bubu', 'vip_volt', 'vip_luma', 'vip_kiki', 'vip_astral'];
 
@@ -125,6 +124,11 @@ export class Visitor {
     this.mesh.rotation.z = Math.sin(time * 1.1) * 0.015 + (this.state === 'here' ? this.lookX * -0.0004 : 0);
     this.mat.uniforms.alpha.value = a;
   }
+  dispose() {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mat.dispose();
+  }
 }
 
 /** The request bubble (DOM), placed next to the visitor's head. */
@@ -135,7 +139,7 @@ export function bubbleHtml(cu, have) {
   return `<div class="bubble in" id="bubble">
     <div class="tag">${esc(t('b_want'))}</div>
     <div class="mini${sil ? ' sil' : ''}" style="--rc:${RARITY_COLOR[c.rarity]};background:radial-gradient(circle at 50% 40%,#fff,${RARITY_COLOR[c.rarity]})">${art ? `<img src="${art}" alt="">` : ''}<span class="nm">${esc(c.name)}</span><span class="have num" style="background:${sil ? '#a04a7a' : '#1f9e5a'}">${sil ? '✕' : '×' + have}</span></div>
-    <div class="offer">${img('icon_coin') || '🪙'}<span class="num" id="offer">${cu.offer}</span></div>
+    <div class="offer">${img('icon_coin') || '🪙'}<span class="num" id="offer">${fmt(cu.offer)}</span></div>
     <div class="havet">${esc(sil ? t('b_none') : t('b_have', { n: have }))}</div>
   </div>`;
 }

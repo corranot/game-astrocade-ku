@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Pure first-person motion: stick deadzone, yaw/pitch clamp, walking with circle/box collision push-out.
 
 export const PITCH_MIN = -1.1, PITCH_MAX = 0.75;

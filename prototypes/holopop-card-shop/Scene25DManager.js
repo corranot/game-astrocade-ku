@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the 2.5D stage. One perspective camera looks at a painted shop counter; the world unit is one
 // pixel of a 720-wide portrait frame, so layout reads like a 2D design while cards tilt and part in real 3D.
 // Layers (renderOrder): painted shop 0, visitor 10, window sill re-drawn over the visitor's legs 20, showcase 30,
@@ -12,6 +11,23 @@ import { resolveToneMapping } from './render-preset.js';
 const BG_AR = 940 / 1672;
 const FOV = 30;
 const TAN = Math.tan((FOV / 2) * Math.PI / 180);
+const LOW_GPU = /Mali-(4\d\d|T[678]\d\d|G3\d|G5[127]|G68|G7[12])\b|Adreno \(TM\) (3\d\d|4\d\d|5\d\d|61[02689]|620)\b|PowerVR|\bIMG\b|SwiftShader|llvmpipe|Mesa|Intel.*(HD|UHD|Iris)|Microsoft Basic/i;
+const DEDICATED_GPU = /NVIDIA|GeForce|RTX|GTX|Quadro|Radeon RX|Radeon Pro|Apple M[1-9]/i;
+function gpuName(gl) {
+  try {
+    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    return String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || (gl && gl.getParameter(gl.RENDERER)) || '');
+  } catch (e) { return ''; }
+}
+function detectTier(gl) {
+  const gpu = gpuName(gl);
+  if (gpu && LOW_GPU.test(gpu)) return 'low';
+  const mem = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
+  if ((mem !== undefined && mem <= 4) || (cores !== undefined && cores <= 4)) return 'low';
+  const mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 820);
+  if (!mobile && gpu && DEDICATED_GPU.test(gpu)) return 'high';
+  return 'mid';
+}
 
 function softDot() {
   const c = document.createElement('canvas');
@@ -177,7 +193,8 @@ export class Stage {
   constructor(canvas, cfg) {
     this.cfg = cfg;
     this.canvas = canvas;
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    const r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+    r.debug.checkShaderErrors = false;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = resolveToneMapping(THREE, 'aces');
     r.toneMappingExposure = 0.96;
@@ -195,10 +212,15 @@ export class Stage {
     // quality tiers: high (DPR up to the cap, room blur, card glows, full particles) and low (DPR 1, no blur or
     // glows, half the particles). A weak phone starts lower; slow frames step DPR down, then drop to low; steady fast
     // frames climb back.
-    const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
-    this.dprMax = Math.min(window.devicePixelRatio || 1, weak ? Math.min(1.25, cfg.quality.maxDpr) : cfg.quality.maxDpr);
-    this.dpr = weak ? 1 : this.dprMax;
-    this.low = false;
+    this.tier = detectTier(r.getContext());
+    const weak = this.tier === 'low';
+    const tierCap = this.tier === 'high' ? cfg.quality.maxDpr : this.tier === 'mid' ? Math.min(1.25, cfg.quality.maxDpr) : 1.0;
+    this.dprMax = Math.min(window.devicePixelRatio || 1, tierCap);
+    this.dpr = weak ? 1.0 : this.dprMax;
+    this.low = weak;
+    this._slowT = 0;
+    this._crawlT = 0;
+    this._playT = 0;
     this.fxBase = cfg.quality.fxScale;
     this.fastRuns = 0;
     this.frameMs = 0; // last measured average frame time, for QA
@@ -253,7 +275,7 @@ export class Stage {
       this.blurSill.material.map = bt2;
       this.blurSill.material.needsUpdate = true;
       this.bgReady = true;
-    }, 1400);
+    }, this.tier === 'high' ? 1400 : 1024, true);
 
     const blurMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false });
     this.blurBg = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blurMat());
@@ -298,6 +320,7 @@ export class Stage {
     this.dust = new Particles(40, dot);
     this.dust.points.renderOrder = 23;
     this.layer(23).add(this.dust.points);
+    if (this.low) this.setLow(true);
 
     // pooled shockwave rings and light rays
     const rt = ringTex();
@@ -504,7 +527,7 @@ export class Stage {
       q.vx = q.vy = q.grav = 0;
       q.drag = 1;
       q.size = 26 + 10 * Math.sin(t * s.sp + s.ph);
-      q.color = [1, 0.82 + 0.1 * Math.sin(t + i), 0.5];
+      if (!q.color) q.color = [1, 0.82, 0.5]; q.color[0] = 1; q.color[1] = 0.82 + 0.1 * Math.sin(t + i); q.color[2] = 0.5;
       q.tw = 0;
     });
     f.update(0);
@@ -556,23 +579,24 @@ export class Stage {
     this.blurBg.visible = this.blurSill.visible = fv > 0.01 && !!this.blurBg.material.map && !this.low;
     this.vig.position.set(this.cam.position.x, this.cam.position.y, 0);
     this.vig.material.opacity = 0.08 + 0.04 * k;
-    // adaptive resolution: keep 60 fps on phones
-    this.ft.push(rawDt);
-    if (this.ft.length >= 90) {
-      const avg = this.ft.reduce((a, b) => a + b, 0) / this.ft.length;
-      this.ft.length = 0;
-      this.frameMs = avg * 1000;
-      if (avg > 1 / 50) {
-        this.fastRuns = 0;
-        if (this.dpr > 1) {
-          this.dpr = Math.max(1, this.dpr - 0.25);
-          this.resize();
-        } else if (!this.low) this.setLow(true);
-      } else if (avg < 1 / 58) {
-        this.fastRuns++;
-        if (this.low && this.fastRuns >= 3) this.setLow(false);
-        else if (!this.low && this.dpr < this.dprMax) {
-          this.dpr = Math.min(this.dprMax, this.dpr + 0.25);
+    // adaptive resolution: fast one-way step-down (zero-lag 3D standard: 0.5s boot / 1.2s play <50 FPS, emergency 0.9s <42 FPS)
+    if (rawDt > 0 && rawDt <= 0.25) {
+      const fps = 1 / rawDt;
+      this._playT += rawDt;
+      this.frameMs = this.frameMs ? this.frameMs * 0.9 + rawDt * 100 : rawDt * 1000;
+      if (fps < 50) this._slowT += rawDt;
+      else if (fps >= 56) this._slowT = 0;
+      else this._slowT = Math.max(0, this._slowT - rawDt);
+      this._crawlT = fps < 42 ? this._crawlT + rawDt : Math.max(0, this._crawlT - rawDt * 0.5);
+      if (this._playT > 1.2 && this._crawlT >= 0.9 && this.dpr > 1) {
+        this._crawlT = 0;
+        this.dpr = 1;
+        this.resize();
+      } else if (this._slowT >= (this._playT < 4 ? 0.5 : 1.2)) {
+        this._slowT = 0;
+        if (!this.low) this.setLow(true);
+        else if (this.dpr > 1) {
+          this.dpr = 1;
           this.resize();
         }
       }
@@ -592,6 +616,27 @@ export class Stage {
   }
 
   dispose() {
+    this.pickables.length = 0;
+    const freeMesh = (m) => {
+      if (!m) return;
+      if (m.geometry) m.geometry.dispose();
+      if (m.material) {
+        if (m.material.map && m.material.map.isCanvasTexture) m.material.map.dispose();
+        m.material.dispose();
+      }
+    };
+    [this.bg, this.sill, this.blurBg, this.blurSill, this.vig, this.glow, this.rays, ...this.rings].forEach(freeMesh);
+    [this.fairy, this.fx, this.shards, this.dust].forEach((p) => {
+      if (!p) return;
+      if (p.points && p.points.geometry) p.points.geometry.dispose();
+      if (p.mat) {
+        if (p.mat.uniforms && p.mat.uniforms.map && p.mat.uniforms.map.value && p.mat.uniforms.map.value.isCanvasTexture) p.mat.uniforms.map.value.dispose();
+        p.mat.dispose();
+      }
+    });
+    if (this.dot) this.dot.dispose();
+    if (this.soft) this.soft.dispose();
     this.r.dispose();
+    try { this.r.forceContextLoss(); } catch (e) { /* already lost */ }
   }
 }

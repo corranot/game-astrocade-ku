@@ -10,7 +10,7 @@ export class SlotReservations {
   }
 
   available(handCount, limit) {
-    return Math.max(0, limit - this.occupied(handCount));
+    return Number.isFinite(limit) ? Math.max(0, limit - this.occupied(handCount)) : Infinity;
   }
 
   canAdd(handCount, limit) {
@@ -29,7 +29,7 @@ export class SlotReservations {
   }
 
   commit(token, hand, item, limit) {
-    if (!this.tokens.has(token) || hand.length >= limit) return false;
+    if (!this.tokens.has(token) || (Number.isFinite(limit) && hand.length >= limit)) return false;
     this.tokens.delete(token);
     hand.push(item);
     return true;
@@ -56,16 +56,22 @@ export class SlotReservations {
 }
 
 // Farm capacity is intentionally split: creature plots and incubator slots are independent.
-export function retainHandCapacity(hand, pending = [], limit = 9) {
+export function retainHandCapacity(hand, pending = [], limit = Infinity) {
   const items = Array.isArray(hand) ? hand : [];
   const queued = Array.isArray(pending) ? pending : [];
+  if (!Number.isFinite(limit)) {
+    return {
+      hand: items.concat(queued),
+      pending: [],
+    };
+  }
   return {
     hand: items.slice(0, limit),
     pending: items.slice(limit).concat(queued),
   };
 }
 
-export function mergeHandCapacity(savedHand, savedPending, localHand, localPending, limit = 9) {
+export function mergeHandCapacity(savedHand, savedPending, localHand, localPending, limit = Infinity) {
   const hand = (Array.isArray(savedHand) ? savedHand : []).concat(Array.isArray(localHand) ? localHand : []);
   const pending = (Array.isArray(savedPending) ? savedPending : []).concat(Array.isArray(localPending) ? localPending : []);
   return retainHandCapacity(hand, pending, limit);
@@ -77,8 +83,8 @@ export function farmCapacity(eggCount, creatureCount, eggLimit, creatureLimit) {
     creatures: Math.max(0, creatureCount),
     eggLimit,
     creatureLimit,
-    eggsFull: eggCount >= eggLimit,
-    creaturesFull: creatureCount >= creatureLimit,
+    eggsFull: Number.isFinite(eggLimit) && eggCount >= eggLimit,
+    creaturesFull: Number.isFinite(creatureLimit) && creatureCount >= creatureLimit,
   };
 }
 

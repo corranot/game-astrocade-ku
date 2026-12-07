@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // HoloPop Card Shop: the share poster (720 x 1080). A glowing stage with light rays, the card drawn big with its
 // rarity frame, foil shimmer and character, its name, tier and power, plus Collector Power. The band the host
 // draws over (x 79-641, y 940-1041) stays clear. Everything is drawn synchronously from images already in memory,
@@ -65,15 +64,15 @@ export function drawPoster(state, id, power) {
   // title
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = FONT(58);
+  g.font = FONT(54);
   g.lineWidth = 12;
   g.strokeStyle = '#3a0f6a';
-  g.strokeText('HoloPop Card Shop', W / 2, 78);
+  g.strokeText('Card Shop Simulator', W / 2, 78);
   const tg = g.createLinearGradient(0, 50, 0, 110);
   tg.addColorStop(0, '#ffffff');
   tg.addColorStop(1, '#ffc4ea');
   g.fillStyle = tg;
-  g.fillText('HoloPop Card Shop', W / 2, 78);
+  g.fillText('Card Shop Simulator', W / 2, 78);
   // card
   const cw = 420, ch = 588, cx = (W - cw) / 2, cy = 150;
   g.save();

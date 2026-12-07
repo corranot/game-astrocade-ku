@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "volume": 1,
+    "muted": false
+  },
+  "tuning": {
+    "coinMul": 1,
+    "parMul": 1,
+    "magnetMul": 1,
+    "eggLuck": 1,
+    "shake": 1,
+    "haptics": true
+  },
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}

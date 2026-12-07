@@ -1,6 +1,5 @@
 import { normalizeTutorialFlag, shouldStartFirstPlayTutorial } from './tutorial_logic.mjs';
 import * as RT from './retain.js';
-// PROTOTYPE - NOT FOR PRODUCTION
 
 // Paws & Chaos: Sunbeam Kingdom — 3D cozy sandbox for kids: play a kitten in a giant sunny house, knock toys
 // off tables for mischief stars, chase the red dot, push yarn into the basket, climb the bookshelf for golden fish,
@@ -2907,6 +2906,8 @@ class Game {
       try {
         if (!h || typeof h !== 'object' || seen.has(h)) return false;
         if (typeof Window !== 'undefined' && h instanceof Window) return false;
+        const proto = h.__proto__;
+        if (proto === null && !Array.isArray(h)) return false;
         return !(h.isObject3D || h.isWebGLRenderer || h.nodeType || ArrayBuffer.isView(h) || h instanceof EventTarget);
       } catch (e) { return false; }
     };

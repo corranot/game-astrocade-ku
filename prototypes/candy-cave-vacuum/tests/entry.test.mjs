@@ -1,0 +1,26 @@
+// Guard the workspace entry/module structure and key accessible HUD elements.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const html = read('../index.html');
+const entry = read('../game.js');
+const runtime = read('../src/game-runtime.js');
+const metaPrompt = read('../UPGRADE_META_PROMPT.md');
+assert.match(html, /<script type="module" src="\.\/game\.js"><\/script>/);
+assert.match(entry, /import\('\.\/src\/pro-logic\.js'\)/);
+assert.match(entry, /import\('\.\/src\/game-runtime\.js'\)/);
+assert.match(entry.trimEnd(), /window\.run = run;$/);
+assert.match(runtime, /function run\(m\)/);
+assert.match(runtime, /window\.run = run;/);
+assert.match(html, /id="tCalm"[^>]*aria-pressed/);
+assert.match(html, /id="tHaptics"[^>]*aria-pressed/);
+assert.match(html, /id="dailySweet"/);
+assert.match(html, /id="shareLand"/);
+assert.match(runtime, /window\.lib\.share\(/);
+assert.match(runtime, /firstLaunchSeen: false/);
+assert.match(runtime, /sweetDay: -1/);
+assert.match(runtime, /if \(MODE === 'play' && saveReadOk && !hasExistingSave/);
+assert.match(runtime, /placeTag\(e, x, y, z\)/);
+assert.match(runtime, /proEventValueMul\(rare, sweet\)/);
+assert.match(metaPrompt, /Never alter, regenerate, crop, replace, or remove the creator's existing thumbnail/);
+console.log('entry tests: ok');

@@ -1,0 +1,14 @@
+{
+  "settings": {
+    "difficulty": "normal",
+    "adaptive": true,
+    "flightSpeed": 1,
+    "gemBoost": 1,
+    "vibration": true
+  },
+  "persistent_storage_config": {
+    "leaderboard": {
+      "sort_ascending": false
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "settings": {
+    "roundTime": 90,
+    "moveSpeed": 1,
+    "jumpPower": 1,
+    "throwPower": 1,
+    "comboTime": 1,
+    "rivalSkill": 1,
+    "fever": true,
+    "feverTime": 15
+  },
+  "persistent_storage_config": { "leaderboard": { "sort_ascending": false } }
+}

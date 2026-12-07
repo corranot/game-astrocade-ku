@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Lights of the park: 180 chasing marquee bulbs in one InstancedMesh (arch 28, Ferris 72, carousel 48, station 32)
 // with a matching additive halo batch, 500 twinkling stars, twin sweeping searchlights, and pooled 3D fireworks
 // (rocket streak -> multicolour sphere burst -> falling crackle) with a sky flash. Each bulb group has its own power
@@ -45,10 +44,10 @@ export class NightLights {
     this.beamMat = new T.MeshBasicMaterial({ color: 0xbfd8ff, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false, fog: false, forceSinglePass: true }); // additive: one pass, order-free
     this.beams = [[-13.5, 17.5, 0.0], [13.5, 17.5, 1.6]].map(([x, z, ph]) => { const m = new T.Mesh(cg, this.beamMat); m.position.set(x, 0.3, z); m.userData.ph = ph; m.frustumCulled = false; scene.add(m); return m; });
     this.beamFlare = 0;
-    // fireworks
-    this.fx = new Particles(scene, 1100, true, tex.glow);
+    // fireworks (sky flash uses exposure + bright additive bursts — zero dynamic PointLight shader overhead!)
+    this.fx = new Particles(scene, 750, true, tex.glow);
     this.rockets = []; this.autoT = 1.2; this.flash = 0; this.onEvent = null;
-    this.light = new T.PointLight(0xffd0a0, 0, 60, 1.6); this.light.position.set(0, 20, -6); scene.add(this.light);
+    this.light = { intensity: 0, position: new T.Vector3(0, 20, -6), color: new T.Color(0xffd0a0) };
     this._o = new T.Object3D(); this.ferrisSpokePulse = 0;
   }
 
@@ -67,21 +66,26 @@ export class NightLights {
     const anyPower = lv[0] > 0 || lv[1] > 0 || lv[2] > 0 || lv[3] > 0;
     // a dark park (rides still, bulbs unlit) after its first upload: no per-frame 180-bulb matrix/colour or halo uploads
     const idle = this._initDone && !anyPower && !this._hadPower;
+    const first = !this._initDone;
     this._initDone = true; this._hadPower = anyPower;
-    if (!idle) this.ferris.bulbAnchors(this.pos, 28), this.carousel.bulbAnchors(this.pos, 100);
-    for (let i = 0; i < (idle ? 0 : this.N); i++) {
-      o.position.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]); o.scale.setScalar(1); o.updateMatrix(); this.bulbs.setMatrixAt(i, o.matrix);
-      const p = lv[this.group[i]], g = this.group[i];
-      // chase: a travelling wave; Ferris bulbs cycle hues at night, others stay warm gold with coloured accents
-      const wave = 0.5 + 0.5 * Math.sin(t * 5 - i * 0.55);
-      const hue = g === 2 && n > 0.3 ? HUES[(i + Math.floor(t * 2)) % HUES.length] : g === 1 ? HUES[i % 2 ? 0 : 1] : HUES[0];
-      const on = p * (0.55 + 0.45 * wave) * (1 + n * 0.6);
-      const r = 0.22 * (1 - p) + hue[0] * on * 1.25, gg = 0.19 * (1 - p) + hue[1] * on * 1.25, b = 0.15 * (1 - p) + hue[2] * on * 1.25;
-      this.bulbs.setColorAt(i, this.col.setRGB(r, gg, b));
-      const hk = p * (0.18 + 0.5 * n) * (0.6 + 0.4 * wave);
-      this.hCol[i * 3] = hue[0] * hk; this.hCol[i * 3 + 1] = hue[1] * hk; this.hCol[i * 3 + 2] = hue[2] * hk;
-    }
-    if (!idle) {
+    // throttle 180-bulb chase & GPU uploads to 30 Hz (imperceptible on chase lights, halves GPU upload work)
+    const bulbTick = !idle && (first || (((this._bf = (this._bf || 0) + 1) & 1) === 1));
+    if (bulbTick) {
+      this.ferris.bulbAnchors(this.pos, 28); this.carousel.bulbAnchors(this.pos, 100);
+      for (let i = 0; i < this.N; i++) {
+        const g = this.group[i];
+        if (first || g === 1 || g === 2) {
+          o.position.set(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2]); o.scale.setScalar(1); o.updateMatrix(); this.bulbs.setMatrixAt(i, o.matrix);
+        }
+        const p = lv[g];
+        const wave = 0.5 + 0.5 * Math.sin(t * 5 - i * 0.55);
+        const hue = g === 2 && n > 0.3 ? HUES[(i + Math.floor(t * 2)) % HUES.length] : g === 1 ? HUES[i % 2 ? 0 : 1] : HUES[0];
+        const on = p * (0.55 + 0.45 * wave) * (1 + n * 0.65);
+        const r = 0.22 * (1 - p) + hue[0] * on * 1.35, gg = 0.19 * (1 - p) + hue[1] * on * 1.35, b = 0.15 * (1 - p) + hue[2] * on * 1.35;
+        this.bulbs.setColorAt(i, this.col.setRGB(r, gg, b));
+        const hk = p * (0.24 + 0.62 * n) * (0.62 + 0.38 * wave);
+        this.hCol[i * 3] = hue[0] * hk; this.hCol[i * 3 + 1] = hue[1] * hk; this.hCol[i * 3 + 2] = hue[2] * hk;
+      }
       this.bulbs.instanceMatrix.needsUpdate = true; this.bulbs.instanceColor.needsUpdate = true;
       this.halo.geometry.attributes.position.needsUpdate = true; this.halo.geometry.attributes.color.needsUpdate = true;
     }

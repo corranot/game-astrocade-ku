@@ -1,0 +1,11 @@
+{
+  "tuning": {
+    "playerSpeed": 1,
+    "rivalSpeed": 1,
+    "rivals": 12,
+    "eventEvery": 30,
+    "aggression": 1,
+    "coinMul": 1
+  },
+  "persistent_storage_config": { "leaderboard": { "sort_ascending": false } }
+}

@@ -1,0 +1,72 @@
+import assert from 'node:assert';
+import { pickMissions, freshState, rollDay, addProgress, checkAchievements, parseState, mergeStates, missionById, syncLifetimeCoins, recordPark, observeCoinMilestone } from '../missions_logic.js';
+
+for (let d = 20000; d < 20050; d++) {
+  const l = pickMissions(d);
+  assert.equal(l.length, 3);
+  assert.equal(new Set(l.map((id) => missionById(id).kind)).size, 3, 'kinds differ');
+}
+assert.deepEqual(pickMissions(20766), pickMissions(20766), 'deterministic');
+assert.ok(!pickMissions(20766).some((id) => missionById(id).kind === 'big'), 'no unverified event-driven missions');
+const tally = freshState(20766);
+for (let i = 0; i < 9; i++) assert.equal(recordPark(tally), 0);
+assert.equal(recordPark(tally), 10);
+while (tally.parkedTotal < 24) recordPark(tally);
+assert.equal(recordPark(tally), 25);
+while (tally.parkedTotal < 49) recordPark(tally);
+assert.equal(recordPark(tally), 50);
+while (tally.parkedTotal < 99) recordPark(tally);
+assert.equal(recordPark(tally), 100);
+tally.chestCelebrated = true; tally.coinMilestone = 500;
+const rolledTally = rollDay(tally, 20767);
+assert.equal(rolledTally.parkedTotal, 100); assert.equal(rolledTally.coinMilestone, 500); assert.equal(rolledTally.chestCelebrated, false);
+const coinTally = freshState(20766);
+assert.equal(observeCoinMilestone(coinTally, 150, true), 0, 'legacy coins seed silently');
+assert.equal(coinTally.coinMilestone, 100);
+assert.equal(observeCoinMilestone(coinTally, 260), 250, 'new threshold crossing');
+assert.equal(observeCoinMilestone(coinTally, 260), 0, 'no duplicate threshold');
+const legacyExtra = { ...freshState(77) };
+delete legacyExtra.parkedTotal; delete legacyExtra.coinMilestone; delete legacyExtra.chestCelebrated;
+const migratedExtra = parseState(JSON.stringify(legacyExtra));
+assert.equal(migratedExtra.parkedTotal, 0); assert.equal(migratedExtra.coinMilestone, 0); assert.equal(migratedExtra.chestCelebrated, false);
+
+const st = freshState(100);
+const i = st.list.findIndex((id) => missionById(id).kind !== 'big');
+const m = missionById(st.list[i]);
+assert.deepEqual(addProgress(st, m.kind, m.goal - 1), []);
+assert.deepEqual(addProgress(st, m.kind, 5), [m.id]);
+assert.equal(st.prog[i], m.goal);
+assert.equal(st.streak, 1); assert.equal(st.done, 1);
+assert.deepEqual(addProgress(st, m.kind, 5), [], 'no double completion');
+assert.ok(checkAchievements(st).includes('first'));
+assert.deepEqual(checkAchievements(st), []);
+
+const next = rollDay(st, 101);
+assert.equal(next.streak, 1, 'streak kept for next day');
+assert.equal(next.prog.join(), '0,0,0');
+const k = missionById(next.list[0]); addProgress(next, k.kind, k.goal);
+assert.equal(next.streak, 2);
+assert.equal(rollDay(next, 105).streak, 0, 'gap resets streak');
+
+assert.equal(parseState('nope'), null);
+assert.deepEqual(parseState(JSON.stringify(st)), st);
+assert.equal(parseState(JSON.stringify({ ...st, list: ['unknown', 'pick20', 'earn200'] })), null, 'unknown mission rejected');
+assert.equal(parseState(JSON.stringify({ ...st, prog: [Infinity, 0, 0] })), null, 'invalid progress rejected');
+assert.equal(parseState(JSON.stringify({ ...st, ach: ['fake-achievement'] })), null, 'unknown badge rejected');
+const lifeState = freshState(99);
+let sample = syncLifetimeCoins(lifeState, 1200, -1);
+assert.equal(lifeState.coins, 1200, 'existing lifetime coin balance seeds achievements');
+assert.equal(sample.earned, 0, 'old coins are not counted as today\'s earnings');
+assert.ok(checkAchievements(lifeState).includes('coins1k'), 'lifetime achievements unlock from the seeded total');
+sample = syncLifetimeCoins(lifeState, 1250, sample.last);
+assert.equal(lifeState.coins, 1250); assert.equal(sample.earned, 50);
+sample = syncLifetimeCoins(lifeState, 1100, sample.last);
+assert.equal(lifeState.coins, 1250, 'lifetime counter cannot regress'); assert.equal(sample.earned, 0);
+const sess = freshState(100); sess.prog[i] = 3; sess.coachSeen = true;
+const merged = mergeStates(st, sess);
+assert.equal(merged.prog[i], m.goal); assert.equal(merged.claimed[i], 1);
+assert.equal(merged.coachSeen, true, 'dismissed guide merges into same-day save');
+assert.equal(rollDay(merged, 101).coachSeen, true, 'guide dismissal survives day rollover');
+const olderSave = freshState(99), newSession = freshState(100); newSession.coachSeen = true;
+assert.equal(mergeStates(olderSave, newSession).coachSeen, true, 'late older save cannot resurrect guide');
+console.log('missions_logic ok');

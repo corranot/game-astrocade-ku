@@ -1,5 +1,4 @@
-// PROTOTYPE - NOT FOR PRODUCTION
-// HoloPop Card Shop: every UI string in 8 languages (en, id, es, fr, ar, vi, hi, bn). Arabic flips the HUD to RTL.
+// Card Shop Simulator: every UI string in 8 languages (en, id, es, fr, ar, vi, hi, bn). Arabic flips the HUD to RTL.
 // Card names are proper names and stay as they are. t(key, vars) fills {n}-style slots.
 
 const KEYS = [
@@ -27,7 +26,6 @@ const KEYS = [
   'close', 'skip', 'levelup', 'unlocked', 'sold', 'tip', 'raise_up', 'raise_kept', 'swap_ok', 'swap_no', 'no_coins', 'welcome', 'new_card', 'rank_empty',
   'vip_week', 'r_pack', 'today', 'prism_put', 'prism_sure', 'cancel', 'r_flakes', 'tut_nice', 'tut_done',
   't_more', 'cl_again', 'cl_tip_elem', 'cl_tip_pow',
-  'g_drag_sell', 'drop_sell', 'drop_show',
 ];
 
 const T = {
@@ -50,9 +48,9 @@ const T = {
     'Prism Box', 'Ready in {t}', 'Open', 'Turns a card Mythic Gold overnight', 'Put a card in',
     'Shop Decor', 'Visitors tip more', 'Owned', 'Fairy Lamp', 'Cocoa Mug', 'Pink Register', 'Cloud Shelf',
     'Collector Power', 'Power',
-    'My shiny card', 'Look at my shiny card in HoloPop Card Shop!', 'Share',
+    'My shiny card', 'Look at my shiny card in Card Shop Simulator!', 'Share',
     'Fire', 'Water', 'Bolt', 'Star',
-    'Close', 'Skip', 'Shop Level {n}!', 'New series unlocked!', 'Sold!', 'Tip +{n}', 'Deal! +{n}', 'They keep their offer', 'New request!', 'Nothing else to swap', 'Need more coins', 'Welcome back!', 'New card!', 'No scores yet this week', 'Week {n}', '{s} pack', 'Today', 'Put in', '{c} stays inside for 12 h', 'Cancel', '{n} Starflakes', 'Nice!', 'You run the shop now!', 'More', 'Try again', 'Your {e} lane lost: put a {e} card there for +2 power.', 'Polish your cards: every shine tier adds power.', 'Drag the card up to the visitor', 'Drop to sell', 'Drop to show'],
+    'Close', 'Skip', 'Shop Level {n}!', 'New series unlocked!', 'Sold!', 'Tip +{n}', 'Deal! +{n}', 'They keep their offer', 'New request!', 'Nothing else to swap', 'Need more coins', 'Welcome back!', 'New card!', 'No scores yet this week', 'Week {n}', '{s} pack', 'Today', 'Put in', '{c} stays inside for 12 h', 'Cancel', '{n} Starflakes', 'Nice!', 'You run the shop now!', 'More', 'Try again', 'Your {e} lane lost: put a {e} card there for +2 power.', 'Polish your cards: every shine tier adds power.'],
   id: ['Main', 'Memuat', 'Lv',
     'Toko', 'Paket', 'Album', 'Poles',
     'VIP', 'Prisma', 'Dekor', 'Peringkat', 'Foto', 'Suara', 'Senyap',
@@ -72,9 +70,9 @@ const T = {
     'Kotak Prisma', 'Siap {t} lagi', 'Buka', 'Ubah kartu jadi Emas Mitos semalam', 'Masukkan kartu',
     'Dekor Toko', 'Pengunjung kasih tip lebih', 'Dimiliki', 'Lampu Peri', 'Cangkir Cokelat', 'Kasir Pink', 'Rak Awan',
     'Kekuatan Kolektor', 'Kekuatan',
-    'Kartu kilauku', 'Lihat kartu kilauku di HoloPop Card Shop!', 'Bagikan',
+    'Kartu kilauku', 'Lihat kartu kilauku di Card Shop Simulator!', 'Bagikan',
     'Api', 'Air', 'Petir', 'Bintang',
-    'Tutup', 'Lewati', 'Toko Level {n}!', 'Seri baru terbuka!', 'Terjual!', 'Tip +{n}', 'Deal! +{n}', 'Tawaran tetap', 'Permintaan baru!', 'Tidak ada kartu lain', 'Koin kurang', 'Selamat datang lagi!', 'Kartu baru!', 'Belum ada skor minggu ini', 'Minggu {n}', 'Pack {s}', 'Hari ini', 'Masukkan', '{c} di dalam selama 12 jam', 'Batal', '{n} Serpih Bintang', 'Mantap!', 'Kamu siap jaga toko!', 'Lainnya', 'Coba lagi', 'Jalur {e} kalah: taruh kartu {e} di sana untuk +2 kekuatan.', 'Poles kartumu: tiap tingkat kilau menambah kekuatan.', 'Seret kartu ke pengunjung', 'Lepas untuk jual', 'Lepas untuk pajang'],
+    'Tutup', 'Lewati', 'Toko Level {n}!', 'Seri baru terbuka!', 'Terjual!', 'Tip +{n}', 'Deal! +{n}', 'Tawaran tetap', 'Permintaan baru!', 'Tidak ada kartu lain', 'Koin kurang', 'Selamat datang lagi!', 'Kartu baru!', 'Belum ada skor minggu ini', 'Minggu {n}', 'Pack {s}', 'Hari ini', 'Masukkan', '{c} di dalam selama 12 jam', 'Batal', '{n} Serpih Bintang', 'Mantap!', 'Kamu siap jaga toko!', 'Lainnya', 'Coba lagi', 'Jalur {e} kalah: taruh kartu {e} di sana untuk +2 kekuatan.', 'Poles kartumu: tiap tingkat kilau menambah kekuatan.'],
   es: ['Jugar', 'Cargando', 'Nv',
     'Tienda', 'Sobres', 'Álbum', 'Pulir',
     'VIP', 'Prisma', 'Decor', 'Ranking', 'Foto', 'Sonido', 'Silencio',
@@ -94,9 +92,9 @@ const T = {
     'Caja prisma', 'Lista en {t}', 'Abrir', 'Vuelve una carta oro mítico en una noche', 'Mete una carta',
     'Decoración', 'Los clientes dan más propina', 'Tuyo', 'Lámpara hada', 'Taza de cacao', 'Caja rosa', 'Estante nube',
     'Poder coleccionista', 'Poder',
-    'Mi carta brillante', '¡Mira mi carta brillante en HoloPop Card Shop!', 'Compartir',
+    'Mi carta brillante', '¡Mira mi carta brillante en Card Shop Simulator!', 'Compartir',
     'Fuego', 'Agua', 'Rayo', 'Estrella',
-    'Cerrar', 'Saltar', '¡Tienda nivel {n}!', '¡Nueva serie!', '¡Vendida!', 'Propina +{n}', '¡Trato! +{n}', 'Mantiene su oferta', '¡Nuevo pedido!', 'No hay otra carta', 'Faltan monedas', '¡Hola de nuevo!', '¡Carta nueva!', 'Aún no hay puntos esta semana', 'Semana {n}', 'Sobre {s}', 'Hoy', 'Meter', '{c} se queda 12 h dentro', 'Cancelar', '{n} chispas estelares', '¡Genial!', '¡Ya llevas la tienda!', 'Más', 'Reintentar', 'Perdiste el carril {e}: pon allí una carta {e} para +2 de poder.', 'Pule tus cartas: cada nivel de brillo suma poder.', 'Arrastra la carta al cliente', 'Suelta para vender', 'Suelta para exhibir'],
+    'Cerrar', 'Saltar', '¡Tienda nivel {n}!', '¡Nueva serie!', '¡Vendida!', 'Propina +{n}', '¡Trato! +{n}', 'Mantiene su oferta', '¡Nuevo pedido!', 'No hay otra carta', 'Faltan monedas', '¡Hola de nuevo!', '¡Carta nueva!', 'Aún no hay puntos esta semana', 'Semana {n}', 'Sobre {s}', 'Hoy', 'Meter', '{c} se queda 12 h dentro', 'Cancelar', '{n} chispas estelares', '¡Genial!', '¡Ya llevas la tienda!', 'Más', 'Reintentar', 'Perdiste el carril {e}: pon allí una carta {e} para +2 de poder.', 'Pule tus cartas: cada nivel de brillo suma poder.'],
   fr: ['Jouer', 'Chargement', 'Nv',
     'Boutique', 'Paquets', 'Album', 'Polir',
     'VIP', 'Prisme', 'Déco', 'Scores', 'Photo', 'Son', 'Muet',
@@ -116,9 +114,9 @@ const T = {
     'Boîte prisme', 'Prête dans {t}', 'Ouvrir', 'Rend une carte or mythique en une nuit', 'Mets une carte',
     'Déco du shop', 'Les clients donnent plus', 'À toi', 'Lampe féerique', 'Tasse de cacao', 'Caisse rose', 'Étagère nuage',
     'Puissance collection', 'Puissance',
-    'Ma carte brillante', 'Regarde ma carte brillante dans HoloPop Card Shop !', 'Partager',
+    'Ma carte brillante', 'Regarde ma carte brillante dans Card Shop Simulator !', 'Partager',
     'Feu', 'Eau', 'Éclair', 'Étoile',
-    'Fermer', 'Passer', 'Boutique niveau {n} !', 'Nouvelle série !', 'Vendue !', 'Pourboire +{n}', 'Marché ! +{n}', 'Il garde son offre', 'Nouvelle demande !', 'Rien à échanger', 'Pas assez de pièces', 'Bon retour !', 'Nouvelle carte !', 'Pas encore de scores', 'Semaine {n}', 'Paquet {s}', 'Aujourd’hui', 'Mettre', '{c} reste 12 h dedans', 'Annuler', '{n} paillettes d’étoile', 'Super !', 'La boutique est à toi !', 'Plus', 'Réessayer', 'Couloir {e} perdu : mets-y une carte {e} pour +2 de puissance.', 'Polis tes cartes : chaque niveau d\'éclat ajoute de la puissance.', 'Glisse la carte vers le client', 'Lâche pour vendre', 'Lâche pour exposer'],
+    'Fermer', 'Passer', 'Boutique niveau {n} !', 'Nouvelle série !', 'Vendue !', 'Pourboire +{n}', 'Marché ! +{n}', 'Il garde son offre', 'Nouvelle demande !', 'Rien à échanger', 'Pas assez de pièces', 'Bon retour !', 'Nouvelle carte !', 'Pas encore de scores', 'Semaine {n}', 'Paquet {s}', 'Aujourd’hui', 'Mettre', '{c} reste 12 h dedans', 'Annuler', '{n} paillettes d’étoile', 'Super !', 'La boutique est à toi !', 'Plus', 'Réessayer', 'Couloir {e} perdu : mets-y une carte {e} pour +2 de puissance.', 'Polis tes cartes : chaque niveau d\'éclat ajoute de la puissance.'],
   ar: ['العب', 'جارٍ التحميل', 'م',
     'المتجر', 'الحزم', 'الألبوم', 'التلميع',
     'VIP', 'المنشور', 'الزينة', 'الترتيب', 'صورة', 'الصوت', 'صامت',
@@ -138,9 +136,9 @@ const T = {
     'صندوق المنشور', 'جاهز بعد {t}', 'افتح', 'يجعل البطاقة ذهبية أسطورية في ليلة', 'ضع بطاقة',
     'زينة المتجر', 'الزوار يعطون بقشيشًا أكثر', 'تملكها', 'مصباح الجنية', 'كوب كاكاو', 'صندوق وردي', 'رف السحابة',
     'قوة الجامع', 'القوة',
-    'بطاقتي اللامعة', 'شاهد بطاقتي اللامعة في HoloPop Card Shop!', 'مشاركة',
+    'بطاقتي اللامعة', 'شاهد بطاقتي اللامعة في Card Shop Simulator!', 'مشاركة',
     'نار', 'ماء', 'برق', 'نجمة',
-    'إغلاق', 'تخطَّ', 'المتجر مستوى {n}!', 'سلسلة جديدة!', 'بيعت!', 'بقشيش +{n}', 'اتفقنا! +{n}', 'يبقى عرضه كما هو', 'طلب جديد!', 'لا توجد بطاقة أخرى', 'العملات لا تكفي', 'أهلًا بعودتك!', 'بطاقة جديدة!', 'لا نتائج بعد هذا الأسبوع', 'الأسبوع {n}', 'حزمة {s}', 'اليوم', 'ضعها', '{c} تبقى 12 ساعة في الداخل', 'إلغاء', '{n} رقائق نجمية', 'رائع!', 'أصبح المتجر لك!', 'المزيد', 'حاول مجددًا', 'خسرت مسار {e}: ضع بطاقة {e} هناك لتحصل على +2 قوة.', 'لمّع بطاقاتك: كل مستوى لمعان يزيد القوة.', 'اسحب البطاقة إلى الزبون', 'أفلت للبيع', 'أفلت للعرض'],
+    'إغلاق', 'تخطَّ', 'المتجر مستوى {n}!', 'سلسلة جديدة!', 'بيعت!', 'بقشيش +{n}', 'اتفقنا! +{n}', 'يبقى عرضه كما هو', 'طلب جديد!', 'لا توجد بطاقة أخرى', 'العملات لا تكفي', 'أهلًا بعودتك!', 'بطاقة جديدة!', 'لا نتائج بعد هذا الأسبوع', 'الأسبوع {n}', 'حزمة {s}', 'اليوم', 'ضعها', '{c} تبقى 12 ساعة في الداخل', 'إلغاء', '{n} رقائق نجمية', 'رائع!', 'أصبح المتجر لك!', 'المزيد', 'حاول مجددًا', 'خسرت مسار {e}: ضع بطاقة {e} هناك لتحصل على +2 قوة.', 'لمّع بطاقاتك: كل مستوى لمعان يزيد القوة.'],
   vi: ['Chơi', 'Đang tải', 'Cấp',
     'Cửa hàng', 'Gói thẻ', 'Album', 'Đánh bóng',
     'VIP', 'Lăng kính', 'Trang trí', 'Xếp hạng', 'Ảnh', 'Âm thanh', 'Tắt tiếng',
@@ -160,9 +158,9 @@ const T = {
     'Hộp lăng kính', 'Xong sau {t}', 'Mở', 'Biến thẻ thành vàng huyền thoại qua đêm', 'Bỏ thẻ vào',
     'Trang trí', 'Khách boa nhiều hơn', 'Đã có', 'Đèn tiên', 'Cốc ca cao', 'Máy tính tiền hồng', 'Kệ mây',
     'Sức mạnh sưu tầm', 'Sức mạnh',
-    'Thẻ lấp lánh của mình', 'Xem thẻ lấp lánh của mình trong HoloPop Card Shop!', 'Chia sẻ',
+    'Thẻ lấp lánh của mình', 'Xem thẻ lấp lánh của mình trong Card Shop Simulator!', 'Chia sẻ',
     'Lửa', 'Nước', 'Sấm', 'Sao',
-    'Đóng', 'Bỏ qua', 'Cửa hàng cấp {n}!', 'Mở bộ thẻ mới!', 'Đã bán!', 'Tiền boa +{n}', 'Chốt! +{n}', 'Khách giữ giá cũ', 'Yêu cầu mới!', 'Không còn thẻ để đổi', 'Không đủ xu', 'Chào mừng trở lại!', 'Thẻ mới!', 'Tuần này chưa có điểm', 'Tuần {n}', 'Gói {s}', 'Hôm nay', 'Cho vào', '{c} ở trong 12 giờ', 'Hủy', '{n} vảy sao', 'Tuyệt!', 'Giờ bạn là chủ tiệm!', 'Thêm', 'Thử lại', 'Thua làn {e}: đặt thẻ {e} vào đó để được +2 sức mạnh.', 'Đánh bóng thẻ: mỗi bậc sáng tăng sức mạnh.', 'Kéo thẻ lên cho khách', 'Thả để bán', 'Thả để trưng'],
+    'Đóng', 'Bỏ qua', 'Cửa hàng cấp {n}!', 'Mở bộ thẻ mới!', 'Đã bán!', 'Tiền boa +{n}', 'Chốt! +{n}', 'Khách giữ giá cũ', 'Yêu cầu mới!', 'Không còn thẻ để đổi', 'Không đủ xu', 'Chào mừng trở lại!', 'Thẻ mới!', 'Tuần này chưa có điểm', 'Tuần {n}', 'Gói {s}', 'Hôm nay', 'Cho vào', '{c} ở trong 12 giờ', 'Hủy', '{n} vảy sao', 'Tuyệt!', 'Giờ bạn là chủ tiệm!', 'Thêm', 'Thử lại', 'Thua làn {e}: đặt thẻ {e} vào đó để được +2 sức mạnh.', 'Đánh bóng thẻ: mỗi bậc sáng tăng sức mạnh.'],
   hi: ['खेलें', 'लोड हो रहा', 'स्तर',
     'दुकान', 'पैक', 'एल्बम', 'चमकाएँ',
     'VIP', 'प्रिज़्म', 'सजावट', 'रैंक', 'फ़ोटो', 'आवाज़', 'म्यूट',
@@ -182,9 +180,9 @@ const T = {
     'प्रिज़्म बॉक्स', '{t} में तैयार', 'खोलें', 'रात भर में कार्ड मिथिक गोल्ड', 'कार्ड रखें',
     'दुकान सजावट', 'ग्राहक ज़्यादा टिप देते हैं', 'आपका', 'परी लैंप', 'कोको मग', 'गुलाबी कैश बॉक्स', 'बादल शेल्फ़',
     'संग्रह शक्ति', 'शक्ति',
-    'मेरा चमकीला कार्ड', 'HoloPop Card Shop में मेरा चमकीला कार्ड देखें!', 'शेयर',
+    'मेरा चमकीला कार्ड', 'Card Shop Simulator में मेरा चमकीला कार्ड देखें!', 'शेयर',
     'आग', 'पानी', 'बिजली', 'तारा',
-    'बंद करें', 'छोड़ें', 'दुकान स्तर {n}!', 'नई सीरीज़ खुली!', 'बिक गया!', 'टिप +{n}', 'सौदा! +{n}', 'वे अपनी कीमत रखते हैं', 'नई माँग!', 'बदलने को और नहीं', 'सिक्के कम हैं', 'फिर से स्वागत!', 'नया कार्ड!', 'इस हफ़्ते अभी कोई स्कोर नहीं', 'हफ़्ता {n}', '{s} पैक', 'आज', 'रखें', '{c} 12 घंटे अंदर रहेगा', 'रद्द करें', '{n} तारा-चमक', 'बढ़िया!', 'अब दुकान आपकी है!', 'और', 'फिर कोशिश', '{e} लेन हारी: वहाँ {e} कार्ड रखो, +2 ताकत मिलेगी।', 'कार्ड चमकाओ: हर चमक स्तर ताकत बढ़ाता है।', 'कार्ड को ग्राहक तक खींचें', 'बेचने को छोड़ें', 'दिखाने को छोड़ें'],
+    'बंद करें', 'छोड़ें', 'दुकान स्तर {n}!', 'नई सीरीज़ खुली!', 'बिक गया!', 'टिप +{n}', 'सौदा! +{n}', 'वे अपनी कीमत रखते हैं', 'नई माँग!', 'बदलने को और नहीं', 'सिक्के कम हैं', 'फिर से स्वागत!', 'नया कार्ड!', 'इस हफ़्ते अभी कोई स्कोर नहीं', 'हफ़्ता {n}', '{s} पैक', 'आज', 'रखें', '{c} 12 घंटे अंदर रहेगा', 'रद्द करें', '{n} तारा-चमक', 'बढ़िया!', 'अब दुकान आपकी है!', 'और', 'फिर कोशिश', '{e} लेन हारी: वहाँ {e} कार्ड रखो, +2 ताकत मिलेगी।', 'कार्ड चमकाओ: हर चमक स्तर ताकत बढ़ाता है।'],
   bn: ['খেলুন', 'লোড হচ্ছে', 'স্তর',
     'দোকান', 'প্যাক', 'অ্যালবাম', 'পালিশ',
     'VIP', 'প্রিজম', 'সাজ', 'র‍্যাঙ্ক', 'ছবি', 'শব্দ', 'নীরব',
@@ -204,9 +202,9 @@ const T = {
     'প্রিজম বাক্স', '{t} পরে তৈরি', 'খুলুন', 'এক রাতে কার্ড মিথিক সোনা', 'কার্ড রাখুন',
     'দোকান সাজ', 'অতিথিরা বেশি টিপ দেয়', 'আপনার', 'পরী বাতি', 'কোকো মগ', 'গোলাপি ক্যাশ বাক্স', 'মেঘ তাক',
     'সংগ্রহ শক্তি', 'শক্তি',
-    'আমার ঝলমলে কার্ড', 'HoloPop Card Shop-এ আমার ঝলমলে কার্ড দেখুন!', 'শেয়ার',
+    'আমার ঝলমলে কার্ড', 'Card Shop Simulator-এ আমার ঝলমলে কার্ড দেখুন!', 'শেয়ার',
     'আগুন', 'জল', 'বিদ্যুৎ', 'তারা',
-    'বন্ধ', 'এড়িয়ে যান', 'দোকান স্তর {n}!', 'নতুন সিরিজ খুলেছে!', 'বিক্রি হলো!', 'টিপ +{n}', 'রাজি! +{n}', 'তারা দাম রাখছে', 'নতুন চাওয়া!', 'বদলানোর কিছু নেই', 'কয়েন কম', 'আবার স্বাগতম!', 'নতুন কার্ড!', 'এই সপ্তাহে এখনো স্কোর নেই', 'সপ্তাহ {n}', '{s} প্যাক', 'আজ', 'রাখুন', '{c} ১২ ঘণ্টা ভেতরে থাকবে', 'বাতিল', '{n} তারা-ঝিলিক', 'দারুণ!', 'এখন দোকান আপনার!', 'আরও', 'আবার চেষ্টা', '{e} লেনে হেরেছ: সেখানে {e} কার্ড রাখো, +2 শক্তি পাবে।', 'কার্ড পালিশ করো: প্রতিটি ঝলক স্তরে শক্তি বাড়ে।', 'কার্ডটি ক্রেতার দিকে টানো', 'বিক্রি করতে ছাড়ো', 'সাজাতে ছাড়ো'],
+    'বন্ধ', 'এড়িয়ে যান', 'দোকান স্তর {n}!', 'নতুন সিরিজ খুলেছে!', 'বিক্রি হলো!', 'টিপ +{n}', 'রাজি! +{n}', 'তারা দাম রাখছে', 'নতুন চাওয়া!', 'বদলানোর কিছু নেই', 'কয়েন কম', 'আবার স্বাগতম!', 'নতুন কার্ড!', 'এই সপ্তাহে এখনো স্কোর নেই', 'সপ্তাহ {n}', '{s} প্যাক', 'আজ', 'রাখুন', '{c} ১২ ঘণ্টা ভেতরে থাকবে', 'বাতিল', '{n} তারা-ঝিলিক', 'দারুণ!', 'এখন দোকান আপনার!', 'আরও', 'আবার চেষ্টা', '{e} লেনে হেরেছ: সেখানে {e} কার্ড রাখো, +2 শক্তি পাবে।', 'কার্ড পালিশ করো: প্রতিটি ঝলক স্তরে শক্তি বাড়ে।'],
 };
 
 export const LANGS = Object.keys(T);
