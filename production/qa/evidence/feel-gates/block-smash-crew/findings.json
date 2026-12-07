@@ -1,0 +1,32 @@
+{
+ "game": "block-smash-crew",
+ "gate": "findings",
+ "commit": "6a4dc09c+dirty",
+ "at": "2026-12-07T22:59:56.940Z",
+ "startTaps": 1,
+ "fail": [],
+ "warn": [
+  "hud: opaque HUD covers 22% of the play screen (> 22%)"
+ ],
+ "na": [
+  "framed, idle, coast: no plan.hero",
+  "herodraw: no plan.heroMesh",
+  "groundband: no plan.ground"
+ ],
+ "groundLumaStdev": 59.4,
+ "hudCover": 0.224,
+ "sandbox": {
+  "tiers": [
+   {
+    "name": "boot",
+    "frames": 24,
+    "err": null
+   }
+  ],
+  "errs": [],
+  "crossOrigin": true
+ },
+ "errors": [],
+ "verdict": "PASS",
+ "why": []
+}

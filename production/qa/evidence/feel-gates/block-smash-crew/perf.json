@@ -1,10 +1,26 @@
 {
  "game": "block-smash-crew",
  "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
  "budget": {
-  "p50": 10,
-  "p95": 16.7,
-  "dprMax": 2
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
  },
  "realDeviceFps": "NOT ASSESSED",
  "code": {
@@ -25,16 +41,57 @@
   "shadows": true,
   "buf": 101088
  },
- "frames": 425,
+ "frames": 230,
  "mainThreadMs": {
-  "p50": 7.5,
-  "p95": 13.2,
-  "max": 25.3
+  "p50": 19.1,
+  "p95": 35.8,
+  "max": 59.7
  },
- "longTasks": 2,
- "softwareGlFps": 35,
+ "longTasks": 99,
+ "softwareGlFps": 18.8,
+ "hitches": 0,
+ "gpu": {
+  "callsP95": 320,
+  "trisP95": 15302,
+  "bufEnd": 101088
+ },
  "runtimeDowngradeSeen": false,
- "verdict": "PASS",
- "why": [],
- "errors": []
+ "glErrors": [],
+ "verdict": "FAIL",
+ "why": [
+  "potato main thread p50 19.1 ms > 16.7",
+  "potato main thread p95 35.8 ms > 25",
+  "draw calls p95 320 > 150",
+  "potato cold load: interactive at 11450 ms > 5000"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 0,
+   "p50": 11,
+   "p95": 18.5,
+   "max": 30.9
+  },
+  "after": {
+   "hitches": 0,
+   "p50": 10.8,
+   "p95": 18.8,
+   "max": 24
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 1.38
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 2079,
+  "firstFrameMs": 2079,
+  "ttiMs": 2694
+ },
+ "load": {
+  "kB": 346,
+  "titleMs": 720,
+  "firstFrameMs": 3464,
+  "ttiMs": 11450
+ },
+ "verdictRaw": "FAIL"
 }
