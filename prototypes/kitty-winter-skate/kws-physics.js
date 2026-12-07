@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Arcade skate physics: fixed 1/60 s steps, analytic ground sampler (no raycasts), magnetic rails, trick catalog,
 // combo and forgiving bail. Pure logic with no THREE, so Node tests run it directly. Zero allocations per tick.
 

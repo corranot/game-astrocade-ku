@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Dish Stack Frenzy progression: save schema, 4 kitchens, 5 upgrades, 12 dish sets, the Daily Rinse Vault (YYYYMMDD,
 // rollback-safe, 7-day streak, 5-minute 2x Golden Rinse), 3 daily bounties and the Monday 00:00 UTC weekly score.
 // Pure functions over a plain state object (no THREE, no DOM): unit-tested in Node.

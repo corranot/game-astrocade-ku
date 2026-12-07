@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Pooled instanced effects (no allocation per frame): snow spray, rail sparks, trick stars and confetti, frost
 // shockwave rings, falling snow and the hero-to-goal ground chevrons.
 
@@ -141,9 +140,10 @@ export class VFX {
     this.chev.instanceMatrix.needsUpdate = true;
   }
 
-  /** Effect budget per tier: low = no glints, 20 flakes moved every 2nd frame; med = 6x6 glints every 3rd frame, 54 flakes. */
-  setTier(q) {
-    this.tier = q; this.glintG = q === 'low' ? 0 : q === 'med' ? 6 : 10; this.glintEvery = q === 'high' ? 1 : 3; this.flakeEvery = q === 'low' ? 2 : 1;
+  /** Effect budget per tier: low = no glints, 20 flakes moved every 2nd frame; med (liteSnow) = 6x6 glints every 3rd frame, 54 flakes.
+   * When allowGlints is false (full snow shader already draws per-pixel glints), CPU glint points stay off to avoid double work. */
+  setTier(q, allowGlints = q === 'med') {
+    this.tier = q; this.glintG = !allowGlints || q === 'low' ? 0 : q === 'med' ? 6 : 10; this.glintEvery = q === 'high' ? 1 : 3; this.flakeEvery = q === 'low' ? 2 : 1;
     this.glints.visible = this.glintG > 0; this.glints.geometry.setDrawRange(0, this.glintG * this.glintG);
     this.flakes.count = Math.min(this.flakeData.length, q === 'low' ? 20 : this.flakeData.length);
   }
@@ -195,6 +195,17 @@ export class VFX {
 
   dispose() {
     for (const p of [this.snow, this.sparks, this.confetti]) p.dispose();
-    for (const im of [this.rings.mesh, this.flakes, this.chev, this.tracks]) { this.scene.remove(im); im.geometry.dispose(); im.material.dispose(); }
+    if (this.glints) {
+      this.scene.remove(this.glints);
+      this.glints.geometry.dispose();
+      if (this.glints.material.map) this.glints.material.map.dispose();
+      this.glints.material.dispose();
+    }
+    for (const im of [this.rings.mesh, this.flakes, this.chev, this.tracks]) {
+      this.scene.remove(im);
+      im.geometry.dispose();
+      im.material.dispose();
+      if (im.dispose) im.dispose();
+    }
   }
 }

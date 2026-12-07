@@ -1444,6 +1444,8 @@ class UIManager {
   }
   /** Floating "+N" at a world point. */
   float(x, y, z, html) {
+    // one pop at a time: a newer pop retires the older one so numbers never stack on each other
+    for (const o of this.floats) if (o.t > 0) { o.t = 0; o.el.style.opacity = '0'; }
     const f = this.floats[this.fi]; this.fi = (this.fi + 1) % this.floats.length;
     f.el.innerHTML = html; f.t = 1; f.x = x; f.y = y; f.z = z;
   }

@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 // Locally baked procedural textures (no downloads): cobble + bump, grime, carnival stripe, wood + bump, rust steel,
 // star tile, marquee glow, water drop, sunset sky, and a PMREM sunset environment map. Called after THREE is ready.
 
