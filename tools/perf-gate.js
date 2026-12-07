@@ -27,7 +27,8 @@ const { execFileSync } = require('child_process'); const { chromium } = require(
 const { open, startFlow, outDir, HOST, loadPlan } = require('./gates/common');
 const POTATO = { name: 'potato', cpu: 10, dpr: 2, net: { latency: 150, down: 1.6e6, up: 750e3 } };
 const B = { p50: 16.7, p95: 25, hitchMs: 100, calls: 150, tris: 200000, buf: Math.round(360 * 780 * 1.5 * 1.5), dprMax: 2, titleMs: 2000, ttiMs: 5000 };
-const STATE = () => { const r = window.__gates.renderer; if (!r) return null; const c = r.getContext && r.getContext(); return { firstPr: window.__gates.firstPr, pr: r.getPixelRatio(), shadows: !!(r.shadowMap && r.shadowMap.enabled), buf: c ? c.drawingBufferWidth * c.drawingBufferHeight : 0 }; };
+const STATE = () => { const r = window.__gates.renderer, c2 = window.__gates.c2d; if (!r && c2) return { firstPr: window.__gates.firstPr, pr: +(c2.width / c2.clientWidth).toFixed(2), shadows: false, buf: c2.width * c2.height }; // a 2D canvas game: its backing store is the buffer
+  if (!r) return null; const c = r.getContext && r.getContext(); return { firstPr: window.__gates.firstPr, pr: r.getPixelRatio(), shadows: !!(r.shadowMap && r.shadowMap.enabled), buf: c ? c.drawingBufferWidth * c.drawingBufferHeight : 0 }; };
 // WebGL work per frame, counted at the draw calls (same counting as tools/astrocade-bundle-test.js)
 const GL_INIT = `window.__gl = { calls: 0, tris: 0, frames: [] };
 for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) if (C) for (const [m, ci, ii] of [['drawArrays', 2, -1], ['drawElements', 1, -1], ['drawArraysInstanced', 2, 3], ['drawElementsInstanced', 1, 4]]) {

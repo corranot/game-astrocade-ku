@@ -29,58 +29,66 @@
   "dprCap": false,
   "adaptive": true
  },
- "before": null,
- "after": null,
- "frames": 255,
- "mainThreadMs": {
-  "p50": 3.9,
-  "p95": 7.8,
-  "max": 9.4
+ "before": {
+  "firstPr": 2,
+  "pr": 2,
+  "shadows": false,
+  "buf": 921600
  },
- "longTasks": 67,
- "softwareGlFps": 21.2,
+ "after": {
+  "firstPr": 2,
+  "pr": 2,
+  "shadows": false,
+  "buf": 921600
+ },
+ "frames": 323,
+ "mainThreadMs": {
+  "p50": 3.3,
+  "p95": 8.5,
+  "max": 13.2
+ },
+ "longTasks": 20,
+ "softwareGlFps": 26.9,
  "hitches": 0,
  "gpu": {
   "callsP95": 0,
   "trisP95": 0,
-  "bufEnd": 0
+  "bufEnd": 921600
  },
  "runtimeDowngradeSeen": false,
  "glErrors": [],
  "verdict": "FAIL",
  "why": [
-  "potato cold load: interactive at null ms > 5000"
+  "drawing buffer 921600 px at the end > 631800 (DPR 1.5 at 360x780)"
  ],
- "errors": [
-  "no perspective render seen"
- ],
+ "errors": [],
  "reference": {
   "before": {
-   "hitches": 0,
-   "p50": 10.1,
-   "p95": 20.8,
-   "max": 25.7
+   "hitches": 1,
+   "p50": 12.2,
+   "p95": 22.6,
+   "max": 28.5
   },
   "after": {
-   "hitches": 0,
-   "p50": 11.6,
-   "p95": 19.8,
-   "max": 29.3
+   "hitches": 6,
+   "p50": 12.4,
+   "p95": 21.1,
+   "max": 46.4
   },
   "healthyP50": 8,
-  "hostSlowdown": 1.45
+  "hostSlowdown": 1.55
  },
  "loadReference": {
   "kB": 190,
-  "titleMs": 2085,
-  "firstFrameMs": 2085,
-  "ttiMs": 3476
+  "titleMs": 2220,
+  "firstFrameMs": 2220,
+  "ttiMs": 3905
  },
  "load": {
   "kB": 74,
-  "titleMs": 1140,
-  "firstFrameMs": null,
-  "ttiMs": null
+  "titleMs": 803,
+  "firstFrameMs": 803,
+  "ttiMs": 1139
  },
- "verdictRaw": "PASS"
+ "verdictRaw": "FAIL"
 }

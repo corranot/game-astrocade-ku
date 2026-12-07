@@ -1,38 +1,30 @@
 {
  "game": "draw-it-alive",
  "gate": "findings",
- "commit": "4c1d321+dirty",
- "at": "2026-12-07T15:54:30.687Z",
+ "commit": "58f6205+dirty",
+ "at": "2026-12-07T16:59:15.276Z",
  "startTaps": 0,
- "fail": [
-  "boot: no perspective render seen (the game did not boot; any other gate run on this build is void)",
-  "sandbox: 1 problem(s) in the host's cross-origin frame: no first render inside the host frame"
- ],
+ "fail": [],
  "warn": [],
  "na": [
   "framed, idle, coast: no plan.hero",
   "herodraw: no plan.heroMesh",
   "groundband: no plan.ground"
  ],
- "groundLumaStdev": 18.5,
+ "groundLumaStdev": 18.6,
  "hudCover": 0,
  "sandbox": {
   "tiers": [
    {
     "name": "boot",
-    "frames": 44,
+    "frames": 45,
     "err": null
    }
   ],
-  "errs": [
-   "no first render inside the host frame"
-  ],
+  "errs": [],
   "crossOrigin": true
  },
  "errors": [],
- "verdict": "FAIL",
- "why": [
-  "boot: no perspective render seen (the game did not boot; any other gate run on this build is void)",
-  "sandbox: 1 problem(s) in the host's cross-origin frame: no first render inside the host frame"
- ]
+ "verdict": "PASS",
+ "why": []
 }

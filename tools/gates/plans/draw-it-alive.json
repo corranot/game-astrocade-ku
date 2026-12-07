@@ -1,0 +1,6 @@
+{
+ "query": "?local",
+ "bootMs": 3000,
+ "start": [],
+ "notes": "2D canvas game (no three.js): the harness sees its render through the 2d-context hook (window.__gates.c2d). ?local exposes window.__game for the guidance plan. No joystick, no DOM panels (canvas UI: panel and ghost are NOT ASSESSED by design and covered by the game's touch-check.js)."
+}

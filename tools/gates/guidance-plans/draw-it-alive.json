@@ -1,0 +1,11 @@
+{
+ "query": "?local",
+ "start": [],
+ "goalText": "(() => { const g = window.__game; if (!g || g.view !== 'play' || g.S.won >= 0) return ''; const k = 'L' + (g.S.i % g.LEVELS.length + 1) + (g.S.k ? 'b' : ''); return g.T(k); })()",
+ "hint": "(() => { const g = window.__game; if (!g || g.S.pen || g.S.won >= 0) return false; const easy = g.S.i % g.LEVELS.length < g.cfg.easyLevels; return g.S.idle > (easy ? g.cfg.ghostIdleEasy : g.cfg.ghostIdle); })()",
+ "drag": "(() => { const g = window.__game, r = document.getElementById('game').getBoundingClientRect(), t = g.target; return t.filter((_, i) => i % 2 === 0).concat([t[t.length - 1]]).map(([x, y]) => [r.left + x / 720 * r.width, r.top + y / 1280 * r.height]); })()",
+ "noFail": true,
+ "notes": "The goal line is the command banner drawn on the canvas (e.g. 'Draw the bridge!'); the stuck hint is the ghost hand that traces the missing part once the player idles past cfg.ghostIdle. The real action is drawing the part along its outline. No-fail game: a wrong line fades and the hand shows the way again. hintAnimated reads the ghost hand's phase along the outline (the hand's position is upTo(target, phase)). afterStart opens picture 2 (a player past the first picture, where the hand no longer shows on its own), so the hint is measured as a stuck detector, not as the first-picture demo.",
+ "hintAnimated": "(() => { const g = window.__game; return +(g.S.t % g.cfg.ghostFingerSeconds).toFixed(2); })()",
+ "afterStart": "window.__game.newLevel(1)"
+}

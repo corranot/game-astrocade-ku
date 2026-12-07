@@ -92,16 +92,32 @@
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 35
+   "secs": 48,
+   "at": "2026-12-07T17:06:28.800Z",
+   "commit": "58f6205"
+  },
+  "findings": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 50,
+   "at": "2026-12-07T17:03:19.242Z",
+   "commit": "58f6205"
+  },
+  "guidance": {
+   "verdict": "PASS",
+   "why": "",
+   "secs": 41,
+   "at": "2026-12-07T17:04:48.817Z",
+   "commit": "58f6205"
   }
  },
  "reel-and-hatch": {
   "guidance": {
    "verdict": "PASS",
    "why": "",
-   "secs": 60,
-   "at": "2026-12-04T11:44:02.547Z",
-   "commit": "28ab9c3"
+   "secs": 61,
+   "at": "2026-12-07T17:05:41.204Z",
+   "commit": "58f6205"
   },
   "joystick": {
    "verdict": "PASS",
@@ -127,16 +143,16 @@
   "ftue": {
    "verdict": "PASS",
    "why": "",
-   "secs": 48,
-   "at": "2026-12-04T11:42:19.139Z",
-   "commit": "28ab9c3"
+   "secs": 47,
+   "at": "2026-12-07T17:07:09.908Z",
+   "commit": "58f6205"
   },
   "findings": {
    "verdict": "PASS",
    "why": "",
-   "secs": 43,
-   "at": "2026-12-04T11:43:02.042Z",
-   "commit": "28ab9c3"
+   "secs": 65,
+   "at": "2026-12-07T17:04:07.737Z",
+   "commit": "58f6205"
   }
  },
  "kitty-winter-skate": {
@@ -158,22 +174,22 @@
    "verdict": "PASS",
    "why": "",
    "secs": 42,
-   "at": "2026-12-05T02:29:15.571Z",
-   "commit": "9b8a1d1"
+   "at": "2026-12-07T17:06:22.797Z",
+   "commit": "58f6205"
   },
   "findings": {
    "verdict": "PASS",
    "why": "",
-   "secs": 31,
-   "at": "2026-12-05T02:38:37.047Z",
-   "commit": "9b8a1d1"
+   "secs": 34,
+   "at": "2026-12-07T17:03:03.226Z",
+   "commit": "58f6205"
   },
   "guidance": {
    "verdict": "PASS",
    "why": "",
    "secs": 32,
-   "at": "2026-12-05T02:29:47.553Z",
-   "commit": "9b8a1d1"
+   "at": "2026-12-07T17:04:39.946Z",
+   "commit": "58f6205"
   },
   "ghost": {
    "verdict": "PASS",
@@ -204,10 +220,10 @@
   },
   "perf": {
    "verdict": "FAIL",
-   "why": "potato cold load: interactive at null ms > 5000",
-   "secs": 177,
-   "at": "2026-12-07T15:49:48.168Z",
-   "commit": "4c1d321"
+   "why": "drawing buffer 921600 px at the end > 631800 (DPR 1.5 at 360x780)",
+   "secs": 61,
+   "at": "2026-12-07T17:02:17.604Z",
+   "commit": "58f6205"
   },
   "panel": {
    "verdict": "NOT ASSESSED",
@@ -224,18 +240,18 @@
    "commit": "4c1d321"
   },
   "findings": {
-   "verdict": "FAIL",
-   "why": "boot: no perspective render seen (the game did not boot; any other gate run on this build is void); sandbox: 1 problem(s) in the host's cross-origin frame: no first render inside the host frame",
-   "secs": 199,
-   "at": "2026-12-07T15:56:15.268Z",
-   "commit": "4c1d321"
+   "verdict": "PASS",
+   "why": "",
+   "secs": 18,
+   "at": "2026-12-07T16:59:30.319Z",
+   "commit": "58f6205"
   },
   "guidance": {
-   "verdict": "FAIL",
-   "why": "goal; stuckHint",
-   "secs": 108,
-   "at": "2026-12-07T15:58:03.072Z",
-   "commit": "4c1d321"
+   "verdict": "PASS",
+   "why": "",
+   "secs": 24,
+   "at": "2026-12-07T17:00:44.754Z",
+   "commit": "58f6205"
   },
   "ghost": {
    "verdict": "NOT ASSESSED",
