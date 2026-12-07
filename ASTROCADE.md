@@ -20,7 +20,7 @@ User berkomunikasi dengan bahasa Indonesia santai dan memiliki workflow kreatif 
      - Arab ditulis kanan-ke-kiri: HUD, baris tombol, dan bar progres dicerminkan; angka dan ikon tidak dibalik. Hindi, Bengali, dan Arab memakai aksara sendiri, jadi cek hurufnya tampil (bukan kotak kosong) di HP sungguhan.
      - Utamakan ikon dan gambar daripada kata; kalimat perintah maksimal 3–4 kata di tiap bahasa, dan ukuran huruf mengecil otomatis kalau terjemahan lebih panjang.
      - Sediakan tombol 🌐 untuk ganti bahasa manual; pilihan disimpan per pemain.
-     - Contoh jadi: `prototypes/fizzy-bath-bomb-maker/` (tabel `strings` di `game_config.json`, fungsi `T`, `detectLang`, `mx` di `game.js`; uji bahasa lewat locale browser di `playtest.js`).
+     -Contoh pola: (tabel `strings` di `game_config.json`, fungsi `T`, `detectLang`, `mx` di `game.js`; uji bahasa lewat locale browser di `playtest.js`).
      - Sebelum rilis, ambil tangkapan layar tiap layar di ketujuh bahasa ke `production/qa/evidence/`; teks terpotong atau kotak kosong (font tidak ada) berarti belum lulus.
      - Perbarui daftar bahasa tiap kali cek komentar Astrocade diulang.
    - **Thumbnail Urusan User (sejak 2026-11-18):** Jangan membuat atau memasang thumbnail (`generate_thumbnail`, `set_thumbnail`). User membuat sendiri thumbnail GIF untuk tiap game. Cukup ingatkan bahwa `publish_game` menolak game tanpa thumbnail.
@@ -102,8 +102,7 @@ User berkomunikasi dengan bahasa Indonesia santai dan memiliki workflow kreatif 
 - User mengetes di draft Astrocade (game yang sudah punya draft) atau artifact (2D: `tools/single-file.js`; Three multi-modul: `tools/artifact-modules.js`; satu berkas: `build-single.js`); artifact yang terbit di sesi lain dibaca dulu sebelum diterbitkan ulang. Draft hanya bisa dibuka user: minta tangkapan layar/kode alasan bila error.
 
 ### 9. Game yang sudah dibuat (id, versi, sync_token, riwayat lengkap: `docs/game-history.md` §9)
-- **Voxel Wonderland: Sky Realms** — draft "Voxel Wonderland: Sky Island Builder" `01M87H6GDS3KK07Q3Z38MZNGXE` (pribadi; versi `01M87XNJKDEAZH74P3BKGBHCP4`, sync `ed68e9d9dbbc62eee9ba17c04ad1f81c`); `prototypes/sky-realms/`; artifact `Dn29zwdyTBNj2KeEqpWrEn`. Belum: tes user di HP, thumbnail, publish.
-- **Snip It: Cut to Fix** — draft `01M86VN0RJ9J9C6KQVMJZNN68S` (pribadi, 24 berkas); `prototypes/snip-it/`. **Paws & Chaos** — publik `01M864715VW2G1XCCDYA262YEZ` (draft perbaikan belum dipublikasikan, kata user); `prototypes/paws-and-chaos/`. **NEKO ZOOMIES** — draft `01M86DW148VER9R37N1CN95PEH`; `prototypes/neko-zoomies/`.
+- **Paws & Chaos** — publik `01M864715VW2G1XCCDYA262YEZ` (draft perbaikan belum dipublikasikan, kata user); `prototypes/paws-and-chaos/`. **NEKO ZOOMIES** — draft `01M86DW148VER9R37N1CN95PEH`; `prototypes/neko-zoomies/`.
 - **Block Smash Crew** — draft `01M7YWVX1JHRJH2KJ0P7HRXCY9`; **Jelly Bump Party** — draft `01M7YNER3F86YMCHGKYP3EZXYR`; **Ice Cream Roll Art** — draft `01M7Y5W8MM2NWA5KPRQN4GNRC8`; **Soap Carving** — draft `01M7XNBZ4G6HXCWJ8QW902Q4ES`; **Draw It Alive** — draft `01M7S3R108GQ3T2VKX5P9412MT`; **Toy City Stomp** — draft `01M7T76RT3XB9F68N8FGRWHRWG`.
 - **Pinata Maker** (publik, 177 plays) & **Fizzy Bath Bomb Maker** (publik, 197 plays): gagal slot uji hari pertama. **Crazy Hair Salon: DITINGGALKAN** (user: "jelek parah"; kodenya boleh dipakai ulang).
 - Semua belum terbukti di HP sungguhan (FPS, suara, rasa sentuh) dan belum diterjemahkan penutur asli; thumbnail & publish menunggu user.
