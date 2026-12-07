@@ -1,4 +1,3 @@
-// PROTOTYPE - NOT FOR PRODUCTION
 /**
  * My Town: the street of Brightbrook. Every fixed picture sends a friend to live here and every finished chapter
  * raises a building, so each win leaves something the player can see and tap. A chapter not yet finished shows its
@@ -396,3 +395,4 @@ export function draw(ctx, hud) {
   ctx.fillStyle = MINT; ctx.beginPath(); ctx.moveTo(bx - 20, by - 30); ctx.lineTo(bx + 30, by); ctx.lineTo(bx - 20, by + 30); ctx.closePath(); ctx.fill();
   ui.tag(ui.T('play'), TB.back, NAVY, WHITE, 26, 176);
 }
+
