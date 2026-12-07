@@ -23,8 +23,7 @@
   "ghostIdle": 6,
   "morphSeconds": 0.4,
   "wallSeconds": 0,
-  "bigDim": 0.9,
-  "lineGlowSeconds": 0.8,
+  "bigDim": 0.9, "lineGlowSeconds": 0.8,
   "cardRestSeconds": 4.5,
   "wallRepaints": 1.25,
   "wallEndPause": 1.2,
@@ -51,8 +50,7 @@
   "wormMin": 50,
   "closeLenient": 1.1,
   "veilSeconds": 0.9,
-  "veilAlpha": 0.24,
-  "veilColour": "#EEF0FA",
+  "veilAlpha": 0.24, "veilColour": "#EEF0FA",
   "veilMargin": "saturate(0.75)",
   "strings": {
     "en": {
