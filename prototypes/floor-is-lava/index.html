@@ -9,7 +9,7 @@
 <link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.core.min.js">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5.1.0/800.css">
 <style>
-:root{--m:16px;--g:8px;--h:40px;--violet:#2b2350;--gold:#ffc83d;--coral:#ff5a36;--cream:#ffe8c2;--blue:#4a6cf7;--pill:rgba(43,35,80,.88)}
+:root{--m:16px;--g:8px;--h:48px;--violet:#2b2350;--gold:#ffc83d;--coral:#ff5a36;--cream:#ffe8c2;--blue:#4a6cf7;--pill:rgba(43,35,80,.88)}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--violet);font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;color:#fff}
 #app{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -56,7 +56,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--violet);font-fam
 #ftue[data-target=none] #hand{display:none}
 @keyframes drag{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-50px)}}
 @keyframes tap{0%,100%{transform:scale(1)}50%{transform:scale(.8)}}
-#skip{position:absolute;left:var(--m);bottom:calc(var(--m) + env(safe-area-inset-bottom,0px));pointer-events:auto;height:40px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:var(--pill);color:#fff;font:800 14px "Baloo 2",system-ui}
+#skip{position:absolute;left:var(--m);bottom:calc(var(--m) + env(safe-area-inset-bottom,0px));pointer-events:auto;height:48px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:var(--pill);color:#fff;font:800 14px "Baloo 2",system-ui}
 .panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,14,40,.6)}
 .panel>div{background:linear-gradient(180deg,#5b7cff,#3a55d8);border:4px solid var(--gold);border-radius:24px;padding:20px;width:280px;text-align:center;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 .panel h3{margin:0 0 12px;font-size:24px}
@@ -68,6 +68,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--violet);font-fam
 .outfit.on{background:#fff3c4}
 .outfit:disabled{opacity:.55}
 .gift{font-size:56px;line-height:1.1}
+.mis{display:flex;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.15);text-align:left;font-size:15px}
+.mis span{flex:1}.mis b{color:var(--gold);direction:ltr;unicode-bidi:isolate}.mis.ok{background:rgba(143,209,106,.35)}
+.txt-rtl .pill,.txt-rtl .goal,.txt-rtl .panel,.txt-rtl .card,.txt-rtl #ftueT{unicode-bidi:plaintext}
+.lbl,.hbtn span,.goal{padding-top:.15em;padding-bottom:.1em}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.goal,.pop,.card>div,.ouch{animation:none}}
 </style>
@@ -77,32 +81,33 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--violet);font-fam
   <canvas id="cv"></canvas>
   <div class="hud">
     <div class="row">
-      <div class="pill grow"><span class="lbl">Level</span><span class="val" id="lvlN">1</span></div>
-      <div class="pill" id="starPill"><svg class="ico" viewBox="0 0 24 24"><path fill="#ffc83d" d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/></svg><span class="lbl">Stars</span><span class="val" id="starN">0/0</span></div>
-      <div class="pill"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#b8861c" stroke-width="2"/></svg><span class="lbl">Coins</span><span class="val" id="coinN">0</span></div>
+      <div class="pill grow"><span class="lbl" data-t="level">Level</span><span class="val" id="lvlN">1</span></div>
+      <div class="pill" id="starPill"><svg class="ico" viewBox="0 0 24 24"><path fill="#ffc83d" d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/></svg><span class="lbl" data-t="stars">Stars</span><span class="val" id="starN">0/0</span></div>
+      <div class="pill"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#b8861c" stroke-width="2"/></svg><span class="lbl" data-t="coins">Coins</span><span class="val" id="coinN">0</span></div>
     </div>
     <div class="pill" style="display:none"><span id="roomN"></span></div>
     <div class="goal" id="goal">Jump to the trophy!</div>
     <div class="lava" title="Lava"><i id="lavaBar"></i></div>
-    <div class="btns"><button class="hbtn" id="wardBtn"><svg class="ico" viewBox="0 0 24 24"><path fill="#ffe8c2" d="M8 3l-6 4 3 4 2-1v11h10V10l2 1 3-4-6-4c-1 2-2 3-4 3S9 5 8 3z"/></svg>Pajamas</button><button class="hbtn" id="setBtn"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="#ffe8c2" stroke-width="3"/><path stroke="#ffe8c2" stroke-width="3" d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Settings</button></div>
+    <div class="btns"><button class="hbtn" id="wardBtn"><svg class="ico" viewBox="0 0 24 24"><path fill="#ffe8c2" d="M8 3l-6 4 3 4 2-1v11h10V10l2 1 3-4-6-4c-1 2-2 3-4 3S9 5 8 3z"/></svg><span data-t="pajamas">Pajamas</span></button><button class="hbtn" id="misBtn"><svg class="ico" viewBox="0 0 24 24"><path fill="none" stroke="#ffe8c2" stroke-width="3" d="M5 12l4 4 10-10"/></svg><span data-t="missions">Missions</span></button><button class="hbtn" id="setBtn"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="#ffe8c2" stroke-width="3"/><path stroke="#ffe8c2" stroke-width="3" d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-t="settings">Settings</span></button></div>
   </div>
   <div id="stick" hidden><div id="knob"></div></div>
-  <button id="jump"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3l7 8h-4v9H9v-9H5z"/></svg>JUMP</button>
+  <button id="jump"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3l7 8h-4v9H9v-9H5z"/></svg><span data-t="jump">JUMP</span></button>
   <div id="ftue" hidden><div class="dim"></div><div id="ftueT">Drag here to move</div>
     <svg id="hand" viewBox="0 0 24 24"><path fill="#fff" stroke="#2b2350" stroke-width="1.2" d="M9 11V4a1.5 1.5 0 013 0v6l1-.2V3.5a1.5 1.5 0 013 0V10l1 .1V5a1.5 1.5 0 013 0v9c0 4-3 7-7 7h-1c-2.6 0-4.2-1.3-5.4-3.2L4 14.4a1.6 1.6 0 012.6-1.8z"/></svg>
-    <button id="skip">Skip tutorial</button></div>
-  <div class="panel" id="ward" hidden><div><h3>Pajamas</h3><div id="wardList"></div><button class="alt" id="wardClose">Close</button></div></div>
-  <div class="panel" id="gift" hidden><div><h3>Daily Gift!</h3><svg class="gift" width="64" height="64" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2" fill="#ff5a36"/><rect x="2" y="6" width="20" height="4" rx="1" fill="#ffc83d"/><rect x="11" y="6" width="2" height="15" fill="#ffe8c2"/><path d="M12 6c-2-4-6-3-5 0zM12 6c2-4 6-3 5 0z" fill="#ffc83d"/></svg><div>+50 coins</div><button id="giftClaim">Claim</button></div></div>
-  <div class="panel" id="settings" hidden><div><h3>Settings</h3><button id="mute">Sound: On</button><button class="alt" id="reset">Reset progress</button><button class="alt" id="setClose">Close</button></div></div>
+    <button id="skip" data-t="skip">Skip tutorial</button></div>
+  <div class="panel" id="ward" hidden><div><h3 data-t="pajamas">Pajamas</h3><div id="wardList"></div><button class="alt" id="wardClose" data-t="close">Close</button></div></div>
+  <div class="panel" id="gift" hidden><div><h3 data-t="gift">Daily Gift!</h3><svg class="gift" width="64" height="64" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2" fill="#ff5a36"/><rect x="2" y="6" width="20" height="4" rx="1" fill="#ffc83d"/><rect x="11" y="6" width="2" height="15" fill="#ffe8c2"/><path d="M12 6c-2-4-6-3-5 0zM12 6c2-4 6-3 5 0z" fill="#ffc83d"/></svg><div>+50 <span data-t="coins">Coins</span></div><button id="giftClaim" data-t="claim">Claim</button></div></div>
+  <div class="panel" id="mis" hidden><div><h3 data-t="missions">Missions</h3><div id="misList"></div><button class="alt" id="misClose" data-t="close">Close</button></div></div>
+  <div class="panel" id="settings" hidden><div><h3 data-t="settings">Settings</h3><button id="mute" data-t="soundOn">Sound: On</button><button class="alt" id="reset" data-t="reset">Reset progress</button><button class="alt" id="setClose" data-t="close">Close</button></div></div>
   <div class="ouch" id="ouch" hidden>OUCH! HOT HOT!</div>
   <div class="card" id="win" hidden><div>
-    <h2>You made it!</h2>
+    <h2 data-t="madeIt">You made it!</h2>
     <div class="stars" id="winStars">★★★</div>
     <div id="winT">Level 1 cleared!</div>
-    <div class="coins">Coins <span id="winCoins">+0</span></div>
-    <button id="next">Next Level</button>
-    <button class="alt" id="share">Share</button>
-    <button class="alt" id="again">Play Again</button>
+    <div class="coins"><span data-t="coins">Coins</span> <span id="winCoins">+0</span></div>
+    <button id="next" data-t="next">Next Level</button>
+    <button class="alt" id="share" data-t="share">Share</button>
+    <button class="alt" id="again" data-t="again">Play Again</button>
   </div></div>
 </div>
 <script type="module" src="game.js"></script>

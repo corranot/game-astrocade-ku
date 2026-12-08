@@ -1,0 +1,82 @@
+/**
+ * Floor is Lava — UI strings in 8 languages (en, id, ar, es, fr, vi, hi, bn).
+ * Arabic keeps the same layout; only text runs right-to-left (owner rule).
+ */
+const S = {
+  en: { level: 'Level', stars: 'Stars', coins: 'Coins', pajamas: 'Pajamas', settings: 'Settings', jump: 'JUMP',
+    goTrophy: 'Jump to the trophy!', noLava: "Don't touch the lava!", rising: 'The lava is rising! Hurry!', ouch: 'OUCH! HOT HOT!',
+    madeIt: 'You made it!', cleared: 'Level {n} cleared!', next: 'Next Level', again: 'Play Again', share: 'Share',
+    fMove: 'Drag here to move', fJump: 'Tap JUMP to hop!', fStar: 'Grab the stars!', fTrophy: 'Reach the trophy!', skip: 'Skip tutorial',
+    close: 'Close', gift: 'Daily Gift!', claim: 'Claim', soundOn: 'Sound: On', soundOff: 'Sound: Off', reset: 'Reset progress',
+    resetSure: 'Tap again to reset', wearing: 'Wearing', wear: 'Wear', missions: 'Missions', mStars: 'Grab {n} stars',
+    mLevels: 'Clear {n} levels', mJumps: 'Jump {n} times', done: 'Done!' },
+  id: { level: 'Level', stars: 'Bintang', coins: 'Koin', pajamas: 'Piyama', settings: 'Setelan', jump: 'LOMPAT',
+    goTrophy: 'Lompat ke piala!', noLava: 'Jangan sentuh lava!', rising: 'Lava naik! Cepat!', ouch: 'ADUH! PANAS!',
+    madeIt: 'Berhasil!', cleared: 'Level {n} selesai!', next: 'Level Berikut', again: 'Main Lagi', share: 'Bagikan',
+    fMove: 'Geser di sini untuk jalan', fJump: 'Tap LOMPAT!', fStar: 'Ambil bintangnya!', fTrophy: 'Capai pialanya!', skip: 'Lewati tutorial',
+    close: 'Tutup', gift: 'Hadiah Harian!', claim: 'Ambil', soundOn: 'Suara: Nyala', soundOff: 'Suara: Mati', reset: 'Reset progres',
+    resetSure: 'Tap lagi untuk reset', wearing: 'Dipakai', wear: 'Pakai', missions: 'Misi', mStars: 'Ambil {n} bintang',
+    mLevels: 'Selesaikan {n} level', mJumps: 'Lompat {n} kali', done: 'Selesai!' },
+  ar: { level: 'المستوى', stars: 'نجوم', coins: 'عملات', pajamas: 'بيجامات', settings: 'الإعدادات', jump: 'اقفز',
+    goTrophy: 'اقفز إلى الكأس!', noLava: 'لا تلمس الحمم!', rising: 'الحمم ترتفع! أسرع!', ouch: 'آي! ساخن!',
+    madeIt: 'لقد نجحت!', cleared: 'تم المستوى {n}!', next: 'المستوى التالي', again: 'العب مجددًا', share: 'شارك',
+    fMove: 'اسحب هنا للتحرك', fJump: 'اضغط اقفز!', fStar: 'اجمع النجوم!', fTrophy: 'اصل إلى الكأس!', skip: 'تخطي الشرح',
+    close: 'إغلاق', gift: 'هدية يومية!', claim: 'استلم', soundOn: 'الصوت: تشغيل', soundOff: 'الصوت: إيقاف', reset: 'إعادة التقدم',
+    resetSure: 'اضغط مجددًا للإعادة', wearing: 'ترتديه', wear: 'ارتدِ', missions: 'المهام', mStars: 'اجمع {n} نجوم',
+    mLevels: 'أنهِ {n} مستويات', mJumps: 'اقفز {n} مرة', done: 'تم!' },
+  es: { level: 'Nivel', stars: 'Estrellas', coins: 'Monedas', pajamas: 'Pijamas', settings: 'Ajustes', jump: 'SALTA',
+    goTrophy: '¡Salta al trofeo!', noLava: '¡No toques la lava!', rising: '¡La lava sube! ¡Rápido!', ouch: '¡AY! ¡QUEMA!',
+    madeIt: '¡Lo lograste!', cleared: '¡Nivel {n} superado!', next: 'Siguiente', again: 'Otra vez', share: 'Compartir',
+    fMove: 'Arrastra aquí para moverte', fJump: '¡Toca SALTA!', fStar: '¡Atrapa las estrellas!', fTrophy: '¡Llega al trofeo!', skip: 'Saltar tutorial',
+    close: 'Cerrar', gift: '¡Regalo diario!', claim: 'Reclamar', soundOn: 'Sonido: Sí', soundOff: 'Sonido: No', reset: 'Borrar progreso',
+    resetSure: 'Toca otra vez', wearing: 'Puesto', wear: 'Poner', missions: 'Misiones', mStars: 'Atrapa {n} estrellas',
+    mLevels: 'Supera {n} niveles', mJumps: 'Salta {n} veces', done: '¡Hecho!' },
+  fr: { level: 'Niveau', stars: 'Étoiles', coins: 'Pièces', pajamas: 'Pyjamas', settings: 'Réglages', jump: 'SAUTE',
+    goTrophy: 'Saute vers le trophée !', noLava: 'Ne touche pas la lave !', rising: 'La lave monte ! Vite !', ouch: 'AÏE ! ÇA BRÛLE !',
+    madeIt: 'Tu as réussi !', cleared: 'Niveau {n} réussi !', next: 'Niveau suivant', again: 'Rejouer', share: 'Partager',
+    fMove: 'Glisse ici pour bouger', fJump: 'Touche SAUTE !', fStar: 'Attrape les étoiles !', fTrophy: 'Atteins le trophée !', skip: 'Passer le tuto',
+    close: 'Fermer', gift: 'Cadeau du jour !', claim: 'Prendre', soundOn: 'Son : Oui', soundOff: 'Son : Non', reset: 'Effacer la partie',
+    resetSure: 'Touche encore', wearing: 'Porté', wear: 'Porter', missions: 'Missions', mStars: 'Attrape {n} étoiles',
+    mLevels: 'Réussis {n} niveaux', mJumps: 'Saute {n} fois', done: 'Fait !' },
+  vi: { level: 'Màn', stars: 'Sao', coins: 'Xu', pajamas: 'Đồ ngủ', settings: 'Cài đặt', jump: 'NHẢY',
+    goTrophy: 'Nhảy tới cúp!', noLava: 'Đừng chạm dung nham!', rising: 'Dung nham dâng! Nhanh lên!', ouch: 'ÁI! NÓNG QUÁ!',
+    madeIt: 'Bạn làm được rồi!', cleared: 'Qua màn {n}!', next: 'Màn tiếp', again: 'Chơi lại', share: 'Chia sẻ',
+    fMove: 'Kéo ở đây để đi', fJump: 'Chạm NHẢY!', fStar: 'Nhặt sao nào!', fTrophy: 'Tới chỗ cúp!', skip: 'Bỏ qua',
+    close: 'Đóng', gift: 'Quà mỗi ngày!', claim: 'Nhận', soundOn: 'Âm thanh: Bật', soundOff: 'Âm thanh: Tắt', reset: 'Xóa tiến độ',
+    resetSure: 'Chạm lần nữa', wearing: 'Đang mặc', wear: 'Mặc', missions: 'Nhiệm vụ', mStars: 'Nhặt {n} sao',
+    mLevels: 'Qua {n} màn', mJumps: 'Nhảy {n} lần', done: 'Xong!' },
+  hi: { level: 'लेवल', stars: 'तारे', coins: 'सिक्के', pajamas: 'पजामे', settings: 'सेटिंग्स', jump: 'कूदो',
+    goTrophy: 'ट्रॉफी तक कूदो!', noLava: 'लावा मत छूना!', rising: 'लावा ऊपर आ रहा है! जल्दी!', ouch: 'आउच! गरम!',
+    madeIt: 'तुमने कर दिखाया!', cleared: 'लेवल {n} पूरा!', next: 'अगला लेवल', again: 'फिर खेलो', share: 'शेयर',
+    fMove: 'चलने के लिए यहाँ खींचो', fJump: 'कूदो दबाओ!', fStar: 'तारे पकड़ो!', fTrophy: 'ट्रॉफी तक पहुँचो!', skip: 'ट्यूटोरियल छोड़ो',
+    close: 'बंद करो', gift: 'रोज़ का तोहफ़ा!', claim: 'लो', soundOn: 'आवाज़: चालू', soundOff: 'आवाज़: बंद', reset: 'प्रगति रीसेट',
+    resetSure: 'फिर से दबाओ', wearing: 'पहना है', wear: 'पहनो', missions: 'मिशन', mStars: '{n} तारे पकड़ो',
+    mLevels: '{n} लेवल पूरे करो', mJumps: '{n} बार कूदो', done: 'हो गया!' },
+  bn: { level: 'লেভেল', stars: 'তারা', coins: 'কয়েন', pajamas: 'পাজামা', settings: 'সেটিংস', jump: 'লাফ',
+    goTrophy: 'ট্রফির দিকে লাফাও!', noLava: 'লাভা ছুঁয়ো না!', rising: 'লাভা উঠছে! তাড়াতাড়ি!', ouch: 'উফ! গরম!',
+    madeIt: 'তুমি পেরেছ!', cleared: 'লেভেল {n} শেষ!', next: 'পরের লেভেল', again: 'আবার খেলো', share: 'শেয়ার',
+    fMove: 'চলতে এখানে টানো', fJump: 'লাফ চাপো!', fStar: 'তারা ধরো!', fTrophy: 'ট্রফিতে পৌঁছাও!', skip: 'টিউটোরিয়াল বাদ',
+    close: 'বন্ধ', gift: 'আজকের উপহার!', claim: 'নাও', soundOn: 'শব্দ: চালু', soundOff: 'শব্দ: বন্ধ', reset: 'অগ্রগতি রিসেট',
+    resetSure: 'আবার চাপো', wearing: 'পরা আছে', wear: 'পরো', missions: 'মিশন', mStars: '{n}টি তারা ধরো',
+    mLevels: '{n}টি লেভেল শেষ করো', mJumps: '{n} বার লাফাও', done: 'হয়ে গেছে!' },
+};
+
+/** Pick the player's language (?lang= override for tests), fallback English. */
+export const LANG = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  const l = (q || navigator.language || 'en').slice(0, 2).toLowerCase();
+  return S[l] ? l : 'en';
+})();
+
+/** Translate key with {n} substitution. */
+export function t(key, n) {
+  const s = (S[LANG][key] ?? S.en[key] ?? key);
+  return n == null ? s : s.replace('{n}', String(n));
+}
+
+/** Fill every [data-t] element and mark RTL text (layout stays LTR). */
+export function applyStrings(root = document) {
+  for (const el of root.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  if (LANG === 'ar') document.body.classList.add('txt-rtl');
+  document.documentElement.lang = LANG;
+}
