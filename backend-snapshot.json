@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-07T09:48:26.530Z",
+  "capturedAt": "2026-12-08T11:51:52.945Z",
   "counts": {
-    "vardata": 158,
-    "statsigConfigs": 74,
+    "vardata": 160,
+    "statsigConfigs": 75,
     "statsigGates": 65
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "gallery",
+    "ad-e2e-tiny-planet-chopper": "control",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "agentic-gcm": "pydantic_ai",
@@ -65,7 +65,7 @@
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "control",
+    "debug_experiment_1": "treatment",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "direct-moderated-upload": "on",
     "discovery-feed": "control",
@@ -104,6 +104,12 @@
     "gallery-d0-hero-app": "control",
     "gallery-tags": "control",
     "game-audio-layer": "on",
+    "game-save-interval": {
+      "payload": {
+        "saveWindowMs": 60000
+      },
+      "value": "60s"
+    },
     "game-screenshots": "treatment",
     "gesture-logging-v2": "control",
     "gpt-56-luna-fast-edit": "on",
@@ -111,7 +117,7 @@
     "homepage-feed-variants-experiment": "gallery-v0-hybrid",
     "include-technical-details-in-history": "on",
     "leaderboard-share-experiment": "share-to-compete-dynamic-thumbnail",
-    "leaderboard-share-prompt-app": "hidden",
+    "leaderboard-share-prompt-app": "control",
     "memory-recycle": "deferred",
     "meta-conversions-enabled": "on",
     "nav-bar-redesign": "treatment",
@@ -139,7 +145,7 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "liked_maker",
+    "push_d1_content": "their_game",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
@@ -165,13 +171,14 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
+    "social-button-variants-experiment-v2": "two-icons",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
     "theme-affinity-ordering": "treatment",
-    "top-picks-realtime-v2": "control",
+    "top-picks-realtime-v2": "treatment",
     "use-feed-path": "treatment",
-    "w2a-game-chip": "chip",
+    "w2a-gallery-card": "control",
     "watchdog-after-inject": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
@@ -207,10 +214,10 @@
       },
       "338691910": {
         "cold_game_insert_enabled": true,
-        "cold_game_insert_fraction": 0.075,
+        "cold_game_insert_fraction": 0.1,
         "cold_game_insert_min_separation": 0,
         "cold_game_insert_protected_head": 3,
-        "cold_game_lower_play_threshold": 75,
+        "cold_game_lower_play_threshold": 60,
         "cold_game_min_p50": 40,
         "fallback_language": "en",
         "gumbel_temperature": 0.05,
@@ -7669,7 +7676,7 @@
           },
           "user:edit_request:expensive:week": {
             "tiers": {
-              "free": 500000000,
+              "free": 1000000000,
               "internal": -1,
               "shadowbanned": 0
             },
@@ -12048,6 +12055,52 @@
           "update_game_review": 0.01
         }
       },
+      "4104678464": {
+        "curated_party_row": {
+          "game_ids": [
+            "01M7YT7PG6VQP721EY5AWD13QR",
+            "01KV2EXY3R7E5A0B5MZKSSGA9D",
+            "01M026G2T3XDVSVMVQJ2HRZJPP",
+            "01M8X09WQ4H9556SNSZM6X0W39",
+            "01M8YEX4RM9FKPVVD636TKWSQQ",
+            "01KRNEMRJW753F4SMFE62PBZYP",
+            "01M13C1545EMTTZ6W3ZNWTQ8PW",
+            "01M7TYT7EKQNEMSFVY1CEME772",
+            "01M490QWEJ3YXYD9HNYF38J6RJ",
+            "01KZRGGK6TBY1M3YJGWBE9B4EZ",
+            "01M6D7CXV8CW7NNEVE0XHAMJDY",
+            "01M8C4ZZ7JW79SNXGWQTPXA0MC",
+            "01M8CS2RYKTKPZ1XEH5JP5B19K",
+            "01M98XVMQJ6BCP95N3VGKPRXXY",
+            "01M98XZEP6SD4G7T060P1VKC9C"
+          ]
+        },
+        "party_row": {
+          "game_ids": [
+            "01M77FWMEJBB02WGYQ4GK7GCK6",
+            "01M79347HP48FKYVCN2GT2TJQS",
+            "01M7934930B8FCCGT166XAW8QD",
+            "01M79D6665F5C15TQ97AC64PT0",
+            "01M79Q95DVFM0Q2SYBG6A1HBXC",
+            "01M79Q97745VMQ67WVNBS3N8E0",
+            "01M79XZN04FQGKJ3DT9PJBBT6P",
+            "01M79XZPS2E3ZNXTS9SG8FFTW2",
+            "01M7BBWZG1VN3EBM62E6B79VB8",
+            "01M7BBX0RPRF9JJE85V10A0YRS",
+            "01M7BX4MP3B8J84PADF8H0YVVT",
+            "01M7CG3K5QDYZE74K53VEDRKJK",
+            "01M7E6Y2J3T6D9G9K7HNZNZCP4",
+            "01M7EKYCBFRWC3MQGDV70AQFQD",
+            "01M7PZ2EJ0A2M3547TZ497ZA3X",
+            "01M7RJ92W4PPZWV2KB7A00HJBJ",
+            "01M7RSPPZ1AWJ17X45VNS504G8",
+            "01M7RXJ2S6TFSQ87PEFFN2892T",
+            "01M7Y68H6F39EP39F8106QHDR3",
+            "01M8810A1R17XDCVJ3YC0SK7MY"
+          ]
+        },
+        "version": "2026-12-05a"
+      },
       "4114049164": {
         "nextButtonBackGlowDelay": 30,
         "seqCVA": "https://forms.gle/p4eCjYQyhLA6gRUaA",
@@ -12238,7 +12291,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": false,
+      "4008484849": true,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
