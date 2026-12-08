@@ -226,6 +226,7 @@ async function boot(mode) {
     if (n < 4) { sfx.star(n); const c = $('ftueT'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
     ftueShow();
     if (n >= 4) goal(st.lavaOn ? t('rising') : t('goTrophy'));
+    if (n >= 4 && !st.won) setTimeout(maybeGift, 900);
   }
   $('skip').addEventListener('click', () => ftueStep(4));
 
@@ -237,7 +238,7 @@ async function boot(mode) {
       const b = document.createElement('button');
       const own = st.owned.includes(o.id);
       b.className = 'outfit' + (st.outfit === o.id ? ' on' : '');
-      b.innerHTML = `<i style="background:#${o.color.toString(16).padStart(6, '0')}"></i><span>${o.name}</span><b>${st.outfit === o.id ? t('wearing') : own ? t('wear') : o.price + ' ' + t('coins')}</b>`;
+      b.innerHTML = `<i style="background:#${o.color.toString(16).padStart(6, '0')}"></i><span>${t('o_' + o.id)}</span><b>${st.outfit === o.id ? t('wearing') : own ? t('wear') : o.price + ' ' + t('coins')}</b>`;
       b.disabled = !own && st.coins < o.price;
       b.addEventListener('click', () => {
         if (!st.owned.includes(o.id)) { if (st.coins < o.price) return; st.coins -= o.price; st.owned.push(o.id); sfx.win(); }
@@ -254,8 +255,10 @@ async function boot(mode) {
   for (const el of [wardEl, $('gift'), $('settings')]) {
     el.addEventListener('pointerdown', (e) => { if (e.target === el) { e.stopPropagation(); e.preventDefault(); el.hidden = true; } });
   }
-  $('setBtn').addEventListener('click', () => openPanel($('settings')));
-  $('setClose').addEventListener('click', () => { $('settings').hidden = true; });
+  $('setBtn').addEventListener('click', () => { openPanel($('settings')); });
+  const disarm = () => { $('reset').dataset.armed = ''; $('reset').textContent = t('reset'); };
+  $('setClose').addEventListener('click', () => { $('settings').hidden = true; disarm(); });
+  $('settings').addEventListener('pointerdown', (e) => { if (e.target === $('settings')) disarm(); });
   $('mute').addEventListener('click', () => { sfx.muted = !sfx.muted; if (bgm) bgm.muted = sfx.muted; $('mute').textContent = sfx.muted ? t('soundOff') : t('soundOn'); });
   $('reset').addEventListener('click', () => {
     if ($('reset').dataset.armed !== '1') { $('reset').dataset.armed = '1'; $('reset').textContent = t('resetSure'); return; }
@@ -503,11 +506,14 @@ async function boot(mode) {
   document.addEventListener('visibilitychange', () => { if (!bgm) return; if (document.hidden) bgm.pause(); else playBgm(); });
   setTimeout(loadBgm, 1200);
 
+  const PANELS = [$('ward'), $('mis'), $('settings'), $('gift'), winEl];
   const camPos = new THREE.Vector3();
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.11, (now - last) / 1000); last = now;
-    if (mode === 'play') { update(dt); stuckTick(dt); adapt(dt); }
+    const busy = PANELS.some((p) => !p.hidden);
+    app.classList.toggle('busy', busy);
+    if (mode === 'play' && !busy) { update(dt); stuckTick(dt); adapt(dt); }
     if (st.ouch > 0) { st.vy = stepVertical(st.vy, dt); st.pos.y = Math.max(st.lavaY, st.pos.y + st.vy * dt); }
     H.hero.position.copy(st.pos);
     squash += (1 - squash) * Math.min(1, dt * 12);
