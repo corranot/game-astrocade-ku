@@ -88,3 +88,14 @@ Rule: every metadata piece must pull in kids in 1 second, in English, simple wor
 - Cover (Astrocade generate_thumbnail from a real 2:3 gameplay render, Larisha's rule): hero mid-jump, big surprised funny face, glowing lava below, pillow fort + trophy ahead, bright colours, big readable title words matching the title exactly; checked side by side with gameplay.
 - Share text: "I escaped the lava! Can you beat my score?"
 - In-game first words: "Don't touch the lava!" as the first goal line.
+
+## How a top AAA team builds it (production method)
+1. Find the fun first (greybox): one room, capsule hero, boxes. Tune jump arc, air control, coyote/buffer, lava speed until a kid laughs and retries. No art until the 30-second loop is fun.
+2. Feel bible before art: written numbers for jump height/time, gravity up vs down (fall faster), land squash 80 ms, hit-stop 60 ms on lava touch, trauma shake, FOV punch <= 6 deg, camera look-ahead. Kit `JuiceDirector`, `SecondOrderSpring`.
+3. Art direction locked on one "beauty corner": a single finished shot (lighting, palette, materials, hero) approved before mass production; every other room copies its rules.
+4. Asset pipeline: Forma furniture kit (beveled .glb, watertight) -> optimize-assets -> instanced; hero rig on full joint set with stress poses; lava toon shader prewarmed.
+5. Vertical slice = Living Room 6 levels at final quality + audio + FTUE + save; judged by the full gate suite before building rooms 2-5.
+6. Content production in parallel-safe steps, one room per milestone, each room adding one new toy mechanic.
+7. Polish passes, in order: feel -> readability (lava always readable, safe vs unsafe colour + shape) -> VFX/audio layering -> UI motion -> perf on potato tier.
+8. Playtest loop: honest bot run for pacing (every 30 s row), Larisha's 1-min phone play, red team fresh eyes; each finding fixed + guarded the same round.
+9. Gates before ready: feel-gates all, ui-lint 8 langs, 4-mode touch audit, coplanar, perf potato, metadata-check.
