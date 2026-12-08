@@ -1,0 +1,305 @@
+{
+ "game": "floor-is-lava",
+ "gate": "ghost-touch",
+ "buttons": [
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#wardBtn",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#wardBtn"
+   ],
+   "button": "Blue Bear Wearing",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#wardBtn"
+   ],
+   "button": "#wardClose",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#misBtn",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#misBtn"
+   ],
+   "button": "#misClose",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#setBtn",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#setBtn"
+   ],
+   "button": "#mute",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [
+    "#setBtn"
+   ],
+   "button": "#setClose",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#jump",
+   "tap": [
+    "pointerdown"
+   ],
+   "long": [
+    "pointerdown"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "title",
+   "path": [],
+   "button": "#skip",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#wardBtn",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#wardBtn"
+   ],
+   "button": "Blue Bear Wearing",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#wardBtn"
+   ],
+   "button": "#wardClose",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#misBtn",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#misBtn"
+   ],
+   "button": "#misClose",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#setBtn",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#setBtn"
+   ],
+   "button": "#mute",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [
+    "#setBtn"
+   ],
+   "button": "#setClose",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#jump",
+   "tap": [
+    "pointerdown"
+   ],
+   "long": [
+    "pointerdown"
+   ],
+   "verdict": "PASS"
+  },
+  {
+   "phase": "play",
+   "path": [],
+   "button": "#skip",
+   "tap": [
+    "pointerdown",
+    "click"
+   ],
+   "long": [
+    "pointerdown",
+    "click"
+   ],
+   "verdict": "PASS"
+  }
+ ],
+ "verdict": "PASS",
+ "why": "",
+ "errors": []
+}

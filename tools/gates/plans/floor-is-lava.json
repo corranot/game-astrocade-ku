@@ -1,0 +1,1 @@
+{"stick": [90, 600], "radius": 48, "ftue": "#ftue", "hero": "(() => { const p = window.__game.pos; return [p.x, p.y, p.z]; })()", "notes": "Floor is Lava: hero position is window.__game.pos; small platforms over lava, jumps needed to travel far."}

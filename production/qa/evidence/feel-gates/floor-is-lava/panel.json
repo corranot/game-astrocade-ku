@@ -1,0 +1,104 @@
+{
+ "game": "floor-is-lava",
+ "gate": "panel-tap-outside",
+ "panels": [
+  {
+   "phase": "title",
+   "button": "wardBtn Pajamas",
+   "panelArea": 0.29,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "DIV#ward",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "title",
+   "button": "misBtn Missions",
+   "panelArea": 0.15,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "DIV#mis",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "title",
+   "button": "setBtn Settings",
+   "panelArea": 0.33,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#settings",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "wardBtn Pajamas",
+   "panelArea": 0.29,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "DIV#ward",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "misBtn Missions",
+   "panelArea": 0.15,
+   "outsideTap": [
+    12,
+    764
+   ],
+   "landedOn": "DIV#mis",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  },
+  {
+   "phase": "play",
+   "button": "setBtn Settings",
+   "panelArea": 0.33,
+   "outsideTap": [
+    12,
+    12
+   ],
+   "landedOn": "DIV#settings",
+   "closed": true,
+   "reachedGame": false,
+   "otherClicks": [],
+   "warn": "ghost click: the panel closed on the press and the click landed on the game canvas (harmless only if the game ignores canvas clicks)",
+   "verdict": "PASS",
+   "why": ""
+  }
+ ],
+ "verdict": "PASS",
+ "errors": []
+}

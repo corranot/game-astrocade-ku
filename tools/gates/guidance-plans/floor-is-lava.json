@@ -1,0 +1,1 @@
+{ "fail": "window.__game.fail()", "notes": "fail = Lava Rush caught by the lava (levels themselves never fail: respawn on the last cushion)." }

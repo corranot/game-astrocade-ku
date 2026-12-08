@@ -1,0 +1,24 @@
+{
+ "game": "floor-is-lava",
+ "gate": "ftue-guidance",
+ "checks": {
+  "shown": true,
+  "spotlight": true,
+  "labelled": true,
+  "learnByDoing": true,
+  "skipWorks": true,
+  "guidanceAfter": true,
+  "neverRepeats": true
+ },
+ "firstStep": "Drag here to move",
+ "skipButton": true,
+ "lingering": null,
+ "saveWritten": true,
+ "guidance": {
+  "sceneGuide": null,
+  "goalLine": "Jump to the trophy!"
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

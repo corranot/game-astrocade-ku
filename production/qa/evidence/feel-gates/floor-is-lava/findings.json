@@ -1,0 +1,59 @@
+{
+ "game": "floor-is-lava",
+ "gate": "findings",
+ "commit": "f7f8a18+dirty",
+ "at": "2026-12-08T16:11:17.097Z",
+ "startTaps": 0,
+ "fail": [],
+ "warn": [
+  "hud: opaque HUD covers 41% of the play screen (> 22%)"
+ ],
+ "na": [
+  "herodraw: no plan.heroMesh",
+  "groundband: no plan.ground"
+ ],
+ "groundLumaStdev": 51.8,
+ "hudCover": 0.414,
+ "hero": {
+  "start": {
+   "world": [
+    0,
+    0.6,
+    0
+   ],
+   "dist": 8.5,
+   "sx": 180,
+   "sy": 559,
+   "behind": false
+  },
+  "after2s": {
+   "world": [
+    0,
+    0.6,
+    0
+   ],
+   "dist": 8.5,
+   "sx": 180,
+   "sy": 559,
+   "behind": false
+  }
+ },
+ "idleDrift": 0,
+ "coastMs": 0,
+ "heldTravel": 0.89,
+ "travelAfterLift": 0,
+ "sandbox": {
+  "tiers": [
+   {
+    "name": "boot",
+    "frames": 38,
+    "err": null
+   }
+  ],
+  "errs": [],
+  "crossOrigin": true
+ },
+ "errors": [],
+ "verdict": "PASS",
+ "why": []
+}

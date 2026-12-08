@@ -1,0 +1,86 @@
+{
+ "game": "floor-is-lava",
+ "gate": "player-guidance",
+ "checks": {
+  "goal": true,
+  "stuckHint": true,
+  "hintAnimated": true,
+  "hintNonBlocking": true,
+  "goalStill": true,
+  "hintClears": true,
+  "failSolution": true
+ },
+ "info": {
+  "goalAtStart": "Jump to the trophy!",
+  "hintsBefore": 1,
+  "hintAfterMs": 3026,
+  "hint": [
+   {
+    "kind": "dom",
+    "cx": 80,
+    "cy": 682,
+    "cls": "stuckHint hint",
+    "text": "Tap JUMP to hop!",
+    "area": 0.053,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   }
+  ],
+  "hintLater": [
+   {
+    "kind": "dom",
+    "cx": 284,
+    "cy": 688,
+    "cls": "jump beckon",
+    "text": "JUMP",
+    "area": 0.039,
+    "intercepts": true,
+    "animated": true,
+    "hand": false,
+    "spot": false
+   },
+   {
+    "kind": "dom",
+    "cx": 80,
+    "cy": 682,
+    "cls": "stuckHint hint",
+    "text": "Tap JUMP to hop!",
+    "area": 0.053,
+    "intercepts": false,
+    "animated": true,
+    "hand": true,
+    "spot": false
+   }
+  ],
+  "escalates": true,
+  "afterAction": [],
+  "failScreen": {
+   "buttons": [
+    "Pajamas",
+    "Missions",
+    "Settings",
+    "JUMP",
+    "Skip tutorial",
+    "Next Level",
+    "Share",
+    "Play Again"
+   ],
+   "cta": [
+    "Next Level",
+    "Play Again"
+   ],
+   "help": [
+    "Jump to the trophy!",
+    "Tap JUMP to hop!",
+    "You made it!",
+    "Lava Rush: 0 cushions! The lava caught you! Jump sooner and keep moving. #5"
+   ],
+   "restated": []
+  }
+ },
+ "verdict": "PASS",
+ "why": [],
+ "errors": []
+}

@@ -218,7 +218,7 @@ async function boot(mode) {
     const f = FTUE[st.ftue];
     ftueEl.hidden = false; $('ftueT').textContent = t(f.text);
     ftueEl.dataset.target = f.target || 'none';
-    goal(t(f.text));
+    goal(st.lavaOn ? t('rising') : t('goTrophy'));
   }
   function ftueStep(n) {
     if (n <= st.ftue) return;
@@ -349,7 +349,7 @@ async function boot(mode) {
     try { lib.haptics.play('error'); } catch (e) { /* none */ }
     const score = st.lastSafe;
     st.coins += score * 2; if (score > st.rushBest) st.rushBest = score; save(); hud();
-    $('winT').textContent = t('rushScore', score);
+    $('winT').textContent = t('rushScore', score) + ' ' + t('why');
     $('winStars').textContent = '';
     $('winCoins').textContent = '+' + score * 2;
     winEl.hidden = false;
@@ -461,11 +461,36 @@ async function boot(mode) {
     H.eyes[0].scale.y = H.eyes[1].scale.y = blink;
   }
 
+  // Stuck detector: no input and no new cushion for 8 s shows a labelled, animated hint on JUMP;
+  // 16 s adds a pulsing ring. Any press clears it at once.
+  const stuckEl = $('stuckHint');
+  let idleT = 0, lastSafeSeen = -1;
+  const unstick = () => { idleT = 0; stuckEl.hidden = true; jumpBtn.classList.remove('beckon'); };
+  app.addEventListener('pointerdown', unstick, true);
+  addEventListener('keydown', unstick, true);
+  function stuckTick(dt) {
+    if (st.won || !winEl.hidden) { idleT = 0; return; }
+    if (st.lastSafe !== lastSafeSeen) { lastSafeSeen = st.lastSafe; idleT = 0; }
+    idleT += dt;
+    if (idleT > 8 && stuckEl.hidden) { stuckEl.hidden = false; $('stuckT').textContent = t('fJump'); }
+    if (idleT > 16) jumpBtn.classList.add('beckon');
+  }
+  // Adaptive quality: after 4 s of play under 28 FPS, step DPR down once (one way, never back up).
+  let perfT = 0, perfFrames = 0, stepped = false;
+  function adapt(dt) {
+    if (stepped) return;
+    perfT += dt; perfFrames++;
+    if (perfT >= 4) {
+      if (perfFrames / perfT < 28) { stepped = true; renderer.setPixelRatio(1); fit(); try { lib.log('quality: dpr 1'); } catch (e) { /* none */ } }
+      perfT = 0; perfFrames = 0;
+    }
+  }
+
   const camPos = new THREE.Vector3();
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.11, (now - last) / 1000); last = now;
-    if (mode === 'play') update(dt);
+    if (mode === 'play') { update(dt); stuckTick(dt); adapt(dt); }
     if (st.ouch > 0) { st.vy = stepVertical(st.vy, dt); st.pos.y = Math.max(st.lavaY, st.pos.y + st.vy * dt); }
     H.hero.position.copy(st.pos);
     squash += (1 - squash) * Math.min(1, dt * 12);
@@ -497,6 +522,7 @@ async function boot(mode) {
   requestAnimationFrame(frame);
   // dev:start
   window.__game = st;
+  st.fail = () => { st.rush = true; buildLevel(); rushOver(); };
   // dev:end
 }
 

@@ -72,6 +72,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--violet);font-fam
 .mis span{flex:1}.mis b{color:var(--gold);direction:ltr;unicode-bidi:isolate}.mis.ok{background:rgba(143,209,106,.35)}
 .txt-rtl .pill,.txt-rtl .goal,.txt-rtl .panel,.txt-rtl .card,.txt-rtl #ftueT{unicode-bidi:plaintext}
 .lbl,.hbtn span,.goal{padding-top:.15em;padding-bottom:.1em}
+#stuckHint{position:absolute;right:calc(var(--m) + 8px + env(safe-area-inset-right,0px));bottom:calc(var(--m) + 24px + env(safe-area-inset-bottom,0px));width:104px;height:104px;pointer-events:none}
+#stuckHint span{position:absolute;bottom:116px;right:0;padding:6px 12px;border-radius:12px;background:var(--gold);color:var(--violet);font-size:15px;white-space:nowrap;animation:breathe 1.2s ease-in-out infinite}
+#stuckHint .hand{position:absolute;width:48px;height:48px;left:28px;top:40px;animation:tap 0.9s ease-in-out infinite}
+#jump.beckon{animation:ring 1s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 8px 0 #b8341c,0 0 0 0 rgba(255,200,61,.9)}100%{box-shadow:0 8px 0 #b8341c,0 0 0 22px rgba(255,200,61,0)}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.goal,.pop,.card>div,.ouch{animation:none}}
 </style>
@@ -99,6 +104,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--violet);font-fam
   <div class="panel" id="gift" hidden><div><h3 data-t="gift">Daily Gift!</h3><svg class="gift" width="64" height="64" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2" fill="#ff5a36"/><rect x="2" y="6" width="20" height="4" rx="1" fill="#ffc83d"/><rect x="11" y="6" width="2" height="15" fill="#ffe8c2"/><path d="M12 6c-2-4-6-3-5 0zM12 6c2-4 6-3 5 0z" fill="#ffc83d"/></svg><div>+50 <span data-t="coins">Coins</span></div><button id="giftClaim" data-t="claim">Claim</button></div></div>
   <div class="panel" id="mis" hidden><div><h3 data-t="missions">Missions</h3><div id="misList"></div><button class="alt" id="misClose" data-t="close">Close</button></div></div>
   <div class="panel" id="settings" hidden><div><h3 data-t="settings">Settings</h3><button id="mute" data-t="soundOn">Sound: On</button><button class="alt" id="reset" data-t="reset">Reset progress</button><button class="alt" id="setClose" data-t="close">Close</button></div></div>
+  <div id="stuckHint" class="hint" hidden><span id="stuckT">Tap JUMP!</span><svg class="hand" viewBox="0 0 24 24"><path fill="#fff" stroke="#2b2350" stroke-width="1.2" d="M9 11V4a1.5 1.5 0 013 0v6l1-.2V3.5a1.5 1.5 0 013 0V10l1 .1V5a1.5 1.5 0 013 0v9c0 4-3 7-7 7h-1c-2.6 0-4.2-1.3-5.4-3.2L4 14.4a1.6 1.6 0 012.6-1.8z"/></svg></div>
   <div class="ouch" id="ouch" hidden>OUCH! HOT HOT!</div>
   <div class="card" id="win" hidden><div>
     <h2 data-t="madeIt">You made it!</h2>

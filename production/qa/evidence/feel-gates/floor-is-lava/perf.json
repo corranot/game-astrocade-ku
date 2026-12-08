@@ -1,0 +1,95 @@
+{
+ "game": "floor-is-lava",
+ "gate": "perf-smooth",
+ "profile": {
+  "name": "potato",
+  "cpu": 10,
+  "dpr": 2,
+  "net": {
+   "latency": 150,
+   "down": 1600000,
+   "up": 750000
+  }
+ },
+ "budget": {
+  "p50": 16.7,
+  "p95": 25,
+  "hitchMs": 100,
+  "calls": 150,
+  "tris": 200000,
+  "buf": 631800,
+  "dprMax": 2,
+  "titleMs": 2000,
+  "ttiMs": 5000
+ },
+ "realDeviceFps": "NOT ASSESSED",
+ "code": {
+  "frameTime": true,
+  "tierSwitch": true,
+  "dprCap": true,
+  "adaptive": true
+ },
+ "before": {
+  "firstPr": 1.5,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "after": {
+  "firstPr": 1.5,
+  "pr": 1,
+  "shadows": false,
+  "buf": 280800
+ },
+ "frames": 307,
+ "mainThreadMs": {
+  "p50": 7.1,
+  "p95": 13.2,
+  "max": 40.6
+ },
+ "longTasks": 16,
+ "softwareGlFps": 25.2,
+ "hitches": 0,
+ "gpu": {
+  "callsP95": 57,
+  "trisP95": 10882,
+  "bufEnd": 280800
+ },
+ "runtimeDowngradeSeen": false,
+ "glErrors": [],
+ "verdict": "FAIL",
+ "why": [
+  "potato cold load: interactive at 5439 ms > 5000",
+  "host too noisy to judge play: reference p50 18/15 ms, p95 23.8/24.1 ms, hitches 1/3 (healthy ~8); re-run"
+ ],
+ "errors": [],
+ "reference": {
+  "before": {
+   "hitches": 1,
+   "p50": 18,
+   "p95": 23.8,
+   "max": 34.8
+  },
+  "after": {
+   "hitches": 3,
+   "p50": 15,
+   "p95": 24.1,
+   "max": 28.5
+  },
+  "healthyP50": 8,
+  "hostSlowdown": 2.25
+ },
+ "loadReference": {
+  "kB": 190,
+  "titleMs": 2330,
+  "firstFrameMs": 2330,
+  "ttiMs": 3212
+ },
+ "load": {
+  "kB": 513,
+  "titleMs": 604,
+  "firstFrameMs": 3948,
+  "ttiMs": 5439
+ },
+ "verdictRaw": "PASS"
+}
