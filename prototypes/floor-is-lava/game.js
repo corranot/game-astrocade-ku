@@ -1,21 +1,26 @@
 /**
- * Floor is Lava: Pajama Party Jump! — M1 greybox.
- * Jump across furniture to the trophy before the lava rises. Floating joystick (left side),
- * JUMP button (right). Touching lava = cartoon "OUCH" hop and respawn on the last cushion.
- * Level 1 cannot fail (no rising lava). Art, VFX, audio, FTUE come in later milestones.
+ * Floor is Lava: Pajama Party Jump!
+ * Jump across sofas, beds and pillow forts to the trophy before the lava rises.
+ * Floating joystick (left side), JUMP button (right), WASD/arrows + Space on keyboard.
+ * Touching lava = cartoon "OUCH" hop and respawn on the last cushion (never back to start).
+ * Level 1 has no rising lava, so it cannot be failed.
  */
-import { CFG, LEVELS } from './config.js';
+import { CFG, PAL, ROOMS, LEVEL_COUNT, makeLevel } from './config.js';
+import { makeLava, makeMaterials, makeFurniture, makeRoom, makeHero } from './world.js';
+import { Bursts, Sfx } from './fx.js';
 
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js';
 let started = false;
 
-/** Clamp helper. */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** Pure step of vertical speed (falls faster than it rises), exported for tests. */
 export function stepVertical(vy, dt, c = CFG) {
   return vy - (vy > 0 ? c.gravityUp : c.gravityDown) * dt;
 }
+
+/** Stars earned for a level from respawns: 0 -> 3, 1-2 -> 2, more -> 1. */
+export function starsFor(ouches) { return ouches === 0 ? 3 : ouches <= 2 ? 2 : 1; }
 
 async function boot(mode) {
   const THREE = await import(THREE_URL);
@@ -28,78 +33,119 @@ async function boot(mode) {
     } });
   } catch (e) { /* host without panel */ }
 
-  const cv = document.getElementById('cv');
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv');
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x2b2350);
-  scene.fog = new THREE.Fog(0x2b2350, 18, 40);
-  const cam = new THREE.PerspectiveCamera(55, 1, 1.5, 60);
-  scene.add(new THREE.HemisphereLight(0xffe8c2, 0x2b2350, 1.1));
-  const sun = new THREE.DirectionalLight(0xffd9a0, 1.4); sun.position.set(4, 10, 6); scene.add(sun);
-  const lavaLight = new THREE.PointLight(0xff5a36, 30, 14); scene.add(lavaLight);
+  // Night bedroom wallpaper backdrop: gradient, soft polka dots, glowing string lights.
+  const bg = document.createElement('canvas'); bg.width = 256; bg.height = 512;
+  const bx = bg.getContext('2d');
+  const gr = bx.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#1d1740'); gr.addColorStop(0.6, '#3a2f6b'); gr.addColorStop(1, '#5b3d8a');
+  bx.fillStyle = gr; bx.fillRect(0, 0, 256, 512);
+  bx.fillStyle = 'rgba(255,232,194,0.08)';
+  for (let y = 0; y < 512; y += 32) for (let x = (y / 32) % 2 * 16; x < 256; x += 32) { bx.beginPath(); bx.arc(x, y, 5, 0, 7); bx.fill(); }
+  for (let i = 0; i < 9; i++) {
+    const x = 14 + i * 29, y = 120 + Math.sin(i * 0.8) * 14;
+    bx.fillStyle = 'rgba(255,211,107,0.25)'; bx.beginPath(); bx.arc(x, y, 9, 0, 7); bx.fill();
+    bx.fillStyle = '#ffd36b'; bx.beginPath(); bx.arc(x, y, 3.5, 0, 7); bx.fill();
+  }
+  const bgTex = new THREE.CanvasTexture(bg); bgTex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = bgTex;
+  scene.fog = new THREE.Fog(0x4a3478, 18, 44);
+  const cam = new THREE.PerspectiveCamera(55, 1, 1.8, 70);
+  scene.add(new THREE.HemisphereLight(0xffe8c2, 0x2b2350, 1.25));
+  const sun = new THREE.DirectionalLight(0xffd9a0, 1.3); sun.position.set(4, 10, 6); scene.add(sun);
+  const lavaLight = new THREE.PointLight(0xff6a3a, 26, 12, 1.6); scene.add(lavaLight);
 
   function fit() {
     const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
     renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   }
   new ResizeObserver(fit).observe(cv); fit();
 
-  const lava = new THREE.Mesh(new THREE.PlaneGeometry(80, 80),
-    new THREE.MeshLambertMaterial({ color: 0xff5a36, emissive: 0xff3d1f, emissiveIntensity: 0.8 }));
-  lava.rotation.x = -Math.PI / 2; scene.add(lava);
-
-  const hero = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.45, 4, 12), new THREE.MeshLambertMaterial({ color: 0x4a6cf7 }));
-  body.position.y = 0.55; hero.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshLambertMaterial({ color: 0xffe8c2 }));
-  head.position.y = 1.15; hero.add(head);
-  scene.add(hero);
-
-  const trophy = new THREE.Mesh(new THREE.TorusKnotGeometry(0.28, 0.09, 48, 8),
-    new THREE.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x664400 }));
+  const mat = makeMaterials(THREE);
+  const lava = makeLava(THREE); scene.add(lava);
+  const H = makeHero(THREE, mat); scene.add(H.hero);
+  const trophy = new THREE.Group();
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.45, 16), new THREE.MeshLambertMaterial({ color: PAL.gold, emissive: 0x553300 }));
+  cup.position.y = 0.42; trophy.add(cup);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.18, 12), mat(PAL.gold)); stem.position.y = 0.1; trophy.add(stem);
   scene.add(trophy);
+  const starGeo = (() => {
+    const s = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.12 : 0.28, a = i / 10 * Math.PI * 2 + Math.PI / 2; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+    return new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 });
+  })();
+  const starMat = new THREE.MeshLambertMaterial({ color: PAL.gold, emissive: 0x664400 });
+  const fx = new Bursts(THREE, scene);
+  const sfx = new Sfx();
 
-  const st = { lvl: 0, plats: [], meshes: [], pos: new THREE.Vector3(), vy: 0, ground: -1, lastSafe: 0,
-    coyote: 0, buffer: 0, lavaY: CFG.lavaStartY, lavaOn: false, won: false, ouch: 0, t: 0 };
+  const st = { lvl: 0, best: 0, coins: 0, plats: [], level: null, pieces: [], stars: [], room: null,
+    pos: new THREE.Vector3(), vy: 0, ground: -1, lastSafe: 0, coyote: 0, buffer: 0,
+    lavaY: CFG.lavaStartY, lavaOn: false, won: false, ouch: 0, ouches: 0, got: 0, t: 0, runT: 0, combo: 0 };
 
   async function load() {
     try {
       const r = await lib.getUserGameState();
-      if (r && r.state && r.state.lvl != null) st.lvl = clamp(r.state.lvl, 0, LEVELS.length - 1);
+      const s = r && r.state;
+      if (s) { st.lvl = clamp(s.lvl | 0, 0, LEVEL_COUNT - 1); st.best = s.best | 0; st.coins = s.coins | 0; }
     } catch (e) { /* fresh save */ }
   }
-  function save() { try { lib.saveUserGameState({ lvl: st.lvl }); } catch (e) { /* offline */ } }
+  function save() { try { lib.saveUserGameState({ v: 1, lvl: st.lvl, best: st.best, coins: st.coins }); } catch (e) { /* offline */ } }
 
-  const goalEl = document.getElementById('goal');
-  function goal(t) { goalEl.textContent = t; }
+  const goalEl = $('goal');
+  function goal(t) { goalEl.textContent = t; goalEl.classList.remove('pop'); void goalEl.offsetWidth; goalEl.classList.add('pop'); }
+  function hud() {
+    $('lvlN').textContent = st.lvl + 1;
+    $('roomN').textContent = ROOMS[st.level.room].name;
+    $('starN').textContent = st.got + '/' + st.stars.length;
+    $('coinN').textContent = st.coins;
+  }
 
   function respawn() {
     const p = st.plats[st.lastSafe];
     st.pos.set(p.x, p.top, p.z); st.vy = 0; st.ground = st.lastSafe;
   }
+  function clearLevel() {
+    for (const g of st.pieces) {
+      scene.remove(g);
+      g.traverse((o) => { if (o.isMesh && o.geometry !== starGeo) o.geometry.dispose(); });
+    }
+    if (st.room) scene.remove(st.room);
+    st.pieces = []; st.stars = [];
+  }
   function buildLevel() {
-    for (const m of st.meshes) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
-    st.meshes = []; st.plats = [];
-    for (const [x, z, w, d, h, c] of LEVELS[st.lvl].plats) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h + 2, d), new THREE.MeshLambertMaterial({ color: c }));
-      m.position.set(x, h / 2 - 1, z); scene.add(m); st.meshes.push(m);
-      st.plats.push({ x, z, w, d, top: h });
+    clearLevel();
+    st.level = makeLevel(st.lvl); st.plats = st.level.plats;
+    for (const p of st.plats) {
+      const g = makeFurniture(THREE, mat, p); scene.add(g); st.pieces.push(g);
+      if (p.star) {
+        const s = new THREE.Mesh(starGeo, starMat); s.position.set(p.x, p.top + 0.9, p.z);
+        scene.add(s); st.pieces.push(s); st.stars.push({ mesh: s, got: false });
+      }
     }
     const last = st.plats[st.plats.length - 1];
-    trophy.position.set(last.x, last.top + 0.7, last.z);
+    st.room = makeRoom(THREE, mat, st.level.room, last.z); scene.add(st.room);
+    trophy.position.set(last.x, last.top, last.z);
     st.lastSafe = 0; st.lavaY = CFG.lavaStartY; st.lavaOn = false; st.won = false;
+    st.ouches = 0; st.got = 0; st.runT = 0; st.combo = 0;
     respawn();
-    document.getElementById('lvl').textContent = 'Level ' + (st.lvl + 1);
-    goal("Don't touch the lava!");
+    hud();
+    goal(st.lvl === 0 ? 'Jump to the trophy!' : "Don't touch the lava!");
+    $('lavaBar').style.transform = 'scaleX(0)';
   }
 
-  // Input: floating stick on the left side, JUMP button, keyboard.
-  const stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
+  // Input: floating stick (left 55%), JUMP button, keyboard. Any new press replaces a tracked one.
+  const stickEl = $('stick'), knob = $('knob');
   const inp = { id: null, ox: 0, oy: 0, x: 0, y: 0, keys: {} };
-  const app = document.getElementById('app');
+  const app = $('app');
   app.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button') || e.clientX > innerWidth * 0.55) return;
+    sfx.unlock();
+    if (e.target.closest('button') || e.target.closest('.card') || e.clientX > innerWidth * 0.55) return;
     inp.id = e.pointerId; inp.ox = e.clientX; inp.oy = e.clientY; inp.x = inp.y = 0;
     stickEl.hidden = false; stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
     knob.style.transform = '';
@@ -116,77 +162,128 @@ async function boot(mode) {
   });
   const endStick = (e) => { if (e.pointerId === inp.id) { inp.id = null; inp.x = inp.y = 0; stickEl.hidden = true; } };
   app.addEventListener('pointerup', endStick); app.addEventListener('pointercancel', endStick);
-  const jumpBtn = document.getElementById('jump');
+  const jumpBtn = $('jump');
   jumpBtn.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); st.buffer = CFG.buffer; jumpBtn.classList.add('down');
-    try { lib.haptics.play('tick'); } catch (er) { /* no haptics */ }
+    e.preventDefault(); sfx.unlock(); st.buffer = CFG.buffer; jumpBtn.classList.add('down');
   });
   const up = () => jumpBtn.classList.remove('down');
   jumpBtn.addEventListener('pointerup', up); jumpBtn.addEventListener('pointerleave', up);
-  addEventListener('keydown', (e) => { inp.keys[e.code] = true; if (e.code === 'Space') st.buffer = CFG.buffer; });
+  addEventListener('keydown', (e) => { sfx.unlock(); inp.keys[e.code] = true; if (e.code === 'Space') st.buffer = CFG.buffer; });
   addEventListener('keyup', (e) => { inp.keys[e.code] = false; });
-  addEventListener('blur', () => { inp.keys = {}; inp.id = null; inp.x = inp.y = 0; stickEl.hidden = true; });
+  const drop = () => { inp.keys = {}; inp.id = null; inp.x = inp.y = 0; stickEl.hidden = true; };
+  addEventListener('blur', drop);
+  document.addEventListener('visibilitychange', drop);
 
-  const winEl = document.getElementById('win'), ouchEl = document.getElementById('ouch');
-  document.getElementById('next').addEventListener('click', () => {
-    winEl.hidden = true; st.lvl = (st.lvl + 1) % LEVELS.length; save(); buildLevel();
+  const winEl = $('win'), ouchEl = $('ouch');
+  $('next').addEventListener('click', () => {
+    winEl.hidden = true; st.lvl = (st.lvl + 1) % LEVEL_COUNT; save(); buildLevel();
   });
+  $('again').addEventListener('click', () => { winEl.hidden = true; buildLevel(); });
 
   function platUnder(x, z) {
     let best = -1, top = -Infinity;
-    st.plats.forEach((p, i) => {
-      if (Math.abs(x - p.x) <= p.w / 2 + 0.2 && Math.abs(z - p.z) <= p.d / 2 + 0.2 && p.top > top) { best = i; top = p.top; }
-    });
+    for (let i = 0; i < st.plats.length; i++) {
+      const p = st.plats[i];
+      if (Math.abs(x - p.x) <= p.w / 2 + CFG.landMagnet && Math.abs(z - p.z) <= p.d / 2 + CFG.landMagnet && p.top > top) { best = i; top = p.top; }
+    }
     return best;
   }
+  let shake = 0;
   function win() {
     st.won = true;
-    try { lib.haptics.play('success'); } catch (e) { /* no haptics */ }
-    document.getElementById('winT').textContent = 'Level ' + (st.lvl + 1) + ' cleared!';
-    winEl.hidden = false;
-    try { lib.addPlayerScoreToLeaderboard(st.lvl + 1); } catch (e) { /* no board */ }
+    const stars = starsFor(st.ouches), coins = 10 + st.got * 5 + stars * 5;
+    st.coins += coins;
+    if (st.lvl + 1 > st.best) st.best = st.lvl + 1;
+    save();
+    try { lib.haptics.play('success'); } catch (e) { /* none */ }
+    sfx.win();
+    fx.emit(trophy.position.x, trophy.position.y + 1, trophy.position.z, 60, PAL.gold, 5, 6, 8, 1.4);
+    fx.emit(trophy.position.x, trophy.position.y + 1, trophy.position.z, 40, PAL.pink, 4, 5, 8, 1.2);
+    $('winT').textContent = 'Level ' + (st.lvl + 1) + ' cleared!';
+    $('winStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    $('winCoins').textContent = '+' + coins;
+    setTimeout(() => { winEl.hidden = false; }, 700);
+    try { lib.addPlayerScoreToLeaderboard(st.best); } catch (e) { /* no board */ }
+    hud();
   }
 
-  const fwd = new THREE.Vector3(), right = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+  let squash = 1;
   function update(dt) {
     st.t += dt;
     if (st.won) return;
-    if (st.ouch > 0) { st.ouch -= dt; if (st.ouch <= 0) { ouchEl.hidden = true; respawn(); } return; }
+    if (st.ouch > 0) {
+      st.ouch -= dt;
+      if (st.ouch <= 0) { ouchEl.hidden = true; respawn(); fx.emit(st.pos.x, st.pos.y + 0.5, st.pos.z, 16, PAL.cream, 2, 3, 6); }
+      return;
+    }
+    st.runT += dt;
     let mx = inp.x, my = inp.y;
     if (inp.keys.KeyA || inp.keys.ArrowLeft) mx = -1;
     if (inp.keys.KeyD || inp.keys.ArrowRight) mx = 1;
     if (inp.keys.KeyW || inp.keys.ArrowUp) my = -1;
     if (inp.keys.KeyS || inp.keys.ArrowDown) my = 1;
-    // Camera-relative, 1:1 with the stick direction.
+    // Camera-relative and 1:1 with the stick direction.
     cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.set(-fwd.z, 0, fwd.x);
     const vx = (right.x * mx - fwd.x * my) * CFG.moveSpeed, vz = (right.z * mx - fwd.z * my) * CFG.moveSpeed;
     const nx = st.pos.x + vx * dt, nz = st.pos.z + vz * dt;
     const wi = platUnder(nx, nz);
     if (wi < 0 || st.plats[wi].top <= st.pos.y + 0.05) { st.pos.x = nx; st.pos.z = nz; }
-    if (Math.hypot(vx, vz) > 0.1) hero.rotation.y = Math.atan2(vx, vz);
+    const moving = Math.hypot(vx, vz) > 0.1;
+    if (moving) H.hero.rotation.y = Math.atan2(vx, vz);
 
     st.coyote = st.ground >= 0 ? CFG.coyote : st.coyote - dt;
     st.buffer -= dt;
-    if (st.buffer > 0 && st.coyote > 0) { st.vy = CFG.jumpSpeed; st.buffer = 0; st.coyote = 0; }
+    if (st.buffer > 0 && st.coyote > 0) {
+      st.vy = CFG.jumpSpeed; st.buffer = 0; st.coyote = 0; squash = 1.3; sfx.jump();
+      fx.emit(st.pos.x, st.pos.y + 0.05, st.pos.z, 8, PAL.cream, 1.6, 0.6, 3, 0.9);
+    }
     st.vy = stepVertical(st.vy, dt);
     st.pos.y += st.vy * dt;
     const gi = platUnder(st.pos.x, st.pos.z);
+    const wasAir = st.ground < 0;
     st.ground = -1;
     if (gi >= 0 && st.vy <= 0 && st.pos.y <= st.plats[gi].top && st.pos.y > st.plats[gi].top - 0.6) {
-      if (st.vy < -3) { body.scale.set(1.25, 0.75, 1.25); try { lib.haptics.play('tap'); } catch (e) { /* none */ } }
+      if (wasAir && st.vy < -3) {
+        squash = 0.7; sfx.land();
+        try { lib.haptics.play('tap'); } catch (e) { /* none */ }
+        fx.emit(st.pos.x, st.plats[gi].top + 0.05, st.pos.z, 12, PAL.cream, 2.4, 0.8, 4, 1);
+      }
       st.pos.y = st.plats[gi].top; st.vy = 0; st.ground = gi;
       if (gi > st.lastSafe) st.lastSafe = gi;
-      if (gi >= 1 && !st.lavaOn && LEVELS[st.lvl].lavaRise > 0) { st.lavaOn = true; goal('The lava is rising! Jump to the trophy!'); }
+      if (gi >= 1 && !st.lavaOn && st.level.lavaRise > 0) {
+        st.lavaOn = true; goal('The lava is rising! Hurry!');
+        try { lib.haptics.play('warning'); } catch (e) { /* none */ }
+      }
       if (gi === st.plats.length - 1) { win(); return; }
     }
-    if (st.lavaOn) st.lavaY += LEVELS[st.lvl].lavaRise * dt;
-    // Lava never rises past the current safe cushion: no unfair death.
-    st.lavaY = Math.min(st.lavaY, st.plats[st.lastSafe].top - 0.3);
-    if (st.pos.y < st.lavaY + 0.05) {
-      st.ouch = 0.9; ouchEl.hidden = false;
-      try { lib.haptics.play('thud'); } catch (e) { /* none */ }
+    // Stars: grab within reach.
+    for (const s of st.stars) {
+      if (s.got) continue;
+      if (s.mesh.position.distanceToSquared(H.hero.position.set(st.pos.x, st.pos.y + 0.6, st.pos.z)) < 0.8) {
+        s.got = true; s.mesh.visible = false; st.got++; sfx.star(st.combo++);
+        fx.emit(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 14, PAL.gold, 2.5, 2.5, 5, 1.1);
+        $('starN').textContent = st.got + '/' + st.stars.length;
+        const pill = $('starPill'); pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
+      }
     }
-    body.scale.lerp(one, Math.min(1, dt * 12));
+    if (st.lavaOn) st.lavaY += st.level.lavaRise * dt;
+    // Lava never rises past the current safe cushion: always fair.
+    st.lavaY = Math.min(st.lavaY, st.plats[st.lastSafe].top - 0.3);
+    const lastTop = st.plats[st.plats.length - 1].top;
+    $('lavaBar').style.transform = `scaleX(${clamp((st.lavaY - CFG.lavaStartY) / (lastTop - CFG.lavaStartY), 0, 1)})`;
+    if (st.pos.y < st.lavaY + 0.05) {
+      st.ouch = 1.0; st.ouches++; st.combo = 0; ouchEl.hidden = false; shake = 0.5; sfx.sizzle();
+      try { lib.haptics.play('thud'); } catch (e) { /* none */ }
+      fx.emit(st.pos.x, st.lavaY + 0.2, st.pos.z, 22, 0xdddddd, 1.5, 4, -1, 1.6);
+      fx.emit(st.pos.x, st.lavaY + 0.2, st.pos.z, 16, PAL.coral, 3, 5, 9, 1);
+      st.vy = 7;
+    }
+    // Hero life: run bob, blink, squash recovery.
+    const bob = st.ground >= 0 && moving ? Math.sin(st.t * 16) : 0;
+    H.feet[0].position.z = 0.04 + bob * 0.12; H.feet[1].position.z = 0.04 - bob * 0.12;
+    const blink = (st.t % 3.2) < 0.12 ? 0.15 : 1;
+    H.eyes[0].scale.y = H.eyes[1].scale.y = blink;
   }
 
   const camPos = new THREE.Vector3();
@@ -194,13 +291,23 @@ async function boot(mode) {
   function frame(now) {
     const dt = Math.min(0.11, (now - last) / 1000); last = now;
     if (mode === 'play') update(dt);
-    hero.position.copy(st.pos);
-    lava.position.y = st.lavaY;
-    lavaLight.position.set(st.pos.x, st.lavaY + 1.5, st.pos.z);
-    trophy.rotation.y += dt * 2;
+    if (st.ouch > 0) { st.vy = stepVertical(st.vy, dt); st.pos.y = Math.max(st.lavaY, st.pos.y + st.vy * dt); }
+    H.hero.position.copy(st.pos);
+    squash += (1 - squash) * Math.min(1, dt * 12);
+    H.rig.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
+    H.head.rotation.z = st.ouch > 0 ? Math.sin(st.t * 40) * 0.3 : 0;
+    lava.position.y = st.lavaY; lava.material.uniforms.t.value = st.t;
+    lavaLight.position.set(st.pos.x, st.lavaY + 1.4, st.pos.z);
+    trophy.rotation.y += dt * 1.5;
+    trophy.position.y = st.plats.length ? st.plats[st.plats.length - 1].top + Math.sin(st.t * 2) * 0.08 : 0;
+    for (const s of st.stars) if (!s.got) { s.mesh.rotation.y += dt * 2.5; }
+    fx.update(dt);
+    shake = Math.max(0, shake - dt);
+    const tr = shake * shake * 0.6;
     camPos.set(st.pos.x, st.pos.y + CFG.camHeight, st.pos.z + CFG.camDist);
     cam.position.lerp(camPos, Math.min(1, dt * 5));
-    cam.lookAt(st.pos.x, st.pos.y + 0.8, st.pos.z - 2);
+    cam.position.x += (Math.random() - 0.5) * tr; cam.position.y += (Math.random() - 0.5) * tr;
+    cam.lookAt(st.pos.x, st.pos.y + 0.4, st.pos.z - 3.2);
     renderer.render(scene, cam);
     requestAnimationFrame(frame);
   }
