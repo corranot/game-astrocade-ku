@@ -69,7 +69,20 @@ async function boot(mode) {
 
   const mat = makeMaterials(THREE);
   const lava = makeLava(THREE); scene.add(lava);
-  const H = makeHero(THREE, mat); scene.add(H.hero);
+  const heroMat = makeMaterials(THREE);
+  const H = makeHero(THREE, heroMat); scene.add(H.hero);
+  /** Pajama outfits: price in coins, onesie colour. */
+  const OUTFITS = [
+    { id: 'blue', name: 'Blue Bear', price: 0, color: 0x4a6cf7 },
+    { id: 'pink', name: 'Pink Bunny', price: 60, color: 0xff7eb3 },
+    { id: 'mint', name: 'Mint Frog', price: 120, color: 0x5cc76a },
+    { id: 'gold', name: 'Star Cat', price: 200, color: 0xffb020 },
+    { id: 'purple', name: 'Dream Dino', price: 300, color: 0x8a5cf0 },
+  ];
+  function wear(id) {
+    const o = OUTFITS.find((x) => x.id === id) || OUTFITS[0];
+    heroMat(PAL.blue).color.setHex(o.color);
+  }
   const trophy = new THREE.Group();
   const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.45, 16), new THREE.MeshLambertMaterial({ color: PAL.gold, emissive: 0x553300 }));
   cup.position.y = 0.42; trophy.add(cup);
@@ -84,7 +97,7 @@ async function boot(mode) {
   const fx = new Bursts(THREE, scene);
   const sfx = new Sfx();
 
-  const st = { lvl: 0, best: 0, coins: 0, plats: [], level: null, pieces: [], stars: [], room: null,
+  const st = { lvl: 0, best: 0, coins: 0, owned: ['blue'], outfit: 'blue', ftue: 0, gift: '', plats: [], level: null, pieces: [], stars: [], room: null,
     pos: new THREE.Vector3(), vy: 0, ground: -1, lastSafe: 0, coyote: 0, buffer: 0,
     lavaY: CFG.lavaStartY, lavaOn: false, won: false, ouch: 0, ouches: 0, got: 0, t: 0, runT: 0, combo: 0 };
 
@@ -92,10 +105,15 @@ async function boot(mode) {
     try {
       const r = await lib.getUserGameState();
       const s = r && r.state;
-      if (s) { st.lvl = clamp(s.lvl | 0, 0, LEVEL_COUNT - 1); st.best = s.best | 0; st.coins = s.coins | 0; }
+      if (s) {
+        st.lvl = clamp(s.lvl | 0, 0, LEVEL_COUNT - 1); st.best = s.best | 0; st.coins = s.coins | 0;
+        if (Array.isArray(s.owned)) st.owned = s.owned.slice(0, 10);
+        if (typeof s.outfit === 'string') st.outfit = s.outfit;
+        st.ftue = s.ftue | 0; st.gift = typeof s.gift === 'string' ? s.gift : '';
+      }
     } catch (e) { /* fresh save */ }
   }
-  function save() { try { lib.saveUserGameState({ v: 1, lvl: st.lvl, best: st.best, coins: st.coins }); } catch (e) { /* offline */ } }
+  function save() { try { lib.saveUserGameState({ v: 1, lvl: st.lvl, best: st.best, coins: st.coins, owned: st.owned, outfit: st.outfit, ftue: st.ftue, gift: st.gift }); } catch (e) { /* offline */ } }
 
   const goalEl = $('goal');
   function goal(t) { goalEl.textContent = t; goalEl.classList.remove('pop'); void goalEl.offsetWidth; goalEl.classList.add('pop'); }
@@ -104,6 +122,7 @@ async function boot(mode) {
     $('roomN').textContent = ROOMS[st.level.room].name;
     $('starN').textContent = st.got + '/' + st.stars.length;
     $('coinN').textContent = st.coins;
+    $('wardBtn').classList.toggle('glow', OUTFITS.some((o) => !st.owned.includes(o.id) && st.coins >= o.price));
   }
 
   function respawn() {
@@ -175,8 +194,102 @@ async function boot(mode) {
   document.addEventListener('visibilitychange', drop);
 
   const winEl = $('win'), ouchEl = $('ouch');
+  // FTUE: one step per real action, hand + spotlight on the control, celebrated, skippable, saved.
+  const FTUE = [
+    { text: 'Drag here to move', target: 'zone' },
+    { text: 'Tap JUMP to hop!', target: 'jump' },
+    { text: 'Grab the stars!', target: null },
+    { text: 'Reach the trophy!', target: null },
+  ];
+  const ftueEl = $('ftue'), handEl = $('hand');
+  function ftueShow() {
+    if (st.ftue >= 4 || mode !== 'play') { ftueEl.hidden = true; return; }
+    const f = FTUE[st.ftue];
+    ftueEl.hidden = false; $('ftueT').textContent = f.text;
+    ftueEl.dataset.target = f.target || 'none';
+    goal(f.text);
+  }
+  function ftueStep(n) {
+    if (n <= st.ftue) return;
+    st.ftue = n; save();
+    if (n < 4) { sfx.star(n); const c = $('ftueT'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+    ftueShow();
+    if (n >= 4) goal(st.lavaOn ? 'The lava is rising! Hurry!' : 'Jump to the trophy!');
+  }
+  $('skip').addEventListener('click', () => ftueStep(4));
+
+  // Wardrobe: buy and wear pajamas with coins.
+  const wardEl = $('ward');
+  function renderWard() {
+    const list = $('wardList'); list.textContent = '';
+    for (const o of OUTFITS) {
+      const b = document.createElement('button');
+      const own = st.owned.includes(o.id);
+      b.className = 'outfit' + (st.outfit === o.id ? ' on' : '');
+      b.innerHTML = `<i style="background:#${o.color.toString(16).padStart(6, '0')}"></i><span>${o.name}</span><b>${st.outfit === o.id ? 'Wearing' : own ? 'Wear' : o.price + ' coins'}</b>`;
+      b.disabled = !own && st.coins < o.price;
+      b.addEventListener('click', () => {
+        if (!st.owned.includes(o.id)) { if (st.coins < o.price) return; st.coins -= o.price; st.owned.push(o.id); sfx.win(); }
+        st.outfit = o.id; wear(o.id); save(); hud(); renderWard();
+        fx.emit(st.pos.x, st.pos.y + 1, st.pos.z, 24, o.color, 2.5, 3, 6, 1.1);
+      });
+      list.appendChild(b);
+    }
+  }
+  function openPanel(el) { el.hidden = false; el.dataset.openAt = performance.now(); }
+  $('wardBtn').addEventListener('click', () => { renderWard(); openPanel(wardEl); });
+  $('wardClose').addEventListener('click', () => { wardEl.hidden = true; });
+  // A press outside a panel's box closes it, on the press, and reaches nothing under it.
+  for (const el of [wardEl, $('gift'), $('settings')]) {
+    el.addEventListener('pointerdown', (e) => { if (e.target === el) { e.stopPropagation(); e.preventDefault(); el.hidden = true; } });
+  }
+  $('setBtn').addEventListener('click', () => openPanel($('settings')));
+  $('setClose').addEventListener('click', () => { $('settings').hidden = true; });
+  $('mute').addEventListener('click', () => { sfx.muted = !sfx.muted; $('mute').textContent = sfx.muted ? 'Sound: Off' : 'Sound: On'; });
+  $('reset').addEventListener('click', () => {
+    if ($('reset').dataset.armed !== '1') { $('reset').dataset.armed = '1'; $('reset').textContent = 'Tap again to reset'; return; }
+    $('reset').dataset.armed = ''; $('reset').textContent = 'Reset progress';
+    try { lib.deleteUserGameState(); } catch (e) { /* none */ }
+    Object.assign(st, { lvl: 0, best: 0, coins: 0, owned: ['blue'], outfit: 'blue', ftue: 0, gift: '' });
+    wear('blue'); save(); $('settings').hidden = true; winEl.hidden = true; buildLevel(); ftueShow();
+  });
+
+  // Daily gift: once per calendar day.
+  function today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function maybeGift() {
+    if (st.ftue < 4 || st.gift === today() || mode !== 'play') return;
+    openPanel($('gift'));
+  }
+  $('giftClaim').addEventListener('click', () => {
+    if (performance.now() - (+$('gift').dataset.openAt || 0) < 300) return;
+    st.gift = today(); st.coins += 50; save(); hud(); sfx.win(); $('gift').hidden = true;
+    try { lib.haptics.play('success'); } catch (e) { /* none */ }
+  });
+
+  // Share: 720x1080 card with a live frame, the level and stars; PLAY band kept clear.
+  async function share() {
+    let image;
+    try {
+      renderer.render(scene, cam);
+      const c = document.createElement('canvas'); c.width = 720; c.height = 1080;
+      const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#2b2350'); g.addColorStop(1, '#ff5a36');
+      x.fillStyle = g; x.fillRect(0, 0, 720, 1080);
+      const sw = cv.width, sh = cv.height, k = Math.min(640 / sw, 640 / sh);
+      x.drawImage(cv, 360 - sw * k / 2, 200, sw * k, sh * k);
+      x.fillStyle = '#ffc83d'; x.font = '800 64px "Baloo 2", sans-serif'; x.textAlign = 'center';
+      x.fillText('Floor is Lava!', 360, 120);
+      x.fillStyle = '#fff'; x.font = '800 44px "Baloo 2", sans-serif';
+      x.fillText('Level ' + (st.lvl + 1) + ' cleared!  ' + $('winStars').textContent, 360, 900);
+      image = c;
+    } catch (e) { image = undefined; }
+    const opts = { title: 'I escaped the lava!', description: 'Jump on couches and beds before the lava rises!', text: 'I escaped the lava! Can you beat my score?' };
+    try { await lib.share?.({ ...opts, image }); } catch (e) { try { await lib.share?.(opts); } catch (er) { /* closed */ } }
+  }
+  $('share').addEventListener('click', share);
+
   $('next').addEventListener('click', () => {
-    winEl.hidden = true; st.lvl = (st.lvl + 1) % LEVEL_COUNT; save(); buildLevel();
+    winEl.hidden = true; st.lvl = (st.lvl + 1) % LEVEL_COUNT; save(); buildLevel(); maybeGift();
   });
   $('again').addEventListener('click', () => { winEl.hidden = true; buildLevel(); });
 
@@ -191,6 +304,7 @@ async function boot(mode) {
   let shake = 0;
   function win() {
     st.won = true;
+    if (st.ftue < 4) ftueStep(4);
     const stars = starsFor(st.ouches), coins = 10 + st.got * 5 + stars * 5;
     st.coins += coins;
     if (st.lvl + 1 > st.best) st.best = st.lvl + 1;
@@ -231,11 +345,13 @@ async function boot(mode) {
     if (wi < 0 || st.plats[wi].top <= st.pos.y + 0.05) { st.pos.x = nx; st.pos.z = nz; }
     const moving = Math.hypot(vx, vz) > 0.1;
     if (moving) H.hero.rotation.y = Math.atan2(vx, vz);
+    if (st.ftue === 0 && moving) ftueStep(1);
 
     st.coyote = st.ground >= 0 ? CFG.coyote : st.coyote - dt;
     st.buffer -= dt;
     if (st.buffer > 0 && st.coyote > 0) {
       st.vy = CFG.jumpSpeed; st.buffer = 0; st.coyote = 0; squash = 1.3; sfx.jump();
+      if (st.ftue === 1) ftueStep(2);
       fx.emit(st.pos.x, st.pos.y + 0.05, st.pos.z, 8, PAL.cream, 1.6, 0.6, 3, 0.9);
     }
     st.vy = stepVertical(st.vy, dt);
@@ -261,7 +377,8 @@ async function boot(mode) {
     for (const s of st.stars) {
       if (s.got) continue;
       if (s.mesh.position.distanceToSquared(H.hero.position.set(st.pos.x, st.pos.y + 0.6, st.pos.z)) < 0.8) {
-        s.got = true; s.mesh.visible = false; st.got++; sfx.star(st.combo++);
+        s.got = true; s.mesh.visible = false; st.got++;
+        if (st.ftue === 2) ftueStep(3); sfx.star(st.combo++);
         fx.emit(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, 14, PAL.gold, 2.5, 2.5, 5, 1.1);
         $('starN').textContent = st.got + '/' + st.stars.length;
         const pill = $('starPill'); pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
@@ -312,7 +429,10 @@ async function boot(mode) {
     requestAnimationFrame(frame);
   }
   await load();
+  wear(st.outfit);
   buildLevel();
+  ftueShow();
+  setTimeout(maybeGift, 1500);
   cam.position.set(st.pos.x, st.pos.y + CFG.camHeight, st.pos.z + CFG.camDist);
   requestAnimationFrame(frame);
   // dev:start
