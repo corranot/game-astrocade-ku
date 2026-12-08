@@ -1,6 +1,6 @@
 /**
  * Floor is Lava — UI strings in 8 languages (en, id, ar, es, fr, vi, hi, bn).
- * Arabic keeps the same layout; only text runs right-to-left (owner rule).
+ * Arabic keeps the same layout; only text runs right-to-left.
  */
 const S = {
   en: { why: 'The lava caught you! Jump sooner and keep moving.', rush: 'Lava Rush', rushScore: 'Lava Rush: {n} cushions!', level: 'Level', stars: 'Stars', coins: 'Coins', pajamas: 'Pajamas', settings: 'Settings', jump: 'JUMP',

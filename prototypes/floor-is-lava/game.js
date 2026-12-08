@@ -256,7 +256,7 @@ async function boot(mode) {
   }
   $('setBtn').addEventListener('click', () => openPanel($('settings')));
   $('setClose').addEventListener('click', () => { $('settings').hidden = true; });
-  $('mute').addEventListener('click', () => { sfx.muted = !sfx.muted; $('mute').textContent = sfx.muted ? t('soundOff') : t('soundOn'); });
+  $('mute').addEventListener('click', () => { sfx.muted = !sfx.muted; if (bgm) bgm.muted = sfx.muted; $('mute').textContent = sfx.muted ? t('soundOff') : t('soundOn'); });
   $('reset').addEventListener('click', () => {
     if ($('reset').dataset.armed !== '1') { $('reset').dataset.armed = '1'; $('reset').textContent = t('resetSure'); return; }
     $('reset').dataset.armed = ''; $('reset').textContent = t('reset');
@@ -485,6 +485,23 @@ async function boot(mode) {
       perfT = 0; perfFrames = 0;
     }
   }
+
+  // Background music: one gapless loop from the game's assets, loaded after the first frame,
+  // started on the first press, always at playbackRate 1.0 and full volume.
+  let bgm = null;
+  function loadBgm() {
+    try {
+      const a = lib.getAsset && lib.getAsset('bgm_party');
+      if (!a || !a.url || bgm) return;
+      bgm = new Audio(); bgm.crossOrigin = 'anonymous'; bgm.src = a.url; bgm.loop = true; bgm.volume = 1.0; bgm.preload = 'auto';
+      bgm.muted = sfx.muted;
+    } catch (e) { bgm = null; }
+  }
+  const playBgm = () => { if (bgm && bgm.paused) bgm.play().catch(() => {}); };
+  app.addEventListener('pointerdown', playBgm, true);
+  addEventListener('keydown', playBgm, true);
+  document.addEventListener('visibilitychange', () => { if (!bgm) return; if (document.hidden) bgm.pause(); else playBgm(); });
+  setTimeout(loadBgm, 1200);
 
   const camPos = new THREE.Vector3();
   let last = performance.now();
