@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Floor is Lava: Pajama Party Jump!</title>
+<link rel="modulepreload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.187.0/three.module.min.js">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#2b2350;font-family:system-ui,sans-serif;font-weight:800;color:#fff}
+#app{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.goal{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:16px;right:16px;padding:10px 14px;border-radius:16px;background:rgba(43,35,80,.86);border:2px solid #ffc83d;font-size:16px;text-align:center;pointer-events:none}
+.lvl{position:absolute;top:calc(72px + env(safe-area-inset-top,0px));left:16px;padding:6px 12px;border-radius:12px;background:rgba(43,35,80,.86);font-size:14px;pointer-events:none}
+#jump{position:absolute;right:24px;bottom:calc(32px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;border:3px solid #fff3c4;background:radial-gradient(circle at 35% 30%,#ffb46b,#ff5a36);color:#fff;font:800 16px system-ui;touch-action:none}
+#jump.down{transform:scale(.92);filter:brightness(1.15)}
+#stick{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(43,35,80,.35);pointer-events:none}
+#knob{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:#ffe8c2}
+.card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,14,40,.55)}
+.card>div{background:#4a6cf7;border:3px solid #ffc83d;border-radius:24px;padding:24px;text-align:center;width:260px}
+.card h2{margin:0 0 12px;font-size:28px}
+.card button{margin-top:12px;width:100%;height:56px;border:0;border-radius:16px;background:#ffc83d;color:#2b2350;font:800 20px system-ui}
+.ouch{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:40px;color:#ffc83d;text-shadow:0 3px 0 #ff5a36;pointer-events:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+  <div class="goal" id="goal">Don't touch the lava!</div>
+  <div class="lvl" id="lvl">Level 1</div>
+  <div id="stick" hidden><div id="knob"></div></div>
+  <button id="jump">JUMP</button>
+  <div class="ouch" id="ouch" hidden>OUCH! HOT HOT!</div>
+  <div class="card" id="win" hidden><div><h2>You made it!</h2><div id="winT"></div><button id="next">Next Level</button></div></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

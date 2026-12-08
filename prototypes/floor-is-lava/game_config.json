@@ -1,0 +1,8 @@
+{
+  "jumpSpeed": 9.5,
+  "moveSpeed": 6,
+  "gravityUp": 22,
+  "gravityDown": 34,
+  "lavaRise": 0.22,
+  "persistent_storage_config": { "leaderboard": { "sort_ascending": false } }
+}
