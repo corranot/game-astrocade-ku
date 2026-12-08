@@ -311,26 +311,33 @@ async function boot(mode) {
   });
 
   // Share: 720x1080 card with a live frame, the level and stars; PLAY band kept clear.
-  async function share() {
-    let image;
+  function shareCard() {
     try {
       renderer.render(scene, cam);
       const c = document.createElement('canvas'); c.width = 720; c.height = 1080;
       const x = c.getContext('2d');
       const g = x.createLinearGradient(0, 0, 0, 1080); g.addColorStop(0, '#2b2350'); g.addColorStop(1, '#ff5a36');
       x.fillStyle = g; x.fillRect(0, 0, 720, 1080);
-      const sw = cv.width, sh = cv.height, k = Math.min(640 / sw, 640 / sh);
-      x.drawImage(cv, 360 - sw * k / 2, 200, sw * k, sh * k);
+      const sw = cv.width, sh = cv.height, k = 640 / sw;
+      x.save(); x.beginPath(); x.rect(40, 170, 640, 680); x.clip();
+      x.drawImage(cv, 40, 170, 640, sh * k); x.restore();
       x.fillStyle = '#ffc83d'; x.font = '800 64px "Baloo 2", sans-serif'; x.textAlign = 'center';
       x.fillText('Floor is Lava!', 360, 120);
       x.fillStyle = '#fff'; x.font = '800 44px "Baloo 2", sans-serif';
       x.fillText(t('cleared', st.lvl + 1) + '  ' + $('winStars').textContent, 360, 900);
-      image = c;
-    } catch (e) { image = undefined; }
+      return c;
+    } catch (e) { return undefined; }
+  }
+  async function share() {
+    const image = shareCard();
     const opts = { title: 'I escaped the lava!', description: 'Jump on couches and beds before the lava rises!', text: 'I escaped the lava! Can you beat my score?' };
     try { await lib.share?.({ ...opts, image }); } catch (e) { try { await lib.share?.(opts); } catch (er) { /* closed */ } }
   }
   $('share').addEventListener('click', share);
+  let lastSheet = -1e9;
+  $('shareGo').addEventListener('click', () => { if (performance.now() - (+$('shareSheet').dataset.openAt || 0) < 300) return; $('shareSheet').hidden = true; share(); });
+  $('shareLater').addEventListener('click', () => { $('shareSheet').hidden = true; });
+  $('shareSheet').addEventListener('pointerdown', (e) => { if (e.target === $('shareSheet')) { e.stopPropagation(); e.preventDefault(); $('shareSheet').hidden = true; } });
 
   $('next').addEventListener('click', () => {
     winEl.hidden = true; if (st.rush) st.rush = false; else st.lvl = (st.lvl + 1) % LEVEL_COUNT;
@@ -376,6 +383,15 @@ async function boot(mode) {
     $('winCoins').textContent = '+' + coins;
     $('next').hidden = false;
     setTimeout(() => { winEl.hidden = false; }, 700);
+    // Peak moment: every 3rd level cleared for the first time opens a dismissible share sheet with the card.
+    if (st.lvl + 1 === st.best && (st.lvl + 1) % 3 === 0 && performance.now() - lastSheet > 90000) {
+      lastSheet = performance.now();
+      setTimeout(() => {
+        const c = shareCard(); const pv = $('sharePv'); pv.textContent = '';
+        if (c) { c.style.width = '100%'; c.style.borderRadius = '12px'; pv.appendChild(c); }
+        openPanel($('shareSheet'));
+      }, 1600);
+    }
     hud();
   }
 
@@ -506,7 +522,7 @@ async function boot(mode) {
   document.addEventListener('visibilitychange', () => { if (!bgm) return; if (document.hidden) bgm.pause(); else playBgm(); });
   setTimeout(loadBgm, 1200);
 
-  const PANELS = [$('ward'), $('mis'), $('settings'), $('gift'), winEl];
+  const PANELS = [$('shareSheet'), $('ward'), $('mis'), $('settings'), $('gift'), winEl];
   const camPos = new THREE.Vector3();
   let last = performance.now();
   function frame(now) {

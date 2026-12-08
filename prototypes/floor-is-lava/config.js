@@ -50,7 +50,7 @@ export function makeLevel(n) {
   const r = rng(1000 + n * 7919);
   const room = Math.floor(n / LEVELS_PER_ROOM) % ROOMS.length;
   const k = n % LEVELS_PER_ROOM;
-  const count = 9 + Math.min(12, Math.floor(n * 0.6));
+  const count = 15 + Math.min(10, Math.floor(n * 0.5));
   const gap = 2.6 + Math.min(1.2, n * 0.05);
   const colors = [PAL.blue, PAL.cream, PAL.pink, PAL.mint, PAL.wood];
   const plats = [{ x: 0, z: 0, w: 3.2, d: 3.2, top: 0.6, kind: 'rug', color: PAL.cream, star: false }];
