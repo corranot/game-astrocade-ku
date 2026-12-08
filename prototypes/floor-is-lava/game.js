@@ -98,7 +98,7 @@ async function boot(mode) {
   const fx = new Bursts(THREE, scene);
   const sfx = new Sfx();
 
-  const st = { lvl: 0, best: 0, coins: 0, mis: null, owned: ['blue'], outfit: 'blue', ftue: 0, gift: '', plats: [], level: null, pieces: [], stars: [], room: null,
+  const st = { lvl: 0, best: 0, coins: 0, mis: null, rush: false, rushBest: 0, owned: ['blue'], outfit: 'blue', ftue: 0, gift: '', plats: [], level: null, pieces: [], stars: [], room: null,
     pos: new THREE.Vector3(), vy: 0, ground: -1, lastSafe: 0, coyote: 0, buffer: 0,
     lavaY: CFG.lavaStartY, lavaOn: false, won: false, ouch: 0, ouches: 0, got: 0, t: 0, runT: 0, combo: 0 };
 
@@ -110,11 +110,11 @@ async function boot(mode) {
         st.lvl = clamp(s.lvl | 0, 0, LEVEL_COUNT - 1); st.best = s.best | 0; st.coins = s.coins | 0;
         if (Array.isArray(s.owned)) st.owned = s.owned.slice(0, 10);
         if (typeof s.outfit === 'string') st.outfit = s.outfit;
-        st.ftue = s.ftue | 0; if (s.mis && typeof s.mis.day === 'string') st.mis = s.mis; st.gift = typeof s.gift === 'string' ? s.gift : '';
+        st.ftue = s.ftue | 0; st.rushBest = s.rushBest | 0; if (s.mis && typeof s.mis.day === 'string') st.mis = s.mis; st.gift = typeof s.gift === 'string' ? s.gift : '';
       }
     } catch (e) { /* fresh save */ }
   }
-  function save() { try { lib.saveUserGameState({ v: 1, lvl: st.lvl, best: st.best, coins: st.coins, owned: st.owned, outfit: st.outfit, ftue: st.ftue, gift: st.gift, mis: st.mis }); } catch (e) { /* offline */ } }
+  function save() { try { lib.saveUserGameState({ v: 1, lvl: st.lvl, best: st.best, coins: st.coins, owned: st.owned, outfit: st.outfit, ftue: st.ftue, gift: st.gift, mis: st.mis, rushBest: st.rushBest }); } catch (e) { /* offline */ } }
 
   const goalEl = $('goal');
   function goal(t) { goalEl.textContent = t; goalEl.classList.remove('pop'); void goalEl.offsetWidth; goalEl.classList.add('pop'); }
@@ -123,6 +123,7 @@ async function boot(mode) {
     $('roomN').textContent = ROOMS[st.level.room].name;
     $('starN').textContent = st.got + '/' + st.stars.length;
     $('coinN').textContent = st.coins;
+    $('rushBtn').hidden = st.best < 6 || st.rush;
     $('wardBtn').classList.toggle('glow', OUTFITS.some((o) => !st.owned.includes(o.id) && st.coins >= o.price));
   }
 
@@ -138,9 +139,18 @@ async function boot(mode) {
     if (st.room) scene.remove(st.room);
     st.pieces = []; st.stars = [];
   }
+  /** Lava Rush: one long seeded run, lava never stops, score = cushions reached. */
+  function makeRush() {
+    const L = makeLevel(24); L.lavaRise = 0.45; L.rush = true;
+    const more = makeLevel(29).plats.slice(1);
+    const dz = L.plats[L.plats.length - 2].z, dy = L.plats[L.plats.length - 2].top;
+    L.plats.pop();
+    for (const p of more) L.plats.push({ ...p, z: p.z + dz - 2.8, top: p.top + dy - 0.6 });
+    return L;
+  }
   function buildLevel() {
     clearLevel();
-    st.level = makeLevel(st.lvl); st.plats = st.level.plats;
+    st.level = st.rush ? makeRush() : makeLevel(st.lvl); st.plats = st.level.plats;
     for (const p of st.plats) {
       const g = makeFurniture(THREE, mat, p); scene.add(g); st.pieces.push(g);
       if (p.star) {
@@ -151,7 +161,7 @@ async function boot(mode) {
     const last = st.plats[st.plats.length - 1];
     st.room = makeRoom(THREE, mat, st.level.room, last.z); scene.add(st.room);
     trophy.position.set(last.x, last.top, last.z);
-    st.lastSafe = 0; st.lavaY = CFG.lavaStartY; st.lavaOn = false; st.won = false;
+    st.lastSafe = 0; st.lavaY = CFG.lavaStartY; st.lavaOn = st.rush; st.won = false;
     st.ouches = 0; st.got = 0; st.runT = 0; st.combo = 0;
     respawn();
     hud();
@@ -251,7 +261,7 @@ async function boot(mode) {
     if ($('reset').dataset.armed !== '1') { $('reset').dataset.armed = '1'; $('reset').textContent = t('resetSure'); return; }
     $('reset').dataset.armed = ''; $('reset').textContent = t('reset');
     try { lib.deleteUserGameState(); } catch (e) { /* none */ }
-    Object.assign(st, { lvl: 0, best: 0, coins: 0, mis: null, owned: ['blue'], outfit: 'blue', ftue: 0, gift: '' });
+    Object.assign(st, { lvl: 0, best: 0, coins: 0, mis: null, rush: false, rushBest: 0, owned: ['blue'], outfit: 'blue', ftue: 0, gift: '' });
     wear('blue'); save(); $('settings').hidden = true; winEl.hidden = true; buildLevel(); ftueShow();
   });
 
@@ -320,9 +330,10 @@ async function boot(mode) {
   $('share').addEventListener('click', share);
 
   $('next').addEventListener('click', () => {
-    winEl.hidden = true; st.lvl = (st.lvl + 1) % LEVEL_COUNT; save(); buildLevel(); maybeGift();
+    winEl.hidden = true; if (st.rush) st.rush = false; else st.lvl = (st.lvl + 1) % LEVEL_COUNT;
+    save(); buildLevel(); maybeGift();
   });
-  $('again').addEventListener('click', () => { winEl.hidden = true; buildLevel(); });
+  $('again').addEventListener('click', () => { winEl.hidden = true; $('next').hidden = false; buildLevel(); });
 
   function platUnder(x, z) {
     let best = -1, top = -Infinity;
@@ -333,6 +344,18 @@ async function boot(mode) {
     return best;
   }
   let shake = 0;
+  function rushOver() {
+    st.won = true; sfx.sizzle(); shake = 0.5;
+    try { lib.haptics.play('error'); } catch (e) { /* none */ }
+    const score = st.lastSafe;
+    st.coins += score * 2; if (score > st.rushBest) st.rushBest = score; save(); hud();
+    $('winT').textContent = t('rushScore', score);
+    $('winStars').textContent = '';
+    $('winCoins').textContent = '+' + score * 2;
+    winEl.hidden = false;
+    try { lib.addPlayerScoreToLeaderboard(score, 5).then((r) => { if (r && r.userRank) $('winT').textContent += ' #' + r.userRank; }); } catch (e) { /* none */ }
+  }
+  $('rushBtn').addEventListener('click', () => { st.rush = true; winEl.hidden = true; buildLevel(); goal(t('rising')); });
   function win() {
     st.won = true;
     if (st.ftue < 4) ftueStep(4);
@@ -348,8 +371,8 @@ async function boot(mode) {
     $('winT').textContent = t('cleared', st.lvl + 1);
     $('winStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     $('winCoins').textContent = '+' + coins;
+    $('next').hidden = false;
     setTimeout(() => { winEl.hidden = false; }, 700);
-    try { lib.addPlayerScoreToLeaderboard(st.best); } catch (e) { /* no board */ }
     hud();
   }
 
@@ -420,10 +443,11 @@ async function boot(mode) {
     }
     if (st.lavaOn) st.lavaY += st.level.lavaRise * dt;
     // Lava never rises past the current safe cushion: always fair.
-    st.lavaY = Math.min(st.lavaY, st.plats[st.lastSafe].top - 0.3);
+    if (!st.rush) st.lavaY = Math.min(st.lavaY, st.plats[st.lastSafe].top - 0.3);
     const lastTop = st.plats[st.plats.length - 1].top;
     $('lavaBar').style.transform = `scaleX(${clamp((st.lavaY - CFG.lavaStartY) / (lastTop - CFG.lavaStartY), 0, 1)})`;
     if (st.pos.y < st.lavaY + 0.05) {
+      if (st.rush) { rushOver(); return; }
       st.ouch = 1.0; st.ouches++; st.combo = 0; ouchEl.hidden = false; shake = 0.5; sfx.sizzle();
       try { lib.haptics.play('thud'); } catch (e) { /* none */ }
       fx.emit(st.pos.x, st.lavaY + 0.2, st.pos.z, 22, 0xdddddd, 1.5, 4, -1, 1.6);
