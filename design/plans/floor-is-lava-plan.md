@@ -79,3 +79,12 @@ Our version is original: own world, characters, mechanic twists; no recreation.
 
 ## Timing tension
 Rule: a new game only after the previous one passes 150-200 plays. Fix a Theme Park is at 34 plays (2026-12-08). Recommendation: approve plan now, build M1-M5 as a private draft, publish when Theme Park passes 150 (or Larisha explicitly overrides).
+
+## Metadata (kid-appeal, Larisha 2026-12-08)
+Rule: every metadata piece must pull in kids in 1 second, in English, simple words a 7-year-old reads, no brand, no workflow words.
+- Title: "Floor is Lava: Pajama Party Jump!" — the playground phrase every kid knows + fun action word + exclamation. Alternatives: "Floor is Lava! Jump Jump Party", "Floor is Lava: Sleepover Escape".
+- Description (short sentences, emoji-free, action first): "The floor is LAVA! Jump on couches, beds and pillow forts before the lava rises. Collect stars, unlock silly pajamas and hats, and race to the trophy. Can you beat every room?"
+- Words kids search/recognize: lava, jump, floor is lava, sleepover, pajama, party, escape, parkour (checked unique by tools/metadata-check.js; i2i core words "lava" + "jump").
+- Cover (Astrocade generate_thumbnail from a real 2:3 gameplay render, Larisha's rule): hero mid-jump, big surprised funny face, glowing lava below, pillow fort + trophy ahead, bright colours, big readable title words matching the title exactly; checked side by side with gameplay.
+- Share text: "I escaped the lava! Can you beat my score?"
+- In-game first words: "Don't touch the lava!" as the first goal line.
