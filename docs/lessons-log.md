@@ -2912,3 +2912,48 @@ framing fix is checked on the views a player ends up in (after walking, after a 
 
 313. **Zero-lag 3D performance stack locked as studio standard** (Fix a Theme Park! Ride Coasters, 7 Dec 2026).
     *Broke:* Earlier 3D games lagged and booted slowly on potato phones due to MSAA, full PBR/PMREM shaders on mobile GPUs, unmerged draw calls, shader variant explosion, and main-thread texture/audio/PostFX boot stalls. *Worked:* `Fix a Theme Park! Ride Coasters` eliminated lag using `antialias: false`, GPU-first `detectTier` booting mobile/integrated GPUs on an in-place Lambert `toLite` pipeline (`shadows: false`, `128px` Web Worker procedural textures, zero PMREM), `consolidateStatic` + `shareMaterials` + `mergeUnpinned` + `unifyVariants`, `compileAsync` capped at `900 ms` with `checkShaderErrors = false` at boot, deferred PostFX/audio, and one-way `AdaptiveResolution` DPR shedding (`1.0–1.5`). *Rule:* All future 3D games MUST implement `docs/architecture/zero-lag-3d-perf-stack.md` and pass `.claude/rules/potato-perf.md` budgets.
+
+314. Feel gates read 2D canvas games (7 Dec 2026)
+
+    - **What broke:** every feel gate waited for a three.js perspective render, so 2D canvas games (Draw It Alive, Soap
+    Carving) read as "did not boot" and every gate was FAIL or NOT ASSESSED, whatever the game did.
+    - **Fix:** `tools/gates/common.js` hooks the 2d context: the first large on-page canvas that draws is the render
+    (`__gates.c2d`, `firstAt`). Plans may add `query` (`?local` state hooks); guidance takes `goalText`, `drag` and a
+    two-read `hintAnimated`; ftue takes `ftueCanvas`, `ftueDrag`, `goalText`; perf measures a 2D canvas backing store
+    as its buffer. Thresholds unchanged. Reference re-run (Sunset, Kitty, Reel): findings, guidance, ftue PASS before
+    and after; self-tests OK.
+    - **Found by it, not yet fixed (pre-existing on live):** Draw It Alive draws a 720x1280 canvas (DPR 2 at 360 wide,
+    perf buffer FAIL) and its first tutorial step has no Skip.
+    - **Rule:** a 2D game gets a gate plan with these hooks before its first full suite; never call a game ready on gates
+    that could not see it.
+
+    ## Follow-up (same day): 2D games on the potato perf gate
+    - A 2D canvas sized at DPR 2 (720 px wide design space x tall screen) breaks the 631,800 px buffer budget. Fix: a config render scale (`renderScale` / `resTiers`) whose top tier is 0.75 of the 720-wide design space.
+    - A `?local` dev stub that replaces `window.lib` hides the gate harness's save stub, so FTUE "never repeats" reads false. Dev stubs must keep a host-provided `lib` (`if (!window.lib)` / `if (!window.__gates)`).
+    - Soap Carving still shows rAF hitches under cloud software raster at 631,800 px (zero at ~180,000 px). Main thread is fine (p50 5.5 ms, p95 12 ms). It is raster-bound, so her phone play decides. It is not published on the cloud result alone.
+
+315. Mirroring Astrocade code drops the dev harness
+
+    - **What broke:** PR 687 copied each game's live Astrocade code into `prototypes/`. Astrocade only ever receives the
+    upload set (`tools/astrocade-upload-set.sh`), which strips `// dev:start` .. `// dev:end`. The mirrored games had no
+    `?local` lib stub, so they stayed on the splash and ui-lint failed (flat dead bands, screenshot timeouts) in CI.
+    - **Fix:** re-insert each `dev:start` block from the repo version at the same anchor line (the tail bootstrap at the
+    end of `game.js`). Shipped code is unchanged because the upload set strips them again.
+    - **Rule:** when pulling a live game into the repo, diff it against the repo first and keep the repo's dev blocks;
+    a mirrored game must boot under `?local` before the PR is opened. A sync PR touching 40+ games also needs the bundle
+    job's longer timeout (now 150 min).
+
+316. ui-lint: hold the game's frame while a check measures and shoots
+
+    - **What broke:** on the CI runner, `page.screenshot` timed out (30 s) on 2D canvas games (Draw It Alive, Soap Carving).
+    Different languages failed on each run. Locally the same runs passed in about 80 s with 0 FAIL.
+    - **Root cause:** a canvas game that redraws every frame on a slow runner can starve the compositor, so the screenshot never gets a frame.
+    As a side effect, the measured frame and the screenshot could also differ.
+    - **Fix:** `tools/ui-lint.js` check() holds `requestAnimationFrame` (callbacks are queued) from after its two-frame settle until the shots are done.
+    It then releases the queue. No threshold changed.
+    - **Re-run:** Sunset Carnival 0 FAIL, Kitty Winter Skate 0 FAIL, Reel & Hatch 12 FAIL (the same 12 before the change, a pre-existing vi logo overlap). The self-test passes.
+
+    ## Follow-up: cold boot
+    - Even with the frame held, the first language's pages (en) still timed out on CI. Every later language passed. Cause: a cold browser (font cache, raster and GPU process start-up).
+    - Fix: `lint()` first warms the browser with one throwaway page that draws text in every script the languages use, and takes one screenshot of it. No finding comes from that page.
+    - Re-run: Sunset 0 FAIL, Kitty 0 FAIL, Reel & Hatch the same vi/logo overlap class as before (the animated letters vary between runs). Self-test passes.
