@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-08T11:51:52.945Z",
+  "capturedAt": "2026-12-09T12:45:04.751Z",
   "counts": {
-    "vardata": 160,
+    "vardata": 157,
     "statsigConfigs": 75,
-    "statsigGates": 65
+    "statsigGates": 66
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "control",
+    "ad-e2e-tiny-planet-chopper": "feed",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "agentic-gcm": "pydantic_ai",
@@ -51,7 +51,6 @@
       "value": "stream"
     },
     "block-user": "on",
-    "cache-game-assets": "control",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -104,12 +103,6 @@
     "gallery-d0-hero-app": "control",
     "gallery-tags": "control",
     "game-audio-layer": "on",
-    "game-save-interval": {
-      "payload": {
-        "saveWindowMs": 60000
-      },
-      "value": "60s"
-    },
     "game-screenshots": "treatment",
     "gesture-logging-v2": "control",
     "gpt-56-luna-fast-edit": "on",
@@ -117,7 +110,6 @@
     "homepage-feed-variants-experiment": "gallery-v0-hybrid",
     "include-technical-details-in-history": "on",
     "leaderboard-share-experiment": "share-to-compete-dynamic-thumbnail",
-    "leaderboard-share-prompt-app": "control",
     "memory-recycle": "deferred",
     "meta-conversions-enabled": "on",
     "nav-bar-redesign": "treatment",
@@ -145,7 +137,7 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "their_game",
+    "push_d1_content": "liked_maker",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
@@ -171,18 +163,17 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
-    "social-button-variants-experiment-v2": "two-icons",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
     "theme-affinity-ordering": "treatment",
     "top-picks-realtime-v2": "treatment",
     "use-feed-path": "treatment",
-    "w2a-gallery-card": "control",
+    "w2a-gallery-pill": "banner",
     "watchdog-after-inject": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "on",
+    "webview-seam-recycle": "control",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -9996,7 +9987,9 @@
         ],
         "rekognition_min_confidence": 80
       },
-      "3755131968": {},
+      "3755131968": {
+        "i2i_neighbors_cache": true
+      },
       "3759711523": {},
       "3762169615": {
         "feed": {
@@ -12072,7 +12065,15 @@
             "01M8C4ZZ7JW79SNXGWQTPXA0MC",
             "01M8CS2RYKTKPZ1XEH5JP5B19K",
             "01M98XVMQJ6BCP95N3VGKPRXXY",
-            "01M98XZEP6SD4G7T060P1VKC9C"
+            "01M98XZEP6SD4G7T060P1VKC9C",
+            "01M98YSN8037BKWWFQ18HHAQ91",
+            "01M98YSPQ8384N10BHGWEKZ7G8",
+            "01M997NK0SMASP27WX6BHFMPVD",
+            "01M997NMPC64F6AJWEDWAVW9X9",
+            "01M9996JJHTWPWC0SNSBYZK5XK",
+            "01M9996MCNDXNWCJGCZS3Z5D8G",
+            "01M999BWGWCBCBVPXD7XKPDJYS",
+            "01M999BY1JCJPGCHTBZ1ZK5Z4T"
           ]
         },
         "party_row": {
@@ -12099,7 +12100,7 @@
             "01M8810A1R17XDCVJ3YC0SK7MY"
           ]
         },
-        "version": "2026-12-05a"
+        "version": "2026-12-08a"
       },
       "4114049164": {
         "nextButtonBackGlowDelay": 30,
@@ -12237,6 +12238,7 @@
       "75176350": true,
       "104475200": true,
       "152865344": true,
+      "255733071": true,
       "256477775": true,
       "408753885": true,
       "500794701": true,
