@@ -88,6 +88,51 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd8ff;font-family:"B
 #sharePv{max-height:300px;overflow:hidden;border-radius:12px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.goal,.pop,.card>div,.ouch{animation:none}}
+/* Kid-size HUD (owner: HUD too small). Bigger type, chunky candy controls, side button column. */
+:root{--m:16px;--h:56px}
+
+#jump{right:calc(var(--m) + env(safe-area-inset-right,0px))!important}
+.pill{border-radius:18px;border-width:3px;font-size:22px;padding:0 10px;gap:6px;background:rgba(43,35,80,.9)}
+.pill .lbl{font-size:12px;opacity:1}
+.pill .val{font-size:24px}
+.pill>span{display:flex;flex-direction:column}
+.pill.stack{flex-direction:row}
+.pill .stk{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;min-width:0}
+.ico{width:28px;height:28px;flex:0 0 28px}
+.goal{font-size:21px;min-height:56px;border-width:3px;border-radius:18px}
+.hp .lava{height:20px;border-radius:10px;border-width:3px}
+.hp .ico{width:30px;height:30px;flex-basis:30px}
+.btns{position:absolute;right:var(--m);top:calc(var(--m) + 200px + env(safe-area-inset-top,0px));flex-direction:column;gap:10px;align-items:center}
+.hbtn{flex-direction:column;justify-content:center;width:68px;height:68px;padding:4px 2px 2px;border-radius:22px;gap:0;border:3px solid #fff;font-size:12px;line-height:1.1;text-align:center;white-space:normal;box-shadow:0 5px 0 rgba(10,6,30,.45)}
+.hbtn .ico{width:30px;height:30px;flex:0 0 30px}
+#wardBtn{background:linear-gradient(180deg,#2fa85e,#1d7a42)}#misBtn{background:linear-gradient(180deg,#e8820f,#c25500)}#setBtn{background:linear-gradient(180deg,#7d9bff,#4a6cf7)}
+#misBtn .ico path{stroke:#fff}
+#jump{width:132px;height:132px;font-size:22px;border-width:5px;bottom:calc(var(--m) + 32px + env(safe-area-inset-bottom,0px))}
+#jump svg{width:42px;height:42px}
+#stick{width:140px;height:140px;margin:-70px 0 0 -70px;border-width:4px}
+#knob{left:36px;top:36px;width:60px;height:60px}
+#stickHome{position:absolute;left:calc(var(--m) + 24px);bottom:calc(var(--m) + 24px + env(safe-area-inset-bottom,0px));width:140px;height:140px;border-radius:50%;border:4px dashed rgba(255,255,255,.55);background:rgba(43,35,80,.18);pointer-events:none;display:flex;align-items:center;justify-content:center}
+#stickHome i{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.45)}
+.stick-on #stickHome{opacity:0}
+#count{font-size:150px}
+.ouch{font-size:52px}
+#ftueT{font-size:24px;padding:12px 22px;border-radius:20px;white-space:normal;max-width:86vw;text-align:center}
+#skip{height:56px;font-size:17px;padding:0 18px;border-radius:16px}
+.card>div,.panel>div{width:min(320px,88vw);box-sizing:border-box;border-width:5px}
+.card h2{font-size:38px}
+.card .stars{font-size:56px}
+.card #winT{font-size:19px}
+.card .coins{font-size:26px}
+.card button{height:68px;font-size:26px;border-radius:20px}
+.card button.alt{height:58px;font-size:21px}
+.panel h3{font-size:30px}
+.panel button{height:62px;font-size:21px;border-radius:18px}
+.outfit i{width:36px;height:36px;flex-basis:36px}
+.mis{font-size:18px;padding:14px}
+.vote svg{width:60px;height:60px}.vote span{font-size:19px}.vote b{font-size:16px}
+#voteT{font-size:28px}
+#stuckHint span{font-size:18px;padding:8px 14px}
+.busy .btns,.busy #stickHome{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -95,14 +140,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd8ff;font-family:"B
   <canvas id="cv"></canvas>
   <div class="hud">
     <div class="row">
-      <div class="pill" id="roundPill"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="#ffc83d" stroke-width="3"/><path d="M12 13V8M9 2h6" stroke="#ffc83d" stroke-width="3"/></svg><span class="lbl" id="roundL">Round 1</span><span class="val" id="timeN">0</span></div>
-      <div class="pill grow" id="alivePill"><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5" fill="#ffe8c2"/><circle cx="16" cy="8" r="3.5" fill="#ffe8c2"/><path d="M2 20c0-4 3-7 6-7s6 3 6 7zM10 20c0-4 3-7 6-7s6 3 6 7z" fill="#ffe8c2"/></svg><span class="lbl" data-t="alive">Alive</span><span class="val" id="aliveN">11/11</span></div>
-      <div class="pill"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#b8861c" stroke-width="2"/></svg><span class="lbl" data-t="coins">Coins</span><span class="val" id="coinN">0</span></div>
+      <div class="pill grow" id="roundPill"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="#ffc83d" stroke-width="3"/><path d="M12 13V8M9 2h6" stroke="#ffc83d" stroke-width="3"/></svg><span class="stk"><span class="val" id="timeN">0</span><span class="lbl" id="roundL">Round 1</span></span></div>
+      <div class="pill grow" id="alivePill"><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5" fill="#ffe8c2"/><circle cx="16" cy="8" r="3.5" fill="#ffe8c2"/><path d="M2 20c0-4 3-7 6-7s6 3 6 7zM10 20c0-4 3-7 6-7s6 3 6 7z" fill="#ffe8c2"/></svg><span class="stk"><span class="val" id="aliveN">11/11</span><span class="lbl" data-t="alive">Alive</span></span></div>
+      <div class="pill grow"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffc83d" stroke="#b8861c" stroke-width="2"/></svg><span class="stk"><span class="val" id="coinN">0</span><span class="lbl" data-t="coins">Coins</span></span></div>
     </div>
     <div class="hp"><svg class="ico" viewBox="0 0 24 24"><path fill="#ff5a6a" d="M12 21s-8-5.5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.5-8 11-8 11z"/></svg><div class="lava"><i id="hpBar"></i></div></div>
     <div class="goal" id="goal">Climb up high!</div>
     <div class="btns"><button class="hbtn" id="wardBtn"><svg class="ico" viewBox="0 0 24 24"><path fill="#ffe8c2" d="M8 3l-6 4 3 4 2-1v11h10V10l2 1 3-4-6-4c-1 2-2 3-4 3S9 5 8 3z"/></svg><span data-t="pajamas">Pajamas</span></button><button class="hbtn" id="misBtn"><svg class="ico" viewBox="0 0 24 24"><path fill="none" stroke="#ffe8c2" stroke-width="3" d="M5 12l4 4 10-10"/></svg><span data-t="missions">Missions</span></button><button class="hbtn" id="setBtn"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="#ffe8c2" stroke-width="3"/><path stroke="#ffe8c2" stroke-width="3" d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span data-t="settings">Settings</span></button></div>
   </div>
+  <div id="stickHome"><i></i></div>
   <div id="stick" hidden><div id="knob"></div></div>
   <button id="jump"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 3l7 8h-4v9H9v-9H5z"/></svg><span data-t="jump">JUMP</span></button>
   <div id="ftue" hidden><div class="dim"></div><div id="ftueT">Drag here to move</div>

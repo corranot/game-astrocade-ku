@@ -231,14 +231,14 @@ async function boot(mode) {
     if (e.target.closest('button') || e.target.closest('.card') || e.target.closest('.panel')) return;
     if (e.clientX > innerWidth * 0.5) { inp.camId = e.pointerId; inp.camX = e.clientX; return; }
     inp.id = e.pointerId; inp.ox = e.clientX; inp.oy = e.clientY; inp.x = inp.y = 0;
-    stickEl.hidden = false; stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
+    stickEl.hidden = false; app.classList.add('stick-on'); stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
     knob.style.transform = '';
   });
   app.addEventListener('pointermove', (e) => {
     if (e.pointerId === inp.camId) { camYaw -= (e.clientX - inp.camX) * CFG.camYawSpeed; inp.camX = e.clientX; return; }
     if (e.pointerId !== inp.id) return;
     let dx = e.clientX - inp.ox, dy = e.clientY - inp.oy;
-    const L = Math.hypot(dx, dy), Rr = 48;
+    const L = Math.hypot(dx, dy), Rr = 60;
     if (L > Rr) { dx *= Rr / L; dy *= Rr / L; }
     knob.style.transform = `translate(${dx}px,${dy}px)`;
     const m = Math.min(L, Rr) / Rr, dz = 0.12;
@@ -246,7 +246,7 @@ async function boot(mode) {
     inp.x = dx / Rr * s; inp.y = dy / Rr * s;
   });
   const endPtr = (e) => {
-    if (e.pointerId === inp.id) { inp.id = null; inp.x = inp.y = 0; stickEl.hidden = true; }
+    if (e.pointerId === inp.id) { inp.id = null; inp.x = inp.y = 0; stickEl.hidden = true; app.classList.remove('stick-on'); }
     if (e.pointerId === inp.camId) inp.camId = null;
   };
   app.addEventListener('pointerup', endPtr); app.addEventListener('pointercancel', endPtr);
@@ -258,7 +258,7 @@ async function boot(mode) {
   jumpBtn.addEventListener('pointerup', up); jumpBtn.addEventListener('pointerleave', up);
   addEventListener('keydown', (e) => { sfx.unlock(); inp.keys[e.code] = true; if (e.code === 'Space') st.buffer = CFG.buffer; });
   addEventListener('keyup', (e) => { inp.keys[e.code] = false; });
-  const drop = () => { inp.keys = {}; inp.id = null; inp.camId = null; inp.x = inp.y = 0; stickEl.hidden = true; };
+  const drop = () => { inp.keys = {}; inp.id = null; inp.camId = null; inp.x = inp.y = 0; stickEl.hidden = true; app.classList.remove('stick-on'); };
   addEventListener('blur', drop);
   document.addEventListener('visibilitychange', drop);
 
@@ -444,7 +444,7 @@ async function boot(mode) {
     }
     $('winH').textContent = won ? t('survived') : t('caught');
     $('winStars').textContent = won ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '';
-    $('winT').textContent = won ? t('roundN', st.round) + ' · ' + t('left', st.alive) : t('whyLose');
+    $('winT').textContent = won ? t('roundN', st.round) + ' · ' + t('left', st.alive) : t('lasted', survived) + ' ' + t('whyLose');
     $('winCoins').textContent = '+' + coins;
     setTimeout(() => { openPanel(winEl); }, won ? 900 : 700);
     // Peak moment: the first win and every 3rd win open a dismissible share sheet with the card.
