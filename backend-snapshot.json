@@ -1,8 +1,8 @@
 {
-  "capturedAt": "2026-12-09T12:45:04.751Z",
+  "capturedAt": "2026-12-10T15:22:54.521Z",
   "counts": {
-    "vardata": 157,
-    "statsigConfigs": 75,
+    "vardata": 156,
+    "statsigConfigs": 76,
     "statsigGates": 66
   },
   "vardata": {
@@ -103,6 +103,12 @@
     "gallery-d0-hero-app": "control",
     "gallery-tags": "control",
     "game-audio-layer": "on",
+    "game-save-interval": {
+      "payload": {
+        "saveWindowMs": 5000
+      },
+      "value": "control"
+    },
     "game-screenshots": "treatment",
     "gesture-logging-v2": "control",
     "gpt-56-luna-fast-edit": "on",
@@ -137,7 +143,7 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "liked_maker",
+    "push_d1_content": "because_you_played",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
@@ -163,6 +169,7 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
+    "social-button-variants-experiment-v2": "two-icons",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
@@ -171,9 +178,10 @@
     "use-feed-path": "treatment",
     "w2a-gallery-pill": "banner",
     "watchdog-after-inject": "on",
+    "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "control",
+    "webview-seam-recycle": "on",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -7097,7 +7105,7 @@
         "ranking": {
           "game_plays_weight": 0.8,
           "game_quality_weight": 0.7,
-          "min_game_plays": 500,
+          "min_game_plays": 250,
           "name_match_weight": 0.5
         }
       },
@@ -12232,6 +12240,45 @@
       },
       "4241207897": {
         "max_heartbeat_age_in_secs": 15
+      },
+      "4243438381": {
+        "daily": {
+          "game_ids": [
+            "01M7XDABZYBF5W277YBFADZR3P",
+            "01M8RS1YZP24VAEJWJ1ZYF61NA",
+            "01M8TG2GJGSSGXYQ3TV69APZJJ",
+            "01M7TKK8SHSA619AD8885JMFRN",
+            "01M0KME64F8CQ92EAPERVHQJRW",
+            "01M8SE4R1PV4P3Y5MRKJHC0Q1Y",
+            "01M85GQ6SYXXPX8Y9Y03F24NFQ",
+            "01M8STQSXW3D15K2F7JFSA4Z9E",
+            "01M883XYA6W1BE7GXRD21TSF7V",
+            "01M8QKESH13P0D3WY6WXP7NVE3",
+            "01M8SC2EHTXVJ10MC2PAASFKHV",
+            "01M8SF6RXR9506NDJJ8X6NWNJZ",
+            "01M8SF7HJB6HCBB51JRA6BVTPQ",
+            "01M8SFVBC1ZYD9AJF1CPVNXA12",
+            "01M8SH5HSRYC3QXXBCKASSX3C5",
+            "01M8SHN20RXGKYDTT663FK1V4J",
+            "01M883Y0D7MW47801GE4FDHX7B",
+            "01M8SJ3Z715R274YYKRAY74P7Q",
+            "01M8STQV74M823YW1F9RS5SEYD",
+            "01M8SKYKS9KDPG9QMM4152E2TJ",
+            "01M8SKYMZX9C53C9C66QS3R55A",
+            "01M8STQK4JZ0HCY0R7P0R48JF1",
+            "01M8STQX667DJCWK58WN3M88T7",
+            "01M8T27HMFG8A27GDEVPFT9AKD",
+            "01M8T289BB8YY48HCGEWXX2DG0",
+            "01M8T2SXBEWJSTFG2X2K9ZZ7SM",
+            "01M8TASKHNQ535WXE76F2RVBRW",
+            "01M8TBCW0CK39CF7Q6YNJRCJXC",
+            "01M8TD88TPH6XG2MJJ0WVSM3D6",
+            "01M8YPY9RREYGX6PPSTMT464H7",
+            "01M8YPYCVC8B8YQ2S3PQXDMQRK",
+            "01M8Z7HN6YMFZEYVFMXQ6AJDZJ"
+          ]
+        },
+        "version": "2026-12-10b"
       }
     },
     "feature_gates": {
@@ -12293,7 +12340,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": true,
+      "4008484849": false,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
