@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-10T15:22:54.521Z",
+  "capturedAt": "2026-12-11T16:22:32.817Z",
   "counts": {
-    "vardata": 156,
+    "vardata": 157,
     "statsigConfigs": 76,
     "statsigGates": 66
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "feed",
+    "ad-e2e-tiny-planet-chopper": "gallery",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "agentic-gcm": "pydantic_ai",
@@ -51,6 +51,7 @@
       "value": "stream"
     },
     "block-user": "on",
+    "cache-game-assets": "control",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -64,7 +65,7 @@
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "treatment",
+    "debug_experiment_1": "control",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "direct-moderated-upload": "on",
     "discovery-feed": "control",
@@ -105,9 +106,9 @@
     "game-audio-layer": "on",
     "game-save-interval": {
       "payload": {
-        "saveWindowMs": 5000
+        "saveWindowMs": 120000
       },
-      "value": "control"
+      "value": "120s"
     },
     "game-screenshots": "treatment",
     "gesture-logging-v2": "control",
@@ -143,7 +144,7 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "because_you_played",
+    "push_d1_content": "recommended_game",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
@@ -169,19 +170,17 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
-    "social-button-variants-experiment-v2": "two-icons",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
     "theme-affinity-ordering": "treatment",
     "top-picks-realtime-v2": "treatment",
     "use-feed-path": "treatment",
-    "w2a-gallery-pill": "banner",
     "watchdog-after-inject": "on",
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "on",
+    "webview-seam-recycle": "control",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -12236,7 +12235,7 @@
         "max_fue_games": 30
       },
       "4154952081": {
-        "show_game_feed_20250815": false
+        "show_game_feed_20250815": true
       },
       "4241207897": {
         "max_heartbeat_age_in_secs": 15
@@ -12340,7 +12339,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": false,
+      "4008484849": true,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
