@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-13T14:26:03.951Z",
+  "capturedAt": "2026-12-14T15:37:41.475Z",
   "counts": {
-    "vardata": 158,
-    "statsigConfigs": 76,
+    "vardata": 160,
+    "statsigConfigs": 77,
     "statsigGates": 66
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "gallery",
+    "ad-e2e-tiny-planet-chopper": "feed",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "app-review-experiment": "treatment",
@@ -50,7 +50,6 @@
       "value": "stream"
     },
     "block-user": "on",
-    "cache-game-assets": "treatment",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -110,7 +109,7 @@
       "value": "120s"
     },
     "game-screenshots": "treatment",
-    "gesture-logging-v2": "on",
+    "gesture-logging-v2": "control",
     "gpt-56-luna-fast-edit": "on",
     "hide-usernames-on-mobile-gallery-experiment": "control",
     "homepage-feed-variants-experiment": "gallery-v0-hybrid",
@@ -179,7 +178,7 @@
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "on",
+    "webview-seam-recycle": "control",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -7629,7 +7628,7 @@
           },
           "user:claude_agent_sdk_gcm_request:expensive:week": {
             "tiers": {
-              "free": 800000000,
+              "free": 700000000,
               "internal": -1,
               "shadowbanned": 0
             },
@@ -9993,6 +9992,12 @@
         ],
         "rekognition_min_confidence": 80
       },
+      "3671242461": {
+        "game_ids": [
+          "01M8RS1YZP24VAEJWJ1ZYF61NA",
+          "01M91RC21R894HNHMSQP8M66NT"
+        ]
+      },
       "3755131968": {
         "i2i_neighbors_cache": false
       },
@@ -12234,7 +12239,7 @@
         "max_fue_games": 30
       },
       "4154952081": {
-        "show_game_feed_20250815": true
+        "show_game_feed_20250815": false
       },
       "4241207897": {
         "max_heartbeat_age_in_secs": 15
@@ -12420,7 +12425,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": false,
+      "4008484849": true,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
