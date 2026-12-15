@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-14T15:37:41.475Z",
+  "capturedAt": "2026-12-15T20:19:30.479Z",
   "counts": {
-    "vardata": 160,
+    "vardata": 161,
     "statsigConfigs": 77,
     "statsigGates": 66
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "feed",
+    "ad-e2e-tiny-planet-chopper": "control",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "app-review-experiment": "treatment",
@@ -50,6 +50,7 @@
       "value": "stream"
     },
     "block-user": "on",
+    "cache-game-assets": "control",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -62,8 +63,9 @@
     "creator-studio-new-metrics": "on",
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
+    "daily-row-web": "control",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "control",
+    "debug_experiment_1": "treatment",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "direct-moderated-upload": "on",
     "discovery-feed": "control",
@@ -72,6 +74,7 @@
     "enable-create-device-features-dialog": "on",
     "enable-game-device-features": "on",
     "enable-gcm-lib-llm": "on",
+    "enable-gcm-speech": "on",
     "enable-show-all-button": "treatment",
     "enable-task-plan-mode": "on",
     "enable-undo-wish": "on",
@@ -101,6 +104,7 @@
     "gallery-d0-hero": "control",
     "gallery-d0-hero-app": "control",
     "gallery-tags": "control",
+    "game-api-edge-rn": "control",
     "game-audio-layer": "on",
     "game-save-interval": {
       "payload": {
@@ -142,7 +146,7 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "recommended_game",
+    "push_d1_content": "their_game",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
@@ -178,7 +182,7 @@
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "control",
+    "webview-seam-recycle": "on",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -6973,6 +6977,144 @@
       },
       "842697958": {
         "googleAdGroups": {
+          "199738610861": {
+            "experimentFlag": "ad-google-international-champions",
+            "games": [
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/98b71d23e0162441ef98fd33f02ea5b0/moderated/01M7XXFXMNGPDGTC1A95AEP6AG.jpg",
+                "gameId": "01M7P2XE2EFWJ5BQR1ZFD15R77",
+                "ownerId": "e8f1e370-f031-7038-970c-ade910c067cb",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M7P2XE2EFWJ5BQR1ZFD15R77/01M7SW866DNXDKGSSFJWE35NBF/1795091077539/context/play.json.gz",
+                "plays": 28808,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_1c3f5372-08f2-48f6-8c22-489bee168fe5.webp",
+                "title": "ASMR: Ultimate Big Machines",
+                "username": "happy_cactus"
+              },
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/a6bbb77cb9dbd973b63b59f7516f85ea/moderated/01M3RKG0SW4F6SSQF7V1M1347A.jpg",
+                "gameId": "01M77JK5J1EP58CQ7AZ09YV069",
+                "ownerId": "18017360-4081-708b-a7fa-1b0855558919",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77JK5J1EP58CQ7AZ09YV069/01M79NZ4ECR3Y91J0X4QCZJKM2/1794547618357/context/play.json.gz",
+                "plays": 369877,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/3a3cd838d909462e8621c5bea05b6e90.png",
+                "title": "Don't Splash",
+                "username": "AhmadShah"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+                "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+                "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz",
+                "plays": 2216196,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+                "title": "41 Ragdoll Executions",
+                "username": "psgame_studio"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_825_axleco.webp",
+                "gameId": "01M77B2VZZV0689J261NXEDXJS",
+                "ownerId": "Google_103919941707839417513",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77B2VZZV0689J261NXEDXJS/01M77DPEWEZ45EJ249BQ7AW6EE/1794471836577/context/play.json.gz",
+                "plays": 760017,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/46b511af3ed148018016063d94f7b588.png",
+                "title": "Lip Art Studio",
+                "username": "mianahmads"
+              }
+            ],
+            "name": "R&D | International | AND | App | Prospecting | Indonesia | Player | 202612 | Indonesian champion | GRO-630 / Legacy ad group"
+          },
+          "202204819905": {
+            "experimentFlag": "ad-google-international-champions",
+            "games": [
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_825_axleco.webp",
+                "gameId": "01M77B2VZZV0689J261NXEDXJS",
+                "ownerId": "Google_103919941707839417513",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77B2VZZV0689J261NXEDXJS/01M77DPEWEZ45EJ249BQ7AW6EE/1794471836577/context/play.json.gz",
+                "plays": 760017,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/46b511af3ed148018016063d94f7b588.png",
+                "title": "Lip Art Studio",
+                "username": "mianahmads"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_5_1b4132.webp",
+                "gameId": "01M7G45C6Z32XT3STPCS4HCSET",
+                "ownerId": "Google_117429737528631817448",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M7G45C6Z32XT3STPCS4HCSET/01M7HTEHAFHJBYJ597HY982FR7/1794820752795/context/play.json.gz",
+                "plays": 106873,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/34c7d7edbfa94218badac726f5ef48b8.png",
+                "title": "Slime Maker : Satisfying ASMR",
+                "username": "Sinon"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_822_uwqwlq.webp",
+                "gameId": "01M7HY55JRXYGC965GESQT6B7V",
+                "ownerId": "Google_105822629039353458538",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M7HY55JRXYGC965GESQT6B7V/01M7J5M500DEVQ67X83E315KWD/1794832471052/context/play.json.gz",
+                "plays": 123872,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/b17ee9ab82a34a33b4f692bd26191228.png",
+                "title": "Royal Glamour Studio",
+                "username": "ahmadsubhan"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_822_uwqwlq.webp",
+                "gameId": "01M7TG73VN9QGA1FRPKK1EFAME",
+                "ownerId": "Google_105747559945584285610",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M7TG73VN9QGA1FRPKK1EFAME/01M7TY6H1VETDKM02V8D2BWKXZ/1795126674514/context/play.json.gz",
+                "plays": 178088,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_65ccc11b-9ca8-41d2-aed0-d91c4175bd3f.webp",
+                "title": "DIY Lipstick Lab",
+                "username": "eightfeet"
+              }
+            ],
+            "name": "R&D | International | AND | App | Prospecting | LatAm | Player | 202612 | Spanish champion | GRO-509 / Creative"
+          },
+          "203306903995": {
+            "experimentFlag": "ad-google-international-champions",
+            "games": [
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/a6bbb77cb9dbd973b63b59f7516f85ea/moderated/01M3RKG0SW4F6SSQF7V1M1347A.jpg",
+                "gameId": "01M77JK5J1EP58CQ7AZ09YV069",
+                "ownerId": "18017360-4081-708b-a7fa-1b0855558919",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77JK5J1EP58CQ7AZ09YV069/01M79NZ4ECR3Y91J0X4QCZJKM2/1794547618357/context/play.json.gz",
+                "plays": 369877,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/3a3cd838d909462e8621c5bea05b6e90.png",
+                "title": "Don't Splash",
+                "username": "AhmadShah"
+              },
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/Google_103339014412798716113/moderated/01KYRMCPGF6D1HJ85NZ4M704N7.jpg",
+                "gameId": "01M5AZ2X06G31N04W0YBPJ3NVQ",
+                "ownerId": "Google_103339014412798716113",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5AZ2X06G31N04W0YBPJ3NVQ/01M6E1WDJBYPZ0CPF3113TFAFS/1793620589313/context/play.json.gz",
+                "plays": 366702,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/658621ea999147d6950f8a095f7b7d07.png",
+                "title": "Cookingo",
+                "username": "GameCenter"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_5_1b4132.webp",
+                "gameId": "01M0S8XB2MEG7BVWG4Q0X01C5G",
+                "ownerId": "Google_115220999347471406065",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M0S8XB2MEG7BVWG4Q0X01C5G/01M4JAS6E98QKED3GEASPBHDPK/1791616654282/context/play.json.gz",
+                "plays": 891809,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/Google_115220999347471406065/1791515664570_01M4FAF85T9Z1C70HNWXEQZGQ1.thumbnail_EmployeeoftheMonth.webp",
+                "title": "Employee of the Month",
+                "username": "zhenhua.qi"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+                "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+                "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz",
+                "plays": 2216196,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+                "title": "41 Ragdoll Executions",
+                "username": "psgame_studio"
+              }
+            ],
+            "name": "R&D | International | AND | App | Prospecting | English-phone | Player | 202612 | Champion past users allowed | GRO-611 / Legacy ad group"
+          },
           "204077744322": {
             "experimentFlag": "ad-google-and-41-ragdoll-executions",
             "games": [
@@ -6998,6 +7140,226 @@
               }
             ],
             "name": "AND Ragdoll Executions & Big Machines"
+          },
+          "204297086122": {
+            "experimentFlag": "ad-google-international-champions",
+            "games": [
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/a6bbb77cb9dbd973b63b59f7516f85ea/moderated/01M3RKG0SW4F6SSQF7V1M1347A.jpg",
+                "gameId": "01M77JK5J1EP58CQ7AZ09YV069",
+                "ownerId": "18017360-4081-708b-a7fa-1b0855558919",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77JK5J1EP58CQ7AZ09YV069/01M79NZ4ECR3Y91J0X4QCZJKM2/1794547618357/context/play.json.gz",
+                "plays": 369877,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/3a3cd838d909462e8621c5bea05b6e90.png",
+                "title": "Don't Splash",
+                "username": "AhmadShah"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_825_axleco.webp",
+                "gameId": "01M77B2VZZV0689J261NXEDXJS",
+                "ownerId": "Google_103919941707839417513",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77B2VZZV0689J261NXEDXJS/01M77DPEWEZ45EJ249BQ7AW6EE/1794471836577/context/play.json.gz",
+                "plays": 760017,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/46b511af3ed148018016063d94f7b588.png",
+                "title": "Lip Art Studio",
+                "username": "mianahmads"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_5_1b4132.webp",
+                "gameId": "01M0S8XB2MEG7BVWG4Q0X01C5G",
+                "ownerId": "Google_115220999347471406065",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M0S8XB2MEG7BVWG4Q0X01C5G/01M4JAS6E98QKED3GEASPBHDPK/1791616654282/context/play.json.gz",
+                "plays": 891809,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/Google_115220999347471406065/1791515664570_01M4FAF85T9Z1C70HNWXEQZGQ1.thumbnail_EmployeeoftheMonth.webp",
+                "title": "Employee of the Month",
+                "username": "zhenhua.qi"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+                "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+                "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz",
+                "plays": 2216196,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+                "title": "41 Ragdoll Executions",
+                "username": "psgame_studio"
+              }
+            ],
+            "name": "R&D | International | AND | App | Prospecting | Brazil | Player | 202612 | Portuguese champion | GRO-631 / Legacy ad group"
+          },
+          "204365681924": {
+            "experimentFlag": "ad-google-international-champions",
+            "games": [
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/a6bbb77cb9dbd973b63b59f7516f85ea/moderated/01M3RKG0SW4F6SSQF7V1M1347A.jpg",
+                "gameId": "01M77JK5J1EP58CQ7AZ09YV069",
+                "ownerId": "18017360-4081-708b-a7fa-1b0855558919",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77JK5J1EP58CQ7AZ09YV069/01M79NZ4ECR3Y91J0X4QCZJKM2/1794547618357/context/play.json.gz",
+                "plays": 369877,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/3a3cd838d909462e8621c5bea05b6e90.png",
+                "title": "Don't Splash",
+                "username": "AhmadShah"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+                "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+                "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz",
+                "plays": 2216196,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+                "title": "41 Ragdoll Executions",
+                "username": "psgame_studio"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_5_1b4132.webp",
+                "gameId": "01M0S8XB2MEG7BVWG4Q0X01C5G",
+                "ownerId": "Google_115220999347471406065",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M0S8XB2MEG7BVWG4Q0X01C5G/01M4JAS6E98QKED3GEASPBHDPK/1791616654282/context/play.json.gz",
+                "plays": 891809,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/Google_115220999347471406065/1791515664570_01M4FAF85T9Z1C70HNWXEQZGQ1.thumbnail_EmployeeoftheMonth.webp",
+                "title": "Employee of the Month",
+                "username": "zhenhua.qi"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_2_e797d6.webp",
+                "gameId": "01M64TZKF5J4XVANV7Y35HMPJY",
+                "ownerId": "Google_112658015623782244542",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M64TZKF5J4XVANV7Y35HMPJY/01M712G68F6CXBMV0QMV0DFDT4/1794258770320/context/play.json.gz",
+                "plays": 13495,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/72744df14b8b45dfb8b8525f06981a7b.png",
+                "title": "The Watcher",
+                "username": "helloitism"
+              }
+            ],
+            "name": "R&D | International | AND | App | Prospecting | Vietnam | Player | 202612 | Vietnamese champion | GRO-517 / Legacy ad group"
+          },
+          "205591150511": {
+            "experimentFlag": "ad-google-international-champions",
+            "games": [
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/a6bbb77cb9dbd973b63b59f7516f85ea/moderated/01M3RKG0SW4F6SSQF7V1M1347A.jpg",
+                "gameId": "01M77JK5J1EP58CQ7AZ09YV069",
+                "ownerId": "18017360-4081-708b-a7fa-1b0855558919",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77JK5J1EP58CQ7AZ09YV069/01M79NZ4ECR3Y91J0X4QCZJKM2/1794547618357/context/play.json.gz",
+                "plays": 369877,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/3a3cd838d909462e8621c5bea05b6e90.png",
+                "title": "Don't Splash",
+                "username": "AhmadShah"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+                "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+                "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz",
+                "plays": 2216196,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+                "title": "41 Ragdoll Executions",
+                "username": "psgame_studio"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_5_1b4132.webp",
+                "gameId": "01M0S8XB2MEG7BVWG4Q0X01C5G",
+                "ownerId": "Google_115220999347471406065",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M0S8XB2MEG7BVWG4Q0X01C5G/01M4JAS6E98QKED3GEASPBHDPK/1791616654282/context/play.json.gz",
+                "plays": 891809,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/Google_115220999347471406065/1791515664570_01M4FAF85T9Z1C70HNWXEQZGQ1.thumbnail_EmployeeoftheMonth.webp",
+                "title": "Employee of the Month",
+                "username": "zhenhua.qi"
+              },
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/Google_103339014412798716113/moderated/01KYRMCPGF6D1HJ85NZ4M704N7.jpg",
+                "gameId": "01M5AZ2X06G31N04W0YBPJ3NVQ",
+                "ownerId": "Google_103339014412798716113",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5AZ2X06G31N04W0YBPJ3NVQ/01M6E1WDJBYPZ0CPF3113TFAFS/1793620589313/context/play.json.gz",
+                "plays": 366702,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/658621ea999147d6950f8a095f7b7d07.png",
+                "title": "Cookingo",
+                "username": "GameCenter"
+              }
+            ],
+            "name": "R&D | International | AND | App | Prospecting | MENA | Player | 202612 | Arabic champion | GRO-516 / Legacy ad group"
+          },
+          "206412005207": {
+            "experimentFlag": "ad-google-international-champions",
+            "games": [
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/a6bbb77cb9dbd973b63b59f7516f85ea/moderated/01M3RKG0SW4F6SSQF7V1M1347A.jpg",
+                "gameId": "01M77JK5J1EP58CQ7AZ09YV069",
+                "ownerId": "18017360-4081-708b-a7fa-1b0855558919",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77JK5J1EP58CQ7AZ09YV069/01M79NZ4ECR3Y91J0X4QCZJKM2/1794547618357/context/play.json.gz",
+                "plays": 369877,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/3a3cd838d909462e8621c5bea05b6e90.png",
+                "title": "Don't Splash",
+                "username": "AhmadShah"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+                "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+                "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz",
+                "plays": 2216196,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+                "title": "41 Ragdoll Executions",
+                "username": "psgame_studio"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_pixel_5_1b4132.webp",
+                "gameId": "01M0S8XB2MEG7BVWG4Q0X01C5G",
+                "ownerId": "Google_115220999347471406065",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M0S8XB2MEG7BVWG4Q0X01C5G/01M4JAS6E98QKED3GEASPBHDPK/1791616654282/context/play.json.gz",
+                "plays": 891809,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/Google_115220999347471406065/1791515664570_01M4FAF85T9Z1C70HNWXEQZGQ1.thumbnail_EmployeeoftheMonth.webp",
+                "title": "Employee of the Month",
+                "username": "zhenhua.qi"
+              }
+            ],
+            "name": "R&D | International | AND | App | Prospecting | LatAm | Player | 202612 | Spanish champion | GRO-509 / Legacy"
+          },
+          "209556691584": {
+            "experimentFlag": "ad-google-international-champions",
+            "games": [
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/avatar_anime_5_934fb1.webp",
+                "gameId": "01M7DSES9F8AKTDQR1HFAY7FQW",
+                "ownerId": "Google_115086743775331178352",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M7DSES9F8AKTDQR1HFAY7FQW/01M93WPA11WE9Y9E18XQRSK9BR/1796500826263/context/play.json.gz",
+                "plays": 661255,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/7dfc6f0a7743460caf59dc86f49c823a.webp",
+                "title": "Canvas Flow",
+                "username": "fkt86"
+              },
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/98b71d23e0162441ef98fd33f02ea5b0/moderated/01M7XXFXMNGPDGTC1A95AEP6AG.jpg",
+                "gameId": "01M7P2XE2EFWJ5BQR1ZFD15R77",
+                "ownerId": "e8f1e370-f031-7038-970c-ade910c067cb",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M7P2XE2EFWJ5BQR1ZFD15R77/01M7SW866DNXDKGSSFJWE35NBF/1795091077539/context/play.json.gz",
+                "plays": 28808,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/thumbnail_1c3f5372-08f2-48f6-8c22-489bee168fe5.webp",
+                "title": "ASMR: Ultimate Big Machines",
+                "username": "happy_cactus"
+              },
+              {
+                "avatarHeadshotUrl": "https://dzmv1mxivz48k.cloudfront.net/profile-pictures/a6bbb77cb9dbd973b63b59f7516f85ea/moderated/01M3RKG0SW4F6SSQF7V1M1347A.jpg",
+                "gameId": "01M77JK5J1EP58CQ7AZ09YV069",
+                "ownerId": "18017360-4081-708b-a7fa-1b0855558919",
+                "playContextUrl": "https://dstpt0i8yrnxz.cloudfront.net/01M77JK5J1EP58CQ7AZ09YV069/01M79NZ4ECR3Y91J0X4QCZJKM2/1794547618357/context/play.json.gz",
+                "plays": 369877,
+                "thumbnailUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/3a3cd838d909462e8621c5bea05b6e90.png",
+                "title": "Don't Splash",
+                "username": "AhmadShah"
+              },
+              {
+                "avatarHeadshotUrl": "https://d2oir5eh8rty2e.cloudfront.net/assets/images/profile-pictures/image_823_wgjknf.webp",
+                "gameId": "01M5355XJMD0FRQ2N1ZD3FY40D",
+                "ownerId": "88c11370-50b1-7026-7b9c-b1c9ced179dd",
+                "playContextUrl": "https://d15kn3frbyd5kf.cloudfront.net/01M5355XJMD0FRQ2N1ZD3FY40D/01M6C0RGPX6Y8XZRR45GE0992Z/1793552303252/context/play.json.gz",
+                "plays": 2216196,
+                "thumbnailUrl": "https://dzmv1mxivz48k.cloudfront.net/images/88c11370-50b1-7026-7b9c-b1c9ced179dd/1793549987775_01M6BYHVXZ1T9BRKS56EWZC482.41-Ragdoll-Executions-Arena-1-.png",
+                "title": "41 Ragdoll Executions",
+                "username": "psgame_studio"
+              }
+            ],
+            "name": "R&D | International | AND | App | Prospecting | Francophone | Player | 202612 | French champion | GRO-632 / Legacy ad group"
           }
         },
         "metaAdSets": {
@@ -12425,7 +12787,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": true,
+      "4008484849": false,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
