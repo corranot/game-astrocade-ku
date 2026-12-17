@@ -1,14 +1,15 @@
 {
-  "capturedAt": "2026-12-16T12:22:07.831Z",
+  "capturedAt": "2026-12-17T07:14:52.096Z",
   "counts": {
     "vardata": 165,
     "statsigConfigs": 77,
     "statsigGates": 66
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "gallery",
+    "ad-e2e-tiny-planet-chopper": "feed",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
+    "agentic-gcm-scratchpad-snapshot": "on",
     "app-review-experiment": "treatment",
     "app-review-play-exit": "on",
     "appsflyer": "on",
@@ -62,10 +63,10 @@
     "creator-studio-new-metrics": "on",
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
-    "daily-row-app": "control",
-    "daily-row-web": "control",
+    "daily-row-app": "treatment",
+    "daily-row-web": "treatment_date",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "control",
+    "debug_experiment_1": "treatment",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "direct-moderated-upload": "on",
     "discovery-feed": "control",
@@ -113,7 +114,7 @@
       "value": "120s"
     },
     "game-screenshots": "treatment",
-    "gesture-logging-v2": "control",
+    "gesture-logging-v2": "on",
     "gpt-56-luna-fast-edit": "on",
     "hide-usernames-on-mobile-gallery-experiment": "control",
     "homepage-feed-variants-experiment": "gallery-v0-hybrid",
@@ -146,8 +147,8 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "because_you_played",
-    "push_global_holdout": "on",
+    "push_d1_content": "none",
+    "push_global_holdout": "holdout",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
     "ranked_feed_list_cache": "treatment",
@@ -172,14 +173,13 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
-    "social-button-variants-experiment-v2": "control",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
     "theme-affinity-ordering": "treatment",
     "top-picks-realtime-v2": "treatment",
+    "unsized-canvas-fit": "on",
     "use-feed-path": "treatment",
-    "w2a-gallery-pill": "control",
     "watchdog-after-inject": "on",
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
@@ -8369,7 +8369,7 @@
         "max_partitions": 10
       },
       "1804921620": {
-        "sample_rate": 0
+        "sample_rate": 0.01
       },
       "1816707148": {
         "questions": [
