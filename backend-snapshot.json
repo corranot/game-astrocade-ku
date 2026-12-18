@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-17T07:14:52.096Z",
+  "capturedAt": "2026-12-18T06:33:08.475Z",
   "counts": {
-    "vardata": 165,
+    "vardata": 168,
     "statsigConfigs": 77,
     "statsigGates": 66
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "feed",
+    "ad-e2e-tiny-planet-chopper": "gallery",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "agentic-gcm-scratchpad-snapshot": "on",
@@ -63,10 +63,9 @@
     "creator-studio-new-metrics": "on",
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
-    "daily-row-app": "treatment",
     "daily-row-web": "treatment_date",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "treatment",
+    "debug_experiment_1": "control",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "direct-moderated-upload": "on",
     "discovery-feed": "control",
@@ -105,7 +104,7 @@
     "gallery-d0-hero": "control",
     "gallery-d0-hero-app": "control",
     "gallery-tags": "control",
-    "game-api-edge-rn": "edge",
+    "game-api-edge-rn": "control",
     "game-audio-layer": "on",
     "game-save-interval": {
       "payload": {
@@ -147,11 +146,12 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "none",
-    "push_global_holdout": "holdout",
+    "push_d1_content": "liked_maker",
+    "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
     "ranked_feed_list_cache": "treatment",
+    "realtime-feed-web": "control",
     "recsys-gallery-gbdt-1": "gbdt",
     "recsys-gallery-gbdt-2": "gate_row",
     "recsys-use-gumbel-sort": "treatment",
@@ -176,6 +176,7 @@
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
+    "terms-click-through": "on",
     "theme-affinity-ordering": "treatment",
     "top-picks-realtime-v2": "treatment",
     "unsized-canvas-fit": "on",
@@ -12722,7 +12723,7 @@
         "max_fue_games": 30
       },
       "4154952081": {
-        "show_game_feed_20250815": false
+        "show_game_feed_20250815": true
       },
       "4241207897": {
         "max_heartbeat_age_in_secs": 15
@@ -12908,7 +12909,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": true,
+      "4008484849": false,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
