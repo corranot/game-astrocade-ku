@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-20T06:15:08.510Z",
+  "capturedAt": "2026-12-21T07:14:48.450Z",
   "counts": {
-    "vardata": 166,
+    "vardata": 167,
     "statsigConfigs": 77,
     "statsigGates": 66
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "feed",
+    "ad-e2e-tiny-planet-chopper": "gallery",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "app-review-experiment": "treatment",
@@ -50,7 +50,6 @@
       "value": "stream"
     },
     "block-user": "on",
-    "cache-game-assets": "treatment",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -63,6 +62,7 @@
     "creator-studio-new-metrics": "on",
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
+    "daily-row-web": "control",
     "datamodel_entity_read_cache": "treatment",
     "debug_experiment_1": "control",
     "design-system-experiment": "big-socials-yes-thumbnail",
@@ -103,7 +103,7 @@
     "gallery-d0-hero": "control",
     "gallery-d0-hero-app": "control",
     "gallery-tags": "control",
-    "game-api-edge-rn": "control",
+    "game-api-edge-rn": "edge",
     "game-audio-layer": "on",
     "game-save-interval": {
       "payload": {
@@ -113,7 +113,7 @@
     },
     "game-screenshots": "treatment",
     "gcm2-clear-stale-context": "on",
-    "gesture-logging-v2": "on",
+    "gesture-logging-v2": "control",
     "gpt-56-luna-fast-edit": "on",
     "hide-usernames-on-mobile-gallery-experiment": "control",
     "homepage-feed-variants-experiment": "gallery-v0-hybrid",
@@ -146,7 +146,7 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "liked_maker_published",
+    "push_d1_content": "none",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
@@ -172,7 +172,7 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
-    "social-button-variants-experiment-v2": "control",
+    "social-button-variants-experiment-v2": "two-icons",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
@@ -13269,7 +13269,7 @@
         "max_fue_games": 30
       },
       "4154952081": {
-        "show_game_feed_20250815": false
+        "show_game_feed_20250815": true
       },
       "4241207897": {
         "max_heartbeat_age_in_secs": 15
@@ -13455,7 +13455,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": true,
+      "4008484849": false,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
