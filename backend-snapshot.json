@@ -1,9 +1,9 @@
 {
-  "capturedAt": "2026-12-21T07:14:48.450Z",
+  "capturedAt": "2026-12-22T07:40:44.419Z",
   "counts": {
     "vardata": 167,
     "statsigConfigs": 77,
-    "statsigGates": 66
+    "statsigGates": 67
   },
   "vardata": {
     "ad-e2e-tiny-planet-chopper": "gallery",
@@ -62,9 +62,8 @@
     "creator-studio-new-metrics": "on",
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
-    "daily-row-web": "control",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "control",
+    "debug_experiment_1": "treatment",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "direct-moderated-upload": "on",
     "discovery-feed": "control",
@@ -88,6 +87,7 @@
     "feed-share-count": "treatment",
     "feed-share-icon": "control",
     "feed-unified-share": "treatment",
+    "feedback-report-redesign-web": "bar-several",
     "follow-feature": "on",
     "force-update-config": {
       "payload": {
@@ -113,7 +113,7 @@
     },
     "game-screenshots": "treatment",
     "gcm2-clear-stale-context": "on",
-    "gesture-logging-v2": "control",
+    "gesture-logging-v2": "on",
     "gpt-56-luna-fast-edit": "on",
     "hide-usernames-on-mobile-gallery-experiment": "control",
     "homepage-feed-variants-experiment": "gallery-v0-hybrid",
@@ -146,7 +146,7 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "none",
+    "push_d1_content": "liked_maker_published",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
@@ -172,7 +172,7 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
-    "social-button-variants-experiment-v2": "two-icons",
+    "social-button-variants-experiment-v2": "control",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
@@ -181,11 +181,12 @@
     "top-picks-realtime-v2": "treatment",
     "unsized-canvas-fit": "on",
     "use-feed-path": "treatment",
+    "w2a-gallery-pill": "banner",
     "watchdog-after-inject": "on",
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "control",
+    "webview-seam-recycle": "on",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -13410,6 +13411,7 @@
       "866908924": true,
       "906566175": true,
       "919910849": false,
+      "953460025": false,
       "1018218145": true,
       "1070009809": true,
       "1119162028": false,
