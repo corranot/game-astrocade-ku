@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-22T07:40:44.419Z",
+  "capturedAt": "2026-12-23T07:12:57.255Z",
   "counts": {
-    "vardata": 167,
-    "statsigConfigs": 77,
+    "vardata": 173,
+    "statsigConfigs": 78,
     "statsigGates": 67
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "gallery",
+    "ad-e2e-tiny-planet-chopper": "feed",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "app-review-experiment": "treatment",
@@ -50,6 +50,7 @@
       "value": "stream"
     },
     "block-user": "on",
+    "cache-game-assets": "treatment",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -63,7 +64,7 @@
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "treatment",
+    "debug_experiment_1": "control",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "direct-moderated-upload": "on",
     "discovery-feed": "control",
@@ -87,7 +88,7 @@
     "feed-share-count": "treatment",
     "feed-share-icon": "control",
     "feed-unified-share": "treatment",
-    "feedback-report-redesign-web": "bar-several",
+    "feedback-report-redesign-web": "menu-several",
     "follow-feature": "on",
     "force-update-config": {
       "payload": {
@@ -172,7 +173,6 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
-    "social-button-variants-experiment-v2": "control",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
@@ -181,12 +181,12 @@
     "top-picks-realtime-v2": "treatment",
     "unsized-canvas-fit": "on",
     "use-feed-path": "treatment",
-    "w2a-gallery-pill": "banner",
+    "vd-input-panel-kill-switch": "disabled",
     "watchdog-after-inject": "on",
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "on",
+    "webview-seam-recycle": "control",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -10746,6 +10746,844 @@
         "log_sample_rate": 1,
         "mode": "observe"
       },
+      "3468063239": {
+        "rows": [
+          {
+            "nodes": [
+              "destruction",
+              "destruction-physics"
+            ],
+            "slug": "smash-destroy",
+            "title": "Smash everything"
+          },
+          {
+            "nodes": [
+              "racing",
+              "arcade-3d-racing",
+              "2d-racing"
+            ],
+            "slug": "racing",
+            "title": "Race to the finish"
+          },
+          {
+            "nodes": [
+              "runners",
+              "lane-runner-3d",
+              "shift-only-dodge-runners",
+              "combat-runners",
+              "stack-collect-runners"
+            ],
+            "slug": "runners",
+            "title": "Run, dodge, repeat"
+          },
+          {
+            "nodes": [
+              "shooter",
+              "first-third-person-shooters",
+              "arena-duel-shooters"
+            ],
+            "slug": "shooters",
+            "title": "Ready, aim, fire"
+          },
+          {
+            "nodes": [
+              "fighting",
+              "one-on-one-fighters",
+              "beat-em-up",
+              "arena-brawlers",
+              "combat"
+            ],
+            "slug": "fighting",
+            "title": "Ready? Fight!"
+          },
+          {
+            "nodes": [
+              "craft-build-worlds",
+              "voxel-sandbox"
+            ],
+            "slug": "block-worlds",
+            "title": "Build your block world"
+          },
+          {
+            "nodes": [
+              "vehicle-sims",
+              "city-driving-sims",
+              "free-handling-vehicle-sims"
+            ],
+            "slug": "drive-anything",
+            "title": "Drive anything"
+          },
+          {
+            "nodes": [
+              "short-makers",
+              "dress-up-decorate",
+              "category-pick-reveals"
+            ],
+            "slug": "design-your-own",
+            "title": "Design your own"
+          },
+          {
+            "nodes": [
+              "obstacle-courses"
+            ],
+            "slug": "obstacle-courses",
+            "title": "Parkour & obbies"
+          },
+          {
+            "nodes": [
+              "superhero-city-sandboxes"
+            ],
+            "slug": "superheroes",
+            "title": "Be a superhero"
+          },
+          {
+            "nodes": [
+              "craft-survival"
+            ],
+            "slug": "craft-survive",
+            "title": "Gather, craft, survive"
+          },
+          {
+            "nodes": [
+              "dress-up-fashion"
+            ],
+            "slug": "dress-up",
+            "title": "Dress up & show off"
+          },
+          {
+            "nodes": [
+              "open-city",
+              "free-roam-sandboxes",
+              "open-world"
+            ],
+            "slug": "free-roam",
+            "title": "Roam free"
+          },
+          {
+            "nodes": [
+              "job-grinders",
+              "gather-train-sims"
+            ],
+            "slug": "train-level-up",
+            "title": "Train & level up"
+          },
+          {
+            "nodes": [
+              "virtual-device-sims"
+            ],
+            "slug": "phone-simulators",
+            "title": "Pretend phones & apps"
+          },
+          {
+            "nodes": [
+              "cooking-serving",
+              "step-by-step-cooking"
+            ],
+            "slug": "cooking",
+            "title": "Let's get cooking"
+          },
+          {
+            "nodes": [
+              "salon-spa",
+              "full-salon-makeovers",
+              "makeup-makeovers",
+              "skincare-glow-up"
+            ],
+            "slug": "beauty-salon",
+            "title": "Glow-up makeovers"
+          },
+          {
+            "nodes": [
+              "ragdoll-dummy-torture"
+            ],
+            "slug": "ragdolls",
+            "title": "Ragdoll chaos"
+          },
+          {
+            "nodes": [
+              "coloring"
+            ],
+            "slug": "coloring",
+            "title": "Relax and color"
+          },
+          {
+            "nodes": [
+              "traffic-pursuit-driving",
+              "highway-traffic-racers",
+              "pursuit-combat-driving"
+            ],
+            "slug": "highway-chases",
+            "title": "High-speed chases"
+          },
+          {
+            "nodes": [
+              "physics-puzzles",
+              "draw-line-physics",
+              "draw-a-shield",
+              "draw-to-guide-physics-lines"
+            ],
+            "slug": "draw-to-rescue",
+            "title": "Draw to rescue"
+          },
+          {
+            "nodes": [
+              "craft-studios"
+            ],
+            "slug": "arts-crafts",
+            "title": "Craft something cool"
+          },
+          {
+            "nodes": [
+              "base-steal-grinders"
+            ],
+            "slug": "steal-collect",
+            "title": "Steal the rare ones"
+          },
+          {
+            "nodes": [
+              "job-service-sims"
+            ],
+            "slug": "job-simulators",
+            "title": "Try a new job"
+          },
+          {
+            "nodes": [
+              "path-routing"
+            ],
+            "slug": "draw-the-path",
+            "title": "Draw the path"
+          },
+          {
+            "nodes": [
+              "eat-to-grow-games",
+              "evolve-grow-arena-brawlers"
+            ],
+            "slug": "grow-bigger",
+            "title": "Eat & grow huge"
+          },
+          {
+            "nodes": [
+              "cleaning-restoration-games"
+            ],
+            "slug": "clean-restore",
+            "title": "From dirty to spotless"
+          },
+          {
+            "nodes": [
+              "pad-tycoons"
+            ],
+            "slug": "tycoons",
+            "title": "Become a tycoon"
+          },
+          {
+            "nodes": [
+              "adventure"
+            ],
+            "slug": "adventures",
+            "title": "Go on an adventure"
+          },
+          {
+            "nodes": [
+              "death-game-gauntlets"
+            ],
+            "slug": "last-one-standing",
+            "title": "Be the last one standing"
+          },
+          {
+            "nodes": [
+              "pet-grooming",
+              "virtual-pet-needs-keeping",
+              "pet-care",
+              "pet-reactions"
+            ],
+            "slug": "pets",
+            "title": "Care for cute pets"
+          },
+          {
+            "nodes": [
+              "cargo-delivery-runs"
+            ],
+            "slug": "trucks-cargo",
+            "title": "Haul big loads"
+          },
+          {
+            "nodes": [
+              "flying",
+              "flight-sims-3d"
+            ],
+            "slug": "flying",
+            "title": "Take to the skies"
+          },
+          {
+            "nodes": [
+              "minigame-collections",
+              "hub-collections",
+              "minigame-stage-campaigns"
+            ],
+            "slug": "mini-games",
+            "title": "Mini-games galore"
+          },
+          {
+            "nodes": [
+              "hiding-stealth"
+            ],
+            "slug": "sneak-escape",
+            "title": "Sneak out & escape"
+          },
+          {
+            "nodes": [
+              "crime-city-sandbox-roamers"
+            ],
+            "slug": "open-world-city",
+            "title": "Rule the city"
+          },
+          {
+            "nodes": [
+              "freeform-physics-sandboxes",
+              "falling-sand"
+            ],
+            "slug": "physics-playground",
+            "title": "Physics playground"
+          },
+          {
+            "nodes": [
+              "freehand-drawing",
+              "art-studios",
+              "draw-the-target-challenges",
+              "drawing-judge-games",
+              "precision-tracing",
+              "doodle-makers"
+            ],
+            "slug": "drawing",
+            "title": "Grab a pen & draw"
+          },
+          {
+            "nodes": [
+              "precision-aim-shooters"
+            ],
+            "slug": "sniper-hunting",
+            "title": "One perfect shot"
+          },
+          {
+            "nodes": [
+              "disaster-escapes",
+              "evade-collect-escape"
+            ],
+            "slug": "disaster-escapes",
+            "title": "Escape the disaster"
+          },
+          {
+            "nodes": [
+              "asmr-satisfying",
+              "tap-toys"
+            ],
+            "slug": "satisfying-asmr",
+            "title": "Oddly satisfying ASMR"
+          },
+          {
+            "nodes": [
+              "life-sims"
+            ],
+            "slug": "life-school",
+            "title": "Live the school life"
+          },
+          {
+            "nodes": [
+              "horror",
+              "stalker-evasion-horror",
+              "night-watch-horror",
+              "asymmetric-killer-matches"
+            ],
+            "slug": "horror",
+            "title": "Horror, if you dare"
+          },
+          {
+            "nodes": [
+              "drag-drop-matching",
+              "sort-puzzle-games"
+            ],
+            "slug": "sort-tidy-up",
+            "title": "Sort it all out"
+          },
+          {
+            "nodes": [
+              "hair-salon"
+            ],
+            "slug": "hair-salon",
+            "title": "Fresh cuts & hairstyles"
+          },
+          {
+            "nodes": [
+              "grid-block-logic",
+              "grid-logic",
+              "tile-shift-puzzles"
+            ],
+            "slug": "logic-puzzles",
+            "title": "Train your brain"
+          },
+          {
+            "nodes": [
+              "clinic-treatment-sims"
+            ],
+            "slug": "doctor-dentist",
+            "title": "Be the doctor"
+          },
+          {
+            "nodes": [
+              "same-screen-play",
+              "pass-and-play"
+            ],
+            "slug": "2-player-games",
+            "title": "2 players, 1 screen"
+          },
+          {
+            "nodes": [
+              "soccer"
+            ],
+            "slug": "soccer",
+            "title": "Score the winning goal"
+          },
+          {
+            "nodes": [
+              "theme-park-roamers"
+            ],
+            "slug": "theme-water-parks",
+            "title": "Water slides & rides"
+          },
+          {
+            "nodes": [
+              "red-light-green-light"
+            ],
+            "slug": "dont-get-caught",
+            "title": "Don't get caught"
+          },
+          {
+            "nodes": [
+              "quizzes-typing",
+              "short-forms"
+            ],
+            "slug": "quizzes-riddles",
+            "title": "Tricky riddles & quizzes"
+          },
+          {
+            "nodes": [
+              "fare-and-delivery-driving"
+            ],
+            "slug": "taxi-delivery",
+            "title": "Pick up, drop off"
+          },
+          {
+            "nodes": [
+              "crowd-gate-runner"
+            ],
+            "slug": "crowd-runners",
+            "title": "Run & grow your army"
+          },
+          {
+            "nodes": [
+              "dodge-steer"
+            ],
+            "slug": "grab-run",
+            "title": "Grab it & run!"
+          },
+          {
+            "nodes": [
+              "action-rpg"
+            ],
+            "slug": "hero-quests",
+            "title": "Begin your hero quest"
+          },
+          {
+            "nodes": [
+              "color-fill-puzzles",
+              "picture-puzzles"
+            ],
+            "slug": "pixel-art-flags",
+            "title": "Paint pixels & flags"
+          },
+          {
+            "nodes": [
+              "timing-games",
+              "catch-slice-whack-games"
+            ],
+            "slug": "quick-reflexes",
+            "title": "How fast are you?"
+          },
+          {
+            "nodes": [
+              "fluid-dig-routing",
+              "draw-to-fill-liquid-routing",
+              "pipe-rotation-flow"
+            ],
+            "slug": "pipes-water",
+            "title": "Make the water flow"
+          },
+          {
+            "nodes": [
+              "hide-and-seek"
+            ],
+            "slug": "hide-and-seek",
+            "title": "Let's play hide & seek"
+          },
+          {
+            "nodes": [
+              "home-makeover"
+            ],
+            "slug": "home-design",
+            "title": "Create your dream home"
+          },
+          {
+            "nodes": [
+              "hidden-object"
+            ],
+            "slug": "hidden-objects",
+            "title": "Can you find it?"
+          },
+          {
+            "nodes": [
+              "emergency-response-driving",
+              "responder-life-sims"
+            ],
+            "slug": "police-rescue",
+            "title": "Rush to the rescue"
+          },
+          {
+            "nodes": [
+              "scene-anomaly-spotting-horror",
+              "impostor-visitor-vetting",
+              "social-deduction"
+            ],
+            "slug": "spot-the-impostor",
+            "title": "Who's the impostor?"
+          },
+          {
+            "nodes": [
+              "rival-pickup-scrambles"
+            ],
+            "slug": "bridge-races",
+            "title": "Collect, build, race"
+          },
+          {
+            "nodes": [
+              "creature-evolution-sims"
+            ],
+            "slug": "creature-evolution",
+            "title": "Evolve your creature"
+          },
+          {
+            "nodes": [
+              "elastic-arm-grabbers"
+            ],
+            "slug": "stretch-steal",
+            "title": "Stretch & steal"
+          },
+          {
+            "nodes": [
+              "rhythm-games",
+              "music-studios",
+              "music-makers"
+            ],
+            "slug": "music-rhythm",
+            "title": "Feel the beat"
+          },
+          {
+            "nodes": [
+              "vehicle-combat-shooters"
+            ],
+            "slug": "tanks-robots",
+            "title": "Command tanks & mechs"
+          },
+          {
+            "nodes": [
+              "on-rails-driving"
+            ],
+            "slug": "trains-coasters",
+            "title": "All aboard the train"
+          },
+          {
+            "nodes": [
+              "transit-route-driving"
+            ],
+            "slug": "bus-driving",
+            "title": "Drive the bus"
+          },
+          {
+            "nodes": [
+              "merge",
+              "merge-battlers"
+            ],
+            "slug": "merge-games",
+            "title": "Merge to the max"
+          },
+          {
+            "nodes": [
+              "io-battle-arenas"
+            ],
+            "slug": "territory-battles",
+            "title": "Take over the map"
+          },
+          {
+            "nodes": [
+              "visual-novels",
+              "phone-stories",
+              "short-choices",
+              "life-story-sims"
+            ],
+            "slug": "choose-your-story",
+            "title": "Choose your story"
+          },
+          {
+            "nodes": [
+              "order-serving"
+            ],
+            "slug": "restaurant-rush",
+            "title": "Restaurant rush"
+          },
+          {
+            "nodes": [
+              "snake-games"
+            ],
+            "slug": "snake",
+            "title": "Be the biggest snake"
+          },
+          {
+            "nodes": [
+              "platformers-2d"
+            ],
+            "slug": "jump-run",
+            "title": "Jump, run, don't fall"
+          },
+          {
+            "nodes": [
+              "collection-gacha"
+            ],
+            "slug": "collect-them-all",
+            "title": "Collect them all"
+          },
+          {
+            "nodes": [
+              "food-craft-studios"
+            ],
+            "slug": "cakes-desserts",
+            "title": "Bake sweet treats"
+          },
+          {
+            "nodes": [
+              "trajectory-launch"
+            ],
+            "slug": "launch-throw",
+            "title": "Aim, launch, fly!"
+          },
+          {
+            "nodes": [
+              "tower-defense-games"
+            ],
+            "slug": "tower-defense",
+            "title": "Defend your tower"
+          },
+          {
+            "nodes": [
+              "shmup-wave-defense",
+              "run-and-gun-platform-shooters",
+              "horde-shooters",
+              "roguelike"
+            ],
+            "slug": "arcade-shooters",
+            "title": "Blast the horde"
+          },
+          {
+            "nodes": [
+              "momentum-ball-courses",
+              "ball-arcade"
+            ],
+            "slug": "rolling-balls",
+            "title": "Keep the ball rolling"
+          },
+          {
+            "nodes": [
+              "tic-tac-toe",
+              "dots-and-boxes"
+            ],
+            "slug": "tic-tac-toe-dots",
+            "title": "Quick tic-tac-toe & dots"
+          },
+          {
+            "nodes": [
+              "battle-royale"
+            ],
+            "slug": "battle-royale",
+            "title": "Drop into battle royale"
+          },
+          {
+            "nodes": [
+              "flow-connect-one-line"
+            ],
+            "slug": "connect-the-dots",
+            "title": "Connect the dots"
+          },
+          {
+            "nodes": [
+              "other-sports",
+              "team-sports",
+              "target-sports",
+              "racket-table"
+            ],
+            "slug": "sports",
+            "title": "Go for gold"
+          },
+          {
+            "nodes": [
+              "physics-stunt-driving"
+            ],
+            "slug": "stunts-hill-climb",
+            "title": "Crazy stunt driving"
+          },
+          {
+            "nodes": [
+              "study-practice",
+              "preschool-learning",
+              "arithmetic-drills"
+            ],
+            "slug": "math-learning",
+            "title": "Learn as you play"
+          },
+          {
+            "nodes": [
+              "real-time-strategy",
+              "strategy",
+              "turn-based-battlers"
+            ],
+            "slug": "strategy-battles",
+            "title": "Outsmart the enemy"
+          },
+          {
+            "nodes": [
+              "unblock-parking-jam"
+            ],
+            "slug": "arrow-parking-puzzles",
+            "title": "Tap to clear the way"
+          },
+          {
+            "nodes": [
+              "business-sims",
+              "city-building"
+            ],
+            "slug": "run-a-business",
+            "title": "Be your own boss"
+          },
+          {
+            "nodes": [
+              "jigsaw-image"
+            ],
+            "slug": "jigsaw-puzzles",
+            "title": "Piece it together"
+          },
+          {
+            "nodes": [
+              "dig-deeper-mining",
+              "dig-down-clickers",
+              "digging-tunneling"
+            ],
+            "slug": "mining-digging",
+            "title": "Dig deeper"
+          },
+          {
+            "nodes": [
+              "tap-clickers"
+            ],
+            "slug": "clicker-games",
+            "title": "Just keep tapping"
+          },
+          {
+            "nodes": [
+              "catch-upgrade-sims",
+              "hook-and-reel-catchers"
+            ],
+            "slug": "fishing",
+            "title": "Go fishing"
+          },
+          {
+            "nodes": [
+              "memory"
+            ],
+            "slug": "memory-games",
+            "title": "Test your memory"
+          },
+          {
+            "nodes": [
+              "maze-escapes",
+              "maze-collect-and-evade"
+            ],
+            "slug": "mazes",
+            "title": "Escape the maze"
+          },
+          {
+            "nodes": [
+              "match-puzzles"
+            ],
+            "slug": "match-pop",
+            "title": "Match & pop"
+          },
+          {
+            "nodes": [
+              "block-puzzle"
+            ],
+            "slug": "block-puzzles",
+            "title": "Fit the blocks"
+          },
+          {
+            "nodes": [
+              "capture-board-games"
+            ],
+            "slug": "chess-checkers",
+            "title": "Make your move: chess"
+          },
+          {
+            "nodes": [
+              "word-games"
+            ],
+            "slug": "word-games",
+            "title": "Play with words"
+          },
+          {
+            "nodes": [
+              "card-games",
+              "roll-and-move-games"
+            ],
+            "slug": "board-card-games",
+            "title": "Board game night"
+          },
+          {
+            "nodes": [
+              "farming"
+            ],
+            "slug": "farming",
+            "title": "Grow your own farm"
+          },
+          {
+            "nodes": [
+              "billiards",
+              "carrom-flick"
+            ],
+            "slug": "pool-carrom",
+            "title": "Your shot: pool & carrom"
+          },
+          {
+            "nodes": [
+              "mysteries-escape"
+            ],
+            "slug": "mysteries",
+            "title": "Solve the mystery"
+          },
+          {
+            "nodes": [
+              "bat-timing-sports"
+            ],
+            "slug": "cricket-baseball",
+            "title": "Step up to bat"
+          }
+        ]
+      },
       "3478718458": {
         "because_you_played_enabled": true,
         "beta_min_day_n": 1,
@@ -13270,7 +14108,7 @@
         "max_fue_games": 30
       },
       "4154952081": {
-        "show_game_feed_20250815": true
+        "show_game_feed_20250815": false
       },
       "4241207897": {
         "max_heartbeat_age_in_secs": 15
@@ -13457,7 +14295,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": false,
+      "4008484849": true,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
