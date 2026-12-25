@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-24T07:24:20.001Z",
+  "capturedAt": "2026-12-25T07:39:21.827Z",
   "counts": {
     "vardata": 177,
     "statsigConfigs": 78,
     "statsigGates": 67
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "control",
+    "ad-e2e-tiny-planet-chopper": "feed",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "app-review-experiment": "treatment",
@@ -50,6 +50,7 @@
       "value": "stream"
     },
     "block-user": "on",
+    "cache-game-assets": "treatment",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -63,7 +64,7 @@
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "treatment",
+    "debug_experiment_1": "control",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "device-cohort-exclusions-v2": "control",
     "direct-moderated-upload": "on",
@@ -178,7 +179,7 @@
     "swipe-feed-variants-experiment": "control",
     "terms-click-through": "on",
     "theme-affinity-ordering": "treatment",
-    "top-picks-realtime-v2": "control",
+    "top-picks-realtime-v2": "treatment",
     "unsized-canvas-fit": "on",
     "use-feed-path": "treatment",
     "vd-input-panel-kill-switch": "disabled",
