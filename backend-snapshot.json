@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-25T07:39:21.827Z",
+  "capturedAt": "2026-12-26T07:15:07.427Z",
   "counts": {
     "vardata": 177,
     "statsigConfigs": 78,
     "statsigGates": 67
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "feed",
+    "ad-e2e-tiny-planet-chopper": "control",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "app-review-experiment": "treatment",
@@ -50,7 +50,6 @@
       "value": "stream"
     },
     "block-user": "on",
-    "cache-game-assets": "treatment",
     "chunk-recovery": "retry",
     "claude-46-smart-edit-enabled": "on",
     "cold-game-feed-insert": "treatment",
@@ -66,7 +65,7 @@
     "datamodel_entity_read_cache": "treatment",
     "debug_experiment_1": "control",
     "design-system-experiment": "big-socials-yes-thumbnail",
-    "device-cohort-exclusions-v2": "control",
+    "device-cohort-exclusions-v2": "treatment",
     "direct-moderated-upload": "on",
     "discovery-feed": "control",
     "edge-collector-rn": "edge",
@@ -89,7 +88,7 @@
     "feed-share-count": "treatment",
     "feed-share-icon": "control",
     "feed-unified-share": "treatment",
-    "feedback-report-redesign-web": "menu-several",
+    "feedback-report-redesign-web": "menu-one",
     "follow-feature": "on",
     "force-update-config": {
       "payload": {
@@ -148,11 +147,12 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "recommended_game",
+    "push_d1_content": "their_game",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
     "ranked_feed_list_cache": "treatment",
+    "realtime-feed-web": "control",
     "recsys-gallery-gbdt-1": "gbdt",
     "recsys-gallery-gbdt-2": "gate_row",
     "recsys-use-gumbel-sort": "treatment",
@@ -183,12 +183,11 @@
     "unsized-canvas-fit": "on",
     "use-feed-path": "treatment",
     "vd-input-panel-kill-switch": "disabled",
-    "w2a-gallery-pill": "banner",
     "watchdog-after-inject": "on",
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "on",
+    "webview-seam-recycle": "control",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -8030,6 +8029,7 @@
           "max_concurrent_llm_calls": 20,
           "max_games_per_run": 2000
         },
+        "max_concurrent_llm_calls": 30,
         "max_games_per_run": 2000,
         "themes": {
           "action": {
@@ -8429,7 +8429,8 @@
           },
           "claude_agent_sdk_gcm_request_medium": {
             "dims": [
-              "user:claude_agent_sdk_gcm_request:medium:week"
+              "user:claude_agent_sdk_gcm_request:medium:week",
+              "user:ai_wallet_medium:balance"
             ]
           },
           "cover_photo_upload": {
@@ -8452,7 +8453,8 @@
           "edit_request_medium": {
             "dims": [
               "user:edit_request:medium:day",
-              "user:edit_request:medium:week"
+              "user:edit_request:medium:week",
+              "user:ai_wallet_medium:balance"
             ]
           },
           "profile_picture_upload": {
@@ -8482,7 +8484,8 @@
           },
           "pydantic_ai_codex_sub_gcm_request_medium": {
             "dims": [
-              "user:pydantic_ai_codex_sub_gcm_request:medium:week"
+              "user:pydantic_ai_codex_sub_gcm_request:medium:week",
+              "user:ai_wallet_medium:balance"
             ]
           },
           "republish_submit": {
@@ -8513,6 +8516,16 @@
         },
         "dimensions": {
           "user:ai_wallet:balance": {
+            "tiers": {
+              "free": 0,
+              "internal": -1,
+              "shadowbanned": -1
+            },
+            "type": "balance",
+            "unit": "dollar_cost",
+            "window_seconds": 0
+          },
+          "user:ai_wallet_medium:balance": {
             "tiers": {
               "free": 0,
               "internal": -1,
@@ -10238,7 +10251,21 @@
         "initial_grant_micro_usd": {},
         "min_significant_plays": 200,
         "rate_micro_usd_per_1000_plays": 1000000,
-        "wallet_cap_micro_usd": 200000000
+        "wallet_cap_micro_usd": 200000000,
+        "wallets": {
+          "medium": {
+            "back_pay_through": "2026-12-24",
+            "dimension_key": "user:ai_wallet_medium:balance",
+            "enabled": false,
+            "initial_grant_micro_usd": {
+              "free": 20000000
+            },
+            "min_lifetime_significant_plays": 500,
+            "min_significant_plays": 0,
+            "rate_micro_usd_per_1000_plays": 50000000,
+            "wallet_cap_micro_usd": 100000000
+          }
+        }
       },
       "2766826515": {},
       "2788923615": {
@@ -14297,7 +14324,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": true,
+      "4008484849": false,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
