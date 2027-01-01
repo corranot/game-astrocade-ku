@@ -1,12 +1,12 @@
 {
-  "capturedAt": "2026-12-31T07:58:32.830Z",
+  "capturedAt": "2027-01-01T08:11:57.211Z",
   "counts": {
     "vardata": 177,
     "statsigConfigs": 79,
     "statsigGates": 67
   },
   "vardata": {
-    "ad-e2e-tiny-planet-chopper": "gallery",
+    "ad-e2e-tiny-planet-chopper": "control",
     "ad-meta-and-odd-things-hush": "control",
     "ad-meta-and-odd-things-hush2": "control",
     "app-review-experiment": "treatment",
@@ -63,7 +63,7 @@
     "creator-studio-new-metrics-mobile": "on",
     "d0-straight-to-feed": "control",
     "datamodel_entity_read_cache": "treatment",
-    "debug_experiment_1": "treatment",
+    "debug_experiment_1": "control",
     "design-system-experiment": "big-socials-yes-thumbnail",
     "device-cohort-exclusions-v2": "treatment",
     "direct-moderated-upload": "on",
@@ -88,7 +88,7 @@
     "feed-share-count": "treatment",
     "feed-share-icon": "control",
     "feed-unified-share": "treatment",
-    "feedback-report-redesign-web": "control",
+    "feedback-report-redesign-web": "bar-several",
     "follow-feature": "on",
     "force-update-config": {
       "payload": {
@@ -152,7 +152,7 @@
     "push_heads_up": "heads_up",
     "push_localization": "localized",
     "ranked_feed_list_cache": "treatment",
-    "realtime-feed-web": "treatment",
+    "realtime-feed-web": "control",
     "recsys-gallery-gbdt-1": "gbdt",
     "recsys-gallery-gbdt-2": "gate_row",
     "recsys-use-gumbel-sort": "treatment",
@@ -183,12 +183,12 @@
     "unsized-canvas-fit": "on",
     "use-feed-path": "treatment",
     "vd-input-panel-kill-switch": "disabled",
-    "w2a-gallery-pill": "banner",
+    "w2a-gallery-pill": "control",
     "watchdog-after-inject": "on",
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
     "web-google-one-tap": "treatment",
-    "webview-seam-recycle": "control",
+    "webview-seam-recycle": "on",
     "weekly-leaderboard-2": "tabs-default-weekly",
     "while-you-wait-panel-experiment": "treatment"
   },
@@ -14328,7 +14328,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": true,
+      "4008484849": false,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
