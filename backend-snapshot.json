@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2027-01-01T08:11:57.211Z",
+  "capturedAt": "2027-01-02T07:42:28.700Z",
   "counts": {
     "vardata": 177,
     "statsigConfigs": 79,
@@ -88,7 +88,7 @@
     "feed-share-count": "treatment",
     "feed-share-icon": "control",
     "feed-unified-share": "treatment",
-    "feedback-report-redesign-web": "bar-several",
+    "feedback-report-redesign-web": "menu-several",
     "follow-feature": "on",
     "force-update-config": {
       "payload": {
@@ -104,6 +104,7 @@
     "gallery-d0-hero": "control",
     "gallery-d0-hero-app": "control",
     "gallery-tags": "control",
+    "game-activity-logging": "on",
     "game-api-edge-rn": "edge",
     "game-audio-layer": "on",
     "game-save-interval": {
@@ -147,12 +148,11 @@
     },
     "play-without-reload-mobile": "on",
     "play-without-reload-web": "on",
-    "push_d1_content": "liked_maker",
+    "push_d1_content": "their_game",
     "push_global_holdout": "on",
     "push_heads_up": "heads_up",
     "push_localization": "localized",
     "ranked_feed_list_cache": "treatment",
-    "realtime-feed-web": "control",
     "recsys-gallery-gbdt-1": "gbdt",
     "recsys-gallery-gbdt-2": "gate_row",
     "recsys-use-gumbel-sort": "treatment",
@@ -174,6 +174,7 @@
     "skip-ui-polish-agent": "on",
     "smart-model-trial-enabled": "on",
     "social-button-variants-experiment": "three-icons",
+    "social-button-variants-experiment-v2": "three-icons",
     "star-creator": "on",
     "supress-back-button-android-gallery": "treatment",
     "swipe-feed-variants-experiment": "control",
@@ -183,7 +184,6 @@
     "unsized-canvas-fit": "on",
     "use-feed-path": "treatment",
     "vd-input-panel-kill-switch": "disabled",
-    "w2a-gallery-pill": "control",
     "watchdog-after-inject": "on",
     "web-apple-sign-in": "on",
     "web-auth-interstitial": "treatment",
@@ -14141,7 +14141,7 @@
         "max_fue_games": 30
       },
       "4154952081": {
-        "show_game_feed_20250815": false
+        "show_game_feed_20250815": true
       },
       "4241207897": {
         "max_heartbeat_age_in_secs": 15
@@ -14328,7 +14328,7 @@
       "3758473638": true,
       "3798434357": false,
       "3936746638": false,
-      "4008484849": false,
+      "4008484849": true,
       "4040063685": false,
       "4082424961": true,
       "4132355528": true,
